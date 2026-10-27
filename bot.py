@@ -394,7 +394,7 @@ async def class_month(group_id: int, year: int, month: int) -> dict:
     ranking = []
     for c in await db.group_children(group_id):
         s = await db.child_month(c["id"], year, month)
-        ranking.append({"name": c["name"], "pct": percent(s["full"], days), **s})
+        ranking.append({"id": c["id"], "name": c["name"], "pct": percent(s["full"], days), **s})
     ranking.sort(key=lambda s: (-s["pct"], -s["pages"], s["name"]))
     avg = round(sum(s["pct"] for s in ranking) / len(ranking)) if ranking else 0
     return {"days": days, "avg": avg, "pages": sum(s["pages"] for s in ranking), "ranking": ranking}
@@ -436,7 +436,8 @@ def format_report(child_name: str, parent_name: str, day: str, rep: dict) -> str
         if i == BOOK_TASK_INDEX and rep["pages"]:
             extra = f" ({rep['pages']} bet)"
         lines += [f"{prefix}{i + 1}. {esc(task)}{extra} {mark}", ""]
-    lines.append(f"📊 Natija: {sum(rep['tasks'])}/{len(TASKS)}")
+    done = sum(rep["tasks"])
+    lines.append(f"📊 Natija: {done}/{len(TASKS)} ({percent(done, len(TASKS))}%)")
     lines.append(f"👤 Ota-ona: {esc(parent_name)}")
     return "\n".join(lines)
 
@@ -481,6 +482,19 @@ async def publish_report(bot: Bot, child: dict, day: str, rep: dict, allow_new: 
     return rep
 
 
+def thanks_text(child_name: str, group_title: str, rep: dict) -> str:
+    done, total = sum(rep["tasks"]), len(TASKS)
+    g = f"«{esc(group_title)}» guruhiga" if group_title else "guruhga"
+    if done == total:
+        head = f"🌟 <b>Barakalla!</b> {esc(child_name)} bugun barcha vazifalarni bajardi — {done}/{total} (100%)."
+    else:
+        head = (f"✅ <b>Rahmat!</b> {esc(child_name)}ning bugungi natijasi — "
+                f"{done}/{total} ({percent(done, total)}%).")
+    extra = f"\n📖 Bugun {rep['pages']} bet kitob o‘qildi." if rep.get("pages") else ""
+    return (f"{head}{extra}\n\nNatija {g} yuborildi. Farzandingiz tarbiyasiga e’tibor berib, har kuni "
+            f"belgilab borayotganingiz uchun katta rahmat! 🤲")
+
+
 def deadline_passed() -> bool:
     return now_local().hour >= DEADLINE_HOUR
 
@@ -509,7 +523,7 @@ async def daily_summary_text(group_id: int, day: str, final: bool = False):
     lines = [f"📋 <b>{title} — {pretty_date(day)}</b>", ""]
     lines.append(f"<b>✅ Topshirganlar ({len(done)}/{len(children)}):</b>")
     for i, (n, pg, name) in enumerate(done, 1):
-        line = f"{i}. {esc(name)} — {n}/{len(TASKS)}"
+        line = f"{i}. {esc(name)} — {n}/{len(TASKS)} ({percent(n, len(TASKS))}%)"
         if BOOK_TASK_INDEX is not None and pg:
             line += f" · 📖 {pg} bet"
         lines.append(line)
@@ -851,15 +865,25 @@ async def api_post_report(request: web.Request):
     rep = _apply_body(await db.get_report(child["id"], day), body)
     user = request["user"]
     rep["parent_name"] = " ".join(x for x in (user.first_name, user.last_name) if x)
+    first_submit = False
     if body.get("submit"):
+        first_submit = not rep["submitted_at"]
         rep["submitted_at"] = now_local().strftime("%H:%M")
         try:
             rep = await publish_report(request.app["bot"], child, day, rep)
         except Exception:
             logging.exception("Guruhga yuborib bo'lmadi")
+            rep["submitted_at"] = None if first_submit else rep["submitted_at"]
             await db.save_report(child["id"], day, rep)
             raise ApiError("Guruhga yuborib bo‘lmadi. Bot guruhda borligini tekshiring.", 502)
     await db.save_report(child["id"], day, rep)
+    if first_submit:
+        # kunning birinchi yuborishida — botdan shaxsiy minnatdorchilik
+        try:
+            group = await db.get_group(child["group_id"])
+            await request.app["bot"].send_message(user.id, thanks_text(child["name"], group["title"] if group else "", rep))
+        except Exception as e:
+            logging.info("Minnatdorchilik xabari yetmadi: %s", e)
     return web.json_response(_public(rep))
 
 
@@ -933,6 +957,84 @@ async def api_month(request: web.Request):
     return web.json_response({"ym": f"{year:04d}-{month:02d}", "days": days, "full": full,
                               "submitted": len(rows), "pages": pages, "pct": percent(full, days),
                               "calendar": cal})
+
+
+# --- Reyting: kunlik / haftalik / oylik / umumiy ---
+UZ_MONTHS_GEN = ["", "yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust",
+                 "sentabr", "oktabr", "noyabr", "dekabr"]
+
+
+def _uz_day(d) -> str:
+    return f"{d.day}-{UZ_MONTHS_GEN[d.month]}"
+
+
+async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> dict:
+    """period: day | week | month | all. Foiz: kunlik — bugungi vazifalar ulushi;
+    qolganlari — barcha vazifa bajarilgan kunlar / davrdagi kunlar (bugungacha)."""
+    t = now_local().date()
+    if period == "day":
+        start = end = t
+        label = f"Bugun, {_uz_day(t)}"
+    elif period == "week":
+        start, end = t - timedelta(days=t.weekday()), t
+        label = f"Shu hafta, {_uz_day(start)} – {_uz_day(end)}" if start != end else f"Shu hafta, {_uz_day(t)}"
+    elif period == "month":
+        y, m = ym or (t.year, t.month)
+        start = datetime(y, m, 1).date()
+        end = min(t, datetime(y, m, calendar.monthrange(y, m)[1]).date())
+        label = f"{MONTHS[m]} {y}"
+    elif period == "all":
+        row = await db.fetchrow(
+            "SELECT MIN(r.day) AS d FROM reports r JOIN children c ON c.id = r.child_id "
+            "WHERE c.group_id=? AND r.submitted_at IS NOT NULL", group_id)
+        start = datetime.strptime(row["d"], "%Y-%m-%d").date() if row and row["d"] else t
+        end = t
+        label = f"Umumiy, {_uz_day(start)}dan beri"
+    else:
+        raise ApiError("Davr noto‘g‘ri.")
+    days = max(0, (end - start).days + 1)
+    rows = await db.fetch(
+        "SELECT r.child_id, r.tasks, r.pages FROM reports r JOIN children c ON c.id = r.child_id "
+        "WHERE c.group_id=? AND r.day BETWEEN ? AND ? AND r.submitted_at IS NOT NULL",
+        group_id, start.isoformat(), end.isoformat())
+    stat: dict = {}
+    for r in rows:
+        tasks = fit_tasks(json.loads(r["tasks"]))
+        st = stat.setdefault(r["child_id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0})
+        st["submitted"] += 1
+        st["full"] += all(tasks)
+        st["done"] += sum(tasks)
+        st["pages"] += r["pages"] or 0
+    items = []
+    for c in await db.group_children(group_id):
+        st = stat.get(c["id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0})
+        pct = percent(st["done"], len(TASKS)) if period == "day" else percent(st["full"], days)
+        items.append({"id": c["id"], "name": c["name"], "pct": pct, **st})
+    items.sort(key=lambda x: (-x["pct"], -x["pages"], x["name"]))
+    out, place, prev = [], 0, None
+    for i, x in enumerate(items, 1):
+        if (x["pct"], x["pages"]) != prev:   # teng natija — teng o'rin
+            place, prev = i, (x["pct"], x["pages"])
+        out.append({"place": place, "name": x["name"], "pct": x["pct"], "full": x["full"],
+                    "submitted": x["submitted"], "done": x["done"], "pages": x["pages"],
+                    "me": x["id"] == highlight})
+    mine = next((x for x in out if x["me"]), None)
+    group = await db.get_group(group_id)
+    return {"period": period, "label": label, "days": days, "total": len(out),
+            "avg": round(sum(x["pct"] for x in out) / len(out)) if out else 0,
+            "pages": sum(x["pages"] for x in out), "group_title": group["title"] if group else "",
+            "place": mine["place"] if mine else None, "list": out}
+
+
+async def api_rank(request: web.Request):
+    """Ota-ona: child_id bilan (o'z farzandi belgilanadi). Admin: group_id bilan."""
+    period = request.query.get("period", "month")
+    ym = parse_month(request.query.get("ym", "")) if request.query.get("ym") else None
+    if request.query.get("child_id"):
+        child = await _own_child(request, request.query.get("child_id"))
+        return web.json_response(await class_ranking(child["group_id"], period, ym, highlight=child["id"]))
+    gid = await _teacher_group(request, request.query.get("group_id"))
+    return web.json_response(await class_ranking(gid, period, ym))
 
 
 async def api_add_child(request: web.Request):
@@ -1033,6 +1135,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_patch("/api/children/{child_id}", api_move_child)
     app.router.add_get("/api/class", api_class)
     app.router.add_post("/api/class/send_month", api_send_month)
+    app.router.add_get("/api/rank", api_rank)
     app.router.add_get("/api/admin/report", api_admin_get_report)
     app.router.add_post("/api/admin/report", api_admin_post_report)
     return app
