@@ -4,6 +4,9 @@ Kunlik vazifalar boti + Telegram Mini App (maktab guruhi uchun)
   • Ota-ona: guruhdagi tugma orqali botga kiradi, "Ochish" tugmasi bilan ilovani ochadi,
     vazifalarni belgilaydi, kitob betini yozadi, "Guruhga yuborish" ni bosadi.
   • O'qituvchi (guruh admini): ilovadagi "Sinf" bo'limida bugungi va oylik natijalarni ko'radi.
+  • Ota-ona faqat bugungi kunni, soat DEADLINE_HOUR (20:00) gacha belgilaydi.
+  • Admin ilovada istalgan bolaning o'tgan kunlarini tuzata oladi.
+  • Har kuni REMIND_HOUR (10:00) da ota-onalarga eslatma, DEADLINE_HOUR (20:00) da guruhga kunlik natijalar.
   • Guruh buyruqlari: /ulash, /hisobot, /oylik, /oylik 9
   • Har oyning 1-kuni 09:00 da o'tgan oy hisoboti guruhga avtomatik yuboriladi.
 
@@ -60,6 +63,9 @@ TASKS = [
 WAKE_TASK_INDEX = 0          # Uyg'onish vaqti yoziladigan vazifa (0 = 1-vazifa). Kerak bo'lmasa: None
 BOOK_TASK_INDEX = 4          # Kitob betlari yoziladigan vazifa (4 = 5-vazifa). Kerak bo'lmasa: None
 MONTHLY_SEND_HOUR = 9        # Oylik hisobot har oyning 1-kuni shu soatdan keyin yuboriladi
+REMIND_HOUR = 10             # Shu soatda ota-onalarga eslatma yuboriladi
+DEADLINE_HOUR = 20           # Shu soatgacha ota-ona belgilay oladi; shu soatda guruhga kunlik natijalar e'lon qilinadi
+ADMIN_EDIT_DAYS = 45         # Admin necha kun orqaga qarab tuzata oladi
 TIMEZONE = ZoneInfo("Asia/Tashkent")
 SQLITE_PATH = "vazifalar.db"
 # ============================================================
@@ -111,6 +117,7 @@ def fit_tasks(tasks) -> list:
 SQLITE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS groups (chat_id INTEGER PRIMARY KEY, title TEXT);
 CREATE TABLE IF NOT EXISTS parents (user_id INTEGER PRIMARY KEY, group_id INTEGER);
+CREATE TABLE IF NOT EXISTS parent_groups (user_id INTEGER NOT NULL, group_id INTEGER NOT NULL, PRIMARY KEY (user_id, group_id));
 CREATE TABLE IF NOT EXISTS children (
     id INTEGER PRIMARY KEY AUTOINCREMENT, parent_id INTEGER NOT NULL,
     group_id INTEGER NOT NULL, name TEXT NOT NULL);
@@ -118,11 +125,13 @@ CREATE TABLE IF NOT EXISTS reports (
     child_id INTEGER NOT NULL, day TEXT NOT NULL, tasks TEXT NOT NULL, wake_time TEXT,
     message_id INTEGER, pages INTEGER, submitted_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS monthly_sent (group_id INTEGER NOT NULL, ym TEXT NOT NULL, PRIMARY KEY (group_id, ym));
+CREATE TABLE IF NOT EXISTS jobs_done (job TEXT NOT NULL, scope INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (job, scope, day));
 """
 
 PG_SCHEMA = """
 CREATE TABLE IF NOT EXISTS groups (chat_id BIGINT PRIMARY KEY, title TEXT);
 CREATE TABLE IF NOT EXISTS parents (user_id BIGINT PRIMARY KEY, group_id BIGINT);
+CREATE TABLE IF NOT EXISTS parent_groups (user_id BIGINT NOT NULL, group_id BIGINT NOT NULL, PRIMARY KEY (user_id, group_id));
 CREATE TABLE IF NOT EXISTS children (
     id SERIAL PRIMARY KEY, parent_id BIGINT NOT NULL,
     group_id BIGINT NOT NULL, name TEXT NOT NULL);
@@ -130,6 +139,7 @@ CREATE TABLE IF NOT EXISTS reports (
     child_id INTEGER NOT NULL, day TEXT NOT NULL, tasks TEXT NOT NULL, wake_time TEXT,
     message_id BIGINT, pages INTEGER, submitted_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS monthly_sent (group_id BIGINT NOT NULL, ym TEXT NOT NULL, PRIMARY KEY (group_id, ym));
+CREATE TABLE IF NOT EXISTS jobs_done (job TEXT NOT NULL, scope BIGINT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (job, scope, day));
 """
 
 
@@ -157,6 +167,8 @@ class DB:
             )
             async with self.pg.acquire() as con:
                 await con.execute(PG_SCHEMA)
+                await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS message_chat BIGINT")
+                await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
             logging.info("Postgres bazasiga ulandi")
         else:
             import aiosqlite
@@ -164,11 +176,21 @@ class DB:
             self.lite.row_factory = aiosqlite.Row
             await self.lite.executescript(SQLITE_SCHEMA)
             cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(reports)")).fetchall()}
-            for col, typ in (("pages", "INTEGER"), ("submitted_at", "TEXT")):
+            for col, typ in (("pages", "INTEGER"), ("submitted_at", "TEXT"), ("message_chat", "INTEGER"), ("parent_name", "TEXT")):
                 if col not in cols:
                     await self.lite.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
             await self.lite.commit()
             logging.info("SQLite bazasi: %s", SQLITE_PATH)
+        # Eski versiyadan: har bir ota-onaning ulangan guruhini va farzandlari guruhlarini ko'chirish
+        await self.execute(
+            "INSERT INTO parent_groups(user_id, group_id) SELECT user_id, group_id FROM parents "
+            "WHERE group_id IS NOT NULL ON CONFLICT DO NOTHING")
+        await self.execute(
+            "INSERT INTO parent_groups(user_id, group_id) SELECT DISTINCT parent_id, group_id FROM children "
+            "WHERE true ON CONFLICT DO NOTHING")
+        # "Topshirilgan" endi submitted_at bo'yicha aniqlanadi (eski yozuvlarda faqat message_id bo'lishi mumkin)
+        await self.execute(
+            "UPDATE reports SET submitted_at='—' WHERE message_id IS NOT NULL AND submitted_at IS NULL")
 
     async def close(self):
         if self.pg:
@@ -226,30 +248,49 @@ class DB:
         return await self.fetch("SELECT * FROM groups")
 
     # --- ota-onalar ---
-    async def set_parent_group(self, user_id: int, group_id: int):
+    async def link_parent_group(self, user_id: int, group_id: int):
+        """Ota-onani guruhga ulaydi. Bir ota-ona bir nechta guruhga ulanishi mumkin."""
         await self.execute(
-            "INSERT INTO parents(user_id, group_id) VALUES(?, ?) "
-            "ON CONFLICT(user_id) DO UPDATE SET group_id=excluded.group_id", user_id, group_id)
+            "INSERT INTO parent_groups(user_id, group_id) VALUES(?, ?) ON CONFLICT DO NOTHING", user_id, group_id)
 
-    async def get_parent_group(self, user_id: int):
-        row = await self.fetchrow("SELECT group_id FROM parents WHERE user_id=?", user_id)
-        return row["group_id"] if row else None
+    async def parent_groups(self, user_id: int) -> list:
+        rows = await self.fetch(
+            "SELECT g.chat_id AS id, g.title AS title FROM parent_groups p JOIN groups g ON g.chat_id = p.group_id "
+            "WHERE p.user_id=? ORDER BY g.title", user_id)
+        return rows
 
     # --- farzandlar ---
     async def add_child(self, parent_id: int, group_id: int, name: str) -> dict:
         return await self.insert_returning(
-            "INSERT INTO children(parent_id, group_id, name) VALUES(?, ?, ?) RETURNING id, name",
+            "INSERT INTO children(parent_id, group_id, name) VALUES(?, ?, ?) RETURNING id, name, group_id",
             parent_id, group_id, name)
 
-    async def children_of(self, parent_id: int, group_id: int):
+    async def children_of(self, parent_id: int):
+        """Ota-onaning barcha farzandlari (har biri o'z guruhi bilan)."""
         return await self.fetch(
-            "SELECT id, name FROM children WHERE parent_id=? AND group_id=? ORDER BY name", parent_id, group_id)
+            "SELECT c.id, c.name, c.group_id, COALESCE(g.title, 'Guruh') AS group_title FROM children c "
+            "LEFT JOIN groups g ON g.chat_id = c.group_id WHERE c.parent_id=? ORDER BY c.name", parent_id)
+
+    async def move_child(self, child_id: int, parent_id: int, group_id: int):
+        child = await self.get_child(child_id, parent_id)
+        if not child:
+            return
+        # eski yozuvlarda xabar qaysi guruhda ekani yozilmagan — ko'chirishdan oldin belgilab qo'yamiz
+        await self.execute(
+            "UPDATE reports SET message_chat=? WHERE child_id=? AND message_id IS NOT NULL AND message_chat IS NULL",
+            child["group_id"], child_id)
+        await self.execute("UPDATE children SET group_id=? WHERE id=? AND parent_id=?", group_id, child_id, parent_id)
 
     async def group_children(self, group_id: int):
         return await self.fetch("SELECT * FROM children WHERE group_id=? ORDER BY name", group_id)
 
     async def get_child(self, child_id: int, parent_id: int):
         return await self.fetchrow("SELECT * FROM children WHERE id=? AND parent_id=?", child_id, parent_id)
+
+    async def get_child_any(self, child_id: int):
+        return await self.fetchrow(
+            "SELECT c.*, COALESCE(g.title, 'Guruh') AS group_title FROM children c "
+            "LEFT JOIN groups g ON g.chat_id = c.group_id WHERE c.id=?", child_id)
 
     async def delete_child(self, child_id: int, parent_id: int):
         child = await self.get_child(child_id, parent_id)
@@ -262,24 +303,25 @@ class DB:
         row = await self.fetchrow("SELECT * FROM reports WHERE child_id=? AND day=?", child_id, day)
         if not row:
             return {"day": day, "tasks": [False] * len(TASKS), "wake_time": None, "pages": None,
-                    "message_id": None, "submitted_at": None}
+                    "message_id": None, "message_chat": None, "submitted_at": None, "parent_name": None}
         return {"day": day, "tasks": fit_tasks(json.loads(row["tasks"])), "wake_time": row["wake_time"],
-                "pages": row["pages"], "message_id": row["message_id"], "submitted_at": row["submitted_at"]}
+                "pages": row["pages"], "message_id": row["message_id"], "message_chat": row.get("message_chat"),
+                "submitted_at": row["submitted_at"], "parent_name": row.get("parent_name")}
 
     async def save_report(self, child_id: int, day: str, rep: dict):
         await self.execute(
-            "INSERT INTO reports(child_id, day, tasks, wake_time, pages, message_id, submitted_at) "
-            "VALUES(?, ?, ?, ?, ?, ?, ?) ON CONFLICT(child_id, day) DO UPDATE SET tasks=excluded.tasks, "
+            "INSERT INTO reports(child_id, day, tasks, wake_time, pages, message_id, message_chat, submitted_at, parent_name) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(child_id, day) DO UPDATE SET tasks=excluded.tasks, "
             "wake_time=excluded.wake_time, pages=excluded.pages, message_id=excluded.message_id, "
-            "submitted_at=excluded.submitted_at",
+            "message_chat=excluded.message_chat, submitted_at=excluded.submitted_at, parent_name=excluded.parent_name",
             child_id, day, json.dumps(rep["tasks"]), rep["wake_time"], rep["pages"],
-            rep["message_id"], rep["submitted_at"])
+            rep["message_id"], rep.get("message_chat"), rep["submitted_at"], rep.get("parent_name"))
 
     async def month_rows(self, child_id: int, year: int, month: int):
-        """Faqat guruhga yuborilgan kunlar."""
+        """Faqat topshirilgan kunlar (ota-ona yuborgan yoki admin kiritgan)."""
         return await self.fetch(
             "SELECT day, tasks, pages FROM reports WHERE child_id=? AND day BETWEEN ? AND ? "
-            "AND message_id IS NOT NULL",
+            "AND submitted_at IS NOT NULL",
             child_id, f"{year:04d}-{month:02d}-01", f"{year:04d}-{month:02d}-31")
 
     async def child_month(self, child_id: int, year: int, month: int) -> dict:
@@ -294,6 +336,17 @@ class DB:
     async def mark_monthly_sent(self, group_id: int, ym: str):
         await self.execute(
             "INSERT INTO monthly_sent(group_id, ym) VALUES(?, ?) ON CONFLICT DO NOTHING", group_id, ym)
+
+    # --- kunlik ishlar (eslatma, natijalar) bir marta bajarilishi uchun ---
+    async def jobs_done_set(self, job: str, day: str) -> set:
+        return {r["scope"] for r in await self.fetch("SELECT scope FROM jobs_done WHERE job=? AND day=?", job, day)}
+
+    async def mark_job(self, job: str, scope: int, day: str):
+        await self.execute(
+            "INSERT INTO jobs_done(job, scope, day) VALUES(?, ?, ?) ON CONFLICT DO NOTHING", job, scope, day)
+
+    async def parents_with_children(self):
+        return await self.fetch("SELECT id, name, parent_id, group_id FROM children ORDER BY parent_id, name")
 
 
 db = DB()
@@ -405,23 +458,69 @@ async def send_long(bot: Bot, chat_id: int, text: str):
         await bot.send_message(chat_id, chunk)
 
 
-async def publish_report(bot: Bot, child: dict, parent_name: str, day: str, rep: dict) -> dict:
-    """Guruhga yuboradi yoki shu kungi eski xabarni yangilaydi."""
-    text = format_report(child["name"], parent_name, day, rep)
+async def publish_report(bot: Bot, child: dict, day: str, rep: dict, allow_new: bool = True) -> dict:
+    """Guruhga yuboradi yoki shu kungi eski xabarni yangilaydi.
+    allow_new=False (admin tuzatishi): faqat mavjud xabarni yangilaydi, yangisini yubormaydi."""
+    text = format_report(child["name"], rep.get("parent_name") or "—", day, rep)
     group_id = child["group_id"]
-    if rep["message_id"]:
+    # Xabarni faqat o'sha guruhda tahrirlaymiz. Farzand boshqa guruhga ko'chgan bo'lsa — yangisini yuboramiz.
+    same_chat = rep.get("message_chat") in (None, group_id)
+    if rep["message_id"] and same_chat:
         try:
             await bot.edit_message_text(text, chat_id=group_id, message_id=rep["message_id"])
-            rep["submitted_at"] = now_local().strftime("%H:%M")
             return rep
         except TelegramBadRequest as e:
             if "not modified" in str(e):
                 return rep
             # xabar o'chirilgan bo'lsa — yangisini yuboramiz
+    if not allow_new:
+        return rep
     msg = await bot.send_message(group_id, text)
     rep["message_id"] = msg.message_id
-    rep["submitted_at"] = now_local().strftime("%H:%M")
+    rep["message_chat"] = group_id
     return rep
+
+
+def deadline_passed() -> bool:
+    return now_local().hour >= DEADLINE_HOUR
+
+
+def seconds_to_deadline() -> int:
+    now = now_local()
+    dl = now.replace(hour=DEADLINE_HOUR, minute=0, second=0, microsecond=0)
+    return max(0, int((dl - now).total_seconds()))
+
+
+async def daily_summary_text(group_id: int, day: str, final: bool = False):
+    """Guruh uchun kunlik natijalar matni. Bolalar bo'lmasa — None."""
+    children = await db.group_children(group_id)
+    if not children:
+        return None
+    done, missing = [], []
+    for c in children:
+        rep = await db.get_report(c["id"], day)
+        if rep["submitted_at"]:
+            done.append((sum(rep["tasks"]), rep["pages"] or 0, c["name"]))
+        else:
+            missing.append(c["name"])
+    done.sort(key=lambda x: (-x[0], -x[1], x[2]))
+    full = sum(1 for d in done if d[0] == len(TASKS))
+    title = "Kunlik natijalar" if final else "Hisobot"
+    lines = [f"📋 <b>{title} — {pretty_date(day)}</b>", ""]
+    lines.append(f"<b>✅ Topshirganlar ({len(done)}/{len(children)}):</b>")
+    for i, (n, pg, name) in enumerate(done, 1):
+        line = f"{i}. {esc(name)} — {n}/{len(TASKS)}"
+        if BOOK_TASK_INDEX is not None and pg:
+            line += f" · 📖 {pg} bet"
+        lines.append(line)
+    if not done:
+        lines.append("—")
+    lines += ["", f"<b>❌ Topshirmaganlar ({len(missing)}):</b>"]
+    lines += [f"• {esc(n)}" for n in missing] or ["—"]
+    lines += ["", f"🌟 Barcha vazifani bajarganlar: <b>{full}</b> nafar"]
+    if BOOK_TASK_INDEX is not None:
+        lines.append(f"📚 Bugun jami o‘qilgan: <b>{sum(d[1] for d in done)} bet</b>")
+    return "\n".join(lines)
 
 
 # ---------------------------- O'qituvchini aniqlash ----------------------------
@@ -445,38 +544,98 @@ async def teacher_groups(bot: Bot, user_id: int) -> list:
     return result
 
 
-# ---------------------------- Oylik avtomatik yuborish ----------------------------
-_monthly_done: set = set()
+# ---------------------------- Jadval: eslatma, kunlik natijalar, oylik hisobot ----------------------------
+# Bazaga faqat kerakli paytda murojaat qilinadi (bepul Neon limitini tejash uchun):
+# bajarilgan ishlar xotirada belgilanadi, qayta ishga tushganda esa jobs_done jadvalidan tekshiriladi.
+_done_mem: set = set()
 
 
-async def monthly_loop(bot: Bot):
-    """Har oyning 1–7-kunlari MONTHLY_SEND_HOUR dan keyin o'tgan oy hisobotini yuboradi (bir marta)."""
+async def send_reminders(bot: Bot, day: str):
+    """Farzandi bor ota-onalarga bir martalik eslatma (bugun topshirib bo'lganlarga yuborilmaydi)."""
+    already = await db.jobs_done_set("remind", day)
+    by_parent: dict = {}
+    for c in await db.parents_with_children():
+        by_parent.setdefault(c["parent_id"], []).append(c)
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    for parent_id, kids in by_parent.items():
+        if parent_id in already:
+            continue
+        pending = []
+        for k in kids:
+            if not (await db.get_report(k["id"], day))["submitted_at"]:
+                pending.append(f"• {esc(k['name'])} ({esc(groups.get(k['group_id'], 'guruh'))})")
+        if pending:
+            text = ("☀️ Assalomu alaykum!\n\n"
+                    f"Bugungi kunlik vazifalarni soat <b>{DEADLINE_HOUR}:00</b> gacha belgilashni unutmang:\n"
+                    + "\n".join(pending)
+                    + f"\n\nSoat {DEADLINE_HOUR}:00 da barcha natijalar guruhda e’lon qilinadi.")
+            try:
+                kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("✍️ Belgilash")]]) if BASE_URL else None
+                await bot.send_message(parent_id, text, reply_markup=kb)
+            except Exception as e:  # ota-ona botni bloklagan bo'lishi mumkin
+                logging.info("Eslatma %s ga yetmadi: %s", parent_id, e)
+            await asyncio.sleep(0.05)  # Telegram cheklovi
+        await db.mark_job("remind", parent_id, day)
+
+
+async def send_daily_summaries(bot: Bot, day: str):
+    already = await db.jobs_done_set("summary", day)
+    for g in await db.all_groups():
+        gid = g["chat_id"]
+        if gid in already:
+            continue
+        text = await daily_summary_text(gid, day, final=True)
+        if text:
+            try:
+                await send_long(bot, gid, text)
+            except Exception:
+                logging.exception("Kunlik natijani %s guruhga yuborib bo'lmadi", gid)
+                continue
+        await db.mark_job("summary", gid, day)
+
+
+async def send_monthly(bot: Bot, py: int, pm: int):
+    ym = f"{py:04d}-{pm:02d}"
+    for g in await db.all_groups():
+        gid = g["chat_id"]
+        if await db.monthly_sent(gid, ym):
+            continue
+        has_data = False
+        for c in await db.group_children(gid):
+            if (await db.child_month(c["id"], py, pm))["submitted"]:
+                has_data = True
+                break
+        if has_data:
+            try:
+                await send_long(bot, gid, await format_month_report(gid, py, pm))
+            except Exception:
+                logging.exception("Oylik hisobotni %s guruhga yuborib bo'lmadi", gid)
+                continue
+        await db.mark_monthly_sent(gid, ym)
+
+
+async def scheduler_tick(bot: Bot):
+    now = now_local()
+    day = now.date().isoformat()
+    if REMIND_HOUR <= now.hour < DEADLINE_HOUR and ("remind", day) not in _done_mem:
+        await send_reminders(bot, day)
+        _done_mem.add(("remind", day))
+    if now.hour >= DEADLINE_HOUR and ("summary", day) not in _done_mem:
+        await send_daily_summaries(bot, day)
+        _done_mem.add(("summary", day))
+    py, pm = prev_month(now.year, now.month)
+    if now.day <= 7 and now.hour >= MONTHLY_SEND_HOUR and ("monthly", py, pm) not in _done_mem:
+        await send_monthly(bot, py, pm)
+        _done_mem.add(("monthly", py, pm))
+
+
+async def scheduler_loop(bot: Bot):
     while True:
         try:
-            now = now_local()
-            py, pm = prev_month(now.year, now.month)
-            ym = f"{py:04d}-{pm:02d}"
-            if now.day <= 7 and now.hour >= MONTHLY_SEND_HOUR and ym not in _monthly_done:
-                for g in await db.all_groups():
-                    gid = g["chat_id"]
-                    if await db.monthly_sent(gid, ym):
-                        continue
-                    has_data = False
-                    for c in await db.group_children(gid):
-                        if (await db.child_month(c["id"], py, pm))["submitted"]:
-                            has_data = True
-                            break
-                    if has_data:
-                        try:
-                            await send_long(bot, gid, await format_month_report(gid, py, pm))
-                        except Exception:
-                            logging.exception("Oylik hisobotni %s guruhga yuborib bo'lmadi", gid)
-                            continue
-                    await db.mark_monthly_sent(gid, ym)
-                _monthly_done.add(ym)
+            await scheduler_tick(bot)
         except Exception:
-            logging.exception("monthly_loop xatosi")
-        await asyncio.sleep(1800)
+            logging.exception("Jadval xatosi")
+        await asyncio.sleep(60)
 
 
 # ---------------------------- Telegram: guruh ----------------------------
@@ -522,24 +681,10 @@ async def group_report(message: Message, bot: Bot):
         await message.reply("Bu buyruq faqat guruh adminlari uchun.")
         return
     await db.save_group(message.chat.id, message.chat.title or "Guruh")
-    day = today()
-    children = await db.group_children(message.chat.id)
-    if not children:
+    text = await daily_summary_text(message.chat.id, today())
+    if not text:
         await message.reply("Hali hech kim farzandini ro‘yxatdan o‘tkazmagan.")
         return
-    done_lines, missing = [], []
-    for c in children:
-        rep = await db.get_report(c["id"], day)
-        if rep["message_id"]:
-            line = f"✅ {esc(c['name'])} — {sum(rep['tasks'])}/{len(TASKS)}"
-            if BOOK_TASK_INDEX is not None and rep["pages"]:
-                line += f" · 📖 {rep['pages']} bet"
-            done_lines.append(line)
-        else:
-            missing.append(f"❌ {esc(c['name'])}")
-    text = f"📋 <b>Hisobot — {pretty_date(day)}</b>\n\n"
-    text += f"<b>Topshirganlar ({len(done_lines)}):</b>\n" + ("\n".join(done_lines) or "—")
-    text += f"\n\n<b>Topshirmaganlar ({len(missing)}):</b>\n" + ("\n".join(missing) or "—")
     await send_long(bot, message.chat.id, text)
 
 
@@ -563,25 +708,31 @@ async def group_monthly(message: Message, command: CommandObject, bot: Bot):
 @router.message(CommandStart(), F.chat.type == ChatType.PRIVATE)
 async def start_private(message: Message, command: CommandObject):
     args = command.args or ""
+    new_group = None
     if args.startswith("g"):
         try:
             gid = int(args[1:])
-            if await db.get_group(gid):
-                await db.set_parent_group(message.from_user.id, gid)
+            new_group = await db.get_group(gid)
+            if new_group:
+                await db.link_parent_group(message.from_user.id, gid)
         except ValueError:
             pass
-    gid = await db.get_parent_group(message.from_user.id)
-    group = await db.get_group(gid) if gid else None
+    groups = await db.parent_groups(message.from_user.id)
     if not BASE_URL:
         await message.answer("Ilova faqat bot serverda ishlaganda ochiladi. README dagi yo‘riqnomaga qarang.")
         return
     text = "Assalomu alaykum! 👋\n\n"
-    if group:
-        text += f"🏫 Guruh: <b>{esc(group['title'])}</b>\n\n"
+    if new_group:
+        text += f"✅ <b>{esc(new_group['title'])}</b> guruhiga ulandingiz.\n\n"
+    if groups:
+        text += "🏫 Ulangan guruhlaringiz:\n" + "\n".join(f"• {esc(g['title'])}" for g in groups) + "\n\n"
     text += ("Farzandingizning kunlik vazifalarini belgilash, kitob betlarini yozish va oylik natijani "
              "ko‘rish uchun ilovani oching.")
-    if not group:
+    if not groups:
         text += "\n\nAgar ota-ona bo‘lsangiz, avval maktab guruhidagi «✍️ Vazifalarni belgilash» tugmasini bosing."
+    else:
+        text += ("\n\nFarzandlaringiz turli guruhlarda o‘qisa, har bir guruhdagi «✍️ Vazifalarni belgilash» "
+                 "tugmasini bir marta bosing. Har bir farzandning natijasi o‘z guruhiga yuboriladi.")
     await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]))
 
 
@@ -640,37 +791,22 @@ def _public(rep: dict) -> dict:
 
 async def api_me(request: web.Request):
     user = request["user"]
-    gid = await db.get_parent_group(user.id)
-    group = await db.get_group(gid) if gid else None
-    children = await db.children_of(user.id, gid) if group else []
+    groups = await db.parent_groups(user.id)
+    children = await db.children_of(user.id)
     return web.json_response({
         "user": {"id": user.id, "name": user.first_name},
-        "today": today(), "yesterday": yesterday(),
+        "today": today(),
+        "deadline": f"{DEADLINE_HOUR}:00", "locked": deadline_passed(), "seconds_left": seconds_to_deadline(),
+        "admin_edit_days": ADMIN_EDIT_DAYS,
         "tasks": TASKS, "wake_idx": WAKE_TASK_INDEX, "book_idx": BOOK_TASK_INDEX,
-        "parent": {"group": {"id": group["chat_id"], "title": group["title"]}} if group else None,
+        "parent": {"groups": groups} if (groups or children) else None,
         "children": children,
         "teacher_groups": await teacher_groups(request.app["bot"], user.id),
     })
 
 
-def _check_day(day: str) -> str:
-    if day not in (today(), yesterday()):
-        raise ApiError("Faqat bugun va kecha uchun belgilash mumkin.")
-    return day
-
-
-async def api_get_report(request: web.Request):
-    child = await _own_child(request, request.query.get("child_id"))
-    day = _check_day(request.query.get("day", ""))
-    return web.json_response(_public(await db.get_report(child["id"], day)))
-
-
-async def api_post_report(request: web.Request):
-    body = await request.json()
-    child = await _own_child(request, body.get("child_id"))
-    day = _check_day(str(body.get("day", "")))
-    rep = await db.get_report(child["id"], day)
-
+def _apply_body(rep: dict, body: dict) -> dict:
+    """Ilovadan kelgan vazifalar, uyg'onish vaqti va betlarni tekshirib, yozuvga qo'yadi."""
     tasks = body.get("tasks")
     if not isinstance(tasks, list) or len(tasks) != len(TASKS):
         raise ApiError("Vazifalar ro‘yxati noto‘g‘ri. Ilovani qayta oching.")
@@ -690,16 +826,84 @@ async def api_post_report(request: web.Request):
         if not 0 <= pages <= 2000:
             raise ApiError("Bet soni 0 dan 2000 gacha bo‘lishi kerak.")
     rep["pages"] = pages or None
+    return rep
 
+
+def _parent_day(day: str) -> str:
+    if day != today():
+        raise ApiError("Faqat bugungi kun uchun belgilash mumkin. O‘tgan kunlarni sinf rahbari tuzatadi.", 403)
+    return day
+
+
+async def api_get_report(request: web.Request):
+    child = await _own_child(request, request.query.get("child_id"))
+    day = _parent_day(request.query.get("day", ""))
+    return web.json_response(_public(await db.get_report(child["id"], day)))
+
+
+async def api_post_report(request: web.Request):
+    body = await request.json()
+    child = await _own_child(request, body.get("child_id"))
+    day = _parent_day(str(body.get("day", "")))
+    if deadline_passed():
+        raise ApiError(f"Bugungi muddat soat {DEADLINE_HOUR}:00 da tugadi. O‘zgartirish kerak bo‘lsa, "
+                       "sinf rahbariga murojaat qiling.", 403)
+    rep = _apply_body(await db.get_report(child["id"], day), body)
+    user = request["user"]
+    rep["parent_name"] = " ".join(x for x in (user.first_name, user.last_name) if x)
     if body.get("submit"):
-        user = request["user"]
-        parent_name = " ".join(x for x in (user.first_name, user.last_name) if x)
+        rep["submitted_at"] = now_local().strftime("%H:%M")
         try:
-            rep = await publish_report(request.app["bot"], child, parent_name, day, rep)
+            rep = await publish_report(request.app["bot"], child, day, rep)
         except Exception:
             logging.exception("Guruhga yuborib bo'lmadi")
             await db.save_report(child["id"], day, rep)
             raise ApiError("Guruhga yuborib bo‘lmadi. Bot guruhda borligini tekshiring.", 502)
+    await db.save_report(child["id"], day, rep)
+    return web.json_response(_public(rep))
+
+
+# --- Admin (sinf rahbari): istalgan kunni tuzatish ---
+async def _admin_child(request, child_id) -> dict:
+    child = await db.get_child_any(_int(child_id))
+    if not child:
+        raise ApiError("Farzand topilmadi.", 404)
+    await _teacher_group(request, child["group_id"])
+    return child
+
+
+def _admin_day(day: str) -> str:
+    try:
+        d = datetime.strptime(day, "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sana noto‘g‘ri.")
+    t = now_local().date()
+    if d > t or (t - d).days > ADMIN_EDIT_DAYS:
+        raise ApiError(f"Faqat oxirgi {ADMIN_EDIT_DAYS} kun ichidagi kunlarni tuzatish mumkin.")
+    return day
+
+
+async def api_admin_get_report(request: web.Request):
+    child = await _admin_child(request, request.query.get("child_id"))
+    day = _admin_day(request.query.get("day", ""))
+    rep = await db.get_report(child["id"], day)
+    return web.json_response({**_public(rep), "child": {"id": child["id"], "name": child["name"],
+                                                        "group_title": child["group_title"]},
+                              "parent_name": rep.get("parent_name")})
+
+
+async def api_admin_post_report(request: web.Request):
+    body = await request.json()
+    child = await _admin_child(request, body.get("child_id"))
+    day = _admin_day(str(body.get("day", "")))
+    rep = _apply_body(await db.get_report(child["id"], day), body)
+    if not rep["submitted_at"]:
+        rep["submitted_at"] = now_local().strftime("%H:%M")
+    try:
+        # guruhda shu kungi xabar bo'lsa — yangilanadi; yangi xabar yuborilmaydi
+        rep = await publish_report(request.app["bot"], child, day, rep, allow_new=False)
+    except Exception:
+        logging.exception("Admin tuzatishi: guruh xabarini yangilab bo'lmadi")
     await db.save_report(child["id"], day, rep)
     return web.json_response(_public(rep))
 
@@ -736,10 +940,32 @@ async def api_add_child(request: web.Request):
     name = " ".join(str(body.get("name", "")).split())
     if not 2 <= len(name) <= 60:
         raise ApiError("Familiya va ismni yozing (2–60 belgi).")
-    gid = await db.get_parent_group(request["user"].id)
-    if not gid or not await db.get_group(gid):
+    gid = await _parent_group(request, body.get("group_id"))
+    child = await db.add_child(request["user"].id, gid, name)
+    group = await db.get_group(gid)
+    return web.json_response({**child, "group_title": group["title"]})
+
+
+async def _parent_group(request, group_id) -> int:
+    """Ota-ona ulangan guruhlardan birini tekshiradi."""
+    groups = await db.parent_groups(request["user"].id)
+    if not groups:
         raise ApiError("Avval maktab guruhidagi «Vazifalarni belgilash» tugmasini bosing.")
-    return web.json_response(await db.add_child(request["user"].id, gid, name))
+    if group_id in (None, "") and len(groups) == 1:
+        return groups[0]["id"]
+    gid = _int(group_id, "guruh")
+    if not any(g["id"] == gid for g in groups):
+        raise ApiError("Bu guruhga ulanmagansiz. Avval shu guruhdagi «Vazifalarni belgilash» tugmasini bosing.")
+    return gid
+
+
+async def api_move_child(request: web.Request):
+    child = await _own_child(request, request.match_info["child_id"])
+    body = await request.json()
+    gid = await _parent_group(request, body.get("group_id"))
+    await db.move_child(child["id"], request["user"].id, gid)
+    group = await db.get_group(gid)
+    return web.json_response({"id": child["id"], "name": child["name"], "group_id": gid, "group_title": group["title"]})
 
 
 async def api_delete_child(request: web.Request):
@@ -763,7 +989,7 @@ async def api_class(request: web.Request):
     items = []
     for c in await db.group_children(gid):
         rep = await db.get_report(c["id"], day)
-        items.append({"name": c["name"], "submitted": bool(rep["message_id"]),
+        items.append({"id": c["id"], "name": c["name"], "submitted": bool(rep["submitted_at"]),
                       "done": sum(rep["tasks"]), "total": len(TASKS), "pages": rep["pages"] or 0})
     items.sort(key=lambda x: (not x["submitted"], x["name"]))
     return web.json_response({
@@ -804,15 +1030,18 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/month", api_month)
     app.router.add_post("/api/children", api_add_child)
     app.router.add_delete("/api/children/{child_id}", api_delete_child)
+    app.router.add_patch("/api/children/{child_id}", api_move_child)
     app.router.add_get("/api/class", api_class)
     app.router.add_post("/api/class/send_month", api_send_month)
+    app.router.add_get("/api/admin/report", api_admin_get_report)
+    app.router.add_post("/api/admin/report", api_admin_post_report)
     return app
 
 
 # ---------------------------- Ishga tushirish ----------------------------
 async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await db.connect()
-    asyncio.create_task(monthly_loop(bot))
+    asyncio.create_task(scheduler_loop(bot))
     if BASE_URL:
         await bot.set_webhook(f"{BASE_URL}/webhook", secret_token=WEBHOOK_SECRET,
                               allowed_updates=dispatcher.resolve_used_update_types())
