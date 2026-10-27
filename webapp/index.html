@@ -42,6 +42,10 @@ button{cursor:pointer;border:0;background:none}
 .kids::-webkit-scrollbar{display:none}
 .kid{flex:none;padding:7px 14px;border-radius:999px;background:var(--sheet);border:1px solid var(--mist);font-weight:500;font-size:15px;color:var(--ink-2)}
 .kid[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.kid small{display:block;font-size:12px;font-weight:400;opacity:.75;line-height:1.2}
+.kid:has(small){border-radius:16px;text-align:left;padding:7px 14px 8px}
+.row .grp{font-size:13px;color:var(--ink-3)}
+.row select{width:auto;margin:0;padding:6px 8px;font-size:13px}
 .seg{display:inline-flex;background:var(--sheet);border:1px solid var(--mist);border-radius:999px;padding:3px}
 .seg button{padding:6px 16px;border-radius:999px;font-weight:500;font-size:15px;color:var(--ink-2)}
 .seg button[aria-pressed="true"]{background:var(--saffron-soft);color:var(--ink)}
@@ -67,6 +71,18 @@ button{cursor:pointer;border:0;background:none}
 .status.ok{background:var(--leaf-soft);color:var(--ink)}
 .status.wait{background:var(--saffron-soft)}
 .status i{font-style:normal;font-size:18px;line-height:1.2}
+.status.lock{background:var(--pom-soft)}
+.status.admin{background:var(--saffron-soft)}
+.chip{display:inline-block;padding:6px 14px;border-radius:999px;background:var(--saffron-soft);font-size:14px;font-weight:500;color:var(--ink)}
+.chip.off{background:var(--pom-soft)}
+.list.locked .task{cursor:default}
+.list.locked .t{color:var(--ink-2)!important}
+.list.locked .task[aria-pressed="false"] .tick{border-style:dashed}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--ink-2);padding:4px 0;margin-bottom:8px}
+.datepick{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.datepick input{flex:1;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--sheet);color:var(--ink);font-weight:600}
+.row.click{cursor:pointer;width:100%;text-align:left}
+.row .go{color:var(--ink-3);font-size:18px}
 
 /* task list: one grouped sheet, not a pile of cards */
 .list{background:var(--sheet);border-radius:var(--radius-l);border:1px solid var(--mist);overflow:hidden}
@@ -147,9 +163,10 @@ h2{font-family:var(--display);font-weight:500;font-size:18px;margin:4px 0 12px;l
 select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--sheet);margin-bottom:12px;color:var(--ink)}
 
 /* children */
-.add{display:flex;gap:8px;margin-bottom:16px}
-.add input{flex:1;padding:12px 14px;border-radius:var(--radius-m);border:1px solid var(--mist);background:var(--sheet)}
-.add button{padding:0 18px;border-radius:var(--radius-m);background:var(--ink);color:var(--paper);font-weight:600}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.add select{flex:1 1 60%;width:auto;margin:0}
+.add input{flex:1 1 100%;padding:12px 14px;border-radius:var(--radius-m);border:1px solid var(--mist);background:var(--sheet)}
+.add button{flex:1 1 30%;padding:12px 18px;border-radius:var(--radius-m);background:var(--ink);color:var(--paper);font-weight:600}
 .del{color:var(--pom);font-size:14px;font-weight:500;padding:6px}
 
 .empty{text-align:center;padding:40px 20px;color:var(--ink-2)}
@@ -226,15 +243,16 @@ function tabs(){
 function renderNav(){
   const t = tabs();
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${S.tab===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${(S.tab==="edit"?"klass":S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; haptic(); render(); });
 }
 
 function kidsBar(){
   const kids = S.me.children;
   if (kids.length < 2) return "";
+  const many = S.me.parent && S.me.parent.groups.length > 1;
   return `<div class="kids">${kids.map(k =>
-    `<button class="kid" data-kid="${k.id}" aria-pressed="${k.id===S.childId}">${esc(k.name)}</button>`).join("")}</div>`;
+    `<button class="kid" data-kid="${k.id}" aria-pressed="${k.id===S.childId}">${esc(k.name)}${many ? `<small>${esc(k.group_title)}</small>` : ""}</button>`).join("")}</div>`;
 }
 function bindKids(){
   document.querySelectorAll("[data-kid]").forEach(b => b.onclick = () => { S.childId = +b.dataset.kid; haptic(); render(); });
@@ -263,8 +281,34 @@ function dawnSvg(done, total){
 }
 
 async function loadReport(){
-  const day = S.dayKey === "today" ? S.me.today : S.me.yesterday;
-  S.report = await api(`/api/report?child_id=${S.childId}&day=${day}`);
+  S.report = await api(`/api/report?child_id=${S.childId}&day=${S.me.today}`);
+}
+
+/* Vazifalar ro'yxati — ota-ona ekrani va admin tahriri uchun umumiy */
+function taskListHtml(r, locked){
+  const wi = S.me.wake_idx, bi = S.me.book_idx, dis = locked ? "disabled" : "";
+  return S.me.tasks.map((t,i) => {
+    let extra = "";
+    if (i===wi) extra = `<div class="extra"><label for="wake">Uyg‘ongan vaqti</label><input id="wake" type="time" ${dis} value="${r.wake_time ? r.wake_time.padStart(5,"0") : ""}"></div>`;
+    if (i===bi) extra = `<div class="extra"><label for="pages">O‘qilgan bet</label>
+      <span class="step"><button data-step="-5" ${dis} aria-label="5 bet kamaytirish">−</button><input id="pages" type="number" inputmode="numeric" min="0" max="2000" ${dis} value="${r.pages||0}"><button data-step="5" ${dis} aria-label="5 bet qo‘shish">+</button></span></div>`;
+    return `<button class="task" data-i="${i}" aria-pressed="${!!r.tasks[i]}" ${dis}>
+      <span class="n">${i+1}</span><span class="t">${esc(t)}</span>
+      <span class="tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+    </button>${extra}`;
+  }).join("");
+}
+function bindTaskList(root, r, changed){
+  const wi = S.me.wake_idx, bi = S.me.book_idx;
+  root.querySelectorAll(".task").forEach(b => b.onclick = () => { const i = +b.dataset.i; r.tasks[i] = !r.tasks[i]; haptic(); changed(); });
+  const wake = root.querySelector("#wake");
+  if (wake) wake.onchange = () => { r.wake_time = wake.value ? wake.value.replace(/^0/,"") : null; if (r.wake_time) r.tasks[wi] = true; changed(); };
+  const pg = root.querySelector("#pages");
+  if (pg) {
+    const setPages = n => { n = Math.max(0, Math.min(2000, n|0)); r.pages = n || null; r.tasks[bi] = n > 0; changed(); };
+    pg.onchange = () => setPages(+pg.value);
+    root.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { haptic(); setPages((r.pages||0) + (+b.dataset.step)); });
+  }
 }
 
 function renderToday(){
@@ -272,48 +316,28 @@ function renderToday(){
   if (!S.me.children.length) { v.innerHTML = noKids(); $("#cta").classList.add("hidden"); return; }
   const r = S.report, child = S.me.children.find(k => k.id===S.childId);
   const done = r.tasks.filter(Boolean).length, total = r.tasks.length;
-  const wi = S.me.wake_idx, bi = S.me.book_idx;
-  const rows = S.me.tasks.map((t,i) => {
-    let extra = "";
-    if (i===wi) extra = `<div class="extra"><label for="wake">Uyg‘ongan vaqti</label><input id="wake" type="time" value="${r.wake_time ? r.wake_time.padStart(5,"0") : ""}"></div>`;
-    if (i===bi) extra = `<div class="extra"><label for="pages">O‘qilgan bet</label>
-      <span class="step"><button data-step="-5" aria-label="5 bet kamaytirish">−</button><input id="pages" type="number" inputmode="numeric" min="0" max="2000" value="${r.pages||0}"><button data-step="5" aria-label="5 bet qo‘shish">+</button></span></div>`;
-    return `<button class="task" data-i="${i}" aria-pressed="${!!r.tasks[i]}">
-      <span class="n">${i+1}</span><span class="t">${esc(t)}</span>
-      <span class="tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
-    </button>${extra}`;
-  }).join("");
-  const dayIso = S.dayKey === "today" ? S.me.today : S.me.yesterday;
-  const status = r.submitted_at
-    ? `<div class="status ok"><i>✓</i><div>Guruhga soat ${esc(r.submitted_at)} da yuborilgan. O‘zgartirsangiz, guruhdagi xabarni yangilang.</div></div>`
-    : `<div class="status wait"><i>•</i><div>Hali guruhga yuborilmagan. Belgilab bo‘lgach, pastdagi tugmani bosing.</div></div>`;
+  const locked = S.me.locked, dl = esc(S.me.deadline);
+  const g = `«${esc(child.group_title)}»`;
+  let status;
+  if (locked) status = `<div class="status lock"><i>🔒</i><div>Bugungi muddat soat ${dl} da tugadi${r.submitted_at ? "" : ", natija yuborilmay qoldi"}. O‘zgartirish kerak bo‘lsa, sinf rahbariga murojaat qiling.</div></div>`;
+  else if (r.submitted_at) status = `<div class="status ok"><i>✓</i><div>${g} guruhiga soat ${esc(r.submitted_at)} da yuborilgan. Soat ${dl} gacha o‘zgartirib, guruhdagi xabarni yangilashingiz mumkin.</div></div>`;
+  else status = `<div class="status wait"><i>•</i><div>Hali yuborilmagan. Belgilab bo‘lgach, pastdagi tugmani bosing: natija ${g} guruhiga boradi.</div></div>`;
   v.innerHTML = `
     <div class="top">${kidsBar()}
-      <div class="toprow"><div class="seg" role="group" aria-label="Kun">
-        <button data-day="today" aria-pressed="${S.dayKey==='today'}">Bugun</button>
-        <button data-day="yesterday" aria-pressed="${S.dayKey==='yesterday'}">Kecha</button></div>
+      <div class="toprow"><span class="chip ${locked?"off":""}">${locked ? `Muddat tugadi` : `Bugun, soat ${dl} gacha`}</span>
         <span class="saved" id="saved"></span></div>
     </div>
     <section class="dawn">
-      <h1>${esc(child.name)}</h1><div class="date">${fmtDay(dayIso)}, kunlik vazifalar</div>
+      <h1>${esc(child.name)}</h1><div class="date">${fmtDay(S.me.today)}, ${esc(child.group_title)}</div>
       ${dawnSvg(done,total)}
       <div class="count"><b>${done} / ${total}</b><span>${done===total ? "Barchasi bajarildi" : "vazifa bajarildi"}</span></div>
     </section>
     ${status}
-    <div class="list">${rows}</div>`;
+    <div class="list${locked?" locked":""}">${taskListHtml(r, locked)}</div>`;
   bindKids();
-  v.querySelectorAll("[data-day]").forEach(b => b.onclick = async () => { S.dayKey = b.dataset.day; await loadReport(); render(); });
-  v.querySelectorAll(".task").forEach(b => b.onclick = () => {
-    const i = +b.dataset.i; r.tasks[i] = !r.tasks[i]; haptic(); queueSave(); renderToday();
-  });
-  const wake = $("#wake"); if (wake) wake.onchange = () => { r.wake_time = wake.value ? wake.value.replace(/^0/,"") : null; if (r.wake_time) r.tasks[wi] = true; queueSave(); renderToday(); };
-  const pg = $("#pages");
-  if (pg) {
-    const setPages = n => { n = Math.max(0, Math.min(2000, n|0)); r.pages = n || null; r.tasks[bi] = n > 0; queueSave(); renderToday(); };
-    pg.onchange = () => setPages(+pg.value);
-    v.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { haptic(); setPages((r.pages||0) + (+b.dataset.step)); });
-  }
+  if (!locked) bindTaskList(v, r, () => { queueSave(); renderToday(); });
   const cta = $("#cta");
+  if (locked) { cta.classList.add("hidden"); return; }
   cta.classList.remove("hidden");
   cta.textContent = r.submitted_at ? "Guruhdagi xabarni yangilash" : "Guruhga yuborish";
   cta.onclick = submit;
@@ -326,13 +350,16 @@ function queueSave(){
 }
 async function save(submit){
   const r = S.report;
-  const day = S.dayKey === "today" ? S.me.today : S.me.yesterday;
   try {
-    const res = await api("/api/report", { method:"POST", body:{ child_id:S.childId, day, tasks:r.tasks, wake_time:r.wake_time, pages:r.pages, submit } });
+    const res = await api("/api/report", { method:"POST", body:{ child_id:S.childId, day:S.me.today, tasks:r.tasks, wake_time:r.wake_time, pages:r.pages, submit } });
     S.report = res;
     const s = $("#saved"); if (s) s.textContent = "saqlandi";
     return true;
-  } catch(e) { toast(e.message); return false; }
+  } catch(e) {
+    toast(e.message);
+    if (/muddat/i.test(e.message)) { S.me.locked = true; renderToday(); }
+    return false;
+  }
 }
 async function submit(){
   clearTimeout(S.saveTimer);
@@ -392,8 +419,8 @@ async function renderClass(){
   const c = await api(`/api/class?group_id=${S.groupId}&ym=${S.ym}`);
   const t = c.today;
   const pct = t.total ? Math.round(t.submitted*100/t.total) : 0;
-  const todayRows = t.list.map(k => `<div class="row"><span class="dot ${k.submitted?'on':'off'}"></span>
-      <span class="name">${esc(k.name)}</span><span class="meta">${k.submitted ? `${k.done}/${k.total}${k.pages?`, ${k.pages} bet`:""}` : "yubormagan"}</span></div>`).join("")
+  const todayRows = t.list.map(k => `<button class="row click" data-edit="${k.id}"><span class="dot ${k.submitted?'on':'off'}"></span>
+      <span class="name">${esc(k.name)}</span><span class="meta">${k.submitted ? `${k.done}/${k.total}${k.pages?`, ${k.pages} bet`:""}` : "yubormagan"}</span><span class="go" aria-hidden="true">›</span></button>`).join("")
     || `<div class="row"><span class="meta">Hali hech kim farzandini qo‘shmagan. Guruhdagi “Vazifalarni belgilash” xabarini pin qiling.</span></div>`;
   const rank = c.month.ranking.map((k,i) => `<div class="row rank"><span class="place">${i+1}</span>
       <div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><span class="name">${esc(k.name)}</span><span class="pctv">${k.pct}%</span></div>
@@ -403,12 +430,14 @@ async function renderClass(){
   v.innerHTML = `
     <div class="top">${groups.length>1 ? `<select id="grp" aria-label="Guruh">${groups.map(g=>`<option value="${g.id}" ${g.id===S.groupId?"selected":""}>${esc(g.title)}</option>`).join("")}</select>` : `<h2 style="margin:0">${esc(groups[0].title)}</h2>`}</div>
     <div class="sum"><div><b>${t.total}</b><span>o‘quvchi</span></div><div><b>${t.submitted}</b><span>bugun yubordi</span></div><div><b>${t.total-t.submitted}</b><span>yubormadi</span></div><div><b>${pct}%</b><span>faollik</span></div></div>
-    <h2>Bugun</h2><div class="rows">${todayRows}</div>
+    <h2>Bugun</h2><p class="note" style="margin:-6px 0 10px">Ma’lumotni tuzatish yoki o‘tgan kunni kiritish uchun ismni bosing.</p>
+    <div class="rows">${todayRows}</div>
     ${monthHead()}
     <div class="facts"><div><b>${c.month.avg}%</b><span>sinf o‘rtachasi</span></div><div><b>${c.month.days}</b><span>kun</span></div><div><b>${c.month.pages}</b><span>jami bet</span></div></div>
     <div class="rows">${rank || '<div class="row"><span class="meta">Bu oyda ma’lumot yo‘q.</span></div>'}</div>
     <button class="btn2" id="sendMonth">${MONTHS[mo]} hisobotini guruhga yuborish</button>`;
   const g = $("#grp"); if (g) g.onchange = () => { S.groupId = +g.value; renderClass(); };
+  v.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { S.edit = { childId:+b.dataset.edit, day:S.me.today }; S.tab = "edit"; haptic(); render(); });
   bindMonth(renderClass);
   $("#sendMonth").onclick = async () => {
     try { await api("/api/class/send_month", { method:"POST", body:{ group_id:S.groupId, ym:S.ym } }); haptic("medium"); toast("Hisobot guruhga yuborildi"); }
@@ -416,22 +445,70 @@ async function renderClass(){
   };
 }
 
+/* ---------------- Admin: tuzatish ---------------- */
+function isoMinusDays(iso, n){ const [y,m,d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y, m-1, d - n)); return t.toISOString().slice(0,10); }
+async function renderEdit(){
+  const v = $("#view"), E = S.edit;
+  const data = await api(`/api/admin/report?child_id=${E.childId}&day=${E.day}`);
+  E.rep = { tasks:data.tasks, wake_time:data.wake_time, pages:data.pages, submitted_at:data.submitted_at };
+  E.dirty = false;
+  const draw = () => {
+    const r = E.rep, done = r.tasks.filter(Boolean).length;
+    v.innerHTML = `
+      <div class="top"><button class="back" id="back">‹ Sinf</button>
+        <h2 style="margin:0 0 2px">${esc(data.child.name)}</h2><p class="note" style="margin:0 0 10px">${esc(data.child.group_title)}${data.parent_name ? `, ota-ona: ${esc(data.parent_name)}` : ""}</p>
+        <div class="datepick"><label for="eday" class="note" style="margin:0">Sana</label>
+          <input id="eday" type="date" value="${E.day}" min="${isoMinusDays(S.me.today, S.me.admin_edit_days)}" max="${S.me.today}"></div></div>
+      <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} ${done}/${r.tasks.length} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
+      <div class="list">${taskListHtml(r, false)}</div>`;
+    $("#back").onclick = () => { S.tab = "klass"; render(); };
+    $("#eday").onchange = e => { if (e.target.value) { E.day = e.target.value; renderEdit(); } };
+    bindTaskList(v, r, () => { E.dirty = true; draw(); });
+    const cta = $("#cta"); cta.classList.remove("hidden"); cta.textContent = "Saqlash"; cta.disabled = false;
+    cta.onclick = async () => {
+      cta.disabled = true;
+      try { const res = await api("/api/admin/report", { method:"POST", body:{ child_id:E.childId, day:E.day, tasks:r.tasks, wake_time:r.wake_time, pages:r.pages } });
+        E.rep = res; haptic("medium"); toast("Saqlandi"); draw(); }
+      catch(e){ toast(e.message); cta.disabled = false; }
+    };
+  };
+  draw();
+}
+
 /* ---------------- Farzandlar ---------------- */
 function renderKids(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const kids = S.me.children;
+  const groups = S.me.parent.groups;
+  const many = groups.length > 1;
+  // yangi farzand uchun: hali farzandi yo'q guruh, bo'lmasa birinchisi
+  const freeGroup = groups.find(g => !kids.some(k => k.group_id === g.id)) || groups[0];
+  const opts = sel => groups.map(g => `<option value="${g.id}" ${g.id===sel?"selected":""}>${esc(g.title)}</option>`).join("");
   v.innerHTML = `<div class="top"><h2 style="margin:0">Farzandlar</h2></div>
-    <p class="note" style="margin:0 0 12px">Guruh: ${esc(S.me.parent.group.title)}</p>
-    <form class="add" id="addf"><input id="kname" placeholder="Familiya va ism" maxlength="60" autocomplete="off" aria-label="Familiya va ism"><button>Qo‘shish</button></form>
-    <div class="rows">${kids.map(k => `<div class="row"><span class="name">${esc(k.name)}</span><button class="del" data-del="${k.id}">O‘chirish</button></div>`).join("")
-      || '<div class="row"><span class="meta">Hali farzand qo‘shilmagan.</span></div>'}</div>`;
-  $("#addf").onsubmit = async e => {
+    ${groups.length ? `<p class="note" style="margin:0 0 12px">${many ? "Ulangan guruhlar" : "Guruh"}: ${groups.map(g => esc(g.title)).join(", ")}</p>` : ""}
+    ${groups.length ? `<form class="add" id="addf"><input id="kname" placeholder="Familiya va ism" maxlength="60" autocomplete="off" aria-label="Familiya va ism">
+      ${many ? `<select id="kgroup" aria-label="Qaysi guruhda o‘qiydi">${opts(freeGroup.id)}</select>` : ""}<button>Qo‘shish</button></form>` : ""}
+    <div class="rows">${kids.map(k => `<div class="row"><div style="flex:1"><div class="name">${esc(k.name)}</div>
+        ${many ? `<select data-move="${k.id}" aria-label="${esc(k.name)} guruhi">${opts(k.group_id)}</select>` : `<div class="grp">${esc(k.group_title)}</div>`}</div>
+        <button class="del" data-del="${k.id}">O‘chirish</button></div>`).join("")
+      || '<div class="row"><span class="meta">Hali farzand qo‘shilmagan.</span></div>'}</div>
+    <p class="note">Farzandingiz boshqa guruhda o‘qisa, o‘sha guruhdagi «Vazifalarni belgilash» tugmasini bir marta bosing. Shundan keyin u guruh shu yerda tanlash uchun paydo bo‘ladi. Har bir farzandning natijasi o‘z guruhiga yuboriladi.</p>`;
+  const f = $("#addf");
+  if (f) f.onsubmit = async e => {
     e.preventDefault();
     const name = $("#kname").value.trim().replace(/\s+/g," ");
     if (name.length < 2) { toast("Familiya va ismni yozing"); return; }
-    try { const k = await api("/api/children", { method:"POST", body:{ name } }); kids.push(k); S.childId = k.id; haptic("medium"); toast("Qo‘shildi"); renderKids(); }
+    const gsel = $("#kgroup");
+    try { const k = await api("/api/children", { method:"POST", body:{ name, group_id: gsel ? +gsel.value : groups[0].id } });
+      kids.push(k); S.childId = k.id; haptic("medium"); toast(`Qo‘shildi: ${k.group_title}`); renderKids(); }
     catch(err){ toast(err.message); }
   };
+  v.querySelectorAll("[data-move]").forEach(s => s.onchange = async () => {
+    const id = +s.dataset.move;
+    try { const k = await api(`/api/children/${id}`, { method:"PATCH", body:{ group_id:+s.value } });
+      Object.assign(kids.find(x => x.id===id), k); toast(`Endi natija «${k.group_title}» guruhiga boradi`); }
+    catch(err){ toast(err.message); renderKids(); }
+  });
   v.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
     const id = +b.dataset.del, k = kids.find(x => x.id===id);
     const ok = await confirmBox(`${k.name} o‘chirilsinmi? Uning barcha belgilari ham o‘chadi.`);
@@ -452,6 +529,7 @@ async function render(){
     if (S.tab === "today") { if (S.me.children.length) await loadReport(); renderToday(); }
     else if (S.tab === "stats") await renderStats();
     else if (S.tab === "klass") await renderClass();
+    else if (S.tab === "edit") await renderEdit();
     else renderKids();
   } catch(e) { $("#view").innerHTML = `<div class="empty"><b>Yuklab bo‘lmadi</b>${esc(e.message)}</div>`; }
   window.scrollTo(0,0);
@@ -468,6 +546,9 @@ async function boot(){
     return;
   }
   S.tab = S.me.parent ? "today" : "klass";
+  // soat 20:00 bo'lganda ochiq turgan ilova ham yopiladi
+  if (!S.me.locked && S.me.seconds_left > 0 && S.me.seconds_left < 86400)
+    setTimeout(() => { S.me.locked = true; if (S.tab === "today") renderToday(); toast(`Muddat tugadi (${S.me.deadline})`); }, S.me.seconds_left * 1000);
   render();
 }
 
@@ -478,13 +559,14 @@ function demoApi(path, opts){
     const y = new Date(today); y.setDate(y.getDate()-1);
     const tasks = ["Erta uyg‘onish (quyoshdan oldin uyg‘onish)","Badantarbiya / Yugurish","Xonasini tartiblash","Ota-onadan duosini olish, yaxshi ko‘rishini aytib, qo‘llaridan o‘pib ko‘ziga surish","Kitob o‘qish","Ota-onaga yaxshilik qilish"];
     return { today: iso(today), yesterday: iso(y), tasks, reports:{},
-      kids:[{id:1,name:"Joxongirov Shohinur"},{id:2,name:"Joxongirova Madina"}], nextId:3 };
+      groups:[{id:-1,title:"5-A sinf"},{id:-2,title:"3-B sinf"},{id:-3,title:"1-V sinf"}],
+      kids:[{id:1,name:"Joxongirov Shohinur",group_id:-1,group_title:"5-A sinf"},{id:2,name:"Joxongirova Madina",group_id:-2,group_title:"3-B sinf"}], nextId:3 };
   })());
   const q = new URLSearchParams(path.split("?")[1] || "");
   const wait = v => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 120));
   const p = path.split("?")[0];
-  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, yesterday:D.yesterday, tasks:D.tasks, wake_idx:0, book_idx:4,
-    parent:{ group:{ id:-1, title:"5-A sinf ota-onalari" } }, children:D.kids, teacher_groups:[{ id:-1, title:"5-A sinf ota-onalari" }] });
+  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, tasks:D.tasks, wake_idx:0, book_idx:4,
+    parent:{ groups:D.groups }, children:D.kids, teacher_groups:[{ id:-1, title:"5-A sinf" }] });
   if (p === "/api/report" && (opts.method||"GET") === "GET") {
     const k = q.get("child_id")+q.get("day");
     return wait(D.reports[k] || { day:q.get("day"), tasks:[true,false,true,true,false,false], wake_time:"6:30", pages:null, submitted_at:null });
@@ -507,13 +589,21 @@ function demoApi(path, opts){
   }
   if (p === "/api/class") {
     const names = ["Ali Qushchi","Aliyeva Nodira","Joxongirov Shohinur","Karimov Sardor","Nazarova Zebo","Rahimov Bekzod","Toshpo‘latova Malika","Umarov Jasur"];
-    const list = names.map((n,i) => ({ name:n, submitted:i%4!==3, done:6-(i%3), total:6, pages:(i*7)%30 }));
+    const list = names.map((n,i) => ({ id:100+i, name:n, submitted:i%4!==3, done:6-(i%3), total:6, pages:(i*7)%30 }));
     const ranking = names.map((n,i) => ({ name:n, pct:[87,81,74,70,62,55,41,22][i], full:[24,22,20,19,17,15,11,6][i], submitted:[27,26,25,24,22,20,16,9][i], pages:[640,512,498,455,380,301,220,96][i] }));
     return wait({ today:{ total:names.length, submitted:list.filter(x=>x.submitted).length, list },
       month:{ days:27, avg:62, pages:3302, ranking } });
   }
   if (p === "/api/class/send_month") return wait({ ok:true });
-  if (p === "/api/children" && opts.method === "POST") { const k={id:D.nextId++, name:opts.body.name}; D.kids.push(k); return wait(k); }
+  if (p === "/api/admin/report" && (opts.method||"GET") === "GET") {
+    const k = "a"+q.get("child_id")+q.get("day");
+    return wait({ ...(D.reports[k] || { day:q.get("day"), tasks:[true,true,false,true,true,false], wake_time:"6:40", pages:15, submitted_at:"19:12" }),
+      child:{ id:+q.get("child_id"), name:"Karimov Sardor", group_title:"5-A sinf" }, parent_name:"Karimova Dilnoza" });
+  }
+  if (p === "/api/admin/report") { const b = opts.body; D.reports["a"+b.child_id+b.day] = { day:b.day, tasks:b.tasks, wake_time:b.wake_time, pages:b.pages, submitted_at:"20:41" }; return wait(D.reports["a"+b.child_id+b.day]); }
+  const gt = id => (D.groups.find(g => g.id===id) || D.groups[0]).title;
+  if (p === "/api/children" && opts.method === "POST") { const k={id:D.nextId++, name:opts.body.name, group_id:opts.body.group_id, group_title:gt(opts.body.group_id)}; D.kids.push(k); return wait(k); }
+  if (p.startsWith("/api/children/") && opts.method === "PATCH") { const k = D.kids.find(x => x.id === +p.split("/").pop()); k.group_id = opts.body.group_id; k.group_title = gt(k.group_id); return wait(k); }
   if (p.startsWith("/api/children/")) { D.kids = D.kids.filter(k => k.id !== +p.split("/").pop()); return wait({ok:true}); }
   return wait({});
 }
