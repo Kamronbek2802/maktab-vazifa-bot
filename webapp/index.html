@@ -63,6 +63,7 @@ button{cursor:pointer;border:0;background:none}
 .dawn svg{display:block;width:100%;height:auto;margin-top:6px}
 .dawn .count{display:flex;align-items:baseline;justify-content:space-between;margin-top:-4px}
 .dawn .count b{font-family:var(--display);font-weight:700;font-size:34px;letter-spacing:-.02em}
+.dawn .count .pctb{font-family:var(--display);font-weight:500;font-size:16px;margin-left:10px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.14);vertical-align:6px;letter-spacing:0}
 .dawn .count span{font-size:14px;opacity:.8}
 .sun{transition:transform .6s cubic-bezier(.3,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){.sun,.arc-on{transition:none!important}}
@@ -81,6 +82,13 @@ button{cursor:pointer;border:0;background:none}
 .back{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--ink-2);padding:4px 0;margin-bottom:8px}
 .datepick{display:flex;align-items:center;gap:10px;margin:0 0 12px}
 .datepick input{flex:1;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--sheet);color:var(--ink);font-weight:600}
+.row.me{background:var(--saffron-soft)}
+.row.me .name{font-weight:700}
+.rankcard{display:flex;align-items:center;gap:16px;background:var(--night);color:var(--on-night);border-radius:var(--radius-l);padding:16px 18px;margin:4px 0 12px}
+.rankcard .pl{font-family:var(--display);font-weight:700;font-size:40px;line-height:1;letter-spacing:-.03em}
+.rankcard p{font-size:14.5px;opacity:.85}
+.seg.full{display:flex;width:100%}
+.seg.full button{flex:1;padding:7px 4px;font-size:14px}
 .row.click{cursor:pointer;width:100%;text-align:left}
 .row .go{color:var(--ink-3);font-size:18px}
 
@@ -98,6 +106,12 @@ button{cursor:pointer;border:0;background:none}
 .task[aria-pressed="false"] .t{color:var(--ink-2)}
 .extra{display:flex;align-items:center;gap:10px;padding:0 14px 14px 54px;margin-top:-6px}
 .extra label{font-size:14px;color:var(--ink-3)}
+.extra.wrap{flex-wrap:wrap}
+.picks{display:flex;gap:6px;flex-basis:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.picks::-webkit-scrollbar{display:none}
+.pick{flex:none}
+.pick{padding:6px 12px;border-radius:999px;border:1px solid var(--mist);background:var(--paper);font-size:14px;font-weight:500;color:var(--ink-2)}
+.pick[aria-pressed="true"]{background:var(--leaf);border-color:var(--leaf);color:#fff}
 .extra input[type=time]{border:1px solid var(--mist);background:var(--paper);border-radius:var(--radius-s);padding:6px 10px;font-weight:600}
 .step{display:inline-flex;align-items:center;border:1px solid var(--mist);border-radius:var(--radius-s);background:var(--paper)}
 .step button{width:36px;height:34px;font-size:18px;color:var(--ink-2)}
@@ -171,6 +185,13 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 
 .empty{text-align:center;padding:40px 20px;color:var(--ink-2)}
 .empty b{display:block;font-family:var(--display);font-weight:500;font-size:18px;color:var(--ink);margin-bottom:6px}
+.thanks{position:fixed;inset:0;z-index:20;background:rgba(16,22,38,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.thx-card{width:100%;max-width:440px;background:var(--sheet);border-radius:var(--radius-l);padding:26px 20px 18px;text-align:center;animation:thxUp .35s cubic-bezier(.3,.7,.2,1)}
+.thx-sun{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:var(--saffron);box-shadow:0 0 0 12px var(--saffron-soft)}
+.thx-card h3{font-family:var(--display);font-weight:500;font-size:20px;margin-bottom:8px}
+.thx-card p{color:var(--ink-2);font-size:15.5px;margin-bottom:12px}
+@keyframes thxUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.thx-card{animation:none}}
 .toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-80px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14.5px;font-weight:500;z-index:10;transition:transform .25s}
 .toast.show{transform:translate(-50%,0)}
 .demo{font-size:12.5px;text-align:center;color:var(--ink-3);padding:8px 0 0}
@@ -188,6 +209,11 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
   <nav id="nav"></nav>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="thanks" id="thanks" hidden role="dialog" aria-modal="true" aria-labelledby="thx-t">
+  <div class="thx-card"><div class="thx-sun" aria-hidden="true"></div>
+    <h3 id="thx-t"></h3><p id="thx-p"></p>
+    <button class="cta" id="thx-ok" style="width:100%;margin:6px 0 0">Yopish</button></div>
+</div>
 
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -285,29 +311,47 @@ async function loadReport(){
 }
 
 /* Vazifalar ro'yxati — ota-ona ekrani va admin tahriri uchun umumiy */
+// 15 daqiqalik tez tanlash: 5:00 … 7:30
+const WAKE_PICKS = Array.from({length:11}, (_,i) => { const m = 300 + i*15; return `${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`; });
 function taskListHtml(r, locked){
   const wi = S.me.wake_idx, bi = S.me.book_idx, dis = locked ? "disabled" : "";
   return S.me.tasks.map((t,i) => {
     let extra = "";
-    if (i===wi) extra = `<div class="extra"><label for="wake">Uyg‘ongan vaqti</label><input id="wake" type="time" ${dis} value="${r.wake_time ? r.wake_time.padStart(5,"0") : ""}"></div>`;
+    if (i===wi) extra = `<div class="extra wrap"><label for="wake">Uyg‘ongan vaqti</label>
+      <input id="wake" type="time" step="900" ${dis} value="${r.wake_time ? r.wake_time.padStart(5,"0") : ""}">
+      ${locked ? "" : `<div class="picks">${WAKE_PICKS.map(p => `<button type="button" class="pick" data-wake="${p}" aria-pressed="${r.wake_time===p}">${p}</button>`).join("")}</div>`}</div>`;
     if (i===bi) extra = `<div class="extra"><label for="pages">O‘qilgan bet</label>
-      <span class="step"><button data-step="-5" ${dis} aria-label="5 bet kamaytirish">−</button><input id="pages" type="number" inputmode="numeric" min="0" max="2000" ${dis} value="${r.pages||0}"><button data-step="5" ${dis} aria-label="5 bet qo‘shish">+</button></span></div>`;
-    return `<button class="task" data-i="${i}" aria-pressed="${!!r.tasks[i]}" ${dis}>
+      <span class="step"><button type="button" data-step="-1" ${dis} aria-label="1 bet kamaytirish">−</button><input id="pages" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" ${dis} value="${r.pages||""}" placeholder="0"><button type="button" data-step="1" ${dis} aria-label="1 bet qo‘shish">+</button></span></div>`;
+    return `<button type="button" class="task" data-i="${i}" aria-pressed="${!!r.tasks[i]}" ${dis}>
       <span class="n">${i+1}</span><span class="t">${esc(t)}</span>
       <span class="tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
     </button>${extra}`;
   }).join("");
 }
+/* Ro'yxatni qayta chizmasdan holatni yangilaydi — kiritish maydonidan kursor chiqib ketmaydi */
+function syncTaskList(root, r){
+  root.querySelectorAll(".task").forEach(b => b.setAttribute("aria-pressed", String(!!r.tasks[+b.dataset.i])));
+  root.querySelectorAll("[data-wake]").forEach(b => b.setAttribute("aria-pressed", String(r.wake_time === b.dataset.wake)));
+  const wake = root.querySelector("#wake");
+  if (wake && document.activeElement !== wake) wake.value = r.wake_time ? r.wake_time.padStart(5,"0") : "";
+  const pg = root.querySelector("#pages");
+  if (pg && document.activeElement !== pg) pg.value = r.pages || "";
+}
 function bindTaskList(root, r, changed){
   const wi = S.me.wake_idx, bi = S.me.book_idx;
-  root.querySelectorAll(".task").forEach(b => b.onclick = () => { const i = +b.dataset.i; r.tasks[i] = !r.tasks[i]; haptic(); changed(); });
+  const done = () => { syncTaskList(root, r); changed(); };
+  root.querySelectorAll(".task").forEach(b => b.onclick = () => { const i = +b.dataset.i; r.tasks[i] = !r.tasks[i]; haptic(); done(); });
   const wake = root.querySelector("#wake");
-  if (wake) wake.onchange = () => { r.wake_time = wake.value ? wake.value.replace(/^0/,"") : null; if (r.wake_time) r.tasks[wi] = true; changed(); };
+  const setWake = val => { r.wake_time = val ? val.replace(/^0(?=\d:)/,"") : null; if (r.wake_time) r.tasks[wi] = true; done(); };
+  if (wake) { wake.onchange = () => setWake(wake.value); wake.oninput = () => { if (wake.value) setWake(wake.value); }; }
+  root.querySelectorAll("[data-wake]").forEach(b => b.onclick = () => { haptic(); setWake(b.dataset.wake); });
   const pg = root.querySelector("#pages");
   if (pg) {
-    const setPages = n => { n = Math.max(0, Math.min(2000, n|0)); r.pages = n || null; r.tasks[bi] = n > 0; changed(); };
-    pg.onchange = () => setPages(+pg.value);
-    root.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { haptic(); setPages((r.pages||0) + (+b.dataset.step)); });
+    const setPages = n => { n = Math.max(0, Math.min(2000, n|0)); r.pages = n || null; r.tasks[bi] = n > 0; done(); };
+    pg.onfocus = () => pg.select();
+    pg.oninput = () => { pg.value = pg.value.replace(/\D/g, "").slice(0, 4); setPages(+pg.value || 0); };
+    pg.onkeydown = e => { if (e.key === "Enter") pg.blur(); };
+    root.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { haptic(); setPages((r.pages||0) + (+b.dataset.step)); pg.value = r.pages || ""; });
   }
 }
 
@@ -330,12 +374,12 @@ function renderToday(){
     <section class="dawn">
       <h1>${esc(child.name)}</h1><div class="date">${fmtDay(S.me.today)}, ${esc(child.group_title)}</div>
       ${dawnSvg(done,total)}
-      <div class="count"><b>${done} / ${total}</b><span>${done===total ? "Barchasi bajarildi" : "vazifa bajarildi"}</span></div>
+      <div class="count"><b>${done} / ${total}<small class="pctb">${Math.round(done*100/total)}%</small></b><span>${done===total ? "Barchasi bajarildi" : "vazifa bajarildi"}</span></div>
     </section>
     ${status}
     <div class="list${locked?" locked":""}">${taskListHtml(r, locked)}</div>`;
   bindKids();
-  if (!locked) bindTaskList(v, r, () => { queueSave(); renderToday(); });
+  if (!locked) bindTaskList(v, r, () => { queueSave(); updateDawn(); });
   const cta = $("#cta");
   if (locked) { cta.classList.add("hidden"); return; }
   cta.classList.remove("hidden");
@@ -343,6 +387,26 @@ function renderToday(){
   cta.onclick = submit;
 }
 
+function updateDawn(){
+  const r = S.report, done = r.tasks.filter(Boolean).length, total = r.tasks.length;
+  const d = document.querySelector(".dawn"); if (!d) return;
+  d.querySelector("svg").outerHTML = dawnSvg(done, total);
+  d.querySelector(".count").innerHTML = `<b>${done} / ${total}<small class="pctb">${Math.round(done*100/total)}%</small></b><span>${done===total ? "Barchasi bajarildi" : "vazifa bajarildi"}</span>`;
+}
+function showThanks(){
+  const r = S.report, child = S.me.children.find(k => k.id===S.childId);
+  const done = r.tasks.filter(Boolean).length, total = r.tasks.length, pct = Math.round(done*100/total);
+  $("#thx-t").textContent = done === total ? `Barakalla, ${S.me.user.name || ""}!`.replace(", !","!") : `Rahmat, ${S.me.user.name || ""}!`.replace(", !","!");
+  $("#thx-p").innerHTML = (done === total
+      ? `${esc(child.name)} bugun barcha vazifalarni bajardi.`
+      : `${esc(child.name)}ning bugungi natijasi ${done}/${total} (${pct}%).`)
+    + ` Natija «${esc(child.group_title)}» guruhiga yuborildi.<br>Farzandingiz tarbiyasiga e’tibor berib, har kuni belgilab borayotganingiz uchun katta rahmat!`;
+  const m = $("#thanks"); m.hidden = false;
+  try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success"); } catch(e){}
+  const close = () => { m.hidden = true; };
+  $("#thx-ok").onclick = close; m.onclick = e => { if (e.target === m) close(); };
+  $("#thx-ok").focus();
+}
 function queueSave(){
   clearTimeout(S.saveTimer);
   const s = $("#saved"); if (s) s.textContent = "saqlanmoqda…";
@@ -351,8 +415,9 @@ function queueSave(){
 async function save(submit){
   const r = S.report;
   try {
-    const res = await api("/api/report", { method:"POST", body:{ child_id:S.childId, day:S.me.today, tasks:r.tasks, wake_time:r.wake_time, pages:r.pages, submit } });
-    S.report = res;
+    const res = await api("/api/report", { method:"POST", body:{ child_id:S.childId, day:S.me.today, tasks:r.tasks.slice(), wake_time:r.wake_time, pages:r.pages, submit } });
+    // ob'ektni almashtirmaymiz: so'rov ketayotganda kiritilgan o'zgarishlar yo'qolmasin
+    r.submitted_at = res.submitted_at;
     const s = $("#saved"); if (s) s.textContent = "saqlandi";
     return true;
   } catch(e) {
@@ -367,7 +432,11 @@ async function submit(){
   const wasSent = !!S.report.submitted_at;
   const ok = await save(true);
   cta.disabled = false;
-  if (ok) { haptic("medium"); toast(wasSent ? "Guruhdagi xabar yangilandi" : "Guruhga yuborildi"); renderToday(); }
+  if (ok) {
+    haptic("medium"); renderToday();
+    if (wasSent) toast("Guruhdagi xabar yangilandi");
+    else showThanks();
+  }
 }
 
 /* ---------------- Natija ---------------- */
@@ -402,6 +471,7 @@ async function renderStats(){
       <div><b>${m.submitted}</b><span>yuborilgan kun</span></div>
       <div><b>${m.pages}</b><span>o‘qilgan bet</span></div>
     </div>
+    <h2>Sinfdagi o‘rni</h2><div id="rankbox"></div>
     <h2>Kunlar</h2>
     <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d=>`<span class="h">${d}</span>`).join("")}${cells}</div>
     <div class="legend"><span style="--c:var(--leaf)">hammasi bajarilgan</span><span style="--c:var(--saffron)">qisman</span><span style="--c:var(--mist)">yuborilmagan</span></div>
@@ -409,6 +479,30 @@ async function renderStats(){
     <div class="bars">${bars || '<span class="note">Bu oyda hali ma’lumot yo‘q.</span>'}</div>
     <p class="note">Har ustun bir kun. Eng ko‘p: ${maxP>1?maxP:0} bet.</p>`;
   bindKids(); bindMonth(renderStats);
+  loadRank({ child_id:S.childId });
+}
+
+const PERIODS = [["day","Kunlik"],["week","Haftalik"],["month","Oylik"],["all","Umumiy"]];
+async function loadRank(q){
+  const box = $("#rankbox"); if (!box) return;
+  S.rankPeriod = S.rankPeriod || "week";
+  box.innerHTML = `<div class="seg full" role="group" aria-label="Reyting davri">${PERIODS.map(([k,l]) =>
+      `<button data-period="${k}" aria-pressed="${S.rankPeriod===k}">${l}</button>`).join("")}</div><div id="rankbody"><p class="note">Yuklanmoqda…</p></div>`;
+  box.querySelectorAll("[data-period]").forEach(b => b.onclick = () => { S.rankPeriod = b.dataset.period; haptic(); loadRank(q); });
+  let cr;
+  try { cr = await api(`/api/rank?${new URLSearchParams({ ...q, period:S.rankPeriod, ym:S.ym })}`); }
+  catch(e){ $("#rankbody").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  if (!$("#rankbody")) return;
+  const isDay = cr.period === "day";
+  const head = cr.place
+    ? `<div class="rankcard"><div class="pl">${cr.place}</div><p>${cr.place}-o‘rin, ${cr.total} o‘quvchidan. Sinf o‘rtachasi ${cr.avg}%.</p></div>`
+    : `<div class="facts"><div><b>${cr.avg}%</b><span>sinf o‘rtachasi</span></div><div><b>${cr.days}</b><span>kun</span></div><div><b>${cr.pages}</b><span>jami bet</span></div></div>`;
+  const rows = cr.list.map(k => `<div class="row rank${k.me?" me":""}"><span class="place">${k.place}</span>
+      <div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><span class="name">${esc(k.name)}</span><span class="pctv">${k.pct}%</span></div>
+      <div class="meter"><i style="width:${k.pct}%"></i></div>
+      <div class="meta" style="margin-top:4px">${isDay ? (k.submitted ? `${k.done}/${S.me.tasks.length} vazifa` : "yubormagan") : `${k.full} to‘liq kun, ${k.submitted} yuborilgan`}${k.pages ? `, ${k.pages} bet` : ""}</div></div></div>`).join("");
+  $("#rankbody").innerHTML = `<p class="note" style="margin:10px 0">${esc(cr.label)}${isDay ? "" : `, ${cr.days} kun`}. ${isDay ? "Foiz — bugun bajarilgan vazifalar ulushi." : "Foiz — barcha vazifa bajarilgan kunlar ulushi."}</p>
+    ${head}<div class="rows">${rows || '<div class="row"><span class="meta">Ma’lumot yo‘q.</span></div>'}</div>`;
 }
 
 /* ---------------- Sinf (o'qituvchi) ---------------- */
@@ -422,23 +516,18 @@ async function renderClass(){
   const todayRows = t.list.map(k => `<button class="row click" data-edit="${k.id}"><span class="dot ${k.submitted?'on':'off'}"></span>
       <span class="name">${esc(k.name)}</span><span class="meta">${k.submitted ? `${k.done}/${k.total}${k.pages?`, ${k.pages} bet`:""}` : "yubormagan"}</span><span class="go" aria-hidden="true">›</span></button>`).join("")
     || `<div class="row"><span class="meta">Hali hech kim farzandini qo‘shmagan. Guruhdagi “Vazifalarni belgilash” xabarini pin qiling.</span></div>`;
-  const rank = c.month.ranking.map((k,i) => `<div class="row rank"><span class="place">${i+1}</span>
-      <div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><span class="name">${esc(k.name)}</span><span class="pctv">${k.pct}%</span></div>
-      <div class="meter"><i style="width:${k.pct}%"></i></div>
-      <div class="meta" style="margin-top:4px">${k.full} to‘liq kun, ${k.submitted} yuborilgan, ${k.pages} bet</div></div></div>`).join("");
   const [y,mo] = S.ym.split("-").map(Number);
   v.innerHTML = `
     <div class="top">${groups.length>1 ? `<select id="grp" aria-label="Guruh">${groups.map(g=>`<option value="${g.id}" ${g.id===S.groupId?"selected":""}>${esc(g.title)}</option>`).join("")}</select>` : `<h2 style="margin:0">${esc(groups[0].title)}</h2>`}</div>
     <div class="sum"><div><b>${t.total}</b><span>o‘quvchi</span></div><div><b>${t.submitted}</b><span>bugun yubordi</span></div><div><b>${t.total-t.submitted}</b><span>yubormadi</span></div><div><b>${pct}%</b><span>faollik</span></div></div>
     <h2>Bugun</h2><p class="note" style="margin:-6px 0 10px">Ma’lumotni tuzatish yoki o‘tgan kunni kiritish uchun ismni bosing.</p>
     <div class="rows">${todayRows}</div>
-    ${monthHead()}
-    <div class="facts"><div><b>${c.month.avg}%</b><span>sinf o‘rtachasi</span></div><div><b>${c.month.days}</b><span>kun</span></div><div><b>${c.month.pages}</b><span>jami bet</span></div></div>
-    <div class="rows">${rank || '<div class="row"><span class="meta">Bu oyda ma’lumot yo‘q.</span></div>'}</div>
-    <button class="btn2" id="sendMonth">${MONTHS[mo]} hisobotini guruhga yuborish</button>`;
+    <h2>Reyting</h2>${monthHead()}<div id="rankbox"></div>
+    <button class="btn2" id="sendMonth" style="margin-top:14px">${MONTHS[mo]} hisobotini guruhga yuborish</button>`;
   const g = $("#grp"); if (g) g.onchange = () => { S.groupId = +g.value; renderClass(); };
   v.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { S.edit = { childId:+b.dataset.edit, day:S.me.today }; S.tab = "edit"; haptic(); render(); });
   bindMonth(renderClass);
+  loadRank({ group_id:S.groupId });
   $("#sendMonth").onclick = async () => {
     try { await api("/api/class/send_month", { method:"POST", body:{ group_id:S.groupId, ym:S.ym } }); haptic("medium"); toast("Hisobot guruhga yuborildi"); }
     catch(e){ toast(e.message); }
@@ -459,11 +548,11 @@ async function renderEdit(){
         <h2 style="margin:0 0 2px">${esc(data.child.name)}</h2><p class="note" style="margin:0 0 10px">${esc(data.child.group_title)}${data.parent_name ? `, ota-ona: ${esc(data.parent_name)}` : ""}</p>
         <div class="datepick"><label for="eday" class="note" style="margin:0">Sana</label>
           <input id="eday" type="date" value="${E.day}" min="${isoMinusDays(S.me.today, S.me.admin_edit_days)}" max="${S.me.today}"></div></div>
-      <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} ${done}/${r.tasks.length} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
+      <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} <span id="edone">${done}</span>/${r.tasks.length} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
       <div class="list">${taskListHtml(r, false)}</div>`;
     $("#back").onclick = () => { S.tab = "klass"; render(); };
     $("#eday").onchange = e => { if (e.target.value) { E.day = e.target.value; renderEdit(); } };
-    bindTaskList(v, r, () => { E.dirty = true; draw(); });
+    bindTaskList(v, r, () => { E.dirty = true; const n = v.querySelector("#edone"); if (n) n.textContent = r.tasks.filter(Boolean).length; });
     const cta = $("#cta"); cta.classList.remove("hidden"); cta.textContent = "Saqlash"; cta.disabled = false;
     cta.onclick = async () => {
       cta.disabled = true;
@@ -586,6 +675,16 @@ function demoApi(path, opts){
       const r = rnd(), st = r<.62?"full":r<.85?"part":"none", pg = st==="none"?0:Math.round(5+rnd()*35);
       if (st!=="none") sub++; if (st==="full") full++; pages+=pg; return {day:d, day_iso, status:st, pages:pg}; });
     return wait({ ym, days:lim, full, submitted:sub, pages, pct:Math.round(full*100/lim), calendar });
+  }
+  if (p === "/api/rank") {
+    const per = q.get("period"), days = {day:1, week:2, month:27, all:57}[per];
+    const me = D.kids.find(k => k.id === +q.get("child_id"));
+    const base = [["Aliyeva Nodira",[100,100,87,84]],["Karimov Sardor",[83,50,81,79]],["Nazarova Zebo",[67,100,62,70]],["Rahimov Bekzod",[50,50,55,58]],["Umarov Jasur",[0,0,22,31]],["Joxongirov Shohinur",[83,100,74,77]]];
+    const ix = {day:0, week:1, month:2, all:3}[per];
+    const list = base.map(([n,a],i) => ({ name:n, pct:a[ix], full:Math.round(a[ix]*days/100), submitted:Math.min(days, Math.round(a[ix]*days/100)+1), done:Math.round(a[ix]*6/100), pages:(i+2)*7*days, me: !!me && n===me.name }))
+      .sort((a,b) => b.pct-a.pct || b.pages-a.pages).map((r,i) => ({ ...r, place:i+1 }));
+    const label = { day:"Bugun", week:"Shu hafta", month:"Oktabr 2026", all:"Umumiy, 1-sentabrdan beri" }[per];
+    return wait({ period:per, label, days, total:list.length, avg:63, pages:list.reduce((a,b)=>a+b.pages,0), place: me ? (list.find(r=>r.me)||{}).place : null, list });
   }
   if (p === "/api/class") {
     const names = ["Ali Qushchi","Aliyeva Nodira","Joxongirov Shohinur","Karimov Sardor","Nazarova Zebo","Rahimov Bekzod","Toshpo‘latova Malika","Umarov Jasur"];
