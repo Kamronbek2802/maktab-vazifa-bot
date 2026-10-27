@@ -1,0 +1,858 @@
+"""
+Kunlik vazifalar boti + Telegram Mini App (maktab guruhi uchun)
+
+  • Ota-ona: guruhdagi tugma orqali botga kiradi, "Ochish" tugmasi bilan ilovani ochadi,
+    vazifalarni belgilaydi, kitob betini yozadi, "Guruhga yuborish" ni bosadi.
+  • O'qituvchi (guruh admini): ilovadagi "Sinf" bo'limida bugungi va oylik natijalarni ko'radi.
+  • Guruh buyruqlari: /ulash, /hisobot, /oylik, /oylik 9
+  • Har oyning 1-kuni 09:00 da o'tgan oy hisoboti guruhga avtomatik yuboriladi.
+
+Ishga tushirish:
+  • Serverda (Render): BASE_URL yoki RENDER_EXTERNAL_URL bo'lsa — webhook rejimi.
+  • Kompyuterda: BASE_URL bo'lmasa — polling rejimi; ilova http://localhost:8080/app da namuna sifatida ochiladi.
+  • DATABASE_URL (postgres://...) bo'lsa — Postgres, bo'lmasa — vazifalar.db (SQLite).
+"""
+
+import asyncio
+import calendar
+import hashlib
+import html
+import json
+import logging
+import os
+import re
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from zoneinfo import ZoneInfo
+
+from aiohttp import web
+from aiogram import Bot, Dispatcher, F, Router
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ChatType, ParseMode
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.filters import JOIN_TRANSITION, ChatMemberUpdatedFilter, Command, CommandObject, CommandStart
+from aiogram.types import (
+    ChatMemberUpdated,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    MenuButtonWebApp,
+    Message,
+    WebAppInfo,
+)
+from aiogram.utils.deep_linking import create_start_link
+from aiogram.utils.web_app import safe_parse_webapp_init_data
+from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
+from dotenv import load_dotenv
+
+# ============================================================
+#  SOZLAMALAR — vazifalar ro'yxatini shu yerda o'zgartiring
+# ============================================================
+TASKS = [
+    "Erta uyg‘onish (quyoshdan oldin uyg‘onish)",
+    "Badantarbiya / Yugurish",
+    "Xonasini tartiblash",
+    "Ota-onadan duosini olish, yaxshi ko‘rishini aytib, qo‘llaridan o‘pib ko‘ziga surish",
+    "Kitob o‘qish",
+    "Ota-onaga yaxshilik qilish",
+]
+WAKE_TASK_INDEX = 0          # Uyg'onish vaqti yoziladigan vazifa (0 = 1-vazifa). Kerak bo'lmasa: None
+BOOK_TASK_INDEX = 4          # Kitob betlari yoziladigan vazifa (4 = 5-vazifa). Kerak bo'lmasa: None
+MONTHLY_SEND_HOUR = 9        # Oylik hisobot har oyning 1-kuni shu soatdan keyin yuboriladi
+TIMEZONE = ZoneInfo("Asia/Tashkent")
+SQLITE_PATH = "vazifalar.db"
+# ============================================================
+
+MONTHS = ["", "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
+          "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"]
+
+load_dotenv()
+BOT_TOKEN = (os.getenv("BOT_TOKEN") or "").strip()
+DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
+BASE_URL = (os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
+PORT = int(os.getenv("PORT", "8080"))
+WEBAPP_DIR = Path(__file__).parent / "webapp"
+WEBHOOK_SECRET = hashlib.sha256(BOT_TOKEN.encode()).hexdigest()[:32]
+
+logging.basicConfig(level=logging.INFO)
+router = Router()
+GROUP_TYPES = {ChatType.GROUP, ChatType.SUPERGROUP}
+ANON_ADMIN_ID = 1087968824  # Telegram'ning "Group Anonymous Bot" id'si
+
+
+def esc(text) -> str:
+    return html.escape(str(text or ""))
+
+
+def now_local() -> datetime:
+    return datetime.now(TIMEZONE)
+
+
+def today() -> str:
+    return now_local().date().isoformat()
+
+
+def yesterday() -> str:
+    return (now_local().date() - timedelta(days=1)).isoformat()
+
+
+def pretty_date(iso: str) -> str:
+    y, m, d = iso.split("-")
+    return f"{d}.{m}.{y}"
+
+
+def fit_tasks(tasks) -> list:
+    """Vazifalar ro'yxati o'zgargan bo'lsa, eski yozuvlarni moslaydi."""
+    return ([bool(x) for x in tasks] + [False] * len(TASKS))[: len(TASKS)]
+
+
+# ---------------------------- Ma'lumotlar bazasi ----------------------------
+SQLITE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS groups (chat_id INTEGER PRIMARY KEY, title TEXT);
+CREATE TABLE IF NOT EXISTS parents (user_id INTEGER PRIMARY KEY, group_id INTEGER);
+CREATE TABLE IF NOT EXISTS children (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, parent_id INTEGER NOT NULL,
+    group_id INTEGER NOT NULL, name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reports (
+    child_id INTEGER NOT NULL, day TEXT NOT NULL, tasks TEXT NOT NULL, wake_time TEXT,
+    message_id INTEGER, pages INTEGER, submitted_at TEXT, PRIMARY KEY (child_id, day));
+CREATE TABLE IF NOT EXISTS monthly_sent (group_id INTEGER NOT NULL, ym TEXT NOT NULL, PRIMARY KEY (group_id, ym));
+"""
+
+PG_SCHEMA = """
+CREATE TABLE IF NOT EXISTS groups (chat_id BIGINT PRIMARY KEY, title TEXT);
+CREATE TABLE IF NOT EXISTS parents (user_id BIGINT PRIMARY KEY, group_id BIGINT);
+CREATE TABLE IF NOT EXISTS children (
+    id SERIAL PRIMARY KEY, parent_id BIGINT NOT NULL,
+    group_id BIGINT NOT NULL, name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reports (
+    child_id INTEGER NOT NULL, day TEXT NOT NULL, tasks TEXT NOT NULL, wake_time TEXT,
+    message_id BIGINT, pages INTEGER, submitted_at TEXT, PRIMARY KEY (child_id, day));
+CREATE TABLE IF NOT EXISTS monthly_sent (group_id BIGINT NOT NULL, ym TEXT NOT NULL, PRIMARY KEY (group_id, ym));
+"""
+
+
+def _clean_pg_url(url: str) -> str:
+    """asyncpg tushunmaydigan parametrlarni (channel_binding) olib tashlaydi."""
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query) if k != "channel_binding"]
+    scheme = "postgresql" if parts.scheme.startswith("postgres") else parts.scheme
+    return urlunsplit((scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+
+
+class DB:
+    """Postgres (asyncpg) yoki SQLite (aiosqlite) ustida bir xil interfeys.
+    SQL'da '?' ishlatiladi — Postgres uchun $1, $2... ga aylantiriladi."""
+
+    def __init__(self):
+        self.pg = None
+        self.lite = None
+
+    async def connect(self):
+        if DATABASE_URL.startswith("postgres"):
+            import asyncpg
+            self.pg = await asyncpg.create_pool(
+                _clean_pg_url(DATABASE_URL), min_size=1, max_size=4, statement_cache_size=0
+            )
+            async with self.pg.acquire() as con:
+                await con.execute(PG_SCHEMA)
+            logging.info("Postgres bazasiga ulandi")
+        else:
+            import aiosqlite
+            self.lite = await aiosqlite.connect(SQLITE_PATH)
+            self.lite.row_factory = aiosqlite.Row
+            await self.lite.executescript(SQLITE_SCHEMA)
+            cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(reports)")).fetchall()}
+            for col, typ in (("pages", "INTEGER"), ("submitted_at", "TEXT")):
+                if col not in cols:
+                    await self.lite.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
+            await self.lite.commit()
+            logging.info("SQLite bazasi: %s", SQLITE_PATH)
+
+    async def close(self):
+        if self.pg:
+            await self.pg.close()
+        if self.lite:
+            await self.lite.close()
+
+    @staticmethod
+    def _pg_sql(sql: str) -> str:
+        n = 0
+
+        def repl(_):
+            nonlocal n
+            n += 1
+            return f"${n}"
+        return re.sub(r"\?", repl, sql)
+
+    async def fetch(self, sql: str, *args) -> list:
+        if self.pg:
+            async with self.pg.acquire() as con:
+                return [dict(r) for r in await con.fetch(self._pg_sql(sql), *args)]
+        cur = await self.lite.execute(sql, args)
+        return [dict(r) for r in await cur.fetchall()]
+
+    async def fetchrow(self, sql: str, *args):
+        rows = await self.fetch(sql, *args)
+        return rows[0] if rows else None
+
+    async def execute(self, sql: str, *args):
+        if self.pg:
+            async with self.pg.acquire() as con:
+                await con.execute(self._pg_sql(sql), *args)
+            return
+        await self.lite.execute(sql, args)
+        await self.lite.commit()
+
+    async def insert_returning(self, sql: str, *args):
+        if self.pg:
+            return await self.fetchrow(sql, *args)
+        cur = await self.lite.execute(sql, args)
+        row = await cur.fetchone()
+        await self.lite.commit()
+        return dict(row) if row else None
+
+    # --- guruhlar ---
+    async def save_group(self, chat_id: int, title: str):
+        await self.execute(
+            "INSERT INTO groups(chat_id, title) VALUES(?, ?) "
+            "ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title", chat_id, title)
+
+    async def get_group(self, chat_id: int):
+        return await self.fetchrow("SELECT * FROM groups WHERE chat_id=?", chat_id)
+
+    async def all_groups(self):
+        return await self.fetch("SELECT * FROM groups")
+
+    # --- ota-onalar ---
+    async def set_parent_group(self, user_id: int, group_id: int):
+        await self.execute(
+            "INSERT INTO parents(user_id, group_id) VALUES(?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET group_id=excluded.group_id", user_id, group_id)
+
+    async def get_parent_group(self, user_id: int):
+        row = await self.fetchrow("SELECT group_id FROM parents WHERE user_id=?", user_id)
+        return row["group_id"] if row else None
+
+    # --- farzandlar ---
+    async def add_child(self, parent_id: int, group_id: int, name: str) -> dict:
+        return await self.insert_returning(
+            "INSERT INTO children(parent_id, group_id, name) VALUES(?, ?, ?) RETURNING id, name",
+            parent_id, group_id, name)
+
+    async def children_of(self, parent_id: int, group_id: int):
+        return await self.fetch(
+            "SELECT id, name FROM children WHERE parent_id=? AND group_id=? ORDER BY name", parent_id, group_id)
+
+    async def group_children(self, group_id: int):
+        return await self.fetch("SELECT * FROM children WHERE group_id=? ORDER BY name", group_id)
+
+    async def get_child(self, child_id: int, parent_id: int):
+        return await self.fetchrow("SELECT * FROM children WHERE id=? AND parent_id=?", child_id, parent_id)
+
+    async def delete_child(self, child_id: int, parent_id: int):
+        child = await self.get_child(child_id, parent_id)
+        if child:
+            await self.execute("DELETE FROM reports WHERE child_id=?", child_id)
+            await self.execute("DELETE FROM children WHERE id=?", child_id)
+
+    # --- kunlik hisobotlar ---
+    async def get_report(self, child_id: int, day: str) -> dict:
+        row = await self.fetchrow("SELECT * FROM reports WHERE child_id=? AND day=?", child_id, day)
+        if not row:
+            return {"day": day, "tasks": [False] * len(TASKS), "wake_time": None, "pages": None,
+                    "message_id": None, "submitted_at": None}
+        return {"day": day, "tasks": fit_tasks(json.loads(row["tasks"])), "wake_time": row["wake_time"],
+                "pages": row["pages"], "message_id": row["message_id"], "submitted_at": row["submitted_at"]}
+
+    async def save_report(self, child_id: int, day: str, rep: dict):
+        await self.execute(
+            "INSERT INTO reports(child_id, day, tasks, wake_time, pages, message_id, submitted_at) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?) ON CONFLICT(child_id, day) DO UPDATE SET tasks=excluded.tasks, "
+            "wake_time=excluded.wake_time, pages=excluded.pages, message_id=excluded.message_id, "
+            "submitted_at=excluded.submitted_at",
+            child_id, day, json.dumps(rep["tasks"]), rep["wake_time"], rep["pages"],
+            rep["message_id"], rep["submitted_at"])
+
+    async def month_rows(self, child_id: int, year: int, month: int):
+        """Faqat guruhga yuborilgan kunlar."""
+        return await self.fetch(
+            "SELECT day, tasks, pages FROM reports WHERE child_id=? AND day BETWEEN ? AND ? "
+            "AND message_id IS NOT NULL",
+            child_id, f"{year:04d}-{month:02d}-01", f"{year:04d}-{month:02d}-31")
+
+    async def child_month(self, child_id: int, year: int, month: int) -> dict:
+        rows = await self.month_rows(child_id, year, month)
+        full = sum(1 for r in rows if all(fit_tasks(json.loads(r["tasks"]))))
+        pages = sum(r["pages"] or 0 for r in rows)
+        return {"submitted": len(rows), "full": full, "pages": pages}
+
+    async def monthly_sent(self, group_id: int, ym: str) -> bool:
+        return bool(await self.fetchrow("SELECT 1 AS x FROM monthly_sent WHERE group_id=? AND ym=?", group_id, ym))
+
+    async def mark_monthly_sent(self, group_id: int, ym: str):
+        await self.execute(
+            "INSERT INTO monthly_sent(group_id, ym) VALUES(?, ?) ON CONFLICT DO NOTHING", group_id, ym)
+
+
+db = DB()
+
+
+# ---------------------------- Hisob-kitob ----------------------------
+def month_days(year: int, month: int) -> int:
+    """Oy kunlari. Joriy oy uchun — bugungacha o'tgan kunlar. Kelajak oy — 0."""
+    now = now_local()
+    if (year, month) == (now.year, now.month):
+        return now.day
+    if (year, month) > (now.year, now.month):
+        return 0
+    return calendar.monthrange(year, month)[1]
+
+
+def prev_month(year: int, month: int):
+    return (year - 1, 12) if month == 1 else (year, month - 1)
+
+
+def parse_month(arg: str):
+    """'' -> joriy oy; '9' -> shu yilning sentabri (kelajak bo'lsa o'tgan yil); '2026-09', '09.2026'."""
+    now = now_local()
+    arg = (arg or "").strip()
+    if not arg:
+        return now.year, now.month
+    m = re.fullmatch(r"(\d{4})[-./](\d{1,2})", arg)
+    if m:
+        y, mo = int(m.group(1)), int(m.group(2))
+    else:
+        m = re.fullmatch(r"(\d{1,2})(?:[-./](\d{4}))?", arg)
+        if not m:
+            return None
+        mo = int(m.group(1))
+        y = int(m.group(2)) if m.group(2) else (now.year if mo <= now.month else now.year - 1)
+    return (y, mo) if 1 <= mo <= 12 else None
+
+
+def percent(full: int, days: int) -> int:
+    return round(full * 100 / days) if days else 0
+
+
+async def class_month(group_id: int, year: int, month: int) -> dict:
+    days = month_days(year, month)
+    ranking = []
+    for c in await db.group_children(group_id):
+        s = await db.child_month(c["id"], year, month)
+        ranking.append({"name": c["name"], "pct": percent(s["full"], days), **s})
+    ranking.sort(key=lambda s: (-s["pct"], -s["pages"], s["name"]))
+    avg = round(sum(s["pct"] for s in ranking) / len(ranking)) if ranking else 0
+    return {"days": days, "avg": avg, "pages": sum(s["pages"] for s in ranking), "ranking": ranking}
+
+
+async def format_month_report(group_id: int, year: int, month: int) -> str:
+    cm = await class_month(group_id, year, month)
+    now = now_local()
+    title = f"{MONTHS[month]} {year}"
+    if (year, month) == (now.year, now.month):
+        title += f" (1–{cm['days']}-kun holatiga)"
+    lines = [f"📊 <b>Oylik hisobot — {title}</b>", f"📅 Kunlar soni: {cm['days']}", ""]
+    medals = {0: "🥇", 1: "🥈", 2: "🥉"}
+    for i, s in enumerate(cm["ranking"]):
+        medal = medals.get(i, f"{i + 1}.") if s["full"] else f"{i + 1}."
+        lines.append(f"{medal} <b>{esc(s['name'])}</b> — <b>{s['pct']}%</b>")
+        detail = f"     ✅ To‘liq: {s['full']}/{cm['days']} kun · 📝 Topshirgan: {s['submitted']} kun"
+        if BOOK_TASK_INDEX is not None:
+            detail += f" · 📖 {s['pages']} bet"
+        lines.append(detail)
+    if not cm["ranking"]:
+        lines.append("Hali hech kim ro‘yxatdan o‘tmagan.")
+    else:
+        lines += ["", f"📈 Sinf o‘rtacha natijasi: <b>{cm['avg']}%</b>"]
+        if BOOK_TASK_INDEX is not None:
+            lines.append(f"📚 Jami o‘qilgan: <b>{cm['pages']} bet</b>")
+        lines += ["", "<i>To‘liq kun — barcha vazifalar ✅ bajarilib, guruhga yuborilgan kun.</i>"]
+    return "\n".join(lines)
+
+
+def format_report(child_name: str, parent_name: str, day: str, rep: dict) -> str:
+    lines = [f"<b>{esc(child_name)}</b>", "<b>KUNLIK VAZIFALAR</b>", "📌📌📌📌📌", f"📅 {pretty_date(day)}", ""]
+    for i, task in enumerate(TASKS):
+        mark = "✅" if rep["tasks"][i] else "❌"
+        prefix = "☀️" if i == WAKE_TASK_INDEX else ("📖" if i == BOOK_TASK_INDEX else "")
+        extra = ""
+        if i == WAKE_TASK_INDEX and rep["wake_time"]:
+            extra = f" {esc(rep['wake_time'])}"
+        if i == BOOK_TASK_INDEX and rep["pages"]:
+            extra = f" ({rep['pages']} bet)"
+        lines += [f"{prefix}{i + 1}. {esc(task)}{extra} {mark}", ""]
+    lines.append(f"📊 Natija: {sum(rep['tasks'])}/{len(TASKS)}")
+    lines.append(f"👤 Ota-ona: {esc(parent_name)}")
+    return "\n".join(lines)
+
+
+def split_message(text: str, limit: int = 4000):
+    chunks, cur = [], ""
+    for line in text.split("\n"):
+        if len(cur) + len(line) + 1 > limit:
+            chunks.append(cur)
+            cur = ""
+        cur += line + "\n"
+    if cur.strip():
+        chunks.append(cur)
+    return chunks
+
+
+async def send_long(bot: Bot, chat_id: int, text: str):
+    for chunk in split_message(text):
+        await bot.send_message(chat_id, chunk)
+
+
+async def publish_report(bot: Bot, child: dict, parent_name: str, day: str, rep: dict) -> dict:
+    """Guruhga yuboradi yoki shu kungi eski xabarni yangilaydi."""
+    text = format_report(child["name"], parent_name, day, rep)
+    group_id = child["group_id"]
+    if rep["message_id"]:
+        try:
+            await bot.edit_message_text(text, chat_id=group_id, message_id=rep["message_id"])
+            rep["submitted_at"] = now_local().strftime("%H:%M")
+            return rep
+        except TelegramBadRequest as e:
+            if "not modified" in str(e):
+                return rep
+            # xabar o'chirilgan bo'lsa — yangisini yuboramiz
+    msg = await bot.send_message(group_id, text)
+    rep["message_id"] = msg.message_id
+    rep["submitted_at"] = now_local().strftime("%H:%M")
+    return rep
+
+
+# ---------------------------- O'qituvchini aniqlash ----------------------------
+_teacher_cache: dict = {}
+
+
+async def teacher_groups(bot: Bot, user_id: int) -> list:
+    """Foydalanuvchi admin bo'lgan guruhlar (5 daqiqa keshlanadi)."""
+    hit = _teacher_cache.get(user_id)
+    if hit and time.time() - hit[0] < 300:
+        return hit[1]
+    result = []
+    for g in await db.all_groups():
+        try:
+            member = await bot.get_chat_member(g["chat_id"], user_id)
+            if member.status in ("creator", "administrator"):
+                result.append({"id": g["chat_id"], "title": g["title"]})
+        except Exception:
+            pass
+    _teacher_cache[user_id] = (time.time(), result)
+    return result
+
+
+# ---------------------------- Oylik avtomatik yuborish ----------------------------
+_monthly_done: set = set()
+
+
+async def monthly_loop(bot: Bot):
+    """Har oyning 1–7-kunlari MONTHLY_SEND_HOUR dan keyin o'tgan oy hisobotini yuboradi (bir marta)."""
+    while True:
+        try:
+            now = now_local()
+            py, pm = prev_month(now.year, now.month)
+            ym = f"{py:04d}-{pm:02d}"
+            if now.day <= 7 and now.hour >= MONTHLY_SEND_HOUR and ym not in _monthly_done:
+                for g in await db.all_groups():
+                    gid = g["chat_id"]
+                    if await db.monthly_sent(gid, ym):
+                        continue
+                    has_data = False
+                    for c in await db.group_children(gid):
+                        if (await db.child_month(c["id"], py, pm))["submitted"]:
+                            has_data = True
+                            break
+                    if has_data:
+                        try:
+                            await send_long(bot, gid, await format_month_report(gid, py, pm))
+                        except Exception:
+                            logging.exception("Oylik hisobotni %s guruhga yuborib bo'lmadi", gid)
+                            continue
+                    await db.mark_monthly_sent(gid, ym)
+                _monthly_done.add(ym)
+        except Exception:
+            logging.exception("monthly_loop xatosi")
+        await asyncio.sleep(1800)
+
+
+# ---------------------------- Telegram: guruh ----------------------------
+def app_button(text: str = "📱 Ilovani ochish"):
+    return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=f"{BASE_URL}/app"))
+
+
+async def post_group_button(bot: Bot, chat_id: int, title: str):
+    await db.save_group(chat_id, title)
+    link = await create_start_link(bot, f"g{chat_id}")
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✍️ Vazifalarni belgilash", url=link)]])
+    await bot.send_message(
+        chat_id,
+        "Assalomu alaykum, hurmatli ota-onalar! 👋\n\n"
+        "Farzandingizning kunlik vazifalarini belgilash uchun pastdagi tugmani bosing. "
+        "Belgilangan vazifalar shu guruhga avtomatik yuboriladi.",
+        reply_markup=kb,
+    )
+
+
+@router.my_chat_member(ChatMemberUpdatedFilter(JOIN_TRANSITION), F.chat.type.in_(GROUP_TYPES))
+async def bot_added(event: ChatMemberUpdated, bot: Bot):
+    await post_group_button(bot, event.chat.id, event.chat.title or "Guruh")
+
+
+@router.message(Command("ulash", "start"), F.chat.type.in_(GROUP_TYPES))
+async def group_link(message: Message, bot: Bot):
+    await post_group_button(bot, message.chat.id, message.chat.title or "Guruh")
+
+
+async def is_admin(message: Message, bot: Bot) -> bool:
+    if message.sender_chat and message.sender_chat.id == message.chat.id:
+        return True
+    if message.from_user.id == ANON_ADMIN_ID:
+        return True
+    member = await bot.get_chat_member(message.chat.id, message.from_user.id)
+    return member.status in ("creator", "administrator")
+
+
+@router.message(Command("hisobot"), F.chat.type.in_(GROUP_TYPES))
+async def group_report(message: Message, bot: Bot):
+    if not await is_admin(message, bot):
+        await message.reply("Bu buyruq faqat guruh adminlari uchun.")
+        return
+    await db.save_group(message.chat.id, message.chat.title or "Guruh")
+    day = today()
+    children = await db.group_children(message.chat.id)
+    if not children:
+        await message.reply("Hali hech kim farzandini ro‘yxatdan o‘tkazmagan.")
+        return
+    done_lines, missing = [], []
+    for c in children:
+        rep = await db.get_report(c["id"], day)
+        if rep["message_id"]:
+            line = f"✅ {esc(c['name'])} — {sum(rep['tasks'])}/{len(TASKS)}"
+            if BOOK_TASK_INDEX is not None and rep["pages"]:
+                line += f" · 📖 {rep['pages']} bet"
+            done_lines.append(line)
+        else:
+            missing.append(f"❌ {esc(c['name'])}")
+    text = f"📋 <b>Hisobot — {pretty_date(day)}</b>\n\n"
+    text += f"<b>Topshirganlar ({len(done_lines)}):</b>\n" + ("\n".join(done_lines) or "—")
+    text += f"\n\n<b>Topshirmaganlar ({len(missing)}):</b>\n" + ("\n".join(missing) or "—")
+    await send_long(bot, message.chat.id, text)
+
+
+@router.message(Command("oylik"), F.chat.type.in_(GROUP_TYPES))
+async def group_monthly(message: Message, command: CommandObject, bot: Bot):
+    if not await is_admin(message, bot):
+        await message.reply("Bu buyruq faqat guruh adminlari uchun.")
+        return
+    ym = parse_month(command.args)
+    if not ym:
+        await message.reply("Oyni to‘g‘ri yozing. Masalan: <code>/oylik</code>, <code>/oylik 9</code> "
+                            "yoki <code>/oylik 2026-09</code>")
+        return
+    if month_days(*ym) == 0:
+        await message.reply("Bu oy hali boshlanmagan.")
+        return
+    await send_long(bot, message.chat.id, await format_month_report(message.chat.id, *ym))
+
+
+# ---------------------------- Telegram: shaxsiy chat ----------------------------
+@router.message(CommandStart(), F.chat.type == ChatType.PRIVATE)
+async def start_private(message: Message, command: CommandObject):
+    args = command.args or ""
+    if args.startswith("g"):
+        try:
+            gid = int(args[1:])
+            if await db.get_group(gid):
+                await db.set_parent_group(message.from_user.id, gid)
+        except ValueError:
+            pass
+    gid = await db.get_parent_group(message.from_user.id)
+    group = await db.get_group(gid) if gid else None
+    if not BASE_URL:
+        await message.answer("Ilova faqat bot serverda ishlaganda ochiladi. README dagi yo‘riqnomaga qarang.")
+        return
+    text = "Assalomu alaykum! 👋\n\n"
+    if group:
+        text += f"🏫 Guruh: <b>{esc(group['title'])}</b>\n\n"
+    text += ("Farzandingizning kunlik vazifalarini belgilash, kitob betlarini yozish va oylik natijani "
+             "ko‘rish uchun ilovani oching.")
+    if not group:
+        text += "\n\nAgar ota-ona bo‘lsangiz, avval maktab guruhidagi «✍️ Vazifalarni belgilash» tugmasini bosing."
+    await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]))
+
+
+@router.message(F.chat.type == ChatType.PRIVATE)
+async def any_private(message: Message):
+    if BASE_URL:
+        await message.answer("Ilovani ochish uchun pastdagi tugmani bosing.",
+                             reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]))
+
+
+# ---------------------------- Mini App API ----------------------------
+class ApiError(Exception):
+    def __init__(self, msg: str, status: int = 400):
+        super().__init__(msg)
+        self.status = status
+
+
+@web.middleware
+async def api_middleware(request: web.Request, handler):
+    if not request.path.startswith("/api/"):
+        return await handler(request)
+    try:
+        init = request.headers.get("X-Init-Data", "")
+        try:
+            data = safe_parse_webapp_init_data(BOT_TOKEN, init)
+        except ValueError:
+            raise ApiError("Ilovani Telegram ichidan oching.", 401)
+        if not data.user or time.time() - data.auth_date.timestamp() > 7 * 86400:
+            raise ApiError("Sessiya eskirgan. Ilovani yopib, qayta oching.", 401)
+        request["user"] = data.user
+        return await handler(request)
+    except ApiError as e:
+        return web.json_response({"error": str(e)}, status=e.status)
+    except Exception:
+        logging.exception("API xatosi: %s", request.path)
+        return web.json_response({"error": "Serverda xatolik. Birozdan keyin qayta urinib ko‘ring."}, status=500)
+
+
+def _int(value, name="id") -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise ApiError(f"Noto‘g‘ri {name}.")
+
+
+async def _own_child(request, child_id) -> dict:
+    child = await db.get_child(_int(child_id), request["user"].id)
+    if not child:
+        raise ApiError("Farzand topilmadi.", 404)
+    return child
+
+
+def _public(rep: dict) -> dict:
+    return {k: rep[k] for k in ("day", "tasks", "wake_time", "pages", "submitted_at")}
+
+
+async def api_me(request: web.Request):
+    user = request["user"]
+    gid = await db.get_parent_group(user.id)
+    group = await db.get_group(gid) if gid else None
+    children = await db.children_of(user.id, gid) if group else []
+    return web.json_response({
+        "user": {"id": user.id, "name": user.first_name},
+        "today": today(), "yesterday": yesterday(),
+        "tasks": TASKS, "wake_idx": WAKE_TASK_INDEX, "book_idx": BOOK_TASK_INDEX,
+        "parent": {"group": {"id": group["chat_id"], "title": group["title"]}} if group else None,
+        "children": children,
+        "teacher_groups": await teacher_groups(request.app["bot"], user.id),
+    })
+
+
+def _check_day(day: str) -> str:
+    if day not in (today(), yesterday()):
+        raise ApiError("Faqat bugun va kecha uchun belgilash mumkin.")
+    return day
+
+
+async def api_get_report(request: web.Request):
+    child = await _own_child(request, request.query.get("child_id"))
+    day = _check_day(request.query.get("day", ""))
+    return web.json_response(_public(await db.get_report(child["id"], day)))
+
+
+async def api_post_report(request: web.Request):
+    body = await request.json()
+    child = await _own_child(request, body.get("child_id"))
+    day = _check_day(str(body.get("day", "")))
+    rep = await db.get_report(child["id"], day)
+
+    tasks = body.get("tasks")
+    if not isinstance(tasks, list) or len(tasks) != len(TASKS):
+        raise ApiError("Vazifalar ro‘yxati noto‘g‘ri. Ilovani qayta oching.")
+    rep["tasks"] = [bool(x) for x in tasks]
+
+    wake = body.get("wake_time")
+    if wake:
+        m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(wake))
+        if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+            raise ApiError("Uyg‘onish vaqti noto‘g‘ri.")
+        wake = f"{int(m.group(1))}:{m.group(2)}"
+    rep["wake_time"] = wake or None
+
+    pages = body.get("pages")
+    if pages not in (None, ""):
+        pages = _int(pages, "bet soni")
+        if not 0 <= pages <= 2000:
+            raise ApiError("Bet soni 0 dan 2000 gacha bo‘lishi kerak.")
+    rep["pages"] = pages or None
+
+    if body.get("submit"):
+        user = request["user"]
+        parent_name = " ".join(x for x in (user.first_name, user.last_name) if x)
+        try:
+            rep = await publish_report(request.app["bot"], child, parent_name, day, rep)
+        except Exception:
+            logging.exception("Guruhga yuborib bo'lmadi")
+            await db.save_report(child["id"], day, rep)
+            raise ApiError("Guruhga yuborib bo‘lmadi. Bot guruhda borligini tekshiring.", 502)
+    await db.save_report(child["id"], day, rep)
+    return web.json_response(_public(rep))
+
+
+async def api_month(request: web.Request):
+    child = await _own_child(request, request.query.get("child_id"))
+    ym = parse_month(request.query.get("ym", ""))
+    if not ym:
+        raise ApiError("Oy noto‘g‘ri.")
+    year, month = ym
+    days = month_days(year, month)
+    rows = {r["day"]: r for r in await db.month_rows(child["id"], year, month)}
+    cal, full, pages = [], 0, 0
+    for d in range(1, calendar.monthrange(year, month)[1] + 1):
+        iso = f"{year:04d}-{month:02d}-{d:02d}"
+        r = rows.get(iso)
+        if d > days:
+            status, pg = "future", 0
+        elif r:
+            ok = all(fit_tasks(json.loads(r["tasks"])))
+            status, pg = ("full" if ok else "part"), (r["pages"] or 0)
+            full += ok
+            pages += pg
+        else:
+            status, pg = "none", 0
+        cal.append({"day": d, "day_iso": iso, "status": status, "pages": pg})
+    return web.json_response({"ym": f"{year:04d}-{month:02d}", "days": days, "full": full,
+                              "submitted": len(rows), "pages": pages, "pct": percent(full, days),
+                              "calendar": cal})
+
+
+async def api_add_child(request: web.Request):
+    body = await request.json()
+    name = " ".join(str(body.get("name", "")).split())
+    if not 2 <= len(name) <= 60:
+        raise ApiError("Familiya va ismni yozing (2–60 belgi).")
+    gid = await db.get_parent_group(request["user"].id)
+    if not gid or not await db.get_group(gid):
+        raise ApiError("Avval maktab guruhidagi «Vazifalarni belgilash» tugmasini bosing.")
+    return web.json_response(await db.add_child(request["user"].id, gid, name))
+
+
+async def api_delete_child(request: web.Request):
+    await _own_child(request, request.match_info["child_id"])
+    await db.delete_child(int(request.match_info["child_id"]), request["user"].id)
+    return web.json_response({"ok": True})
+
+
+async def _teacher_group(request, group_id) -> int:
+    gid = _int(group_id, "guruh")
+    groups = await teacher_groups(request.app["bot"], request["user"].id)
+    if not any(g["id"] == gid for g in groups):
+        raise ApiError("Bu bo‘lim faqat guruh adminlari uchun.", 403)
+    return gid
+
+
+async def api_class(request: web.Request):
+    gid = await _teacher_group(request, request.query.get("group_id"))
+    ym = parse_month(request.query.get("ym", "")) or (now_local().year, now_local().month)
+    day = today()
+    items = []
+    for c in await db.group_children(gid):
+        rep = await db.get_report(c["id"], day)
+        items.append({"name": c["name"], "submitted": bool(rep["message_id"]),
+                      "done": sum(rep["tasks"]), "total": len(TASKS), "pages": rep["pages"] or 0})
+    items.sort(key=lambda x: (not x["submitted"], x["name"]))
+    return web.json_response({
+        "today": {"total": len(items), "submitted": sum(x["submitted"] for x in items), "list": items},
+        "month": await class_month(gid, *ym),
+    })
+
+
+async def api_send_month(request: web.Request):
+    body = await request.json()
+    gid = await _teacher_group(request, body.get("group_id"))
+    ym = parse_month(str(body.get("ym", "")))
+    if not ym or month_days(*ym) == 0:
+        raise ApiError("Oy noto‘g‘ri.")
+    await send_long(request.app["bot"], gid, await format_month_report(gid, *ym))
+    return web.json_response({"ok": True})
+
+
+async def page_app(request: web.Request):
+    return web.FileResponse(WEBAPP_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+async def page_health(request: web.Request):
+    return web.Response(text="ok")
+
+
+def build_web_app(bot: Bot) -> web.Application:
+    app = web.Application(middlewares=[api_middleware], client_max_size=64 * 1024)
+    app["bot"] = bot
+    async def root(request):
+        raise web.HTTPFound("/app")
+    app.router.add_get("/", root)
+    app.router.add_get("/app", page_app)
+    app.router.add_get("/health", page_health)
+    app.router.add_get("/api/me", api_me)
+    app.router.add_get("/api/report", api_get_report)
+    app.router.add_post("/api/report", api_post_report)
+    app.router.add_get("/api/month", api_month)
+    app.router.add_post("/api/children", api_add_child)
+    app.router.add_delete("/api/children/{child_id}", api_delete_child)
+    app.router.add_get("/api/class", api_class)
+    app.router.add_post("/api/class/send_month", api_send_month)
+    return app
+
+
+# ---------------------------- Ishga tushirish ----------------------------
+async def on_startup(bot: Bot, dispatcher: Dispatcher):
+    await db.connect()
+    asyncio.create_task(monthly_loop(bot))
+    if BASE_URL:
+        await bot.set_webhook(f"{BASE_URL}/webhook", secret_token=WEBHOOK_SECRET,
+                              allowed_updates=dispatcher.resolve_used_update_types())
+        await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(
+            text="Ochish", web_app=WebAppInfo(url=f"{BASE_URL}/app")))
+        logging.info("Webhook o'rnatildi: %s/webhook", BASE_URL)
+    logging.info("Bot ishga tushdi")
+
+
+async def on_shutdown():
+    await db.close()
+    logging.info("Bot to'xtadi")
+
+
+def main():
+    if not BOT_TOKEN:
+        raise SystemExit("BOT_TOKEN topilmadi. .env faylga (yoki serverda Environment bo'limiga) BOT_TOKEN=... yozing.")
+    bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    dp = Dispatcher()
+    dp.include_router(router)
+    dp.startup.register(on_startup)
+    dp.shutdown.register(on_shutdown)
+    app = build_web_app(bot)
+
+    if BASE_URL:
+        # Server rejimi: Telegram yangiliklarni webhook orqali yuboradi
+        SimpleRequestHandler(dispatcher=dp, bot=bot, secret_token=WEBHOOK_SECRET).register(app, path="/webhook")
+        setup_application(app, dp, bot=bot)
+        web.run_app(app, host="0.0.0.0", port=PORT)
+    else:
+        # Kompyuter rejimi: polling + ilova namunasi http://localhost:PORT/app
+        async def run():
+            await bot.delete_webhook()
+            runner = web.AppRunner(app)
+            await runner.setup()
+            await web.TCPSite(runner, "127.0.0.1", PORT).start()
+            logging.info("Ilova namunasi: http://localhost:%s/app", PORT)
+            await dp.start_polling(bot)
+        asyncio.run(run())
+
+
+if __name__ == "__main__":
+    main()
