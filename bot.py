@@ -67,6 +67,9 @@ MONTHLY_SEND_HOUR = 9        # Oylik hisobot har oyning 1-kuni shu soatdan keyin
 REMIND_HOUR = 10             # Shu soatda ota-onalarga eslatma yuboriladi
 DEADLINE_HOUR = 20           # Shu soatgacha ota-ona belgilay oladi; shu soatda guruhga kunlik natijalar e'lon qilinadi
 ADMIN_EDIT_DAYS = 45         # Admin necha kun orqaga qarab tuzata oladi
+TT_DAYS = 6                  # Dars jadvali: dushanba–shanba (shanba sukut bo'yicha o'chiq, admin yoqishi mumkin)
+TT_MAX_LESSONS = 10          # Kuniga eng ko'p darslar
+TT_MAX_TEACHERS = 3          # Bir fanga eng ko'p ustozlar
 TIMEZONE = ZoneInfo("Asia/Tashkent")
 SQLITE_PATH = "vazifalar.db"
 # ============================================================
@@ -134,6 +137,7 @@ CREATE TABLE IF NOT EXISTS reports (
     message_id INTEGER, pages INTEGER, submitted_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS monthly_sent (group_id INTEGER NOT NULL, ym TEXT NOT NULL, PRIMARY KEY (group_id, ym));
 CREATE TABLE IF NOT EXISTS jobs_done (job TEXT NOT NULL, scope INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (job, scope, day));
+CREATE TABLE IF NOT EXISTS timetable (group_id INTEGER PRIMARY KEY, data TEXT NOT NULL, year TEXT, updated_at TEXT, updated_by TEXT);
 """
 
 PG_SCHEMA = """
@@ -148,6 +152,7 @@ CREATE TABLE IF NOT EXISTS reports (
     message_id BIGINT, pages INTEGER, submitted_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS monthly_sent (group_id BIGINT NOT NULL, ym TEXT NOT NULL, PRIMARY KEY (group_id, ym));
 CREATE TABLE IF NOT EXISTS jobs_done (job TEXT NOT NULL, scope BIGINT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (job, scope, day));
+CREATE TABLE IF NOT EXISTS timetable (group_id BIGINT PRIMARY KEY, data TEXT NOT NULL, year TEXT, updated_at TEXT, updated_by TEXT);
 """
 
 
@@ -174,6 +179,11 @@ class DB:
                 _clean_pg_url(DATABASE_URL), min_size=1, max_size=4, statement_cache_size=0
             )
             async with self.pg.acquire() as con:
+                # boshqacha tuzilgan eski "timetable" jadvali bo'lsa — chetga olib qo'yamiz
+                old_tt = await con.fetchval(
+                    "SELECT 1 FROM information_schema.columns WHERE table_name='timetable' AND column_name='weekday'")
+                if old_tt:
+                    await con.execute("ALTER TABLE timetable RENAME TO timetable_old_" + str(int(time.time())))
                 await con.execute(PG_SCHEMA)
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS message_chat BIGINT")
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
@@ -182,6 +192,9 @@ class DB:
             import aiosqlite
             self.lite = await aiosqlite.connect(SQLITE_PATH)
             self.lite.row_factory = aiosqlite.Row
+            tt_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(timetable)")).fetchall()}
+            if "weekday" in tt_cols:
+                await self.lite.execute(f"ALTER TABLE timetable RENAME TO timetable_old_{int(time.time())}")
             await self.lite.executescript(SQLITE_SCHEMA)
             cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(reports)")).fetchall()}
             for col, typ in (("pages", "INTEGER"), ("submitted_at", "TEXT"), ("message_chat", "INTEGER"), ("parent_name", "TEXT")):
@@ -348,6 +361,7 @@ class DB:
         await self.execute(
             "INSERT INTO monthly_sent(group_id, ym) VALUES(?, ?) ON CONFLICT DO NOTHING", group_id, ym)
 
+    # --- dars jadvali ---
     async def set_message(self, child_id: int, day: str, message_id, message_chat):
         await self.execute("UPDATE reports SET message_id=?, message_chat=? WHERE child_id=? AND day=?",
                            message_id, message_chat, child_id, day)
@@ -1254,6 +1268,128 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> di
     }
 
 
+# ---------------------------- Dars jadvali ----------------------------
+def school_year(d=None) -> str:
+    """O'quv yili: sentabrdan avgustgacha. 2026-10 -> '2026–2027'."""
+    d = d or now_local().date()
+    y = d.year if d.month >= 9 else d.year - 1
+    return f"{y}–{y + 1}"
+
+
+def _hhmm(v, what):
+    if v in (None, ""):
+        return None
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(v).strip())
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        raise ApiError(f"{what} noto‘g‘ri: {v}")
+    return f"{int(m.group(1))}:{m.group(2)}"
+
+
+def _clean_text(v, limit):
+    return " ".join(str(v or "").split())[:limit]
+
+
+def clean_timetable(data) -> dict:
+    """Ilovadan kelgan jadvalni tekshiradi va tozalaydi."""
+    if not isinstance(data, dict):
+        raise ApiError("Jadval noto‘g‘ri.")
+    bells = []
+    for i, b in enumerate((data.get("bells") or [])[:TT_MAX_LESSONS]):
+        b = b if isinstance(b, dict) else {}
+        start, end = _hhmm(b.get("start"), f"{i + 1}-dars boshlanishi"), _hhmm(b.get("end"), f"{i + 1}-dars tugashi")
+        bells.append({"start": start, "end": end})
+    days = []
+    raw_days = data.get("days") or []
+    for di in range(TT_DAYS):
+        lessons = raw_days[di] if di < len(raw_days) and isinstance(raw_days[di], list) else []
+        out = []
+        for li, l in enumerate(lessons[:TT_MAX_LESSONS]):
+            l = l if isinstance(l, dict) else {}
+            subject = _clean_text(l.get("subject"), 50)
+            teachers = [t for t in (_clean_text(x, 60) for x in (l.get("teachers") or [])) if t]
+            if len(teachers) > TT_MAX_TEACHERS:
+                raise ApiError(f"Bir fanga ko‘pi bilan {TT_MAX_TEACHERS} ta ustoz kiritiladi.")
+            room = _clean_text(l.get("room"), 20)
+            out.append({"subject": subject, "teachers": teachers, "room": room} if subject else None)
+        while out and out[-1] is None:      # oxiridagi bo'sh darslar kerak emas
+            out.pop()
+        days.append(out)
+    week = 6 if data.get("week") == 6 else 5   # sukut bo'yicha 5 kunlik (shanbasiz); admin shanbani yoqishi mumkin
+    if week == 5:
+        days[5] = []
+    lunch = None
+    raw_l = data.get("lunch")
+    if isinstance(raw_l, dict) and raw_l.get("enabled"):
+        after = _int(raw_l.get("after"), "tushlik o‘rni")
+        if not 1 <= after <= TT_MAX_LESSONS:
+            raise ApiError(f"Tushlik 1- va {TT_MAX_LESSONS}-darslar oralig‘ida bo‘lishi kerak.")
+        lunch = {"enabled": True, "after": after,
+                 "start": _hhmm(raw_l.get("start"), "Tushlik boshlanishi"),
+                 "end": _hhmm(raw_l.get("end"), "Tushlik tugashi")}
+    return {"week": week, "bells": bells, "days": days, "lunch": lunch}
+
+
+async def _timetable_access(request, group_id) -> tuple:
+    """(guruh_id, tahrirlay oladimi). Ota-ona — farzandi shu sinfda yoki shu guruhga ulangan; admin — tahrirlaydi."""
+    gid = _int(group_id, "guruh")
+    user = request["user"]
+    admin = any(g["id"] == gid for g in await teacher_groups(request.app["bot"], user.id))
+    if admin:
+        return gid, True
+    linked = any(g["id"] == gid for g in await db.parent_groups(user.id)) or \
+        any(k["group_id"] == gid for k in await db.children_of(user.id))
+    if not linked:
+        raise ApiError("Bu sinf jadvalini ko‘rish uchun shu guruhga ulaning.", 403)
+    return gid, False
+
+
+async def api_timetable_groups(request: web.Request):
+    """Foydalanuvchi ko'ra oladigan sinflar ro'yxati (jadval bo'limi uchun)."""
+    user = request["user"]
+    teach = await teacher_groups(request.app["bot"], user.id)
+    seen, out = set(), []
+    for g in teach:
+        out.append({"id": g["id"], "title": g["title"], "can_edit": True}); seen.add(g["id"])
+    for k in await db.children_of(user.id):
+        if k["group_id"] not in seen:
+            out.append({"id": k["group_id"], "title": k["group_title"], "can_edit": False}); seen.add(k["group_id"])
+    for g in await db.parent_groups(user.id):
+        if g["id"] not in seen:
+            out.append({"id": g["id"], "title": g["title"], "can_edit": False}); seen.add(g["id"])
+    return web.json_response({"groups": out, "year": school_year(), "weekday": now_local().weekday(),
+                              "max_lessons": TT_MAX_LESSONS, "max_teachers": TT_MAX_TEACHERS, "days": TT_DAYS})
+
+
+async def api_timetable_get(request: web.Request):
+    gid, can_edit = await _timetable_access(request, request.query.get("group_id"))
+    row = await db.fetchrow("SELECT * FROM timetable WHERE group_id=?", gid)
+    group = await db.get_group(gid)
+    data = json.loads(row["data"]) if row else {"week": 5, "bells": [], "days": [[] for _ in range(TT_DAYS)], "lunch": None}
+    data["week"] = 6 if data.get("week") == 6 else 5
+    data.setdefault("lunch", None)
+    return web.json_response({"group_id": gid, "title": group["title"] if group else "", "can_edit": can_edit,
+                              "year": (row or {}).get("year") or school_year(), "data": data,
+                              "updated_at": (row or {}).get("updated_at"), "updated_by": (row or {}).get("updated_by")})
+
+
+async def api_timetable_save(request: web.Request):
+    body = await request.json()
+    gid, can_edit = await _timetable_access(request, body.get("group_id"))
+    if not can_edit:
+        raise ApiError("Jadvalni faqat guruh admini o‘zgartira oladi.", 403)
+    data = clean_timetable(body.get("data"))
+    user = request["user"]
+    who = " ".join(x for x in (user.first_name, user.last_name) if x)
+    when = now_local().strftime("%d.%m.%Y %H:%M")
+    year = school_year()
+    await db.execute(
+        "INSERT INTO timetable(group_id, data, year, updated_at, updated_by) VALUES(?, ?, ?, ?, ?) "
+        "ON CONFLICT(group_id) DO UPDATE SET data=excluded.data, year=excluded.year, "
+        "updated_at=excluded.updated_at, updated_by=excluded.updated_by",
+        gid, json.dumps(data, ensure_ascii=False), year, when, who)
+    return web.json_response({"ok": True, "data": data, "year": year, "updated_at": when, "updated_by": who})
+
+
 async def api_school(request: web.Request):
     """Butun maktab bo'yicha solishtiruv — guruhga ulangan har bir ota-ona va o'qituvchiga ochiq."""
     user = request["user"]
@@ -1379,6 +1515,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/class/send_month", api_send_month)
     app.router.add_get("/api/rank", api_rank)
     app.router.add_get("/api/school", api_school)
+    app.router.add_get("/api/timetable/groups", api_timetable_groups)
+    app.router.add_get("/api/timetable", api_timetable_get)
+    app.router.add_post("/api/timetable", api_timetable_save)
     app.router.add_get("/api/admin/report", api_admin_get_report)
     app.router.add_post("/api/admin/report", api_admin_post_report)
     return app
