@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kunlik vazifalar</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1F2A44; --ink-2:#4A5570; --ink-3:#8A93A8;
+  --paper:#F5F6FA; --sheet:#FFFFFF; --mist:#E3E7EF;
+  --saffron:#F2A33A; --saffron-soft:#FDF0DC;
+  --leaf:#3E8E5E; --leaf-soft:#E2F1E8;
+  --pom:#C8463D; --pom-soft:#FBE7E5;
+  --night:#1F2A44; --night-2:#2C3A5C; --on-night:#F5F6FA;
+  --radius-l:22px; --radius-m:14px; --radius-s:10px;
+  --display:"Unbounded",system-ui,sans-serif;
+  --text:"Onest",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  --ink:#EDEFF5; --ink-2:#B5BCCD; --ink-3:#7F889D;
+  --paper:#121826; --sheet:#1B2335; --mist:#2A3449;
+  --saffron:#F5B04F; --saffron-soft:#3A2E1C;
+  --leaf:#5DB37F; --leaf-soft:#1D3328;
+  --pom:#E0675E; --pom-soft:#3A2224;
+  --night:#0C1220; --night-2:#1D2840; --on-night:#F5F6FA;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--paper);color:var(--ink);font-family:var(--text);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--saffron);outline-offset:2px}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--paper);padding:14px 0 10px}
+.kids{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
+.kids::-webkit-scrollbar{display:none}
+.kid{flex:none;padding:7px 14px;border-radius:999px;background:var(--sheet);border:1px solid var(--mist);font-weight:500;font-size:15px;color:var(--ink-2)}
+.kid[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.kid small{display:block;font-size:12px;font-weight:400;opacity:.75;line-height:1.2}
+.kid:has(small){border-radius:16px;text-align:left;padding:7px 14px 8px}
+.row .grp{font-size:13px;color:var(--ink-3)}
+.row select{width:auto;margin:0;padding:6px 8px;font-size:13px}
+.seg{display:inline-flex;background:var(--sheet);border:1px solid var(--mist);border-radius:999px;padding:3px}
+.seg button{padding:6px 16px;border-radius:999px;font-weight:500;font-size:15px;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--saffron-soft);color:var(--ink)}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.saved{font-size:13px;color:var(--ink-3)}
+
+/* dawn card — the one bold element */
+.dawn{position:relative;overflow:hidden;border-radius:var(--radius-l);color:var(--on-night);
+  background:
+    radial-gradient(90% 55% at 50% 100%, color-mix(in srgb,var(--saffron) 38%,transparent) 0%, transparent 70%),
+    linear-gradient(180deg,var(--night) 0%,var(--night-2) 100%);
+  padding:18px 18px 16px;margin:6px 0 14px}
+.dawn h1{font-family:var(--display);font-weight:500;font-size:19px;line-height:1.25;letter-spacing:-.01em}
+.dawn .date{font-size:14px;opacity:.75;margin-top:2px}
+.dawn svg{display:block;width:100%;height:auto;margin-top:6px}
+.dawn .count{display:flex;align-items:baseline;justify-content:space-between;margin-top:-4px}
+.dawn .count b{font-family:var(--display);font-weight:700;font-size:34px;letter-spacing:-.02em}
+.dawn .count .pctb{font-family:var(--display);font-weight:500;font-size:16px;margin-left:10px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.14);vertical-align:6px;letter-spacing:0}
+.dawn .count span{font-size:14px;opacity:.8}
+.sun{transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){.sun,.arc-on{transition:none!important}}
+
+.status{display:flex;gap:10px;align-items:flex-start;border-radius:var(--radius-m);padding:12px 14px;margin-bottom:14px;font-size:14.5px}
+.status.ok{background:var(--leaf-soft);color:var(--ink)}
+.status.wait{background:var(--saffron-soft)}
+.status i{font-style:normal;font-size:18px;line-height:1.2}
+.status.lock{background:var(--pom-soft)}
+.status.admin{background:var(--saffron-soft)}
+.chip{display:inline-block;padding:6px 14px;border-radius:999px;background:var(--saffron-soft);font-size:14px;font-weight:500;color:var(--ink)}
+.chip.off{background:var(--pom-soft)}
+.list.locked .task{cursor:default}
+.list.locked .t{color:var(--ink-2)!important}
+.list.locked .task[aria-pressed="false"] .tick{border-style:dashed}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--ink-2);padding:4px 0;margin-bottom:8px}
+.datepick{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.datepick input{flex:1;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--sheet);color:var(--ink);font-weight:600}
+.row.me{background:var(--saffron-soft)}
+.row.me .name{font-weight:700}
+.rankcard{display:flex;align-items:center;gap:16px;background:var(--night);color:var(--on-night);border-radius:var(--radius-l);padding:16px 18px;margin:4px 0 12px}
+.rankcard .pl{font-family:var(--display);font-weight:700;font-size:40px;line-height:1;letter-spacing:-.03em}
+.rankcard p{font-size:14.5px;opacity:.85}
+.seg.full{display:flex;width:100%}
+.seg.full button{flex:1;padding:7px 4px;font-size:14px}
+.medal{font-size:17px}
+.mcard{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l);padding:14px 16px;margin-bottom:10px}
+.mcard.kidcard{border-color:var(--saffron);box-shadow:inset 4px 0 0 var(--saffron)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mt{font-weight:600;font-size:16px}
+.ms{font-size:13px;color:var(--ink-3)}
+.mplace{text-align:right;flex:none}
+.mplace b{display:block;font-family:var(--display);font-weight:700;font-size:28px;line-height:1.05;letter-spacing:-.02em}
+.mplace span{font-size:12.5px;color:var(--ink-3)}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.mstats div{background:var(--paper);border-radius:var(--radius-s);padding:8px 10px}
+.mstats b{display:block;font-family:var(--display);font-weight:500;font-size:17px}
+.mstats span{font-size:12px;color:var(--ink-3)}
+.mlist{list-style:none;margin-top:10px}
+.mlist li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid var(--mist);font-size:14.5px}
+.mlist li span{color:var(--ink-2)}
+.mlist li b{font-weight:600;text-align:right}
+.mlist li small{display:block;font-weight:400;font-size:12.5px;color:var(--ink-3)}
+@media (max-width:370px){nav button{font-size:11px}}
+.tcard{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l);padding:14px 16px;margin-bottom:10px}
+.tcard h3{display:flex;align-items:baseline;gap:8px;font-size:15.5px;font-weight:600;line-height:1.35;margin-bottom:8px}
+.tcard .tn{flex:none;font-family:var(--display);font-size:12px;color:var(--ink-3);font-weight:500}
+.bestcls{display:flex;justify-content:space-between;gap:8px;background:var(--leaf-soft);border-radius:var(--radius-s);padding:8px 10px;font-size:14px;margin-bottom:8px}
+.bestcls span{color:var(--ink-2)}
+.tnote{font-size:13px;color:var(--ink-3);margin:2px 0 4px}
+.leaders{list-style:none;counter-reset:l}
+.leaders li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-top:1px solid var(--mist);font-size:14.5px}
+.leaders li:first-child{border-top:0}
+.leaders li small{color:var(--ink-3);font-size:12.5px;margin-left:4px}
+.leaders li b{font-family:var(--display);font-weight:500;font-size:14px;white-space:nowrap}
+.leaders li.me{background:var(--saffron-soft);margin:0 -8px;padding:6px 8px;border-radius:8px}
+.row.click{cursor:pointer;width:100%;text-align:left}
+.row .go{color:var(--ink-3);font-size:18px}
+
+/* task list: one grouped sheet, not a pile of cards */
+.list{background:var(--sheet);border-radius:var(--radius-l);border:1px solid var(--mist);overflow:hidden}
+.task{display:grid;grid-template-columns:28px 1fr 34px;gap:12px;align-items:center;padding:14px 14px;width:100%;text-align:left}
+.task + .task,.task + .extra,.extra + .task{border-top:1px solid var(--mist)}
+.task .n{font-family:var(--display);font-size:13px;color:var(--ink-3);text-align:center}
+.task .t{font-size:15.5px;line-height:1.35}
+.tick{width:34px;height:34px;border-radius:50%;border:2px solid var(--mist);display:grid;place-items:center;transition:background .15s,border-color .15s}
+.tick svg{opacity:0;transform:scale(.6);transition:all .15s}
+.task[aria-pressed="true"] .tick{background:var(--leaf);border-color:var(--leaf)}
+.task[aria-pressed="true"] .tick svg{opacity:1;transform:none}
+.task[aria-pressed="true"] .t{color:var(--ink)}
+.task[aria-pressed="false"] .t{color:var(--ink-2)}
+.extra{display:flex;align-items:center;gap:10px;padding:0 14px 14px 54px;margin-top:-6px}
+.extra label{font-size:14px;color:var(--ink-3)}
+.extra.wrap{flex-wrap:wrap}
+.picks{display:flex;gap:6px;flex-basis:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.picks::-webkit-scrollbar{display:none}
+.pick{flex:none}
+.pick{padding:6px 12px;border-radius:999px;border:1px solid var(--mist);background:var(--paper);font-size:14px;font-weight:500;color:var(--ink-2)}
+.pick[aria-pressed="true"]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.extra input[type=time]{border:1px solid var(--mist);background:var(--paper);border-radius:var(--radius-s);padding:6px 10px;font-weight:600}
+.step{display:inline-flex;align-items:center;border:1px solid var(--mist);border-radius:var(--radius-s);background:var(--paper)}
+.step button{width:36px;height:34px;font-size:18px;color:var(--ink-2)}
+.step input{width:56px;border:0;background:transparent;text-align:center;font-weight:600;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{-webkit-appearance:none}
+
+/* bottom */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--mist);padding-bottom:env(safe-area-inset-bottom)}
+.cta{display:block;width:calc(100% - 32px);max-width:488px;margin:10px auto 6px;padding:14px;border-radius:var(--radius-m);background:var(--saffron);color:#1F2A44;font-weight:700;font-size:16px}
+.cta[disabled]{opacity:.5}
+.cta.hidden{display:none}
+nav{display:flex;max-width:520px;margin:0 auto}
+nav button{flex:1;min-width:0;padding:8px 2px 10px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--ink-3)}
+nav button svg{width:24px;height:24px}
+nav button[aria-current="page"]{color:var(--ink)}
+nav button[aria-current="page"] svg{color:var(--saffron)}
+
+/* results */
+h2{font-family:var(--display);font-weight:500;font-size:18px;margin:4px 0 12px;letter-spacing:-.01em}
+.month{display:flex;align-items:center;justify-content:space-between;margin:6px 0 14px}
+.month b{font-weight:600;font-size:17px}
+.month button{width:40px;height:40px;border-radius:50%;background:var(--sheet);border:1px solid var(--mist);font-size:18px}
+.month button[disabled]{opacity:.35}
+.big{display:flex;gap:16px;align-items:center;background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l);padding:16px}
+.big .pct{font-family:var(--display);font-weight:700;font-size:44px;line-height:1;letter-spacing:-.03em}
+.big p{font-size:14.5px;color:var(--ink-2)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 18px}
+.facts div{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-m);padding:10px 12px}
+.facts b{display:block;font-family:var(--display);font-weight:500;font-size:20px}
+.facts span{font-size:12.5px;color:var(--ink-3)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:8px}
+.cal .h{font-size:12px;color:var(--ink-3);text-align:center}
+.cal .d{aspect-ratio:1;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:500;background:var(--paper);border:1px solid var(--mist);color:var(--ink-3)}
+.cal .full{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.cal .part{background:var(--saffron-soft);border-color:var(--saffron);color:var(--ink)}
+.cal .none{background:var(--sheet)}
+.cal .future{opacity:.35}
+.cal .today{box-shadow:inset 0 0 0 2px var(--ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3);margin-bottom:20px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-m);padding:10px}
+.bars i{flex:1;background:var(--saffron);border-radius:3px 3px 0 0;min-height:2px}
+.bars i.zero{background:var(--mist)}
+.note{font-size:13px;color:var(--ink-3);margin-top:8px}
+
+/* class */
+.sum{display:flex;justify-content:space-between;background:var(--night);color:var(--on-night);border-radius:var(--radius-l);padding:16px 18px;margin-bottom:14px}
+.sum div{display:flex;flex-direction:column}
+.sum b{font-family:var(--display);font-weight:500;font-size:24px}
+.sum span{font-size:12.5px;opacity:.75}
+.rows{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l);overflow:hidden;margin-bottom:20px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.row + .row{border-top:1px solid var(--mist)}
+.row .name{flex:1;font-weight:500}
+.row .meta{font-size:13px;color:var(--ink-3)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.dot.on{background:var(--leaf)} .dot.off{background:var(--pom)}
+.rank .place{width:26px;font-family:var(--display);font-size:13px;color:var(--ink-3);text-align:center}
+.meter{height:6px;border-radius:3px;background:var(--mist);margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--leaf)}
+.rank .pctv{font-family:var(--display);font-size:15px}
+.btn2{width:100%;padding:13px;border-radius:var(--radius-m);border:1px solid var(--ink);font-weight:600;margin-bottom:20px}
+select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--sheet);margin-bottom:12px;color:var(--ink)}
+
+/* children */
+.add{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.add select{flex:1 1 60%;width:auto;margin:0}
+.add input{flex:1 1 100%;padding:12px 14px;border-radius:var(--radius-m);border:1px solid var(--mist);background:var(--sheet)}
+.add button{flex:1 1 30%;padding:12px 18px;border-radius:var(--radius-m);background:var(--ink);color:var(--paper);font-weight:600}
+.del{color:var(--pom);font-size:14px;font-weight:500;padding:6px}
+
+.empty{text-align:center;padding:40px 20px;color:var(--ink-2)}
+.empty b{display:block;font-family:var(--display);font-weight:500;font-size:18px;color:var(--ink);margin-bottom:6px}
+.thanks{position:fixed;inset:0;z-index:20;background:rgba(16,22,38,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.thx-card{width:100%;max-width:440px;background:var(--sheet);border-radius:var(--radius-l);padding:26px 20px 18px;text-align:center;animation:thxUp .35s cubic-bezier(.3,.7,.2,1)}
+.thx-sun{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:var(--saffron);box-shadow:0 0 0 12px var(--saffron-soft)}
+.thx-card h3{font-family:var(--display);font-weight:500;font-size:20px;margin-bottom:8px}
+.thx-card p{color:var(--ink-2);font-size:15.5px;margin-bottom:12px}
+@keyframes thxUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.thx-card{animation:none}}
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-80px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14.5px;font-weight:500;z-index:10;transition:transform .25s}
+.toast.show{transform:translate(-50%,0)}
+.demo{font-size:12.5px;text-align:center;color:var(--ink-3);padding:8px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demo" id="demo" hidden>Namuna rejimi — haqiqiy ma'lumotlar Telegram ichida ko‘rinadi</div>
+  <main id="view"></main>
+</div>
+
+<div class="dock">
+  <button class="cta hidden" id="cta"></button>
+  <nav id="nav"></nav>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="thanks" id="thanks" hidden role="dialog" aria-modal="true" aria-labelledby="thx-t">
+  <div class="thx-card"><div class="thx-sun" aria-hidden="true"></div>
+    <h3 id="thx-t"></h3><p id="thx-p"></p>
+    <button class="cta" id="thx-ok" style="width:100%;margin:6px 0 0">Yopish</button></div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+const INIT = tg && tg.initData ? tg.initData : "";
+const DEMO = !INIT;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MONTHS = ["","Yanvar","Fevral","Mart","Aprel","May","Iyun","Iyul","Avgust","Sentabr","Oktabr","Noyabr","Dekabr"];
+const MONTHS_GEN = ["","yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
+const fmtDay = iso => { const [y,m,d] = iso.split("-").map(Number); return `${d}-${MONTHS_GEN[m]}`; };
+const haptic = t => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t || "light"); } catch(e){} };
+
+if (tg) {
+  tg.ready(); tg.expand();
+  if (tg.colorScheme === "dark") document.documentElement.dataset.theme = "dark";
+  try { tg.setHeaderColor(getComputedStyle(document.documentElement).getPropertyValue("--paper").trim()); } catch(e){}
+} else if (matchMedia("(prefers-color-scheme: dark)").matches) {
+  document.documentElement.dataset.theme = "dark";
+}
+
+/* ---------------- API (with demo fallback) ---------------- */
+async function api(path, opts = {}) {
+  if (DEMO) return demoApi(path, opts);
+  const res = await fetch(path, {
+    method: opts.method || "GET",
+    headers: { "Content-Type": "application/json", "X-Init-Data": INIT },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Server javob bermadi. Birozdan keyin qayta urinib ko‘ring.");
+  return data;
+}
+
+/* ---------------- state ---------------- */
+const S = { me:null, tab:"today", childId:null, dayKey:"today", report:null, ym:null, groupId:null, saveTimer:null };
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
+
+const ICONS = {
+  today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M7 17a5 5 0 0 1 10 0M12 7V4M5.6 10.6 3.5 8.5M18.4 10.6l2.1-2.1"/></svg>',
+  stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  klass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 19a4 4 0 0 1 6 0"/></svg>',
+  kids:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+  school:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 5l9 5-9 5-9-5Z"/><path d="M7 12.2V16c1.5 1.4 3.2 2 5 2s3.5-.6 5-2v-3.8M21 10v5"/></svg>',
+};
+
+function tabs(){
+  const t = [];
+  if (S.me.parent) t.push(["today","Bugun"],["stats","Natija"]);
+  if (S.me.teacher_groups.length) t.push(["klass","Sinf"]);
+  t.push(["school","Maktab"]);
+  if (S.me.parent) t.push(["kids","Farzandlar"]);
+  return t;
+}
+function renderNav(){
+  const t = tabs();
+  $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
+    `<button data-tab="${k}" ${(S.tab==="edit"?"klass":S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+  $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; haptic(); render(); });
+}
+
+function kidsBar(){
+  const kids = S.me.children;
+  if (kids.length < 2) return "";
+  const many = S.me.parent && S.me.parent.groups.length > 1;
+  return `<div class="kids">${kids.map(k =>
+    `<button class="kid" data-kid="${k.id}" aria-pressed="${k.id===S.childId}">${esc(k.name)}${many ? `<small>${esc(k.group_title)}</small>` : ""}</button>`).join("")}</div>`;
+}
+function bindKids(){
+  document.querySelectorAll("[data-kid]").forEach(b => b.onclick = () => { S.childId = +b.dataset.kid; haptic(); render(); });
+}
+function noKids(){
+  return `<div class="empty"><b>Farzandingizni qo‘shing</b>Ism-familiyasini bir marta kiritasiz, keyin har kuni vazifalarni belgilaysiz.<br><br>
+  <button class="cta" style="width:auto;padding:12px 22px" onclick="S.tab='kids';render()">Farzand qo‘shish</button></div>`;
+}
+
+/* ---------------- Bugun ---------------- */
+function dawnSvg(done, total){
+  const p = total ? done/total : 0;
+  // the sun climbs from the left horizon to the zenith as tasks are done
+  const a = Math.PI - p * Math.PI / 2;
+  const cx = 160 + 130*Math.cos(a), cy = 120 - 100*Math.sin(a);
+  return `<svg viewBox="0 -12 320 142" aria-hidden="true">
+    <path d="M30 120 A130 100 0 0 1 160 20" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2" stroke-dasharray="3 6"/>
+    <path class="arc-on" d="M30 120 A130 100 0 0 1 160 20" fill="none" stroke="var(--saffron)" stroke-width="3" stroke-linecap="round"
+      pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${1-p}" style="transition:stroke-dashoffset .6s"/>
+    <line x1="0" y1="120" x2="320" y2="120" stroke="rgba(255,255,255,.25)"/>
+    <g class="sun" style="transform:translate(${cx}px,${cy}px)">
+      <circle r="${p>=1?16:12}" fill="var(--saffron)"/>
+      <circle r="${p>=1?26:20}" fill="var(--saffron)" opacity=".18"/>
+    </g>
+  </svg>`;
+}
+
+async function loadReport(){
+  S.report = await api(`/api/report?child_id=${S.childId}&day=${S.me.today}`);
+}
+
+/* Vazifalar ro'yxati — ota-ona ekrani va admin tahriri uchun umumiy */
+// 15 daqiqalik tez tanlash: 5:00 … 7:30
+const WAKE_PICKS = Array.from({length:11}, (_,i) => { const m = 300 + i*15; return `${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`; });
+function taskListHtml(r, locked){
+  const wi = S.me.wake_idx, bi = S.me.book_idx, dis = locked ? "disabled" : "";
+  return S.me.tasks.map((t,i) => {
+    let extra = "";
+    if (i===wi) extra = `<div class="extra wrap"><label for="wake">Uyg‘ongan vaqti</label>
+      <input id="wake" type="time" step="900" ${dis} value="${r.wake_time ? r.wake_time.padStart(5,"0") : ""}">
+      ${locked ? "" : `<div class="picks">${WAKE_PICKS.map(p => `<button type="button" class="pick" data-wake="${p}" aria-pressed="${r.wake_time===p}">${p}</button>`).join("")}</div>`}</div>`;
+    if (i===bi) extra = `<div class="extra"><label for="pages">O‘qilgan bet</label>
+      <span class="step"><button type="button" data-step="-1" ${dis} aria-label="1 bet kamaytirish">−</button><input id="pages" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" ${dis} value="${r.pages||""}" placeholder="0"><button type="button" data-step="1" ${dis} aria-label="1 bet qo‘shish">+</button></span></div>`;
+    return `<button type="button" class="task" data-i="${i}" aria-pressed="${!!r.tasks[i]}" ${dis}>
+      <span class="n">${i+1}</span><span class="t">${esc(t)}</span>
+      <span class="tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+    </button>${extra}`;
+  }).join("");
+}
+/* Ro'yxatni qayta chizmasdan holatni yangilaydi — kiritish maydonidan kursor chiqib ketmaydi */
+function syncTaskList(root, r){
+  root.querySelectorAll(".task").forEach(b => b.setAttribute("aria-pressed", String(!!r.tasks[+b.dataset.i])));
+  root.querySelectorAll("[data-wake]").forEach(b => b.setAttribute("aria-pressed", String(r.wake_time === b.dataset.wake)));
+  const wake = root.querySelector("#wake");
+  if (wake && document.activeElement !== wake) wake.value = r.wake_time ? r.wake_time.padStart(5,"0") : "";
+  const pg = root.querySelector("#pages");
+  if (pg && document.activeElement !== pg) pg.value = r.pages || "";
+}
+function bindTaskList(root, r, changed){
+  const wi = S.me.wake_idx, bi = S.me.book_idx;
+  const done = () => { syncTaskList(root, r); changed(); };
+  root.querySelectorAll(".task").forEach(b => b.onclick = () => { const i = +b.dataset.i; r.tasks[i] = !r.tasks[i]; haptic(); done(); });
+  const wake = root.querySelector("#wake");
+  const setWake = val => { r.wake_time = val ? val.replace(/^0(?=\d:)/,"") : null; if (r.wake_time) r.tasks[wi] = true; done(); };
+  if (wake) { wake.onchange = () => setWake(wake.value); wake.oninput = () => { if (wake.value) setWake(wake.value); }; }
+  root.querySelectorAll("[data-wake]").forEach(b => b.onclick = () => { haptic(); setWake(b.dataset.wake); });
+  const pg = root.querySelector("#pages");
+  if (pg) {
+    const setPages = n => { n = Math.max(0, Math.min(2000, n|0)); r.pages = n || null; r.tasks[bi] = n > 0; done(); };
+    pg.onfocus = () => pg.select();
+    pg.oninput = () => { pg.value = pg.value.replace(/\D/g, "").slice(0, 4); setPages(+pg.value || 0); };
+    pg.onkeydown = e => { if (e.key === "Enter") pg.blur(); };
+    root.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { haptic(); setPages((r.pages||0) + (+b.dataset.step)); pg.value = r.pages || ""; });
+  }
+}
+
+function renderToday(){
+  const v = $("#view");
+  if (!S.me.children.length) { v.innerHTML = noKids(); $("#cta").classList.add("hidden"); return; }
+  const r = S.report, child = S.me.children.find(k => k.id===S.childId);
+  const done = r.tasks.filter(Boolean).length, total = r.tasks.length;
+  const locked = S.me.locked, dl = esc(S.me.deadline);
+  const g = `«${esc(child.group_title)}»`;
+  let status;
+  if (locked) status = `<div class="status lock"><i>🔒</i><div>Bugungi muddat soat ${dl} da tugadi${r.submitted_at ? "" : ", natija yuborilmay qoldi"}. O‘zgartirish kerak bo‘lsa, sinf rahbariga murojaat qiling.</div></div>`;
+  else if (r.submitted_at) status = `<div class="status ok"><i>✓</i><div>${g} guruhiga soat ${esc(r.submitted_at)} da yuborilgan. Soat ${dl} gacha o‘zgartirib, guruhdagi xabarni yangilashingiz mumkin.</div></div>`;
+  else status = `<div class="status wait"><i>•</i><div>Hali yuborilmagan. Belgilab bo‘lgach, pastdagi tugmani bosing: natija ${g} guruhiga boradi.</div></div>`;
+  v.innerHTML = `
+    <div class="top">${kidsBar()}
+      <div class="toprow"><span class="chip ${locked?"off":""}">${locked ? `Muddat tugadi` : `Bugun, soat ${dl} gacha`}</span>
+        <span class="saved" id="saved"></span></div>
+    </div>
+    <section class="dawn">
+      <h1>${esc(child.name)}</h1><div class="date">${fmtDay(S.me.today)}, ${esc(child.group_title)}</div>
+      ${dawnSvg(done,total)}
+      <div class="count"><b>${done} / ${total}<small class="pctb">${Math.round(done*100/total)}%</small></b><span>${done===total ? "Barchasi bajarildi" : "vazifa bajarildi"}</span></div>
+    </section>
+    ${status}
+    <div class="list${locked?" locked":""}">${taskListHtml(r, locked)}</div>`;
+  bindKids();
+  if (!locked) bindTaskList(v, r, () => { queueSave(); updateDawn(); });
+  const cta = $("#cta");
+  if (locked) { cta.classList.add("hidden"); return; }
+  cta.classList.remove("hidden");
+  cta.textContent = r.submitted_at ? "Guruhdagi xabarni yangilash" : "Guruhga yuborish";
+  cta.onclick = submit;
+}
+
+function updateDawn(){
+  const r = S.report, done = r.tasks.filter(Boolean).length, total = r.tasks.length;
+  const d = document.querySelector(".dawn"); if (!d) return;
+  d.querySelector("svg").outerHTML = dawnSvg(done, total);
+  d.querySelector(".count").innerHTML = `<b>${done} / ${total}<small class="pctb">${Math.round(done*100/total)}%</small></b><span>${done===total ? "Barchasi bajarildi" : "vazifa bajarildi"}</span>`;
+}
+function showThanks(){
+  const r = S.report, child = S.me.children.find(k => k.id===S.childId);
+  const done = r.tasks.filter(Boolean).length, total = r.tasks.length, pct = Math.round(done*100/total);
+  $("#thx-t").textContent = done === total ? `Barakalla, ${S.me.user.name || ""}!`.replace(", !","!") : `Rahmat, ${S.me.user.name || ""}!`.replace(", !","!");
+  $("#thx-p").innerHTML = (done === total
+      ? `${esc(child.name)} bugun barcha vazifalarni bajardi.`
+      : `${esc(child.name)}ning bugungi natijasi ${done}/${total} (${pct}%).`)
+    + ` Natija «${esc(child.group_title)}» guruhiga yuborildi.<br>Farzandingiz tarbiyasiga e’tibor berib, har kuni belgilab borayotganingiz uchun katta rahmat!`;
+  const m = $("#thanks"); m.hidden = false;
+  try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success"); } catch(e){}
+  const close = () => { m.hidden = true; };
+  $("#thx-ok").onclick = close; m.onclick = e => { if (e.target === m) close(); };
+  $("#thx-ok").focus();
+}
+function queueSave(){
+  clearTimeout(S.saveTimer);
+  const s = $("#saved"); if (s) s.textContent = "saqlanmoqda…";
+  S.saveTimer = setTimeout(() => save(false), 600);
+}
+async function save(submit){
+  const r = S.report;
+  try {
+    const res = await api("/api/report", { method:"POST", body:{ child_id:S.childId, day:S.me.today, tasks:r.tasks.slice(), wake_time:r.wake_time, pages:r.pages, submit } });
+    // ob'ektni almashtirmaymiz: so'rov ketayotganda kiritilgan o'zgarishlar yo'qolmasin
+    r.submitted_at = res.submitted_at;
+    const s = $("#saved"); if (s) s.textContent = "saqlandi";
+    return true;
+  } catch(e) {
+    toast(e.message);
+    if (/muddat/i.test(e.message)) { S.me.locked = true; renderToday(); }
+    return false;
+  }
+}
+async function submit(){
+  clearTimeout(S.saveTimer);
+  const cta = $("#cta"); cta.disabled = true;
+  const wasSent = !!S.report.submitted_at;
+  const ok = await save(true);
+  cta.disabled = false;
+  if (ok) {
+    haptic("medium"); renderToday();
+    if (wasSent) toast("Guruhdagi xabar yangilandi");
+    else showThanks();
+  }
+}
+
+/* ---------------- Natija ---------------- */
+function curYm(){ return S.me.today.slice(0,7); }
+function shiftYm(ym, d){ let [y,m] = ym.split("-").map(Number); m += d; if (m<1){m=12;y--} if (m>12){m=1;y++} return `${y}-${String(m).padStart(2,"0")}`; }
+function monthHead(){
+  const [y,m] = S.ym.split("-").map(Number);
+  return `<div class="month"><button data-m="-1" aria-label="Oldingi oy">‹</button><b>${MONTHS[m]} ${y}</b><button data-m="1" aria-label="Keyingi oy" ${S.ym>=curYm()?"disabled":""}>›</button></div>`;
+}
+function bindMonth(reload){
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { S.ym = shiftYm(S.ym, +b.dataset.m); haptic(); reload(); });
+}
+
+async function renderStats(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  if (!S.me.children.length) { v.innerHTML = noKids(); return; }
+  const m = await api(`/api/month?child_id=${S.childId}&ym=${S.ym}`);
+  const [y,mo] = S.ym.split("-").map(Number);
+  const first = (new Date(y, mo-1, 1).getDay() + 6) % 7;   // Monday first
+  const cells = Array(first).fill('<span></span>').join("") + m.calendar.map(c =>
+    `<span class="d ${c.status} ${c.day_iso===S.me.today?'today':''}" title="${c.pages?c.pages+' bet':''}">${c.day}</span>`).join("");
+  const maxP = Math.max(1, ...m.calendar.map(c => c.pages||0));
+  const bars = m.calendar.filter(c => c.status!=="future").map(c =>
+    `<i class="${c.pages?'':'zero'}" style="height:${Math.round((c.pages||0)/maxP*100)}%" title="${c.day}: ${c.pages||0} bet"></i>`).join("");
+  const isCur = S.ym === curYm();
+  v.innerHTML = `
+    <div class="top">${kidsBar()}${monthHead()}</div>
+    <div class="big"><div class="pct">${m.pct}%</div>
+      <p>${m.full} kun barcha vazifalar bajarildi, ${m.days} kundan.${isCur ? " Hisob bugungi kungacha olinadi." : ""}</p></div>
+    <div class="facts">
+      <div><b>${m.full}</b><span>to‘liq kun</span></div>
+      <div><b>${m.submitted}</b><span>yuborilgan kun</span></div>
+      <div><b>${m.pages}</b><span>o‘qilgan bet</span></div>
+    </div>
+    <h2>Sinfdagi o‘rni</h2><div id="rankbox"></div>
+    <h2>Kunlar</h2>
+    <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d=>`<span class="h">${d}</span>`).join("")}${cells}</div>
+    <div class="legend"><span style="--c:var(--leaf)">hammasi bajarilgan</span><span style="--c:var(--saffron)">qisman</span><span style="--c:var(--mist)">yuborilmagan</span></div>
+    <h2>Kitob o‘qish</h2>
+    <div class="bars">${bars || '<span class="note">Bu oyda hali ma’lumot yo‘q.</span>'}</div>
+    <p class="note">Har ustun bir kun. Eng ko‘p: ${maxP>1?maxP:0} bet.</p>`;
+  bindKids(); bindMonth(renderStats);
+  loadRank({ child_id:S.childId });
+}
+
+const PERIODS = [["day","Kunlik"],["week","Haftalik"],["month","Oylik"],["all","Umumiy"]];
+async function loadRank(q){
+  const box = $("#rankbox"); if (!box) return;
+  S.rankPeriod = S.rankPeriod || "week";
+  box.innerHTML = `<div class="seg full" role="group" aria-label="Reyting davri">${PERIODS.map(([k,l]) =>
+      `<button data-period="${k}" aria-pressed="${S.rankPeriod===k}">${l}</button>`).join("")}</div><div id="rankbody"><p class="note">Yuklanmoqda…</p></div>`;
+  box.querySelectorAll("[data-period]").forEach(b => b.onclick = () => { S.rankPeriod = b.dataset.period; haptic(); loadRank(q); });
+  let cr;
+  try { cr = await api(`/api/rank?${new URLSearchParams({ ...q, period:S.rankPeriod, ym:S.ym })}`); }
+  catch(e){ $("#rankbody").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  if (!$("#rankbody")) return;
+  const isDay = cr.period === "day";
+  const head = cr.place
+    ? `<div class="rankcard"><div class="pl">${cr.place}</div><p>${cr.place}-o‘rin, ${cr.total} o‘quvchidan. Sinf o‘rtachasi ${cr.avg}%.</p></div>`
+    : `<div class="facts"><div><b>${cr.avg}%</b><span>sinf o‘rtachasi</span></div><div><b>${cr.days}</b><span>kun</span></div><div><b>${cr.pages}</b><span>jami bet</span></div></div>`;
+  const rows = cr.list.map(k => `<div class="row rank${k.me?" me":""}"><span class="place">${k.place}</span>
+      <div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><span class="name">${esc(k.name)}</span><span class="pctv">${k.pct}%</span></div>
+      <div class="meter"><i style="width:${k.pct}%"></i></div>
+      <div class="meta" style="margin-top:4px">${isDay ? (k.submitted ? `${k.done}/${S.me.tasks.length} vazifa` : "yubormagan") : `${k.full} to‘liq kun, ${k.submitted} yuborilgan`}${k.pages ? `, ${k.pages} bet` : ""}</div></div></div>`).join("");
+  $("#rankbody").innerHTML = `<p class="note" style="margin:10px 0">${esc(cr.label)}${isDay ? "" : `, ${cr.days} kun`}. ${isDay ? "Foiz — bugun bajarilgan vazifalar ulushi." : "Foiz — barcha vazifa bajarilgan kunlar ulushi."}</p>
+    ${head}<div class="rows">${rows || '<div class="row"><span class="meta">Ma’lumot yo‘q.</span></div>'}</div>`;
+}
+
+/* ---------------- Sinf (o'qituvchi) ---------------- */
+async function renderClass(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const groups = S.me.teacher_groups;
+  if (!S.groupId) S.groupId = groups[0].id;
+  const c = await api(`/api/class?group_id=${S.groupId}&ym=${S.ym}`);
+  const t = c.today;
+  const pct = t.total ? Math.round(t.submitted*100/t.total) : 0;
+  const todayRows = t.list.map(k => `<button class="row click" data-edit="${k.id}"><span class="dot ${k.submitted?'on':'off'}"></span>
+      <span class="name">${esc(k.name)}</span><span class="meta">${k.submitted ? `${k.done}/${k.total}${k.pages?`, ${k.pages} bet`:""}` : "yubormagan"}</span><span class="go" aria-hidden="true">›</span></button>`).join("")
+    || `<div class="row"><span class="meta">Hali hech kim farzandini qo‘shmagan. Guruhdagi “Vazifalarni belgilash” xabarini pin qiling.</span></div>`;
+  const [y,mo] = S.ym.split("-").map(Number);
+  v.innerHTML = `
+    <div class="top">${groups.length>1 ? `<select id="grp" aria-label="Guruh">${groups.map(g=>`<option value="${g.id}" ${g.id===S.groupId?"selected":""}>${esc(g.title)}</option>`).join("")}</select>` : `<h2 style="margin:0">${esc(groups[0].title)}</h2>`}</div>
+    <div class="sum"><div><b>${t.total}</b><span>o‘quvchi</span></div><div><b>${t.submitted}</b><span>bugun yubordi</span></div><div><b>${t.total-t.submitted}</b><span>yubormadi</span></div><div><b>${pct}%</b><span>faollik</span></div></div>
+    <h2>Bugun</h2><p class="note" style="margin:-6px 0 10px">Ma’lumotni tuzatish yoki o‘tgan kunni kiritish uchun ismni bosing.</p>
+    <div class="rows">${todayRows}</div>
+    <h2>Reyting</h2>${monthHead()}<div id="rankbox"></div>
+    <button class="btn2" id="sendMonth" style="margin-top:14px">${MONTHS[mo]} hisobotini guruhga yuborish</button>`;
+  const g = $("#grp"); if (g) g.onchange = () => { S.groupId = +g.value; renderClass(); };
+  v.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { S.edit = { childId:+b.dataset.edit, day:S.me.today }; S.tab = "edit"; haptic(); render(); });
+  bindMonth(renderClass);
+  loadRank({ group_id:S.groupId });
+  $("#sendMonth").onclick = async () => {
+    try { await api("/api/class/send_month", { method:"POST", body:{ group_id:S.groupId, ym:S.ym } }); haptic("medium"); toast("Hisobot guruhga yuborildi"); }
+    catch(e){ toast(e.message); }
+  };
+}
+
+/* ---------------- Maktab ---------------- */
+const MEDAL = ["🥇","🥈","🥉"];
+const TASK_ICON = i => i === S.me.wake_idx ? "☀️" : i === S.me.book_idx ? "📖" : "";
+function ord(n){ return `${n}-o‘rin`; }
+function mineHtml(m, isDay){
+  if (!m || (!m.classes.length && !m.children.length)) return "";
+  const cls = m.classes.map(c => `<div class="mcard">
+      <div class="mhead"><div><div class="mt">${esc(c.title)}</div><div class="ms">sinfingiz maktabda</div></div>
+        <div class="mplace"><b>${c.place <= 3 ? MEDAL[c.place-1] + " " : ""}${c.place}</b><span>/ ${m.classes_total} sinf</span></div></div>
+      <div class="mstats"><div><b>${c.avg}%</b><span>o‘rtacha</span></div><div><b>${c.active}/${c.pupils}</b><span>topshirgan</span></div><div><b>${c.pages}</b><span>bet</span></div></div>
+    </div>`).join("");
+  const kids = m.children.map(k => {
+    const res = isDay ? (k.submitted ? `${k.done}/${k.of} vazifa, ${k.pct}%` : "bugun hali yubormagan") : `${k.pct}%, ${k.full} to‘liq kun`;
+    const line = (icon, label, val, place, total) => `<li><span>${icon} ${label}</span><b>${val}${place ? `<small>${ord(place)} / ${total}</small>` : ""}</b></li>`;
+    return `<div class="mcard kidcard">
+      <div class="mhead"><div><div class="mt">${esc(k.name)}</div><div class="ms">${esc(k.cls)}</div></div>
+        <div class="mplace"><b>${k.place <= 3 && k.submitted ? MEDAL[k.place-1] + " " : ""}${k.place}</b><span>/ ${k.total} o‘quvchi</span></div></div>
+      <ul class="mlist">
+        ${line("📊", "Natija", res, null)}
+        <li><span>🏫 Sinfda</span><b>${ord(k.class_place_in)}<small>${k.class_size} o‘quvchidan</small></b></li>
+        ${S.me.wake_idx != null ? line("☀️", isDay ? "Uyg‘ongan" : "O‘rtacha uyg‘onish", k.wake || "—", k.wake_place, k.wake_total) : ""}
+        ${S.me.book_idx != null ? line("📖", "O‘qigan", k.pages ? `${k.pages} bet` : "—", k.pages_place, k.pages_total) : ""}
+      </ul></div>`;
+  }).join("");
+  return `<h2>Sizning holatingiz</h2>${cls}${kids}`;
+}
+function bestCls(b){
+  const n = b.titles.length, shown = b.titles.slice(0, 3).map(esc).join(", ");
+  const label = n > 1 ? "Eng yaxshi sinflar" : "Eng yaxshi sinf";
+  return `<div class="bestcls"><span>${label}</span><b>${shown}${n > 3 ? ` va yana ${n-3} ta` : ""} — ${b.pct}%</b></div>`;
+}
+async function renderSchool(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  S.schoolPeriod = S.schoolPeriod || "week";
+  v.innerHTML = `<div class="top"><h2 style="margin:0 0 10px">Maktab bo‘yicha</h2>
+      <div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) =>
+        `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div></div>
+    <div id="schoolbody"><p class="note">Yuklanmoqda…</p></div>`;
+  v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); renderSchool(); });
+  let d;
+  try { d = await api(`/api/school?period=${S.schoolPeriod}`); }
+  catch(e){ $("#schoolbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  const T = d.totals, isDay = d.period === "day";
+  const place = c => c.place <= 3 ? MEDAL[c.place-1] : c.place;
+  const classes = d.classes.map(c => `<div class="row rank${c.me?" me":""}"><span class="place medal">${place(c)}</span>
+      <div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><span class="name">${esc(c.title)}</span><span class="pctv">${c.avg}%</span></div>
+      <div class="meter"><i style="width:${c.avg}%"></i></div>
+      <div class="meta" style="margin-top:4px">${c.active}/${c.pupils} o‘quvchi topshirgan${c.pages ? `, ${c.pages} bet` : ""}</div></div></div>`).join("");
+  const top = d.top.map(p => `<div class="row${p.me?" me":""}"><span class="place medal">${p.place <= 3 ? MEDAL[p.place-1] : p.place}</span>
+      <div style="flex:1"><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.cls)}${p.pages ? `, ${p.pages} bet` : ""}</div></div><span class="pctv">${p.pct}%</span></div>`).join("");
+  const tasks = d.tasks.map(t => {
+    const leaders = t.leaders.map((p,j) => `<li class="${p.me?"me":""}"><span>${esc(p.name)} <small>${esc(p.cls)}</small></span><b>${esc(p.value)}</b></li>`).join("");
+    const body = leaders
+      ? `<p class="tnote">${esc(t.note)}</p><ol class="leaders">${leaders}</ol>${t.more ? `<p class="tnote">yana ${t.more} nafar shunday natija</p>` : ""}`
+      : `<p class="tnote">${isDay ? `Bugun ${t.did} nafar bajardi` : "Hali ma’lumot yo‘q"}</p>`;
+    return `<section class="tcard"><h3><span class="tn">${t.i+1}</span>${TASK_ICON(t.i)} ${esc(t.title)}</h3>
+      ${t.best_class ? bestCls(t.best_class) : ""}
+      ${body}</section>`;
+  }).join("");
+  $("#schoolbody").innerHTML = `
+    <p class="note" style="margin:10px 0">${esc(d.label)}${isDay ? "" : `, ${d.days} kun`}.</p>
+    ${mineHtml(d.mine, isDay)}
+    <div class="sum"><div><b>${T.classes}</b><span>sinf</span></div><div><b>${T.active}/${T.pupils}</b><span>topshirgan</span></div><div><b>${T.avg}%</b><span>o‘rtacha</span></div><div><b>${T.pages}</b><span>bet</span></div></div>
+    <h2>Sinflar reytingi</h2><div class="rows">${classes || '<div class="row"><span class="meta">Hali ma’lumot yo‘q.</span></div>'}</div>
+    <h2>Har bir vazifa bo‘yicha eng yaxshilar</h2>${tasks}
+    <h2>Maktab a’lochilari</h2><div class="rows">${top || '<div class="row"><span class="meta">Bu davrda hali hech kim topshirmagan.</span></div>'}</div>
+    <p class="note">${isDay ? "Kunlik foiz — bugun bajarilgan vazifalar ulushi." : "Foiz — barcha vazifa bajarilgan kunlar ulushi. Sinf foizi — o‘quvchilar foizining o‘rtachasi."}</p>`;
+}
+
+/* ---------------- Admin: tuzatish ---------------- */
+function isoMinusDays(iso, n){ const [y,m,d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y, m-1, d - n)); return t.toISOString().slice(0,10); }
+async function renderEdit(){
+  const v = $("#view"), E = S.edit;
+  const data = await api(`/api/admin/report?child_id=${E.childId}&day=${E.day}`);
+  E.rep = { tasks:data.tasks, wake_time:data.wake_time, pages:data.pages, submitted_at:data.submitted_at };
+  E.dirty = false;
+  const draw = () => {
+    const r = E.rep, done = r.tasks.filter(Boolean).length;
+    v.innerHTML = `
+      <div class="top"><button class="back" id="back">‹ Sinf</button>
+        <h2 style="margin:0 0 2px">${esc(data.child.name)}</h2><p class="note" style="margin:0 0 10px">${esc(data.child.group_title)}${data.parent_name ? `, ota-ona: ${esc(data.parent_name)}` : ""}</p>
+        <div class="datepick"><label for="eday" class="note" style="margin:0">Sana</label>
+          <input id="eday" type="date" value="${E.day}" min="${isoMinusDays(S.me.today, S.me.admin_edit_days)}" max="${S.me.today}"></div></div>
+      <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} <span id="edone">${done}</span>/${r.tasks.length} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
+      <div class="list">${taskListHtml(r, false)}</div>`;
+    $("#back").onclick = () => { S.tab = "klass"; render(); };
+    $("#eday").onchange = e => { if (e.target.value) { E.day = e.target.value; renderEdit(); } };
+    bindTaskList(v, r, () => { E.dirty = true; const n = v.querySelector("#edone"); if (n) n.textContent = r.tasks.filter(Boolean).length; });
+    const cta = $("#cta"); cta.classList.remove("hidden"); cta.textContent = "Saqlash"; cta.disabled = false;
+    cta.onclick = async () => {
+      cta.disabled = true;
+      try { const res = await api("/api/admin/report", { method:"POST", body:{ child_id:E.childId, day:E.day, tasks:r.tasks, wake_time:r.wake_time, pages:r.pages } });
+        E.rep = res; haptic("medium"); toast("Saqlandi"); draw(); }
+      catch(e){ toast(e.message); cta.disabled = false; }
+    };
+  };
+  draw();
+}
+
+/* ---------------- Farzandlar ---------------- */
+function renderKids(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const kids = S.me.children;
+  const groups = S.me.parent.groups;
+  const many = groups.length > 1;
+  // yangi farzand uchun: hali farzandi yo'q guruh, bo'lmasa birinchisi
+  const freeGroup = groups.find(g => !kids.some(k => k.group_id === g.id)) || groups[0];
+  const opts = sel => groups.map(g => `<option value="${g.id}" ${g.id===sel?"selected":""}>${esc(g.title)}</option>`).join("");
+  v.innerHTML = `<div class="top"><h2 style="margin:0">Farzandlar</h2></div>
+    ${groups.length ? `<p class="note" style="margin:0 0 12px">${many ? "Ulangan guruhlar" : "Guruh"}: ${groups.map(g => esc(g.title)).join(", ")}</p>` : ""}
+    ${groups.length ? `<form class="add" id="addf"><input id="kname" placeholder="Familiya va ism" maxlength="60" autocomplete="off" aria-label="Familiya va ism">
+      ${many ? `<select id="kgroup" aria-label="Qaysi guruhda o‘qiydi">${opts(freeGroup.id)}</select>` : ""}<button>Qo‘shish</button></form>` : ""}
+    <div class="rows">${kids.map(k => `<div class="row"><div style="flex:1"><div class="name">${esc(k.name)}</div>
+        ${many ? `<select data-move="${k.id}" aria-label="${esc(k.name)} guruhi">${opts(k.group_id)}</select>` : `<div class="grp">${esc(k.group_title)}</div>`}</div>
+        <button class="del" data-del="${k.id}">O‘chirish</button></div>`).join("")
+      || '<div class="row"><span class="meta">Hali farzand qo‘shilmagan.</span></div>'}</div>
+    <p class="note">Farzandingiz boshqa guruhda o‘qisa, o‘sha guruhdagi «Vazifalarni belgilash» tugmasini bir marta bosing. Shundan keyin u guruh shu yerda tanlash uchun paydo bo‘ladi. Har bir farzandning natijasi o‘z guruhiga yuboriladi.</p>`;
+  const f = $("#addf");
+  if (f) f.onsubmit = async e => {
+    e.preventDefault();
+    const name = $("#kname").value.trim().replace(/\s+/g," ");
+    if (name.length < 2) { toast("Familiya va ismni yozing"); return; }
+    const gsel = $("#kgroup");
+    try { const k = await api("/api/children", { method:"POST", body:{ name, group_id: gsel ? +gsel.value : groups[0].id } });
+      kids.push(k); S.childId = k.id; haptic("medium"); toast(`Qo‘shildi: ${k.group_title}`); renderKids(); }
+    catch(err){ toast(err.message); }
+  };
+  v.querySelectorAll("[data-move]").forEach(s => s.onchange = async () => {
+    const id = +s.dataset.move;
+    try { const k = await api(`/api/children/${id}`, { method:"PATCH", body:{ group_id:+s.value } });
+      Object.assign(kids.find(x => x.id===id), k); toast(`Endi natija «${k.group_title}» guruhiga boradi`); }
+    catch(err){ toast(err.message); renderKids(); }
+  });
+  v.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    const id = +b.dataset.del, k = kids.find(x => x.id===id);
+    const ok = await confirmBox(`${k.name} o‘chirilsinmi? Uning barcha belgilari ham o‘chadi.`);
+    if (!ok) return;
+    try { await api(`/api/children/${id}`, { method:"DELETE" }); S.me.children = kids.filter(x => x.id!==id);
+      if (S.childId===id) S.childId = S.me.children[0]?.id ?? null; toast("O‘chirildi"); renderKids(); }
+    catch(err){ toast(err.message); }
+  });
+}
+function confirmBox(msg){
+  return new Promise(res => { if (tg && tg.showConfirm && !DEMO) tg.showConfirm(msg, res); else res(confirm(msg)); });
+}
+
+/* ---------------- router ---------------- */
+async function render(){
+  renderNav();
+  try {
+    if (S.tab === "today") { if (S.me.children.length) await loadReport(); renderToday(); }
+    else if (S.tab === "stats") await renderStats();
+    else if (S.tab === "klass") await renderClass();
+    else if (S.tab === "edit") await renderEdit();
+    else if (S.tab === "school") await renderSchool();
+    else renderKids();
+  } catch(e) { $("#view").innerHTML = `<div class="empty"><b>Yuklab bo‘lmadi</b>${esc(e.message)}</div>`; }
+  window.scrollTo(0,0);
+}
+
+async function boot(){
+  if (DEMO) $("#demo").hidden = false;
+  try { S.me = await api("/api/me"); }
+  catch(e){ $("#view").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  S.ym = curYm();
+  S.childId = S.me.children[0]?.id ?? null;
+  if (!S.me.parent && !S.me.teacher_groups.length) {
+    $("#view").innerHTML = `<div class="empty"><b>Guruhga ulaning</b>Maktab guruhidagi “Vazifalarni belgilash” tugmasini bosing, so‘ng ilovani qayta oching.</div>`;
+    return;
+  }
+  S.tab = S.me.parent ? "today" : "klass";
+  // soat 20:00 bo'lganda ochiq turgan ilova ham yopiladi
+  if (!S.me.locked && S.me.seconds_left > 0 && S.me.seconds_left < 86400)
+    setTimeout(() => { S.me.locked = true; if (S.tab === "today") renderToday(); toast(`Muddat tugadi (${S.me.deadline})`); }, S.me.seconds_left * 1000);
+  render();
+}
+
+/* ---------------- demo data (brauzerda ko'rish uchun) ---------------- */
+function demoApi(path, opts){
+  const D = window.__demo || (window.__demo = (() => {
+    const today = new Date(); const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    const y = new Date(today); y.setDate(y.getDate()-1);
+    const tasks = ["Erta uyg‘onish (quyoshdan oldin uyg‘onish)","Badantarbiya / Yugurish","Xonasini tartiblash","Ota-onadan duosini olish, yaxshi ko‘rishini aytib, qo‘llaridan o‘pib ko‘ziga surish","Kitob o‘qish","Ota-onaga yaxshilik qilish","Ehson qilish (2 000 so‘m)"];
+    return { today: iso(today), yesterday: iso(y), tasks, reports:{},
+      groups:[{id:-1,title:"5-A sinf"},{id:-2,title:"3-B sinf"},{id:-3,title:"1-V sinf"}],
+      kids:[{id:1,name:"Joxongirov Shohinur",group_id:-1,group_title:"5-A sinf"},{id:2,name:"Joxongirova Madina",group_id:-2,group_title:"3-B sinf"}], nextId:3 };
+  })());
+  const q = new URLSearchParams(path.split("?")[1] || "");
+  const wait = v => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 120));
+  const p = path.split("?")[0];
+  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, tasks:D.tasks, wake_idx:0, book_idx:4,
+    parent:{ groups:D.groups }, children:D.kids, teacher_groups:[{ id:-1, title:"5-A sinf" }] });
+  if (p === "/api/report" && (opts.method||"GET") === "GET") {
+    const k = q.get("child_id")+q.get("day");
+    return wait(D.reports[k] || { day:q.get("day"), tasks:[true,false,true,true,false,false], wake_time:"6:30", pages:null, submitted_at:null });
+  }
+  if (p === "/api/report") {
+    const b = opts.body, k = b.child_id+b.day, prev = D.reports[k] || {};
+    D.reports[k] = { day:b.day, tasks:b.tasks, wake_time:b.wake_time, pages:b.pages, submitted_at: b.submit ? new Date().toTimeString().slice(0,5) : (prev.submitted_at||null) };
+    return wait(D.reports[k]);
+  }
+  if (p === "/api/month") {
+    const ym = q.get("ym"), [yy,mm] = ym.split("-").map(Number), n = new Date(yy,mm,0).getDate();
+    const cur = D.today.slice(0,7) === ym, lim = cur ? +D.today.slice(8) : n;
+    let full=0, sub=0, pages=0, seed = +q.get("child_id")*7 + mm;
+    const rnd = () => (seed = (seed*9301+49297)%233280)/233280;
+    const calendar = Array.from({length:n}, (_,i) => { const d=i+1, day_iso=`${ym}-${String(d).padStart(2,"0")}`;
+      if (d>lim) return {day:d, day_iso, status:"future", pages:0};
+      const r = rnd(), st = r<.62?"full":r<.85?"part":"none", pg = st==="none"?0:Math.round(5+rnd()*35);
+      if (st!=="none") sub++; if (st==="full") full++; pages+=pg; return {day:d, day_iso, status:st, pages:pg}; });
+    return wait({ ym, days:lim, full, submitted:sub, pages, pct:Math.round(full*100/lim), calendar });
+  }
+  if (p === "/api/rank") {
+    const per = q.get("period"), days = {day:1, week:2, month:27, all:57}[per];
+    const me = D.kids.find(k => k.id === +q.get("child_id"));
+    const base = [["Aliyeva Nodira",[100,100,87,84]],["Karimov Sardor",[83,50,81,79]],["Nazarova Zebo",[67,100,62,70]],["Rahimov Bekzod",[50,50,55,58]],["Umarov Jasur",[0,0,22,31]],["Joxongirov Shohinur",[83,100,74,77]]];
+    const ix = {day:0, week:1, month:2, all:3}[per];
+    const list = base.map(([n,a],i) => ({ name:n, pct:a[ix], full:Math.round(a[ix]*days/100), submitted:Math.min(days, Math.round(a[ix]*days/100)+1), done:Math.round(a[ix]*6/100), pages:(i+2)*7*days, me: !!me && n===me.name }))
+      .sort((a,b) => b.pct-a.pct || b.pages-a.pages).map((r,i) => ({ ...r, place:i+1 }));
+    const label = { day:"Bugun", week:"Shu hafta", month:"Oktabr 2026", all:"Umumiy, 1-sentabrdan beri" }[per];
+    return wait({ period:per, label, days, total:list.length, avg:63, pages:list.reduce((a,b)=>a+b.pages,0), place: me ? (list.find(r=>r.me)||{}).place : null, list });
+  }
+  if (p === "/api/class") {
+    const names = ["Ali Qushchi","Aliyeva Nodira","Joxongirov Shohinur","Karimov Sardor","Nazarova Zebo","Rahimov Bekzod","Toshpo‘latova Malika","Umarov Jasur"];
+    const list = names.map((n,i) => ({ id:100+i, name:n, submitted:i%4!==3, done:6-(i%3), total:6, pages:(i*7)%30 }));
+    const ranking = names.map((n,i) => ({ name:n, pct:[87,81,74,70,62,55,41,22][i], full:[24,22,20,19,17,15,11,6][i], submitted:[27,26,25,24,22,20,16,9][i], pages:[640,512,498,455,380,301,220,96][i] }));
+    return wait({ today:{ total:names.length, submitted:list.filter(x=>x.submitted).length, list },
+      month:{ days:27, avg:62, pages:3302, ranking } });
+  }
+  if (p === "/api/class/send_month") return wait({ ok:true });
+  if (p === "/api/school") {
+    const per = q.get("period"), days = {day:1, week:3, month:28, all:58}[per], isDay = per === "day";
+    const cls = [["5-A sinf",82,26,28,true],["3-B sinf",76,24,27,true],["7-V sinf",71,22,30,false],["4-A sinf",64,19,25,false],["9-B sinf",51,15,29,false],["1-V sinf",44,12,26,false]]
+      .map(([t,a,ac,pu,me],i) => ({ place:i+1, title:t, avg:a, active:ac, pupils:pu, pages:(900-i*110)*days/7|0, me }));
+    const ppl = [["Aliyeva Nodira","5-A sinf"],["Qodirov Islom","7-V sinf"],["Joxongirov Shohinur","5-A sinf"],["Ergasheva Laylo","3-B sinf"],["Tursunov Azizbek","4-A sinf"]];
+    const L = (vals, fmt) => vals.map((v,j) => ({ name:ppl[j][0], cls:ppl[j][1], value:fmt(v), me:ppl[j][0]==="Joxongirov Shohinur" }));
+    const tasks = D.tasks.map((t,i) => {
+      const base = { i, title:t, did:120-i*9, best_class:{ titles: i===1 ? [cls[0].title, cls[2].title] : [cls[i%3].title], pct:96-i*3 }, kind:"count", leaders:[], more:0, note:"" };
+      if (i === 0) return { ...base, kind:"wake", note: isDay ? "eng erta uyg‘onganlar" : "eng erta uyg‘onganlar (o‘rtacha vaqt)", leaders:L(["5:00","5:10","5:15"], x=>x) };
+      if (i === 4) return { ...base, kind:"book", note:"eng ko‘p o‘qiganlar", leaders:L([62,55,49].map(x=>x*days), x=>`${x} bet`) };
+      if (isDay) return base;
+      return { ...base, note:"eng ko‘p kun bajarganlar", leaders:L([days,days,days-1], x=>`${x} kun`), more: i===2 ? 4 : 0 };
+    });
+    const top = ppl.map(([n,c],j) => ({ place:j+1, name:n, cls:c, pct:[100,96,93,89,86][j], pages:(60-j*6)*days, me:n==="Joxongirov Shohinur" }));
+    const mine = { classes_total:cls.length,
+      classes:[{ place:1, title:"5-A sinf", pupils:28, active:26, avg:82, pages:cls[0].pages }, { place:2, title:"3-B sinf", pupils:27, active:24, avg:76, pages:cls[1].pages }],
+      children:[
+        { name:"Joxongirov Shohinur", cls:"5-A sinf", place:23, total:165, pct:isDay?86:74, submitted:days, full:Math.round(days*.74), done:6, of:7, wake:isDay?"5:30":"5:40", wake_place:12, wake_total:140, pages:35*days, pages_place:18, pages_total:150, class_place:1, class_place_in:4, class_size:28 },
+        { name:"Joxongirova Madina", cls:"3-B sinf", place:41, total:165, pct:isDay?71:62, submitted:days, full:Math.round(days*.62), done:5, of:7, wake:null, wake_place:null, wake_total:140, pages:12*days, pages_place:77, pages_total:150, class_place:2, class_place_in:9, class_size:27 }] };
+    return wait({ mine, period:per, label:{ day:"Bugun", week:"Shu hafta, 26-oktabr – 28-oktabr", month:"Oktabr 2026", all:"Umumiy, 1-sentabrdan beri" }[per], days,
+      totals:{ pupils:165, classes:6, active:118, avg:65, pages:cls.reduce((a,c)=>a+c.pages,0) }, classes:cls, top, tasks });
+  }
+  if (p === "/api/admin/report" && (opts.method||"GET") === "GET") {
+    const k = "a"+q.get("child_id")+q.get("day");
+    return wait({ ...(D.reports[k] || { day:q.get("day"), tasks:[true,true,false,true,true,false], wake_time:"6:40", pages:15, submitted_at:"19:12" }),
+      child:{ id:+q.get("child_id"), name:"Karimov Sardor", group_title:"5-A sinf" }, parent_name:"Karimova Dilnoza" });
+  }
+  if (p === "/api/admin/report") { const b = opts.body; D.reports["a"+b.child_id+b.day] = { day:b.day, tasks:b.tasks, wake_time:b.wake_time, pages:b.pages, submitted_at:"20:41" }; return wait(D.reports["a"+b.child_id+b.day]); }
+  const gt = id => (D.groups.find(g => g.id===id) || D.groups[0]).title;
+  if (p === "/api/children" && opts.method === "POST") { const k={id:D.nextId++, name:opts.body.name, group_id:opts.body.group_id, group_title:gt(opts.body.group_id)}; D.kids.push(k); return wait(k); }
+  if (p.startsWith("/api/children/") && opts.method === "PATCH") { const k = D.kids.find(x => x.id === +p.split("/").pop()); k.group_id = opts.body.group_id; k.group_title = gt(k.group_id); return wait(k); }
+  if (p.startsWith("/api/children/")) { D.kids = D.kids.filter(k => k.id !== +p.split("/").pop()); return wait({ok:true}); }
+  return wait({});
+}
+
+boot();
+</script>
+</body>
+</html>
