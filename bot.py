@@ -63,10 +63,15 @@ TASKS = [
 ]
 WAKE_TASK_INDEX = 0          # Uyg'onish vaqti yoziladigan vazifa (0 = 1-vazifa). Kerak bo'lmasa: None
 BOOK_TASK_INDEX = 4          # Kitob betlari yoziladigan vazifa (4 = 5-vazifa). Kerak bo'lmasa: None
-MONTHLY_SEND_HOUR = 9        # Oylik hisobot har oyning 1-kuni shu soatdan keyin yuboriladi
+MONTHLY_SEND_HOUR = 9        # Oylik hisobot oyning oxirgi kuni DEADLINE_HOUR da yuboriladi; o'tkazib yuborilsa — 1-kuni shu soatda
 REMIND_HOUR = 10             # Shu soatda ota-onalarga eslatma yuboriladi
 DEADLINE_HOUR = 20           # Shu soatgacha ota-ona belgilay oladi; shu soatda guruhga kunlik natijalar e'lon qilinadi
 ADMIN_EDIT_DAYS = 45         # Admin necha kun orqaga qarab tuzata oladi
+WEEKLY_ITEMS = {             # Haftalik baholar (faqat sinf rahbari qo'yadi, 100 ballik shkala).
+    "insho": "Insho",        # 100 ball = 7 kunlik bitta vazifa og'irligi
+    "xulq": "Xulq-atvor",
+}
+XULQ_NOTE = "Ustozga hurmat, o‘quvchilarga hurmat, maktab qoidalariga rioya qilish"
 TT_DAYS = 6                  # Dars jadvali: dushanba–shanba (shanba sukut bo'yicha o'chiq, admin yoqishi mumkin)
 TT_MAX_LESSONS = 10          # Kuniga eng ko'p darslar
 TT_MAX_TEACHERS = 3          # Bir fanga eng ko'p ustozlar
@@ -138,6 +143,7 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE TABLE IF NOT EXISTS monthly_sent (group_id INTEGER NOT NULL, ym TEXT NOT NULL, PRIMARY KEY (group_id, ym));
 CREATE TABLE IF NOT EXISTS jobs_done (job TEXT NOT NULL, scope INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (job, scope, day));
 CREATE TABLE IF NOT EXISTS timetable (group_id INTEGER PRIMARY KEY, data TEXT NOT NULL, year TEXT, updated_at TEXT, updated_by TEXT);
+CREATE TABLE IF NOT EXISTS weekly_grades (child_id INTEGER NOT NULL, week TEXT NOT NULL, insho INTEGER, xulq INTEGER, updated_at TEXT, updated_by TEXT, PRIMARY KEY (child_id, week));
 """
 
 PG_SCHEMA = """
@@ -153,6 +159,7 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE TABLE IF NOT EXISTS monthly_sent (group_id BIGINT NOT NULL, ym TEXT NOT NULL, PRIMARY KEY (group_id, ym));
 CREATE TABLE IF NOT EXISTS jobs_done (job TEXT NOT NULL, scope BIGINT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (job, scope, day));
 CREATE TABLE IF NOT EXISTS timetable (group_id BIGINT PRIMARY KEY, data TEXT NOT NULL, year TEXT, updated_at TEXT, updated_by TEXT);
+CREATE TABLE IF NOT EXISTS weekly_grades (child_id INTEGER NOT NULL, week TEXT NOT NULL, insho INTEGER, xulq INTEGER, updated_at TEXT, updated_by TEXT, PRIMARY KEY (child_id, week));
 """
 
 
@@ -317,6 +324,7 @@ class DB:
         child = await self.get_child(child_id, parent_id)
         if child:
             await self.execute("DELETE FROM reports WHERE child_id=?", child_id)
+            await self.execute("DELETE FROM weekly_grades WHERE child_id=?", child_id)
             await self.execute("DELETE FROM children WHERE id=?", child_id)
 
     # --- kunlik hisobotlar ---
@@ -418,12 +426,93 @@ def percent(full: int, days: int) -> int:
     return round(full * 100 / days) if days else 0
 
 
+def week_start(d) -> "date":
+    """Haftaning dushanbasi."""
+    return d - timedelta(days=d.weekday())
+
+
+async def period_scores(children: list, start, end) -> dict:
+    """Davr bo'yicha har bir bola foizi — HAR BIR VAZIFA ULUSHI bilan:
+      • kunlik vazifalar: bajarilgan vazifa-kunlar / mumkin bo'lgan vazifa-kunlar
+        (yuborilmagan kun — hammasi bajarilmagan deb hisoblanadi);
+      • insho va xulq: har biri bitta vazifa og'irligida — 100 ball = haftaning 7 kuni.
+        Sinf rahbari shu haftani shu sinfda umuman baholamagan bo'lsa, u hafta hisobga kirmaydi
+        (baho qo'yilmaguncha bolalar foizi pasaymasin).
+    children: [{"id", "group_id"}]."""
+    days = max(0, (end - start).days + 1)
+    ids = [c["id"] for c in children]
+    out = {i: {"done": 0.0, "possible": 0.0, "submitted": 0, "full": 0, "pages": 0,
+               "insho": [], "xulq": []} for i in ids}
+    if not ids or not days:
+        for v in out.values():
+            v["pct"] = 0
+        return out
+    rows = await db.fetch(
+        "SELECT child_id, tasks, pages FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
+        start.isoformat(), end.isoformat())
+    for r in rows:
+        st = out.get(r["child_id"])
+        if st is None:
+            continue
+        stored = [bool(x) for x in json.loads(r["tasks"])][: len(TASKS)]
+        st["submitted"] += 1
+        st["full"] += day_full(stored)
+        st["done"] += sum(stored)
+        st["possible"] += len(stored) or len(TASKS)
+        st["pages"] += r["pages"] or 0
+    for st in out.values():
+        st["possible"] += (days - st["submitted"]) * len(TASKS)
+
+    w_first = week_start(start)
+    grades = await db.fetch("SELECT child_id, week, insho, xulq FROM weekly_grades WHERE week BETWEEN ? AND ?",
+                            w_first.isoformat(), end.isoformat())
+    group_of = {c["id"]: c["group_id"] for c in children}
+    by_child: dict = {}
+    graded: dict = {}          # (group, item) -> {hafta}
+    for g in grades:
+        if g["child_id"] not in group_of:
+            continue
+        by_child[(g["child_id"], g["week"])] = g
+        for item in WEEKLY_ITEMS:
+            if g[item] is not None:
+                graded.setdefault((group_of[g["child_id"]], item), set()).add(g["week"])
+    for (gid, item), weeks in graded.items():
+        for w in weeks:
+            ws = datetime.strptime(w, "%Y-%m-%d").date()
+            overlap = (min(end, ws + timedelta(days=6)) - max(start, ws)).days + 1
+            if overlap <= 0:
+                continue
+            for cid in ids:
+                if group_of[cid] != gid:
+                    continue
+                st = out[cid]
+                st["possible"] += overlap
+                val = (by_child.get((cid, w)) or {}).get(item)
+                if val is not None:
+                    st["done"] += overlap * val / 100
+                    st[item].append(val)
+    for st in out.values():
+        st["pct"] = round(100 * st["done"] / st["possible"]) if st["possible"] else 0
+        for item in WEEKLY_ITEMS:
+            vals = st.pop(item)
+            st[item] = round(sum(vals) / len(vals)) if vals else None
+        st.pop("done"); st.pop("possible")
+    return out
+
+
+def month_range(year: int, month: int):
+    start = datetime(year, month, 1).date()
+    return start, start + timedelta(days=month_days(year, month) - 1)
+
+
 async def class_month(group_id: int, year: int, month: int) -> dict:
     days = month_days(year, month)
+    kids = await db.group_children(group_id)
+    sc = await period_scores(kids, *month_range(year, month)) if days else {}
     ranking = []
-    for c in await db.group_children(group_id):
-        s = await db.child_month(c["id"], year, month)
-        ranking.append({"id": c["id"], "name": c["name"], "pct": percent(s["full"], days), **s})
+    for c in kids:
+        s = sc.get(c["id"]) or {"pct": 0, "submitted": 0, "full": 0, "pages": 0, "insho": None, "xulq": None}
+        ranking.append({"id": c["id"], "name": c["name"], **s})
     ranking.sort(key=lambda s: (-s["pct"], -s["pages"], s["name"]))
     avg = round(sum(s["pct"] for s in ranking) / len(ranking)) if ranking else 0
     return {"days": days, "avg": avg, "pages": sum(s["pages"] for s in ranking), "ranking": ranking}
@@ -433,16 +522,20 @@ async def format_month_report(group_id: int, year: int, month: int) -> str:
     cm = await class_month(group_id, year, month)
     now = now_local()
     title = f"{MONTHS[month]} {year}"
-    if (year, month) == (now.year, now.month):
+    if (year, month) == (now.year, now.month) and cm["days"] < calendar.monthrange(year, month)[1]:
         title += f" (1–{cm['days']}-kun holatiga)"
     lines = [f"📊 <b>Oylik hisobot — {title}</b>", f"📅 Kunlar soni: {cm['days']}", ""]
     medals = {0: "🥇", 1: "🥈", 2: "🥉"}
     for i, s in enumerate(cm["ranking"]):
-        medal = medals.get(i, f"{i + 1}.") if s["full"] else f"{i + 1}."
+        medal = medals.get(i, f"{i + 1}.") if s["pct"] else f"{i + 1}."
         lines.append(f"{medal} <b>{esc(s['name'])}</b> — <b>{s['pct']}%</b>")
         detail = f"     ✅ To‘liq: {s['full']}/{cm['days']} kun · 📝 Topshirgan: {s['submitted']} kun"
         if BOOK_TASK_INDEX is not None:
             detail += f" · 📖 {s['pages']} bet"
+        if s.get("insho") is not None:
+            detail += f" · ✍️ Insho {s['insho']}"
+        if s.get("xulq") is not None:
+            detail += f" · 🤝 Xulq {s['xulq']}"
         lines.append(detail)
     if not cm["ranking"]:
         lines.append("Hali hech kim ro‘yxatdan o‘tmagan.")
@@ -450,7 +543,8 @@ async def format_month_report(group_id: int, year: int, month: int) -> str:
         lines += ["", f"📈 Sinf o‘rtacha natijasi: <b>{cm['avg']}%</b>"]
         if BOOK_TASK_INDEX is not None:
             lines.append(f"📚 Jami o‘qilgan: <b>{cm['pages']} bet</b>")
-        lines += ["", "<i>To‘liq kun — barcha vazifalar ✅ bajarilib, guruhga yuborilgan kun.</i>"]
+        lines += ["", "<i>Foiz — har bir vazifa ulushi bo‘yicha; insho va xulq (haftalik, 100 ballik) har biri "
+                  "7 kunlik bitta vazifa og‘irligida. To‘liq kun — barcha vazifalar ✅ bajarilgan kun.</i>"]
     return "\n".join(lines)
 
 
@@ -720,6 +814,12 @@ async def scheduler_tick(bot: Bot):
     if now.hour >= DEADLINE_HOUR and ("summary", day) not in _done_mem:
         await send_daily_summaries(bot, day)
         _done_mem.add(("summary", day))
+    # oy tugashi bilan: oyning oxirgi kuni, kunlik natijalardan so'ng — shu oy hisoboti
+    if now.hour >= DEADLINE_HOUR and (now.date() + timedelta(days=1)).day == 1 \
+            and ("monthly", now.year, now.month) not in _done_mem:
+        await send_monthly(bot, now.year, now.month)
+        _done_mem.add(("monthly", now.year, now.month))
+    # zaxira: server oy oxirida ishlamay qolgan bo'lsa — keyingi oyning boshida yuboriladi
     py, pm = prev_month(now.year, now.month)
     if now.day <= 7 and now.hour >= MONTHLY_SEND_HOUR and ("monthly", py, pm) not in _done_mem:
         await send_monthly(bot, py, pm)
@@ -1037,9 +1137,23 @@ async def api_month(request: web.Request):
         else:
             status, pg = "none", 0
         cal.append({"day": d, "day_iso": iso, "status": status, "pages": pg})
+    sc = (await period_scores([child], *month_range(year, month)))[child["id"]] if days else {"pct": 0}
+    # oyga tushadigan haftalar va ularning baholari
+    weeks = []
+    if days:
+        m_start, m_end = month_range(year, month)
+        grades = {g["week"]: g for g in await db.fetch(
+            "SELECT week, insho, xulq FROM weekly_grades WHERE child_id=? AND week BETWEEN ? AND ?",
+            child["id"], week_start(m_start).isoformat(), m_end.isoformat())}
+        w = week_start(m_start)
+        while w <= m_end:
+            g = grades.get(w.isoformat()) or {}
+            weeks.append({"week": w.isoformat(), "label": f"{_uz_day(w)} – {_uz_day(w + timedelta(days=6))}",
+                          "insho": g.get("insho"), "xulq": g.get("xulq")})
+            w += timedelta(days=7)
     return web.json_response({"ym": f"{year:04d}-{month:02d}", "days": days, "full": full,
-                              "submitted": len(rows), "pages": pages, "pct": percent(full, days),
-                              "calendar": cal})
+                              "submitted": len(rows), "pages": pages, "pct": sc["pct"],
+                              "calendar": cal, "weeks": weeks})
 
 
 # --- Reyting: kunlik / haftalik / oylik / umumiy ---
@@ -1082,8 +1196,10 @@ async def period_range(period: str, ym=None, group_id=None):
 
 async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> dict:
     """period: day | week | month | all. Foiz: kunlik — bugungi vazifalar ulushi;
-    qolganlari — barcha vazifa bajarilgan kunlar / davrdagi kunlar (bugungacha)."""
+    qolganlari — period_scores (har vazifa ulushi + haftalik insho va xulq)."""
     start, end, days, label = await period_range(period, ym, group_id)
+    kids = await db.group_children(group_id)
+    sc = await period_scores(kids, start, end) if period != "day" else {}
     rows = await db.fetch(
         "SELECT r.child_id, r.tasks, r.pages FROM reports r JOIN children c ON c.id = r.child_id "
         "WHERE c.group_id=? AND r.day BETWEEN ? AND ? AND r.submitted_at IS NOT NULL",
@@ -1098,10 +1214,11 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
         st["of"] = len(stored) or len(TASKS)
         st["pages"] += r["pages"] or 0
     items = []
-    for c in await db.group_children(group_id):
+    for c in kids:
         st = stat.get(c["id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": len(TASKS)})
-        pct = percent(st["done"], st["of"]) if period == "day" else percent(st["full"], days)
-        items.append({"id": c["id"], "name": c["name"], "pct": pct, **st})
+        pct = percent(st["done"], st["of"]) if period == "day" else sc[c["id"]]["pct"]
+        extra = {k: sc[c["id"]][k] for k in WEEKLY_ITEMS} if period != "day" else {k: None for k in WEEKLY_ITEMS}
+        items.append({"id": c["id"], "name": c["name"], "pct": pct, **st, **extra})
     items.sort(key=lambda x: (-x["pct"], -x["pages"], x["name"]))
     out, place, prev = [], 0, None
     for i, x in enumerate(items, 1):
@@ -1109,7 +1226,7 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
             place, prev = i, (x["pct"], x["pages"])
         out.append({"place": place, "name": x["name"], "pct": x["pct"], "full": x["full"],
                     "submitted": x["submitted"], "done": x["done"], "pages": x["pages"],
-                    "me": x["id"] == highlight})
+                    "insho": x["insho"], "xulq": x["xulq"], "me": x["id"] == highlight})
     mine = next((x for x in out if x["me"]), None)
     group = await db.get_group(group_id)
     return {"period": period, "label": label, "days": days, "total": len(out),
@@ -1160,10 +1277,11 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> di
             h, m = r["wake_time"].split(":")
             s_["wakes"].append(int(h) * 60 + int(m))
 
+    sc = await period_scores(kids, start, end) if period != "day" else {}
     pupils = []
     for c in kids:
         s_ = st[c["id"]]
-        pct = percent(s_["done"], s_["of"]) if period == "day" else percent(s_["full"], days)
+        pct = percent(s_["done"], s_["of"]) if period == "day" else sc[c["id"]]["pct"]
         pupils.append({"id": c["id"], "name": c["name"], "group_id": c["group_id"], "cls": groups[c["group_id"]],
                        "pct": pct, "me": c["id"] in my_children, **s_})
 
@@ -1478,6 +1596,73 @@ async def api_class(request: web.Request):
     })
 
 
+# --- Haftalik baholar: insho va xulq (faqat sinf rahbari; muddatsiz tahrirlanadi) ---
+def _parse_week(v) -> "date":
+    try:
+        d = datetime.strptime(str(v or ""), "%Y-%m-%d").date()
+    except ValueError:
+        d = now_local().date()
+    w = week_start(d)
+    if w > week_start(now_local().date()):
+        raise ApiError("Kelajakdagi haftaga baho qo‘yib bo‘lmaydi.")
+    return w
+
+
+async def api_grades_get(request: web.Request):
+    gid = await _teacher_group(request, request.query.get("group_id"))
+    w = _parse_week(request.query.get("week"))
+    grades = {g["child_id"]: g for g in await db.fetch(
+        "SELECT g.child_id, g.insho, g.xulq FROM weekly_grades g JOIN children c ON c.id = g.child_id "
+        "WHERE c.group_id=? AND g.week=?", gid, w.isoformat())}
+    kids = [{"id": c["id"], "name": c["name"],
+             "insho": (grades.get(c["id"]) or {}).get("insho"), "xulq": (grades.get(c["id"]) or {}).get("xulq")}
+            for c in await db.group_children(gid)]
+    cur = week_start(now_local().date())
+    return web.json_response({
+        "week": w.isoformat(), "label": f"{_uz_day(w)} – {_uz_day(w + timedelta(days=6))}",
+        "is_current": w == cur, "prev": (w - timedelta(days=7)).isoformat(),
+        "next": (w + timedelta(days=7)).isoformat() if w < cur else None,
+        "items": WEEKLY_ITEMS, "xulq_note": XULQ_NOTE, "children": kids})
+
+
+async def api_grades_save(request: web.Request):
+    body = await request.json()
+    gid = await _teacher_group(request, body.get("group_id"))
+    w = _parse_week(body.get("week"))
+    own = {c["id"] for c in await db.group_children(gid)}
+    user = request["user"]
+    who = " ".join(x for x in (user.first_name, user.last_name) if x)
+    when = now_local().strftime("%d.%m.%Y %H:%M")
+    rows = body.get("grades")
+    if not isinstance(rows, list):
+        raise ApiError("Baholar ro‘yxati noto‘g‘ri.")
+    saved = 0
+    for g in rows:
+        cid = _int((g or {}).get("child_id"), "o‘quvchi")
+        if cid not in own:
+            raise ApiError("O‘quvchi bu sinfda emas.", 403)
+        vals = {}
+        for item, title in WEEKLY_ITEMS.items():
+            v = g.get(item)
+            if v in (None, ""):
+                vals[item] = None
+                continue
+            v = _int(v, f"{title.lower()} bali")
+            if not 0 <= v <= 100:
+                raise ApiError(f"{title} bali 0 dan 100 gacha bo‘lishi kerak.")
+            vals[item] = v
+        if vals["insho"] is None and vals["xulq"] is None:
+            await db.execute("DELETE FROM weekly_grades WHERE child_id=? AND week=?", cid, w.isoformat())
+            continue
+        await db.execute(
+            "INSERT INTO weekly_grades(child_id, week, insho, xulq, updated_at, updated_by) VALUES(?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(child_id, week) DO UPDATE SET insho=excluded.insho, xulq=excluded.xulq, "
+            "updated_at=excluded.updated_at, updated_by=excluded.updated_by",
+            cid, w.isoformat(), vals["insho"], vals["xulq"], when, who)
+        saved += 1
+    return web.json_response({"ok": True, "saved": saved, "week": w.isoformat()})
+
+
 async def api_send_month(request: web.Request):
     body = await request.json()
     gid = await _teacher_group(request, body.get("group_id"))
@@ -1514,6 +1699,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/class", api_class)
     app.router.add_post("/api/class/send_month", api_send_month)
     app.router.add_get("/api/rank", api_rank)
+    app.router.add_get("/api/grades", api_grades_get)
+    app.router.add_post("/api/grades", api_grades_save)
     app.router.add_get("/api/school", api_school)
     app.router.add_get("/api/timetable/groups", api_timetable_groups)
     app.router.add_get("/api/timetable", api_timetable_get)
