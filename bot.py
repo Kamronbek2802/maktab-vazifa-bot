@@ -59,6 +59,7 @@ TASKS = [
     "Ota-onadan duosini olish, yaxshi ko‘rishini aytib, qo‘llaridan o‘pib ko‘ziga surish",
     "Kitob o‘qish",
     "Ota-onaga yaxshilik qilish",
+    "Ehson qilish (2 000 so‘m)",
 ]
 WAKE_TASK_INDEX = 0          # Uyg'onish vaqti yoziladigan vazifa (0 = 1-vazifa). Kerak bo'lmasa: None
 BOOK_TASK_INDEX = 4          # Kitob betlari yoziladigan vazifa (4 = 5-vazifa). Kerak bo'lmasa: None
@@ -109,8 +110,15 @@ def pretty_date(iso: str) -> str:
 
 
 def fit_tasks(tasks) -> list:
-    """Vazifalar ro'yxati o'zgargan bo'lsa, eski yozuvlarni moslaydi."""
+    """Vazifalar ro'yxati o'zgargan bo'lsa, eski yozuvlarni ekranda ko'rsatish uchun moslaydi."""
     return ([bool(x) for x in tasks] + [False] * len(TASKS))[: len(TASKS)]
+
+
+def day_full(stored) -> bool:
+    """Kun to'liq bajarilganmi — o'sha kuni amalda bo'lgan vazifalar soni bo'yicha.
+    (Yangi vazifa qo'shilganda o'tgan kunlardagi 6/6 natijalar 6/7 ga aylanib qolmasin.)"""
+    tasks = [bool(x) for x in stored][: len(TASKS)]
+    return bool(tasks) and all(tasks)
 
 
 # ---------------------------- Ma'lumotlar bazasi ----------------------------
@@ -326,7 +334,7 @@ class DB:
 
     async def child_month(self, child_id: int, year: int, month: int) -> dict:
         rows = await self.month_rows(child_id, year, month)
-        full = sum(1 for r in rows if all(fit_tasks(json.loads(r["tasks"]))))
+        full = sum(1 for r in rows if day_full(json.loads(r["tasks"])))
         pages = sum(r["pages"] or 0 for r in rows)
         return {"submitted": len(rows), "full": full, "pages": pages}
 
@@ -947,7 +955,7 @@ async def api_month(request: web.Request):
         if d > days:
             status, pg = "future", 0
         elif r:
-            ok = all(fit_tasks(json.loads(r["tasks"])))
+            ok = day_full(json.loads(r["tasks"]))
             status, pg = ("full" if ok else "part"), (r["pages"] or 0)
             full += ok
             pages += pg
@@ -999,16 +1007,17 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
         group_id, start.isoformat(), end.isoformat())
     stat: dict = {}
     for r in rows:
-        tasks = fit_tasks(json.loads(r["tasks"]))
-        st = stat.setdefault(r["child_id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0})
+        stored = [bool(x) for x in json.loads(r["tasks"])][: len(TASKS)]
+        st = stat.setdefault(r["child_id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": len(TASKS)})
         st["submitted"] += 1
-        st["full"] += all(tasks)
-        st["done"] += sum(tasks)
+        st["full"] += day_full(stored)
+        st["done"] += sum(stored)
+        st["of"] = len(stored) or len(TASKS)
         st["pages"] += r["pages"] or 0
     items = []
     for c in await db.group_children(group_id):
-        st = stat.get(c["id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0})
-        pct = percent(st["done"], len(TASKS)) if period == "day" else percent(st["full"], days)
+        st = stat.get(c["id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": len(TASKS)})
+        pct = percent(st["done"], st["of"]) if period == "day" else percent(st["full"], days)
         items.append({"id": c["id"], "name": c["name"], "pct": pct, **st})
     items.sort(key=lambda x: (-x["pct"], -x["pages"], x["name"]))
     out, place, prev = [], 0, None
