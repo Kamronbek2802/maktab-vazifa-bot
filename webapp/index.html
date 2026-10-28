@@ -90,6 +90,43 @@ button{cursor:pointer;border:0;background:none}
 .seg.full{display:flex;width:100%}
 .seg.full button{flex:1;padding:7px 4px;font-size:14px}
 .medal{font-size:17px}
+.annb{background:var(--sheet);border:1px solid var(--saffron);border-radius:var(--radius-m);padding:12px 14px;margin:0 0 12px}
+.annh{font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.annh small{font-weight:400;color:var(--ink-3);font-size:12px}
+.annt{font-size:15px;margin:6px 0;white-space:pre-wrap}
+.annf{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--ink-3)}
+.annf button{padding:7px 14px;border-radius:999px;background:var(--leaf);color:#fff;font-weight:600;font-size:14px}
+.anntext{width:100%;padding:12px 14px;border-radius:var(--radius-m);border:1px solid var(--mist);background:var(--sheet);color:var(--ink);font:inherit;resize:vertical;margin-bottom:8px}
+.streak{display:flex;align-items:center;gap:14px;background:var(--night);color:var(--on-night);border-radius:var(--radius-l);padding:14px 16px;margin:10px 0 0}
+.streak .flame{font-size:34px;line-height:1}
+.streak b{display:block;font-family:var(--display);font-weight:500;font-size:19px}
+.streak span{font-size:13.5px;opacity:.8}
+.h2s{font-family:var(--text);font-size:13px;color:var(--ink-3);font-weight:500}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.badge{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-m);padding:10px 8px;text-align:center;opacity:.75}
+.badge.got{opacity:1;border-color:var(--saffron);background:var(--saffron-soft)}
+.badge .bi{font-size:24px;filter:grayscale(1)}
+.badge.got .bi{filter:none}
+.badge .bt{font-size:12px;line-height:1.25;margin:4px 0;min-height:30px}
+.badge .bs{font-size:11.5px;color:var(--ink-3)}
+.badge .bp{height:4px;border-radius:2px;background:var(--mist);overflow:hidden;margin:4px 6px}
+.badge .bp i{display:block;height:100%;background:var(--saffron)}
+.tstat .tsn{font-size:14.5px;font-weight:500;line-height:1.3}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;vertical-align:1px}
+.tag.weak{background:var(--pom-soft);color:var(--pom)}
+.tag.strong{background:var(--leaf-soft);color:var(--leaf)}
+.row.book .bico{font-size:20px}
+.minibtn{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--leaf);color:var(--leaf);font-weight:600;font-size:13.5px}
+.hw{margin-top:6px;font-size:14px;background:var(--saffron-soft);border-radius:8px;padding:6px 9px;white-space:pre-wrap}
+.hwbtn{margin-top:6px;font-size:13.5px;font-weight:500;color:var(--ink-2);padding:2px 0}
+.hwedit textarea{width:100%;margin-top:6px;padding:8px 10px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--paper);color:var(--ink);font:inherit;resize:vertical}
+.hwrow{display:flex;gap:8px;margin-top:6px}
+.hwrow button{padding:7px 14px;border-radius:999px;font-weight:600;font-size:13.5px}
+.hwsave{background:var(--ink);color:var(--paper)}
+.hwdel{border:1px solid var(--mist);color:var(--pom)}
+.switch.mini{margin:0;flex:none}
+details summary{cursor:pointer}
+
 .gin{width:64px;flex:none;text-align:center;padding:9px 6px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--paper);color:var(--ink);font-weight:600;font-family:var(--display)}
 .ghead{padding-top:8px;padding-bottom:8px}
 .gcol{width:64px;flex:none;text-align:center;font-size:12.5px;color:var(--ink-3)}
@@ -359,7 +396,7 @@ function renderNav(){
   const t = tabs();
   $("#nav").classList.toggle("six", t.length >= 6);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${({edit:"klass", ttedit:"tt", grades:"klass"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${({edit:"klass", ttedit:"tt", grades:"klass", ann:"klass", tasks:"school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; haptic(); render(); });
 }
 
@@ -403,9 +440,15 @@ async function loadReport(){
 /* Vazifalar ro'yxati — ota-ona ekrani va admin tahriri uchun umumiy */
 // 15 daqiqalik tez tanlash: 5:00 … 7:30
 const WAKE_PICKS = Array.from({length:11}, (_,i) => { const m = 300 + i*15; return `${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`; });
+const isActive = i => !S.me.active || S.me.active[i] !== false;
+const doneCount = tasks => tasks.reduce((a, v, i) => a + (v && isActive(i) ? 1 : 0), 0);
+const totalCount = () => S.me.tasks.filter((_, i) => isActive(i)).length;
 function taskListHtml(r, locked){
   const wi = S.me.wake_idx, bi = S.me.book_idx, dis = locked ? "disabled" : "";
+  let num = 0;
   return S.me.tasks.map((t,i) => {
+    if (!isActive(i)) return "";
+    num++;
     let extra = "";
     if (i===wi) extra = `<div class="extra wrap"><label for="wake">Uyg‘ongan vaqti</label>
       <input id="wake" type="time" step="900" ${dis} value="${r.wake_time ? r.wake_time.padStart(5,"0") : ""}">
@@ -413,7 +456,7 @@ function taskListHtml(r, locked){
     if (i===bi) extra = `<div class="extra"><label for="pages">O‘qilgan bet</label>
       <span class="step"><button type="button" data-step="-1" ${dis} aria-label="1 bet kamaytirish">−</button><input id="pages" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" ${dis} value="${r.pages||""}" placeholder="0"><button type="button" data-step="1" ${dis} aria-label="1 bet qo‘shish">+</button></span></div>`;
     return `<button type="button" class="task" data-i="${i}" aria-pressed="${!!r.tasks[i]}" ${dis}>
-      <span class="n">${i+1}</span><span class="t">${esc(t)}</span>
+      <span class="n">${num}</span><span class="t">${esc(t)}</span>
       <span class="tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
     </button>${extra}`;
   }).join("");
@@ -449,7 +492,7 @@ function renderToday(){
   const v = $("#view");
   if (!S.me.children.length) { v.innerHTML = noKids(); $("#cta").classList.add("hidden"); return; }
   const r = S.report, child = S.me.children.find(k => k.id===S.childId);
-  const done = r.tasks.filter(Boolean).length, total = r.tasks.length;
+  const done = doneCount(r.tasks), total = totalCount();
   const locked = S.me.locked, dl = esc(S.me.deadline);
   const g = `«${esc(child.group_title)}»`;
   let status;
@@ -461,6 +504,7 @@ function renderToday(){
       <div class="toprow"><span class="chip ${locked?"off":""}">${locked ? `Muddat tugadi` : `Bugun, soat ${dl} gacha`}</span>
         <span class="saved" id="saved"></span></div>
     </div>
+    ${annBanner()}
     <section class="dawn">
       <h1>${esc(child.name)}</h1><div class="date">${fmtDay(S.me.today)}, ${esc(child.group_title)}</div>
       ${dawnSvg(done,total)}
@@ -468,7 +512,7 @@ function renderToday(){
     </section>
     ${status}
     <div class="list${locked?" locked":""}">${taskListHtml(r, locked)}</div>`;
-  bindKids();
+  bindKids(); bindAnn();
   if (!locked) bindTaskList(v, r, () => { queueSave(); updateDawn(); });
   const cta = $("#cta");
   if (locked) { cta.classList.add("hidden"); return; }
@@ -478,14 +522,14 @@ function renderToday(){
 }
 
 function updateDawn(){
-  const r = S.report, done = r.tasks.filter(Boolean).length, total = r.tasks.length;
+  const r = S.report, done = doneCount(r.tasks), total = totalCount();
   const d = document.querySelector(".dawn"); if (!d) return;
   d.querySelector("svg").outerHTML = dawnSvg(done, total);
   d.querySelector(".count").innerHTML = `<b>${done} / ${total}<small class="pctb">${Math.round(done*100/total)}%</small></b><span>${done===total ? "Barchasi bajarildi" : "vazifa bajarildi"}</span>`;
 }
 function showThanks(){
   const r = S.report, child = S.me.children.find(k => k.id===S.childId);
-  const done = r.tasks.filter(Boolean).length, total = r.tasks.length, pct = Math.round(done*100/total);
+  const done = doneCount(r.tasks), total = totalCount(), pct = Math.round(done*100/total);
   $("#thx-t").textContent = done === total ? `Barakalla, ${S.me.user.name || ""}!`.replace(", !","!") : `Rahmat, ${S.me.user.name || ""}!`.replace(", !","!");
   $("#thx-p").innerHTML = (done === total
       ? `${esc(child.name)} bugun barcha vazifalarni bajardi.`
@@ -561,8 +605,12 @@ async function renderStats(){
       <div><b>${m.submitted}</b><span>yuborilgan kun</span></div>
       <div><b>${m.pages}</b><span>o‘qilgan bet</span></div>
     </div>
+    ${streakHtml(m)}
+    ${taskStatsHtml(m.task_stats)}
     <h2>Sinfdagi o‘rni</h2><div id="rankbox"></div>
     ${weeksHtml(m.weeks)}
+    ${badgesHtml(m.badges)}
+    <h2>Kitoblar javoni</h2><div id="booksbox"><p class="note">Yuklanmoqda…</p></div>
     <h2>Kunlar</h2>
     <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d=>`<span class="h">${d}</span>`).join("")}${cells}</div>
     <div class="legend"><span style="--c:var(--leaf)">hammasi bajarilgan</span><span style="--c:var(--saffron)">qisman</span><span style="--c:var(--mist)">yuborilmagan</span></div>
@@ -571,6 +619,7 @@ async function renderStats(){
     <p class="note">Har ustun bir kun. Eng ko‘p: ${maxP>1?maxP:0} bet.</p>`;
   bindKids(); bindMonth(renderStats);
   loadRank({ child_id:S.childId });
+  loadBooks();
 }
 
 const PERIODS = [["day","Kunlik"],["week","Haftalik"],["month","Oylik"],["all","Umumiy"]];
@@ -614,6 +663,7 @@ async function renderClass(){
     <h2>Bugun</h2><p class="note" style="margin:-6px 0 10px">Ma’lumotni tuzatish yoki o‘tgan kunni kiritish uchun ismni bosing.</p>
     <div class="rows">${todayRows}</div>
     <button class="btn2" id="openGrades" style="margin:4px 0 6px">✍️ Haftalik baholar: insho va xulq</button>
+    <div class="trow"><button class="btn2 ghost" id="openAnn" style="margin:0">📢 E’lonlar</button><button class="btn2 ghost" id="classXls" style="margin:0">📥 Excel hisobot</button></div>
     <h2>Reyting</h2>${monthHead()}<div id="rankbox"></div>
     <button class="btn2" id="sendMonth" style="margin-top:14px">${MONTHS[mo]} hisobotini guruhga yuborish</button>`;
   const g = $("#grp"); if (g) g.onchange = () => { S.groupId = +g.value; renderClass(); };
@@ -621,6 +671,8 @@ async function renderClass(){
   bindMonth(renderClass);
   loadRank({ group_id:S.groupId });
   $("#openGrades").onclick = () => { S.gradeWeek = null; S.tab = "grades"; haptic(); render(); };
+  $("#openAnn").onclick = () => { S.tab = "ann"; haptic(); render(); };
+  $("#classXls").onclick = () => exportXls({ scope:"group", group_id:S.groupId }, $("#classXls"));
   $("#sendMonth").onclick = async () => {
     try { await api("/api/class/send_month", { method:"POST", body:{ group_id:S.groupId, ym:S.ym } }); haptic("medium"); toast("Hisobot guruhga yuborildi"); }
     catch(e){ toast(e.message); }
@@ -645,6 +697,14 @@ async function renderTT(){
   if (S.ttDay == null || S.ttDay >= week) S.ttDay = I.weekday >= week ? 0 : I.weekday;   // dam olish kuni — dushanba
   const lessons = (T.data.days[S.ttDay] || []);
   const bells = T.data.bells || [];
+  // tanlangan kunning sanasi: shu hafta (dam olish kunida — keyingi hafta)
+  const [ty, tm, td] = S.me.today.split("-").map(Number);
+  const todayD = new Date(Date.UTC(ty, tm-1, td)), wdNow = (todayD.getUTCDay() + 6) % 7;
+  const mon = new Date(todayD); mon.setUTCDate(todayD.getUTCDate() - wdNow + (wdNow >= week ? 7 : 0));
+  const dayIso = i => { const x = new Date(mon); x.setUTCDate(mon.getUTCDate() + i); return x.toISOString().slice(0,10); };
+  const selIso = dayIso(S.ttDay);
+  let hw = {};
+  try { hw = (await api(`/api/homework?group_id=${S.ttGroup}&from=${dayIso(0)}&to=${dayIso(week-1)}`)).items[selIso] || {}; } catch(e){}
   const today = I.weekday === S.ttDay;
   const lunch = T.data.lunch;
   const lunchRow = lunch && lunch.enabled ? `<div class="lesson lunch"><span class="ln">🍽</span><div class="lb"><div class="ls">Tushlik</div></div>
@@ -657,9 +717,14 @@ async function renderTT(){
     const b = bells[i] || {};
     const time = b.start ? `${esc(b.start)}${b.end ? `–${esc(b.end)}` : ""}` : "";
     if (!l) return `<div class="lesson empty-l"><span class="ln">${i+1}</span><div class="lb"><div class="ls">Bo‘sh</div></div><span class="lt">${time}</span></div>`;
+    const h = hw[String(i)];
     return `<div class="lesson"><span class="ln">${i+1}</span>
       <div class="lb"><div class="ls">${esc(l.subject)}</div>
-        ${l.teachers.length ? `<div class="lteach">${l.teachers.map(esc).join(" · ")}</div>` : ""}</div>
+        ${l.teachers.length ? `<div class="lteach">${l.teachers.map(esc).join(" · ")}</div>` : ""}
+        ${h ? `<div class="hw">📝 ${esc(h.text)}</div>` : ""}
+        ${T.can_edit ? `<button class="hwbtn" data-hw="${i}">${h ? "Uy vazifasini o‘zgartirish" : "+ Uy vazifasi"}</button>
+          <div class="hwedit" data-hwe="${i}" hidden><textarea maxlength="500" rows="2" placeholder="Masalan: 45-mashq, 3-betdagi savollar">${h ? esc(h.text) : ""}</textarea>
+          <div class="hwrow"><button class="hwsave" data-hws="${i}">Saqlash</button>${h ? `<button class="hwdel" data-hwd="${i}">O‘chirish</button>` : ""}</div></div>` : ""}</div>
       <span class="lt">${time}${l.room ? `<small>${esc(l.room)}-xona</small>` : ""}</span></div>`;
   }
   v.innerHTML = `<div class="top">
@@ -668,11 +733,18 @@ async function renderTT(){
         ${T.can_edit ? `<button class="editbtn" id="ttEdit">Tahrirlash</button>` : ""}</div>
       <div class="seg full days" role="group" aria-label="Hafta kuni">${WD_S.slice(0, week).map((d,i) =>
         `<button data-ttd="${i}" aria-pressed="${i===S.ttDay}" ${i===I.weekday?'class="istoday"':""}>${d}</button>`).join("")}</div></div>
-    <p class="note" style="margin:10px 0">${WD[S.ttDay]}${today ? ", bugun" : ""}${lessons.filter(Boolean).length ? `, ${lessons.filter(Boolean).length} ta dars` : ""}</p>
+    <p class="note" style="margin:10px 0">${WD[S.ttDay]}, ${fmtDay(selIso)}${today ? ", bugun" : ""}${lessons.filter(Boolean).length ? `, ${lessons.filter(Boolean).length} ta dars` : ""}</p>
     <div class="rows lessons">${rows || `<div class="row"><span class="meta">${T.can_edit ? "Jadval hali kiritilmagan. «Tahrirlash» ni bosib kiriting." : "Jadval hali kiritilmagan."}</span></div>`}</div>
     ${T.updated_at ? `<p class="note">Oxirgi o‘zgartirish: ${esc(T.updated_at)}${T.updated_by ? `, ${esc(T.updated_by)}` : ""}</p>` : ""}`;
   v.querySelectorAll("[data-ttg]").forEach(b => b.onclick = () => { S.ttGroup = +b.dataset.ttg; haptic(); renderTT(); });
   v.querySelectorAll("[data-ttd]").forEach(b => b.onclick = () => { S.ttDay = +b.dataset.ttd; haptic(); renderTT(); });
+  v.querySelectorAll("[data-hw]").forEach(b => b.onclick = () => { const e = v.querySelector(`[data-hwe="${b.dataset.hw}"]`); e.hidden = !e.hidden; if (!e.hidden) e.querySelector("textarea").focus(); });
+  const saveHw = async (slot, text) => {
+    try { await api("/api/homework", { method:"POST", body:{ group_id:S.ttGroup, day:selIso, slot, text } }); haptic("medium"); toast(text ? "Uy vazifasi saqlandi" : "O‘chirildi"); renderTT(); }
+    catch(e){ toast(e.message); }
+  };
+  v.querySelectorAll("[data-hws]").forEach(b => b.onclick = () => saveHw(+b.dataset.hws, v.querySelector(`[data-hwe="${b.dataset.hws}"] textarea`).value.trim()));
+  v.querySelectorAll("[data-hwd]").forEach(b => b.onclick = () => saveHw(+b.dataset.hwd, ""));
   const e = $("#ttEdit"); if (e) e.onclick = () => {
     S.ttDraft = JSON.parse(JSON.stringify(T.data));
     while (S.ttDraft.days.length < I.days) S.ttDraft.days.push([]);
@@ -713,6 +785,8 @@ function renderTTEdit(){
   v.innerHTML = `<div class="top"><button class="back" id="ttBack">‹ Jadval</button>
       <h2 style="margin:0 0 2px">${esc(T.title)}: tahrirlash</h2><p class="note" style="margin:0 0 10px">${esc(T.year)} o‘quv yili uchun. Saqlanguncha o‘zgarishlar hech kimga ko‘rinmaydi.</p>
       <label class="switch"><input type="checkbox" id="satOn" ${D.week === 6 ? "checked" : ""}><span>Shanba kuni ham dars bor</span></label>
+      <label class="switch"><input type="checkbox" id="liveOn" ${D.live !== false ? "checked" : ""}><span>Guruhga hozirgi darsni avtomatik yozish</span></label>
+      <p class="note" style="margin:-6px 0 12px 54px">Har kuni bitta xabar pin qilinadi va har dars, tanaffus, tushlikda o‘zi yangilanadi.</p>
       <div class="seg full days" role="group" aria-label="Hafta kuni">${WD_S.slice(0, D.week).map((d,i) =>
         `<button data-ted="${i}" aria-pressed="${i===S.ttEditDay}">${d}${(c => c ? `<sup>${c}</sup>` : "")(D.days[i].filter(l => l && l.subject && l.subject.trim()).length)}</button>`).join("")}</div></div>
     <h2>${WD[S.ttEditDay]}</h2>
@@ -746,6 +820,7 @@ function renderTTEdit(){
     v.querySelectorAll("[data-be]").forEach(inp => { const i = +inp.dataset.be; D.bells[i] = D.bells[i] || {}; D.bells[i].end = inp.value ? inp.value.replace(/^0(?=\d:)/,"") : null; });
   };
   $("#lunchOn").onchange = () => { collect(); renderTTEdit(); };
+  $("#liveOn").onchange = e => { D.live = e.target.checked; };
   $("#satOn").onchange = async e => {
     collect();
     if (!e.target.checked && D.days[5].some(l => l && l.subject && l.subject.trim())
@@ -767,7 +842,7 @@ function renderTTEdit(){
   const cta = $("#cta"); cta.classList.remove("hidden"); cta.textContent = "Jadvalni saqlash"; cta.disabled = false;
   cta.onclick = async () => {
     collect(); cta.disabled = true;
-    const data = { week:D.week, lunch:D.lunch && D.lunch.enabled ? D.lunch : null, bells:D.bells, days:D.days.map(d => d.map(l => l && l.subject.trim() ? { subject:l.subject, teachers:l.teachers.map(t => t.trim()).filter(Boolean), room:l.room } : null)) };
+    const data = { week:D.week, live:D.live !== false, lunch:D.lunch && D.lunch.enabled ? D.lunch : null, bells:D.bells, days:D.days.map(d => d.map(l => l && l.subject.trim() ? { subject:l.subject, teachers:l.teachers.map(t => t.trim()).filter(Boolean), room:l.room } : null)) };
     try { await api("/api/timetable", { method:"POST", body:{ group_id:S.ttGroup, data } }); haptic("medium"); toast("Jadval saqlandi"); S.tab = "tt"; S.ttDay = S.ttEditDay; render(); }
     catch(e){ toast(e.message); cta.disabled = false; }
   };
@@ -808,10 +883,13 @@ async function renderSchool(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.schoolPeriod = S.schoolPeriod || "week";
   v.innerHTML = `<div class="top"><h2 style="margin:0 0 10px">Maktab bo‘yicha</h2>
+      ${S.me.director ? `<div class="trow" style="margin:0 0 10px"><button class="btn2" id="schoolXls" style="margin:0">📥 Maktab Excel hisoboti</button><button class="btn2 ghost" id="openTasks" style="margin:0">⚙️ Vazifalar</button></div>` : ""}
       <div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) =>
         `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div></div>
     <div id="schoolbody"><p class="note">Yuklanmoqda…</p></div>`;
   v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); renderSchool(); });
+  const sx = $("#schoolXls"); if (sx) sx.onclick = () => exportXls({ scope:"school" }, sx);
+  const ot = $("#openTasks"); if (ot) ot.onclick = () => { S.tab = "tasks"; haptic(); render(); };
   let d;
   try { d = await api(`/api/school?period=${S.schoolPeriod}`); }
   catch(e){ $("#schoolbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
@@ -838,6 +916,9 @@ async function renderSchool(){
     <div class="sum"><div><b>${T.classes}</b><span>sinf</span></div><div><b>${T.active}/${T.pupils}</b><span>topshirgan</span></div><div><b>${T.avg}%</b><span>o‘rtacha</span></div><div><b>${T.pages}</b><span>bet</span></div></div>
     <h2>Sinflar reytingi</h2><div class="rows">${classes || '<div class="row"><span class="meta">Hali ma’lumot yo‘q.</span></div>'}</div>
     <h2>Har bir vazifa bo‘yicha eng yaxshilar</h2>${tasks}
+    ${d.books && d.books.leaders.length ? `<h2>Eng ko‘p kitob tugatganlar</h2><section class="tcard"><p class="tnote">${esc(d.label)}: jami ${d.books.total} ta kitob tugatildi</p>
+      <ol class="leaders">${d.books.leaders.map(p => `<li class="${p.me?"me":""}"><span>${esc(p.name)} <small>${esc(p.cls)}</small></span><b>${esc(p.value)}</b></li>`).join("")}</ol>
+      ${d.books.more ? `<p class="tnote">yana ${d.books.more} nafar shunday natija</p>` : ""}</section>` : ""}
     <h2>Maktab a’lochilari</h2><div class="rows">${top || '<div class="row"><span class="meta">Bu davrda hali hech kim topshirmagan.</span></div>'}</div>
     <p class="note">${isDay ? "Kunlik foiz — bugun bajarilgan vazifalar ulushi." : "Foiz — har bir vazifa ulushi; insho va xulq (haftalik) har biri 7 kunlik bitta vazifa og‘irligida. Sinf foizi — o‘quvchilar foizining o‘rtachasi."}</p>`;
 }
@@ -883,6 +964,140 @@ async function renderGrades(){
   };
 }
 
+/* ---------------- E'lonlar (ota-ona banneri) ---------------- */
+function annBanner(){
+  const list = (S.me.announcements || []);
+  if (!list.length) return "";
+  return list.map(a => `<div class="annb" data-ann="${a.id}">
+      <div class="annh">📢 E’lon, ${esc(a.title)}<small>${esc(a.created_at)}</small></div>
+      <div class="annt">${esc(a.text)}</div>
+      <div class="annf"><span>${esc(a.author || "")}</span><button data-annread="${a.id}">✅ O‘qidim</button></div></div>`).join("");
+}
+function bindAnn(){
+  document.querySelectorAll("[data-annread]").forEach(b => b.onclick = async () => {
+    const id = +b.dataset.annread;
+    try { await api(`/api/announce/${id}/read`, { method:"POST" });
+      S.me.announcements = S.me.announcements.filter(a => a.id !== id);
+      document.querySelector(`[data-ann="${id}"]`)?.remove(); haptic(); toast("Rahmat!"); }
+    catch(e){ toast(e.message); }
+  });
+}
+
+/* ---------------- Natija: ketma-ketlik, nishonlar, zaif tomonlar ---------------- */
+function streakHtml(m){
+  if (m.streak == null) return "";
+  const s = m.streak, b = m.best_streak;
+  return `<div class="streak"><div class="flame">${s ? "🔥" : "🌱"}</div>
+    <div><b>${s} kun ketma-ket</b><span>${s ? "Har kuni yuborilmoqda. Zanjirni uzmang!" : "Bugundan yangi zanjir boshlang."} Eng uzun: ${b} kun.</span></div></div>`;
+}
+function badgesHtml(list){
+  if (!list || !list.length) return "";
+  const got = list.filter(b => b.got).length;
+  return `<h2>Nishonlar <small class="h2s">${got}/${list.length}</small></h2><div class="badges">${list.map(b => `
+    <div class="badge ${b.got ? "got" : ""}" title="${esc(b.title)}"><div class="bi">${b.icon}</div><div class="bt">${esc(b.title)}</div>
+      ${b.got ? `<div class="bs">olindi</div>` : `<div class="bp"><i style="width:${b.progress}%"></i></div><div class="bs">${b.have}/${b.need}</div>`}</div>`).join("")}</div>`;
+}
+function taskStatsHtml(list){
+  if (!list || !list.length || !list.some(x => x.done)) return "";
+  return `<h2>Vazifalar bo‘yicha</h2><div class="rows">${list.map(x => `<div class="row tstat">
+      <div style="flex:1;min-width:0"><div class="tsn">${esc(x.title)}${x.weak ? ` <span class="tag weak">eng past</span>` : ""}${x.strong ? ` <span class="tag strong">eng yaxshi</span>` : ""}</div>
+      <div class="meter"><i style="width:${x.pct}%;${x.weak ? "background:var(--pom)" : ""}"></i></div></div><span class="pctv">${x.pct}%</span></div>`).join("")}</div>
+    <p class="note">Oy davomida har bir vazifa necha kun bajarilgani. Eng past ko‘rsatkichli odatga ko‘proq e’tibor bering.</p>`;
+}
+
+/* ---------------- Kitoblar javoni ---------------- */
+async function loadBooks(){
+  const box = $("#booksbox"); if (!box) return;
+  let d;
+  try { d = await api(`/api/books?child_id=${S.childId}`); } catch(e){ box.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  if (!$("#booksbox")) return;
+  const row = (b, done) => `<div class="row book"><span class="bico">${done ? "📗" : "📖"}</span>
+      <div style="flex:1;min-width:0"><div class="name">${esc(b.title)}</div><div class="meta">${b.author ? esc(b.author) + ", " : ""}${done ? `tugatildi ${fmtDay(b.finished)}` : `boshlandi ${fmtDay(b.started)}`}</div></div>
+      ${done ? "" : `<button class="minibtn" data-bfin="${b.id}">Tugatdi</button>`}<button class="del" data-bdel="${b.id}" aria-label="O‘chirish">✕</button></div>`;
+  box.innerHTML = `
+    ${d.reading.length ? `<div class="rows">${d.reading.map(b => row(b, false)).join("")}</div>` : ""}
+    <form class="add" id="bookf"><input id="btitle" placeholder="Kitob nomi" maxlength="120" aria-label="Kitob nomi"><input id="bauthor" placeholder="Muallif (ixtiyoriy)" maxlength="80" aria-label="Muallif"><button>Qo‘shish</button></form>
+    ${d.finished.length ? `<p class="note" style="margin:4px 0 8px">O‘qib tugatilgan: ${d.finished.length} ta (shu o‘quv yilida ${d.finished_year} ta)</p><div class="rows">${d.finished.map(b => row(b, true)).join("")}</div>` : `<p class="note">Kitobni tugatgach «Tugatdi» ni bosing — u o‘qilganlar ro‘yxatiga o‘tadi.</p>`}`;
+  $("#bookf").onsubmit = async e => {
+    e.preventDefault();
+    const title = $("#btitle").value.trim();
+    if (title.length < 2) { toast("Kitob nomini yozing"); return; }
+    try { await api("/api/books", { method:"POST", body:{ child_id:S.childId, title, author:$("#bauthor").value.trim() } }); haptic(); loadBooks(); }
+    catch(err){ toast(err.message); }
+  };
+  box.querySelectorAll("[data-bfin]").forEach(b => b.onclick = async () => {
+    try { await api(`/api/books/${b.dataset.bfin}/finish`, { method:"POST" }); haptic("medium"); toast("Barakalla! Kitob o‘qilganlar ro‘yxatiga qo‘shildi"); loadBooks(); } catch(e){ toast(e.message); }
+  });
+  box.querySelectorAll("[data-bdel]").forEach(b => b.onclick = async () => {
+    if (!(await confirmBox("Kitob ro‘yxatdan o‘chirilsinmi?"))) return;
+    try { await api(`/api/books/${b.dataset.bdel}`, { method:"DELETE" }); loadBooks(); } catch(e){ toast(e.message); }
+  });
+}
+
+/* ---------------- Excel ---------------- */
+async function exportXls(body, btn){
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "⏳ Tayyorlanmoqda…";
+  try { await api("/api/export", { method:"POST", body }); haptic("medium"); toast("Excel fayl Telegram’da bot chatiga yuborildi"); }
+  catch(e){ toast(e.message); }
+  btn.disabled = false; btn.textContent = old;
+}
+
+/* ---------------- E'lonlar (sinf rahbari) ---------------- */
+async function renderAnn(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const d = await api(`/api/announce?group_id=${S.groupId}`);
+  v.innerHTML = `<div class="top"><button class="back" id="aBack">‹ Sinf</button><h2 style="margin:0 0 2px">E’lonlar</h2>
+      <p class="note" style="margin:0 0 10px">E’lon sinfdagi har bir ota-onaga shaxsan yuboriladi. Kim o‘qiganini shu yerda ko‘rasiz.</p></div>
+    <textarea id="annText" class="anntext" rows="4" maxlength="2000" placeholder="Masalan: Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi."></textarea>
+    <button class="btn2" id="annSend">📢 Yuborish</button>
+    <h2>Yuborilganlar</h2>
+    ${d.items.map(a => `<section class="tcard"><div class="annt">${esc(a.text)}</div>
+      <p class="tnote" style="margin-top:8px">${esc(a.created_at)}, ${esc(a.author || "")}</p>
+      <div class="meter" style="margin:6px 0"><i style="width:${a.total ? Math.round(a.read*100/a.total) : 0}%"></i></div>
+      <p class="tnote">O‘qidi: <b>${a.read}/${a.total}</b></p>
+      ${a.unread.length ? `<details><summary class="tnote">O‘qimaganlar (${a.unread.length})</summary><p class="tnote">${a.unread.map(esc).join(", ")}</p></details>` : ""}</section>`).join("")
+      || `<p class="note">Hali e’lon yuborilmagan.</p>`}`;
+  $("#aBack").onclick = () => { S.tab = "klass"; render(); };
+  $("#annSend").onclick = async () => {
+    const text = $("#annText").value.trim();
+    if (text.length < 3) { toast("E’lon matnini yozing"); return; }
+    if (!(await confirmBox("E’lon sinfdagi barcha ota-onalarga yuborilsinmi?"))) return;
+    $("#annSend").disabled = true;
+    try { const r = await api("/api/announce", { method:"POST", body:{ group_id:S.groupId, text } }); haptic("medium");
+      toast(`Yuborildi: ${r.sent} ota-ona${r.failed ? `, ${r.failed} taga yetmadi` : ""}`); renderAnn(); }
+    catch(e){ toast(e.message); $("#annSend").disabled = false; }
+  };
+}
+
+/* ---------------- Vazifalar ro'yxati (direktor) ---------------- */
+async function renderTasksEdit(){
+  const v = $("#view"), cta = $("#cta");
+  const d = await api("/api/settings/tasks");
+  const L = d.tasks.map(t => ({ ...t }));
+  const draw = () => {
+    v.innerHTML = `<div class="top"><button class="back" id="tBack">‹ Maktab</button><h2 style="margin:0 0 2px">Kunlik vazifalar</h2>
+        <p class="note" style="margin:0 0 10px">Butun maktab uchun. Nomini o‘zgartirish, vaqtincha o‘chirish va yangi vazifa qo‘shish mumkin. O‘chirilgan vazifa ota-onalarga ko‘rinmaydi va foizga ta’sir qilmaydi; o‘tgan kunlardagi belgilar saqlanib qoladi.</p></div>
+      ${L.map((t, i) => `<div class="tedit"><div class="tehead"><span class="ln">${i+1}</span>
+          <input class="tin" data-tt="${i}" value="${esc(t.title)}" maxlength="120" aria-label="${i+1}-vazifa nomi">
+          <label class="switch mini"><input type="checkbox" data-ta="${i}" ${t.active ? "checked" : ""} aria-label="${i+1}-vazifa faol"></label></div>
+          ${t.special ? `<p class="tnote" style="margin:6px 0 0 26px">${t.special === "wake" ? "☀️ Uyg‘onish vaqti shu vazifaga yoziladi" : "📖 Kitob betlari shu vazifaga yoziladi"}</p>` : ""}</div>`).join("")}
+      ${L.length < d.max ? `<button class="btn2 ghost" id="tAdd">+ Vazifa qo‘shish</button>` : ""}`;
+    v.querySelectorAll("[data-tt]").forEach(i => i.oninput = () => { L[+i.dataset.tt].title = i.value; });
+    v.querySelectorAll("[data-ta]").forEach(i => i.onchange = () => { L[+i.dataset.ta].active = i.checked; });
+    $("#tBack").onclick = () => { S.tab = "school"; render(); };
+    const add = $("#tAdd"); if (add) add.onclick = () => { L.push({ title:"", active:true }); draw(); v.querySelectorAll("[data-tt]")[L.length-1].focus(); };
+  };
+  draw();
+  cta.classList.remove("hidden"); cta.textContent = "Saqlash"; cta.disabled = false;
+  cta.onclick = async () => {
+    cta.disabled = true;
+    try { const r = await api("/api/settings/tasks", { method:"POST", body:{ tasks:L.map(t => ({ title:t.title, active:t.active })) } });
+      S.me.tasks = r.tasks.map(t => t.title); S.me.active = r.tasks.map(t => t.active); haptic("medium"); toast("Vazifalar saqlandi"); }
+    catch(e){ toast(e.message); }
+    cta.disabled = false;
+  };
+}
+
 /* ---------------- Admin: tuzatish ---------------- */
 function isoMinusDays(iso, n){ const [y,m,d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y, m-1, d - n)); return t.toISOString().slice(0,10); }
 async function renderEdit(){
@@ -891,17 +1106,17 @@ async function renderEdit(){
   E.rep = { tasks:data.tasks, wake_time:data.wake_time, pages:data.pages, submitted_at:data.submitted_at };
   E.dirty = false;
   const draw = () => {
-    const r = E.rep, done = r.tasks.filter(Boolean).length;
+    const r = E.rep, done = doneCount(r.tasks);
     v.innerHTML = `
       <div class="top"><button class="back" id="back">‹ Sinf</button>
         <h2 style="margin:0 0 2px">${esc(data.child.name)}</h2><p class="note" style="margin:0 0 10px">${esc(data.child.group_title)}${data.parent_name ? `, ota-ona: ${esc(data.parent_name)}` : ""}</p>
         <div class="datepick"><label for="eday" class="note" style="margin:0">Sana</label>
           <input id="eday" type="date" value="${E.day}" min="${isoMinusDays(S.me.today, S.me.admin_edit_days)}" max="${S.me.today}"></div></div>
-      <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} <span id="edone">${done}</span>/${r.tasks.length} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
+      <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} <span id="edone">${done}</span>/${totalCount()} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
       <div class="list">${taskListHtml(r, false)}</div>`;
     $("#back").onclick = () => { S.tab = "klass"; render(); };
     $("#eday").onchange = e => { if (e.target.value) { E.day = e.target.value; renderEdit(); } };
-    bindTaskList(v, r, () => { E.dirty = true; const n = v.querySelector("#edone"); if (n) n.textContent = r.tasks.filter(Boolean).length; });
+    bindTaskList(v, r, () => { E.dirty = true; const n = v.querySelector("#edone"); if (n) n.textContent = doneCount(r.tasks); });
     const cta = $("#cta"); cta.classList.remove("hidden"); cta.textContent = "Saqlash"; cta.disabled = false;
     cta.onclick = async () => {
       cta.disabled = true;
@@ -972,6 +1187,8 @@ async function render(){
     else if (S.tab === "tt") await renderTT();
     else if (S.tab === "ttedit") renderTTEdit();
     else if (S.tab === "grades") await renderGrades();
+    else if (S.tab === "ann") await renderAnn();
+    else if (S.tab === "tasks") await renderTasksEdit();
     else renderKids();
   } catch(e) { $("#view").innerHTML = `<div class="empty"><b>Yuklab bo‘lmadi</b>${esc(e.message)}</div>`; }
   window.scrollTo(0,0);
@@ -1007,7 +1224,7 @@ function demoApi(path, opts){
   const q = new URLSearchParams(path.split("?")[1] || "");
   const wait = v => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 120));
   const p = path.split("?")[0];
-  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, tasks:D.tasks, wake_idx:0, book_idx:4,
+  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, tasks:D.tasks, active:D.tasks.map(() => true), director:true, announcements: D.annRead ? [] : [{ id:2, title:"5-A sinf", text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20" }], wake_idx:0, book_idx:4,
     parent:{ groups:D.groups }, children:D.kids, teacher_groups:[{ id:-1, title:"5-A sinf" }] });
   if (p === "/api/report" && (opts.method||"GET") === "GET") {
     const k = q.get("child_id")+q.get("day");
@@ -1029,7 +1246,13 @@ function demoApi(path, opts){
       if (st!=="none") sub++; if (st==="full") full++; pages+=pg; return {day:d, day_iso, status:st, pages:pg}; });
     const weeks = [["2026-09-28","28-sentabr – 4-oktabr",90,100],["2026-10-05","5-oktabr – 11-oktabr",85,100],["2026-10-12","12-oktabr – 18-oktabr",100,95],["2026-10-19","19-oktabr – 25-oktabr",75,100],["2026-10-26","26-oktabr – 1-noyabr",null,null]]
       .map(([w,l,a,b]) => ({ week:w, label:l, insho:a, xulq:b }));
-    return wait({ ym, days:lim, full, submitted:sub, pages, pct:Math.round(full*100/lim), calendar, weeks });
+    const ts = D.tasks.map((t,i) => ({ i, title:t, done:[24,9,22,25,18,23,15][i] ?? 10, pct:Math.round(([24,9,22,25,18,23,15][i] ?? 10)*100/lim) }));
+    const lo = Math.min(...ts.map(x=>x.pct)), hi = Math.max(...ts.map(x=>x.pct)); ts.forEach(x => { x.weak = x.pct===lo; x.strong = x.pct===hi; });
+    const B_ = (key,icon,title,have,need) => ({ key, icon, title, got:have>=need, progress:Math.min(100,Math.round(100*have/need)), have, need });
+    const badges = [B_("streak7","🔥","7 kun ketma-ket",12,7), B_("streak30","🔥","30 kun ketma-ket",12,30), B_("early","☀️","Erta turuvchi: 7 marta 6:00 gacha",9,7),
+      B_("full10","⭐","10 ta to‘liq kun",14,10), B_("pages100","📖","100 bet o‘qidi",449,100), B_("pages500","📚","500 bet o‘qidi",449,500),
+      B_("pages1000","🏆","1000 bet o‘qidi",449,1000), B_("book1","📗","Birinchi kitobini tugatdi",2,1), B_("book5","📚","5 ta kitob tugatdi",2,5), B_("top","🏅","Sentabr oyining a’lochisi (sinfda 1-o‘rin)",0,1)];
+    return wait({ ym, days:lim, full, submitted:sub, pages, pct:Math.round(full*100/lim), calendar, weeks, streak:12, best_streak:15, badges, task_stats:ts });
   }
   if (p === "/api/rank") {
     const per = q.get("period"), days = {day:1, week:2, month:27, all:57}[per];
@@ -1049,6 +1272,30 @@ function demoApi(path, opts){
       month:{ days:27, avg:62, pages:3302, ranking } });
   }
   if (p === "/api/class/send_month") return wait({ ok:true });
+  if (p === "/api/books" && (opts.method||"GET") === "GET") {
+    D.books = D.books || [{ id:1, title:"O‘tkan kunlar", author:"Abdulla Qodiriy", started:"2026-10-01", finished:"2026-10-20" },
+      { id:2, title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", started:"2026-10-21", finished:null },
+      { id:3, title:"Sariq devni minib", author:"Xudoyberdi To‘xtaboyev", started:"2026-09-10", finished:"2026-09-30" }];
+    return wait({ reading:D.books.filter(b => !b.finished), finished:D.books.filter(b => b.finished), finished_year:D.books.filter(b => b.finished).length });
+  }
+  if (p === "/api/books" && opts.method === "POST") { D.books.unshift({ id:Date.now(), title:opts.body.title, author:opts.body.author, started:D.today, finished:null }); return wait({ ok:true }); }
+  if (p.startsWith("/api/books/") && p.endsWith("/finish")) { const b = D.books.find(x => x.id === +p.split("/")[3]); b.finished = b.finished ? null : D.today; return wait({ ok:true }); }
+  if (p.startsWith("/api/books/")) { D.books = D.books.filter(x => x.id !== +p.split("/").pop()); return wait({ ok:true }); }
+  if (p === "/api/homework" && (opts.method||"GET") === "GET") {
+    D.hw = D.hw || {}; const f = q.get("from"); const add = n => { const x = new Date(f); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
+    if (!D.hwInit) { D.hwInit = true; D.hw[add(1)] = { "0": { text:"45-mashq va 3-betdagi savollar" }, "2": { text:"Unit 4: yangi so‘zlarni yodlash" } }; }
+    return wait({ items:D.hw, can_edit:true });
+  }
+  if (p === "/api/homework") { D.hw = D.hw || {}; const b = opts.body; D.hw[b.day] = D.hw[b.day] || {}; if (b.text) D.hw[b.day][String(b.slot)] = { text:b.text }; else delete D.hw[b.day][String(b.slot)]; return wait({ ok:true }); }
+  if (p === "/api/announce" && (opts.method||"GET") === "GET") return wait({ items:[
+    { id:2, text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20", total:28, read:21, unread:["Karimov Sardor","Nazarova Zebo","Rahimov Bekzod","Umarov Jasur","Ergasheva Laylo","Sobirov Jasur","Hamidov Odil"] },
+    { id:1, text:"Juma kuni maktab formasida kelish majburiy.", author:"Tursunov Azizbek", created_at:"2026-10-24 09:05", total:28, read:28, unread:[] }] });
+  if (p === "/api/announce") return wait({ id:3, sent:28, failed:0 });
+  if (p.startsWith("/api/announce/")) { D.annRead = true; return wait({ ok:true }); }
+  if (p === "/api/export") return wait({ ok:true });
+  if (p === "/api/settings/tasks" && (opts.method||"GET") === "GET") return wait({ max:15, tasks:D.tasks.map((t,i) => ({ title:t, active:true, special: i===0 ? "wake" : i===4 ? "book" : null })) });
+  if (p === "/api/settings/tasks") return wait({ ok:true, tasks:opts.body.tasks });
+
   if (p === "/api/grades" && (opts.method||"GET") === "GET") {
     D.gr = D.gr || {};
     const mon = d => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay()+6)%7); return x.toISOString().slice(0,10); };
@@ -1095,7 +1342,8 @@ function demoApi(path, opts){
         { name:"Joxongirov Shohinur", cls:"5-A sinf", place:23, total:165, pct:isDay?86:74, submitted:days, full:Math.round(days*.74), done:6, of:7, wake:isDay?"5:30":"5:40", wake_place:12, wake_total:140, pages:35*days, pages_place:18, pages_total:150, class_place:1, class_place_in:4, class_size:28 },
         { name:"Joxongirova Madina", cls:"3-B sinf", place:41, total:165, pct:isDay?71:62, submitted:days, full:Math.round(days*.62), done:5, of:7, wake:null, wake_place:null, wake_total:140, pages:12*days, pages_place:77, pages_total:150, class_place:2, class_place_in:9, class_size:27 }] };
     return wait({ mine, period:per, label:{ day:"Bugun", week:"Shu hafta, 26-oktabr – 28-oktabr", month:"Oktabr 2026", all:"Umumiy, 1-sentabrdan beri" }[per], days,
-      totals:{ pupils:165, classes:6, active:118, avg:65, pages:cls.reduce((a,c)=>a+c.pages,0) }, classes:cls, top, tasks });
+      totals:{ pupils:165, classes:6, active:118, avg:65, pages:cls.reduce((a,c)=>a+c.pages,0) }, classes:cls, top, tasks,
+      books:{ total: isDay ? 3 : 41, more:0, leaders:[{ name:"Ergasheva Laylo", cls:"3-B sinf", value:"4 ta kitob", me:false },{ name:"Joxongirov Shohinur", cls:"5-A sinf", value:"3 ta kitob", me:true },{ name:"Qodirov Islom", cls:"7-V sinf", value:"3 ta kitob", me:false }] } });
   }
   if (p === "/api/admin/report" && (opts.method||"GET") === "GET") {
     const k = "a"+q.get("child_id")+q.get("day");
