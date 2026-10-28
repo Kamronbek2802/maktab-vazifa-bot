@@ -90,6 +90,49 @@ button{cursor:pointer;border:0;background:none}
 .seg.full{display:flex;width:100%}
 .seg.full button{flex:1;padding:7px 4px;font-size:14px}
 .medal{font-size:17px}
+nav.six button{font-size:11px;padding:8px 0 10px}
+nav.six button svg{width:22px;height:22px}
+.tthead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.editbtn{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--ink);font-weight:600;font-size:14px}
+.seg.days button.istoday{box-shadow:inset 0 -2px 0 var(--saffron)}
+.seg.days sup{font-size:10px;color:var(--ink-3);margin-left:2px}
+.lesson{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:12px 14px}
+.lesson + .lesson{border-top:1px solid var(--mist)}
+.lesson .ln{font-family:var(--display);font-size:14px;color:var(--ink-3);text-align:center}
+.lesson .ls{font-weight:600;font-size:15.5px}
+.lesson .lteach{font-size:13.5px;color:var(--ink-2);margin-top:2px}
+.lesson .lt{font-size:13.5px;color:var(--ink-2);text-align:right;white-space:nowrap}
+.lesson .lt small{display:block;font-size:12px;color:var(--ink-3)}
+.lesson.empty-l .ls{color:var(--ink-3);font-weight:400}
+.tedit{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-m);padding:10px 12px;margin-bottom:8px}
+.tehead{display:flex;align-items:center;gap:8px}
+.tehead .ln{font-family:var(--display);font-size:13px;color:var(--ink-3);width:18px;text-align:center}
+.tebody{display:flex;flex-direction:column;gap:6px;margin:8px 0 0 26px}
+.tin{width:100%;padding:9px 11px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--paper);color:var(--ink)}
+.tin.subj{font-weight:600}
+.iconbtn{flex:none;width:34px;height:34px;border-radius:50%;color:var(--pom)}
+.linkbtn{align-self:flex-start;color:var(--ink-2);font-size:14px;font-weight:500;padding:2px 0}
+.lesson.lunch{background:var(--saffron-soft)}
+.lesson.lunch .ln{font-size:18px}
+.lesson.lunch .ls{font-weight:600}
+.lunchbox{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-m);padding:12px;margin-bottom:12px}
+.lunchbox .switch{margin:0}
+.lunchrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 8px}
+.lunchrow label{font-size:14px;color:var(--ink-2)}
+.lunchrow select{width:auto;margin:0;padding:8px 10px}
+.switch{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-weight:500;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:var(--mist);position:relative;flex:none;cursor:pointer;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.switch input:checked{background:var(--leaf)}
+.switch input:checked::after{transform:translateX(18px)}
+.trow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.trow .btn2{flex:1;width:auto;font-size:14.5px;padding:12px 8px;white-space:nowrap}
+.btn2.ghost{border-color:var(--mist);color:var(--ink-2)}
+.bells{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+.bell{display:grid;grid-template-columns:22px 1fr auto 1fr;gap:8px;align-items:center}
+.bell .ln{font-family:var(--display);font-size:13px;color:var(--ink-3);text-align:center}
+.bell input{padding:8px 10px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--sheet);color:var(--ink);font-weight:600;min-width:0}
+
 .mcard{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l);padding:14px 16px;margin-bottom:10px}
 .mcard.kidcard{border-color:var(--saffron);box-shadow:inset 4px 0 0 var(--saffron)}
 .mhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -288,12 +331,14 @@ const ICONS = {
   stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
   klass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 19a4 4 0 0 1 6 0"/></svg>',
   kids:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+  tt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
   school:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 5l9 5-9 5-9-5Z"/><path d="M7 12.2V16c1.5 1.4 3.2 2 5 2s3.5-.6 5-2v-3.8M21 10v5"/></svg>',
 };
 
 function tabs(){
   const t = [];
   if (S.me.parent) t.push(["today","Bugun"],["stats","Natija"]);
+  t.push(["tt","Jadval"]);
   if (S.me.teacher_groups.length) t.push(["klass","Sinf"]);
   t.push(["school","Maktab"]);
   if (S.me.parent) t.push(["kids","Farzandlar"]);
@@ -301,8 +346,9 @@ function tabs(){
 }
 function renderNav(){
   const t = tabs();
+  $("#nav").classList.toggle("six", t.length >= 6);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${(S.tab==="edit"?"klass":S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${({edit:"klass", ttedit:"tt"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; haptic(); render(); });
 }
 
@@ -567,6 +613,152 @@ async function renderClass(){
   };
 }
 
+/* ---------------- Dars jadvali ---------------- */
+const WD = ["Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba"];
+const WD_S = ["Du","Se","Ch","Pa","Ju","Sh"];
+async function renderTT(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  if (!S.ttInfo) S.ttInfo = await api("/api/timetable/groups");
+  const I = S.ttInfo;
+  if (!I.groups.length) { v.innerHTML = `<div class="empty"><b>Sinf tanlanmagan</b>Jadvalni ko‘rish uchun avval guruhdagi «Vazifalarni belgilash» tugmasini bosing.</div>`; return; }
+  if (!S.ttGroup || !I.groups.some(g => g.id === S.ttGroup)) {
+    const kid = S.me.children.find(k => k.id === S.childId);
+    S.ttGroup = (kid && I.groups.some(g => g.id === kid.group_id)) ? kid.group_id : I.groups[0].id;
+  }
+  const T = await api(`/api/timetable?group_id=${S.ttGroup}`);
+  S.tt = T;
+  const week = T.data.week === 6 ? 6 : 5;                 // shu sinf haftada necha kun o'qiydi (sukut: 5)
+  if (S.ttDay == null || S.ttDay >= week) S.ttDay = I.weekday >= week ? 0 : I.weekday;   // dam olish kuni — dushanba
+  const lessons = (T.data.days[S.ttDay] || []);
+  const bells = T.data.bells || [];
+  const today = I.weekday === S.ttDay;
+  const lunch = T.data.lunch;
+  const lunchRow = lunch && lunch.enabled ? `<div class="lesson lunch"><span class="ln">🍽</span><div class="lb"><div class="ls">Tushlik</div></div>
+      <span class="lt">${lunch.start ? `${esc(lunch.start)}${lunch.end ? `–${esc(lunch.end)}` : ""}` : ""}</span></div>` : "";
+  const rows = lessons.map((l, i) => {
+    const after = lunchRow && lunch.after === i + 1 && i < lessons.length - 1 ? lunchRow : "";
+    return lessonRow(l, i) + after;
+  }).join("");
+  function lessonRow(l, i){
+    const b = bells[i] || {};
+    const time = b.start ? `${esc(b.start)}${b.end ? `–${esc(b.end)}` : ""}` : "";
+    if (!l) return `<div class="lesson empty-l"><span class="ln">${i+1}</span><div class="lb"><div class="ls">Bo‘sh</div></div><span class="lt">${time}</span></div>`;
+    return `<div class="lesson"><span class="ln">${i+1}</span>
+      <div class="lb"><div class="ls">${esc(l.subject)}</div>
+        ${l.teachers.length ? `<div class="lteach">${l.teachers.map(esc).join(" · ")}</div>` : ""}</div>
+      <span class="lt">${time}${l.room ? `<small>${esc(l.room)}-xona</small>` : ""}</span></div>`;
+  }
+  v.innerHTML = `<div class="top">
+      ${I.groups.length > 1 ? `<div class="kids">${I.groups.map(g => `<button class="kid" data-ttg="${g.id}" aria-pressed="${g.id===S.ttGroup}">${esc(g.title)}</button>`).join("")}</div>` : ""}
+      <div class="tthead"><div><h2 style="margin:0">${esc(T.title)}</h2><p class="note" style="margin:2px 0 0">Dars jadvali, ${esc(T.year)} o‘quv yili</p></div>
+        ${T.can_edit ? `<button class="editbtn" id="ttEdit">Tahrirlash</button>` : ""}</div>
+      <div class="seg full days" role="group" aria-label="Hafta kuni">${WD_S.slice(0, week).map((d,i) =>
+        `<button data-ttd="${i}" aria-pressed="${i===S.ttDay}" ${i===I.weekday?'class="istoday"':""}>${d}</button>`).join("")}</div></div>
+    <p class="note" style="margin:10px 0">${WD[S.ttDay]}${today ? ", bugun" : ""}${lessons.filter(Boolean).length ? `, ${lessons.filter(Boolean).length} ta dars` : ""}</p>
+    <div class="rows lessons">${rows || `<div class="row"><span class="meta">${T.can_edit ? "Jadval hali kiritilmagan. «Tahrirlash» ni bosib kiriting." : "Jadval hali kiritilmagan."}</span></div>`}</div>
+    ${T.updated_at ? `<p class="note">Oxirgi o‘zgartirish: ${esc(T.updated_at)}${T.updated_by ? `, ${esc(T.updated_by)}` : ""}</p>` : ""}`;
+  v.querySelectorAll("[data-ttg]").forEach(b => b.onclick = () => { S.ttGroup = +b.dataset.ttg; haptic(); renderTT(); });
+  v.querySelectorAll("[data-ttd]").forEach(b => b.onclick = () => { S.ttDay = +b.dataset.ttd; haptic(); renderTT(); });
+  const e = $("#ttEdit"); if (e) e.onclick = () => {
+    S.ttDraft = JSON.parse(JSON.stringify(T.data));
+    while (S.ttDraft.days.length < I.days) S.ttDraft.days.push([]);
+    S.ttDraft.week = week;
+    S.ttEditDay = S.ttDay; S.tab = "ttedit"; render();
+  };
+}
+
+function lunchEditHtml(D, I){
+  const L = D.lunch || { enabled:false, after:4, start:null, end:null };
+  const maxN = Math.max(2, ...D.days.map(d => d.length));
+  return `<div class="lunchbox">
+    <label class="switch"><input type="checkbox" id="lunchOn" ${L.enabled ? "checked" : ""}><span>🍽 Tushlik</span></label>
+    ${L.enabled ? `<div class="lunchrow"><label for="lunchAfter">Nechanchi darsdan keyin</label>
+        <select id="lunchAfter">${Array.from({length: Math.min(maxN, I.max_lessons) - 0}, (_, i) => `<option value="${i+1}" ${L.after===i+1?"selected":""}>${i+1}-darsdan keyin</option>`).join("")}</select></div>
+      <div class="bell"><span class="ln">🍽</span><input type="time" id="lunchS" value="${L.start ? L.start.padStart(5,"0") : ""}" aria-label="Tushlik boshlanishi"><span>–</span><input type="time" id="lunchE" value="${L.end ? L.end.padStart(5,"0") : ""}" aria-label="Tushlik tugashi"></div>` : ""}
+  </div>`;
+}
+function renderTTEdit(){
+  const v = $("#view"), I = S.ttInfo, D = S.ttDraft, T = S.tt;
+  if (S.ttEditDay >= D.week) S.ttEditDay = 0;
+  const day = D.days[S.ttEditDay];
+  const n = Math.max(day.length, 1);
+  while (D.bells.length < Math.max(n, D.bells.length)) D.bells.push({ start:null, end:null });
+  const lessonHtml = (l, i) => {
+    l = l || { subject:"", teachers:[], room:"" };
+    const teachers = l.teachers.length ? l.teachers : [""];
+    return `<div class="tedit" data-li="${i}">
+      <div class="tehead"><span class="ln">${i+1}</span>
+        <input class="tin subj" data-f="subject" value="${esc(l.subject)}" placeholder="Fan nomi" maxlength="50" aria-label="${i+1}-dars fani">
+        <button class="iconbtn" data-del="${i}" aria-label="${i+1}-darsni o‘chirish">✕</button></div>
+      <div class="tebody">
+        ${teachers.map((t, j) => `<input class="tin" data-f="teacher" data-j="${j}" value="${esc(t)}" placeholder="Ustoz ismi${j ? ` (${j+1})` : ""}" maxlength="60" aria-label="${i+1}-dars ustozi ${j+1}">`).join("")}
+        ${teachers.length < I.max_teachers ? `<button class="linkbtn" data-addt="${i}">+ ustoz qo‘shish</button>` : ""}
+        <input class="tin room" data-f="room" value="${esc(l.room || "")}" placeholder="Xona (ixtiyoriy)" maxlength="20" aria-label="${i+1}-dars xonasi">
+      </div></div>`;
+  };
+  v.innerHTML = `<div class="top"><button class="back" id="ttBack">‹ Jadval</button>
+      <h2 style="margin:0 0 2px">${esc(T.title)}: tahrirlash</h2><p class="note" style="margin:0 0 10px">${esc(T.year)} o‘quv yili uchun. Saqlanguncha o‘zgarishlar hech kimga ko‘rinmaydi.</p>
+      <label class="switch"><input type="checkbox" id="satOn" ${D.week === 6 ? "checked" : ""}><span>Shanba kuni ham dars bor</span></label>
+      <div class="seg full days" role="group" aria-label="Hafta kuni">${WD_S.slice(0, D.week).map((d,i) =>
+        `<button data-ted="${i}" aria-pressed="${i===S.ttEditDay}">${d}${(c => c ? `<sup>${c}</sup>` : "")(D.days[i].filter(l => l && l.subject && l.subject.trim()).length)}</button>`).join("")}</div></div>
+    <h2>${WD[S.ttEditDay]}</h2>
+    <div id="tlist">${day.map(lessonHtml).join("") || `<p class="note">Bu kunga dars kiritilmagan.</p>`}</div>
+    <div class="trow">${day.length < I.max_lessons ? `<button class="btn2" id="addL" style="margin:0">+ Dars qo‘shish</button>` : ""}
+      ${S.ttEditDay > 0 ? `<button class="btn2 ghost" id="copyPrev" style="margin:0">Oldingi kundan nusxa</button>` : ""}</div>
+    <h2>Qo‘ng‘iroq vaqtlari</h2><p class="note" style="margin:-6px 0 10px">Hamma kunlar uchun bir xil.</p>
+    ${lunchEditHtml(D, I)}
+    <div class="bells">${Array.from({length: Math.max(...D.days.map(d => d.length), 1)}, (_, i) => {
+      const b = D.bells[i] || {};
+      return `<div class="bell"><span class="ln">${i+1}</span><input type="time" data-bs="${i}" value="${b.start ? b.start.padStart(5,"0") : ""}" aria-label="${i+1}-dars boshlanishi"><span>–</span><input type="time" data-be="${i}" value="${b.end ? b.end.padStart(5,"0") : ""}" aria-label="${i+1}-dars tugashi"></div>`;
+    }).join("")}</div>`;
+  const collect = () => {   // maydonlardan qoralamaga
+    v.querySelectorAll(".tedit").forEach(el => {
+      const i = +el.dataset.li, l = { subject:"", teachers:[], room:"" };
+      el.querySelectorAll("[data-f]").forEach(inp => {
+        if (inp.dataset.f === "teacher") l.teachers[+inp.dataset.j] = inp.value; else l[inp.dataset.f] = inp.value;
+      });
+      l.teachers = l.teachers.filter(t => t !== undefined);
+      day[i] = l;
+    });
+    v.querySelectorAll("[data-bs]").forEach(inp => { const i = +inp.dataset.bs; D.bells[i] = D.bells[i] || {}; D.bells[i].start = inp.value ? inp.value.replace(/^0(?=\d:)/,"") : null; });
+    const lo = v.querySelector("#lunchOn");
+    if (lo) {
+      D.lunch = D.lunch || { enabled:false, after:4, start:null, end:null };
+      D.lunch.enabled = lo.checked;
+      const la = v.querySelector("#lunchAfter"); if (la) D.lunch.after = +la.value;
+      const ls = v.querySelector("#lunchS"); if (ls) D.lunch.start = ls.value ? ls.value.replace(/^0(?=\d:)/,"") : null;
+      const le = v.querySelector("#lunchE"); if (le) D.lunch.end = le.value ? le.value.replace(/^0(?=\d:)/,"") : null;
+    }
+    v.querySelectorAll("[data-be]").forEach(inp => { const i = +inp.dataset.be; D.bells[i] = D.bells[i] || {}; D.bells[i].end = inp.value ? inp.value.replace(/^0(?=\d:)/,"") : null; });
+  };
+  $("#lunchOn").onchange = () => { collect(); renderTTEdit(); };
+  $("#satOn").onchange = async e => {
+    collect();
+    if (!e.target.checked && D.days[5].some(l => l && l.subject && l.subject.trim())
+        && !(await confirmBox("Shanbadagi darslar o‘chiriladi. Davom etasizmi?"))) { e.target.checked = true; return; }
+    D.week = e.target.checked ? 6 : 5;
+    if (D.week === 5) { D.days[5] = []; if (S.ttEditDay === 5) S.ttEditDay = 4; }
+    renderTTEdit();
+  };
+  $("#ttBack").onclick = async () => { const ok = await confirmBox("Saqlanmagan o‘zgarishlar o‘chadi. Chiqasizmi?"); if (ok) { S.tab = "tt"; render(); } };
+  v.querySelectorAll("[data-ted]").forEach(b => b.onclick = () => { collect(); S.ttEditDay = +b.dataset.ted; renderTTEdit(); });
+  v.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { collect(); day.splice(+b.dataset.del, 1); renderTTEdit(); });
+  v.querySelectorAll("[data-addt]").forEach(b => b.onclick = () => { collect(); const l = day[+b.dataset.addt]; if (!l.teachers.length) l.teachers = [""]; l.teachers.push(""); renderTTEdit(); });
+  const add = $("#addL"); if (add) add.onclick = () => { collect(); day.push({ subject:"", teachers:[], room:"" }); renderTTEdit(); const ins = v.querySelectorAll(".subj"); ins[ins.length-1]?.focus(); };
+  const cp = $("#copyPrev"); if (cp) cp.onclick = async () => {
+    collect();
+    if (day.some(l => l && l.subject) && !(await confirmBox(`${WD[S.ttEditDay]} kunidagi darslar ${WD[S.ttEditDay-1]}dagi bilan almashtirilsinmi?`))) return;
+    D.days[S.ttEditDay] = JSON.parse(JSON.stringify(D.days[S.ttEditDay-1])); renderTTEdit();
+  };
+  const cta = $("#cta"); cta.classList.remove("hidden"); cta.textContent = "Jadvalni saqlash"; cta.disabled = false;
+  cta.onclick = async () => {
+    collect(); cta.disabled = true;
+    const data = { week:D.week, lunch:D.lunch && D.lunch.enabled ? D.lunch : null, bells:D.bells, days:D.days.map(d => d.map(l => l && l.subject.trim() ? { subject:l.subject, teachers:l.teachers.map(t => t.trim()).filter(Boolean), room:l.room } : null)) };
+    try { await api("/api/timetable", { method:"POST", body:{ group_id:S.ttGroup, data } }); haptic("medium"); toast("Jadval saqlandi"); S.tab = "tt"; S.ttDay = S.ttEditDay; render(); }
+    catch(e){ toast(e.message); cta.disabled = false; }
+  };
+}
+
 /* ---------------- Maktab ---------------- */
 const MEDAL = ["🥇","🥈","🥉"];
 const TASK_ICON = i => i === S.me.wake_idx ? "☀️" : i === S.me.book_idx ? "📖" : "";
@@ -722,6 +914,8 @@ async function render(){
     else if (S.tab === "klass") await renderClass();
     else if (S.tab === "edit") await renderEdit();
     else if (S.tab === "school") await renderSchool();
+    else if (S.tab === "tt") await renderTT();
+    else if (S.tab === "ttedit") renderTTEdit();
     else renderKids();
   } catch(e) { $("#view").innerHTML = `<div class="empty"><b>Yuklab bo‘lmadi</b>${esc(e.message)}</div>`; }
   window.scrollTo(0,0);
@@ -797,6 +991,21 @@ function demoApi(path, opts){
       month:{ days:27, avg:62, pages:3302, ranking } });
   }
   if (p === "/api/class/send_month") return wait({ ok:true });
+  if (p === "/api/timetable/groups") return wait({ groups:[{id:-1,title:"5-A sinf",can_edit:true},{id:-2,title:"3-B sinf",can_edit:false}], year:"2026–2027", weekday:new Date().getDay()===0?6:new Date().getDay()-1, max_lessons:10, max_teachers:3, days:6 });
+  if (p === "/api/timetable" && (opts.method||"GET") === "GET") {
+    D.tt = D.tt || {};
+    const L = (s, t, r) => ({ subject:s, teachers:t, room:r||"" });
+    const base = { week:5, lunch:{ enabled:true, after:3, start:"10:35", end:"10:55" }, bells:[{start:"8:00",end:"8:45"},{start:"8:55",end:"9:40"},{start:"9:50",end:"10:35"},{start:"10:55",end:"11:40"},{start:"11:50",end:"12:35"},{start:"12:45",end:"13:30"}],
+      days:[[L("Ona tili",["Karimova Dilnoza"],"12"),L("Matematika",["Rahimov Botir"],"21"),L("Ingliz tili",["Saidova Malika","Jo‘rayev Sardor"],"31"),L("Tarix",["Usmonov Akmal"]),L("Jismoniy tarbiya",["Qodirov Islom"])],
+            [L("Matematika",["Rahimov Botir"],"21"),L("Adabiyot",["Karimova Dilnoza"]),L("Rus tili",["Petrova Anna","Aliyeva Nodira","Xolmatova Zarina"]),L("Tabiiy fan",["Ergasheva Laylo"]),null,L("Tarbiya",["Tursunov Azizbek"])],
+            [L("Ona tili",["Karimova Dilnoza"]),L("Informatika",["Sobirov Jasur","Umarov Bekzod"],"Lab"),L("Matematika",["Rahimov Botir"]),L("Musiqa",["Nazarova Zebo"])],
+            [L("Ingliz tili",["Saidova Malika","Jo‘rayev Sardor"]),L("Matematika",["Rahimov Botir"]),L("Geografiya",["Hamidov Odil"]),L("Texnologiya",["Yusupova Gulnora"])],
+            [L("Adabiyot",["Karimova Dilnoza"]),L("Tarix",["Usmonov Akmal"]),L("Jismoniy tarbiya",["Qodirov Islom"]),L("Tasviriy san’at",["Mirzayeva Shahlo"])],
+            [L("Matematika",["Rahimov Botir"]),L("Ona tili",["Karimova Dilnoza"]),L("Sinf soati",["Tursunov Azizbek"])]] };
+    const g = +q.get("group_id");
+    return wait({ group_id:g, title: g===-1 ? "5-A sinf" : "3-B sinf", can_edit: g===-1, year:"2026–2027", data: D.tt[g] || base, updated_at:"02.09.2026 18:40", updated_by:"Tursunov Azizbek" });
+  }
+  if (p === "/api/timetable") { D.tt = D.tt || {}; D.tt[opts.body.group_id] = opts.body.data; return wait({ ok:true }); }
   if (p === "/api/school") {
     const per = q.get("period"), days = {day:1, week:3, month:28, all:58}[per], isDay = per === "day";
     const cls = [["5-A sinf",82,26,28,true],["3-B sinf",76,24,27,true],["7-V sinf",71,22,30,false],["4-A sinf",64,19,25,false],["9-B sinf",51,15,29,false],["1-V sinf",44,12,26,false]]
