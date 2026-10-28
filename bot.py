@@ -6,7 +6,7 @@ Kunlik vazifalar boti + Telegram Mini App (maktab guruhi uchun)
   • O'qituvchi (guruh admini): ilovadagi "Sinf" bo'limida bugungi va oylik natijalarni ko'radi.
   • Ota-ona faqat bugungi kunni, soat DEADLINE_HOUR (20:00) gacha belgilaydi.
   • Admin ilovada istalgan bolaning o'tgan kunlarini tuzata oladi.
-  • Har kuni REMIND_HOUR (10:00) da ota-onalarga eslatma, DEADLINE_HOUR (20:00) da guruhga kunlik natijalar.
+  • Har kuni 10:00 da guruhga eslatma (topshirmaganlar teg qilinadi), 18:00 da ularga shaxsiy eslatma, 20:00 da guruhga kunlik natijalar.
   • Guruh buyruqlari: /ulash, /hisobot, /oylik, /oylik 9
   • Har oyning 1-kuni 09:00 da o'tgan oy hisoboti guruhga avtomatik yuboriladi.
 
@@ -37,6 +37,7 @@ from aiogram.enums import ChatType, ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 from aiogram.filters import JOIN_TRANSITION, ChatMemberUpdatedFilter, Command, CommandObject, CommandStart
 from aiogram.types import (
+    CallbackQuery,
     ChatMemberUpdated,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -61,10 +62,49 @@ TASKS = [
     "Ota-onaga yaxshilik qilish",
     "Ehson qilish (2 000 so‘m)",
 ]
+TASK_ACTIVE = [True] * len(TASKS)   # Direktor ilovada vazifani o'chirsa — False (tarix joyida qoladi)
+MAX_TASKS = 15
 WAKE_TASK_INDEX = 0          # Uyg'onish vaqti yoziladigan vazifa (0 = 1-vazifa). Kerak bo'lmasa: None
 BOOK_TASK_INDEX = 4          # Kitob betlari yoziladigan vazifa (4 = 5-vazifa). Kerak bo'lmasa: None
 MONTHLY_SEND_HOUR = 9        # Oylik hisobot oyning oxirgi kuni DEADLINE_HOUR da yuboriladi; o'tkazib yuborilsa — 1-kuni shu soatda
-REMIND_HOUR = 10             # Shu soatda ota-onalarga eslatma yuboriladi
+REMIND_HOUR = 10             # Shu soatda guruhga eslatma: hali topshirmagan ota-onalar belgilanadi (teg)
+PRIVATE_REMIND_HOUR = 18     # Shu soatda hali topshirmaganlarga shaxsiy eslatma
+# Eslatma matnlari (sinf rahbari tasdiqlagan). Har bir guruh va har bir ota-ona o'z navbati bilan oladi:
+# 15 ta variantning hammasi chiqmaguncha bir xil matn takrorlanmaydi.
+GROUP_REMIND_TEXTS = [
+    "Hurmatli ota-onalar, bolalarimizning vazifalarini belgilab jo‘natmadingiz, kichik harakatlar katta yutuqlarga sabab bo‘lishini hisobga olib, iltimos, belgilab yuboring.",
+    "Hurmatli ota-onalar, har bir belgilangan vazifa farzandimiz kelajagi uchun qo‘yilgan yana bir g‘isht. Iltimos, bugungi vazifalarni belgilab yuborishni unutmang.",
+    "Aziz ota-onalar, farzandlarimizning bugungi harakatlari hali belgilanmadi. Ularning mehnatini e’tiborsiz qoldirmaylik, iltimos, vazifalarni belgilab yuboring.",
+    "Hurmatli ota-onalar, katta daraxt ham kichik urug‘dan o‘sadi. Bolalarimizning bugungi kichik yutuqlarini belgilab yuborishni unutmang.",
+    "Qadrli ota-onalar, sizning e’tiboringiz farzandingiz uchun eng katta rag‘batdir. Iltimos, bugungi vazifalarni belgilab, guruhga yuboring.",
+    "Hurmatli ota-onalar, tarbiya bir kunda emas, har kuni oz-ozdan beriladi. Bolalarimizning bugungi vazifalari sizning belgingizni kutmoqda.",
+    "Aziz ota-onalar, yaxshi odat bir kunda shakllanmaydi, lekin unga har kuni bir qadam tashlanadi. Iltimos, farzandlarimizning bugungi vazifalarini belgilab yuboring.",
+    "Hurmatli ota-onalar, farzandlarimiz bugun ham harakat qilishdi, endi navbat bizga. Iltimos, ularning vazifalarini belgilab yuboring.",
+    "Aziz ota-onalar, ilm va odob har kuni oz-ozdan to‘planadi. Bolalarimizning bugungi vazifalarini belgilab yuborishni unutmang.",
+    "Hurmatli ota-onalar, bola o‘z mehnati qadrlanganini ko‘rsa, yanada ko‘proq intiladi. Iltimos, bugungi vazifalarni belgilab yuboring.",
+    "Qadrli ota-onalar, tomchi-tomchi ko‘l bo‘lur. Farzandlarimizning bugungi kichik harakatlarini belgilab, guruhga yuboring.",
+    "Hurmatli ota-onalar, oila va maktab hamkorligi farzand kamolotining kalitidir. Bugungi vazifalarni belgilab yuborishingizni so‘raymiz.",
+    "Aziz ota-onalar, bugungi kun ham farzandlarimiz hayotida qaytarilmas sahifa. Iltimos, uni belgilab qo‘yishni unutmang.",
+    "Hurmatli ota-onalar, bir daqiqalik e’tiboringiz farzandingizda bir umrlik yaxshi odatni shakllantiradi. Iltimos, vazifalarni belgilab yuboring.",
+    "Qadrli ota-onalar, farzandlarimizning yutuqlari sizning qo‘llab-quvvatlashingizdan boshlanadi. Bugungi vazifalarni belgilab jo‘nating.",
+]
+PRIVATE_REMIND_TEXTS = [
+    "Assalomu alaykum, bolasining kelajagiga befarq bo‘lmagan qadrdonim. Bolangizning vazifalarini belgilab jo‘natishingizga 2 soat vaqt qoldi. Kelajakni quruvchilarga yordamingizni ayamang.",
+    "Assalomu alaykum, aziz ota-ona! Farzandingizning bugungi vazifalarini belgilashga 2 soat qoldi. Uning har bir kichik yutug‘i sizning e’tiboringizga loyiq.",
+    "Assalomu alaykum, hurmatli ota-ona! Kun yakuniga oz qoldi, vazifalarni belgilab yuborish uchun 2 soat vaqtingiz bor. Farzandingiz mehnatini birgalikda qadrlaylik.",
+    "Assalomu alaykum, qadrdonim! Ertangi kun bugungi harakatlardan boshlanadi. Bolangizning vazifalarini belgilab jo‘natishingizga 2 soat qoldi.",
+    "Assalomu alaykum, farzandi kelajagini o‘ylaydigan ota-ona! Bugungi vazifalarni belgilashga 2 soat vaqt qoldi. Sizning bir daqiqangiz farzandingiz uchun katta rag‘batdir.",
+    "Assalomu alaykum, hurmatli ota-ona! Soat 20:00 gacha 2 soat qoldi. Farzandingiz bugun qilgan yaxshi ishlarni belgilab, unga bo‘lgan ishonchingizni ko‘rsating.",
+    "Assalomu alaykum, aziz qadrdonim! Har kuni belgilangan vazifa farzandingizning kelajak sari tashlagan qadamidir. Belgilab jo‘natishingizga 2 soat qoldi.",
+    "Assalomu alaykum, mehribon ota-ona! Farzandingiz bugun ham o‘z ustida ishladi. Uning mehnatini belgilab qo‘yishingizga 2 soat vaqt qoldi.",
+    "Assalomu alaykum, aziz qadrdonim! Kun yakunlanmoqda, bolangizning vazifalarini belgilab jo‘natishingizga 2 soat qoldi. Sizning e’tiboringiz uning eng katta rag‘batidir.",
+    "Assalomu alaykum, hurmatli ota-ona! Tomchi-tomchi ko‘l bo‘lur. Farzandingizning bugungi kichik qadamlarini belgilashingizga 2 soat qoldi.",
+    "Assalomu alaykum, farzandi tarbiyasiga e’tiborli ota-ona! Vazifalarni belgilab yuborishingizga 2 soat qoldi. Bir daqiqangizni ayamang.",
+    "Assalomu alaykum, qadrdonim! Yaxshi odatlar har kuni sug‘orilgan nihol kabi o‘sadi. Bolangizning vazifalarini belgilashingizga 2 soat vaqt qoldi.",
+    "Assalomu alaykum, aziz ota-ona! Farzandingizning bugungi harakatlari sizning belgingizni kutmoqda. Soat 20:00 gacha 2 soat qoldi.",
+    "Assalomu alaykum, hurmatli ota-ona! Maktab va oila birga bo‘lsa, farzand kamol topadi. Vazifalarni belgilab jo‘natishingizga 2 soat qoldi.",
+    "Assalomu alaykum, kelajak quruvchilarining tayanchi bo‘lgan qadrdonim! Bolangizning bugungi vazifalarini belgilashingizga 2 soat vaqt qoldi. Yordamingizni ayamang.",
+]
 DEADLINE_HOUR = 20           # Shu soatgacha ota-ona belgilay oladi; shu soatda guruhga kunlik natijalar e'lon qilinadi
 ADMIN_EDIT_DAYS = 45         # Admin necha kun orqaga qarab tuzata oladi
 WEEKLY_ITEMS = {             # Haftalik baholar (faqat sinf rahbari qo'yadi, 100 ballik shkala).
@@ -86,6 +126,9 @@ load_dotenv()
 BOT_TOKEN = (os.getenv("BOT_TOKEN") or "").strip()
 DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
 BASE_URL = (os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
+# Direktor(lar): butun maktab bo'yicha huquq. Render → Environment: DIRECTOR_IDS=123456789,987654321
+# (Telegram ID ni bilish uchun botga /myid yozing)
+DIRECTOR_IDS = {int(x) for x in re.findall(r"\d+", os.getenv("DIRECTOR_IDS") or "")}
 PORT = int(os.getenv("PORT", "8080"))
 WEBAPP_DIR = Path(__file__).parent / "webapp"
 WEBHOOK_SECRET = hashlib.sha256(BOT_TOKEN.encode()).hexdigest()[:32]
@@ -122,11 +165,37 @@ def fit_tasks(tasks) -> list:
     return ([bool(x) for x in tasks] + [False] * len(TASKS))[: len(TASKS)]
 
 
-def day_full(stored) -> bool:
-    """Kun to'liq bajarilganmi — o'sha kuni amalda bo'lgan vazifalar soni bo'yicha.
-    (Yangi vazifa qo'shilganda o'tgan kunlardagi 6/6 natijalar 6/7 ga aylanib qolmasin.)"""
+def task_counts(stored) -> tuple:
+    """(bajarilgan, mumkin) — faqat FAOL vazifalar va o'sha kuni mavjud bo'lgan vazifalar bo'yicha.
+    Yangi vazifa qo'shilsa o'tgan kunlar o'zgarmaydi; vazifa o'chirilsa — hisobdan chiqadi."""
     tasks = [bool(x) for x in stored][: len(TASKS)]
-    return bool(tasks) and all(tasks)
+    idx = [i for i in range(len(tasks)) if TASK_ACTIVE[i]]
+    return sum(tasks[i] for i in idx), len(idx)
+
+
+def n_active() -> int:
+    return sum(TASK_ACTIVE)
+
+
+def apply_task_settings(items: list):
+    """[{title, active}] -> TASKS / TASK_ACTIVE (ro'yxat obyektlari joyida yangilanadi)."""
+    TASKS[:] = [str(x["title"]) for x in items]
+    TASK_ACTIVE[:] = [bool(x.get("active", True)) for x in items]
+
+
+async def load_settings():
+    row = await db.fetchrow("SELECT value FROM settings WHERE key='tasks'")
+    if row:
+        try:
+            apply_task_settings(json.loads(row["value"]))
+        except Exception:
+            logging.exception("Vazifalar sozlamasini o'qib bo'lmadi — standart ro'yxat ishlatiladi")
+
+
+def day_full(stored) -> bool:
+    """Kun to'liq bajarilganmi — o'sha kuni amalda bo'lgan faol vazifalar bo'yicha."""
+    done, possible = task_counts(stored)
+    return possible > 0 and done == possible
 
 
 # ---------------------------- Ma'lumotlar bazasi ----------------------------
@@ -144,6 +213,13 @@ CREATE TABLE IF NOT EXISTS monthly_sent (group_id INTEGER NOT NULL, ym TEXT NOT 
 CREATE TABLE IF NOT EXISTS jobs_done (job TEXT NOT NULL, scope INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (job, scope, day));
 CREATE TABLE IF NOT EXISTS timetable (group_id INTEGER PRIMARY KEY, data TEXT NOT NULL, year TEXT, updated_at TEXT, updated_by TEXT);
 CREATE TABLE IF NOT EXISTS weekly_grades (child_id INTEGER NOT NULL, week TEXT NOT NULL, insho INTEGER, xulq INTEGER, updated_at TEXT, updated_by TEXT, PRIMARY KEY (child_id, week));
+CREATE TABLE IF NOT EXISTS live_status (group_id BIGINT PRIMARY KEY, day TEXT NOT NULL, message_id BIGINT, state TEXT);
+CREATE TABLE IF NOT EXISTS msg_rotation (kind TEXT NOT NULL, scope BIGINT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (kind, scope));
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS books (id INTEGER PRIMARY KEY AUTOINCREMENT, child_id INTEGER NOT NULL, title TEXT NOT NULL, author TEXT, started TEXT NOT NULL, finished TEXT);
+CREATE TABLE IF NOT EXISTS homework (group_id INTEGER NOT NULL, day TEXT NOT NULL, slot INTEGER NOT NULL, text TEXT NOT NULL, author TEXT, updated_at TEXT, PRIMARY KEY (group_id, day, slot));
+CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, text TEXT NOT NULL, author TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id INTEGER NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 """
 
 PG_SCHEMA = """
@@ -160,6 +236,13 @@ CREATE TABLE IF NOT EXISTS monthly_sent (group_id BIGINT NOT NULL, ym TEXT NOT N
 CREATE TABLE IF NOT EXISTS jobs_done (job TEXT NOT NULL, scope BIGINT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (job, scope, day));
 CREATE TABLE IF NOT EXISTS timetable (group_id BIGINT PRIMARY KEY, data TEXT NOT NULL, year TEXT, updated_at TEXT, updated_by TEXT);
 CREATE TABLE IF NOT EXISTS weekly_grades (child_id INTEGER NOT NULL, week TEXT NOT NULL, insho INTEGER, xulq INTEGER, updated_at TEXT, updated_by TEXT, PRIMARY KEY (child_id, week));
+CREATE TABLE IF NOT EXISTS live_status (group_id BIGINT PRIMARY KEY, day TEXT NOT NULL, message_id BIGINT, state TEXT);
+CREATE TABLE IF NOT EXISTS msg_rotation (kind TEXT NOT NULL, scope BIGINT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (kind, scope));
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS books (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, title TEXT NOT NULL, author TEXT, started TEXT NOT NULL, finished TEXT);
+CREATE TABLE IF NOT EXISTS homework (group_id BIGINT NOT NULL, day TEXT NOT NULL, slot INTEGER NOT NULL, text TEXT NOT NULL, author TEXT, updated_at TEXT, PRIMARY KEY (group_id, day, slot));
+CREATE TABLE IF NOT EXISTS announcements (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, text TEXT NOT NULL, author TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id BIGINT NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 """
 
 
@@ -325,6 +408,7 @@ class DB:
         if child:
             await self.execute("DELETE FROM reports WHERE child_id=?", child_id)
             await self.execute("DELETE FROM weekly_grades WHERE child_id=?", child_id)
+            await self.execute("DELETE FROM books WHERE child_id=?", child_id)
             await self.execute("DELETE FROM children WHERE id=?", child_id)
 
     # --- kunlik hisobotlar ---
@@ -454,14 +538,15 @@ async def period_scores(children: list, start, end) -> dict:
         st = out.get(r["child_id"])
         if st is None:
             continue
-        stored = [bool(x) for x in json.loads(r["tasks"])][: len(TASKS)]
+        stored = json.loads(r["tasks"])
+        d_, p_ = task_counts(stored)
         st["submitted"] += 1
         st["full"] += day_full(stored)
-        st["done"] += sum(stored)
-        st["possible"] += len(stored) or len(TASKS)
+        st["done"] += d_
+        st["possible"] += p_ or n_active()
         st["pages"] += r["pages"] or 0
     for st in out.values():
-        st["possible"] += (days - st["submitted"]) * len(TASKS)
+        st["possible"] += (days - st["submitted"]) * n_active()
 
     w_first = week_start(start)
     grades = await db.fetch("SELECT child_id, week, insho, xulq FROM weekly_grades WHERE week BETWEEN ? AND ?",
@@ -550,7 +635,11 @@ async def format_month_report(group_id: int, year: int, month: int) -> str:
 
 def format_report(child_name: str, parent_name: str, day: str, rep: dict) -> str:
     lines = [f"<b>{esc(child_name)}</b>", "<b>KUNLIK VAZIFALAR</b>", "📌📌📌📌📌", f"📅 {pretty_date(day)}", ""]
+    num = 0
     for i, task in enumerate(TASKS):
+        if not TASK_ACTIVE[i]:
+            continue
+        num += 1
         mark = "✅" if rep["tasks"][i] else "❌"
         prefix = "☀️" if i == WAKE_TASK_INDEX else ("📖" if i == BOOK_TASK_INDEX else "")
         extra = ""
@@ -558,9 +647,9 @@ def format_report(child_name: str, parent_name: str, day: str, rep: dict) -> str
             extra = f" {esc(rep['wake_time'])}"
         if i == BOOK_TASK_INDEX and rep["pages"]:
             extra = f" ({rep['pages']} bet)"
-        lines += [f"{prefix}{i + 1}. {esc(task)}{extra} {mark}", ""]
-    done = sum(rep["tasks"])
-    lines.append(f"📊 Natija: {done}/{len(TASKS)} ({percent(done, len(TASKS))}%)")
+        lines += [f"{prefix}{num}. {esc(task)}{extra} {mark}", ""]
+    done, total = task_counts(rep["tasks"])
+    lines.append(f"📊 Natija: {done}/{total} ({percent(done, total)}%)")
     lines.append(f"👤 Ota-ona: {esc(parent_name)}")
     return "\n".join(lines)
 
@@ -660,7 +749,7 @@ async def publish_or_queue(bot: Bot, child: dict, day: str, rep: dict) -> dict:
 
 
 def thanks_text(child_name: str, group_title: str, rep: dict) -> str:
-    done, total = sum(rep["tasks"]), len(TASKS)
+    done, total = task_counts(rep["tasks"])
     g = f"«{esc(group_title)}» guruhiga" if group_title else "guruhga"
     if done == total:
         head = f"🌟 <b>Barakalla!</b> {esc(child_name)} bugun barcha vazifalarni bajardi — {done}/{total} (100%)."
@@ -691,16 +780,17 @@ async def daily_summary_text(group_id: int, day: str, final: bool = False):
     for c in children:
         rep = await db.get_report(c["id"], day)
         if rep["submitted_at"]:
-            done.append((sum(rep["tasks"]), rep["pages"] or 0, c["name"]))
+            d_, p_ = task_counts(rep["tasks"])
+            done.append((d_, rep["pages"] or 0, c["name"], p_))
         else:
             missing.append(c["name"])
     done.sort(key=lambda x: (-x[0], -x[1], x[2]))
-    full = sum(1 for d in done if d[0] == len(TASKS))
+    full = sum(1 for d in done if d[3] and d[0] == d[3])
     title = "Kunlik natijalar" if final else "Hisobot"
     lines = [f"📋 <b>{title} — {pretty_date(day)}</b>", ""]
     lines.append(f"<b>✅ Topshirganlar ({len(done)}/{len(children)}):</b>")
-    for i, (n, pg, name) in enumerate(done, 1):
-        line = f"{i}. {esc(name)} — {n}/{len(TASKS)} ({percent(n, len(TASKS))}%)"
+    for i, (n, pg, name, of) in enumerate(done, 1):
+        line = f"{i}. {esc(name)} — {n}/{of} ({percent(n, of)}%)"
         if BOOK_TASK_INDEX is not None and pg:
             line += f" · 📖 {pg} bet"
         lines.append(line)
@@ -718,8 +808,14 @@ async def daily_summary_text(group_id: int, day: str, final: bool = False):
 _teacher_cache: dict = {}
 
 
+def is_director(user_id: int) -> bool:
+    return user_id in DIRECTOR_IDS
+
+
 async def teacher_groups(bot: Bot, user_id: int) -> list:
-    """Foydalanuvchi admin bo'lgan guruhlar (5 daqiqa keshlanadi)."""
+    """Foydalanuvchi admin bo'lgan guruhlar (5 daqiqa keshlanadi). Direktor — barcha guruhlar."""
+    if is_director(user_id):
+        return [{"id": g["chat_id"], "title": g["title"]} for g in await db.all_groups()]
     hit = _teacher_cache.get(user_id)
     if hit and time.time() - hit[0] < 300:
         return hit[1]
@@ -741,32 +837,79 @@ async def teacher_groups(bot: Bot, user_id: int) -> list:
 _done_mem: set = set()
 
 
-async def send_reminders(bot: Bot, day: str):
-    """Farzandi bor ota-onalarga bir martalik eslatma (bugun topshirib bo'lganlarga yuborilmaydi)."""
-    already = await db.jobs_done_set("remind", day)
-    by_parent: dict = {}
+async def next_variant(kind: str, scope: int, variants: list) -> str:
+    """Har bir guruh/ota-ona uchun o'z navbati: barcha variantlar chiqmaguncha takrorlanmaydi.
+    Tartib har kim uchun alohida aralashtirilgan — bir kunda turli odamlarga turli matn boradi."""
+    import random
+    row = await db.fetchrow("SELECT n FROM msg_rotation WHERE kind=? AND scope=?", kind, scope)
+    n = row["n"] if row else 0
+    order = random.Random(f"{kind}:{scope}").sample(range(len(variants)), len(variants))
+    await db.execute(
+        "INSERT INTO msg_rotation(kind, scope, n) VALUES(?, ?, ?) "
+        "ON CONFLICT(kind, scope) DO UPDATE SET n=excluded.n", kind, scope, n + 1)
+    return variants[order[n % len(variants)]]
+
+
+async def _pending_by_group(day: str) -> dict:
+    """{guruh: {ota-ona: [bugun hali topshirmagan farzandlar]}}"""
+    done = {r["child_id"] for r in await db.fetch(
+        "SELECT child_id FROM reports WHERE day=? AND submitted_at IS NOT NULL", day)}
+    out: dict = {}
     for c in await db.parents_with_children():
-        by_parent.setdefault(c["parent_id"], []).append(c)
-    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
-    for parent_id, kids in by_parent.items():
+        if c["id"] not in done:
+            out.setdefault(c["group_id"], {}).setdefault(c["parent_id"], []).append(c)
+    return out
+
+
+async def send_group_reminders(bot: Bot, day: str):
+    """10:00 — har bir guruhga bitta xabar: hali topshirmagan ota-onalar teg qilinadi (farzand ismi bilan)."""
+    already = await db.jobs_done_set("remind_g", day)
+    pending = await _pending_by_group(day)
+    for g in await db.all_groups():
+        gid = g["chat_id"]
+        if gid in already:
+            continue
+        parents = pending.get(gid) or {}
+        if parents:
+            tags = []
+            for pid, kids in sorted(parents.items(), key=lambda kv: kv[1][0]["name"]):
+                names = ", ".join(esc(k["name"]) for k in sorted(kids, key=lambda k: k["name"]))
+                tags.append(f'• <a href="tg://user?id={pid}">{names}</a>')
+            text = f"🔔 {await next_variant('group', gid, GROUP_REMIND_TEXTS)}\n\n" + "\n".join(tags)
+            kb = None
+            try:
+                link = await create_start_link(bot, f"g{gid}")
+                kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✍️ Belgilash", url=link)]])
+            except Exception:
+                pass
+            try:
+                for chunk in split_message(text):
+                    await bot.send_message(gid, chunk, reply_markup=kb)
+                    kb = None
+            except Exception:
+                logging.exception("Guruh eslatmasini %s ga yuborib bo'lmadi", gid)
+                continue
+        await db.mark_job("remind_g", gid, day)
+
+
+async def send_reminders(bot: Bot, day: str):
+    """18:00 — hali topshirmagan ota-onalarga shaxsiy eslatma (bir marta)."""
+    already = await db.jobs_done_set("remind", day)
+    parents: dict = {}
+    for by_parent in (await _pending_by_group(day)).values():
+        for pid, kids in by_parent.items():
+            parents.setdefault(pid, []).extend(kids)
+    for parent_id in parents:
         if parent_id in already:
             continue
-        pending = []
-        for k in kids:
-            if not (await db.get_report(k["id"], day))["submitted_at"]:
-                pending.append(f"• {esc(k['name'])} ({esc(groups.get(k['group_id'], 'guruh'))})")
-        if pending:
-            text = ("☀️ Assalomu alaykum!\n\n"
-                    f"Bugungi kunlik vazifalarni soat <b>{DEADLINE_HOUR}:00</b> gacha belgilashni unutmang:\n"
-                    + "\n".join(pending)
-                    + f"\n\nSoat {DEADLINE_HOUR}:00 da barcha natijalar guruhda e’lon qilinadi.")
-            try:
-                kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("✍️ Belgilash")]]) if BASE_URL else None
-                await bot.send_message(parent_id, text, reply_markup=kb)
-            except Exception as e:  # ota-ona botni bloklagan bo'lishi mumkin
-                logging.info("Eslatma %s ga yetmadi: %s", parent_id, e)
-            await asyncio.sleep(0.05)  # Telegram cheklovi
+        try:
+            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("✍️ Belgilash")]]) if BASE_URL else None
+            await bot.send_message(parent_id, f"⏰ {await next_variant('private', parent_id, PRIVATE_REMIND_TEXTS)}",
+                                   reply_markup=kb)
+        except Exception as e:  # ota-ona botni bloklagan bo'lishi mumkin
+            logging.info("Eslatma %s ga yetmadi: %s", parent_id, e)
         await db.mark_job("remind", parent_id, day)
+        await asyncio.sleep(0.05)  # Telegram cheklovi
 
 
 async def send_daily_summaries(bot: Bot, day: str):
@@ -808,7 +951,10 @@ async def send_monthly(bot: Bot, py: int, pm: int):
 async def scheduler_tick(bot: Bot):
     now = now_local()
     day = now.date().isoformat()
-    if REMIND_HOUR <= now.hour < DEADLINE_HOUR and ("remind", day) not in _done_mem:
+    if REMIND_HOUR <= now.hour < DEADLINE_HOUR and ("remind_g", day) not in _done_mem:
+        await send_group_reminders(bot, day)
+        _done_mem.add(("remind_g", day))
+    if PRIVATE_REMIND_HOUR <= now.hour < DEADLINE_HOUR and ("remind", day) not in _done_mem:
         await send_reminders(bot, day)
         _done_mem.add(("remind", day))
     if now.hour >= DEADLINE_HOUR and ("summary", day) not in _done_mem:
@@ -819,11 +965,198 @@ async def scheduler_tick(bot: Bot):
             and ("monthly", now.year, now.month) not in _done_mem:
         await send_monthly(bot, now.year, now.month)
         _done_mem.add(("monthly", now.year, now.month))
+    # haftalik zaxira nusxa: yakshanba 21:00 dan keyin direktor(lar)ga
+    if now.weekday() == 6 and now.hour >= 21 and DIRECTOR_IDS and ("backup", day) not in _done_mem:
+        if not await db.jobs_done_set("backup", day):
+            await send_backup(bot, DIRECTOR_IDS)
+            await db.mark_job("backup", 0, day)
+        _done_mem.add(("backup", day))
     # zaxira: server oy oxirida ishlamay qolgan bo'lsa — keyingi oyning boshida yuboriladi
     py, pm = prev_month(now.year, now.month)
     if now.day <= 7 and now.hour >= MONTHLY_SEND_HOUR and ("monthly", py, pm) not in _done_mem:
         await send_monthly(bot, py, pm)
         _done_mem.add(("monthly", py, pm))
+
+
+# ---------------------------- Jonli dars holati ----------------------------
+# Har bir guruhga kuniga BITTA xabar: birinchi dars boshlanganda yuboriladi va pin qilinadi,
+# keyin har dars / tanaffus / tushlik boshlanganda shu xabar tahrirlanadi (bildirishnomasiz).
+# Bazaga har daqiqa murojaat qilinmaydi: jadvallar xotirada, holat faqat o'zgarganda yoziladi.
+WEEKDAYS_GEN = ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"]
+_tt_cache: dict = {}      # group_id -> jadval
+_live: dict = {}          # group_id -> {"day", "message_id", "state"}
+
+
+def _mins(t) -> int:
+    h, m = str(t).split(":")
+    return int(h) * 60 + int(m)
+
+
+def _span(a, b) -> str:
+    return f"{a}–{b}" if a and b else (a or "")
+
+
+def live_state(data: dict, title: str, now: datetime):
+    """(holat kaliti, xabar matni). Darsdan oldin yoki dars bo'lmasa — (None, None)."""
+    if not data or data.get("live") is False:
+        return None, None
+    week = 6 if data.get("week") == 6 else 5
+    wd = now.weekday()
+    if wd >= week:
+        return None, None
+    day = (data.get("days") or [])[wd] if wd < len(data.get("days") or []) else []
+    bells = data.get("bells") or []
+    items = []            # (boshlanish, tugash, tur, indeks, dars)
+    for i, l in enumerate(day):
+        b = bells[i] if i < len(bells) else {}
+        if not b or not b.get("start"):
+            continue
+        st = _mins(b["start"])
+        en = _mins(b["end"]) if b.get("end") else st + 45
+        items.append((st, en, "lesson" if l else "free", i, l))
+    lunch = data.get("lunch")
+    if lunch and lunch.get("enabled") and lunch.get("start"):
+        st = _mins(lunch["start"])
+        en = _mins(lunch["end"]) if lunch.get("end") else st + 30
+        # tushlik shu kuni darslar orasida bo'lsagina
+        if items and items[0][0] <= st <= items[-1][0]:
+            items.append((st, en, "lunch", None, None))
+    if not items:
+        return None, None
+    items.sort(key=lambda x: x[0])
+    cur = now.hour * 60 + now.minute
+    if cur < items[0][0]:
+        return None, None
+
+    def fmt_time(x):
+        return f"{x // 60}:{x % 60:02d}"
+
+    def label(it):
+        st, en, kind, i, l = it
+        t = _span(fmt_time(st), fmt_time(en))
+        if kind == "lunch":
+            return f"🍽 Tushlik  {t}"
+        if kind == "free":
+            return f"{i + 1}. Bo‘sh  {t}"
+        return f"{i + 1}. {esc(l['subject'])}  {t}"
+
+    active = next((it for it in items if it[0] <= cur < it[1]), None)
+    upcoming = next((it for it in items if it[0] > cur), None)
+    head = f"📍 <b>{esc(title)} — hozir</b> ({_uz_day(now.date())}, {WEEKDAYS_GEN[wd]})"
+    if active:
+        st, en, kind, i, l = active
+        key = f"{kind}:{i}" if kind != "lunch" else "lunch"
+        if kind == "lunch":
+            main = f"🍽 <b>Tushlik</b>\n   {_span(fmt_time(st), fmt_time(en))}"
+        elif kind == "free":
+            main = f"⏸ <b>{i + 1}-dars: bo‘sh</b>\n   {_span(fmt_time(st), fmt_time(en))}"
+        else:
+            extra = []
+            if l.get("teachers"):
+                extra.append("   " + " · ".join(esc(t) for t in l["teachers"]))
+            extra.append("   " + _span(fmt_time(st), fmt_time(en)) + (f", {esc(l['room'])}-xona" if l.get("room") else ""))
+            main = f"▶️ <b>{i + 1}-dars: {esc(l['subject'])}</b>\n" + "\n".join(extra)
+    elif upcoming:
+        key = f"break:{upcoming[3] if upcoming[2] != 'lunch' else 'lunch'}"
+        main = f"☕ <b>Tanaffus</b>"
+    else:
+        key = "done"
+        main = "✅ <b>Bugungi darslar tugadi</b>"
+    lines = [head, "", main]
+    if upcoming and key != "done":
+        lines += ["", f"Keyingisi: {label(upcoming)}"]
+    lines.append("")
+    for it in items:
+        mark = "✅" if it[1] <= cur else ("▶️" if it is active else "▫️")
+        lines.append(f"{mark} {label(it)}")
+    return key, "\n".join(lines)
+
+
+async def load_live_cache():
+    for r in await db.fetch("SELECT group_id, data FROM timetable"):
+        try:
+            _tt_cache[r["group_id"]] = json.loads(r["data"])
+        except Exception:
+            pass
+    for r in await db.fetch("SELECT group_id, day, message_id, state FROM live_status"):
+        _live[r["group_id"]] = {"day": r["day"], "message_id": r["message_id"], "state": r["state"]}
+
+
+async def _save_live(gid: int):
+    v = _live[gid]
+    await db.execute(
+        "INSERT INTO live_status(group_id, day, message_id, state) VALUES(?, ?, ?, ?) "
+        "ON CONFLICT(group_id) DO UPDATE SET day=excluded.day, message_id=excluded.message_id, state=excluded.state",
+        gid, v["day"], v["message_id"], v["state"])
+
+
+_group_titles: dict = {}
+
+
+async def live_tick(bot: Bot, now: datetime):
+    day = now.date().isoformat()
+    for gid, data in list(_tt_cache.items()):
+        try:
+            title = _group_titles.get(gid)
+            if title is None:
+                g = await db.get_group(gid)
+                title = _group_titles[gid] = g["title"] if g else "Sinf"
+            key, text = live_state(data, title, now)
+            if key is None:
+                continue
+            cur = _live.get(gid)
+            if key == "done" and not (cur and cur["day"] == day and cur["state"] == key):
+                text += await homework_block(gid, data, now.date())
+            if cur and cur["day"] == day and cur["state"] == key:
+                continue                                    # o'zgarish yo'q
+            if not cur or cur["day"] != day or not cur.get("message_id"):
+                if key == "done":                           # kech ishga tushgan bo'lsa — yangi xabar shart emas
+                    _live[gid] = {"day": day, "message_id": None, "state": key}
+                    await _save_live(gid)
+                    continue
+                msg = await bot.send_message(gid, text, disable_notification=True)
+                _live[gid] = {"day": day, "message_id": msg.message_id, "state": key}
+                try:
+                    await bot.pin_chat_message(gid, msg.message_id, disable_notification=True)
+                except Exception as e:                      # botda pin huquqi bo'lmasa ham ishlayveradi
+                    logging.info("Pin qilib bo'lmadi (%s): %s", gid, e)
+            else:
+                try:
+                    await bot.edit_message_text(text, chat_id=gid, message_id=cur["message_id"])
+                except TelegramBadRequest as e:
+                    if "not modified" not in str(e):
+                        logging.info("Jonli xabarni tahrirlab bo'lmadi (%s): %s", gid, e)
+                cur["state"] = key
+                if key == "done":
+                    try:
+                        await bot.unpin_chat_message(gid, message_id=cur["message_id"])
+                    except Exception:
+                        pass
+            await _save_live(gid)
+        except TelegramRetryAfter as e:
+            logging.info("Jonli holat: Telegram kuting dedi (%s s)", e.retry_after)
+            return
+        except Exception:
+            logging.exception("Jonli holat xatosi (%s)", gid)
+
+
+@router.message(Command("hozir"), F.chat.type.in_(GROUP_TYPES))
+async def group_now(message: Message):
+    gid = message.chat.id
+    data = _tt_cache.get(gid)
+    if not data:
+        row = await db.fetchrow("SELECT data FROM timetable WHERE group_id=?", gid)
+        data = json.loads(row["data"]) if row else None
+    if not data:
+        await message.reply("Bu sinf uchun dars jadvali hali kiritilmagan. Admin ilovadagi «Jadval» bo‘limidan kiritadi.")
+        return
+    key, text = live_state({**data, "live": True}, message.chat.title or "Sinf", now_local())
+    if key == "done":
+        text += await homework_block(gid, data, now_local().date())
+    if key is None:
+        await message.reply("Hozir darslar boshlanmagan yoki bugun dars yo‘q.")
+    else:
+        await message.reply(text)
 
 
 async def scheduler_loop(bot: Bot):
@@ -832,6 +1165,10 @@ async def scheduler_loop(bot: Bot):
             await scheduler_tick(bot)
         except Exception:
             logging.exception("Jadval xatosi")
+        try:
+            await live_tick(bot, now_local())
+        except Exception:
+            logging.exception("Jonli holat xatosi")
         await asyncio.sleep(60)
 
 
@@ -933,6 +1270,13 @@ async def start_private(message: Message, command: CommandObject):
     await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]))
 
 
+@router.message(Command("myid"), F.chat.type == ChatType.PRIVATE)
+async def my_id(message: Message):
+    await message.answer(f"Sizning Telegram ID raqamingiz: <code>{message.from_user.id}</code>\n\n"
+                         "Direktor qilib belgilash uchun shu raqamni Render → Environment bo‘limidagi "
+                         "<code>DIRECTOR_IDS</code> ga yozing.")
+
+
 @router.message(F.chat.type == ChatType.PRIVATE)
 async def any_private(message: Message):
     if BASE_URL:
@@ -995,7 +1339,9 @@ async def api_me(request: web.Request):
         "today": today(),
         "deadline": f"{DEADLINE_HOUR}:00", "locked": deadline_passed(), "seconds_left": seconds_to_deadline(),
         "admin_edit_days": ADMIN_EDIT_DAYS,
-        "tasks": TASKS, "wake_idx": WAKE_TASK_INDEX, "book_idx": BOOK_TASK_INDEX,
+        "tasks": TASKS, "active": TASK_ACTIVE, "wake_idx": WAKE_TASK_INDEX, "book_idx": BOOK_TASK_INDEX,
+        "director": is_director(user.id),
+        "announcements": await unread_announcements(user.id),
         "parent": {"groups": groups} if (groups or children) else None,
         "children": children,
         "teacher_groups": await teacher_groups(request.app["bot"], user.id),
@@ -1153,7 +1499,7 @@ async def api_month(request: web.Request):
             w += timedelta(days=7)
     return web.json_response({"ym": f"{year:04d}-{month:02d}", "days": days, "full": full,
                               "submitted": len(rows), "pages": pages, "pct": sc["pct"],
-                              "calendar": cal, "weeks": weeks})
+                              "calendar": cal, "weeks": weeks, **(await child_extras(child, year, month))})
 
 
 # --- Reyting: kunlik / haftalik / oylik / umumiy ---
@@ -1206,16 +1552,17 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
         group_id, start.isoformat(), end.isoformat())
     stat: dict = {}
     for r in rows:
-        stored = [bool(x) for x in json.loads(r["tasks"])][: len(TASKS)]
-        st = stat.setdefault(r["child_id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": len(TASKS)})
+        stored = json.loads(r["tasks"])
+        d_, p_ = task_counts(stored)
+        st = stat.setdefault(r["child_id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": n_active()})
         st["submitted"] += 1
         st["full"] += day_full(stored)
-        st["done"] += sum(stored)
-        st["of"] = len(stored) or len(TASKS)
+        st["done"] += d_
+        st["of"] = p_ or n_active()
         st["pages"] += r["pages"] or 0
     items = []
     for c in kids:
-        st = stat.get(c["id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": len(TASKS)})
+        st = stat.get(c["id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": n_active()})
         pct = percent(st["done"], st["of"]) if period == "day" else sc[c["id"]]["pct"]
         extra = {k: sc[c["id"]][k] for k in WEEKLY_ITEMS} if period != "day" else {k: None for k in WEEKLY_ITEMS}
         items.append({"id": c["id"], "name": c["name"], "pct": pct, **st, **extra})
@@ -1264,11 +1611,13 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> di
         s_ = st.get(r["child_id"])
         if s_ is None:
             continue
-        stored = [bool(x) for x in json.loads(r["tasks"])][:n]
+        raw = json.loads(r["tasks"])
+        stored = [bool(x) for x in raw][:n]
+        d_, p_ = task_counts(raw)
         s_["submitted"] += 1
-        s_["full"] += day_full(stored)
-        s_["done"] += sum(stored)
-        s_["of"] = len(stored) or n
+        s_["full"] += day_full(raw)
+        s_["done"] += d_
+        s_["of"] = p_ or n_active()
         s_["pages"] += r["pages"] or 0
         for i, v in enumerate(stored):
             s_["tdays"][i] += 1
@@ -1311,6 +1660,8 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> di
     tasks_out = []
     min_wakes = 1 if days <= 7 else 5
     for i, title in enumerate(TASKS):
+        if not TASK_ACTIVE[i]:
+            continue
         rated = [c for c in classes if c["trate"][i] is not None]
         best_pct = max((c["trate"][i] for c in rated), default=None)
         best_titles = [c["title"] for c in rated if c["trate"][i] == best_pct] if best_pct else []
@@ -1335,6 +1686,14 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> di
         tasks_out.append(item)
 
     best = sorted((p for p in pupils if p["submitted"]), key=lambda x: (-x["pct"], -x["pages"], x["name"]))[:10]
+    # davrda tugatilgan kitoblar
+    fin: dict = {}
+    for b in await db.fetch("SELECT child_id FROM books WHERE finished BETWEEN ? AND ?", start.isoformat(), end.isoformat()):
+        fin[b["child_id"]] = fin.get(b["child_id"], 0) + 1
+    readers = [dict(p, _b=fin.get(p["id"], 0)) for p in pupils if fin.get(p["id"])]
+    top_b, more_b = _leaders(readers, key=lambda x: x["_b"])
+    book_leaders = {"leaders": [pub(p, f"{p['_b']} ta kitob") for p in top_b], "more": more_b,
+                    "total": sum(fin.get(p["id"], 0) for p in pupils)}
 
     # --- Sizning holatingiz: o'z sinflari va farzandlarining maktabdagi o'rni (faqat so'ragan odamga) ---
     def ranks(items, key):
@@ -1382,6 +1741,7 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> di
         "top": [{"place": j + 1, "name": p["name"], "cls": p["cls"], "pct": p["pct"], "pages": p["pages"],
                  "me": p["me"]} for j, p in enumerate(best)],
         "tasks": tasks_out,
+        "books": book_leaders,
         "mine": {"classes": my_classes, "children": sorted(my_kids, key=lambda k: k["name"]), "classes_total": len(classes)},
     }
 
@@ -1444,7 +1804,8 @@ def clean_timetable(data) -> dict:
         lunch = {"enabled": True, "after": after,
                  "start": _hhmm(raw_l.get("start"), "Tushlik boshlanishi"),
                  "end": _hhmm(raw_l.get("end"), "Tushlik tugashi")}
-    return {"week": week, "bells": bells, "days": days, "lunch": lunch}
+    live = data.get("live") is not False          # guruhga jonli dars holati (sukut bo'yicha yoqiq)
+    return {"week": week, "bells": bells, "days": days, "lunch": lunch, "live": live}
 
 
 async def _timetable_access(request, group_id) -> tuple:
@@ -1485,6 +1846,7 @@ async def api_timetable_get(request: web.Request):
     data = json.loads(row["data"]) if row else {"week": 5, "bells": [], "days": [[] for _ in range(TT_DAYS)], "lunch": None}
     data["week"] = 6 if data.get("week") == 6 else 5
     data.setdefault("lunch", None)
+    data["live"] = data.get("live") is not False
     return web.json_response({"group_id": gid, "title": group["title"] if group else "", "can_edit": can_edit,
                               "year": (row or {}).get("year") or school_year(), "data": data,
                               "updated_at": (row or {}).get("updated_at"), "updated_by": (row or {}).get("updated_by")})
@@ -1505,6 +1867,7 @@ async def api_timetable_save(request: web.Request):
         "ON CONFLICT(group_id) DO UPDATE SET data=excluded.data, year=excluded.year, "
         "updated_at=excluded.updated_at, updated_by=excluded.updated_by",
         gid, json.dumps(data, ensure_ascii=False), year, when, who)
+    _tt_cache[gid] = data          # jonli holat uchun xotiradagi nusxa
     return web.json_response({"ok": True, "data": data, "year": year, "updated_at": when, "updated_by": who})
 
 
@@ -1588,7 +1951,8 @@ async def api_class(request: web.Request):
     for c in await db.group_children(gid):
         rep = await db.get_report(c["id"], day)
         items.append({"id": c["id"], "name": c["name"], "submitted": bool(rep["submitted_at"]),
-                      "done": sum(rep["tasks"]), "total": len(TASKS), "pages": rep["pages"] or 0})
+                      "done": task_counts(rep["tasks"])[0], "total": task_counts(rep["tasks"])[1] or n_active(),
+                      "pages": rep["pages"] or 0})
     items.sort(key=lambda x: (not x["submitted"], x["name"]))
     return web.json_response({
         "today": {"total": len(items), "submitted": sum(x["submitted"] for x in items), "list": items},
@@ -1663,6 +2027,582 @@ async def api_grades_save(request: web.Request):
     return web.json_response({"ok": True, "saved": saved, "week": w.isoformat()})
 
 
+# --- Maktab sozlamalari: vazifalar ro'yxati (faqat direktor) ---
+def _require_director(request):
+    if not is_director(request["user"].id):
+        raise ApiError("Bu bo‘lim faqat direktor uchun. Direktor Render sozlamalarida DIRECTOR_IDS orqali belgilanadi.", 403)
+
+
+async def api_tasks_get(request: web.Request):
+    _require_director(request)
+    return web.json_response({"tasks": [{"title": t, "active": a, "special": "wake" if i == WAKE_TASK_INDEX else
+                                         ("book" if i == BOOK_TASK_INDEX else None)}
+                                        for i, (t, a) in enumerate(zip(TASKS, TASK_ACTIVE))], "max": MAX_TASKS})
+
+
+async def api_tasks_save(request: web.Request):
+    """Nomini o'zgartirish, yoqish/o'chirish va oxiriga qo'shish mumkin. O'rinlarni almashtirish yoki
+    butunlay o'chirish mumkin emas — o'tgan kunlardagi belgilar joyida qolishi uchun."""
+    _require_director(request)
+    body = await request.json()
+    items = body.get("tasks")
+    if not isinstance(items, list) or not (len(TASKS) <= len(items) <= MAX_TASKS):
+        raise ApiError(f"Vazifalar soni {len(TASKS)} dan {MAX_TASKS} gacha bo‘lishi kerak (eskilarini o‘chirib bo‘lmaydi, faqat nofaol qilinadi).")
+    clean = []
+    for i, x in enumerate(items):
+        title = " ".join(str((x or {}).get("title", "")).split())[:120]
+        if len(title) < 2:
+            raise ApiError(f"{i + 1}-vazifa nomi bo‘sh.")
+        clean.append({"title": title, "active": bool((x or {}).get("active", True))})
+    if not any(x["active"] for x in clean):
+        raise ApiError("Kamida bitta vazifa faol bo‘lishi kerak.")
+    await db.execute("INSERT INTO settings(key, value) VALUES('tasks', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     json.dumps(clean, ensure_ascii=False))
+    apply_task_settings(clean)
+    return web.json_response({"ok": True, "tasks": clean})
+
+
+# ---------------------------- Kitoblar javoni ----------------------------
+async def _book_owned(request, book_id) -> dict:
+    row = await db.fetchrow(
+        "SELECT b.* FROM books b JOIN children c ON c.id = b.child_id WHERE b.id=? AND c.parent_id=?",
+        _int(book_id), request["user"].id)
+    if not row:
+        raise ApiError("Kitob topilmadi.", 404)
+    return row
+
+
+async def api_books_get(request: web.Request):
+    child = await _own_child(request, request.query.get("child_id"))
+    rows = await db.fetch("SELECT id, title, author, started, finished FROM books WHERE child_id=? ORDER BY id DESC",
+                          child["id"])
+    sy = school_year_start(now_local().date()).isoformat()
+    return web.json_response({
+        "reading": [r for r in rows if not r["finished"]],
+        "finished": [r for r in rows if r["finished"]],
+        "finished_year": sum(1 for r in rows if r["finished"] and r["finished"] >= sy),
+    })
+
+
+async def api_books_add(request: web.Request):
+    body = await request.json()
+    child = await _own_child(request, body.get("child_id"))
+    title = " ".join(str(body.get("title", "")).split())[:120]
+    author = " ".join(str(body.get("author", "")).split())[:80]
+    if len(title) < 2:
+        raise ApiError("Kitob nomini yozing.")
+    n = await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE child_id=? AND finished IS NULL", child["id"])
+    if n and n["n"] >= 5:
+        raise ApiError("Bir vaqtda ko‘pi bilan 5 ta kitob o‘qilyapti deb belgilash mumkin. Avval birini tugating.")
+    row = await db.insert_returning(
+        "INSERT INTO books(child_id, title, author, started) VALUES(?, ?, ?, ?) RETURNING id, title, author, started, finished",
+        child["id"], title, author or None, today())
+    return web.json_response(row)
+
+
+async def api_books_finish(request: web.Request):
+    book = await _book_owned(request, request.match_info["book_id"])
+    finished = None if book["finished"] else today()      # qayta bosilsa — "o'qilmoqda" ga qaytadi
+    await db.execute("UPDATE books SET finished=? WHERE id=?", finished, book["id"])
+    return web.json_response({"id": book["id"], "finished": finished})
+
+
+async def api_books_delete(request: web.Request):
+    book = await _book_owned(request, request.match_info["book_id"])
+    await db.execute("DELETE FROM books WHERE id=?", book["id"])
+    return web.json_response({"ok": True})
+
+
+# ---------------------------- Ketma-ketlik, nishonlar, zaif tomonlar ----------------------------
+def school_year_start(d) -> "date":
+    return datetime(d.year if d.month >= 9 else d.year - 1, 9, 1).date()
+
+
+async def child_extras(child: dict, year: int, month: int) -> dict:
+    rows = await db.fetch("SELECT day, tasks, pages, wake_time FROM reports WHERE child_id=? AND submitted_at IS NOT NULL "
+                          "ORDER BY day", child["id"])
+    days = {r["day"] for r in rows}
+    t = now_local().date()
+    # joriy ketma-ketlik: bugun hali yuborilmagan bo'lsa — kechadan sanaladi
+    d = t if t.isoformat() in days else t - timedelta(days=1)
+    streak = 0
+    while d.isoformat() in days:
+        streak += 1
+        d -= timedelta(days=1)
+    best, run, prev = 0, 0, None
+    for r in rows:
+        cur = datetime.strptime(r["day"], "%Y-%m-%d").date()
+        run = run + 1 if prev and (cur - prev).days == 1 else 1
+        best, prev = max(best, run), cur
+    pages = sum(r["pages"] or 0 for r in rows)
+    full = sum(1 for r in rows if day_full(json.loads(r["tasks"])))
+    early = sum(1 for r in rows if r["wake_time"] and _mins(r["wake_time"]) <= 6 * 60)
+    books = (await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE child_id=? AND finished IS NOT NULL",
+                               child["id"]))["n"]
+    # o'tgan oyning a'lochisi (sinfda 1-o'rin)
+    py, pm = prev_month(t.year, t.month)
+    top_last = False
+    cm = await class_month(child["group_id"], py, pm)
+    if cm["ranking"] and cm["ranking"][0]["pct"] > 0:
+        best_pct = cm["ranking"][0]["pct"]
+        top_last = any(r["id"] == child["id"] and r["pct"] == best_pct for r in cm["ranking"])
+
+    def badge(key, icon, title, have, need):
+        return {"key": key, "icon": icon, "title": title, "got": have >= need,
+                "progress": min(100, round(100 * have / need)) if need else 100, "have": have, "need": need}
+    badges = [
+        badge("streak7", "🔥", "7 kun ketma-ket", best, 7),
+        badge("streak30", "🔥", "30 kun ketma-ket", best, 30),
+        badge("early", "☀️", "Erta turuvchi: 7 marta 6:00 gacha", early, 7),
+        badge("full10", "⭐", "10 ta to‘liq kun", full, 10),
+        badge("pages100", "📖", "100 bet o‘qidi", pages, 100),
+        badge("pages500", "📚", "500 bet o‘qidi", pages, 500),
+        badge("pages1000", "🏆", "1000 bet o‘qidi", pages, 1000),
+        badge("book1", "📗", "Birinchi kitobini tugatdi", books, 1),
+        badge("book5", "📚", "5 ta kitob tugatdi", books, 5),
+        {"key": "top", "icon": "🏅", "title": f"{MONTHS[pm]} oyining a’lochisi (sinfda 1-o‘rin)", "got": top_last,
+         "progress": 100 if top_last else 0, "have": int(top_last), "need": 1},
+    ]
+    # zaif tomonlar: tanlangan oy bo'yicha har bir faol vazifa
+    m_days = month_days(year, month)
+    m_rows = [r for r in rows if r["day"].startswith(f"{year:04d}-{month:02d}-")]
+    task_stats = []
+    for i, title in enumerate(TASKS):
+        if not TASK_ACTIVE[i]:
+            continue
+        done = 0
+        for r in m_rows:
+            st = json.loads(r["tasks"])
+            done += bool(i < len(st) and st[i])
+        task_stats.append({"i": i, "title": title, "done": done, "pct": percent(done, m_days)})
+    if task_stats and m_rows:
+        lo = min(x["pct"] for x in task_stats)
+        hi = max(x["pct"] for x in task_stats)
+        for x in task_stats:
+            x["weak"] = x["pct"] == lo and lo < hi
+            x["strong"] = x["pct"] == hi and lo < hi
+    return {"streak": streak, "best_streak": best, "badges": badges, "task_stats": task_stats,
+            "totals": {"pages": pages, "full": full, "books": books, "days": len(days)}}
+
+
+# ---------------------------- Uy vazifasi ----------------------------
+async def api_homework_get(request: web.Request):
+    gid, can_edit = await _timetable_access(request, request.query.get("group_id"))
+    try:
+        d1 = datetime.strptime(request.query.get("from", ""), "%Y-%m-%d").date()
+        d2 = datetime.strptime(request.query.get("to", ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sana noto‘g‘ri.")
+    if (d2 - d1).days > 14:
+        raise ApiError("Ko‘pi bilan 2 haftalik oraliq.")
+    items: dict = {}
+    for r in await db.fetch("SELECT day, slot, text, author FROM homework WHERE group_id=? AND day BETWEEN ? AND ?",
+                            gid, d1.isoformat(), d2.isoformat()):
+        items.setdefault(r["day"], {})[str(r["slot"])] = {"text": r["text"], "author": r["author"]}
+    return web.json_response({"items": items, "can_edit": can_edit})
+
+
+async def api_homework_save(request: web.Request):
+    body = await request.json()
+    gid, can_edit = await _timetable_access(request, body.get("group_id"))
+    if not can_edit:
+        raise ApiError("Uy vazifasini faqat ustoz (guruh admini) yozadi.", 403)
+    try:
+        d = datetime.strptime(str(body.get("day", "")), "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sana noto‘g‘ri.")
+    slot = _int(body.get("slot"), "dars")
+    if not 0 <= slot < TT_MAX_LESSONS:
+        raise ApiError("Dars raqami noto‘g‘ri.")
+    text = str(body.get("text", "")).strip()[:500]
+    if not text:
+        await db.execute("DELETE FROM homework WHERE group_id=? AND day=? AND slot=?", gid, d.isoformat(), slot)
+        return web.json_response({"ok": True, "deleted": True})
+    user = request["user"]
+    who = " ".join(x for x in (user.first_name, user.last_name) if x)
+    await db.execute(
+        "INSERT INTO homework(group_id, day, slot, text, author, updated_at) VALUES(?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(group_id, day, slot) DO UPDATE SET text=excluded.text, author=excluded.author, updated_at=excluded.updated_at",
+        gid, d.isoformat(), slot, text, who, now_local().strftime("%d.%m.%Y %H:%M"))
+    return web.json_response({"ok": True})
+
+
+async def homework_block(gid: int, data: dict, d) -> str:
+    """Darslar tugaganda jonli xabar oxiriga qo'shiladigan uy vazifalari."""
+    rows = await db.fetch("SELECT slot, text FROM homework WHERE group_id=? AND day=? ORDER BY slot", gid, d.isoformat())
+    if not rows:
+        return ""
+    day = (data.get("days") or [])[d.weekday()] if d.weekday() < len(data.get("days") or []) else []
+    lines = ["", "📝 <b>Bugungi uy vazifalari</b>"]
+    for r in rows:
+        l = day[r["slot"]] if r["slot"] < len(day) else None
+        subj = esc(l["subject"]) if l else f"{r['slot'] + 1}-dars"
+        lines.append(f"• <b>{subj}:</b> {esc(r['text'])}")
+    return "\n".join(lines)
+
+
+# ---------------------------- E'lonlar ----------------------------
+async def group_parents(gid: int) -> list:
+    rows = await db.fetch("SELECT user_id AS u FROM parent_groups WHERE group_id=? "
+                          "UNION SELECT parent_id AS u FROM children WHERE group_id=?", gid, gid)
+    return sorted({r["u"] for r in rows})
+
+
+def ann_keyboard(ann_id: int, read: bool = False) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+        text="✅ O‘qildi" if read else "✅ O‘qidim", callback_data=f"ann:{ann_id}")]])
+
+
+async def api_announce_create(request: web.Request):
+    body = await request.json()
+    gid = await _teacher_group(request, body.get("group_id"))
+    text = str(body.get("text", "")).strip()[:2000]
+    if len(text) < 3:
+        raise ApiError("E’lon matnini yozing.")
+    user = request["user"]
+    who = " ".join(x for x in (user.first_name, user.last_name) if x)
+    row = await db.insert_returning(
+        "INSERT INTO announcements(group_id, text, author, created_at) VALUES(?, ?, ?, ?) RETURNING id",
+        gid, text, who, now_local().strftime("%Y-%m-%d %H:%M"))
+    group = await db.get_group(gid)
+    msg = f"📢 <b>E’lon — {esc(group['title'] if group else 'sinf')}</b>\n\n{esc(text)}\n\n<i>{esc(who)}</i>"
+    sent = failed = 0
+    for pid in await group_parents(gid):
+        try:
+            await request.app["bot"].send_message(pid, msg, reply_markup=ann_keyboard(row["id"]))
+            sent += 1
+        except Exception:
+            failed += 1
+        await asyncio.sleep(0.05)
+    return web.json_response({"id": row["id"], "sent": sent, "failed": failed})
+
+
+async def api_announce_list(request: web.Request):
+    gid = await _teacher_group(request, request.query.get("group_id"))
+    parents = await group_parents(gid)
+    names: dict = {}
+    for c in await db.fetch("SELECT name, parent_id FROM children WHERE group_id=? ORDER BY name", gid):
+        names.setdefault(c["parent_id"], []).append(c["name"])
+    out = []
+    for a in await db.fetch("SELECT * FROM announcements WHERE group_id=? ORDER BY id DESC LIMIT 20", gid):
+        read = {r["user_id"] for r in await db.fetch("SELECT user_id FROM ann_reads WHERE ann_id=?", a["id"])}
+        unread = [", ".join(names.get(p, [])) or "ota-ona" for p in parents if p not in read]
+        out.append({"id": a["id"], "text": a["text"], "author": a["author"], "created_at": a["created_at"],
+                    "total": len(parents), "read": sum(1 for p in parents if p in read), "unread": sorted(unread)})
+    return web.json_response({"items": out})
+
+
+async def mark_read(ann_id: int, user_id: int):
+    await db.execute("INSERT INTO ann_reads(ann_id, user_id, read_at) VALUES(?, ?, ?) ON CONFLICT DO NOTHING",
+                     ann_id, user_id, now_local().strftime("%Y-%m-%d %H:%M"))
+
+
+async def api_announce_read(request: web.Request):
+    ann_id = _int(request.match_info["ann_id"])
+    a = await db.fetchrow("SELECT group_id FROM announcements WHERE id=?", ann_id)
+    if not a or request["user"].id not in await group_parents(a["group_id"]):
+        raise ApiError("E’lon topilmadi.", 404)
+    await mark_read(ann_id, request["user"].id)
+    return web.json_response({"ok": True})
+
+
+async def unread_announcements(user_id: int) -> list:
+    since = (now_local() - timedelta(days=30)).strftime("%Y-%m-%d")
+    rows = await db.fetch(
+        "SELECT a.id, a.text, a.author, a.created_at, g.title FROM announcements a JOIN groups g ON g.chat_id = a.group_id "
+        "WHERE a.created_at >= ? AND a.group_id IN (SELECT group_id FROM parent_groups WHERE user_id=? "
+        "UNION SELECT group_id FROM children WHERE parent_id=?) "
+        "AND a.id NOT IN (SELECT ann_id FROM ann_reads WHERE user_id=?) ORDER BY a.id DESC LIMIT 5",
+        since, user_id, user_id, user_id)
+    return rows
+
+
+@router.callback_query(F.data.startswith("ann:"))
+async def cb_ann_read(call: CallbackQuery):
+    try:
+        ann_id = int(call.data.split(":")[1])
+        await mark_read(ann_id, call.from_user.id)
+        await call.answer("Rahmat! O‘qilgan deb belgilandi.")
+        await call.message.edit_reply_markup(reply_markup=ann_keyboard(ann_id, read=True))
+    except TelegramBadRequest:
+        pass
+    except Exception:
+        logging.exception("E'lonni belgilab bo'lmadi")
+
+
+# ---------------------------- Excel hisobot ----------------------------
+async def build_excel(group_ids: list, school_title: str) -> bytes:
+    """Kitob betlari (kun/hafta/oy/o'quv yili), tugatilgan kitoblar va natijalar."""
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+
+    t = now_local().date()
+    sy = school_year_start(t)
+    wk = week_start(t)
+    m1 = t.replace(day=1)
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups() if g["chat_id"] in group_ids}
+    gids = sorted(groups, key=lambda g: groups[g])
+    kids = [c for c in await db.fetch("SELECT id, name, group_id FROM children ORDER BY name") if c["group_id"] in groups]
+    kid_g = {c["id"]: c["group_id"] for c in kids}
+    reps = [r for r in await db.fetch("SELECT child_id, day, pages FROM reports WHERE day BETWEEN ? AND ? "
+                                      "AND submitted_at IS NOT NULL", sy.isoformat(), t.isoformat())
+            if r["child_id"] in kid_g]
+    books = [b for b in await db.fetch("SELECT child_id, finished FROM books WHERE finished BETWEEN ? AND ?",
+                                       sy.isoformat(), t.isoformat()) if b["child_id"] in kid_g]
+    sc_m = await period_scores(kids, m1, t)
+
+    def pages_of(pred, by="group"):
+        out: dict = {}
+        for r in reps:
+            if pred(r["day"]):
+                k = kid_g[r["child_id"]] if by == "group" else r["child_id"]
+                out[k] = out.get(k, 0) + (r["pages"] or 0)
+        return out
+
+    is_today = lambda d: d == t.isoformat()
+    is_week = lambda d: d >= wk.isoformat()
+    is_month = lambda d: d >= m1.isoformat()
+    is_year = lambda d: True
+
+    head = Font(bold=True, color="FFFFFF")
+    fill = PatternFill("solid", fgColor="1F2A44")
+    soft = PatternFill("solid", fgColor="FDF0DC")
+    thin = Side(style="thin", color="D5DAE3")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    wb = Workbook()
+
+    def table(ws, row, headers, rows_, total=False, widths=None):
+        for j, h in enumerate(headers, 1):
+            c = ws.cell(row=row, column=j, value=h)
+            c.font, c.fill, c.border = head, fill, border
+            c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        r0 = row + 1
+        for i, vals in enumerate(rows_):
+            for j, v in enumerate(vals, 1):
+                c = ws.cell(row=r0 + i, column=j, value=v)
+                c.border = border
+        if total and rows_:
+            tr = r0 + len(rows_)
+            ws.cell(row=tr, column=1, value="Jami").font = Font(bold=True)
+            for j in range(2, len(headers) + 1):
+                col = get_column_letter(j)
+                c = ws.cell(row=tr, column=j, value=f"=SUM({col}{r0}:{col}{tr - 1})")
+                c.font, c.fill, c.border = Font(bold=True), soft, border
+        for j, w in enumerate(widths or [], 1):
+            ws.column_dimensions[get_column_letter(j)].width = w
+        ws.freeze_panes = ws.cell(row=row + 1, column=2)
+        return r0 + len(rows_) + (1 if total else 0)
+
+    # 1) Umumiy
+    ws = wb.active
+    ws.title = "Umumiy"
+    ws["A1"] = f"{school_title}: kitobxonlik va natijalar hisoboti"
+    ws["A1"].font = Font(bold=True, size=14)
+    ws["A2"] = f"Tuzilgan sana: {t.strftime('%d.%m.%Y')}. O‘quv yili {sy.year}–{sy.year + 1} (1-sentabrdan)."
+    bt, bw, bm, by_ = (pages_of(f) for f in (is_today, is_week, is_month, is_year))
+    bk_y: dict = {}
+    bk_m: dict = {}
+    for b in books:
+        g = kid_g[b["child_id"]]
+        bk_y[g] = bk_y.get(g, 0) + 1
+        if b["finished"] >= m1.isoformat():
+            bk_m[g] = bk_m.get(g, 0) + 1
+    rows_ = []
+    for g in gids:
+        ps = [c for c in kids if c["group_id"] == g]
+        avg = round(sum(sc_m[c["id"]]["pct"] for c in ps) / len(ps)) if ps else 0
+        rows_.append([groups[g], len(ps), bt.get(g, 0), bw.get(g, 0), bm.get(g, 0), by_.get(g, 0),
+                      bk_m.get(g, 0), bk_y.get(g, 0), avg])
+    month_name = MONTHS[t.month]
+    end = table(ws, 4, ["Sinf", "O‘quvchilar", "Bugun (bet)", "Shu hafta (bet)", f"{month_name} (bet)",
+                        "O‘quv yili (bet)", f"{month_name}: tugatilgan kitob", "O‘quv yili: tugatilgan kitob",
+                        f"{month_name}: o‘rtacha natija, %"], rows_, total=True,
+                widths=[18, 12, 12, 14, 14, 16, 16, 18, 18])
+    if rows_:   # o'rtacha natija ustuni uchun SUM emas, AVERAGE
+        col = get_column_letter(9)
+        ws.cell(row=end - 1, column=9, value=f"=ROUND(AVERAGE({col}5:{col}{end - 2}),0)")
+
+    # 2) Kunlik betlar
+    ws = wb.create_sheet("Kunlik betlar")
+    per_day: dict = {}
+    for r in reps:
+        k = (r["day"], kid_g[r["child_id"]])
+        per_day[k] = per_day.get(k, 0) + (r["pages"] or 0)
+    rows_ = []
+    d = sy
+    wdn = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"]
+    while d <= t:
+        rows_.append([d.strftime("%d.%m.%Y"), wdn[d.weekday()]] + [per_day.get((d.isoformat(), g), 0) for g in gids])
+        d += timedelta(days=1)
+    hdr = ["Sana", "Kun"] + [groups[g] for g in gids] + ["Jami"]
+    for rr in rows_:
+        rr.append(None)
+    last = table(ws, 1, hdr, rows_, widths=[12, 6] + [12] * len(gids) + [10])
+    tot_col = len(hdr)
+    for i in range(len(rows_)):
+        rr = 2 + i
+        if gids:
+            ws.cell(row=rr, column=tot_col, value=f"=SUM({get_column_letter(3)}{rr}:{get_column_letter(tot_col - 1)}{rr})").font = Font(bold=True)
+    tr = last
+    ws.cell(row=tr, column=1, value="Jami").font = Font(bold=True)
+    for j in range(3, tot_col + 1):
+        col = get_column_letter(j)
+        c = ws.cell(row=tr, column=j, value=f"=SUM({col}2:{col}{tr - 1})")
+        c.font, c.fill = Font(bold=True), soft
+
+    # 3) Haftalik va 4) Oylik betlar
+    def grouped(sheet, keyf, labelf):
+        ws_ = wb.create_sheet(sheet)
+        agg: dict = {}
+        order = []
+        for r in reps:
+            key = keyf(datetime.strptime(r["day"], "%Y-%m-%d").date())
+            if key not in agg:
+                agg[key] = {}
+            g = kid_g[r["child_id"]]
+            agg[key][g] = agg[key].get(g, 0) + (r["pages"] or 0)
+        d_ = sy
+        while d_ <= t:
+            k = keyf(d_)
+            if k not in order:
+                order.append(k)
+            d_ += timedelta(days=1)
+        rows2 = [[labelf(k)] + [agg.get(k, {}).get(g, 0) for g in gids] + [None] for k in order]
+        hdr2 = [sheet.split()[0]] + [groups[g] for g in gids] + ["Jami"]
+        last2 = table(ws_, 1, hdr2, rows2, widths=[26] + [12] * len(gids) + [10])
+        tc = len(hdr2)
+        for i in range(len(rows2)):
+            rr = 2 + i
+            if gids:
+                ws_.cell(row=rr, column=tc, value=f"=SUM(B{rr}:{get_column_letter(tc - 1)}{rr})").font = Font(bold=True)
+        ws_.cell(row=last2, column=1, value="Jami").font = Font(bold=True)
+        for j in range(2, tc + 1):
+            col = get_column_letter(j)
+            c = ws_.cell(row=last2, column=j, value=f"=SUM({col}2:{col}{last2 - 1})")
+            c.font, c.fill = Font(bold=True), soft
+    grouped("Haftalik betlar", lambda d_: week_start(d_),
+            lambda k: f"{_uz_day(k)} – {_uz_day(k + timedelta(days=6))}")
+    grouped("Oylik betlar", lambda d_: (d_.year, d_.month), lambda k: f"{MONTHS[k[1]]} {k[0]}")
+
+    # 5) O'quvchilar
+    ws = wb.create_sheet("O‘quvchilar")
+    pt, pw, pm_, py_ = (pages_of(f, by="child") for f in (is_today, is_week, is_month, is_year))
+    bkc: dict = {}
+    for b in books:
+        bkc[b["child_id"]] = bkc.get(b["child_id"], 0) + 1
+    rows_ = []
+    for c in sorted(kids, key=lambda c: (groups[c["group_id"]], c["name"])):
+        s_ = sc_m[c["id"]]
+        rows_.append([c["name"], groups[c["group_id"]], pt.get(c["id"], 0), pw.get(c["id"], 0), pm_.get(c["id"], 0),
+                      py_.get(c["id"], 0), bkc.get(c["id"], 0), s_["pct"], s_["full"], s_["submitted"],
+                      s_.get("insho"), s_.get("xulq")])
+    table(ws, 1, ["O‘quvchi", "Sinf", "Bugun (bet)", "Shu hafta (bet)", f"{month_name} (bet)", "O‘quv yili (bet)",
+                  "Tugatilgan kitoblar (yil)", f"{month_name}: natija, %", f"{month_name}: to‘liq kunlar",
+                  f"{month_name}: yuborilgan kunlar", "Insho (o‘rt.)", "Xulq (o‘rt.)"], rows_,
+          widths=[28, 14, 11, 13, 13, 14, 14, 14, 14, 14, 11, 11])
+    out = BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+async def send_excel(bot: Bot, user_id: int, group_ids: list, title: str):
+    from aiogram.types import BufferedInputFile
+    data = await build_excel(group_ids, title)
+    slug = re.sub(r"[^0-9A-Za-z\u0400-\u04FF]+", "_", title).strip("_") or "hisobot"
+    fname = f"{slug}_{now_local().strftime('%Y-%m-%d')}.xlsx"
+    await bot.send_document(user_id, BufferedInputFile(data, filename=fname),
+                            caption=f"📊 {esc(title)}: kitobxonlik va natijalar hisoboti ({now_local().strftime('%d.%m.%Y')})")
+
+
+async def api_export(request: web.Request):
+    body = await request.json()
+    user = request["user"]
+    if body.get("scope") == "school":
+        _require_director(request)
+        gids = [g["chat_id"] for g in await db.all_groups()]
+        title = "Maktab"
+    else:
+        gid = await _teacher_group(request, body.get("group_id"))
+        gids = [gid]
+        g = await db.get_group(gid)
+        title = g["title"] if g else "Sinf"
+    try:
+        await send_excel(request.app["bot"], user.id, gids, title)
+    except Exception:
+        logging.exception("Excel yuborib bo'lmadi")
+        raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True})
+
+
+@router.message(Command("excel"), F.chat.type == ChatType.PRIVATE)
+async def cmd_excel(message: Message, bot: Bot):
+    if not is_director(message.from_user.id):
+        await message.answer("Butun maktab hisoboti faqat direktor uchun. Sinf hisobotini ilovadagi «Sinf» bo‘limidan olasiz.")
+        return
+    await message.answer("⏳ Hisobot tayyorlanmoqda…")
+    await send_excel(bot, message.from_user.id, [g["chat_id"] for g in await db.all_groups()], "Maktab")
+
+
+# ---------------------------- Zaxira nusxa ----------------------------
+BACKUP_TABLES = ["groups", "parents", "parent_groups", "children", "reports", "monthly_sent", "jobs_done", "timetable",
+                 "weekly_grades", "live_status", "msg_rotation", "settings", "books", "homework", "announcements",
+                 "ann_reads"]
+
+
+async def build_backup() -> bytes:
+    import gzip
+    data = {"created": now_local().isoformat(timespec="seconds"), "tables": {}}
+    for tname in BACKUP_TABLES:
+        data["tables"][tname] = await db.fetch(f"SELECT * FROM {tname}")
+    return gzip.compress(json.dumps(data, ensure_ascii=False, default=str).encode())
+
+
+async def send_backup(bot: Bot, user_ids) -> int:
+    from aiogram.types import BufferedInputFile
+    blob = await build_backup()
+    sent = 0
+    for uid in user_ids:
+        try:
+            await bot.send_document(uid, BufferedInputFile(blob, filename=f"zaxira_{now_local().strftime('%Y-%m-%d')}.json.gz"),
+                                    caption="💾 Bot ma’lumotlarining zaxira nusxasi. Bu faylni saqlab qo‘ying — "
+                                            "kerak bo‘lsa hamma ma’lumot shundan tiklanadi.")
+            sent += 1
+        except Exception:
+            logging.exception("Zaxira nusxani %s ga yuborib bo'lmadi", uid)
+    return sent
+
+
+@router.message(Command("zaxira"), F.chat.type == ChatType.PRIVATE)
+async def cmd_backup(message: Message, bot: Bot):
+    if not is_director(message.from_user.id):
+        await message.answer("Zaxira nusxa faqat direktorga yuboriladi.")
+        return
+    await send_backup(bot, [message.from_user.id])
+
+
+async def restore_backup(path: str):
+    """python bot.py restore zaxira.json.gz — barcha jadvallarni fayldagi holatga qaytaradi."""
+    import gzip
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        data = json.load(f)
+    await db.connect()
+    for tname in reversed(BACKUP_TABLES):
+        await db.execute(f"DELETE FROM {tname}")
+    for tname in BACKUP_TABLES:
+        for row in data["tables"].get(tname, []):
+            cols = list(row)
+            await db.execute(f"INSERT INTO {tname}({', '.join(cols)}) VALUES({', '.join('?' * len(cols))})",
+                             *[row[c] for c in cols])
+    if db.pg:
+        for tname in ("children", "books", "announcements"):
+            await db.execute(f"SELECT setval(pg_get_serial_sequence('{tname}', 'id'), "
+                             f"COALESCE((SELECT MAX(id) FROM {tname}), 1))")
+    await db.close()
+    print("Tiklandi:", {k: len(v) for k, v in data["tables"].items()})
+
+
 async def api_send_month(request: web.Request):
     body = await request.json()
     gid = await _teacher_group(request, body.get("group_id"))
@@ -1699,6 +2639,18 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/class", api_class)
     app.router.add_post("/api/class/send_month", api_send_month)
     app.router.add_get("/api/rank", api_rank)
+    app.router.add_get("/api/books", api_books_get)
+    app.router.add_post("/api/books", api_books_add)
+    app.router.add_post("/api/books/{book_id}/finish", api_books_finish)
+    app.router.add_delete("/api/books/{book_id}", api_books_delete)
+    app.router.add_get("/api/homework", api_homework_get)
+    app.router.add_post("/api/homework", api_homework_save)
+    app.router.add_post("/api/announce", api_announce_create)
+    app.router.add_get("/api/announce", api_announce_list)
+    app.router.add_post("/api/announce/{ann_id}/read", api_announce_read)
+    app.router.add_post("/api/export", api_export)
+    app.router.add_get("/api/settings/tasks", api_tasks_get)
+    app.router.add_post("/api/settings/tasks", api_tasks_save)
     app.router.add_get("/api/grades", api_grades_get)
     app.router.add_post("/api/grades", api_grades_save)
     app.router.add_get("/api/school", api_school)
@@ -1713,6 +2665,8 @@ def build_web_app(bot: Bot) -> web.Application:
 # ---------------------------- Ishga tushirish ----------------------------
 async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await db.connect()
+    await load_settings()
+    await load_live_cache()
     asyncio.create_task(scheduler_loop(bot))
     if BASE_URL:
         await bot.set_webhook(f"{BASE_URL}/webhook", secret_token=WEBHOOK_SECRET,
@@ -1756,4 +2710,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) == 3 and sys.argv[1] == "restore":
+        asyncio.run(restore_backup(sys.argv[2]))
+    else:
+        main()
