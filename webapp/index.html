@@ -89,6 +89,37 @@ button{cursor:pointer;border:0;background:none}
 .rankcard p{font-size:14.5px;opacity:.85}
 .seg.full{display:flex;width:100%}
 .seg.full button{flex:1;padding:7px 4px;font-size:14px}
+.medal{font-size:17px}
+.mcard{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l);padding:14px 16px;margin-bottom:10px}
+.mcard.kidcard{border-color:var(--saffron);box-shadow:inset 4px 0 0 var(--saffron)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mt{font-weight:600;font-size:16px}
+.ms{font-size:13px;color:var(--ink-3)}
+.mplace{text-align:right;flex:none}
+.mplace b{display:block;font-family:var(--display);font-weight:700;font-size:28px;line-height:1.05;letter-spacing:-.02em}
+.mplace span{font-size:12.5px;color:var(--ink-3)}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.mstats div{background:var(--paper);border-radius:var(--radius-s);padding:8px 10px}
+.mstats b{display:block;font-family:var(--display);font-weight:500;font-size:17px}
+.mstats span{font-size:12px;color:var(--ink-3)}
+.mlist{list-style:none;margin-top:10px}
+.mlist li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid var(--mist);font-size:14.5px}
+.mlist li span{color:var(--ink-2)}
+.mlist li b{font-weight:600;text-align:right}
+.mlist li small{display:block;font-weight:400;font-size:12.5px;color:var(--ink-3)}
+@media (max-width:370px){nav button{font-size:11px}}
+.tcard{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l);padding:14px 16px;margin-bottom:10px}
+.tcard h3{display:flex;align-items:baseline;gap:8px;font-size:15.5px;font-weight:600;line-height:1.35;margin-bottom:8px}
+.tcard .tn{flex:none;font-family:var(--display);font-size:12px;color:var(--ink-3);font-weight:500}
+.bestcls{display:flex;justify-content:space-between;gap:8px;background:var(--leaf-soft);border-radius:var(--radius-s);padding:8px 10px;font-size:14px;margin-bottom:8px}
+.bestcls span{color:var(--ink-2)}
+.tnote{font-size:13px;color:var(--ink-3);margin:2px 0 4px}
+.leaders{list-style:none;counter-reset:l}
+.leaders li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-top:1px solid var(--mist);font-size:14.5px}
+.leaders li:first-child{border-top:0}
+.leaders li small{color:var(--ink-3);font-size:12.5px;margin-left:4px}
+.leaders li b{font-family:var(--display);font-weight:500;font-size:14px;white-space:nowrap}
+.leaders li.me{background:var(--saffron-soft);margin:0 -8px;padding:6px 8px;border-radius:8px}
 .row.click{cursor:pointer;width:100%;text-align:left}
 .row .go{color:var(--ink-3);font-size:18px}
 
@@ -124,7 +155,7 @@ button{cursor:pointer;border:0;background:none}
 .cta[disabled]{opacity:.5}
 .cta.hidden{display:none}
 nav{display:flex;max-width:520px;margin:0 auto}
-nav button{flex:1;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--ink-3)}
+nav button{flex:1;min-width:0;padding:8px 2px 10px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--ink-3)}
 nav button svg{width:24px;height:24px}
 nav button[aria-current="page"]{color:var(--ink)}
 nav button[aria-current="page"] svg{color:var(--saffron)}
@@ -257,12 +288,14 @@ const ICONS = {
   stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
   klass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 19a4 4 0 0 1 6 0"/></svg>',
   kids:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+  school:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 5l9 5-9 5-9-5Z"/><path d="M7 12.2V16c1.5 1.4 3.2 2 5 2s3.5-.6 5-2v-3.8M21 10v5"/></svg>',
 };
 
 function tabs(){
   const t = [];
   if (S.me.parent) t.push(["today","Bugun"],["stats","Natija"]);
   if (S.me.teacher_groups.length) t.push(["klass","Sinf"]);
+  t.push(["school","Maktab"]);
   if (S.me.parent) t.push(["kids","Farzandlar"]);
   return t;
 }
@@ -534,6 +567,75 @@ async function renderClass(){
   };
 }
 
+/* ---------------- Maktab ---------------- */
+const MEDAL = ["🥇","🥈","🥉"];
+const TASK_ICON = i => i === S.me.wake_idx ? "☀️" : i === S.me.book_idx ? "📖" : "";
+function ord(n){ return `${n}-o‘rin`; }
+function mineHtml(m, isDay){
+  if (!m || (!m.classes.length && !m.children.length)) return "";
+  const cls = m.classes.map(c => `<div class="mcard">
+      <div class="mhead"><div><div class="mt">${esc(c.title)}</div><div class="ms">sinfingiz maktabda</div></div>
+        <div class="mplace"><b>${c.place <= 3 ? MEDAL[c.place-1] + " " : ""}${c.place}</b><span>/ ${m.classes_total} sinf</span></div></div>
+      <div class="mstats"><div><b>${c.avg}%</b><span>o‘rtacha</span></div><div><b>${c.active}/${c.pupils}</b><span>topshirgan</span></div><div><b>${c.pages}</b><span>bet</span></div></div>
+    </div>`).join("");
+  const kids = m.children.map(k => {
+    const res = isDay ? (k.submitted ? `${k.done}/${k.of} vazifa, ${k.pct}%` : "bugun hali yubormagan") : `${k.pct}%, ${k.full} to‘liq kun`;
+    const line = (icon, label, val, place, total) => `<li><span>${icon} ${label}</span><b>${val}${place ? `<small>${ord(place)} / ${total}</small>` : ""}</b></li>`;
+    return `<div class="mcard kidcard">
+      <div class="mhead"><div><div class="mt">${esc(k.name)}</div><div class="ms">${esc(k.cls)}</div></div>
+        <div class="mplace"><b>${k.place <= 3 && k.submitted ? MEDAL[k.place-1] + " " : ""}${k.place}</b><span>/ ${k.total} o‘quvchi</span></div></div>
+      <ul class="mlist">
+        ${line("📊", "Natija", res, null)}
+        <li><span>🏫 Sinfda</span><b>${ord(k.class_place_in)}<small>${k.class_size} o‘quvchidan</small></b></li>
+        ${S.me.wake_idx != null ? line("☀️", isDay ? "Uyg‘ongan" : "O‘rtacha uyg‘onish", k.wake || "—", k.wake_place, k.wake_total) : ""}
+        ${S.me.book_idx != null ? line("📖", "O‘qigan", k.pages ? `${k.pages} bet` : "—", k.pages_place, k.pages_total) : ""}
+      </ul></div>`;
+  }).join("");
+  return `<h2>Sizning holatingiz</h2>${cls}${kids}`;
+}
+function bestCls(b){
+  const n = b.titles.length, shown = b.titles.slice(0, 3).map(esc).join(", ");
+  const label = n > 1 ? "Eng yaxshi sinflar" : "Eng yaxshi sinf";
+  return `<div class="bestcls"><span>${label}</span><b>${shown}${n > 3 ? ` va yana ${n-3} ta` : ""} — ${b.pct}%</b></div>`;
+}
+async function renderSchool(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  S.schoolPeriod = S.schoolPeriod || "week";
+  v.innerHTML = `<div class="top"><h2 style="margin:0 0 10px">Maktab bo‘yicha</h2>
+      <div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) =>
+        `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div></div>
+    <div id="schoolbody"><p class="note">Yuklanmoqda…</p></div>`;
+  v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); renderSchool(); });
+  let d;
+  try { d = await api(`/api/school?period=${S.schoolPeriod}`); }
+  catch(e){ $("#schoolbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  const T = d.totals, isDay = d.period === "day";
+  const place = c => c.place <= 3 ? MEDAL[c.place-1] : c.place;
+  const classes = d.classes.map(c => `<div class="row rank${c.me?" me":""}"><span class="place medal">${place(c)}</span>
+      <div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><span class="name">${esc(c.title)}</span><span class="pctv">${c.avg}%</span></div>
+      <div class="meter"><i style="width:${c.avg}%"></i></div>
+      <div class="meta" style="margin-top:4px">${c.active}/${c.pupils} o‘quvchi topshirgan${c.pages ? `, ${c.pages} bet` : ""}</div></div></div>`).join("");
+  const top = d.top.map(p => `<div class="row${p.me?" me":""}"><span class="place medal">${p.place <= 3 ? MEDAL[p.place-1] : p.place}</span>
+      <div style="flex:1"><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.cls)}${p.pages ? `, ${p.pages} bet` : ""}</div></div><span class="pctv">${p.pct}%</span></div>`).join("");
+  const tasks = d.tasks.map(t => {
+    const leaders = t.leaders.map((p,j) => `<li class="${p.me?"me":""}"><span>${esc(p.name)} <small>${esc(p.cls)}</small></span><b>${esc(p.value)}</b></li>`).join("");
+    const body = leaders
+      ? `<p class="tnote">${esc(t.note)}</p><ol class="leaders">${leaders}</ol>${t.more ? `<p class="tnote">yana ${t.more} nafar shunday natija</p>` : ""}`
+      : `<p class="tnote">${isDay ? `Bugun ${t.did} nafar bajardi` : "Hali ma’lumot yo‘q"}</p>`;
+    return `<section class="tcard"><h3><span class="tn">${t.i+1}</span>${TASK_ICON(t.i)} ${esc(t.title)}</h3>
+      ${t.best_class ? bestCls(t.best_class) : ""}
+      ${body}</section>`;
+  }).join("");
+  $("#schoolbody").innerHTML = `
+    <p class="note" style="margin:10px 0">${esc(d.label)}${isDay ? "" : `, ${d.days} kun`}.</p>
+    ${mineHtml(d.mine, isDay)}
+    <div class="sum"><div><b>${T.classes}</b><span>sinf</span></div><div><b>${T.active}/${T.pupils}</b><span>topshirgan</span></div><div><b>${T.avg}%</b><span>o‘rtacha</span></div><div><b>${T.pages}</b><span>bet</span></div></div>
+    <h2>Sinflar reytingi</h2><div class="rows">${classes || '<div class="row"><span class="meta">Hali ma’lumot yo‘q.</span></div>'}</div>
+    <h2>Har bir vazifa bo‘yicha eng yaxshilar</h2>${tasks}
+    <h2>Maktab a’lochilari</h2><div class="rows">${top || '<div class="row"><span class="meta">Bu davrda hali hech kim topshirmagan.</span></div>'}</div>
+    <p class="note">${isDay ? "Kunlik foiz — bugun bajarilgan vazifalar ulushi." : "Foiz — barcha vazifa bajarilgan kunlar ulushi. Sinf foizi — o‘quvchilar foizining o‘rtachasi."}</p>`;
+}
+
 /* ---------------- Admin: tuzatish ---------------- */
 function isoMinusDays(iso, n){ const [y,m,d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y, m-1, d - n)); return t.toISOString().slice(0,10); }
 async function renderEdit(){
@@ -619,6 +721,7 @@ async function render(){
     else if (S.tab === "stats") await renderStats();
     else if (S.tab === "klass") await renderClass();
     else if (S.tab === "edit") await renderEdit();
+    else if (S.tab === "school") await renderSchool();
     else renderKids();
   } catch(e) { $("#view").innerHTML = `<div class="empty"><b>Yuklab bo‘lmadi</b>${esc(e.message)}</div>`; }
   window.scrollTo(0,0);
@@ -646,7 +749,7 @@ function demoApi(path, opts){
   const D = window.__demo || (window.__demo = (() => {
     const today = new Date(); const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     const y = new Date(today); y.setDate(y.getDate()-1);
-    const tasks = ["Erta uyg‘onish (quyoshdan oldin uyg‘onish)","Badantarbiya / Yugurish","Xonasini tartiblash","Ota-onadan duosini olish, yaxshi ko‘rishini aytib, qo‘llaridan o‘pib ko‘ziga surish","Kitob o‘qish","Ota-onaga yaxshilik qilish"];
+    const tasks = ["Erta uyg‘onish (quyoshdan oldin uyg‘onish)","Badantarbiya / Yugurish","Xonasini tartiblash","Ota-onadan duosini olish, yaxshi ko‘rishini aytib, qo‘llaridan o‘pib ko‘ziga surish","Kitob o‘qish","Ota-onaga yaxshilik qilish","Ehson qilish (2 000 so‘m)"];
     return { today: iso(today), yesterday: iso(y), tasks, reports:{},
       groups:[{id:-1,title:"5-A sinf"},{id:-2,title:"3-B sinf"},{id:-3,title:"1-V sinf"}],
       kids:[{id:1,name:"Joxongirov Shohinur",group_id:-1,group_title:"5-A sinf"},{id:2,name:"Joxongirova Madina",group_id:-2,group_title:"3-B sinf"}], nextId:3 };
@@ -694,6 +797,28 @@ function demoApi(path, opts){
       month:{ days:27, avg:62, pages:3302, ranking } });
   }
   if (p === "/api/class/send_month") return wait({ ok:true });
+  if (p === "/api/school") {
+    const per = q.get("period"), days = {day:1, week:3, month:28, all:58}[per], isDay = per === "day";
+    const cls = [["5-A sinf",82,26,28,true],["3-B sinf",76,24,27,true],["7-V sinf",71,22,30,false],["4-A sinf",64,19,25,false],["9-B sinf",51,15,29,false],["1-V sinf",44,12,26,false]]
+      .map(([t,a,ac,pu,me],i) => ({ place:i+1, title:t, avg:a, active:ac, pupils:pu, pages:(900-i*110)*days/7|0, me }));
+    const ppl = [["Aliyeva Nodira","5-A sinf"],["Qodirov Islom","7-V sinf"],["Joxongirov Shohinur","5-A sinf"],["Ergasheva Laylo","3-B sinf"],["Tursunov Azizbek","4-A sinf"]];
+    const L = (vals, fmt) => vals.map((v,j) => ({ name:ppl[j][0], cls:ppl[j][1], value:fmt(v), me:ppl[j][0]==="Joxongirov Shohinur" }));
+    const tasks = D.tasks.map((t,i) => {
+      const base = { i, title:t, did:120-i*9, best_class:{ titles: i===1 ? [cls[0].title, cls[2].title] : [cls[i%3].title], pct:96-i*3 }, kind:"count", leaders:[], more:0, note:"" };
+      if (i === 0) return { ...base, kind:"wake", note: isDay ? "eng erta uyg‘onganlar" : "eng erta uyg‘onganlar (o‘rtacha vaqt)", leaders:L(["5:00","5:10","5:15"], x=>x) };
+      if (i === 4) return { ...base, kind:"book", note:"eng ko‘p o‘qiganlar", leaders:L([62,55,49].map(x=>x*days), x=>`${x} bet`) };
+      if (isDay) return base;
+      return { ...base, note:"eng ko‘p kun bajarganlar", leaders:L([days,days,days-1], x=>`${x} kun`), more: i===2 ? 4 : 0 };
+    });
+    const top = ppl.map(([n,c],j) => ({ place:j+1, name:n, cls:c, pct:[100,96,93,89,86][j], pages:(60-j*6)*days, me:n==="Joxongirov Shohinur" }));
+    const mine = { classes_total:cls.length,
+      classes:[{ place:1, title:"5-A sinf", pupils:28, active:26, avg:82, pages:cls[0].pages }, { place:2, title:"3-B sinf", pupils:27, active:24, avg:76, pages:cls[1].pages }],
+      children:[
+        { name:"Joxongirov Shohinur", cls:"5-A sinf", place:23, total:165, pct:isDay?86:74, submitted:days, full:Math.round(days*.74), done:6, of:7, wake:isDay?"5:30":"5:40", wake_place:12, wake_total:140, pages:35*days, pages_place:18, pages_total:150, class_place:1, class_place_in:4, class_size:28 },
+        { name:"Joxongirova Madina", cls:"3-B sinf", place:41, total:165, pct:isDay?71:62, submitted:days, full:Math.round(days*.62), done:5, of:7, wake:null, wake_place:null, wake_total:140, pages:12*days, pages_place:77, pages_total:150, class_place:2, class_place_in:9, class_size:27 }] };
+    return wait({ mine, period:per, label:{ day:"Bugun", week:"Shu hafta, 26-oktabr – 28-oktabr", month:"Oktabr 2026", all:"Umumiy, 1-sentabrdan beri" }[per], days,
+      totals:{ pupils:165, classes:6, active:118, avg:65, pages:cls.reduce((a,c)=>a+c.pages,0) }, classes:cls, top, tasks });
+  }
   if (p === "/api/admin/report" && (opts.method||"GET") === "GET") {
     const k = "a"+q.get("child_id")+q.get("day");
     return wait({ ...(D.reports[k] || { day:q.get("day"), tasks:[true,true,false,true,true,false], wake_time:"6:40", pages:15, submitted_at:"19:12" }),
