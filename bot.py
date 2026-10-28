@@ -34,7 +34,7 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ChatType, ParseMode
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 from aiogram.filters import JOIN_TRANSITION, ChatMemberUpdatedFilter, Command, CommandObject, CommandStart
 from aiogram.types import (
     ChatMemberUpdated,
@@ -320,8 +320,11 @@ class DB:
         await self.execute(
             "INSERT INTO reports(child_id, day, tasks, wake_time, pages, message_id, message_chat, submitted_at, parent_name) "
             "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(child_id, day) DO UPDATE SET tasks=excluded.tasks, "
-            "wake_time=excluded.wake_time, pages=excluded.pages, message_id=excluded.message_id, "
-            "message_chat=excluded.message_chat, submitted_at=excluded.submitted_at, parent_name=excluded.parent_name",
+            "wake_time=excluded.wake_time, pages=excluded.pages, "
+            # navbatdagi yuborish message_id ni yozgan bo'lsa, parallel saqlash uni o'chirib yubormasin
+            "message_id=COALESCE(excluded.message_id, reports.message_id), "
+            "message_chat=COALESCE(excluded.message_chat, reports.message_chat), "
+            "submitted_at=excluded.submitted_at, parent_name=excluded.parent_name",
             child_id, day, json.dumps(rep["tasks"]), rep["wake_time"], rep["pages"],
             rep["message_id"], rep.get("message_chat"), rep["submitted_at"], rep.get("parent_name"))
 
@@ -344,6 +347,10 @@ class DB:
     async def mark_monthly_sent(self, group_id: int, ym: str):
         await self.execute(
             "INSERT INTO monthly_sent(group_id, ym) VALUES(?, ?) ON CONFLICT DO NOTHING", group_id, ym)
+
+    async def set_message(self, child_id: int, day: str, message_id, message_chat):
+        await self.execute("UPDATE reports SET message_id=?, message_chat=? WHERE child_id=? AND day=?",
+                           message_id, message_chat, child_id, day)
 
     # --- kunlik ishlar (eslatma, natijalar) bir marta bajarilishi uchun ---
     async def jobs_done_set(self, job: str, day: str) -> set:
@@ -488,6 +495,60 @@ async def publish_report(bot: Bot, child: dict, day: str, rep: dict, allow_new: 
     rep["message_id"] = msg.message_id
     rep["message_chat"] = group_id
     return rep
+
+
+# --- Telegram cheklovi: bitta guruhga daqiqasiga ~20 xabar. Ko'p ota-ona birdan yuborsa,
+# xabar navbatga qo'yiladi va Telegram ruxsat bergach yuboriladi. Ota-ona darhol "Yuborildi" ni ko'radi.
+_group_locks: dict = {}
+_bg_tasks: set = set()
+
+
+def group_lock(group_id: int) -> asyncio.Lock:
+    lock = _group_locks.get(group_id)
+    if lock is None:
+        lock = _group_locks[group_id] = asyncio.Lock()
+    return lock
+
+
+async def _publish_later(bot: Bot, child_id: int, day: str, wait: float):
+    await asyncio.sleep(wait)
+    for _ in range(8):
+        child = await db.get_child_any(child_id)
+        if not child:
+            return
+        async with group_lock(child["group_id"]):
+            rep = await db.get_report(child_id, day)   # eng so'nggi holat bilan yuboramiz
+            try:
+                rep = await publish_report(bot, child, day, rep)
+                await db.set_message(child_id, day, rep["message_id"], rep.get("message_chat"))
+                return
+            except TelegramRetryAfter as e:
+                wait = e.retry_after + 1
+            except Exception:
+                logging.exception("Navbatdagi xabarni yuborib bo'lmadi (bola %s, %s)", child_id, day)
+                return
+        await asyncio.sleep(wait)
+    logging.warning("Xabar 8 urinishdan keyin ham yuborilmadi (bola %s, %s)", child_id, day)
+
+
+def queue_publish(bot: Bot, child_id: int, day: str, wait: float = 0):
+    t = asyncio.create_task(_publish_later(bot, child_id, day, wait))
+    _bg_tasks.add(t)
+    t.add_done_callback(_bg_tasks.discard)
+
+
+async def publish_or_queue(bot: Bot, child: dict, day: str, rep: dict) -> dict:
+    """Odatda darhol yuboradi; guruh band bo'lsa yoki Telegram kuting desa — navbatga qo'yadi."""
+    lock = group_lock(child["group_id"])
+    if lock.locked():
+        queue_publish(bot, child["id"], day, 0.5)
+        return rep
+    async with lock:
+        try:
+            return await publish_report(bot, child, day, rep)
+        except TelegramRetryAfter as e:
+            queue_publish(bot, child["id"], day, e.retry_after + 1)
+            return rep
 
 
 def thanks_text(child_name: str, group_title: str, rep: dict) -> str:
@@ -878,7 +939,7 @@ async def api_post_report(request: web.Request):
         first_submit = not rep["submitted_at"]
         rep["submitted_at"] = now_local().strftime("%H:%M")
         try:
-            rep = await publish_report(request.app["bot"], child, day, rep)
+            rep = await publish_or_queue(request.app["bot"], child, day, rep)
         except Exception:
             logging.exception("Guruhga yuborib bo'lmadi")
             rep["submitted_at"] = None if first_submit else rep["submitted_at"]
@@ -976,9 +1037,8 @@ def _uz_day(d) -> str:
     return f"{d.day}-{UZ_MONTHS_GEN[d.month]}"
 
 
-async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> dict:
-    """period: day | week | month | all. Foiz: kunlik — bugungi vazifalar ulushi;
-    qolganlari — barcha vazifa bajarilgan kunlar / davrdagi kunlar (bugungacha)."""
+async def period_range(period: str, ym=None, group_id=None):
+    """Davr chegaralari. group_id=None — butun maktab ("umumiy" uchun birinchi kun maktab bo'yicha)."""
     t = now_local().date()
     if period == "day":
         start = end = t
@@ -992,15 +1052,24 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
         end = min(t, datetime(y, m, calendar.monthrange(y, m)[1]).date())
         label = f"{MONTHS[m]} {y}"
     elif period == "all":
-        row = await db.fetchrow(
-            "SELECT MIN(r.day) AS d FROM reports r JOIN children c ON c.id = r.child_id "
-            "WHERE c.group_id=? AND r.submitted_at IS NOT NULL", group_id)
+        if group_id is None:
+            row = await db.fetchrow("SELECT MIN(day) AS d FROM reports WHERE submitted_at IS NOT NULL")
+        else:
+            row = await db.fetchrow(
+                "SELECT MIN(r.day) AS d FROM reports r JOIN children c ON c.id = r.child_id "
+                "WHERE c.group_id=? AND r.submitted_at IS NOT NULL", group_id)
         start = datetime.strptime(row["d"], "%Y-%m-%d").date() if row and row["d"] else t
         end = t
         label = f"Umumiy, {_uz_day(start)}dan beri"
     else:
         raise ApiError("Davr noto‘g‘ri.")
-    days = max(0, (end - start).days + 1)
+    return start, end, max(0, (end - start).days + 1), label
+
+
+async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> dict:
+    """period: day | week | month | all. Foiz: kunlik — bugungi vazifalar ulushi;
+    qolganlari — barcha vazifa bajarilgan kunlar / davrdagi kunlar (bugungacha)."""
+    start, end, days, label = await period_range(period, ym, group_id)
     rows = await db.fetch(
         "SELECT r.child_id, r.tasks, r.pages FROM reports r JOIN children c ON c.id = r.child_id "
         "WHERE c.group_id=? AND r.day BETWEEN ? AND ? AND r.submitted_at IS NOT NULL",
@@ -1033,6 +1102,170 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
             "avg": round(sum(x["pct"] for x in out) / len(out)) if out else 0,
             "pages": sum(x["pages"] for x in out), "group_title": group["title"] if group else "",
             "place": mine["place"] if mine else None, "list": out}
+
+
+def _hm(minutes: float) -> str:
+    m = int(round(minutes))
+    return f"{m // 60}:{m % 60:02d}"
+
+
+def _leaders(items: list, key, reverse=True, top=3, show_max=5):
+    """Eng yaxshilar: birinchi `top` o'rin va ular bilan teng natijalilar (ko'pi bilan show_max)."""
+    items = sorted(items, key=lambda x: (-key(x) if reverse else key(x), x["name"]))
+    if not items:
+        return [], 0
+    cut = key(items[min(top, len(items)) - 1])
+    tied = [x for x in items if (key(x) >= cut if reverse else key(x) <= cut)]
+    return tied[:show_max], max(0, len(tied) - show_max)
+
+
+async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> dict:
+    start, end, days, label = await period_range(period, ym)
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kids = [c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups]
+    rows = await db.fetch(
+        "SELECT child_id, tasks, pages, wake_time FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
+        start.isoformat(), end.isoformat())
+    n = len(TASKS)
+    st = {c["id"]: {"full": 0, "submitted": 0, "done": 0, "of": n, "pages": 0, "wakes": [],
+                    "tdone": [0] * n, "tdays": [0] * n} for c in kids}
+    for r in rows:
+        s_ = st.get(r["child_id"])
+        if s_ is None:
+            continue
+        stored = [bool(x) for x in json.loads(r["tasks"])][:n]
+        s_["submitted"] += 1
+        s_["full"] += day_full(stored)
+        s_["done"] += sum(stored)
+        s_["of"] = len(stored) or n
+        s_["pages"] += r["pages"] or 0
+        for i, v in enumerate(stored):
+            s_["tdays"][i] += 1
+            s_["tdone"][i] += v
+        if r["wake_time"]:
+            h, m = r["wake_time"].split(":")
+            s_["wakes"].append(int(h) * 60 + int(m))
+
+    pupils = []
+    for c in kids:
+        s_ = st[c["id"]]
+        pct = percent(s_["done"], s_["of"]) if period == "day" else percent(s_["full"], days)
+        pupils.append({"id": c["id"], "name": c["name"], "group_id": c["group_id"], "cls": groups[c["group_id"]],
+                       "pct": pct, "me": c["id"] in my_children, **s_})
+
+    classes = []
+    for gid, title in groups.items():
+        ps = [p for p in pupils if p["group_id"] == gid]
+        if not ps:
+            continue
+        trate = []
+        for i in range(n):
+            td = sum(p["tdays"][i] for p in ps)
+            trate.append(percent(sum(p["tdone"][i] for p in ps), td) if td else None)
+        classes.append({"id": gid, "title": title, "pupils": len(ps),
+                        "active": sum(1 for p in ps if p["submitted"]),
+                        "avg": round(sum(p["pct"] for p in ps) / len(ps)),
+                        "pages": sum(p["pages"] for p in ps), "me": gid in my_groups, "trate": trate})
+    classes.sort(key=lambda c: (-c["avg"], -c["active"], c["title"]))
+    place, prev = 0, None
+    for i, c in enumerate(classes, 1):
+        if (c["avg"], c["active"]) != prev:
+            place, prev = i, (c["avg"], c["active"])
+        c["place"] = place
+
+    def pub(p, value):
+        return {"name": p["name"], "cls": p["cls"], "value": value, "me": p["me"]}
+
+    tasks_out = []
+    min_wakes = 1 if days <= 7 else 5
+    for i, title in enumerate(TASKS):
+        rated = [c for c in classes if c["trate"][i] is not None]
+        best_pct = max((c["trate"][i] for c in rated), default=None)
+        best_titles = [c["title"] for c in rated if c["trate"][i] == best_pct] if best_pct else []
+        did = sum(1 for p in pupils if p["tdone"][i])
+        item = {"i": i, "title": title, "did": did,
+                # teng natijali sinflarning hammasi (adolatli bo'lishi uchun)
+                "best_class": {"titles": best_titles, "pct": best_pct} if best_titles else None,
+                "kind": "count", "leaders": [], "more": 0, "note": ""}
+        if i == WAKE_TASK_INDEX:
+            ws = [dict(p, _w=sum(p["wakes"]) / len(p["wakes"])) for p in pupils if len(p["wakes"]) >= min_wakes]
+            top, more = _leaders(ws, key=lambda x: x["_w"], reverse=False)
+            item.update(kind="wake", leaders=[pub(p, _hm(p["_w"])) for p in top], more=more,
+                        note="eng erta uyg‘onganlar" + ("" if days <= 1 else " (o‘rtacha vaqt)"))
+        elif i == BOOK_TASK_INDEX:
+            top, more = _leaders([p for p in pupils if p["pages"]], key=lambda x: x["pages"])
+            item.update(kind="book", leaders=[pub(p, f"{p['pages']} bet") for p in top], more=more,
+                        note="eng ko‘p o‘qiganlar")
+        elif period != "day":
+            top, more = _leaders([p for p in pupils if p["tdone"][i]], key=lambda x: x["tdone"][i])
+            item.update(leaders=[pub(p, f"{p['tdone'][i]} kun") for p in top], more=more,
+                        note="eng ko‘p kun bajarganlar")
+        tasks_out.append(item)
+
+    best = sorted((p for p in pupils if p["submitted"]), key=lambda x: (-x["pct"], -x["pages"], x["name"]))[:10]
+
+    # --- Sizning holatingiz: o'z sinflari va farzandlarining maktabdagi o'rni (faqat so'ragan odamga) ---
+    def ranks(items, key):
+        """Teng natija — teng o'rin. {id: o'rin}"""
+        out, place, prev = {}, 0, object()
+        for j, x in enumerate(sorted(items, key=key), 1):
+            k = key(x)[:-1] if isinstance(key(x), tuple) else key(x)
+            if k != prev:
+                place, prev = j, k
+            out[x["id"]] = place
+        return out
+    overall = ranks(pupils, lambda x: (-x["pct"], -x["pages"], x["name"]))
+    woken = [dict(p, _w=sum(p["wakes"]) / len(p["wakes"])) for p in pupils if len(p["wakes"]) >= min_wakes]
+    wake_rank = ranks(woken, lambda x: (round(x["_w"]), x["name"]))
+    wake_val = {p["id"]: p["_w"] for p in woken}
+    readers = [p for p in pupils if p["pages"]]
+    read_rank = ranks(readers, lambda x: (-x["pages"], x["name"]))
+    my_kids = []
+    for p in pupils:
+        if not p["me"]:
+            continue
+        cls = next(c for c in classes if c["id"] == p["group_id"])
+        my_kids.append({
+            "name": p["name"], "cls": p["cls"], "place": overall[p["id"]], "total": len(pupils),
+            "pct": p["pct"], "submitted": p["submitted"], "full": p["full"],
+            "done": p["done"], "of": p["of"],
+            "wake": _hm(wake_val[p["id"]]) if p["id"] in wake_val else None,
+            "wake_place": wake_rank.get(p["id"]), "wake_total": len(woken),
+            "pages": p["pages"], "pages_place": read_rank.get(p["id"]), "pages_total": len(readers),
+            "class_place": cls["place"], "class_place_in": None,
+        })
+        # sinf ichidagi o'rni
+        mates = [q for q in pupils if q["group_id"] == p["group_id"]]
+        my_kids[-1]["class_place_in"] = ranks(mates, lambda x: (-x["pct"], -x["pages"], x["name"]))[p["id"]]
+        my_kids[-1]["class_size"] = len(mates)
+    my_classes = [{k: c[k] for k in ("place", "title", "pupils", "active", "avg", "pages")}
+                  for c in classes if c["me"]]
+    return {
+        "period": period, "label": label, "days": days,
+        "totals": {"pupils": len(pupils), "classes": len(classes),
+                   "active": sum(1 for p in pupils if p["submitted"]),
+                   "avg": round(sum(p["pct"] for p in pupils) / len(pupils)) if pupils else 0,
+                   "pages": sum(p["pages"] for p in pupils)},
+        "classes": [{k: c[k] for k in ("place", "title", "pupils", "active", "avg", "pages", "me")} for c in classes],
+        "top": [{"place": j + 1, "name": p["name"], "cls": p["cls"], "pct": p["pct"], "pages": p["pages"],
+                 "me": p["me"]} for j, p in enumerate(best)],
+        "tasks": tasks_out,
+        "mine": {"classes": my_classes, "children": sorted(my_kids, key=lambda k: k["name"]), "classes_total": len(classes)},
+    }
+
+
+async def api_school(request: web.Request):
+    """Butun maktab bo'yicha solishtiruv — guruhga ulangan har bir ota-ona va o'qituvchiga ochiq."""
+    user = request["user"]
+    pg = [g["id"] for g in await db.parent_groups(user.id)]
+    kids = await db.children_of(user.id)
+    tg_ = [g["id"] for g in await teacher_groups(request.app["bot"], user.id)]
+    if not (pg or kids or tg_):
+        raise ApiError("Maktab bo‘limini ko‘rish uchun avval guruhdagi «Vazifalarni belgilash» tugmasini bosing.", 403)
+    period = request.query.get("period", "week")
+    ym = parse_month(request.query.get("ym", "")) if request.query.get("ym") else None
+    my_groups = set(pg) | set(tg_) | {k["group_id"] for k in kids}
+    return web.json_response(await school_stats(period, ym, my_groups, {k["id"] for k in kids}))
 
 
 async def api_rank(request: web.Request):
@@ -1145,6 +1378,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/class", api_class)
     app.router.add_post("/api/class/send_month", api_send_month)
     app.router.add_get("/api/rank", api_rank)
+    app.router.add_get("/api/school", api_school)
     app.router.add_get("/api/admin/report", api_admin_get_report)
     app.router.add_post("/api/admin/report", api_admin_post_report)
     return app
