@@ -129,6 +129,8 @@ BASE_URL = (os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").str
 # Direktor(lar): butun maktab bo'yicha huquq. Render → Environment: DIRECTOR_IDS=123456789,987654321
 # (Telegram ID ni bilish uchun botga /myid yozing)
 DIRECTOR_IDS = {int(x) for x in re.findall(r"\d+", os.getenv("DIRECTOR_IDS") or "")}
+# Maktab nomi: ilovada, guruh xabarlari imzosida, sertifikat va Excel'da. Render'da SCHOOL_NAME bilan o'zgartiriladi.
+SCHOOL_NAME = (os.getenv("SCHOOL_NAME") or "Yuksalish maktabi").strip()
 PORT = int(os.getenv("PORT", "8080"))
 WEBAPP_DIR = Path(__file__).parent / "webapp"
 WEBHOOK_SECRET = hashlib.sha256(BOT_TOKEN.encode()).hexdigest()[:32]
@@ -137,6 +139,11 @@ logging.basicConfig(level=logging.INFO)
 router = Router()
 GROUP_TYPES = {ChatType.GROUP, ChatType.SUPERGROUP}
 ANON_ADMIN_ID = 1087968824  # Telegram'ning "Group Anonymous Bot" id'si
+
+
+def signed(text: str) -> str:
+    """Bot xabarlari oxiridagi maktab imzosi."""
+    return f"{text}\n\n<i>🧡 {esc(SCHOOL_NAME)}</i>" if SCHOOL_NAME else text
 
 
 def esc(text) -> str:
@@ -220,6 +227,7 @@ CREATE TABLE IF NOT EXISTS books (id INTEGER PRIMARY KEY AUTOINCREMENT, child_id
 CREATE TABLE IF NOT EXISTS homework (group_id INTEGER NOT NULL, day TEXT NOT NULL, slot INTEGER NOT NULL, text TEXT NOT NULL, author TEXT, updated_at TEXT, PRIMARY KEY (group_id, day, slot));
 CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, text TEXT NOT NULL, author TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id INTEGER NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
+CREATE TABLE IF NOT EXISTS coordinators (group_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, assigned_at TEXT, assigned_by INTEGER);
 """
 
 PG_SCHEMA = """
@@ -243,6 +251,7 @@ CREATE TABLE IF NOT EXISTS books (id SERIAL PRIMARY KEY, child_id INTEGER NOT NU
 CREATE TABLE IF NOT EXISTS homework (group_id BIGINT NOT NULL, day TEXT NOT NULL, slot INTEGER NOT NULL, text TEXT NOT NULL, author TEXT, updated_at TEXT, PRIMARY KEY (group_id, day, slot));
 CREATE TABLE IF NOT EXISTS announcements (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, text TEXT NOT NULL, author TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id BIGINT NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
+CREATE TABLE IF NOT EXISTS coordinators (group_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name TEXT, assigned_at TEXT, assigned_by BIGINT);
 """
 
 
@@ -630,7 +639,7 @@ async def format_month_report(group_id: int, year: int, month: int) -> str:
             lines.append(f"📚 Jami o‘qilgan: <b>{cm['pages']} bet</b>")
         lines += ["", "<i>Foiz — har bir vazifa ulushi bo‘yicha; insho va xulq (haftalik, 100 ballik) har biri "
                   "7 kunlik bitta vazifa og‘irligida. To‘liq kun — barcha vazifalar ✅ bajarilgan kun.</i>"]
-    return "\n".join(lines)
+    return signed("\n".join(lines))
 
 
 def format_report(child_name: str, parent_name: str, day: str, rep: dict) -> str:
@@ -651,7 +660,7 @@ def format_report(child_name: str, parent_name: str, day: str, rep: dict) -> str
     done, total = task_counts(rep["tasks"])
     lines.append(f"📊 Natija: {done}/{total} ({percent(done, total)}%)")
     lines.append(f"👤 Ota-ona: {esc(parent_name)}")
-    return "\n".join(lines)
+    return signed("\n".join(lines))
 
 
 def split_message(text: str, limit: int = 4000):
@@ -757,8 +766,8 @@ def thanks_text(child_name: str, group_title: str, rep: dict) -> str:
         head = (f"✅ <b>Rahmat!</b> {esc(child_name)}ning bugungi natijasi — "
                 f"{done}/{total} ({percent(done, total)}%).")
     extra = f"\n📖 Bugun {rep['pages']} bet kitob o‘qildi." if rep.get("pages") else ""
-    return (f"{head}{extra}\n\nNatija {g} yuborildi. Farzandingiz tarbiyasiga e’tibor berib, har kuni "
-            f"belgilab borayotganingiz uchun katta rahmat! 🤲")
+    return signed(f"{head}{extra}\n\nNatija {g} yuborildi. Farzandingiz tarbiyasiga e’tibor berib, har kuni "
+                  f"belgilab borayotganingiz uchun katta rahmat! 🤲")
 
 
 def deadline_passed() -> bool:
@@ -801,7 +810,7 @@ async def daily_summary_text(group_id: int, day: str, final: bool = False):
     lines += ["", f"🌟 Barcha vazifani bajarganlar: <b>{full}</b> nafar"]
     if BOOK_TASK_INDEX is not None:
         lines.append(f"📚 Bugun jami o‘qilgan: <b>{sum(d[1] for d in done)} bet</b>")
-    return "\n".join(lines)
+    return signed("\n".join(lines))
 
 
 # ---------------------------- O'qituvchini aniqlash ----------------------------
@@ -813,9 +822,14 @@ def is_director(user_id: int) -> bool:
 
 
 async def teacher_groups(bot: Bot, user_id: int) -> list:
-    """Foydalanuvchi admin bo'lgan guruhlar (5 daqiqa keshlanadi). Direktor — barcha guruhlar."""
+    """Tahrirlash huquqi bor guruhlar: direktor — barchasi; koordinator — o'zi tayinlangan guruh(lar).
+    DIRECTOR_IDS hali kiritilmagan bo'lsa — eski tartib: Telegram guruh adminlari (5 daqiqa keshlanadi)."""
     if is_director(user_id):
         return [{"id": g["chat_id"], "title": g["title"]} for g in await db.all_groups()]
+    if DIRECTOR_IDS:
+        return [{"id": r["id"], "title": r["title"]} for r in await db.fetch(
+            "SELECT c.group_id AS id, g.title AS title FROM coordinators c JOIN groups g ON g.chat_id = c.group_id "
+            "WHERE c.user_id=? ORDER BY g.title", user_id)]
     hit = _teacher_cache.get(user_id)
     if hit and time.time() - hit[0] < 300:
         return hit[1]
@@ -875,7 +889,7 @@ async def send_group_reminders(bot: Bot, day: str):
             for pid, kids in sorted(parents.items(), key=lambda kv: kv[1][0]["name"]):
                 names = ", ".join(esc(k["name"]) for k in sorted(kids, key=lambda k: k["name"]))
                 tags.append(f'• <a href="tg://user?id={pid}">{names}</a>')
-            text = f"🔔 {await next_variant('group', gid, GROUP_REMIND_TEXTS)}\n\n" + "\n".join(tags)
+            text = signed(f"🔔 {await next_variant('group', gid, GROUP_REMIND_TEXTS)}\n\n" + "\n".join(tags))
             kb = None
             try:
                 link = await create_start_link(bot, f"g{gid}")
@@ -904,7 +918,7 @@ async def send_reminders(bot: Bot, day: str):
             continue
         try:
             kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("✍️ Belgilash")]]) if BASE_URL else None
-            await bot.send_message(parent_id, f"⏰ {await next_variant('private', parent_id, PRIVATE_REMIND_TEXTS)}",
+            await bot.send_message(parent_id, signed(f"⏰ {await next_variant('private', parent_id, PRIVATE_REMIND_TEXTS)}"),
                                    reply_markup=kb)
         except Exception as e:  # ota-ona botni bloklagan bo'lishi mumkin
             logging.info("Eslatma %s ga yetmadi: %s", parent_id, e)
@@ -930,22 +944,31 @@ async def send_daily_summaries(bot: Bot, day: str):
 
 async def send_monthly(bot: Bot, py: int, pm: int):
     ym = f"{py:04d}-{pm:02d}"
+    cert_done = await db.jobs_done_set("cert", ym)
     for g in await db.all_groups():
         gid = g["chat_id"]
-        if await db.monthly_sent(gid, ym):
+        report_done = await db.monthly_sent(gid, ym)
+        if report_done and gid in cert_done:
             continue
         has_data = False
         for c in await db.group_children(gid):
             if (await db.child_month(c["id"], py, pm))["submitted"]:
                 has_data = True
                 break
-        if has_data:
+        if not report_done:
+            if has_data:
+                try:
+                    await send_long(bot, gid, await format_month_report(gid, py, pm))
+                except Exception:
+                    logging.exception("Oylik hisobotni %s guruhga yuborib bo'lmadi", gid)
+                    continue
+            await db.mark_monthly_sent(gid, ym)
+        if has_data and gid not in cert_done:
             try:
-                await send_long(bot, gid, await format_month_report(gid, py, pm))
+                await send_certificates(bot, gid, py, pm)
             except Exception:
-                logging.exception("Oylik hisobotni %s guruhga yuborib bo'lmadi", gid)
-                continue
-        await db.mark_monthly_sent(gid, ym)
+                logging.exception("Sertifikatlarni %s guruhga yuborib bo'lmadi", gid)
+            await db.mark_job("cert", gid, ym)
 
 
 async def scheduler_tick(bot: Bot):
@@ -960,6 +983,10 @@ async def scheduler_tick(bot: Bot):
     if now.hour >= DEADLINE_HOUR and ("summary", day) not in _done_mem:
         await send_daily_summaries(bot, day)
         _done_mem.add(("summary", day))
+    # yakshanba: kunlik natijalardan so'ng ota-onalarga haftalik shaxsiy hisobot
+    if now.weekday() == WEEKLY_REPORT_WEEKDAY and now.hour >= WEEKLY_REPORT_HOUR and ("weekly", day) not in _done_mem:
+        await send_weekly_reports(bot, now.date())
+        _done_mem.add(("weekly", day))
     # oy tugashi bilan: oyning oxirgi kuni, kunlik natijalardan so'ng — shu oy hisoboti
     if now.hour >= DEADLINE_HOUR and (now.date() + timedelta(days=1)).day == 1 \
             and ("monthly", now.year, now.month) not in _done_mem:
@@ -1201,6 +1228,13 @@ async def group_link(message: Message, bot: Bot):
 
 
 async def is_admin(message: Message, bot: Bot) -> bool:
+    """Guruh buyruqlari: direktor va shu guruh koordinatori (direktor kiritilmagan bo'lsa — guruh adminlari)."""
+    uid = message.from_user.id if message.from_user else 0
+    if is_director(uid):
+        return True
+    if DIRECTOR_IDS:
+        return bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE group_id=? AND user_id=?",
+                                      message.chat.id, uid))
     if message.sender_chat and message.sender_chat.id == message.chat.id:
         return True
     if message.from_user.id == ANON_ADMIN_ID:
@@ -1212,7 +1246,7 @@ async def is_admin(message: Message, bot: Bot) -> bool:
 @router.message(Command("hisobot"), F.chat.type.in_(GROUP_TYPES))
 async def group_report(message: Message, bot: Bot):
     if not await is_admin(message, bot):
-        await message.reply("Bu buyruq faqat guruh adminlari uchun.")
+        await message.reply("Bu buyruq faqat sinf koordinatori va direktor uchun.")
         return
     await db.save_group(message.chat.id, message.chat.title or "Guruh")
     text = await daily_summary_text(message.chat.id, today())
@@ -1225,7 +1259,7 @@ async def group_report(message: Message, bot: Bot):
 @router.message(Command("oylik"), F.chat.type.in_(GROUP_TYPES))
 async def group_monthly(message: Message, command: CommandObject, bot: Bot):
     if not await is_admin(message, bot):
-        await message.reply("Bu buyruq faqat guruh adminlari uchun.")
+        await message.reply("Bu buyruq faqat sinf koordinatori va direktor uchun.")
         return
     ym = parse_month(command.args)
     if not ym:
@@ -1277,7 +1311,6 @@ async def my_id(message: Message):
                          "<code>DIRECTOR_IDS</code> ga yozing.")
 
 
-@router.message(F.chat.type == ChatType.PRIVATE)
 async def any_private(message: Message):
     if BASE_URL:
         await message.answer("Ilovani ochish uchun pastdagi tugmani bosing.",
@@ -2265,7 +2298,7 @@ async def api_announce_create(request: web.Request):
         "INSERT INTO announcements(group_id, text, author, created_at) VALUES(?, ?, ?, ?) RETURNING id",
         gid, text, who, now_local().strftime("%Y-%m-%d %H:%M"))
     group = await db.get_group(gid)
-    msg = f"📢 <b>E’lon — {esc(group['title'] if group else 'sinf')}</b>\n\n{esc(text)}\n\n<i>{esc(who)}</i>"
+    msg = f"📢 <b>E’lon — {esc(group['title'] if group else 'sinf')}</b>\n\n{esc(text)}\n\n<i>{esc(who)} · {esc(SCHOOL_NAME)}</i>"
     sent = failed = 0
     for pid in await group_parents(gid):
         try:
@@ -2522,7 +2555,7 @@ async def api_export(request: web.Request):
     if body.get("scope") == "school":
         _require_director(request)
         gids = [g["chat_id"] for g in await db.all_groups()]
-        title = "Maktab"
+        title = SCHOOL_NAME or "Maktab"
     else:
         gid = await _teacher_group(request, body.get("group_id"))
         gids = [gid]
@@ -2542,13 +2575,13 @@ async def cmd_excel(message: Message, bot: Bot):
         await message.answer("Butun maktab hisoboti faqat direktor uchun. Sinf hisobotini ilovadagi «Sinf» bo‘limidan olasiz.")
         return
     await message.answer("⏳ Hisobot tayyorlanmoqda…")
-    await send_excel(bot, message.from_user.id, [g["chat_id"] for g in await db.all_groups()], "Maktab")
+    await send_excel(bot, message.from_user.id, [g["chat_id"] for g in await db.all_groups()], SCHOOL_NAME or "Maktab")
 
 
 # ---------------------------- Zaxira nusxa ----------------------------
 BACKUP_TABLES = ["groups", "parents", "parent_groups", "children", "reports", "monthly_sent", "jobs_done", "timetable",
                  "weekly_grades", "live_status", "msg_rotation", "settings", "books", "homework", "announcements",
-                 "ann_reads"]
+                 "ann_reads", "coordinators"]
 
 
 async def build_backup() -> bytes:
@@ -2603,6 +2636,629 @@ async def restore_backup(path: str):
     print("Tiklandi:", {k: len(v) for k, v in data["tables"].items()})
 
 
+# ---------------------------- Haftalik shaxsiy hisobot (ota-onaga) ----------------------------
+WEEKLY_REPORT_WEEKDAY = 6    # yakshanba
+WEEKLY_REPORT_HOUR = 20      # kunlik natijalar e'lon qilingandan so'ng
+SHORT_WD = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"]
+
+
+def _short_date(d) -> str:
+    return f"{d.day}-{UZ_MONTHS_GEN[d.month]}"
+
+
+async def _class_week(gid: int, ws, we) -> dict:
+    kids = await db.group_children(gid)
+    sc = await period_scores(kids, ws, we) if kids else {}
+    avg = round(sum(s["pct"] for s in sc.values()) / len(sc)) if sc else 0
+    return {"scores": sc, "avg": avg, "n": len(kids)}
+
+
+async def _streak(child_id: int, upto) -> int:
+    rows = await db.fetch("SELECT day FROM reports WHERE child_id=? AND day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
+                          child_id, (upto - timedelta(days=400)).isoformat(), upto.isoformat())
+    days = {r["day"] for r in rows}
+    d = upto if upto.isoformat() in days else upto - timedelta(days=1)
+    n = 0
+    while d.isoformat() in days:
+        n += 1
+        d -= timedelta(days=1)
+    return n
+
+
+async def weekly_report_text(child: dict, ws, we, cw: dict, pw: dict) -> str:
+    """child: {id, name, group_id, group_title}; cw/pw — sinfning shu va o'tgan haftasi (_class_week)."""
+    rows = await db.fetch("SELECT day, tasks, pages FROM reports WHERE child_id=? AND day BETWEEN ? AND ? "
+                          "AND submitted_at IS NOT NULL", child["id"], ws.isoformat(), we.isoformat())
+    by_day = {r["day"]: (json.loads(r["tasks"]), r["pages"] or 0) for r in rows}
+    s = cw["scores"].get(child["id"]) or {"pct": 0, "submitted": 0, "full": 0, "pages": 0}
+    days = (we - ws).days + 1
+    lines = [f"📬 <b>Haftalik hisobot: {esc(child['name'])}</b>",
+             f"{esc(child['group_title'])} · {_short_date(ws)} – {_short_date(we)}", "",
+             f"📈 Natija: <b>{s['pct']}%</b> (sinf o‘rtachasi: {cw['avg']}%)"]
+    prev = (pw["scores"].get(child["id"]) or {}).get("pct")
+    if prev is not None and pw["n"]:
+        diff = s["pct"] - prev
+        lines.append(f"{'↗️' if diff > 0 else '↘️' if diff < 0 else '➡️'} O‘tgan haftaga nisbatan: "
+                     f"{'+' if diff > 0 else ''}{diff}%")
+    if cw["n"] > 1:
+        place = 1 + sum(1 for v in cw["scores"].values() if v["pct"] > s["pct"])
+        lines.append(f"🏅 Sinfda: {place}-o‘rin ({cw['n']} o‘quvchi)")
+    lines += [f"📝 Topshirgan: {s['submitted']}/{days} kun · ✅ To‘liq: {s['full']} kun", ""]
+    for i in range(days):
+        d = ws + timedelta(days=i)
+        got = by_day.get(d.isoformat())
+        if not got:
+            lines.append(f"{SHORT_WD[d.weekday()]}  ▫️ yuborilmagan")
+            continue
+        done, possible = task_counts(got[0])
+        filled = round(7 * done / possible) if possible else 0
+        lines.append(f"{SHORT_WD[d.weekday()]}  {'🟩' * filled}{'⬜' * (7 - filled)}  {done}/{possible}")
+    lines.append("")
+    if BOOK_TASK_INDEX is not None:
+        lines.append(f"📖 O‘qilgan: <b>{s['pages']} bet</b>")
+    grades = [f"✍️ Insho: {s['insho']}" if s.get("insho") is not None else "",
+              f"🤝 Xulq: {s['xulq']}" if s.get("xulq") is not None else ""]
+    if any(grades):
+        lines.append(" · ".join(g for g in grades if g))
+    if by_day:
+        stats = []
+        for i, title in enumerate(TASKS):
+            if TASK_ACTIVE[i]:
+                stats.append((sum(1 for t, _ in by_day.values() if i < len(t) and t[i]), title))
+        if stats:
+            hi, lo = max(x[0] for x in stats), min(x[0] for x in stats)
+            if hi > lo:
+                best = next(t for n, t in stats if n == hi)
+                weak = next(t for n, t in stats if n == lo)
+                lines.append(f"💪 Eng yaxshi: {esc(best)} ({hi}/{days})")
+                lines.append(f"🎯 E’tibor bering: {esc(weak)} ({lo}/{days})")
+    streak = await _streak(child["id"], we)
+    if streak >= 2:
+        lines.append(f"🔥 {streak} kun ketma-ket yuborilmoqda")
+    lines += ["", "<i>Kichik qadamlar — katta natijalar. Yangi haftada ham birga harakat qilamiz!</i>"]
+    return signed("\n".join(lines))
+
+
+async def _children_with_groups(where: str = "", *args) -> list:
+    return await db.fetch("SELECT c.id, c.name, c.parent_id, c.group_id, g.title AS group_title FROM children c "
+                          "JOIN groups g ON g.chat_id = c.group_id " + where + " ORDER BY c.parent_id, c.name", *args)
+
+
+async def send_weekly_reports(bot: Bot, we):
+    """Yakshanba kechqurun: har bir faol bolaning ota-onasiga shu hafta (dushanba–yakshanba) hisoboti."""
+    ws = we - timedelta(days=6)
+    key = we.isoformat()
+    already = await db.jobs_done_set("weekly", key)
+    active = {r["child_id"] for r in await db.fetch(
+        "SELECT DISTINCT child_id FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
+        (we - timedelta(days=27)).isoformat(), key)}      # oxirgi 4 haftada umuman yubormaganlarga yuborilmaydi
+    cache: dict = {}
+    for c in await _children_with_groups():
+        if c["id"] in already or c["id"] not in active:
+            continue
+        gid = c["group_id"]
+        if gid not in cache:
+            cache[gid] = (await _class_week(gid, ws, we),
+                          await _class_week(gid, ws - timedelta(days=7), ws - timedelta(days=1)))
+        try:
+            text = await weekly_report_text(c, ws, we, *cache[gid])
+            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("📊 Batafsil")]]) if BASE_URL else None
+            await bot.send_message(c["parent_id"], text, reply_markup=kb)
+        except TelegramRetryAfter as e:
+            await asyncio.sleep(e.retry_after + 1)
+            continue          # keyingi daqiqada qayta urinadi (belgi qo'yilmadi)
+        except Exception as e:
+            logging.info("Haftalik hisobot %s ga yetmadi: %s", c["parent_id"], e)
+        await db.mark_job("weekly", c["id"], key)
+        await asyncio.sleep(0.05)
+
+
+@router.message(Command("haftalik"), F.chat.type == ChatType.PRIVATE)
+async def cmd_weekly(message: Message):
+    kids = await _children_with_groups("WHERE c.parent_id=?", message.from_user.id)
+    if not kids:
+        await message.answer("Avval ilovada farzandingizni qo‘shing.",
+                             reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+        return
+    t = now_local().date()
+    ws = week_start(t)
+    for c in kids:
+        cw = await _class_week(c["group_id"], ws, t)
+        pw = await _class_week(c["group_id"], ws - timedelta(days=7), ws - timedelta(days=1))
+        await message.answer(await weekly_report_text(c, ws, t, cw, pw))
+
+
+# ---------------------------- Oy g'oliblariga sertifikat ----------------------------
+CERT_MIN_PCT = 50        # "Oyning a'lochisi" uchun eng kam natija
+CERT_MIN_PAGES = 50      # "Oyning kitobxoni" uchun eng kam bet
+CERT_MAX_TIES = 3        # teng natijada ko'pi bilan nechta bolaga
+_FONT_SRC = {
+    "serif": ("Lora.ttf", "https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora%5Bwght%5D.ttf"),
+    "sans": ("Montserrat.ttf", "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"),
+}
+FONT_DIR = Path(os.getenv("FONT_DIR") or (Path(__file__).resolve().parent / "fonts"))
+_font_paths: dict = {}
+
+
+async def ensure_fonts():
+    """Sertifikat shriftlari (Google Fonts, bepul litsenziya) bir marta yuklab olinadi; bo'lmasa zaxira shrift."""
+    import aiohttp
+    for key, (name, url) in _FONT_SRC.items():
+        if key in _font_paths:
+            continue
+        p = FONT_DIR / name
+        if p.exists() and p.stat().st_size > 20000:
+            _font_paths[key] = p
+            continue
+        try:
+            async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=30)) as s:
+                async with s.get(url) as r:
+                    data = await r.read() if r.status == 200 else b""
+            if len(data) > 20000 and data[:4] in (b"\x00\x01\x00\x00", b"true", b"OTTO"):
+                FONT_DIR.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(data)
+                _font_paths[key] = p
+        except Exception as e:
+            logging.warning("Shriftni yuklab bo'lmadi (%s): %s", name, e)
+
+
+def _font(kind: str, size: int, weight: int = 400):
+    from PIL import ImageFont
+    p = _font_paths.get(kind)
+    if p:
+        try:
+            f = ImageFont.truetype(str(p), size)
+            try:
+                f.set_variation_by_axes([weight])
+            except Exception:
+                pass
+            return f
+        except Exception:
+            pass
+    for c in (("DejaVuSerif-Bold.ttf" if weight >= 600 else "DejaVuSerif.ttf") if kind == "serif"
+              else ("DejaVuSans-Bold.ttf" if weight >= 600 else "DejaVuSans.ttf"),):
+        try:
+            return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{c}", size)
+        except Exception:
+            pass
+    return ImageFont.load_default(size)
+
+
+def _fit(draw, text: str, kind: str, size: int, weight: int, max_w: int):
+    while size > 24:
+        f = _font(kind, size, weight)
+        if draw.textlength(text, font=f) <= max_w:
+            return f
+        size -= 4
+    return _font(kind, size, weight)
+
+
+# Yuksalish maktabi logotipi (shaffof PNG, base64) — sertifikat uchun
+SCHOOL_LOGO_B64 = (
+    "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"
+)
+
+
+def _school_logo():
+    """Logotip faqat Yuksalish maktabi uchun; boshqa nom yozilsa — matn chiqadi."""
+    if "yuksalish" not in SCHOOL_NAME.lower():
+        return None
+    import base64
+    import io
+    from PIL import Image
+    return Image.open(io.BytesIO(base64.b64decode(SCHOOL_LOGO_B64))).convert("RGBA")
+
+
+def render_certificate(name: str, title: str, detail: str, motto: str, date_text: str) -> bytes:
+    import io
+    from PIL import Image, ImageDraw
+    W, H = 2000, 1414
+    paper, dark, orange, orange_d, grey = "#FBF8F2", "#1E1E22", "#FB8204", "#C25F00", "#5F5F66"
+    img = Image.new("RGB", (W, H), paper)
+    d = ImageDraw.Draw(img)
+    d.rectangle([36, 36, W - 37, H - 37], outline=dark, width=8)
+    d.rectangle([62, 62, W - 63, H - 63], outline=orange, width=3)
+    for x, y in ((62, 62), (W - 63, 62), (62, H - 63), (W - 63, H - 63)):
+        d.polygon([(x, y - 22), (x + 22, y), (x, y + 22), (x - 22, y)], fill=orange)
+    cx = W // 2
+    logo = _school_logo()
+    if logo:
+        lw = 440
+        logo = logo.resize((lw, round(logo.height * lw / logo.width)), Image.LANCZOS)
+        img.paste(logo, (cx - lw // 2, 110), logo)
+        y = 110 + logo.height + 120
+    else:
+        if SCHOOL_NAME:
+            f = _fit(d, SCHOOL_NAME.upper(), "sans", 40, 600, W - 400)
+            d.text((cx, 170), SCHOOL_NAME.upper(), font=f, fill=grey, anchor="mm")
+        y = 330
+    # SERTIFIKAT (harflar orasi kengaytirilgan)
+    word, f = "SERTIFIKAT", _font("serif", 112, 700)
+    gap = 22
+    widths = [d.textlength(ch, font=f) for ch in word]
+    x = cx - (sum(widths) + gap * (len(word) - 1)) / 2
+    for ch, w in zip(word, widths):
+        d.text((x, y), ch, font=f, fill=dark, anchor="lm")
+        x += w + gap
+    f = _fit(d, title, "sans", 50, 600, W - 360)
+    d.text((cx, y + 108), title, font=f, fill=orange_d, anchor="mm")
+    f = _fit(d, name, "serif", 104, 600, W - 360)
+    d.text((cx, y + 250), name, font=f, fill=dark, anchor="mm")
+    d.line([(cx - 470, y + 330), (cx + 470, y + 330)], fill=orange, width=3)
+    f = _fit(d, detail, "sans", 40, 500, W - 360)
+    d.text((cx, y + 388), detail, font=f, fill=grey, anchor="mm")
+    f = _fit(d, motto, "serif", 40, 400, W - 360)
+    d.text((cx, y + 452), motto, font=f, fill=dark, anchor="mm")
+    by = H - 160
+    fs = _font("sans", 30, 500)
+    for x0, label, val in ((360, "Sana", date_text), (cx, "Direktor", ""), (W - 360, "Sinf rahbari", "")):
+        d.line([(x0 - 190, by), (x0 + 190, by)], fill=dark, width=2)
+        if val:
+            d.text((x0, by - 30), val, font=_font("sans", 36, 500), fill=dark, anchor="mm")
+        d.text((x0, by + 34), label, font=fs, fill=grey, anchor="mm")
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+async def month_winners(gid: int, year: int, month: int) -> list:
+    """[(tur, bola)] — tur: 'top' (oyning a'lochisi) yoki 'book' (oyning kitobxoni)."""
+    cm = await class_month(gid, year, month)
+    r = cm["ranking"]
+    out = []
+    if not r:
+        return out
+    top = max(x["pct"] for x in r)
+    if top >= CERT_MIN_PCT:
+        out += [("top", x) for x in r if x["pct"] == top][:CERT_MAX_TIES]
+    if BOOK_TASK_INDEX is not None:
+        most = max(x["pages"] for x in r)
+        if most >= CERT_MIN_PAGES:
+            out += [("book", x) for x in sorted(r, key=lambda x: x["name"]) if x["pages"] == most][:CERT_MAX_TIES]
+    return out
+
+
+async def certificate_for(kind: str, kid: dict, group_title: str, year: int, month: int) -> tuple:
+    """(png, izoh)"""
+    await ensure_fonts()
+    start, end = month_range(year, month)
+    if kind == "top":
+        title = f"{MONTHS[month]} oyining a’lochisi"
+        detail = f"{group_title}  ·  natija {kid['pct']}%  ·  {kid['full']} ta to‘liq kun"
+        motto = "Kunlik vazifalarni namunali bajargani uchun"
+    else:
+        books = (await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE child_id=? AND finished BETWEEN ? AND ?",
+                                   kid["id"], start.isoformat(), end.isoformat()))["n"]
+        title = f"{MONTHS[month]} oyining kitobxoni"
+        detail = f"{group_title}  ·  {kid['pages']} bet o‘qidi" + (f"  ·  {books} ta kitob tugatdi" if books else "")
+        motto = "Kitobga bo‘lgan muhabbati va izchilligi uchun"
+    png = await asyncio.to_thread(render_certificate, kid["name"], title, detail, motto, end.strftime("%d.%m.%Y"))
+    caption = signed(f"🏆 <b>{esc(kid['name'])}</b> — {title}!\nTabriklaymiz! 👏")
+    return png, caption
+
+
+async def send_certificates(bot: Bot, gid: int, year: int, month: int, only_to=None) -> int:
+    """Guruhga (va har bir g'olibning ota-onasiga) sertifikat. only_to — faqat shu odamga (sinab ko'rish)."""
+    from aiogram.types import BufferedInputFile
+    g = await db.get_group(gid)
+    title = g["title"] if g else "Sinf"
+    sent = 0
+    for kind, kid in await month_winners(gid, year, month):
+        png, caption = await certificate_for(kind, kid, title, year, month)
+        fname = f"sertifikat_{kind}_{kid['id']}.png"
+        targets = [only_to] if only_to else [gid]
+        if not only_to:
+            child = await db.get_child_any(kid["id"])
+            if child and child.get("parent_id"):
+                targets.append(child["parent_id"])
+        for chat in targets:
+            try:
+                await bot.send_photo(chat, BufferedInputFile(png, filename=fname), caption=caption)
+                sent += 1
+            except TelegramRetryAfter as e:
+                await asyncio.sleep(e.retry_after + 1)
+                await bot.send_photo(chat, BufferedInputFile(png, filename=fname), caption=caption)
+                sent += 1
+            except Exception as e:
+                logging.info("Sertifikat %s ga yetmadi: %s", chat, e)
+            await asyncio.sleep(0.3)
+    return sent
+
+
+@router.message(Command("sertifikat"), F.chat.type == ChatType.PRIVATE)
+async def cmd_certificates(message: Message, command: CommandObject, bot: Bot):
+    """Direktor uchun: oy g'oliblari sertifikatlarini o'ziga ko'rib chiqish uchun oladi (guruhga yuborilmaydi)."""
+    if not is_director(message.from_user.id):
+        await message.answer("Bu buyruq faqat direktor uchun. Sertifikatlar oy tugashi bilan guruhga o‘zi yuboriladi.")
+        return
+    now = now_local()
+    ym = parse_month(command.args or "") if command.args else prev_month(now.year, now.month)
+    if not ym:
+        await message.answer("Oyni shunday yozing: <code>/sertifikat 10</code> yoki <code>/sertifikat 2026-10</code>")
+        return
+    await message.answer(f"⏳ {MONTHS[ym[1]]} {ym[0]} g‘oliblari sertifikatlari tayyorlanmoqda (faqat sizga)…")
+    total = 0
+    for g in await db.all_groups():
+        total += await send_certificates(bot, g["chat_id"], *ym, only_to=message.from_user.id)
+    if not total:
+        await message.answer(f"{MONTHS[ym[1]]} oyida sertifikat shartiga yetgan o‘quvchi yo‘q "
+                             f"(natija kamida {CERT_MIN_PCT}% yoki kamida {CERT_MIN_PAGES} bet).")
+
+
+# ---------------------------- Sinf koordinatorlari ----------------------------
+# Har bir guruhda ma'lumotlarni faqat BITTA koordinator tahrirlaydi; uni direktor tayinlaydi. Direktor hammasini tahrirlaydi.
+async def get_coordinator(gid: int):
+    return await db.fetchrow("SELECT * FROM coordinators WHERE group_id=?", gid)
+
+
+async def set_coordinator(bot: Bot, gid: int, user_id, name: str, by: int):
+    """user_id=None — koordinatorni olib tashlash."""
+    if user_id is None:
+        await db.execute("DELETE FROM coordinators WHERE group_id=?", gid)
+        return
+    name = (name or "").strip()[:80] or "Koordinator"
+    await db.execute(
+        "INSERT INTO coordinators(group_id, user_id, name, assigned_at, assigned_by) VALUES(?, ?, ?, ?, ?) "
+        "ON CONFLICT(group_id) DO UPDATE SET user_id=excluded.user_id, name=excluded.name, "
+        "assigned_at=excluded.assigned_at, assigned_by=excluded.assigned_by",
+        gid, user_id, name, now_local().isoformat(timespec="seconds"), by)
+    g = await db.get_group(gid)
+    title = g["title"] if g else "Sinf"
+    try:
+        await bot.send_message(gid, signed(f'👤 <b>{esc(title)}</b> koordinatori: <a href="tg://user?id={user_id}">{esc(name)}</a>\n'
+                                           "Bot ma’lumotlarini shu guruhda u tahrirlaydi."), disable_notification=True)
+    except Exception as e:
+        logging.info("Koordinator e'loni %s ga yetmadi: %s", gid, e)
+    try:
+        kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+        await bot.send_message(user_id, f"🎉 Siz <b>{esc(title)}</b> guruhining koordinatori etib tayinlandingiz.\n\n"
+                               "Ilovada «Sinf» bo‘limi ochildi: natijalarni tuzatish, insho va xulq baholari, dars jadvali, "
+                               "uy vazifasi va e’lonlar endi sizda.", reply_markup=kb)
+    except Exception as e:      # odam botga hali /start yozmagan bo'lishi mumkin
+        logging.info("Koordinatorga shaxsiy xabar yetmadi: %s", e)
+
+
+async def api_coord_list(request: web.Request):
+    _require_director(request)
+    rows = {r["group_id"]: r for r in await db.fetch("SELECT * FROM coordinators")}
+    out = []
+    for g in sorted(await db.all_groups(), key=lambda g: g["title"]):
+        c = rows.get(g["chat_id"])
+        out.append({"group_id": g["chat_id"], "title": g["title"],
+                    "coordinator": {"id": c["user_id"], "name": c["name"]} if c else None})
+    return web.json_response({"items": out, "directors": len(DIRECTOR_IDS)})
+
+
+async def api_coord_candidates(request: web.Request):
+    _require_director(request)
+    gid = _int(request.query.get("group_id"), "group_id")
+    if not await db.get_group(gid):
+        raise ApiError("Guruh topilmadi.", 404)
+    people: dict = {}
+    try:
+        for m in await request.app["bot"].get_chat_administrators(gid):
+            u = m.user
+            if not u.is_bot:
+                people[u.id] = {"id": u.id, "name": " ".join(x for x in (u.first_name, u.last_name) if x) or str(u.id),
+                                "role": "Guruh admini"}
+    except Exception as e:
+        logging.info("Adminlar ro'yxatini olib bo'lmadi (%s): %s", gid, e)
+    kids: dict = {}
+    for c in await db.group_children(gid):
+        kids.setdefault(c["parent_id"], []).append(c["name"])
+    for pid, names in kids.items():
+        r = await db.fetchrow("SELECT r.parent_name FROM reports r JOIN children c ON c.id = r.child_id "
+                              "WHERE c.parent_id=? AND r.parent_name IS NOT NULL ORDER BY r.day DESC LIMIT 1", pid)
+        role = "Ota-ona: " + ", ".join(sorted(names))
+        if pid in people:
+            people[pid]["role"] += " · " + role
+        else:
+            people[pid] = {"id": pid, "name": (r["parent_name"] if r and r["parent_name"] else "Ota-ona"), "role": role}
+    cur = await get_coordinator(gid)
+    items = sorted(people.values(), key=lambda p: (0 if p["role"].startswith("Guruh admini") else 1, p["name"]))
+    return web.json_response({"items": items, "current": cur["user_id"] if cur else None})
+
+
+async def api_coord_set(request: web.Request):
+    _require_director(request)
+    body = await request.json()
+    gid = _int(body.get("group_id"), "group_id")
+    if not await db.get_group(gid):
+        raise ApiError("Guruh topilmadi.", 404)
+    uid = body.get("user_id")
+    if uid is not None:
+        uid = _int(uid, "user_id")
+    await set_coordinator(request.app["bot"], gid, uid, str(body.get("name") or ""), request["user"].id)
+    return web.json_response({"ok": True})
+
+
+@router.message(Command("koordinator"), F.chat.type.in_(GROUP_TYPES))
+async def cmd_coordinator(message: Message, bot: Bot):
+    """Direktor guruhda biror xabarga javob qilib /koordinator yozadi — o'sha odam koordinator bo'ladi."""
+    await db.save_group(message.chat.id, message.chat.title or "Guruh")
+    target = message.reply_to_message.from_user if message.reply_to_message else None
+    if not is_director(message.from_user.id if message.from_user else 0):
+        cur = await get_coordinator(message.chat.id)
+        await message.reply(f"Bu guruh koordinatori: <b>{esc(cur['name'])}</b>." if cur else
+                            "Bu guruhga hali koordinator tayinlanmagan. Uni direktor tayinlaydi.")
+        return
+    if not target or target.is_bot:
+        cur = await get_coordinator(message.chat.id)
+        await message.reply((f"Hozirgi koordinator: <b>{esc(cur['name'])}</b>.\n\n" if cur else "") +
+                            "Koordinator tayinlash uchun o‘sha odamning istalgan xabariga <b>javob</b> qilib "
+                            "<code>/koordinator</code> deb yozing. Yoki ilovada: Maktab → Koordinatorlar.")
+        return
+    name = " ".join(x for x in (target.first_name, target.last_name) if x) or str(target.id)
+    await set_coordinator(bot, message.chat.id, target.id, name, message.from_user.id)
+
+
+# ---------------------------- Direktor: maktab dinamikasi ----------------------------
+async def school_dynamics(weeks: int = 8) -> dict:
+    t = now_local().date()
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kids = [k for k in await db.fetch("SELECT id, group_id FROM children") if k["group_id"] in groups]
+    n = len(kids)
+    sy = school_year_start(t)
+    cw = week_start(t)
+    series, cur, prev = [], None, None
+    for k in range(weeks - 1, -1, -1):
+        ws = cw - timedelta(days=7 * k)
+        we = min(ws + timedelta(days=6), t)
+        if we < sy:
+            continue
+        s0 = max(ws, sy)
+        sc = await period_scores(kids, s0, we)
+        days = (we - s0).days + 1
+        sub = sum(v["submitted"] for v in sc.values())
+        series.append({"week": ws.isoformat(), "label": _short_date(ws), "days": days,
+                       "avg": round(sum(v["pct"] for v in sc.values()) / n) if n else 0,
+                       "pages": sum(v["pages"] for v in sc.values()),
+                       "rate": round(100 * sub / (n * days)) if n and days else 0,
+                       "active": sum(1 for v in sc.values() if v["submitted"]),
+                       "partial": we < ws + timedelta(days=6)})
+        if k == 0:
+            cur = sc
+        elif k == 1:
+            prev = sc
+    today_sub = (await db.fetchrow("SELECT COUNT(*) AS n FROM reports WHERE day=? AND submitted_at IS NOT NULL",
+                                   t.isoformat()))["n"]
+    classes = []
+    for gid, title in groups.items():
+        ids = [k["id"] for k in kids if k["group_id"] == gid]
+        if not ids:
+            continue
+        def avg(sc):
+            return round(sum(sc[i]["pct"] for i in ids) / len(ids)) if sc else None
+        c_avg, p_avg = avg(cur), avg(prev)
+        days = series[-1]["days"] if series else 1
+        classes.append({"title": title, "children": len(ids), "pct": c_avg or 0,
+                        "delta": (c_avg - p_avg) if (c_avg is not None and p_avg is not None) else None,
+                        "rate": round(100 * sum(cur[i]["submitted"] for i in ids) / (len(ids) * days)) if cur else 0,
+                        "pages": sum(cur[i]["pages"] for i in ids) if cur else 0})
+    classes.sort(key=lambda c: (-c["pct"], c["title"]))
+    last = series[-1] if series else None
+    before = series[-2] if len(series) > 1 else None
+    kpi = {"children": n, "active": last["active"] if last else 0, "today": today_sub,
+           "avg": last["avg"] if last else 0, "avg_prev": before["avg"] if before else None,
+           "pages_day": round(last["pages"] / last["days"]) if last else 0,
+           "pages_day_prev": round(before["pages"] / before["days"]) if before else None,
+           "rate": last["rate"] if last else 0}
+    return {"kpi": kpi, "weeks": series, "classes": classes, "today": t.isoformat()}
+
+
+async def api_dynamics(request: web.Request):
+    _require_director(request)
+    return web.json_response(await school_dynamics())
+
+
 async def api_send_month(request: web.Request):
     body = await request.json()
     gid = await _teacher_group(request, body.get("group_id"))
@@ -2619,6 +3275,10 @@ async def page_app(request: web.Request):
 
 async def page_health(request: web.Request):
     return web.Response(text="ok")
+
+
+# Boshqa barcha shaxsiy xabarlar — eng oxirida ro'yxatdan o'tadi, aks holda /excel, /zaxira kabi buyruqlarni "yutib" yuboradi
+router.message(F.chat.type == ChatType.PRIVATE)(any_private)
 
 
 def build_web_app(bot: Bot) -> web.Application:
@@ -2654,6 +3314,10 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/grades", api_grades_get)
     app.router.add_post("/api/grades", api_grades_save)
     app.router.add_get("/api/school", api_school)
+    app.router.add_get("/api/dynamics", api_dynamics)
+    app.router.add_get("/api/coordinators", api_coord_list)
+    app.router.add_get("/api/coordinators/candidates", api_coord_candidates)
+    app.router.add_post("/api/coordinators", api_coord_set)
     app.router.add_get("/api/timetable/groups", api_timetable_groups)
     app.router.add_get("/api/timetable", api_timetable_get)
     app.router.add_post("/api/timetable", api_timetable_save)
