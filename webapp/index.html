@@ -1423,12 +1423,13 @@ async function openPicker(gid, g){
   const draw = () => {
     box.innerHTML = `<div class="cands">${c.items.map(p => `<button class="cand" data-u="${p.id}" aria-pressed="${p.id === sel}"><span class="rd"></span>
         <span style="flex:1;min-width:0">${esc(p.name)}<small>${esc(p.role)}</small></span></button>`).join("")
-        || `<p class="note">Bu guruhdan hali hech kim ilovaga kirmagan. Guruhda <code>/koordinator</code> buyrug‘idan foydalaning.</p>`}
-      <div class="hwrow"><button class="hwsave" data-save ${sel && sel !== c.current ? "" : "disabled"}>Saqlash</button>
+        || `<p class="note">Bu guruhda hali hech kim ro‘yxatdan o‘tmagan. Kerakli odam guruhdagi «Vazifalarni belgilash» tugmasini bir marta bossin — shu ro‘yxatda chiqadi. Yoki guruhda uning xabariga javob qilib <code>/koordinator</code> deb yozing.</p>`}
+      ${c.warning ? `<p class="note" style="color:var(--pom)">${esc(c.warning)}</p>` : ""}
+      <div class="hwrow">${c.items.length ? `<button class="hwsave" data-save ${sel && sel !== c.current ? "" : "disabled"}>Saqlash</button>` : ""}
         ${g.coordinator ? `<button class="hwdel" data-del>Olib tashlash</button>` : ""}</div></div>`;
     box.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { sel = +b.dataset.u; haptic(); draw(); });
     const sv = box.querySelector("[data-save]");
-    sv.onclick = async () => {
+    if (sv) sv.onclick = async () => {
       const p = c.items.find(x => x.id === sel); if (!p) return;
       if (!(await confirmBox(`${p.name} — «${g.title}» koordinatori bo‘lsinmi? ${g.coordinator ? "Oldingi koordinatorning huquqi olinadi." : ""}`))) return;
       try { await api("/api/coordinators", { method:"POST", body:{ group_id:gid, user_id:p.id, name:p.name } }); haptic("medium"); toast("Koordinator tayinlandi"); renderCoord(); }
