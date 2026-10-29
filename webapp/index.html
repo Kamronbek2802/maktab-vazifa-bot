@@ -125,6 +125,7 @@ button{cursor:pointer;border:0;background:none}
 .hwsave{background:var(--ink);color:var(--paper)}
 .hwdel{border:1px solid var(--mist);color:var(--pom)}
 .switch.mini{margin:0;flex:none}
+.grm{display:block;margin:10px 0 0 auto;font-size:13px;color:var(--pom);padding:2px 0}
 .kindsw{display:inline-flex;background:var(--paper);border:1px solid var(--mist);border-radius:999px;padding:2px;margin-top:8px}
 .kindsw button{padding:4px 12px;border-radius:999px;font-size:13px;color:var(--ink-3)}
 .kindsw button[aria-pressed="true"]{background:var(--saffron-soft);color:#8A4500;font-weight:600}
@@ -1353,9 +1354,18 @@ async function renderCoord(){
       <div class="kindsw" role="group" aria-label="Sinf turi"><button data-kind="${g.group_id}:main" aria-pressed="${g.kind !== "zero"}">1–11 sinf</button><button data-kind="${g.group_id}:zero" aria-pressed="${g.kind === "zero"}">🧸 0-sinf</button></div>
       ${g.coordinator ? `<div class="cur"><span class="ava">${ini(g.coordinator.name)}</span><div><div>${esc(g.coordinator.name)}</div><div class="tnote">Koordinator</div></div></div>`
         : `<div class="cur none">Tayinlanmagan</div>`}
-      <div class="cbox"></div></section>`).join("") || `<p class="note">Hali guruhlar yo‘q. Botni sinf guruhiga qo‘shing.</p>`}
+      <div class="cbox"></div>
+      <button class="grm" data-grm="${g.group_id}">🗑 Guruhni o‘chirish</button></section>`).join("") || `<p class="note">Hali guruhlar yo‘q. Botni sinf guruhiga qo‘shing.</p>`}
     <p class="note">Kerakli odam ro‘yxatda bo‘lmasa: sinf guruhida uning istalgan xabariga <b>javob</b> qilib <code>/koordinator</code> deb yozing.</p>`;
   document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => openPicker(+b.dataset.pick, d.items.find(x => x.group_id === +b.dataset.pick)));
+  document.querySelectorAll("[data-grm]").forEach(b => b.onclick = async () => {
+    const g = d.items.find(x => x.group_id === +b.dataset.grm);
+    if (!(await confirmBox(`«${g.title}» o‘chirilsinmi? Bot guruhdan chiqib ketadi va guruh ilovada ko‘rinmaydi. O‘quvchilar va natijalar o‘chmaydi — botni qayta qo‘shib tasdiqlasangiz, hammasi qaytadi.`))) return;
+    try { const r = await api(`/api/groups/${g.group_id}/remove`, { method:"POST" }); haptic("medium"); toast(r.result);
+      S.me.teacher_groups = (S.me.teacher_groups || []).filter(x => x.id !== g.group_id);
+      if (S.groupId === g.group_id) S.groupId = S.me.teacher_groups[0]?.id ?? null; renderCoord(); }
+    catch(e){ toast(e.message); }
+  });
   document.querySelectorAll("[data-kind]").forEach(b => b.onclick = async () => {
     const [gid, kind] = b.dataset.kind.split(":"); const g = d.items.find(x => x.group_id === +gid);
     if ((g.kind || "main") === kind) return;
@@ -1737,12 +1747,13 @@ function demoApi(path, opts){
   if (p.startsWith("/api/announce/")) { D.annRead = true; return wait({ ok:true }); }
   if (p === "/api/export") return wait({ ok:true });
   if (p === "/api/groups/pending") { D.pg = D.pg || [{ group_id:-9, title:"8-V sinf ota-onalari", requested_at:"2026-10-29 15:31", by:"Sobirov Anvar" }]; return wait({ items:D.pg }); }
+  if (p.endsWith("/remove")) { const gid = p.split("/")[3]; D.removed = D.removed || []; D.removed.push(gid); return wait({ ok:true, result:"Guruh o‘chirildi" }); }
   if (p.endsWith("/kind")) { D.kinds = D.kinds || {}; D.kinds[p.split("/")[3]] = opts.body.kind; return wait({ ok:true, kind:opts.body.kind }); }
   if (p.startsWith("/api/groups/")) { const gid = +p.split("/")[3]; const g = D.pg.find(x => x.group_id === gid); D.pg = D.pg.filter(x => x.group_id !== gid);
     return wait({ ok:true, result: opts.body.ok ? `«${g.title}» tasdiqlandi` : `«${g.title}» rad etildi, bot guruhdan chiqdi` }); }
   if (p === "/api/coordinators" && (opts.method||"GET") === "GET") {
     D.coord = D.coord || { "-1": { id:900, name:"Tursunov Azizbek" }, "-3": { id:901, name:"Karimova Dilnoza" } };
-    D.kinds = D.kinds || { "-4":"zero" }; return wait({ directors:1, items:[["-1","5-A sinf"],["-2","3-B sinf"],["-3","7-B sinf"],["-4","Quyoshcha guruhi"]].map(([id,t]) => ({ group_id:+id, title:t, kind:D.kinds[id] || "main", coordinator:D.coord[id] || null })) });
+    D.kinds = D.kinds || { "-4":"zero" }; return wait({ directors:1, items:[["-1","5-A sinf"],["-2","3-B sinf"],["-3","7-B sinf"],["-4","Quyoshcha guruhi"]].filter(([id]) => !(D.removed || []).includes(id)).map(([id,t]) => ({ group_id:+id, title:t, kind:D.kinds[id] || "main", coordinator:D.coord[id] || null })) });
   }
   if (p === "/api/coordinators/candidates") return wait({ current:(D.coord[q.get("group_id")] || {}).id || null, items:[
     { id:900, name:"Tursunov Azizbek", role:"Guruh admini" }, { id:902, name:"Rahimov Botir", role:"Guruh admini" },
