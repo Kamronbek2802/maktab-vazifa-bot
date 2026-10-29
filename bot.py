@@ -187,22 +187,50 @@ def fit_tasks(tasks) -> list:
     return ([bool(x) for x in tasks] + [False] * len(TASKS))[: len(TASKS)]
 
 
-def task_counts(stored) -> tuple:
+# Guruh turi: "main" — 1–11 sinflar, "zero" — 0-sinflar. Direktor guruhni tasdiqlashda tanlaydi.
+# 0-sinflarda TASK_ZERO[i]=False bo'lgan vazifalar (sukut bo'yicha Badantarbiya, Ehson) ko'rinmaydi, insho ham yo'q.
+GROUP_KINDS = {"main": "1–11 sinf", "zero": "0-sinf"}
+_group_kind: dict = {}      # guruh -> tur (xotirada; bazadan yuklanadi)
+
+
+def _zero_default(title: str) -> bool:
+    return not str(title).startswith(("Badantarbiya", "Ehson"))
+
+
+TASK_ZERO = [_zero_default(t) for t in TASKS]
+
+
+def gkind(gid) -> str:
+    return _group_kind.get(gid, "main")
+
+
+def task_mask(kind: str = "main") -> list:
+    return [TASK_ACTIVE[i] and (kind != "zero" or TASK_ZERO[i]) for i in range(len(TASKS))]
+
+
+def task_counts(stored, kind: str = "main") -> tuple:
     """(bajarilgan, mumkin) — faqat FAOL vazifalar va o'sha kuni mavjud bo'lgan vazifalar bo'yicha.
-    Yangi vazifa qo'shilsa o'tgan kunlar o'zgarmaydi; vazifa o'chirilsa — hisobdan chiqadi."""
+    Yangi vazifa qo'shilsa o'tgan kunlar o'zgarmaydi; vazifa o'chirilsa — hisobdan chiqadi.
+    0-sinf guruhlarida 0-sinfga tegishli bo'lmagan vazifalar hisobga kirmaydi."""
     tasks = [bool(x) for x in stored][: len(TASKS)]
-    idx = [i for i in range(len(tasks)) if TASK_ACTIVE[i]]
+    m = task_mask(kind)
+    idx = [i for i in range(len(tasks)) if m[i]]
     return sum(tasks[i] for i in idx), len(idx)
 
 
-def n_active() -> int:
-    return sum(TASK_ACTIVE)
+def n_active(kind: str = "main") -> int:
+    return sum(task_mask(kind))
+
+
+def weekly_items(kind: str = "main") -> dict:
+    return {k: v for k, v in WEEKLY_ITEMS.items() if not (kind == "zero" and k == "insho")}
 
 
 def apply_task_settings(items: list):
-    """[{title, active}] -> TASKS / TASK_ACTIVE (ro'yxat obyektlari joyida yangilanadi)."""
+    """[{title, active, zero}] -> TASKS / TASK_ACTIVE / TASK_ZERO (ro'yxat obyektlari joyida yangilanadi)."""
     TASKS[:] = [str(x["title"]) for x in items]
     TASK_ACTIVE[:] = [bool(x.get("active", True)) for x in items]
+    TASK_ZERO[:] = [bool(x["zero"]) if "zero" in x else _zero_default(x["title"]) for x in items]
 
 
 async def load_settings():
@@ -214,9 +242,9 @@ async def load_settings():
             logging.exception("Vazifalar sozlamasini o'qib bo'lmadi — standart ro'yxat ishlatiladi")
 
 
-def day_full(stored) -> bool:
+def day_full(stored, kind: str = "main") -> bool:
     """Kun to'liq bajarilganmi — o'sha kuni amalda bo'lgan faol vazifalar bo'yicha."""
-    done, possible = task_counts(stored)
+    done, possible = task_counts(stored, kind)
     return possible > 0 and done == possible
 
 
@@ -315,6 +343,7 @@ class DB:
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS status TEXT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS requested_by BIGINT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS requested_at TEXT")
+                await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS kind TEXT")
             logging.info("Postgres bazasiga ulandi")
         else:
             import aiosqlite
@@ -329,7 +358,8 @@ class DB:
                 if col not in cols:
                     await self.lite.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
             g_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(groups)")).fetchall()}
-            for col, typ in (("topic_id", "INTEGER"), ("status", "TEXT"), ("requested_by", "INTEGER"), ("requested_at", "TEXT")):
+            for col, typ in (("topic_id", "INTEGER"), ("status", "TEXT"), ("requested_by", "INTEGER"), ("requested_at", "TEXT"),
+                             ("kind", "TEXT")):
                 if col not in g_cols:
                     await self.lite.execute(f"ALTER TABLE groups ADD COLUMN {col} {typ}")
             await self.lite.commit()
@@ -396,12 +426,18 @@ class DB:
         return dict(row) if row else None
 
     # --- guruhlar ---
-    async def save_group(self, chat_id: int, title: str, status: str = "approved", by=None):
+    async def save_group(self, chat_id: int, title: str, status: str = "approved", by=None, kind=None):
         """Yangi guruh shu holat bilan yoziladi; mavjud guruhning faqat nomi yangilanadi."""
         await self.execute(
-            "INSERT INTO groups(chat_id, title, status, requested_by, requested_at) VALUES(?, ?, ?, ?, ?) "
+            "INSERT INTO groups(chat_id, title, status, requested_by, requested_at, kind) VALUES(?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title", chat_id, title, status, by,
-            now_local().strftime("%Y-%m-%d %H:%M"))
+            now_local().strftime("%Y-%m-%d %H:%M"), kind)
+        if kind:
+            _group_kind[chat_id] = kind
+
+    async def set_group_kind(self, chat_id: int, kind: str):
+        await self.execute("UPDATE groups SET kind=? WHERE chat_id=?", kind, chat_id)
+        _group_kind[chat_id] = kind
 
     async def touch_group(self, chat_id: int, title: str):
         await self.execute("UPDATE groups SET title=? WHERE chat_id=?", title, chat_id)
@@ -618,6 +654,7 @@ async def period_scores(children: list, start, end) -> dict:
         for v in out.values():
             v["pct"] = 0
         return out
+    kind_of = {c["id"]: gkind(c.get("group_id")) for c in children}
     rows = await db.fetch(
         "SELECT child_id, tasks, pages FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
         start.isoformat(), end.isoformat())
@@ -626,14 +663,15 @@ async def period_scores(children: list, start, end) -> dict:
         if st is None:
             continue
         stored = json.loads(r["tasks"])
-        d_, p_ = task_counts(stored)
+        k_ = kind_of[r["child_id"]]
+        d_, p_ = task_counts(stored, k_)
         st["submitted"] += 1
-        st["full"] += day_full(stored)
+        st["full"] += day_full(stored, k_)
         st["done"] += d_
-        st["possible"] += p_ or n_active()
+        st["possible"] += p_ or n_active(k_)
         st["pages"] += r["pages"] or 0
-    for st in out.values():
-        st["possible"] += (days - st["submitted"]) * n_active()
+    for cid, st in out.items():
+        st["possible"] += (days - st["submitted"]) * n_active(kind_of[cid])
 
     w_first = week_start(start)
     grades = await db.fetch("SELECT child_id, week, insho, xulq FROM weekly_grades WHERE week BETWEEN ? AND ?",
@@ -721,11 +759,12 @@ async def format_month_report(group_id: int, year: int, month: int) -> str:
     return signed("\n".join(lines))
 
 
-def format_report(child_name: str, parent_name: str, day: str, rep: dict) -> str:
+def format_report(child_name: str, parent_name: str, day: str, rep: dict, kind: str = "main") -> str:
     lines = [f"<b>{esc(child_name)}</b>", "<b>KUNLIK VAZIFALAR</b>", "📌📌📌📌📌", f"📅 {pretty_date(day)}", ""]
     num = 0
+    mask = task_mask(kind)
     for i, task in enumerate(TASKS):
-        if not TASK_ACTIVE[i]:
+        if not mask[i]:
             continue
         num += 1
         mark = "✅" if rep["tasks"][i] else "❌"
@@ -736,7 +775,7 @@ def format_report(child_name: str, parent_name: str, day: str, rep: dict) -> str
         if i == BOOK_TASK_INDEX and rep["pages"]:
             extra = f" ({rep['pages']} bet)"
         lines += [f"{prefix}{num}. {esc(task)}{extra} {mark}", ""]
-    done, total = task_counts(rep["tasks"])
+    done, total = task_counts(rep["tasks"], kind)
     lines.append(f"📊 Natija: {done}/{total} ({percent(done, total)}%)")
     lines.append(f"👤 Ota-ona: {esc(parent_name)}")
     return signed("\n".join(lines))
@@ -762,7 +801,7 @@ async def send_long(bot: Bot, chat_id: int, text: str):
 async def publish_report(bot: Bot, child: dict, day: str, rep: dict, allow_new: bool = True) -> dict:
     """Guruhga yuboradi yoki shu kungi eski xabarni yangilaydi.
     allow_new=False (admin tuzatishi): faqat mavjud xabarni yangilaydi, yangisini yubormaydi."""
-    text = format_report(child["name"], rep.get("parent_name") or "—", day, rep)
+    text = format_report(child["name"], rep.get("parent_name") or "—", day, rep, gkind(child["group_id"]))
     group_id = child["group_id"]
     # Xabarni faqat o'sha guruhda tahrirlaymiz. Farzand boshqa guruhga ko'chgan bo'lsa — yangisini yuboramiz.
     same_chat = rep.get("message_chat") in (None, group_id)
@@ -836,8 +875,8 @@ async def publish_or_queue(bot: Bot, child: dict, day: str, rep: dict) -> dict:
             return rep
 
 
-def thanks_text(child_name: str, group_title: str, rep: dict) -> str:
-    done, total = task_counts(rep["tasks"])
+def thanks_text(child_name: str, group_title: str, rep: dict, kind: str = "main") -> str:
+    done, total = task_counts(rep["tasks"], kind)
     g = f"«{esc(group_title)}» guruhiga" if group_title else "guruhga"
     if done == total:
         head = f"🌟 <b>Barakalla!</b> {esc(child_name)} bugun barcha vazifalarni bajardi — {done}/{total} (100%)."
@@ -868,7 +907,7 @@ async def daily_summary_text(group_id: int, day: str, final: bool = False):
     for c in children:
         rep = await db.get_report(c["id"], day)
         if rep["submitted_at"]:
-            d_, p_ = task_counts(rep["tasks"])
+            d_, p_ = task_counts(rep["tasks"], gkind(group_id))
             done.append((d_, rep["pages"] or 0, c["name"], p_))
         else:
             missing.append(c["name"])
@@ -1289,9 +1328,10 @@ GROUP_PENDING_TEXT = ("Assalomu alaykum! 👋\n\nBot bu guruhda ishlashi uchun m
 
 
 def group_keyboard(gid: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"grp:ok:{gid}"),
-        InlineKeyboardButton(text="❌ Rad etish", callback_data=f"grp:no:{gid}")]])
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✅ 1–11 sinf", callback_data=f"grp:ok:{gid}:main"),
+         InlineKeyboardButton(text="🧸 0-sinf", callback_data=f"grp:ok:{gid}:zero")],
+        [InlineKeyboardButton(text="❌ Rad etish", callback_data=f"grp:no:{gid}")]])
 
 
 async def request_group(bot: Bot, chat, user) -> str:
@@ -1329,19 +1369,21 @@ async def notify_group_request(bot: Bot, gid: int, user, again: bool = False):
             logging.info("Guruh so'rovi direktorga yetmadi: %s", e)
 
 
-async def decide_group(bot: Bot, gid: int, ok: bool) -> str:
+async def decide_group(bot: Bot, gid: int, ok: bool, kind: str = "main") -> str:
     g = await db.get_group_any(gid)
     if not g:
         raise ApiError("Guruh topilmadi (ehtimol allaqachon rad etilgan).", 404)
     if ok:
+        kind = kind if kind in GROUP_KINDS else "main"
         if g["status"] == "approved":
             return f"«{g['title']}» allaqachon tasdiqlangan"
         await db.execute("UPDATE groups SET status='approved' WHERE chat_id=?", gid)
+        await db.set_group_kind(gid, kind)
         try:
             await post_group_button(bot, gid, g["title"])
         except Exception as e:
             logging.info("Tasdiqlangan guruhga xabar yetmadi: %s", e)
-        return f"«{g['title']}» tasdiqlandi"
+        return f"«{g['title']}» tasdiqlandi ({GROUP_KINDS[kind]})"
     try:
         await bot.send_message(gid, "Bot bu guruhda ishlamaydi — maktab ma’muriyati tasdiqlamadi. Xayr! 👋")
     except Exception:
@@ -1388,8 +1430,10 @@ async def cb_group(call: CallbackQuery, bot: Bot):
         await call.answer("Guruhlarni faqat direktor tasdiqlaydi.", show_alert=True)
         return
     try:
-        _, act, gid = call.data.split(":")
-        res = await decide_group(bot, int(gid), act == "ok")
+        parts = call.data.split(":")
+        act, gid = parts[1], parts[2]
+        kind = parts[3] if len(parts) > 3 else "main"
+        res = await decide_group(bot, int(gid), act == "ok", kind)
     except ApiError as e:
         await call.answer(str(e), show_alert=True)
         return
@@ -1553,13 +1597,13 @@ async def api_me(request: web.Request):
     user = request["user"]
     await remember_user(user)
     groups = await db.parent_groups(user.id)
-    children = await db.children_of(user.id)
+    children = [{**c, "kind": gkind(c["group_id"])} for c in await db.children_of(user.id)]
     return web.json_response({
         "user": {"id": user.id, "name": user.first_name},
         "today": today(),
         "deadline": f"{DEADLINE_HOUR}:00", "locked": deadline_passed(), "seconds_left": seconds_to_deadline(),
         "admin_edit_days": ADMIN_EDIT_DAYS,
-        "tasks": TASKS, "active": TASK_ACTIVE, "wake_idx": WAKE_TASK_INDEX, "book_idx": BOOK_TASK_INDEX,
+        "tasks": TASKS, "active": TASK_ACTIVE, "task_zero": TASK_ZERO, "wake_idx": WAKE_TASK_INDEX, "book_idx": BOOK_TASK_INDEX,
         "director": is_director(user.id),
         "pending_groups": (await db.fetchrow("SELECT COUNT(*) AS n FROM groups WHERE status='pending'"))["n"]
                           if is_director(user.id) else 0,
@@ -1571,7 +1615,7 @@ async def api_me(request: web.Request):
         "requests": await db.fetch("SELECT r.id, r.group_id, COALESCE(c.name, r.child_name) AS child_name, g.title AS group_title "
                                    "FROM link_requests r LEFT JOIN children c ON c.id = r.child_id JOIN groups g ON g.chat_id = r.group_id "
                                    "WHERE r.user_id=? AND r.status='pending' ORDER BY r.id", user.id),
-        "teacher_groups": await teacher_groups(request.app["bot"], user.id),
+        "teacher_groups": [{**g, "kind": gkind(g["id"])} for g in await teacher_groups(request.app["bot"], user.id)],
     })
 
 
@@ -1637,7 +1681,7 @@ async def api_post_report(request: web.Request):
         # kunning birinchi yuborishida — botdan shaxsiy minnatdorchilik
         try:
             group = await db.get_group(child["group_id"])
-            await request.app["bot"].send_message(user.id, thanks_text(child["name"], group["title"] if group else "", rep))
+            await request.app["bot"].send_message(user.id, thanks_text(child["name"], group["title"] if group else "", rep, gkind(child["group_id"])))
         except Exception as e:
             logging.info("Minnatdorchilik xabari yetmadi: %s", e)
     return web.json_response(_public(rep))
@@ -1667,7 +1711,7 @@ async def api_admin_get_report(request: web.Request):
     child = await _admin_child(request, request.query.get("child_id"))
     day = _admin_day(request.query.get("day", ""))
     rep = await db.get_report(child["id"], day)
-    return web.json_response({**_public(rep), "child": {"id": child["id"], "name": child["name"],
+    return web.json_response({**_public(rep), "kind": gkind(child["group_id"]), "child": {"id": child["id"], "name": child["name"],
                                                         "group_title": child["group_title"]},
                               "parent_name": rep.get("parent_name")})
 
@@ -1703,7 +1747,7 @@ async def api_month(request: web.Request):
         if d > days:
             status, pg = "future", 0
         elif r:
-            ok = day_full(json.loads(r["tasks"]))
+            ok = day_full(json.loads(r["tasks"]), gkind(child["group_id"]))
             status, pg = ("full" if ok else "part"), (r["pages"] or 0)
             full += ok
             pages += pg
@@ -1726,7 +1770,8 @@ async def api_month(request: web.Request):
             w += timedelta(days=7)
     return web.json_response({"ym": f"{year:04d}-{month:02d}", "days": days, "full": full,
                               "submitted": len(rows), "pages": pages, "pct": sc["pct"],
-                              "calendar": cal, "weeks": weeks, **(await child_extras(child, year, month))})
+                              "calendar": cal, "weeks": weeks, "kind": gkind(child["group_id"]),
+                              "weekly_items": weekly_items(gkind(child["group_id"])), **(await child_extras(child, year, month))})
 
 
 # --- Reyting: kunlik / haftalik / oylik / umumiy ---
@@ -1778,18 +1823,19 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
         "WHERE c.group_id=? AND r.day BETWEEN ? AND ? AND r.submitted_at IS NOT NULL",
         group_id, start.isoformat(), end.isoformat())
     stat: dict = {}
+    gk = gkind(group_id)
     for r in rows:
         stored = json.loads(r["tasks"])
-        d_, p_ = task_counts(stored)
-        st = stat.setdefault(r["child_id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": n_active()})
+        d_, p_ = task_counts(stored, gk)
+        st = stat.setdefault(r["child_id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": n_active(gk)})
         st["submitted"] += 1
-        st["full"] += day_full(stored)
+        st["full"] += day_full(stored, gk)
         st["done"] += d_
-        st["of"] = p_ or n_active()
+        st["of"] = p_ or n_active(gk)
         st["pages"] += r["pages"] or 0
     items = []
     for c in kids:
-        st = stat.get(c["id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": n_active()})
+        st = stat.get(c["id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": n_active(gk)})
         pct = percent(st["done"], st["of"]) if period == "day" else sc[c["id"]]["pct"]
         extra = {k: sc[c["id"]][k] for k in WEEKLY_ITEMS} if period != "day" else {k: None for k in WEEKLY_ITEMS}
         items.append({"id": c["id"], "name": c["name"], "pct": pct, **st, **extra})
@@ -1832,6 +1878,7 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> di
         "SELECT child_id, tasks, pages, wake_time FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
         start.isoformat(), end.isoformat())
     n = len(TASKS)
+    kind_of = {c["id"]: gkind(c["group_id"]) for c in kids}
     st = {c["id"]: {"full": 0, "submitted": 0, "done": 0, "of": n, "pages": 0, "wakes": [],
                     "tdone": [0] * n, "tdays": [0] * n} for c in kids}
     for r in rows:
@@ -1840,13 +1887,17 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> di
             continue
         raw = json.loads(r["tasks"])
         stored = [bool(x) for x in raw][:n]
-        d_, p_ = task_counts(raw)
+        k_ = kind_of.get(r["child_id"], "main")
+        mk = task_mask(k_)
+        d_, p_ = task_counts(raw, k_)
         s_["submitted"] += 1
-        s_["full"] += day_full(raw)
+        s_["full"] += day_full(raw, k_)
         s_["done"] += d_
-        s_["of"] = p_ or n_active()
+        s_["of"] = p_ or n_active(k_)
         s_["pages"] += r["pages"] or 0
         for i, v in enumerate(stored):
+            if not mk[i]:
+                continue          # 0-sinfga tegishli bo'lmagan vazifa — bu bola uchun hisobga kirmaydi
             s_["tdays"][i] += 1
             s_["tdone"][i] += v
         if r["wake_time"]:
@@ -2232,7 +2283,8 @@ async def api_class(request: web.Request):
     for c in await db.group_children(gid):
         rep = await db.get_report(c["id"], day)
         items.append({"id": c["id"], "name": c["name"], "submitted": bool(rep["submitted_at"]),
-                      "done": task_counts(rep["tasks"])[0], "total": task_counts(rep["tasks"])[1] or n_active(),
+                      "done": task_counts(rep["tasks"], gkind(gid))[0],
+                      "total": task_counts(rep["tasks"], gkind(gid))[1] or n_active(gkind(gid)),
                       "pages": rep["pages"] or 0})
     items.sort(key=lambda x: (not x["submitted"], x["name"]))
     pending = (await db.fetchrow("SELECT COUNT(*) AS n FROM link_requests WHERE group_id=? AND status='pending'", gid))["n"]
@@ -2271,7 +2323,7 @@ async def api_grades_get(request: web.Request):
         "week": w.isoformat(), "label": f"{_uz_day(w)} – {_uz_day(w + timedelta(days=6))}",
         "is_current": w == cur, "prev": (w - timedelta(days=7)).isoformat(),
         "next": (w + timedelta(days=7)).isoformat() if w < cur else None,
-        "items": WEEKLY_ITEMS, "xulq_note": XULQ_NOTE, "children": kids})
+        "items": weekly_items(gkind(gid)), "xulq_note": XULQ_NOTE, "children": kids})
 
 
 async def api_grades_save(request: web.Request):
@@ -2291,7 +2343,7 @@ async def api_grades_save(request: web.Request):
         if cid not in own:
             raise ApiError("O‘quvchi bu sinfda emas.", 403)
         vals = {}
-        for item, title in WEEKLY_ITEMS.items():
+        for item, title in weekly_items(gkind(gid)).items():
             v = g.get(item)
             if v in (None, ""):
                 vals[item] = None
@@ -2320,9 +2372,9 @@ def _require_director(request):
 
 async def api_tasks_get(request: web.Request):
     _require_director(request)
-    return web.json_response({"tasks": [{"title": t, "active": a, "special": "wake" if i == WAKE_TASK_INDEX else
+    return web.json_response({"tasks": [{"title": t, "active": a, "zero": z, "special": "wake" if i == WAKE_TASK_INDEX else
                                          ("book" if i == BOOK_TASK_INDEX else None)}
-                                        for i, (t, a) in enumerate(zip(TASKS, TASK_ACTIVE))], "max": MAX_TASKS})
+                                        for i, (t, a, z) in enumerate(zip(TASKS, TASK_ACTIVE, TASK_ZERO))], "max": MAX_TASKS})
 
 
 async def api_tasks_save(request: web.Request):
@@ -2338,7 +2390,8 @@ async def api_tasks_save(request: web.Request):
         title = " ".join(str((x or {}).get("title", "")).split())[:120]
         if len(title) < 2:
             raise ApiError(f"{i + 1}-vazifa nomi bo‘sh.")
-        clean.append({"title": title, "active": bool((x or {}).get("active", True))})
+        clean.append({"title": title, "active": bool((x or {}).get("active", True)),
+                      "zero": bool((x or {}).get("zero", _zero_default(title)))})
     if not any(x["active"] for x in clean):
         raise ApiError("Kamida bitta vazifa faol bo‘lishi kerak.")
     await db.execute("INSERT INTO settings(key, value) VALUES('tasks', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
@@ -2420,7 +2473,8 @@ async def child_extras(child: dict, year: int, month: int) -> dict:
         run = run + 1 if prev and (cur - prev).days == 1 else 1
         best, prev = max(best, run), cur
     pages = sum(r["pages"] or 0 for r in rows)
-    full = sum(1 for r in rows if day_full(json.loads(r["tasks"])))
+    ck = gkind(child["group_id"])
+    full = sum(1 for r in rows if day_full(json.loads(r["tasks"]), ck))
     early = sum(1 for r in rows if r["wake_time"] and _mins(r["wake_time"]) <= 6 * 60)
     books = (await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE child_id=? AND finished IS NOT NULL",
                                child["id"]))["n"]
@@ -2452,8 +2506,9 @@ async def child_extras(child: dict, year: int, month: int) -> dict:
     m_days = month_days(year, month)
     m_rows = [r for r in rows if r["day"].startswith(f"{year:04d}-{month:02d}-")]
     task_stats = []
+    cmask = task_mask(ck)
     for i, title in enumerate(TASKS):
-        if not TASK_ACTIVE[i]:
+        if not cmask[i]:
             continue
         done = 0
         for r in m_rows:
@@ -2957,7 +3012,7 @@ async def weekly_report_text(child: dict, ws, we, cw: dict, pw: dict) -> str:
         if not got:
             lines.append(f"{SHORT_WD[d.weekday()]}  ▫️ yuborilmagan")
             continue
-        done, possible = task_counts(got[0])
+        done, possible = task_counts(got[0], gkind(child["group_id"]))
         filled = round(7 * done / possible) if possible else 0
         lines.append(f"{SHORT_WD[d.weekday()]}  {'🟩' * filled}{'⬜' * (7 - filled)}  {done}/{possible}")
     lines.append("")
@@ -2969,8 +3024,9 @@ async def weekly_report_text(child: dict, ws, we, cw: dict, pw: dict) -> str:
         lines.append(" · ".join(g for g in grades if g))
     if by_day:
         stats = []
+        wmask = task_mask(gkind(child["group_id"]))
         for i, title in enumerate(TASKS):
-            if TASK_ACTIVE[i]:
+            if wmask[i]:
                 stats.append((sum(1 for t, _ in by_day.values() if i < len(t) and t[i]), title))
         if stats:
             hi, lo = max(x[0] for x in stats), min(x[0] for x in stats)
@@ -3368,6 +3424,12 @@ async def cmd_certificates(message: Message, command: CommandObject, bot: Bot):
 # Guruhda Topics yoqilgan bo'lsa, botning BARCHA guruh xabarlari tanlangan bo'limga ketadi.
 # Bo'lim: koordinator/direktor o'sha bo'lim ichida /muhim yozadi; yoki nomida "muhim" bo'lgan bo'lim o'zi aniqlanadi.
 _topics: dict = {}        # group_id -> message_thread_id
+
+
+async def load_group_kinds():
+    _group_kind.clear()
+    for r in await db.fetch("SELECT chat_id, kind FROM groups WHERE kind IS NOT NULL"):
+        _group_kind[r["chat_id"]] = r["kind"]
 
 
 async def load_topics():
@@ -3782,8 +3844,22 @@ async def api_groups_pending(request: web.Request):
 async def api_groups_decide(request: web.Request):
     _require_director(request)
     body = await request.json()
-    res = await decide_group(request.app["bot"], _int(request.match_info["gid"]), bool(body.get("ok")))
+    res = await decide_group(request.app["bot"], _int(request.match_info["gid"]), bool(body.get("ok")),
+                             str(body.get("kind") or "main"))
     return web.json_response({"ok": True, "result": res})
+
+
+async def api_groups_kind(request: web.Request):
+    """Direktor: tasdiqlangan guruh turini keyin o'zgartirish (xato tanlangan bo'lsa)."""
+    _require_director(request)
+    gid = _int(request.match_info["gid"])
+    if not await db.get_group(gid):
+        raise ApiError("Guruh topilmadi.", 404)
+    kind = str((await request.json()).get("kind"))
+    if kind not in GROUP_KINDS:
+        raise ApiError("Tur noto‘g‘ri.")
+    await db.set_group_kind(gid, kind)
+    return web.json_response({"ok": True, "kind": kind})
 
 
 async def api_coord_list(request: web.Request):
@@ -3792,7 +3868,7 @@ async def api_coord_list(request: web.Request):
     out = []
     for g in sorted(await db.all_groups(), key=lambda g: g["title"]):
         c = rows.get(g["chat_id"])
-        out.append({"group_id": g["chat_id"], "title": g["title"],
+        out.append({"group_id": g["chat_id"], "title": g["title"], "kind": gkind(g["chat_id"]),
                     "coordinator": {"id": c["user_id"], "name": c["name"]} if c else None})
     return web.json_response({"items": out, "directors": len(DIRECTOR_IDS)})
 
@@ -4009,6 +4085,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_delete("/api/class/roster/{child_id}/parents/{user_id}", api_roster_unlink)
     app.router.add_get("/api/groups/pending", api_groups_pending)
     app.router.add_post("/api/groups/{gid}/decide", api_groups_decide)
+    app.router.add_post("/api/groups/{gid}/kind", api_groups_kind)
     app.router.add_get("/api/coordinators", api_coord_list)
     app.router.add_get("/api/coordinators/candidates", api_coord_candidates)
     app.router.add_post("/api/coordinators", api_coord_set)
@@ -4026,6 +4103,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await load_settings()
     await load_live_cache()
     await load_topics()
+    await load_group_kinds()
     asyncio.create_task(scheduler_loop(bot))
     if BASE_URL:
         await bot.set_webhook(f"{BASE_URL}/webhook", secret_token=WEBHOOK_SECRET,
