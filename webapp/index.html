@@ -125,6 +125,19 @@ button{cursor:pointer;border:0;background:none}
 .hwsave{background:var(--ink);color:var(--paper)}
 .hwdel{border:1px solid var(--mist);color:var(--pom)}
 .switch.mini{margin:0;flex:none}
+.ctrack{display:flex;align-items:center;gap:6px}
+.ctr{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:2px 0;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent)}
+.ctr::-webkit-scrollbar{display:none}
+.ctr .kid{flex:none;white-space:nowrap;font-size:14px;padding:6px 12px}
+.ctr .kid:first-child{margin-left:8px}.ctr .kid:last-child{margin-right:8px}
+.carr{width:34px;height:34px;border-radius:50%;border:1px solid var(--mist);background:var(--sheet);color:var(--ink-2);font-size:20px;line-height:1;flex:none;display:flex;align-items:center;justify-content:center}
+.carr:disabled{opacity:.35}
+.ccount{text-align:center;font-size:12px;color:var(--ink-3);margin:4px 0 6px}
+
+.kids.wrap{flex-wrap:wrap;overflow:visible;padding:0;margin-left:0;margin-right:0}
+.kids.wrap{gap:6px}
+.kids.wrap .kid{max-width:100%;white-space:normal;text-align:left;font-size:13.5px;padding:6px 11px}
 .grm{display:block;margin:10px 0 0 auto;font-size:13px;color:var(--pom);padding:2px 0}
 .kindsw{display:inline-flex;background:var(--paper);border:1px solid var(--mist);border-radius:999px;padding:2px;margin-top:8px}
 .kindsw button{padding:4px 12px;border-radius:999px;font-size:13px;color:var(--ink-3)}
@@ -508,16 +521,34 @@ function renderNav(){
 }
 
 /* Koordinatorning sinflari — Jadvaldagidek tugmalar (Sinf, Davomat bo'limlarida) */
+/* Sinflar tasmasi: bitta qator, chap-o'ng strelkalar (oldingi / keyingi sinf), "2 / 5" hisoblagich */
+function chipTrack(list, curId, attr){
+  const i = Math.max(0, list.findIndex(g => g.id === curId));
+  return `<div class="ctrack" role="group" aria-label="Sinflar">
+      <button class="carr" data-cstep="${attr}:-1" ${i === 0 ? "disabled" : ""} aria-label="Oldingi sinf">‹</button>
+      <div class="ctr" data-ctr="${attr}">${list.map(g => `<button class="kid" data-${attr}="${g.id}" aria-pressed="${g.id === list[i].id}">${esc(g.title)}</button>`).join("")}</div>
+      <button class="carr" data-cstep="${attr}:1" ${i === list.length - 1 ? "disabled" : ""} aria-label="Keyingi sinf">›</button></div>
+    <div class="ccount">${i + 1} / ${list.length}</div>`;
+}
+function bindTrack(attr, list, curId, pick){
+  const tr = document.querySelector(`[data-ctr="${attr}"]`); if (!tr) return;
+  const sel = tr.querySelector('[aria-pressed="true"]');
+  if (sel) tr.scrollLeft = Math.max(0, sel.offsetLeft - tr.offsetLeft - (tr.clientWidth - sel.offsetWidth) / 2);
+  const i = list.findIndex(g => g.id === curId);
+  document.querySelectorAll(`[data-cstep^="${attr}:"]`).forEach(b => b.onclick = () => {
+    const j = i + +b.dataset.cstep.split(":")[1]; if (j >= 0 && j < list.length) pick(list[j].id);
+  });
+}
 function groupChips(groups){
   if (groups.length < 2) return `<h2 style="margin:0 0 8px">${esc(groups[0].title)}</h2>`;
   const cur = groups.find(g => g.id === S.groupId) || groups[0];
-  return `<div class="kids" role="group" aria-label="Sinflar">${groups.map(g => `<button class="kid" data-gsel="${g.id}" aria-pressed="${g.id===cur.id}">${esc(g.title)}</button>`).join("")}</div>
-    <h2 style="margin:0 0 8px">${esc(cur.title)}</h2>`;
+  return `${chipTrack(groups, cur.id, "gsel")}<h2 style="margin:0 0 8px">${esc(cur.title)}</h2>`;
 }
 function bindGroupChips(rerender){
-  document.querySelectorAll("[data-gsel]").forEach(b => b.onclick = () => {
-    S.groupId = +b.dataset.gsel; S.ttGroup = S.groupId; haptic(); rerender();
-  });
+  const pick = id => { S.groupId = id; S.ttGroup = id; haptic(); rerender(); };
+  document.querySelectorAll("[data-gsel]").forEach(b => b.onclick = () => pick(+b.dataset.gsel));
+  const groups = S.me.teacher_groups || [];
+  bindTrack("gsel", groups, (groups.find(g => g.id === S.groupId) || groups[0] || {}).id, pick);
 }
 function kidsBar(){
   const kids = S.me.children;
@@ -859,7 +890,7 @@ async function renderTT(){
       <span class="lt">${time}${l.room ? `<small>${esc(l.room)}-xona</small>` : ""}</span></div>`;
   }
   v.innerHTML = `<div class="top">
-      ${I.groups.length > 1 ? `<div class="kids">${I.groups.map(g => `<button class="kid" data-ttg="${g.id}" aria-pressed="${g.id===S.ttGroup}">${esc(g.title)}</button>`).join("")}</div>` : ""}
+      ${I.groups.length > 1 ? chipTrack(I.groups, S.ttGroup, "ttg") : ""}
       <div class="tthead"><div><h2 style="margin:0">${esc(T.title)}</h2><p class="note" style="margin:2px 0 0">Dars jadvali, ${esc(T.year)} o‘quv yili</p></div>
         ${T.can_edit ? `<button class="editbtn" id="ttEdit">Tahrirlash</button>` : ""}</div>
       <div class="seg full days" role="group" aria-label="Hafta kuni">${WD_S.slice(0, week).map((d,i) =>
@@ -867,8 +898,9 @@ async function renderTT(){
     <p class="note" style="margin:10px 0">${WD[S.ttDay]}, ${fmtDay(selIso)}${today ? ", bugun" : ""}${lessons.filter(Boolean).length ? `, ${lessons.filter(Boolean).length} ta dars` : ""}</p>
     <div class="rows lessons">${rows || `<div class="row"><span class="meta">${T.can_edit ? "Jadval hali kiritilmagan. «Tahrirlash» ni bosib kiriting." : "Jadval hali kiritilmagan."}</span></div>`}</div>
     ${T.updated_at ? `<p class="note">Oxirgi o‘zgartirish: ${esc(T.updated_at)}${T.updated_by ? `, ${esc(T.updated_by)}` : ""}</p>` : ""}`;
-  v.querySelectorAll("[data-ttg]").forEach(b => b.onclick = () => { S.ttGroup = +b.dataset.ttg;
-    if ((S.me.teacher_groups || []).some(g => g.id === S.ttGroup)) S.groupId = S.ttGroup; haptic(); renderTT(); });
+  const ttPick = id => { S.ttGroup = id; if ((S.me.teacher_groups || []).some(g => g.id === id)) S.groupId = id; haptic(); renderTT(); };
+  v.querySelectorAll("[data-ttg]").forEach(b => b.onclick = () => ttPick(+b.dataset.ttg));
+  bindTrack("ttg", I.groups, S.ttGroup, ttPick);
   v.querySelectorAll("[data-ttd]").forEach(b => b.onclick = () => { S.ttDay = +b.dataset.ttd; haptic(); renderTT(); });
   v.querySelectorAll("[data-hw]").forEach(b => b.onclick = () => { const e = v.querySelector(`[data-hwe="${b.dataset.hw}"]`); e.hidden = !e.hidden; if (!e.hidden) e.querySelector("textarea").focus(); });
   const saveHw = async (slot, text) => {
