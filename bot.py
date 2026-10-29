@@ -312,6 +312,9 @@ class DB:
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS message_chat BIGINT")
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS topic_id BIGINT")
+                await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS status TEXT")
+                await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS requested_by BIGINT")
+                await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS requested_at TEXT")
             logging.info("Postgres bazasiga ulandi")
         else:
             import aiosqlite
@@ -326,8 +329,9 @@ class DB:
                 if col not in cols:
                     await self.lite.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
             g_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(groups)")).fetchall()}
-            if "topic_id" not in g_cols:
-                await self.lite.execute("ALTER TABLE groups ADD COLUMN topic_id INTEGER")
+            for col, typ in (("topic_id", "INTEGER"), ("status", "TEXT"), ("requested_by", "INTEGER"), ("requested_at", "TEXT")):
+                if col not in g_cols:
+                    await self.lite.execute(f"ALTER TABLE groups ADD COLUMN {col} {typ}")
             await self.lite.commit()
             logging.info("SQLite bazasi: %s", SQLITE_PATH)
         # Eski versiyadan: har bir ota-onaning ulangan guruhini va farzandlari guruhlarini ko'chirish
@@ -342,6 +346,8 @@ class DB:
         await self.execute(
             "INSERT INTO child_parents(child_id, user_id, linked_at) SELECT id, parent_id, 'eski' FROM children "
             "WHERE parent_id > 0 ON CONFLICT DO NOTHING")
+        # Guruhlarni direktor tasdiqlaydi; shu yangilanishgacha ishlab kelgan guruhlar — tasdiqlangan
+        await self.execute("UPDATE groups SET status='approved' WHERE status IS NULL")
         # "Topshirilgan" endi submitted_at bo'yicha aniqlanadi (eski yozuvlarda faqat message_id bo'lishi mumkin)
         await self.execute(
             "UPDATE reports SET submitted_at='—' WHERE message_id IS NOT NULL AND submitted_at IS NULL")
@@ -390,16 +396,25 @@ class DB:
         return dict(row) if row else None
 
     # --- guruhlar ---
-    async def save_group(self, chat_id: int, title: str):
+    async def save_group(self, chat_id: int, title: str, status: str = "approved", by=None):
+        """Yangi guruh shu holat bilan yoziladi; mavjud guruhning faqat nomi yangilanadi."""
         await self.execute(
-            "INSERT INTO groups(chat_id, title) VALUES(?, ?) "
-            "ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title", chat_id, title)
+            "INSERT INTO groups(chat_id, title, status, requested_by, requested_at) VALUES(?, ?, ?, ?, ?) "
+            "ON CONFLICT(chat_id) DO UPDATE SET title=excluded.title", chat_id, title, status, by,
+            now_local().strftime("%Y-%m-%d %H:%M"))
+
+    async def touch_group(self, chat_id: int, title: str):
+        await self.execute("UPDATE groups SET title=? WHERE chat_id=?", title, chat_id)
 
     async def get_group(self, chat_id: int):
+        """Faqat direktor tasdiqlagan guruh (tasdiqlanmagan guruh bot uchun "yo'q")."""
+        return await self.fetchrow("SELECT * FROM groups WHERE chat_id=? AND status='approved'", chat_id)
+
+    async def get_group_any(self, chat_id: int):
         return await self.fetchrow("SELECT * FROM groups WHERE chat_id=?", chat_id)
 
     async def all_groups(self):
-        return await self.fetch("SELECT * FROM groups")
+        return await self.fetch("SELECT * FROM groups WHERE status='approved'")
 
     # --- ota-onalar ---
     async def link_parent_group(self, user_id: int, group_id: int):
@@ -410,6 +425,7 @@ class DB:
     async def parent_groups(self, user_id: int) -> list:
         rows = await self.fetch(
             "SELECT g.chat_id AS id, g.title AS title FROM parent_groups p JOIN groups g ON g.chat_id = p.group_id "
+            "AND g.status = 'approved' "
             "WHERE p.user_id=? ORDER BY g.title", user_id)
         return rows
 
@@ -892,6 +908,7 @@ async def teacher_groups(bot: Bot, user_id: int) -> list:
     if DIRECTOR_IDS:
         return [{"id": r["id"], "title": r["title"]} for r in await db.fetch(
             "SELECT c.group_id AS id, g.title AS title FROM coordinators c JOIN groups g ON g.chat_id = c.group_id "
+            "AND g.status = 'approved' "
             "WHERE c.user_id=? ORDER BY g.title", user_id)]
     hit = _teacher_cache.get(user_id)
     if hit and time.time() - hit[0] < 300:
@@ -1267,8 +1284,77 @@ def app_button(text: str = "📱 Ilovani ochish"):
     return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=f"{BASE_URL}/app"))
 
 
+GROUP_PENDING_TEXT = ("Assalomu alaykum! 👋\n\nBot bu guruhda ishlashi uchun maktab ma’muriyati tasdiqlashi kerak. "
+                      "So‘rov yuborildi — tasdiqlangach, shu yerga xabar beraman.")
+
+
+def group_keyboard(gid: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"grp:ok:{gid}"),
+        InlineKeyboardButton(text="❌ Rad etish", callback_data=f"grp:no:{gid}")]])
+
+
+async def request_group(bot: Bot, chat, user) -> str:
+    """Guruhni ro'yxatga oladi. Direktor bor bo'lsa — yangi guruh tasdiqlashni kutadi va direktorga so'rov ketadi.
+    Natija: 'approved' yoki 'pending'."""
+    row = await db.get_group_any(chat.id)
+    if row:
+        await db.touch_group(chat.id, chat.title or row["title"] or "Guruh")
+        status = row["status"] or "approved"
+        if status == "pending":
+            await notify_group_request(bot, chat.id, user, again=True)
+        return status
+    status = "pending" if DIRECTOR_IDS else "approved"
+    await db.save_group(chat.id, chat.title or "Guruh", status, user.id if user else None)
+    if status == "pending":
+        await notify_group_request(bot, chat.id, user)
+    return status
+
+
+async def notify_group_request(bot: Bot, gid: int, user, again: bool = False):
+    g = await db.get_group_any(gid)
+    try:
+        members = await bot.get_chat_member_count(gid)
+    except Exception:
+        members = None
+    who = (f'<a href="tg://user?id={user.id}">{esc(" ".join(x for x in (user.first_name, user.last_name) if x) or user.id)}</a>'
+           if user else "noma’lum")
+    text = (f"🆕 <b>{'Yana so‘ralmoqda' if again else 'Yangi guruh'}: {esc(g['title'] if g else 'Guruh')}</b>\n\n"
+            f"Botni qo‘shgan: {who}\n" + (f"A’zolar: {members} kishi\n" if members else "") +
+            "\nBot shu guruhda ishlasinmi? Rad etsangiz, bot guruhdan chiqib ketadi.")
+    for d in sorted(DIRECTOR_IDS):
+        try:
+            await bot.send_message(d, text, reply_markup=group_keyboard(gid))
+        except Exception as e:
+            logging.info("Guruh so'rovi direktorga yetmadi: %s", e)
+
+
+async def decide_group(bot: Bot, gid: int, ok: bool) -> str:
+    g = await db.get_group_any(gid)
+    if not g:
+        raise ApiError("Guruh topilmadi (ehtimol allaqachon rad etilgan).", 404)
+    if ok:
+        if g["status"] == "approved":
+            return f"«{g['title']}» allaqachon tasdiqlangan"
+        await db.execute("UPDATE groups SET status='approved' WHERE chat_id=?", gid)
+        try:
+            await post_group_button(bot, gid, g["title"])
+        except Exception as e:
+            logging.info("Tasdiqlangan guruhga xabar yetmadi: %s", e)
+        return f"«{g['title']}» tasdiqlandi"
+    try:
+        await bot.send_message(gid, "Bot bu guruhda ishlamaydi — maktab ma’muriyati tasdiqlamadi. Xayr! 👋")
+    except Exception:
+        pass
+    try:
+        await bot.leave_chat(gid)
+    except Exception as e:
+        logging.info("Guruhdan chiqib bo'lmadi: %s", e)
+    await db.execute("DELETE FROM groups WHERE chat_id=?", gid)
+    return f"«{g['title']}» rad etildi, bot guruhdan chiqdi"
+
+
 async def post_group_button(bot: Bot, chat_id: int, title: str):
-    await db.save_group(chat_id, title)
     link = await create_start_link(bot, f"g{chat_id}")
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✍️ Vazifalarni belgilash", url=link)]])
     await bot.send_message(
@@ -1282,12 +1368,39 @@ async def post_group_button(bot: Bot, chat_id: int, title: str):
 
 @router.my_chat_member(ChatMemberUpdatedFilter(JOIN_TRANSITION), F.chat.type.in_(GROUP_TYPES))
 async def bot_added(event: ChatMemberUpdated, bot: Bot):
-    await post_group_button(bot, event.chat.id, event.chat.title or "Guruh")
+    if await request_group(bot, event.chat, event.from_user) == "approved":
+        await post_group_button(bot, event.chat.id, event.chat.title or "Guruh")
+    else:
+        await bot.send_message(event.chat.id, GROUP_PENDING_TEXT)
 
 
 @router.message(Command("ulash", "start"), F.chat.type.in_(GROUP_TYPES))
 async def group_link(message: Message, bot: Bot):
-    await post_group_button(bot, message.chat.id, message.chat.title or "Guruh")
+    if await request_group(bot, message.chat, message.from_user) == "approved":
+        await post_group_button(bot, message.chat.id, message.chat.title or "Guruh")
+    else:
+        await message.reply(GROUP_PENDING_TEXT)
+
+
+@router.callback_query(F.data.startswith("grp:"))
+async def cb_group(call: CallbackQuery, bot: Bot):
+    if not is_director(call.from_user.id):
+        await call.answer("Guruhlarni faqat direktor tasdiqlaydi.", show_alert=True)
+        return
+    try:
+        _, act, gid = call.data.split(":")
+        res = await decide_group(bot, int(gid), act == "ok")
+    except ApiError as e:
+        await call.answer(str(e), show_alert=True)
+        return
+    except ValueError:
+        await call.answer()
+        return
+    await call.answer("Bajarildi")
+    try:
+        await call.message.edit_text(f"{call.message.html_text}\n\n<b>{'✅' if act == 'ok' else '❌'} {esc(res)}</b>")
+    except Exception:
+        pass
 
 
 async def is_admin(message: Message, bot: Bot) -> bool:
@@ -1311,7 +1424,7 @@ async def group_report(message: Message, bot: Bot):
     if not await is_admin(message, bot):
         await message.reply("Bu buyruq faqat sinf koordinatori va direktor uchun.")
         return
-    await db.save_group(message.chat.id, message.chat.title or "Guruh")
+    await db.touch_group(message.chat.id, message.chat.title or "Guruh")
     text = await daily_summary_text(message.chat.id, today())
     if not text:
         await message.reply("Hali hech kim farzandini ro‘yxatdan o‘tkazmagan.")
@@ -1448,6 +1561,8 @@ async def api_me(request: web.Request):
         "admin_edit_days": ADMIN_EDIT_DAYS,
         "tasks": TASKS, "active": TASK_ACTIVE, "wake_idx": WAKE_TASK_INDEX, "book_idx": BOOK_TASK_INDEX,
         "director": is_director(user.id),
+        "pending_groups": (await db.fetchrow("SELECT COUNT(*) AS n FROM groups WHERE status='pending'"))["n"]
+                          if is_director(user.id) else 0,
         "weekly_items": WEEKLY_ITEMS, "subtitle": APP_SUBTITLE,
         "other_bot": {"url": OTHER_BOT_URL, "label": OTHER_BOT_LABEL} if OTHER_BOT else None,
         "announcements": await unread_announcements(user.id),
@@ -3302,7 +3417,10 @@ class TopicMiddleware(BaseRequestMiddleware):
 
 @router.message(Command("muhim"), F.chat.type.in_(GROUP_TYPES))
 async def cmd_topic(message: Message, command: CommandObject, bot: Bot):
-    await db.save_group(message.chat.id, message.chat.title or "Guruh")
+    if not await db.get_group(message.chat.id):
+        await message.reply("Bu guruh hali tasdiqlanmagan. Avval guruhda /ulash yozing — direktor tasdiqlaydi.")
+        return
+    await db.touch_group(message.chat.id, message.chat.title or "Guruh")
     if not await is_admin(message, bot):
         await message.reply("Bu buyruq faqat sinf koordinatori va direktor uchun.")
         return
@@ -3653,6 +3771,21 @@ async def set_coordinator(bot: Bot, gid: int, user_id, name: str, by: int):
         logging.info("Koordinatorga shaxsiy xabar yetmadi: %s", e)
 
 
+async def api_groups_pending(request: web.Request):
+    _require_director(request)
+    rows = await db.fetch("SELECT g.chat_id, g.title, g.requested_at, g.requested_by, u.name FROM groups g "
+                          "LEFT JOIN users u ON u.user_id = g.requested_by WHERE g.status='pending' ORDER BY g.requested_at", )
+    return web.json_response({"items": [{"group_id": r["chat_id"], "title": r["title"], "requested_at": r["requested_at"],
+                                         "by": r["name"]} for r in rows]})
+
+
+async def api_groups_decide(request: web.Request):
+    _require_director(request)
+    body = await request.json()
+    res = await decide_group(request.app["bot"], _int(request.match_info["gid"]), bool(body.get("ok")))
+    return web.json_response({"ok": True, "result": res})
+
+
 async def api_coord_list(request: web.Request):
     _require_director(request)
     rows = {r["group_id"]: r for r in await db.fetch("SELECT * FROM coordinators")}
@@ -3712,7 +3845,10 @@ async def api_coord_set(request: web.Request):
 @router.message(Command("koordinator"), F.chat.type.in_(GROUP_TYPES))
 async def cmd_coordinator(message: Message, bot: Bot):
     """Direktor guruhda biror xabarga javob qilib /koordinator yozadi — o'sha odam koordinator bo'ladi."""
-    await db.save_group(message.chat.id, message.chat.title or "Guruh")
+    if not await db.get_group(message.chat.id):
+        await message.reply("Bu guruh hali tasdiqlanmagan. Avval guruhda /ulash yozing — direktor tasdiqlaydi.")
+        return
+    await db.touch_group(message.chat.id, message.chat.title or "Guruh")
     target = message.reply_to_message.from_user if message.reply_to_message else None
     if not is_director(message.from_user.id if message.from_user else 0):
         cur = await get_coordinator(message.chat.id)
@@ -3871,6 +4007,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_patch("/api/class/roster/{child_id}", api_roster_update)
     app.router.add_delete("/api/class/roster/{child_id}", api_roster_delete)
     app.router.add_delete("/api/class/roster/{child_id}/parents/{user_id}", api_roster_unlink)
+    app.router.add_get("/api/groups/pending", api_groups_pending)
+    app.router.add_post("/api/groups/{gid}/decide", api_groups_decide)
     app.router.add_get("/api/coordinators", api_coord_list)
     app.router.add_get("/api/coordinators/candidates", api_coord_candidates)
     app.router.add_post("/api/coordinators", api_coord_set)
