@@ -35,7 +35,7 @@ from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ChatType, ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
-from aiogram.filters import JOIN_TRANSITION, ChatMemberUpdatedFilter, Command, CommandObject, CommandStart
+from aiogram.filters import JOIN_TRANSITION, LEAVE_TRANSITION, ChatMemberUpdatedFilter, Command, CommandObject, CommandStart
 from aiogram.types import (
     CallbackQuery,
     ChatMemberUpdated,
@@ -1219,7 +1219,8 @@ def live_state(data: dict, title: str, now: datetime):
 
 
 async def load_live_cache():
-    for r in await db.fetch("SELECT group_id, data FROM timetable"):
+    for r in await db.fetch("SELECT t.group_id, t.data FROM timetable t JOIN groups g ON g.chat_id = t.group_id "
+                            "AND g.status = 'approved'"):
         try:
             _tt_cache[r["group_id"]] = json.loads(r["data"])
         except Exception:
@@ -1341,6 +1342,15 @@ async def request_group(bot: Bot, chat, user) -> str:
     if row:
         await db.touch_group(chat.id, chat.title or row["title"] or "Guruh")
         status = row["status"] or "approved"
+        if status == "removed":                 # avval o'chirilgan guruhga bot qayta qo'shildi — yana so'raladi
+            status = "pending" if DIRECTOR_IDS else "approved"
+            await db.execute("UPDATE groups SET status=?, requested_by=?, requested_at=? WHERE chat_id=?", status,
+                             user.id if user else None, now_local().strftime("%Y-%m-%d %H:%M"), chat.id)
+            if status == "approved":
+                await _restore_group_cache(chat.id)
+            else:
+                await notify_group_request(bot, chat.id, user)
+            return status
         if status == "pending":
             await notify_group_request(bot, chat.id, user, again=True)
         return status
@@ -1379,6 +1389,7 @@ async def decide_group(bot: Bot, gid: int, ok: bool, kind: str = "main") -> str:
             return f"«{g['title']}» allaqachon tasdiqlangan"
         await db.execute("UPDATE groups SET status='approved' WHERE chat_id=?", gid)
         await db.set_group_kind(gid, kind)
+        await _restore_group_cache(gid)
         try:
             await post_group_button(bot, gid, g["title"])
         except Exception as e:
@@ -1394,6 +1405,50 @@ async def decide_group(bot: Bot, gid: int, ok: bool, kind: str = "main") -> str:
         logging.info("Guruhdan chiqib bo'lmadi: %s", e)
     await db.execute("DELETE FROM groups WHERE chat_id=?", gid)
     return f"«{g['title']}» rad etildi, bot guruhdan chiqdi"
+
+
+async def _restore_group_cache(gid: int):
+    row = await db.fetchrow("SELECT data FROM timetable WHERE group_id=?", gid)
+    if row:
+        try:
+            _tt_cache[gid] = json.loads(row["data"])
+        except Exception:
+            pass
+
+
+async def remove_group(bot, gid: int, leave: bool = True) -> str:
+    """Guruhni ro'yxatdan olib tashlash: bot chiqib ketadi, guruh hech qayerda ko'rinmaydi.
+    Bolalar va natijalar o'chirilmaydi — bot qayta qo'shilib tasdiqlansa, hammasi qaytadi."""
+    g = await db.get_group_any(gid)
+    if not g:
+        raise ApiError("Guruh topilmadi.", 404)
+    await db.execute("UPDATE groups SET status='removed' WHERE chat_id=?", gid)
+    for cache in (_tt_cache, _live, _topics):
+        cache.pop(gid, None)
+    if leave and bot:
+        try:
+            await bot.leave_chat(gid)
+        except Exception as e:
+            logging.info("Guruhdan chiqib bo'lmadi (%s): %s", gid, e)
+    return f"«{g['title']}» o‘chirildi"
+
+
+@router.my_chat_member(ChatMemberUpdatedFilter(LEAVE_TRANSITION), F.chat.type.in_(GROUP_TYPES))
+async def bot_removed(event: ChatMemberUpdated):
+    """Botni guruhdan chiqarib yuborishsa — guruh ro'yxatdan o'zi olib tashlanadi."""
+    g = await db.get_group_any(event.chat.id)
+    if g and g["status"] != "removed":
+        if g["status"] == "pending":
+            await db.execute("DELETE FROM groups WHERE chat_id=?", event.chat.id)
+        else:
+            await remove_group(None, event.chat.id, leave=False)
+        logging.info("Bot %s guruhidan chiqarildi — ro'yxatdan olindi", event.chat.id)
+
+
+async def api_groups_remove(request: web.Request):
+    _require_director(request)
+    gid = _int(request.match_info["gid"])
+    return web.json_response({"ok": True, "result": await remove_group(request.app["bot"], gid)})
 
 
 async def post_group_button(bot: Bot, chat_id: int, title: str):
@@ -4086,6 +4141,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/groups/pending", api_groups_pending)
     app.router.add_post("/api/groups/{gid}/decide", api_groups_decide)
     app.router.add_post("/api/groups/{gid}/kind", api_groups_kind)
+    app.router.add_post("/api/groups/{gid}/remove", api_groups_remove)
     app.router.add_get("/api/coordinators", api_coord_list)
     app.router.add_get("/api/coordinators/candidates", api_coord_candidates)
     app.router.add_post("/api/coordinators", api_coord_set)
