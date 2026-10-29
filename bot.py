@@ -1551,6 +1551,10 @@ async def group_monthly(message: Message, command: CommandObject, bot: Bot):
 @router.message(CommandStart(), F.chat.type == ChatType.PRIVATE)
 async def start_private(message: Message, command: CommandObject):
     args = command.args or ""
+    try:
+        await remember_user(message.from_user)
+    except Exception:
+        pass
     new_group = None
     if args.startswith("g"):
         try:
@@ -1587,6 +1591,35 @@ async def my_id(message: Message):
     await message.answer(f"Sizning Telegram ID raqamingiz: <code>{message.from_user.id}</code>\n\n"
                          "Direktor qilib belgilash uchun shu raqamni Render → Environment bo‘limidagi "
                          "<code>DIRECTOR_IDS</code> ga yozing.")
+
+
+# Guruh "supergroup"ga aylanganda Telegram uning ID raqamini o'zgartiradi — barcha ma'lumotlar yangi ID ga ko'chiriladi
+GROUP_ID_TABLES = (("parent_groups", "group_id"), ("children", "group_id"), ("coordinators", "group_id"),
+                   ("timetable", "group_id"), ("homework", "group_id"), ("announcements", "group_id"),
+                   ("attendance", "group_id"), ("attendance_msgs", "group_id"), ("live_status", "group_id"),
+                   ("link_requests", "group_id"), ("monthly_sent", "group_id"), ("reports", "message_chat"))
+
+
+async def migrate_group_id(old: int, new: int):
+    g = await db.get_group_any(old)
+    if not g or await db.get_group_any(new):
+        return False
+    await db.execute("UPDATE groups SET chat_id=? WHERE chat_id=?", new, old)
+    for table, col in GROUP_ID_TABLES:
+        try:
+            await db.execute(f"UPDATE {table} SET {col}=? WHERE {col}=?", new, old)
+        except Exception as e:      # ikki tomonda ham yozuv bo'lsa (kamdan-kam) — eskisi qoladi
+            logging.warning("%s jadvalini ko'chirib bo'lmadi: %s", table, e)
+    for cache in (_tt_cache, _live, _topics, _group_kind):
+        if old in cache:
+            cache[new] = cache.pop(old)
+    logging.info("Guruh %s -> %s ga ko'chdi (supergroup)", old, new)
+    return True
+
+
+@router.message(F.migrate_to_chat_id)
+async def group_migrated(message: Message):
+    await migrate_group_id(message.chat.id, message.migrate_to_chat_id)
 
 
 async def any_private(message: Message):
@@ -3934,6 +3967,7 @@ async def api_coord_candidates(request: web.Request):
     if not await db.get_group(gid):
         raise ApiError("Guruh topilmadi.", 404)
     people: dict = {}
+    warning = None
     try:
         for m in await request.app["bot"].get_chat_administrators(gid):
             u = m.user
@@ -3941,7 +3975,9 @@ async def api_coord_candidates(request: web.Request):
                 people[u.id] = {"id": u.id, "name": " ".join(x for x in (u.first_name, u.last_name) if x) or str(u.id),
                                 "role": "Guruh admini"}
     except Exception as e:
-        logging.info("Adminlar ro'yxatini olib bo'lmadi (%s): %s", gid, e)
+        logging.warning("Adminlar ro'yxatini olib bo'lmadi (%s): %s", gid, e)
+        warning = ("Telegram guruh adminlari ro‘yxatini bermadi. Bot guruhda borligini va admin ekanini tekshiring "
+                   "(guruh «supergroup»ga aylangan bo‘lsa, guruhda /ulash ni qayta yozing).")
     kids: dict = {}
     for c in await db.fetch("SELECT c.name, cp.user_id FROM child_parents cp JOIN children c ON c.id = cp.child_id "
                             "WHERE c.group_id=?", gid):
@@ -3955,9 +3991,18 @@ async def api_coord_candidates(request: web.Request):
             people[pid]["role"] += " · " + role
         else:
             people[pid] = {"id": pid, "name": (r["parent_name"] if r and r["parent_name"] else "Ota-ona"), "role": role}
+    # guruhdagi tugmani bosib ro'yxatdan o'tganlar (farzandi hali tasdiqlanmagan bo'lsa ham) va so'rov yuborganlar
+    for r in await db.fetch("SELECT p.user_id, u.name FROM parent_groups p LEFT JOIN users u ON u.user_id = p.user_id "
+                            "WHERE p.group_id=? UNION SELECT l.user_id, COALESCE(u.name, l.parent_name) AS name "
+                            "FROM link_requests l LEFT JOIN users u ON u.user_id = l.user_id "
+                            "WHERE l.group_id=? AND l.status='pending'", gid, gid):
+        if r["user_id"] not in people:
+            people[r["user_id"]] = {"id": r["user_id"], "name": r["name"] or f"Foydalanuvchi {r['user_id']}",
+                                    "role": "Guruh orqali ro‘yxatdan o‘tgan"}
     cur = await get_coordinator(gid)
-    items = sorted(people.values(), key=lambda p: (0 if p["role"].startswith("Guruh admini") else 1, p["name"]))
-    return web.json_response({"items": items, "current": cur["user_id"] if cur else None})
+    items = sorted(people.values(), key=lambda p: (0 if p["role"].startswith("Guruh admini") else
+                                                   (1 if p["role"].startswith("Ota-ona") else 2), p["name"]))
+    return web.json_response({"items": items, "current": cur["user_id"] if cur else None, "warning": warning})
 
 
 async def api_coord_set(request: web.Request):
