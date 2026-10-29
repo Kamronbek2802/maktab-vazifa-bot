@@ -1000,7 +1000,7 @@ async function renderSchool(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.schoolPeriod = S.schoolPeriod || "week";
   v.innerHTML = `<div class="top"><h2 style="margin:0 0 10px">Maktab bo‘yicha</h2>
-      ${S.me.director ? `<div class="trow" style="margin:0 0 8px"><button class="btn2" id="openDyn" style="margin:0">📈 Dinamika</button><button class="btn2" id="openCoord" style="margin:0">👤 Koordinatorlar</button></div><div class="trow" style="margin:0 0 10px"><button class="btn2 ghost" id="schoolXls" style="margin:0">📥 Excel hisobot</button><button class="btn2 ghost" id="openTasks" style="margin:0">⚙️ Vazifalar</button></div>` : ""}
+      ${S.me.director ? `<div class="trow" style="margin:0 0 8px"><button class="btn2" id="openDyn" style="margin:0">📈 Dinamika</button><button class="btn2" id="openCoord" style="margin:0">👤 Koordinatorlar${S.me.pending_groups ? ` <span class="badge-n">${S.me.pending_groups}</span>` : ""}</button></div><div class="trow" style="margin:0 0 10px"><button class="btn2 ghost" id="schoolXls" style="margin:0">📥 Excel hisobot</button><button class="btn2 ghost" id="openTasks" style="margin:0">⚙️ Vazifalar</button></div>` : ""}
       <div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) =>
         `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div></div>
     <div id="schoolbody"><p class="note">Yuklanmoqda…</p></div>`;
@@ -1321,11 +1321,18 @@ async function renderCoord(){
       <p class="note" style="margin:0 0 10px">Har bir sinfda bot ma’lumotlarini faqat bitta koordinator tahrirlaydi: natijalarni tuzatish, ${wPhrase()}, dars jadvali, uy vazifasi, e’lonlar. Siz — direktor — hamma sinfni tahrirlay olasiz.</p></div>
     <div id="coordbody"><p class="note">Yuklanmoqda…</p></div>`;
   $("#cBack").onclick = () => { S.tab = "school"; render(); };
-  let d;
-  try { d = await api("/api/coordinators"); } catch(e){ $("#coordbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  let d, pend = { items:[] };
+  try { [d, pend] = await Promise.all([api("/api/coordinators"), api("/api/groups/pending")]); }
+  catch(e){ $("#coordbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  S.me.pending_groups = pend.items.length;
   const ini = n => esc((n || "?").trim().split(/\s+/).map(x => x[0]).slice(0, 2).join("").toUpperCase());
   const free = d.items.filter(x => !x.coordinator).length;
-  $("#coordbody").innerHTML = `${free ? `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>${free} ta sinfga hali koordinator tayinlanmagan.</div></div>` : ""}
+  $("#coordbody").innerHTML = `${pend.items.length ? `<h2>Tasdiqlash kutayotgan guruhlar <small class="h2s">${pend.items.length}</small></h2>
+      <p class="note" style="margin:-6px 0 10px">Botni kimdir yangi guruhga qo‘shdi. Tasdiqlamaguningizcha bot u yerda ishlamaydi; rad etsangiz, guruhdan chiqib ketadi.</p>
+      ${pend.items.map(g => `<section class="tcard"><div class="toprow"><b>${esc(g.title)}</b><span class="tnote">${esc(g.requested_at || "")}</span></div>
+        ${g.by ? `<p class="tnote" style="margin-top:4px">Qo‘shgan: ${esc(g.by)}</p>` : ""}
+        <div class="hwrow"><button class="hwsave" data-gok="${g.group_id}">✅ Tasdiqlash</button><button class="hwdel" data-gno="${g.group_id}">Rad etish</button></div></section>`).join("")}` : ""}
+    ${free ? `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>${free} ta sinfga hali koordinator tayinlanmagan.</div></div>` : ""}
     ${d.items.map(g => `<section class="tcard crd" data-g="${g.group_id}">
       <div class="toprow"><b>${esc(g.title)}</b><button class="minibtn" data-pick="${g.group_id}">${g.coordinator ? "O‘zgartirish" : "Tayinlash"}</button></div>
       ${g.coordinator ? `<div class="cur"><span class="ava">${ini(g.coordinator.name)}</span><div><div>${esc(g.coordinator.name)}</div><div class="tnote">Koordinator</div></div></div>`
@@ -1333,6 +1340,12 @@ async function renderCoord(){
       <div class="cbox"></div></section>`).join("") || `<p class="note">Hali guruhlar yo‘q. Botni sinf guruhiga qo‘shing.</p>`}
     <p class="note">Kerakli odam ro‘yxatda bo‘lmasa: sinf guruhida uning istalgan xabariga <b>javob</b> qilib <code>/koordinator</code> deb yozing.</p>`;
   document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => openPicker(+b.dataset.pick, d.items.find(x => x.group_id === +b.dataset.pick)));
+  document.querySelectorAll("[data-gok],[data-gno]").forEach(b => b.onclick = async () => {
+    const ok = !!b.dataset.gok, gid = +(b.dataset.gok || b.dataset.gno), g = pend.items.find(x => x.group_id === gid);
+    if (!(await confirmBox(ok ? `«${g.title}» guruhida bot ishlasinmi?` : `«${g.title}» rad etilsinmi? Bot guruhdan chiqib ketadi.`))) return;
+    try { const r = await api(`/api/groups/${gid}/decide`, { method:"POST", body:{ ok } }); haptic("medium"); toast(r.result); renderCoord(); }
+    catch(e){ toast(e.message); }
+  });
 }
 async function openPicker(gid, g){
   const box = document.querySelector(`[data-g="${gid}"] .cbox`);
@@ -1624,7 +1637,7 @@ function demoApi(path, opts){
   const q = new URLSearchParams(path.split("?")[1] || "");
   const wait = v => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 120));
   const p = path.split("?")[0];
-  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, requests:D.myReq || [], other_bot:{ url:"https://t.me/yuksalish_0sinf_bot?startapp", label:"0-sinflar" }, tasks:D.tasks, active:D.tasks.map(() => true), director:true, announcements: D.annRead ? [] : [{ id:2, title:"5-A sinf", text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20" }], wake_idx:0, book_idx:4,
+  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, requests:D.myReq || [], pending_groups:(D.pg ? D.pg.length : 1), other_bot:{ url:"https://t.me/yuksalish_0sinf_bot?startapp", label:"0-sinflar" }, tasks:D.tasks, active:D.tasks.map(() => true), director:true, announcements: D.annRead ? [] : [{ id:2, title:"5-A sinf", text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20" }], wake_idx:0, book_idx:4,
     parent:{ groups:D.groups }, children:D.kids, teacher_groups:[{ id:-1, title:"5-A sinf" },{ id:-2, title:"3-B sinf" },{ id:-3, title:"7-B sinf" }] });
   if (p === "/api/report" && (opts.method||"GET") === "GET") {
     const k = q.get("child_id")+q.get("day");
@@ -1694,6 +1707,9 @@ function demoApi(path, opts){
   if (p === "/api/announce") return wait({ id:3, sent:28, failed:0 });
   if (p.startsWith("/api/announce/")) { D.annRead = true; return wait({ ok:true }); }
   if (p === "/api/export") return wait({ ok:true });
+  if (p === "/api/groups/pending") { D.pg = D.pg || [{ group_id:-9, title:"8-V sinf ota-onalari", requested_at:"2026-10-29 15:31", by:"Sobirov Anvar" }]; return wait({ items:D.pg }); }
+  if (p.startsWith("/api/groups/")) { const gid = +p.split("/")[3]; const g = D.pg.find(x => x.group_id === gid); D.pg = D.pg.filter(x => x.group_id !== gid);
+    return wait({ ok:true, result: opts.body.ok ? `«${g.title}» tasdiqlandi` : `«${g.title}» rad etildi, bot guruhdan chiqdi` }); }
   if (p === "/api/coordinators" && (opts.method||"GET") === "GET") {
     D.coord = D.coord || { "-1": { id:900, name:"Tursunov Azizbek" }, "-3": { id:901, name:"Karimova Dilnoza" } };
     return wait({ directors:1, items:[["-1","5-A sinf"],["-2","3-B sinf"],["-3","7-B sinf"],["-4","9-A sinf"]].map(([id,t]) => ({ group_id:+id, title:t, coordinator:D.coord[id] || null })) });
