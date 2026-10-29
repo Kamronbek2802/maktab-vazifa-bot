@@ -62,10 +62,16 @@ TASKS = [
     "Ota-onaga yaxshilik qilish",
     "Ehson qilish (2 000 so‘m)",
 ]
+# Bot turi (Render → Environment → BOT_PROFILE). Bo'sh — asosiy maktab; "0" — 0-sinflar uchun alohida bot:
+# badantarbiya, ehson va insho yo'q. Har bir bot o'z tokeni va o'z bazasi bilan mustaqil ishlaydi.
+BOT_PROFILE = (os.getenv("BOT_PROFILE") or "").strip().lower()
+ZERO = BOT_PROFILE in ("0", "0sinf", "0-sinf", "zero")
+if ZERO:
+    TASKS = [t for t in TASKS if not t.startswith(("Badantarbiya", "Ehson"))]
 TASK_ACTIVE = [True] * len(TASKS)   # Direktor ilovada vazifani o'chirsa — False (tarix joyida qoladi)
 MAX_TASKS = 15
 WAKE_TASK_INDEX = 0          # Uyg'onish vaqti yoziladigan vazifa (0 = 1-vazifa). Kerak bo'lmasa: None
-BOOK_TASK_INDEX = 4          # Kitob betlari yoziladigan vazifa (4 = 5-vazifa). Kerak bo'lmasa: None
+BOOK_TASK_INDEX = next((i for i, t in enumerate(TASKS) if t.startswith("Kitob")), None)  # kitob betlari yoziladigan vazifa
 MONTHLY_SEND_HOUR = 9        # Oylik hisobot oyning oxirgi kuni DEADLINE_HOUR da yuboriladi; o'tkazib yuborilsa — 1-kuni shu soatda
 REMIND_HOUR = 10             # Shu soatda guruhga eslatma: hali topshirmagan ota-onalar belgilanadi (teg)
 PRIVATE_REMIND_HOUR = 18     # Shu soatda hali topshirmaganlarga shaxsiy eslatma
@@ -111,6 +117,15 @@ WEEKLY_ITEMS = {             # Haftalik baholar (faqat sinf rahbari qo'yadi, 100
     "insho": "Insho",        # 100 ball = 7 kunlik bitta vazifa og'irligi
     "xulq": "Xulq-atvor",
 }
+if ZERO:
+    WEEKLY_ITEMS.pop("insho")   # 0-sinflarda insho yo'q
+APP_SUBTITLE = "0-sinflar" if ZERO else ""
+# Ikkinchi bot (masalan 0-sinflar boti) — ilova tepasida unga o'tish tugmasi. Render → Environment:
+# OTHER_BOT = ikkinchi botning username'i (@ belgisisiz), OTHER_BOT_LABEL — tugma yozuvi (ixtiyoriy).
+OTHER_BOT = re.sub(r"[^A-Za-z0-9_]", "", (os.getenv("OTHER_BOT") or "").replace("https://t.me/", ""))
+OTHER_BOT_LABEL = (os.getenv("OTHER_BOT_LABEL") or ("1–11 sinflar" if ZERO else "0-sinflar")).strip()[:24]
+OTHER_BOT_URL = f"https://t.me/{OTHER_BOT}?startapp" if OTHER_BOT else ""
+WEEKLY_PHRASE = " va ".join(t.split("-")[0].lower() for t in WEEKLY_ITEMS.values())   # "insho va xulq" / "xulq"
 XULQ_NOTE = "Ustozga hurmat, o‘quvchilarga hurmat, maktab qoidalariga rioya qilish"
 TT_DAYS = 6                  # Dars jadvali: dushanba–shanba (shanba sukut bo'yicha o'chiq, admin yoqishi mumkin)
 TT_MAX_LESSONS = 10          # Kuniga eng ko'p darslar
@@ -582,7 +597,7 @@ async def period_scores(children: list, start, end) -> dict:
     days = max(0, (end - start).days + 1)
     ids = [c["id"] for c in children]
     out = {i: {"done": 0.0, "possible": 0.0, "submitted": 0, "full": 0, "pages": 0,
-               "insho": [], "xulq": []} for i in ids}
+               **{k: [] for k in WEEKLY_ITEMS}} for i in ids}
     if not ids or not days:
         for v in out.values():
             v["pct"] = 0
@@ -684,8 +699,9 @@ async def format_month_report(group_id: int, year: int, month: int) -> str:
         lines += ["", f"📈 Sinf o‘rtacha natijasi: <b>{cm['avg']}%</b>"]
         if BOOK_TASK_INDEX is not None:
             lines.append(f"📚 Jami o‘qilgan: <b>{cm['pages']} bet</b>")
-        lines += ["", "<i>Foiz — har bir vazifa ulushi bo‘yicha; insho va xulq (haftalik, 100 ballik) har biri "
-                  "7 kunlik bitta vazifa og‘irligida. To‘liq kun — barcha vazifalar ✅ bajarilgan kun.</i>"]
+        lines += ["", f"<i>Foiz — har bir vazifa ulushi bo‘yicha; {WEEKLY_PHRASE} (haftalik, 100 ballik) "
+                  f"{'har biri ' if len(WEEKLY_ITEMS) > 1 else ''}7 kunlik bitta vazifa og‘irligida. "
+                  "To‘liq kun — barcha vazifalar ✅ bajarilgan kun.</i>"]
     return signed("\n".join(lines))
 
 
@@ -1348,7 +1364,10 @@ async def start_private(message: Message, command: CommandObject):
     else:
         text += ("\n\nFarzandlaringiz turli guruhlarda o‘qisa, har bir guruhdagi «✍️ Vazifalarni belgilash» "
                  "tugmasini bir marta bosing. Har bir farzandning natijasi o‘z guruhiga yuboriladi.")
-    await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]))
+    rows = [[app_button()]]
+    if OTHER_BOT:
+        rows.append([InlineKeyboardButton(text=f"↗ {OTHER_BOT_LABEL} boti", url=OTHER_BOT_URL)])
+    await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
 
 
 @router.message(Command("myid"), F.chat.type == ChatType.PRIVATE)
@@ -1429,6 +1448,8 @@ async def api_me(request: web.Request):
         "admin_edit_days": ADMIN_EDIT_DAYS,
         "tasks": TASKS, "active": TASK_ACTIVE, "wake_idx": WAKE_TASK_INDEX, "book_idx": BOOK_TASK_INDEX,
         "director": is_director(user.id),
+        "weekly_items": WEEKLY_ITEMS, "subtitle": APP_SUBTITLE,
+        "other_bot": {"url": OTHER_BOT_URL, "label": OTHER_BOT_LABEL} if OTHER_BOT else None,
         "announcements": await unread_announcements(user.id),
         "parent": {"groups": groups} if (groups or children) else None,
         "children": children,
@@ -1664,7 +1685,7 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
             place, prev = i, (x["pct"], x["pages"])
         out.append({"place": place, "name": x["name"], "pct": x["pct"], "full": x["full"],
                     "submitted": x["submitted"], "done": x["done"], "pages": x["pages"],
-                    "insho": x["insho"], "xulq": x["xulq"], "me": x["id"] == highlight})
+                    "insho": x.get("insho"), "xulq": x.get("xulq"), "me": x["id"] == highlight})
     mine = next((x for x in out if x["me"]), None)
     group = await db.get_group(group_id)
     return {"period": period, "label": label, "days": days, "total": len(out),
@@ -2164,14 +2185,14 @@ async def api_grades_save(request: web.Request):
             if not 0 <= v <= 100:
                 raise ApiError(f"{title} bali 0 dan 100 gacha bo‘lishi kerak.")
             vals[item] = v
-        if vals["insho"] is None and vals["xulq"] is None:
+        if all(v is None for v in vals.values()):
             await db.execute("DELETE FROM weekly_grades WHERE child_id=? AND week=?", cid, w.isoformat())
             continue
         await db.execute(
             "INSERT INTO weekly_grades(child_id, week, insho, xulq, updated_at, updated_by) VALUES(?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(child_id, week) DO UPDATE SET insho=excluded.insho, xulq=excluded.xulq, "
             "updated_at=excluded.updated_at, updated_by=excluded.updated_by",
-            cid, w.isoformat(), vals["insho"], vals["xulq"], when, who)
+            cid, w.isoformat(), vals.get("insho"), vals.get("xulq"), when, who)
         saved += 1
     return web.json_response({"ok": True, "saved": saved, "week": w.isoformat()})
 
@@ -2661,11 +2682,11 @@ async def build_excel(group_ids: list, school_title: str) -> bytes:
         s_ = sc_m[c["id"]]
         rows_.append([c["name"], groups[c["group_id"]], pt.get(c["id"], 0), pw.get(c["id"], 0), pm_.get(c["id"], 0),
                       py_.get(c["id"], 0), bkc.get(c["id"], 0), s_["pct"], s_["full"], s_["submitted"],
-                      s_.get("insho"), s_.get("xulq")])
+                      *[s_.get(k) for k in WEEKLY_ITEMS]])
     table(ws, 1, ["O‘quvchi", "Sinf", "Bugun (bet)", "Shu hafta (bet)", f"{month_name} (bet)", "O‘quv yili (bet)",
                   "Tugatilgan kitoblar (yil)", f"{month_name}: natija, %", f"{month_name}: to‘liq kunlar",
-                  f"{month_name}: yuborilgan kunlar", "Insho (o‘rt.)", "Xulq (o‘rt.)"], rows_,
-          widths=[28, 14, 11, 13, 13, 14, 14, 14, 14, 14, 11, 11])
+                  f"{month_name}: yuborilgan kunlar", *[f"{t.split('-')[0]} (o‘rt.)" for t in WEEKLY_ITEMS.values()]], rows_,
+          widths=[28, 14, 11, 13, 13, 14, 14, 14, 14, 14] + [11] * len(WEEKLY_ITEMS))
     out = BytesIO()
     wb.save(out)
     return out.getvalue()
@@ -3626,7 +3647,7 @@ async def set_coordinator(bot: Bot, gid: int, user_id, name: str, by: int):
     try:
         kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
         await bot.send_message(user_id, f"🎉 Siz <b>{esc(title)}</b> guruhining koordinatori etib tayinlandingiz.\n\n"
-                               "Ilovada «Sinf» bo‘limi ochildi: natijalarni tuzatish, insho va xulq baholari, dars jadvali, "
+                               f"Ilovada «Sinf» bo‘limi ochildi: natijalarni tuzatish, {WEEKLY_PHRASE} baholari, dars jadvali, "
                                "uy vazifasi va e’lonlar endi sizda.", reply_markup=kb)
     except Exception as e:      # odam botga hali /start yozmagan bo'lishi mumkin
         logging.info("Koordinatorga shaxsiy xabar yetmadi: %s", e)
