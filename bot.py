@@ -228,6 +228,11 @@ CREATE TABLE IF NOT EXISTS homework (group_id INTEGER NOT NULL, day TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, text TEXT NOT NULL, author TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id INTEGER NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 CREATE TABLE IF NOT EXISTS coordinators (group_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, assigned_at TEXT, assigned_by INTEGER);
+CREATE TABLE IF NOT EXISTS child_parents (child_id INTEGER NOT NULL, user_id INTEGER NOT NULL, linked_at TEXT, approved_by INTEGER, PRIMARY KEY (child_id, user_id));
+CREATE TABLE IF NOT EXISTS link_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, user_id INTEGER NOT NULL, parent_name TEXT, child_id INTEGER, child_name TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by INTEGER, decided_at TEXT);
+CREATE TABLE IF NOT EXISTS users (user_id INTEGER PRIMARY KEY, name TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id INTEGER NOT NULL, status TEXT NOT NULL, note TEXT, marked_by INTEGER, updated_at TEXT, PRIMARY KEY (child_id, day));
+CREATE TABLE IF NOT EXISTS attendance_msgs (group_id INTEGER NOT NULL, day TEXT NOT NULL, message_id INTEGER, PRIMARY KEY (group_id, day));
 """
 
 PG_SCHEMA = """
@@ -252,6 +257,11 @@ CREATE TABLE IF NOT EXISTS homework (group_id BIGINT NOT NULL, day TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS announcements (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, text TEXT NOT NULL, author TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id BIGINT NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 CREATE TABLE IF NOT EXISTS coordinators (group_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name TEXT, assigned_at TEXT, assigned_by BIGINT);
+CREATE TABLE IF NOT EXISTS child_parents (child_id INTEGER NOT NULL, user_id BIGINT NOT NULL, linked_at TEXT, approved_by BIGINT, PRIMARY KEY (child_id, user_id));
+CREATE TABLE IF NOT EXISTS link_requests (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, user_id BIGINT NOT NULL, parent_name TEXT, child_id INTEGER, child_name TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by BIGINT, decided_at TEXT);
+CREATE TABLE IF NOT EXISTS users (user_id BIGINT PRIMARY KEY, name TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id BIGINT NOT NULL, status TEXT NOT NULL, note TEXT, marked_by BIGINT, updated_at TEXT, PRIMARY KEY (child_id, day));
+CREATE TABLE IF NOT EXISTS attendance_msgs (group_id BIGINT NOT NULL, day TEXT NOT NULL, message_id BIGINT, PRIMARY KEY (group_id, day));
 """
 
 
@@ -286,6 +296,7 @@ class DB:
                 await con.execute(PG_SCHEMA)
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS message_chat BIGINT")
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
+                await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS topic_id BIGINT")
             logging.info("Postgres bazasiga ulandi")
         else:
             import aiosqlite
@@ -299,6 +310,9 @@ class DB:
             for col, typ in (("pages", "INTEGER"), ("submitted_at", "TEXT"), ("message_chat", "INTEGER"), ("parent_name", "TEXT")):
                 if col not in cols:
                     await self.lite.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
+            g_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(groups)")).fetchall()}
+            if "topic_id" not in g_cols:
+                await self.lite.execute("ALTER TABLE groups ADD COLUMN topic_id INTEGER")
             await self.lite.commit()
             logging.info("SQLite bazasi: %s", SQLITE_PATH)
         # Eski versiyadan: har bir ota-onaning ulangan guruhini va farzandlari guruhlarini ko'chirish
@@ -307,7 +321,12 @@ class DB:
             "WHERE group_id IS NOT NULL ON CONFLICT DO NOTHING")
         await self.execute(
             "INSERT INTO parent_groups(user_id, group_id) SELECT DISTINCT parent_id, group_id FROM children "
-            "WHERE true ON CONFLICT DO NOTHING")
+            "WHERE parent_id > 0 ON CONFLICT DO NOTHING")
+        # Ota-onalar endi child_parents orqali bog'lanadi (bir bolaga bir nechta ota-ona). children.parent_id — "asosiy"
+        # ota-ona (0 — koordinator kiritgan, hali bog'lanmagan). Eski bog'lanishlar ko'chiriladi.
+        await self.execute(
+            "INSERT INTO child_parents(child_id, user_id, linked_at) SELECT id, parent_id, 'eski' FROM children "
+            "WHERE parent_id > 0 ON CONFLICT DO NOTHING")
         # "Topshirilgan" endi submitted_at bo'yicha aniqlanadi (eski yozuvlarda faqat message_id bo'lishi mumkin)
         await self.execute(
             "UPDATE reports SET submitted_at='—' WHERE message_id IS NOT NULL AND submitted_at IS NULL")
@@ -381,15 +400,34 @@ class DB:
 
     # --- farzandlar ---
     async def add_child(self, parent_id: int, group_id: int, name: str) -> dict:
-        return await self.insert_returning(
+        """parent_id=0 — koordinator ro'yxatga kiritgan, hali hech kim bog'lanmagan bola."""
+        row = await self.insert_returning(
             "INSERT INTO children(parent_id, group_id, name) VALUES(?, ?, ?) RETURNING id, name, group_id",
             parent_id, group_id, name)
+        if parent_id:
+            await self.link_parent(row["id"], parent_id)
+        return row
+
+    async def link_parent(self, child_id: int, user_id: int, approved_by=None):
+        await self.execute("INSERT INTO child_parents(child_id, user_id, linked_at, approved_by) VALUES(?, ?, ?, ?) "
+                           "ON CONFLICT DO NOTHING", child_id, user_id, now_local().isoformat(timespec="seconds"), approved_by)
+        await self.execute("UPDATE children SET parent_id=? WHERE id=? AND parent_id=0", user_id, child_id)
+
+    async def unlink_parent(self, child_id: int, user_id: int):
+        await self.execute("DELETE FROM child_parents WHERE child_id=? AND user_id=?", child_id, user_id)
+        other = await self.fetchrow("SELECT user_id FROM child_parents WHERE child_id=? ORDER BY linked_at LIMIT 1", child_id)
+        await self.execute("UPDATE children SET parent_id=? WHERE id=? AND parent_id=?",
+                           other["user_id"] if other else 0, child_id, user_id)
+
+    async def child_parent_ids(self, child_id: int) -> list:
+        return [r["user_id"] for r in await self.fetch("SELECT user_id FROM child_parents WHERE child_id=?", child_id)]
 
     async def children_of(self, parent_id: int):
-        """Ota-onaning barcha farzandlari (har biri o'z guruhi bilan)."""
+        """Ota-onaga bog'langan barcha farzandlar (har biri o'z guruhi bilan)."""
         return await self.fetch(
-            "SELECT c.id, c.name, c.group_id, COALESCE(g.title, 'Guruh') AS group_title FROM children c "
-            "LEFT JOIN groups g ON g.chat_id = c.group_id WHERE c.parent_id=? ORDER BY c.name", parent_id)
+            "SELECT c.id, c.name, c.group_id, COALESCE(g.title, 'Guruh') AS group_title FROM child_parents cp "
+            "JOIN children c ON c.id = cp.child_id LEFT JOIN groups g ON g.chat_id = c.group_id "
+            "WHERE cp.user_id=? ORDER BY c.name", parent_id)
 
     async def move_child(self, child_id: int, parent_id: int, group_id: int):
         child = await self.get_child(child_id, parent_id)
@@ -405,16 +443,24 @@ class DB:
         return await self.fetch("SELECT * FROM children WHERE group_id=? ORDER BY name", group_id)
 
     async def get_child(self, child_id: int, parent_id: int):
-        return await self.fetchrow("SELECT * FROM children WHERE id=? AND parent_id=?", child_id, parent_id)
+        return await self.fetchrow("SELECT c.* FROM children c JOIN child_parents cp ON cp.child_id = c.id "
+                                   "WHERE c.id=? AND cp.user_id=?", child_id, parent_id)
 
     async def get_child_any(self, child_id: int):
         return await self.fetchrow(
             "SELECT c.*, COALESCE(g.title, 'Guruh') AS group_title FROM children c "
             "LEFT JOIN groups g ON g.chat_id = c.group_id WHERE c.id=?", child_id)
 
+    async def delete_child_full(self, child_id: int):
+        for t in ("reports", "weekly_grades", "books", "child_parents", "attendance"):
+            await self.execute(f"DELETE FROM {t} WHERE child_id=?", child_id)
+        await self.execute("DELETE FROM link_requests WHERE child_id=?", child_id)
+        await self.execute("DELETE FROM children WHERE id=?", child_id)
+
     async def delete_child(self, child_id: int, parent_id: int):
         child = await self.get_child(child_id, parent_id)
         if child:
+            await self.execute("DELETE FROM child_parents WHERE child_id=?", child_id)
             await self.execute("DELETE FROM reports WHERE child_id=?", child_id)
             await self.execute("DELETE FROM weekly_grades WHERE child_id=?", child_id)
             await self.execute("DELETE FROM books WHERE child_id=?", child_id)
@@ -476,7 +522,8 @@ class DB:
             "INSERT INTO jobs_done(job, scope, day) VALUES(?, ?, ?) ON CONFLICT DO NOTHING", job, scope, day)
 
     async def parents_with_children(self):
-        return await self.fetch("SELECT id, name, parent_id, group_id FROM children ORDER BY parent_id, name")
+        return await self.fetch("SELECT c.id, c.name, cp.user_id AS parent_id, c.group_id FROM children c "
+                                "JOIN child_parents cp ON cp.child_id = c.id ORDER BY cp.user_id, c.name")
 
 
 db = DB()
@@ -1363,8 +1410,16 @@ def _public(rep: dict) -> dict:
     return {k: rep[k] for k in ("day", "tasks", "wake_time", "pages", "submitted_at")}
 
 
+async def remember_user(user):
+    """Ota-onaning Telegram ismi — koordinatorga tanish ko'rinishda chiqarish uchun."""
+    await db.execute("INSERT INTO users(user_id, name, updated_at) VALUES(?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET "
+                     "name=excluded.name, updated_at=excluded.updated_at", user.id,
+                     " ".join(x for x in (user.first_name, user.last_name) if x)[:80] or str(user.id), today())
+
+
 async def api_me(request: web.Request):
     user = request["user"]
+    await remember_user(user)
     groups = await db.parent_groups(user.id)
     children = await db.children_of(user.id)
     return web.json_response({
@@ -1377,6 +1432,9 @@ async def api_me(request: web.Request):
         "announcements": await unread_announcements(user.id),
         "parent": {"groups": groups} if (groups or children) else None,
         "children": children,
+        "requests": await db.fetch("SELECT r.id, r.group_id, COALESCE(c.name, r.child_name) AS child_name, g.title AS group_title "
+                                   "FROM link_requests r LEFT JOIN children c ON c.id = r.child_id JOIN groups g ON g.chat_id = r.group_id "
+                                   "WHERE r.user_id=? AND r.status='pending' ORDER BY r.id", user.id),
         "teacher_groups": await teacher_groups(request.app["bot"], user.id),
     })
 
@@ -1929,15 +1987,73 @@ async def api_rank(request: web.Request):
     return web.json_response(await class_ranking(gid, period, ym))
 
 
+MAX_PARENTS = 3       # bitta bolaga nechta ota-ona (ona, ota, buvi...) bog'lanishi mumkin
+
+
 async def api_add_child(request: web.Request):
+    """Eski usul (ism yozib qo'shish) endi so'rov bo'lib ketadi — koordinator tasdiqlaydi."""
     body = await request.json()
-    name = " ".join(str(body.get("name", "")).split())
-    if not 2 <= len(name) <= 60:
-        raise ApiError("Familiya va ismni yozing (2–60 belgi).")
-    gid = await _parent_group(request, body.get("group_id"))
-    child = await db.add_child(request["user"].id, gid, name)
-    group = await db.get_group(gid)
-    return web.json_response({**child, "group_title": group["title"]})
+    return await _create_link_request(request, body.get("group_id"), None, body.get("name"))
+
+
+async def api_roster_for_parent(request: web.Request):
+    """Ota-ona: sinf ro'yxati (faqat ismlar) — o'z farzandini tanlash uchun."""
+    gid = await _parent_group(request, request.query.get("group_id"))
+    uid = request["user"].id
+    linked = {r["child_id"]: r["n"] for r in await db.fetch(
+        "SELECT cp.child_id, COUNT(*) AS n FROM child_parents cp JOIN children c ON c.id = cp.child_id "
+        "WHERE c.group_id=? GROUP BY cp.child_id", gid)}
+    mine = {c["id"] for c in await db.children_of(uid)}
+    pend = {r["child_id"] for r in await db.fetch(
+        "SELECT child_id FROM link_requests WHERE user_id=? AND status='pending' AND child_id IS NOT NULL", uid)}
+    items = [{"id": c["id"], "name": c["name"], "mine": c["id"] in mine, "pending": c["id"] in pend,
+              "full": linked.get(c["id"], 0) >= MAX_PARENTS} for c in await db.group_children(gid)]
+    return web.json_response({"group_id": gid, "items": items})
+
+
+async def api_link_request(request: web.Request):
+    body = await request.json()
+    return await _create_link_request(request, body.get("group_id"), body.get("child_id"), body.get("child_name"))
+
+
+async def _create_link_request(request, group_id, child_id, child_name):
+    gid = await _parent_group(request, group_id)
+    user = request["user"]
+    uid = user.id
+    if child_id not in (None, ""):
+        child_id = _int(child_id, "farzand")
+        child = await db.fetchrow("SELECT * FROM children WHERE id=? AND group_id=?", child_id, gid)
+        if not child:
+            raise ApiError("Bu o‘quvchi sinf ro‘yxatida topilmadi.", 404)
+        if await db.get_child(child_id, uid):
+            raise ApiError("Siz bu farzandga allaqachon bog‘langansiz.")
+        if len(await db.child_parent_ids(child_id)) >= MAX_PARENTS:
+            raise ApiError("Bu o‘quvchiga ota-onalar bog‘lanib bo‘lgan. Koordinatorga murojaat qiling.")
+        child_name = None
+        dup = await db.fetchrow("SELECT id FROM link_requests WHERE user_id=? AND child_id=? AND status='pending'", uid, child_id)
+    else:
+        child_id = None
+        child_name = " ".join(str(child_name or "").split())
+        if not 2 <= len(child_name) <= 60:
+            raise ApiError("Farzandingizning familiyasi va ismini yozing (2–60 belgi).")
+        dup = await db.fetchrow("SELECT id FROM link_requests WHERE user_id=? AND group_id=? AND child_id IS NULL "
+                                "AND LOWER(child_name)=LOWER(?) AND status='pending'", uid, gid, child_name)
+    if dup:
+        raise ApiError("So‘rov allaqachon yuborilgan — koordinator tasdiqlashini kuting.")
+    pname = " ".join(x for x in (user.first_name, user.last_name) if x)[:80]
+    await remember_user(user)
+    row = await db.insert_returning(
+        "INSERT INTO link_requests(group_id, user_id, parent_name, child_id, child_name, created_at) "
+        "VALUES(?, ?, ?, ?, ?, ?) RETURNING id", gid, uid, pname, child_id, child_name,
+        now_local().strftime("%Y-%m-%d %H:%M"))
+    await notify_link_request(request.app["bot"], row["id"])
+    return web.json_response({"ok": True, "id": row["id"], "pending": True})
+
+
+async def api_link_cancel(request: web.Request):
+    rid = _int(request.match_info["req_id"])
+    await db.execute("DELETE FROM link_requests WHERE id=? AND user_id=? AND status='pending'", rid, request["user"].id)
+    return web.json_response({"ok": True})
 
 
 async def _parent_group(request, group_id) -> int:
@@ -1954,17 +2070,13 @@ async def _parent_group(request, group_id) -> int:
 
 
 async def api_move_child(request: web.Request):
-    child = await _own_child(request, request.match_info["child_id"])
-    body = await request.json()
-    gid = await _parent_group(request, body.get("group_id"))
-    await db.move_child(child["id"], request["user"].id, gid)
-    group = await db.get_group(gid)
-    return web.json_response({"id": child["id"], "name": child["name"], "group_id": gid, "group_title": group["title"]})
+    raise ApiError("Farzandning sinfini koordinator o‘zgartiradi.", 403)
 
 
 async def api_delete_child(request: web.Request):
-    await _own_child(request, request.match_info["child_id"])
-    await db.delete_child(int(request.match_info["child_id"]), request["user"].id)
+    """Ota-ona faqat o'z bog'lanishini bekor qiladi; bola va uning natijalari ro'yxatda qoladi."""
+    child = await _own_child(request, request.match_info["child_id"])
+    await db.unlink_parent(child["id"], request["user"].id)
     return web.json_response({"ok": True})
 
 
@@ -1987,9 +2099,13 @@ async def api_class(request: web.Request):
                       "done": task_counts(rep["tasks"])[0], "total": task_counts(rep["tasks"])[1] or n_active(),
                       "pages": rep["pages"] or 0})
     items.sort(key=lambda x: (not x["submitted"], x["name"]))
+    pending = (await db.fetchrow("SELECT COUNT(*) AS n FROM link_requests WHERE group_id=? AND status='pending'", gid))["n"]
+    unlinked = (await db.fetchrow("SELECT COUNT(*) AS n FROM children c WHERE c.group_id=? AND NOT EXISTS "
+                                  "(SELECT 1 FROM child_parents cp WHERE cp.child_id = c.id)", gid))["n"]
     return web.json_response({
         "today": {"total": len(items), "submitted": sum(x["submitted"] for x in items), "list": items},
         "month": await class_month(gid, *ym),
+        "roster": {"pending": pending, "unlinked": unlinked},
     })
 
 
@@ -2098,7 +2214,7 @@ async def api_tasks_save(request: web.Request):
 # ---------------------------- Kitoblar javoni ----------------------------
 async def _book_owned(request, book_id) -> dict:
     row = await db.fetchrow(
-        "SELECT b.* FROM books b JOIN children c ON c.id = b.child_id WHERE b.id=? AND c.parent_id=?",
+        "SELECT b.* FROM books b JOIN child_parents cp ON cp.child_id = b.child_id WHERE b.id=? AND cp.user_id=?",
         _int(book_id), request["user"].id)
     if not row:
         raise ApiError("Kitob topilmadi.", 404)
@@ -2277,7 +2393,8 @@ async def homework_block(gid: int, data: dict, d) -> str:
 # ---------------------------- E'lonlar ----------------------------
 async def group_parents(gid: int) -> list:
     rows = await db.fetch("SELECT user_id AS u FROM parent_groups WHERE group_id=? "
-                          "UNION SELECT parent_id AS u FROM children WHERE group_id=?", gid, gid)
+                          "UNION SELECT cp.user_id AS u FROM child_parents cp JOIN children c ON c.id = cp.child_id "
+                          "WHERE c.group_id=?", gid, gid)
     return sorted({r["u"] for r in rows})
 
 
@@ -2313,16 +2430,30 @@ async def api_announce_create(request: web.Request):
 async def api_announce_list(request: web.Request):
     gid = await _teacher_group(request, request.query.get("group_id"))
     parents = await group_parents(gid)
-    names: dict = {}
-    for c in await db.fetch("SELECT name, parent_id FROM children WHERE group_id=? ORDER BY name", gid):
-        names.setdefault(c["parent_id"], []).append(c["name"])
+    labels = await parent_labels(gid, parents)
     out = []
     for a in await db.fetch("SELECT * FROM announcements WHERE group_id=? ORDER BY id DESC LIMIT 20", gid):
-        read = {r["user_id"] for r in await db.fetch("SELECT user_id FROM ann_reads WHERE ann_id=?", a["id"])}
-        unread = [", ".join(names.get(p, [])) or "ota-ona" for p in parents if p not in read]
+        read = {r["user_id"]: r["read_at"] for r in await db.fetch("SELECT user_id, read_at FROM ann_reads WHERE ann_id=?", a["id"])}
+        unread = [labels[p] for p in parents if p not in read]
+        readers = sorted(({"name": labels[p], "at": read[p][11:16] if len(read[p]) >= 16 else read[p]}
+                          for p in parents if p in read), key=lambda x: x["name"])
         out.append({"id": a["id"], "text": a["text"], "author": a["author"], "created_at": a["created_at"],
-                    "total": len(parents), "read": sum(1 for p in parents if p in read), "unread": sorted(unread)})
+                    "total": len(parents), "read": len(readers), "unread": sorted(unread), "readers": readers})
     return web.json_response({"items": out})
+
+
+async def parent_labels(gid: int, parents) -> dict:
+    """Ota-onani tanish ko'rinishda: "Farzand ismi (ota-onaning Telegram ismi)"."""
+    kids: dict = {}
+    for r in await db.fetch("SELECT c.name, cp.user_id FROM child_parents cp JOIN children c ON c.id = cp.child_id "
+                            "WHERE c.group_id=? ORDER BY c.name", gid):
+        kids.setdefault(r["user_id"], []).append(r["name"])
+    names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")} if parents else {}
+    out = {}
+    for p in parents:
+        k, n = ", ".join(kids.get(p, [])), names.get(p)
+        out[p] = f"{k} ({n})" if k and n else (f"{k} (ota-ona)" if k else (n or "Ota-ona"))
+    return out
 
 
 async def mark_read(ann_id: int, user_id: int):
@@ -2344,7 +2475,7 @@ async def unread_announcements(user_id: int) -> list:
     rows = await db.fetch(
         "SELECT a.id, a.text, a.author, a.created_at, g.title FROM announcements a JOIN groups g ON g.chat_id = a.group_id "
         "WHERE a.created_at >= ? AND a.group_id IN (SELECT group_id FROM parent_groups WHERE user_id=? "
-        "UNION SELECT group_id FROM children WHERE parent_id=?) "
+        "UNION SELECT c.group_id FROM children c JOIN child_parents cp ON cp.child_id = c.id WHERE cp.user_id=?) "
         "AND a.id NOT IN (SELECT ann_id FROM ann_reads WHERE user_id=?) ORDER BY a.id DESC LIMIT 5",
         since, user_id, user_id, user_id)
     return rows
@@ -2581,7 +2712,7 @@ async def cmd_excel(message: Message, bot: Bot):
 # ---------------------------- Zaxira nusxa ----------------------------
 BACKUP_TABLES = ["groups", "parents", "parent_groups", "children", "reports", "monthly_sent", "jobs_done", "timetable",
                  "weekly_grades", "live_status", "msg_rotation", "settings", "books", "homework", "announcements",
-                 "ann_reads", "coordinators"]
+                 "ann_reads", "coordinators", "child_parents", "link_requests", "users", "attendance", "attendance_msgs"]
 
 
 async def build_backup() -> bytes:
@@ -2629,7 +2760,7 @@ async def restore_backup(path: str):
             await db.execute(f"INSERT INTO {tname}({', '.join(cols)}) VALUES({', '.join('?' * len(cols))})",
                              *[row[c] for c in cols])
     if db.pg:
-        for tname in ("children", "books", "announcements"):
+        for tname in ("children", "books", "announcements", "link_requests"):
             await db.execute(f"SELECT setval(pg_get_serial_sequence('{tname}', 'id'), "
                              f"COALESCE((SELECT MAX(id) FROM {tname}), 1))")
     await db.close()
@@ -2720,8 +2851,9 @@ async def weekly_report_text(child: dict, ws, we, cw: dict, pw: dict) -> str:
 
 
 async def _children_with_groups(where: str = "", *args) -> list:
-    return await db.fetch("SELECT c.id, c.name, c.parent_id, c.group_id, g.title AS group_title FROM children c "
-                          "JOIN groups g ON g.chat_id = c.group_id " + where + " ORDER BY c.parent_id, c.name", *args)
+    return await db.fetch("SELECT c.id, c.name, cp.user_id AS parent_id, c.group_id, g.title AS group_title FROM children c "
+                          "JOIN child_parents cp ON cp.child_id = c.id "
+                          "JOIN groups g ON g.chat_id = c.group_id " + where + " ORDER BY cp.user_id, c.name", *args)
 
 
 async def send_weekly_reports(bot: Bot, we):
@@ -2733,7 +2865,11 @@ async def send_weekly_reports(bot: Bot, we):
         "SELECT DISTINCT child_id FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
         (we - timedelta(days=27)).isoformat(), key)}      # oxirgi 4 haftada umuman yubormaganlarga yuborilmaydi
     cache: dict = {}
-    for c in await _children_with_groups():
+    rows = await _children_with_groups()
+    last_of = {}
+    for i, c in enumerate(rows):
+        last_of[c["id"]] = i          # bola bo'yicha belgi — barcha ota-onalariga yuborilgandan keyin qo'yiladi
+    for i, c in enumerate(rows):
         if c["id"] in already or c["id"] not in active:
             continue
         gid = c["group_id"]
@@ -2749,13 +2885,14 @@ async def send_weekly_reports(bot: Bot, we):
             continue          # keyingi daqiqada qayta urinadi (belgi qo'yilmadi)
         except Exception as e:
             logging.info("Haftalik hisobot %s ga yetmadi: %s", c["parent_id"], e)
-        await db.mark_job("weekly", c["id"], key)
+        if last_of[c["id"]] == i:
+            await db.mark_job("weekly", c["id"], key)
         await asyncio.sleep(0.05)
 
 
 @router.message(Command("haftalik"), F.chat.type == ChatType.PRIVATE)
 async def cmd_weekly(message: Message):
-    kids = await _children_with_groups("WHERE c.parent_id=?", message.from_user.id)
+    kids = await _children_with_groups("WHERE cp.user_id=?", message.from_user.id)
     if not kids:
         await message.answer("Avval ilovada farzandingizni qo‘shing.",
                              reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
@@ -3056,9 +3193,7 @@ async def send_certificates(bot: Bot, gid: int, year: int, month: int, only_to=N
         fname = f"sertifikat_{kind}_{kid['id']}.png"
         targets = [only_to] if only_to else [gid]
         if not only_to:
-            child = await db.get_child_any(kid["id"])
-            if child and child.get("parent_id"):
-                targets.append(child["parent_id"])
+            targets += await db.child_parent_ids(kid["id"])
         for chat in targets:
             try:
                 await bot.send_photo(chat, BufferedInputFile(png, filename=fname), caption=caption)
@@ -3091,6 +3226,377 @@ async def cmd_certificates(message: Message, command: CommandObject, bot: Bot):
     if not total:
         await message.answer(f"{MONTHS[ym[1]]} oyida sertifikat shartiga yetgan o‘quvchi yo‘q "
                              f"(natija kamida {CERT_MIN_PCT}% yoki kamida {CERT_MIN_PAGES} bet).")
+
+
+# ---------------------------- "Muhim xabarlar" bo'limi (forum mavzusi) ----------------------------
+# Guruhda Topics yoqilgan bo'lsa, botning BARCHA guruh xabarlari tanlangan bo'limga ketadi.
+# Bo'lim: koordinator/direktor o'sha bo'lim ichida /muhim yozadi; yoki nomida "muhim" bo'lgan bo'lim o'zi aniqlanadi.
+_topics: dict = {}        # group_id -> message_thread_id
+
+
+async def load_topics():
+    _topics.clear()
+    for r in await db.fetch("SELECT chat_id, topic_id FROM groups WHERE topic_id IS NOT NULL"):
+        _topics[r["chat_id"]] = r["topic_id"]
+
+
+async def set_topic(gid: int, thread_id):
+    await db.execute("UPDATE groups SET topic_id=? WHERE chat_id=?", thread_id, gid)
+    if thread_id:
+        _topics[gid] = thread_id
+    else:
+        _topics.pop(gid, None)
+
+
+try:
+    from aiogram.client.session.middlewares.base import BaseRequestMiddleware
+except Exception:          # juda eski aiogram
+    BaseRequestMiddleware = object
+
+
+class TopicMiddleware(BaseRequestMiddleware):
+    """Guruhga yuborilayotgan xabarga (bo'lim ko'rsatilmagan va javob bo'lmasa) "Muhim xabarlar" bo'limini qo'shadi.
+    Bo'lim o'chirib yuborilgan bo'lsa — bir marta umumiy chatga qayta yuboradi va sozlamani tozalaydi."""
+    async def __call__(self, make_request, bot, method):
+        chat = getattr(method, "chat_id", None)
+        injected = False
+        if (isinstance(chat, int) and chat < 0 and chat in _topics
+                and "message_thread_id" in type(method).model_fields and getattr(method, "message_thread_id", None) is None
+                and getattr(method, "reply_parameters", None) is None and getattr(method, "reply_to_message_id", None) is None):
+            method.message_thread_id = _topics[chat]
+            injected = True
+        try:
+            return await make_request(bot, method)
+        except TelegramBadRequest as e:
+            if injected and "thread" in str(e).lower():
+                logging.warning("%s guruhidagi bo'lim topilmadi — umumiy chatga yuborildi", chat)
+                method.message_thread_id = None
+                try:
+                    await set_topic(chat, None)
+                except Exception:
+                    _topics.pop(chat, None)
+                return await make_request(bot, method)
+            raise
+
+
+@router.message(Command("muhim"), F.chat.type.in_(GROUP_TYPES))
+async def cmd_topic(message: Message, command: CommandObject, bot: Bot):
+    await db.save_group(message.chat.id, message.chat.title or "Guruh")
+    if not await is_admin(message, bot):
+        await message.reply("Bu buyruq faqat sinf koordinatori va direktor uchun.")
+        return
+    arg = (command.args or "").strip().lower()
+    if arg in ("o‘chirish", "o'chirish", "ochirish", "umumiy", "off"):
+        await set_topic(message.chat.id, None)
+        await message.reply("Bot xabarlari endi guruhning umumiy qismiga yuboriladi.")
+        return
+    if not message.is_topic_message or not message.message_thread_id:
+        cur = _topics.get(message.chat.id)
+        await message.reply(("Hozir bot xabarlari tanlangan bo‘limga ketmoqda.\n\n" if cur else "") +
+                            "Bo‘limni tanlash uchun «Muhim xabarlar» bo‘limini oching va o‘sha yerda <code>/muhim</code> deb yozing.\n"
+                            "Umumiy qismga qaytarish: <code>/muhim o‘chirish</code>")
+        return
+    await set_topic(message.chat.id, message.message_thread_id)
+    await message.reply("✅ Endi botning barcha xabarlari (natijalar, eslatmalar, hisobotlar, dars holati) shu bo‘limga yuboriladi.")
+
+
+# ---------------------------- Sinf ro'yxati va ota-onani bog'lash ----------------------------
+# Koordinator o'quvchilar ro'yxatini kiritadi; ota-ona ro'yxatdan farzandini tanlaydi; koordinator tasdiqlaydi.
+def link_keyboard(rid: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"lr:ok:{rid}"),
+        InlineKeyboardButton(text="❌ Rad etish", callback_data=f"lr:no:{rid}")]])
+
+
+async def _link_request_row(rid: int):
+    return await db.fetchrow(
+        "SELECT r.*, c.name AS roster_name, g.title AS group_title FROM link_requests r "
+        "LEFT JOIN children c ON c.id = r.child_id JOIN groups g ON g.chat_id = r.group_id WHERE r.id=?", rid)
+
+
+async def notify_link_request(bot: Bot, rid: int):
+    r = await _link_request_row(rid)
+    if not r:
+        return
+    coord = await get_coordinator(r["group_id"])
+    to = [coord["user_id"]] if coord else sorted(DIRECTOR_IDS)
+    who = f'<a href="tg://user?id={r["user_id"]}">{esc(r["parent_name"] or "Ota-ona")}</a>'
+    if r["child_id"]:
+        text = f"👪 <b>Yangi so‘rov — {esc(r['group_title'])}</b>\n\n{who} o‘zini <b>{esc(r['roster_name'])}</b>ning ota-onasi deb belgiladi."
+    else:
+        text = (f"👪 <b>Yangi so‘rov — {esc(r['group_title'])}</b>\n\n{who} farzandini ro‘yxatda topmadi va shunday yozdi: "
+                f"<b>{esc(r['child_name'])}</b>.\nTasdiqlasangiz, shu ism bilan ro‘yxatga qo‘shiladi. Ismni tuzatish uchun ilovadagi "
+                "Sinf → O‘quvchilar ro‘yxati bo‘limidan foydalaning.")
+    for uid in to:
+        try:
+            await bot.send_message(uid, text, reply_markup=link_keyboard(rid))
+        except Exception as e:
+            logging.info("Bog'lash so'rovi %s ga yetmadi: %s", uid, e)
+
+
+async def decide_link(bot: Bot, rid: int, ok: bool, by: int, name: str = None, child_id=None) -> str:
+    """So'rovni tasdiqlash/rad etish. Natija — qisqa izoh."""
+    r = await _link_request_row(rid)
+    if not r or r["status"] != "pending":
+        raise ApiError("So‘rov topilmadi yoki allaqachon ko‘rib chiqilgan.", 404)
+    stamp = now_local().strftime("%Y-%m-%d %H:%M")
+    if not ok:
+        await db.execute("UPDATE link_requests SET status='rejected', decided_by=?, decided_at=? WHERE id=?", by, stamp, rid)
+        try:
+            await bot.send_message(r["user_id"], f"❌ «{esc(r['group_title'])}» sinfi bo‘yicha so‘rovingiz rad etildi. "
+                                   "Savol bo‘lsa, sinf koordinatoriga murojaat qiling.")
+        except Exception:
+            pass
+        return "rad etildi"
+    cid = child_id or r["child_id"]
+    if cid:
+        child = await db.fetchrow("SELECT * FROM children WHERE id=? AND group_id=?", cid, r["group_id"])
+        if not child:
+            raise ApiError("O‘quvchi ro‘yxatda topilmadi.", 404)
+    else:
+        nm = " ".join(str(name or r["child_name"] or "").split())
+        if not 2 <= len(nm) <= 60:
+            raise ApiError("O‘quvchining familiyasi va ismini yozing.")
+        child = await db.add_child(0, r["group_id"], nm)
+        cid = child["id"]
+    if len(await db.child_parent_ids(cid)) >= MAX_PARENTS:
+        raise ApiError(f"Bu o‘quvchiga {MAX_PARENTS} ta ota-ona bog‘langan. Avval birini olib tashlang.")
+    await db.link_parent(cid, r["user_id"], by)
+    await db.link_parent_group(r["user_id"], r["group_id"])
+    await db.execute("UPDATE link_requests SET status='approved', decided_by=?, decided_at=?, child_id=? WHERE id=?",
+                     by, stamp, cid, rid)
+    try:
+        kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("✍️ Belgilash")]]) if BASE_URL else None
+        await bot.send_message(r["user_id"], f"✅ Siz <b>{esc(child['name'])}</b> ({esc(r['group_title'])}) bilan bog‘landingiz. "
+                               "Endi har kuni vazifalarni belgilashingiz mumkin.", reply_markup=kb)
+    except Exception:
+        pass
+    return f"tasdiqlandi: {child['name']}"
+
+
+@router.callback_query(F.data.startswith("lr:"))
+async def cb_link(call: CallbackQuery, bot: Bot):
+    try:
+        _, act, rid = call.data.split(":")
+        rid = int(rid)
+    except ValueError:
+        await call.answer()
+        return
+    r = await _link_request_row(rid)
+    if not r:
+        await call.answer("So‘rov topilmadi.", show_alert=True)
+        return
+    if not any(g["id"] == r["group_id"] for g in await teacher_groups(bot, call.from_user.id)):
+        await call.answer("Buni faqat shu sinf koordinatori qila oladi.", show_alert=True)
+        return
+    try:
+        res = await decide_link(bot, rid, act == "ok", call.from_user.id)
+    except ApiError as e:
+        await call.answer(str(e), show_alert=True)
+        return
+    await call.answer("Bajarildi")
+    try:
+        await call.message.edit_text(f"{call.message.html_text}\n\n<b>{'✅' if act == 'ok' else '❌'} {esc(res)}</b>")
+    except Exception:
+        pass
+
+
+async def api_roster_get(request: web.Request):
+    gid = await _teacher_group(request, request.query.get("group_id"))
+    links: dict = {}
+    for r in await db.fetch("SELECT cp.child_id, cp.user_id, u.name FROM child_parents cp JOIN children c ON c.id = cp.child_id "
+                            "LEFT JOIN users u ON u.user_id = cp.user_id WHERE c.group_id=? ORDER BY cp.linked_at", gid):
+        links.setdefault(r["child_id"], []).append({"id": r["user_id"], "name": r["name"] or "Ota-ona"})
+    kids = [{"id": c["id"], "name": c["name"], "parents": links.get(c["id"], [])} for c in await db.group_children(gid)]
+    reqs = await db.fetch("SELECT r.id, r.user_id, r.parent_name, r.child_id, COALESCE(c.name, r.child_name) AS child_name, "
+                          "r.child_id IS NULL AS is_new, r.created_at FROM link_requests r LEFT JOIN children c ON c.id = r.child_id "
+                          "WHERE r.group_id=? AND r.status='pending' ORDER BY r.id", gid)
+    for x in reqs:
+        x["is_new"] = bool(x["is_new"])
+    return web.json_response({"children": kids, "requests": reqs, "max_parents": MAX_PARENTS})
+
+
+def _norm_name(s: str) -> str:
+    return " ".join(str(s or "").replace("ʻ", "‘").replace("'", "‘").replace("`", "‘").split()).lower()
+
+
+async def api_roster_add(request: web.Request):
+    body = await request.json()
+    gid = await _teacher_group(request, body.get("group_id"))
+    raw = body.get("names")
+    lines = raw if isinstance(raw, list) else str(raw or "").splitlines()
+    have = {_norm_name(c["name"]) for c in await db.group_children(gid)}
+    added, skipped = [], []
+    for ln in lines[:200]:
+        nm = re.sub(r"^\s*\d+[.)]\s*", "", " ".join(str(ln).split()))   # "1. Aliyev Sardor" -> "Aliyev Sardor"
+        if not nm:
+            continue
+        if not 2 <= len(nm) <= 60 or _norm_name(nm) in have:
+            skipped.append(nm)
+            continue
+        await db.add_child(0, gid, nm)
+        have.add(_norm_name(nm))
+        added.append(nm)
+    return web.json_response({"added": len(added), "skipped": skipped})
+
+
+async def _roster_child(request, child_id) -> dict:
+    child = await db.fetchrow("SELECT * FROM children WHERE id=?", _int(child_id))
+    if not child:
+        raise ApiError("O‘quvchi topilmadi.", 404)
+    await _teacher_group(request, child["group_id"])
+    return child
+
+
+async def api_roster_update(request: web.Request):
+    child = await _roster_child(request, request.match_info["child_id"])
+    body = await request.json()
+    if "name" in body:
+        nm = " ".join(str(body["name"]).split())
+        if not 2 <= len(nm) <= 60:
+            raise ApiError("Familiya va ismni yozing (2–60 belgi).")
+        await db.execute("UPDATE children SET name=? WHERE id=?", nm, child["id"])
+    if body.get("group_id") not in (None, "") and int(body["group_id"]) != child["group_id"]:
+        gid = await _teacher_group(request, body["group_id"])
+        await db.execute("UPDATE reports SET message_chat=? WHERE child_id=? AND message_id IS NOT NULL AND message_chat IS NULL",
+                         child["group_id"], child["id"])
+        await db.execute("UPDATE children SET group_id=? WHERE id=?", gid, child["id"])
+        for pid in await db.child_parent_ids(child["id"]):
+            await db.link_parent_group(pid, gid)
+    return web.json_response({"ok": True})
+
+
+async def api_roster_delete(request: web.Request):
+    child = await _roster_child(request, request.match_info["child_id"])
+    await db.delete_child_full(child["id"])
+    return web.json_response({"ok": True})
+
+
+async def api_roster_unlink(request: web.Request):
+    child = await _roster_child(request, request.match_info["child_id"])
+    await db.unlink_parent(child["id"], _int(request.match_info["user_id"]))
+    return web.json_response({"ok": True})
+
+
+async def api_link_decide(request: web.Request):
+    rid = _int(request.match_info["req_id"])
+    r = await _link_request_row(rid)
+    if not r:
+        raise ApiError("So‘rov topilmadi.", 404)
+    await _teacher_group(request, r["group_id"])
+    body = await request.json()
+    cid = body.get("child_id")
+    res = await decide_link(request.app["bot"], rid, bool(body.get("ok")), request["user"].id,
+                            name=body.get("name"), child_id=_int(cid) if cid not in (None, "") else None)
+    return web.json_response({"ok": True, "result": res})
+
+
+# ---------------------------- Davomat (faqat koordinator / direktor) ----------------------------
+ATT_STATUS = {"present": "keldi", "excused": "sababli", "unexcused": "sababsiz"}
+
+
+def _uz_long_date(iso: str) -> str:
+    d = datetime.strptime(iso, "%Y-%m-%d").date()
+    return f"{d.day}-{UZ_MONTHS_GEN[d.month]}, {WEEKDAYS_GEN[d.weekday()]}"
+
+
+async def attendance_text(gid: int, day: str) -> str:
+    g = await db.get_group(gid)
+    kids = await db.group_children(gid)
+    rows = {r["child_id"]: r for r in await db.fetch("SELECT * FROM attendance WHERE group_id=? AND day=?", gid, day)}
+    absent = [(c["name"], rows[c["id"]]) for c in kids if c["id"] in rows and rows[c["id"]]["status"] != "present"]
+    present = sum(1 for c in kids if c["id"] in rows and rows[c["id"]]["status"] == "present")
+    exc = sum(1 for _, r in absent if r["status"] == "excused")
+    lines = [f"📋 <b>Davomat — {esc(g['title'] if g else 'Sinf')}</b>", f"📅 {_uz_long_date(day)}", "",
+             f"✅ Keldi: <b>{present}</b> / {len(kids)}"]
+    if absent:
+        lines += [f"❌ Kelmadi: <b>{len(absent)}</b> (sababli {exc}, sababsiz {len(absent) - exc})", "",
+                  "<b>Kelmaganlar:</b>"]
+        for i, (name, r) in enumerate(absent, 1):
+            note = f" — {esc(r['note'])}" if r["note"] else ""
+            lines.append(f"{i}. {esc(name)} — <i>{ATT_STATUS[r['status']]}</i>{note}")
+    else:
+        lines += ["", "🎉 Barcha o‘quvchilar darsda!"]
+    return signed("\n".join(lines))
+
+
+async def publish_attendance(bot: Bot, gid: int, day: str) -> bool:
+    """Guruhga davomat xabari: shu kun uchun avval yuborilgan bo'lsa — o'sha xabar yangilanadi."""
+    text = await attendance_text(gid, day)
+    prev = await db.fetchrow("SELECT message_id FROM attendance_msgs WHERE group_id=? AND day=?", gid, day)
+    async with group_lock(gid):
+        if prev and prev["message_id"]:
+            try:
+                await bot.edit_message_text(text, chat_id=gid, message_id=prev["message_id"])
+                return True
+            except TelegramBadRequest as e:
+                if "not modified" in str(e).lower():
+                    return True
+            except Exception:
+                pass
+        msg = await bot.send_message(gid, text)
+    await db.execute("INSERT INTO attendance_msgs(group_id, day, message_id) VALUES(?, ?, ?) "
+                     "ON CONFLICT(group_id, day) DO UPDATE SET message_id=excluded.message_id", gid, day, msg.message_id)
+    return True
+
+
+async def api_attendance_get(request: web.Request):
+    gid = await _teacher_group(request, request.query.get("group_id"))
+    day = _admin_day(request.query.get("day") or today())
+    rows = {r["child_id"]: r for r in await db.fetch("SELECT * FROM attendance WHERE group_id=? AND day=?", gid, day)}
+    kids = [{"id": c["id"], "name": c["name"], "status": (rows.get(c["id"]) or {}).get("status"),
+             "note": (rows.get(c["id"]) or {}).get("note") or ""} for c in await db.group_children(gid)]
+    sent = bool(await db.fetchrow("SELECT 1 AS x FROM attendance_msgs WHERE group_id=? AND day=?", gid, day))
+    d = datetime.strptime(day, "%Y-%m-%d").date()
+    start, end = d.replace(day=1).isoformat(), f"{d.year:04d}-{d.month:02d}-31"
+    month: dict = {}
+    for r in await db.fetch("SELECT a.child_id, a.status, c.name FROM attendance a JOIN children c ON c.id = a.child_id "
+                            "WHERE a.group_id=? AND a.day BETWEEN ? AND ?", gid, start, end):
+        m = month.setdefault(r["child_id"], {"name": r["name"], "excused": 0, "unexcused": 0, "present": 0})
+        m[r["status"]] += 1
+    marked_days = (await db.fetchrow("SELECT COUNT(DISTINCT day) AS n FROM attendance WHERE group_id=? AND day BETWEEN ? AND ?",
+                                     gid, start, end))["n"]
+    summary = sorted((v for v in month.values() if v["excused"] or v["unexcused"]),
+                     key=lambda v: (-(v["excused"] + v["unexcused"]), v["name"]))
+    return web.json_response({"day": day, "today": today(), "children": kids, "marked": bool(rows), "sent": sent,
+                              "month": {"label": f"{MONTHS[d.month]} {d.year}", "days": marked_days, "absent": summary},
+                              "min_day": (now_local().date() - timedelta(days=ADMIN_EDIT_DAYS)).isoformat()})
+
+
+async def api_attendance_save(request: web.Request):
+    body = await request.json()
+    gid = await _teacher_group(request, body.get("group_id"))
+    day = _admin_day(str(body.get("day") or today()))
+    kids = {c["id"]: c for c in await db.group_children(gid)}
+    items = body.get("items") or []
+    if not isinstance(items, list) or not items:
+        raise ApiError("Ro‘yxat bo‘sh.")
+    clean = []
+    for it in items:
+        cid = _int(it.get("child_id"), "o‘quvchi")
+        if cid not in kids:
+            raise ApiError("O‘quvchi bu sinfda topilmadi.", 404)
+        st = it.get("status")
+        if st not in ATT_STATUS:
+            raise ApiError(f"{kids[cid]['name']}: kelmagan bo‘lsa — «sababli» yoki «sababsiz»ni tanlang.")
+        note = " ".join(str(it.get("note") or "").split())[:200] if st != "present" else ""
+        clean.append((cid, st, note))
+    stamp = now_local().isoformat(timespec="seconds")
+    uid = request["user"].id
+    for cid, st, note in clean:
+        await db.execute(
+            "INSERT INTO attendance(child_id, day, group_id, status, note, marked_by, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(child_id, day) DO UPDATE SET group_id=excluded.group_id, status=excluded.status, note=excluded.note, "
+            "marked_by=excluded.marked_by, updated_at=excluded.updated_at", cid, day, gid, st, note or None, uid, stamp)
+    sent = False
+    if body.get("send", True):
+        try:
+            sent = await publish_attendance(request.app["bot"], gid, day)
+        except Exception:
+            logging.exception("Davomatni %s guruhga yuborib bo'lmadi", gid)
+            raise ApiError("Saqlandi, lekin guruhga yuborib bo‘lmadi. Bot guruhda admin ekanini tekshiring.", 502)
+    absent = sum(1 for _, st, _ in clean if st != "present")
+    return web.json_response({"ok": True, "sent": sent, "present": len(clean) - absent, "absent": absent})
 
 
 # ---------------------------- Sinf koordinatorlari ----------------------------
@@ -3152,11 +3658,13 @@ async def api_coord_candidates(request: web.Request):
     except Exception as e:
         logging.info("Adminlar ro'yxatini olib bo'lmadi (%s): %s", gid, e)
     kids: dict = {}
-    for c in await db.group_children(gid):
-        kids.setdefault(c["parent_id"], []).append(c["name"])
+    for c in await db.fetch("SELECT c.name, cp.user_id FROM child_parents cp JOIN children c ON c.id = cp.child_id "
+                            "WHERE c.group_id=?", gid):
+        kids.setdefault(c["user_id"], []).append(c["name"])
     for pid, names in kids.items():
-        r = await db.fetchrow("SELECT r.parent_name FROM reports r JOIN children c ON c.id = r.child_id "
-                              "WHERE c.parent_id=? AND r.parent_name IS NOT NULL ORDER BY r.day DESC LIMIT 1", pid)
+        r = await db.fetchrow("SELECT name AS parent_name FROM users WHERE user_id=?", pid) or \
+            await db.fetchrow("SELECT r.parent_name FROM reports r JOIN child_parents cp ON cp.child_id = r.child_id "
+                              "WHERE cp.user_id=? AND r.parent_name IS NOT NULL ORDER BY r.day DESC LIMIT 1", pid)
         role = "Ota-ona: " + ", ".join(sorted(names))
         if pid in people:
             people[pid]["role"] += " · " + role
@@ -3277,6 +3785,22 @@ async def page_health(request: web.Request):
     return web.Response(text="ok")
 
 
+async def topic_autodetect(message: Message):
+    """Guruhda nomida "muhim" bo'lgan bo'limdagi xabar ko'rilsa va bo'lim hali tanlanmagan bo'lsa — o'sha bo'lim olinadi."""
+    gid = message.chat.id
+    if gid in _topics or not message.message_thread_id:
+        return
+    created = message.forum_topic_created or (message.reply_to_message.forum_topic_created
+                                               if message.reply_to_message else None)
+    if created and "muhim" in (created.name or "").lower():
+        if await db.get_group(gid):
+            await set_topic(gid, message.message_thread_id)
+            logging.info("%s: «%s» bo'limi avtomatik tanlandi", gid, created.name)
+
+
+router.message(F.chat.type.in_(GROUP_TYPES), F.message_thread_id)(topic_autodetect)
+
+
 # Boshqa barcha shaxsiy xabarlar — eng oxirida ro'yxatdan o'tadi, aks holda /excel, /zaxira kabi buyruqlarni "yutib" yuboradi
 router.message(F.chat.type == ChatType.PRIVATE)(any_private)
 
@@ -3315,6 +3839,17 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/grades", api_grades_save)
     app.router.add_get("/api/school", api_school)
     app.router.add_get("/api/dynamics", api_dynamics)
+    app.router.add_get("/api/attendance", api_attendance_get)
+    app.router.add_post("/api/attendance", api_attendance_save)
+    app.router.add_get("/api/roster", api_roster_for_parent)
+    app.router.add_post("/api/link", api_link_request)
+    app.router.add_delete("/api/link/{req_id}", api_link_cancel)
+    app.router.add_post("/api/link/{req_id}/decide", api_link_decide)
+    app.router.add_get("/api/class/roster", api_roster_get)
+    app.router.add_post("/api/class/roster", api_roster_add)
+    app.router.add_patch("/api/class/roster/{child_id}", api_roster_update)
+    app.router.add_delete("/api/class/roster/{child_id}", api_roster_delete)
+    app.router.add_delete("/api/class/roster/{child_id}/parents/{user_id}", api_roster_unlink)
     app.router.add_get("/api/coordinators", api_coord_list)
     app.router.add_get("/api/coordinators/candidates", api_coord_candidates)
     app.router.add_post("/api/coordinators", api_coord_set)
@@ -3331,6 +3866,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await db.connect()
     await load_settings()
     await load_live_cache()
+    await load_topics()
     asyncio.create_task(scheduler_loop(bot))
     if BASE_URL:
         await bot.set_webhook(f"{BASE_URL}/webhook", secret_token=WEBHOOK_SECRET,
@@ -3350,6 +3886,7 @@ def main():
     if not BOT_TOKEN:
         raise SystemExit("BOT_TOKEN topilmadi. .env faylga (yoki serverda Environment bo'limiga) BOT_TOKEN=... yozing.")
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    bot.session.middleware(TopicMiddleware())     # guruh xabarlari — "Muhim xabarlar" bo'limiga
     dp = Dispatcher()
     dp.include_router(router)
     dp.startup.register(on_startup)
