@@ -125,6 +125,13 @@ button{cursor:pointer;border:0;background:none}
 .hwsave{background:var(--ink);color:var(--paper)}
 .hwdel{border:1px solid var(--mist);color:var(--pom)}
 .switch.mini{margin:0;flex:none}
+.kindsw{display:inline-flex;background:var(--paper);border:1px solid var(--mist);border-radius:999px;padding:2px;margin-top:8px}
+.kindsw button{padding:4px 12px;border-radius:999px;font-size:13px;color:var(--ink-3)}
+.kindsw button[aria-pressed="true"]{background:var(--saffron-soft);color:#8A4500;font-weight:600}
+.hwsave.zero{background:#FB8204;color:#fff}
+.zchk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);margin:6px 0 0 26px}
+.zchk input{width:16px;height:16px;accent-color:#FB8204}
+
 .swb{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.55);color:#fff;font-weight:600;font-size:12.5px;white-space:nowrap}
 .swb span{font-size:15px;line-height:1}
 .brand .sub b + .swb{margin-top:4px}
@@ -554,7 +561,10 @@ async function loadReport(){
 /* Vazifalar ro'yxati — ota-ona ekrani va admin tahriri uchun umumiy */
 // 15 daqiqalik tez tanlash: 5:00 … 7:30
 const WAKE_PICKS = Array.from({length:11}, (_,i) => { const m = 300 + i*15; return `${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`; });
-const isActive = i => !S.me.active || S.me.active[i] !== false;
+// 0-sinf guruhlarida ba'zi vazifalar (Badantarbiya, Ehson) yo'q — S.curKind: joriy farzand/sinf turi
+const isActive = i => (!S.me.active || S.me.active[i] !== false) && (S.curKind !== "zero" || !S.me.task_zero || S.me.task_zero[i] !== false);
+const childKind = () => ((S.me.children || []).find(k => k.id === S.childId) || {}).kind || "main";
+const groupKind = () => ((S.me.teacher_groups || []).find(g => g.id === S.groupId) || {}).kind || "main";
 const doneCount = tasks => tasks.reduce((a, v, i) => a + (v && isActive(i) ? 1 : 0), 0);
 const totalCount = () => S.me.tasks.filter((_, i) => isActive(i)).length;
 function taskListHtml(r, locked){
@@ -603,6 +613,7 @@ function bindTaskList(root, r, changed){
 }
 
 function renderToday(){
+  S.curKind = childKind();
   const v = $("#view");
   if (!S.me.children.length) { v.innerHTML = noKids(); $("#cta").classList.add("hidden"); return; }
   const r = S.report, child = S.me.children.find(k => k.id===S.childId);
@@ -699,6 +710,7 @@ function bindMonth(reload){
 }
 
 async function renderStats(){
+  S.curKind = childKind();
   const v = $("#view"); $("#cta").classList.add("hidden");
   if (!S.me.children.length) { v.innerHTML = noKids(); return; }
   const m = await api(`/api/month?child_id=${S.childId}&ym=${S.ym}`);
@@ -761,6 +773,8 @@ async function loadRank(q){
 
 /* ---------------- Sinf (o'qituvchi) ---------------- */
 async function renderClass(){
+  if (!S.groupId && S.me.teacher_groups.length) S.groupId = S.me.teacher_groups[0].id;
+  S.curKind = groupKind();
   const v = $("#view"); $("#cta").classList.add("hidden");
   const groups = S.me.teacher_groups;
   if (!S.groupId) S.groupId = groups[0].id;
@@ -1044,7 +1058,7 @@ async function renderSchool(){
 
 /* ---------------- Haftalik baholar (sinf rahbari) ---------------- */
 const WI_ICON = { insho:"✍️ Insho", xulq:"🤝 Xulq" };
-const wItems = () => Object.keys((S.me && S.me.weekly_items) || { insho:1, xulq:1 });
+const wItems = () => Object.keys((S.me && S.me.weekly_items) || { insho:1, xulq:1 }).filter(k => !(S.curKind === "zero" && k === "insho"));
 const wPhrase = () => wItems().map(k => k === "insho" ? "insho" : "xulq").join(" va ");
 function weeksHtml(weeks){
   if (!weeks || !weeks.some(w => wItems().some(k => w[k] != null))) return "";
@@ -1316,6 +1330,7 @@ async function renderAtt(){
 }
 /* ---------------- Direktor: sinf koordinatorlari ---------------- */
 async function renderCoord(){
+  S.curKind = "main";
   const v = $("#view"); $("#cta").classList.add("hidden");
   v.innerHTML = `<div class="top"><button class="back" id="cBack">‹ Maktab</button><h2 style="margin:0 0 2px">Sinf koordinatorlari</h2>
       <p class="note" style="margin:0 0 10px">Har bir sinfda bot ma’lumotlarini faqat bitta koordinator tahrirlaydi: natijalarni tuzatish, ${wPhrase()}, dars jadvali, uy vazifasi, e’lonlar. Siz — direktor — hamma sinfni tahrirlay olasiz.</p></div>
@@ -1331,19 +1346,28 @@ async function renderCoord(){
       <p class="note" style="margin:-6px 0 10px">Botni kimdir yangi guruhga qo‘shdi. Tasdiqlamaguningizcha bot u yerda ishlamaydi; rad etsangiz, guruhdan chiqib ketadi.</p>
       ${pend.items.map(g => `<section class="tcard"><div class="toprow"><b>${esc(g.title)}</b><span class="tnote">${esc(g.requested_at || "")}</span></div>
         ${g.by ? `<p class="tnote" style="margin-top:4px">Qo‘shgan: ${esc(g.by)}</p>` : ""}
-        <div class="hwrow"><button class="hwsave" data-gok="${g.group_id}">✅ Tasdiqlash</button><button class="hwdel" data-gno="${g.group_id}">Rad etish</button></div></section>`).join("")}` : ""}
+        <div class="hwrow"><button class="hwsave" data-gok="${g.group_id}" data-gk="main">✅ 1–11 sinf</button><button class="hwsave zero" data-gok="${g.group_id}" data-gk="zero">🧸 0-sinf</button><button class="hwdel" data-gno="${g.group_id}">Rad etish</button></div></section>`).join("")}` : ""}
     ${free ? `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>${free} ta sinfga hali koordinator tayinlanmagan.</div></div>` : ""}
     ${d.items.map(g => `<section class="tcard crd" data-g="${g.group_id}">
       <div class="toprow"><b>${esc(g.title)}</b><button class="minibtn" data-pick="${g.group_id}">${g.coordinator ? "O‘zgartirish" : "Tayinlash"}</button></div>
+      <div class="kindsw" role="group" aria-label="Sinf turi"><button data-kind="${g.group_id}:main" aria-pressed="${g.kind !== "zero"}">1–11 sinf</button><button data-kind="${g.group_id}:zero" aria-pressed="${g.kind === "zero"}">🧸 0-sinf</button></div>
       ${g.coordinator ? `<div class="cur"><span class="ava">${ini(g.coordinator.name)}</span><div><div>${esc(g.coordinator.name)}</div><div class="tnote">Koordinator</div></div></div>`
         : `<div class="cur none">Tayinlanmagan</div>`}
       <div class="cbox"></div></section>`).join("") || `<p class="note">Hali guruhlar yo‘q. Botni sinf guruhiga qo‘shing.</p>`}
     <p class="note">Kerakli odam ro‘yxatda bo‘lmasa: sinf guruhida uning istalgan xabariga <b>javob</b> qilib <code>/koordinator</code> deb yozing.</p>`;
   document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => openPicker(+b.dataset.pick, d.items.find(x => x.group_id === +b.dataset.pick)));
+  document.querySelectorAll("[data-kind]").forEach(b => b.onclick = async () => {
+    const [gid, kind] = b.dataset.kind.split(":"); const g = d.items.find(x => x.group_id === +gid);
+    if ((g.kind || "main") === kind) return;
+    if (!(await confirmBox(`«${g.title}» endi ${kind === "zero" ? "0-sinf (Badantarbiya, Ehson va insho yo‘q)" : "1–11 sinf (barcha vazifalar)"} bo‘lsinmi?`))) return;
+    try { await api(`/api/groups/${gid}/kind`, { method:"POST", body:{ kind } }); haptic("medium"); toast("Sinf turi o‘zgartirildi");
+      const tg_ = (S.me.teacher_groups || []).find(x => x.id === +gid); if (tg_) tg_.kind = kind; renderCoord(); }
+    catch(e){ toast(e.message); }
+  });
   document.querySelectorAll("[data-gok],[data-gno]").forEach(b => b.onclick = async () => {
-    const ok = !!b.dataset.gok, gid = +(b.dataset.gok || b.dataset.gno), g = pend.items.find(x => x.group_id === gid);
-    if (!(await confirmBox(ok ? `«${g.title}» guruhida bot ishlasinmi?` : `«${g.title}» rad etilsinmi? Bot guruhdan chiqib ketadi.`))) return;
-    try { const r = await api(`/api/groups/${gid}/decide`, { method:"POST", body:{ ok } }); haptic("medium"); toast(r.result); renderCoord(); }
+    const ok = !!b.dataset.gok, gid = +(b.dataset.gok || b.dataset.gno), g = pend.items.find(x => x.group_id === gid), kind = b.dataset.gk || "main";
+    if (!(await confirmBox(ok ? `«${g.title}» — ${kind === "zero" ? "0-sinf" : "1–11 sinf"} guruhi sifatida tasdiqlansinmi?` : `«${g.title}» rad etilsinmi? Bot guruhdan chiqib ketadi.`))) return;
+    try { const r = await api(`/api/groups/${gid}/decide`, { method:"POST", body:{ ok, kind } }); haptic("medium"); toast(r.result); renderCoord(); }
     catch(e){ toast(e.message); }
   });
 }
@@ -1449,19 +1473,21 @@ async function renderTasksEdit(){
       ${L.map((t, i) => `<div class="tedit"><div class="tehead"><span class="ln">${i+1}</span>
           <input class="tin" data-tt="${i}" value="${esc(t.title)}" maxlength="120" aria-label="${i+1}-vazifa nomi">
           <label class="switch mini"><input type="checkbox" data-ta="${i}" ${t.active ? "checked" : ""} aria-label="${i+1}-vazifa faol"></label></div>
+          <label class="zchk"><input type="checkbox" data-tz="${i}" ${t.zero !== false ? "checked" : ""}> 🧸 0-sinflarda ham bor</label>
           ${t.special ? `<p class="tnote" style="margin:6px 0 0 26px">${t.special === "wake" ? "☀️ Uyg‘onish vaqti shu vazifaga yoziladi" : "📖 Kitob betlari shu vazifaga yoziladi"}</p>` : ""}</div>`).join("")}
       ${L.length < d.max ? `<button class="btn2 ghost" id="tAdd">+ Vazifa qo‘shish</button>` : ""}`;
     v.querySelectorAll("[data-tt]").forEach(i => i.oninput = () => { L[+i.dataset.tt].title = i.value; });
     v.querySelectorAll("[data-ta]").forEach(i => i.onchange = () => { L[+i.dataset.ta].active = i.checked; });
+    v.querySelectorAll("[data-tz]").forEach(i => i.onchange = () => { L[+i.dataset.tz].zero = i.checked; });
     $("#tBack").onclick = () => { S.tab = "school"; render(); };
-    const add = $("#tAdd"); if (add) add.onclick = () => { L.push({ title:"", active:true }); draw(); v.querySelectorAll("[data-tt]")[L.length-1].focus(); };
+    const add = $("#tAdd"); if (add) add.onclick = () => { L.push({ title:"", active:true, zero:true }); draw(); v.querySelectorAll("[data-tt]")[L.length-1].focus(); };
   };
   draw();
   cta.classList.remove("hidden"); cta.textContent = "Saqlash"; cta.disabled = false;
   cta.onclick = async () => {
     cta.disabled = true;
-    try { const r = await api("/api/settings/tasks", { method:"POST", body:{ tasks:L.map(t => ({ title:t.title, active:t.active })) } });
-      S.me.tasks = r.tasks.map(t => t.title); S.me.active = r.tasks.map(t => t.active); haptic("medium"); toast("Vazifalar saqlandi"); }
+    try { const r = await api("/api/settings/tasks", { method:"POST", body:{ tasks:L.map(t => ({ title:t.title, active:t.active, zero:t.zero !== false })) } });
+      S.me.tasks = r.tasks.map(t => t.title); S.me.active = r.tasks.map(t => t.active); S.me.task_zero = r.tasks.map(t => t.zero); haptic("medium"); toast("Vazifalar saqlandi"); }
     catch(e){ toast(e.message); }
     cta.disabled = false;
   };
@@ -1472,6 +1498,7 @@ function isoMinusDays(iso, n){ const [y,m,d] = iso.split("-").map(Number); const
 async function renderEdit(){
   const v = $("#view"), E = S.edit;
   const data = await api(`/api/admin/report?child_id=${E.childId}&day=${E.day}`);
+  S.curKind = data.kind || "main";
   E.rep = { tasks:data.tasks, wake_time:data.wake_time, pages:data.pages, submitted_at:data.submitted_at };
   E.dirty = false;
   const draw = () => {
@@ -1631,14 +1658,16 @@ function demoApi(path, opts){
     const y = new Date(today); y.setDate(y.getDate()-1);
     const tasks = ["Erta uyg‘onish (quyoshdan oldin uyg‘onish)","Badantarbiya / Yugurish","Xonasini tartiblash","Ota-onadan duosini olish, yaxshi ko‘rishini aytib, qo‘llaridan o‘pib ko‘ziga surish","Kitob o‘qish","Ota-onaga yaxshilik qilish","Ehson qilish (2 000 so‘m)"];
     return { today: iso(today), yesterday: iso(y), tasks, reports:{},
-      groups:[{id:-1,title:"5-A sinf"},{id:-2,title:"3-B sinf"},{id:-3,title:"1-V sinf"}],
-      kids:[{id:1,name:"Joxongirov Shohinur",group_id:-1,group_title:"5-A sinf"},{id:2,name:"Joxongirova Madina",group_id:-2,group_title:"3-B sinf"}], nextId:3 };
+      groups:[{id:-1,title:"5-A sinf"},{id:-2,title:"3-B sinf"},{id:-3,title:"Quyoshcha guruhi"}],
+      kids:[{id:1,name:"Joxongirov Shohinur",group_id:-1,group_title:"5-A sinf"},{id:2,name:"Joxongirova Madina",group_id:-3,group_title:"Quyoshcha guruhi"}], nextId:3 };
   })());
   const q = new URLSearchParams(path.split("?")[1] || "");
   const wait = v => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 120));
   const p = path.split("?")[0];
-  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, requests:D.myReq || [], pending_groups:(D.pg ? D.pg.length : 1), other_bot:{ url:"https://t.me/yuksalish_0sinf_bot?startapp", label:"0-sinflar" }, tasks:D.tasks, active:D.tasks.map(() => true), director:true, announcements: D.annRead ? [] : [{ id:2, title:"5-A sinf", text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20" }], wake_idx:0, book_idx:4,
-    parent:{ groups:D.groups }, children:D.kids, teacher_groups:[{ id:-1, title:"5-A sinf" },{ id:-2, title:"3-B sinf" },{ id:-3, title:"7-B sinf" }] });
+  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, requests:D.myReq || [], pending_groups:(D.pg ? D.pg.length : 1), tasks:D.tasks, active:D.tasks.map(() => true), director:true, announcements: D.annRead ? [] : [{ id:2, title:"5-A sinf", text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20" }], wake_idx:0, book_idx:4,
+    parent:{ groups:D.groups }, children:D.kids.map(k => ({ ...k, kind: k.group_id === -3 ? "zero" : "main" })),
+    task_zero:D.tasks.map(t => !/^(Badantarbiya|Ehson)/.test(t)),
+    teacher_groups:[{ id:-1, title:"5-A sinf", kind:"main" },{ id:-2, title:"3-B sinf", kind:"main" },{ id:-3, title:"Quyoshcha guruhi", kind:"zero" }] });
   if (p === "/api/report" && (opts.method||"GET") === "GET") {
     const k = q.get("child_id")+q.get("day");
     return wait(D.reports[k] || { day:q.get("day"), tasks:[true,false,true,true,false,false], wake_time:"6:30", pages:null, submitted_at:null });
@@ -1708,11 +1737,12 @@ function demoApi(path, opts){
   if (p.startsWith("/api/announce/")) { D.annRead = true; return wait({ ok:true }); }
   if (p === "/api/export") return wait({ ok:true });
   if (p === "/api/groups/pending") { D.pg = D.pg || [{ group_id:-9, title:"8-V sinf ota-onalari", requested_at:"2026-10-29 15:31", by:"Sobirov Anvar" }]; return wait({ items:D.pg }); }
+  if (p.endsWith("/kind")) { D.kinds = D.kinds || {}; D.kinds[p.split("/")[3]] = opts.body.kind; return wait({ ok:true, kind:opts.body.kind }); }
   if (p.startsWith("/api/groups/")) { const gid = +p.split("/")[3]; const g = D.pg.find(x => x.group_id === gid); D.pg = D.pg.filter(x => x.group_id !== gid);
     return wait({ ok:true, result: opts.body.ok ? `«${g.title}» tasdiqlandi` : `«${g.title}» rad etildi, bot guruhdan chiqdi` }); }
   if (p === "/api/coordinators" && (opts.method||"GET") === "GET") {
     D.coord = D.coord || { "-1": { id:900, name:"Tursunov Azizbek" }, "-3": { id:901, name:"Karimova Dilnoza" } };
-    return wait({ directors:1, items:[["-1","5-A sinf"],["-2","3-B sinf"],["-3","7-B sinf"],["-4","9-A sinf"]].map(([id,t]) => ({ group_id:+id, title:t, coordinator:D.coord[id] || null })) });
+    D.kinds = D.kinds || { "-4":"zero" }; return wait({ directors:1, items:[["-1","5-A sinf"],["-2","3-B sinf"],["-3","7-B sinf"],["-4","Quyoshcha guruhi"]].map(([id,t]) => ({ group_id:+id, title:t, kind:D.kinds[id] || "main", coordinator:D.coord[id] || null })) });
   }
   if (p === "/api/coordinators/candidates") return wait({ current:(D.coord[q.get("group_id")] || {}).id || null, items:[
     { id:900, name:"Tursunov Azizbek", role:"Guruh admini" }, { id:902, name:"Rahimov Botir", role:"Guruh admini" },
@@ -1734,7 +1764,7 @@ function demoApi(path, opts){
       classes:[{title:"5-A sinf",children:28,pct:86,delta:5,rate:93,pages:2140},{title:"7-B sinf",children:31,pct:79,delta:-3,rate:88,pages:1860},
         {title:"3-B sinf",children:26,pct:71,delta:9,rate:80,pages:1120},{title:"9-A sinf",children:30,pct:58,delta:-6,rate:64,pages:740}] });
   }
-  if (p === "/api/settings/tasks" && (opts.method||"GET") === "GET") return wait({ max:15, tasks:D.tasks.map((t,i) => ({ title:t, active:true, special: i===0 ? "wake" : i===4 ? "book" : null })) });
+  if (p === "/api/settings/tasks" && (opts.method||"GET") === "GET") return wait({ max:15, tasks:D.tasks.map((t,i) => ({ title:t, active:true, zero:!/^(Badantarbiya|Ehson)/.test(t), special: i===0 ? "wake" : i===4 ? "book" : null })) });
   if (p === "/api/settings/tasks") return wait({ ok:true, tasks:opts.body.tasks });
 
   if (p === "/api/grades" && (opts.method||"GET") === "GET") {
