@@ -1413,17 +1413,22 @@ async function renderTopics(){
   try { d = await api(`/api/topics?group_id=${g.id}`); } catch(e){ v.innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   const name = id => id === 0 ? "General (umumiy)" : ((d.topics.find(t => t.id === id) || {}).name || `Mavzu #${id}`);
   const mainT = (d.kinds.find(k => k.key === "main") || {}).thread;
-  const defLabel = k => k.key === "main" ? "General (umumiy) — sukut bo‘yicha" : `«Qolgan xabarlar» bilan birga (${mainT == null ? "General" : esc(name(mainT))})`;
-  v.innerHTML = `<div class="top"><button class="back" id="tpBack">‹ Sinf</button><h2 style="margin:0 0 2px">Mavzular</h2>
-      <p class="note" style="margin:0 0 10px">${esc(g.title)}: bot xabarlarining har bir turi qaysi mavzuga yuborilishini tanlang. General ota-onalar suhbatiga qoladi.</p></div>
-    ${d.topics.length ? "" : `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>Bot bu guruhda hali birorta mavzuni ko‘rmagan. Guruhda «Topics» (mavzular) yoqilgan bo‘lsa, har bir kerakli mavzuga bitta xabar yozing — ular shu yerda chiqadi.</div></div>`}
-    ${d.kinds.map(k => `<section class="tcard tpk"><b>${esc(k.title)}</b><p class="tnote" style="margin:3px 0 8px">${esc(k.desc)}</p>
+  const defLabel = k => k.def === "main" ? `«Qolgan xabarlar» bilan birga (${mainT == null ? "General" : esc(name(mainT))})` : "General (umumiy) — sukut bo‘yicha";
+  const GROUPS = [["Vazifalar", ["report","remind","daily","month","cert"]], ["Boshqa xabarlar", ["att","live","main"]]];
+  const card = k => `<section class="tcard tpk"><b>${esc(k.title)}</b><p class="tnote" style="margin:3px 0 8px">${esc(k.desc)}</p>
       <select data-tk="${k.key}" aria-label="${esc(k.title)} mavzusi">
         <option value="" ${k.thread == null ? "selected" : ""}>${defLabel(k)}</option>
         <option value="0" ${k.thread === 0 ? "selected" : ""}>General (umumiy)</option>
         ${d.topics.map(t => `<option value="${t.id}" ${k.thread === t.id ? "selected" : ""}>🧵 ${esc(t.name)}</option>`).join("")}
-      </select></section>`).join("")}
-    <p class="note">Ro‘yxatda kerakli mavzu bo‘lmasa: guruhda o‘sha mavzuni oching va bitta xabar yozing. Yoki mavzu ichida buyruq yozing: <code>/vazifalar</code>, <code>/davomat</code>, <code>/muhim</code>.</p>`;
+      </select></section>`;
+  const used = new Set(GROUPS.flatMap(x => x[1]));
+  const sections = GROUPS.map(([h, keys]) => { const ks = keys.map(x => d.kinds.find(k => k.key === x)).filter(Boolean);
+      return ks.length ? `<h2>${h}</h2>${ks.map(card).join("")}` : ""; }).join("") + d.kinds.filter(k => !used.has(k.key)).map(card).join("");
+  v.innerHTML = `<div class="top"><button class="back" id="tpBack">‹ Sinf</button><h2 style="margin:0 0 2px">Mavzular</h2>
+      <p class="note" style="margin:0 0 10px">${esc(g.title)}: bot xabarlarining har bir turi qaysi mavzuga yuborilishini tanlang. General ota-onalar suhbatiga qoladi.</p></div>
+    ${d.topics.length ? "" : `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>Bot bu guruhda hali birorta mavzuni ko‘rmagan. Guruhda «Topics» (mavzular) yoqilgan bo‘lsa, har bir kerakli mavzuga bitta xabar yozing — ular shu yerda chiqadi.</div></div>`}
+    ${sections}
+    <p class="note">Ro‘yxatda kerakli mavzu bo‘lmasa: guruhda o‘sha mavzuni oching va bitta xabar yozing. Yoki mavzu ichida buyruq yozing: <code>/vazifalar</code> (natija, eslatma, kunlik, oylik birga), <code>/sertifikatlar</code>, <code>/davomat</code>, <code>/dars</code>, <code>/muhim</code>.</p>`;
   $("#tpBack").onclick = () => { S.tab = "klass"; render(); };
   v.querySelectorAll("[data-tk]").forEach(sel => sel.onchange = async () => {
     const kind = sel.dataset.tk, val = sel.value === "" ? null : +sel.value;
@@ -1937,8 +1942,12 @@ function demoApi(path, opts){
   if (p === "/api/attendance") { D.att = D.att || {}; const r = {}; opts.body.items.forEach(x => r[x.child_id] = x); D.att[opts.body.day] = r;
     const ab = opts.body.items.filter(x => x.status !== "present").length; return wait({ ok:true, sent:true, present:opts.body.items.length - ab, absent:ab }); }
   if (p.startsWith("/api/topics") && (opts.method||"GET") === "GET") {
-    D.tp = D.tp || { tasks:null, att:null, main:12 };
-    return wait({ kinds:[["tasks","📝 Vazifa natijalari","Har bir bolaning natijasi, 10:00 eslatma, 20:00 kunlik natijalar, oylik hisobot, sertifikatlar"],["att","📋 Davomat","Kelmaganlar ro‘yxati"],["main","🔔 Qolgan xabarlar","Jonli dars holati, uy vazifasi, «Vazifalarni belgilash» tugmasi, koordinator xabarlari"]].map(([key,title,desc]) => ({ key, title, desc, thread:D.tp[key] })),
+    D.tp = D.tp || { report:15, remind:null, daily:15, month:null, cert:null, att:18, live:null, main:12 };
+    const K = [["report","📝 Har bir bolaning natijasi","Ota-ona belgilagan zahoti chiqadigan xabar","main"],["remind","⏰ 10:00 dagi eslatma","«Belgilash» tugmasi bilan ertalabki eslatma","main"],
+      ["daily","📊 20:00 dagi kunlik natijalar","Kim yubordi, kim yubormadi — kun yakuni (va /hisobot)","main"],["month","📅 Oylik hisobot","Oy yakunidagi umumiy natijalar (va /oylik)","main"],
+      ["cert","🏅 Sertifikatlar","Oy g‘oliblarining rasmli sertifikatlari",null],["att","📋 Davomat","Kelmagan bolalar ro‘yxati","main"],
+      ["live","🟢 Dars jarayoni","Hozir qaysi dars ketyapti, tanaffus, uy vazifasi (jonli xabar)",null],["main","🔔 Qolgan xabarlar","Koordinator tayinlanishi va boshqa bot xabarlari",null]];
+    return wait({ kinds:K.map(([key,title,desc,def]) => ({ key, title, desc, def, thread:D.tp[key] })),
       topics:[{id:12,name:"Muhim xabarlar"},{id:15,name:"Vazifalar"},{id:18,name:"Davomat"},{id:21,name:"Savol-javob"}] });
   }
   if (p === "/api/topics") { D.tp[opts.body.kind] = opts.body.thread; return wait({ ok:true }); }
