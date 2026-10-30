@@ -5,3 +5,5 @@ aiosqlite>=0.20
 python-dotenv>=1.0
 tzdata
 openpyxl>=3.1
+Pillow>=10.1
+qrcode>=7.4
