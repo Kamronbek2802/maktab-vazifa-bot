@@ -156,6 +156,32 @@ GROUP_TYPES = {ChatType.GROUP, ChatType.SUPERGROUP}
 ANON_ADMIN_ID = 1087968824  # Telegram'ning "Group Anonymous Bot" id'si
 
 
+# Guruhga yuborilayotgan xabar turi (mavzuni tanlash uchun) — pastdagi "Mavzular" bo'limiga qarang
+import contextvars
+import functools
+_send_kind = contextvars.ContextVar("send_kind", default="main")
+
+
+def as_kind(kind: str):
+    """Funksiya ichida guruhga yuborilgan xabarlar shu turdagi mavzuga ketadi (aiogram handlerlariga qo'llanmaydi)."""
+    def deco(fn):
+        @functools.wraps(fn)
+        async def wrapper(*a, **k):
+            tok = _send_kind.set(kind)
+            try:
+                return await fn(*a, **k)
+            finally:
+                _send_kind.reset(tok)
+        return wrapper
+    return deco
+
+
+class send_kind:
+    def __init__(self, kind): self.kind = kind
+    def __enter__(self): self.tok = _send_kind.set(self.kind)
+    def __exit__(self, *exc): _send_kind.reset(self.tok)
+
+
 def signed(text: str) -> str:
     """Bot xabarlari oxiridagi maktab imzosi."""
     return f"{text}\n\n<i>🧡 {esc(SCHOOL_NAME)}</i>" if SCHOOL_NAME else text
@@ -276,6 +302,8 @@ CREATE TABLE IF NOT EXISTS link_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 CREATE TABLE IF NOT EXISTS users (user_id INTEGER PRIMARY KEY, name TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id INTEGER NOT NULL, status TEXT NOT NULL, note TEXT, marked_by INTEGER, updated_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id INTEGER NOT NULL, day TEXT NOT NULL, message_id INTEGER, PRIMARY KEY (group_id, day));
+CREATE TABLE IF NOT EXISTS group_topics (group_id INTEGER NOT NULL, kind TEXT NOT NULL, thread_id INTEGER NOT NULL, PRIMARY KEY (group_id, kind));
+CREATE TABLE IF NOT EXISTS topics_seen (group_id INTEGER NOT NULL, thread_id INTEGER NOT NULL, name TEXT, PRIMARY KEY (group_id, thread_id));
 """
 
 PG_SCHEMA = """
@@ -305,6 +333,8 @@ CREATE TABLE IF NOT EXISTS link_requests (id SERIAL PRIMARY KEY, group_id BIGINT
 CREATE TABLE IF NOT EXISTS users (user_id BIGINT PRIMARY KEY, name TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id BIGINT NOT NULL, status TEXT NOT NULL, note TEXT, marked_by BIGINT, updated_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id BIGINT NOT NULL, day TEXT NOT NULL, message_id BIGINT, PRIMARY KEY (group_id, day));
+CREATE TABLE IF NOT EXISTS group_topics (group_id BIGINT NOT NULL, kind TEXT NOT NULL, thread_id BIGINT NOT NULL, PRIMARY KEY (group_id, kind));
+CREATE TABLE IF NOT EXISTS topics_seen (group_id BIGINT NOT NULL, thread_id BIGINT NOT NULL, name TEXT, PRIMARY KEY (group_id, thread_id));
 """
 
 
@@ -798,6 +828,7 @@ async def send_long(bot: Bot, chat_id: int, text: str):
         await bot.send_message(chat_id, chunk)
 
 
+@as_kind("tasks")
 async def publish_report(bot: Bot, child: dict, day: str, rep: dict, allow_new: bool = True) -> dict:
     """Guruhga yuboradi yoki shu kungi eski xabarni yangilaydi.
     allow_new=False (admin tuzatishi): faqat mavjud xabarni yangilaydi, yangisini yubormaydi."""
@@ -935,6 +966,36 @@ async def daily_summary_text(group_id: int, day: str, final: bool = False):
 _teacher_cache: dict = {}
 
 
+# Kuzatuvchilar: direktor ko'radigan hamma narsani ko'radi, lekin hech narsani o'zgartira olmaydi.
+# Ro'yxatni direktor ilovada boshqaradi (Maktab → Koordinatorlar → Kuzatuvchilar); settings jadvalida saqlanadi.
+VIEWERS: dict = {}          # user_id -> ism
+VIEW_POSTS = {"/api/export"}   # POST bo'lsa ham faqat ko'rish (fayl olish)
+
+
+def is_viewer(user_id: int) -> bool:
+    return user_id in VIEWERS and not is_director(user_id)
+
+
+def _is_read(request) -> bool:
+    return request.method == "GET" or request.path in VIEW_POSTS
+
+
+async def load_viewers():
+    VIEWERS.clear()
+    row = await db.fetchrow("SELECT value FROM settings WHERE key='viewers'")
+    if row:
+        try:
+            for v in json.loads(row["value"]):
+                VIEWERS[int(v["id"])] = str(v.get("name") or "")
+        except Exception:
+            logging.exception("Kuzatuvchilar ro'yxatini o'qib bo'lmadi")
+
+
+async def save_viewers():
+    await db.execute("INSERT INTO settings(key, value) VALUES('viewers', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     json.dumps([{"id": k, "name": v} for k, v in VIEWERS.items()], ensure_ascii=False))
+
+
 def is_director(user_id: int) -> bool:
     return user_id in DIRECTOR_IDS
 
@@ -994,6 +1055,7 @@ async def _pending_by_group(day: str) -> dict:
     return out
 
 
+@as_kind("tasks")
 async def send_group_reminders(bot: Bot, day: str):
     """10:00 — har bir guruhga bitta xabar: hali topshirmagan ota-onalar teg qilinadi (farzand ismi bilan)."""
     already = await db.jobs_done_set("remind_g", day)
@@ -1045,6 +1107,7 @@ async def send_reminders(bot: Bot, day: str):
         await asyncio.sleep(0.05)  # Telegram cheklovi
 
 
+@as_kind("tasks")
 async def send_daily_summaries(bot: Bot, day: str):
     already = await db.jobs_done_set("summary", day)
     for g in await db.all_groups():
@@ -1061,6 +1124,7 @@ async def send_daily_summaries(bot: Bot, day: str):
         await db.mark_job("summary", gid, day)
 
 
+@as_kind("tasks")
 async def send_monthly(bot: Bot, py: int, pm: int):
     ym = f"{py:04d}-{pm:02d}"
     cert_done = await db.jobs_done_set("cert", ym)
@@ -1528,7 +1592,8 @@ async def group_report(message: Message, bot: Bot):
     if not text:
         await message.reply("Hali hech kim farzandini ro‘yxatdan o‘tkazmagan.")
         return
-    await send_long(bot, message.chat.id, text)
+    with send_kind("tasks"):
+        await send_long(bot, message.chat.id, text)
 
 
 @router.message(Command("oylik"), F.chat.type.in_(GROUP_TYPES))
@@ -1544,7 +1609,8 @@ async def group_monthly(message: Message, command: CommandObject, bot: Bot):
     if month_days(*ym) == 0:
         await message.reply("Bu oy hali boshlanmagan.")
         return
-    await send_long(bot, message.chat.id, await format_month_report(message.chat.id, *ym))
+    with send_kind("tasks"):
+        await send_long(bot, message.chat.id, await format_month_report(message.chat.id, *ym))
 
 
 # ---------------------------- Telegram: shaxsiy chat ----------------------------
@@ -1590,14 +1656,16 @@ async def start_private(message: Message, command: CommandObject):
 async def my_id(message: Message):
     await message.answer(f"Sizning Telegram ID raqamingiz: <code>{message.from_user.id}</code>\n\n"
                          "Direktor qilib belgilash uchun shu raqamni Render → Environment bo‘limidagi "
-                         "<code>DIRECTOR_IDS</code> ga yozing.")
+                         "<code>DIRECTOR_IDS</code> ga yozing. Kuzatuvchi qilish uchun esa raqamni direktorga yuboring — "
+                         "u ilovada qo‘shadi.")
 
 
 # Guruh "supergroup"ga aylanganda Telegram uning ID raqamini o'zgartiradi — barcha ma'lumotlar yangi ID ga ko'chiriladi
 GROUP_ID_TABLES = (("parent_groups", "group_id"), ("children", "group_id"), ("coordinators", "group_id"),
                    ("timetable", "group_id"), ("homework", "group_id"), ("announcements", "group_id"),
                    ("attendance", "group_id"), ("attendance_msgs", "group_id"), ("live_status", "group_id"),
-                   ("link_requests", "group_id"), ("monthly_sent", "group_id"), ("reports", "message_chat"))
+                   ("link_requests", "group_id"), ("monthly_sent", "group_id"), ("reports", "message_chat"),
+                   ("group_topics", "group_id"), ("topics_seen", "group_id"))
 
 
 async def migrate_group_id(old: int, new: int):
@@ -1610,7 +1678,7 @@ async def migrate_group_id(old: int, new: int):
             await db.execute(f"UPDATE {table} SET {col}=? WHERE {col}=?", new, old)
         except Exception as e:      # ikki tomonda ham yozuv bo'lsa (kamdan-kam) — eskisi qoladi
             logging.warning("%s jadvalini ko'chirib bo'lmadi: %s", table, e)
-    for cache in (_tt_cache, _live, _topics, _group_kind):
+    for cache in (_tt_cache, _live, _topics, _group_kind, _topic_names):
         if old in cache:
             cache[new] = cache.pop(old)
     logging.info("Guruh %s -> %s ga ko'chdi (supergroup)", old, new)
@@ -1703,7 +1771,8 @@ async def api_me(request: web.Request):
         "requests": await db.fetch("SELECT r.id, r.group_id, COALESCE(c.name, r.child_name) AS child_name, g.title AS group_title "
                                    "FROM link_requests r LEFT JOIN children c ON c.id = r.child_id JOIN groups g ON g.chat_id = r.group_id "
                                    "WHERE r.user_id=? AND r.status='pending' ORDER BY r.id", user.id),
-        "teacher_groups": [{**g, "kind": gkind(g["id"])} for g in await teacher_groups(request.app["bot"], user.id)],
+        "teacher_groups": [{**g, "kind": gkind(g["id"])} for g in await view_groups(request.app["bot"], user.id)],
+        "viewer": is_viewer(user.id),
     })
 
 
@@ -2181,6 +2250,8 @@ async def _timetable_access(request, group_id) -> tuple:
     admin = any(g["id"] == gid for g in await teacher_groups(request.app["bot"], user.id))
     if admin:
         return gid, True
+    if is_viewer(user.id) and await db.get_group(gid):
+        return gid, False
     linked = any(g["id"] == gid for g in await db.parent_groups(user.id)) or \
         any(k["group_id"] == gid for k in await db.children_of(user.id))
     if not linked:
@@ -2191,10 +2262,10 @@ async def _timetable_access(request, group_id) -> tuple:
 async def api_timetable_groups(request: web.Request):
     """Foydalanuvchi ko'ra oladigan sinflar ro'yxati (jadval bo'limi uchun)."""
     user = request["user"]
-    teach = await teacher_groups(request.app["bot"], user.id)
+    teach = await view_groups(request.app["bot"], user.id)
     seen, out = set(), []
     for g in teach:
-        out.append({"id": g["id"], "title": g["title"], "can_edit": True}); seen.add(g["id"])
+        out.append({"id": g["id"], "title": g["title"], "can_edit": not g["ro"]}); seen.add(g["id"])
     for k in await db.children_of(user.id):
         if k["group_id"] not in seen:
             out.append({"id": k["group_id"], "title": k["group_title"], "can_edit": False}); seen.add(k["group_id"])
@@ -2243,7 +2314,7 @@ async def api_school(request: web.Request):
     pg = [g["id"] for g in await db.parent_groups(user.id)]
     kids = await db.children_of(user.id)
     tg_ = [g["id"] for g in await teacher_groups(request.app["bot"], user.id)]
-    if not (pg or kids or tg_):
+    if not (pg or kids or tg_ or is_viewer(user.id)):
         raise ApiError("Maktab bo‘limini ko‘rish uchun avval guruhdagi «Vazifalarni belgilash» tugmasini bosing.", 403)
     period = request.query.get("period", "week")
     ym = parse_month(request.query.get("ym", "")) if request.query.get("ym") else None
@@ -2357,10 +2428,26 @@ async def api_delete_child(request: web.Request):
 
 async def _teacher_group(request, group_id) -> int:
     gid = _int(group_id, "guruh")
-    groups = await teacher_groups(request.app["bot"], request["user"].id)
-    if not any(g["id"] == gid for g in groups):
-        raise ApiError("Bu bo‘lim faqat guruh adminlari uchun.", 403)
-    return gid
+    uid = request["user"].id
+    groups = await teacher_groups(request.app["bot"], uid)
+    if any(g["id"] == gid for g in groups):
+        return gid
+    if is_viewer(uid):
+        if not _is_read(request):
+            raise ApiError("Siz kuzatuvchisiz — faqat ko‘ra olasiz, o‘zgartira olmaysiz.", 403)
+        if await db.get_group(gid):
+            return gid
+    raise ApiError("Bu bo‘lim faqat sinf koordinatori uchun.", 403)
+
+
+async def view_groups(bot, user_id: int) -> list:
+    """Koordinator/direktor tahrirlaydigan guruhlar + kuzatuvchi faqat ko'radigan guruhlar (ro=True)."""
+    own = [{**g, "ro": False} for g in await teacher_groups(bot, user_id)]
+    if is_viewer(user_id):
+        seen = {g["id"] for g in own}
+        own += [{"id": g["chat_id"], "title": g["title"], "ro": True}
+                for g in sorted(await db.all_groups(), key=lambda g: g["title"]) if g["chat_id"] not in seen]
+    return own
 
 
 async def api_class(request: web.Request):
@@ -2454,8 +2541,14 @@ async def api_grades_save(request: web.Request):
 
 # --- Maktab sozlamalari: vazifalar ro'yxati (faqat direktor) ---
 def _require_director(request):
-    if not is_director(request["user"].id):
-        raise ApiError("Bu bo‘lim faqat direktor uchun. Direktor Render sozlamalarida DIRECTOR_IDS orqali belgilanadi.", 403)
+    uid = request["user"].id
+    if is_director(uid):
+        return
+    if is_viewer(uid):
+        if _is_read(request):
+            return
+        raise ApiError("Siz kuzatuvchisiz — faqat ko‘ra olasiz, o‘zgartira olmaysiz.", 403)
+    raise ApiError("Bu bo‘lim faqat direktor uchun. Direktor Render sozlamalarida DIRECTOR_IDS orqali belgilanadi.", 403)
 
 
 async def api_tasks_get(request: web.Request):
@@ -2981,7 +3074,7 @@ async def api_export(request: web.Request):
 
 @router.message(Command("excel"), F.chat.type == ChatType.PRIVATE)
 async def cmd_excel(message: Message, bot: Bot):
-    if not is_director(message.from_user.id):
+    if not (is_director(message.from_user.id) or is_viewer(message.from_user.id)):
         await message.answer("Butun maktab hisoboti faqat direktor uchun. Sinf hisobotini ilovadagi «Sinf» bo‘limidan olasiz.")
         return
     await message.answer("⏳ Hisobot tayyorlanmoqda…")
@@ -2991,7 +3084,8 @@ async def cmd_excel(message: Message, bot: Bot):
 # ---------------------------- Zaxira nusxa ----------------------------
 BACKUP_TABLES = ["groups", "parents", "parent_groups", "children", "reports", "monthly_sent", "jobs_done", "timetable",
                  "weekly_grades", "live_status", "msg_rotation", "settings", "books", "homework", "announcements",
-                 "ann_reads", "coordinators", "child_parents", "link_requests", "users", "attendance", "attendance_msgs"]
+                 "ann_reads", "coordinators", "child_parents", "link_requests", "users", "attendance", "attendance_msgs",
+                 "group_topics", "topics_seen"]
 
 
 async def build_backup() -> bytes:
@@ -3462,6 +3556,7 @@ async def certificate_for(kind: str, kid: dict, group_title: str, year: int, mon
     return png, caption
 
 
+@as_kind("tasks")
 async def send_certificates(bot: Bot, gid: int, year: int, month: int, only_to=None) -> int:
     """Guruhga (va har bir g'olibning ota-onasiga) sertifikat. only_to — faqat shu odamga (sinab ko'rish)."""
     from aiogram.types import BufferedInputFile
@@ -3508,10 +3603,27 @@ async def cmd_certificates(message: Message, command: CommandObject, bot: Bot):
                              f"(natija kamida {CERT_MIN_PCT}% yoki kamida {CERT_MIN_PAGES} bet).")
 
 
-# ---------------------------- "Muhim xabarlar" bo'limi (forum mavzusi) ----------------------------
-# Guruhda Topics yoqilgan bo'lsa, botning BARCHA guruh xabarlari tanlangan bo'limga ketadi.
-# Bo'lim: koordinator/direktor o'sha bo'lim ichida /muhim yozadi; yoki nomida "muhim" bo'lgan bo'lim o'zi aniqlanadi.
-_topics: dict = {}        # group_id -> message_thread_id
+# ---------------------------- Mavzular (superguruh "Topics") ----------------------------
+# Har bir xabar turi o'z mavzusiga: koordinator ilovada (Sinf → Mavzular) yoki mavzu ichida buyruq bilan tanlaydi.
+#   tasks — vazifa natijalari (har bir bola, 10:00 eslatma, 20:00 natijalar, oylik hisobot, sertifikatlar)
+#   att   — davomat;  main — qolgan hammasi (jonli dars holati, uy vazifasi, tugma, koordinator xabari)
+# tasks/att tanlanmagan bo'lsa — main ga; main ham tanlanmagan bo'lsa — General. thread_id=0 — aniq General.
+TOPIC_KINDS = {
+    "tasks": ("📝 Vazifa natijalari", "Har bir bolaning natijasi, 10:00 eslatma, 20:00 kunlik natijalar, oylik hisobot, sertifikatlar"),
+    "att": ("📋 Davomat", "Kelmaganlar ro‘yxati"),
+    "main": ("🔔 Qolgan xabarlar", "Jonli dars holati, uy vazifasi, «Vazifalarni belgilash» tugmasi, koordinator xabarlari"),
+}
+TOPIC_COMMANDS = {"vazifalar": "tasks", "davomat": "att", "muhim": "main"}
+_topics: dict = {}          # group_id -> {kind: thread_id}
+_topic_names: dict = {}     # group_id -> {thread_id: nom}
+def topic_thread(gid: int, kind: str):
+    """(thread_id yoki None, qaysi tur sozlamasidan olingani)."""
+    m = _topics.get(gid) or {}
+    if kind in m:
+        return (m[kind] or None), kind
+    if kind != "main" and "main" in m:
+        return (m["main"] or None), "main"
+    return None, None
 
 
 async def load_group_kinds():
@@ -3521,17 +3633,38 @@ async def load_group_kinds():
 
 
 async def load_topics():
+    # eski versiyadagi yagona "Muhim xabarlar" mavzusi — "main" turiga
+    await db.execute("INSERT INTO group_topics(group_id, kind, thread_id) SELECT chat_id, 'main', topic_id FROM groups "
+                     "WHERE topic_id IS NOT NULL ON CONFLICT DO NOTHING")
     _topics.clear()
-    for r in await db.fetch("SELECT chat_id, topic_id FROM groups WHERE topic_id IS NOT NULL"):
-        _topics[r["chat_id"]] = r["topic_id"]
+    for r in await db.fetch("SELECT group_id, kind, thread_id FROM group_topics"):
+        _topics.setdefault(r["group_id"], {})[r["kind"]] = r["thread_id"]
+    _topic_names.clear()
+    for r in await db.fetch("SELECT group_id, thread_id, name FROM topics_seen"):
+        _topic_names.setdefault(r["group_id"], {})[r["thread_id"]] = r["name"]
 
 
-async def set_topic(gid: int, thread_id):
-    await db.execute("UPDATE groups SET topic_id=? WHERE chat_id=?", thread_id, gid)
-    if thread_id:
-        _topics[gid] = thread_id
+async def set_topic(gid: int, thread_id, kind: str = "main"):
+    """thread_id: None — sukut bo'yicha (sozlama o'chiriladi), 0 — General, >0 — mavzu."""
+    if thread_id is None:
+        await db.execute("DELETE FROM group_topics WHERE group_id=? AND kind=?", gid, kind)
+        (_topics.get(gid) or {}).pop(kind, None)
     else:
-        _topics.pop(gid, None)
+        await db.execute("INSERT INTO group_topics(group_id, kind, thread_id) VALUES(?, ?, ?) "
+                         "ON CONFLICT(group_id, kind) DO UPDATE SET thread_id=excluded.thread_id", gid, kind, thread_id)
+        _topics.setdefault(gid, {})[kind] = thread_id
+    if kind == "main":
+        await db.execute("UPDATE groups SET topic_id=NULL WHERE chat_id=?", gid)
+
+
+async def remember_topic(gid: int, thread_id: int, name=None):
+    known = _topic_names.setdefault(gid, {})
+    if thread_id in known and (not name or known[thread_id] == name):
+        return
+    name = (name or known.get(thread_id) or f"Mavzu #{thread_id}")[:64]
+    await db.execute("INSERT INTO topics_seen(group_id, thread_id, name) VALUES(?, ?, ?) "
+                     "ON CONFLICT(group_id, thread_id) DO UPDATE SET name=excluded.name", gid, thread_id, name)
+    known[thread_id] = name
 
 
 try:
@@ -3541,32 +3674,36 @@ except Exception:          # juda eski aiogram
 
 
 class TopicMiddleware(BaseRequestMiddleware):
-    """Guruhga yuborilayotgan xabarga (bo'lim ko'rsatilmagan va javob bo'lmasa) "Muhim xabarlar" bo'limini qo'shadi.
-    Bo'lim o'chirib yuborilgan bo'lsa — bir marta umumiy chatga qayta yuboradi va sozlamani tozalaydi."""
+    """Guruhga yuborilayotgan xabarga (mavzu ko'rsatilmagan va javob bo'lmasa) shu xabar turining mavzusini qo'shadi.
+    Mavzu o'chirib yuborilgan bo'lsa — xabar yo'qolmaydi: umumiy chatga ketadi va sozlama tozalanadi."""
     async def __call__(self, make_request, bot, method):
         chat = getattr(method, "chat_id", None)
-        injected = False
+        used = None
         if (isinstance(chat, int) and chat < 0 and chat in _topics
                 and "message_thread_id" in type(method).model_fields and getattr(method, "message_thread_id", None) is None
                 and getattr(method, "reply_parameters", None) is None and getattr(method, "reply_to_message_id", None) is None):
-            method.message_thread_id = _topics[chat]
-            injected = True
+            thread, used = topic_thread(chat, _send_kind.get())
+            if thread:
+                method.message_thread_id = thread
+            else:
+                used = None
         try:
             return await make_request(bot, method)
         except TelegramBadRequest as e:
-            if injected and "thread" in str(e).lower():
-                logging.warning("%s guruhidagi bo'lim topilmadi — umumiy chatga yuborildi", chat)
+            if used and "thread" in str(e).lower():
+                logging.warning("%s guruhidagi mavzu topilmadi — umumiy chatga yuborildi", chat)
                 method.message_thread_id = None
                 try:
-                    await set_topic(chat, None)
+                    await set_topic(chat, None, used)
                 except Exception:
-                    _topics.pop(chat, None)
+                    (_topics.get(chat) or {}).pop(used, None)
                 return await make_request(bot, method)
             raise
 
 
-@router.message(Command("muhim"), F.chat.type.in_(GROUP_TYPES))
+@router.message(Command(*TOPIC_COMMANDS), F.chat.type.in_(GROUP_TYPES))
 async def cmd_topic(message: Message, command: CommandObject, bot: Bot):
+    """Mavzu ichida: /vazifalar — vazifa natijalari, /davomat — davomat, /muhim — qolgan xabarlar shu mavzuga."""
     if not await db.get_group(message.chat.id):
         await message.reply("Bu guruh hali tasdiqlanmagan. Avval guruhda /ulash yozing — direktor tasdiqlaydi.")
         return
@@ -3574,19 +3711,23 @@ async def cmd_topic(message: Message, command: CommandObject, bot: Bot):
     if not await is_admin(message, bot):
         await message.reply("Bu buyruq faqat sinf koordinatori va direktor uchun.")
         return
+    kind = TOPIC_COMMANDS[command.command.lower()]
+    title = TOPIC_KINDS[kind][0]
     arg = (command.args or "").strip().lower()
     if arg in ("o‘chirish", "o'chirish", "ochirish", "umumiy", "off"):
-        await set_topic(message.chat.id, None)
-        await message.reply("Bot xabarlari endi guruhning umumiy qismiga yuboriladi.")
+        await set_topic(message.chat.id, None, kind)
+        await message.reply(f"{title}: endi sukut bo‘yicha yuboriladi." if kind != "main" else
+                            "Bot xabarlari endi guruhning umumiy qismiga (General) yuboriladi.")
         return
     if not message.is_topic_message or not message.message_thread_id:
-        cur = _topics.get(message.chat.id)
-        await message.reply(("Hozir bot xabarlari tanlangan bo‘limga ketmoqda.\n\n" if cur else "") +
-                            "Bo‘limni tanlash uchun «Muhim xabarlar» bo‘limini oching va o‘sha yerda <code>/muhim</code> deb yozing.\n"
-                            "Umumiy qismga qaytarish: <code>/muhim o‘chirish</code>")
+        await message.reply(f"Kerakli mavzuni oching va o‘sha yerda <code>/{command.command}</code> deb yozing — "
+                            f"{title.split(' ', 1)[1].lower()} shu mavzuga yuboriladi.\n"
+                            "Barcha mavzularni ilovada ham tanlash mumkin: Sinf → 🧵 Mavzular.")
         return
-    await set_topic(message.chat.id, message.message_thread_id)
-    await message.reply("✅ Endi botning barcha xabarlari (natijalar, eslatmalar, hisobotlar, dars holati) shu bo‘limga yuboriladi.")
+    created = message.reply_to_message.forum_topic_created if message.reply_to_message else None
+    await remember_topic(message.chat.id, message.message_thread_id, created.name if created else None)
+    await set_topic(message.chat.id, message.message_thread_id, kind)
+    await message.reply(f"✅ {title} endi shu mavzuga yuboriladi.")
 
 
 # ---------------------------- Sinf ro'yxati va ota-onani bog'lash ----------------------------
@@ -3809,6 +3950,7 @@ async def attendance_text(gid: int, day: str) -> str:
     return signed("\n".join(lines))
 
 
+@as_kind("att")
 async def publish_attendance(bot: Bot, gid: int, day: str) -> bool:
     """Guruhga davomat xabari: shu kun uchun avval yuborilgan bo'lsa — o'sha xabar yangilanadi."""
     text = await attendance_text(gid, day)
@@ -3948,6 +4090,93 @@ async def api_groups_kind(request: web.Request):
         raise ApiError("Tur noto‘g‘ri.")
     await db.set_group_kind(gid, kind)
     return web.json_response({"ok": True, "kind": kind})
+
+
+async def api_class_overview(request: web.Request):
+    """Koordinatorning sinflari: bugun nechta o'quvchi topshirgani (sinf tanlagich ro'yxati uchun)."""
+    groups = await view_groups(request.app["bot"], request["user"].id)
+    ids = [g["id"] for g in groups]
+    total, done = {}, {}
+    if ids:
+        marks = ",".join("?" * len(ids))
+        for r in await db.fetch(f"SELECT group_id, COUNT(*) AS n FROM children WHERE group_id IN ({marks}) GROUP BY group_id", *ids):
+            total[r["group_id"]] = r["n"]
+        for r in await db.fetch(f"SELECT c.group_id, COUNT(*) AS n FROM reports r JOIN children c ON c.id = r.child_id "
+                                f"WHERE c.group_id IN ({marks}) AND r.day=? AND r.submitted_at IS NOT NULL GROUP BY c.group_id",
+                                *ids, today()):
+            done[r["group_id"]] = r["n"]
+    return web.json_response({"items": [{"id": g["id"], "title": g["title"], "kind": gkind(g["id"]),
+                                         "total": total.get(g["id"], 0), "submitted": done.get(g["id"], 0)} for g in groups]})
+
+
+async def api_topics_get(request: web.Request):
+    gid = await _teacher_group(request, request.query.get("group_id"))
+    cur = _topics.get(gid) or {}
+    names = _topic_names.get(gid) or {}
+    return web.json_response({
+        "kinds": [{"key": k, "title": t, "desc": d, "thread": cur.get(k)} for k, (t, d) in TOPIC_KINDS.items()],
+        "topics": [{"id": tid, "name": n} for tid, n in sorted(names.items(), key=lambda x: x[1].lower())]})
+
+
+async def api_topics_set(request: web.Request):
+    body = await request.json()
+    gid = await _teacher_group(request, body.get("group_id"))
+    kind = str(body.get("kind"))
+    if kind not in TOPIC_KINDS:
+        raise ApiError("Xabar turi noto‘g‘ri.")
+    thread = body.get("thread")
+    if thread not in (None, ""):
+        thread = _int(thread, "mavzu")
+        if thread and thread not in (_topic_names.get(gid) or {}):
+            raise ApiError("Bu mavzu topilmadi. Mavzu ichida biror xabar yozing va qayta urinib ko‘ring.", 404)
+    else:
+        thread = None
+    title = TOPIC_KINDS[kind][0]
+    if thread:             # mavzu haqiqatan borligini tekshiramiz va guruhga qisqa xabar beramiz
+        try:
+            await request.app["bot"].send_message(gid, f"✅ {title} endi shu mavzuga yuboriladi.",
+                                                  message_thread_id=thread, disable_notification=True)
+        except TelegramBadRequest as e:
+            if "thread" in str(e).lower():
+                await db.execute("DELETE FROM topics_seen WHERE group_id=? AND thread_id=?", gid, thread)
+                (_topic_names.get(gid) or {}).pop(thread, None)
+                raise ApiError("Bu mavzu guruhda yo‘q (o‘chirilgan bo‘lishi mumkin).", 404)
+            raise ApiError("Mavzuga yozib bo‘lmadi. Bot guruhda admin ekanini tekshiring.", 502)
+    await set_topic(gid, thread, kind)
+    return web.json_response({"ok": True, "kind": kind, "thread": thread})
+
+
+async def api_viewers_get(request: web.Request):
+    _require_director(request)
+    names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")} if VIEWERS else {}
+    return web.json_response({"items": [{"id": k, "name": v or names.get(k) or f"ID {k}"} for k, v in VIEWERS.items()]})
+
+
+async def api_viewers_set(request: web.Request):
+    """Faqat direktor: kuzatuvchi qo'shish / olib tashlash (Telegram ID raqami bilan, /myid)."""
+    if not is_director(request["user"].id):
+        raise ApiError("Kuzatuvchilarni faqat direktor qo‘sha oladi.", 403)
+    body = await request.json()
+    uid = _int(body.get("id"), "Telegram ID")
+    if body.get("remove"):
+        VIEWERS.pop(uid, None)
+    else:
+        if is_director(uid):
+            raise ApiError("Bu odam allaqachon direktor.")
+        name = " ".join(str(body.get("name") or "").split())[:60]
+        if not name:
+            row = await db.fetchrow("SELECT name FROM users WHERE user_id=?", uid)
+            name = row["name"] if row else ""
+        VIEWERS[uid] = name
+        try:
+            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+            await request.app["bot"].send_message(uid, "👁 Siz maktab botida <b>kuzatuvchi</b> qilib belgilandingiz: "
+                                                  "barcha sinflar, natijalar, davomat va hisobotlarni ko‘ra olasiz "
+                                                  "(o‘zgartirish huquqisiz).", reply_markup=kb)
+        except Exception as e:
+            logging.info("Kuzatuvchiga xabar yetmadi: %s", e)
+    await save_viewers()
+    return web.json_response({"ok": True})
 
 
 async def api_coord_list(request: web.Request):
@@ -4100,6 +4329,7 @@ async def api_dynamics(request: web.Request):
     return web.json_response(await school_dynamics())
 
 
+@as_kind("tasks")
 async def api_send_month(request: web.Request):
     body = await request.json()
     gid = await _teacher_group(request, body.get("group_id"))
@@ -4118,17 +4348,29 @@ async def page_health(request: web.Request):
     return web.Response(text="ok")
 
 
+TOPIC_NAME_HINTS = (("tasks", ("vazifa",)), ("att", ("davomat",)), ("main", ("muhim",)))
+
+
 async def topic_autodetect(message: Message):
-    """Guruhda nomida "muhim" bo'lgan bo'limdagi xabar ko'rilsa va bo'lim hali tanlanmagan bo'lsa — o'sha bo'lim olinadi."""
+    """Guruhdagi mavzularni eslab qoladi (ilovada tanlash uchun). Nomida "vazifa", "davomat", "muhim" bo'lgan mavzu —
+    shu tur hali tanlanmagan bo'lsa — o'zi tanlanadi."""
     gid = message.chat.id
-    if gid in _topics or not message.message_thread_id:
+    thread = message.message_thread_id
+    if not thread or not message.is_topic_message:
         return
-    created = message.forum_topic_created or (message.reply_to_message.forum_topic_created
-                                               if message.reply_to_message else None)
-    if created and "muhim" in (created.name or "").lower():
-        if await db.get_group(gid):
-            await set_topic(gid, message.message_thread_id)
-            logging.info("%s: «%s» bo'limi avtomatik tanlandi", gid, created.name)
+    if not await db.get_group(gid):
+        return
+    created = (message.forum_topic_created or message.forum_topic_edited or
+               (message.reply_to_message.forum_topic_created if message.reply_to_message else None))
+    name = getattr(created, "name", None)
+    await remember_topic(gid, thread, name)
+    if name:
+        cur = _topics.get(gid) or {}
+        for kind, words in TOPIC_NAME_HINTS:
+            if kind not in cur and any(w in name.lower() for w in words):
+                await set_topic(gid, thread, kind)
+                logging.info("%s: «%s» mavzusi avtomatik tanlandi (%s)", gid, name, kind)
+                break
 
 
 router.message(F.chat.type.in_(GROUP_TYPES), F.message_thread_id)(topic_autodetect)
@@ -4187,6 +4429,11 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/groups/{gid}/decide", api_groups_decide)
     app.router.add_post("/api/groups/{gid}/kind", api_groups_kind)
     app.router.add_post("/api/groups/{gid}/remove", api_groups_remove)
+    app.router.add_get("/api/topics", api_topics_get)
+    app.router.add_get("/api/class/overview", api_class_overview)
+    app.router.add_post("/api/topics", api_topics_set)
+    app.router.add_get("/api/viewers", api_viewers_get)
+    app.router.add_post("/api/viewers", api_viewers_set)
     app.router.add_get("/api/coordinators", api_coord_list)
     app.router.add_get("/api/coordinators/candidates", api_coord_candidates)
     app.router.add_post("/api/coordinators", api_coord_set)
@@ -4205,6 +4452,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await load_live_cache()
     await load_topics()
     await load_group_kinds()
+    await load_viewers()
     asyncio.create_task(scheduler_loop(bot))
     if BASE_URL:
         await bot.set_webhook(f"{BASE_URL}/webhook", secret_token=WEBHOOK_SECRET,
