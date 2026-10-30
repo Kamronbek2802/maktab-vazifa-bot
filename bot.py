@@ -76,6 +76,9 @@ MONTHLY_SEND_HOUR = 9        # Oylik hisobot oyning oxirgi kuni DEADLINE_HOUR da
 REMIND_HOUR = 10             # Shu soatda guruhga eslatma: hali topshirmagan ota-onalar belgilanadi (teg)
 PRIVATE_REMIND_HOUR = 18     # Shu soatda hali topshirmaganlarga shaxsiy eslatma
 BIRTHDAY_HOUR = 8            # Shu soatda: bolalar tug'ilgan kuni — koordinatorga, koordinatorlarniki — bosh koordinatorga
+SIGNAL_HOUR = 9              # Dushanba shu soatda: pasayayotgan sinflar — bosh koordinatorga
+SIGNAL_DROP = 5              # Natija 2 hafta ketma-ket jami kamida shuncha foizga tushsa — signal
+ATTENDANCE_DROP = 5          # Davomat o'tgan haftaga nisbatan shuncha foizga tushsa — signal
 ATTENTION_HOUR = 9           # Shu soatda koordinatorga: ketma-ket bir necha kun yubormagan bolalar ro'yxati
 ATTENTION_DAYS = 3           # Necha ish kuni ketma-ket yubormasa "e'tibor kerak" ro'yxatiga tushadi
 # Eslatma matnlari (sinf rahbari tasdiqlagan). Har bir guruh va har bir ota-ona o'z navbati bilan oladi:
@@ -301,6 +304,7 @@ CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id INTEGER NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 CREATE TABLE IF NOT EXISTS coordinators (group_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, assigned_at TEXT, assigned_by INTEGER);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id INTEGER PRIMARY KEY, birthday TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS todos (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, text TEXT NOT NULL, due_at TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, r1d INTEGER NOT NULL DEFAULT 0, r1h INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS child_parents (child_id INTEGER NOT NULL, user_id INTEGER NOT NULL, linked_at TEXT, approved_by INTEGER, PRIMARY KEY (child_id, user_id));
 CREATE TABLE IF NOT EXISTS link_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, user_id INTEGER NOT NULL, parent_name TEXT, child_id INTEGER, child_name TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by INTEGER, decided_at TEXT);
@@ -338,6 +342,7 @@ CREATE TABLE IF NOT EXISTS announcements (id SERIAL PRIMARY KEY, group_id BIGINT
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id BIGINT NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 CREATE TABLE IF NOT EXISTS coordinators (group_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name TEXT, assigned_at TEXT, assigned_by BIGINT);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id BIGINT PRIMARY KEY, birthday TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS todos (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, text TEXT NOT NULL, due_at TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, r1d INTEGER NOT NULL DEFAULT 0, r1h INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS child_parents (child_id INTEGER NOT NULL, user_id BIGINT NOT NULL, linked_at TEXT, approved_by BIGINT, PRIMARY KEY (child_id, user_id));
 CREATE TABLE IF NOT EXISTS link_requests (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, user_id BIGINT NOT NULL, parent_name TEXT, child_id INTEGER, child_name TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by BIGINT, decided_at TEXT);
@@ -1222,6 +1227,10 @@ async def scheduler_tick(bot: Bot):
     off = holiday(day)
     if off:     # dam olish kuni: eslatmalar va kunlik natija yuborilmaydi
         _done_mem.update({("remind_g", day), ("remind", day), ("summary", day)})
+    # dushanba ertalab: 2 hafta ketma-ket pasayayotgan sinflar haqida bosh koordinatorga ogohlantirish
+    if now.weekday() == 0 and SIGNAL_HOUR <= now.hour < DEADLINE_HOUR and ("signal", day) not in _done_mem:
+        await send_decline_signals(bot, now.date())
+        _done_mem.add(("signal", day))
     if BIRTHDAY_HOUR <= now.hour < DEADLINE_HOUR and ("bday", day) not in _done_mem:
         await send_birthdays(bot, now.date())
         _done_mem.add(("bday", day))
@@ -1743,7 +1752,7 @@ GROUP_ID_TABLES = (("parent_groups", "group_id"), ("children", "group_id"), ("co
                    ("timetable", "group_id"), ("homework", "group_id"), ("announcements", "group_id"),
                    ("attendance", "group_id"), ("attendance_msgs", "group_id"), ("live_status", "group_id"),
                    ("link_requests", "group_id"), ("monthly_sent", "group_id"), ("reports", "message_chat"),
-                   ("group_topics", "group_id"), ("topics_seen", "group_id"), ("polls", "group_id"), ("feedback", "group_id"))
+                   ("group_topics", "group_id"), ("topics_seen", "group_id"), ("polls", "group_id"), ("feedback", "group_id"), ("essay_topics", "group_id"))
 
 
 async def migrate_group_id(old: int, new: int):
@@ -4332,7 +4341,7 @@ async def cmd_excel(message: Message, bot: Bot):
 BACKUP_TABLES = ["groups", "parents", "parent_groups", "children", "reports", "monthly_sent", "jobs_done", "timetable",
                  "weekly_grades", "live_status", "msg_rotation", "settings", "books", "homework", "announcements",
                  "ann_reads", "coordinators", "child_parents", "link_requests", "users", "attendance", "attendance_msgs",
-                 "group_topics", "topics_seen", "holidays", "polls", "poll_votes", "staff_birthdays", "feedback", "todos"]
+                 "group_topics", "topics_seen", "holidays", "polls", "poll_votes", "staff_birthdays", "feedback", "todos", "essay_topics"]
 
 
 async def build_backup() -> bytes:
@@ -4380,7 +4389,7 @@ async def restore_backup(path: str):
             await db.execute(f"INSERT INTO {tname}({', '.join(cols)}) VALUES({', '.join('?' * len(cols))})",
                              *[row[c] for c in cols])
     if db.pg:
-        for tname in ("children", "books", "announcements", "link_requests", "polls", "feedback"):
+        for tname in ("children", "books", "announcements", "link_requests", "polls", "feedback", "todos", "essay_topics"):
             await db.execute(f"SELECT setval(pg_get_serial_sequence('{tname}', 'id'), "
                              f"COALESCE((SELECT MAX(id) FROM {tname}), 1))")
     await db.close()
@@ -5582,6 +5591,260 @@ async def api_staff_birthday(request: web.Request):
     return web.json_response({"ok": True, "birthday": bd})
 
 
+# ---------------------------- Insho mavzulari (hamma ko'radi) ----------------------------
+# Bosh koordinator butun maktab uchun (group_id NULL) yoki istalgan sinf uchun, koordinator — o'z sinflari uchun kiritadi.
+# Ota-ona farzandining sinfi uchun (va maktab bo'yicha umumiy) mavzularni ko'radi. 0-sinflarda insho yo'q.
+def _essay_out(r: dict, titles: dict, uid: int, editable: set) -> dict:
+    w = datetime.strptime(r["week"], "%Y-%m-%d").date()
+    cur = week_start(now_local().date())
+    return {"id": r["id"], "group_id": r["group_id"],
+            "group_title": titles.get(r["group_id"], "Sinf") if r["group_id"] else "Butun maktab",
+            "week": r["week"], "week_label": f"{_uz_day(w)} – {_uz_day(w + timedelta(days=6))}",
+            "when": "current" if w == cur else ("next" if w > cur else "past"),
+            "title": r["title"], "note": r["note"] or "", "author": r["author"] or "",
+            "can_edit": is_director(uid) or (r["group_id"] is not None and r["group_id"] in editable)}
+
+
+async def api_essays_get(request: web.Request):
+    uid = request["user"].id
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    editable = {g["id"] for g in await teacher_groups(request.app["bot"], uid)}
+    if request.query.get("child_id"):
+        child = await _own_child(request, request.query.get("child_id"))
+        gids = [child["group_id"]]
+        if gkind(child["group_id"]) == "zero":
+            return web.json_response({"items": [], "zero": True, "can_add": False, "can_all": False})
+    elif request.query.get("group_id"):
+        gid = _int(request.query.get("group_id"), "sinf")
+        viewable = editable | {g["id"] for g in await view_groups(request.app["bot"], uid)}
+        if gid not in viewable:
+            raise ApiError("Bu sinf mavzularini ko‘rish uchun huquq yo‘q.", 403)
+        gids = [gid]
+    else:
+        if not (is_director(uid) or is_viewer(uid)):
+            raise ApiError("Sinfni tanlang.", 400)
+        gids = None
+    if gids is None:
+        rows = await db.fetch("SELECT * FROM essay_topics ORDER BY week DESC, id DESC LIMIT 200")
+    else:
+        marks = ",".join("?" * len(gids))
+        rows = await db.fetch(f"SELECT * FROM essay_topics WHERE group_id IS NULL OR group_id IN ({marks}) "
+                              f"ORDER BY week DESC, id DESC LIMIT 100", *gids)
+    can_add = is_director(uid) or bool(gids and any(g in editable for g in gids))
+    return web.json_response({"items": [_essay_out(r, titles, uid, editable) for r in rows], "can_add": can_add,
+                              "can_all": is_director(uid), "this_week": week_start(now_local().date()).isoformat()})
+
+
+async def api_essays_save(request: web.Request):
+    """{id?, group_id (null — butun maktab), week, title, note, post: bool} yoki {id, delete: true}"""
+    uid = request["user"].id
+    body = await request.json()
+    editable = {g["id"] for g in await teacher_groups(request.app["bot"], uid)}
+    if body.get("id"):
+        r = await db.fetchrow("SELECT * FROM essay_topics WHERE id=?", _int(body["id"]))
+        if not r:
+            raise ApiError("Mavzu topilmadi.", 404)
+        if not (is_director(uid) or (r["group_id"] is not None and r["group_id"] in editable)):
+            raise ApiError("Bu mavzuni o‘zgartira olmaysiz.", 403)
+        if body.get("delete"):
+            await db.execute("DELETE FROM essay_topics WHERE id=?", r["id"])
+            return web.json_response({"ok": True})
+    gid = body.get("group_id")
+    gid = None if gid in (None, "", "all") else _int(gid, "sinf")
+    if gid is None and not is_director(uid):
+        raise ApiError("Butun maktab uchun mavzuni faqat bosh koordinator kiritadi.", 403)
+    if gid is not None and not (is_director(uid) or gid in editable):
+        raise ApiError("Faqat o‘z sinfingiz uchun mavzu kiritasiz.", 403)
+    if gid is not None and gkind(gid) == "zero":
+        raise ApiError("0-sinflarda insho yo‘q.")
+    title = " ".join(str(body.get("title") or "").split())[:200]
+    note = str(body.get("note") or "").strip()[:1000]
+    if len(title) < 3:
+        raise ApiError("Mavzuni yozing.")
+    cur_w = week_start(now_local().date())
+    try:
+        w = week_start(datetime.strptime(str(body.get("week") or ""), "%Y-%m-%d").date()) if body.get("week") else cur_w
+    except ValueError:
+        raise ApiError("Haftani tanlang.")
+    if not cur_w - timedelta(days=7 * 8) <= w <= cur_w + timedelta(days=7 * 8):
+        raise ApiError("Hafta 8 haftadan uzoq bo‘lmasin.")
+    user = request["user"]
+    who = " ".join(x for x in (user.first_name, user.last_name) if x)[:80]
+    if body.get("id"):
+        eid = _int(body["id"])
+        await db.execute("UPDATE essay_topics SET group_id=?, week=?, title=?, note=? WHERE id=?", gid, w.isoformat(), title, note, eid)
+    else:
+        row = await db.insert_returning(
+            "INSERT INTO essay_topics(group_id, week, title, note, author, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?) RETURNING id",
+            gid, w.isoformat(), title, note, who, uid, now_local().strftime("%Y-%m-%d %H:%M"))
+        eid = row["id"]
+    posted = 0
+    if body.get("post"):
+        text = (f"✍️ <b>Insho mavzusi</b> — {_uz_day(w)} – {_uz_day(w + timedelta(days=6))}\n\n<b>«{esc(title)}»</b>"
+                + (f"\n\n{esc(note)}" if note else "") + (f"\n\n<i>{esc(who)}</i>" if who else ""))
+        targets = [g for g in await db.all_groups() if gkind(g["chat_id"]) != "zero" and (gid is None or g["chat_id"] == gid)]
+        with send_kind("main"):
+            for g in targets:
+                try:
+                    await request.app["bot"].send_message(g["chat_id"], signed(text))
+                    posted += 1
+                except Exception as e:
+                    logging.info("Insho mavzusi %s ga yetmadi: %s", g["chat_id"], e)
+                await asyncio.sleep(0.05)
+    return web.json_response({"ok": True, "id": eid, "posted": posted})
+
+
+# ---------------------------- O'quvchi profili ----------------------------
+async def api_child_profile(request: web.Request):
+    """Koordinator / bosh koordinator / faqat ko'radigan: bola haqida hammasi bitta sahifada."""
+    cid = _int(request.query.get("child_id"), "o‘quvchi")
+    child = await db.get_child_any(cid)
+    if not child:
+        raise ApiError("O‘quvchi topilmadi.", 404)
+    gid = await _teacher_group(request, child["group_id"])
+    t = now_local().date()
+    sy, m1 = school_year_start(t), t.replace(day=1)
+    kind = gkind(gid)
+    me = [{"id": cid, "group_id": gid}]
+    sc_m = (await period_scores(me, m1, t)).get(cid, {})
+    sc_y = (await period_scores(me, sy, t)).get(cid, {})
+    pm_end = m1 - timedelta(days=1)
+    sc_p = (await period_scores(me, pm_end.replace(day=1), pm_end)).get(cid, {}) if pm_end >= sy else {}
+    mates = [{"id": c["id"], "group_id": gid} for c in await db.group_children(gid)]
+    cls = await period_scores(mates, m1, t)
+    order = sorted(cls, key=lambda i: -cls[i]["pct"])
+    place = order.index(cid) + 1 if cid in order else None
+    streak = (await group_streaks([cid])).get(cid, 0)
+    reps = {r["day"]: r for r in await db.fetch("SELECT day, tasks, pages, submitted_at FROM reports WHERE child_id=? AND day >= ?",
+                                                cid, (t - timedelta(days=13)).isoformat())}
+    days = []
+    for i in range(13, -1, -1):
+        d = t - timedelta(days=i)
+        r = reps.get(d.isoformat())
+        ok = bool(r and r["submitted_at"])
+        dn, tot = task_counts(json.loads(r["tasks"]), kind) if ok else (0, n_active(kind))
+        days.append({"day": d.isoformat(), "label": str(d.day), "wd": WD_SHORT[d.weekday()],
+                     "state": "off" if holiday(d.isoformat()) and not ok else ("none" if not ok else ("full" if dn >= (tot or 1) else "part")),
+                     "done": dn, "total": tot, "pages": (r["pages"] or 0) if r else 0})
+    att = {"month": {"present": 0, "excused": 0, "unexcused": 0}, "year": {"present": 0, "excused": 0, "unexcused": 0}}
+    absences = []
+    for r in await db.fetch("SELECT day, status, note FROM attendance WHERE child_id=? AND day >= ? ORDER BY day DESC", cid, sy.isoformat()):
+        st = r["status"] if r["status"] in ("present", "excused", "unexcused") else "present"
+        att["year"][st] += 1
+        if r["day"] >= m1.isoformat():
+            att["month"][st] += 1
+        if st != "present" and len(absences) < 10:
+            absences.append({"day": r["day"], "status": st, "note": r["note"] or ""})
+    books = [{"title": b["title"], "author": b["author"] or "", "started": b["started"], "finished": b["finished"]}
+             for b in await db.fetch("SELECT title, author, started, finished FROM books WHERE child_id=? "
+                                     "ORDER BY COALESCE(finished, '9999-12-31') DESC, started DESC", cid)]
+    grades = [{"week": g["week"], "insho": g["insho"], "xulq": g["xulq"]}
+              for g in await db.fetch("SELECT week, insho, xulq FROM weekly_grades WHERE child_id=? ORDER BY week DESC LIMIT 8", cid)]
+    parents = [{"id": r["user_id"], "name": r["name"] or "Ota-ona", "since": r["linked_at"]} for r in await db.fetch(
+        "SELECT cp.user_id, cp.linked_at, u.name FROM child_parents cp LEFT JOIN users u ON u.user_id = cp.user_id WHERE cp.child_id=?", cid)]
+    pids = [p_["id"] for p_ in parents]
+    fbs = []
+    if pids:
+        marks = ",".join("?" * len(pids))
+        fbs = [_fb_out(dict(r), False) for r in await db.fetch(
+            f"SELECT f.*, g.title AS group_title FROM feedback f LEFT JOIN groups g ON g.chat_id = f.group_id "
+            f"WHERE f.from_role='parent' AND f.user_id IN ({marks}) ORDER BY f.id DESC LIMIT 10", *pids)]
+    flag = next((x for x in (await attention_list([gid])).get(gid, []) if x["id"] == cid), None)
+    pct = lambda a, b: round(100 * a / b) if b else None
+    bd = child["birthday"] if "birthday" in child else None
+    return web.json_response({
+        "child": {"id": cid, "name": child["name"], "group_id": gid, "group_title": child["group_title"],
+                  "birthday": bd, "age": _age(bd, t) if bd else None, "kind": kind},
+        "month": {"pct": sc_m.get("pct", 0), "prev_pct": sc_p.get("pct") if sc_p else None, "submitted": sc_m.get("submitted", 0),
+                  "full": sc_m.get("full", 0), "pages": sc_m.get("pages", 0), "insho": sc_m.get("insho"), "xulq": sc_m.get("xulq"),
+                  "days": work_days(m1, t), "place": place, "class_size": len(mates), "label": f"{MONTHS[t.month]} {t.year}"},
+        "year": {"pct": sc_y.get("pct", 0), "pages": sc_y.get("pages", 0), "submitted": sc_y.get("submitted", 0)},
+        "streak": streak, "days": days,
+        "attendance": {**att, "month_rate": pct(att["month"]["present"], sum(att["month"].values())),
+                       "year_rate": pct(att["year"]["present"], sum(att["year"].values())), "absences": absences},
+        "books": books, "grades": grades, "parents": parents, "feedback": fbs,
+        "attention": {"days": flag["days"]} if flag else None})
+
+
+# ---------------------------- Pasayish signali (bosh koordinator) ----------------------------
+async def decline_signals(today_d=None) -> list:
+    """So'nggi 3 to'liq hafta: natija 2 hafta ketma-ket tushgan (jami ≥ SIGNAL_DROP) yoki
+    davomat o'tgan haftaga nisbatan ≥ ATTENDANCE_DROP tushgan sinflar."""
+    today_d = today_d or now_local().date()
+    this_w = week_start(today_d)
+    weeks = [this_w - timedelta(days=7 * k) for k in (3, 2, 1)]           # eskisidan yangisiga
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    coords = {r["group_id"]: r["name"] for r in await db.fetch("SELECT group_id, name FROM coordinators")}
+    kids = [dict(c) for c in await db.fetch("SELECT id, group_id FROM children") if c["group_id"] in groups]
+    by_g: dict = {}
+    for k in kids:
+        by_g.setdefault(k["group_id"], []).append(k)
+    first = {r["group_id"]: r["d"] for r in await db.fetch(
+        "SELECT c.group_id, MIN(r.day) AS d FROM reports r JOIN children c ON c.id = r.child_id "
+        "WHERE r.submitted_at IS NOT NULL GROUP BY c.group_id")}
+    pcts: dict = {}
+    for w in weeks:
+        if work_days(w, w + timedelta(days=6)) < 3:
+            continue                              # ta'til haftasi solishtirilmaydi
+        sc = await period_scores(kids, w, w + timedelta(days=6)) if kids else {}
+        for gid, ks in by_g.items():
+            if not first.get(gid) or first[gid] > w.isoformat():
+                continue                          # sinf hali botni ishlatmagan hafta
+            pcts.setdefault(gid, {})[w] = round(sum(sc[k["id"]]["pct"] for k in ks) / len(ks))
+    att: dict = {}
+    for r in await db.fetch("SELECT group_id, day, status FROM attendance WHERE day BETWEEN ? AND ?",
+                            weeks[1].isoformat(), (weeks[2] + timedelta(days=6)).isoformat()):
+        if r["group_id"] not in groups or holiday(r["day"]):
+            continue
+        w = week_start(datetime.strptime(r["day"], "%Y-%m-%d").date())
+        a = att.setdefault(r["group_id"], {}).setdefault(w, [0, 0])
+        a[0] += r["status"] == "present"
+        a[1] += 1
+    out = []
+    for gid, title in groups.items():
+        reasons = []
+        p_ = pcts.get(gid, {})
+        if all(w in p_ for w in weeks):
+            a, b, c = (p_[w] for w in weeks)
+            if a > b > c and a - c >= SIGNAL_DROP:
+                reasons.append({"type": "result", "text": f"natija 2 hafta ketma-ket tushmoqda: {a}% → {b}% → {c}%", "values": [a, b, c]})
+        at = att.get(gid, {})
+        if weeks[1] in at and weeks[2] in at and at[weeks[1]][1] and at[weeks[2]][1]:
+            r1 = round(100 * at[weeks[1]][0] / at[weeks[1]][1])
+            r2 = round(100 * at[weeks[2]][0] / at[weeks[2]][1])
+            if r1 - r2 >= ATTENDANCE_DROP:
+                reasons.append({"type": "attendance", "text": f"davomat tushdi: {r1}% → {r2}%", "values": [r1, r2]})
+        if reasons:
+            out.append({"group_id": gid, "title": title, "coordinator": coords.get(gid), "reasons": reasons})
+    return sorted(out, key=lambda x: title_key(x["title"]))
+
+
+async def send_decline_signals(bot: Bot, today_d):
+    if not DIRECTOR_IDS:
+        return
+    day = today_d.isoformat()
+    if 0 in await db.jobs_done_set("signal", day):
+        return
+    items = await decline_signals(today_d)
+    if items:
+        lines = ["📉 <b>Pasayish signali</b>", "", "Quyidagi sinflarda ko‘rsatkich tushmoqda:"]
+        for x in items:
+            lines.append(f"\n<b>{esc(x['title'])}</b>" + (f" — {esc(x['coordinator'])}" if x["coordinator"] else ""))
+            lines += [f"• {r['text']}" for r in x["reasons"]]
+        lines += ["", "Koordinator bilan gaplashib, sababini aniqlash tavsiya etiladi."]
+        kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+        for did in sorted(DIRECTOR_IDS):
+            try:
+                await bot.send_message(did, signed("\n".join(lines)), reply_markup=kb)
+            except Exception as e:
+                logging.info("Signal %s ga yetmadi: %s", did, e)
+    await db.mark_job("signal", 0, day)
+
+
+async def api_signals(request: web.Request):
+    _require_director(request)
+    return web.json_response({"items": await decline_signals(), "drop": SIGNAL_DROP, "att_drop": ATTENDANCE_DROP})
+
 # ---------------------------- Rejalarim (koordinator va bosh koordinator) ----------------------------
 # Kelajakdagi ish: matn + sana va soat. Bot 1 kun qolganda va 1 soat qolganda shaxsan eslatadi.
 # Xotirada saqlanadi (har daqiqa bazaga murojaat qilinmaydi); yuborilgani bazada belgilanadi.
@@ -6104,6 +6367,10 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/staff/birthday", api_staff_birthday)
     app.router.add_post("/api/qr", api_qr)
     app.router.add_get("/api/todos", api_todos_get)
+    app.router.add_get("/api/essays", api_essays_get)
+    app.router.add_post("/api/essays", api_essays_save)
+    app.router.add_get("/api/child/profile", api_child_profile)
+    app.router.add_get("/api/signals", api_signals)
     app.router.add_post("/api/todos", api_todos_create)
     app.router.add_post("/api/todos/{todo_id}", api_todos_update)
     app.router.add_get("/api/coordinators/candidates", api_coord_candidates)
