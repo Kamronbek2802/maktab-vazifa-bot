@@ -390,6 +390,8 @@ class DB:
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS requested_at TEXT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS kind TEXT")
                 await con.execute("ALTER TABLE children ADD COLUMN IF NOT EXISTS birthday TEXT")
+                for col in ("category", "status", "resolved_at", "resolved_by"):
+                    await con.execute(f"ALTER TABLE feedback ADD COLUMN IF NOT EXISTS {col} TEXT")
             logging.info("Postgres bazasiga ulandi")
         else:
             import aiosqlite
@@ -411,6 +413,10 @@ class DB:
             c_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(children)")).fetchall()}
             if "birthday" not in c_cols:
                 await self.lite.execute("ALTER TABLE children ADD COLUMN birthday TEXT")
+            f_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(feedback)")).fetchall()}
+            for col in ("category", "status", "resolved_at", "resolved_by"):
+                if col not in f_cols:
+                    await self.lite.execute(f"ALTER TABLE feedback ADD COLUMN {col} TEXT")
             await self.lite.commit()
             logging.info("SQLite bazasi: %s", SQLITE_PATH)
         # Eski versiyadan: har bir ota-onaning ulangan guruhini va farzandlari guruhlarini ko'chirish
@@ -1025,7 +1031,7 @@ _teacher_cache: dict = {}
 # Kuzatuvchilar: direktor ko'radigan hamma narsani ko'radi, lekin hech narsani o'zgartira olmaydi.
 # Ro'yxatni direktor ilovada boshqaradi (Maktab → Koordinatorlar → Kuzatuvchilar); settings jadvalida saqlanadi.
 VIEWERS: dict = {}          # user_id -> {"name": ism, "role": bosh koordinator yozgan ixtiyoriy nom (masalan "Metodist")}
-VIEW_POSTS = {"/api/export", "/api/qr"}   # POST bo'lsa ham faqat ko'rish (fayl olish)
+VIEW_POSTS = {"/api/export", "/api/qr", "/api/report/export"}   # POST bo'lsa ham faqat ko'rish (fayl olish)
 
 
 def is_viewer(user_id: int) -> bool:
@@ -3217,6 +3223,18 @@ async def cb_poll_vote(call: CallbackQuery):
 # Qabul qiluvchiga bot xabar beradi; javob ilovada yoziladi va yuboruvchiga bot orqali boradi.
 FB_KINDS = {"taklif": "💡 Taklif", "shikoyat": "⚠️ Shikoyat", "savol": "❓ Savol"}
 FB_LATE_HOURS = 24
+# Murojaat mavzusi (qanday muammo bilan kelgani) va holati (qanday hal qilingani)
+FB_CATS = {"talim": "📚 Ta’lim, darslar", "tarbiya": "🤝 Tarbiya, intizom", "ovqat": "🍽 Ovqatlanish",
+           "transport": "🚌 Transport", "tolov": "💳 To‘lov, moliya", "sogliq": "🩺 Sog‘liq, xavfsizlik",
+           "bino": "🏫 Bino, jihozlar", "bot": "📱 Bot va ilova", "boshqa": "📝 Boshqa"}
+FB_STATUS = {"open": "🆕 Yangi", "progress": "⏳ Jarayonda", "resolved": "✅ Hal qilindi", "unresolved": "❌ Hal qilinmadi"}
+
+
+def _fb_status(r) -> str:
+    st = (r.get("status") if hasattr(r, "get") else r["status"]) or ""
+    if st in FB_STATUS:
+        return st
+    return "progress" if r["answer"] else "open"
 
 
 def _fb_out(r: dict, viewer_can_see_name: bool = True) -> dict:
@@ -3225,7 +3243,9 @@ def _fb_out(r: dict, viewer_can_see_name: bool = True) -> dict:
             "to_role": r["to_role"], "group_id": r["group_id"], "group_title": r.get("group_title"),
             "user_name": "Ism yashirilgan" if hide else (r["user_name"] or "Ota-ona"), "anonymous": bool(r["anonymous"]),
             "text": r["text"], "created_at": r["created_at"], "answer": r["answer"], "answered_by": r["answered_by"],
-            "answered_at": r["answered_at"], "late": _fb_late(r)}
+            "answered_at": r["answered_at"], "late": _fb_late(r),
+            "category": r.get("category"), "category_title": FB_CATS.get(r.get("category") or "", "—"),
+            "status": _fb_status(r), "status_title": FB_STATUS[_fb_status(r)], "resolved_at": r.get("resolved_at")}
 
 
 def _fb_late(r: dict) -> bool:
@@ -3266,12 +3286,13 @@ async def api_feedback_send(request: web.Request):
         if gid not in linked:
             raise ApiError("Bu sinfga ulanmagansiz.", 403)
     anonymous = 1 if (body.get("anonymous") and to == "admin") else 0
+    category = body.get("category") if body.get("category") in FB_CATS else None
     name = " ".join(x for x in (user.first_name, user.last_name) if x)[:80]
     await remember_user(user)
     row = await db.insert_returning(
-        "INSERT INTO feedback(kind, from_role, user_id, user_name, group_id, to_role, text, anonymous, created_at) "
-        "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
-        kind, role, user.id, name, gid, to, text, anonymous, now_local().strftime("%Y-%m-%d %H:%M"))
+        "INSERT INTO feedback(kind, from_role, user_id, user_name, group_id, to_role, text, anonymous, created_at, category, status) "
+        "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open') RETURNING id",
+        kind, role, user.id, name, gid, to, text, anonymous, now_local().strftime("%Y-%m-%d %H:%M"), category)
     g = await db.get_group(gid) if gid else None
     coord = await get_coordinator(gid) if (to == "coord" and gid) else None
     recipients = [coord["user_id"]] if coord else sorted(DIRECTOR_IDS)
@@ -3329,20 +3350,107 @@ async def api_feedback_answer(request: web.Request):
             raise ApiError("Bu murojaatga sinf koordinatori javob beradi.", 403)
     body = await request.json()
     text = str(body.get("text") or "").strip()[:2000]
-    if len(text) < 2:
-        raise ApiError("Javobni yozing.")
+    status = body.get("status") if body.get("status") in ("progress", "resolved", "unresolved") else None
+    category = body.get("category") if body.get("category") in FB_CATS else None
+    if len(text) < 2 and not (r["answer"] and (status or category)):
+        raise ApiError("Javobni yozing — qanday hal qilinganini qisqacha tushuntiring.")
     user = request["user"]
     who = " ".join(x for x in (user.first_name, user.last_name) if x)[:80] or "Koordinator"
-    first = r["answer"] is None
-    await db.execute("UPDATE feedback SET answer=?, answered_by=?, answered_at=? WHERE id=?",
-                     text, who, now_local().strftime("%Y-%m-%d %H:%M") if first else r["answered_at"], fid)
-    try:
-        await request.app["bot"].send_message(
-            r["user_id"], f"💬 <b>Murojaatingizga javob</b>{' — ' + esc(r['group_title']) if r['group_title'] else ''}\n\n"
-                          f"<i>Siz: {esc(r['text'][:300])}</i>\n\n{esc(text)}\n\n— {esc(who)}")
-    except Exception as e:
-        logging.info("Javob %s ga yetmadi: %s", r["user_id"], e)
-    return web.json_response({"ok": True})
+    stamp = now_local().strftime("%Y-%m-%d %H:%M")
+    old_status = _fb_status(r)
+    new_status = status or (old_status if old_status != "open" else "progress")
+    if len(text) >= 2:
+        await db.execute("UPDATE feedback SET answer=?, answered_by=?, answered_at=? WHERE id=?",
+                         text, who, stamp if r["answer"] is None else r["answered_at"], fid)
+    done = new_status in ("resolved", "unresolved")
+    await db.execute("UPDATE feedback SET status=?, category=COALESCE(?, category), resolved_at=?, resolved_by=? WHERE id=?",
+                     new_status, category, (r["resolved_at"] or stamp) if done and old_status == new_status else (stamp if done else None),
+                     who if done else None, fid)
+    status_line = {"resolved": "✅ Murojaatingiz hal qilindi.", "unresolved": "Afsuski, murojaatingizni hozircha hal qilib bo‘lmadi.",
+                   "progress": "⏳ Murojaatingiz ko‘rib chiqilmoqda."}[new_status]
+    if len(text) >= 2:
+        msg = (f"💬 <b>Murojaatingizga javob</b>{' — ' + esc(r['group_title']) if r['group_title'] else ''}\n\n"
+               f"<i>Siz: {esc(r['text'][:300])}</i>\n\n{esc(text)}\n\n{status_line}\n— {esc(who)}")
+    elif new_status != old_status:
+        msg = f"💬 <i>{esc(r['text'][:200])}</i>\n\n{status_line}\n— {esc(who)}"
+    else:
+        msg = None
+    if msg:
+        try:
+            await request.app["bot"].send_message(r["user_id"], msg)
+        except Exception as e:
+            logging.info("Javob %s ga yetmadi: %s", r["user_id"], e)
+    return web.json_response({"ok": True, "status": new_status})
+
+
+async def feedback_report(period: str) -> dict:
+    """Hisobot → Murojaatlar: holati (hal qilingan / jarayonda / hal qilinmagan / javobsiz), mavzular,
+    turlar, sinf va koordinatorlar kesimi, o'rtacha javob vaqti va to'liq ro'yxat (muammo → qanday hal qilindi)."""
+    t = now_local().date()
+    if period == "year":
+        start, label = school_year_start(t), f"O‘quv yili, {_uz_day(school_year_start(t))}dan"
+    else:
+        start, _e, _w, label = await period_range(period if period in ("day", "week", "month") else "month")
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    coords = {r["group_id"]: r["name"] for r in await db.fetch("SELECT group_id, name FROM coordinators")}
+    rows = [dict(r) for r in await db.fetch(
+        "SELECT f.*, g.title AS group_title FROM feedback f LEFT JOIN groups g ON g.chat_id = f.group_id "
+        "WHERE f.created_at >= ? ORDER BY f.id DESC", start.isoformat())]
+    st = {k: 0 for k in FB_STATUS}
+    kinds = {k: 0 for k in FB_KINDS}
+    cats = {k: {"total": 0, "resolved": 0} for k in FB_CATS}
+    hours = []
+    by_g: dict = {}
+    for r in rows:
+        s_ = _fb_status(r)
+        st[s_] += 1
+        if r["kind"] in kinds:
+            kinds[r["kind"]] += 1
+        c = r["category"] if r["category"] in FB_CATS else "boshqa"
+        cats[c]["total"] += 1
+        cats[c]["resolved"] += s_ == "resolved"
+        if r["answered_at"]:
+            try:
+                hours.append((datetime.strptime(r["answered_at"], "%Y-%m-%d %H:%M") -
+                              datetime.strptime(r["created_at"], "%Y-%m-%d %H:%M")).total_seconds() / 3600)
+            except (TypeError, ValueError):
+                pass
+        if r["from_role"] == "parent" and r["group_id"] in groups:
+            g = by_g.setdefault(r["group_id"], {"group_id": r["group_id"], "title": groups[r["group_id"]],
+                                                "coordinator": coords.get(r["group_id"]), "total": 0, **{k: 0 for k in FB_KINDS},
+                                                **{k: 0 for k in FB_STATUS}, "late": 0})
+            g["total"] += 1
+            if r["kind"] in FB_KINDS:
+                g[r["kind"]] += 1
+            g[s_] += 1
+            g["late"] += _fb_late(r)
+    n = len(rows)
+    pct = lambda a: round(100 * a / n) if n else None
+    hours.sort()
+    med = hours[len(hours) // 2] if hours else None
+    people: dict = {}
+    for g in by_g.values():
+        p_ = people.setdefault(g["coordinator"] or "—", {"name": g["coordinator"] or "Koordinator yo‘q", "classes": [], "total": 0,
+                                                         **{k: 0 for k in FB_KINDS}, **{k: 0 for k in FB_STATUS}, "late": 0})
+        p_["classes"].append(g["title"])
+        for k in ("total", "late", *FB_KINDS, *FB_STATUS):
+            p_[k] += g[k]
+    for p_ in people.values():
+        p_["resolved_pct"] = round(100 * p_["resolved"] / p_["total"]) if p_["total"] else None
+    return {"period": period, "label": label,
+            "kpi": {"total": n, **st, "resolved_pct": pct(st["resolved"]), "answered": sum(1 for r in rows if r["answer"]),
+                    "median_hours": round(med, 1) if med is not None else None, "late": sum(1 for r in rows if _fb_late(r)),
+                    **{k: kinds[k] for k in FB_KINDS}},
+            "status_titles": FB_STATUS, "kind_titles": FB_KINDS,
+            "categories": sorted(({"key": k, "title": FB_CATS[k], **v} for k, v in cats.items() if v["total"]), key=lambda x: -x["total"]),
+            "classes": sorted(by_g.values(), key=lambda x: (-x["total"], -x["shikoyat"], title_key(x["title"]))),
+            "coordinators": sorted(people.values(), key=lambda x: (-x["total"], x["name"])),
+            "items": [_fb_out(r, False) for r in rows[:200]]}
+
+
+async def api_feedback_report(request: web.Request):
+    _require_director(request)
+    return web.json_response(await feedback_report(request.query.get("period", "month")))
 
 
 async def feedback_by_group(since: str) -> list:
@@ -3452,11 +3560,28 @@ async def coord_rating(period: str = "month") -> dict:
     coords = {r["group_id"]: r for r in await db.fetch("SELECT * FROM coordinators") if r["group_id"] in groups}
     kids = [dict(c) for c in await db.fetch("SELECT id, group_id FROM children") if c["group_id"] in groups]
     linked = {r["child_id"] for r in await db.fetch("SELECT DISTINCT child_id FROM child_parents")}
-    scores = await period_scores(kids, start, end) if kids else {}
     by_g: dict = {}
     for k in kids:
         by_g.setdefault(k["group_id"], []).append(k["id"])
+    # Sinf botdan foydalanishni boshlagan kundan oldingi kunlar foizni tushirmasin (adolatli solishtirish):
+    # har bir sinf uchun davr boshi = max(davr boshi, sinfdagi birinchi topshirilgan kun).
+    first = {r["group_id"]: r["d"] for r in await db.fetch(
+        "SELECT c.group_id, MIN(r.day) AS d FROM reports r JOIN children c ON c.id = r.child_id "
+        "WHERE r.submitted_at IS NOT NULL GROUP BY c.group_id")}
+    gstart = {gid: max(start, datetime.strptime(first[gid], "%Y-%m-%d").date()) if first.get(gid) else start for gid in by_g}
+    scores, gwork = {}, {}
+    for st_ in sorted(set(gstart.values())):
+        same = [k for k in kids if gstart[k["group_id"]] == st_]
+        if st_ <= end:
+            scores.update(await period_scores(same, st_, end))
+        else:
+            scores.update({k["id"]: {"pct": 0, "submitted": 0} for k in same})
+    for gid, st_ in gstart.items():
+        gwork[gid] = work_days(st_, end) if st_ <= end else 0
     now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    # davomat bo'limi ishga tushgan kundan oldingi kunlar koordinatorga "belgilamagan" bo'lib yozilmaydi
+    row0 = await db.fetchrow("SELECT MIN(day) AS d FROM attendance")
+    att_since = max(start, datetime.strptime(row0["d"], "%Y-%m-%d").date()) if row0 and row0["d"] else None
     items = []
     for gid, title in groups.items():
         ids = by_g.get(gid, [])
@@ -3465,10 +3590,11 @@ async def coord_rating(period: str = "month") -> dict:
         students = round(sum(scores[i]["pct"] for i in ids) / len(ids))
         lk = [i for i in ids if i in linked]
         linked_r = len(lk) / len(ids)
-        sub_r = (sum(min(1, scores[i]["submitted"] / work) for i in lk) / len(lk)) if (lk and work) else 0
+        w_ = gwork.get(gid, work)
+        sub_r = (sum(min(1, scores[i]["submitted"] / w_) for i in lk) / len(lk)) if (lk and w_) else 0
         parents = round(100 * (0.4 * linked_r + 0.6 * sub_r))
         # vazifalar vaqtida
-        sdays = _school_days(gid, start, end)
+        sdays = _school_days(gid, att_since, end) if att_since else []
         marks = {r["day"]: r["t"] for r in await db.fetch(
             "SELECT day, MIN(updated_at) AS t FROM attendance WHERE group_id=? AND day BETWEEN ? AND ? GROUP BY day",
             gid, start.isoformat(), end.isoformat())}
@@ -3522,10 +3648,284 @@ async def coord_rating(period: str = "month") -> dict:
         x["place"] = 100 if n == 1 else round(100 * (n - 1 - i) / (n - 1))
     for x in items:
         x["score"] = round(sum(x[k] * w for k, w in COORD_W.items()) / 100)
-    items.sort(key=lambda x: (x["coordinator"] is None, -x["score"], title_key(x["title"])))
-    for i, x in enumerate(i_ for i_ in items if i_["coordinator"]):
+    items.sort(key=lambda x: title_key(x["title"]))
+    # Bir koordinatorda 1–3 sinf bo'lishi mumkin: reyting ODAM bo'yicha. Ko'rsatkichlar sinflarning o'quvchilar soniga
+    # qarab tortilgan o'rtacha; "vaqtida" — barcha sinflardagi davomat kunlari, so'rov va murojaatlar birgalikda.
+    people: dict = {}
+    for x in items:
+        c = x["coordinator"]
+        if not c:
+            continue
+        p_ = people.setdefault(c["id"], {"coordinator": c, "classes": []})
+        p_["classes"].append(x)
+    out = []
+    for p_ in people.values():
+        cl = p_["classes"]
+        w = sum(x["children"] for x in cl) or 1
+        avg = lambda k: round(sum(x[k] * x["children"] for x in cl) / w)
+        det = {k: sum(x["detail"].get(k, 0) for x in cl) for k in ("att_marked", "att_days", "req_total", "req_late", "fb_total", "fb_late")}
+        det["fb_kinds"] = {k: sum((x["detail"].get("fb_kinds") or {}).get(k, 0) for x in cl) for k in FB_KINDS}
+        out.append({"coordinator": p_["coordinator"], "classes": [{k: x[k] for k in ("group_id", "title", "children", "score",
+                    "students", "parents", "duties", "place", "class_place")} for x in cl],
+                    "children": sum(x["children"] for x in cl), "linked": sum(x["linked"] for x in cl),
+                    "students": avg("students"), "parents": avg("parents"), "duties": avg("duties"), "place": avg("place"),
+                    "best_place": min(x["class_place"] for x in cl), "detail": det})
+    for x in out:
+        x["score"] = round(sum(x[k] * w_ for k, w_ in COORD_W.items()) / 100)
+    out.sort(key=lambda x: (-x["score"], x["coordinator"]["name"] or ""))
+    for i, x in enumerate(out):
         x["rank"] = i + 1
-    return {"label": label, "period": period, "weights": COORD_W, "classes": n, "items": items}
+    return {"label": label, "period": period, "weights": COORD_W, "classes": n, "items": out, "groups": items,
+            "unassigned": [{"group_id": x["group_id"], "title": x["title"]} for x in items if not x["coordinator"]]}
+
+
+# ---------------------------- Davomat statistikasi (bosh koordinator, Hisobot) ----------------------------
+WD_SHORT = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"]
+
+
+async def attendance_stats(period: str) -> dict:
+    """Butun maktab: davomat foizi, sababli/sababsiz, belgilash intizomi, kunlik dinamika, hafta kunlari,
+    sinflar jadvali, ko'p qoldirganlar va koordinatorlar intizomi."""
+    if period == "year":
+        t = now_local().date()
+        start, end, label = school_year_start(t), t, f"O‘quv yili, {_uz_day(school_year_start(t))}dan"
+    else:
+        start, end, _w, label = await period_range(period if period in ("day", "week", "month") else "week")
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    coords = {r["group_id"]: r for r in await db.fetch("SELECT group_id, user_id, name FROM coordinators") if r["group_id"] in groups}
+    kids = {}
+    for c in await db.fetch("SELECT id, name, group_id FROM children"):
+        if c["group_id"] in groups:
+            kids[c["id"]] = c
+    size: dict = {}
+    for c in kids.values():
+        size[c["group_id"]] = size.get(c["group_id"], 0) + 1
+    rows = [r for r in await db.fetch("SELECT child_id, day, group_id, status, updated_at FROM attendance WHERE day BETWEEN ? AND ?",
+                                      start.isoformat(), end.isoformat()) if r["group_id"] in groups and not holiday(r["day"])]
+    today_iso = now_local().date().isoformat()
+    now_hm = now_local().strftime("%H:%M")
+    tot = {"present": 0, "excused": 0, "unexcused": 0}
+    by_g: dict = {}
+    by_day: dict = {}
+    by_wd = [{"present": 0, "absent": 0} for _ in range(7)]
+    by_kid: dict = {}
+    first_mark: dict = {}
+    for r in rows:
+        st = r["status"] if r["status"] in tot else "present"
+        tot[st] += 1
+        g = by_g.setdefault(r["group_id"], {"present": 0, "excused": 0, "unexcused": 0})
+        g[st] += 1
+        d = by_day.setdefault(r["day"], {"present": 0, "excused": 0, "unexcused": 0})
+        d[st] += 1
+        wd = datetime.strptime(r["day"], "%Y-%m-%d").weekday()
+        by_wd[wd]["present" if st == "present" else "absent"] += 1
+        if st != "present":
+            k = by_kid.setdefault(r["child_id"], {"excused": 0, "unexcused": 0})
+            k[st] += 1
+        key = (r["group_id"], r["day"])
+        u = str(r["updated_at"] or "")
+        if key not in first_mark or (u and u < first_mark[key]):
+            first_mark[key] = u
+    pct = lambda a, b: round(100 * a / b) if b else None
+    # davomat bo'limi ishga tushgan kundan oldingi kunlar "belgilanmagan" deb sanalmaydi
+    row = await db.fetchrow("SELECT MIN(day) AS d FROM attendance")
+    since = max(start, datetime.strptime(row["d"], "%Y-%m-%d").date()) if row and row["d"] else None
+    classes = []
+    due_total = marked_total = ontime_total = 0
+    for gid, title in groups.items():
+        if not size.get(gid):
+            continue
+        sdays = _school_days(gid, since, end) if since else []
+        # bugungi kun muddat (9:30) o'tmagan bo'lsa — hali "kerak" hisoblanmaydi
+        due = [d for d in sdays if d < today_iso or (d == today_iso and now_hm > ATT_DEADLINE)]
+        marked = [d for d in sdays if (gid, d) in first_mark]
+        ontime = [d for d in marked if first_mark[(gid, d)][:10] == d and first_mark[(gid, d)][11:16] <= ATT_DEADLINE
+                  and len(first_mark[(gid, d)]) >= 16]
+        g = by_g.get(gid, {"present": 0, "excused": 0, "unexcused": 0})
+        n = g["present"] + g["excused"] + g["unexcused"]
+        due_total += len(due); marked_total += len([d for d in marked if d in due]); ontime_total += len([d for d in ontime if d in due])
+        c = coords.get(gid)
+        classes.append({"group_id": gid, "title": title, "children": size[gid], "coordinator": c["name"] if c else None,
+                        "rate": pct(g["present"], n), "excused": g["excused"], "unexcused": g["unexcused"],
+                        "days_due": len(due), "days_marked": len([d for d in marked if d in due]),
+                        "coverage": pct(len([d for d in marked if d in due]), len(due)),
+                        "ontime": pct(len([d for d in ontime if d in due]), len(due)),
+                        "today_marked": (gid, today_iso) in first_mark})
+    classes.sort(key=lambda x: (x["rate"] is None, -(x["rate"] or 0), title_key(x["title"])))
+    n_all = sum(tot.values())
+    days = []
+    d = start
+    while d <= end:
+        iso = d.isoformat()
+        x = by_day.get(iso)
+        if x and not holiday(iso):
+            m = sum(x.values())
+            days.append({"day": iso, "label": f"{d.day}.{d.month:02d}", "wd": WD_SHORT[d.weekday()], "rate": pct(x["present"], m),
+                         "excused": x["excused"], "unexcused": x["unexcused"], "marked": m})
+        d += timedelta(days=1)
+    weekdays = [{"wd": WD_SHORT[i], "rate": pct(v["present"], v["present"] + v["absent"]), "n": v["present"] + v["absent"]}
+                for i, v in enumerate(by_wd) if v["present"] + v["absent"]]
+    top = sorted(({"id": cid, "name": kids[cid]["name"], "group": groups[kids[cid]["group_id"]], **v,
+                   "total": v["excused"] + v["unexcused"]} for cid, v in by_kid.items() if cid in kids),
+                 key=lambda x: (-x["unexcused"], -x["total"], x["name"]))[:15]
+    # koordinatorlar intizomi (odam bo'yicha, barcha sinflari)
+    disc: dict = {}
+    for x in classes:
+        c = coords.get(x["group_id"])
+        if not c:
+            continue
+        p_ = disc.setdefault(c["user_id"], {"name": c["name"], "classes": [], "due": 0, "marked": 0, "ontime": 0})
+        p_["classes"].append(x["title"])
+        p_["due"] += x["days_due"]; p_["marked"] += x["days_marked"]
+        p_["ontime"] += round((x["ontime"] or 0) * x["days_due"] / 100)
+    discipline = sorted(({"name": v["name"], "classes": sorted(v["classes"], key=title_key), "coverage": pct(v["marked"], v["due"]),
+                          "ontime": pct(v["ontime"], v["due"]), "missed": v["due"] - v["marked"]} for v in disc.values()),
+                        key=lambda x: (-(x["ontime"] or 0), -(x["coverage"] or 0), x["name"] or ""))
+    return {"period": period, "label": label, "deadline": ATT_DEADLINE,
+            "kpi": {"rate": pct(tot["present"], n_all), "present": tot["present"], "excused": tot["excused"],
+                    "unexcused": tot["unexcused"], "records": n_all,
+                    "unexcused_share": pct(tot["unexcused"], tot["excused"] + tot["unexcused"]),
+                    "coverage": pct(marked_total, due_total), "ontime": pct(ontime_total, due_total),
+                    "classes": len(classes), "children": sum(size.values()),
+                    "today_unmarked": [x["title"] for x in sorted(classes, key=lambda x: title_key(x["title"])) if not x["today_marked"]]
+                    if start <= now_local().date() <= end else []},
+            "days": days, "weekdays": weekdays, "classes": classes, "top": top, "discipline": discipline}
+
+
+
+# ---------------------------- Kitobxonlik statistikasi (bosh koordinator, Hisobot) ----------------------------
+async def reading_stats(period: str, _raw: dict = None) -> dict:
+    """Butun maktab: o'qilgan betlar, o'quvchi boshiga o'rtacha, kitobxonlar ulushi, tugatilgan kitoblar,
+    kunlik dinamika, sinflar jadvali, eng faol kitobxonlar va eng ko'p o'qilayotgan kitoblar."""
+    t = now_local().date()
+    if period == "year":
+        start, end, label = school_year_start(t), t, f"O‘quv yili, {_uz_day(school_year_start(t))}dan"
+    else:
+        start, end, _w, label = await period_range(period if period in ("day", "week", "month") else "week")
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    coords = {r["group_id"]: r["name"] for r in await db.fetch("SELECT group_id, name FROM coordinators")}
+    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups}
+    size: dict = {}
+    for c in kids.values():
+        size[c["group_id"]] = size.get(c["group_id"], 0) + 1
+    reps = [r for r in await db.fetch("SELECT child_id, day, pages FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
+                                      start.isoformat(), end.isoformat()) if r["child_id"] in kids]
+    # o'tgan shunday davr (solishtirish uchun)
+    span = (end - start).days + 1
+    p_end, p_start = start - timedelta(days=1), start - timedelta(days=span)
+    prev_pages = sum((r["pages"] or 0) for r in await db.fetch(
+        "SELECT child_id, pages FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
+        p_start.isoformat(), p_end.isoformat()) if r["child_id"] in kids) if period != "year" else None
+    pages_kid: dict = {}
+    days_kid: dict = {}
+    by_day: dict = {}
+    for r in reps:
+        pg_ = r["pages"] or 0
+        if pg_ <= 0:
+            continue
+        pages_kid[r["child_id"]] = pages_kid.get(r["child_id"], 0) + pg_
+        days_kid[r["child_id"]] = days_kid.get(r["child_id"], 0) + 1
+        by_day[r["day"]] = by_day.get(r["day"], 0) + pg_
+    finished = [b for b in await db.fetch("SELECT child_id, title, author, started, finished FROM books WHERE finished BETWEEN ? AND ?",
+                                          start.isoformat(), end.isoformat()) if b["child_id"] in kids]
+    reading_now = [b for b in await db.fetch("SELECT child_id, title, author FROM books WHERE finished IS NULL") if b["child_id"] in kids]
+    fin_kid: dict = {}
+    for b in finished:
+        fin_kid[b["child_id"]] = fin_kid.get(b["child_id"], 0) + 1
+    total = sum(pages_kid.values())
+    readers = len(pages_kid)
+    n_days = max(1, len({r["day"] for r in reps}))
+    pct = lambda a, b: round(100 * a / b) if b else None
+    classes = []
+    for gid, title in groups.items():
+        if not size.get(gid):
+            continue
+        ids = [k for k, c in kids.items() if c["group_id"] == gid]
+        pg_ = sum(pages_kid.get(i, 0) for i in ids)
+        rd = sum(1 for i in ids if i in pages_kid)
+        classes.append({"group_id": gid, "title": title, "coordinator": coords.get(gid), "children": len(ids),
+                        "pages": pg_, "per_child": round(pg_ / len(ids)), "readers": rd, "readers_pct": pct(rd, len(ids)),
+                        "finished": sum(fin_kid.get(i, 0) for i in ids)})
+    classes.sort(key=lambda x: (-x["per_child"], -x["pages"], title_key(x["title"])))
+    for i, x in enumerate(classes, 1):
+        x["place"] = i
+    days = []
+    d = start
+    while d <= end:
+        iso = d.isoformat()
+        days.append({"day": iso, "label": f"{d.day}.{d.month:02d}", "wd": WD_SHORT[d.weekday()], "pages": by_day.get(iso, 0),
+                     "holiday": bool(holiday(iso))})
+        d += timedelta(days=1)
+    if len(days) > 45:          # o'quv yili — haftalarga yig'iladi
+        wk: dict = {}
+        for x in days:
+            ws = week_start(datetime.strptime(x["day"], "%Y-%m-%d").date())
+            w = wk.setdefault(ws, {"day": ws.isoformat(), "label": f"{ws.day}.{ws.month:02d}", "wd": "hafta", "pages": 0, "holiday": False})
+            w["pages"] += x["pages"]
+        days = list(wk.values())
+    top = sorted(({"id": cid, "name": kids[cid]["name"], "group": groups[kids[cid]["group_id"]], "pages": pg_,
+                   "days": days_kid.get(cid, 0), "finished": fin_kid.get(cid, 0)} for cid, pg_ in pages_kid.items()),
+                 key=lambda x: (-x["pages"], -x["finished"], x["name"]))[:15]
+    pop: dict = {}
+    for b in finished + reading_now:
+        key = " ".join(str(b["title"]).split()).lower()
+        x = pop.setdefault(key, {"title": " ".join(str(b["title"]).split()), "author": b["author"] or "", "readers": 0, "finished": 0})
+        x["readers"] += 1
+    for b in finished:
+        pop[" ".join(str(b["title"]).split()).lower()]["finished"] += 1
+    popular = sorted(pop.values(), key=lambda x: (-x["readers"], -x["finished"], x["title"]))[:10]
+    recent = [{"title": b["title"], "author": b["author"] or "", "name": kids[b["child_id"]]["name"],
+               "group": groups[kids[b["child_id"]]["group_id"]], "finished": b["finished"]}
+              for b in sorted(finished, key=lambda b: b["finished"], reverse=True)[:10]]
+    n_kids = sum(size.values())
+    if _raw is not None:               # ota-ona hisoboti uchun: har bir bolaning betlari
+        _raw.update({"pages": pages_kid, "days": days_kid, "finished": fin_kid, "kids": kids})
+    return {"period": period, "label": label,
+            "kpi": {"pages": total, "prev_pages": prev_pages,
+                    "delta": (pct(total - prev_pages, prev_pages) if prev_pages else None),
+                    "per_child": round(total / n_kids) if n_kids else 0,
+                    "per_reader_day": round(total / sum(days_kid.values())) if days_kid else 0,
+                    "readers": readers, "children": n_kids, "readers_pct": pct(readers, n_kids),
+                    "finished": len(finished), "reading_now": len(reading_now), "days": n_days, "classes": len(classes)},
+            "days": days, "classes": classes, "top": top, "popular": popular, "recent": recent}
+
+
+async def api_reading_child(request: web.Request):
+    """Ota-ona: maktab kitobxonlik hisoboti + o'z farzandining o'rni (sinfda va maktabda)."""
+    child = await _own_child(request, request.query.get("child_id"))
+    period = request.query.get("period", "week")
+    raw: dict = {}
+    d = await reading_stats(period if period in ("day", "week", "month", "year") else "week", raw)
+    cid, gid = child["id"], child["group_id"]
+    pages = raw["pages"]
+    rank = lambda ids: (1 + sum(1 for i in ids if pages.get(i, 0) > pages.get(cid, 0))) if pages.get(cid) else None
+    school_ids = list(raw["kids"])
+    class_ids = [i for i, k in raw["kids"].items() if k["group_id"] == gid]
+    cls = next((x for x in d["classes"] if x["group_id"] == gid), None)
+    me = {"name": child["name"], "group_id": gid, "pages": pages.get(cid, 0), "days": raw["days"].get(cid, 0),
+          "finished": raw["finished"].get(cid, 0), "class_place": rank(class_ids), "class_size": len(class_ids),
+          "school_place": rank(school_ids), "school_size": len(school_ids),
+          "class_avg": cls["per_child"] if cls else 0, "school_avg": d["kpi"]["per_child"],
+          "class_title": cls["title"] if cls else ""}
+    for x in d["top"]:
+        x["me"] = x["id"] == cid
+    for x in d["classes"]:
+        x["mine"] = x["group_id"] == gid
+        x.pop("coordinator", None)
+    class_top = sorted(({"name": raw["kids"][i]["name"], "pages": pages[i], "finished": raw["finished"].get(i, 0), "me": i == cid}
+                        for i in class_ids if pages.get(i)), key=lambda x: (-x["pages"], x["name"]))[:10]
+    d.pop("recent", None)
+    return web.json_response({**d, "me": me, "class_top": class_top})
+
+
+async def api_reading_stats(request: web.Request):
+    _require_director(request)
+    return web.json_response(await reading_stats(request.query.get("period", "week")))
+
+
+async def api_attendance_stats(request: web.Request):
+    _require_director(request)
+    return web.json_response(await attendance_stats(request.query.get("period", "week")))
 
 
 async def api_coord_rating(request: web.Request):
@@ -3705,6 +4105,23 @@ async def build_excel(group_ids: list, school_title: str) -> bytes:
                   "Tugatilgan kitoblar (yil)", f"{month_name}: natija, %", f"{month_name}: to‘liq kunlar",
                   f"{month_name}: yuborilgan kunlar", *[f"{t.split('-')[0]} (o‘rt.)" for t in WEEKLY_ITEMS.values()]], rows_,
           widths=[28, 14, 11, 13, 13, 14, 14, 14, 14, 14] + [11] * len(WEEKLY_ITEMS))
+
+    # 6) Davomat (shu oy va o'quv yili) — faqat butun maktab hisobotida
+    if len(gids) == len(await db.all_groups()):
+        ws = wb.create_sheet("Davomat")
+        r_ = 1
+        for per in ("month", "year"):
+            st = await attendance_stats(per)
+            k_ = st["kpi"]
+            ws.cell(row=r_, column=1, value=st["label"]).font = Font(bold=True, size=13)
+            ws.cell(row=r_ + 1, column=1, value=f"Davomat: {k_['rate'] if k_['rate'] is not None else '—'}% · sababli {k_['excused']} · "
+                                                f"sababsiz {k_['unexcused']} · kunlar belgilangan {k_['coverage'] if k_['coverage'] is not None else '—'}% · "
+                                                f"{st['deadline']} gacha {k_['ontime'] if k_['ontime'] is not None else '—'}%")
+            rows_ = [[x["title"], x["coordinator"] or "—", x["children"], x["rate"], x["excused"], x["unexcused"],
+                      f"{x['days_marked']}/{x['days_due']}", x["ontime"]] for x in st["classes"]]
+            table(ws, r_ + 3, ["Sinf", "Koordinator", "O‘quvchilar", "Davomat, %", "Sababli", "Sababsiz",
+                               "Belgilangan kunlar", f"{st['deadline']} gacha, %"], rows_, widths=[18, 22, 12, 12, 10, 10, 14, 14])
+            r_ += len(rows_) + 6
     out = BytesIO()
     wb.save(out)
     return out.getvalue()
@@ -3735,6 +4152,169 @@ async def api_export(request: web.Request):
         await send_excel(request.app["bot"], user.id, gids, title)
     except Exception:
         logging.exception("Excel yuborib bo'lmadi")
+        raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True})
+
+
+# ---------------------------- Hisobot Excel (koordinatorlar, davomat, kitobxonlik, murojaatlar) ----------------------------
+REPORT_PARTS = {"coord": "Koordinatorlar", "att": "Davomat", "reading": "Kitobxonlik", "fb": "Murojaatlar"}
+PERIOD_TITLES = {"day": "Bugun", "week": "Shu hafta", "month": "Shu oy", "year": "O‘quv yili"}
+
+
+async def build_report_excel(parts: list, period: str) -> bytes:
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    wb = Workbook()
+    wb.remove(wb.active)
+    F = "Arial"
+    head_f, head_fill = Font(name=F, bold=True, color="FFFFFF"), PatternFill("solid", fgColor="C25F00")
+    title_f, note_f, body_f, bold_f = Font(name=F, bold=True, size=14), Font(name=F, italic=True, color="666666", size=9), Font(name=F), Font(name=F, bold=True)
+    zebra = PatternFill("solid", fgColor="FFF6EC")
+    good, mid, bad = PatternFill("solid", fgColor="E8F5E9"), PatternFill("solid", fgColor="FFF1DC"), PatternFill("solid", fgColor="FDECEA")
+    thin = Side(style="thin", color="E3D5C5")
+    box = Border(left=thin, right=thin, top=thin, bottom=thin)
+    stamp = now_local().strftime("%d.%m.%Y %H:%M")
+
+    def sheet(name: str, title: str, sub: str, headers: list, rows: list, widths: list, pct_cols=(), rate_col=None, wrap_cols=()):
+        ws = wb.create_sheet(name[:31])
+        ws["A1"] = title; ws["A1"].font = title_f
+        ws["A2"] = f"{sub} · {SCHOOL_NAME or 'Maktab'} · tayyorlandi: {stamp}"; ws["A2"].font = note_f
+        for j, h in enumerate(headers, 1):
+            c = ws.cell(row=4, column=j, value=h)
+            c.font, c.fill, c.border = head_f, head_fill, box
+            c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        ws.row_dimensions[4].height = 32
+        for i, row in enumerate(rows):
+            for j, v in enumerate(row, 1):
+                c = ws.cell(row=5 + i, column=j, value=v)
+                c.font, c.border = body_f, box
+                if i % 2:
+                    c.fill = zebra
+                if j - 1 in pct_cols and isinstance(v, (int, float)):
+                    c.value = v / 100
+                    c.number_format = "0%"
+                c.alignment = Alignment(vertical="top", wrap_text=(j - 1) in wrap_cols,
+                                        horizontal="left" if isinstance(v, str) else "center")
+            if rate_col is not None and isinstance(row[rate_col], (int, float)):
+                v = row[rate_col]
+                ws.cell(row=5 + i, column=rate_col + 1).fill = good if v >= 90 else (mid if v >= 75 else bad)
+        for j, w in enumerate(widths, 1):
+            ws.column_dimensions[get_column_letter(j)].width = w
+        ws.freeze_panes = "B5"
+        if rows:
+            ws.auto_filter.ref = f"A4:{get_column_letter(len(headers))}{4 + len(rows)}"
+        return ws
+
+    summary = []
+    if "coord" in parts:
+        r = await coord_rating(period if period in ("week", "month") else "month")
+        summary.append(("Koordinatorlar reytingi", r["label"]))
+        sheet("Koordinatorlar", "Koordinatorlar reytingi", r["label"] + " · reyting odam bo‘yicha (barcha sinflari birga)",
+              ["O‘rin", "Koordinator", "Sinflari", "O‘quvchi", "Ulangan oila", "Umumiy ball", "O‘quvchilar faolligi",
+               "Ota-onalar faolligi", "Vaqtida bajarish", "Sinf o‘rni (ball)", "Davomat: belgilangan kun", "Davomat: kerak kun",
+               "So‘rovlar", "Kechikkan so‘rov", "Murojaatlar", "Kechikkan javob", "Taklif", "Shikoyat", "Savol"],
+              [[x["rank"], x["coordinator"]["name"], ", ".join(c["title"] for c in x["classes"]), x["children"], x["linked"], x["score"],
+                x["students"], x["parents"], x["duties"], x["place"], x["detail"]["att_marked"], x["detail"]["att_days"],
+                x["detail"]["req_total"], x["detail"]["req_late"], x["detail"]["fb_total"], x["detail"]["fb_late"],
+                *(x["detail"]["fb_kinds"].get(k, 0) for k in FB_KINDS)] for x in r["items"]],
+              [7, 24, 34, 10, 11, 10, 12, 12, 12, 11, 12, 11, 10, 10, 11, 10, 8, 9, 8], pct_cols=(6, 7, 8, 9), rate_col=5, wrap_cols=(2,))
+        sheet("Koord. sinflar", "Sinflar kesimida", r["label"],
+              ["Sinf", "Koordinator", "O‘quvchi", "Ball", "O‘quvchilar faolligi", "Ota-onalar faolligi", "Vaqtida bajarish", "Maktabdagi o‘rni"],
+              [[g["title"], (g["coordinator"] or {}).get("name") or "—", g["children"], g.get("score"), g["students"], g["parents"],
+                g["duties"], g["class_place"]] for g in r["groups"]],
+              [26, 24, 10, 8, 13, 13, 13, 12], pct_cols=(4, 5, 6), rate_col=3)
+    if "att" in parts:
+        a = await attendance_stats(period)
+        k = a["kpi"]
+        summary.append(("Davomat", f"{a['label']}: {k['rate'] if k['rate'] is not None else '—'}% · sababsiz {k['unexcused']} · "
+                                   f"{a['deadline']} gacha belgilangan {k['ontime'] if k['ontime'] is not None else '—'}%"))
+        sheet("Davomat — sinflar", "Davomat: sinflar", a["label"] + f" · belgilash muddati {a['deadline']}",
+              ["Sinf", "Koordinator", "O‘quvchi", "Davomat", "Sababli", "Sababsiz", "Belgilangan kun", "Kerak kun", "Belgilangan", "Vaqtida"],
+              [[x["title"], x["coordinator"] or "—", x["children"], x["rate"], x["excused"], x["unexcused"], x["days_marked"],
+                x["days_due"], x["coverage"], x["ontime"]] for x in a["classes"]],
+              [26, 24, 10, 10, 9, 10, 12, 10, 12, 10], pct_cols=(3, 8, 9), rate_col=3)
+        sheet("Davomat — kunlar", "Davomat: kunlar", a["label"],
+              ["Sana", "Hafta kuni", "Davomat", "Sababli", "Sababsiz", "Belgilangan (bola)"],
+              [[x["day"], x["wd"], x["rate"], x["excused"], x["unexcused"], x["marked"]] for x in a["days"]],
+              [13, 11, 10, 10, 10, 16], pct_cols=(2,), rate_col=2)
+        sheet("Ko‘p qoldirganlar", "Ko‘p dars qoldirgan o‘quvchilar", a["label"],
+              ["O‘quvchi", "Sinf", "Sababsiz", "Sababli", "Jami"],
+              [[x["name"], x["group"], x["unexcused"], x["excused"], x["total"]] for x in a["top"]], [28, 24, 10, 10, 8])
+        sheet("Davomat intizomi", "Koordinatorlar: davomatni belgilash intizomi", a["label"] + f" · muddat {a['deadline']}",
+              ["Koordinator", "Sinflari", "Belgilangan", "Vaqtida", "Belgilanmagan kun"],
+              [[x["name"], ", ".join(x["classes"]), x["coverage"], x["ontime"], x["missed"]] for x in a["discipline"]],
+              [24, 34, 12, 10, 14], pct_cols=(2, 3), rate_col=3, wrap_cols=(1,))
+    if "reading" in parts:
+        rd = await reading_stats(period)
+        k = rd["kpi"]
+        summary.append(("Kitobxonlik", f"{rd['label']}: {k['pages']} bet · o‘quvchi boshiga {k['per_child']} · "
+                                       f"kitobxonlar {k['readers_pct'] if k['readers_pct'] is not None else '—'}% · tugatilgan {k['finished']} kitob"))
+        sheet("Kitobxonlik — sinflar", "Kitobxonlik: sinflar", rd["label"],
+              ["O‘rin", "Sinf", "Koordinator", "O‘quvchi", "Jami bet", "O‘quvchi boshiga", "Kitobxonlar", "Kitobxonlar ulushi", "Tugatilgan kitob"],
+              [[x["place"], x["title"], x["coordinator"] or "—", x["children"], x["pages"], x["per_child"], x["readers"],
+                x["readers_pct"], x["finished"]] for x in rd["classes"]],
+              [7, 26, 24, 10, 10, 13, 12, 13, 12], pct_cols=(7,), rate_col=7)
+        sheet("Kitobxonlar", "Eng faol kitobxonlar", rd["label"], ["O‘quvchi", "Sinf", "Bet", "O‘qigan kun", "Tugatgan kitob"],
+              [[x["name"], x["group"], x["pages"], x["days"], x["finished"]] for x in rd["top"]], [28, 24, 9, 12, 13])
+        sheet("Kitoblar", "Eng ko‘p o‘qilayotgan kitoblar", rd["label"], ["Kitob", "Muallif", "O‘quvchilar", "Tugatgan"],
+              [[x["title"], x["author"], x["readers"], x["finished"]] for x in rd["popular"]], [34, 26, 12, 10])
+        sheet("Kitobxonlik — kunlar", "Kunlar bo‘yicha o‘qilgan betlar", rd["label"], ["Sana", "Hafta kuni", "Bet", "Dam olish"],
+              [[x["day"], x["wd"], x["pages"], "ha" if x["holiday"] else ""] for x in rd["days"]], [13, 11, 9, 11])
+    if "fb" in parts:
+        f_ = await feedback_report(period)
+        k = f_["kpi"]
+        summary.append(("Murojaatlar", f"{f_['label']}: jami {k['total']} · hal qilingan {k['resolved']} "
+                                       f"({k['resolved_pct'] if k['resolved_pct'] is not None else '—'}%) · jarayonda {k['progress']} · "
+                                       f"hal qilinmagan {k['unresolved']} · javobsiz {k['open']}"))
+        sheet("Murojaatlar", "Murojaatlar: to‘liq ro‘yxat", f_["label"],
+              ["Sana", "Sinf", "Kimdan", "Kimga", "Turi", "Mavzu (muammo)", "Murojaat matni", "Holati", "Qanday hal qilindi (javob)",
+               "Javob bergan", "Javob vaqti", "Kechikkan"],
+              [[x["created_at"], x["group_title"] or "—", f'{x["user_name"]} ({"koordinator" if x["from_role"] == "coord" else "ota-ona"})',
+                "Ma’muriyat" if x["to_role"] == "admin" else "Koordinator", x["kind_title"], x["category_title"], x["text"],
+                x["status_title"], x["answer"] or "", x["answered_by"] or "", x["answered_at"] or "", "ha" if x["late"] else ""]
+               for x in f_["items"]],
+              [16, 20, 26, 13, 12, 20, 48, 15, 48, 18, 16, 10], wrap_cols=(6, 8))
+        sheet("Murojaat — koordinatorlar", "Koordinatorlar kesimida", f_["label"] + " · faqat ota-onalardan",
+              ["Koordinator", "Sinflari", "Jami", "Taklif", "Shikoyat", "Savol", "Hal qilindi", "Jarayonda", "Hal qilinmadi",
+               "Javobsiz", "Kechikkan", "Hal qilingan ulushi"],
+              [[x["name"], ", ".join(x["classes"]), x["total"], x["taklif"], x["shikoyat"], x["savol"], x["resolved"], x["progress"],
+                x["unresolved"], x["open"], x["late"], x["resolved_pct"]] for x in f_["coordinators"]],
+              [24, 30, 8, 8, 9, 8, 11, 11, 12, 10, 10, 13], pct_cols=(11,), rate_col=11, wrap_cols=(1,))
+        sheet("Murojaat — mavzular", "Qanday muammolar bilan kelishmoqda", f_["label"], ["Mavzu", "Jami", "Hal qilingan"],
+              [[x["title"], x["total"], x["resolved"]] for x in f_["categories"]], [28, 9, 13])
+    ws = wb.create_sheet("Xulosa", 0)
+    ws["A1"] = f"{SCHOOL_NAME or 'Maktab'} — hisobot"; ws["A1"].font = Font(name=F, bold=True, size=16, color="C25F00")
+    ws["A2"] = f"Davr: {PERIOD_TITLES.get(period, period)} · tayyorlandi: {stamp}"; ws["A2"].font = note_f
+    for i, (a_, b_) in enumerate(summary, 4):
+        ws.cell(row=i, column=1, value=a_).font = bold_f
+        ws.cell(row=i, column=2, value=b_).font = body_f
+    ws.column_dimensions["A"].width = 26
+    ws.column_dimensions["B"].width = 100
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+async def api_report_export(request: web.Request):
+    """Bosh koordinator (va faqat ko'radiganlar): {parts: ["coord","att","reading","fb"] yoki ["all"], period} — Excel bot chatiga."""
+    _require_director(request)
+    from aiogram.types import BufferedInputFile
+    body = await request.json()
+    parts = [p_ for p_ in (body.get("parts") or ["all"]) if p_ in REPORT_PARTS or p_ == "all"]
+    if not parts or "all" in parts:
+        parts = list(REPORT_PARTS)
+    period = body.get("period") if body.get("period") in PERIOD_TITLES else "month"
+    data = await build_report_excel(parts, period)
+    name = "Toliq_hisobot" if len(parts) > 1 else re.sub(r"[^0-9A-Za-z]+", "_", REPORT_PARTS[parts[0]].replace("‘", ""))
+    fname = f"{name}_{period}_{now_local().strftime('%Y-%m-%d')}.xlsx"
+    try:
+        await request.app["bot"].send_document(
+            request["user"].id, BufferedInputFile(data, filename=fname),
+            caption=f"📊 {', '.join(REPORT_PARTS[p_] for p_ in parts)} — {PERIOD_TITLES[period].lower()} ({now_local().strftime('%d.%m.%Y')})")
+    except Exception:
+        logging.exception("Hisobot Excelini yuborib bo'lmadi")
         raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
     return web.json_response({"ok": True})
 
@@ -5480,6 +6060,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/feedback/mine", api_feedback_mine)
     app.router.add_get("/api/feedback/inbox", api_feedback_inbox)
     app.router.add_get("/api/feedback/stats", api_feedback_stats)
+    app.router.add_get("/api/feedback/report", api_feedback_report)
+    app.router.add_post("/api/report/export", api_report_export)
     app.router.add_post("/api/feedback/{fb_id}/answer", api_feedback_answer)
     app.router.add_get("/api/coordinators/rating", api_coord_rating)
     app.router.add_post("/api/polls", api_polls_create)
@@ -5493,6 +6075,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/school", api_school)
     app.router.add_get("/api/dynamics", api_dynamics)
     app.router.add_get("/api/attendance", api_attendance_get)
+    app.router.add_get("/api/attendance/stats", api_attendance_stats)
+    app.router.add_get("/api/reading/stats", api_reading_stats)
+    app.router.add_get("/api/reading/child", api_reading_child)
     app.router.add_post("/api/attendance", api_attendance_save)
     app.router.add_get("/api/roster", api_roster_for_parent)
     app.router.add_post("/api/link", api_link_request)
