@@ -828,7 +828,7 @@ async def send_long(bot: Bot, chat_id: int, text: str):
         await bot.send_message(chat_id, chunk)
 
 
-@as_kind("tasks")
+@as_kind("report")
 async def publish_report(bot: Bot, child: dict, day: str, rep: dict, allow_new: bool = True) -> dict:
     """Guruhga yuboradi yoki shu kungi eski xabarni yangilaydi.
     allow_new=False (admin tuzatishi): faqat mavjud xabarni yangilaydi, yangisini yubormaydi."""
@@ -1055,7 +1055,7 @@ async def _pending_by_group(day: str) -> dict:
     return out
 
 
-@as_kind("tasks")
+@as_kind("remind")
 async def send_group_reminders(bot: Bot, day: str):
     """10:00 — har bir guruhga bitta xabar: hali topshirmagan ota-onalar teg qilinadi (farzand ismi bilan)."""
     already = await db.jobs_done_set("remind_g", day)
@@ -1107,7 +1107,7 @@ async def send_reminders(bot: Bot, day: str):
         await asyncio.sleep(0.05)  # Telegram cheklovi
 
 
-@as_kind("tasks")
+@as_kind("daily")
 async def send_daily_summaries(bot: Bot, day: str):
     already = await db.jobs_done_set("summary", day)
     for g in await db.all_groups():
@@ -1124,7 +1124,7 @@ async def send_daily_summaries(bot: Bot, day: str):
         await db.mark_job("summary", gid, day)
 
 
-@as_kind("tasks")
+@as_kind("month")
 async def send_monthly(bot: Bot, py: int, pm: int):
     ym = f"{py:04d}-{pm:02d}"
     cert_done = await db.jobs_done_set("cert", ym)
@@ -1304,6 +1304,7 @@ async def _save_live(gid: int):
 _group_titles: dict = {}
 
 
+@as_kind("live")
 async def live_tick(bot: Bot, now: datetime):
     day = now.date().isoformat()
     for gid, data in list(_tt_cache.items()):
@@ -1592,7 +1593,7 @@ async def group_report(message: Message, bot: Bot):
     if not text:
         await message.reply("Hali hech kim farzandini ro‘yxatdan o‘tkazmagan.")
         return
-    with send_kind("tasks"):
+    with send_kind("daily"):
         await send_long(bot, message.chat.id, text)
 
 
@@ -1609,7 +1610,7 @@ async def group_monthly(message: Message, command: CommandObject, bot: Bot):
     if month_days(*ym) == 0:
         await message.reply("Bu oy hali boshlanmagan.")
         return
-    with send_kind("tasks"):
+    with send_kind("month"):
         await send_long(bot, message.chat.id, await format_month_report(message.chat.id, *ym))
 
 
@@ -3556,7 +3557,7 @@ async def certificate_for(kind: str, kid: dict, group_title: str, year: int, mon
     return png, caption
 
 
-@as_kind("tasks")
+@as_kind("cert")
 async def send_certificates(bot: Bot, gid: int, year: int, month: int, only_to=None) -> int:
     """Guruhga (va har bir g'olibning ota-onasiga) sertifikat. only_to — faqat shu odamga (sinab ko'rish)."""
     from aiogram.types import BufferedInputFile
@@ -3605,15 +3606,22 @@ async def cmd_certificates(message: Message, command: CommandObject, bot: Bot):
 
 # ---------------------------- Mavzular (superguruh "Topics") ----------------------------
 # Har bir xabar turi o'z mavzusiga: koordinator ilovada (Sinf → Mavzular) yoki mavzu ichida buyruq bilan tanlaydi.
-#   tasks — vazifa natijalari (har bir bola, 10:00 eslatma, 20:00 natijalar, oylik hisobot, sertifikatlar)
-#   att   — davomat;  main — qolgan hammasi (jonli dars holati, uy vazifasi, tugma, koordinator xabari)
-# tasks/att tanlanmagan bo'lsa — main ga; main ham tanlanmagan bo'lsa — General. thread_id=0 — aniq General.
-TOPIC_KINDS = {
-    "tasks": ("📝 Vazifa natijalari", "Har bir bolaning natijasi, 10:00 eslatma, 20:00 kunlik natijalar, oylik hisobot, sertifikatlar"),
-    "att": ("📋 Davomat", "Kelmaganlar ro‘yxati"),
-    "main": ("🔔 Qolgan xabarlar", "Jonli dars holati, uy vazifasi, «Vazifalarni belgilash» tugmasi, koordinator xabarlari"),
+# Tanlanmagan tur o'zining "sukut" joyiga ketadi: natija/eslatma/kunlik/oylik/davomat → «Qolgan xabarlar» mavzusiga
+# (u ham tanlanmagan bo'lsa — General); sertifikat va jonli dars holati → General. thread_id=0 — aniq General.
+TOPIC_KINDS = {   # key: (nom, tavsif, sukut bo'yicha qayerga: "main" yoki None=General)
+    "report": ("📝 Har bir bolaning natijasi", "Ota-ona belgilagan zahoti chiqadigan xabar", "main"),
+    "remind": ("⏰ 10:00 dagi eslatma", "«Belgilash» tugmasi bilan ertalabki eslatma", "main"),
+    "daily": ("📊 20:00 dagi kunlik natijalar", "Kim yubordi, kim yubormadi — kun yakuni (va /hisobot)", "main"),
+    "month": ("📅 Oylik hisobot", "Oy yakunidagi umumiy natijalar (va /oylik)", "main"),
+    "cert": ("🏅 Sertifikatlar", "Oy g‘oliblarining rasmli sertifikatlari", None),
+    "att": ("📋 Davomat", "Kelmagan bolalar ro‘yxati", "main"),
+    "live": ("🟢 Dars jarayoni", "Hozir qaysi dars ketyapti, tanaffus, uy vazifasi (jonli xabar)", None),
+    "main": ("🔔 Qolgan xabarlar", "Koordinator tayinlanishi va boshqa bot xabarlari", None),
 }
-TOPIC_COMMANDS = {"vazifalar": "tasks", "davomat": "att", "muhim": "main"}
+TASK_SUBKINDS = ("report", "remind", "daily", "month")
+TOPIC_COMMANDS = {"vazifalar": TASK_SUBKINDS, "natijalar": ("report",), "eslatma": ("remind",), "kunlik": ("daily",),
+                  "oylik_hisobot": ("month",), "sertifikatlar": ("cert",), "davomat": ("att",), "dars": ("live",),
+                  "muhim": ("main",)}
 _topics: dict = {}          # group_id -> {kind: thread_id}
 _topic_names: dict = {}     # group_id -> {thread_id: nom}
 def topic_thread(gid: int, kind: str):
@@ -3621,8 +3629,11 @@ def topic_thread(gid: int, kind: str):
     m = _topics.get(gid) or {}
     if kind in m:
         return (m[kind] or None), kind
-    if kind != "main" and "main" in m:
-        return (m["main"] or None), "main"
+    if kind in TASK_SUBKINDS and "tasks" in m:          # eski versiyadagi umumiy "Vazifa natijalari"
+        return (m["tasks"] or None), "tasks"
+    fb = TOPIC_KINDS.get(kind, ("", "", "main"))[2]
+    if fb and fb in m:
+        return (m[fb] or None), fb
     return None, None
 
 
@@ -3636,6 +3647,11 @@ async def load_topics():
     # eski versiyadagi yagona "Muhim xabarlar" mavzusi — "main" turiga
     await db.execute("INSERT INTO group_topics(group_id, kind, thread_id) SELECT chat_id, 'main', topic_id FROM groups "
                      "WHERE topic_id IS NOT NULL ON CONFLICT DO NOTHING")
+    # oldingi versiyadagi "tasks" (vazifa natijalari) — 4 ta mayda turga bo'linadi; sertifikat endi sukut bo'yicha General
+    for sub in TASK_SUBKINDS:
+        await db.execute("INSERT INTO group_topics(group_id, kind, thread_id) SELECT group_id, ?, thread_id FROM group_topics "
+                         "WHERE kind='tasks' ON CONFLICT DO NOTHING", sub)
+    await db.execute("DELETE FROM group_topics WHERE kind='tasks'")
     _topics.clear()
     for r in await db.fetch("SELECT group_id, kind, thread_id FROM group_topics"):
         _topics.setdefault(r["group_id"], {})[r["kind"]] = r["thread_id"]
@@ -3711,22 +3727,23 @@ async def cmd_topic(message: Message, command: CommandObject, bot: Bot):
     if not await is_admin(message, bot):
         await message.reply("Bu buyruq faqat sinf koordinatori va direktor uchun.")
         return
-    kind = TOPIC_COMMANDS[command.command.lower()]
-    title = TOPIC_KINDS[kind][0]
+    kinds = TOPIC_COMMANDS[command.command.lower()]
+    title = ", ".join(TOPIC_KINDS[k][0] for k in kinds)
     arg = (command.args or "").strip().lower()
     if arg in ("o‘chirish", "o'chirish", "ochirish", "umumiy", "off"):
-        await set_topic(message.chat.id, None, kind)
-        await message.reply(f"{title}: endi sukut bo‘yicha yuboriladi." if kind != "main" else
-                            "Bot xabarlari endi guruhning umumiy qismiga (General) yuboriladi.")
+        for kind in kinds:
+            await set_topic(message.chat.id, None, kind)
+        await message.reply(f"{title}: endi sukut bo‘yicha yuboriladi.")
         return
     if not message.is_topic_message or not message.message_thread_id:
         await message.reply(f"Kerakli mavzuni oching va o‘sha yerda <code>/{command.command}</code> deb yozing — "
-                            f"{title.split(' ', 1)[1].lower()} shu mavzuga yuboriladi.\n"
+                            f"{title} shu mavzuga yuboriladi.\n"
                             "Barcha mavzularni ilovada ham tanlash mumkin: Sinf → 🧵 Mavzular.")
         return
     created = message.reply_to_message.forum_topic_created if message.reply_to_message else None
     await remember_topic(message.chat.id, message.message_thread_id, created.name if created else None)
-    await set_topic(message.chat.id, message.message_thread_id, kind)
+    for kind in kinds:
+        await set_topic(message.chat.id, message.message_thread_id, kind)
     await message.reply(f"✅ {title} endi shu mavzuga yuboriladi.")
 
 
@@ -4114,7 +4131,7 @@ async def api_topics_get(request: web.Request):
     cur = _topics.get(gid) or {}
     names = _topic_names.get(gid) or {}
     return web.json_response({
-        "kinds": [{"key": k, "title": t, "desc": d, "thread": cur.get(k)} for k, (t, d) in TOPIC_KINDS.items()],
+        "kinds": [{"key": k, "title": t, "desc": d, "thread": cur.get(k), "def": fb} for k, (t, d, fb) in TOPIC_KINDS.items()],
         "topics": [{"id": tid, "name": n} for tid, n in sorted(names.items(), key=lambda x: x[1].lower())]})
 
 
@@ -4329,7 +4346,7 @@ async def api_dynamics(request: web.Request):
     return web.json_response(await school_dynamics())
 
 
-@as_kind("tasks")
+@as_kind("month")
 async def api_send_month(request: web.Request):
     body = await request.json()
     gid = await _teacher_group(request, body.get("group_id"))
@@ -4348,7 +4365,8 @@ async def page_health(request: web.Request):
     return web.Response(text="ok")
 
 
-TOPIC_NAME_HINTS = (("tasks", ("vazifa",)), ("att", ("davomat",)), ("main", ("muhim",)))
+TOPIC_NAME_HINTS = ((TASK_SUBKINDS, ("vazifa", "natija")), (("cert",), ("sertifikat",)), (("att",), ("davomat",)),
+                    (("live",), ("dars",)), (("main",), ("muhim",)))
 
 
 async def topic_autodetect(message: Message):
@@ -4366,10 +4384,12 @@ async def topic_autodetect(message: Message):
     await remember_topic(gid, thread, name)
     if name:
         cur = _topics.get(gid) or {}
-        for kind, words in TOPIC_NAME_HINTS:
-            if kind not in cur and any(w in name.lower() for w in words):
-                await set_topic(gid, thread, kind)
-                logging.info("%s: «%s» mavzusi avtomatik tanlandi (%s)", gid, name, kind)
+        for kinds, words in TOPIC_NAME_HINTS:
+            if any(w in name.lower() for w in words):
+                for kind in kinds:
+                    if kind not in cur:
+                        await set_topic(gid, thread, kind)
+                        logging.info("%s: «%s» mavzusi avtomatik tanlandi (%s)", gid, name, kind)
                 break
 
 
