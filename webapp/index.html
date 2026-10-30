@@ -515,6 +515,15 @@ body.compact .minibar{transform:translate(-50%,0);pointer-events:auto}
 .readbtn{display:flex;flex-direction:column;align-items:center;gap:1px;margin:14px 0 4px;background:#F3FAF5;border-color:#9CCFB0;color:#1D6F42}.readbtn small{font-weight:500;font-size:12px;color:var(--ink-2)}
 .prme{background:#FFF7EE;border-color:#FFD2A8}.prbig{font-size:34px;font-weight:600;line-height:1.1;margin:6px 0 2px}.prbig small{font-size:15px;font-weight:500;color:var(--ink-2)}
 .meh{background:#FFF1E3;border-radius:8px;padding-left:6px!important;padding-right:6px!important}
+.secgrid .sec:last-child:nth-child(odd){grid-column:1/-1}
+.esc{border-left:4px solid #7F77DD}.esc.cur{border-left-color:#FB8204;background:#FFF7EE}.esc .ew{font-size:12px;color:var(--ink-2)}.esc .et{font-size:17px;font-weight:600;margin:3px 0}
+.esc .en{font-size:14px;color:var(--ink-2);white-space:pre-wrap}
+.essaycard{display:block;width:100%;text-align:left;margin:0 0 14px;border:1px solid #D9D5F7;background:#F5F4FF;border-radius:var(--radius-l);padding:12px 14px}
+.essaycard small{display:block;font-size:12px;color:#534AB7;font-weight:600}.essaycard b{display:block;font-size:16px;margin:2px 0}
+.pfh{display:flex;gap:12px;align-items:center}.pfa{width:48px;height:48px;border-radius:50%;background:var(--saffron-soft);color:#B35800;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex:none}
+.d14{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:6px}.d14 button{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--ink-3)}
+.d14 i{display:block;width:100%;aspect-ratio:1;border-radius:5px;background:var(--mist);margin-bottom:2px}.d14 .full i{background:var(--leaf)}.d14 .part i{background:var(--saffron)}.d14 .off i{background:#E6F1FB}
+.sig{border-color:#F5C4B3;background:#FDF3EF}
 .roles{flex-basis:100%;display:flex;gap:3px;padding:3px;margin-top:4px;background:rgba(255,255,255,.22);border-radius:12px}
 .roles button{flex:1;min-width:0;padding:7px 4px;border-radius:9px;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .roles button[aria-pressed="true"]{background:#fff;color:#B35800}
@@ -719,7 +728,7 @@ function renderNav(){
   $("#nav").classList.toggle("six", t.length >= 6);
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${({fb: S.fbAs === "coord" ? "klass" : "kids", inbox: S.inboxScope === "admin" ? "school" : "klass", todo: S.todoFrom === "school" ? "school" : "klass", pread:"stats", edit:"klass", ttedit:"tt", grades:"klass", ann:"klass", poll:"klass", tasks:"school", dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:"klass"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${({fb: S.fbAs === "coord" ? "klass" : "kids", inbox: S.inboxScope === "admin" ? "school" : "klass", todo: S.todoFrom === "school" ? "school" : "klass", pread:"stats", prof:"klass", essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? "today" : "klass", edit:"klass", ttedit:"tt", grades:"klass", ann:"klass", poll:"klass", tasks:"school", dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:"klass"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; haptic(); render(); });
 }
 
@@ -891,8 +900,9 @@ function renderToday(){
       <div class="count"><b>${done} / ${total}<small class="pctb">${Math.round(done*100/total)}%</small></b><span>${done===total ? "Barchasi bajarildi" : "vazifa bajarildi"}</span></div>
     </section>
     ${status}
+    <div id="essayCard"></div>
     <div class="list${locked?" locked":""}">${taskListHtml(r, locked)}</div>`;
-  bindKids(); bindAnn();
+  bindKids(); bindAnn(); loadEssayCard();
   if (!locked) bindTaskList(v, r, () => { queueSave(); updateDawn(); });
   const cta = $("#cta");
   if (locked) { cta.classList.add("hidden"); return; }
@@ -1051,24 +1061,26 @@ async function renderClass(){
       ${c.attention.map(x => `<div class="arow2"><span>${esc(x.name)}</span><span class="tnote">${x.days} kun${x.parents.length ? ` · ${x.parents.map(p => `<a href="tg://user?id=${p.id}">${esc(p.name)}</a>`).join(", ")}` : ""}</span></div>`).join("")}</section>` : ""}
     ${(c.birthdays || []).length ? `<section class="tcard bday"><b>🎂 Tug‘ilgan kunlar</b>
       ${c.birthdays.map(x => `<div class="arow2"><span>${esc(x.name)}</span><span class="tnote">${x.when === 0 ? "<b>bugun</b>" : x.when === 1 ? "ertaga" : `${x.when} kundan keyin`} · ${x.age} yosh</span></div>`).join("")}</section>` : ""}
-    <h2>Bugun</h2><p class="note" style="margin:-6px 0 10px">Ma’lumotni tuzatish yoki o‘tgan kunni kiritish uchun ismni bosing.</p>
+    <h2>Bugun</h2><p class="note" style="margin:-6px 0 10px">Ismni bossangiz — o‘quvchi profili ochiladi (natijalar, davomat, kitoblar, ota-ona). Tuzatish ham o‘sha yerda.</p>
     <div class="rows">${todayRows}</div>
     <button class="btn2" id="openRoster" style="margin:4px 0 6px">👥 O‘quvchilar ro‘yxati${c.roster && c.roster.pending ? ` <span class="badge-n">${c.roster.pending} so‘rov</span>` : ""}</button>
     <button class="btn2" id="openGrades" style="margin:0 0 6px">${wItems().includes("insho") ? "✍️" : "🤝"} Haftalik baholar: ${wPhrase()}</button>
     <div class="trow"><button class="btn2 ghost" id="openAnn" style="margin:0">📢 E’lonlar</button><button class="btn2 ghost" id="openPolls" style="margin:0">🗳 So‘rovnomalar</button></div>
     <div class="trow"><button class="btn2 ghost" id="openInbox" style="margin:0">💬 Murojaatlar${c.fb_unanswered ? ` <span class="badge-n">${c.fb_unanswered}</span>` : ""}</button><button class="btn2 ghost" id="openTopics" style="margin:0">🧵 Mavzular</button></div>
-    <div class="trow"><button class="btn2 ghost" id="openTodo" style="margin:0">📝 Rejalarim</button><button class="btn2 ghost" id="classQr" style="margin:0">▣ QR plakat</button></div>
+    <div class="trow"><button class="btn2 ghost" id="openEssay" style="margin:0">✍️ Insho mavzulari</button><button class="btn2 ghost" id="openTodo" style="margin:0">📝 Rejalarim</button></div>
+    <button class="btn2 ghost" id="classQr" style="margin:6px 0 0">▣ QR plakat</button>
     <button class="btn2 ghost" id="classXls" style="margin:6px 0 0">📥 Excel hisobot</button>
     <h2>Reyting</h2>${monthHead()}<div id="rankbox"></div>
     <button class="btn2" id="sendMonth" style="margin-top:14px">${MONTHS[mo]} hisobotini guruhga yuborish</button>`;
   bindGroupChips(renderClass);
-  v.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { S.edit = { childId:+b.dataset.edit, day:S.me.today }; S.tab = "edit"; haptic(); render(); });
+  v.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { S.profId = +b.dataset.edit; S.tab = "prof"; haptic(); render(); });
   bindMonth(renderClass);
   loadRank({ group_id:S.groupId });
   $("#openGrades").onclick = () => { S.gradeWeek = null; S.tab = "grades"; haptic(); render(); };
   $("#openAnn").onclick = () => { S.tab = "ann"; haptic(); render(); };
   $("#openPolls").onclick = () => { S.tab = "poll"; haptic(); render(); };
   $("#openTodo").onclick = () => { S.todoFrom = "klass"; S.tab = "todo"; haptic(); render(); };
+  $("#openEssay").onclick = () => { S.essayFrom = "klass"; S.tab = "essay"; haptic(); render(); };
   $("#classQr").onclick = () => sendQr({ group_id:S.groupId }, $("#classQr"));
   $("#openInbox").onclick = () => { S.inboxScope = "coord"; S.tab = "inbox"; haptic(); render(); };
   $("#openRoster").onclick = () => { S.tab = "roster"; haptic(); render(); };
@@ -1287,9 +1299,10 @@ function SECS(){
     { go:"grp", ic:"🏫", bg:"#E1F5EE", t:"Sinflar", short:"Sinflar", n:S.me.pending_groups || 0, sub:S.me.pending_groups ? "tasdiq kutmoqda" : "tur, tasdiqlash" },
     { go:"set", ic:"⚙️", bg:"#F1EFE8", t:"Sozlamalar", short:"Sozlama", n:0, sub:"vazifalar, ta’til" },
     ...(S.me.director ? [{ go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", short:"Rejalar", n:0, sub:"1 kun, 1 soat oldin" }] : []),
-    { go:"inbox", ic:"💬", bg:"#E6F1FB", t:"Murojaatlar", short:"Murojaat", n:S.me.fb_admin || 0, sub:S.me.fb_admin ? "javob kutmoqda" : "taklif, shikoyat" }];
+    { go:"inbox", ic:"💬", bg:"#E6F1FB", t:"Murojaatlar", short:"Murojaat", n:S.me.fb_admin || 0, sub:S.me.fb_admin ? "javob kutmoqda" : "taklif, shikoyat" },
+    { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", short:"Insho", n:0, sub:"butun maktab va sinflar" }];
 }
-function goSec(go){ if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; S.tab = go; haptic(); render(); }
+function goSec(go){ if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; S.tab = go; haptic(); render(); }
 function drawSecBar(){
   let bar = $("#secbar");
   const on = S.tab === "school" && (S.me.director || S.me.viewer);
@@ -1675,7 +1688,9 @@ async function renderRep(){
       <button class="btn2" id="fullXls" style="margin:0">📥 Yuklab olish</button></section>
     <div class="trow" style="margin:6px 0 8px"><button class="btn2" id="openDyn" style="margin:0">📈 Dinamika</button><button class="btn2 ghost" id="schoolXls" style="margin:0">📥 Sinflar Excel</button></div>
     <p class="note" style="margin:0 0 14px">«Sinflar Excel» — sinflar kesimida betlar, kitoblar va natijalar.</p>
+    <div id="sigbox"></div>
     <div id="attbox"><p class="note">Yuklanmoqda…</p></div>`;
+  loadSignals();
   $("#openDyn").onclick = () => { S.tab = "dyn"; haptic(); render(); };
   $("#schoolXls").onclick = () => exportXls({ scope:"school" }, $("#schoolXls"));
   box.querySelectorAll("[data-xp]").forEach(b => b.onclick = () => { S.xlPeriod = b.dataset.xp; box.querySelectorAll("[data-xp]").forEach(x => x.setAttribute("aria-pressed", x === b)); haptic(); });
@@ -1733,6 +1748,113 @@ async function renderReadStats(){
         <span class="tnote">${x.readers} o‘quvchi${x.finished ? ` · ${x.finished} tugatdi` : ""}</span></div>`).join("")}</section>` : ""}
     ${d.recent.length ? `<h2>Yaqinda tugatilgan</h2><section class="tcard">${d.recent.map(x => `<div class="arow2"><span>📗 ${esc(x.title)} <small class="tnote">${esc(x.name)}, ${esc(x.group)}</small></span>
         <span class="tnote">${fmtD(x.finished)}</span></div>`).join("")}</section>` : ""}`;
+}
+
+/* ---------------- Insho mavzulari: hamma ko'radi; bosh koordinator va koordinator kiritadi ---------------- */
+async function loadEssayCard(){
+  const box = $("#essayCard"); if (!box || !S.childId) return;
+  let d; try { d = await api(`/api/essays?child_id=${S.childId}`); } catch(e){ return; }
+  const cur = d.items.find(x => x.when === "current");
+  if (!cur || !$("#essayCard")) return;
+  box.innerHTML = `<button class="essaycard" id="essayGo"><small>✍️ Shu haftaning insho mavzusi</small><b>«${esc(cur.title)}»</b>${cur.note ? `<span class="tnote">${esc(cur.note.slice(0, 120))}</span>` : ""}</button>`;
+  $("#essayGo").onclick = () => { S.essayFrom = "today"; S.tab = "essay"; haptic(); render(); };
+}
+async function renderEssays(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const from = S.essayFrom || "klass";
+  const back = { today:["today","Bugun"], school:["school","Maktab"], klass:["klass","Sinf"] }[from];
+  let q;
+  if (from === "today") q = `child_id=${S.childId}`;
+  else if (from === "school") q = "";
+  else { teacherPicker(renderEssays); fixGroup(); q = `group_id=${S.groupId}`; }
+  const g = from === "klass" ? (myGroups().find(x => x.id === S.groupId) || myGroups()[0]) : null;
+  v.innerHTML = `<div class="top"><button class="back" id="esBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">Insho mavzulari</h2>
+      ${from === "today" ? kidsBar() : ""}
+      <p class="note" style="margin:4px 0 10px">${from === "today" ? "Farzandingiz shu hafta qaysi mavzuda insho yozishi kerak." : from === "school" ? "Butun maktab yoki alohida sinflar uchun haftalik mavzular. Hamma — ota-onalar ham ko‘radi." : `${esc(g ? g.title : "")}: haftalik insho mavzulari. Ota-onalar ilovada ko‘radi.`}</p></div>
+    <div id="esb"><p class="note">Yuklanmoqda…</p></div>`;
+  if (from === "today") bindKids();
+  $("#esBack").onclick = () => { S.tab = back[0]; render(); };
+  let d; try { d = await api(`/api/essays${q ? `?${q}` : ""}`); } catch(e){ $("#esb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (d.zero) { $("#esb").innerHTML = `<div class="empty"><b>0-sinflarda insho yo‘q</b>Bu bo‘lim 1–11 sinflar uchun.</div>`; return; }
+  const W0 = d.this_week, addW = n => { const x = new Date(W0 + "T00:00:00"); x.setDate(x.getDate() + 7 * n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`; };
+  const zero = from === "klass" && g && g.kind === "zero";
+  const groups = (S.me.teacher_groups || []).filter(x => x.kind !== "zero" && !x.ro);
+  const form = d.can_add && !zero ? `<section class="tcard" id="esForm"><b>Yangi mavzu</b>
+      ${from === "school" ? `<select id="esScope" aria-label="Kimlar uchun" style="margin:8px 0 0"><option value="all">🏫 Butun maktab (barcha sinflar)</option>${byTitle(groups).map(x => `<option value="${x.id}">${esc(x.title)}</option>`).join("")}</select>` : ""}
+      <select id="esWeek" aria-label="Hafta" style="margin:8px 0 0">${[0, 1, 2, 3].map(n => `<option value="${addW(n)}">${["Shu hafta", "Keyingi hafta", "2 haftadan keyin", "3 haftadan keyin"][n]} — ${fmtD(addW(n))}dan</option>`).join("")}</select>
+      <input class="tin" id="esTitle" maxlength="200" placeholder="Mavzu, masalan: Mening sevimli kitobim" style="margin-top:8px">
+      <textarea class="anntext" id="esNote" rows="2" maxlength="1000" placeholder="Izoh (ixtiyoriy): hajmi, talablar, topshirish kuni" style="margin-top:8px"></textarea>
+      <label class="zchk" style="margin:0 0 8px"><input type="checkbox" id="esPost" checked> Guruh${from === "school" ? "lar" : ""}ga ham e’lon qilish</label>
+      <div class="hwrow"><button class="hwsave" id="esAdd">+ Qo‘shish</button></div></section>` : (zero ? `<div class="status admin"><i>i</i><div>0-sinflarda insho yo‘q.</div></div>` : "");
+  const card = x => `<section class="tcard esc ${x.when === "current" ? "cur" : ""}"><div class="toprow"><span class="ew">${x.when === "current" ? "<b style='color:#B35800'>Shu hafta</b> · " : x.when === "next" ? "<b>Kelgusi</b> · " : ""}${esc(x.week_label)}</span>
+      ${x.can_edit && d.can_add ? `<button class="iconbtn" data-edel="${x.id}" aria-label="O‘chirish">✕</button>` : ""}</div>
+      <div class="et">«${esc(x.title)}»</div>${x.note ? `<div class="en">${esc(x.note)}</div>` : ""}
+      <div class="tnote" style="margin-top:4px">${x.group_id ? esc(x.group_title) : "🏫 Butun maktab"}${x.author ? ` · ${esc(x.author)}` : ""}</div></section>`;
+  const cur = d.items.filter(x => x.when === "current"), nxt = d.items.filter(x => x.when === "next").reverse(), past = d.items.filter(x => x.when === "past");
+  $("#esb").innerHTML = `${form}
+    ${cur.length ? `<h2>Shu hafta</h2>${cur.map(card).join("")}` : `<p class="note">Shu hafta uchun mavzu hali kiritilmagan.</p>`}
+    ${nxt.length ? `<h2>Kelgusi haftalar</h2>${nxt.map(card).join("")}` : ""}
+    ${past.length ? `<h2>O‘tgan mavzular</h2>${past.map(card).join("")}` : ""}`;
+  const add = $("#esAdd");
+  if (add) add.onclick = async () => {
+    const title = $("#esTitle").value.trim();
+    if (title.length < 3) { toast("Mavzuni yozing"); $("#esTitle").focus(); return; }
+    const scope = $("#esScope") ? $("#esScope").value : String(S.groupId);
+    add.disabled = true;
+    try { const r = await api("/api/essays", { method:"POST", body:{ group_id: scope === "all" ? null : +scope, week:$("#esWeek").value, title, note:$("#esNote").value.trim(), post:$("#esPost").checked } });
+      haptic("medium"); toast(r.posted ? `Qo‘shildi va ${r.posted} ta guruhga e’lon qilindi` : "Qo‘shildi"); renderEssays(); }
+    catch(e){ toast(e.message); add.disabled = false; }
+  };
+  $("#esb").querySelectorAll("[data-edel]").forEach(b => b.onclick = async () => {
+    if (!(await confirmBox("Bu mavzu o‘chirilsinmi?"))) return;
+    try { await api("/api/essays", { method:"POST", body:{ id:+b.dataset.edel, delete:true } }); toast("O‘chirildi"); renderEssays(); } catch(e){ toast(e.message); }
+  });
+}
+
+/* ---------------- O'quvchi profili ---------------- */
+async function renderProfile(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  v.innerHTML = `<div class="top"><button class="back" id="pfBack">‹ Sinf</button></div><div id="pfb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#pfBack").onclick = () => { S.tab = "klass"; render(); };
+  let d; try { d = await api(`/api/child/profile?child_id=${S.profId}`); } catch(e){ $("#pfb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  const C = d.child, M = d.month, A = d.attendance, ini = esc(C.name.split(/\s+/).map(x => x[0]).slice(0, 2).join("").toUpperCase());
+  const kpi = (val, l, cls = "") => `<div class="ak ${cls}"><b>${val}</b><span>${l}</span></div>`;
+  const delta = M.prev_pct != null ? ` <i class="${M.pct >= M.prev_pct ? "gt" : "rt"}" style="font-size:12px;font-style:normal">${M.pct >= M.prev_pct ? "▲" : "▼"}${Math.abs(M.pct - M.prev_pct)}</i>` : "";
+  const ST = { excused:["Sababli","yt"], unexcused:["Sababsiz","rt"] };
+  $("#pfb").innerHTML = `<section class="tcard"><div class="pfh"><span class="pfa">${ini}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(C.name)}</h2>
+      <div class="tnote">${esc(C.group_title)}${C.age != null ? ` · ${C.age} yosh (🎂 ${fmtD(C.birthday)})` : ""}${d.streak >= 2 ? ` · 🔥 ${d.streak} kun` : ""}</div></div></div>
+      ${d.attention ? `<div class="status lock" style="margin:10px 0 0"><i>⚠️</i><div>${d.attention.days} ish kuni ketma-ket vazifa yubormadi.</div></div>` : ""}
+      <div class="hwrow" style="margin-top:10px"><button class="hwsave" id="pfEdit">✎ Bugungi kunni tuzatish</button></div></section>
+    <h2>${esc(M.label)}</h2>
+    <div class="akpi">${kpi(`${M.pct}%${delta}`, "vazifalar natijasi", rateCls(M.pct + 10))}${kpi(M.place ? `${M.place}/${M.class_size}` : "—", "sinfda o‘rni", M.place && M.place <= 3 ? "g" : "")}${kpi(`${M.submitted}/${M.days}`, "kun yuborildi")}
+      ${kpi(M.pages, "bet o‘qidi")}${kpi(M.insho ?? "—", "insho (o‘rtacha)")}${kpi(M.xulq ?? "—", "xulq (o‘rtacha)")}</div>
+    <section class="tcard"><b>So‘nggi 14 kun</b><span class="tnote"> — kunni bossangiz, tuzatish ochiladi</span>
+      <div class="d14">${d.days.map(x => `<button class="${x.state}" data-pday="${x.day}" title="${x.day}: ${x.state === "none" ? "yuborilmagan" : `${x.done}/${x.total}`}${x.pages ? `, ${x.pages} bet` : ""}"><i></i>${x.label}</button>`).join("")}</div>
+      <div class="legend" style="margin-top:6px"><span style="--c:var(--leaf)">hammasi</span><span style="--c:var(--saffron)">qisman</span><span style="--c:var(--mist)">yuborilmagan</span></div></section>
+    <h2>Davomat</h2>
+    <div class="akpi">${kpi(pctTxt(A.month_rate), "shu oy davomati", rateCls(A.month_rate))}${kpi(A.month.unexcused, "sababsiz (oy)", A.month.unexcused ? "r" : "")}${kpi(A.year.excused + A.year.unexcused, "qoldirgan (o‘quv yili)")}</div>
+    ${A.absences.length ? `<section class="tcard">${A.absences.map(x => `<div class="arow2"><span>${fmtD(x.day)}</span><span class="tnote"><b class="${ST[x.status][1]}">${ST[x.status][0]}</b>${x.note ? ` · ${esc(x.note)}` : ""}</span></div>`).join("")}</section>` : ""}
+    <h2>Kitoblar <small class="h2s">${d.year.pages} bet o‘quv yilida</small></h2>
+    ${d.books.length ? `<section class="tcard">${d.books.slice(0, 8).map(b => `<div class="arow2"><span>${b.finished ? "📗" : "📖"} ${esc(b.title)} <small class="tnote">${esc(b.author)}</small></span><span class="tnote">${b.finished ? `tugatdi ${fmtD(b.finished)}` : "o‘qimoqda"}</span></div>`).join("")}</section>` : `<p class="note">Kitob kiritilmagan.</p>`}
+    ${d.grades.length ? `<h2>Haftalik baholar</h2><section class="tcard">${d.grades.map(gr => `<div class="arow2"><span>${fmtD(gr.week)} haftasi</span><span class="tnote">${gr.insho != null ? `insho <b>${gr.insho}</b>` : ""}${gr.insho != null && gr.xulq != null ? " · " : ""}${gr.xulq != null ? `xulq <b>${gr.xulq}</b>` : ""}</span></div>`).join("")}</section>` : ""}
+    <h2>Ota-onalar</h2>
+    ${d.parents.length ? `<section class="tcard">${d.parents.map(p => `<div class="arow2"><span>👤 <a href="tg://user?id=${p.id}" style="color:#B35800;font-weight:600;text-decoration:none">${esc(p.name)}</a></span><span class="tnote">${p.since && p.since.length >= 10 && /^\d{4}-/.test(p.since) ? `${fmtD(p.since.slice(0, 10))}dan` : ""}</span></div>`).join("")}</section>` : `<p class="note">Ota-ona bog‘lanmagan.</p>`}
+    ${d.feedback.length ? `<h2>Ota-onaning murojaatlari</h2>${d.feedback.map(x => `<section class="tcard fbitem"><div class="toprow"><span><span class="tagk">${x.kind_title}</span> <span class="stp ${FB_ST_CLS[x.status] || "y"}">${esc(x.status_title)}</span></span><span class="tnote">${esc(x.created_at.slice(5).replace("-", "."))}</span></div>
+        <div class="tnote" style="margin-top:2px">Mavzu: <b>${esc(x.category_title)}</b></div><div class="q">${esc(x.text)}</div>${x.answer ? `<div class="a">${esc(x.answer)}</div>` : ""}</section>`).join("")}` : ""}`;
+  const ed = $("#pfEdit"); if (ed) ed.onclick = () => { S.edit = { childId:C.id, day:S.me.today }; S.tab = "edit"; haptic(); render(); };
+  $("#pfb").querySelectorAll("[data-pday]").forEach(b => b.onclick = () => { S.edit = { childId:C.id, day:b.dataset.pday }; S.tab = "edit"; haptic(); render(); });
+}
+
+/* ---------------- Hisobot → pasayish signallari ---------------- */
+async function loadSignals(){
+  const box = $("#sigbox"); if (!box) return;
+  let d; try { d = await api("/api/signals"); } catch(e){ return; }
+  if (!$("#sigbox")) return;
+  box.innerHTML = `<h2>📉 Pasayish signallari <small class="h2s">${d.items.length}</small></h2>
+    <p class="note" style="margin:-6px 0 10px">Natija 2 hafta ketma-ket (jami ${d.drop}% dan ko‘p) tushgan yoki davomat o‘tgan haftaga nisbatan ${d.att_drop}% dan ko‘p tushgan sinflar. Har dushanba 9:00 da sizga xabar ham keladi.</p>
+    ${d.items.map(x => `<section class="tcard sig"><div class="toprow"><b>${esc(x.title)}</b><span class="tnote">${x.coordinator ? esc(x.coordinator) : "koordinator yo‘q"}</span></div>
+      ${x.reasons.map(r => `<div class="arow2"><span>${r.type === "attendance" ? "📋 Davomat" : "📊 Natija"}</span><span class="tnote rt">${esc(r.values.map(v => v + "%").join(" → "))}</span></div>`).join("")}</section>`).join("")
+      || `<div class="status ok"><i>✓</i><div>Hozircha pasayayotgan sinf yo‘q.</div></div>`}`;
 }
 
 /* ---------------- Ota-ona: kitobxonlik hisoboti (farzandi, sinfi va maktab) ---------------- */
@@ -2257,12 +2379,12 @@ async function renderViewers(){
 }
 
 /* Faqat ko'rish rejimi: kuzatuvchi uchun tahrirlash tugmalari yashiriladi, maydonlar o'chiriladi (server ham baribir rad etadi) */
-const RO_HIDE = "#cta,#sendMonth,#aall,#rAdd,#rNames,[data-ok],[data-no],[data-ed],[data-unl],#annSend,#annText,[data-pick],[data-grm],[data-gok],[data-gno],#tAdd,.hwbtn,.hwedit,#ttEdit,#openTopics,#copyPrev,#addL,.cbox,[data-free],#pForm,[data-pclose],#hForm,[data-hdel],.fbans,#toAdmin,#openTodo,[data-bd],[data-chg]";
+const RO_HIDE = "#cta,#sendMonth,#aall,#rAdd,#rNames,[data-ok],[data-no],[data-ed],[data-unl],#annSend,#annText,[data-pick],[data-grm],[data-gok],[data-gno],#tAdd,.hwbtn,.hwedit,#ttEdit,#openTopics,#copyPrev,#addL,.cbox,[data-free],#pForm,[data-pclose],#hForm,[data-hdel],.fbans,#toAdmin,#openTodo,[data-bd],[data-chg],#pfEdit,[data-pday]";
 const RO_KEEP = "#aday,#kfind,#eday";
 function roNow(){
   if (!S.me || !S.me.viewer) return false;
   if (["coord","tasks","pos","grp","set","rep"].includes(S.tab) || (S.tab === "inbox" && S.inboxScope === "admin")) return !S.me.director;
-  if (["klass","att","roster","grades","ann","poll","topics","edit","inbox"].includes(S.tab)) {
+  if (["klass","att","roster","grades","ann","poll","topics","edit","inbox","prof"].includes(S.tab)) {
     const g = (S.me.teacher_groups || []).find(x => x.id === S.groupId);
     return !!(g && g.ro);
   }
@@ -2538,6 +2660,8 @@ async function render(){
     else if (S.tab === "poll") await renderPolls();
     else if (S.tab === "todo") await renderTodo();
     else if (S.tab === "pread") await renderParentRead();
+    else if (S.tab === "essay") await renderEssays();
+    else if (S.tab === "prof") await renderProfile();
     else if (S.tab === "fb") await renderFb();
     else if (S.tab === "inbox") await renderInbox();
     else if (S.tab === "roster") await renderRoster();
@@ -2697,6 +2821,32 @@ function demoApi(path, opts){
         it(4,"taklif","💡 Taklif","boshqa","📝 Boshqa","unresolved","❌ Hal qilinmadi","Aliyeva Malika","3-B sinf","coord","Shanba kuni to‘garaklar ochilsa.","Hozircha o‘qituvchi yo‘q, keyingi chorakda qaraymiz.","Tursunov Azizbek")] });
   }
   if (p === "/api/report/export") return wait({ ok:true });
+  if (p.startsWith("/api/essays")) {
+    D.es = D.es || [{ id:1, group_id:null, group_title:"Butun maktab", week:"2026-10-26", week_label:"26-oktabr – 1-noyabr", when:"current", title:"Mening ustozim", note:"Hajmi: 1 bet. Juma kuni sinf rahbariga topshiriladi.", author:"Shoxinur", can_edit:true },
+      { id:2, group_id:-1, group_title:"5-A sinf", week:"2026-11-02", week_label:"2-noyabr – 8-noyabr", when:"next", title:"Kuz manzaralari", note:"", author:"Tursunov Azizbek", can_edit:true },
+      { id:3, group_id:null, group_title:"Butun maktab", week:"2026-10-19", week_label:"19-oktabr – 25-oktabr", when:"past", title:"Ona yurtim — faxrim", note:"", author:"Shoxinur", can_edit:true }];
+    if ((opts.method||"GET") === "POST") { const b = opts.body;
+      if (b.delete) D.es = D.es.filter(x => x.id !== b.id);
+      else D.es.unshift({ id:Date.now(), group_id:b.group_id, group_title:b.group_id ? "5-A sinf" : "Butun maktab", week:b.week, week_label:fmtD(b.week) + "dan", when:b.week === "2026-10-26" ? "current" : "next", title:b.title, note:b.note, author:"Shoxinur", can_edit:true });
+      return wait({ ok:true, posted:b.post ? (b.group_id ? 1 : 6) : 0 }); }
+    const child = q.get("child_id"), zero = child && (D.kids.find(k => k.id === +child) || {}).group_id === -3;
+    if (zero) return wait({ items:[], zero:true, can_add:false });
+    return wait({ items:D.es, can_add:!child && !DEMO_VIEWER, can_all:!q.get("group_id") && !child && !DEMO_VIEWER, this_week:"2026-10-26" });
+  }
+  if (p.startsWith("/api/signals")) return wait({ drop:5, att_drop:5, items:[{ group_id:-5, title:"9-A sinf", coordinator:"Sobirov Anvar", reasons:[{ type:"result", values:[74, 66, 58] },{ type:"attendance", values:[96, 86] }] },
+    { group_id:-6, title:"2-B sinf", coordinator:"Karimova Dilnoza", reasons:[{ type:"result", values:[81, 77, 72] }] }] });
+  if (p.startsWith("/api/child/profile")) {
+    const st = ["full","full","part","full","none","full","full","off","off","full","part","full","full","full"];
+    return wait({ child:{ id:+q.get("child_id"), name:"Karimov Sardor", group_title:"5-A sinf", birthday:"2015-03-12", age:11 }, streak:4, attention:null,
+      month:{ pct:71, prev_pct:79, submitted:24, days:30, place:9, class_size:28, pages:212, insho:84, xulq:92, label:"Oktabr 2026" }, year:{ pct:74, pages:540, submitted:52 },
+      days:st.map((s_, i) => ({ day:`2026-10-${17 + i}`, label:String(17 + i), state:s_, done:s_ === "full" ? 6 : s_ === "part" ? 3 : 0, total:6, pages:s_ === "none" ? 0 : 12 })),
+      attendance:{ month:{ present:19, excused:1, unexcused:2 }, year:{ present:38, excused:2, unexcused:3 }, month_rate:86, year_rate:88,
+        absences:[{ day:"2026-10-27", status:"unexcused", note:"" },{ day:"2026-10-20", status:"excused", note:"kasal" },{ day:"2026-10-14", status:"unexcused", note:"" }] },
+      books:[{ title:"Sariq devni minib", author:"X. To‘xtaboyev", started:"2026-10-20", finished:null },{ title:"Alpomish", author:"Xalq dostoni", started:"2026-09-28", finished:"2026-10-18" }],
+      grades:[{ week:"2026-10-19", insho:84, xulq:90 },{ week:"2026-10-12", insho:80, xulq:95 }],
+      parents:[{ id:11, name:"Karimova Dilnoza", since:"2026-09-03 18:20" }],
+      feedback:[{ kind:"savol", kind_title:"❓ Savol", status:"resolved", status_title:"✅ Hal qilindi", category_title:"📚 Ta’lim, darslar", text:"Ertaga nazorat ishi bormi?", answer:"Ha, matematikadan.", created_at:"2026-10-22 19:10" }] });
+  }
   if (p.startsWith("/api/reading/child")) {
     const P = q.get("period") || "week", m = { week:1, month:4.3, year:9 }[P], r = n => Math.round(n * m);
     return wait({ label:{ week:"Shu hafta, 26-oktabr – 30-oktabr", month:"Oktabr 2026", year:"O‘quv yili, 1-sentabrdan" }[P],
