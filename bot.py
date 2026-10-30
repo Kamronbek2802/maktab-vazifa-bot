@@ -968,7 +968,7 @@ _teacher_cache: dict = {}
 
 # Kuzatuvchilar: direktor ko'radigan hamma narsani ko'radi, lekin hech narsani o'zgartira olmaydi.
 # Ro'yxatni direktor ilovada boshqaradi (Maktab → Koordinatorlar → Kuzatuvchilar); settings jadvalida saqlanadi.
-VIEWERS: dict = {}          # user_id -> ism
+VIEWERS: dict = {}          # user_id -> {"name": ism, "role": bosh koordinator yozgan ixtiyoriy nom (masalan "Metodist")}
 VIEW_POSTS = {"/api/export"}   # POST bo'lsa ham faqat ko'rish (fayl olish)
 
 
@@ -986,14 +986,14 @@ async def load_viewers():
     if row:
         try:
             for v in json.loads(row["value"]):
-                VIEWERS[int(v["id"])] = str(v.get("name") or "")
+                VIEWERS[int(v["id"])] = {"name": str(v.get("name") or ""), "role": str(v.get("role") or "")}
         except Exception:
             logging.exception("Kuzatuvchilar ro'yxatini o'qib bo'lmadi")
 
 
 async def save_viewers():
     await db.execute("INSERT INTO settings(key, value) VALUES('viewers', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                     json.dumps([{"id": k, "name": v} for k, v in VIEWERS.items()], ensure_ascii=False))
+                     json.dumps([{"id": k, **v} for k, v in VIEWERS.items()], ensure_ascii=False))
 
 
 def is_director(user_id: int) -> bool:
@@ -1547,7 +1547,7 @@ async def group_link(message: Message, bot: Bot):
 @router.callback_query(F.data.startswith("grp:"))
 async def cb_group(call: CallbackQuery, bot: Bot):
     if not is_director(call.from_user.id):
-        await call.answer("Guruhlarni faqat direktor tasdiqlaydi.", show_alert=True)
+        await call.answer("Guruhlarni faqat bosh koordinator tasdiqlaydi.", show_alert=True)
         return
     try:
         parts = call.data.split(":")
@@ -1586,7 +1586,7 @@ async def is_admin(message: Message, bot: Bot) -> bool:
 @router.message(Command("hisobot"), F.chat.type.in_(GROUP_TYPES))
 async def group_report(message: Message, bot: Bot):
     if not await is_admin(message, bot):
-        await message.reply("Bu buyruq faqat sinf koordinatori va direktor uchun.")
+        await message.reply("Bu buyruq faqat sinf koordinatori va bosh koordinator uchun.")
         return
     await db.touch_group(message.chat.id, message.chat.title or "Guruh")
     text = await daily_summary_text(message.chat.id, today())
@@ -1600,7 +1600,7 @@ async def group_report(message: Message, bot: Bot):
 @router.message(Command("oylik"), F.chat.type.in_(GROUP_TYPES))
 async def group_monthly(message: Message, command: CommandObject, bot: Bot):
     if not await is_admin(message, bot):
-        await message.reply("Bu buyruq faqat sinf koordinatori va direktor uchun.")
+        await message.reply("Bu buyruq faqat sinf koordinatori va bosh koordinator uchun.")
         return
     ym = parse_month(command.args)
     if not ym:
@@ -1656,8 +1656,8 @@ async def start_private(message: Message, command: CommandObject):
 @router.message(Command("myid"), F.chat.type == ChatType.PRIVATE)
 async def my_id(message: Message):
     await message.answer(f"Sizning Telegram ID raqamingiz: <code>{message.from_user.id}</code>\n\n"
-                         "Direktor qilib belgilash uchun shu raqamni Render → Environment bo‘limidagi "
-                         "<code>DIRECTOR_IDS</code> ga yozing. Kuzatuvchi qilish uchun esa raqamni direktorga yuboring — "
+                         "Bosh koordinator qilib belgilash uchun shu raqamni Render → Environment bo‘limidagi "
+                         "<code>DIRECTOR_IDS</code> ga yozing. Faqat ko‘rish huquqini olish uchun esa raqamni bosh koordinatorga yuboring — "
                          "u ilovada qo‘shadi.")
 
 
@@ -1772,8 +1772,13 @@ async def api_me(request: web.Request):
         "requests": await db.fetch("SELECT r.id, r.group_id, COALESCE(c.name, r.child_name) AS child_name, g.title AS group_title "
                                    "FROM link_requests r LEFT JOIN children c ON c.id = r.child_id JOIN groups g ON g.chat_id = r.group_id "
                                    "WHERE r.user_id=? AND r.status='pending' ORDER BY r.id", user.id),
-        "teacher_groups": [{**g, "kind": gkind(g["id"])} for g in await view_groups(request.app["bot"], user.id)],
+        "teacher_groups": [{**g, "kind": gkind(g["id"]), } for g in await view_groups(request.app["bot"], user.id)],
         "viewer": is_viewer(user.id),
+        "viewer_role": VIEWERS[user.id]["role"] if is_viewer(user.id) else "",
+        # o'zi koordinator bo'lgan sinflar (direktor/kuzatuvchi bir vaqtda koordinator ham bo'lsa — rollarni ajratish uchun)
+        "coord_groups": [r["group_id"] for r in await db.fetch(
+            "SELECT c.group_id FROM coordinators c JOIN groups g ON g.chat_id = c.group_id AND g.status = 'approved' "
+            "WHERE c.user_id=?", user.id)],
     })
 
 
@@ -2435,20 +2440,24 @@ async def _teacher_group(request, group_id) -> int:
         return gid
     if is_viewer(uid):
         if not _is_read(request):
-            raise ApiError("Siz kuzatuvchisiz — faqat ko‘ra olasiz, o‘zgartira olmaysiz.", 403)
+            raise ApiError("Sizda faqat ko‘rish huquqi bor — o‘zgartira olmaysiz.", 403)
         if await db.get_group(gid):
             return gid
     raise ApiError("Bu bo‘lim faqat sinf koordinatori uchun.", 403)
 
 
+def title_key(title) -> list:
+    """Sinf nomlarini tabiiy tartibda saralash: "2-sinf" < "10-sinf" (raqamlar son sifatida)."""
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"(\d+)", str(title or "").strip().lower()) if p]
+
+
 async def view_groups(bot, user_id: int) -> list:
-    """Koordinator/direktor tahrirlaydigan guruhlar + kuzatuvchi faqat ko'radigan guruhlar (ro=True)."""
+    """Koordinator/direktor tahrirlaydigan guruhlar + kuzatuvchi faqat ko'radigan guruhlar (ro=True). Nomi bo'yicha saralangan."""
     own = [{**g, "ro": False} for g in await teacher_groups(bot, user_id)]
     if is_viewer(user_id):
         seen = {g["id"] for g in own}
-        own += [{"id": g["chat_id"], "title": g["title"], "ro": True}
-                for g in sorted(await db.all_groups(), key=lambda g: g["title"]) if g["chat_id"] not in seen]
-    return own
+        own += [{"id": g["chat_id"], "title": g["title"], "ro": True} for g in await db.all_groups() if g["chat_id"] not in seen]
+    return sorted(own, key=lambda g: title_key(g["title"]))
 
 
 async def api_class(request: web.Request):
@@ -2548,8 +2557,8 @@ def _require_director(request):
     if is_viewer(uid):
         if _is_read(request):
             return
-        raise ApiError("Siz kuzatuvchisiz — faqat ko‘ra olasiz, o‘zgartira olmaysiz.", 403)
-    raise ApiError("Bu bo‘lim faqat direktor uchun. Direktor Render sozlamalarida DIRECTOR_IDS orqali belgilanadi.", 403)
+        raise ApiError("Sizda faqat ko‘rish huquqi bor — o‘zgartira olmaysiz.", 403)
+    raise ApiError("Bu bo‘lim faqat bosh koordinator uchun. Bosh koordinator Render sozlamalarida DIRECTOR_IDS orqali belgilanadi.", 403)
 
 
 async def api_tasks_get(request: web.Request):
@@ -3076,7 +3085,7 @@ async def api_export(request: web.Request):
 @router.message(Command("excel"), F.chat.type == ChatType.PRIVATE)
 async def cmd_excel(message: Message, bot: Bot):
     if not (is_director(message.from_user.id) or is_viewer(message.from_user.id)):
-        await message.answer("Butun maktab hisoboti faqat direktor uchun. Sinf hisobotini ilovadagi «Sinf» bo‘limidan olasiz.")
+        await message.answer("Butun maktab hisoboti faqat bosh koordinator uchun. Sinf hisobotini ilovadagi «Sinf» bo‘limidan olasiz.")
         return
     await message.answer("⏳ Hisobot tayyorlanmoqda…")
     await send_excel(bot, message.from_user.id, [g["chat_id"] for g in await db.all_groups()], SCHOOL_NAME or "Maktab")
@@ -3115,7 +3124,7 @@ async def send_backup(bot: Bot, user_ids) -> int:
 @router.message(Command("zaxira"), F.chat.type == ChatType.PRIVATE)
 async def cmd_backup(message: Message, bot: Bot):
     if not is_director(message.from_user.id):
-        await message.answer("Zaxira nusxa faqat direktorga yuboriladi.")
+        await message.answer("Zaxira nusxa faqat bosh koordinatorga yuboriladi.")
         return
     await send_backup(bot, [message.from_user.id])
 
@@ -3588,7 +3597,7 @@ async def send_certificates(bot: Bot, gid: int, year: int, month: int, only_to=N
 async def cmd_certificates(message: Message, command: CommandObject, bot: Bot):
     """Direktor uchun: oy g'oliblari sertifikatlarini o'ziga ko'rib chiqish uchun oladi (guruhga yuborilmaydi)."""
     if not is_director(message.from_user.id):
-        await message.answer("Bu buyruq faqat direktor uchun. Sertifikatlar oy tugashi bilan guruhga o‘zi yuboriladi.")
+        await message.answer("Bu buyruq faqat bosh koordinator uchun. Sertifikatlar oy tugashi bilan guruhga o‘zi yuboriladi.")
         return
     now = now_local()
     ym = parse_month(command.args or "") if command.args else prev_month(now.year, now.month)
@@ -3721,11 +3730,11 @@ class TopicMiddleware(BaseRequestMiddleware):
 async def cmd_topic(message: Message, command: CommandObject, bot: Bot):
     """Mavzu ichida: /vazifalar — vazifa natijalari, /davomat — davomat, /muhim — qolgan xabarlar shu mavzuga."""
     if not await db.get_group(message.chat.id):
-        await message.reply("Bu guruh hali tasdiqlanmagan. Avval guruhda /ulash yozing — direktor tasdiqlaydi.")
+        await message.reply("Bu guruh hali tasdiqlanmagan. Avval guruhda /ulash yozing — bosh koordinator tasdiqlaydi.")
         return
     await db.touch_group(message.chat.id, message.chat.title or "Guruh")
     if not await is_admin(message, bot):
-        await message.reply("Bu buyruq faqat sinf koordinatori va direktor uchun.")
+        await message.reply("Bu buyruq faqat sinf koordinatori va bosh koordinator uchun.")
         return
     kinds = TOPIC_COMMANDS[command.command.lower()]
     title = ", ".join(TOPIC_KINDS[k][0] for k in kinds)
@@ -4166,32 +4175,37 @@ async def api_topics_set(request: web.Request):
 async def api_viewers_get(request: web.Request):
     _require_director(request)
     names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")} if VIEWERS else {}
-    return web.json_response({"items": [{"id": k, "name": v or names.get(k) or f"ID {k}"} for k, v in VIEWERS.items()]})
+    return web.json_response({"items": [{"id": k, "name": v["name"] or names.get(k) or f"ID {k}", "role": v["role"]}
+                                         for k, v in VIEWERS.items()]})
 
 
 async def api_viewers_set(request: web.Request):
-    """Faqat direktor: kuzatuvchi qo'shish / olib tashlash (Telegram ID raqami bilan, /myid)."""
+    """Faqat bosh koordinator: faqat ko'radigan odam qo'shish / o'zgartirish / olib tashlash (Telegram ID bilan, /myid).
+    role — ixtiyoriy nom (masalan "Metodist", "Direktor"): ilovadagi rol tugmasida shu nom chiqadi."""
     if not is_director(request["user"].id):
-        raise ApiError("Kuzatuvchilarni faqat direktor qo‘sha oladi.", 403)
+        raise ApiError("Bu ro‘yxatni faqat bosh koordinator o‘zgartira oladi.", 403)
     body = await request.json()
     uid = _int(body.get("id"), "Telegram ID")
     if body.get("remove"):
         VIEWERS.pop(uid, None)
     else:
         if is_director(uid):
-            raise ApiError("Bu odam allaqachon direktor.")
+            raise ApiError("Bu odam allaqachon bosh koordinator.")
         name = " ".join(str(body.get("name") or "").split())[:60]
+        role = " ".join(str(body.get("role") or "").split())[:24]
         if not name:
             row = await db.fetchrow("SELECT name FROM users WHERE user_id=?", uid)
             name = row["name"] if row else ""
-        VIEWERS[uid] = name
-        try:
-            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
-            await request.app["bot"].send_message(uid, "👁 Siz maktab botida <b>kuzatuvchi</b> qilib belgilandingiz: "
-                                                  "barcha sinflar, natijalar, davomat va hisobotlarni ko‘ra olasiz "
-                                                  "(o‘zgartirish huquqisiz).", reply_markup=kb)
-        except Exception as e:
-            logging.info("Kuzatuvchiga xabar yetmadi: %s", e)
+        is_new = uid not in VIEWERS
+        VIEWERS[uid] = {"name": name, "role": role}
+        if is_new:
+            try:
+                kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+                who = f"<b>{esc(role)}</b> sifatida" if role else "faqat ko‘rish huquqi bilan"
+                await request.app["bot"].send_message(uid, f"👁 Siz maktab botiga {who} qo‘shildingiz: barcha sinflar, natijalar, "
+                                                      "davomat va hisobotlarni ko‘ra olasiz (o‘zgartirish huquqisiz).", reply_markup=kb)
+            except Exception as e:
+                logging.info("Faqat ko'radigan odamga xabar yetmadi: %s", e)
     await save_viewers()
     return web.json_response({"ok": True})
 
@@ -4268,14 +4282,14 @@ async def api_coord_set(request: web.Request):
 async def cmd_coordinator(message: Message, bot: Bot):
     """Direktor guruhda biror xabarga javob qilib /koordinator yozadi — o'sha odam koordinator bo'ladi."""
     if not await db.get_group(message.chat.id):
-        await message.reply("Bu guruh hali tasdiqlanmagan. Avval guruhda /ulash yozing — direktor tasdiqlaydi.")
+        await message.reply("Bu guruh hali tasdiqlanmagan. Avval guruhda /ulash yozing — bosh koordinator tasdiqlaydi.")
         return
     await db.touch_group(message.chat.id, message.chat.title or "Guruh")
     target = message.reply_to_message.from_user if message.reply_to_message else None
     if not is_director(message.from_user.id if message.from_user else 0):
         cur = await get_coordinator(message.chat.id)
         await message.reply(f"Bu guruh koordinatori: <b>{esc(cur['name'])}</b>." if cur else
-                            "Bu guruhga hali koordinator tayinlanmagan. Uni direktor tayinlaydi.")
+                            "Bu guruhga hali koordinator tayinlanmagan. Uni bosh koordinator tayinlaydi.")
         return
     if not target or target.is_bot:
         cur = await get_coordinator(message.chat.id)
