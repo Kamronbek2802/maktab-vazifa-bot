@@ -37,7 +37,7 @@ button{cursor:pointer;border:0;background:none}
 .wrap{max-width:520px;margin:0 auto;padding:0 16px}
 
 /* top bar */
-.top{position:sticky;top:0;z-index:5;background:var(--paper);padding:14px 0 10px}
+.top{position:sticky;top:var(--hdrh,0px);z-index:5;background:var(--paper);padding:14px 0 10px}
 .kids{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
 .kids::-webkit-scrollbar{display:none}
 .kid{flex:none;padding:7px 14px;border-radius:999px;background:var(--sheet);border:1px solid var(--mist);font-weight:500;font-size:15px;color:var(--ink-2)}
@@ -466,6 +466,25 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 .todo .tk{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--mist);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff}
 .todo.done .tk{background:var(--leaf);border-color:var(--leaf)}.todo.done .tt{text-decoration:line-through;color:var(--ink-2)}
 .todo .tw{font-size:13px;color:var(--ink-2);margin-top:2px}.todo .tw.soon{color:#B35800;font-weight:600}
+/* Surilganda yig'iladigan qalpoq */
+.brand{position:sticky;top:0;z-index:30;transition:padding .18s ease,border-radius .18s ease}
+.brand .wm,.brand .logo{transition:all .18s ease}
+.rolebtn{display:none;align-items:center;gap:4px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.25);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+body.compact .brand{padding:7px 16px 8px;border-radius:0 0 14px 14px;gap:8px}
+body.compact .brand .wm{display:none}
+body.compact .brand .logo{width:26px;height:16px}
+body.compact #roles{display:none}
+body.compact .rolebtn{display:inline-flex}
+body.compact .brand .sub .swb{padding:4px 10px;font-size:13px}
+.secbar{position:fixed;left:50%;transform:translate(-50%,-8px);width:min(520px,100%);padding:0 16px;z-index:25;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.secbar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.secbar div{display:flex;justify-content:space-around;background:var(--sheet);border:1px solid var(--mist);border-top:0;border-radius:0 0 16px 16px;padding:6px 4px 7px;box-shadow:0 6px 14px rgba(0,0,0,.06)}
+.secbar button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11.5px;color:var(--ink-2);min-width:64px;position:relative}
+.secbar i{font-style:normal;font-size:19px;line-height:1.2}
+.secbar .badge-n{position:absolute;top:-3px;right:8px;margin:0;font-size:10px;padding:0 5px}
+.secgrid .sec{flex-direction:row;align-items:center;gap:10px;padding:10px 11px}
+.secgrid .sec i{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.secgrid .sec b{font-size:15px;display:block}.secgrid .sec .ss{font-size:12px;display:block;color:var(--ink-2);line-height:1.35}
 .roles{flex-basis:100%;display:flex;gap:3px;padding:3px;margin-top:4px;background:rgba(255,255,255,.22);border-radius:12px}
 .roles button{flex:1;min-width:0;padding:7px 4px;border-radius:9px;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .roles button[aria-pressed="true"]{background:#fff;color:#B35800}
@@ -599,7 +618,46 @@ function drawRoles(){
   if (!bar) { bar = document.createElement("div"); bar.id = "roles"; bar.className = "roles"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Rol"); h.appendChild(bar); }
   bar.innerHTML = roles().map(([k, l]) => `<button data-role="${k}" aria-pressed="${S.role === k}">${l}</button>`).join("");
   bar.querySelectorAll("[data-role]").forEach(b => b.onclick = () => { if (b.dataset.role !== S.role) setRole(b.dataset.role); });
+  let rb = $("#roleBtn");
+  if (!rb) { rb = document.createElement("button"); rb.id = "roleBtn"; rb.className = "rolebtn"; rb.setAttribute("aria-haspopup", "dialog");
+    h.insertBefore(rb, h.querySelector(".sub")); rb.onclick = openRoleSheet; }
+  const cur = roles().find(r => r[0] === S.role) || roles()[0];
+  rb.innerHTML = `${ROLE_ICON[cur[0]] || ""} ${esc(shortRole(cur))} <span aria-hidden="true">▾</span>`;
+  rb.setAttribute("aria-label", `Rol: ${cur[1]}. Almashtirish`);
 }
+const ROLE_ICON = { parent:"👪", coord:"📘", dir:"⭐" };
+const shortRole = r => r[0] === "dir" && r[1] === "Bosh koordinator" ? "Bosh" : r[1];
+function openRoleSheet(){
+  haptic(); closeSheet();
+  const el = document.createElement("div"); el.className = "gsheet"; el.id = "gsheet";
+  el.innerHTML = `<div class="gsbg" data-close></div><div class="gsp" role="dialog" aria-modal="true" aria-label="Rolni tanlash"><div class="gsg"></div>
+    <div class="gsh"><b>Kim sifatida ochaylik?</b><button class="gsx" data-close aria-label="Yopish">✕</button></div>
+    <div class="gsl">${roles().map(([k, l]) => `<button class="gsi ${k === S.role ? "on" : ""}" data-rp="${k}"><span class="gsn">${k === S.role ? "✓ " : ""}${ROLE_ICON[k] || ""} ${esc(l)}</span></button>`).join("")}</div></div>`;
+  document.body.appendChild(el);
+  el.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheet);
+  el.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { closeSheet(); if (b.dataset.rp !== S.role) setRole(b.dataset.rp); });
+}
+/* Surish: qalpoq yig'iladi; Maktab kartochkalari ko'rinmay qolganda tepada belgilar qatori chiqadi */
+let compactOn = false;
+function hdrH(){ const br = document.querySelector(".brand"); return br ? br.offsetHeight : 0; }
+function onScroll(){
+  const y = window.scrollY || 0;
+  const want = compactOn ? y > 24 : y > 64;
+  if (want !== compactOn) { compactOn = want; document.body.classList.toggle("compact", want); }
+  const h = hdrH();
+  let stick = h;
+  const bar = $("#secbar");
+  if (bar) {
+    const grid = document.querySelector(".secgrid");
+    bar.style.top = `${h}px`;
+    const show = !!grid && grid.getBoundingClientRect().bottom < h + 4;
+    bar.classList.toggle("show", show);
+    if (show) stick = h + bar.offsetHeight;          // davr tugmalari belgilar qatorining ostida yopishadi
+  }
+  document.documentElement.style.setProperty("--hdrh", `${stick}px`);
+}
+document.addEventListener("transitionend", e => { if (e.target.classList && e.target.classList.contains("brand")) onScroll(); });
+window.addEventListener("scroll", onScroll, { passive:true });
 function tabs(){
   if (multiRole()) return ROLE_TABS[S.role] || ROLE_TABS[roles()[0][0]];
   if (S.me.director || S.me.viewer) return ROLE_TABS.dir;
@@ -1176,20 +1234,35 @@ function bestCls(b){
   const label = n > 1 ? "Eng yaxshi sinflar" : "Eng yaxshi sinf";
   return `<div class="bestcls"><span>${label}</span><b>${shown}${n > 3 ? ` va yana ${n-3} ta` : ""} — ${b.pct}%</b></div>`;
 }
+/* Maktab bo'limlari: kartochkalar va surilganda tepada yopishadigan belgilar qatori */
+function SECS(){
+  return [
+    { go:"grp", ic:"🏫", bg:"#E1F5EE", t:"Sinflar", short:"Sinflar", n:S.me.pending_groups || 0, sub:S.me.pending_groups ? "tasdiq kutmoqda" : "tur, tasdiqlash" },
+    { go:"set", ic:"⚙️", bg:"#F1EFE8", t:"Sozlamalar", short:"Sozlama", n:0, sub:"vazifalar, ta’til" },
+    ...(S.me.director ? [{ go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", short:"Rejalar", n:0, sub:"1 kun, 1 soat oldin" }] : []),
+    { go:"inbox", ic:"💬", bg:"#E6F1FB", t:"Murojaatlar", short:"Murojaat", n:S.me.fb_admin || 0, sub:S.me.fb_admin ? "javob kutmoqda" : "taklif, shikoyat" }];
+}
+function goSec(go){ if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; S.tab = go; haptic(); render(); }
+function drawSecBar(){
+  let bar = $("#secbar");
+  const on = S.tab === "school" && (S.me.director || S.me.viewer);
+  if (!on) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement("div"); bar.id = "secbar"; bar.className = "secbar"; bar.setAttribute("role", "navigation"); bar.setAttribute("aria-label", "Maktab bo‘limlari"); document.body.appendChild(bar); }
+  bar.innerHTML = `<div>${SECS().map(x => `<button data-sgo="${x.go}"><i>${x.ic}</i>${x.short}${x.n ? `<span class="badge-n">${x.n}</span>` : ""}</button>`).join("")}</div>`;
+  bar.querySelectorAll("[data-sgo]").forEach(b => b.onclick = () => goSec(b.dataset.sgo));
+  onScroll();
+}
 async function renderSchool(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.schoolPeriod = S.schoolPeriod || "week";
-  v.innerHTML = `<div class="top"><h2 style="margin:0 0 10px">Maktab bo‘yicha</h2>
-      ${S.me.director || S.me.viewer ? `<div class="secgrid">
-        <button class="sec" data-go="grp"><i>🏫</i><b>Sinflar${S.me.pending_groups ? ` <span class="badge-n">${S.me.pending_groups}</span>` : ""}</b><span>Tasdiqlash, sinf turi, o‘chirish</span></button>
-        <button class="sec" data-go="set"><i>⚙️</i><b>Sozlamalar</b><span>Vazifalar, dam olish kunlari</span></button>
-        ${S.me.director ? `<button class="sec wide" data-go="todo"><i>📝</i><b>Rejalarim</b><span>Kelgusi ishlaringiz — bot 1 kun va 1 soat oldin eslatadi</span></button>` : ""}
-        <button class="sec wide" data-go="inbox"><i>💬</i><b>Murojaatlar${S.me.fb_admin ? ` <span class="badge-n">${S.me.fb_admin}</span>` : ""}</b><span>Ota-onalar va koordinatorlarning taklif va shikoyatlari</span></button></div>` : ""}
-      <div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) =>
+  v.innerHTML = `<h2 style="margin:14px 0 10px">Maktab bo‘yicha</h2>
+      ${S.me.director || S.me.viewer ? `<div class="secgrid">${SECS().map(x => `<button class="sec" data-go="${x.go}"><i style="background:${x.bg}">${x.ic}</i><div style="min-width:0"><b>${x.t}${x.n ? ` <span class="badge-n">${x.n}</span>` : ""}</b><span class="ss">${x.sub}</span></div></button>`).join("")}</div>` : ""}
+      <div class="top" style="padding-top:6px"><div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) =>
         `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div></div>
     <div id="schoolbody"><p class="note">Yuklanmoqda…</p></div>`;
   v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); renderSchool(); });
-  v.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { if (b.dataset.go === "inbox") S.inboxScope = "admin"; if (b.dataset.go === "todo") S.todoFrom = "school"; S.tab = b.dataset.go; haptic(); render(); });
+  v.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goSec(b.dataset.go));
+  drawSecBar();
   let d;
   try { d = await api(`/api/school?period=${S.schoolPeriod}`); }
   catch(e){ $("#schoolbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
@@ -2222,6 +2295,7 @@ async function render(){
   } catch(e) { $("#view").innerHTML = `<div class="empty"><b>Yuklab bo‘lmadi</b>${esc(e.message)}</div>`; }
   drawBrand();
   window.scrollTo(0,0);
+  drawSecBar(); onScroll();
 }
 
 const T0 = Date.now();
