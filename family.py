@@ -3140,7 +3140,7 @@ async def extra_morning_lines(uid, d: date) -> list:
         out.append(ml_)
     if cfg.get("hikmat"):
         h = await hikmat_of(d)
-        out.append(f"🌿 <b>Kunning hikmati</b>\n{esc(h['text'])}\n<i>— {esc(h['src'])}{', ' + h['page'] if h['page'] else ''}</i>")
+        out.append(f"🌿 <b>Kunning hikmati</b>\n{esc(h['text']).replace(' / ', chr(10))}\n<i>— {esc(h['src'])}{', ' + h['page'] if h['page'] else ''}</i>")
     if cfg["islamic"]:
         ev = islamic_event(d)
         if ev:
@@ -3212,7 +3212,8 @@ SRC = {"OL": "Imom G‘azzoliy, «Ihyou ulumid-din. O‘limni eslash kitobi»", 
        "BO": "Shayx Muhammad Sodiq Muhammad Yusuf, «Baxtiyor oila»", "TA": "Fariduddin Attor, «Tazkirat ul-avliyo»",
        "AO": "Jeyms Klir, «Atom odatlar»", "ST": "Brayan Treysi, «Samaradorlikning 21 yo‘li»", "IF": "Jeyms Allen, «Insonning fikrlashi»",
        "KO": "Stiven Kovi, «Muvaffaqiyatli insonlarning 7 ko‘nikmasi»", "KQ": "Kaykovus, «Qobusnoma»", "TT": "«Temur tuzuklari»",
-       "VB": "Jorj Kleyson, «Vavilonlik eng boy odam»"}
+       "VB": "Jorj Kleyson, «Vavilonlik eng boy odam»", "M1": "Jaloliddin Rumiy, «Masnaviyi ma’naviy», 1-kitob",
+       "M3": "Jaloliddin Rumiy, «Masnaviyi ma’naviy», 3-kitob", "MB": "Oiz al-Qarniy, «Mahzun bo‘lma»"}
 QUOTES = {
     "namoz": [
         ("«Ogoh bo‘ling! Bu kun amal kuni, unda hisob yo‘q. Yana ogoh bo‘linglarki, hisob kuni yaqin, u kunda amal qilish yo‘q!»", "OL", 6),
@@ -6098,59 +6099,75 @@ async def meal_line(d: date) -> str:
 
 
 # ---------------------------- Kunning hikmati ----------------------------
-HIKMAT = [   # (matn, manba, bet) — foydalanuvchi kitoblaridan so'zma-so'z
-    ("«Bu jahon bir ziroatgohdur, har nima eksang, shuni o‘rasan va har na so‘z desang, shuning javobin eshitursan.»", "KQ", 14),
-    ("«...sen ota-onangga nima ish qilsang, farzanding ham sening haqingda shundoq ish qilur, chunki odam mevaga, ota-ona daraxtga o‘xshaydur.»", "KQ", 25),
-    ("«Bilg‘il, aql bir moldurki, uni o‘g‘ri ololmas, u o‘tda yonmas, suvga oqmas.»", "KQ", 26),
-    ("«Otni ota va onang qo‘ymishlar, sen unga g‘arra bo‘lmag‘il... Ammo sen hunar bila bir nomga ega bo‘lg‘il.»", "KQ", 26),
-    ("«Ey farzand, yaxshilik qil va qilg‘on yaxshilikdin hargiz pushaymon bo‘lmag‘il.»", "KQ", 28),
-    ("«Hunardin yaxshiroq narsa yo‘qtur va donishdan ulug‘roq narsa yo‘qtur, sharmdin yaxshiroq zevar yo‘qtur va badxo‘ylikdin yomonroq dushman yo‘qtur» (Suqrot so‘zi)", "KQ", 31),
-    ("«Hamma narsani hamma bilur, ammo hamma narsa hanuz onadin tug‘ilmamishdur».", "KQ", 34),
-    ("«Bilg‘ilkim, bir kishining ra’yi ikki kishining ra’yi chog‘liq bo‘lmag‘usidur va bir ko‘z ikki ko‘z yanglig‘ ko‘ra olmag‘usidur.»", "KQ", 35),
-    ("«Ko‘p bilib, oz so‘zlag‘il va kam bilib ko‘p so‘z demag‘il.»", "KQ", 40),
-    ("«Agar tiling uzun bo‘lmoqin tilasang, qo‘lingni qisqa qilg‘il.» (Anushirvon)", "KQ", 44),
-    ("«Ey farzand, har nechun yigit bo‘lsang ham, aqling qari bo‘lsun.»", "KQ", 45),
-    ("«Ammo hushmand kishilar o‘zlarining har bir ishlariga aniq vaqtni tayin etibdurlar.»", "KQ", 49),
-    ("«Har kishiki xarjini daxlidin oz qilsa, hech vaqt qashshoq bo‘lmag‘ay.»", "KQ", 71),
-    ("«Har ishning bir sababi bordur. Ammo qashshoqlikning sababi isrofdur.»", "KQ", 71),
-    ("«Omonatga xiyonat qilmoq juvonmardlikdin ermasdur.»", "KQ", 73),
-    ("«Kishi boshiga na ish tusharin bilmag‘usidur, fazl va hunar ishga yaratg‘usidur.»", "KQ", 87),
-    ("«Aqlsiz do‘st aqlli dushmandin yomonroqdur, chunki aqlsiz do‘st shundoq ish qilurki, aqlli dushman uni qila olmas.»", "KQ", 92),
-    ("«Naqd chumchuqni nasiya tovusdin afzal bil.»", "KQ", 111),
-    ("«...bir parcha nonning qilg‘on ishini ko‘p zar va sarupolar qila olmag‘usidur.»", "KQ", 146),
-    ("«Juvonmardlik asli uch narsadur: biri ulkim, aytg‘on so‘zingni o‘zing qilsang, ikkinchisi ulkim, rostlikka xilof qilmasang, uchinchisi ulki, xayr ishini ilgari tutsang.»", "KQ", 158),
-    ("«Nedinkim, barcha g‘amnoklikning asli hasaddur.»", "KQ", 163),
-    ("«...davlat ishlarining to‘qqiz ulushi kengash, tadbir va mashvarat, qolgan bir ulushi esa qilich bilan bajo keltirilishini angladim.»", "TT", 15),
-    ("«...ishbilarmon, mardlik va shijoat sohibi, azmi qat’iy, tadbirkor va hushyor bir kishi minglab tadbirsiz, loqayd kishilardan yaxshidir.»", "TT", 15),
-    ("«...kengash ikki turli bo‘lur. Biri — til uchida aytilgani, ikkinchisi yurakdan chiqqani. ... Yurakdan aytilgan maslahatni esa qalbim qulog‘iga quyardim va dilimga joylardim.»", "TT", 16),
-    ("«Bir ishga kirishmay turib, undan qutulib chiqish yo‘llarini mo‘ljallab qo‘yar edim.»", "TT", 16),
-    ("«...yuz ming otliq askar qila olmagan ishni bir to‘g‘ri tadbir bilan amalga oshirish mumkin ekan.»", "TT", 19),
-    ("«Yorga yetkur sabo, kim makr qilmishdir manga, / Qildi ersa kimga makrin, qaytadur bir kun anga.»", "TT", 38),
-    ("«Davlatlarining tanazzulga uchrashi sabablarini surishtirdim va davlatu saltanat zavoliga sabab bo‘luvchi ishlardan saqlandim.»", "TT", 55),
-    ("«...do‘stlarga shunday muomala qildimki, do‘stligi yanada ortdi, dushmanlarga esa shunday munosabatda bo‘ldimki, ularning dushmanligi do‘stlikka aylandi.»", "TT", 63),
-    ("«...har kimning so‘zini eshitsin, har kimdan fikr olsin. Qaysi biri foydaliroq bo‘lsa, uni ko‘ngil xazinasida saqlab, vaqtida ishlatsin.»", "TT", 69),
-    ("«...gaplarini tekshirib ko‘rmasdan g‘azab ustida amir Abbosni o‘limga buyurdim. ... qilgan ishimdan o‘kinib, juda pushaymon bo‘ldim.»", "TT", 73),
-    ("«Dono vazir shuldirki, o‘z o‘rniga qarab, goh qattiqqo‘llik, gohida esa muloyimlik bilan ish yuritadi.»", "TT", 76),
-    ("«...aqlli dushman, johilu nodon do‘stdan yaxshiroq ekan.»", "TT", 90),
-    ("«...bugungi ishni ertaga qoldirmadim. ... Shoshmaslik kerak yerda shoshilmadim, shoshilarli ishlarni kechiktirmadim.»", "TT", 92),
-    ("«Mamlakat kufr bilan turishi mumkin, lekin zulm bor yerda turolmaydi.»", "TT", 93),
-    ("«...shijoat bir soatlik sabr demakdir.» «...shoshqaloqlik shayton ishidir.»", "TT", 101),
-    ("«...kishining boyligi hamyonining qalinligi bilan o‘lchanmaydi. To‘la hamyon ham agarda uni to‘ldirib turadigan manba bo‘lmasa, tezda bo‘shab qoladi.»", "VB", 13),
-    ("«Sen o‘zingdan boshqa hammaga haq to‘laysan. Aqlsiz, sen boshqalar uchun ishlaysan.»", "VB", 21),
-    ("«Birinchi navbatda o‘z haqingni shaxsan o‘zingga to‘la.»", "VB", 22),
-    ("«Boylik ham, xuddi daraxtdek, zig‘ircha urug‘dan o‘sib chiqadi.»", "VB", 22),
-    ("«Maslahat — tekinga beriladigan yagona narsa. Lekin shuni yodda tutginki, faqat e’tiborga loyiq bo‘lgan maslahatlarnigina qabul qil.»", "VB", 24),
-    ("«Omad — bu har qanday sharoitda ham undan vaqtida foydalanib qolishga tayyor bo‘lmagan odamga fursat sarflab o‘tirmaydigan qudratli imkoniyat.»", "VB", 27),
-    ("«Kuchli iroda — bu sen o‘zing uchun belgilab qo‘ygan vazifani qanday bo‘lmasin bajarishga qat’iy qaror qilishdan boshqa hech narsa emas.»", "VB", 27),
-    ("«Daromadingiz oz bo‘lsa ham, lekin bexatar va halol bo‘lsin.»", "VB", 31),
-    ("«Ishlab topgan boyligining o‘ndan bir qismini, o‘zining va oilasining kelajagi uchun qayg‘urib, bir chetga olib qo‘yadigan kishiga tillaning o‘zi intiladi.»", "VB", 40),
-    ("«Oson boyishdek xom-xayol rejalaru yetib bo‘lmas havaslarga boyligini sarflagan kishidan, tilla qochadi.»", "VB", 40),
+HIKMAT = [   # (matn, manba, bet) — diniy kitoblardan so'zma-so'z (G'azzoliy, Rumiy, Oiz al-Qarniy)
+    ('«Qalblardagi xastaliklar, ya’ni yomon tuyg‘ular, yomon fe’llar faqat ilm va amal bilan davolanishi mumkin.»', 'MQ', 3),
+    ('«Menimcha, nafsini sindirib, tarbiyalay olgan kimsa, yolg‘iz o‘zi bir shaharni bosib olgan jangchidan ham kuchliroqdir.»', 'MQ', 9),
+    ('«Insonlarning eng xayrlisi insonlarga foydali bo‘lganidir. Insonlarning eng yomoni insonlarga zararli bo‘lganidir.»', 'MQ', 34),
+    ('«G‘azab bir onda aqlni ishdan chiqaradi, ya’ni jahl kelganda aql ketadi va inson to‘g‘ri gapni anglash qobiliyatini yo‘qotadi.»', 'MQ', 38),
+    ('«Marhamatlilarga Alloh marhamat qiladi. Yerdagilarga marhamat qilsangiz, ko‘kdagilar ham sizga marhamat ko‘rsatishadi.»', 'MQ', 47),
+    ('«Nechun sen nogiron qushni ta’minlovchi sog‘lom qush bo‘lmaysan? Harakat qiluvchi qush bo‘lsang yanada fazilatli va yanada sharafliroq bo‘larding!» (Ibrohim ibn Adham)', 'MQ', 77),
+    ('«Boylik degani mol-mulkning ko‘pligi degani emas, boylik degani ko‘ngilning boyligi deganidir.»', 'MQ', 97),
+    ('«Ochko‘zlik — kambag‘allik, qanoat — boylikdir.» (Umar roziyallohu anhu)', 'MQ', 98),
+    ('«Fikrlamoq bir oynadir, senga yaxshi va yomon amallaringni ko‘rsatadi.» (Fuzayl)', 'MQ', 135),
+    ('«Bir qarorga kelishdan oldin o‘yla, hujumga o‘tishdan oldin tadbir ol, har narsaning avvalida bir kengash et.» (Imom Shofe’iy)', 'MQ', 137),
+    ('«Ey Sufyon, yolg‘onchida odamgarchilik yo‘q, hasadchida tinchlik yo‘q, zaifning do‘sti yo‘q, yomon fe’lli odam ulug‘ inson bo‘lolmaydi.» (Ja’far Sodiq)', 'MQ', 165),
+    ('«Kimning minnatini olmasang, unga teng bo‘lursan. Istagan kishingga muhtoj bo‘l — uning asiri bo‘lursan. Xohlagan kishingga ehson et — amiri bo‘lursan.»', 'MQ', 179),
+    ('«Shunday bir inson bo‘lginki, oyog‘ing yerda, g‘ayrat va shijoating yulduzlarda bo‘lsin.»', 'MQ', 179),
+    ('«Birovni sening yoningda yomonlagan odam seni ham birovning yonida yomonlaydi. Boshqa birov haqida senga gap keltirgan odam sen haqingda ham kimgadir gap yetkazadi.» (Xalil ibn Ahmad)', 'MQ', 208),
+    ('«Qilayotgan ishingning yakuni haqida o‘yla. Agar foydali bo‘lsa, davom ettir. Oxiri qandayligi qorong‘i bo‘lsa, tark et.»', 'MQ', '236–237-betlar'),
+    ('«Kishi ilm o‘rganishda davom etayotgan pallada olimdir. Olim bo‘ldim, endi bas, deb xulosa chiqargan chog‘idan boshlab johildir.» (Ibn Muborak)', 'MQ', 245),
+    ('«Siz mollaringiz bilan insonlarni huzur-halovatga yetkaza olmaysiz. Ularni ochiq chehra, kular yuz va go‘zal axloq bilan huzur-halovatga yetkazasiz.»', 'MQ', 247),
+    ('«Yanglishganlarni xatolari uchun ayblama. O‘z xatolaringga yig‘la.» (Xizrning Musoga o‘giti)', 'MQ', 248),
+    ('«Minnat yaxshilikning ofatidir. Yaxshilik qilgan kishi, bu yaxshiligini yashirishi va unutishi kerak.»', 'MQ', 252),
+    ('«Band uz, ozod bo‘lgil, ey o‘g‘il, / Necha bo‘lgaysan zaru zevarga qul.»', 'M1', 45),
+    ('«Hech haris ko‘z ko‘zasi to‘lgan emas, / To sadaf qone’ emas, purdur emas.»', 'M1', 46),
+    ('«Oyinang bilgil nechun g‘ammoz emas, / Chunki zang bor yuzida, mumtoz emas.»', 'M1', 56),
+    ('«Ista Ollohdan tavfiqi adab, / Beadabga lutf qilmas hech Rab.»', 'M1', 74),
+    ('«Beadab bir o‘zni solmas chohga, / Balki o‘t qo‘ygay butun ofoqqa.»', 'M1', 74),
+    ('«So‘fiy — ibnul vaqt erur, ey Oshno, / „Erta“ deb aytmoq tariyqatda xato.»', 'M1', 94),
+    ('«Orzu qil, lek bil andozasin, / Tog‘ gumon etma somonning parchasin.»', 'M1', 97),
+    ('«Bu jahon — tog‘, so‘ylagan har bir so‘zing, / Senga qaytar, tinglagaysan sen o‘zing.»', 'M1', 122),
+    ('«Kimsa gar bir kimsaning aybin ko‘rar, / Ul jahannam o‘tiga yuzin burar.»', 'M1', 160),
+    ('«Dedi payg‘ambar baland ovozda: / „Bog‘la norni, so‘ng tavakkul sozla“.»', 'M1', 207),
+    ('«Sa’y — qudrat ne’matin shukri erur, / Jabr — Haq ne’matlarin inkordur.»', 'M1', 223),
+    ('«Kel, tavakkul ayla har bir korga, / Ek ziroat, so‘ng suyan Jabborga.»', 'M1', 228),
+    ('«Har birining ilkida bo‘lsaydi sham, / Ixtilof bo‘lmasdi zohir zarra ham.»', 'M3', 115),
+    ('«Ibtidoda intihoni ko‘r hama, / Ro‘zi mahsharda pushaymon aylama.»', 'M3', 146),
+    ('«Men boqib avval, keyin qo‘ygum qadam, / Munkimasmen, yo‘lda muk tushmasmanam.»', 'M3', 157),
+    ('«So‘rmasang, asror ayon bo‘lgay o‘zi, / Sabru bardosh manzilingga eltgusi.»', 'M3', 165),
+    ('«Ne bo‘lur ish so‘ngiga yetgach tayin, / Oqil avvaldan bilur, johil keyin.»', 'M3', 195),
+    ('«Mol sotib olsang, anga voris o‘zing, / Tortib olsang, o‘g‘risen, horis o‘zing.»', 'M3', 211),
+    ('«Andak-andak suv o‘g‘irlaydir havo, / Shul yo‘sin dining o‘g‘irlar bedavo.»', 'M3', 229),
+    ('«Har matoh narxini ilg‘aydir ko‘zing, / Qiymatingni bilmasang, nodon o‘zing.»', 'M3', 234),
+    ('«Necha bir ish mushkul erdi boshida, / Hammasi hal bo‘ldi jur’at qoshida.»', 'M3', 258),
+    ('«Lek kitobdin muddao bolish emas, / Muddao ilmu ma’rifat har nafas.»', 'M3', 263),
+    ('«So‘rdilar: ustoz, tasavvuf ne emish? / Dedi: g‘am kelganda fe’lni keng qilish.»', 'M3', 287),
+    ('«Qudrating bordir, ani xarj aylagil, / Qudrating borida o‘zni shaylagil.»', 'M3', 291),
+    ('«O‘ylab ish qilmoq magar Rahmon ishi, / Hovliqish — hovliqma ul shayton ishi.»', 'M3', 308),
+    ('«Sabru bardoshdin kelur baxtu samar, / Ul — tuxum, davlat — qanotli qush magar.»', 'M3', 309),
+    ('«Aylama xarjingni andoq behisob, / Xarj etar chog‘ida avval qil hisob.»', 'M3', 328),
+    ('«Dedi Payg‘ambar: eshikni muttasil, / Qoq erinmasdan, ochilg‘ay senga ul.»', 'M3', 419),
+    ('«Kun buguningdir, bu so‘z hayotni go‘zal suratda ko‘rishni istagan inson uchun saodat lug‘atida eng go‘zal so‘zdir.»', 'MB', 9),
+    ('«Zakovat va qobiliyat egasi ziyonni foydaga aylantiradi, qo‘rqoq johil esa bir musibatni ikki musibatga aylantiradi.»', 'MB', 18),
+    ('«...agar senga birov limon suvi to‘la idish bersa, sen o‘sha suvga shakar solgin...»', 'MB', 19),
+    ('«Hasadgo‘y olovni yoqib, so‘ngra o‘zi unga tushib yonadi.»', 'MB', 28),
+    ('«Senga nasihatim, bu kurrayi zaminni yolg‘iz boshingga ko‘tarma, hodisalarni ichingga emas, yerga tashlagin.»', 'MB', 38),
+    ('«Demak, sening haqiqiy qiymating zehnu zakovatingdir, solih amallaringdir, yetkizgan foydang va chiroyli xulqingdir.»', 'MB', 42),
+    ('«Agar sen o‘zingni kichik ishlar uchun yaratilganman, deb e’tiqod qilsang, hayotingda faqat kichik narsalarga erishasan.»', 'MB', 54),
+    ('«Qiyinchilik xuddi qopag‘on it kabidir, agar u seni undan qo‘rqayotganingni, ortingga qaytmoqchi ekanligingni sezib qolsa, hurib, ortingdan chopadi.»', 'MB', '55–56-betlar'),
+    ('«Agar so‘zlaring boshqalarga ta’sirli bo‘lishini istasang, avval uning cho‘g‘ida o‘zing yonib ko‘r, ta’sirlanib ko‘r.»', 'MB', '59–60-betlar'),
+    ('«Tongga kirsang, tunni kutma, tunga yetsang — tongni kutma.» (mashoyixlar so‘zi)', 'MB', 74),
+    ('«Ulug‘likka orzu bilan, uyqudagi tush bilan emas qat’iyat va matonat bilan yetiladi.»', 'MB', 102),
+    ('«Kitob — xolis hamsuhbat, aldamaydigan do‘st, malol olmaydigan hamroh...» (Johiz)', 'MB', 112),
+    ('«Dono odam suv kabidir. U xarsangga to‘qnashmaydi, balki uning o‘ng, so‘l, ust va ostidan aylanib o‘tadi.»', 'MB', 121),
+    ('«Bir piyola suvga arzimagan podshohlikni nima keragi bor?» (Ibn Sammok, Horun ar-Rashidga)', 'MB', 122),
 ]
 
 
 def hikmat_pool() -> list:
     seen, out = set(), []
-    for t, s_, p_ in HIKMAT + [x for v in QUOTES.values() for x in v] + [x for v in MOTIV.values() for x in v]:
+    # faqat diniy manbalar: HIKMAT + QUOTES (G'azzoliy, Attor, Baxtiyor oila); MOTIV (dunyoviy) kirmaydi
+    for t, s_, p_ in HIKMAT + [x for v in QUOTES.values() for x in v]:
         if t not in seen:
             seen.add(t)
             out.append({"text": t, "src": SRC[s_], "page": p_ if isinstance(p_, str) else f"{p_}-bet", "by": None})
