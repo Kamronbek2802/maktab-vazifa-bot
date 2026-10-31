@@ -263,6 +263,8 @@ nav button{font-size:11px}nav button i{font-size:19px}
 .wks{display:flex;flex-direction:column;gap:1px;text-align:left;background:var(--paper);border-radius:9px;padding:5px 6px;min-height:46px;font-size:11px;line-height:1.2}.wks span{font-size:10px;color:var(--ink-3)}.wks b{font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.wks.empty b{color:var(--ink-3);font-size:16px;text-align:center}
 .fci{padding:8px 0;border-bottom:1px solid var(--line)}.fci:last-of-type{border-bottom:0}.fct{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.fct small{color:var(--ink-3);font-size:12px;text-align:right}
 .fcr{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink-2);margin-top:4px}.fcr b{color:var(--ink)}.fcr small{color:var(--ink-3);font-weight:400}
+.sgbox:empty{display:none}.sgrow{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}.sgrow::-webkit-scrollbar{display:none}
+.sgrow button{flex:none;padding:5px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:13px}.sgrow button small{color:var(--ink-3)}
 .srch{margin:0 0 10px}.item.ct .callb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;text-decoration:none;font-size:17px;flex:none}
 a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center}
 .stars{display:flex;gap:4px;font-size:28px;color:#E3A008}.stars button{color:inherit;line-height:1}.strs{color:#E3A008;font-size:12px;letter-spacing:-1px}
@@ -932,6 +934,22 @@ async function bookSave(body, retry){
     toast(e.message); return false;
   }
 }
+/* Yozayotganda tavsiya: oldin kiritilgan muallif / manba / mutaxassislik / javon — maydon ostida chiqadi, bosilsa to'ladi */
+function suggestFor(inp, kind, after){
+  if (!inp) return;
+  let box = inp.nextElementSibling;
+  if (!box || !box.classList.contains("sgbox")) { box = document.createElement("div"); box.className = "sgbox"; inp.insertAdjacentElement("afterend", box); }
+  const run = async () => {
+    const q = inp.value.trim(); if (q.length < 1) { box.innerHTML = ""; return; }
+    let r; try { r = await api(`/fapi/suggest?kind=${kind}&q=${encodeURIComponent(q)}`); } catch(e){ return; }
+    if (inp.value.trim() !== q) return;
+    const L = r.items.filter(x => x.value.toLowerCase() !== q.toLowerCase());
+    box.innerHTML = L.length ? `<div class="sgrow">${L.slice(0, 5).map((x, i) => `<button type="button" data-sgv="${i}">${esc(x.value)}${x.n > 1 ? ` <small>${x.n}</small>` : ""}</button>`).join("")}</div>` : "";
+    box.querySelectorAll("[data-sgv]").forEach(b => b.onclick = () => { inp.value = L[+b.dataset.sgv].value; box.innerHTML = ""; haptic(); inp.dispatchEvent(new Event("input")); if (after) after(); });
+  };
+  inp.addEventListener("input", () => { clearTimeout(inp._sg); inp._sg = setTimeout(run, 200); });
+  inp.addEventListener("focus", run);
+}
 function bookCheck(el, user, exclude){
   /* nom yozilayotganda: o'zida bor-yo'qligi va oila kutubxonasi / tavsiyalardan tayyor ma'lumot */
   const t = $("#bT"), a = $("#bA"), box = el.querySelector("#bChk"); if (!t || !box) return;
@@ -945,6 +963,7 @@ function bookCheck(el, user, exclude){
   };
   const deb = () => { clearTimeout(t._t); t._t = setTimeout(run, 300); };
   t.addEventListener("input", deb); a.addEventListener("input", deb);
+  suggestFor(a, "author");
 }
 function openBook(b, mode){
   let status = mode === "new" ? "reading" : "reading";
@@ -1308,7 +1327,7 @@ function openSettings(){
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <div class="two" style="margin-top:10px"><button class="btn ghost" id="xBk">🗄 Zaxira (Excel)</button><button class="btn ghost" id="xAud">🕓 O‘zgarishlar tarixi</button></div>
-    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 15 · 31.10.2026</p>
+    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 16 · 31.10.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xAud").onclick = openAudit;
@@ -1601,6 +1620,7 @@ function contactForm(x, d){
     <span class="lbl">Baho</span><div class="stars" style="font-size:24px">${[1, 2, 3, 4, 5].map(i => `<button data-cs="${i}" aria-label="${i} baho">${i <= st.rating ? "★" : "☆"}</button>`).join("")}</div>
     ${!x || x.by === S.me.id ? `<label class="both"><input type="checkbox" id="cPv" ${x && x.private ? "checked" : ""}> 🔒 Maxfiy — faqat o‘zim ko‘raman</label>` : ""}
     <div class="acts">${x ? `<button class="btn danger" id="cDel">O‘chirish</button>` : ""}<button class="btn" id="cS">Saqlash</button></div>`);
+  suggestFor($("#cO"), "spec");
   el.querySelectorAll("[data-cs]").forEach(b => b.onclick = () => { st.rating = st.rating === +b.dataset.cs ? 0 : +b.dataset.cs; el.querySelectorAll("[data-cs]").forEach(y => y.textContent = +y.dataset.cs <= st.rating ? "★" : "☆"); });
   $("#cS").onclick = async () => {
     const body = { id:x ? x.id : null, name:$("#cN").value, soha:$("#cC").value, phone:$("#cP").value, phone2:$("#cP2").value, spec:$("#cO").value, tg:$("#cG").value,
@@ -1792,6 +1812,7 @@ function libForm(x, lst){
   };
   const deb = () => { clearTimeout(t._t); t._t = setTimeout(run, 250); };
   t.addEventListener("input", deb); a.addEventListener("input", deb);
+  suggestFor(a, "author"); suggestFor($("#loL"), "place");
   if (!x) setTimeout(() => t.focus(), 250); else run();
   $("#loS2").onclick = async (force) => {
     const body = { title:t.value, author:a.value, pages:$("#loP").value, place:$("#loL") ? $("#loL").value : "", note:$("#loN").value, force:force === true };
@@ -1928,6 +1949,7 @@ function recipeForm(x){
     <span class="lbl">Teglar</span><div class="chips">${Object.entries(d.tags).map(([k, l]) => `<button data-ft="${k}" aria-pressed="${st.tags.includes(k)}">${l}</button>`).join("")}</div>
     <div class="two"><div><span class="lbl">Manba (kimdan)</span><input id="rfSr" maxlength="80" placeholder="Onam, Ustoz, kitob…" value="${esc(x ? x.source : "")}"></div><div><span class="lbl">Izoh</span><input id="rfN" maxlength="500" placeholder="sirlari" value="${esc(x ? x.note : "")}"></div></div>
     <div class="acts">${x ? `<button class="btn danger" id="rfDel">O‘chirish</button>` : ""}<button class="btn" id="rfSave">Saqlash</button></div>`);
+  suggestFor($("#rfSr"), "source");
   el.querySelectorAll("[data-fc]").forEach(b => b.onclick = () => { st.cat = b.dataset.fc; el.querySelectorAll("[data-fc]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
   el.querySelectorAll("[data-fd]").forEach(b => b.onclick = () => { st.diff = +b.dataset.fd; el.querySelectorAll("[data-fd]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
   el.querySelectorAll("[data-ft]").forEach(b => b.onclick = () => { const t = b.dataset.ft; st.tags = st.tags.includes(t) ? st.tags.filter(y => y !== t) : [...st.tags, t]; b.setAttribute("aria-pressed", st.tags.includes(t)); });
@@ -2351,6 +2373,9 @@ function demo(path, b){
       daily_avg:Math.round(total / Math.max(1, m === D.today.slice(0, 7) ? +D.today.slice(8) : last)), count:it.length, biggest: big ? { title:big.title, amount:big.amount, area:big.area, day:big.day } : null }); }
   if (p === "/fapi/expense") { if (b.delete) D.exp = D.exp.filter(x => x.id !== b.id); else { const x = { amount:+String(b.amount).replace(/\D/g, ""), title:b.title, category:b.category, method:b.method, area:b.area || "boshqa", day:b.day, user:b.user || D.me, shop:false };
       if (!x.amount) return Promise.reject(new Error("Summani so‘mda kiriting.")); const e = D.exp.find(y => y.id === b.id); if (e) Object.assign(e, x); else D.exp.push({ id:D.next++, ...x }); } return w({ ok:true }); }
+  if (p === "/fapi/suggest") { const k = q.get("kind"), t = (q.get("q") || "").toLowerCase();
+    const pool = { author:["Abdulla Qodiriy", "Hamdam", "Jeyms Klir", "Brayan Treysi", "Imom G‘azzoliy", "Zahiriddin Muhammad Bobur", "Cho‘lpon"], source:["Onam", "Milliy taom", "Oilaviy", "Qaynonam"], spec:["«Shifo» klinikasi", "Sergeli avtoservis"], place:["zal, 1-javon", "2-javon"] }[k] || [];
+    return w({ items:pool.filter(x => x.toLowerCase().includes(t)).map((x, i) => ({ value:x, n:i === 0 ? 3 : 1 })) }); }
   if (p === "/fapi/library/check") { const t = (q.get("title") || "").toLowerCase(), lst = q.get("list") || "home", k = x => x.toLowerCase();
     const src = lst === "home" ? D.lib.ustoz.map(x => ({ ...x, src:"Ustoz Muhammadali Eshonqulov tavsiyasi" })) : D.lib.home.map(x => ({ ...x, src:"Oila kutubxonasi" }));
     return w({ dupes:(lst === "home" ? D.lib.home : D.lib.ustoz).filter(x => k(x.title).includes(t) && t.length >= 3).map(x => ({ id:x.id, title:x.title, author:x.author, place:x.place || "" })),
