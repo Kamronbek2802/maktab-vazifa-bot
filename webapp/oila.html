@@ -192,6 +192,7 @@ nav button{font-size:11px}nav button i{font-size:19px}
 .mq b{font-size:12.5px}.mq small{font-size:11px;color:var(--ink-3)}.mq button{text-align:left;font-size:12.5px;padding:5px 7px;border-radius:8px;background:var(--paper)}
 .wqs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.wqs button{text-align:left;padding:8px 10px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--q);background:var(--sheet)}.wqs b{display:block;font-size:12.5px}.wqs small{font-size:11px;color:var(--ink-3)}
 .wqs button[aria-pressed="true"]{background:color-mix(in srgb, var(--q) 14%, var(--sheet));border-color:var(--q)}
+.rmd{margin-top:6px;font-size:13px}.rmd summary{cursor:pointer;color:var(--ink-2);padding:4px 0}
 .tmr{text-align:center}.tclock{font:600 52px/1 var(--display);margin:8px 0;font-variant-numeric:tabular-nums}
 /* 6-versiya */
 .hero .hr{display:flex;align-items:center;gap:14px;justify-content:space-between}.cap{display:block;font-size:11.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
@@ -1124,7 +1125,7 @@ function openSettings(){
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <button class="btn ghost" id="xBk" style="width:100%;margin-top:10px">🗄 Zaxira nusxa (Excel) olish</button>
-    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 7 · 31.10.2026</p>
+    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 8 · 31.10.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xBk").onclick = async () => { try { await api("/fapi/backup", {}); toast("Fayl bot orqali yuborildi 📩"); } catch(e){ toast(e.message); } };
@@ -1197,7 +1198,14 @@ async function renderFast(){
     <div class="card"><div class="ch"><b>🕰 Qazo ro‘zalar</b>${d.can_norms ? `<button class="lnk" id="fqSet">⚙️</button>` : ""}</div>
       <div class="rowx"><span>Oldingi yillardan</span><b>${nf(d.qazo.initial)}</b></div><div class="rowx"><span>Ramazonda qoldirilgan</span><b>+${nf(d.qazo.missed_ramadan)}</b></div>
       <div class="rowx"><span>Tutib berilgan</span><b>−${nf(d.qazo.kept_qazo)}</b></div><div class="rowx tot"><span>Qoldi</span><b>${nf(d.qazo.left)} kun</b></div>
-      ${ed ? `<div class="acts"><button class="btn ghost" id="fAdd">＋ Ro‘za tutdim (sana bilan)</button></div>` : ""}</div>
+      ${(() => { const all = d.qazo.initial + d.qazo.missed_ramadan; if (!all) return ""; const pc = Math.round(d.qazo.kept_qazo * 1000 / all) / 10;
+        return `<div class="bar z" style="margin-top:8px"><i style="width:${Math.min(100, pc)}%"></i></div><p class="note" style="margin:2px 0 0">${pc}% uzildi${d.kept_week ? ` · bu hafta ${d.kept_week} kun` : ""}</p>`; })()}
+      <div class="rowx" style="margin-top:6px"><span>🗓 Reja: ${d.plan ? `haftada ${d.plan} kun` : "belgilanmagan"}</span>${ed ? `<button class="lnk" id="fPlan">✏️ o‘zgartirish</button>` : ""}</div>
+      ${d.plan && d.eta ? `<p class="note" style="margin:0">Shu sur’atda qazo tugaydi ≈ <b>${fmtY(d.eta)}</b></p>` : ""}
+      ${d.breakdown ? `<details class="rmd"><summary>Ramazonlar bo‘yicha (${d.breakdown.count} ta, ${nf(d.breakdown.total)} kun)</summary>
+        ${d.breakdown.ramadans.map(r => `<div class="ixr"><span>${r.hy} <small>${r.from.slice(0, 4)}</small></span><span class="fbar"><i style="width:${r.owed ? r.paid * 100 / r.owed : 100}%;background:var(--ok)"></i></span><b>${r.paid}/${r.owed}</b></div>`).join("")}
+        <p class="note" style="margin:4px 0 0">Tutilgan qazolar eng eski Ramazondan boshlab uziladi.</p></details>` : ""}
+      <div class="acts">${ed ? `<button class="btn" id="fAdd">＋ Qazo ro‘za tutdim</button>` : ""}<button class="btn ghost" id="fCalc">🧮 Hisoblagich</button></div></div>
     <div class="card"><b>✨ Yaqin kunlardagi nafl ro‘zalar</b>${d.suggest.length ? d.suggest.slice(0, 7).map(x => `<div class="rowx"><span>${x.in === 0 ? "<b>Bugun</b>" : x.in === 1 ? "Ertaga" : fmtD(x.day)} <small class="note">${esc(x.hijri)}</small></span><span class="pill ${x.kept ? "ahead" : "ontrack"}">${x.kept ? "✓ " : ""}${esc(x.reason)}</span></div>`).join("") : `<p class="note">Yaqin kunlarda yo‘q</p>`}</div>
     <div class="card"><div class="ch"><b>🤲 Fidya</b>${d.can_manage ? `<button class="lnk" id="fdSet">⚙️</button>` : ""}</div>
       ${d.fidya.per_day ? `<div class="rowx"><span>Bir kunlik fidya</span><b>${som(d.fidya.per_day)}</b></div><div class="rowx tot"><span>${nf(d.qazo.left)} kun uchun</span><b>${som(d.fidya.total)}</b></div>` : `<p class="note" style="margin:4px 0 0">Bir kunlik fidya miqdori kiritilmagan${d.can_manage ? " — ⚙️ orqali kiriting" : ""}.</p>`}
@@ -1220,9 +1228,42 @@ async function renderFast(){
     el.querySelectorAll("[data-fk]").forEach(b => b.onclick = () => { k = b.dataset.fk; el.querySelectorAll("[data-fk]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
     $("#fS").onclick = async () => { try { await api("/fapi/fast", { user:S.spUser, day:$("#fD").value, kind:k }); closeSheet(); haptic("medium"); toast("Saqlandi"); render(); } catch(e){ toast(e.message); } };
   };
+  const fp = $("#fPlan"); if (fp) fp.onclick = () => {
+    const el = sheet(`<h3>Qazo ro‘za rejasi<button data-close aria-label="Yopish">✕</button></h3><p class="note" style="margin:0 0 8px">Haftada necha kun qazo ro‘za tutasiz? Dushanba va payshanba — sunnat kunlari.</p>
+      <div class="seg" style="margin:0">${[1, 2, 3, 4, 5, 6, 7].map(v => `<button data-pl="${v}" aria-pressed="${d.plan === v}">${v}</button>`).join("")}</div>`);
+    el.querySelectorAll("[data-pl]").forEach(b => b.onclick = async () => { await api("/fapi/fast", { user:S.spUser, plan:+b.dataset.pl }); closeSheet(); toast("Reja saqlandi"); render(); });
+  };
+  $("#fCalc").onclick = () => openFastCalc(S.spUser, d.can_norms);
   const qs = $("#fqSet"); if (qs) qs.onclick = () => numSheet("Oldingi yillardan qazo ro‘zalar", "Necha kun", d.qazo.initial, v => api("/fapi/fast", { user:S.spUser, qazo_initial:v }));
   const fs = $("#fdSet"); if (fs) fs.onclick = () => numSheet("Bir kunlik fidya", "So‘m", d.fidya.per_day, v => api("/fapi/fast", { fidya_per_day:v }), true);
   document.querySelectorAll("[data-fdel]").forEach(b => b.onclick = async () => { if (await confirmBox("Yozuv o‘chirilsinmi?")) { await api("/fapi/fast", { user:S.spUser, day:b.dataset.fdel, delete:true }); render(); } });
+}
+async function openFastCalc(user, canApply){
+  const pr = (await api("/fapi/fast/calc", { user })).params || {};
+  const el = sheet(`<h3>🧮 Qazo ro‘za hisoblagich — ${esc(label(user))}<button data-close aria-label="Yopish">✕</button></h3>
+    <p class="note" style="margin:0 0 6px">Balog‘atdan to ro‘zani muntazam tuta boshlagan Ramazongacha tutilmay qolgan kunlar Ramazonlar bo‘yicha hisoblanadi. Aniq hukm uchun imomga murojaat qiling.</p>
+    <div class="two"><div><span class="lbl">Tug‘ilgan sana</span><input id="fcB" type="date" value="${esc(pr.birth || "")}"></div>
+      <div><span class="lbl">Balog‘at yoshi</span><input id="fcA" type="number" inputmode="numeric" min="7" max="20" value="${esc(pr.baligh_age || "")}" placeholder="masalan 12"></div></div>
+    <span class="lbl">Ro‘zani muntazam tuta boshlagan sana</span><input id="fcS" type="date" value="${esc(pr.start || "")}">
+    <span class="lbl">O‘sha yillarda taxminan necha foiz ro‘za tutilgan?</span><input id="fcP" type="number" inputmode="numeric" min="0" max="100" value="${esc(pr.fasted_pct ?? 0)}">
+    <label class="both"><input type="checkbox" id="fcF" ${pr.female ? "checked" : ""}> Ayol kishi (tutilgan Ramazonlardagi hayz kunlari ham qazo bo‘ladi)</label>
+    <div id="fcFw" style="${pr.female ? "" : "display:none"}"><div class="two"><div><span class="lbl">Har Ramazonda hayz (kun)</span><input id="fcH" type="number" inputmode="numeric" min="0" max="15" value="${esc(pr.hayz ?? 7)}"></div><div></div></div>
+      <label class="both"><input type="checkbox" id="fcM" ${pr.made_up ? "checked" : ""}> O‘sha hayz kunlari keyin tutib berilgan</label></div>
+    <div id="fcR"></div>
+    <div class="acts"><button class="btn ghost" id="fcGo">Hisoblash</button>${canApply ? `<button class="btn" id="fcAp">Qarz sifatida saqlash</button>` : ""}</div>`);
+  $("#fcF").onchange = () => { $("#fcFw").style.display = $("#fcF").checked ? "" : "none"; };
+  const run = async apply => {
+    if (!$("#fcB").value || !$("#fcS").value || !$("#fcA").value) { toast("Tug‘ilgan sana, balog‘at yoshi va boshlagan sanani kiriting"); return; }
+    try { const r = await api("/fapi/fast/calc", { user, birth:$("#fcB").value, baligh_age:$("#fcA").value, start:$("#fcS").value, fasted_pct:$("#fcP").value,
+        female:$("#fcF").checked, hayz:$("#fcH").value, made_up:$("#fcM").checked, apply });
+      $("#fcR").innerHTML = `<div class="card" style="margin-top:12px"><b>Jami qazo ro‘za: ${nf(r.total)} kun</b>
+        <p class="note" style="margin:4px 0 6px">Balog‘at: ${fmtY(r.baligh)} · ${r.count} ta Ramazon</p>
+        ${r.ramadans.map(x => `<div class="rowx"><span>${x.hy}-yil Ramazoni <small class="note">${fmtY(x.from)}</small></span><b>${x.owed}${x.hayz ? ` <small class="note">(hayz ${x.hayz})</small>` : ""}</b></div>`).join("")}</div>`;
+      if (apply) { toast("Qazo ro‘za qarzi saqlandi"); closeSheet(); render(); }
+    } catch(e){ toast(e.message); }
+  };
+  $("#fcGo").onclick = () => run(false);
+  const ap = $("#fcAp"); if (ap) ap.onclick = () => run(true);
 }
 function numSheet(title, lbl, val, save, money){
   sheet(`<h3>${title}<button data-close aria-label="Yopish">✕</button></h3><span class="lbl" style="margin-top:0">${lbl}</span>
@@ -1830,8 +1871,14 @@ function demo(path, b){
     return w({ user:u, hy, ramadan:{ from:days[0].day, to:days[29].day, days, kept:days.filter(x => x.status === "kept").length, missed:days.filter(x => x.status === "missed").length, now:false, in:hy === 1448 ? 99 : null },
       qazo:{ initial:D.fzInit[u], missed_ramadan:missed, kept_qazo:kq, left }, year:{ kinds:{ ramazon:28, qazo:kq, nafl:all.filter(([, v]) => v[0] === "nafl").length + 6, nazr:0 }, total:35 + kq, year:2026 },
       suggest:sug, recent:all.filter(([, v]) => v[0] !== "ramazon").map(([day, v]) => ({ day, kind:v[0] })), today:{ day:D.today, hijri:"19 Jumodul-avval 1448", fast:F[D.today] ? F[D.today][0] : null, forbidden:false, reason:null },
-      fidya:{ per_day:D.fidya, total:D.fidya * left }, can_edit:MGR || DUAL || u === D.me, can_norms:MGR || DUAL, can_manage:MGR || DUAL }); }
-  if (p === "/fapi/fast") { if ("fidya_per_day" in b) { D.fidya = +b.fidya_per_day; return w({ ok:true }); } const u = b.user || D.me;
+      fidya:{ per_day:D.fidya, total:D.fidya * left }, plan:D.fplan || 2, eta:addDays(D.today, Math.ceil(left / (D.fplan || 2)) * 7), kept_week:1,
+      breakdown: u === D.sp ? { count:2, total:24, ramadans:[{ hy:1444, from:"2023-03-23", owed:14, paid:1 }, { hy:1445, from:"2024-03-11", owed:10, paid:0 }] } : null, can_edit:MGR || DUAL || u === D.me, can_norms:MGR || DUAL, can_manage:MGR || DUAL }); }
+  if (p === "/fapi/fast/calc") { if (!b.birth) return w({ params:D.fcp || null });
+    const by = +b.birth.slice(0, 4) + +b.baligh_age, sy = +b.start.slice(0, 4), R = [];
+    for (let y = by; y < sy; y++) { const miss = Math.round(30 * (100 - +b.fasted_pct) / 100), hz = b.female && !b.made_up ? Math.round(+b.hayz * (30 - miss) / 30) : 0; R.push({ hy:Math.floor((y - 622) * 33 / 32), from:`${y}-05-01`, to:`${y}-05-30`, days:30, missed:miss, hayz:hz, owed:miss + hz }); }
+    const total = R.reduce((s_, x) => s_ + x.owed, 0); if (b.apply) { D.fcp = b; D.fzInit[b.user] = total; }
+    return w({ baligh:`${by}-${b.birth.slice(5)}`, ramadans:R, count:R.length, total }); }
+  if (p === "/fapi/fast") { if ("plan" in b) { D.fplan = +b.plan; return w({ ok:true }); } if ("fidya_per_day" in b) { D.fidya = +b.fidya_per_day; return w({ ok:true }); } const u = b.user || D.me;
     if ("qazo_initial" in b) { D.fzInit[u] = +b.qazo_initial; return w({ ok:true }); }
     if (b.delete) delete D.fz[u][b.day]; else D.fz[u][b.day] = [b.kind, b.status || "kept"]; return w({ ok:true }); }
   if (p === "/fapi/hifz" && !b) { const u = +q.get("user") || D.me, H = D.hz[u], items = {};
