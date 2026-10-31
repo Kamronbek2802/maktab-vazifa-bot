@@ -305,6 +305,7 @@ CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id INTEGER N
 CREATE TABLE IF NOT EXISTS coordinators (group_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, assigned_at TEXT, assigned_by INTEGER);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id INTEGER PRIMARY KEY, birthday TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rec_books (id INTEGER PRIMARY KEY AUTOINCREMENT, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, age_from INTEGER, age_to INTEGER, note TEXT, pos INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS todos (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, text TEXT NOT NULL, due_at TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, r1d INTEGER NOT NULL DEFAULT 0, r1h INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS child_parents (child_id INTEGER NOT NULL, user_id INTEGER NOT NULL, linked_at TEXT, approved_by INTEGER, PRIMARY KEY (child_id, user_id));
 CREATE TABLE IF NOT EXISTS link_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, user_id INTEGER NOT NULL, parent_name TEXT, child_id INTEGER, child_name TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by INTEGER, decided_at TEXT);
@@ -343,6 +344,7 @@ CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id BIGINT NO
 CREATE TABLE IF NOT EXISTS coordinators (group_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name TEXT, assigned_at TEXT, assigned_by BIGINT);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id BIGINT PRIMARY KEY, birthday TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rec_books (id SERIAL PRIMARY KEY, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, age_from INTEGER, age_to INTEGER, note TEXT, pos INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS todos (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, text TEXT NOT NULL, due_at TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, r1d INTEGER NOT NULL DEFAULT 0, r1h INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS child_parents (child_id INTEGER NOT NULL, user_id BIGINT NOT NULL, linked_at TEXT, approved_by BIGINT, PRIMARY KEY (child_id, user_id));
 CREATE TABLE IF NOT EXISTS link_requests (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, user_id BIGINT NOT NULL, parent_name TEXT, child_id INTEGER, child_name TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by BIGINT, decided_at TEXT);
@@ -4114,6 +4116,191 @@ async def _require_staff(request):
     raise ApiError("Bu statistika koordinatorlar va bosh koordinator uchun.", 403)
 
 
+# ---------------------------- Tavsiya etilgan kitoblar ----------------------------
+REC_LISTS = {"ustoz": "Ustoz Muhammadali Eshonqulov tavsiyasi", "maktab": "Maktab tavsiyasi"}
+REC_MAX = 500                     # bitta ro'yxatda ko'pi bilan
+_REC_AGE = re.compile(r"[\s,;|(\[]*(?<!\d)(\d{1,2})\s*(?:(?:[-–—]|dan)\s*(\d{1,2})|(\+))?\s*(yosh\w*)?(?:\s*(?:dan|gacha))?(?:\s*(?:katta(?:lar)?|va\s+undan\s+katta(?:lar)?|uchun))?\s*[)\]]?\s*$", re.I)
+_REC_NUM = re.compile(r"^\s*(?:\d{1,3}\s*[.)]\s+|\d{1,3}\s*[.)](?=\D)|[-•*·▪️✅📚📖]+\s*)")
+
+
+def _rec_norm(t: str) -> str:
+    return " ".join(re.sub(r"[«»\"'‘’`“”]", "", str(t or "")).lower().split())
+
+
+def _rec_parse_line(line: str):
+    """«Kitob nomi — Muallif (7–10 yosh)» -> (nom, muallif, yosh_dan, yosh_gacha). Yosh yozilmasa — None."""
+    line = _REC_NUM.sub("", line.replace(" ", " ")).strip()
+    if not line:
+        return None
+    a_from = a_to = None
+    cells = [c.strip() for c in line.split("\t")]
+    if len(cells) > 1:                         # Excel'dan nusxa: nom | muallif | yosh
+        line = cells[0] + (" — " + cells[1] if len(cells) > 1 and cells[1] else "")
+        if len(cells) > 2 and cells[2]:
+            line += " " + cells[2]
+    m = _REC_AGE.search(line)
+    if m and (m.group(2) or m.group(3) or m.group(4)):
+        a_from = int(m.group(1))
+        a_to = int(m.group(2)) if m.group(2) else None
+        line = line[:m.start()].strip(" ,;|-–—")
+    parts = re.split(r"\s+[—–-]\s+|\s*\|\s*", line, maxsplit=1)
+    title = " ".join(parts[0].split()).strip(" .,;")
+    author = " ".join(parts[1].split()).strip(" .,;") if len(parts) > 1 else ""
+    if len(title) < 2:
+        return None
+    if a_from is not None and a_to is not None and a_to < a_from:
+        a_from, a_to = a_to, a_from
+    return title[:150], author[:100], a_from, a_to
+
+
+def _rec_age(v, what):
+    if v in (None, ""):
+        return None
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        raise ApiError(f"{what}: yoshni raqam bilan yozing.")
+    if not 3 <= n <= 18:
+        raise ApiError(f"{what}: yosh 3 dan 18 gacha bo‘lsin.")
+    return n
+
+
+def _child_age(child: dict, gtitle: str):
+    """(yosh, manba). Tug'ilgan kun bo'lmasa — sinf raqamidan taxminiy (1-sinf ≈ 7 yosh)."""
+    if child.get("birthday"):
+        try:
+            return _age(child["birthday"], now_local().date()), "birthday"
+        except ValueError:
+            pass
+    if gkind(child["group_id"]) == "zero":
+        return 6, "class"
+    m = re.match(r"\s*(\d{1,2})", gtitle or "")
+    if m and 1 <= int(m.group(1)) <= 11:
+        return int(m.group(1)) + 6, "class"
+    return None, None
+
+
+async def _rec_reader(request) -> int:
+    uid = request["user"].id
+    if is_director(uid) or is_viewer(uid):
+        return uid
+    if await teacher_groups(request.app["bot"], uid) or await db.children_of(uid) or await db.parent_groups(uid):
+        return uid
+    raise ApiError("Ro‘yxatni ko‘rish uchun avval guruhdagi «Vazifalarni belgilash» tugmasini bosing.", 403)
+
+
+async def api_recbooks_get(request: web.Request):
+    """Hamma ko'radi: ikkala ro'yxat, har bir kitobni maktabda nechta o'quvchi o'qiyotgani/tugatgani.
+    child_id bilan (ota-ona): farzandining yoshi va javonida bor-yo'qligi."""
+    uid = await _rec_reader(request)
+    rows = await db.fetch("SELECT * FROM rec_books ORDER BY list, pos, id")
+    stat: dict = {}
+    for b in await db.fetch("SELECT child_id, title, finished FROM books"):
+        k = _rec_norm(b["title"])
+        x = stat.setdefault(k, {"readers": set(), "finished": set()})
+        x["readers"].add(b["child_id"])
+        if b["finished"]:
+            x["finished"].add(b["child_id"])
+    child = age = src = None
+    shelf: dict = {}
+    if request.query.get("child_id"):
+        child = await _own_child(request, request.query.get("child_id"))
+        g = await db.get_group(child["group_id"])
+        age, src = _child_age(dict(child), g["title"] if g else "")
+        for b in await db.fetch("SELECT title, finished FROM books WHERE child_id=?", child["id"]):
+            shelf[_rec_norm(b["title"])] = "finished" if b["finished"] else "reading"
+    items = []
+    for r in rows:
+        k = _rec_norm(r["title"])
+        st = stat.get(k)
+        items.append({"id": r["id"], "list": r["list"], "title": r["title"], "author": r["author"] or "",
+                      "age_from": r["age_from"], "age_to": r["age_to"], "note": r["note"] or "",
+                      "readers": len(st["readers"]) if st else 0, "finished": len(st["finished"]) if st else 0,
+                      "fits": (age is not None and (r["age_from"] is None or r["age_from"] <= age)
+                               and (r["age_to"] is None or age <= r["age_to"])) if child else None,
+                      "shelf": shelf.get(k) if child else None})
+    lists = [{"key": k, "title": t, "count": sum(1 for x in items if x["list"] == k),
+              "read_by": len({c for x in rows if x["list"] == k for c in (stat.get(_rec_norm(x["title"])) or {"readers": set()})["readers"]})}
+             for k, t in REC_LISTS.items()]
+    return web.json_response({"lists": lists, "items": items, "can_edit": is_director(uid),
+                              "child": ({"id": child["id"], "name": child["name"], "age": age, "age_src": src} if child else None)})
+
+
+async def api_recbooks_bulk(request: web.Request):
+    """Bosh koordinator: {list, text — har qatorda bitta kitob, age_from?, age_to? (yosh yozilmagan qatorlarga)}."""
+    _require_director(request)
+    body = await request.json()
+    lst = body.get("list")
+    if lst not in REC_LISTS:
+        raise ApiError("Ro‘yxatni tanlang.")
+    d_from, d_to = _rec_age(body.get("age_from"), "Yoshdan"), _rec_age(body.get("age_to"), "Yoshgacha")
+    if d_from is not None and d_to is not None and d_to < d_from:
+        raise ApiError("«Yoshgacha» «Yoshdan» kichik bo‘lmasin.")
+    have = {_rec_norm(r["title"]) for r in await db.fetch("SELECT title FROM rec_books WHERE list=?", lst)}
+    pos0 = (await db.fetchrow("SELECT COALESCE(MAX(pos), 0) AS m FROM rec_books WHERE list=?", lst))["m"] or 0
+    if len(have) >= REC_MAX:
+        raise ApiError(f"Bitta ro‘yxatda ko‘pi bilan {REC_MAX} ta kitob bo‘ladi.")
+    added, skipped, bad = 0, [], []
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    for raw in str(body.get("text") or "").splitlines()[:REC_MAX]:
+        if not raw.strip():
+            continue
+        p_ = _rec_parse_line(raw)
+        if not p_:
+            bad.append(raw.strip()[:60])
+            continue
+        title, author, a_from, a_to = p_
+        if a_from is not None and not 3 <= a_from <= 18 or a_to is not None and not 3 <= a_to <= 18:
+            a_from = a_to = None
+        if a_from is None and a_to is None:
+            a_from, a_to = d_from, d_to
+        k = _rec_norm(title)
+        if k in have:
+            skipped.append(title)
+            continue
+        if len(have) >= REC_MAX:
+            break
+        have.add(k)
+        pos0 += 1
+        await db.execute("INSERT INTO rec_books(list, title, author, age_from, age_to, pos, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+                         lst, title, author or None, a_from, a_to, pos0, request["user"].id, now_s)
+        added += 1
+    if not added and not skipped:
+        raise ApiError("Kitoblarni yozing: har qatorda bitta kitob.")
+    return web.json_response({"added": added, "skipped": skipped, "bad": bad})
+
+
+async def api_recbooks_save(request: web.Request):
+    """Bosh koordinator: bitta kitobni tahrirlash {id, title, author, age_from, age_to, note} yoki {id, delete: true}
+    yoki butun ro'yxatni tozalash {clear: list}."""
+    _require_director(request)
+    body = await request.json()
+    if body.get("clear"):
+        if body["clear"] not in REC_LISTS:
+            raise ApiError("Ro‘yxatni tanlang.")
+        await db.execute("DELETE FROM rec_books WHERE list=?", body["clear"])
+        return web.json_response({"ok": True})
+    rid = _int(body.get("id"), "kitob")
+    r = await db.fetchrow("SELECT * FROM rec_books WHERE id=?", rid)
+    if not r:
+        raise ApiError("Kitob topilmadi.", 404)
+    if body.get("delete"):
+        await db.execute("DELETE FROM rec_books WHERE id=?", rid)
+        return web.json_response({"ok": True})
+    title = " ".join(str(body.get("title") or "").split())[:150]
+    if len(title) < 2:
+        raise ApiError("Kitob nomini yozing.")
+    author = " ".join(str(body.get("author") or "").split())[:100]
+    a_from, a_to = _rec_age(body.get("age_from"), "Yoshdan"), _rec_age(body.get("age_to"), "Yoshgacha")
+    if a_from is not None and a_to is not None and a_to < a_from:
+        raise ApiError("«Yoshgacha» «Yoshdan» kichik bo‘lmasin.")
+    note = str(body.get("note") or "").strip()[:300]
+    lst = body.get("list") if body.get("list") in REC_LISTS else r["list"]
+    await db.execute("UPDATE rec_books SET title=?, author=?, age_from=?, age_to=?, note=?, list=? WHERE id=?",
+                     title, author or None, a_from, a_to, note or None, lst, rid)
+    return web.json_response({"ok": True})
+
+
 async def api_reading_stats(request: web.Request):
     await _require_staff(request)
     return web.json_response(await reading_stats(request.query.get("period", "week")))
@@ -4565,7 +4752,7 @@ async def cmd_excel(message: Message, bot: Bot):
 BACKUP_TABLES = ["groups", "parents", "parent_groups", "children", "reports", "monthly_sent", "jobs_done", "timetable",
                  "weekly_grades", "live_status", "msg_rotation", "settings", "books", "homework", "announcements",
                  "ann_reads", "coordinators", "child_parents", "link_requests", "users", "attendance", "attendance_msgs",
-                 "group_topics", "topics_seen", "holidays", "polls", "poll_votes", "staff_birthdays", "feedback", "todos", "essay_topics"]
+                 "group_topics", "topics_seen", "holidays", "polls", "poll_votes", "staff_birthdays", "feedback", "todos", "essay_topics", "rec_books"]
 
 
 async def build_backup() -> bytes:
@@ -4613,7 +4800,7 @@ async def restore_backup(path: str):
             await db.execute(f"INSERT INTO {tname}({', '.join(cols)}) VALUES({', '.join('?' * len(cols))})",
                              *[row[c] for c in cols])
     if db.pg:
-        for tname in ("children", "books", "announcements", "link_requests", "polls", "feedback", "todos", "essay_topics"):
+        for tname in ("children", "books", "announcements", "link_requests", "polls", "feedback", "todos", "essay_topics", "rec_books"):
             await db.execute(f"SELECT setval(pg_get_serial_sequence('{tname}', 'id'), "
                              f"COALESCE((SELECT MAX(id) FROM {tname}), 1))")
     await db.close()
@@ -5101,6 +5288,23 @@ TASK_SUBKINDS = ("report", "remind", "daily", "month")
 TOPIC_COMMANDS = {"vazifalar": TASK_SUBKINDS, "natijalar": ("report",), "eslatma": ("remind",), "kunlik": ("daily",),
                   "oylik_hisobot": ("month",), "sertifikatlar": ("cert",), "davomat": ("att",), "dars": ("live",),
                   "muhim": ("main",)}
+# Ko'p uchraydigan boshqacha yozilishlar ham qabul qilinadi (/vazifa, /natija ...)
+TOPIC_ALIASES = {"vazifa": "vazifalar", "natija": "natijalar", "eslatmalar": "eslatma", "kunlik_natija": "kunlik",
+                 "oylikhisobot": "oylik_hisobot", "sertifikat": "sertifikatlar", "jonli": "dars", "darslar": "dars",
+                 "muhimlar": "muhim", "boshqa": "muhim"}
+# Buyruqdan keyin bo'sh joy qo'yilmagan bo'lsa ham (masalan: "/vazifalar(natija, eslatma...)") ishlaydi
+TOPIC_CMD_RE = re.compile(r"^/([A-Za-z_]+)(?:@\w+)?(?=$|[^A-Za-z0-9_@])(.*)$", re.S)
+
+
+def _topic_cmd(text: str):
+    m = TOPIC_CMD_RE.match((text or "").strip())
+    if not m:
+        return None
+    name = m.group(1).lower()
+    name = TOPIC_ALIASES.get(name, name)
+    return (name, m.group(2).strip()) if name in TOPIC_COMMANDS else None
+
+
 _topics: dict = {}          # group_id -> {kind: thread_id}
 _topic_names: dict = {}     # group_id -> {thread_id: nom}
 def topic_thread(gid: int, kind: str):
@@ -5196,9 +5400,10 @@ class TopicMiddleware(BaseRequestMiddleware):
             raise
 
 
-@router.message(Command(*TOPIC_COMMANDS), F.chat.type.in_(GROUP_TYPES))
-async def cmd_topic(message: Message, command: CommandObject, bot: Bot):
+@router.message(F.chat.type.in_(GROUP_TYPES), F.text.func(lambda t: _topic_cmd(t) is not None))
+async def cmd_topic(message: Message, bot: Bot):
     """Mavzu ichida: /vazifalar — vazifa natijalari, /davomat — davomat, /muhim — qolgan xabarlar shu mavzuga."""
+    cmd_name, cmd_args = _topic_cmd(message.text)
     if not await db.get_group(message.chat.id):
         await message.reply("Bu guruh hali tasdiqlanmagan. Avval guruhda /ulash yozing — bosh koordinator tasdiqlaydi.")
         return
@@ -5206,16 +5411,16 @@ async def cmd_topic(message: Message, command: CommandObject, bot: Bot):
     if not await is_admin(message, bot):
         await message.reply("Bu buyruq faqat sinf koordinatori va bosh koordinator uchun.")
         return
-    kinds = TOPIC_COMMANDS[command.command.lower()]
+    kinds = TOPIC_COMMANDS[cmd_name]
     title = ", ".join(TOPIC_KINDS[k][0] for k in kinds)
-    arg = (command.args or "").strip().lower()
+    arg = cmd_args.lower()
     if arg in ("o‘chirish", "o'chirish", "ochirish", "umumiy", "off"):
         for kind in kinds:
             await set_topic(message.chat.id, None, kind)
         await message.reply(f"{title}: endi sukut bo‘yicha yuboriladi.")
         return
     if not message.is_topic_message or not message.message_thread_id:
-        await message.reply(f"Kerakli mavzuni oching va o‘sha yerda <code>/{command.command}</code> deb yozing — "
+        await message.reply(f"Kerakli mavzuni oching va o‘sha yerda <code>/{cmd_name}</code> deb yozing — "
                             f"{title} shu mavzuga yuboriladi.\n"
                             "Barcha mavzularni ilovada ham tanlash mumkin: Sinf → 🧵 Mavzular.")
         return
@@ -6612,6 +6817,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/qr", api_qr)
     app.router.add_get("/api/todos", api_todos_get)
     app.router.add_get("/api/essays", api_essays_get)
+    app.router.add_get("/api/recbooks", api_recbooks_get)
+    app.router.add_post("/api/recbooks/bulk", api_recbooks_bulk)
+    app.router.add_post("/api/recbooks/save", api_recbooks_save)
     app.router.add_post("/api/essays", api_essays_save)
     app.router.add_get("/api/child/profile", api_child_profile)
     app.router.add_get("/api/signals", api_signals)
