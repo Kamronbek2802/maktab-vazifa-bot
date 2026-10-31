@@ -5830,13 +5830,92 @@ async def api_class_overview(request: web.Request):
                                          "total": total.get(g["id"], 0), "submitted": done.get(g["id"], 0)} for g in groups]})
 
 
+async def bot_status_in(bot: Bot, gid: int) -> dict:
+    """Bot shu guruhda nimalarni qila oladi: barcha xabarlarni ko'radimi (admin yoki privacy o'chiq),
+    mavzularni yarata oladimi, guruhda mavzular yoqilganmi."""
+    out = {"forum": None, "admin": None, "manage_topics": None, "sees_all": None}
+    try:
+        me = await bot.me()
+        out["sees_all"] = bool(getattr(me, "can_read_all_group_messages", False))
+        m = await bot.get_chat_member(gid, me.id)
+        out["admin"] = m.status in ("administrator", "creator")
+        out["manage_topics"] = bool(m.status == "creator" or getattr(m, "can_manage_topics", False))
+        out["sees_all"] = out["sees_all"] or out["admin"]
+        chat = await bot.get_chat(gid)
+        out["forum"] = bool(getattr(chat, "is_forum", False))
+    except Exception as e:
+        logging.info("Bot holatini %s da tekshirib bo'lmadi: %s", gid, e)
+    return out
+
+
 async def api_topics_get(request: web.Request):
     gid = await _teacher_group(request, request.query.get("group_id"))
     cur = _topics.get(gid) or {}
     names = _topic_names.get(gid) or {}
     return web.json_response({
         "kinds": [{"key": k, "title": t, "desc": d, "thread": cur.get(k), "def": fb} for k, (t, d, fb) in TOPIC_KINDS.items()],
-        "topics": [{"id": tid, "name": n} for tid, n in sorted(names.items(), key=lambda x: x[1].lower())]})
+        "topics": [{"id": tid, "name": n} for tid, n in sorted(names.items(), key=lambda x: x[1].lower())],
+        "bot": await bot_status_in(request.app["bot"], gid), "auto": [n for n, _k in AUTO_TOPICS]})
+
+
+# Bot o'zi yaratadigan mavzular: nomi va unga yuboriladigan xabar turlari ("Qolgan xabarlar" General'da qoladi)
+AUTO_TOPICS = (("📊 Vazifalar", TASK_SUBKINDS), ("📋 Davomat", ("att",)), ("🏅 Sertifikatlar", ("cert",)), ("🟢 Dars jarayoni", ("live",)))
+
+
+def _tname(n: str) -> str:
+    return re.sub(r"[^\w]+", " ", (n or "").lower()).strip()
+
+
+async def create_topics(bot: Bot, gid: int) -> dict:
+    """Kerakli mavzularni yaratadi va bog'laydi. Shu nomli mavzu bor bo'lsa — o'shani ishlatadi;
+    xabar turi allaqachon boshqa mavzuga bog'langan bo'lsa — tegmaydi."""
+    st = await bot_status_in(bot, gid)
+    if st["forum"] is False:
+        return {"ok": False, "error": "Guruhda «Mavzular» (Topics) yoqilmagan."}
+    if not st["manage_topics"]:
+        return {"ok": False, "error": "Botda «Mavzularni boshqarish» huquqi yo‘q."}
+    cur = _topics.get(gid) or {}
+    known = {_tname(n): tid for tid, n in (_topic_names.get(gid) or {}).items()}
+    made, reused, kept = [], [], []
+    for name, kinds in AUTO_TOPICS:
+        if all(cur.get(k) for k in kinds):           # hammasi allaqachon biror mavzuga bog'langan
+            kept.append(name)
+            continue
+        tid = known.get(_tname(name))
+        if tid:
+            reused.append(name)
+        else:
+            try:
+                t = await bot.create_forum_topic(gid, name)
+            except TelegramBadRequest as e:
+                return {"ok": False, "error": f"Mavzu yaratib bo‘lmadi: {e.message}", "made": made}
+            tid = t.message_thread_id
+            await remember_topic(gid, tid, name)
+            made.append(name)
+        for k in kinds:
+            if not cur.get(k):
+                await set_topic(gid, tid, k)
+    return {"ok": True, "made": made, "reused": reused, "kept": kept}
+
+
+async def api_topics_create(request: web.Request):
+    """{group_id} — bitta sinf (koordinator ham); {all: true} — barcha guruhlar (faqat bosh koordinator)."""
+    body = await request.json()
+    bot = request.app["bot"]
+    if body.get("all"):
+        if not is_director(request["user"].id):
+            raise ApiError("Barcha guruhlarda faqat bosh koordinator yarata oladi.", 403)
+        out = []
+        for g in sorted(await db.all_groups(), key=lambda g: title_key(g["title"])):
+            r = await create_topics(bot, g["chat_id"])
+            out.append({"title": g["title"], **r})
+            await asyncio.sleep(0.3)
+        return web.json_response({"items": out})
+    gid = await _teacher_group(request, body.get("group_id"))
+    r = await create_topics(bot, gid)
+    if not r["ok"]:
+        raise ApiError(r["error"] + " Guruh sozlamalari → Administratorlar → botni tanlang va «Mavzularni boshqarish»ni yoqing.", 400)
+    return web.json_response(r)
 
 
 async def api_topics_set(request: web.Request):
@@ -6807,6 +6886,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/topics", api_topics_get)
     app.router.add_get("/api/class/overview", api_class_overview)
     app.router.add_post("/api/topics", api_topics_set)
+    app.router.add_post("/api/topics/create", api_topics_create)
     app.router.add_get("/api/holidays", api_holidays_get)
     app.router.add_get("/api/attention", api_attention_get)
     app.router.add_post("/api/holidays", api_holidays_set)
