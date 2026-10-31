@@ -516,6 +516,33 @@ body.compact .minibar{transform:translate(-50%,0);pointer-events:auto}
 .prme{background:#FFF7EE;border-color:#FFD2A8}.prbig{font-size:34px;font-weight:600;line-height:1.1;margin:6px 0 2px}.prbig small{font-size:15px;font-weight:500;color:var(--ink-2)}
 .meh{background:#FFF1E3;border-radius:8px;padding-left:6px!important;padding-right:6px!important}
 .secgrid .sec:last-child:nth-child(odd){grid-column:1/-1}
+.seclab{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:6px 2px 6px}
+.sum{gap:8px}.sum div{min-width:0;flex:1 1 0}.sum b{font-size:clamp(16px,5.2vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi4{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#FFDDB8;border:1px solid #FFDDB8;border-radius:var(--radius-l);overflow:hidden;margin-bottom:12px}
+.kpi4>div{background:var(--night);color:var(--on-night);padding:11px 13px;min-width:0;display:flex;flex-direction:column;gap:1px}
+.kpi4 span{font-size:12px;opacity:.75}.kpi4 b{font-family:var(--display);font-weight:500;font-size:clamp(20px,6.4vw,26px);line-height:1.15;white-space:nowrap;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.kpi4 b small.of{font-size:.6em;opacity:.75}.kpi4>div>small{font-size:11.5px;opacity:.8;line-height:1.3}
+.dl{font-style:normal;font-size:11.5px;font-weight:600;font-family:var(--body, inherit);padding:1px 6px;border-radius:99px;white-space:nowrap;margin-left:4px;vertical-align:middle}
+.dl.up{background:#E8F5E9;color:#2E7D32}.dl.dn{background:#FDECEA;color:#C62828}.dl.eq{background:var(--mist);color:var(--ink-2)}
+.dbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--mist);margin:2px 0 8px}.dbar i{display:block;height:100%}
+.dleg{display:grid;grid-template-columns:1fr;gap:3px;font-size:13px;margin-bottom:4px}.dleg span{display:flex;align-items:center;gap:6px;min-width:0}
+.dleg b{width:9px;height:9px;border-radius:3px;flex:none}.dleg small{color:var(--ink-3);font-size:11px}.dleg em{font-style:normal;font-weight:600;margin-left:auto}
+.rk1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.rk1 .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk1 .pctv{white-space:nowrap}
+.morebtn{display:block;width:100%;text-align:center;padding:10px;margin:-2px 0 10px;border:1px dashed var(--mist);border-radius:12px;font-weight:600;color:#B35800;background:transparent}
+.insights .arow2:first-child{border-top:0}.insights .arow2 b{text-align:right;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.insights .arow2>span{min-width:0}
+.hbars{display:flex;flex-direction:column;gap:6px}.hb{display:grid;grid-template-columns:minmax(64px,34%) 1fr 40px;align-items:center;gap:8px;font-size:12.5px}
+.hb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb>b{text-align:right;font-size:12.5px}.hb.me>span{font-weight:700;color:#B35800}
+.hb>div{position:relative;height:10px;background:var(--mist);border-radius:99px}.hb>div i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#E07A1F}
+.hb>div u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink-2);opacity:.55;text-decoration:none}
+details.cdet{display:block}details.cdet>summary{display:flex;gap:12px;align-items:center;list-style:none;cursor:pointer}
+details.cdet>summary::-webkit-details-marker{display:none}.cdet .cbody{padding:8px 0 4px}.cdet[open] summary .meter{opacity:.9}
+.tcls{margin-top:8px}.tcls summary{font-size:13px;color:#B35800;font-weight:600;cursor:pointer;margin-bottom:6px}
+.trate{margin-left:auto;font-size:12px;padding:2px 8px;font-family:inherit}
+.pfilt{display:grid;grid-template-columns:1fr 1.3fr;gap:6px;margin:0 0 8px}.pfilt select,.pfilt input{min-width:0;margin:0;height:42px}.pfilt input{border:1px solid var(--mist);border-radius:12px;padding:0 12px;font-size:14px;background:var(--sheet);color:var(--ink)}
+.arow2.me span{font-weight:700}
+.ak b small{font-size:.65em;opacity:.7}
+.akpi .ak b{white-space:nowrap;font-size:clamp(15px,4.7vw,20px)}.cbody .arow2 b,.tcard .arow2>b{text-align:right;min-width:0}
+.secbar div.many{justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.secbar div.many::-webkit-scrollbar{display:none}.secbar div.many button{flex:none;min-width:60px}
 .esc{border-left:4px solid #7F77DD}.esc.cur{border-left-color:#FB8204;background:#FFF7EE}.esc .ew{font-size:12px;color:var(--ink-2)}.esc .et{font-size:17px;font-weight:600;margin:3px 0}
 .esc .en{font-size:14px;color:var(--ink-2);white-space:pre-wrap}
 .essaycard{display:block;width:100%;text-align:left;margin:0 0 14px;border:1px solid #D9D5F7;background:#F5F4FF;border-radius:var(--radius-l);padding:12px 14px}
@@ -524,6 +551,9 @@ body.compact .minibar{transform:translate(-50%,0);pointer-events:auto}
 .d14{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:6px}.d14 button{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--ink-3)}
 .d14 i{display:block;width:100%;aspect-ratio:1;border-radius:5px;background:var(--mist);margin-bottom:2px}.d14 .full i{background:var(--leaf)}.d14 .part i{background:var(--saffron)}.d14 .off i{background:#E6F1FB}
 .sig{border-color:#F5C4B3;background:#FDF3EF}
+.fbf{flex-wrap:wrap;margin-bottom:10px}.fbf button b{font-weight:700;margin-left:2px}
+.readbtn{flex:1}
+.rcard{display:block;text-align:left;padding:0;font:inherit;color:inherit}
 .roles{flex-basis:100%;display:flex;gap:3px;padding:3px;margin-top:4px;background:rgba(255,255,255,.22);border-radius:12px}
 .roles button{flex:1;min-width:0;padding:7px 4px;border-radius:9px;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .roles button[aria-pressed="true"]{background:#fff;color:#B35800}
@@ -612,6 +642,8 @@ const ICONS = {
   att:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6v2.5H9zM9 13l2 2 4-4"/></svg>',
   today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M7 17a5 5 0 0 1 10 0M12 7V4M5.6 10.6 3.5 8.5M18.4 10.6l2.1-2.1"/></svg>',
   stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  par:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5Z"/><path d="M8.5 9h7M8.5 12h4.5"/></svg>',
+  tools:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
   klass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 19a4 4 0 0 1 6 0"/></svg>',
   kids:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
   tt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
@@ -632,7 +664,7 @@ function roles(){
 const multiRole = () => roles().length > 1;
 const ROLE_TABS = {
   parent: [["today","Bugun"],["stats","Natija"],["tt","Jadval"],["kids","Farzandlar"]],
-  coord:  [["klass","Sinf"],["att","Davomat"],["tt","Jadval"]],
+  coord:  [["klass","Sinf"],["par","Ota-onalar"],["att","Davomat"],["tools","Vositalar"],["school","Maktab"],["tt","Jadval"]],
   dir:    [["school","Maktab"],["rep","Hisobot"],["pos","Lavozim"],["klass","Sinf"],["att","Davomat"],["tt","Jadval"]],
 };
 /* Sinf tanlagichdagi sinflar: «Koordinator» rolida — faqat o'zi koordinator bo'lgan sinflar, «Direktor» rolida — hammasi */
@@ -702,7 +734,7 @@ function onScroll(){
   let stick = h;
   const bar = $("#secbar");
   if (bar) {
-    const grid = document.querySelector(".secgrid");
+    const grid = document.querySelector("#secwrap") || document.querySelector(".secgrid");
     bar.style.top = `${h}px`;
     const show = compactOn && !!grid && grid.getBoundingClientRect().bottom < h + 4;
     bar.classList.toggle("show", show);
@@ -714,6 +746,7 @@ window.addEventListener("scroll", onScroll, { passive:true });
 function tabs(){
   if (multiRole()) return ROLE_TABS[S.role] || ROLE_TABS[roles()[0][0]];
   if (S.me.director || S.me.viewer) return ROLE_TABS.dir;
+  if (S.me.teacher_groups.length && !S.me.parent) return ROLE_TABS.coord;
   const t = [];
   if (S.me.parent) t.push(["today","Bugun"],["stats","Natija"]);
   t.push(["tt","Jadval"]);
@@ -728,7 +761,7 @@ function renderNav(){
   $("#nav").classList.toggle("six", t.length >= 6);
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${({fb: S.fbAs === "coord" ? "klass" : "kids", inbox: S.inboxScope === "admin" ? "school" : "klass", todo: S.todoFrom === "school" ? "school" : "klass", pread:"stats", prof:"klass", essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? "today" : "klass", edit:"klass", ttedit:"tt", grades:"klass", ann:"klass", poll:"klass", tasks:"school", dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:"klass"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${({fb: S.fbAs === "coord" ? "klass" : "kids", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : hubBack("tools"), pread:"stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? "today" : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:"school", sch_read:"school", dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools")}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; haptic(); render(); });
 }
 
@@ -1001,7 +1034,7 @@ async function renderStats(){
     <h2>Sinfdagi o‘rni</h2><div id="rankbox"></div>
     ${weeksHtml(m.weeks)}
     ${badgesHtml(m.badges)}
-    <button class="btn2 readbtn" id="openPRead">📚 Kitobxonlik hisoboti <small>sinf va maktab bo‘yicha</small></button>
+    <div class="trow" style="margin:14px 0 4px"><button class="btn2 readbtn" id="openPRead" style="margin:0">📚 Kitobxonlik <small>sinf va maktab</small></button><button class="btn2 readbtn" id="openPCard" style="margin:0">🪪 O‘quvchi kartasi <small>hammasi bir joyda</small></button></div>
     <h2>Kitoblar javoni</h2><div id="booksbox"><p class="note">Yuklanmoqda…</p></div>
     <h2>Kunlar</h2>
     <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d=>`<span class="h">${d}</span>`).join("")}${cells}</div>
@@ -1012,6 +1045,7 @@ async function renderStats(){
   bindKids(); bindMonth(renderStats);
   loadRank({ child_id:S.childId });
   $("#openPRead").onclick = () => { S.tab = "pread"; haptic(); render(); };
+  $("#openPCard").onclick = () => { S.profId = S.childId; S.profFrom = "stats"; S.tab = "prof"; haptic(); render(); };
   loadBooks();
 }
 
@@ -1065,27 +1099,27 @@ async function renderClass(){
     <div class="rows">${todayRows}</div>
     <button class="btn2" id="openRoster" style="margin:4px 0 6px">👥 O‘quvchilar ro‘yxati${c.roster && c.roster.pending ? ` <span class="badge-n">${c.roster.pending} so‘rov</span>` : ""}</button>
     <button class="btn2" id="openGrades" style="margin:0 0 6px">${wItems().includes("insho") ? "✍️" : "🤝"} Haftalik baholar: ${wPhrase()}</button>
-    <div class="trow"><button class="btn2 ghost" id="openAnn" style="margin:0">📢 E’lonlar</button><button class="btn2 ghost" id="openPolls" style="margin:0">🗳 So‘rovnomalar</button></div>
+    ${hasHubs() ? "" : `<div class="trow"><button class="btn2 ghost" id="openAnn" style="margin:0">📢 E’lonlar</button><button class="btn2 ghost" id="openPolls" style="margin:0">🗳 So‘rovnomalar</button></div>
     <div class="trow"><button class="btn2 ghost" id="openInbox" style="margin:0">💬 Murojaatlar${c.fb_unanswered ? ` <span class="badge-n">${c.fb_unanswered}</span>` : ""}</button><button class="btn2 ghost" id="openTopics" style="margin:0">🧵 Mavzular</button></div>
     <div class="trow"><button class="btn2 ghost" id="openEssay" style="margin:0">✍️ Insho mavzulari</button><button class="btn2 ghost" id="openTodo" style="margin:0">📝 Rejalarim</button></div>
     <button class="btn2 ghost" id="classQr" style="margin:6px 0 0">▣ QR plakat</button>
-    <button class="btn2 ghost" id="classXls" style="margin:6px 0 0">📥 Excel hisobot</button>
+    <button class="btn2 ghost" id="classXls" style="margin:6px 0 0">📥 Excel hisobot</button>`}
     <h2>Reyting</h2>${monthHead()}<div id="rankbox"></div>
     <button class="btn2" id="sendMonth" style="margin-top:14px">${MONTHS[mo]} hisobotini guruhga yuborish</button>`;
   bindGroupChips(renderClass);
-  v.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { S.profId = +b.dataset.edit; S.tab = "prof"; haptic(); render(); });
+  v.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { S.profId = +b.dataset.edit; S.profFrom = "klass"; S.tab = "prof"; haptic(); render(); });
   bindMonth(renderClass);
   loadRank({ group_id:S.groupId });
   $("#openGrades").onclick = () => { S.gradeWeek = null; S.tab = "grades"; haptic(); render(); };
-  $("#openAnn").onclick = () => { S.tab = "ann"; haptic(); render(); };
-  $("#openPolls").onclick = () => { S.tab = "poll"; haptic(); render(); };
-  $("#openTodo").onclick = () => { S.todoFrom = "klass"; S.tab = "todo"; haptic(); render(); };
-  $("#openEssay").onclick = () => { S.essayFrom = "klass"; S.tab = "essay"; haptic(); render(); };
-  $("#classQr").onclick = () => sendQr({ group_id:S.groupId }, $("#classQr"));
-  $("#openInbox").onclick = () => { S.inboxScope = "coord"; S.tab = "inbox"; haptic(); render(); };
+  if ($("#openAnn")) $("#openAnn").onclick = () => { S.tab = "ann"; haptic(); render(); };
+  if ($("#openPolls")) $("#openPolls").onclick = () => { S.tab = "poll"; haptic(); render(); };
+  if ($("#openTodo")) $("#openTodo").onclick = () => { S.todoFrom = "klass"; S.tab = "todo"; haptic(); render(); };
+  if ($("#openEssay")) $("#openEssay").onclick = () => { S.essayFrom = "klass"; S.tab = "essay"; haptic(); render(); };
+  if ($("#classQr")) $("#classQr").onclick = () => sendQr({ group_id:S.groupId }, $("#classQr"));
+  if ($("#openInbox")) $("#openInbox").onclick = () => { S.inboxScope = "coord"; S.tab = "inbox"; haptic(); render(); };
   $("#openRoster").onclick = () => { S.tab = "roster"; haptic(); render(); };
-  $("#openTopics").onclick = () => { S.tab = "topics"; haptic(); render(); };
-  $("#classXls").onclick = () => exportXls({ scope:"group", group_id:S.groupId }, $("#classXls"));
+  if ($("#openTopics")) $("#openTopics").onclick = () => { S.tab = "topics"; haptic(); render(); };
+  if ($("#classXls")) $("#classXls").onclick = () => exportXls({ scope:"group", group_id:S.groupId }, $("#classXls"));
   $("#sendMonth").onclick = async () => {
     try { await api("/api/class/send_month", { method:"POST", body:{ group_id:S.groupId, ym:S.ym } }); haptic("medium"); toast("Hisobot guruhga yuborildi"); }
     catch(e){ toast(e.message); }
@@ -1105,6 +1139,7 @@ async function renderTT(){
     S.ttGroup = (kid && I.groups.some(g => g.id === kid.group_id)) ? kid.group_id : I.groups[0].id;
   }
   const T = await api(`/api/timetable?group_id=${S.ttGroup}`);
+  if (multiRole() && S.role === "parent") T.can_edit = false;      // ota-ona rolida uy vazifasi va jadvalni o'zgartirib bo'lmaydi
   S.tt = T;
   const week = T.data.week === 6 ? 6 : 5;                 // shu sinf haftada necha kun o'qiydi (sukut: 5)
   if (S.ttDay == null || S.ttDay >= week) S.ttDay = I.weekday >= week ? 0 : I.weekday;   // dam olish kuni — dushanba
@@ -1302,13 +1337,43 @@ function SECS(){
     { go:"inbox", ic:"💬", bg:"#E6F1FB", t:"Murojaatlar", short:"Murojaat", n:S.me.fb_admin || 0, sub:S.me.fb_admin ? "javob kutmoqda" : "taklif, shikoyat" },
     { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", short:"Insho", n:0, sub:"butun maktab va sinflar" }];
 }
-function goSec(go){ if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; S.tab = go; haptic(); render(); }
+/* Reyting va statistika kartochkalari — bosh koordinator, ko'ruvchi va koordinatorlarga */
+const isStaff = () => !!(S.me.director || S.me.viewer || (S.me.teacher_groups || []).length);
+const isAdm = () => !!(S.me.director || S.me.viewer) && !(multiRole() && S.role !== "dir");
+function STATS(){
+  return [
+    { go:"sch_cls", ic:"🏆", bg:"#FAEEDA", t:"Sinflar reytingi", short:"Reyting", n:0, sub:"o‘rin, o‘sish, taqsimot" },
+    { go:"sch_pup", ic:"🥇", bg:"#E1F5EE", t:"O‘quvchilar reytingi", short:"O‘quvchi", n:0, sub:"a’lochilar, o‘sganlar" },
+    { go:"sch_task", ic:"⭐", bg:"#EEEDFE", t:"Vazifalar bo‘yicha", short:"Vazifalar", n:0, sub:"eng yaxshilar, sinflar" },
+    ...(isStaff() ? [{ go:"sch_read", ic:"📚", bg:"#E6F1FB", t:"Kitobxonlik", short:"Kitob", n:0, sub:"betlar, kitoblar" }] : [])];
+}
+const secTile = x => `<button class="sec" data-go="${x.go}"><i style="background:${x.bg}">${x.ic}</i><div style="min-width:0"><b>${x.t}${x.n ? ` <span class="badge-n">${x.n}</span>` : ""}</b><span class="ss">${x.sub}</span></div></button>`;
+const BANDS = [["A’lo","90–100%","#2E9E5B"],["Yaxshi","70–89%","#8BC34A"],["O‘rta","50–69%","#F2B544"],["Past","1–49%","#E5533D"],["0%","topshirmagan yoki 0","#B9B2A8"]];
+const nf = n => Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ");
+const dlt = (v, unit = "%") => v == null ? "" : `<i class="dl ${v > 0 ? "up" : v < 0 ? "dn" : "eq"}">${v > 0 ? "▲" : v < 0 ? "▼" : "="}${Math.abs(v)}${unit}</i>`;
+function distBar(dist){
+  const tot = dist.reduce((a, b) => a + b, 0) || 1;
+  return `<div class="dbar" role="img" aria-label="${BANDS.map((b, i) => `${b[0]}: ${dist[i]}`).join(", ")}">${dist.map((n, i) => n ? `<i style="width:${n * 100 / tot}%;background:${BANDS[i][2]}"></i>` : "").join("")}</div>
+    <div class="dleg">${dist.map((n, i) => `<span><b style="background:${BANDS[i][2]}"></b>${BANDS[i][0]} <small>${BANDS[i][1]}</small><em>${n} · ${Math.round(n * 100 / tot)}%</em></span>`).join("")}</div>`;
+}
+async function schoolData(force){
+  const k = S.schoolPeriod = S.schoolPeriod || "week";
+  S.sd = S.sd || {};
+  const c = S.sd[k];
+  if (!force && c && Date.now() - c.t < 60000) return c.d;
+  const d = await api(`/api/school?period=${k}`);
+  S.sd[k] = { t:Date.now(), d };
+  return d;
+}
+const perSeg = () => `<div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) => `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div>`;
+const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
+function goSec(go){ if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
 function drawSecBar(){
   let bar = $("#secbar");
-  const on = S.tab === "school" && (S.me.director || S.me.viewer);
-  if (!on) { if (bar) bar.remove(); return; }
+  if (S.tab !== "school") { if (bar) bar.remove(); return; }
   if (!bar) { bar = document.createElement("div"); bar.id = "secbar"; bar.className = "secbar"; bar.setAttribute("role", "navigation"); bar.setAttribute("aria-label", "Maktab bo‘limlari"); document.body.appendChild(bar); }
-  bar.innerHTML = `<div>${SECS().map(x => `<button data-sgo="${x.go}"><i>${x.ic}</i>${x.short}${x.n ? `<span class="badge-n">${x.n}</span>` : ""}</button>`).join("")}</div>`;
+  const list = [...(isAdm() ? SECS() : []), ...STATS()];
+  bar.innerHTML = `<div class="${list.length > 6 ? "many" : ""}">${list.map(x => `<button data-sgo="${x.go}"><i>${x.ic}</i>${x.short}${x.n ? `<span class="badge-n">${x.n}</span>` : ""}</button>`).join("")}</div>`;
   bar.querySelectorAll("[data-sgo]").forEach(b => b.onclick = () => goSec(b.dataset.sgo));
   onScroll();
 }
@@ -1316,44 +1381,185 @@ async function renderSchool(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.schoolPeriod = S.schoolPeriod || "week";
   v.innerHTML = `<h2 style="margin:14px 0 10px">Maktab bo‘yicha</h2>
-      ${S.me.director || S.me.viewer ? `<div class="secgrid">${SECS().map(x => `<button class="sec" data-go="${x.go}"><i style="background:${x.bg}">${x.ic}</i><div style="min-width:0"><b>${x.t}${x.n ? ` <span class="badge-n">${x.n}</span>` : ""}</b><span class="ss">${x.sub}</span></div></button>`).join("")}</div>` : ""}
-      <div class="top" style="padding-top:6px"><div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) =>
-        `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div></div>
+    <div id="secwrap">
+      ${isAdm() ? `<p class="seclab">Boshqaruv</p><div class="secgrid">${SECS().map(secTile).join("")}</div>` : ""}
+      <p class="seclab">Reyting va statistika</p><div class="secgrid">${STATS().map(secTile).join("")}</div>
+    </div>
+    <div class="top" style="padding-top:6px">${perSeg()}</div>
     <div id="schoolbody"><p class="note">Yuklanmoqda…</p></div>`;
   v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); renderSchool(); });
   v.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goSec(b.dataset.go));
   drawSecBar();
   let d;
-  try { d = await api(`/api/school?period=${S.schoolPeriod}`); }
+  try { d = await schoolData(); }
   catch(e){ $("#schoolbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
-  const T = d.totals, isDay = d.period === "day";
+  if (S.tab !== "school") return;
+  const T = d.totals, P = d.pro || {}, isDay = d.period === "day";
   const place = c => c.place <= 3 ? MEDAL[c.place-1] : c.place;
-  const classes = d.classes.map(c => `<div class="row rank${c.me?" me":""}"><span class="place medal">${place(c)}</span>
-      <div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><span class="name">${esc(c.title)}</span><span class="pctv">${c.avg}%</span></div>
-      <div class="meter"><i style="width:${c.avg}%"></i></div>
-      <div class="meta" style="margin-top:4px">${c.active}/${c.pupils} o‘quvchi topshirgan${c.pages ? `, ${c.pages} bet` : ""}</div></div></div>`).join("");
-  const top = d.top.map(p => `<div class="row${p.me?" me":""}"><span class="place medal">${p.place <= 3 ? MEDAL[p.place-1] : p.place}</span>
-      <div style="flex:1"><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.cls)}${p.pages ? `, ${p.pages} bet` : ""}</div></div><span class="pctv">${p.pct}%</span></div>`).join("");
-  const tasks = d.tasks.map(t => {
-    const leaders = t.leaders.map((p,j) => `<li class="${p.me?"me":""}"><span>${esc(p.name)} <small>${esc(p.cls)}</small></span><b>${esc(p.value)}</b></li>`).join("");
-    const body = leaders
-      ? `<p class="tnote">${esc(t.note)}</p><ol class="leaders">${leaders}</ol>${t.more ? `<p class="tnote">yana ${t.more} nafar shunday natija</p>` : ""}`
-      : `<p class="tnote">${isDay ? `Bugun ${t.did} nafar bajardi` : "Hali ma’lumot yo‘q"}</p>`;
-    return `<section class="tcard"><h3><span class="tn">${t.i+1}</span>${TASK_ICON(t.i)} ${esc(t.title)}</h3>
-      ${t.best_class ? bestCls(t.best_class) : ""}
-      ${body}</section>`;
-  }).join("");
+  const tasksR = d.tasks.filter(t => t.rate != null);
+  const strong = tasksR.length > 1 ? tasksR.reduce((a, b) => b.rate > a.rate ? b : a) : null;
+  const weak = tasksR.length > 1 ? tasksR.reduce((a, b) => b.rate < a.rate ? b : a) : null;
+  const more = (go, txt) => `<button class="morebtn" data-go="${go}">${txt} ›</button>`;
   $("#schoolbody").innerHTML = `
-    <p class="note" style="margin:10px 0">${esc(d.label)}${isDay ? "" : `, ${d.days} kun`}.</p>
+    <p class="note" style="margin:10px 0">${esc(d.label)}${isDay ? "" : `, ${d.days} ish kuni`}.</p>
+    <div class="kpi4">
+      <div><span>Sinflar</span><b>${T.classes}</b><small>${T.pupils} o‘quvchi</small></div>
+      <div><span>Topshirgan</span><b>${T.active}<small class="of">/${T.pupils}</small></b><small>faollik ${P.active_pct ?? 0}%</small></div>
+      <div><span>O‘rtacha natija</span><b>${T.avg}%${dlt(P.delta)}</b><small>mediana ${P.median ?? "—"}%${P.delta != null ? ` · ${esc(prevTxt(d))}` : ""}</small></div>
+      <div><span>O‘qilgan bet</span><b>${nf(T.pages)}</b><small>o‘quvchi boshiga ${T.pupils ? Math.round(T.pages / T.pupils) : 0}</small></div>
+    </div>
+    ${P.dist ? `<section class="tcard"><b>Natijalar taqsimoti</b><p class="tnote" style="margin:2px 0 8px">O‘quvchilar foizi bo‘yicha guruhlar</p>${distBar(P.dist)}</section>` : ""}
     ${mineHtml(d.mine, isDay)}
-    <div class="sum"><div><b>${T.classes}</b><span>sinf</span></div><div><b>${T.active}/${T.pupils}</b><span>topshirgan</span></div><div><b>${T.avg}%</b><span>o‘rtacha</span></div><div><b>${T.pages}</b><span>bet</span></div></div>
-    <h2>Sinflar reytingi</h2><div class="rows">${classes || '<div class="row"><span class="meta">Hali ma’lumot yo‘q.</span></div>'}</div>
-    <h2>Har bir vazifa bo‘yicha eng yaxshilar</h2>${tasks}
-    ${d.books && d.books.leaders.length ? `<h2>Eng ko‘p kitob tugatganlar</h2><section class="tcard"><p class="tnote">${esc(d.label)}: jami ${d.books.total} ta kitob tugatildi</p>
-      <ol class="leaders">${d.books.leaders.map(p => `<li class="${p.me?"me":""}"><span>${esc(p.name)} <small>${esc(p.cls)}</small></span><b>${esc(p.value)}</b></li>`).join("")}</ol>
-      ${d.books.more ? `<p class="tnote">yana ${d.books.more} nafar shunday natija</p>` : ""}</section>` : ""}
-    <h2>Maktab a’lochilari</h2><div class="rows">${top || '<div class="row"><span class="meta">Bu davrda hali hech kim topshirmagan.</span></div>'}</div>
-    <p class="note">${isDay ? "Kunlik foiz — bugun bajarilgan vazifalar ulushi." : `Foiz — har bir vazifa ulushi; ${wPhrase()} (haftalik) ${wItems().length > 1 ? "har biri " : ""}7 kunlik bitta vazifa og‘irligida. Sinf foizi — o‘quvchilar foizining o‘rtachasi.`}</p>`;
+    <h2>Asosiy ko‘rsatkichlar</h2>
+    <section class="tcard insights">
+      ${P.excellent != null ? `<div class="arow2"><span>⭐ A’lochilar (90% va yuqori)</span><b>${P.excellent} nafar</b></div>` : ""}
+      ${P.low != null ? `<div class="arow2"><span>⚠️ 50% dan past</span><b>${P.low} nafar</b></div>` : ""}
+      ${P.full_pct != null ? `<div class="arow2"><span>✅ Barcha vazifa bajarilgan kunlar</span><b>${P.full_pct}%</b></div>` : ""}
+      ${P.delta != null ? `<div class="arow2"><span>📈 O‘sgan / 📉 pasaygan o‘quvchilar</span><b>${P.up} / ${P.down}</b></div>` : ""}
+      ${strong ? `<div class="arow2"><span>💪 Eng yaxshi bajariladigan vazifa</span><b>${esc(strong.title)} — ${strong.rate}%</b></div>` : ""}
+      ${weak ? `<div class="arow2"><span>🎯 E’tibor kerak</span><b>${esc(weak.title)} — ${weak.rate}%</b></div>` : ""}
+      ${d.classes.length > 1 ? `<div class="arow2"><span>↔️ Sinflar orasidagi farq</span><b>${P.class_avg_spread[0]}% – ${P.class_avg_spread[1]}%</b></div>` : ""}
+    </section>
+    <h2>Sinflar reytingi <small class="h2s">top 3</small></h2>
+    <div class="rows">${d.classes.slice(0, 3).map(c => `<div class="row rank${c.me?" me":""}"><span class="place medal">${place(c)}</span>
+      <div style="flex:1;min-width:0"><div class="rk1"><span class="name">${esc(c.title)}</span><span class="pctv">${c.avg}%${dlt(c.delta)}</span></div>
+      <div class="meter"><i style="width:${c.avg}%"></i></div></div></div>`).join("") || '<div class="row"><span class="meta">Hali ma’lumot yo‘q.</span></div>'}</div>
+    ${d.classes.length > 3 ? more("sch_cls", `Barcha ${d.classes.length} sinf`) : ""}
+    <h2>Maktab a’lochilari <small class="h2s">top 3</small></h2>
+    <div class="rows">${d.top.slice(0, 3).map(p => `<div class="row${p.me?" me":""}"><span class="place medal">${p.place <= 3 ? MEDAL[p.place-1] : p.place}</span>
+      <div style="flex:1;min-width:0"><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.cls)}${p.pages ? `, ${p.pages} bet` : ""}</div></div><span class="pctv">${p.pct}%</span></div>`).join("") || '<div class="row"><span class="meta">Bu davrda hali hech kim topshirmagan.</span></div>'}</div>
+    ${d.top.length > 3 ? more("sch_pup", `To‘liq reyting (${d.top.length} o‘quvchi)`) : ""}
+    <p class="note">${isDay ? "Kunlik foiz — bugun bajarilgan vazifalar ulushi." : `Foiz — har bir vazifa ulushi; ${wPhrase()} (haftalik) ${wItems().length > 1 ? "har biri " : ""}7 kunlik bitta vazifa og‘irligida. Sinf foizi — o‘quvchilar foizining o‘rtachasi. Mediana — o‘rtadagi o‘quvchining natijasi (bir necha juda past yoki juda yuqori natija unga ta’sir qilmaydi).`}</p>`;
+  $("#schoolbody").querySelectorAll("[data-go]").forEach(b => b.onclick = () => goSec(b.dataset.go));
+}
+
+/* Statistika ekranlari uchun umumiy qism */
+async function schScreen(title, desc, draw){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  S.schoolPeriod = S.schoolPeriod || "week";
+  v.innerHTML = `<div class="top"><button class="back" id="schBack">‹ Maktab</button>
+      <h2 style="margin:0 0 2px">${title}</h2><p class="note" style="margin:0 0 10px">${desc}</p>${perSeg()}</div>
+    <div id="schb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#schBack").onclick = () => { S.tab = "school"; haptic(); render(); };
+  v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); schScreen(title, desc, draw); });
+  let d;
+  try { d = await schoolData(); } catch(e){ $("#schb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (!$("#schb")) return;
+  draw($("#schb"), d);
+}
+const schXl = () => isAdm() ? `<button class="xlbtn" id="schXl" aria-label="Excel qilib yuklab olish">📥 Excel</button>` : "";
+function bindSchXl(){
+  const b = $("#schXl"); if (!b) return;
+  b.onclick = () => reportXls(["school"], { day:"day", week:"week", month:"month", all:"year" }[S.schoolPeriod] || "month", b);
+}
+const kpi = (v, l, cls = "") => `<div class="ak ${cls}"><b>${v}</b><span>${l}</span></div>`;
+
+function renderSchClasses(){
+  return schScreen("🏆 Sinflar reytingi", "Har bir sinfning o‘rni, o‘sishi, ichki taqsimoti va kuchli-zaif tomonlari.", (box, d) => {
+    const P = d.pro || {}, C = d.classes;
+    S.clsSort = S.clsSort || "avg";
+    const SORTS = [["avg","O‘rtacha"],["active_pct","Faollik"],["delta","O‘sish"],["median","Mediana"],["pages","Kitob"]];
+    const draw = () => {
+      const k = S.clsSort;
+      const list = [...C].sort((a, b) => ((b[k] ?? -999) - (a[k] ?? -999)) || (a.place - b.place));
+      const best = C[0], worst = C[C.length - 1];
+      const grew = C.filter(c => c.delta != null).sort((a, b) => b.delta - a.delta)[0];
+      box.innerHTML = `<div class="xlrow"><p class="note" style="margin:0">${esc(d.label)} · ${C.length} sinf</p>${schXl()}</div>
+        <div class="akpi">${kpi(`${d.totals.avg}%${dlt(P.delta)}`, "maktab o‘rtachasi")}${kpi(`${P.median ?? "—"}%`, "mediana")}${kpi(`${P.active_pct ?? 0}%`, "o‘quvchilar faolligi", rateCls(P.active_pct))}
+          ${kpi(best ? `${best.avg}%` : "—", best ? `eng yuqori: ${esc(best.title)}` : "eng yuqori", "g")}${kpi(worst && C.length > 1 ? `${worst.avg}%` : "—", worst && C.length > 1 ? `eng past: ${esc(worst.title)}` : "eng past", C.length > 1 ? "r" : "")}
+          ${kpi(grew && grew.delta > 0 ? `▲${grew.delta}%` : "—", grew && grew.delta > 0 ? `eng ko‘p o‘sdi: ${esc(grew.title)}` : "o‘sish (o‘tgan davrga nisbatan)")}</div>
+        ${C.length > 1 ? `<section class="tcard"><b>Sinflar o‘rtachasi</b><p class="tnote" style="margin:2px 0 6px">Chiziq — maktab o‘rtachasi (${d.totals.avg}%)</p>
+          <div class="hbars">${C.map(c => `<div class="hb${c.me ? " me" : ""}"><span>${esc(c.title)}</span><div><i style="width:${c.avg}%;background:${c.avg >= 90 ? BANDS[0][2] : c.avg >= 70 ? BANDS[1][2] : c.avg >= 50 ? BANDS[2][2] : BANDS[3][2]}"></i><u style="left:${d.totals.avg}%"></u></div><b>${c.avg}%</b></div>`).join("")}</div></section>` : ""}
+        <div class="seg full" role="group" aria-label="Saralash" style="margin:4px 0 10px">${SORTS.map(([s, l]) => `<button data-cs="${s}" aria-pressed="${k === s}">${l}</button>`).join("")}</div>
+        <div class="rows">${list.map(c => `<details class="row rank cdet${c.me ? " me" : ""}"><summary><span class="place medal">${c.place <= 3 ? MEDAL[c.place - 1] : c.place}</span>
+          <div style="flex:1;min-width:0"><div class="rk1"><span class="name">${esc(c.title)}</span><span class="pctv">${c.avg}%${dlt(c.delta)}</span></div>
+          <div class="meter"><i style="width:${c.avg}%"></i></div>
+          <div class="meta" style="margin-top:4px">${c.coordinator ? esc(c.coordinator) + " · " : ""}${c.active}/${c.pupils} topshirgan (${c.active_pct}%)${k === "pages" ? ` · ${nf(c.pages)} bet` : ""}</div></div></summary>
+          <div class="cbody">
+            <div class="akpi">${kpi(`${c.median ?? "—"}%`, "mediana")}${kpi(`${c.min}–${c.max}%`, "eng past – eng yuqori")}${kpi(c.full_pct == null ? "—" : `${c.full_pct}%`, "to‘liq bajarilgan kunlar")}
+              ${kpi(c.excellent, "a’lochi (90%+)", c.excellent ? "g" : "")}${kpi(c.low, "50% dan past", c.low ? "r" : "")}${kpi(nf(c.pages), "bet o‘qildi")}</div>
+            ${distBar(c.dist)}
+            ${c.best ? `<div class="arow2"><span>🥇 Eng yaxshi o‘quvchi</span><b>${esc(c.best.name)} — ${c.best.pct}%</b></div>` : ""}
+            ${c.strong ? `<div class="arow2"><span>💪 Kuchli vazifa</span><b>${esc(c.strong)}</b></div>` : ""}
+            ${c.weak ? `<div class="arow2"><span>🎯 Zaif vazifa</span><b>${esc(c.weak)}</b></div>` : ""}
+          </div></details>`).join("") || '<div class="row"><span class="meta">Hali ma’lumot yo‘q.</span></div>'}</div>
+        <p class="note">Sinfni bosing — batafsil ko‘rsatkichlar ochiladi. Sinf foizi — o‘quvchilar foizining o‘rtachasi; teng natijada faolroq sinf yuqorida. ${P.prev_label ? `▲▼ — ${esc(P.prev_label)}ga nisbatan o‘zgarish (bot bilan ishlagan o‘quvchilar bo‘yicha).` : "O‘zgarish haftalik va oylik davrda ko‘rsatiladi."}</p>`;
+      box.querySelectorAll("[data-cs]").forEach(b => b.onclick = () => { S.clsSort = b.dataset.cs; haptic(); draw(); });
+      bindSchXl();
+    };
+    draw();
+  });
+}
+
+function renderSchPupils(){
+  return schScreen("🥇 O‘quvchilar reytingi", "Butun maktab bo‘yicha: o‘rin, taqsimot, eng ko‘p o‘sganlar va har sinfning eng yaxshisi.", (box, d) => {
+    const P = d.pro || {};
+    S.pupCls = S.pupCls || ""; S.pupQ = S.pupQ || ""; S.pupN = 30;
+    const classes = byTitle(d.classes.map(c => ({ id:c.title, title:c.title })));
+    box.innerHTML = `<div class="xlrow"><p class="note" style="margin:0">${esc(d.label)} · ${d.totals.active} nafar topshirgan</p>${schXl()}</div>
+      <div class="akpi">${kpi(`${d.totals.active}<small>/${d.totals.pupils}</small>`, `faol o‘quvchi (${P.active_pct ?? 0}%)`)}${kpi(`${P.median ?? "—"}%`, "mediana")}${kpi(P.excellent ?? 0, "a’lochi (90%+)", "g")}
+        ${kpi(P.perfect ?? 0, "100% natija")}${kpi(P.low ?? 0, "50% dan past", P.low ? "r" : "")}${kpi(P.delta != null ? `${P.up}/${P.down}` : "—", "o‘sgan / pasaygan")}</div>
+      ${P.dist ? `<section class="tcard"><b>Natijalar taqsimoti</b>${distBar(P.dist)}</section>` : ""}
+      ${d.improved && d.improved.length ? `<h2>📈 Eng ko‘p o‘sganlar <small class="h2s">${esc(prevTxt(d))}</small></h2><section class="tcard">${d.improved.map((p, i) => `<div class="arow2${p.me ? " me" : ""}"><span>${i + 1}. ${esc(p.name)} <small class="tnote">${esc(p.cls)}</small></span><b>${p.pct}% ${dlt(p.delta)}</b></div>`).join("")}</section>` : ""}
+      <h2>To‘liq reyting</h2>
+      <div class="pfilt"><select id="pupCls" aria-label="Sinf"><option value="">🏫 Butun maktab</option>${classes.map(c => `<option ${S.pupCls === c.title ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select>
+        <input id="pupQ" type="search" placeholder="Ism bo‘yicha qidirish" value="${esc(S.pupQ)}" aria-label="Qidirish"></div>
+      <div class="rows" id="pupList"></div><div id="pupMore"></div>
+      ${d.class_best && d.class_best.length ? `<h2>🏅 Har sinfning eng yaxshisi</h2><section class="tcard">${d.class_best.map(x => `<div class="arow2${x.me ? " me" : ""}"><span><b>${esc(x.title)}</b> · ${esc(x.name)}${x.ties ? ` <small class="tnote">va yana ${x.ties} nafar</small>` : ""}</span><b>${x.pct}%</b></div>`).join("")}</section>` : ""}
+      <p class="note">O‘rin — foiz bo‘yicha, teng foizda ko‘proq kitob o‘qigan yuqorida. Faqat shu davrda kamida bir marta topshirgan o‘quvchilar reytingga kiradi.</p>`;
+    const list = () => {
+      const q = S.pupQ.trim().toLowerCase();
+      const all = d.top.filter(p => (!S.pupCls || p.cls === S.pupCls) && (!q || p.name.toLowerCase().includes(q)));
+      $("#pupList").innerHTML = all.slice(0, S.pupN).map(p => `<div class="row${p.me ? " me" : ""}"><span class="place medal">${p.place <= 3 ? MEDAL[p.place - 1] : p.place}</span>
+        <div style="flex:1;min-width:0"><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.cls)} · ${p.submitted} kun topshirgan${p.full ? `, ${p.full} kun to‘liq` : ""}${p.pages ? ` · ${p.pages} bet` : ""}</div></div>
+        <span class="pctv">${p.pct}%${dlt(p.delta)}</span></div>`).join("") || `<div class="row"><span class="meta">Hech kim topilmadi.</span></div>`;
+      $("#pupMore").innerHTML = all.length > S.pupN ? `<button class="morebtn" id="pupMoreB">Yana ko‘rsatish (${all.length - S.pupN} ta qoldi) ›</button>` : "";
+      const mb = $("#pupMoreB"); if (mb) mb.onclick = () => { S.pupN += 50; list(); };
+    };
+    $("#pupCls").onchange = e => { S.pupCls = e.target.value; S.pupN = 30; list(); };
+    $("#pupQ").oninput = e => { S.pupQ = e.target.value; S.pupN = 30; list(); };
+    list(); bindSchXl();
+  });
+}
+
+function renderSchTasks(){
+  return schScreen("⭐ Vazifalar bo‘yicha", "Har bir vazifa qanchalik bajarilyapti, qaysi sinf va o‘quvchilar yetakchi.", (box, d) => {
+    const isDay = d.period === "day";
+    const R = d.tasks.filter(t => t.rate != null);
+    const mx = R.length ? Math.max(...R.map(t => t.rate)) : 0, mn = R.length ? Math.min(...R.map(t => t.rate)) : 0;
+    const tasks = d.tasks.map(t => {
+      const leaders = t.leaders.map(p => `<li class="${p.me ? "me" : ""}"><span>${esc(p.name)} <small>${esc(p.cls)}</small></span><b>${esc(p.value)}</b></li>`).join("");
+      const body = leaders
+        ? `<p class="tnote">${esc(t.note)}</p><ol class="leaders">${leaders}</ol>${t.more ? `<p class="tnote">yana ${t.more} nafar shunday natija</p>` : ""}`
+        : `<p class="tnote">${isDay ? `Bugun ${t.did} nafar bajardi` : "Hali ma’lumot yo‘q"}</p>`;
+      const cl = t.classes || [];
+      return `<section class="tcard"><h3><span class="tn">${t.i + 1}</span>${TASK_ICON(t.i)} ${esc(t.title)}${t.rate != null ? `<span class="trate pill ${t.rate >= 80 ? "g" : t.rate >= 60 ? "y" : "r"}">${t.rate}%</span>` : ""}</h3>
+        <p class="tnote" style="margin:-4px 0 6px">${t.did} nafar o‘quvchi kamida bir marta bajardi</p>
+        ${t.best_class ? bestCls(t.best_class) : ""}
+        ${body}
+        ${cl.length > 1 ? `<details class="tcls"><summary>Sinflar kesimida (${cl.length})</summary><div class="hbars">${cl.map(c => `<div class="hb${c.me ? " me" : ""}"><span>${esc(c.title)}</span><div><i style="width:${c.pct}%"></i>${t.rate != null ? `<u style="left:${t.rate}%"></u>` : ""}</div><b>${c.pct}%</b></div>`).join("")}</div></details>` : ""}
+      </section>`;
+    }).join("");
+    box.innerHTML = `<div class="xlrow"><p class="note" style="margin:0">${esc(d.label)}</p>${schXl()}</div>
+      ${R.length ? `<section class="tcard"><b>Bajarilish darajasi</b><p class="tnote" style="margin:2px 0 6px">Maktab bo‘yicha: bajarilgan kunlar / topshirilgan kunlar</p>
+        <div class="hbars">${R.map(t => `<div class="hb"><span>${t.i + 1}. ${esc(t.title)}</span><div><i style="width:${t.rate}%;background:${t.rate === mx ? BANDS[0][2] : t.rate === mn ? BANDS[3][2] : "var(--accent, #E07A1F)"}"></i></div><b>${t.rate}%</b></div>`).join("")}</div>
+        ${R.length > 1 && mx !== mn ? `<p class="tnote" style="margin-top:6px">💪 Eng yaxshi: ${esc(R.find(t => t.rate === mx).title)} · 🎯 E’tibor kerak: ${esc(R.find(t => t.rate === mn).title)}</p>` : ""}</section>` : ""}
+      ${tasks}
+      ${d.books && d.books.leaders.length ? `<h2>📗 Eng ko‘p kitob tugatganlar</h2><section class="tcard"><p class="tnote">${esc(d.label)}: jami ${d.books.total} ta kitob tugatildi</p>
+        <ol class="leaders">${d.books.leaders.map(p => `<li class="${p.me ? "me" : ""}"><span>${esc(p.name)} <small>${esc(p.cls)}</small></span><b>${esc(p.value)}</b></li>`).join("")}</ol>
+        ${d.books.more ? `<p class="tnote">yana ${d.books.more} nafar shunday natija</p>` : ""}</section>` : ""}
+      <p class="note">Teng natijali sinflar va o‘quvchilarning hammasi ko‘rsatiladi. Chiziq — maktab bo‘yicha o‘rtacha.</p>`;
+    bindSchXl();
+  });
+}
+
+async function renderSchRead(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  v.innerHTML = `<div class="top"><button class="back" id="schBack">‹ Maktab</button>
+      <h2 style="margin:0 0 2px">📚 Kitobxonlik</h2><p class="note" style="margin:0">O‘qilgan betlar, kitobxonlar ulushi, sinflar va eng faol kitobxonlar.</p></div>
+    <div id="repbody"></div>`;
+  $("#schBack").onclick = () => { S.tab = "school"; haptic(); render(); };
+  await renderReadStats();
 }
 
 /* ---------------- Haftalik baholar (sinf rahbari) ---------------- */
@@ -1484,7 +1690,7 @@ async function renderAnn(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   teacherPicker(renderAnn);
   const d = await api(`/api/announce?group_id=${S.groupId}`);
-  v.innerHTML = `<div class="top"><button class="back" id="aBack">‹ Sinf</button><h2 style="margin:0 0 2px">E’lonlar</h2>
+  v.innerHTML = `<div class="top"><button class="back" id="aBack">‹ ${hubLabel("par")}</button><h2 style="margin:0 0 2px">E’lonlar</h2>
       <p class="note" style="margin:0 0 10px">E’lon sinfdagi har bir ota-onaga shaxsan yuboriladi. Kim o‘qiganini shu yerda ko‘rasiz.</p></div>
     <textarea id="annText" class="anntext" rows="4" maxlength="2000" placeholder="Masalan: Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi."></textarea>
     <button class="btn2" id="annSend">📢 Yuborish</button>
@@ -1496,7 +1702,7 @@ async function renderAnn(){
       ${(a.readers || []).length ? `<details><summary class="tnote">✅ O‘qiganlar (${a.readers.length})</summary><div class="rdl">${a.readers.map(r => `<div><span>${esc(r.name)}</span><small>${esc(r.at)}</small></div>`).join("")}</div></details>` : ""}
       ${a.unread.length ? `<details><summary class="tnote">⏳ O‘qimaganlar (${a.unread.length})</summary><div class="rdl">${a.unread.map(n => `<div><span>${esc(n)}</span></div>`).join("")}</div></details>` : ""}</section>`).join("")
       || `<p class="note">Hali e’lon yuborilmagan.</p>`}`;
-  $("#aBack").onclick = () => { S.tab = "klass"; render(); };
+  $("#aBack").onclick = () => { S.tab = hubBack("par"); render(); };
   $("#annSend").onclick = async () => {
     const text = $("#annText").value.trim();
     if (text.length < 3) { toast("E’lon matnini yozing"); return; }
@@ -1529,7 +1735,7 @@ async function renderRoster(){
         <div class="hwrow"><button class="hwsave" data-ok="${r.id}">✅ Tasdiqlash</button><button class="hwdel" data-no="${r.id}">Rad etish</button></div></section>`).join("")}` : ""}
     <h2>Ro‘yxat</h2>
     <div class="rows">${d.children.map(k => `<div class="row rk" data-k="${k.id}"><div style="flex:1;min-width:0">
-        <div class="name">${esc(k.name)}${k.birthday ? ` <span class="tnote">🎂 ${fmtD(k.birthday)}</span>` : ""}</div>
+        <button class="name rcard" data-rcard="${k.id}">${esc(k.name)}${k.birthday ? ` <span class="tnote">🎂 ${fmtD(k.birthday)}</span>` : ""} <span class="tnote">› karta</span></button>
         <div class="meta">${k.parents.length ? k.parents.map(p => `<span class="pchip">👤 ${esc(p.name)}<button data-unl="${k.id}:${p.id}" aria-label="Ajratish">✕</button></span>`).join(" ") : `<span style="color:var(--pom)">ota-ona bog‘lanmagan</span>`}</div></div>
         <button class="minibtn" data-ed="${k.id}">✎</button></div>`).join("") || `<div class="row"><span class="meta">Hali o‘quvchi kiritilmagan.</span></div>`}</div>
     <h2>O‘quvchilarni qo‘shish</h2>
@@ -1558,6 +1764,7 @@ async function renderRoster(){
     if (!(await confirmBox("Bu ota-ona bolaga bog‘lanishdan ajratilsinmi?"))) return;
     try { await api(`/api/class/roster/${cid}/parents/${uid}`, { method:"DELETE" }); toast("Ajratildi"); renderRoster(); } catch(err){ toast(err.message); }
   });
+  v.querySelectorAll("[data-rcard]").forEach(b => b.onclick = () => { S.profId = +b.dataset.rcard; S.profFrom = "roster"; S.tab = "prof"; haptic(); render(); });
   v.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => {
     const k = d.children.find(x => x.id === +b.dataset.ed), row = v.querySelector(`[data-k="${k.id}"]`);
     row.innerHTML = `<div style="flex:1;min-width:0"><input class="ed-name" value="${esc(k.name)}" maxlength="60" aria-label="Ism-familiya">
@@ -1653,12 +1860,12 @@ async function renderTopics(){
   const used = new Set(GROUPS.flatMap(x => x[1]));
   const sections = GROUPS.map(([h, keys]) => { const ks = keys.map(x => d.kinds.find(k => k.key === x)).filter(Boolean);
       return ks.length ? `<h2>${h}</h2>${ks.map(card).join("")}` : ""; }).join("") + d.kinds.filter(k => !used.has(k.key)).map(card).join("");
-  v.innerHTML = `<div class="top"><button class="back" id="tpBack">‹ Sinf</button><h2 style="margin:0 0 2px">Mavzular</h2>
+  v.innerHTML = `<div class="top"><button class="back" id="tpBack">‹ ${hubLabel("tools")}</button><h2 style="margin:0 0 2px">Mavzular</h2>
       <p class="note" style="margin:0 0 10px">${esc(g.title)}: bot xabarlarining har bir turi qaysi mavzuga yuborilishini tanlang. General ota-onalar suhbatiga qoladi.</p></div>
     ${d.topics.length ? "" : `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>Bot bu guruhda hali birorta mavzuni ko‘rmagan. Guruhda «Topics» (mavzular) yoqilgan bo‘lsa, har bir kerakli mavzuga bitta xabar yozing — ular shu yerda chiqadi.</div></div>`}
     ${sections}
     <p class="note">Ro‘yxatda kerakli mavzu bo‘lmasa: guruhda o‘sha mavzuni oching va bitta xabar yozing. Yoki mavzu ichida buyruq yozing: <code>/vazifalar</code> (natija, eslatma, kunlik, oylik birga), <code>/sertifikatlar</code>, <code>/davomat</code>, <code>/dars</code>, <code>/muhim</code>.</p>`;
-  $("#tpBack").onclick = () => { S.tab = "klass"; render(); };
+  $("#tpBack").onclick = () => { S.tab = hubBack("tools"); render(); };
   v.querySelectorAll("[data-tk]").forEach(sel => sel.onchange = async () => {
     const kind = sel.dataset.tk, val = sel.value === "" ? null : +sel.value;
     sel.disabled = true;
@@ -1704,7 +1911,7 @@ async function renderRep(){
 }
 
 /* Hisobot bo'limlarini Excel qilib bot chatiga yuborish */
-function xlBtn(part){ return `<button class="xlbtn" data-xl="${part}" aria-label="Excel qilib yuklab olish">📥 Excel</button>`; }
+function xlBtn(part){ if (!(S.me.director || S.me.viewer)) return ""; return `<button class="xlbtn" data-xl="${part}" aria-label="Excel qilib yuklab olish">📥 Excel</button>`; }
 async function reportXls(parts, period, btn){
   btn.disabled = true; const old = btn.textContent; btn.textContent = "⏳ Tayyorlanmoqda…";
   try { await api("/api/report/export", { method:"POST", body:{ parts, period } }); haptic("medium"); toast("Excel fayl bot chatiga yuborildi"); }
@@ -1750,6 +1957,47 @@ async function renderReadStats(){
         <span class="tnote">${fmtD(x.finished)}</span></div>`).join("")}</section>` : ""}`;
 }
 
+/* ---------------- Koordinator: «Ota-onalar» va «Vositalar» bo'limlari ---------------- */
+const hasHubs = () => tabs().some(t => t[0] === "par");
+const hubBack = h => (S.me && tabs().some(t => t[0] === h)) ? h : "klass";
+const hubLabel = h => hubBack(h) === h ? { par:"Ota-onalar", tools:"Vositalar" }[h] : "Sinf";
+function hubTiles(list){
+  return `<div class="secgrid">${list.map(x => `<button class="sec" data-hub="${x.go}"><i style="background:${x.bg}">${x.ic}</i><div style="min-width:0"><b>${x.t}${x.n ? ` <span class="badge-n">${x.n}</span>` : ""}</b><span class="ss">${x.sub}</span></div></button>`).join("")}</div>`;
+}
+async function renderParHub(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  teacherPicker(renderParHub); fixGroup();
+  const g = myGroups().find(x => x.id === S.groupId) || myGroups()[0];
+  if (!g) { v.innerHTML = `<div class="empty"><b>Sinf yo‘q</b></div>`; return; }
+  v.innerHTML = `<h2 style="margin:14px 0 4px">Ota-onalar</h2><p class="note" style="margin:0 0 10px">${esc(g.title)}: e’lonlar, so‘rovnomalar va ota-onalarning taklif-shikoyatlari.</p>
+    ${hubTiles([{ go:"ann", ic:"📢", bg:"#FAEEDA", t:"E’lonlar", sub:"kim o‘qidi" }, { go:"poll", ic:"🗳", bg:"#E6F1FB", t:"So‘rovnomalar", sub:"ovoz va natija" }])}
+    <h2 style="margin-top:18px">💬 Taklif va shikoyatlar</h2>
+    <p class="note" style="margin:-6px 0 8px">Ota-onalardan kelgan murojaatlar. Javob berib, holatini belgilang: hal qilindi, jarayonda yoki hal qilinmadi. 24 soat ichida javob berish tavsiya etiladi.</p>
+    <button class="btn2 ghost" id="toAdmin" style="margin:0 0 10px">✍️ Ma’muriyatga taklif yoki shikoyat yozish</button>
+    <div id="ibList"><p class="note">Yuklanmoqda…</p></div>`;
+  v.querySelectorAll("[data-hub]").forEach(b => b.onclick = () => { S.tab = b.dataset.hub; haptic(); render(); });
+  $("#toAdmin").onclick = () => { S.fbAs = "coord"; S.tab = "fb"; haptic(); render(); };
+  S.inboxScope = "coord";
+  await loadInbox(false, g, renderParHub);
+}
+async function renderToolsHub(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  teacherPicker(renderToolsHub); fixGroup();
+  const g = myGroups().find(x => x.id === S.groupId) || myGroups()[0];
+  v.innerHTML = `<h2 style="margin:14px 0 4px">Vositalar</h2><p class="note" style="margin:0 0 10px">${esc(g ? g.title : "")}: ish rejalari, insho mavzulari, guruh sozlamalari va fayllar.</p>
+    ${hubTiles([{ go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", sub:"haftalik mavzu" }, { go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", sub:"1 kun, 1 soat oldin eslatma" },
+      { go:"topics", ic:"🧵", bg:"#E1F5EE", t:"Mavzular", sub:"guruhdagi bo‘limlar" }, { go:"qr", ic:"▣", bg:"#F1EFE8", t:"QR plakat", sub:"ota-onalar ulanishi" },
+      { go:"xls", ic:"📥", bg:"#EAF3DE", t:"Excel hisobot", sub:"sinf natijalari" }])}`;
+  v.querySelectorAll("[data-hub]").forEach(b => b.onclick = () => {
+    const go = b.dataset.hub;
+    if (go === "qr") return sendQr({ group_id:S.groupId }, b);
+    if (go === "xls") return exportXls({ scope:"group", group_id:S.groupId }, b);
+    if (go === "essay") S.essayFrom = "klass";
+    if (go === "todo") S.todoFrom = "klass";
+    S.tab = go; haptic(); render();
+  });
+}
+
 /* ---------------- Insho mavzulari: hamma ko'radi; bosh koordinator va koordinator kiritadi ---------------- */
 async function loadEssayCard(){
   const box = $("#essayCard"); if (!box || !S.childId) return;
@@ -1762,7 +2010,7 @@ async function loadEssayCard(){
 async function renderEssays(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const from = S.essayFrom || "klass";
-  const back = { today:["today","Bugun"], school:["school","Maktab"], klass:["klass","Sinf"] }[from];
+  const back = { today:["today","Bugun"], school:["school","Maktab"], klass:[hubBack("tools"), hubLabel("tools")] }[from];
   let q;
   if (from === "today") q = `child_id=${S.childId}`;
   else if (from === "school") q = "";
@@ -1814,9 +2062,10 @@ async function renderEssays(){
 /* ---------------- O'quvchi profili ---------------- */
 async function renderProfile(){
   const v = $("#view"); $("#cta").classList.add("hidden");
-  v.innerHTML = `<div class="top"><button class="back" id="pfBack">‹ Sinf</button></div><div id="pfb"><p class="note">Yuklanmoqda…</p></div>`;
-  $("#pfBack").onclick = () => { S.tab = "klass"; render(); };
-  let d; try { d = await api(`/api/child/profile?child_id=${S.profId}`); } catch(e){ $("#pfb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  const from = S.profFrom || "klass", parentView = from === "stats" || from === "kids";
+  v.innerHTML = `<div class="top"><button class="back" id="pfBack">‹ ${{ klass:"Sinf", roster:"Ro‘yxat", stats:"Natija", kids:"Farzandlar" }[from] || "Orqaga"}</button></div><div id="pfb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#pfBack").onclick = () => { S.tab = from; render(); };
+  let d; try { d = await api(`/api/child/profile?child_id=${S.profId}${parentView ? "&as=parent" : ""}`); } catch(e){ $("#pfb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   const C = d.child, M = d.month, A = d.attendance, ini = esc(C.name.split(/\s+/).map(x => x[0]).slice(0, 2).join("").toUpperCase());
   const kpi = (val, l, cls = "") => `<div class="ak ${cls}"><b>${val}</b><span>${l}</span></div>`;
   const delta = M.prev_pct != null ? ` <i class="${M.pct >= M.prev_pct ? "gt" : "rt"}" style="font-size:12px;font-style:normal">${M.pct >= M.prev_pct ? "▲" : "▼"}${Math.abs(M.pct - M.prev_pct)}</i>` : "";
@@ -1824,11 +2073,11 @@ async function renderProfile(){
   $("#pfb").innerHTML = `<section class="tcard"><div class="pfh"><span class="pfa">${ini}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(C.name)}</h2>
       <div class="tnote">${esc(C.group_title)}${C.age != null ? ` · ${C.age} yosh (🎂 ${fmtD(C.birthday)})` : ""}${d.streak >= 2 ? ` · 🔥 ${d.streak} kun` : ""}</div></div></div>
       ${d.attention ? `<div class="status lock" style="margin:10px 0 0"><i>⚠️</i><div>${d.attention.days} ish kuni ketma-ket vazifa yubormadi.</div></div>` : ""}
-      <div class="hwrow" style="margin-top:10px"><button class="hwsave" id="pfEdit">✎ Bugungi kunni tuzatish</button></div></section>
+      ${parentView ? "" : `<div class="hwrow" style="margin-top:10px"><button class="hwsave" id="pfEdit">✎ Bugungi kunni tuzatish</button></div>`}</section>
     <h2>${esc(M.label)}</h2>
     <div class="akpi">${kpi(`${M.pct}%${delta}`, "vazifalar natijasi", rateCls(M.pct + 10))}${kpi(M.place ? `${M.place}/${M.class_size}` : "—", "sinfda o‘rni", M.place && M.place <= 3 ? "g" : "")}${kpi(`${M.submitted}/${M.days}`, "kun yuborildi")}
       ${kpi(M.pages, "bet o‘qidi")}${kpi(M.insho ?? "—", "insho (o‘rtacha)")}${kpi(M.xulq ?? "—", "xulq (o‘rtacha)")}</div>
-    <section class="tcard"><b>So‘nggi 14 kun</b><span class="tnote"> — kunni bossangiz, tuzatish ochiladi</span>
+    <section class="tcard"><b>So‘nggi 14 kun</b>${parentView ? "" : `<span class="tnote"> — kunni bossangiz, tuzatish ochiladi</span>`}
       <div class="d14">${d.days.map(x => `<button class="${x.state}" data-pday="${x.day}" title="${x.day}: ${x.state === "none" ? "yuborilmagan" : `${x.done}/${x.total}`}${x.pages ? `, ${x.pages} bet` : ""}"><i></i>${x.label}</button>`).join("")}</div>
       <div class="legend" style="margin-top:6px"><span style="--c:var(--leaf)">hammasi</span><span style="--c:var(--saffron)">qisman</span><span style="--c:var(--mist)">yuborilmagan</span></div></section>
     <h2>Davomat</h2>
@@ -1839,10 +2088,10 @@ async function renderProfile(){
     ${d.grades.length ? `<h2>Haftalik baholar</h2><section class="tcard">${d.grades.map(gr => `<div class="arow2"><span>${fmtD(gr.week)} haftasi</span><span class="tnote">${gr.insho != null ? `insho <b>${gr.insho}</b>` : ""}${gr.insho != null && gr.xulq != null ? " · " : ""}${gr.xulq != null ? `xulq <b>${gr.xulq}</b>` : ""}</span></div>`).join("")}</section>` : ""}
     <h2>Ota-onalar</h2>
     ${d.parents.length ? `<section class="tcard">${d.parents.map(p => `<div class="arow2"><span>👤 <a href="tg://user?id=${p.id}" style="color:#B35800;font-weight:600;text-decoration:none">${esc(p.name)}</a></span><span class="tnote">${p.since && p.since.length >= 10 && /^\d{4}-/.test(p.since) ? `${fmtD(p.since.slice(0, 10))}dan` : ""}</span></div>`).join("")}</section>` : `<p class="note">Ota-ona bog‘lanmagan.</p>`}
-    ${d.feedback.length ? `<h2>Ota-onaning murojaatlari</h2>${d.feedback.map(x => `<section class="tcard fbitem"><div class="toprow"><span><span class="tagk">${x.kind_title}</span> <span class="stp ${FB_ST_CLS[x.status] || "y"}">${esc(x.status_title)}</span></span><span class="tnote">${esc(x.created_at.slice(5).replace("-", "."))}</span></div>
+    ${d.feedback.length ? `<h2>${parentView ? "Murojaatlaringiz" : "Ota-onaning murojaatlari"}</h2>${d.feedback.map(x => `<section class="tcard fbitem"><div class="toprow"><span><span class="tagk">${x.kind_title}</span> <span class="stp ${FB_ST_CLS[x.status] || "y"}">${esc(x.status_title)}</span></span><span class="tnote">${esc(x.created_at.slice(5).replace("-", "."))}</span></div>
         <div class="tnote" style="margin-top:2px">Mavzu: <b>${esc(x.category_title)}</b></div><div class="q">${esc(x.text)}</div>${x.answer ? `<div class="a">${esc(x.answer)}</div>` : ""}</section>`).join("")}` : ""}`;
   const ed = $("#pfEdit"); if (ed) ed.onclick = () => { S.edit = { childId:C.id, day:S.me.today }; S.tab = "edit"; haptic(); render(); };
-  $("#pfb").querySelectorAll("[data-pday]").forEach(b => b.onclick = () => { S.edit = { childId:C.id, day:b.dataset.pday }; S.tab = "edit"; haptic(); render(); });
+  if (!parentView) $("#pfb").querySelectorAll("[data-pday]").forEach(b => b.onclick = () => { S.edit = { childId:C.id, day:b.dataset.pday }; S.tab = "edit"; haptic(); render(); });
 }
 
 /* ---------------- Hisobot → pasayish signallari ---------------- */
@@ -2018,7 +2267,7 @@ async function renderPolls(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   teacherPicker(renderPolls);
   const groups = myGroups(), g = groups.find(x => x.id === S.groupId) || groups[0];
-  v.innerHTML = `<div class="top"><button class="back" id="pBack">‹ Sinf</button><h2 style="margin:0 0 2px">So‘rovnomalar</h2>
+  v.innerHTML = `<div class="top"><button class="back" id="pBack">‹ ${hubLabel("par")}</button><h2 style="margin:0 0 2px">So‘rovnomalar</h2>
       <p class="note" style="margin:0 0 10px">${esc(g.title)}: savol ota-onalarga shaxsan tugmalar bilan boradi. Har kim bitta javob tanlaydi, yakunlanguncha fikrini o‘zgartira oladi.</p></div>
     <section class="tcard" id="pForm"><b>Yangi so‘rovnoma</b>
       <textarea class="anntext" id="pQ" rows="2" maxlength="300" placeholder="Masalan: Ota-onalar majlisini qaysi kuni o‘tkazaylik?" style="margin-top:8px"></textarea>
@@ -2026,7 +2275,7 @@ async function renderPolls(){
       <div class="hwrow"><button class="linkbtn" id="pMore">+ variant qo‘shish</button></div>
       <div class="hwrow"><button class="hwsave" id="pSend">🗳 Yuborish</button></div></section>
     <div id="pList"><p class="note">Yuklanmoqda…</p></div>`;
-  $("#pBack").onclick = () => { S.tab = "klass"; render(); };
+  $("#pBack").onclick = () => { S.tab = hubBack("par"); render(); };
   let opts = ["", ""];
   const drawOpts = () => {
     $("#pOpts").innerHTML = opts.map((o, i) => `<div style="display:flex;gap:6px;margin-top:6px"><input class="tin" data-po="${i}" value="${esc(o)}" maxlength="60" placeholder="${i + 1}-javob${i === 0 ? ", masalan: Shanba" : i === 1 ? ", masalan: Yakshanba" : ""}">
@@ -2122,12 +2371,20 @@ async function renderFb(){
     catch(e){ toast(e.message); $("#fbSend").disabled = false; }
   };
   let d; try { d = await api("/api/feedback/mine"); } catch(e){ $("#fbList").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
-  const mine = d.items.filter(x => (x.from_role === "coord") === asCoord);
-  $("#fbList").innerHTML = mine.length ? `<h2>Yuborganlarim</h2>${mine.map(x => `<section class="tcard fbitem">
+  const all_ = d.items.filter(x => (x.from_role === "coord") === asCoord);
+  const PF = [["all","Hammasi"],["open","Javob kutilmoqda"],["progress","Jarayonda"],["resolved","Hal qilindi"],["unresolved","Hal qilinmadi"]];
+  S.pfFilt = S.pfFilt || "all";
+  const mine = all_.filter(x => S.pfFilt === "all" || x.status === S.pfFilt);
+  const cntP = k => k === "all" ? all_.length : all_.filter(x => x.status === k).length;
+  $("#fbList").innerHTML = all_.length ? `<h2>Yuborganlarim</h2>
+    <div class="kchips fbf" role="group" aria-label="Holati">${PF.map(([k, l]) => `<button data-pff="${k}" aria-pressed="${S.pfFilt === k}">${l} <b>${cntP(k)}</b></button>`).join("")}</div>
+    ${mine.map(x => `<section class="tcard fbitem">
       <div class="toprow"><span class="tagk">${x.kind_title}</span><span class="tnote">${x.to_role === "admin" ? "Ma’muriyatga" : "Koordinatorga"} · ${esc(x.created_at.slice(5).replace("-", "."))}</span></div>
       <div class="q">${esc(x.text)}</div>
       ${x.answer ? `<div class="a"><b>Javob</b> · ${esc(x.answered_by || "")}<br>${esc(x.answer)}</div>` : ""}
-      <div style="margin-top:6px"><span class="stp ${FB_ST_CLS[x.status] || "y"}">${x.status === "open" ? "⏳ Javob kutilmoqda" : esc(x.status_title || "")}</span></div></section>`).join("")}` : "";
+      ${x.category_title && x.category_title !== "—" ? `<div class="tnote" style="margin-top:4px">Mavzu: <b>${esc(x.category_title)}</b></div>` : ""}
+      <div style="margin-top:6px"><span class="stp ${FB_ST_CLS[x.status] || "y"}">${x.status === "open" ? "⏳ Javob kutilmoqda" : esc(x.status_title || "")}</span></div></section>`).join("") || `<p class="note">Bu holatda murojaat yo‘q.</p>`}` : "";
+  $("#fbList").querySelectorAll("[data-pff]").forEach(b => b.onclick = () => { S.pfFilt = b.dataset.pff; haptic(); const t = $("#fbText").value; renderFb().then(() => { $("#fbText").value = t; }); });
 }
 /* Qaysi sinf (koordinator) guruhidan qancha taklif, shikoyat, savol tushyapti */
 async function fbStats(){
@@ -2153,14 +2410,17 @@ async function renderInbox(){
   const admin = S.inboxScope === "admin";
   if (!admin) teacherPicker(renderInbox);
   const groups = myGroups(), g = admin ? null : (groups.find(x => x.id === S.groupId) || groups[0]);
-  v.innerHTML = `<div class="top"><button class="back" id="ibBack">‹ ${admin ? "Maktab" : "Sinf"}</button><h2 style="margin:0 0 2px">Murojaatlar</h2>
+  v.innerHTML = `<div class="top"><button class="back" id="ibBack">‹ ${admin ? "Maktab" : hubLabel("par")}</button><h2 style="margin:0 0 2px">Murojaatlar</h2>
       <p class="note" style="margin:0 0 10px">${admin ? "Ota-onalar va koordinatorlardan maktab ma’muriyatiga kelgan taklif, shikoyat va savollar." : `${esc(g.title)}: ota-onalardan kelgan taklif, shikoyat va savollar. 24 soat ichida javob berish tavsiya etiladi.`}</p>
       ${admin ? "" : `<button class="btn2 ghost" id="toAdmin" style="margin:0 0 6px">✍️ Ma’muriyatga taklif yoki shikoyat yozish</button>`}</div>
     ${admin ? `<div id="ibStats"></div>` : ""}
     <div id="ibList"><p class="note">Yuklanmoqda…</p></div>`;
   if (admin) fbStats();
-  $("#ibBack").onclick = () => { S.tab = admin ? "school" : "klass"; render(); };
+  $("#ibBack").onclick = () => { S.tab = admin ? "school" : hubBack("par"); render(); };
   const ta = $("#toAdmin"); if (ta) ta.onclick = () => { S.fbAs = "coord"; S.tab = "fb"; haptic(); render(); };
+  await loadInbox(admin, g, renderInbox);
+}
+async function loadInbox(admin, g, rerender){
   let d; try { d = await api(admin ? "/api/feedback/inbox?scope=admin" : `/api/feedback/inbox?group_id=${g.id}`); }
   catch(e){ $("#ibList").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const item = x => `<section class="tcard fbitem" data-fb="${x.id}">
@@ -2177,6 +2437,15 @@ async function renderInbox(){
         <div class="stsel" role="group" aria-label="Holati"><button data-st="resolved" aria-pressed="true">✅ Hal qilindi</button><button data-st="progress" aria-pressed="false">⏳ Jarayonda</button><button data-st="unresolved" aria-pressed="false">❌ Hal qilinmadi</button></div>
         <div class="hwrow"><button class="hwsave" data-ans="${x.id}">Javob yuborish</button></div></div>`) : ""}</section>`;
   const open = d.items.filter(x => !x.answer), done = d.items.filter(x => x.answer);
+  if (!admin) {
+    const F = [["open","Javobsiz"],["progress","Jarayonda"],["resolved","Hal qilindi"],["unresolved","Hal qilinmadi"],["all","Hammasi"]];
+    const cnt = k => k === "all" ? d.items.length : d.items.filter(x => x.status === k).length;
+    S.fbFilt = S.fbFilt || "open";
+    const list = d.items.filter(x => S.fbFilt === "all" || x.status === S.fbFilt);
+    $("#ibList").innerHTML = `<div class="kchips fbf" role="group" aria-label="Holati">${F.map(([k, l]) => `<button data-fbf="${k}" aria-pressed="${S.fbFilt === k}">${l} <b>${cnt(k)}</b></button>`).join("")}</div>
+      ${list.map(item).join("") || `<div class="status ok"><i>✓</i><div>${S.fbFilt === "open" ? "Javobsiz murojaat yo‘q." : "Bu holatda murojaat yo‘q."}</div></div>`}`;
+    $("#ibList").querySelectorAll("[data-fbf]").forEach(b => b.onclick = () => { S.fbFilt = b.dataset.fbf; haptic(); rerender(); });
+  } else
   $("#ibList").innerHTML = `${open.length ? `<h2>Javob kutmoqda <small class="h2s">${open.length}</small></h2>${open.map(item).join("")}` : `<div class="status ok"><i>✓</i><div>Javobsiz murojaat yo‘q.</div></div>`}
     ${admin && d.late_coord.length ? `<h2>Koordinatorlar 24 soatda javob bermagan <small class="h2s">${d.late_coord.length}</small></h2>${d.late_coord.map(item).join("")}` : ""}
     ${done.length ? `<h2>Javob berilgan</h2>${done.map(item).join("")}` : ""}`;
@@ -2184,7 +2453,7 @@ async function renderInbox(){
     b.parentElement.querySelectorAll("[data-st]").forEach(x => x.setAttribute("aria-pressed", x === b)); haptic(); });
   $("#ibList").querySelectorAll("[data-chg] [data-cs]").forEach(b => b.onclick = async () => {
     const id = b.closest("[data-chg]").dataset.chg;
-    try { await api(`/api/feedback/${id}/answer`, { method:"POST", body:{ status:b.dataset.cs } }); haptic("medium"); toast("Holati yangilandi"); renderInbox(); }
+    try { await api(`/api/feedback/${id}/answer`, { method:"POST", body:{ status:b.dataset.cs } }); haptic("medium"); toast("Holati yangilandi"); rerender(); }
     catch(e){ toast(e.message); }
   });
   $("#ibList").querySelectorAll("[data-ans]").forEach(b => b.onclick = async () => {
@@ -2193,7 +2462,7 @@ async function renderInbox(){
     if (t.length < 2) { toast("Javobni yozing — qanday hal qilinganini qisqacha"); return; }
     b.disabled = true;
     try { await api(`/api/feedback/${b.dataset.ans}/answer`, { method:"POST", body:{ text:t, status, category } }); haptic("medium"); toast("Javob yuborildi");
-      if (admin) S.me.fb_admin = Math.max(0, (S.me.fb_admin || 0) - 1); renderInbox(); }
+      if (admin) S.me.fb_admin = Math.max(0, (S.me.fb_admin || 0) - 1); rerender(); }
     catch(e){ toast(e.message); b.disabled = false; }
   });
 }
@@ -2216,7 +2485,7 @@ function dueLabel(due, now){
 }
 async function renderTodo(){
   const v = $("#view"); $("#cta").classList.add("hidden");
-  const back = S.todoFrom === "school" ? ["school", "Maktab"] : ["klass", "Sinf"];
+  const back = S.todoFrom === "school" ? ["school", "Maktab"] : [hubBack("tools"), hubLabel("tools")];
   const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
   const iso = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;
   v.innerHTML = `<div class="top"><button class="back" id="tdBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">Rejalarim</h2>
@@ -2384,7 +2653,7 @@ const RO_KEEP = "#aday,#kfind,#eday";
 function roNow(){
   if (!S.me || !S.me.viewer) return false;
   if (["coord","tasks","pos","grp","set","rep"].includes(S.tab) || (S.tab === "inbox" && S.inboxScope === "admin")) return !S.me.director;
-  if (["klass","att","roster","grades","ann","poll","topics","edit","inbox","prof"].includes(S.tab)) {
+  if (["klass","att","roster","grades","ann","poll","topics","edit","inbox","prof","par","tools"].includes(S.tab)) {
     const g = (S.me.teacher_groups || []).find(x => x.id === S.groupId);
     return !!(g && g.ro);
   }
@@ -2569,7 +2838,7 @@ function renderKids(){
   v.innerHTML = `<div class="top"><h2 style="margin:0">Farzandlar</h2></div>
     <button class="btn2 ghost" id="openFb" style="margin:0 0 14px">💬 Taklif va shikoyat</button>
     <div class="rows">${kids.map(k => `<div class="row"><span class="ava kidava">${esc(k.name.trim()[0] || "?")}</span><div style="flex:1;min-width:0"><div class="name">${esc(k.name)}</div><div class="grp">${esc(k.group_title)}</div></div>
-        <button class="del" data-unlink="${k.id}">Ajratish</button></div>`).join("")
+        <button class="minibtn" data-card="${k.id}" style="margin-right:6px">🪪 Karta</button><button class="del" data-unlink="${k.id}">Ajratish</button></div>`).join("")
       || '<div class="row"><span class="meta">Hali farzand bog‘lanmagan.</span></div>'}</div>
     ${reqs.length ? `<h2>Tasdiqlash kutilmoqda</h2><div class="rows">${reqs.map(r => `<div class="row"><span style="font-size:20px">⏳</span><div style="flex:1;min-width:0"><div class="name">${esc(r.child_name)}</div><div class="grp">${esc(r.group_title)} · koordinator ko‘rib chiqadi</div></div>
         <button class="del" data-cancel="${r.id}">Bekor</button></div>`).join("")}</div>` : ""}
@@ -2580,6 +2849,7 @@ function renderKids(){
       <div id="rosterbox"><p class="note">Yuklanmoqda…</p></div>`
     : `<p class="note">Avval sinf guruhidagi «Vazifalarni belgilash» tugmasini bosing — shundan keyin sinf ro‘yxati shu yerda chiqadi.</p>`}`;
   $("#openFb").onclick = () => { S.fbAs = "parent"; S.tab = "fb"; haptic(); render(); };
+  document.querySelectorAll("[data-card]").forEach(b => b.onclick = () => { S.profId = +b.dataset.card; S.childId = +b.dataset.card; S.profFrom = "kids"; S.tab = "prof"; haptic(); render(); });
   const sel = $("#kgroup"); if (sel) sel.onchange = () => { S.kidsGroup = +sel.value; renderKids(); };
   const swk = $("#swKids"); if (swk) swk.onclick = openOtherBot;
   v.querySelectorAll("[data-unlink]").forEach(b => b.onclick = async () => {
@@ -2648,6 +2918,10 @@ async function render(){
     else if (S.tab === "klass") await renderClass();
     else if (S.tab === "edit") await renderEdit();
     else if (S.tab === "school") await renderSchool();
+    else if (S.tab === "sch_cls") await renderSchClasses();
+    else if (S.tab === "sch_pup") await renderSchPupils();
+    else if (S.tab === "sch_task") await renderSchTasks();
+    else if (S.tab === "sch_read") await renderSchRead();
     else if (S.tab === "tt") await renderTT();
     else if (S.tab === "ttedit") renderTTEdit();
     else if (S.tab === "grades") await renderGrades();
@@ -2662,6 +2936,8 @@ async function render(){
     else if (S.tab === "pread") await renderParentRead();
     else if (S.tab === "essay") await renderEssays();
     else if (S.tab === "prof") await renderProfile();
+    else if (S.tab === "par") await renderParHub();
+    else if (S.tab === "tools") await renderToolsHub();
     else if (S.tab === "fb") await renderFb();
     else if (S.tab === "inbox") await renderInbox();
     else if (S.tab === "roster") await renderRoster();
@@ -2886,6 +3162,7 @@ function demoApi(path, opts){
       { id:3, kind:"taklif", kind_title:"💡 Taklif", from_role:"coord", to_role:"admin", group_title:"7-B sinf", user_name:"Karimova Dilnoza", text:"Ota-onalar majlisini shanba kuni o‘tkazsak, ko‘proq odam keladi.", created_at:"2026-10-28 17:05", answer:"Kelishildi, shanba 10:00.", answered_by:"Shoxinur", late:false, mine:false },
       { id:4, kind:"taklif", kind_title:"💡 Taklif", from_role:"parent", to_role:"coord", group_title:"5-A sinf", user_name:"Shoxinur", text:"Kitob o‘qish bo‘yicha oylik tanlov o‘tkazsak.", created_at:"2026-10-27 19:30", answer:"Ajoyib fikr, noyabrda boshlaymiz!", answered_by:"Tursunov Azizbek", late:false, mine:true }];
     if (p === "/api/feedback" ) { const b = opts.body; D.fb.unshift({ id:Date.now(), kind:b.kind, kind_title:FBK.find(x => x[0] === b.kind)[1], from_role:b.as_role, to_role:b.as_role === "coord" ? "admin" : b.to, group_title:"5-A sinf", user_name:"Shoxinur", text:b.text, created_at:"2026-10-30 14:30", answer:null, late:false, mine:true }); return wait({ ok:true }); }
+    D.fb.forEach(x => { if (!x.status) { x.status = x.answer ? "resolved" : "open"; x.status_title = x.answer ? "✅ Hal qilindi" : "🆕 Yangi"; } });
     if (p === "/api/feedback/mine") return wait({ items:D.fb.filter(x => x.mine) });
     if (p.endsWith("/answer")) { const x = D.fb.find(f => f.id === +p.split("/")[3]); x.answer = opts.body.text; x.answered_by = "Shoxinur"; return wait({ ok:true }); }
     const admin = q.get("scope") === "admin";
@@ -3021,7 +3298,11 @@ function demoApi(path, opts){
   if (p === "/api/school") {
     const per = q.get("period"), days = {day:1, week:3, month:28, all:58}[per], isDay = per === "day";
     const cls = [["5-A sinf",82,26,28,true],["3-B sinf",76,24,27,true],["7-V sinf",71,22,30,false],["4-A sinf",64,19,25,false],["9-B sinf",51,15,29,false],["1-V sinf",44,12,26,false]]
-      .map(([t,a,ac,pu,me],i) => ({ place:i+1, title:t, avg:a, active:ac, pupils:pu, pages:(900-i*110)*days/7|0, me }));
+      .map(([t,a,ac,pu,me],i) => ({ place:i+1, title:t, avg:a, active:ac, pupils:pu, pages:(900-i*110)*days/7|0, me,
+        median:a+2-i, min:Math.max(0,a-40), max:Math.min(100,a+18), active_pct:Math.round(ac*100/pu), dist:[Math.round(pu*a/400), Math.round(pu*.3), Math.round(pu*.2), Math.round(pu*(100-a)/250), pu-ac],
+        excellent:Math.round(pu*a/400), low:Math.round(pu*(100-a)/250), full_pct:a-12, coordinator:["Karimova Dilnoza","Karimova Dilnoza","Rahimov Bekzod","Nazarova Zebo","Umarova Gulnoza",null][i],
+        best:{ name:["Aliyeva Nodira","Ergasheva Laylo","Qodirov Islom","Tursunov Azizbek","Saidova Mohira","Valiyev Sanjar"][i], pct:Math.min(100,a+18) },
+        delta: per==="week"||per==="month" ? [4,-2,7,0,-5,3][i] : null, strong:D.tasks[i%2 ? 3 : 1], weak:D.tasks[i%2 ? 0 : 2] }));
     const ppl = [["Aliyeva Nodira","5-A sinf"],["Qodirov Islom","7-V sinf"],["Joxongirov Shohinur","5-A sinf"],["Ergasheva Laylo","3-B sinf"],["Tursunov Azizbek","4-A sinf"]];
     const L = (vals, fmt) => vals.map((v,j) => ({ name:ppl[j][0], cls:ppl[j][1], value:fmt(v), me:ppl[j][0]==="Joxongirov Shohinur" }));
     const tasks = D.tasks.map((t,i) => {
@@ -3031,14 +3312,20 @@ function demoApi(path, opts){
       if (isDay) return base;
       return { ...base, note:"eng ko‘p kun bajarganlar", leaders:L([days,days,days-1], x=>`${x} kun`), more: i===2 ? 4 : 0 };
     });
-    const top = ppl.map(([n,c],j) => ({ place:j+1, name:n, cls:c, pct:[100,96,93,89,86][j], pages:(60-j*6)*days, me:n==="Joxongirov Shohinur" }));
+    const NM = ["Karimov Sardor","Rahimova Zebo","Umarov Jasur","Nazarov Bobur","Saidova Mohira","Valiyev Sanjar","Xolmatova Dildora","Olimov Behruz","Yusupova Sevara","Ismoilov Doniyor","Azimova Kamola","Berdiyev Otabek","Hamidova Nilufar","Rustamov Jahongir","Sobirova Shahzoda"];
+    const top = [...ppl, ...NM.map((n,j) => [n, cls[j%6].title])].map(([n,c],j) => ({ place:j+1, name:n, cls:c, pct:Math.max(8,[100,96,93,89,86][j] ?? 86-(j-4)*4), pages:Math.max(0,(60-j*4))*days, submitted:Math.max(1,days-(j%3)), full:Math.max(0,days-j%5-1), delta: per==="week"||per==="month" ? [6,-3,0,9,2,-1,4][j%7] : null, me:n==="Joxongirov Shohinur" }));
+    tasks.forEach((t,i) => { if (isDay && i > 0 && i !== 4) return; t.rate = [72,88,64,91,58,79][i] ?? 70; t.classes = cls.map((c,j) => ({ title:c.title, pct:Math.max(10, t.rate + 14 - j*6 - (i*j)%7), me:c.me })).sort((a,b)=>b.pct-a.pct); });
+    const pro = { median:68, dist:[38,52,31,27,17], bands:["a’lo","yaxshi","o‘rta","past","0%"], excellent:38, low:44, perfect:11, full_pct:61, active_pct:72,
+      prev_label: per==="week" ? "o‘tgan hafta" : per==="month" ? "o‘tgan oy" : null, prev_avg: 62, delta: per==="week"||per==="month" ? 3 : null, up:64, down:39, class_avg_spread:[44,82] };
+    const improved = per==="week"||per==="month" ? NM.slice(0,6).map((n,j) => ({ name:n, cls:cls[j%6].title, pct:80-j*5, delta:24-j*3, me:false })) : [];
+    const class_best = byTitle(cls).map((c,j) => ({ title:c.title, name:c.title==="5-A sinf" ? "Aliyeva Nodira" : NM[j], pct:Math.min(100,c.avg+18), ties: j===1 ? 2 : 0, me:false }));
     const mine = { classes_total:cls.length,
       classes:[{ place:1, title:"5-A sinf", pupils:28, active:26, avg:82, pages:cls[0].pages }, { place:2, title:"3-B sinf", pupils:27, active:24, avg:76, pages:cls[1].pages }],
       children:[
         { name:"Joxongirov Shohinur", cls:"5-A sinf", place:23, total:165, pct:isDay?86:74, submitted:days, full:Math.round(days*.74), done:6, of:7, wake:isDay?"5:30":"5:40", wake_place:12, wake_total:140, pages:35*days, pages_place:18, pages_total:150, class_place:1, class_place_in:4, class_size:28 },
         { name:"Joxongirova Madina", cls:"3-B sinf", place:41, total:165, pct:isDay?71:62, submitted:days, full:Math.round(days*.62), done:5, of:7, wake:null, wake_place:null, wake_total:140, pages:12*days, pages_place:77, pages_total:150, class_place:2, class_place_in:9, class_size:27 }] };
     return wait({ mine, period:per, label:{ day:"Bugun", week:"Shu hafta, 26-oktabr – 28-oktabr", month:"Oktabr 2026", all:"Umumiy, 1-sentabrdan beri" }[per], days,
-      totals:{ pupils:165, classes:6, active:118, avg:65, pages:cls.reduce((a,c)=>a+c.pages,0) }, classes:cls, top, tasks,
+      totals:{ pupils:165, classes:6, active:118, avg:65, pages:cls.reduce((a,c)=>a+c.pages,0) }, classes:cls, top, tasks, pro, improved, class_best, ranked_total:top.length,
       books:{ total: isDay ? 3 : 41, more:0, leaders:[{ name:"Ergasheva Laylo", cls:"3-B sinf", value:"4 ta kitob", me:false },{ name:"Joxongirov Shohinur", cls:"5-A sinf", value:"3 ta kitob", me:true },{ name:"Qodirov Islom", cls:"7-V sinf", value:"3 ta kitob", me:false }] } });
   }
   if (p === "/api/admin/report" && (opts.method||"GET") === "GET") {
