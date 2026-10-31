@@ -1064,6 +1064,7 @@ async def books_of(person) -> dict:
     out = {"reading": [], "want": [], "done": []}
     for b in rows:
         x = {k: b[k] for k in ("id", "title", "author", "pages", "current", "status", "started", "due", "finished", "rating")}
+        x["created"] = (b["created_at"] or "")[:10]
         x["has_notes"] = bool(b["summary"])
         x["author"] = x["author"] or ""
         if b["status"] == "reading":
@@ -2063,6 +2064,7 @@ async def f_library(request, body):
             us = next((u for u in ustoz_rows if same(r, u)), None) if lst != "ustoz" else None
             items.append({"id": r["id"], "title": r["title"], "author": r["author"] or "", "pages": r["pages"], "note": r["note"] or "",
                           "place": r["place"] or "", "who": who, "by": r["created_by"], "can_del": is_manager(uid) or r["created_by"] == uid,
+                          "created": (r["created_at"] or "")[:10], "pos": r["pos"] or 0,
                           "can_edit": uid in ALL_IDS, "home": bool(hm) if lst != "home" else None, "home_place": (hm["place"] or "") if hm else "",
                           "home_id": hm["id"] if hm else None, "ustoz": bool(us) if lst != "ustoz" else None, "ustoz_id": us["id"] if us else None})
         out[lst] = items
