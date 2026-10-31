@@ -151,6 +151,7 @@ class FamDB:
 
     def __init__(self):
         self.pg = self.lite = None
+        self.ver = 0   # har bir yozuvda oshadi — GET javoblar keshi shunga bog'lanadi
 
     async def connect(self, url: str = None):
         url = DATABASE_URL if url is None else url
@@ -213,6 +214,7 @@ class FamDB:
         return rows[0] if rows else None
 
     async def execute(self, sql, *a):
+        self.ver += 1
         if self.pg:
             async with self.pg.acquire() as c:
                 await c.execute(self._pg(sql), *a)
@@ -222,6 +224,7 @@ class FamDB:
 
     async def insert(self, sql, *a) -> int:
         """INSERT ... RETURNING id"""
+        self.ver += 1
         if self.pg:
             return (await self.fetchrow(sql, *a))["id"]
         cur = await self.lite.execute(sql, a)
@@ -435,6 +438,13 @@ class FamError(Exception):
         self.data = data or {}
 
 
+# GET javoblar keshi: bazaga biror yozuv bo'lmaguncha (db.ver) va 5 daqiqagacha bir xil so'rovga
+# qayta hisoblamasdan javob beradi — bo'limdan bo'limga o'tish tezlashadi. motiv vaqtga bog'liq, keshlanmaydi.
+_rc: dict = {}
+RC_TTL = 300
+RC_SKIP = ("/fapi/motiv",)
+
+
 def api(fn):
     async def wrapper(request: web.Request):
         try:
@@ -448,6 +458,12 @@ def api(fn):
             if data.user.id not in ALL_IDS:
                 raise FamError("Bu ilova faqat oila a’zolari uchun.", 403)
             request["uid"] = data.user.id
+            rck = None
+            if request.method == "GET" and request.path not in RC_SKIP:
+                rck = (data.user.id, request.path_qs)
+                e = _rc.get(rck)
+                if e and e[0] == db.ver and e[1] == d_iso(today()) and time.time() - e[2] < RC_TTL:
+                    return web.Response(text=e[3], content_type="application/json", headers={"X-Cache": "hit"})
             m = _members.get(data.user.id)
             if m is not None and not m.get("name"):
                 m["name"] = (data.user.first_name or "")[:40] or "A’zo"
@@ -473,13 +489,23 @@ def api(fn):
                         tok = _day_ctx.set(ad)
                 except ValueError:
                     pass
+            v0 = db.ver
             try:
                 res = await fn(request, body)
             finally:
                 if tok is not None:
                     _day_ctx.reset(tok)
+            if db.ver != v0:
+                rck = None   # handler o'zi yozuv qildi (masalan yangi yutuq belgilandi) — bu javob keshlanmaydi
             if opk:
                 await db.execute("INSERT INTO sent(key, day) VALUES(?, ?) ON CONFLICT DO NOTHING", opk, d_iso(now().date()))
+            if rck is not None:
+                txt = json.dumps(res)
+                if len(_rc) > 600:
+                    for k_ in [k for k, v in _rc.items() if v[0] != db.ver]:
+                        _rc.pop(k_, None)
+                _rc[rck] = (db.ver, d_iso(today()), time.time(), txt)
+                return web.Response(text=txt, content_type="application/json")
             return web.json_response(res)
         except FamError as e:
             return web.json_response({**e.data, "error": str(e)}, status=e.status)
@@ -3971,6 +3997,10 @@ async def tick(bot: Bot):
     d = n.date()
     iso = d_iso(d)
     hm = n.strftime("%H:%M")
+    try:
+        await db.fetchrow("SELECT 1 AS x")   # ulanishni iliq tutish (Neon uxlab qolmasin, pool ulanishi uzilmasin)
+    except Exception:
+        log.exception("DB keep-alive")
     try:
         await tick_v7(bot, n)
     except Exception:
