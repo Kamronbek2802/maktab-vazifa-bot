@@ -191,7 +191,20 @@ nav button{font-size:11px}nav button i{font-size:19px}
 .qpk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.qpk button{padding:14px 6px;border-radius:14px;border:1px solid var(--line);background:var(--sheet);display:flex;flex-direction:column;align-items:center}.qpk small{font-size:11px;color:var(--ink-3)}
 .goal.once .top{align-items:center;gap:10px}.goal.once .chk{width:30px;height:30px}.goal.once.reached .chk{background:var(--ok);border-color:var(--ok)}.goal.once.reached .t{text-decoration:line-through;color:var(--ink-3)}
 .kpis.k4{grid-template-columns:repeat(4,1fr)}.kpis.k4 .kpi{padding:8px 9px}.kpis.k4 .kpi b{font-size:19px}
-.item.wkr{border-left:4px solid var(--q)}.wst{width:28px;height:28px;flex:none;border-radius:50%;font-size:17px;color:var(--q);display:grid;place-items:center}.wst.done{color:var(--ok)}
+.item.wkr{border-left:4px solid var(--q)}.wst.wait{color:#C98419}
+.wsec{font-size:12.5px;font-weight:600;color:var(--ink-2);margin:12px 4px 6px;text-transform:uppercase;letter-spacing:.03em}.wsec small{color:var(--ink-3);font-weight:500}
+.topw{border:1px solid color-mix(in srgb,#E3A008 45%,transparent)}
+.kb{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 8px;padding:0 16px 4px;scroll-snap-type:x mandatory}.kb::-webkit-scrollbar{display:none}
+.kbc{flex:0 0 76%;max-width:300px;background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:8px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px}
+.kbh{font-weight:600;font-size:13px;padding:2px 4px}.kbh small{color:var(--ink-3);font-weight:500}
+.kbi{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--q);border-radius:10px;padding:8px 10px}
+.kbi b{font-weight:500;font-size:14px}.kbi span{font-size:12px;color:var(--ink-3)}
+.cl{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.cl label{display:flex;gap:10px;align-items:flex-start;padding:7px 2px;border-bottom:1px solid var(--line)}
+.cl input{width:20px;height:20px;flex:none;margin-top:1px}.cl input:checked+span{text-decoration:line-through;color:var(--ink-3)}
+.bkrow{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.bkrow .bi{flex:1;min-width:0}.bkrow .bi b{display:block;font-weight:500}
+.bkrow .bi small{color:var(--ink-3);font-size:12px}.bkrow input{width:84px;flex:none;text-align:center}
+.dupw{background:color-mix(in srgb,#E3A008 12%,var(--card));border:1px solid color-mix(in srgb,#E3A008 40%,transparent);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:13.5px}
+.sugg{display:flex;flex-direction:column;gap:4px;margin:6px 0}.sugg button{text-align:left;padding:7px 10px;border:1px dashed var(--line);border-radius:10px;font-size:13.5px}.sugg small{color:var(--ink-3)}.wst{width:28px;height:28px;flex:none;border-radius:50%;font-size:17px;color:var(--q);display:grid;place-items:center}.wst.done{color:var(--ok)}
 .mx{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}.mq{background:var(--sheet);border:1px solid var(--line);border-top:4px solid var(--q);border-radius:14px;padding:9px 10px;min-height:120px;display:flex;flex-direction:column;gap:4px}
 .mq b{font-size:12.5px}.mq small{font-size:11px;color:var(--ink-3)}.mq button{text-align:left;font-size:12.5px;padding:5px 7px;border-radius:8px;background:var(--paper)}
 .wqs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.wqs button{text-align:left;padding:8px 10px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--q);background:var(--sheet)}.wqs b{display:block;font-size:12.5px}.wqs small{font-size:11px;color:var(--ink-3)}
@@ -353,7 +366,7 @@ async function api(path, body){
     throw new Error("Internet yo‘q va bu sahifa hali saqlanmagan");
   }
   const j = await r.json().catch(() => ({ error:"Server javob bermadi" }));
-  if (!r.ok) throw new Error(j.error || "Xatolik");
+  if (!r.ok) { const e = new Error(j.error || "Xatolik"); e.data = j; e.status = r.status; throw e; }
   if (NET.off) { NET.off = false; NET.at = null; netBar(); flushQ(); }
   if (!body) { cachePut(path, j); return overlay(path, j); }
   return j;
@@ -539,8 +552,29 @@ function fxRow(x, canLog){
       <span class="fbar"><i style="width:${pct}%"></i></span></span></button>
     ${canLog ? `<button class="fxp" data-fxp="${esc(x.key)}" data-v="${x.key === "book" ? 5 : step}" aria-label="Qo‘shish">+${x.key === "book" ? 5 : step === 1 ? "" : step}</button>` : ""}</div>`;
 }
-function fxLog(x, user, after){
-  const isBook = x.key === "book";
+function bookLog(x, user, after, reading){
+  if (!reading || !reading.length) { toast("Avval Kitob bo‘limida o‘qilayotgan kitob qo‘shing"); S.tab = "books"; render(); return; }
+  sheet(`<h3>📚 Bugun nima o‘qidingiz?<button data-close aria-label="Yopish">✕</button></h3>
+    <p class="note" style="margin:0 0 4px">Bugun: ${nf(x.count)} / ${nf(x.target)} bet. Qaysi kitobdan necha bet o‘qiganingizni yozing — bir nechta kitob bo‘lsa, har biriga alohida.</p>
+    ${reading.map(b => `<div class="bkrow"><div class="bi"><b>${esc(b.title)}</b><small>${b.current}/${b.pages || "?"} bet${b.today ? ` · bugun ${b.today} bet` : ""}</small><small class="bnx" data-bn="${b.id}"></small></div>
+      <input type="number" inputmode="numeric" min="0" placeholder="0" data-bk="${b.id}" ${reading.length === 1 ? `value="${Math.max(1, x.target - x.count) || 10}"` : ""}></div>`).join("")}
+    <div class="rowx tot"><span>Jami</span><b id="bkT">0 bet</b></div>
+    <div class="acts"><button class="btn" id="bkS">Saqlash</button></div>`);
+  const upd = () => { let t = 0; document.querySelectorAll("[data-bk]").forEach(i => { const v = Math.max(0, +i.value || 0), b = reading.find(y => y.id === +i.dataset.bk); t += v;
+      const nx = document.querySelector(`[data-bn="${b.id}"]`); nx.textContent = v ? ` → ${Math.min(b.pages || 1e9, b.current + v)}-betga yetasiz${b.pages && b.current + v >= b.pages ? " · 🎉 tugaydi" : ""}` : ""; });
+    $("#bkT").textContent = `${t} bet`; };
+  document.querySelectorAll("[data-bk]").forEach(i => i.oninput = upd); upd();
+  setTimeout(() => { const f = document.querySelector("[data-bk]"); if (f) f.focus(); }, 250);
+  $("#bkS").onclick = async () => {
+    const books = [...document.querySelectorAll("[data-bk]")].map(i => ({ book_id:+i.dataset.bk, delta:+i.value || 0 })).filter(y => y.delta > 0);
+    if (!books.length) { toast("Necha bet o‘qiganingizni yozing"); return; }
+    try { const r = await api("/fapi/fixed/log", { key:"book", user, books }); closeSheet(); haptic("medium");
+      toast(r.done ? "Barakalla! Kitob o‘qib tugatildi 📗" : `Saqlandi: ${books.reduce((s_, y) => s_ + y.delta, 0)} bet`); after(); } catch(e){ toast(e.message); }
+  };
+}
+function fxLog(x, user, after, reading){
+  if (x.key === "book") return bookLog(x, user, after, reading);
+  const isBook = false;
   sheet(`<h3>${x.icon} ${esc(x.title)}<button data-close aria-label="Yopish">✕</button></h3>
     <p class="note" style="margin:0 0 8px">${x.period === "week" ? "Bu hafta" : "Bugun"}: ${nf(x.count)} / ${nf(x.target)} ${esc(x.unit || "")}${x.extra ? ` · +${nf(x.extra)} ziyoda` : ""}. Me’yordan ortig‘i ziyoda bo‘lib yoziladi.</p>
     ${isBook ? `<span class="lbl" style="margin-top:0">Necha bet o‘qidingiz (qo‘shiladi)?</span><input id="fxV" type="number" inputmode="numeric" min="1" value="${Math.max(1, x.target - x.count) || 10}">`
@@ -593,12 +627,12 @@ async function fixedCard(user, canLog, opts = {}){
       const x = items.find(i => i.key === b.dataset.fxp);
       if (x.key === "quran") { quranSheet(user, { pos:f.quran_pos, norm:x.target, ranges:f.quran_ranges }, after); return; }
       if (x.key === "qazo") { qazoPick(user, after); return; }
-      if (x.key === "book" && f.reading.length !== 1) { fxLog(x, user, after); return; }
+      if (x.key === "book" && f.reading.length !== 1) { fxLog(x, user, after, f.reading); return; }
       try { const r = await api("/fapi/fixed/log", { key:x.key, user, delta:+b.dataset.v }); haptic("medium");
         if (r.done) toast("Barakalla! Kitob o‘qib tugatildi 📗"); else if (x.common) toast("Belgilandi — ikkalangizda ham ✓"); else if (x.key !== "book" && x.count + +b.dataset.v > x.target) toast(`+${nf(x.count + +b.dataset.v - x.target)} ziyoda`); after(); } catch(e){ toast(e.message); }
     });
     document.querySelectorAll("[data-fxo]").forEach(b => b.onclick = () => { const x = items.find(i => i.key === b.dataset.fxo); if (!canLog && !x.common) return;
-      if (x.key === "quran") quranSheet(user, { pos:f.quran_pos, norm:x.target, ranges:f.quran_ranges }, after); else if (x.key === "qazo") qazoPick(user, after); else if (x.key !== "prayers") fxLog(x, user, after); });
+      if (x.key === "quran") quranSheet(user, { pos:f.quran_pos, norm:x.target, ranges:f.quran_ranges }, after); else if (x.key === "qazo") qazoPick(user, after); else if (x.key !== "prayers") fxLog(x, user, after, f.reading); });
     const he = $("#habEdit"); if (he) he.onclick = () => openHabits(after);
     document.querySelectorAll("[data-prk]").forEach(b => b.onclick = async () => { const on = !b.classList.contains("on");
       try { await api("/fapi/prayer", { user, day:FX_DAY, prayer:b.dataset.prk, ok:on }); haptic(on ? "medium" : "light"); after(); } catch(e){ toast(e.message); } });
@@ -816,7 +850,7 @@ async function renderBooks(){
   const body = S.bkTab === "reading" ? (reading || `<div class="empty"><b>Hozir o‘qilayotgan kitob yo‘q</b>${ed ? "«＋ Kitob» bilan qo‘shing yoki «O‘qimoqchi»dan boshlang." : ""}</div>`)
     : S.bkTab === "want" ? (B.want.length ? `<div class="list">${B.want.map(b => `<div class="item"><div class="body"><div class="t">${esc(b.title)}</div>
         <div class="meta">${b.author ? esc(b.author) : ""}${b.pages ? `<span>${b.pages} bet</span>` : ""}</div></div>
-        ${ed ? `<button class="btn ghost sm" data-bstart="${b.id}">Boshlash</button><button data-bdel="${b.id}" aria-label="O‘chirish" style="color:var(--ink-3);padding:6px">✕</button>` : ""}</div>`).join("")}</div>` : `<div class="empty"><b>Ro‘yxat bo‘sh</b>«Ustoz tavsiyasi» yoki «Oila kutubxonasi»dan qo‘shing.</div>`)
+        ${ed ? `<button class="btn ghost sm" data-bstart="${b.id}">Boshlash</button><button data-bedw="${b.id}" aria-label="Tahrirlash" style="padding:6px">✏️</button><button data-bdel="${b.id}" aria-label="O‘chirish" style="color:var(--ink-3);padding:6px">✕</button>` : ""}</div>`).join("")}</div>` : `<div class="empty"><b>Ro‘yxat bo‘sh</b>«Ustoz tavsiyasi» yoki «Oila kutubxonasi»dan qo‘shing.</div>`)
     : S.bkTab === "done" ? (B.done.length ? `<div class="list">${B.done.map(b => `<button class="item done" data-bn="${b.id}" style="width:100%;text-align:left"><div class="chk">✓</div><div class="body"><div class="t" style="text-decoration:none">${esc(b.title)}${b.rating ? ` <span class="strs">${"★".repeat(b.rating)}</span>` : ""}${b.has_notes ? " 📝" : ""}</div>
         <div class="meta">${b.author ? esc(b.author) + " · " : ""}${b.pages ? b.pages + " bet · " : ""}${fmtD(b.finished)}</div></div><em class="nx">›</em></button>`).join("")}</div><p class="note">Kitobni bosing — baho, xulosa va iqtiboslar.</p>` : `<div class="empty"><b>Hali o‘qib tugatilgan kitob yo‘q</b></div>`)
     : libList(S.bkTab);
@@ -829,6 +863,7 @@ async function renderBooks(){
   bindHeader(); fx.bind(render);
   document.querySelectorAll("[data-spu]").forEach(b => b.onclick = () => { S.spUser = +b.dataset.spu; haptic(); render(); });
   document.querySelectorAll("[data-bt]").forEach(b => b.onclick = () => { S.bkTab = b.dataset.bt; haptic(); render(); });
+  S._done = B.done;
   document.querySelectorAll("[data-bn]").forEach(b => b.onclick = () => openNotes(+b.dataset.bn));
   document.querySelectorAll("[data-bpage]").forEach(b => b.onclick = () => {
     const bk = B.reading.find(x => x.id === +b.dataset.bpage);
@@ -845,6 +880,7 @@ async function renderBooks(){
   document.querySelectorAll("[data-bdel]").forEach(b => b.onclick = async () => { if (await confirmBox("Ro‘yxatdan o‘chirilsinmi?")) { await api("/fapi/book", { id:+b.dataset.bdel, delete:true }); render(); } });
   document.querySelectorAll("[data-bstart]").forEach(b => b.onclick = () => openBook(B.want.find(x => x.id === +b.dataset.bstart), "start"));
   document.querySelectorAll("[data-bedit]").forEach(b => b.onclick = () => openBook(B.reading.find(x => x.id === +b.dataset.bedit), "edit"));
+  document.querySelectorAll("[data-bedw]").forEach(b => b.onclick = () => openBook({ ...B.want.find(x => x.id === +b.dataset.bedw), status:"want" }, "edit"));
   document.querySelectorAll("[data-lw]").forEach(b => b.onclick = async () => { try { await api("/fapi/library", { id:+b.dataset.lw, want:true, user:S.spUser }); haptic("medium"); toast("«O‘qimoqchi»ga qo‘shildi"); render(); } catch(e){ toast(e.message); } });
   document.querySelectorAll("[data-lr]").forEach(b => b.onclick = async () => { try { await api("/fapi/library", { id:+b.dataset.lr, read:true, user:S.spUser }); haptic("medium"); toast("«O‘qilgan»ga qo‘shildi"); render(); } catch(e){ toast(e.message); } });
   document.querySelectorAll("[data-ld]").forEach(b => b.onclick = async () => { if (await confirmBox("Ro‘yxatdan o‘chirilsinmi?")) { await api("/fapi/library", { id:+b.dataset.ld, delete:true }); render(); } });
@@ -866,16 +902,42 @@ function dueHint(pages, cur, due){
   const days = Math.round((parse(due) - parse(S.today)) / 864e5) + 1, left = Math.max(0, pages - (cur || 0));
   return days > 0 ? `🎯 Kuniga ≈ ${Math.ceil(left / days)} bet o‘qish kerak (${days} kun)` : "Sana bugundan keyin bo‘lsin";
 }
+async function bookSave(body, retry){
+  try { await api("/fapi/book", body); return true; }
+  catch(e){
+    if (e.status === 409 && e.data && e.data.dupes) {
+      const x = e.data.dupes[0];
+      if (await confirmBox(`«${x.title}»${x.author ? ` — ${x.author}` : ""} ro‘yxatingizda bor (${x.status_name}).\n\nBu boshqa kitob (boshqa jild/nashr) bo‘lsa — baribir saqlansinmi?`)) return bookSave({ ...body, force:true });
+      return false;
+    }
+    toast(e.message); return false;
+  }
+}
+function bookCheck(el, user, exclude){
+  /* nom yozilayotganda: o'zida bor-yo'qligi va oila kutubxonasi / tavsiyalardan tayyor ma'lumot */
+  const t = $("#bT"), a = $("#bA"), box = el.querySelector("#bChk"); if (!t || !box) return;
+  const run = async () => {
+    const q = t.value.trim(); if (q.length < 3) { box.innerHTML = ""; return; }
+    let r; try { r = await api(`/fapi/book/check?user=${user}&title=${encodeURIComponent(q)}&author=${encodeURIComponent(a.value)}${exclude ? `&id=${exclude}` : ""}`); } catch(e){ return; }
+    if (t.value.trim() !== q) return;
+    box.innerHTML = (r.dupes.length ? `<div class="dupw">⚠️ <b>Ro‘yxatingizda bor:</b> ${r.dupes.map(x => `«${esc(x.title)}»${x.author ? ` — ${esc(x.author)}` : ""} <small>(${x.status_name})</small>`).join("; ")}</div>` : "")
+      + (r.suggest.length && !r.dupes.length ? `<div class="sugg">${r.suggest.map((x, i) => `<button data-sg="${i}"><b>${esc(x.title)}</b>${x.author ? ` — ${esc(x.author)}` : ""}${x.pages ? ` · ${x.pages} bet` : ""} <small>· ${esc(x.src)}</small></button>`).join("")}</div>` : "");
+    box.querySelectorAll("[data-sg]").forEach(b => b.onclick = () => { const x = r.suggest[+b.dataset.sg]; t.value = x.title; if (x.author) a.value = x.author; const n = $("#bN"); if (x.pages && n && !n.value) { n.value = x.pages; n.dispatchEvent(new Event("input")); } box.innerHTML = ""; run(); });
+  };
+  const deb = () => { clearTimeout(t._t); t._t = setTimeout(run, 300); };
+  t.addEventListener("input", deb); a.addEventListener("input", deb);
+}
 function openBook(b, mode){
   let status = mode === "new" ? "reading" : "reading";
   const quick = [[7,"1 hafta"],[14,"2 hafta"],[30,"1 oy"]];
   const el = sheet(`<h3>${mode === "new" ? "Yangi kitob" : mode === "start" ? "O‘qishni boshlash" : "Kitobni o‘zgartirish"}<button data-close aria-label="Yopish">✕</button></h3>
     ${mode === "start" ? `<p style="font-weight:600;margin-bottom:4px">${esc(b.title)}</p>` : `<input id="bT" maxlength="150" placeholder="Kitob nomi" value="${esc(b ? b.title : "")}" style="margin-bottom:8px">
-    <input id="bA" maxlength="100" placeholder="Muallif (ixtiyoriy)" value="${esc(b ? b.author : "")}">`}
+    <input id="bA" maxlength="100" placeholder="Muallif (ixtiyoriy)" value="${esc(b ? b.author : "")}"><div id="bChk"></div>`}
     ${mode === "new" ? `<span class="lbl">Holati</span><div class="seg" style="margin:0"><button data-bs="reading" aria-pressed="true">Hozir o‘qiyapman</button><button data-bs="want" aria-pressed="false">O‘qimoqchiman</button></div>` : ""}
     <div class="two"><div><span class="lbl">Kitob necha bet</span><input id="bN" type="number" inputmode="numeric" min="1" value="${b && b.pages ? b.pages : ""}" placeholder="320"></div>
       <div id="bCw" ${mode === "new" ? "" : 'style="display:none"'}><span class="lbl">Hozir qaysi betda</span><input id="bC" type="number" inputmode="numeric" min="0" value="0"></div></div>
-    <div id="bDw"><span class="lbl">Qachongacha tugatish kerak</span><input id="bD" type="date" min="${S.today}" value="${b && b.due ? b.due : ""}">
+    ${mode === "edit" && b.status === "done" ? `<span class="lbl">Tugatilgan sana</span><input id="bF" type="date" max="${S.today}" value="${b.finished || ""}">` : ""}
+    <div id="bDw" ${mode === "edit" && b.status && b.status !== "reading" ? 'style="display:none"' : ""}><span class="lbl">Qachongacha tugatish kerak</span><input id="bD" type="date" min="${S.today}" value="${b && b.due ? b.due : ""}">
       <div class="mini">${quick.map(([n, l]) => `<button data-q="${n}">${l}</button>`).join("")}</div>
       <div class="hint" id="bH"></div></div>
     <div class="acts">${mode === "edit" ? `<button class="btn danger" id="bX">O‘chirish</button>` : ""}<button class="btn" id="bS">Saqlash</button></div>`);
@@ -887,11 +949,14 @@ function openBook(b, mode){
   upd();
   $("#bS").onclick = async () => {
     const body = mode === "start" ? { id:b.id, start:true, pages:$("#bN").value, due:$("#bD").value }
-      : mode === "edit" ? { id:b.id, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, due:$("#bD").value }
+      : mode === "edit" ? { id:b.id, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, due:$("#bD").value, finished:$("#bF") ? $("#bF").value : undefined }
       : { user:S.spUser, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, status, current:$("#bC").value, due:status === "reading" ? $("#bD").value : "" };
-    try { await api("/fapi/book", body); closeSheet(); haptic("medium"); toast("Saqlandi"); render(); } catch(e){ toast(e.message); }
+    if (mode === "start") { try { await api("/fapi/book", body); } catch(e){ toast(e.message); return; } }
+    else if (!await bookSave(body)) return;
+    closeSheet(); haptic("medium"); toast("Saqlandi"); render();
   };
   if (mode === "edit") $("#bX").onclick = async () => { if (await confirmBox("Kitob o‘chirilsinmi?")) { await api("/fapi/book", { id:b.id, delete:true }); closeSheet(); render(); } };
+  if (mode !== "start") bookCheck(el, S.spUser, mode === "edit" ? b.id : null);
 }
 function openNorms(d){
   const N = d.norms;
@@ -1222,7 +1287,7 @@ function openSettings(){
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <button class="btn ghost" id="xBk" style="width:100%;margin-top:10px">🗄 Zaxira nusxa (Excel) olish</button>
-    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 10 · 31.10.2026</p>
+    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 11 · 31.10.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xBk").onclick = async () => { try { await api("/fapi/backup", {}); toast("Fayl bot orqali yuborildi 📩"); } catch(e){ toast(e.message); } };
@@ -1417,7 +1482,8 @@ async function renderDates(){
   const d = await api("/fapi/dates");
   const when = x => x.in === 0 ? `<b class="tod">Bugun</b>` : x.in > 0 ? `${x.in} kundan keyin` : `<span style="color:var(--bad)">${-x.in} kun o‘tdi</span>`;
   $("#app").innerHTML = header("Oila", "Maqsadlar va muhim sanalar") + subSeg(GO_SUB, "dates", "gos") + `
-    <div class="card hero hj"><div class="hr"><div><span class="cap">Hijriy sana</span><b class="big3">${esc(d.hijri)}</b></div>${d.can_manage ? `<button class="lnk" id="hjSet" aria-label="Tuzatish">⚙️</button>` : ""}</div>
+    <div class="card hero hj"><div class="hr"><div><span class="cap">Bugun · ${WDL[(parse(S.today).getDay() + 6) % 7]}</span><b class="big3">${fmtY(S.today)}</b>
+      <span class="note" style="margin:2px 0 0;display:block">🌙 ${esc(d.hijri)} (hijriy)</span></div>${d.can_manage ? `<button class="lnk" id="hjSet" aria-label="Tuzatish">⚙️</button>` : ""}</div>
       ${d.events.slice(0, 4).map(e => `<div class="rowx"><span>${e.icon} ${esc(e.title)}</span><span class="note" style="margin:0">${e.in === 0 ? "bugun" : e.in === 1 ? "ertaga" : `${e.in} kun · ${fmtD(e.day)}`}</span></div>`).join("")}</div>
     ${d.items.length ? `<div class="list">${d.items.map(x => `<div class="item dt"><span class="eic" style="background:var(--paper)">${x.icon}</span>
         <button class="body" data-de="${x.id}"><div class="t">${x.private ? "🔒 " : ""}${esc(x.title)}</div><div class="meta"><span>${x.kind === "visit" ? `har ${x.every} kunda${x.last ? ` · oxirgisi ${fmtD(x.last)}` : ""}` : `${x.day}-${MONTHS[x.month]}${x.years ? ` · ${x.years} ${x.kind === "birthday" ? "yosh" : "yil"}` : ""}`}</span></div></button>
@@ -1521,20 +1587,27 @@ function contactForm(x, d){
   };
   if (x) $("#cDel").onclick = async () => { if (await confirmBox("Kontakt o‘chirilsinmi?")) { await api("/fapi/contact", { id:x.id, delete:true }); closeSheet(); render(); } };
 }
+const WDL = ["dushanba","seshanba","chorshanba","payshanba","juma","shanba","yakshanba"];
 function dateForm(x, d){
   if (x && !x.can_edit) { toast("Sanani kiritgan odam yoki Menejer o‘zgartiradi"); return; }
-  const st = { kind:x ? x.kind : "birthday", before:x ? x.before : 1 };
+  const st = { kind:x ? x.kind : "birthday", before:x ? x.before : 0 };
   const dv = x && x.month ? `${x.year || 2000}-${String(x.month).padStart(2, "0")}-${String(x.day).padStart(2, "0")}` : "";
   const el = sheet(`<h3>${x ? "Sanani o‘zgartirish" : "Yangi muhim sana"}<button data-close aria-label="Yopish">✕</button></h3>
     <input id="dT" maxlength="100" placeholder="Masalan: Onamning tug‘ilgan kuni" value="${esc(x ? x.title : "")}">
     <div class="seg" style="margin:10px 0 0;flex-wrap:wrap">${Object.entries(d.kinds).map(([k, [i, l]]) => `<button data-dk="${k}" aria-pressed="${st.kind === k}">${i} ${l.split(" / ")[0]}</button>`).join("")}</div>
-    <div id="dYear"><div class="two"><div><span class="lbl">Sana</span><input id="dD" type="date" value="${dv}"></div><div><span class="lbl">Ogohlantirish</span><select id="dB">${[[0,"o‘sha kuni"],[1,"1 kun oldin"],[3,"3 kun oldin"],[7,"1 hafta oldin"]].map(([v, l]) => `<option value="${v}" ${st.before === v ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
+    <div id="dYear"><div class="two"><div><span class="lbl">Sana</span><input id="dD" type="date" value="${dv}"></div><div><span class="lbl">Ogohlantirish</span><select id="dB">${[[0,"o‘sha kuni (tavsiya)"],[1,"1 kun oldin"],[3,"3 kun oldin"],[7,"1 hafta oldin"],[14,"2 hafta oldin"]].map(([v, l]) => `<option value="${v}" data-l="${l}" ${st.before === v ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
+      <div class="hint" id="dBh"></div>
       <label class="both"><input type="checkbox" id="dY" ${!x || x.year ? "checked" : ""}> Yili ma’lum (yoshi / necha yil bo‘lgani ko‘rsatiladi)</label></div>
     <div id="dVisit"><div class="two"><div><span class="lbl">Har necha kunda</span><input id="dE" type="number" inputmode="numeric" min="1" max="365" value="${x && x.every ? x.every : 7}"></div><div><span class="lbl">Oxirgi marta</span><input id="dL" type="date" value="${x && x.last ? x.last : S.today}" max="${S.today}"></div></div></div>
     ${!x || x.by === S.me.id ? `<label class="both"><input type="checkbox" id="dP" ${x && x.private ? "checked" : ""}> 🔒 Maxfiy — faqat o‘zim ko‘raman</label>` : ""}
     <div class="acts">${x ? `<button class="btn danger" id="dDel">O‘chirish</button>` : ""}<button class="btn" id="dS">Saqlash</button></div>`);
   const sync = () => { $("#dYear").style.display = st.kind === "visit" ? "none" : ""; $("#dVisit").style.display = st.kind === "visit" ? "" : "none"; };
   el.querySelectorAll("[data-dk]").forEach(b => b.onclick = () => { st.kind = b.dataset.dk; el.querySelectorAll("[data-dk]").forEach(y => y.setAttribute("aria-pressed", y === b)); sync(); }); sync();
+  /* ogohlantirish variantlarida aniq sana: keyingi yilgi takrorlanishi bo'yicha */
+  const remD = () => { const v = $("#dD").value; let nx = null;
+    if (v) { const [, m, dd] = v.split("-").map(Number), ty = +S.today.slice(0, 4); nx = `${ty}-${String(m).padStart(2, "0")}-${String(dd).padStart(2, "0")}`; if (nx < S.today) nx = `${ty + 1}${nx.slice(4)}`; }
+    const h = $("#dBh"); if (h) h.textContent = nx ? `🔔 Eslatma ${fmtY(addDays(nx, -+$("#dB").value))} ertalab keladi${+$("#dB").value ? "" : " — aynan o‘sha kuni"}` : ""; };
+  $("#dD").addEventListener("input", remD); $("#dD").addEventListener("change", remD); $("#dB").addEventListener("change", remD); remD();
   $("#dS").onclick = async () => { try { await api("/fapi/date", { id:x ? x.id : null, title:$("#dT").value, kind:st.kind, date:$("#dD").value, year_known:$("#dY").checked, before:$("#dB").value, every:$("#dE").value, last:$("#dL").value, private:!!($("#dP") && $("#dP").checked) });
     closeSheet(); haptic("medium"); toast("Saqlandi"); render(); } catch(e){ toast(e.message); } };
   if (x) $("#dDel").onclick = async () => { if (await confirmBox("Sana o‘chirilsinmi?")) { await api("/fapi/date", { id:x.id, delete:true }); closeSheet(); render(); } };
@@ -1649,14 +1722,16 @@ async function heatView(){
 async function openNotes(id){
   const n = await api(`/fapi/book/notes?id=${id}`), ed = n.can_edit;
   let rating = n.rating || 0;
+  const bk = (S._done || []).find(x => x.id === id);
   const el = sheet(`<h3>📗 ${esc(n.title)}<button data-close aria-label="Yopish">✕</button></h3>
-    ${n.author ? `<p class="note" style="margin:-8px 0 8px">${esc(n.author)}</p>` : ""}
+    <p class="note" style="margin:-8px 0 8px">${n.author ? esc(n.author) : ""}${ed && bk ? ` <button class="lnk" id="nEd">✏️ ma’lumotlarini tahrirlash</button>` : ""}</p>
     <div class="stars">${[1, 2, 3, 4, 5].map(i => `<button data-st="${i}" ${ed ? "" : "disabled"} aria-label="${i} baho">${i <= rating ? "★" : "☆"}</button>`).join("")}</div>
     <span class="lbl">Xulosa — kitobdan nima oldim?</span><textarea id="nSm" rows="4" maxlength="3000" ${ed ? "" : "readonly"} placeholder="Asosiy g‘oyalar, hayotimga tatbiq qiladiganlarim…">${esc(n.summary)}</textarea>
     ${ed ? `<div class="acts"><button class="btn" id="nSv">Saqlash</button></div>` : ""}
     <h2 style="margin-top:14px">💬 Iqtiboslar <small class="note">${n.quotes.length}</small></h2>
     ${n.quotes.map(q => `<div class="quote">«${esc(q.text)}»${q.page ? `<small> — ${q.page}-bet</small>` : ""}${ed ? `<button data-qdel="${q.id}" aria-label="O‘chirish">✕</button>` : ""}</div>`).join("") || `<p class="note">Hali iqtibos yo‘q</p>`}
     ${ed ? `<div class="qadd"><textarea id="nQ" rows="2" placeholder="Yoqqan jumla…"></textarea><input id="nQp" type="number" inputmode="numeric" placeholder="bet"><button class="btn" id="nQs">＋</button></div>` : ""}`);
+  const ne = el.querySelector("#nEd"); if (ne) ne.onclick = () => openBook({ ...bk, status:"done" }, "edit");
   el.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { rating = +b.dataset.st; el.querySelectorAll("[data-st]").forEach(y => y.textContent = +y.dataset.st <= rating ? "★" : "☆"); haptic(); });
   if (!ed) return;
   $("#nSv").onclick = async () => { try { await api("/fapi/book/notes", { id, rating, summary:$("#nSm").value }); closeSheet(); toast("Saqlandi"); render(); } catch(e){ toast(e.message); } };
@@ -1665,7 +1740,7 @@ async function openNotes(id){
 }
 
 /* ---------- Bildirishnomalar va zaxira ---------- */
-const NOTIFY_T = { islamic:["🌙 Islomiy sanalar","Juma, Ramazon, Qadr kechasi, hayitlar, Arafa — ertalabki va kechki xabarda"], dates:["📅 Muhim sanalar","Tug‘ilgan kun, yillik, ziyorat — ertalabki xabarda"],
+const NOTIFY_T = { worktime:["💼 Ish vaqti eslatmasi","Ishga muddat va vaqt qo‘yilgan bo‘lsa — o‘sha vaqtda faqat o‘ziga"], islamic:["🌙 Islomiy sanalar","Juma, Ramazon, Qadr kechasi, hayitlar, Arafa — ertalabki va kechki xabarda"], dates:["📅 Muhim sanalar","Tug‘ilgan kun, yillik, ziyorat — ertalabki xabarda"],
   budget:["⚠️ Byudjet ogohlantirishi","Limitning 80% va 100% iga yetganda ikkalangizga"], backup:["🗄 Haftalik zaxira nusxa","Har yakshanba kechqurun Menejerga Excel fayl"],
   prayer:["🕌 Namoz eslatmasi (iqtibos bilan)","Vaqti tugashidan 30 daqiqa oldin, o‘qilmagan bo‘lsa; Xufton va Vitr — 22:30"],
   hadith:["📿 Kitoblardan iqtiboslar","Kechikkan vazifa (1 soatdan keyin), kun yakuni, qazoga o‘tgan namozlar"], work:["💼 Ish — ertalabki qator","Bugun muddati va kechikkan ishlar soni (faqat o‘zingizga)"],
@@ -1726,59 +1801,114 @@ function bindQazoCard(user){
 
 /* ---------- Ish bo'limi — faqat o'zingiz ko'rasiz ---------- */
 const WQ = { 1:["Muhim va shoshilinch","#D9483B","Hozir qiling"], 2:["Muhim, shoshilinch emas","#2E7DD7","Rejalang"], 3:["Shoshilinch, muhim emas","#C98419","Tez bitiring"], 4:["Keyinroq","#8E979A","Keyin / voz keching"] };
-const WST = { todo:["Rejada","○"], doing:["Jarayonda","◐"], done:["Bajarildi","●"] };
+const WST = { todo:["Rejada","○"], doing:["Jarayonda","◐"], wait:["Kutilmoqda","⏸"], done:["Bajarildi","●"] };
 const W_SUB = [["tasks","📋 Ishlar"],["focus","⏱ Fokus"],["notes","📓 Kundalik"],["wstats","📊 Natija"]];
+const W_EST = [0, 15, 30, 45, 60, 90, 120, 180, 240, 480];
+const hmS = m => m >= 60 ? `${String(Math.round(m / 6) / 10).replace(".", ",")} s` : `${m} daq`;
+const hm_ = m => m >= 60 ? `${Math.floor(m / 60)} s${m % 60 ? ` ${m % 60} daq` : ""}` : `${m} daq`;
 let TIMER = null;
 async function renderWork(){
-  S.wSub = S.wSub || "tasks"; S.wF = S.wF || "today";
+  S.wSub = S.wSub || "tasks"; S.wF = S.wF || "today"; S.wQ = S.wQ || "";
   const d = await api("/fapi/work"), st = d.stats;
   const due = x => x.due ? (x.overdue ? `<span style="color:var(--bad)">⏰ ${fmtD(x.due)}</span>` : x.due === S.today ? `<span style="color:var(--ok)">bugun${x.time ? " " + x.time : ""}</span>` : `<span>${fmtD(x.due)}${x.time ? " " + x.time : ""}</span>`) : "";
   const row = x => `<div class="item wkr ${x.status === "done" ? "done" : ""}" style="--q:${WQ[x.quad][1]}"><button class="wst ${x.status}" data-ws="${x.id}" aria-label="Holat">${WST[x.status][1]}</button>
-      <button class="body" data-we="${x.id}"><div class="t">${esc(x.title)}</div><div class="meta">${x.project ? `<span class="tag both">${esc(x.project)}</span>` : ""}${due(x)}<span>${WST[x.status][0]}</span></div></button></div>`;
+      <button class="body" data-we="${x.id}"><div class="t">${x.top ? "⭐ " : ""}${esc(x.title)}</div><div class="meta">${x.project ? `<span class="tag both">${esc(x.project)}</span>` : ""}${due(x)}
+        ${x.checklist.length ? `<span>☑ ${x.cl_done}/${x.checklist.length}</span>` : ""}${x.est || x.spent ? `<span>⏱ ${x.spent ? hm_(x.spent) : "0"}${x.est ? ` / ${hm_(x.est)}` : ""}</span>` : ""}
+        ${x.repeat ? `<span>🔁 ${esc(d.repeats[x.repeat])}</span>` : ""}${x.status === "wait" ? `<span style="color:#C98419">⏸ ${x.waiting ? esc(x.waiting) : "kutilmoqda"}</span>` : ""}</div></button></div>`;
+  const sec = (t, xs, empty) => xs.length ? `<div class="wsec">${t} <small>${xs.length}</small></div><div class="list">${xs.map(row).join("")}</div>` : (empty || "");
   let body = "";
   if (S.wSub === "tasks") {
+    const q = S.wQ.trim().toLowerCase();
     const open = d.items.filter(x => x.status !== "done");
-    const L = S.wF === "today" ? open.filter(x => x.overdue || x.due === S.today || x.status === "doing" || x.quad === 1) : S.wF === "all" ? open : S.wF === "done" ? d.items.filter(x => x.status === "done").slice(0, 40) : [];
-    body = `<div class="kpis k4"><div class="kpi"><b>${st.open}</b><span>ochiq</span></div><div class="kpi"><b>${st.today}</b><span>bugun</span></div><div class="kpi"><b style="color:${st.overdue ? "var(--bad)" : "inherit"}">${st.overdue}</b><span>kechikkan</span></div><div class="kpi"><b>${st.done_week}</b><span>hafta: bajarildi</span></div></div>
-      <div class="chips">${[["today","🎯 Bugun"],["matrix","▦ Matritsa"],["proj","📁 Loyihalar"],["all","Hammasi"],["done","✓ Bajarilgan"]].map(([k, l]) => `<button data-wf="${k}" aria-pressed="${S.wF === k}">${l}</button>`).join("")}</div>
-      ${S.wF === "matrix" ? `<div class="mx">${[1, 2, 3, 4].map(q => { const xs = open.filter(x => x.quad === q); return `<div class="mq" style="--q:${WQ[q][1]}"><b>${WQ[q][0]}</b><small>${WQ[q][2]} · ${xs.length}</small>${xs.slice(0, 6).map(x => `<button data-we="${x.id}">${esc(x.title)}</button>`).join("")}${xs.length > 6 ? `<small>+${xs.length - 6}</small>` : ""}</div>`; }).join("")}</div>`
-      : S.wF === "proj" ? (d.projects.length ? d.projects.map(p => `<div class="card"><div class="ch"><b>📁 ${esc(p.name)}</b><span class="note" style="margin:0">${p.done}/${p.total}${p.overdue ? ` · <span style="color:var(--bad)">${p.overdue} kechikkan</span>` : ""}</span></div><span class="fbar"><i style="width:${p.done * 100 / p.total}%"></i></span>
-          <div class="list" style="margin:8px 0 0;box-shadow:none">${d.items.filter(x => x.project === p.name && x.status !== "done").map(row).join("") || `<div class="item note">Hammasi bajarilgan 🎉</div>`}</div></div>`).join("") : `<div class="empty"><b>Loyiha yo‘q</b>Ish qo‘shayotganda «Loyiha» maydonini to‘ldiring.</div>`)
-      : (L.length ? `<div class="list">${L.map(row).join("")}</div>` : `<div class="empty"><b>${S.wF === "today" ? "Bugunga shoshilinch ish yo‘q" : "Ro‘yxat bo‘sh"}</b>«＋ Ish» bilan qo‘shing.</div>`)}
-      <p class="note">Doirachani bossangiz: Rejada ○ → Jarayonda ◐ → Bajarildi ●. Rang — muhimlik (Eyzenxauer matritsasi).</p>`;
+    const match = x => !q || [x.title, x.note, x.project, x.waiting, ...x.checklist.map(c => c.t)].join(" ").toLowerCase().includes(q);
+    let view = "";
+    if (q) {
+      const L = d.items.filter(match);
+      view = L.length ? `<div class="list">${L.slice(0, 60).map(row).join("")}</div>` : `<div class="empty"><b>Topilmadi</b></div>`;
+    } else if (S.wF === "today") {
+      const top = open.filter(x => x.top), used = new Set(top.map(x => x.id));
+      const pick = f => open.filter(x => !used.has(x.id) && f(x)).map(x => (used.add(x.id), x));
+      const od = pick(x => x.overdue), td = pick(x => x.due === S.today), dg = pick(x => x.status === "doing"), q1 = pick(x => x.quad === 1);
+      view = `<div class="card topw"><div class="ch"><b>🎯 Bugungi asosiy ishlar</b><span class="note" style="margin:0">${top.length} / ${d.top_max}</span></div>
+          ${top.length ? `<div class="list" style="box-shadow:none;margin:6px 0 0">${top.map(row).join("")}</div>` : `<p class="note" style="margin:4px 0 0">Kun boshida eng muhim 1–3 ishni tanlang: ishni bosing → «⭐ Asosiy». Avval shular, keyin qolganlari.</p>`}</div>
+        ${sec("⏰ Muddati o‘tgan", od)}${sec("📅 Bugun", td)}${sec("◐ Jarayonda", dg)}${sec("🔥 Muhim va shoshilinch", q1)}
+        ${!top.length && !od.length && !td.length && !dg.length && !q1.length ? `<div class="empty"><b>Bugunga shoshilinch ish yo‘q</b>«＋ Ish» bilan qo‘shing yoki «Hammasi»dan tanlang.</div>` : ""}`;
+    } else if (S.wF === "board") {
+      const cols = [["todo", open.filter(x => x.status === "todo")], ["doing", open.filter(x => x.status === "doing")], ["wait", open.filter(x => x.status === "wait")],
+        ["done", d.items.filter(x => x.status === "done").slice(0, 8)]];
+      view = `<div class="kb">${cols.map(([k, xs]) => `<div class="kbc"><div class="kbh">${WST[k][1]} ${WST[k][0]} <small>${xs.length}</small></div>
+          ${xs.map(x => `<button class="kbi" data-we="${x.id}" style="--q:${WQ[x.quad][1]}"><b>${x.top ? "⭐ " : ""}${esc(x.title)}</b><span>${x.project ? esc(x.project) + " · " : ""}${x.due ? fmtD(x.due) : ""}${x.checklist.length ? ` · ☑${x.cl_done}/${x.checklist.length}` : ""}</span></button>`).join("") || `<p class="note" style="margin:6px 2px">bo‘sh</p>`}</div>`).join("")}</div>
+        <p class="note">Kartani bosing — holatini o‘zgartirish, qadamlar va fokus.</p>`;
+    } else if (S.wF === "matrix") {
+      view = `<div class="mx">${[1, 2, 3, 4].map(q_ => { const xs = open.filter(x => x.quad === q_); return `<div class="mq" style="--q:${WQ[q_][1]}"><b>${WQ[q_][0]}</b><small>${WQ[q_][2]} · ${xs.length}</small>${xs.slice(0, 6).map(x => `<button data-we="${x.id}">${esc(x.title)}</button>`).join("")}${xs.length > 6 ? `<small>+${xs.length - 6}</small>` : ""}</div>`; }).join("")}</div>`;
+    } else if (S.wF === "proj") {
+      view = d.projects.length ? d.projects.map(p => { const xs = d.items.filter(x => x.project === p.name), sp = xs.reduce((s_, x) => s_ + x.spent, 0);
+        return `<div class="card"><div class="ch"><b>📁 ${esc(p.name)}</b><span class="note" style="margin:0">${p.done}/${p.total}${sp ? ` · ${hm_(sp)}` : ""}${p.overdue ? ` · <span style="color:var(--bad)">${p.overdue} kechikkan</span>` : ""}</span></div>
+          <div class="bar"><i style="width:${p.done * 100 / p.total}%"></i></div>
+          <div class="list" style="margin:8px 0 0;box-shadow:none">${xs.filter(x => x.status !== "done").map(row).join("") || `<div class="item note">Hammasi bajarilgan 🎉</div>`}</div></div>`; }).join("")
+        : `<div class="empty"><b>Loyihalar yo‘q</b>Ish qo‘shganda «Loyiha» maydonini to‘ldiring.</div>`;
+    } else if (S.wF === "wait") {
+      const L = open.filter(x => x.status === "wait");
+      view = L.length ? `<div class="list">${L.map(row).join("")}</div>` : `<div class="empty"><b>Kutilayotgan ish yo‘q</b>Boshqa odamdan javob kutayotgan ishlarni «Kutilmoqda» holatiga o‘tkazing — unutilmaydi.</div>`;
+    } else {
+      const L = S.wF === "done" ? d.items.filter(x => x.status === "done").slice(0, 60) : open;
+      view = L.length ? `<div class="list">${L.map(row).join("")}</div>` : `<div class="empty"><b>Ro‘yxat bo‘sh</b>«＋ Ish» bilan qo‘shing.</div>`;
+    }
+    body = `<div class="kpis k4"><div class="kpi"><b>${st.open}</b><span>ochiq</span></div><div class="kpi"><b>${st.today}</b><span>bugun</span></div><div class="kpi"><b style="color:${st.overdue ? "var(--bad)" : "inherit"}">${st.overdue}</b><span>kechikkan</span></div><div class="kpi"><b>${st.done_week}</b><span>hafta ✓</span></div></div>
+      <input id="wQ" class="srch" type="search" placeholder="🔎 Ishlar, qadamlar, loyihalar bo‘yicha qidirish" value="${esc(S.wQ)}">
+      ${q ? "" : `<div class="chips">${[["today","🎯 Bugun"],["board","▥ Doska"],["matrix","▦ Matritsa"],["proj","📁 Loyihalar"],["wait",`⏸ Kutilmoqda${st.wait ? " " + st.wait : ""}`],["all","Hammasi"],["done","✓ Bajarilgan"]].map(([k, l]) => `<button data-wf="${k}" aria-pressed="${S.wF === k}">${l}</button>`).join("")}</div>`}
+      ${view}
+      <p class="note">Doirachani bossangiz: Rejada ○ → Jarayonda ◐ → Bajarildi ●. Chap chiziq rangi — muhimlik (Eyzenxauer matritsasi). 🔁 takrorlanadigan ish bajarilganda keyingisi o‘zi qo‘shiladi.</p>`;
   } else if (S.wSub === "focus") {
     const mx = Math.max(25, ...d.days.map(x => x.min));
+    const opts = d.items.filter(x => x.status !== "done");
     body = `<div class="card hero tmr"><span class="cap">Fokus taymeri</span><div class="tclock" id="tClk">${String(S.tMin || 25).padStart(2, "0")}:00</div>
         <div class="seg" style="margin:6px 0">${[15, 25, 50, 90].map(m => `<button data-tm="${m}" aria-pressed="${(S.tMin || 25) === m}">${m} daq</button>`).join("")}</div>
-        <select id="tTask"><option value="">— ishni tanlang (ixtiyoriy) —</option>${d.items.filter(x => x.status !== "done").map(x => `<option value="${x.id}">${esc(x.title)}</option>`).join("")}</select>
+        <select id="tTask"><option value="">— ishni tanlang (ixtiyoriy) —</option>${opts.map(x => `<option value="${x.id}" ${S.tTask === x.id ? "selected" : ""}>${x.top ? "⭐ " : ""}${esc(x.title)}${x.est ? ` (${hm_(x.spent)} / ${hm_(x.est)})` : x.spent ? ` (${hm_(x.spent)})` : ""}</option>`).join("")}</select>
         <div class="acts"><button class="btn" id="tGo">▶ Boshlash</button><button class="btn ghost" id="tAdd">＋ Qo‘lda</button></div></div>
       <div class="kpis k3"><div class="kpi"><b>${st.focus_today}</b><span>bugun, daqiqa</span></div><div class="kpi"><b>${Math.round(st.focus_week / 6) / 10}</b><span>hafta, soat</span></div><div class="kpi"><b>${st.focus_streak}</b><span>kun ketma-ket</span></div></div>
       <div class="card"><b>Oxirgi 7 kun — fokus daqiqalari</b><div class="bars" style="height:90px">${d.days.map(x => `<div title="${x.day}: ${x.min} daq"><div class="col" style="height:${Math.max(3, x.min * 100 / mx)}%"><i style="height:100%;background:var(--me)"></i></div><span>${x.wd}</span></div>`).join("")}</div></div>
-      <p class="note">Taymer tugaganda daqiqalar o‘zi yoziladi. Ilova yopilsa ham, qaytganingizda «＋ Qo‘lda» bilan qo‘shish mumkin.</p>`;
+      <p class="note">Taymer tugaganda daqiqalar tanlangan ishga yoziladi va «taxminiy vaqt» bilan solishtiriladi. Ilova yopilsa — «＋ Qo‘lda».</p>`;
   } else if (S.wSub === "notes") {
-    const n = d.note || { done:"", learned:"", plan:"" };
+    const n = d.note || { done:"", learned:"", plan:"" }, R = d.review;
     body = `<div class="card"><b>📓 Bugungi ish kundaligi</b>
         <span class="lbl">✅ Bugun nima qildim?</span><textarea id="nD" rows="3">${esc(n.done)}</textarea>
         <span class="lbl">💡 Nimani o‘rgandim?</span><textarea id="nL" rows="2">${esc(n.learned)}</textarea>
         <span class="lbl">🎯 Ertangi eng muhim 3 ish</span><textarea id="nP" rows="3">${esc(n.plan)}</textarea>
         <div class="acts"><button class="btn" id="nSave">Saqlash</button></div></div>
+      <div class="card"><div class="ch"><b>🗓 Haftalik sharh</b><span class="note" style="margin:0">${fmtD(R.from)} – ${fmtD(R.to)}</span></div>
+        <div class="kpis k3" style="margin:8px 0"><div class="kpi"><b>${R.done.length}</b><span>bajarildi</span></div><div class="kpi"><b>${Math.round(R.focus / 6) / 10}</b><span>fokus, soat</span></div><div class="kpi"><b style="color:${R.overdue.length ? "var(--bad)" : "inherit"}">${R.overdue.length}</b><span>kechikkan</span></div></div>
+        ${R.projects.length ? R.projects.map(([p, m]) => `<div class="ixr"><span>${esc(p)}</span><span class="fbar"><i style="width:${m * 100 / Math.max(...R.projects.map(y => y[1]))}%"></i></span><b>${hmS(m)}</b></div>`).join("") : ""}
+        ${R.done.length ? `<details><summary class="note" style="cursor:pointer">Bajarilganlar ro‘yxati</summary><p style="margin:4px 0">${R.done.map(esc).join(" · ")}</p></details>` : ""}
+        ${R.overdue.length ? `<p class="note" style="margin:6px 0 0;color:var(--bad)">Kechikkan: ${R.overdue.map(esc).join(" · ")}</p>` : ""}
+        <span class="lbl">🏆 Hafta yutuqlari</span><textarea id="rW" rows="2">${esc(R.wins)}</textarea>
+        <span class="lbl">🧱 Nima to‘sqinlik qildi?</span><textarea id="rI" rows="2">${esc(R.issues)}</textarea>
+        <span class="lbl">🎯 Kelasi haftaning 3 asosiy maqsadi</span><textarea id="rN" rows="3">${esc(R.next)}</textarea>
+        <div class="acts"><button class="btn" id="rSave">Sharhni saqlash</button></div></div>
       ${d.notes.filter(x => x.day !== S.today).map(x => `<details class="card"><summary><b>${fmtY(x.day)}</b></summary>${x.done ? `<p><b>✅</b> ${esc(x.done)}</p>` : ""}${x.learned ? `<p><b>💡</b> ${esc(x.learned)}</p>` : ""}${x.plan ? `<p><b>🎯</b> ${esc(x.plan)}</p>` : ""}</details>`).join("")}`;
   } else {
     const mxd = Math.max(1, ...d.days.map(x => x.done));
+    const withEst = d.items.filter(x => x.status === "done" && x.est && x.spent);
+    const acc = withEst.length ? Math.round(withEst.reduce((s_, x) => s_ + x.spent, 0) * 100 / withEst.reduce((s_, x) => s_ + x.est, 0)) : null;
     body = `<div class="kpis"><div class="kpi"><b>${st.done_week}</b><span>bu hafta bajarildi</span></div><div class="kpi"><b>${Math.round(st.focus_week / 6) / 10} soat</b><span>bu hafta fokus</span></div>
         <div class="kpi"><b>${st.doing}</b><span>jarayonda</span></div><div class="kpi"><b style="color:${st.overdue ? "var(--bad)" : "inherit"}">${st.overdue}</b><span>muddati o‘tgan</span></div></div>
       <div class="card"><b>Kunlar bo‘yicha bajarilgan ishlar</b><div class="bars" style="height:80px">${d.days.map(x => `<div title="${x.day}: ${x.done}"><div class="col" style="height:${Math.max(3, x.done * 100 / mxd)}%"><i style="height:100%;background:var(--ok)"></i></div><span>${x.wd}</span></div>`).join("")}</div></div>
-      <div class="card"><b>Muhimlik bo‘yicha (ochiq)</b>${[1, 2, 3, 4].map(q => { const n = d.items.filter(x => x.status !== "done" && x.quad === q).length; return `<div class="ixr"><span>${WQ[q][0]}</span><span class="fbar"><i style="width:${st.open ? n * 100 / st.open : 0}%;background:${WQ[q][1]}"></i></span><b>${n}</b></div>`; }).join("")}
+      ${acc != null ? `<div class="card"><div class="ch"><b>⏱ Rejalashtirish aniqligi</b><b style="color:${acc > 130 ? "var(--bad)" : acc < 70 ? "#C98419" : "var(--ok)"}">${acc}%</b></div>
+        <p class="note" style="margin:4px 0 0">Haqiqiy fokus vaqti taxminning ${acc}% i (${withEst.length} ta ish). ${acc > 120 ? "Ishlarga ko‘proq vaqt ajrating." : acc < 80 ? "Taxminlaringiz katta — rejani zichroq qilsa bo‘ladi." : "Rejalashtirishingiz aniq 👍"}</p></div>` : ""}
+      <div class="card"><b>Muhimlik bo‘yicha (ochiq)</b>${[1, 2, 3, 4].map(q => { const n = d.items.filter(x => x.status !== "done" && x.quad === q).length; return `<div class="ixr"><span>${WQ[q][0]}</span><span class="fbar"><i style="width:${n * 100 / Math.max(1, st.open)}%;background:${WQ[q][1]}"></i></span><b>${n}</b></div>`; }).join("")}
         <p class="note" style="margin:4px 0 0">Unumli odamlar vaqtining ko‘pini «Muhim, shoshilinch emas» ishlarga sarflaydi.</p></div>
+      ${d.review.projects.length ? `<div class="card"><b>Bu hafta fokus — loyihalar bo‘yicha</b>${d.review.projects.map(([p, m]) => `<div class="ixr"><span>${esc(p)}</span><span class="fbar"><i style="width:${m * 100 / Math.max(...d.review.projects.map(y => y[1]))}%"></i></span><b>${hmS(m)}</b></div>`).join("")}</div>` : ""}
       ${d.projects.length ? `<div class="card"><b>Loyihalar</b>${d.projects.map(p => `<div class="ixr"><span>${esc(p.name)}</span><span class="fbar"><i style="width:${p.done * 100 / p.total}%"></i></span><b>${p.done}/${p.total}</b></div>`).join("")}</div>` : ""}`;
   }
   $("#app").innerHTML = header("Ish", "🔒 Faqat siz ko‘rasiz") + subSeg(W_SUB, S.wSub, "wsb") + body;
   bindHeader(); bindSub("wsb", "wSub");
+  const wq = $("#wQ"); if (wq) wq.oninput = () => { S.wQ = wq.value; clearTimeout(wq._t); wq._t = setTimeout(async () => { const pos = wq.selectionStart; await render(); const n = $("#wQ"); n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} }, 250); };
   document.querySelectorAll("[data-wf]").forEach(b => b.onclick = () => { S.wF = b.dataset.wf; haptic(); render(); });
-  document.querySelectorAll("[data-ws]").forEach(b => b.onclick = async () => { const x = d.items.find(y => y.id === +b.dataset.ws), nx = { todo:"doing", doing:"done", done:"todo" }[x.status];
-    try { await api("/fapi/work/task", { id:x.id, status:nx }); haptic(nx === "done" ? "medium" : "light"); if (nx === "done") toast("Barakalla! ✓"); render(); } catch(e){ toast(e.message); } });
-  document.querySelectorAll("[data-we]").forEach(b => b.onclick = () => workForm(d.items.find(y => y.id === +b.dataset.we), d));
+  document.querySelectorAll("[data-ws]").forEach(b => b.onclick = async () => { const x = d.items.find(y => y.id === +b.dataset.ws), nx = { todo:"doing", doing:"done", wait:"doing", done:"todo" }[x.status];
+    try { const r = await api("/fapi/work/task", { id:x.id, status:nx }); haptic(nx === "done" ? "medium" : "light"); if (nx === "done") toast(r.next ? `Barakalla! ✓ Keyingisi: ${fmtD(r.next)}` : "Barakalla! ✓"); render(); } catch(e){ toast(e.message); } });
+  document.querySelectorAll("[data-we]").forEach(b => b.onclick = () => openWork(d.items.find(y => y.id === +b.dataset.we), d));
   document.querySelectorAll("[data-tm]").forEach(b => b.onclick = () => { if (TIMER) return; S.tMin = +b.dataset.tm; render(); });
+  const tt = $("#tTask"); if (tt) tt.onchange = () => { S.tTask = +tt.value || null; };
   const go = $("#tGo"); if (go) go.onclick = () => {
     if (TIMER) { clearInterval(TIMER.h); const used = Math.round((Date.now() - TIMER.t0) / 60000); TIMER = null; if (used >= 1) api("/fapi/work/focus", { minutes:used, task_id:$("#tTask").value }).then(() => { toast(`${used} daqiqa yozildi`); render(); }); else render(); return; }
     const total = (S.tMin || 25) * 60, t0 = Date.now(), task = $("#tTask").value;
@@ -1789,25 +1919,52 @@ async function renderWork(){
   };
   const ta = $("#tAdd"); if (ta) ta.onclick = () => numSheet("Fokus vaqtini qo‘shish", "Necha daqiqa ishladingiz?", 25, v => api("/fapi/work/focus", { minutes:v, task_id:$("#tTask") ? $("#tTask").value : null }));
   const ns = $("#nSave"); if (ns) ns.onclick = async () => { try { await api("/fapi/work/note", { done:$("#nD").value, learned:$("#nL").value, plan:$("#nP").value }); toast("Saqlandi"); haptic("medium"); } catch(e){ toast(e.message); } };
+  const rs = $("#rSave"); if (rs) rs.onclick = async () => { try { await api("/fapi/work/review", { wins:$("#rW").value, issues:$("#rI").value, next:$("#rN").value }); toast("Haftalik sharh saqlandi"); haptic("medium"); } catch(e){ toast(e.message); } };
   if (S.wSub === "tasks") fab("＋ Ish", () => workForm(null, d));
+}
+function openWork(x, d){
+  const el = sheet(`<h3><span style="color:${WQ[x.quad][1]}">●</span> ${esc(x.title)}<button data-close aria-label="Yopish">✕</button></h3>
+    <p class="note" style="margin:-4px 0 8px">${WQ[x.quad][0]}${x.project ? ` · 📁 ${esc(x.project)}` : ""}${x.due ? ` · ${x.overdue ? "⏰ " : ""}${fmtD(x.due)}${x.time ? " " + x.time : ""}` : ""}${x.repeat ? ` · 🔁 ${esc(d.repeats[x.repeat])}` : ""}</p>
+    <div class="seg" style="margin:0 0 10px">${Object.entries(WST).map(([k, [l, i]]) => `<button data-wsq="${k}" aria-pressed="${x.status === k}">${i} ${l}</button>`).join("")}</div>
+    ${x.status === "wait" && x.waiting ? `<div class="rowx"><span>Kimdan / nimani kutyapman</span><b>${esc(x.waiting)}</b></div>` : ""}
+    ${x.checklist.length ? `<div class="ch"><b>Qadamlar</b><span class="note" style="margin:0">${x.cl_done}/${x.checklist.length}</span></div><div class="bar" style="margin:4px 0 6px"><i style="width:${x.cl_done * 100 / x.checklist.length}%"></i></div>
+      <div class="cl">${x.checklist.map((c, i) => `<label><input type="checkbox" data-ck="${i}" ${c.d ? "checked" : ""}><span>${esc(c.t)}</span></label>`).join("")}</div>` : ""}
+    ${x.est || x.spent ? `<div class="rowx"><span>⏱ Fokus vaqti</span><b>${hm_(x.spent)}${x.est ? ` / ${hm_(x.est)} (${Math.round(x.spent * 100 / x.est)}%)` : ""}</b></div>` : ""}
+    ${x.note ? `<p style="margin:8px 0;white-space:pre-wrap">${esc(x.note)}</p>` : ""}
+    <div class="acts">${x.status !== "done" ? `<button class="btn ghost" id="wTop">${x.top ? "☆ Asosiydan" : "⭐ Asosiy"}</button><button class="btn ghost" id="wFoc">▶ Fokus</button>` : ""}<button class="btn" id="wEd">✏️</button></div>`);
+  const refresh = async () => { const nd = await api("/fapi/work"); const nx = nd.items.find(y => y.id === x.id); if (nx) openWork(nx, nd); else closeSheet(); render(); };
+  el.querySelectorAll("[data-wsq]").forEach(b => b.onclick = async () => { if (b.dataset.wsq === x.status) return;
+    if (b.dataset.wsq === "wait") { workForm({ ...x, status:"wait" }, d); return; }
+    try { const r = await api("/fapi/work/task", { id:x.id, status:b.dataset.wsq }); haptic("medium"); if (r.next) toast(`Keyingisi qo‘shildi: ${fmtD(r.next)}`); refresh(); } catch(e){ toast(e.message); } });
+  el.querySelectorAll("[data-ck]").forEach(c => c.onchange = async () => { try { await api("/fapi/work/task", { id:x.id, check:+c.dataset.ck }); haptic("light"); refresh(); } catch(e){ toast(e.message); c.checked = !c.checked; } });
+  const tp = $("#wTop"); if (tp) tp.onclick = async () => { try { await api("/fapi/work/task", { id:x.id, top:!x.top }); haptic("medium"); refresh(); } catch(e){ toast(e.message); } };
+  const fc = $("#wFoc"); if (fc) fc.onclick = () => { S.tTask = x.id; S.wSub = "focus"; closeSheet(); render(); window.scrollTo(0, 0); };
+  $("#wEd").onclick = () => workForm(x, d);
 }
 function workForm(x, d){
   const st = { quad:x ? x.quad : 2, status:x ? x.status : "todo" };
   const projs = [...new Set(d.items.map(y => y.project).filter(Boolean))];
-  const el = sheet(`<h3>${x ? "Ishni o‘zgartirish" : "Yangi ish"}<button data-close aria-label="Yopish">✕</button></h3>
+  const el = sheet(`<h3>${x && x.id ? "Ishni o‘zgartirish" : "Yangi ish"}<button data-close aria-label="Yopish">✕</button></h3>
     <input id="wT" maxlength="200" placeholder="Masalan: Oylik hisobotni tayyorlash" value="${esc(x ? x.title : "")}">
     <span class="lbl">Muhimligi</span><div class="wqs">${[1, 2, 3, 4].map(q => `<button data-wq="${q}" aria-pressed="${st.quad === q}" style="--q:${WQ[q][1]}"><b>${WQ[q][0]}</b><small>${WQ[q][2]}</small></button>`).join("")}</div>
     <div class="two"><div><span class="lbl">Muddat</span><input id="wD" type="date" value="${x && x.due ? x.due : ""}"></div><div><span class="lbl">Vaqt</span><input id="wH" type="time" value="${x && x.time ? x.time : ""}"></div></div>
-    <span class="lbl">Loyiha (ixtiyoriy)</span><input id="wP" list="wPl" maxlength="60" value="${esc(x ? x.project : "")}" placeholder="Masalan: Maktab"><datalist id="wPl">${projs.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
+    <div class="two"><div><span class="lbl">Takrorlanadi</span><select id="wR"><option value="">yo‘q</option>${Object.entries(d.repeats).map(([k, l]) => `<option value="${k}" ${x && x.repeat === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div><span class="lbl">Taxminiy vaqt</span><select id="wE">${W_EST.map(m => `<option value="${m}" ${(x && x.est || 0) === m ? "selected" : ""}>${m ? hm_(m) : "—"}</option>`).join("")}</select></div></div>
+    <span class="lbl">Loyiha</span><input id="wP" list="wPl" maxlength="60" value="${esc(x ? x.project : "")}" placeholder="Masalan: Maktab (ixtiyoriy)"><datalist id="wPl">${projs.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
+    <span class="lbl">Qadamlar — har qatorda bitta (ixtiyoriy)</span><textarea id="wC" rows="3" placeholder="Ma’lumot yig‘ish&#10;Jadval tuzish&#10;Rahbarga yuborish">${esc(x ? x.checklist.map(c => c.t).join("\n") : "")}</textarea>
     <span class="lbl">Izoh</span><textarea id="wN" rows="2">${esc(x ? x.note : "")}</textarea>
     <span class="lbl">Holati</span><div class="seg" style="margin:0">${Object.entries(WST).map(([k, [l]]) => `<button data-wsx="${k}" aria-pressed="${st.status === k}">${l}</button>`).join("")}</div>
-    <div class="acts">${x ? `<button class="btn danger" id="wDel">O‘chirish</button>` : ""}<button class="btn" id="wS">Saqlash</button></div>`);
+    <div id="wWw" style="${st.status === "wait" ? "" : "display:none"}"><span class="lbl">Kimdan / nimani kutyapsiz?</span><input id="wW" maxlength="80" placeholder="Masalan: Akmal aka — hisob raqami" value="${esc(x ? x.waiting : "")}"></div>
+    ${!x || !x.id ? `<label class="both"><input type="checkbox" id="wTp"> ⭐ Bugungi asosiy ishlarimga qo‘shilsin</label>` : ""}
+    <div class="acts">${x && x.id ? `<button class="btn danger" id="wDel">O‘chirish</button>` : ""}<button class="btn" id="wS">Saqlash</button></div>`);
   el.querySelectorAll("[data-wq]").forEach(b => b.onclick = () => { st.quad = +b.dataset.wq; el.querySelectorAll("[data-wq]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
-  el.querySelectorAll("[data-wsx]").forEach(b => b.onclick = () => { st.status = b.dataset.wsx; el.querySelectorAll("[data-wsx]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
+  el.querySelectorAll("[data-wsx]").forEach(b => b.onclick = () => { st.status = b.dataset.wsx; el.querySelectorAll("[data-wsx]").forEach(y => y.setAttribute("aria-pressed", y === b)); $("#wWw").style.display = st.status === "wait" ? "" : "none"; });
   if (!x) setTimeout(() => $("#wT").focus(), 250);
-  $("#wS").onclick = async () => { try { await api("/fapi/work/task", { id:x ? x.id : null, title:$("#wT").value, quad:st.quad, due:$("#wD").value, time:$("#wH").value, project:$("#wP").value, note:$("#wN").value, status:st.status });
+  if (x && x.status === "wait" && !x.waiting) setTimeout(() => $("#wW").focus(), 250);
+  $("#wS").onclick = async () => { try { await api("/fapi/work/task", { id:x && x.id ? x.id : null, title:$("#wT").value, quad:st.quad, due:$("#wD").value, time:$("#wH").value, project:$("#wP").value,
+      note:$("#wN").value, status:st.status, repeat:$("#wR").value, est:+$("#wE").value, checklist:$("#wC").value, waiting:$("#wW").value, top:!!($("#wTp") && $("#wTp").checked) });
     closeSheet(); haptic("medium"); toast("Saqlandi"); render(); } catch(e){ toast(e.message); } };
-  if (x) $("#wDel").onclick = async () => { if (await confirmBox("Ish o‘chirilsinmi?")) { await api("/fapi/work/task", { id:x.id, delete:true }); closeSheet(); render(); } };
+  if (x && x.id) $("#wDel").onclick = async () => { if (await confirmBox("Ish o‘chirilsinmi?")) { await api("/fapi/work/task", { id:x.id, delete:true }); closeSheet(); render(); } };
 }
 
 /* ---------------- Namuna rejimi (brauzerda ko‘rish uchun) ---------------- */
@@ -1878,7 +2035,14 @@ function demo(path, b){
       if (!n[nk]) return; const e = exc && ex; items.push({ key, icon, title, unit, period:"day", target:n[nk], count:c, need:e ? 0 : n[nk], extra:Math.max(0, c - n[nk]), excused:e, common:false, done:c >= n[nk] }); });
     D.hab.forEach(h => { const c = D.hlog[`${h.id}:${h.scope === "common" ? 0 : u}`] || 0, e = h.excusable && ex && h.period === "day";
       items.push({ key:`h:${h.id}`, icon:h.icon, title:h.title, unit:h.unit, period:h.period, target:h.target, count:c, need:e ? 0 : h.target, extra:Math.max(0, c - h.target), excused:e, common:h.scope === "common", done:c >= h.target }); });
-    return w({ user:u, items, excused:ex, week:"26-oktabr – 1-noyabr", quran_pos:R.qpos || (n.quran_start - 1 + R.qtotal) % 604 + 1, quran_ranges:R.qr || [], can_edit_person: MGR || DUAL || u === D.me, can_manage: MGR || DUAL, reading:R.books.filter(x => x.status === "reading").map(x => ({ id:x.id, title:x.title })) }); }
+    return w({ user:u, items, excused:ex, week:"26-oktabr – 1-noyabr", quran_pos:R.qpos || (n.quran_start - 1 + R.qtotal) % 604 + 1, quran_ranges:R.qr || [], can_edit_person: MGR || DUAL || u === D.me, can_manage: MGR || DUAL, reading:R.books.filter(x => x.status === "reading").map(x => ({ id:x.id, title:x.title, current:x.current, pages:x.pages, today:x.today_read || 0 })) }); }
+  if (p === "/fapi/fixed/log" && b.books) { const R = D.sp_[b.user || D.me]; let done = false;
+    b.books.forEach(y => { const bk = R.books.find(z => z.id === y.book_id); bk.current = Math.min(bk.pages, bk.current + y.delta); bk.today_read = (bk.today_read || 0) + y.delta; R.today.book = (R.today.book || 0) + y.delta; done = done || bk.current >= bk.pages; });
+    return w({ ok:true, done }); }
+  if (p === "/fapi/book/check") { const t = (q.get("title") || "").toLowerCase(), all = D.sp_[+q.get("user") || D.me].books;
+    const dupes = all.filter(x => x.title.toLowerCase().includes(t) && t.length >= 4).map(x => ({ id:x.id, title:x.title, author:x.author || "", status:x.status, status_name:{ reading:"o‘qilmoqda", want:"o‘qimoqchi", done:"o‘qilgan" }[x.status] }));
+    const pool = [["O‘tkan kunlar", "Abdulla Qodiriy", 384], ["Boburnoma", "Zahiriddin Muhammad Bobur", 456], ["Ota", "Hamdam", 180], ["Kecha va kunduz", "Cho‘lpon", 320]];
+    return w({ dupes, suggest:dupes.length ? [] : pool.filter(x => x[0].toLowerCase().startsWith(t)).map(x => ({ title:x[0], author:x[1], pages:x[2], src:"Oila kutubxonasi" })) }); }
   if (p === "/fapi/fixed/log") { const u = b.user || D.me, R = D.sp_[u];
     if (b.key === "quran") { R.qr = R.qr || [];
       if (b.range_id) { const r = R.qr.find(x => x.id === b.range_id); R.qr = R.qr.filter(x => x !== r); R.today.quran -= r.pages; R.qtotal -= r.pages; return w({ ok:true }); }
@@ -2012,10 +2176,12 @@ function demo(path, b){
     D.pr = { [D.me]:{ [D.today]:["bomdod","peshin","asr"] }, [D.sp]:{ [D.today]:[] } };
     D.qz7 = { [D.me]:{ base:{ bomdod:300, peshin:300, asr:300, shom:300, xufton:300, vitr:300 }, missed:{ asr:1, vitr:2 }, done:{ bomdod:42, peshin:30, asr:28, shom:35, xufton:25, vitr:20 }, today:{ bomdod:1, asr:1 } },
       [D.sp]:{ base:{ bomdod:150, peshin:150, asr:150, shom:150, xufton:150, vitr:150 }, missed:{}, done:{ bomdod:10, peshin:10, asr:9, shom:12, xufton:8, vitr:7 }, today:{} } };
-    D.wk = [{ id:1, title:"Oylik hisobotni tayyorlash", project:"Maktab", quad:1, due:D.today, time:"16:00", status:"doing", note:"" },
+    D.wk = [{ id:1, title:"Oylik hisobotni tayyorlash", project:"Maktab", quad:1, due:D.today, time:"16:00", status:"doing", note:"", top:true, est:120, spent:75,
+        checklist:[{ t:"Ma’lumot yig‘ish", d:true }, { t:"Jadval tuzish", d:true }, { t:"Xulosa yozish", d:false }, { t:"Direktorga yuborish", d:false }] },
       { id:2, title:"Koordinatorlar yig‘ilishi taqdimoti", project:"Maktab", quad:1, due:addDays(D.today, -1), time:null, status:"todo", note:"" },
       { id:3, title:"Yangi kurs dasturini o‘rganish", project:"O‘qish", quad:2, due:addDays(D.today, 5), time:null, status:"todo", note:"" },
-      { id:4, title:"Pochta va xatlarga javob", project:"", quad:3, due:D.today, time:null, status:"todo", note:"" },
+      { id:4, title:"Pochta va xatlarga javob", project:"", quad:3, due:D.today, time:null, status:"todo", note:"", repeat:"weekdays", est:30, spent:20 },
+      { id:9, title:"Hisob raqamini olish", project:"Maktab", quad:2, due:addDays(D.today, 2), time:null, status:"wait", note:"", waiting:"Buxgalteriya — Dilnoza opa" },
       { id:5, title:"Kitob uchun konspekt", project:"O‘qish", quad:2, due:null, time:null, status:"todo", note:"" },
       { id:6, title:"Dars jadvalini yangilash", project:"Maktab", quad:2, due:addDays(D.today, -2), time:null, status:"done", done_at:addDays(D.today, -1) + " 15:00", note:"" },
       { id:7, title:"Ota-onalar majlisi", project:"Maktab", quad:1, due:addDays(D.today, -3), time:null, status:"done", done_at:addDays(D.today, -3) + " 18:00", note:"" }];
@@ -2034,18 +2200,27 @@ function demo(path, b){
   if (p === "/fapi/qazo/summary") return w({ ...qzS(+q.get("user") || D.me), can_edit:MGR || DUAL || (+q.get("user") || D.me) === D.me });
   if (p === "/fapi/qazo/done") { const u = b.user || D.me, Q = D.qz7[u], d0 = Math.max(-(Q.today[b.prayer] || 0), +b.delta); Q.today[b.prayer] = (Q.today[b.prayer] || 0) + d0; Q.done[b.prayer] += d0;
     D.sp_[u].today.qazo += d0; D.sp_[u].ztotal += d0; const r = qzS(u); return w({ ok:true, left:r.left, left_rak:r.left_rak }); }
-  if (p === "/fapi/work") { const open = D.wk.filter(x => x.status !== "done"), items = D.wk.map(x => ({ ...x, overdue:x.status !== "done" && !!x.due && x.due < D.today }));
+  if (p === "/fapi/work") { const open = D.wk.filter(x => x.status !== "done"), items = D.wk.map(x => { const cl = x.checklist || [];
+      return { checklist:cl, est:null, spent:0, repeat:null, top:false, waiting:"", ...x, cl_done:cl.filter(c => c.d).length, overdue:x.status !== "done" && !!x.due && x.due < D.today }; });
     const days = [6, 5, 4, 3, 2, 1, 0].map(i => { const day = addDays(D.today, -i); return { day, wd:WD[(parse(day).getDay() + 6) % 7], min:D.wfocus[day] || 0, done:D.wk.filter(x => (x.done_at || "").slice(0, 10) === day).length }; });
     const projects = {}; items.forEach(x => { if (!x.project) return; const P = projects[x.project] = projects[x.project] || { name:x.project, total:0, done:0, overdue:0 }; P.total++; P.done += x.status === "done"; P.overdue += x.overdue; });
     const notes = Object.entries(D.wnote).map(([day, n]) => ({ day, ...n })).sort((a, c) => a.day < c.day ? 1 : -1);
     return w({ items, stats:{ open:open.length, overdue:items.filter(x => x.overdue).length, today:open.filter(x => x.due === D.today).length, doing:open.filter(x => x.status === "doing").length,
       done_week:items.filter(x => (x.done_at || "") >= addDays(D.today, -6)).length, focus_today:D.wfocus[D.today] || 0, focus_week:days.reduce((s, x) => s + x.min, 0), focus_streak:4 },
-      days, projects:Object.values(projects), note:D.wnote[D.today] || null, notes }); }
+      days, projects:Object.values(projects), note:D.wnote[D.today] || null, notes, top_max:3, repeats:{ daily:"Har kuni", weekdays:"Ish kunlari", weekly:"Har hafta", monthly:"Har oy" },
+      review:{ week:"2026-W44", from:addDays(D.today, -5), to:addDays(D.today, 1), done:items.filter(x => x.status === "done").map(x => x.title), focus:D.wfocus[D.today] || 185,
+        projects:[["Maktab", 140], ["O‘qish", 45]], overdue:items.filter(x => x.overdue).map(x => x.title), ...(D.wrev || { wins:"", issues:"", next:"" }) } }); }
+  if (p === "/fapi/work/review") { D.wrev = b; return w({ ok:true }); }
   if (p === "/fapi/work/task") { const x = D.wk.find(y => y.id === b.id);
     if (b.delete) { D.wk = D.wk.filter(y => y !== x); return w({ ok:true }); }
+    if (x && "top" in b && Object.keys(b).length === 2) { x.top = b.top; return w({ ok:true }); }
+    if (x && "check" in b) { x.checklist[b.check].d = !x.checklist[b.check].d; return w({ ok:true }); }
     if (x && Object.keys(b).length === 2 && b.status) { x.status = b.status; x.done_at = b.status === "done" ? D.today + " 12:00" : null; return w({ ok:true }); }
     if (!b.title || b.title.length < 2) return Promise.reject(new Error("Ishni yozing."));
-    const v = { title:b.title, project:b.project, quad:+b.quad, due:b.due || null, time:b.time || null, status:b.status, note:b.note, done_at:b.status === "done" ? D.today + " 12:00" : null };
+    const old = x ? Object.fromEntries((x.checklist || []).map(c => [c.t, c.d])) : {};
+    const v = { title:b.title, project:b.project, quad:+b.quad, due:b.due || null, time:b.time || null, status:b.status, note:b.note, done_at:b.status === "done" ? D.today + " 12:00" : null,
+      est:+b.est || null, repeat:b.repeat || null, waiting:b.status === "wait" ? b.waiting : "", checklist:String(b.checklist || "").split("\n").map(t => t.trim()).filter(Boolean).map(t => ({ t, d:!!old[t] })) };
+    if (!x && b.top) v.top = true;
     if (x) Object.assign(x, v); else D.wk.unshift({ id:D.next++, ...v }); return w({ ok:true }); }
   if (p === "/fapi/work/focus") { D.wfocus[D.today] = (D.wfocus[D.today] || 0) + +b.minutes; return w({ ok:true }); }
   if (p === "/fapi/work/note") { D.wnote[D.today] = { done:b.done, learned:b.learned, plan:b.plan }; return w({ ok:true }); }
