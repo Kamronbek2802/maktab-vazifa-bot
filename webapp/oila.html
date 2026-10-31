@@ -266,6 +266,8 @@ nav button{font-size:11px}nav button i{font-size:19px}
 .sgbox:empty{display:none}.sgrow{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}.sgrow::-webkit-scrollbar{display:none}
 .sgrow button{flex:none;padding:5px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:13px}.sgrow button small{color:var(--ink-3)}
 .chips.srt{margin:0 0 8px}.chips.srt button{padding:4px 9px;font-size:12px}
+.hkm{background:linear-gradient(160deg,color-mix(in srgb,var(--both) 10%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--both) 30%,transparent)}
+.hkt{margin:6px 0 4px;font:500 15.5px/1.5 var(--display);letter-spacing:-.005em}.hks{margin:0;font-size:12.5px;color:var(--ink-3)}.hka{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
 .srch{margin:0 0 10px}.item.ct .callb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;text-decoration:none;font-size:17px;flex:none}
 a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center}
 .stars{display:flex;gap:4px;font-size:28px;color:#E3A008}.stars button{color:inherit;line-height:1}.strs{color:#E3A008;font-size:12px;letter-spacing:-1px}
@@ -462,6 +464,7 @@ async function renderToday(){
   const total = counted.length, done = counted.filter(t => t.done).length, pct = total ? Math.round(done * 100 / total) : 0;
   const C = 2 * Math.PI * 24;
   const MV = await motivCard();
+  const HK = d.is_today ? await hikmatCard() : "";
   $("#app").innerHTML = header(`${hello}, ${esc(S.me.name)}${S.me.emoji ? " " + esc(S.me.emoji) : ""}`, `${esc(d.label)}${S.hijri && d.is_today ? ` · ${esc(S.hijri)}` : ""}`) + `
     ${d.is_today && S.event ? `<div class="evb">${S.event.icon} Bugun — <b>${esc(S.event.title)}</b></div>` : d.is_today && S.nextEvent && S.nextEvent.in <= 3 ? `<div class="evb soft">${S.nextEvent.icon} ${S.nextEvent.in === 0 ? "Ertaga" : `${S.nextEvent.in + 1} kundan keyin`} — <b>${esc(S.nextEvent.title)}</b></div>` : ""}
     <div class="daynav"><button id="dPrev" aria-label="Oldingi kun">‹</button>
@@ -469,7 +472,7 @@ async function renderToday(){
       <button id="dNext" aria-label="Keyingi kun">›</button></div>
     ${total ? `<div class="prog"><svg class="ring" viewBox="0 0 58 58"><circle class="bg" cx="29" cy="29" r="24"/><circle class="fg" cx="29" cy="29" r="24" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}" transform="rotate(-90 29 29)"/><text x="29" y="34" text-anchor="middle">${pct}%</text></svg>
       <div><b>${done} / ${total} bajarildi</b><p>${done === total ? "Barakalla, hammasi bajarildi! 🎉" : `${total - done} ta qoldi`}</p></div></div>` : ""}
-    ${MV}
+    ${HK}${MV}
     ${S.day <= S.today ? personChips(S.fxUser, "fxu") + (fxU !== S.me.id && !isMgr() ? `<p class="note" style="margin:-4px 2px 8px">👁 ${esc(nameOf(fxU))}ning o‘zgarmas vazifalari — faqat ko‘rish (birga bajariladiganlarni belgilash mumkin)</p>` : "") + fx.html : ""}
     <div class="chips">${F.map(([k, l]) => `<button data-f="${k}" aria-pressed="${S.filt === k}">${l}</button>`).join("")}</div>
     ${list.length ? `<div class="list">${list.map(t => `<div class="item ${t.done ? "done" : ""}${t.excused ? " excd" : ""}">
@@ -479,7 +482,7 @@ async function renderToday(){
           ${t.note ? `<div class="meta">${esc(t.note)}</div>` : ""}</button></div>`).join("")}</div>`
       : `<div class="empty"><b>${d.items.length ? "Bu bo‘limda vazifa yo‘q" : "Bu kunga reja yo‘q"}</b>Pastdagi «＋ Vazifa» tugmasi bilan qo‘shing.</div>`}
     <p class="note">Doiracha — bajarildi belgisi. Vazifani bosib o‘zgartirasiz yoki o‘chirasiz. ${isMgr() ? "" : `${esc(spouseName())}ning vazifalarini ko‘rasiz, lekin o‘zgartira olmaysiz. «Ikkalamiz» vazifasini biringiz belgilasa — ikkalangizda belgilanadi.`}</p>`;
-  bindHeader();
+  bindHeader(); bindHikmat();
   $("#dPrev").onclick = () => { S.day = addDays(S.day, -1); haptic(); render(); };
   fx.bind(render);
   document.querySelectorAll("[data-fxu]").forEach(b => b.onclick = () => { S.fxUser = +b.dataset.fxu; haptic(); render(); });
@@ -1342,7 +1345,7 @@ function openSettings(){
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <div class="two" style="margin-top:10px"><button class="btn ghost" id="xBk">🗄 Zaxira (Excel)</button><button class="btn ghost" id="xAud">🕓 O‘zgarishlar tarixi</button></div>
-    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 17 · 31.10.2026</p>
+    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 18 · 31.10.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xAud").onclick = openAudit;
@@ -2008,6 +2011,36 @@ function openAch(SK){
     <p class="note" style="margin:0 0 8px">${A.earned} / ${A.total} ta. Yutuqlar amallar yig‘indisi va ketma-ket kunlardan hisoblanadi; nishonlar olingan sana bilan saqlanadi.</p>
     ${Object.keys(G).map(grp).join("")}`);
 }
+/* ---------- Kunning hikmati ---------- */
+const HKS = { off:0 };
+async function hikmatCard(){
+  let h; try { h = await api(`/fapi/hikmat?d=${addDays(S.today, HKS.off)}`); } catch(e){ return ""; }
+  HKS.cur = h;
+  return `<div class="card hkm"><div class="ch"><b>🌿 ${HKS.off ? `${-HKS.off} kun oldingi hikmat` : "Kunning hikmati"}</b><span class="pnv"><button id="hkP" aria-label="Oldingi">‹</button><button id="hkN" aria-label="Keyingi" ${HKS.off ? "" : "disabled"}>›</button></span></div>
+    <p class="hkt">${esc(h.text)}</p><p class="hks">— ${esc(h.src)}${h.page ? `, ${esc(h.page)}` : ""}${h.by ? ` · ${esc(nameOf(h.by))} qo‘shgan` : ""}</p>
+    <div class="hka"><button class="lnk" id="hkCopy">📋 Nusxa</button><button class="lnk" id="hkShare">📤 Ulashish</button><button class="lnk" id="hkOwn">✍️ O‘zimizniki (${h.own || 0})</button></div></div>`;
+}
+function bindHikmat(){
+  const p = $("#hkP"); if (!p) return;
+  p.onclick = () => { HKS.off--; haptic(); render(); };
+  $("#hkN").onclick = () => { if (HKS.off < 0) { HKS.off++; haptic(); render(); } };
+  const h = HKS.cur, txt = () => `${h.text}\n— ${h.src}${h.page ? ", " + h.page : ""}`;
+  $("#hkCopy").onclick = async () => { try { await navigator.clipboard.writeText(txt()); toast("Nusxalandi"); } catch(e){ toast(txt()); } };
+  $("#hkShare").onclick = async () => { const u = `https://t.me/share/url?url=${encodeURIComponent(" ")}&text=${encodeURIComponent("🌿 " + txt())}`;
+    if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else if (navigator.share) { try { await navigator.share({ text:"🌿 " + txt() }); } catch(e){} } else window.open(u); };
+  $("#hkOwn").onclick = openHikmatList;
+}
+async function openHikmatList(){
+  const d = await api("/fapi/hikmat?list=1");
+  const el = sheet(`<h3>✍️ Oilamiz hikmatlari<button data-close aria-label="Yopish">✕</button></h3>
+    <p class="note" style="margin:0 0 8px">O‘zingiz yoqtirgan hikmat, hadis yoki iqtibosni qo‘shing — u ham kunning hikmati bo‘lib chiqadi. Jami havzada ${d.total} ta.</p>
+    <textarea id="hkT" rows="3" maxlength="400" placeholder="Hikmat matni"></textarea>
+    <input id="hkS" maxlength="80" placeholder="Manbasi (kitob, muallif — ixtiyoriy)">
+    <div class="acts"><button class="btn" id="hkAdd">Qo‘shish</button></div>
+    ${d.items.length ? `<div class="list" style="margin-top:10px">${d.items.map(x => `<div class="item"><div class="body"><div class="t" style="font-weight:400">${esc(x.text)}</div><div class="meta"><span>${esc(x.source || "")}</span><span>${esc(x.by_name)} · ${fmtD(x.at)}</span></div></div>${x.can_del ? `<button data-hkd="${x.idx}" style="color:var(--ink-3);padding:6px" aria-label="O‘chirish">✕</button>` : ""}</div>`).join("")}</div>` : ""}`);
+  $("#hkAdd").onclick = async () => { try { await api("/fapi/hikmat", { text:$("#hkT").value, source:$("#hkS").value }); haptic("medium"); toast("Qo‘shildi"); await render(); openHikmatList(); } catch(e){ toast(e.message); } };
+  el.querySelectorAll("[data-hkd]").forEach(b => b.onclick = async () => { if (await confirmBox("O‘chirilsinmi?")) { await api("/fapi/hikmat", { delete:+b.dataset.hkd }); await render(); openHikmatList(); } });
+}
 /* ---------- Motivatsiya (vazifa qoldirilganda) ---------- */
 async function motivCard(){
   if (!couple().includes(S.me.id) || S.day !== S.today) return "";
@@ -2035,7 +2068,7 @@ async function openAudit(){
     try { await api("/fapi/audit", { restore:+b.dataset.rst }); haptic("medium"); toast("Tiklandi ↩︎"); openAudit(); render(); } catch(e){ toast(e.message); } });
 }
 /* ---------- Bildirishnomalar va zaxira ---------- */
-const NOTIFY_T = { worktime:["💼 Ish vaqti eslatmasi","Ishga muddat va vaqt qo‘yilgan bo‘lsa — o‘sha vaqtda faqat o‘ziga"], islamic:["🌙 Islomiy sanalar","Juma, Ramazon, Qadr kechasi, hayitlar, Arafa — ertalabki va kechki xabarda"], dates:["📅 Muhim sanalar","Tug‘ilgan kun, yillik, ziyorat — ertalabki xabarda"],
+const NOTIFY_T = { hikmat:["🌿 Kunning hikmati — ertalabki xabarda","Har kuni ertalabki rejaga bitta hikmat qo‘shiladi (kitoblardan, bet bilan)"], worktime:["💼 Ish vaqti eslatmasi","Ishga muddat va vaqt qo‘yilgan bo‘lsa — o‘sha vaqtda faqat o‘ziga"], islamic:["🌙 Islomiy sanalar","Juma, Ramazon, Qadr kechasi, hayitlar, Arafa — ertalabki va kechki xabarda"], dates:["📅 Muhim sanalar","Tug‘ilgan kun, yillik, ziyorat — ertalabki xabarda"],
   budget:["⚠️ Byudjet ogohlantirishi","Limitning 80% va 100% iga yetganda ikkalangizga"], backup:["🗄 Haftalik zaxira nusxa","Har yakshanba kechqurun Menejerga Excel fayl"],
   prayer:["🕌 Namoz eslatmasi (iqtibos bilan)","Vaqti tugashidan 30 daqiqa oldin, o‘qilmagan bo‘lsa; Xufton va Vitr — 22:30"],
   hadith:["📿 Kitoblardan iqtibos va motivatsiya","Vazifa vaqti o‘tganda (1 soatdan keyin), kun yakunida qolgan vazifalar, ertalab kecha qoldirilganlar, qazoga o‘tgan namozlar"], work:["💼 Ish — ertalabki qator","Bugun muddati va kechikkan ishlar soni (faqat o‘zingizga)"],
@@ -2675,6 +2708,10 @@ function demo(path, b){
     const parseI = v => String(v || "").split("\n").map(x => x.trim()).filter(Boolean).map(ln => { const m = ln.match(/^(.*?)[\s—:-]+(\d+(?:[.,]\d+)?)\s*(.*)?$/); return m ? { n:m[1].trim(), q:+m[2].replace(",", "."), u:(m[3] || "").trim() } : { n:ln, q:null, u:"" }; });
     const v = { title:b.title, cat:b.cat, prep:+b.prep || 0, cook:+b.cook || 0, serv:+b.serv || 4, diff:+b.diff || 1, tags:b.tags || [], source:b.source, note:b.note, ingredients:parseI(b.ingredients), steps:String(b.steps || "").split("\n").map(x => x.replace(/^\s*[-•\d.)]+\s*/, "").trim()).filter(Boolean) };
     const x = R.items.find(y => y.id === b.id); if (x) Object.assign(x, v); else R.items.push({ id:D.next++, ...v }); return w({ ok:true }); }
+  if (p === "/fapi/hikmat") { if (b) { D.hku = D.hku || []; if ("delete" in b) D.hku.splice(b.delete, 1); else D.hku.push({ text:b.text, source:b.source, by:D.me, at:D.today }); return w({ ok:true }); }
+    if (q.get("list")) return w({ items:(D.hku || []).map((x, i) => ({ idx:i, ...x, by_name:"Shaxboz", can_del:true })), total:92 + (D.hku || []).length });
+    const P = [["«Ko‘p bilib, oz so‘zlag‘il va kam bilib ko‘p so‘z demag‘il.»", "Kaykovus, «Qobusnoma»", "40-bet"], ["«...shijoat bir soatlik sabr demakdir.»", "«Temur tuzuklari»", "101-bet"], ["«Siz maqsadlaringiz darajasiga ko‘tarilmaysiz, balki tizimingiz darajasiga tushasiz.»", "Jeyms Klir, «Atom odatlar»", "15-bet"]];
+    const i = Math.abs(parse(q.get("d") || D.today).getDate()) % P.length; return w({ text:P[i][0], src:P[i][1], page:P[i][2], by:null, date:q.get("d"), idx:i, total:92 + (D.hku || []).length, own:(D.hku || []).length }); }
   if (p === "/fapi/report") return b ? w({ ok:true, partial:true }) : w({ years:[2026, 2025], can_others:MGR || DUAL });
   if (p === "/fapi/notify" && !b) return w({ ...D.ntf, can_manage:MGR || DUAL });
   if (p === "/fapi/notify") { Object.assign(D.ntf, b); return w({ ok:true }); }
