@@ -250,11 +250,19 @@ nav button{font-size:11px}nav button i{font-size:19px}
 .ski.on{border-color:color-mix(in srgb,var(--ok) 50%,transparent);background:color-mix(in srgb,var(--ok) 9%,var(--card))}.ski.wait{border-color:color-mix(in srgb,#E3A008 55%,transparent)}.ski.off b{color:var(--ink-3)}
 .motq{margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--both);background:var(--paper);border-radius:8px;font-size:13.5px;line-height:1.45}.motq i{color:var(--ink-3);font-size:12px}
 .motv{border:1px solid color-mix(in srgb,var(--both) 40%,transparent)}
-.achg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ach{position:relative;overflow:hidden;background:var(--paper);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;opacity:.55}
+.achg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.achd{margin:0 0 10px}.achd summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:8px 2px;border-bottom:1px solid var(--line);margin-bottom:8px}.achd summary span{color:var(--ink-3);font-size:12.5px}.ach{position:relative;overflow:hidden;background:var(--paper);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;opacity:.55}
 .ach.got{opacity:1;background:color-mix(in srgb,#E3A008 14%,var(--card));border:1px solid color-mix(in srgb,#E3A008 45%,transparent)}.ach span{font-size:24px}.ach b{font-size:13.5px;line-height:1.2}.ach small{font-size:11px;color:var(--ink-3)}
 .ach i{position:absolute;left:0;bottom:0;height:3px;background:var(--both)}.achrow{display:flex;flex-wrap:wrap;gap:6px;font-size:24px;margin-top:6px}
 .item.aud .chg{flex-direction:column;align-items:flex-start;gap:2px}.item.aud .chg s{color:var(--ink-3)}
 .tag.home{background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ok)}.tag.ust{background:color-mix(in srgb,#E3A008 18%,var(--card));color:#8a5a00}
+.rcc{cursor:pointer}.servc{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}.servc button{width:28px;height:28px;border-radius:50%;background:var(--paper);font-size:16px}.servc b{font-size:15px;color:var(--ink)}
+.ingl{display:flex;flex-direction:column}.ingr{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.ingr span{width:18px;color:var(--ink-3)}.ingr.have span{color:var(--ok)}.ingr b{flex:1;font-weight:500}.ingr em{font-style:normal;color:var(--ink-2);white-space:nowrap}
+.stepl{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45}.stepl li::marker{color:var(--both);font-weight:700}
+.wkm{display:flex;flex-direction:column;gap:6px;margin-top:8px}.wkd{display:grid;grid-template-columns:52px 1fr 1fr 1fr;gap:4px;align-items:stretch}.wkd.today .wkh b{color:var(--ok)}
+.wkh{display:flex;flex-direction:column;justify-content:center;font-size:12px}.wkh small{color:var(--ink-3);font-size:10.5px}
+.wks{display:flex;flex-direction:column;gap:1px;text-align:left;background:var(--paper);border-radius:9px;padding:5px 6px;min-height:46px;font-size:11px;line-height:1.2}.wks span{font-size:10px;color:var(--ink-3)}.wks b{font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.wks.empty b{color:var(--ink-3);font-size:16px;text-align:center}
+.fci{padding:8px 0;border-bottom:1px solid var(--line)}.fci:last-of-type{border-bottom:0}.fct{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.fct small{color:var(--ink-3);font-size:12px;text-align:right}
+.fcr{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink-2);margin-top:4px}.fcr b{color:var(--ink)}.fcr small{color:var(--ink-3);font-weight:400}
 .srch{margin:0 0 10px}.item.ct .callb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;text-decoration:none;font-size:17px;flex:none}
 a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center}
 .stars{display:flex;gap:4px;font-size:28px;color:#E3A008}.stars button{color:inherit;line-height:1}.strs{color:#E3A008;font-size:12px;letter-spacing:-1px}
@@ -427,7 +435,7 @@ async function render(){
   const old = document.querySelector(".fab"); if (old) old.remove();
   try {
     if (S.tab === "today") await renderToday();
-    else if (S.tab === "goals") await (S.goSub === "dates" ? renderDates() : S.goSub === "contacts" ? renderContacts() : renderGoals());
+    else if (S.tab === "goals") await (S.goSub === "dates" ? renderDates() : S.goSub === "contacts" ? renderContacts() : S.goSub === "recipes" ? renderRecipes() : renderGoals());
     else if (S.tab === "spirit") await (S.spSub === "fast" ? renderFast() : S.spSub === "hifz" ? renderHifz() : renderSpirit());
     else if (S.tab === "books") await renderBooks();
     else if (S.tab === "money") await renderMoney();
@@ -1214,7 +1222,7 @@ async function renderStats(){
   const SVV = [["index","🏅 Indeks"],["heat","🗓 Kalendar"],["tasks","✅ Vazifalar"],["fixed","🔁 O‘zgarmaslar"],["books","📚 Kitob"],["money","💰 Xarajat"]];
   const svChips = `<div class="chips">${SVV.map(([k, l]) => `<button data-sv="${k}" aria-pressed="${S.sView === k}">${l}</button>`).join("")}</div>`;
   if (S.sView === "index" || S.sView === "heat") {
-    const body = S.sView === "index" ? await indexView() + await achView() + await reportCard() : await heatView();
+    const body = S.sView === "index" ? await indexView() + await forecastCard() + await achView() + await reportCard() : await heatView();
     $("#app").innerHTML = header("Natija", S.sView === "index" ? "Oila indeksi" : "Yil kalendari") + svChips + body;
     bindHeader();
     document.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { S.sView = b.dataset.sv; haptic(); render(); });
@@ -1300,7 +1308,7 @@ function openSettings(){
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <div class="two" style="margin-top:10px"><button class="btn ghost" id="xBk">🗄 Zaxira (Excel)</button><button class="btn ghost" id="xAud">🕓 O‘zgarishlar tarixi</button></div>
-    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 13 · 31.10.2026</p>
+    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 15 · 31.10.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xAud").onclick = openAudit;
@@ -1491,7 +1499,7 @@ async function renderHifz(){
 }
 
 /* ---------- Muhim sanalar (Oila bo'limida) ---------- */
-const GO_SUB = [["goals","🎯 Maqsadlar"],["dates","📅 Sanalar"],["contacts","📇 Kontaktlar"]];
+const GO_SUB = [["goals","🎯 Maqsadlar"],["dates","📅 Sanalar"],["contacts","📇 Kontaktlar"],["recipes","🍲 Oshxona"]];
 async function renderDates(){
   const d = await api("/fapi/dates");
   const when = x => x.in === 0 ? `<b class="tod">Bugun</b>` : x.in > 0 ? `${x.in} kundan keyin` : `<span style="color:var(--bad)">${-x.in} kun o‘tdi</span>`;
@@ -1791,22 +1799,177 @@ function libForm(x, lst){
     catch(e){ if (e.status === 409 && await confirmBox(e.message + " Baribir saqlansinmi?")) $("#loS2").onclick(true); else toast(e.message); }
   };
 }
+/* ---------- Oshxona: retseptlar, "Nima pishiramiz?", hafta menyusi, uyda bor masalliqlar ---------- */
+const RC = { d:null };
+const fmtQ = (q, k, u) => { if (q == null) return ""; let v = q * k; const uu = String(u || "").toLowerCase();
+  if (k !== 1) { if (/^(g|ml)$/.test(uu) && v >= 50) v = Math.round(v / 5) * 5; else if (/^(kg|l)$/.test(uu)) v = Math.round(v * 20) / 20; else if (/dona|bosh|tishcha|bog/.test(uu)) v = Math.round(v * 2) / 2; else v = Math.round(v * 4) / 4; }
+  v = Math.round(v * 100) / 100; return Number.isInteger(v) ? String(v) : String(v).replace(".", ","); };
+const rTime = r => r.total ? (r.total >= 60 ? `${Math.floor(r.total / 60)} s${r.total % 60 ? ` ${r.total % 60} daq` : ""}` : `${r.total} daq`) : "—";
+const rStars = n => n ? `<span class="strs">${"★".repeat(Math.round(n))}${"☆".repeat(5 - Math.round(n))}</span>` : "";
+const daysAgo = iso => iso ? Math.round((parse(S.today) - parse(iso)) / 864e5) : null;
+async function renderRecipes(){
+  const d = await api("/fapi/recipes"); RC.d = d;
+  S.rcSub = S.rcSub || "pick"; S.rcQ = S.rcQ || ""; S.rcCat = S.rcCat || "all"; S.rcF = S.rcF || { time:0, tags:[], have:false };
+  const SUB = [["pick","🎲 Nima pishiramiz?"],["list","📖 Retseptlar"],["week","🗓 Hafta menyusi"],["pantry","🧺 Uyda bor"]];
+  let body = "";
+  const card = r => `<div class="card rcc" data-ro="${r.id}"><div class="ch"><b>${r.icon} ${esc(r.title)}${r.fav ? " ⭐" : ""}</b>${rStars(r.rating)}</div>
+      <div class="meta" style="margin-top:4px"><span>⏱ ${rTime(r)}</span><span>👥 ${r.serv}</span><span>${r.diff_name}</span>${r.ing_n ? `<span>🧺 ${r.have}/${r.ing_n} bor</span>` : ""}${r.last ? `<span>oxirgi: ${daysAgo(r.last)} kun oldin</span>` : `<span>hali pishirilmagan</span>`}</div>
+      ${r.tags.length ? `<div class="meta" style="margin-top:3px">${r.tags.map(t => `<span class="tag both">${esc(d.tags[t] || t)}</span>`).join("")}</div>` : ""}</div>`;
+  if (S.rcSub === "pick") {
+    const F = S.rcF;
+    const pool = d.items.filter(r => (!F.time || r.total <= F.time) && (S.rcCat === "all" || r.cat === S.rcCat) && F.tags.every(t => r.tags.includes(t)) && (!F.have || (r.ing_n && r.have / r.ing_n >= 0.6)));
+    const score = r => { const ago = r.last ? Math.min(60, daysAgo(r.last)) : 45; const hv = r.ing_n ? r.have / r.ing_n : 0;
+      return ago * 1.0 + hv * 40 + (r.fav ? 15 : 0) + (r.rating || 0) * 4 + ((S.rcSeed || 0) + r.id) % 7; };
+    const top = [...pool].sort((a, b) => score(b) - score(a)).slice(0, 3);
+    body = `<div class="card"><b>Qanday ovqat?</b>
+        <div class="seg" style="margin:8px 0 6px">${[[0,"Istalgan"],[30,"≤ 30 daq"],[60,"≤ 1 soat"],[120,"≤ 2 soat"]].map(([v, l]) => `<button data-rt="${v}" aria-pressed="${F.time === v}">${l}</button>`).join("")}</div>
+        <div class="chips">${[["all","Hammasi"], ...Object.entries(d.cats).map(([k, [i, n]]) => [k, `${i} ${n.split(" ")[0]}`])].map(([k, l]) => `<button data-rc="${k}" aria-pressed="${S.rcCat === k}">${l}</button>`).join("")}</div>
+        <div class="chips">${Object.entries(d.tags).map(([k, l]) => `<button data-rg="${k}" aria-pressed="${F.tags.includes(k)}">${l}</button>`).join("")}</div>
+        <label class="both" style="margin-top:4px"><input type="checkbox" id="rcHave" ${F.have ? "checked" : ""}> Faqat uyda bor masalliqlar bilan (${d.pantry.length} ta masalliq yozilgan)</label></div>
+      ${top.length ? `<div class="ch"><b>Taklif</b><button class="lnk" id="rcShuffle">🎲 Boshqasini</button></div>${top.map(card).join("")}` : `<div class="empty"><b>Mos retsept topilmadi</b>Filtrlarni kengaytiring yoki «Uyda bor» ro‘yxatini yangilang.</div>`}
+      ${d.today_plan.length ? `<div class="card"><b>🍽 Bugungi menyu</b>${d.today_plan.map(p => { const r = d.items.find(x => x.id === p.recipe_id); return r ? `<div class="rowx"><span>${d.slots[p.slot]}</span><b><button class="lnk" data-ro="${r.id}">${esc(r.title)}</button></b></div>` : ""; }).join("")}</div>` : ""}
+      <p class="note">Taklif: uzoq pishirilmagan, masalliqlari uyda bor, sevimli va yuqori baholi taomlar oldinga chiqadi. Retseptni oching — porsiyani o‘zgartirsangiz, miqdorlar o‘zi qayta hisoblanadi.</p>`;
+  } else if (S.rcSub === "list") {
+    const q = S.rcQ.trim().toLowerCase();
+    const L = d.items.filter(r => (S.rcCat === "all" || (S.rcCat === "fav" ? r.fav : r.cat === S.rcCat)) && (!q || [r.title, r.source, r.note, ...r.ingredients.map(i => i.n), ...r.tags.map(t => d.tags[t] || t)].join(" ").toLowerCase().includes(q)))
+      .sort((a, b) => (b.fav - a.fav) || a.title.localeCompare(b.title));
+    body = `<input id="rcQ" class="srch" type="search" placeholder="🔎 Taom, masalliq yoki teg bo‘yicha" value="${esc(S.rcQ)}">
+      <div class="chips">${[["all",`Hammasi ${d.items.length}`], ["fav", `⭐ ${d.items.filter(r => r.fav).length}`], ...Object.entries(d.cats).map(([k, [i, n]]) => [k, `${i} ${n.split(" ")[0]} ${d.items.filter(r => r.cat === k).length}`])].map(([k, l]) => `<button data-rc="${k}" aria-pressed="${S.rcCat === k}">${l}</button>`).join("")}</div>
+      ${L.length ? `<div class="list">${L.map(r => `<button class="item" data-ro="${r.id}" style="width:100%;text-align:left"><span class="eic" style="background:var(--paper)">${r.icon}</span><div class="body"><div class="t">${r.fav ? "⭐ " : ""}${esc(r.title)} ${rStars(r.rating)}</div>
+          <div class="meta"><span>⏱ ${rTime(r)}</span><span>👥 ${r.serv}</span>${r.ing_n ? `<span>🧺 ${r.have}/${r.ing_n}</span>` : ""}${r.cooked ? `<span>${r.cooked} marta</span>` : ""}${r.source ? `<span>${esc(r.source)}</span>` : ""}</div></div><em class="nx">›</em></button>`).join("")}</div>` : `<div class="empty"><b>Topilmadi</b></div>`}`;
+  } else if (S.rcSub === "week") {
+    S.rcW = S.rcW || d.week_start;
+    const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(S.rcW, i));
+    body = `<div class="card"><div class="ch"><span class="pnv"><button id="rwP" aria-label="Oldingi">‹</button><button id="rwN" aria-label="Keyingi">›</button></span><b>${fmtD(days[0])} – ${fmtD(days[6])}</b><button class="btn sm" id="rwShop">🛒 Xaridga</button></div>
+        <div class="wkm">${days.map(day => `<div class="wkd ${day === S.today ? "today" : ""}"><div class="wkh"><b>${WD[(parse(day).getDay() + 6) % 7]}</b><small>${fmtD(day)}</small></div>
+          ${Object.entries(d.slots).map(([slot, nm]) => { const p = d.plan[`${day}|${slot}`], r = p && d.items.find(x => x.id === p.recipe_id);
+            return `<button class="wks ${r ? "" : "empty"}" data-wk="${day}|${slot}">${r ? `<span>${nm.split(" ")[0]}</span><b>${esc(r.title)}</b>` : `<span>${nm.split(" ")[0]}</span><b>+</b>`}</button>`; }).join("")}</div>`).join("")}</div></div>
+      <p class="note">Katakni bosing — retsept tanlang. «Xaridga» hafta menyusidagi barcha masalliqlardan uyda yo‘qlarini xarid ro‘yxatiga qo‘shadi (takrorlarni jamlab). Bugungi menyu ertalabki xabarda ham keladi.</p>`;
+  } else {
+    body = `<div class="card"><b>🧺 Uyda bor masalliqlar</b><p class="note" style="margin:4px 0 8px">Har qatorda bitta (guruch, piyoz, sabzi…). Tuz, murch, un, yog‘, shakar kabi asosiylar doim bor deb hisoblanadi. Shu ro‘yxatga qarab «Nima pishiramiz?» taklif qiladi va xarid ro‘yxatiga faqat yetishmaydiganlar tushadi.</p>
+        <textarea id="rcPan" rows="8" placeholder="guruch&#10;piyoz&#10;sabzi&#10;kartoshka&#10;tuxum">${esc(d.pantry.join("\n"))}</textarea>
+        <div class="acts"><button class="btn" id="rcPanS">Saqlash</button></div></div>`;
+  }
+  $("#app").innerHTML = header("Oila", "Oshxona — retseptlar va menyu") + subSeg(GO_SUB, "recipes", "gos") + `<div class="chips">${SUB.map(([k, l]) => `<button data-rcs="${k}" aria-pressed="${S.rcSub === k}">${l}</button>`).join("")}</div>` + body;
+  bindHeader(); bindSub("gos", "goSub");
+  document.querySelectorAll("[data-rcs]").forEach(b => b.onclick = () => { S.rcSub = b.dataset.rcs; haptic(); render(); });
+  document.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => { S.rcCat = b.dataset.rc; haptic(); render(); });
+  document.querySelectorAll("[data-rt]").forEach(b => b.onclick = () => { S.rcF.time = +b.dataset.rt; haptic(); render(); });
+  document.querySelectorAll("[data-rg]").forEach(b => b.onclick = () => { const t = b.dataset.rg; S.rcF.tags = S.rcF.tags.includes(t) ? S.rcF.tags.filter(x => x !== t) : [...S.rcF.tags, t]; haptic(); render(); });
+  const hv = $("#rcHave"); if (hv) hv.onchange = () => { S.rcF.have = hv.checked; render(); };
+  const shf = $("#rcShuffle"); if (shf) shf.onclick = () => { S.rcSeed = (S.rcSeed || 0) + 3; haptic(); render(); };
+  document.querySelectorAll("[data-ro]").forEach(b => b.onclick = ev => { if (ev.target.closest("[data-ro]") !== b) return; openRecipe(+b.dataset.ro); });
+  const qi = $("#rcQ"); if (qi) qi.oninput = () => { S.rcQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(async () => { const pos = qi.selectionStart; await render(); const n = $("#rcQ"); n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} }, 250); };
+  const wp = $("#rwP"); if (wp) { wp.onclick = () => { S.rcW = addDays(S.rcW, -7); render(); }; $("#rwN").onclick = () => { S.rcW = addDays(S.rcW, 7); render(); }; }
+  const ws = $("#rwShop"); if (ws) ws.onclick = async () => { try { const r = await api("/fapi/recipe", { shop:{ week:S.rcW } }); haptic("medium"); toast(`Xarid ro‘yxatiga ${r.added} ta masalliq qo‘shildi${r.skipped ? ` (${r.skipped} tasi bor edi)` : ""}`); } catch(e){ toast(e.message); } };
+  document.querySelectorAll("[data-wk]").forEach(b => b.onclick = () => pickMeal(b.dataset.wk.split("|")[0], b.dataset.wk.split("|")[1]));
+  const ps = $("#rcPanS"); if (ps) ps.onclick = async () => { try { await api("/fapi/recipe", { pantry:$("#rcPan").value.split("\n").map(x => x.trim()).filter(Boolean) }); haptic("medium"); toast("Saqlandi"); render(); } catch(e){ toast(e.message); } };
+  if (d.can_edit && S.rcSub !== "pantry") fab("＋ Retsept", () => recipeForm(null));
+}
+function pickMeal(day, slot){
+  const d = RC.d, cur = d.plan[`${day}|${slot}`];
+  const el = sheet(`<h3>${d.slots[slot]} · ${fmtD(day)}<button data-close aria-label="Yopish">✕</button></h3>
+    <input id="pmQ" class="srch" type="search" placeholder="🔎 Taom nomi">
+    ${cur ? `<button class="btn ghost" id="pmClear" style="width:100%;margin-bottom:8px">✕ Menyudan olib tashlash</button>` : ""}
+    <div class="list" id="pmL"></div>`);
+  const draw = () => { const q = $("#pmQ").value.trim().toLowerCase();
+    $("#pmL").innerHTML = d.items.filter(r => !q || r.title.toLowerCase().includes(q)).slice(0, 40).map(r => `<button class="item" data-pm="${r.id}" style="width:100%;text-align:left"><span class="eic" style="background:var(--paper)">${r.icon}</span><div class="body"><div class="t">${esc(r.title)}</div><div class="meta"><span>⏱ ${rTime(r)}</span>${r.last ? `<span>oxirgi: ${fmtD(r.last)}</span>` : ""}</div></div></button>`).join("");
+    el.querySelectorAll("[data-pm]").forEach(b => b.onclick = async () => { try { await api("/fapi/recipe", { meal:{ day, slot, recipe_id:+b.dataset.pm } }); closeSheet(); haptic("medium"); render(); } catch(e){ toast(e.message); } }); };
+  $("#pmQ").oninput = draw; draw();
+  const c = $("#pmClear"); if (c) c.onclick = async () => { await api("/fapi/recipe", { meal:{ day, slot, recipe_id:null } }); closeSheet(); render(); };
+}
+async function openRecipe(id){
+  const d = RC.d || await api("/fapi/recipes"); RC.d = d;
+  const r = d.items.find(x => x.id === id); if (!r) return;
+  let serv = r.serv;
+  const pantry = new Set(d.pantry.map(x => x.toLowerCase().replace(/[‘’']/g, "")));
+  const basic = ["tuz", "murch", "suv", "shakar", "yog", "un", "zira", "sirka", "soda", "ta’bga", "tabga"];
+  const has = n => { const k = n.toLowerCase().replace(/\(.*?\)/g, "").replace(/[‘’']/g, "").trim(); return pantry.has(k) || basic.some(b => k.includes(b)); };
+  const el = sheet(`<h3>${r.icon} ${esc(r.title)}<button data-close aria-label="Yopish">✕</button></h3>
+    <div class="meta" style="margin:-4px 0 8px"><span>${esc(r.cat_name)}</span><span>⏱ tayyorgarlik ${r.prep} + pishirish ${r.cook} daq</span><span>${r.diff_name}</span>${r.source ? `<span>📌 ${esc(r.source)}</span>` : ""}${r.rating ? `<span>${rStars(r.rating)}</span>` : ""}</div>
+    ${r.tags.length ? `<div class="meta" style="margin-bottom:8px">${r.tags.map(t => `<span class="tag both">${esc(d.tags[t] || t)}</span>`).join("")}</div>` : ""}
+    <div class="ch"><b>Masalliqlar</b><span class="servc"><button id="svM" aria-label="Kamaytirish">−</button><b id="svN">${serv}</b> porsiya<button id="svP" aria-label="Ko‘paytirish">+</button></span></div>
+    <div class="ingl" id="ingL"></div>
+    <div class="ch" style="margin-top:12px"><b>Tayyorlash</b><span class="note" style="margin:0">${r.steps.length} bosqich</span></div>
+    <ol class="stepl">${r.steps.map(s_ => `<li>${esc(s_)}</li>`).join("")}</ol>
+    ${r.note ? `<p class="note">${esc(r.note)}</p>` : ""}
+    ${r.cooked ? `<p class="note">🍽 ${r.cooked} marta pishirilgan · oxirgi: ${fmtD(r.last)}</p>` : ""}
+    <div class="acts"><button class="btn" id="rcCook">✓ Pishirdim</button><button class="btn ghost" id="rcShop">🛒 Xaridga</button><button class="btn ghost" id="rcMenu">🗓 Menyuga</button></div>
+    <div class="acts" style="margin-top:6px"><button class="btn ghost" id="rcFav">${r.fav ? "★ Sevimli" : "☆ Sevimli"}</button>${d.can_edit ? `<button class="btn ghost" id="rcEd">✏️</button>` : ""}</div>`);
+  const drawIng = () => { const k = serv / r.serv; $("#svN").textContent = serv;
+    $("#ingL").innerHTML = r.ingredients.map(i => `<div class="ingr ${has(i.n) ? "have" : ""}"><span>${has(i.n) ? "✓" : "○"}</span><b>${esc(i.n)}</b><em>${i.q != null ? `${fmtQ(i.q, k, i.u)} ${esc(i.u)}` : esc(i.u)}</em></div>`).join(""); };
+  $("#svM").onclick = () => { if (serv > 1) { serv--; drawIng(); } }; $("#svP").onclick = () => { if (serv < 50) { serv++; drawIng(); } }; drawIng();
+  $("#rcCook").onclick = () => { let rating = 0;
+    sheet(`<h3>✓ Pishirdim — ${esc(r.title)}<button data-close aria-label="Yopish">✕</button></h3>
+      <span class="lbl" style="margin-top:0">Sana</span><input id="ckD" type="date" value="${S.today}" max="${S.today}">
+      <span class="lbl">Qanday chiqdi?</span><div class="stars">${[1, 2, 3, 4, 5].map(i => `<button data-ck="${i}">☆</button>`).join("")}</div>
+      <span class="lbl">Izoh (keyingi safar uchun)</span><input id="ckN" maxlength="300" placeholder="masalan: tuzni kamroq, 10 daqiqa ko‘proq dimlash">
+      <div class="acts"><button class="btn" id="ckS">Saqlash</button></div>`);
+    document.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => { rating = +b.dataset.ck; document.querySelectorAll("[data-ck]").forEach(y => y.textContent = +y.dataset.ck <= rating ? "★" : "☆"); });
+    $("#ckS").onclick = async () => { try { await api("/fapi/recipe", { id:r.id, cooked:{ day:$("#ckD").value, rating:rating || null, note:$("#ckN").value } }); closeSheet(); haptic("medium"); toast("Yozildi 🍽"); RC.d = null; render(); } catch(e){ toast(e.message); } };
+  };
+  $("#rcShop").onclick = async () => { try { const x = await api("/fapi/recipe", { shop:{ ids:[r.id] } }); haptic("medium"); toast(`Xaridga ${x.added} ta masalliq qo‘shildi${x.skipped ? ` (${x.skipped} tasi bor edi)` : ""}`); } catch(e){ toast(e.message); } };
+  $("#rcMenu").onclick = () => { sheet(`<h3>🗓 Menyuga qo‘shish<button data-close aria-label="Yopish">✕</button></h3><span class="lbl" style="margin-top:0">Kun</span><input id="mnD" type="date" value="${S.today}">
+      <span class="lbl">Qaysi ovqat</span><div class="seg" style="margin:0">${Object.entries(d.slots).map(([k, n], i) => `<button data-sl="${k}" aria-pressed="${i === 2}">${n}</button>`).join("")}</div><div class="acts"><button class="btn" id="mnS">Qo‘shish</button></div>`);
+    let slot = "kechki"; document.querySelectorAll("[data-sl]").forEach(b => b.onclick = () => { slot = b.dataset.sl; document.querySelectorAll("[data-sl]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
+    $("#mnS").onclick = async () => { try { await api("/fapi/recipe", { meal:{ day:$("#mnD").value, slot, recipe_id:r.id } }); closeSheet(); haptic("medium"); toast("Menyuga qo‘shildi"); RC.d = null; render(); } catch(e){ toast(e.message); } }; };
+  $("#rcFav").onclick = async () => { await api("/fapi/recipe", { id:r.id, fav:!r.fav }); haptic(); RC.d = null; await render(); openRecipe(id); };
+  const ed = $("#rcEd"); if (ed) ed.onclick = () => recipeForm(r);
+}
+function recipeForm(x){
+  const d = RC.d; const st = { cat:x ? x.cat : "ikkinchi", diff:x ? x.diff : 1, tags:x ? [...x.tags] : [] };
+  const el = sheet(`<h3>${x ? "✏️ Retseptni o‘zgartirish" : "＋ Yangi retsept"}<button data-close aria-label="Yopish">✕</button></h3>
+    <input id="rfT" maxlength="120" placeholder="Taom nomi" value="${esc(x ? x.title : "")}">
+    <span class="lbl">Toifa</span><div class="chips">${Object.entries(d.cats).map(([k, [i, n]]) => `<button data-fc="${k}" aria-pressed="${st.cat === k}">${i} ${n}</button>`).join("")}</div>
+    <div class="two"><div><span class="lbl">Tayyorgarlik (daq)</span><input id="rfP" type="number" inputmode="numeric" min="0" value="${x ? x.prep : ""}" placeholder="15"></div><div><span class="lbl">Pishirish (daq)</span><input id="rfC" type="number" inputmode="numeric" min="0" value="${x ? x.cook : ""}" placeholder="45"></div></div>
+    <div class="two"><div><span class="lbl">Necha porsiya</span><input id="rfS" type="number" inputmode="numeric" min="1" value="${x ? x.serv : 4}"></div><div><span class="lbl">Murakkablik</span><div class="seg" style="margin:0">${Object.entries(d.diff).map(([k, n]) => `<button data-fd="${k}" aria-pressed="${st.diff === +k}">${n}</button>`).join("")}</div></div></div>
+    <span class="lbl">Masalliqlar — har qatorda bitta: «guruch — 500 g», «piyoz 2 dona», «tuz»</span><textarea id="rfI" rows="6">${esc(x ? x.ingredients.map(i => i.q != null ? `${i.n} — ${fmtQ(i.q, 1)} ${i.u}`.trim() : i.n).join("\n") : "")}</textarea>
+    <span class="lbl">Tayyorlash — har qatorda bitta bosqich</span><textarea id="rfSt" rows="6">${esc(x ? x.steps.join("\n") : "")}</textarea>
+    <span class="lbl">Teglar</span><div class="chips">${Object.entries(d.tags).map(([k, l]) => `<button data-ft="${k}" aria-pressed="${st.tags.includes(k)}">${l}</button>`).join("")}</div>
+    <div class="two"><div><span class="lbl">Manba (kimdan)</span><input id="rfSr" maxlength="80" placeholder="Onam, Ustoz, kitob…" value="${esc(x ? x.source : "")}"></div><div><span class="lbl">Izoh</span><input id="rfN" maxlength="500" placeholder="sirlari" value="${esc(x ? x.note : "")}"></div></div>
+    <div class="acts">${x ? `<button class="btn danger" id="rfDel">O‘chirish</button>` : ""}<button class="btn" id="rfSave">Saqlash</button></div>`);
+  el.querySelectorAll("[data-fc]").forEach(b => b.onclick = () => { st.cat = b.dataset.fc; el.querySelectorAll("[data-fc]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
+  el.querySelectorAll("[data-fd]").forEach(b => b.onclick = () => { st.diff = +b.dataset.fd; el.querySelectorAll("[data-fd]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
+  el.querySelectorAll("[data-ft]").forEach(b => b.onclick = () => { const t = b.dataset.ft; st.tags = st.tags.includes(t) ? st.tags.filter(y => y !== t) : [...st.tags, t]; b.setAttribute("aria-pressed", st.tags.includes(t)); });
+  $("#rfSave").onclick = async force => { try { await api("/fapi/recipe", { id:x ? x.id : null, title:$("#rfT").value, cat:st.cat, prep:$("#rfP").value, cook:$("#rfC").value, serv:$("#rfS").value, diff:st.diff, tags:st.tags,
+      ingredients:$("#rfI").value, steps:$("#rfSt").value, source:$("#rfSr").value, note:$("#rfN").value, force:force === true }); closeSheet(); haptic("medium"); toast("Saqlandi"); RC.d = null; render(); }
+    catch(e){ if (e.status === 409 && await confirmBox(e.message + " Baribir saqlansinmi?")) $("#rfSave").onclick(true); else toast(e.message); } };
+  if (x) $("#rfDel").onclick = async () => { if (await confirmBox("Retsept o‘chirilsinmi? (30 kun ichida tiklash mumkin)")) { await api("/fapi/recipe", { id:x.id, delete:true }); closeSheet(); RC.d = null; render(); } };
+}
+/* ---------- Prognoz ---------- */
+async function forecastCard(){
+  const u = S.hmUser && couple().includes(S.hmUser) ? S.hmUser : defPerson();
+  let f; try { f = await api(`/fapi/forecast?user=${u}`); } catch(e){ return ""; }
+  if (!f.items.length) return "";
+  const dstr = x => x && x.eta ? `${fmtY(x.eta)}${x.days != null ? ` <small>(${x.days} kun)</small>` : ""}` : "—";
+  return `<div class="card"><div class="ch"><b>🔮 Tugash sanalari — ${esc(label(u))}</b><span class="note" style="margin:0">oxirgi 30 kun sur’ati</span></div>
+    ${f.items.map(x => `<div class="fci"><div class="fct"><b>${x.icon} ${esc(x.title)}</b>${x.total ? `<small>${nf(x.progress)} / ${nf(x.total)} ${esc(x.unit)}${x.left != null ? ` · qoldi ${nf(x.left)}` : ""}</small>` : x.key === "books_year" ? `<small>${x.progress} ta · shu sur’atda yil oxirida ≈ ${x.pace.proj}</small>` : `<small>${nf(x.left)} ${esc(x.unit)}</small>`}</div>
+      ${x.total ? `<div class="bar"><i style="width:${Math.min(100, x.progress * 100 / x.total)}%"></i></div>` : ""}
+      <div class="fcr">${x.norm ? `<span>me’yor bo‘yicha: <b>${dstr(x.norm)}</b></span>` : ""}${x.key !== "books_year" ? `<span>hozirgi sur’atda (${x.pace_val} ${esc(x.pace_unit)}): <b>${x.pace.eta ? dstr(x.pace) : "harakat yo‘q"}</b></span>` : ""}${x.deadline ? `<span>muddat: <b>${fmtD(x.deadline)}</b> · ${x.on_track ? "✅ ulguradi" : "⚠️ sur’at yetmaydi"}</span>` : ""}${x.due ? `<span>reja: ${fmtD(x.due)}</span>` : ""}</div></div>`).join("")}
+    <p class="note" style="margin:6px 0 0">Me’yor — belgilangan kunlik norma bo‘yicha; sur’at — oxirgi 30 kundagi haqiqiy o‘rtacha. Qazo ro‘za uchun — haftalik reja va oxirgi 90 kun.</p></div>`;
+}
+
 /* ---------- Odatlar seriyasi va yutuqlar ---------- */
 function streakCard(SK){
   if (!SK || !SK.streaks.length) return "";
   const nxt = v => SK.levels.find(l => l > v) || null;
   return `<div class="card strk"><div class="ch"><b>🔥 Ketma-ket kunlar</b><button class="lnk" id="skAch">🏅 Yutuqlar ${SK.achievements.earned}/${SK.achievements.total} ›</button></div>
-    <div class="skg">${SK.streaks.map(x => `<div class="ski ${x.current ? (x.today ? "on" : "wait") : "off"}"><span>${x.icon}</span><b>${x.current}</b><small>${esc(x.name)}</small>
+    <div class="skg">${SK.streaks.slice(0, 9).map(x => `<div class="ski ${x.current ? (x.today ? "on" : "wait") : "off"}"><span>${x.icon}</span><b>${x.current}</b><small>${esc(x.name)}</small>
       <em>${x.current ? (x.today ? "bugun ✓" : "bugun hali") : x.best ? `eng uzun: ${x.best}` : "boshlang"}${x.current && nxt(x.current) ? ` · ${nxt(x.current)} gacha ${nxt(x.current) - x.current}` : ""}</em></div>`).join("")}</div>
+    ${SK.streaks.length > 9 ? `<details class="skmore"><summary class="note" style="cursor:pointer;margin:6px 0 0">Yana ${SK.streaks.length - 9} ta seriya</summary><div class="skg">${SK.streaks.slice(9).map(x => `<div class="ski ${x.current ? (x.today ? "on" : "wait") : "off"}"><span>${x.icon}</span><b>${x.current}</b><small>${esc(x.name)}</small><em>${x.current ? (x.today ? "bugun ✓" : "bugun hali") : x.best ? `eng uzun: ${x.best}` : "boshlang"}</em></div>`).join("")}</div></details>` : ""}
     ${SK.motiv ? `<p class="motq">${SK.motiv.replace(/\n/g, "<br>")}</p>` : ""}
     ${SK.achievements.new.length ? `<p class="note" style="margin:6px 0 0;color:var(--ok)">🎉 Yangi yutuq: ${SK.achievements.items.filter(a => SK.achievements.new.includes(a.key)).map(a => `${a.icon} ${esc(a.name)}`).join(", ")}</p>` : ""}</div>`;
 }
 function bindStreak(SK){ const b = $("#skAch"); if (b) b.onclick = () => openAch(SK); }
 function openAch(SK){
-  const A = SK.achievements;
+  const A = SK.achievements, G = A.groups || { all:"Hammasi" };
+  const card = a => `<div class="ach ${a.got ? "got" : ""}"><span>${a.icon}</span><b>${esc(a.name)}</b><small>${a.got ? `✓ ${a.on ? fmtD(a.on) : ""}` : `${a.pct}% · ${esc(a.desc)}`}</small>${a.got ? "" : `<i style="width:${a.pct}%"></i>`}</div>`;
+  const grp = k => { const xs = A.items.filter(a => (a.group || "intizom") === k); if (!xs.length) return "";
+    const got = xs.filter(a => a.got), rest = xs.filter(a => !a.got).sort((u, v) => v.pct - u.pct);
+    return `<details class="achd" ${got.length || k === "seriya" ? "open" : ""}><summary><b>${G[k]}</b><span>${got.length} / ${xs.length}</span></summary><div class="achg">${[...got, ...rest].map(card).join("")}</div></details>`; };
   sheet(`<h3>🏅 Yutuqlar — ${esc(label(SK.user))}<button data-close aria-label="Yopish">✕</button></h3>
-    <p class="note" style="margin:0 0 8px">${A.earned} / ${A.total} ta. Yutuqlar amallar yig‘indisi va ketma-ket kunlardan hisoblanadi.</p>
-    <div class="achg">${A.items.map(a => `<div class="ach ${a.got ? "got" : ""}"><span>${a.icon}</span><b>${esc(a.name)}</b><small>${a.got ? `✓ ${a.on ? fmtD(a.on) : ""}` : `${a.pct}% · ${esc(a.desc)}`}</small>${a.got ? "" : `<i style="width:${a.pct}%"></i>`}</div>`).join("")}</div>`);
+    <p class="note" style="margin:0 0 8px">${A.earned} / ${A.total} ta. Yutuqlar amallar yig‘indisi va ketma-ket kunlardan hisoblanadi; nishonlar olingan sana bilan saqlanadi.</p>
+    ${Object.keys(G).map(grp).join("")}`);
 }
 /* ---------- Motivatsiya (vazifa qoldirilganda) ---------- */
 async function motivCard(){
@@ -2425,17 +2588,53 @@ function demo(path, b){
     const st = [{ key:"prayers", icon:"🕌", name:"Namoz 6/6", current:me ? 12 : 4, best:21, today:true }, { key:"quran", icon:"📖", name:"Qur’on me’yori", current:me ? 12 : 9, best:40, today:me },
       { key:"book", icon:"📚", name:"Kitob me’yori", current:0, best:8, today:false }, { key:"tasks", icon:"✅", name:"Vazifalar to‘liq", current:3, best:11, today:false }, { key:"full", icon:"🏆", name:"To‘liq kun", current:2, best:6, today:false }];
     if (me) st.push({ key:"focus", icon:"⏱", name:"Fokus kuni", current:5, best:9, today:true });
+    st.push({ key:"bomdod", icon:"🌅", name:"Bomdod o‘z vaqtida", current:18, best:18, today:true }, { key:"expense", icon:"💰", name:"Xarajat yozildi", current:7, best:22, today:true }, { key:"noxohish", icon:"🛡", name:"Xohishsiz kun", current:2, best:5, today:true },
+      { key:"h:1", icon:"🌙", name:"Tahajjud namozi", current:4, best:12, today:false }, { key:"h:2", icon:"📿", name:"Zikr", current:12, best:12, today:true }, { key:"h:3", icon:"☎️", name:"Ota-onam bilan suhbat", current:1, best:6, today:false });
     const items = [["quran_juz","📗","Birinchi pora",true,"2026-03-02",100],["books_1","📖","Birinchi kitob",true,"2026-04-15",100],["books_5","📚","Kitobxon",false,null,60],["qazo_100","🕋","Qazo: 100",true,"2026-09-01",100],
       ["streak_prayers_7","🕌","Namoz 6/6: 7 kun",true,"2026-10-20",100],["streak_prayers_30","🕌","Namoz 6/6: 30 kun",false,null,70],["quran_xatm","📘","Xatm",false,null,38],["tasks_100","✅","Yuz vazifa",true,"2026-07-10",100],
       ["fast_10","🌙","O‘n ro‘za",false,null,70],["hifz_5","🧠","Besh sura",false,null,40],["focus_10","⏱","O‘n soat fokus",true,"2026-10-28",100],["streak_full_7","🏆","To‘liq kun: 7 kun",false,null,85]]
-      .map(([key, icon, name, got, on, pct]) => ({ key, icon, name, desc:name, got, on, pct, value:0, target:1 }));
-    return w({ user:u, streaks:st, levels:[7, 30, 100, 365], achievements:{ items, earned:items.filter(x => x.got).length, total:items.length, new:[] },
+      .map(([key, icon, name, got, on, pct]) => ({ key, icon, name, desc:name, got, on, pct, value:0, target:1, group:key.startsWith("streak") ? "seriya" : /quran|hifz/.test(key) ? "quran" : /book/.test(key) ? "kitob" : /qazo|fast/.test(key) ? "ibodat" : /focus/.test(key) ? "ish" : "intizom" }));
+    const groups = { ibodat:"🕌 Ibodat", quran:"📖 Qur’on va hifz", kitob:"📚 Kitob", intizom:"✅ Intizom", ish:"💼 Ish", moliya:"💰 Moliya", oila:"🏡 Oila", seriya:"🔥 Ketma-ket kunlar" };
+    return w({ user:u, streaks:st, levels:[3, 7, 14, 30, 60, 100, 200, 365], achievements:{ items, earned:items.filter(x => x.got).length, total:items.length, new:[], groups },
       motiv:"«Bir marta odatni o‘tkazib yuborish bu kutilmagan hodisa, ikki marta o‘tkazib yuborish esa bu yangi odatning boshlanishidir.»\n<i>— Jeyms Klir, «Atom odatlar», 104-bet</i>" }); }
   if (p === "/fapi/motiv") return w({ show:true, overdue:["Ertalabki mashq"], missed_yesterday:[], quote:"«Agar tirik qurbaqani pakkos tushirishga bel bog‘lagan bo‘lsangiz, o‘tirib, unga uzoq termilib turishdan naf yo‘q.»\n<i>— Brayan Treysi, «Samaradorlikning 21 yo‘li», 8-bet</i>" });
   if (p === "/fapi/audit") { if (b) return w({ ok:true });
     return w({ days:30, items:[{ id:1, at:"2026-10-31 18:20", by:D.me, by_name:"Shaxboz", action:"delete", action_name:"o‘chirildi", entity:"expense", entity_name:"Xarajat", icon:"💰", title:"42 000 so‘m — Taksi", changes:[], private:false, can_restore:true, restored:null },
       { id:2, at:"2026-10-31 17:05", by:D.sp, by_name:"Madina", action:"edit", action_name:"o‘zgartirildi", entity:"task", entity_name:"Vazifa", icon:"✅", title:"Bozorga chiqish", changes:[{ field:"time", from:"10:00", to:"11:30" }], private:false, can_restore:false, restored:null },
       { id:3, at:"2026-10-30 21:40", by:D.me, by_name:"Shaxboz", action:"delete", action_name:"o‘chirildi", entity:"book", entity_name:"Kitob", icon:"📚", title:"Boburnoma", changes:[], private:false, can_restore:false, restored:"2026-10-31 09:00" }] }); }
+  if (p === "/fapi/forecast") return w({ user:+q.get("user") || D.me, today:D.today, items:[
+    { key:"quran", icon:"📖", title:"Qur’on xatmi", unit:"bet", left:361, progress:243, total:604, norm:{ eta:addDays(D.today, 73), days:73 }, pace:{ eta:addDays(D.today, 86), days:86 }, pace_val:4.2, pace_unit:"bet/kun" },
+    { key:"qazo", icon:"🕋", title:"Qazo namozlar", unit:"ta", left:1988, progress:412, total:2400, norm:{ eta:addDays(D.today, 398), days:398 }, pace:{ eta:addDays(D.today, 451), days:451 }, pace_val:4.4, pace_unit:"ta/kun" },
+    { key:"fast", icon:"🌙", title:"Qazo ro‘zalar", unit:"kun", left:23, progress:1, total:24, norm:{ eta:addDays(D.today, 81), days:81 }, pace:{ eta:addDays(D.today, 115), days:115 }, pace_val:1.4, pace_unit:"kun/hafta" },
+    { key:"book:1", icon:"📚", title:"O‘tkan kunlar", unit:"bet", left:172, progress:212, total:384, norm:{ eta:addDays(D.today, 9), days:9 }, pace:{ eta:addDays(D.today, 12), days:12 }, pace_val:14.3, pace_unit:"bet/kun", due:addDays(D.today, 8) },
+    { key:"books_year", icon:"📗", title:"2026-yilda kitoblar", unit:"ta", left:null, progress:9, total:null, norm:null, pace:{ proj:10.8 }, pace_val:0.9, pace_unit:"ta/oy" },
+    { key:"goal:1", icon:"🎯", title:"Bozorga chiqish", unit:"marta", left:2, progress:2, total:4, norm:null, pace:{ eta:addDays(D.today, 20), days:20 }, pace_val:0.5, pace_unit:"hafta", deadline:addDays(D.today, 1), on_track:false }] });
+  if (p === "/fapi/recipes" || p === "/fapi/recipe") {
+    D.rc = D.rc || { pantry:["guruch", "piyoz", "sabzi", "kartoshka", "tuxum"], plan:{}, favs:new Set([1]), logs:{ 1:[{ day:addDays(D.today, -9), rating:5 }], 3:[{ day:addDays(D.today, -2), rating:4 }] },
+      items:[{ id:1, title:"Palov (Toshkent oshi)", cat:"ikkinchi", prep:30, cook:90, serv:6, diff:2, tags:["mehmon","bayram","bir_qozon"], source:"Milliy taom", note:"", ingredients:[{ n:"guruch (lazer)", q:1, u:"kg" }, { n:"qo‘y go‘shti", q:800, u:"g" }, { n:"sabzi (sariq)", q:1, u:"kg" }, { n:"piyoz", q:3, u:"bosh" }, { n:"o‘simlik yog‘i", q:250, u:"ml" }, { n:"sarimsoq", q:2, u:"bosh" }, { n:"zira", q:1, u:"osh q." }, { n:"tuz", q:null, u:"ta’bga" }],
+          steps:["Guruchni yuvib, iliq sho‘r suvda 1 soat ivitib qo‘ying.", "Qozonda yog‘ni qizdirib, piyozni qizarguncha qovuring.", "Go‘shtni solib 10 daqiqa, sabzini qo‘shib yana 10 daqiqa qovuring.", "Issiq suv quyib, tuz, zira, sarimsoq soling; zirvakni 40 daqiqa qaynating.", "Guruchni tekis solib, suv tortilguncha pishiring, so‘ng 25 daqiqa dimlang."] },
+        { id:2, title:"Mastava", cat:"sho‘rva", prep:20, cook:60, serv:6, diff:1, tags:["qish","bir_qozon","arzon"], source:"Milliy taom", note:"", ingredients:[{ n:"mol go‘shti", q:500, u:"g" }, { n:"guruch", q:150, u:"g" }, { n:"kartoshka", q:3, u:"dona" }, { n:"sabzi", q:2, u:"dona" }, { n:"piyoz", q:2, u:"bosh" }, { n:"pomidor", q:3, u:"dona" }, { n:"qatiq", q:200, u:"ml" }], steps:["Go‘sht va sabzavotlarni qovuring.", "2 l suv quyib 30 daqiqa qaynating.", "Guruch va kartoshkani solib 20 daqiqa pishiring.", "Qatiq bilan torting."] },
+        { id:3, title:"Tovuq sho‘rva (bolalarbop)", cat:"sho‘rva", prep:10, cook:45, serv:5, diff:1, tags:["tez","parhez","tovuq","bolalar"], source:"Oilaviy", note:"", ingredients:[{ n:"tovuq", q:600, u:"g" }, { n:"kartoshka", q:3, u:"dona" }, { n:"sabzi", q:1, u:"dona" }, { n:"piyoz", q:1, u:"bosh" }, { n:"vermishel", q:80, u:"g" }], steps:["Tovuqni 25 daqiqa qaynating.", "Sabzavotlarni solib 15 daqiqa pishiring.", "Vermishel qo‘shib 5 daqiqa qaynating."] },
+        { id:4, title:"Achchiq-chuchuk", cat:"salat", prep:10, cook:0, serv:4, diff:1, tags:["tez","yoz","goshtsiz"], source:"Milliy taom", note:"", ingredients:[{ n:"pomidor", q:4, u:"dona" }, { n:"piyoz", q:1, u:"bosh" }, { n:"rayhon", q:0.5, u:"bog‘" }], steps:["Pomidor va piyozni to‘g‘rang.", "Rayhon, tuz-murch bilan aralashtiring."] },
+        { id:5, title:"Onamning somsasi", cat:"xamir", prep:50, cook:35, serv:6, diff:2, tags:["mehmon"], source:"Onam", note:"Yog‘ni ko‘proq soling", ingredients:[{ n:"un", q:600, u:"g" }, { n:"mol go‘shti", q:500, u:"g" }, { n:"piyoz", q:4, u:"bosh" }, { n:"dumba", q:100, u:"g" }], steps:["Xamir qoring, dam bering.", "Qiyma tayyorlang.", "200°C da 30 daqiqa pishiring."] }] };
+    const R = D.rc, CATS = { "sho‘rva":["🍲","Sho‘rva va suyuq"], ikkinchi:["🍛","Ikkinchi taom"], xamir:["🥟","Xamirli"], salat:["🥗","Salat va gazak"], nonushta:["🍳","Nonushta"], pishiriq:["🥐","Non va pishiriq"], shirinlik:["🍮","Shirinlik"], ichimlik:["🍵","Ichimlik"], bolalar:["🧒","Bolalar uchun"] };
+    const TAGS = { tez:"⚡ 30 daqiqada", arzon:"💸 Arzon", mehmon:"🎉 Mehmonga", bayram:"🌙 Bayram", parhez:"🥦 Yengil", qish:"❄️ Qish", yoz:"☀️ Yoz", goshtsiz:"🌱 Go‘shtsiz", bir_qozon:"🍲 Bir qozonda", tovuq:"🍗 Tovuqli", baliq:"🐟 Baliqli" };
+    const pan = new Set(R.pantry.map(x => x.toLowerCase())), basic = ["tuz", "murch", "un", "yog", "zira", "shakar"];
+    const hasI = n => { const k = n.toLowerCase().replace(/\(.*?\)/g, "").replace(/[‘’']/g, "").trim(); return pan.has(k) || basic.some(b_ => k.includes(b_)); };
+    if (p === "/fapi/recipes") { const t = D.today, wsd = addDays(t, -((parse(t).getDay() + 6) % 7));
+      const items = R.items.map(x => { const l = R.logs[x.id] || []; return { ...x, cat_name:CATS[x.cat][1], icon:CATS[x.cat][0], total:x.prep + x.cook, diff_name:{ 1:"Oson", 2:"O‘rtacha", 3:"Murakkab" }[x.diff], by:D.me, seed:x.id < 5,
+        rating:l.length ? Math.round(l.reduce((s_, y) => s_ + (y.rating || 0), 0) / l.length * 10) / 10 : null, cooked:l.length, last:l[0] ? l[0].day : null, fav:R.favs.has(x.id), have:x.ingredients.filter(i => hasI(i.n)).length, ing_n:x.ingredients.length, photo:null }; });
+      const today_plan = Object.entries(R.plan).filter(([k]) => k.startsWith(t + "|")).map(([k, v]) => ({ slot:k.split("|")[1], ...v }));
+      return w({ items, cats:CATS, tags:TAGS, units:[], diff:{ 1:"Oson", 2:"O‘rtacha", 3:"Murakkab" }, slots:{ nonushta:"🍳 Nonushta", tushlik:"🍛 Tushlik", kechki:"🍲 Kechki ovqat" }, pantry:R.pantry, plan:R.plan, week_start:wsd, can_edit:true, today_plan }); }
+    if ("pantry" in b) { R.pantry = b.pantry; return w({ ok:true }); }
+    if (b.meal) { const k = `${b.meal.day}|${b.meal.slot}`; if (b.meal.recipe_id) R.plan[k] = { recipe_id:b.meal.recipe_id, note:"" }; else delete R.plan[k]; return w({ ok:true }); }
+    if (b.shop) return w({ ok:true, added:6, skipped:1 });
+    if (b.cooked) { (R.logs[b.id] = R.logs[b.id] || []).unshift({ day:b.cooked.day, rating:+b.cooked.rating || null }); return w({ ok:true }); }
+    if ("fav" in b) { if (b.fav) R.favs.add(b.id); else R.favs.delete(b.id); return w({ ok:true }); }
+    if (b.delete) { R.items = R.items.filter(x => x.id !== b.id); return w({ ok:true }); }
+    const parseI = v => String(v || "").split("\n").map(x => x.trim()).filter(Boolean).map(ln => { const m = ln.match(/^(.*?)[\s—:-]+(\d+(?:[.,]\d+)?)\s*(.*)?$/); return m ? { n:m[1].trim(), q:+m[2].replace(",", "."), u:(m[3] || "").trim() } : { n:ln, q:null, u:"" }; });
+    const v = { title:b.title, cat:b.cat, prep:+b.prep || 0, cook:+b.cook || 0, serv:+b.serv || 4, diff:+b.diff || 1, tags:b.tags || [], source:b.source, note:b.note, ingredients:parseI(b.ingredients), steps:String(b.steps || "").split("\n").map(x => x.replace(/^\s*[-•\d.)]+\s*/, "").trim()).filter(Boolean) };
+    const x = R.items.find(y => y.id === b.id); if (x) Object.assign(x, v); else R.items.push({ id:D.next++, ...v }); return w({ ok:true }); }
   if (p === "/fapi/report") return b ? w({ ok:true, partial:true }) : w({ years:[2026, 2025], can_others:MGR || DUAL });
   if (p === "/fapi/notify" && !b) return w({ ...D.ntf, can_manage:MGR || DUAL });
   if (p === "/fapi/notify") { Object.assign(D.ntf, b); return w({ ok:true }); }
