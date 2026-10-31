@@ -70,6 +70,16 @@ CREATE TABLE IF NOT EXISTS norms (user_id BIGINT PRIMARY KEY, quran_pages INTEGE
   set_by BIGINT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS spirit_log (user_id BIGINT NOT NULL, day TEXT NOT NULL, quran INTEGER NOT NULL DEFAULT 0, qazo INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, day));
+CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS habits (id {pk}, title TEXT NOT NULL, icon TEXT, period TEXT NOT NULL, target INTEGER NOT NULL, unit TEXT,
+  scope TEXT NOT NULL, excusable INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT);
+CREATE TABLE IF NOT EXISTS habit_log (habit_id INTEGER NOT NULL, user_id BIGINT NOT NULL, pkey TEXT NOT NULL, cnt INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (habit_id, user_id, pkey));
+CREATE TABLE IF NOT EXISTS excused (id {pk}, user_id BIGINT NOT NULL, d_from TEXT NOT NULL, d_to TEXT NOT NULL, note TEXT, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS expenses (id {pk}, user_id BIGINT, amount BIGINT NOT NULL, category TEXT NOT NULL, method TEXT NOT NULL, title TEXT,
+  day TEXT NOT NULL, shop_id INTEGER, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS library (id {pk}, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, note TEXT, place TEXT,
+  pos INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT);
 """
 
 
@@ -115,11 +125,19 @@ class FamDB:
                                                 max_inactive_connection_lifetime=60)
             async with self.pg.acquire() as con:
                 await con.execute(SCHEMA.format(pk="SERIAL PRIMARY KEY"))
+                await con.execute("ALTER TABLE norms ADD COLUMN IF NOT EXISTS book_pages INTEGER")
+                await con.execute("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS excusable INTEGER")
         else:
             import aiosqlite
             self.lite = await aiosqlite.connect(SQLITE_PATH)
             self.lite.row_factory = aiosqlite.Row
             await self.lite.executescript(SCHEMA.format(pk="INTEGER PRIMARY KEY AUTOINCREMENT").replace("BIGINT", "INTEGER"))
+            cols = {r[1] for r in await (await self.lite.execute("PRAGMA table_info(norms)")).fetchall()}
+            if "book_pages" not in cols:
+                await self.lite.execute("ALTER TABLE norms ADD COLUMN book_pages INTEGER")
+            tcols = {r[1] for r in await (await self.lite.execute("PRAGMA table_info(tasks)")).fetchall()}
+            if "excusable" not in tcols:
+                await self.lite.execute("ALTER TABLE tasks ADD COLUMN excusable INTEGER")
             await self.lite.commit()
 
     async def close(self):
@@ -175,6 +193,11 @@ _members: dict = {}      # user_id -> dict
 _tasks: dict = {}        # id -> dict
 _skips: set = set()      # (task_id, day)
 _sent: set = set()       # eslatma kalitlari
+_excused: list = []      # (id, user_id, d_from, d_to)
+_habits: dict = {}       # id -> dict
+DEFAULT_HABITS = (("Tahajjud namozi", "🌙", "day", 1, "marta", "each", 1), ("Zikr", "📿", "day", 1000, "ta", "each", 0),
+                  ("Birga sayr", "🚶", "week", 1, "marta", "common", 0), ("Birga kino", "🎬", "week", 1, "marta", "common", 0))
+DEFAULT_NORMS = {"quran_pages": 10, "book_pages": 20, "qazo_per_day": 5}
 
 
 async def load_cache():
@@ -188,6 +211,9 @@ async def load_cache():
                              "ON CONFLICT(user_id) DO NOTHING", uid)
     for r in await db.fetch("SELECT * FROM tasks"):
         _tasks[r["id"]] = r
+    await seed_defaults()
+    await load_habits()
+    await load_excused()
     for r in await db.fetch("SELECT task_id, day FROM skips WHERE day >= ?", d_iso(today() - timedelta(days=62))):
         _skips.add((r["task_id"], r["day"]))
     t = d_iso(today())
@@ -195,6 +221,49 @@ async def load_cache():
         _sent.add(r["key"])
     await db.execute("DELETE FROM sent WHERE day < ?", d_iso(today() - timedelta(days=3)))
     log.info("Oila: %s a'zo, %s vazifa (%s)", len(_members), len(_tasks), t)
+
+
+async def kv_get(key):
+    r = await db.fetchrow("SELECT value FROM kv WHERE key=?", key)
+    return r["value"] if r else None
+
+
+async def kv_set(key, value):
+    await db.execute("INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, value)
+
+
+async def seed_defaults():
+    """Birinchi ishga tushishda: o'zgarmas vazifalar (Tahajjud, zikr, sayr, kino) va kunlik me'yorlar (Qur'on 10, kitob 20, qazo 5)."""
+    if not await kv_get("seed_habits"):
+        if not await db.fetchrow("SELECT id FROM habits"):
+            for i, (t, ic, per, tg, un, sc, ex) in enumerate(DEFAULT_HABITS):
+                await db.execute("INSERT INTO habits(title, icon, period, target, unit, scope, excusable, sort, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                 t, ic, per, tg, un, sc, ex, i, now().strftime("%Y-%m-%d %H:%M"))
+        await kv_set("seed_habits", "1")
+    for uid in FAMILY_IDS:
+        if not await kv_get(f"seed_norms:{uid}"):
+            if not await db.fetchrow("SELECT user_id FROM norms WHERE user_id=?", uid):
+                await db.execute("INSERT INTO norms(user_id, quran_pages, qazo_per_day, qazo_total, quran_start, book_pages, updated_at) "
+                                 "VALUES(?, ?, ?, 0, 1, ?, ?)", uid, DEFAULT_NORMS["quran_pages"], DEFAULT_NORMS["qazo_per_day"],
+                                 DEFAULT_NORMS["book_pages"], now().strftime("%Y-%m-%d %H:%M"))
+            await kv_set(f"seed_norms:{uid}", "1")
+
+
+async def load_habits():
+    _habits.clear()
+    for r in await db.fetch("SELECT * FROM habits WHERE active=1 ORDER BY sort, id"):
+        _habits[r["id"]] = r
+
+
+async def load_excused():
+    _excused.clear()
+    for r in await db.fetch("SELECT id, user_id, d_from, d_to FROM excused"):
+        _excused.append((r["id"], r["user_id"], r["d_from"], r["d_to"]))
+
+
+def is_excused(uid, d) -> bool:
+    iso = d_iso(d)
+    return any(u == uid and a <= iso <= b for _i, u, a, b in _excused)
 
 
 def member_name(uid) -> str:
@@ -247,9 +316,13 @@ def occurs(t: dict, d: date) -> bool:
     return False
 
 
-def tasks_on(d: date, uid=None) -> list:
-    """Shu kungi vazifalar; uid berilsa — o'ziniki va umumiylar."""
-    out = [t for t in _tasks.values() if occurs(t, d) and (uid is None or t["owner_id"] in (None, uid))]
+def task_excused(t: dict, d) -> bool:
+    return bool(t.get("excusable")) and t["owner_id"] is not None and is_excused(t["owner_id"], d)
+
+
+def tasks_on(d: date, uid=None, all_=False) -> list:
+    """Shu kungi vazifalar; uid berilsa — o'ziniki va umumiylar. Uzrli kunda «uzrli» vazifalar chiqarilmaydi (all_=True — hammasi)."""
+    out = [t for t in _tasks.values() if occurs(t, d) and (uid is None or t["owner_id"] in (None, uid)) and (all_ or not task_excused(t, d))]
     return sorted(out, key=lambda t: (t["time"] is None, t["time"] or "", t["id"]))
 
 
@@ -272,7 +345,7 @@ def repeat_label(t: dict) -> str:
 def task_out(t: dict, dm: dict = None, d: date = None) -> dict:
     x = {"id": t["id"], "title": t["title"], "note": t["note"] or "", "owner": t["owner_id"], "time": t["time"],
          "repeat": t["repeat"], "days": [int(v) for v in (t["days"] or "").split(",") if v.isdigit()],
-         "start": t["start_date"], "repeat_label": repeat_label(t)}
+         "start": t["start_date"], "repeat_label": repeat_label(t), "excusable": bool(t.get("excusable"))}
     if dm is not None and d is not None:
         r = dm.get((t["id"], d_iso(d)))
         x["done"] = {"by": r["by_id"], "at": r["at"]} if r else None
@@ -381,9 +454,21 @@ async def f_me(request, body):
 async def f_day(request, body):
     d = _date(request.query.get("d"))
     dm = await done_map(d, d)
-    items = [task_out(t, dm, d) for t in tasks_on(d)]
+    items = []
+    for t in tasks_on(d, all_=True):
+        x = task_out(t, dm, d)
+        x["excused"] = task_excused(t, d)
+        items.append(x)
+    sp = None
+    uid = request["uid"]
+    if uid in FAMILY_IDS and d <= today():
+        n = await norms_of(uid)
+        if n["quran_pages"] or n["qazo_per_day"] or n["book_pages"]:
+            day = await spirit_day(uid, d)
+            sp = {"quran": day["quran"], "quran_need": n["quran_pages"], "qazo": day["qazo"], "qazo_need": n["qazo_per_day"],
+                  "books": await book_pages_between(uid, d, d), "books_need": n["book_pages"]}
     return {"day": d_iso(d), "label": f"{WD[d.weekday()]}, {uz_day(d)}", "items": items,
-            "is_today": d == today(), "members": _members_out()}
+            "is_today": d == today(), "members": _members_out(), "spirit": sp}
 
 
 @api
@@ -419,20 +504,21 @@ async def f_task(request, body):
     days = ",".join(str(int(x)) for x in sorted({int(x) for x in (body.get("days") or []) if str(x).isdigit() and 0 <= int(x) <= 6}))
     if rep == "days" and not days:
         raise FamError("Hafta kunlarini tanlang.")
+    exc = 1 if body.get("excusable") else 0
     if body.get("id"):
         t = _tasks.get(int(body["id"]))
         if not t:
             raise FamError("Vazifa topilmadi.", 404)
-        await db.execute("UPDATE tasks SET title=?, note=?, owner_id=?, start_date=?, time=?, repeat=?, days=? WHERE id=?",
-                         title, note or None, owner, d_iso(start), tm, rep, days or None, t["id"])
+        await db.execute("UPDATE tasks SET title=?, note=?, owner_id=?, start_date=?, time=?, repeat=?, days=?, excusable=? WHERE id=?",
+                         title, note or None, owner, d_iso(start), tm, rep, days or None, exc, t["id"])
         t.update({"title": title, "note": note or None, "owner_id": owner, "start_date": d_iso(start), "time": tm,
-                  "repeat": rep, "days": days or None})
+                  "repeat": rep, "days": days or None, "excusable": exc})
         return {"ok": True, "id": t["id"]}
-    tid = await db.insert("INSERT INTO tasks(title, note, owner_id, start_date, time, repeat, days, created_by, created_at) "
-                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", title, note or None, owner, d_iso(start), tm, rep,
-                          days or None, uid, now().strftime("%Y-%m-%d %H:%M"))
+    tid = await db.insert("INSERT INTO tasks(title, note, owner_id, start_date, time, repeat, days, created_by, created_at, excusable) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", title, note or None, owner, d_iso(start), tm, rep,
+                          days or None, uid, now().strftime("%Y-%m-%d %H:%M"), exc)
     _tasks[tid] = {"id": tid, "title": title, "note": note or None, "owner_id": owner, "start_date": d_iso(start), "end_date": None,
-                   "time": tm, "repeat": rep, "days": days or None, "created_by": uid}
+                   "time": tm, "repeat": rep, "days": days or None, "created_by": uid, "excusable": exc}
     if request.app.get("fam_bot"):
         when = (f"{uz_day(start)}" if rep == "none" else repeat_label(_tasks[tid])) + (f", {tm}" if tm else "")
         for other in others(uid, owner):
@@ -546,6 +632,12 @@ async def f_shop_save(request, body):
             b = 1 if body.get("bought") else 0
             await db.execute("UPDATE shop SET bought=?, bought_by=?, bought_at=? WHERE id=?", b, uid if b else None,
                              now().strftime("%Y-%m-%d %H:%M") if b else None, sid)
+            if b and body.get("price"):
+                it = await db.fetchrow("SELECT title FROM shop WHERE id=?", sid)
+                await add_expense(uid, uid if uid in FAMILY_IDS else None, _amount(body.get("price")), it["title"] if it else "Xarid",
+                                  body.get("category") or "ehtiyoj", body.get("method") or "naqd", d_iso(today()), sid)
+            if not b:
+                await db.execute("DELETE FROM expenses WHERE shop_id=?", sid)
         return {"ok": True}
     have = {r["title"].lower() for r in await db.fetch("SELECT title FROM shop WHERE bought=0")}
     added = []
@@ -626,14 +718,21 @@ async def f_stats(request, body):
                 pages += max(0, max(inside) - (before[-1] if before else (b["start_page"] or 0)))
         fin = (await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE user_id=? AND finished BETWEEN ? AND ?", u, d_iso(start), d_iso(last)))["n"]
         q, z = sum(x["quran"] for x in lg), sum(x["qazo"] for x in lg)
+        p["fixed"] = await fixed_stats(u, start, last) if start <= last else []
+        p["excused_days"] = sum(1 for i in range(nd) if is_excused(u, start + timedelta(days=i)))
         p["spirit"] = {"quran": q, "quran_need": n["quran_pages"] * nd, "qazo": z, "qazo_need": n["qazo_per_day"] * nd,
+                       "book_need": n["book_pages"] * nd,
                        "quran_days": sum(1 for x in lg if n["quran_pages"] and x["quran"] >= n["quran_pages"]),
                        "qazo_days": sum(1 for x in lg if n["qazo_per_day"] and x["qazo"] >= n["qazo_per_day"]),
                        "days": nd, "book_pages": pages, "books_done": fin}
     tot = sum(x["total"] for x in days)
     dn = sum(x["done"] for x in days)
     g = await db.fetch("SELECT target, progress FROM goals WHERE period=? AND period_start=?", period, d_iso(start))
+    ex = await expense_summary(start, end)
     return {"period": period, "label": label, "days": days, "people": list(people.values()),
+            "expenses": {k: ex[k] for k in ("total", "by_cat", "by_method", "by_user", "top", "count")}, "cats": EXP_CATS, "methods": EXP_METHODS,
+            "books_done": [{"title": r["title"], "user": r["user_id"], "day": r["finished"]} for r in await db.fetch(
+                "SELECT title, user_id, finished FROM books WHERE finished BETWEEN ? AND ? ORDER BY finished", d_iso(start), d_iso(end))],
             "common": {**common, "rate": round(100 * common["done"] / common["total"]) if common["total"] else None},
             "total": tot, "done": dn, "rate": round(100 * dn / tot) if tot else None,
             "missed": [{"title": _tasks[k]["title"], "n": v} for k, v in sorted(missed.items(), key=lambda x: -x[1])[:5] if k in _tasks],
@@ -695,7 +794,19 @@ def _pint(v, what, lo=0, hi=100000, empty=None):
 async def norms_of(person) -> dict:
     r = await db.fetchrow("SELECT * FROM norms WHERE user_id=?", person) or {}
     return {"quran_pages": r.get("quran_pages") or 0, "qazo_per_day": r.get("qazo_per_day") or 0,
-            "qazo_total": r.get("qazo_total") or 0, "quran_start": r.get("quran_start") or 1}
+            "qazo_total": r.get("qazo_total") or 0, "quran_start": r.get("quran_start") or 1, "book_pages": r.get("book_pages") or 0}
+
+
+async def book_pages_between(person, a: date, b: date) -> int:
+    """Shu kunlarda barcha kitoblardan o'qilgan betlar (har kitob: oxirgi yozilgan bet − oldingi kundagi bet)."""
+    total = 0
+    for bk in await db.fetch("SELECT id, start_page FROM books WHERE user_id=?", person):
+        logs = await db.fetch("SELECT day, page FROM book_log WHERE book_id=? ORDER BY day", bk["id"])
+        before = [x["page"] for x in logs if x["day"] < d_iso(a)]
+        inside = [x["page"] for x in logs if d_iso(a) <= x["day"] <= d_iso(b)]
+        if inside:
+            total += max(0, max(inside) - (before[-1] if before else (bk["start_page"] or 0)))
+    return total
 
 
 async def spirit_day(person, d: date) -> dict:
@@ -779,7 +890,9 @@ async def f_spirit(request, body):
         d = t - timedelta(days=i)
         r = rows.get(d_iso(d)) or {}
         week.append({"day": d_iso(d), "wd": WD_SHORT[d.weekday()], "quran": r.get("quran") or 0, "qazo": r.get("qazo") or 0})
-    return {"user": person, "name": member_name(person), "norms": n, "today": await spirit_day(person, t),
+    td = await spirit_day(person, t)
+    td["books"] = await book_pages_between(person, t, t)
+    return {"user": person, "name": member_name(person), "norms": n, "today": td,
             "quran": await quran_state(person, n), "qazo": await qazo_state(person, n), "books": await books_of(person),
             "week": week, "can_edit": can_edit_person(uid, person), "can_norms": can_set_norms(uid, person)}
 
@@ -816,15 +929,33 @@ async def f_norms(request, body):
     z = _pint(body.get("qazo_per_day"), "Qazo, kuniga", 0, 100, 0)
     total = _pint(body.get("qazo_total"), "Qazo, jami", 0, 200000, 0)
     start = _pint(body.get("quran_start"), "Qur’on, qaysi betdan", 1, QURAN_PAGES, 1)
-    await db.execute("INSERT INTO norms(user_id, quran_pages, qazo_per_day, qazo_total, quran_start, set_by, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?) "
-                     "ON CONFLICT(user_id) DO UPDATE SET quran_pages=excluded.quran_pages, qazo_per_day=excluded.qazo_per_day, "
-                     "qazo_total=excluded.qazo_total, quran_start=excluded.quran_start, set_by=excluded.set_by, updated_at=excluded.updated_at",
-                     person, q, z, total, start, uid, now().strftime("%Y-%m-%d %H:%M"))
-    if person != uid and request.app.get("fam_bot"):
-        parts = [f"📖 Qur’on — kuniga {q} bet" if q else "", f"🕋 Qazo namoz — kuniga {z} ta" if z else ""]
+    bp = _pint(body.get("book_pages"), "Kitob, kuniga bet", 0, 2000, 0)
+    now_s = now().strftime("%Y-%m-%d %H:%M")
+    await db.execute("INSERT INTO norms(user_id, quran_pages, qazo_per_day, qazo_total, quran_start, book_pages, set_by, updated_at) "
+                     "VALUES(?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET quran_pages=excluded.quran_pages, "
+                     "qazo_per_day=excluded.qazo_per_day, qazo_total=excluded.qazo_total, quran_start=excluded.quran_start, "
+                     "book_pages=excluded.book_pages, set_by=excluded.set_by, updated_at=excluded.updated_at",
+                     person, q, z, total, start, bp, uid, now_s)
+    targets = [person]
+    if body.get("both") and is_manager(uid):
+        # «Ikkalasiga ham»: kunlik me'yorlar (Qur'on, kitob, qazo soni) ikkinchisiga ham; qazo qarzi va mushaf beti — har kimniki o'zida
+        for other in FAMILY_IDS:
+            if other == person:
+                continue
+            on = await norms_of(other)
+            await db.execute("INSERT INTO norms(user_id, quran_pages, qazo_per_day, qazo_total, quran_start, book_pages, set_by, updated_at) "
+                             "VALUES(?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET quran_pages=excluded.quran_pages, "
+                             "qazo_per_day=excluded.qazo_per_day, book_pages=excluded.book_pages, set_by=excluded.set_by, "
+                             "updated_at=excluded.updated_at", other, q, z, on["qazo_total"], on["quran_start"], bp, uid, now_s)
+            targets.append(other)
+    if request.app.get("fam_bot"):
+        parts = [f"📖 Qur’on — kuniga {q} bet" if q else "", f"📚 Kitob — kuniga {bp} bet" if bp else "",
+                 f"🕋 Qazo namoz — kuniga {z} ta" if z else ""]
         txt = ", ".join(x for x in parts if x) or "me’yorlar olib tashlandi"
-        await _notify(request.app["fam_bot"], person, f"🌿 {esc(who_title(uid))} ruhiyat me’yorlarini belgiladi: {esc(txt)}")
-    return {"ok": True}
+        for t_ in targets:
+            if t_ != uid:
+                await _notify(request.app["fam_bot"], t_, f"🌿 {esc(who_title(uid))} ruhiyat me’yorlarini belgiladi: {esc(txt)}")
+    return {"ok": True, "users": targets}
 
 
 async def _book_row(uid, bid):
@@ -911,24 +1042,495 @@ async def f_book(request, body):
 
 
 async def spirit_lines(person, d: date, evening=False) -> list:
-    """Ertalabki/kechki xabarga ruhiyat qatorlari."""
-    n = await norms_of(person)
-    day = await spirit_day(person, d)
+    """Ertalabki/kechki xabarga o'zgarmas vazifalar qatorlari (kunliklar; haftaliklar — alohida)."""
     out = []
-    if n["quran_pages"]:
-        out.append(f"📖 Qur’on: {day['quran']}/{n['quran_pages']} bet" + (" ✅" if day["quran"] >= n["quran_pages"] else (" ❗" if evening else ""))
-                   if evening else f"📖 Qur’on: {n['quran_pages']} bet")
-    if n["qazo_per_day"]:
-        out.append(f"🕋 Qazo namoz: {day['qazo']}/{n['qazo_per_day']} ta" + (" ✅" if day["qazo"] >= n["qazo_per_day"] else " ❗")
-                   if evening else f"🕋 Qazo namoz: {n['qazo_per_day']} ta")
-    for b in (await books_of(person))["reading"][:3]:
-        need = b.get("need_per_day")
+    items = await fixed_state(person, d)
+    for x in items:
+        if x["period"] != "day":
+            continue
+        unit = f" {x['unit']}" if x["unit"] else ""
+        if x["excused"]:
+            if evening and x["count"]:
+                out.append(f"{x['icon']} {esc(x['title'])}: {x['count']}{unit} (uzrli kun)")
+            continue
         if evening:
-            out.append(f"📚 «{esc(b['title'])}»: bugun {b['today_read']} bet" + (f" (kerak: {need})" if need else ""))
-        elif need:
-            out.append(f"📚 «{esc(b['title'])}»: {need} bet")
+            mark = " ✅" if x["count"] >= x["target"] else " ❗"
+            extra = f" (+{x['extra']} ziyoda)" if x["extra"] else ""
+            out.append(f"{x['icon']} {esc(x['title'])}: {x['count']}/{x['target']}{unit}{mark}{extra}")
+        else:
+            out.append(f"{x['icon']} {esc(x['title'])}" + (f" — {x['target']}{unit}" if x["target"] > 1 else ""))
+    if not evening:
+        for b in (await books_of(person))["reading"][:3]:
+            need = b.get("need_per_day")
+            n = await norms_of(person)
+            if need and need > (n["book_pages"] or 0):
+                out.append(f"   «{esc(b['title'])}» muddatga yetishi uchun: kuniga {need} bet")
     return out
 
+
+async def weekly_left(person, d: date) -> list:
+    return [x for x in await fixed_state(person, d) if x["period"] == "week" and x["count"] < x["target"]]
+
+
+# ---------------------------- O'zgarmas vazifalar (kunlik/haftalik me'yorlar) ----------------------------
+NORM_ITEMS = (("quran", "📖", "Qur’on", "bet", "quran_pages", True), ("book", "📚", "Kitob", "bet", "book_pages", False),
+              ("qazo", "🕋", "Qazo namoz", "ta", "qazo_per_day", True))
+
+
+def week_key(d: date) -> str:
+    return d_iso(d - timedelta(days=d.weekday()))
+
+
+def habit_applies(h: dict, person) -> bool:
+    return h["scope"] in ("each", "common") or h["scope"] == str(person)
+
+
+async def habit_count(h: dict, person, pkey: str) -> int:
+    uid_ = 0 if h["scope"] == "common" else person
+    r = await db.fetchrow("SELECT cnt FROM habit_log WHERE habit_id=? AND user_id=? AND pkey=?", h["id"], uid_, pkey)
+    return r["cnt"] if r else 0
+
+
+async def fixed_state(person, d: date) -> list:
+    """Shu odam uchun shu kundagi o'zgarmas vazifalar: me'yor, bajarilgani, ziyodasi, uzrli kunmi."""
+    n = await norms_of(person)
+    exc = is_excused(person, d)
+    day = await spirit_day(person, d)
+    out = []
+    for key, icon, title, unit, nk, excusable in NORM_ITEMS:
+        target = n[nk]
+        if not target:
+            continue
+        cnt = await book_pages_between(person, d, d) if key == "book" else day[key]
+        ex_now = excusable and exc
+        out.append({"key": key, "icon": icon, "title": title, "unit": unit, "period": "day", "target": target, "count": cnt,
+                    "need": 0 if ex_now else target, "extra": max(0, cnt - target), "excused": ex_now, "common": False,
+                    "done": cnt >= target})
+    for h in _habits.values():
+        if not habit_applies(h, person):
+            continue
+        pkey = d_iso(d) if h["period"] == "day" else week_key(d)
+        cnt = await habit_count(h, person, pkey)
+        ex_now = bool(h["excusable"]) and exc and h["period"] == "day"
+        out.append({"key": f"h:{h['id']}", "icon": h["icon"] or "✅", "title": h["title"], "unit": h["unit"] or "", "period": h["period"],
+                    "target": h["target"], "count": cnt, "need": 0 if ex_now else h["target"], "extra": max(0, cnt - h["target"]),
+                    "excused": ex_now, "common": h["scope"] == "common", "done": cnt >= h["target"]})
+    return out
+
+
+@api
+async def f_fixed(request, body):
+    uid = request["uid"]
+    person = _person(uid, request.query.get("user"))
+    d = _date(request.query.get("d"))
+    items = await fixed_state(person, d)
+    reading = (await books_of(person))["reading"]
+    ws = d - timedelta(days=d.weekday())
+    return {"user": person, "day": d_iso(d), "items": items, "excused": is_excused(person, d) and (uid == person or is_manager(uid)),
+            "week": f"{uz_day(ws)} – {uz_day(ws + timedelta(days=6))}",
+            "can_edit_person": can_edit_person(uid, person), "can_manage": can_manage(uid),
+            "reading": [{"id": b["id"], "title": b["title"], "current": b["current"], "pages": b["pages"]} for b in reading]}
+
+
+def can_manage(uid) -> bool:
+    return is_manager(uid) or (not MANAGER_IDS and uid in FAMILY_IDS)
+
+
+@api
+async def f_fixed_log(request, body):
+    """{key: quran|qazo|book|h:<id>, user, delta | value, day, book_id?}"""
+    uid = request["uid"]
+    person = _person(uid, body.get("user"))
+    key = str(body.get("key") or "")
+    d = _date(body.get("day"))
+    if d > today():
+        raise FamError("Kelajakdagi kunni belgilab bo‘lmaydi.")
+    if key in ("quran", "qazo"):
+        if not can_edit_person(uid, person):
+            raise FamError("Faqat o‘zingiznikini belgilaysiz.", 403)
+        cur = (await spirit_day(person, d))[key]
+        val = _pint(body.get("value"), "Soni", 0, 100000, 0) if "value" in body else max(0, cur + _pint(body.get("delta"), "Soni", -100000, 100000, 0))
+        await db.execute(f"INSERT INTO spirit_log(user_id, day, {key}) VALUES(?, ?, ?) "
+                         f"ON CONFLICT(user_id, day) DO UPDATE SET {key}=excluded.{key}", person, d_iso(d), val)
+        return {"ok": True, "value": val}
+    if key == "book":
+        if not can_edit_person(uid, person):
+            raise FamError("Faqat o‘zingiznikini belgilaysiz.", 403)
+        reading = (await books_of(person))["reading"]
+        b = next((x for x in reading if str(x["id"]) == str(body.get("book_id"))), None) or (reading[0] if len(reading) == 1 else None)
+        if not b:
+            raise FamError("Qaysi kitobni o‘qiganingizni tanlang (Kitob bo‘limida «Qaysi betga yetdim?»)." if reading else
+                           "Avval Kitob bo‘limida o‘qilayotgan kitob qo‘shing.")
+        page = min(b["pages"] or 100000, max(0, b["current"] + _pint(body.get("delta"), "Bet", -20000, 20000, 0)))
+        done = bool(b["pages"]) and page >= b["pages"]
+        await db.execute("UPDATE books SET current=?, status=?, finished=? WHERE id=?", page, "done" if done else "reading",
+                         d_iso(today()) if done else None, b["id"])
+        await _log_page(b["id"], page)
+        return {"ok": True, "value": page, "done": done}
+    if not key.startswith("h:"):
+        raise FamError("Vazifa topilmadi.", 404)
+    h = _habits.get(int(key[2:]) if key[2:].isdigit() else 0)
+    if not h or not habit_applies(h, person):
+        raise FamError("Vazifa topilmadi.", 404)
+    common = h["scope"] == "common"
+    if not common and not can_edit_person(uid, person):
+        raise FamError("Faqat o‘zingiznikini belgilaysiz.", 403)
+    pkey = d_iso(d) if h["period"] == "day" else week_key(d)
+    cur = await habit_count(h, person, pkey)
+    val = _pint(body.get("value"), "Soni", 0, 1000000, 0) if "value" in body else max(0, cur + _pint(body.get("delta"), "Soni", -1000000, 1000000, 0))
+    await db.execute("INSERT INTO habit_log(habit_id, user_id, pkey, cnt) VALUES(?, ?, ?, ?) "
+                     "ON CONFLICT(habit_id, user_id, pkey) DO UPDATE SET cnt=excluded.cnt", h["id"], 0 if common else person, pkey, val)
+    if common and cur < h["target"] <= val and request.app.get("fam_bot"):
+        for other in [x for x in ALL_IDS if x != uid]:
+            await _notify(request.app["fam_bot"], other, f"{h['icon'] or '✅'} Bu haftalik «{esc(h['title'])}» bajarildi ({esc(who_title(uid))} belgiladi).")
+    return {"ok": True, "value": val}
+
+
+@api
+async def f_habits(request, body):
+    uid = request["uid"]
+    return {"items": [{"id": h["id"], "title": h["title"], "icon": h["icon"] or "", "period": h["period"], "target": h["target"],
+                       "unit": h["unit"] or "", "scope": h["scope"], "excusable": bool(h["excusable"])} for h in _habits.values()],
+            "can_manage": can_manage(uid)}
+
+
+@api
+async def f_habit_save(request, body):
+    uid = request["uid"]
+    if not can_manage(uid):
+        raise FamError("O‘zgarmas vazifalarni Menejer belgilaydi.", 403)
+    if body.get("id") and body.get("delete"):
+        await db.execute("UPDATE habits SET active=0 WHERE id=?", int(body["id"]))
+        await load_habits()
+        return {"ok": True}
+    title = " ".join(str(body.get("title") or "").split())[:80]
+    if len(title) < 2:
+        raise FamError("Nomini yozing.")
+    icon = str(body.get("icon") or "✅")[:4]
+    period = body.get("period") if body.get("period") in ("day", "week") else "day"
+    target = _pint(body.get("target"), "Me’yor", 1, 1000000, 1)
+    unit = " ".join(str(body.get("unit") or "").split())[:20]
+    scope = str(body.get("scope") or "each")
+    if scope not in ("each", "common") and not (scope.isdigit() and int(scope) in FAMILY_IDS):
+        raise FamError("Kimga tegishli ekanini tanlang.")
+    exc = 1 if body.get("excusable") else 0
+    if body.get("id"):
+        await db.execute("UPDATE habits SET title=?, icon=?, period=?, target=?, unit=?, scope=?, excusable=? WHERE id=?",
+                         title, icon, period, target, unit or None, scope, exc, int(body["id"]))
+    else:
+        n = len(_habits)
+        await db.execute("INSERT INTO habits(title, icon, period, target, unit, scope, excusable, sort, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         title, icon, period, target, unit or None, scope, exc, n + 10, now().strftime("%Y-%m-%d %H:%M"))
+    await load_habits()
+    return {"ok": True}
+
+
+# ---------------------------- Uzrli kunlar ----------------------------
+@api
+async def f_excused(request, body):
+    uid = request["uid"]
+    rows = [r for r in await db.fetch("SELECT * FROM excused ORDER BY d_from DESC") if is_manager(uid) or r["user_id"] == uid]
+    return {"items": [{"id": r["id"], "user": r["user_id"], "from": r["d_from"], "to": r["d_to"], "note": r["note"] or ""} for r in rows[:60]],
+            "can_edit": can_manage(uid)}
+
+
+@api
+async def f_excused_save(request, body):
+    uid = request["uid"]
+    if not can_manage(uid):
+        raise FamError("Uzrli kunlarni Menejer kiritadi.", 403)
+    if body.get("id") and body.get("delete"):
+        await db.execute("DELETE FROM excused WHERE id=?", int(body["id"]))
+        await load_excused()
+        return {"ok": True}
+    person = _person(uid, body.get("user"))
+    a, b = _date(body.get("from")), _date(body.get("to") or body.get("from"))
+    if b < a:
+        raise FamError("Tugash sanasi boshlanishidan oldin bo‘lmasin.")
+    if (b - a).days > 60:
+        raise FamError("Bir oraliq 60 kundan oshmasin.")
+    note = str(body.get("note") or "").strip()[:100]
+    await db.execute("INSERT INTO excused(user_id, d_from, d_to, note, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?)",
+                     person, d_iso(a), d_iso(b), note or None, uid, now().strftime("%Y-%m-%d %H:%M"))
+    await load_excused()
+    return {"ok": True}
+
+
+# ---------------------------- Qazo hisoblagich ----------------------------
+PRAYERS = ("Bomdod", "Peshin", "Asr", "Shom", "Xufton")
+
+
+def qazo_calc(birth: date, baligh_age: int, start: date, female: bool, hayz: int, nifos: int, vitr: bool, prayed_pct: int) -> dict:
+    try:
+        baligh = birth.replace(year=birth.year + baligh_age)
+    except ValueError:                       # 29-fevral
+        baligh = birth.replace(year=birth.year + baligh_age, day=28)
+    days = max(0, (start - baligh).days)
+    hayz_days = round(days / 30.44 * hayz) if female else 0
+    nifos_days = nifos if female else 0
+    eff = max(0, days - hayz_days - nifos_days)
+    per = round(eff * (100 - prayed_pct) / 100)
+    names = PRAYERS + (("Vitr",) if vitr else ())
+    return {"baligh": d_iso(baligh), "days": days, "hayz_days": hayz_days, "nifos_days": nifos_days, "per_prayer": per,
+            "prayers": [{"name": x, "count": per} for x in names], "total": per * len(names)}
+
+
+@api
+async def f_qazo_calc(request, body):
+    uid = request["uid"]
+    person = _person(uid, body.get("user"))
+    if not body.get("birth"):
+        stored = await kv_get(f"qazo_calc:{person}")
+        return {"params": json.loads(stored) if stored else None}
+    birth, start = _date(body.get("birth")), _date(body.get("start"))
+    age = _pint(body.get("baligh_age"), "Balog‘at yoshi", 7, 20, 15)
+    if start <= birth:
+        raise FamError("Namozni boshlagan sana tug‘ilgan sanadan keyin bo‘lsin.")
+    female = bool(body.get("female"))
+    r = qazo_calc(birth, age, start, female, _pint(body.get("hayz"), "Hayz kunlari", 0, 15, 0), _pint(body.get("nifos"), "Nifos kunlari", 0, 2000, 0),
+                  bool(body.get("vitr", True)), _pint(body.get("prayed_pct"), "O‘qilgan ulush", 0, 100, 0))
+    n = await norms_of(person)
+    done = (await qazo_state(person, n))["done_total"]
+    r["done"] = done
+    r["left"] = max(0, r["total"] - done)
+    r["eta"] = d_iso(today() + timedelta(days=-(-r["left"] // n["qazo_per_day"]) - 1)) if r["left"] and n["qazo_per_day"] else None
+    if body.get("apply"):
+        if not can_set_norms(uid, person):
+            raise FamError("Qazo qarzini Menejer belgilaydi.", 403)
+        await db.execute("INSERT INTO norms(user_id, quran_pages, qazo_per_day, qazo_total, quran_start, book_pages, set_by, updated_at) "
+                         "VALUES(?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET qazo_total=excluded.qazo_total, "
+                         "set_by=excluded.set_by, updated_at=excluded.updated_at", person, n["quran_pages"], n["qazo_per_day"], r["total"],
+                         n["quran_start"], n["book_pages"], uid, now().strftime("%Y-%m-%d %H:%M"))
+        await kv_set(f"qazo_calc:{person}", json.dumps({k: body.get(k) for k in ("birth", "baligh_age", "start", "female", "hayz", "nifos", "vitr", "prayed_pct")}))
+        r["applied"] = True
+    return r
+
+
+# ---------------------------- Xarajatlar ----------------------------
+EXP_CATS = {"zarur": "Zarur", "ehtiyoj": "Ehtiyoj", "xohish": "Xohish"}
+EXP_METHODS = {"naqd": "Naqd", "karta": "Karta"}
+
+
+def month_bounds(ym: str = None):
+    t = today()
+    if ym and re.fullmatch(r"\d{4}-\d{2}", ym):
+        y, m = map(int, ym.split("-"))
+    else:
+        y, m = t.year, t.month
+    a = date(y, m, 1)
+    b = date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)
+    return a, b
+
+
+async def expense_summary(a: date, b: date) -> dict:
+    rows = await db.fetch("SELECT * FROM expenses WHERE day BETWEEN ? AND ? ORDER BY day DESC, id DESC", d_iso(a), d_iso(b))
+    tot = sum(r["amount"] for r in rows)
+    by_cat = {k: sum(r["amount"] for r in rows if r["category"] == k) for k in EXP_CATS}
+    by_m = {k: sum(r["amount"] for r in rows if r["method"] == k) for k in EXP_METHODS}
+    by_u = {}
+    for r in rows:
+        by_u[r["user_id"]] = by_u.get(r["user_id"], 0) + r["amount"]
+    top: dict = {}
+    for r in rows:
+        k = (r["title"] or "—").strip().lower()
+        x = top.setdefault(k, {"title": r["title"] or "—", "amount": 0, "n": 0})
+        x["amount"] += r["amount"]; x["n"] += 1
+    return {"rows": rows, "total": tot, "by_cat": by_cat, "by_method": by_m,
+            "by_user": [{"id": u, "name": member_name(u) if u else "—", "amount": v} for u, v in sorted(by_u.items(), key=lambda x: -x[1])],
+            "top": sorted(top.values(), key=lambda x: -x["amount"])[:5], "count": len(rows)}
+
+
+@api
+async def f_expenses(request, body):
+    a, b = month_bounds(request.query.get("month"))
+    s_ = await expense_summary(a, b)
+    pa, pb = month_bounds(d_iso(a - timedelta(days=1))[:7])
+    prev = (await expense_summary(pa, min(pb, pa + timedelta(days=(min(b, today()) - a).days))))["total"]
+    days = []
+    d, last = a, (min(b, today()) if a <= today() else b)
+    while d <= last:
+        days.append({"day": d_iso(d), "amount": sum(r["amount"] for r in s_["rows"] if r["day"] == d_iso(d))})
+        d += timedelta(days=1)
+    return {"month": d_iso(a)[:7], "label": f"{MONTHS_T[a.month]} {a.year}", "total": s_["total"], "prev_same": prev,
+            "by_cat": s_["by_cat"], "by_method": s_["by_method"], "by_user": s_["by_user"], "top": s_["top"], "days": days,
+            "cats": EXP_CATS, "methods": EXP_METHODS,
+            "items": [{"id": r["id"], "amount": r["amount"], "title": r["title"] or "", "category": r["category"], "method": r["method"],
+                       "day": r["day"], "user": r["user_id"], "shop": bool(r["shop_id"])} for r in s_["rows"]]}
+
+
+async def add_expense(uid, person, amount, title, cat, method, day, shop_id=None):
+    if cat not in EXP_CATS:
+        raise FamError("Xarajat turini tanlang: Zarur, Ehtiyoj yoki Xohish.")
+    if method not in EXP_METHODS:
+        raise FamError("Naqd yoki karta ekanini tanlang.")
+    return await db.insert("INSERT INTO expenses(user_id, amount, category, method, title, day, shop_id, created_by, created_at) "
+                           "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", person, amount, cat, method, title or None, day, shop_id, uid,
+                           now().strftime("%Y-%m-%d %H:%M"))
+
+
+def _amount(v) -> int:
+    try:
+        n = int(re.sub(r"[^\d]", "", str(v or "")) or 0)
+    except ValueError:
+        n = 0
+    if not 1 <= n <= 10_000_000_000:
+        raise FamError("Summani so‘mda kiriting.")
+    return n
+
+
+@api
+async def f_expense_save(request, body):
+    uid = request["uid"]
+    if body.get("id"):
+        r = await db.fetchrow("SELECT * FROM expenses WHERE id=?", int(body["id"]))
+        if not r:
+            raise FamError("Xarajat topilmadi.", 404)
+        if not (r["created_by"] == uid or is_manager(uid)):
+            raise FamError("Faqat o‘zingiz kiritgan xarajatni o‘zgartirasiz.", 403)
+        if body.get("delete"):
+            await db.execute("DELETE FROM expenses WHERE id=?", r["id"])
+            return {"ok": True}
+        cat, method = body.get("category"), body.get("method")
+        if cat not in EXP_CATS or method not in EXP_METHODS:
+            raise FamError("Turini va to‘lov usulini tanlang.")
+        await db.execute("UPDATE expenses SET amount=?, title=?, category=?, method=?, day=? WHERE id=?", _amount(body.get("amount")),
+                         " ".join(str(body.get("title") or "").split())[:120] or None, cat, method, d_iso(_date(body.get("day"))), r["id"])
+        return {"ok": True}
+    person = _person(uid, body.get("user")) if body.get("user") not in (None, "") or uid in FAMILY_IDS else None
+    eid = await add_expense(uid, person, _amount(body.get("amount")), " ".join(str(body.get("title") or "").split())[:120],
+                            body.get("category"), body.get("method"), d_iso(_date(body.get("day"))))
+    return {"ok": True, "id": eid}
+
+
+# ---------------------------- Kutubxona: Ustoz tavsiyasi va uy kutubxonasi ----------------------------
+LIB_LISTS = {"ustoz": "Ustoz Muhammadali Eshonqulov tavsiyasi", "home": "Uy kutubxonasi"}
+
+
+def _norm_t(t) -> str:
+    return " ".join(re.sub(r"[«»\"'‘’`“”]", "", str(t or "")).lower().split())
+
+
+def _lib_parse(line: str):
+    line = re.sub(r"^\s*(?:\d{1,3}\s*[.)]\s*|[-•*·]+\s*)", "", line.replace("\t", " — ")).strip()
+    if not line:
+        return None
+    pages = None
+    m = re.search(r"[(\[,]?\s*(\d{2,5})\s*(?:bet|b\.|sahifa)\s*[)\]]?\s*$", line, re.I)
+    if m:
+        pages = int(m.group(1))
+        line = line[:m.start()].strip(" ,;-–—")
+    parts = re.split(r"\s+[—–-]\s+|\s*\|\s*", line, maxsplit=1)
+    title = " ".join(parts[0].split()).strip(" .,;")
+    if len(title) < 2:
+        return None
+    return title[:150], (" ".join(parts[1].split()).strip(" .,;")[:100] if len(parts) > 1 else ""), pages
+
+
+@api
+async def f_library(request, body):
+    uid = request["uid"]
+    status: dict = {}
+    for b in await db.fetch("SELECT user_id, title, status FROM books"):
+        status.setdefault(_norm_t(b["title"]), {})[b["user_id"]] = b["status"]
+    out = {}
+    for lst in LIB_LISTS:
+        rows = await db.fetch("SELECT * FROM library WHERE list=? ORDER BY pos, id", lst)
+        out[lst] = [{"id": r["id"], "title": r["title"], "author": r["author"] or "", "pages": r["pages"], "note": r["note"] or "",
+                     "place": r["place"] or "", "who": {str(k): v for k, v in (status.get(_norm_t(r["title"])) or {}).items()}} for r in rows]
+    return {"lists": LIB_LISTS, **out, "can_edit": uid in ALL_IDS}
+
+
+@api
+async def f_library_save(request, body):
+    uid = request["uid"]
+    if body.get("id"):
+        r = await db.fetchrow("SELECT * FROM library WHERE id=?", int(body["id"]))
+        if not r:
+            raise FamError("Kitob topilmadi.", 404)
+        if body.get("delete"):
+            await db.execute("DELETE FROM library WHERE id=?", r["id"])
+            return {"ok": True}
+        if body.get("want") or body.get("read"):
+            person = _person(uid, body.get("user"))
+            if not can_edit_person(uid, person):
+                raise FamError("Faqat o‘zingizga qo‘shasiz.", 403)
+            if await db.fetchrow("SELECT id FROM books WHERE user_id=? AND lower(title)=lower(?)", person, r["title"]):
+                raise FamError("Bu kitob ro‘yxatingizda bor.")
+            st = "done" if body.get("read") else "want"
+            await db.execute("INSERT INTO books(user_id, title, author, pages, current, start_page, status, finished, created_at) "
+                             "VALUES(?, ?, ?, ?, ?, 0, ?, ?, ?)", person, r["title"], r["author"], r["pages"], r["pages"] or 0 if st == "done" else 0,
+                             st, d_iso(today()) if st == "done" else None, now().strftime("%Y-%m-%d %H:%M"))
+            return {"ok": True}
+        title = " ".join(str(body.get("title") or "").split())[:150]
+        if len(title) < 2:
+            raise FamError("Kitob nomini yozing.")
+        await db.execute("UPDATE library SET title=?, author=?, pages=?, note=?, place=? WHERE id=?", title,
+                         " ".join(str(body.get("author") or "").split())[:100] or None, _pint(body.get("pages"), "Bet", 1, 20000, None),
+                         str(body.get("note") or "").strip()[:200] or None, str(body.get("place") or "").strip()[:60] or None, r["id"])
+        return {"ok": True}
+    lst = body.get("list")
+    if lst not in LIB_LISTS:
+        raise FamError("Ro‘yxatni tanlang.")
+    have = {_norm_t(r["title"]) for r in await db.fetch("SELECT title FROM library WHERE list=?", lst)}
+    pos = (await db.fetchrow("SELECT COALESCE(MAX(pos), 0) AS m FROM library WHERE list=?", lst))["m"] or 0
+    added, skipped = 0, 0
+    for raw in str(body.get("text") or "").splitlines()[:500]:
+        p_ = _lib_parse(raw)
+        if not p_:
+            continue
+        if _norm_t(p_[0]) in have:
+            skipped += 1
+            continue
+        have.add(_norm_t(p_[0])); pos += 1
+        await db.execute("INSERT INTO library(list, title, author, pages, pos, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                         lst, p_[0], p_[1] or None, p_[2], pos, uid, now().strftime("%Y-%m-%d %H:%M"))
+        added += 1
+    if not added and not skipped:
+        raise FamError("Kitoblarni yozing: har qatorda bitta.")
+    return {"ok": True, "added": added, "skipped": skipped}
+
+
+async def fixed_stats(person, a: date, b: date) -> list:
+    """Davr bo'yicha har bir o'zgarmas vazifa: bajarilgan, kerak (uzrli kunlarsiz), ziyoda, me'yor bajarilgan kunlar/haftalar."""
+    out = []
+    n = await norms_of(person)
+    lg = {r["day"]: r for r in await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=? AND day BETWEEN ? AND ?",
+                                                person, d_iso(a), d_iso(b))}
+    days = []
+    d = a
+    while d <= b:
+        days.append(d)
+        d += timedelta(days=1)
+    for key, icon, title, unit, nk, excusable in NORM_ITEMS:
+        tg = n[nk]
+        if not tg:
+            continue
+        cnt = need = extra = met = slots = 0
+        for d in days:
+            c = (await book_pages_between(person, d, d)) if key == "book" else ((lg.get(d_iso(d)) or {}).get(key) or 0)
+            cnt += c
+            if excusable and is_excused(person, d):
+                extra += c
+                continue
+            need += tg; slots += 1; met += c >= tg; extra += max(0, c - tg)
+        out.append({"key": key, "icon": icon, "title": title, "unit": unit, "period": "day", "target": tg, "count": cnt, "need": need,
+                    "extra": extra, "met": met, "slots": slots})
+    for h in _habits.values():
+        if not habit_applies(h, person):
+            continue
+        uid_ = 0 if h["scope"] == "common" else person
+        rows = {r["pkey"]: r["cnt"] for r in await db.fetch("SELECT pkey, cnt FROM habit_log WHERE habit_id=? AND user_id=? AND pkey BETWEEN ? AND ?",
+                                                            h["id"], uid_, d_iso(a - timedelta(days=6)), d_iso(b))}
+        keys = [d_iso(d) for d in days if not (h["excusable"] and is_excused(person, d))] if h["period"] == "day" else sorted({week_key(d) for d in days})
+        cnt = sum(rows.get(k, 0) for k in keys)
+        if h["period"] == "day":
+            cnt += sum(rows.get(d_iso(d), 0) for d in days if h["excusable"] and is_excused(person, d))
+        met = sum(1 for k in keys if rows.get(k, 0) >= h["target"])
+        out.append({"key": f"h:{h['id']}", "icon": h["icon"] or "✅", "title": h["title"], "unit": h["unit"] or "", "period": h["period"],
+                    "target": h["target"], "count": cnt, "need": h["target"] * len(keys),
+                    "extra": sum(max(0, rows.get(k, 0) - h["target"]) for k in keys), "met": met, "slots": len(keys),
+                    "common": h["scope"] == "common"})
+    return out
 
 # ---------------------------- Bot ----------------------------
 def app_kb(extra=None):
@@ -1005,7 +1607,12 @@ async def morning_text(uid, d: date, greet=True) -> str:
     dm = await done_map(d, d)
     head = f"☀️ <b>Xayrli tong, {esc(member_name(uid))}!</b>\n" if greet else ""
     sp = await spirit_lines(uid, d)
-    sp_txt = ("\n\n🌿 <b>Ruhiyat</b>\n" + "\n".join(sp)) if sp else ""
+    sp_txt = ("\n\n🔁 <b>O‘zgarmas vazifalar</b>\n" + "\n".join(sp)) if sp else ""
+    if is_excused(uid, d):
+        sp_txt += "\n🌸 Bugun uzrli kun — namoz va Qur’on bilan bog‘liq vazifalar talab qilinmaydi."
+    wl = await weekly_left(uid, d)
+    if wl and d.weekday() in (0, 4, 6):          # dushanba, juma va yakshanba — haftalik vazifalar eslatiladi
+        sp_txt += "\n\n📅 <b>Bu hafta</b>: " + ", ".join(f"{x['icon']} {esc(x['title'])} {x['count']}/{x['target']}" for x in wl)
     if not occ:
         return head + f"Bugun ({WD[d.weekday()].lower()}, {uz_day(d)}) rejada vazifa yo‘q." + sp_txt
     lines = "\n".join(_line(t, uid, (t["id"], d_iso(d)) in dm) for t in occ)
@@ -1018,7 +1625,7 @@ async def evening_text(uid, d: date):
     if not occ and not sp:
         return None
     if not occ:
-        return f"🌙 <b>Kun yakuni, {esc(member_name(uid))}</b>\n\n🌿 <b>Ruhiyat</b>\n" + "\n".join(sp)
+        return f"🌙 <b>Kun yakuni, {esc(member_name(uid))}</b>\n\n🔁 <b>O‘zgarmas vazifalar</b>\n" + "\n".join(sp)
     dm = await done_map(d, d)
     done = [t for t in occ if (t["id"], d_iso(d)) in dm]
     left = [t for t in occ if (t["id"], d_iso(d)) not in dm]
@@ -1029,7 +1636,7 @@ async def evening_text(uid, d: date):
     else:
         txt += " — barakalla, hammasi bajarildi! 🎉"
     if sp:
-        txt += "\n\n🌿 <b>Ruhiyat</b>\n" + "\n".join(sp)
+        txt += "\n\n🔁 <b>O‘zgarmas vazifalar</b>\n" + "\n".join(sp)
     txt += f"\n\nErtaga: {len(tm)} ta vazifa." if tm else "\n\nErtaga hali vazifa yo‘q."
     return txt
 
@@ -1077,6 +1684,16 @@ async def tick(bot: Bot):
             txt = await evening_text(uid, d)
             if txt:
                 await _notify(bot, uid, txt, app_kb())
+        # haftalik vazifalar: shanba va yakshanba kunduzi (14:00) — hali bajarilmagan bo'lsa
+        k = f"w:{uid}:{iso}"
+        if d.weekday() in (5, 6) and k not in _sent and "14:00" <= hm < "17:00":
+            await _mark(k)
+            wl = await weekly_left(uid, d)
+            if wl:
+                last = "bugun haftaning oxirgi kuni" if d.weekday() == 6 else "hafta tugashiga 2 kun qoldi"
+                await _notify(bot, uid, "📅 <b>Haftalik vazifalar</b> — " + last + ":\n" +
+                              "\n".join(f"{x['icon']} {esc(x['title'])}: {x['count']}/{x['target']}" + (" (birga)" if x["common"] else "") for x in wl),
+                              app_kb())
     # vazifa vaqtida eslatma
     due = []
     for t in tasks_on(d):
@@ -1120,10 +1737,12 @@ async def loop(bot: Bot):
 def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
     app.router.add_get("/oila", page)
-    for path, fn in (("me", f_me), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit)):
+    for path, fn in (("me", f_me), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
+                     ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
-                     ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book)):
+                     ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
+                     ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("library", f_library_save)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
