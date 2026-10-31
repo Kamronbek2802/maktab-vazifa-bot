@@ -53,7 +53,7 @@ router = Router()
 log = logging.getLogger("oila")
 
 MIGRATE = (("expenses", "area TEXT"), ("expenses", "private INTEGER"), ("tasks", "private INTEGER"), ("books", "rating INTEGER"),
-           ("books", "summary TEXT"))
+           ("books", "summary TEXT"), ("goals", "kind TEXT"))
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS members (user_id BIGINT PRIMARY KEY, name TEXT, emoji TEXT, morning TEXT, evening TEXT, remind_before INTEGER);
 CREATE TABLE IF NOT EXISTS tasks (id {pk}, title TEXT NOT NULL, note TEXT, owner_id BIGINT, start_date TEXT NOT NULL, end_date TEXT,
@@ -92,6 +92,14 @@ CREATE TABLE IF NOT EXISTS hifz_log (user_id BIGINT NOT NULL, day TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS fdates (id {pk}, title TEXT NOT NULL, kind TEXT NOT NULL, month INTEGER, day INTEGER, year INTEGER, every_days INTEGER,
   last_done TEXT, remind_before INTEGER, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id {pk}, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS prayer_log (user_id BIGINT NOT NULL, day TEXT NOT NULL, prayer TEXT NOT NULL, status TEXT NOT NULL, at TEXT,
+  PRIMARY KEY (user_id, day, prayer));
+CREATE TABLE IF NOT EXISTS qazo_done (user_id BIGINT NOT NULL, day TEXT NOT NULL, prayer TEXT NOT NULL, cnt INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day, prayer));
+CREATE TABLE IF NOT EXISTS work_tasks (id {pk}, user_id BIGINT NOT NULL, title TEXT NOT NULL, note TEXT, project TEXT, quad INTEGER, due TEXT,
+  due_time TEXT, status TEXT NOT NULL DEFAULT 'todo', created_at TEXT, done_at TEXT);
+CREATE TABLE IF NOT EXISTS work_focus (id {pk}, user_id BIGINT NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, task_id INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS work_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS library (id {pk}, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, note TEXT, place TEXT,
   pos INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT);
 """
@@ -216,7 +224,8 @@ _sent: set = set()       # eslatma kalitlari
 _excused: list = []      # (id, user_id, d_from, d_to)
 _habits: dict = {}       # id -> dict
 DEFAULT_HABITS = (("Tahajjud namozi", "🌙", "day", 1, "marta", "each", 1), ("Zikr", "📿", "day", 1000, "ta", "each", 0),
-                  ("Birga sayr", "🚶", "week", 1, "marta", "common", 0), ("Birga kino", "🎬", "week", 1, "marta", "common", 0))
+                  ("Birga sayr", "🚶", "week", 1, "marta", "common", 0), ("Birga kino", "🎬", "week", 1, "marta", "common", 0),
+                  ("Ota-onam bilan suhbat", "☎️", "day", 1, "marta", "each", 0))
 DEFAULT_NORMS = {"quran_pages": 10, "book_pages": 20, "qazo_per_day": 5}
 
 
@@ -234,6 +243,7 @@ async def load_cache():
     await seed_defaults()
     _cfg["weekly_time"] = await kv_get("weekly_time") or "14:00"
     _hcfg["offset"] = int(await kv_get("hijri_offset") or 0)
+    _pcfg["city"] = await kv_get("pray_city") or "toshkent"
     await load_habits()
     await load_excused()
     for r in await db.fetch("SELECT task_id, day FROM skips WHERE day >= ?", d_iso(today() - timedelta(days=62))):
@@ -262,6 +272,13 @@ async def seed_defaults():
                 await db.execute("INSERT INTO habits(title, icon, period, target, unit, scope, excusable, sort, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
                                  t, ic, per, tg, un, sc, ex, i, now().strftime("%Y-%m-%d %H:%M"))
         await kv_set("seed_habits", "1")
+        await kv_set("seed_habits_v7", "1")
+    if not await kv_get("seed_habits_v7"):
+        if not await db.fetchrow("SELECT id FROM habits WHERE lower(title) LIKE ?", "%ota-ona%"):
+            mx = (await db.fetchrow("SELECT COALESCE(MAX(sort), 0) AS m FROM habits"))["m"] or 0
+            await db.execute("INSERT INTO habits(title, icon, period, target, unit, scope, excusable, sort, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                             "Ota-onam bilan suhbat", "☎️", "day", 1, "marta", "each", 0, mx + 1, now().strftime("%Y-%m-%d %H:%M"))
+        await kv_set("seed_habits_v7", "1")
     for uid in FAMILY_IDS:
         if not await kv_get(f"seed_norms:{uid}"):
             if not await db.fetchrow("SELECT user_id FROM norms WHERE user_id=?", uid):
@@ -633,7 +650,8 @@ async def f_goals(request, body):
     rows = await db.fetch("SELECT * FROM goals WHERE period=? AND period_start=? ORDER BY id", period, d_iso(start))
     return {"period": period, "offset": off, "label": label, "start": d_iso(start),
             "items": [{"id": r["id"], "title": r["title"], "unit": r["unit"] or "", "target": r["target"], "progress": r["progress"],
-                       "owner": r["owner_id"], "pct": min(100, round(100 * r["progress"] / r["target"])) if r["target"] else 0}
+                       "owner": r["owner_id"], "pct": min(100, round(100 * r["progress"] / r["target"])) if r["target"] else 0,
+                       "kind": r["kind"] or "count", "can_edit": can_touch_task(request["uid"], r["owner_id"])}
                       for r in rows]}
 
 
@@ -644,6 +662,8 @@ async def f_goal(request, body):
         g = await db.fetchrow("SELECT * FROM goals WHERE id=?", int(body["id"]))
         if not g:
             raise FamError("Maqsad topilmadi.", 404)
+        if not can_touch_task(uid, g["owner_id"]):
+            raise FamError("Turmush o‘rtog‘ingizning maqsadini faqat ko‘ra olasiz.", 403)
         if body.get("delete"):
             await db.execute("DELETE FROM goals WHERE id=?", g["id"])
             return {"ok": True}
@@ -657,22 +677,25 @@ async def f_goal(request, body):
     title = " ".join(str(body.get("title") or "").split())[:150]
     if len(title) < 2:
         raise FamError("Maqsadni yozing.")
+    kind = "once" if body.get("kind") == "once" else "count"
     try:
-        target = int(body.get("target") or 0)
+        target = 1 if kind == "once" else int(body.get("target") or 0)
     except (TypeError, ValueError):
         target = 0
     if not 1 <= target <= 100000:
         raise FamError("Nechta/necha marta ekanini kiriting (1 dan katta).")
-    unit = " ".join(str(body.get("unit") or "").split())[:30]
+    unit = "" if kind == "once" else " ".join(str(body.get("unit") or "").split())[:30]
     owner = _owner(uid, body.get("owner"))
+    if not can_touch_task(uid, owner):
+        raise FamError("Turmush o‘rtog‘ingizga maqsadni Menejer qo‘yadi. O‘zingizga yoki «Ikkalamiz»ga qo‘ying.", 403)
     if body.get("id"):
-        await db.execute("UPDATE goals SET title=?, unit=?, target=?, owner_id=? WHERE id=?", title, unit or None, target, owner, int(body["id"]))
+        await db.execute("UPDATE goals SET title=?, unit=?, target=?, owner_id=?, kind=? WHERE id=?", title, unit or None, target, owner, kind, int(body["id"]))
         return {"ok": True}
     period = body.get("period") if body.get("period") in ("week", "month") else "week"
     start, _e, _l = period_bounds(period, max(0, int(body.get("offset") or 0)))
-    gid = await db.insert("INSERT INTO goals(title, unit, target, progress, owner_id, period, period_start, created_by, created_at) "
-                          "VALUES(?, ?, ?, 0, ?, ?, ?, ?, ?) RETURNING id", title, unit or None, target, owner, period, d_iso(start),
-                          uid, now().strftime("%Y-%m-%d %H:%M"))
+    gid = await db.insert("INSERT INTO goals(title, unit, target, progress, owner_id, period, period_start, created_by, created_at, kind) "
+                          "VALUES(?, ?, ?, 0, ?, ?, ?, ?, ?, ?) RETURNING id", title, unit or None, target, owner, period, d_iso(start),
+                          uid, now().strftime("%Y-%m-%d %H:%M"), kind)
     return {"ok": True, "id": gid}
 
 
@@ -1043,7 +1066,9 @@ async def quran_add(uid, person, d: date, body) -> dict:
 
 async def qazo_state(person, n: dict) -> dict:
     done = (await db.fetchrow("SELECT COALESCE(SUM(qazo), 0) AS s FROM spirit_log WHERE user_id=?", person))["s"] or 0
-    left = max(0, n["qazo_total"] - done) if n["qazo_total"] else None
+    missed = (await db.fetchrow("SELECT COUNT(*) AS c FROM prayer_log WHERE user_id=? AND status='missed'", person))["c"] or 0
+    owed = (n["qazo_total"] or 0) + missed
+    left = max(0, owed - done) if owed else None
     eta = d_iso(today() + timedelta(days=-(-left // n["qazo_per_day"]) - 1)) if left and n["qazo_per_day"] else None
     return {"done_total": done, "left": left, "eta": eta}
 
@@ -1271,6 +1296,11 @@ async def fixed_state(person, d: date) -> list:
     exc = is_excused(person, d)
     day = await spirit_day(person, d)
     out = []
+    pst = await prayer_day(person, d)
+    pok = sum(1 for k in RAK if pst.get(k) == "ok")
+    out.append({"key": "prayers", "icon": "🕌", "title": "5 mahal namoz va Vitr", "unit": "", "period": "day", "target": 6, "count": pok,
+                "need": 0 if exc else 6, "extra": 0, "excused": exc, "common": False, "done": pok >= 6,
+                "slots": [{"key": k, "name": nm, "ok": pst.get(k) == "ok", "missed": pst.get(k) == "missed"} for k, nm, _r in PRAYERS_D]})
     for key, icon, title, unit, nk, excusable in NORM_ITEMS:
         target = n[nk]
         if not target:
@@ -1324,9 +1354,13 @@ async def f_fixed_log(request, body):
     d = _date(body.get("day"))
     if d > today():
         raise FamError("Kelajakdagi kunni belgilab bo‘lmaydi.")
+    if key == "prayers":
+        return await _prayer_mark(uid, person, body)
     if key in ("quran", "qazo"):
         if not can_edit_person(uid, person):
             raise FamError("Faqat o‘zingiznikini belgilaysiz.", 403)
+        if key == "qazo" and body.get("prayer"):
+            return await _qazo_add(uid, person, body)
         if key == "quran":
             return await quran_add(uid, person, d, body)
         cur = (await spirit_day(person, d))[key]
@@ -1912,6 +1946,16 @@ async def fixed_stats(person, a: date, b: date) -> list:
         days.append(d)
         d += timedelta(days=1)
     bmap = await book_daily(person)
+    ps = await pr_start(person)
+    pl = {}
+    for r in await db.fetch("SELECT day, COUNT(*) AS c FROM prayer_log WHERE user_id=? AND status='ok' AND day BETWEEN ? AND ? GROUP BY day",
+                            person, d_iso(a), d_iso(b)):
+        pl[r["day"]] = r["c"]
+    pdays = [d for d in days if d_iso(d) >= ps and not is_excused(person, d)]
+    if pdays:
+        cnt = sum(pl.get(d_iso(d), 0) for d in pdays)
+        out.append({"key": "prayers", "icon": "🕌", "title": "5 mahal namoz va Vitr", "unit": "ta", "period": "day", "target": 6, "count": cnt,
+                    "need": 6 * len(pdays), "extra": 0, "met": sum(1 for d in pdays if pl.get(d_iso(d), 0) >= 6), "slots": len(pdays)})
     for key, icon, title, unit, nk, excusable in NORM_ITEMS:
         tg = n[nk]
         if not tg:
@@ -2703,6 +2747,14 @@ async def build_backup(viewer) -> bytes:
         ("Muhim sanalar", ["Nomi", "Turi", "Sana", "Yili", "Har necha kunda", "Oxirgi ziyorat"],
          [(r["title"], DATE_KINDS.get(r["kind"], ("", ""))[1], f"{r['day']:02d}.{r['month']:02d}" if r["month"] else "", r["year"], r["every_days"], r["last_done"])
           for r in await db.fetch("SELECT * FROM fdates ORDER BY id")]),
+        ("Namozlar", ["Kim", "Kun", "Namoz", "Holati"],
+         [(nm(r["user_id"]), r["day"], PNAME.get(r["prayer"], r["prayer"]), "o‘qildi" if r["status"] == "ok" else "qazo bo‘ldi")
+          for r in await db.fetch("SELECT * FROM prayer_log ORDER BY day, user_id")]),
+        ("Qazo o‘qilgan", ["Kim", "Kun", "Namoz", "Soni"],
+         [(nm(r["user_id"]), r["day"], PNAME.get(r["prayer"], r["prayer"]), r["cnt"]) for r in await db.fetch("SELECT * FROM qazo_done ORDER BY day")]),
+        ("Ish (shaxsiy)", ["Ish", "Loyiha", "Muhimlik", "Muddat", "Holati", "Bajarildi"],
+         [(r["title"], r["project"], WORK_QUADS.get(r["quad"] or 2), r["due"], WORK_STATUS.get(r["status"]), r["done_at"])
+          for r in await db.fetch("SELECT * FROM work_tasks WHERE user_id=? ORDER BY id", viewer)]),
         ("Odatlar", ["Odat", "Kim", "Kun/hafta", "Soni"],
          [((_habits.get(r["habit_id"]) or {}).get("title", r["habit_id"]), nm(r["user_id"]), r["pkey"], r["cnt"]) for r in await db.fetch("SELECT * FROM habit_log ORDER BY pkey")]),
     ]
@@ -2726,7 +2778,7 @@ async def f_backup(request, body):
 
 
 # ---------------------------- Bildirishnomalar (Menejer yoqadi) ----------------------------
-NOTIFY_KEYS = ("islamic", "dates", "budget", "backup")
+NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work")
 
 
 async def notify_cfg() -> dict:
@@ -2802,6 +2854,465 @@ async def f_notify(request, body):
     return {**await notify_cfg(), "can_manage": can_manage(uid)}
 
 
+# ============================ 7-versiya ============================
+# ---------------------------- Kitoblardan eslatmalar (foydalanuvchi yuklagan kitoblardan, so'zma-so'z, bet bilan) ----------------------------
+SRC = {"OL": "Imom G‘azzoliy, «Ihyou ulumid-din. O‘limni eslash kitobi»", "OS": "Imom G‘azzoliy, «Ihyou ulumid-din. O‘limdan so‘ng»",
+       "QO": "Imom G‘azzoliy, «Qiyomat va Oxirat»", "EF": "G‘azzoliy, «Ey, farzand»", "MQ": "Imom G‘azzoliy, «Mukoshafat-ul qulub»",
+       "BO": "Shayx Muhammad Sodiq Muhammad Yusuf, «Baxtiyor oila»", "TA": "Fariduddin Attor, «Tazkirat ul-avliyo»"}
+QUOTES = {
+    "namoz": [
+        ("«Ogoh bo‘ling! Bu kun amal kuni, unda hisob yo‘q. Yana ogoh bo‘linglarki, hisob kuni yaqin, u kunda amal qilish yo‘q!»", "OL", 6),
+        ("«Hisob berishingizdan oldin nafsingizni hisob-kitob qiling. Taroziga qo‘yilishidan avval amallaringizni torting» (Umar roziyallohu anhu)", "OS", 14),
+        ("Payg‘ambarimiz sollallohu alayhi vasallamning so‘nggi vasiyatlari: «Namoz, namoz!»", "MQ", 287),
+        ("«Sening kafaning qog‘ozing, tupuging siyohingdir, barmoqlaring esa qalamingdir»", "QO", 11),
+        ("«O‘g‘lim! O‘limning qachon kelishini bilmaysan. Bas, to‘satdan senga yo‘liqishidan oldin o‘limga hozir tur» (Luqmoni Hakim)", "OL", 17),
+        ("«Ey inson! Birorta ibodatni kichkina deb bilma.»", "OS", 21),
+        ("«Nafsini tergaydigan va o‘limdan keyingi ishlarni o‘ylab amal qiladigan kishi asl ziyrakdir» (hadis)", "OL", 1),
+    ],
+    "qazo": [
+        ("«Insonlar uyqudadirlar, o‘lgach uyg‘onadilar» (hadis)", "QO", 18),
+        ("«Hayotning qadrini faqat o‘liklar biladi. Ne’matning qadrini azob chekkan kishi biladi.»", "QO", 22),
+        ("«Ogoh bo‘ling! Bu kun amal kuni, unda hisob yo‘q. Yana ogoh bo‘linglarki, hisob kuni yaqin, u kunda amal qilish yo‘q!»", "OL", 6),
+        ("«Qiyomat kuni banda to to‘rt narsa xususida so‘ralmaguncha ulug‘ va qudratli Zot oldidan ketmaydi: yo‘qotgan umri; amal qilgan ilmi; "
+         "ozib to‘zdirgan jasadi; qaerdan topib, qaerga sarflagan moli.» (Mujohid)", "OS", 12),
+    ],
+    "quran": [
+        ("Xizr alayhissalom Abu Bakr Varroqqa: «bir soat Qur’on o‘qishing men bilan ming yil suhbatdan yaxshiroq»", "TA", 412),
+        ("«Bilginki, Allohning Kalomini tilidagina takrorlaydigan qori Qur’on samarasidan mahrumdir.»", "OS", 7),
+        ("«Alloh huzurida eng sevimli ibodat bilib va davomli qilingan ibodatdir».", "EF", 28),
+    ],
+    "parents": [
+        ("«Farzand uchun ikki dunyo saodati, ota-onaning ikki labi orasidadir.»", "EF", 31),
+        ("«Farzand kichik paytida ota-ona unga qo‘l-qanot bo‘ldilar. Yemadilar, yedirdilar. Kiymadilar, kiydirdilar.»", "EF", 30),
+        ("«Ota-onangga dunyoda osiy bo‘lding. Oxiratda esa ikrom qilding. Ularning qo‘lidan yetaklab jannatga olib bor!»", "QO", 42),
+        ("«Qilganiga yarasha qaytargan silai rahm qiluvchi emas. Ammo silai rahm qiluvchi qarindoshlari aloqani kesganda bog‘lovchidir.» (hadis)", "BO", 405),
+    ],
+    "time": [
+        ("«Vaqt bandaga Allohning juda qimmatli ikromidir, bo‘lar-bo‘lmasga isrof etmaslik lozim.»", "EF", 35),
+        ("«Beshta narsadan oldin beshta narsani g‘animat bil: qarilikdan oldin yoshlikni, xastalikdan oldin sog‘likni, qashshoqlikdan oldin boylikni, "
+         "mashg‘ulliqdan oldin farog‘atni, o‘limdan oldin hayotni» (hadis)", "OL", 13),
+        ("«Insonlarning aksari ikki ne’mat — sog‘lik va bo‘sh vaqtning qadriga yetmaydi» (hadis)", "OL", 14),
+        ("«O‘tgan kunlar o‘tmishda yashaganlarniki. Ertangi kunlar ham bizniki emas. Kun bugungi kundir.»", "EF", 52),
+        ("«Shu tarzda bir ishga o‘n ish ulanib ketaveradi, dunyo tashvishi tugamaydi.»", "OL", 11),
+    ],
+    "deeds": [
+        ("«Alloh huzurida eng sevimli ibodat bilib va davomli qilingan ibodatdir».", "EF", 28),
+        ("«Dunyoda qilgan go‘zal amallari eng yaxshi ko‘rgan do‘sti suratida kelib, ko‘nglini ko‘taradi va yaxshi xabarlardan so‘zlaydi.»", "QO", 12),
+        ("«Hisob berishingizdan oldin nafsingizni hisob-kitob qiling. Taroziga qo‘yilishidan avval amallaringizni torting» (Umar roziyallohu anhu)", "OS", 14),
+        ("«Ey inson! Birorta ibodatni kichkina deb bilma.»", "OS", 21),
+    ],
+}
+
+
+def quote(cat: str, salt: str = "") -> str:
+    pool = QUOTES[cat]
+    i = int(hashlib.md5(f"{cat}:{salt}".encode()).hexdigest(), 16) % len(pool)
+    t, s, p = pool[i]
+    return f"{esc(t)}\n<i>— {esc(SRC[s])}, {p}-bet</i>"
+
+
+# ---------------------------- Namoz vaqtlari (hisob-kitob; Hanafiy asr) ----------------------------
+import math
+CITIES = {"toshkent": ("Toshkent", 41.2995, 69.2401), "samarqand": ("Samarqand", 39.6542, 66.9597), "buxoro": ("Buxoro", 39.7681, 64.4556),
+          "andijon": ("Andijon", 40.7821, 72.3442), "namangan": ("Namangan", 40.9983, 71.6726), "fargona": ("Farg‘ona", 40.3864, 71.7864),
+          "qarshi": ("Qarshi", 38.8606, 65.7891), "termiz": ("Termiz", 37.2242, 67.2783), "jizzax": ("Jizzax", 40.1158, 67.8422),
+          "guliston": ("Guliston", 40.4897, 68.7842), "navoiy": ("Navoiy", 40.1039, 65.3739), "urganch": ("Urganch", 41.5506, 60.6317),
+          "nukus": ("Nukus", 42.4531, 59.6103)}
+PRAYERS_D = (("bomdod", "Bomdod", 2), ("peshin", "Peshin", 4), ("asr", "Asr", 4), ("shom", "Shom", 3), ("xufton", "Xufton", 4), ("vitr", "Vitr", 3))
+RAK = {k: r for k, _n, r in PRAYERS_D}
+PNAME = {k: n for k, n, _r in PRAYERS_D}
+_pcfg = {"city": "toshkent"}
+
+
+def _sun(d: date):
+    jd = d.toordinal() + 1721424.5 + 0.5
+    D = jd - 2451545.0
+    g = math.radians((357.529 + 0.98560028 * D) % 360)
+    q = (280.459 + 0.98564736 * D) % 360
+    L = math.radians((q + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g)) % 360)
+    e = math.radians(23.439 - 0.00000036 * D)
+    ra = math.degrees(math.atan2(math.cos(e) * math.sin(L), math.cos(L))) / 15 % 24
+    decl = math.asin(math.sin(e) * math.sin(L))
+    eqt = q / 15 - ra
+    eqt = (eqt + 12) % 24 - 12
+    return decl, eqt
+
+
+def prayer_times(d: date, city: str = None) -> dict:
+    _nm, lat, lon = CITIES.get(city or _pcfg["city"], CITIES["toshkent"])
+    decl, eqt = _sun(d)
+    la = math.radians(lat)
+    noon = 12 + 5 - lon / 15 - eqt
+
+    def T(angle_deg):
+        a = math.radians(angle_deg)
+        v = (-math.sin(a) - math.sin(decl) * math.sin(la)) / (math.cos(decl) * math.cos(la))
+        return math.degrees(math.acos(max(-1, min(1, v)))) / 15
+
+    asr_alt = math.atan(1 / (2 + math.tan(abs(la - decl))))
+    v = (math.sin(asr_alt) - math.sin(decl) * math.sin(la)) / (math.cos(decl) * math.cos(la))
+    asr = noon + math.degrees(math.acos(max(-1, min(1, v)))) / 15
+    hm = lambda h: f"{int(h) % 24:02d}:{int(round((h - int(h)) * 60)) % 60:02d}" if round((h - int(h)) * 60) < 60 else f"{(int(h) + 1) % 24:02d}:00"
+    return {"bomdod": hm(noon - T(15)), "quyosh": hm(noon - T(0.833)), "peshin": hm(noon + 2 / 60), "asr": hm(asr),
+            "shom": hm(noon + T(0.833) + 2 / 60), "xufton": hm(noon + T(15))}
+
+
+def prayer_windows(d: date) -> dict:
+    """Har namozning boshlanishi va tugashi (eslatma — tugashidan 30 daqiqa oldin)."""
+    t = prayer_times(d)
+    return {"bomdod": (t["bomdod"], t["quyosh"]), "peshin": (t["peshin"], t["asr"]), "asr": (t["asr"], t["shom"]),
+            "shom": (t["shom"], t["xufton"]), "xufton": (t["xufton"], "23:59"), "vitr": (t["xufton"], "23:59")}
+
+
+async def pr_start(uid) -> str:
+    v = await kv_get(f"pr_start:{uid}")
+    if not v:
+        v = d_iso(today())
+        await kv_set(f"pr_start:{uid}", v)
+    return v
+
+
+async def prayer_day(person, d: date) -> dict:
+    rows = {r["prayer"]: r["status"] for r in await db.fetch("SELECT prayer, status FROM prayer_log WHERE user_id=? AND day=?", person, d_iso(d))}
+    return rows
+
+
+async def process_missed(person, upto: date):
+    """O'tgan kunlarda belgilanmagan namozlar — qazoga (uzrli kunlar bundan mustasno)."""
+    start = d_parse(await pr_start(person))
+    last = await kv_get(f"pr_done:{person}")
+    d = max(start, d_parse(last) + timedelta(days=1)) if last else start
+    while d < upto:
+        if not is_excused(person, d):
+            have = await prayer_day(person, d)
+            for k, _n, _r in PRAYERS_D:
+                if k not in have:
+                    await db.execute("INSERT INTO prayer_log(user_id, day, prayer, status, at) VALUES(?, ?, ?, 'missed', ?) ON CONFLICT DO NOTHING",
+                                     person, d_iso(d), k, now().strftime("%Y-%m-%d %H:%M"))
+        await kv_set(f"pr_done:{person}", d_iso(d))
+        d += timedelta(days=1)
+
+
+async def qazo_rows(person) -> dict:
+    """Har namoz bo'yicha qazo: dastlabki qarz (hisoblagich yoki qo'lda), qoldirilganlar, o'qilganlar, qolgani va rakatlari."""
+    n = await norms_of(person)
+    base = {k: 0 for k, _n, _r in PRAYERS_D}
+    raw = await kv_get(f"qazo_calc:{person}")
+    if raw:
+        try:
+            p_ = json.loads(raw)
+            r = qazo_calc(d_parse(p_["birth"]), int(p_.get("baligh_age") or 15), d_parse(p_["start"]), bool(p_.get("female")),
+                          int(p_.get("hayz") or 0), int(p_.get("nifos") or 0), bool(p_.get("vitr", True)), int(p_.get("prayed_pct") or 0))
+            for x in r["prayers"]:
+                base[{v: k for k, v in PNAME.items()}[x["name"]]] = x["count"]
+            if n["qazo_total"] and n["qazo_total"] != r["total"]:          # Menejer keyin qo'lda o'zgartirgan bo'lsa — teng taqsim
+                raw = None
+        except Exception:
+            raw = None
+    if not raw and n["qazo_total"]:
+        keys = [k for k, _n, _r in PRAYERS_D]
+        q, rem = divmod(n["qazo_total"], len(keys))
+        base = {k: q + (1 if i < rem else 0) for i, k in enumerate(keys)}
+    missed = {r["prayer"]: r["c"] for r in await db.fetch("SELECT prayer, COUNT(*) AS c FROM prayer_log WHERE user_id=? AND status='missed' GROUP BY prayer", person)}
+    done_m = {r["prayer"]: r["c"] for r in await db.fetch("SELECT prayer, COUNT(*) AS c FROM qazo_mark WHERE user_id=? GROUP BY prayer", person)}
+    done_q = {r["prayer"]: r["c"] for r in await db.fetch("SELECT prayer, COALESCE(SUM(cnt), 0) AS c FROM qazo_done WHERE user_id=? GROUP BY prayer", person)}
+    total_done = (await db.fetchrow("SELECT COALESCE(SUM(qazo), 0) AS s FROM spirit_log WHERE user_id=?", person))["s"] or 0
+    rows = []
+    for k, nm, rk in PRAYERS_D:
+        owed = base[k] + missed.get(k, 0)
+        dn = done_m.get(k, 0) + done_q.get(k, 0)
+        rows.append({"key": k, "name": nm, "rak": rk, "base": base[k], "missed": missed.get(k, 0), "done": dn, "left": max(0, owed - dn),
+                     "left_rak": max(0, owed - dn) * rk})
+    attributed = sum(r["done"] for r in rows)
+    unattr = max(0, total_done - attributed)
+    left = sum(r["left"] for r in rows)
+    left_rak = sum(r["left_rak"] for r in rows)
+    avg = (sum(r["rak"] * (r["base"] + r["missed"]) for r in rows) / max(1, sum(r["base"] + r["missed"] for r in rows))) if left else 0
+    return {"rows": rows, "unattributed": unattr, "left": max(0, left - unattr), "left_rak": max(0, round(left_rak - unattr * avg)),
+            "approx": bool(unattr), "missed_total": sum(missed.values()), "base_total": sum(base.values())}
+
+
+@api
+async def f_prayers(request, body):
+    uid = request["uid"]
+    person = _person(uid, request.query.get("user"))
+    d = _date(request.query.get("d"))
+    st = await prayer_day(person, d)
+    w = prayer_windows(d)
+    exc = is_excused(person, d)
+    see_exc = uid == person or is_manager(uid)
+    items = [{"key": k, "name": n, "rak": r, "ok": st.get(k) == "ok", "missed": st.get(k) == "missed", "start": w[k][0],
+              "end": w[k][1] if k not in ("xufton", "vitr") else None} for k, n, r in PRAYERS_D]
+    return {"day": d_iso(d), "items": items, "times": prayer_times(d), "excused": exc and see_exc, "hidden": exc and not see_exc,
+            "city": _pcfg["city"], "cities": {k: v[0] for k, v in CITIES.items()}, "start": await pr_start(person),
+            "can_edit": can_edit_person(uid, person), "can_manage": can_manage(uid)}
+
+
+@api
+async def f_prayer_save(request, body):
+    """{user, day, prayer, ok} — namozni o'qidim / bekor; {city} — Menejer shaharni tanlaydi."""
+    uid = request["uid"]
+    if body.get("city"):
+        if not can_manage(uid):
+            raise FamError("Shaharni Menejer tanlaydi.", 403)
+        if body["city"] not in CITIES:
+            raise FamError("Shaharni tanlang.")
+        _pcfg["city"] = body["city"]
+        await kv_set("pray_city", body["city"])
+        return {"ok": True}
+    return await _prayer_mark(uid, _person(uid, body.get("user")), body)
+
+
+async def _prayer_mark(uid, person, body):
+    if not can_edit_person(uid, person):
+        raise FamError("Faqat o‘zingiznikini belgilaysiz.", 403)
+    d = _date(body.get("day"))
+    if d > today():
+        raise FamError("Kelajakdagi namozni belgilab bo‘lmaydi.")
+    if d < today() - timedelta(days=7):
+        raise FamError("Faqat oxirgi 7 kunni tuzatish mumkin.")
+    pr = body.get("prayer")
+    if pr not in RAK:
+        raise FamError("Namozni tanlang.")
+    if body.get("ok", True):
+        await db.execute("INSERT INTO prayer_log(user_id, day, prayer, status, at) VALUES(?, ?, ?, 'ok', ?) "
+                         "ON CONFLICT(user_id, day, prayer) DO UPDATE SET status='ok', at=excluded.at", person, d_iso(d), pr, now().strftime("%Y-%m-%d %H:%M"))
+    else:
+        await db.execute("DELETE FROM prayer_log WHERE user_id=? AND day=? AND prayer=?", person, d_iso(d), pr)
+        if d < today() and d_iso(d) >= await pr_start(person) and not is_excused(person, d) and (await kv_get(f"pr_done:{person}") or "") >= d_iso(d):
+            await db.execute("INSERT INTO prayer_log(user_id, day, prayer, status, at) VALUES(?, ?, ?, 'missed', ?)", person, d_iso(d), pr,
+                             now().strftime("%Y-%m-%d %H:%M"))
+    return {"ok": True}
+
+
+@api
+async def f_qazo_summary(request, body):
+    uid = request["uid"]
+    person = _person(uid, request.query.get("user"))
+    q = await qazo_rows(person)
+    td = {r["prayer"]: r["cnt"] for r in await db.fetch("SELECT prayer, cnt FROM qazo_done WHERE user_id=? AND day=?", person, d_iso(today()))}
+    for r in q["rows"]:
+        r["today"] = td.get(r["key"], 0)
+    return {**q, "can_edit": can_edit_person(uid, person)}
+
+
+@api
+async def f_qazo_done(request, body):
+    """{user, prayer, delta} — qaysi qazo namoz o'qilgani (+1 / −1, bugungi kun)."""
+    uid = request["uid"]
+    return await _qazo_add(uid, _person(uid, body.get("user")), body)
+
+
+async def _qazo_add(uid, person, body):
+    if not can_edit_person(uid, person):
+        raise FamError("Faqat o‘zingiznikini belgilaysiz.", 403)
+    pr = body.get("prayer")
+    if pr not in RAK:
+        raise FamError("Qaysi namoz ekanini tanlang.")
+    delta = _pint(body.get("delta"), "Soni", -50, 50, 1)
+    t = d_iso(today())
+    cur = (await db.fetchrow("SELECT cnt FROM qazo_done WHERE user_id=? AND day=? AND prayer=?", person, t, pr) or {"cnt": 0})["cnt"]
+    delta = max(-cur, delta)
+    if not delta:
+        return {"ok": True}
+    await db.execute("INSERT INTO qazo_done(user_id, day, prayer, cnt) VALUES(?, ?, ?, ?) ON CONFLICT(user_id, day, prayer) DO UPDATE SET cnt=qazo_done.cnt + excluded.cnt",
+                     person, t, pr, delta)
+    await db.execute("INSERT INTO spirit_log(user_id, day, qazo) VALUES(?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET qazo=MAX(0, spirit_log.qazo + excluded.qazo)"
+                     if not db.pg else
+                     "INSERT INTO spirit_log(user_id, day, qazo) VALUES(?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET qazo=GREATEST(0, spirit_log.qazo + excluded.qazo)",
+                     person, t, delta)
+    q = await qazo_rows(person)
+    return {"ok": True, "left": q["left"], "left_rak": q["left_rak"]}
+
+
+# ---------------------------- Ish bo'limi — faqat egasining o'zi ko'radi ----------------------------
+WORK_QUADS = {1: "Muhim va shoshilinch", 2: "Muhim, shoshilinch emas", 3: "Shoshilinch, muhim emas", 4: "Keyinroq"}
+WORK_STATUS = {"todo": "Rejada", "doing": "Jarayonda", "done": "Bajarildi"}
+
+
+def _work_owner(uid):
+    if uid not in FAMILY_IDS:
+        raise FamError("Ish bo‘limi — faqat er-xotin uchun.", 403)
+    return uid
+
+
+@api
+async def f_work(request, body):
+    uid = _work_owner(request["uid"])
+    t = today()
+    rows = await db.fetch("SELECT * FROM work_tasks WHERE user_id=? ORDER BY id DESC", uid)
+    items = [{"id": r["id"], "title": r["title"], "note": r["note"] or "", "project": r["project"] or "", "quad": r["quad"] or 2, "due": r["due"],
+              "time": r["due_time"], "status": r["status"], "done_at": r["done_at"], "created": (r["created_at"] or "")[:10],
+              "overdue": r["status"] != "done" and bool(r["due"]) and r["due"] < d_iso(t)} for r in rows]
+    open_ = [x for x in items if x["status"] != "done"]
+    week0 = t - timedelta(days=6)
+    focus = await db.fetch("SELECT day, SUM(minutes) AS m FROM work_focus WHERE user_id=? AND day >= ? GROUP BY day", uid, d_iso(t - timedelta(days=29)))
+    fm = {r["day"]: r["m"] for r in focus}
+    days7 = [{"day": d_iso(t - timedelta(days=6 - i)), "wd": WD_SHORT[(t - timedelta(days=6 - i)).weekday()], "min": fm.get(d_iso(t - timedelta(days=6 - i)), 0),
+              "done": sum(1 for x in items if (x["done_at"] or "")[:10] == d_iso(t - timedelta(days=6 - i)))} for i in range(7)]
+    streak, d = 0, t
+    if not fm.get(d_iso(d)):
+        d -= timedelta(days=1)
+    while fm.get(d_iso(d)):
+        streak += 1
+        d -= timedelta(days=1)
+    projects = {}
+    for x in items:
+        if x["project"]:
+            p_ = projects.setdefault(x["project"], {"name": x["project"], "total": 0, "done": 0, "overdue": 0})
+            p_["total"] += 1; p_["done"] += x["status"] == "done"; p_["overdue"] += x["overdue"]
+    note = await db.fetchrow("SELECT * FROM work_notes WHERE user_id=? AND day=?", uid, d_iso(t))
+    notes = [{"day": r["day"], "done": r["done"] or "", "learned": r["learned"] or "", "plan": r["plan"] or ""} for r in await db.fetch(
+        "SELECT * FROM work_notes WHERE user_id=? ORDER BY day DESC LIMIT 14", uid)]
+    return {"items": items, "quads": WORK_QUADS, "status": WORK_STATUS,
+            "stats": {"open": len(open_), "overdue": sum(1 for x in open_ if x["overdue"]), "today": sum(1 for x in open_ if x["due"] == d_iso(t)),
+                      "doing": sum(1 for x in open_ if x["status"] == "doing"), "done_week": sum(1 for x in items if (x["done_at"] or "")[:10] >= d_iso(week0)),
+                      "focus_today": fm.get(d_iso(t), 0), "focus_week": sum(v for k, v in fm.items() if k >= d_iso(week0)), "focus_streak": streak},
+            "days": days7, "projects": sorted(projects.values(), key=lambda p_: -p_["total"]),
+            "note": {"done": note["done"] or "", "learned": note["learned"] or "", "plan": note["plan"] or ""} if note else None, "notes": notes}
+
+
+@api
+async def f_work_save(request, body):
+    """Ish vazifasi: {id?, title, note, project, quad, due, time, status} | {id, status} | {id, delete}."""
+    uid = _work_owner(request["uid"])
+    r = None
+    if body.get("id"):
+        r = await db.fetchrow("SELECT * FROM work_tasks WHERE id=? AND user_id=?", int(body["id"]), uid)
+        if not r:
+            raise FamError("Ish topilmadi.", 404)
+        if body.get("delete"):
+            await db.execute("DELETE FROM work_tasks WHERE id=?", r["id"])
+            return {"ok": True}
+        if set(body) <= {"id", "status"}:
+            st = body.get("status") if body.get("status") in WORK_STATUS else "todo"
+            await db.execute("UPDATE work_tasks SET status=?, done_at=? WHERE id=?", st, now().strftime("%Y-%m-%d %H:%M") if st == "done" else None, r["id"])
+            return {"ok": True}
+    title = " ".join(str(body.get("title") or "").split())[:200]
+    if len(title) < 2:
+        raise FamError("Ishni yozing.")
+    quad = body.get("quad") if str(body.get("quad")) in ("1", "2", "3", "4") else 2
+    st = body.get("status") if body.get("status") in WORK_STATUS else (r["status"] if r else "todo")
+    vals = (title, str(body.get("note") or "").strip()[:1000] or None, " ".join(str(body.get("project") or "").split())[:60] or None, int(quad),
+            d_iso(_date(body.get("due"))) if body.get("due") else None, _hhmm(body.get("time")), st)
+    if r:
+        await db.execute("UPDATE work_tasks SET title=?, note=?, project=?, quad=?, due=?, due_time=?, status=?, done_at=? WHERE id=?", *vals,
+                         (r["done_at"] or now().strftime("%Y-%m-%d %H:%M")) if st == "done" else None, r["id"])
+        return {"ok": True}
+    wid = await db.insert("INSERT INTO work_tasks(user_id, title, note, project, quad, due, due_time, status, created_at, done_at) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", uid, *vals, now().strftime("%Y-%m-%d %H:%M"),
+                          now().strftime("%Y-%m-%d %H:%M") if st == "done" else None)
+    return {"ok": True, "id": wid}
+
+
+@api
+async def f_work_focus(request, body):
+    uid = _work_owner(request["uid"])
+    m = _pint(body.get("minutes"), "Daqiqa", 1, 600, None)
+    if not m:
+        raise FamError("Necha daqiqa ishlaganingizni yozing.")
+    tid = body.get("task_id")
+    if tid and not await db.fetchrow("SELECT id FROM work_tasks WHERE id=? AND user_id=?", int(tid), uid):
+        tid = None
+    await db.execute("INSERT INTO work_focus(user_id, day, minutes, task_id, created_at) VALUES(?, ?, ?, ?, ?)", uid, d_iso(today()), m,
+                     int(tid) if tid else None, now().strftime("%Y-%m-%d %H:%M"))
+    return {"ok": True}
+
+
+@api
+async def f_work_note(request, body):
+    uid = _work_owner(request["uid"])
+    d = d_iso(_date(body.get("day")))
+    f = {k: str(body.get(k) or "").strip()[:2000] or None for k in ("done", "learned", "plan")}
+    await db.execute("INSERT INTO work_notes(user_id, day, done, learned, plan) VALUES(?, ?, ?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET "
+                     "done=excluded.done, learned=excluded.learned, plan=excluded.plan", uid, d, f["done"], f["learned"], f["plan"])
+    return {"ok": True}
+
+
+async def work_line(uid, d: date):
+    if uid not in FAMILY_IDS:
+        return None
+    rows = await db.fetch("SELECT due FROM work_tasks WHERE user_id=? AND status != 'done' AND due IS NOT NULL AND due <= ?", uid, d_iso(d))
+    if not rows:
+        return None
+    td = sum(1 for r in rows if r["due"] == d_iso(d))
+    od = len(rows) - td
+    return "💼 Ish: " + ", ".join(x for x in (f"bugun muddati — {td} ta" if td else "", f"muddati o‘tgan — {od} ta" if od else "") if x)
+
+
+# ---------------------------- Namoz va kechikkan vazifa eslatmalari (Menejer yoqadi) ----------------------------
+async def tick_v7(bot, n: datetime):
+    d = n.date()
+    iso = d_iso(d)
+    hm = n.strftime("%H:%M")
+    cfg = await notify_cfg()
+    tms = prayer_times(d)
+    for uid in FAMILY_IDS:
+        await pr_start(uid)
+        if hm >= tms["bomdod"]:
+            await process_missed(uid, d)                      # kechagi o'qilmaganlar — bomdod kirganda qazoga
+        if cfg.get("prayer") and not is_excused(uid, d):
+            st = await prayer_day(uid, d)
+            for k, (a, b) in prayer_windows(d).items():
+                at = "22:30" if k in ("xufton", "vitr") else _plus(b, -30)
+                key = f"p:{k}:{uid}:{iso}"
+                if st.get(k) == "ok" or key in _sent or not (at <= hm < _plus(at, 20)) or hm < a:
+                    continue
+                if k == "vitr" and "p:xufton:" + f"{uid}:{iso}" in _sent and st.get("xufton") != "ok":
+                    continue                                   # xufton bilan birga eslatildi
+                await _mark(key)
+                names = PNAME[k] + (" va Vitr" if k == "xufton" and st.get("vitr") != "ok" else "")
+                left = "tugashiga 30 daqiqa qoldi" if k not in ("xufton", "vitr") else "hali o‘qilmagan"
+                await _notify(bot, uid, f"🕌 <b>{names}</b> — vaqti {left} ({b if k not in ('xufton', 'vitr') else a}).\n\n{quote('namoz', key)}",
+                              app_kb([InlineKeyboardButton(text="✅ O‘qidim", callback_data=f"pr:{k}:{iso}")]))
+        if cfg.get("hadith"):
+            dm = None
+            for t in tasks_on(d, uid):
+                if not t["time"] or t["owner_id"] not in (uid, None):
+                    continue
+                at = _plus(t["time"], 60)
+                key = f"o:{t['id']}:{uid}:{iso}"
+                if key in _sent or not (at <= hm < _plus(at, 30)):
+                    continue
+                dm = dm if dm is not None else await done_map(d, d)
+                await _mark(key)
+                if (t["id"], iso) in dm:
+                    continue
+                await _notify(bot, uid, f"⌛ <b>{esc(t['title'])}</b> — vaqti o‘tdi ({t['time']}), hali bajarilmagan.\n\n{quote('time', key)}",
+                              app_kb([InlineKeyboardButton(text="✅ Bajarildi", callback_data=f"fd:{t['id']}:{iso}")]))
+
+
+async def cb_prayer(call: CallbackQuery):
+    uid = call.from_user.id
+    if uid not in FAMILY_IDS:
+        await call.answer()
+        return
+    _p, k, day = call.data.split(":", 2)
+    if k in RAK:
+        await db.execute("INSERT INTO prayer_log(user_id, day, prayer, status, at) VALUES(?, ?, ?, 'ok', ?) "
+                         "ON CONFLICT(user_id, day, prayer) DO UPDATE SET status='ok', at=excluded.at", uid, day, k, now().strftime("%Y-%m-%d %H:%M"))
+        if k == "xufton":
+            pass
+    await call.answer("✅ Qabul bo‘lsin!")
+    try:
+        await call.message.edit_text(call.message.html_text + f"\n\n✅ <b>{PNAME.get(k, '')} o‘qildi</b>", reply_markup=app_kb())
+    except Exception:
+        pass
+
+
+async def evening_quote(uid, d: date):
+    if not (await notify_cfg()).get("hadith"):
+        return None
+    miss = [x for x in await fixed_state(uid, d) if x["period"] == "day" and not x["excused"] and x["count"] < x["target"]]
+    if not miss:
+        return None
+    keys = [x["key"] for x in miss]
+    hab = {h_id: h for h_id, h in _habits.items()}
+    cat = ("namoz" if "prayers" in keys else "quran" if "quran" in keys else "qazo" if "qazo" in keys else
+           "parents" if any(k.startswith("h:") and "ota-ona" in (hab.get(int(k[2:])) or {}).get("title", "").lower() for k in keys if k[2:].isdigit()) else "deeds")
+    return quote(cat, f"e:{uid}:{d_iso(d)}")
+
+
 # ---------------------------- Bot ----------------------------
 def app_kb(extra=None):
     rows = [extra] if extra else []
@@ -2847,6 +3358,11 @@ async def cmd_today(message: Message):
     await message.answer(await morning_text(uid, today(), greet=False), reply_markup=app_kb())
 
 
+@router.callback_query(F.data.startswith("pr:"))
+async def _cb_prayer(call: CallbackQuery):
+    await cb_prayer(call)
+
+
 @router.callback_query(F.data.startswith("fd:"))
 async def cb_done(call: CallbackQuery):
     uid = call.from_user.id
@@ -2887,6 +3403,16 @@ async def morning_text(uid, d: date, greet=True) -> str:
     if wl and d.weekday() in (0, 4, 6):          # dushanba, juma va yakshanba — haftalik vazifalar eslatiladi
         sp_txt += "\n\n📅 <b>Bu hafta</b>: " + ", ".join(f"{x['icon']} {esc(x['title'])} {x['count']}/{x['target']}" for x in wl)
     ex = await extra_morning_lines(uid, d)
+    if (await notify_cfg()).get("work"):
+        wl_ = await work_line(uid, d)
+        if wl_:
+            ex.append(wl_)
+    if (await notify_cfg()).get("hadith"):
+        y_ = d - timedelta(days=1)
+        ms = [r["prayer"] for r in await db.fetch("SELECT prayer FROM prayer_log WHERE user_id=? AND day=? AND status='missed'", uid, d_iso(y_))]
+        if ms:
+            ex.append(f"🕋 Kecha o‘qilmagan namozlar qazoga qo‘shildi: {', '.join(PNAME[k] for k in RAK if k in ms)} "
+                      f"({sum(RAK[k] for k in ms)} rakat).\n{quote('qazo', 'm:' + str(uid) + d_iso(d))}")
     if ex:
         sp_txt += "\n\n" + "\n".join(ex)
     if not occ:
@@ -2901,8 +3427,9 @@ async def evening_text(uid, d: date):
     if not occ and not sp:
         return None
     if not occ:
+        q_ = await evening_quote(uid, d)
         return (f"🌙 <b>Kun yakuni, {esc(member_name(uid))}</b>\n\n🔁 <b>O‘zgarmas vazifalar</b>\n" + "\n".join(sp)
-                + "".join("\n" + x for x in await extra_evening_lines(uid, d)))
+                + "".join("\n" + x for x in await extra_evening_lines(uid, d)) + (f"\n\n{q_}" if q_ else ""))
     dm = await done_map(d, d)
     done = [t for t in occ if (t["id"], d_iso(d)) in dm]
     left = [t for t in occ if (t["id"], d_iso(d)) not in dm]
@@ -2917,6 +3444,9 @@ async def evening_text(uid, d: date):
     txt += f"\n\nErtaga: {len(tm)} ta vazifa." if tm else "\n\nErtaga hali vazifa yo‘q."
     for x in await extra_evening_lines(uid, d):
         txt += "\n" + x
+    q_ = await evening_quote(uid, d)
+    if q_:
+        txt += "\n\n" + q_
     return txt
 
 
@@ -2942,6 +3472,10 @@ async def tick(bot: Bot):
     d = n.date()
     iso = d_iso(d)
     hm = n.strftime("%H:%M")
+    try:
+        await tick_v7(bot, n)
+    except Exception:
+        log.exception("Namoz/hadis eslatmalarida xato")
     for uid in MANAGER_IDS:
         ev = (_members.get(uid) or {}).get("evening") or "21:30"
         k = f"f:{uid}:{iso}"
@@ -3028,14 +3562,16 @@ def add_routes(app: web.Application, bot):
     for path, fn in (("me", f_me), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
-                     ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify)):
+                     ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
+                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
                      ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("library", f_library_save),
                      ("reminders", f_reminders_save), ("qazo/mark", f_qazo_mark), ("fast", f_fast_save), ("hifz", f_hifz_save),
                      ("date", f_date_save), ("budget", f_budget_save), ("book/notes", f_book_notes_save), ("backup", f_backup),
-                     ("notify", f_notify)):
+                     ("notify", f_notify), ("prayer", f_prayer_save), ("qazo/done", f_qazo_done), ("work/task", f_work_save),
+                     ("work/focus", f_work_focus), ("work/note", f_work_note)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
