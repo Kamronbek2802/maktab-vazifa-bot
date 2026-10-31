@@ -34,8 +34,9 @@ from aiogram.webhook.aiohttp_server import SimpleRequestHandler
 TOKEN = (os.getenv("FAMILY_BOT_TOKEN") or "").strip()
 DATABASE_URL = (os.getenv("FAMILY_DATABASE_URL") or "").strip()
 FAMILY_IDS = [int(x) for x in re.findall(r"\d+", os.getenv("FAMILY_IDS") or "")][:2]          # er-xotin
-MANAGER_IDS = [int(x) for x in re.findall(r"\d+", os.getenv("FAMILY_MANAGER_IDS") or "") if int(x) not in FAMILY_IDS][:3]
-ALL_IDS = FAMILY_IDS + MANAGER_IDS
+# Menejer alohida odam bo'lishi ham, er-xotindan biri bo'lishi ham mumkin (o'sha holda — a'zo + Menejer huquqlari)
+MANAGER_IDS = list(dict.fromkeys(int(x) for x in re.findall(r"\d+", os.getenv("FAMILY_MANAGER_IDS") or "")))[:3]
+ALL_IDS = list(dict.fromkeys(FAMILY_IDS + MANAGER_IDS))
 QURAN_PAGES = 604
 BASE_URL = (os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
 SQLITE_PATH = "oila.db"
@@ -498,7 +499,7 @@ async def f_goal(request, body):
             p = max(0, min(100000, g["progress"] + int(body["delta"])))
             await db.execute("UPDATE goals SET progress=? WHERE id=?", p, g["id"])
             if p >= g["target"] > g["progress"] and request.app.get("fam_bot"):
-                for other in others(uid) + [m for m in MANAGER_IDS if m != uid]:
+                for other in dict.fromkeys(others(uid) + [m for m in MANAGER_IDS if m != uid]):
                     await _notify(request.app["fam_bot"], other, f"🎉 Maqsadga erishildi: <b>{esc(g['title'])}</b> ({esc(who_title(uid))} belgiladi)")
             return {"ok": True, "progress": p}
     title = " ".join(str(body.get("title") or "").split())[:150]
@@ -861,7 +862,7 @@ async def f_book(request, body):
                              t if done else b["finished"], b["id"])
             await _log_page(b["id"], page)
             if done and request.app.get("fam_bot"):
-                for other in [x for x in FAMILY_IDS + MANAGER_IDS if x != uid]:
+                for other in [x for x in ALL_IDS if x != uid]:
                     await _notify(request.app["fam_bot"], other, f"📗 {esc(member_name(b['user_id']))} «{esc(b['title'])}» kitobini o‘qib tugatdi!")
             return {"ok": True, "done": done}
         if body.get("finish"):
@@ -955,12 +956,15 @@ async def cmd_start(message: Message):
     if uid not in ALL_IDS:
         await message.answer(f"Bu bot faqat oila a’zolari uchun.\nTelegram ID'ingiz: <code>{uid}</code>")
         return
-    if is_manager(uid):
+    if is_manager(uid) and uid not in FAMILY_IDS:
         await message.answer("🏡 <b>Oilaviy reja — Menejer</b>\n\nIkkalasining vazifalari, maqsadlari, ruhiyati va xarid ro‘yxatini "
                              "ko‘rasiz va tahrirlaysiz. Kechqurun oila kuni yakuni keladi.", reply_markup=app_kb())
         return
-    await message.answer("🏡 <b>Oilaviy reja</b>\n\nKundalik vazifalar, ruhiyat (kitob, Qur’on, qazo), maqsadlar va xarid ro‘yxati shu yerda. "
-                         "Ertalab bugungi reja, vazifa vaqtida eslatma va kechqurun kun yakuni keladi.", reply_markup=app_kb())
+    await message.answer("🏡 <b>Oilaviy reja</b>" + (" — siz Menejersiz" if is_manager(uid) else "") +
+                         "\n\nKundalik vazifalar, ruhiyat (kitob, Qur’on, qazo), maqsadlar va xarid ro‘yxati shu yerda. "
+                         "Ertalab bugungi reja, vazifa vaqtida eslatma va kechqurun kun yakuni keladi."
+                         + ("\nMenejer sifatida turmush o‘rtog‘ingizning ma’lumotlarini ham tahrirlaysiz va ruhiyat me’yorlarini belgilaysiz."
+                            if is_manager(uid) else ""), reply_markup=app_kb())
 
 
 @router.message(Command("bugun"), F.chat.type == ChatType.PRIVATE)
@@ -1054,7 +1058,9 @@ async def tick(bot: Bot):
     hm = n.strftime("%H:%M")
     for uid in MANAGER_IDS:
         ev = (_members.get(uid) or {}).get("evening") or "21:30"
-        k = f"e:{uid}:{iso}"
+        k = f"f:{uid}:{iso}"
+        if uid in FAMILY_IDS:
+            ev = _plus(ev, 1)           # o'zining kun yakunidan keyin
         if FAMILY_IDS and k not in _sent and ev <= hm < _plus(ev, 180):
             await _mark(k)
             await _notify(bot, uid, await manager_text(d), app_kb())
