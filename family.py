@@ -16,6 +16,7 @@ import logging
 import os
 import re
 import time
+from contextvars import ContextVar
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -113,8 +114,11 @@ def now() -> datetime:
     return datetime.now(TZ)
 
 
+_day_ctx: ContextVar = ContextVar("fam_day", default=None)   # oflayn qilingan amal — o'sha kun nomidan
+
+
 def today() -> date:
-    return now().date()
+    return _day_ctx.get() or now().date()
 
 
 def d_iso(d) -> str:
@@ -435,7 +439,29 @@ def api(fn):
                     body = await request.json()
                 except Exception:
                     body = {}
-            return web.json_response(await fn(request, body))
+                if not isinstance(body, dict):
+                    body = {}
+            # oflayn navbatdan kelgan amal: _op — takror yuborilsa bir marta bajariladi; _at — amal qilingan kun (3 kungacha)
+            op, at = body.pop("_op", None), body.pop("_at", None)
+            opk = f"op:{data.user.id}:{str(op)[:48]}" if op else None
+            if opk and await db.fetchrow("SELECT key FROM sent WHERE key=?", opk):
+                return web.json_response({"ok": True, "dup": True})
+            tok = None
+            if at:
+                try:
+                    ad = d_parse(at)
+                    if now().date() - timedelta(days=3) <= ad < now().date():
+                        tok = _day_ctx.set(ad)
+                except ValueError:
+                    pass
+            try:
+                res = await fn(request, body)
+            finally:
+                if tok is not None:
+                    _day_ctx.reset(tok)
+            if opk:
+                await db.execute("INSERT INTO sent(key, day) VALUES(?, ?) ON CONFLICT DO NOTHING", opk, d_iso(now().date()))
+            return web.json_response(res)
         except FamError as e:
             return web.json_response({"error": str(e)}, status=e.status)
         except Exception:
@@ -2648,74 +2674,7 @@ async def f_heatmap(request, body):
     uid = request["uid"]
     person = _person(uid, request.query.get("user"))
     metric = request.query.get("metric") if request.query.get("metric") in HEAT_METRICS else "all"
-    t = today()
-    y = _pint(request.query.get("year"), "Yil", 2000, 2100, t.year)
-    a, b = date(y, 1, 1), min(date(y, 12, 31), t)
-    n = await norms_of(person)
-    see_exc = uid == person or is_manager(uid)
-    lg = {r["day"]: r for r in await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=? AND day BETWEEN ? AND ?", person, d_iso(a), d_iso(b))}
-    bmap = await book_daily(person)
-    dm = await done_map(a, b) if metric in ("tasks", "all") else {}
-    hl = {}
-    if metric == "all":
-        for h in _habits.values():
-            if habit_applies(h, person) and h["period"] == "day":
-                uid_ = 0 if h["scope"] == "common" else person
-                hl[h["id"]] = {r["pkey"]: r["cnt"] for r in await db.fetch(
-                    "SELECT pkey, cnt FROM habit_log WHERE habit_id=? AND user_id=? AND pkey BETWEEN ? AND ?", h["id"], uid_, d_iso(a), d_iso(b))}
-    days = []
-    d = a
-    while d <= b:
-        iso = d_iso(d)
-        exc = is_excused(person, d)
-        r = lg.get(iso) or {}
-        if metric == "quran":
-            v, need = r.get("quran") or 0, 0 if exc else n["quran_pages"]
-        elif metric == "qazo":
-            v, need = r.get("qazo") or 0, 0 if exc else n["qazo_per_day"]
-        elif metric == "book":
-            v, need = bmap.get(iso, 0), n["book_pages"]
-        elif metric == "tasks":
-            occ = tasks_on(d, person)
-            v, need = sum(1 for x in occ if (x["id"], iso) in dm), len(occ)
-        else:
-            parts = []
-            if n["quran_pages"] and not exc:
-                parts.append(min(1.5, (r.get("quran") or 0) / n["quran_pages"]))
-            if n["qazo_per_day"] and not exc:
-                parts.append(min(1.5, (r.get("qazo") or 0) / n["qazo_per_day"]))
-            if n["book_pages"]:
-                parts.append(min(1.5, bmap.get(iso, 0) / n["book_pages"]))
-            for hid, rows in hl.items():
-                h = _habits[hid]
-                if not (h["excusable"] and exc):
-                    parts.append(min(1.5, rows.get(iso, 0) / h["target"]))
-            occ = tasks_on(d, person)
-            if occ:
-                parts.append(sum(1 for x in occ if (x["id"], iso) in dm) / len(occ))
-            v, need = (round(sum(parts) * 100 / len(parts)) if parts else 0), 100
-        lvl = _lvl(v, need) if need or v else 0
-        if metric == "tasks" and need and v == 0:
-            lvl = 0
-        days.append([iso, -1 if (exc and see_exc and metric in ("quran", "qazo", "all") and not v) else lvl, v])
-        d += timedelta(days=1)
-    act = [x for x in days if x[1] > 0]
-    full = [x for x in days if x[1] >= 3]
-    best = cur = 0
-    for x in days:
-        cur = cur + 1 if x[1] >= 3 else (cur if x[1] == -1 else 0)
-        best = max(best, cur)
-    now_streak = 0
-    for x in reversed(days):
-        if x[1] >= 3:
-            now_streak += 1
-        elif x[1] == -1 or (x[0] == d_iso(t) and x[1] < 3):
-            continue
-        else:
-            break
-    return {"user": person, "year": y, "metric": metric, "metrics": HEAT_METRICS, "days": days,
-            "summary": {"active": len(act), "full": len(full), "best": best, "streak": now_streak, "n": len(days),
-                        "total": sum(x[2] for x in days) if metric != "all" else None}}
+    return await heat_data(uid, person, metric, _pint(request.query.get("year"), "Yil", 2000, 2100, today().year))
 
 
 # ---------------------------- Kitob: xulosa, baho, iqtiboslar ----------------------------
@@ -2856,7 +2815,7 @@ async def f_backup(request, body):
 
 
 # ---------------------------- Bildirishnomalar (Menejer yoqadi) ----------------------------
-NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work")
+NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work", "yearly")
 
 
 async def notify_cfg() -> dict:
@@ -3554,6 +3513,10 @@ async def tick(bot: Bot):
         await tick_v7(bot, n)
     except Exception:
         log.exception("Namoz/hadis eslatmalarida xato")
+    try:
+        await tick_v9(bot, n)
+    except Exception:
+        log.exception("Yillik hisobotda xato")
     for uid in MANAGER_IDS:
         ev = (_members.get(uid) or {}).get("evening") or "21:30"
         k = f"f:{uid}:{iso}"
@@ -3633,15 +3596,846 @@ async def loop(bot: Bot):
         await asyncio.sleep(30)
 
 
+# ============================ 9-versiya ============================
+# ---------------------------- Yillik hisobot (PDF) ----------------------------
+FONT_DIR_F = Path(os.getenv("FONT_DIR") or (Path(__file__).resolve().parent / "fonts"))
+_NOTO = "https://raw.githubusercontent.com/notofonts/notofonts.github.io/main/fonts/{fam}/hinted/ttf/{fn}.ttf"
+PDF_FONTS = {"R": ("NotoSans", "NotoSans-Regular", "DejaVuSans.ttf", "Helvetica"),
+             "M": ("NotoSans", "NotoSans-SemiBold", "DejaVuSans-Bold.ttf", "Helvetica-Bold"),
+             "B": ("NotoSans", "NotoSans-Bold", "DejaVuSans-Bold.ttf", "Helvetica-Bold"),
+             "D": ("NotoSerif", "NotoSerif-Bold", "DejaVuSerif-Bold.ttf", "Times-Bold")}
+_pdf_fonts: dict = {}
+REP_MON = ["", "Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "Okt", "Noy", "Dek"]
+
+
+async def ensure_pdf_fonts():
+    """Hisobot shriftlari (Noto, OFL litsenziyasi) bir marta yuklab olinadi; bo'lmasa tizim shrifti."""
+    import aiohttp
+    for fam, fn, _fb, _b in PDF_FONTS.values():
+        p = FONT_DIR_F / f"{fn}.ttf"
+        if p.exists() and p.stat().st_size > 50000:
+            continue
+        try:
+            async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=40)) as s:
+                async with s.get(_NOTO.format(fam=fam, fn=fn)) as r:
+                    data = await r.read() if r.status == 200 else b""
+            if len(data) > 50000 and data[:4] in (b"\x00\x01\x00\x00", b"true"):
+                FONT_DIR_F.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(data)
+        except Exception as e:
+            log.warning("Hisobot shriftini yuklab bo'lmadi (%s): %s", fn, e)
+
+
+def _reg_fonts() -> dict:
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    if _pdf_fonts.get("_noto"):
+        return _pdf_fonts
+    out, noto = {}, True
+    for k, (_fam, fn, fb, base) in PDF_FONTS.items():
+        out[k] = base
+        for i, cand in enumerate((FONT_DIR_F / f"{fn}.ttf", Path("/usr/share/fonts/truetype/dejavu") / fb)):
+            if cand.exists():
+                try:
+                    name = f"Oila{k}{i}"
+                    if name not in pdfmetrics.getRegisteredFontNames():
+                        pdfmetrics.registerFont(TTFont(name, str(cand)))
+                    out[k] = name
+                    noto &= i == 0
+                    break
+                except Exception:
+                    pass
+        else:
+            noto = False
+    _pdf_fonts.clear()
+    _pdf_fonts.update(out)
+    _pdf_fonts["_noto"] = noto
+    return _pdf_fonts
+
+
+def _money_s(v) -> str:
+    v = int(v or 0)
+    if abs(v) >= 1_000_000:
+        return f"{v / 1_000_000:.1f}".replace(".", ",") + " mln"
+    if abs(v) >= 10_000:
+        return f"{round(v / 1000)} ming"
+    return nf_(v)
+
+
+async def heat_data(uid, person, metric, y) -> dict:
+    t = today()
+    a, b = date(y, 1, 1), min(date(y, 12, 31), t)
+    n = await norms_of(person)
+    see_exc = uid == person or is_manager(uid)
+    lg = {r["day"]: r for r in await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=? AND day BETWEEN ? AND ?", person, d_iso(a), d_iso(b))}
+    bmap = await book_daily(person)
+    dm = await done_map(a, b) if metric in ("tasks", "all") else {}
+    hl = {}
+    if metric == "all":
+        for h in _habits.values():
+            if habit_applies(h, person) and h["period"] == "day":
+                uid_ = 0 if h["scope"] == "common" else person
+                hl[h["id"]] = {r["pkey"]: r["cnt"] for r in await db.fetch(
+                    "SELECT pkey, cnt FROM habit_log WHERE habit_id=? AND user_id=? AND pkey BETWEEN ? AND ?", h["id"], uid_, d_iso(a), d_iso(b))}
+    days = []
+    d = a
+    while d <= b:
+        iso = d_iso(d)
+        exc = is_excused(person, d)
+        r = lg.get(iso) or {}
+        if metric == "quran":
+            v, need = r.get("quran") or 0, 0 if exc else n["quran_pages"]
+        elif metric == "qazo":
+            v, need = r.get("qazo") or 0, 0 if exc else n["qazo_per_day"]
+        elif metric == "book":
+            v, need = bmap.get(iso, 0), n["book_pages"]
+        elif metric == "tasks":
+            occ = tasks_on(d, person, viewer=uid)
+            v, need = sum(1 for x in occ if (x["id"], iso) in dm), len(occ)
+        else:
+            parts = []
+            if n["quran_pages"] and not exc:
+                parts.append(min(1.5, (r.get("quran") or 0) / n["quran_pages"]))
+            if n["qazo_per_day"] and not exc:
+                parts.append(min(1.5, (r.get("qazo") or 0) / n["qazo_per_day"]))
+            if n["book_pages"]:
+                parts.append(min(1.5, bmap.get(iso, 0) / n["book_pages"]))
+            for hid, rows in hl.items():
+                h = _habits[hid]
+                if not (h["excusable"] and exc):
+                    parts.append(min(1.5, rows.get(iso, 0) / h["target"]))
+            occ = tasks_on(d, person, viewer=uid)
+            if occ:
+                parts.append(sum(1 for x in occ if (x["id"], iso) in dm) / len(occ))
+            v, need = (round(sum(parts) * 100 / len(parts)) if parts else 0), 100
+        lvl = _lvl(v, need) if need or v else 0
+        if metric == "tasks" and need and v == 0:
+            lvl = 0
+        days.append([iso, -1 if (exc and see_exc and metric in ("quran", "qazo", "all") and not v) else lvl, v])
+        d += timedelta(days=1)
+    act = [x for x in days if x[1] > 0]
+    full = [x for x in days if x[1] >= 3]
+    best = cur = 0
+    for x in days:
+        cur = cur + 1 if x[1] >= 3 else (cur if x[1] == -1 else 0)
+        best = max(best, cur)
+    now_streak = 0
+    for x in reversed(days):
+        if x[1] >= 3:
+            now_streak += 1
+        elif x[1] == -1 or (x[0] == d_iso(t) and x[1] < 3):
+            continue
+        else:
+            break
+    return {"user": person, "year": y, "metric": metric, "metrics": HEAT_METRICS, "days": days,
+            "summary": {"active": len(act), "full": len(full), "best": best, "streak": now_streak, "n": len(days),
+                        "total": sum(x[2] for x in days) if metric != "all" else None}}
+
+
+async def year_report(viewer, person, y: int) -> dict:
+    """Yillik hisobot uchun barcha ko'rsatkichlar (PDF shu ma'lumotdan chiziladi)."""
+    t = today()
+    if y > t.year:
+        raise FamError("Bu yil hali kelmagan.")
+    first = await first_data_day()
+    a, b = date(y, 1, 1), min(date(y, 12, 31), t)
+    if b < first:
+        raise FamError(f"{y}-yil uchun ma’lumot yo‘q.")
+    a0 = max(a, first)
+    own = viewer == person
+    months = list(range(1, b.month + 1))
+    R = {"year": y, "person": person, "name": member_name(person), "own": own, "from": d_iso(a0), "to": d_iso(b),
+         "partial": b < date(y, 12, 31), "months": months, "made": now().strftime("%d.%m.%Y %H:%M")}
+    # oilaviy indeks
+    idx = []
+    for m in months:
+        ym = f"{y}-{m:02d}"
+        if month_bounds(ym)[1] < first:
+            idx.append({"m": m, "me": None, "family": None})
+            continue
+        mi = await month_index(ym)
+        pp = next((p_ for p_ in mi["people"] if p_["id"] == person), {})
+        idx.append({"m": m, "me": pp.get("score"), "family": mi["family"]["score"]})
+    R["index"] = idx
+    # vazifalar
+    dm = await done_map(a0, b)
+    tm = {m: [0, 0] for m in months}
+    missed: dict = {}
+    d = a0
+    while d <= b:
+        for tk in tasks_on(d, person, viewer=viewer):
+            ok = (tk["id"], d_iso(d)) in dm
+            tm[d.month][0] += 1
+            tm[d.month][1] += ok
+            if not ok and d < t:
+                missed[tk["id"]] = missed.get(tk["id"], 0) + 1
+        d += timedelta(days=1)
+    ttot, tdone = sum(v[0] for v in tm.values()), sum(v[1] for v in tm.values())
+    R["tasks"] = {"total": ttot, "done": tdone, "rate": round(tdone * 100 / ttot) if ttot else None,
+                  "by_month": [round(tm[m][1] * 100 / tm[m][0]) if tm[m][0] else None for m in months],
+                  "missed": [{"title": _tasks[k]["title"], "n": v} for k, v in sorted(missed.items(), key=lambda x: -x[1])[:5] if k in _tasks]}
+    g = await db.fetch("SELECT title, target, progress, owner_id, period, kind FROM goals WHERE period_start BETWEEN ? AND ?", d_iso(a), d_iso(b))
+    g = [x for x in g if x["owner_id"] in (None, person)]
+    R["goals"] = {"total": len(g), "reached": [x["title"] for x in g if x["progress"] >= x["target"]]}
+    R["heat"] = await heat_data(viewer, person, "all", y)
+    # ruhiyat
+    pr = await db.fetch("SELECT day, status FROM prayer_log WHERE user_id=? AND day BETWEEN ? AND ?", person, d_iso(a), d_iso(b))
+    pm = {m: [0, 0] for m in months}
+    for r in pr:
+        mm = int(r["day"][5:7])
+        if mm in pm:
+            pm[mm][0] += r["status"] == "ok"
+            pm[mm][1] += 1
+    pok, pall = sum(1 for r in pr if r["status"] == "ok"), len(pr)
+    sl = await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=? AND day BETWEEN ? AND ?", person, d_iso(a), d_iso(b))
+    qm = {m: 0 for m in months}
+    for r in sl:
+        qm[int(r["day"][5:7])] = qm.get(int(r["day"][5:7]), 0) + (r["quran"] or 0)
+    fs = await db.fetch("SELECT kind, status FROM fasts WHERE user_id=? AND day BETWEEN ? AND ?", person, d_iso(a), d_iso(b))
+    hz = await db.fetch("SELECT surah FROM hifz WHERE user_id=? AND status='done' AND done_on BETWEEN ? AND ?", person, d_iso(a), d_iso(b))
+    qz = await qazo_rows(person)
+    fst = await fast_state(person)
+    habits = [x for x in await fixed_stats(person, a0, b) if x["key"] != "prayers" and x["need"]]
+    R["spirit"] = {"prayers_ok": pok, "prayers_all": pall, "prayer_rate": round(pok * 100 / pall) if pall else None,
+                   "prayer_by_month": [round(pm[m][0] * 100 / pm[m][1]) if pm[m][1] else None for m in months],
+                   "quran": sum(r["quran"] or 0 for r in sl), "quran_by_month": [qm.get(m, 0) for m in months],
+                   "qazo_read": sum(r["qazo"] or 0 for r in sl), "qazo_left": qz["left"], "qazo_left_rak": qz["left_rak"],
+                   "fasts": {k: sum(1 for r in fs if r["kind"] == k and r["status"] == "kept") for k in FAST_KINDS},
+                   "fast_left": fst["left"], "hifz": [SURAHS[r["surah"] - 1][0] for r in hz],
+                   "habits": [{"title": x["title"], "count": x["count"], "need": x["need"], "unit": x["unit"],
+                               "pct": round(min(100, x["count"] * 100 / x["need"])), "met": x["met"], "slots": x["slots"]} for x in habits]}
+    # kitoblar
+    bd = await book_daily(person)
+    bm = {m: 0 for m in months}
+    for k, v in bd.items():
+        if d_iso(a) <= k <= d_iso(b):
+            bm[int(k[5:7])] = bm.get(int(k[5:7]), 0) + v
+    fin = await db.fetch("SELECT id, title, author, pages, rating, finished FROM books WHERE user_id=? AND finished BETWEEN ? AND ? ORDER BY finished",
+                         person, d_iso(a), d_iso(b))
+    qt = await db.fetch("SELECT q.text, q.page, b.title, b.rating FROM book_quotes q JOIN books b ON b.id = q.book_id WHERE b.user_id=? "
+                        "AND q.created_at BETWEEN ? AND ? ORDER BY b.rating DESC, q.id", person, d_iso(a), d_iso(b) + " 23:59")
+    rated = [r["rating"] for r in fin if r["rating"]]
+    R["books"] = {"pages": sum(bm.values()), "by_month": [bm.get(m, 0) for m in months],
+                  "finished": [{"title": r["title"], "author": r["author"] or "", "pages": r["pages"], "rating": r["rating"], "day": r["finished"]} for r in fin],
+                  "avg_rating": round(sum(rated) / len(rated), 1) if rated else None, "quotes": len(qt),
+                  "quote": {"text": qt[0]["text"], "page": qt[0]["page"], "title": qt[0]["title"]} if qt else None}
+    # moliya (oilaviy; shaxsiy yashirin xarajatlar — faqat egasiga)
+    ex = await expense_summary(a, b, viewer)
+    em = {m: {c: 0 for c in EXP_CATS} for m in months}
+    for r in ex["rows"]:
+        mm = int(r["day"][5:7])
+        if mm in em:
+            em[mm][r["category"]] = em[mm].get(r["category"], 0) + r["amount"]
+    mtot = {m: sum(em[m].values()) for m in months}
+    used = [m for m in months if mtot[m]]
+    cfg = await budget_cfg()
+    lim = cfg["month"].get("total")
+    R["money"] = {"total": ex["total"], "count": ex["count"], "by_cat": ex["by_cat"],
+                  "by_month": [[em[m][c] for c in EXP_CATS] for m in months], "month_tot": [mtot[m] for m in months],
+                  "avg": round(sum(mtot[m] for m in used) / len(used)) if used else 0,
+                  "max_m": max(used, key=lambda m: mtot[m]) if used else None, "min_m": min(used, key=lambda m: mtot[m]) if used else None,
+                  "areas": [{"name": x["name"], "amount": x["amount"], "share": x["share"], "n": x["n"]} for x in ex["by_area"] if x["amount"]][:8],
+                  "top": [{"title": x["title"], "amount": x["amount"], "n": x["n"]} for x in ex["top"]],
+                  "limit": lim, "limit_kept": sum(1 for m in used if lim and mtot[m] <= lim) if lim else None, "months_used": len(used)}
+    # ish — faqat egasining o'z hisobotida
+    R["work"] = None
+    if own and person in FAMILY_IDS:
+        wt = await db.fetch("SELECT id, project, status, done_at, created_at FROM work_tasks WHERE user_id=?", person)
+        proj = {r["id"]: (r["project"] or "Loyihasiz") for r in wt}
+        wf = await db.fetch("SELECT day, minutes, task_id FROM work_focus WHERE user_id=? AND day BETWEEN ? AND ?", person, d_iso(a), d_iso(b))
+        fm = {m: 0 for m in months}
+        bp: dict = {}
+        for r in wf:
+            fm[int(r["day"][5:7])] = fm.get(int(r["day"][5:7]), 0) + r["minutes"]
+            p_ = proj.get(r["task_id"], "Loyihasiz")
+            bp[p_] = bp.get(p_, 0) + r["minutes"]
+        done_y = [r for r in wt if r["status"] == "done" and (r["done_at"] or "")[:4] == str(y)]
+        notes = await db.fetchrow("SELECT COUNT(*) AS n FROM work_notes WHERE user_id=? AND day BETWEEN ? AND ?", person, d_iso(a), d_iso(b))
+        if wt or wf:
+            R["work"] = {"done": len(done_y), "created": sum(1 for r in wt if (r["created_at"] or "")[:4] == str(y)),
+                         "minutes": sum(fm.values()), "by_month": [round(fm.get(m, 0) / 60, 1) for m in months],
+                         "projects": sorted(([k, round(v / 60, 1)] for k, v in bp.items()), key=lambda x: -x[1])[:8],
+                         "sessions": len(wf), "notes": notes["n"] if notes else 0}
+    R["insights"] = _insights(R)
+    return R
+
+
+def _insights(R) -> list:
+    out = []
+    ms = R["months"]
+    sc = [(x["m"], x["me"]) for x in R["index"] if x["me"] is not None]
+    if sc:
+        bm = max(sc, key=lambda x: x[1])
+        out.append(f"Eng kuchli oy — {MONTHS_T[bm[0]]}: shaxsiy indeks {bm[1]} ball.")
+    tb = [v for v in R["tasks"]["by_month"] if v is not None]
+    if R["tasks"]["rate"] is not None:
+        s = f"Vazifalarning {R['tasks']['rate']}% bajarildi"
+        if len(tb) >= 6:
+            ch = round(sum(tb[-3:]) / 3 - sum(tb[-6:-3]) / 3)
+            if abs(ch) >= 5:
+                s += f"; so‘nggi 3 oyda {abs(ch)} punktga {'oshdi' if ch > 0 else 'pasaydi'}"
+        out.append(s + ".")
+    hs = R["heat"]["summary"]
+    if hs["best"] >= 3:
+        out.append(f"Eng uzun to‘liq kunlar seriyasi — {hs['best']} kun; jami {hs['full']} ta to‘liq kun.")
+    sp = R["spirit"]
+    if sp["prayer_rate"] is not None:
+        out.append(f"Namozlarning {sp['prayer_rate']}% o‘z vaqtida o‘qildi ({nf_(sp['prayers_ok'])} ta).")
+    if sp["qazo_read"]:
+        out.append(f"Yil davomida {nf_(sp['qazo_read'])} ta qazo namoz o‘qildi; {nf_(sp['qazo_left'])} ta qoldi.")
+    bk = R["books"]
+    if bk["finished"]:
+        best = max(bk["finished"], key=lambda x: x["rating"] or 0)
+        out.append(f"{len(bk['finished'])} ta kitob tugatildi, {nf_(bk['pages'])} bet o‘qildi"
+                   + (f"; eng yuqori baho — «{best['title']}»." if best["rating"] else "."))
+    elif bk["pages"]:
+        out.append(f"{nf_(bk['pages'])} bet kitob o‘qildi.")
+    mo = R["money"]
+    if mo["total"]:
+        if mo["areas"]:
+            out.append(f"Xarajatlarning {round(mo['areas'][0]['share'])}% — {mo['areas'][0]['name']}.")
+        x = mo["by_cat"].get("xohish", 0)
+        out.append(f"Oylik o‘rtacha xarajat {_money_s(mo['avg'])} so‘m; xohishlar ulushi {round(x * 100 / mo['total'])}%.")
+        if mo["limit_kept"] is not None:
+            out.append(f"Oylik limit {mo['months_used']} oydan {mo['limit_kept']} tasida saqlandi.")
+    w = R["work"]
+    if w and w["minutes"]:
+        out.append(f"Ishda {round(w['minutes'] / 60)} soat chuqur fokus, {w['done']} ta ish yakunlandi.")
+    return out[:8]
+
+
+class _Pdf:
+    W, H, M = 595.28, 841.89, 44
+    INK, MUTE, FAINT = (0.11, 0.15, 0.18), (0.42, 0.45, 0.48), (0.62, 0.64, 0.66)
+    RULE, TILE = (0.88, 0.86, 0.82), (0.965, 0.955, 0.935)
+    ACC, ACC2, ACC3, RED = (0.16, 0.42, 0.32), (0.78, 0.55, 0.22), (0.55, 0.70, 0.62), (0.73, 0.28, 0.22)
+    HEAT = {-1: (0.86, 0.89, 0.93), 0: (0.93, 0.92, 0.89), 1: (0.80, 0.88, 0.83), 2: (0.56, 0.75, 0.64), 3: (0.27, 0.55, 0.42), 4: (0.13, 0.36, 0.27)}
+
+    def __init__(s, title, foot):
+        from reportlab.pdfgen import canvas
+        import io as _io
+        s.buf = _io.BytesIO()
+        s.c = canvas.Canvas(s.buf, pagesize=(s.W, s.H), pageCompression=1)
+        s.c.setTitle(title)
+        s.c.setAuthor("Oilaviy reja")
+        s.f = _reg_fonts()
+        s.page, s.foot, s.y = 0, foot, 0
+        s.CW = s.W - 2 * s.M
+
+    def col(s, c):
+        s.c.setFillColorRGB(*c)
+
+    def txt(s, x, y, t, size=10, font="R", color=None, align="l"):
+        s.c.setFont(s.f[font], size)
+        s.col(color or s.INK)
+        t = str(t)
+        if align == "r":
+            s.c.drawRightString(x, y, t)
+        elif align == "c":
+            s.c.drawCentredString(x, y, t)
+        else:
+            s.c.drawString(x, y, t)
+
+    def tw(s, t, size, font="R"):
+        from reportlab.pdfbase.pdfmetrics import stringWidth
+        return stringWidth(str(t), s.f[font], size)
+
+    def fit(s, t, width, size, font="R"):
+        t = str(t)
+        if s.tw(t, size, font) <= width:
+            return t
+        while t and s.tw(t + "…", size, font) > width:
+            t = t[:-1]
+        return t + "…"
+
+    def wrap(s, t, width, size, font="R"):
+        from reportlab.lib.utils import simpleSplit
+        return simpleSplit(str(t), s.f[font], size, width)
+
+    def new(s, kicker, heading):
+        if s.page:
+            s._footer()
+            s.c.showPage()
+        s.page += 1
+        s.col(s.ACC)
+        s.c.rect(0, s.H - 6, s.W, 6, stroke=0, fill=1)
+        s.txt(s.M, s.H - s.M - 2, kicker.upper(), 8, "B", s.ACC)
+        s.txt(s.M, s.H - s.M - 28, heading, 22, "D")
+        s.y = s.H - s.M - 46
+
+    def _footer(s):
+        s.c.setStrokeColorRGB(*s.RULE)
+        s.c.setLineWidth(0.6)
+        s.c.line(s.M, 34, s.W - s.M, 34)
+        s.txt(s.M, 22, s.foot, 7.5, "R", s.FAINT)
+        s.txt(s.W - s.M, 22, str(s.page), 7.5, "M", s.MUTE, "r")
+
+    def done(s) -> bytes:
+        s._footer()
+        s.c.save()
+        return s.buf.getvalue()
+
+    def need(s, h, kicker, heading):
+        if s.y - h < 50:
+            s.new(kicker, heading)
+
+    def section(s, t, sub=None):
+        s.y -= 14
+        s.txt(s.M, s.y - 12, t, 13, "D")
+        if sub:
+            s.txt(s.W - s.M, s.y - 11, sub, 8.5, "R", s.MUTE, "r")
+        s.y -= 20
+        s.c.setStrokeColorRGB(*s.RULE)
+        s.c.setLineWidth(0.6)
+        s.c.line(s.M, s.y, s.W - s.M, s.y)
+        s.y -= 10
+
+    def para(s, t, size=9.5, color=None, font="R", lead=1.45, x=None, width=None):
+        x = s.M if x is None else x
+        for ln in s.wrap(t, width or s.CW, size, font):
+            s.txt(x, s.y - size, ln, size, font, color)
+            s.y -= size * lead
+
+    def kpis(s, items, cols=3, h=58):
+        gap = 8
+        w = (s.CW - gap * (cols - 1)) / cols
+        rows = (len(items) + cols - 1) // cols
+        for i, (val, lbl, sub) in enumerate(items):
+            r_, c_ = divmod(i, cols)
+            x = s.M + c_ * (w + gap)
+            y = s.y - (r_ + 1) * h - r_ * gap
+            s.col(s.TILE)
+            s.c.roundRect(x, y, w, h, 7, stroke=0, fill=1)
+            s.txt(x + 12, y + h - 26, s.fit(val, w - 24, 19, "B"), 19, "B")
+            s.txt(x + 12, y + h - 40, s.fit(lbl, w - 24, 8.5, "M"), 8.5, "M", s.MUTE)
+            if sub:
+                s.txt(x + 12, y + 9, s.fit(sub, w - 24, 7.5), 7.5, "R", s.FAINT)
+        s.y -= rows * h + (rows - 1) * gap + 6
+
+    def bars(s, labels, series, colors, h=118, names=None, fmt=lambda v: str(round(v)), maxv=None, ref=None, ref_label=None):
+        """Oyma-oy ustunlar: series = [[v...], ...] (None — ma'lumot yo'q). Bir nechta seriya — yonma-yon; stacked=True emas."""
+        x0, top = s.M + 26, s.y - 6
+        if names:
+            lx = s.M
+            for nm_, c in zip(names, colors):
+                s.col(c)
+                s.c.roundRect(lx, top - 7, 8, 8, 2, stroke=0, fill=1)
+                s.txt(lx + 12, top - 6, nm_, 8, "R", s.MUTE)
+                lx += s.tw(nm_, 8) + 28
+            top -= 16
+        y0 = top - h
+        vals = [v for sr in series for v in sr if v is not None]
+        mx = maxv or (max(vals) if vals else 1) or 1
+        if ref:
+            mx = max(mx, ref)
+        mx = _nice(mx)
+        s.c.setLineWidth(0.5)
+        for i in range(5):
+            gy = y0 + h * i / 4
+            s.c.setStrokeColorRGB(*s.RULE)
+            s.c.line(x0, gy, s.W - s.M, gy)
+            s.txt(x0 - 5, gy - 2.5, fmt(mx * i / 4), 6.5, "R", s.FAINT, "r")
+        n = len(labels)
+        slot = (s.W - s.M - x0) / max(n, 1)
+        k = len(series)
+        bw = min(26, slot * 0.62) / k
+        for i, lb in enumerate(labels):
+            cx = x0 + slot * i + slot / 2
+            for j, sr in enumerate(series):
+                v = sr[i]
+                if v is None:
+                    continue
+                bh = max(0.0, h * v / mx)
+                bx = cx - bw * k / 2 + j * bw
+                s.col(colors[j])
+                if bh > 0:
+                    s.c.roundRect(bx + 0.6, y0, bw - 1.2, bh, min(2.5, bh / 2, bw / 3), stroke=0, fill=1)
+                if k == 1 and n <= 12 and v:
+                    s.txt(cx, y0 + bh + 3, fmt(v), 6.5, "M", s.MUTE, "c")
+            s.txt(cx, y0 - 11, lb, 7.5, "R", s.MUTE, "c")
+        if ref:
+            ry = y0 + h * ref / mx
+            s.c.setStrokeColorRGB(*s.RED)
+            s.c.setDash(3, 2)
+            s.c.line(x0, ry, s.W - s.M, ry)
+            s.c.setDash()
+            if ref_label:
+                s.txt(s.W - s.M, ry + 3, ref_label, 6.5, "M", s.RED, "r")
+        s.y = y0 - 22
+
+    def stacked(s, labels, series, colors, names, h=118, fmt=lambda v: str(round(v))):
+        x0, top = s.M + 30, s.y - 6
+        lx = s.M
+        for nm_, c in zip(names, colors):
+            s.col(c)
+            s.c.roundRect(lx, top - 7, 8, 8, 2, stroke=0, fill=1)
+            s.txt(lx + 12, top - 6, nm_, 8, "R", s.MUTE)
+            lx += s.tw(nm_, 8) + 28
+        top -= 16
+        y0 = top - h
+        tots = [sum(x) for x in series]
+        mx = _nice(max(tots) if tots and max(tots) else 1)
+        s.c.setLineWidth(0.5)
+        for i in range(5):
+            gy = y0 + h * i / 4
+            s.c.setStrokeColorRGB(*s.RULE)
+            s.c.line(x0, gy, s.W - s.M, gy)
+            s.txt(x0 - 5, gy - 2.5, fmt(mx * i / 4), 6.5, "R", s.FAINT, "r")
+        n = len(labels)
+        slot = (s.W - s.M - x0) / max(n, 1)
+        bw = min(24, slot * 0.6)
+        for i, lb in enumerate(labels):
+            cx = x0 + slot * i + slot / 2
+            yy = y0
+            for j, v in enumerate(series[i]):
+                if not v:
+                    continue
+                bh = h * v / mx
+                s.col(colors[j])
+                s.c.rect(cx - bw / 2, yy, bw, bh, stroke=0, fill=1)
+                yy += bh
+            if tots[i]:
+                s.txt(cx, yy + 3, fmt(tots[i]), 6.5, "M", s.MUTE, "c")
+            s.txt(cx, y0 - 11, lb, 7.5, "R", s.MUTE, "c")
+        s.y = y0 - 22
+
+    def hbars(s, rows, color=None, lw=150, vw=92):
+        """rows = [(nom, qiymat, matn)] — gorizontal ulushlar."""
+        mx = max((r[1] for r in rows), default=0) or 1
+        bx = s.M + lw
+        bwid = s.CW - lw - vw
+        for nm_, v, vt in rows:
+            s.txt(s.M, s.y - 10, s.fit(nm_, lw - 8, 9), 9)
+            s.col(s.TILE)
+            s.c.roundRect(bx, s.y - 12, bwid, 9, 3, stroke=0, fill=1)
+            s.col(color or s.ACC)
+            if v > 0:
+                s.c.roundRect(bx, s.y - 12, max(4, bwid * v / mx), 9, 3, stroke=0, fill=1)
+            s.txt(s.W - s.M, s.y - 10, vt, 8.5, "M", s.INK, "r")
+            s.y -= 18
+        s.y -= 4
+
+    def table(s, heads, rows, widths, aligns=None, size=8.8):
+        aligns = aligns or ["l"] * len(heads)
+        xs = [s.M]
+        for w in widths[:-1]:
+            xs.append(xs[-1] + w)
+        def _row(vals, font, color):
+            for x, w, v, al in zip(xs, widths, vals, aligns):
+                v = s.fit(v, w - 8, size, font)
+                s.txt(x + w - 4 if al == "r" else x + w / 2 if al == "c" else x, s.y - 11, v, size, font, color, al)
+        _row(heads, "M", s.MUTE)
+        s.y -= 16
+        s.c.setStrokeColorRGB(*s.RULE)
+        for r in rows:
+            s.c.line(s.M, s.y + 1, s.W - s.M, s.y + 1)
+            _row(r, "R", s.INK)
+            s.y -= 17
+        s.y -= 4
+
+    def dots(s, x, y, n, of=5):
+        for i in range(of):
+            s.col(s.ACC2 if i < (n or 0) else s.RULE)
+            s.c.circle(x + i * 9, y, 3, stroke=0, fill=1)
+
+    def heat(s, days, year):
+        cell, gap, lx = 13.2, 2.4, s.M + 28
+        by = {x[0]: x[1] for x in days}
+        top = s.y - 4
+        for m in range(1, 13):
+            yy = top - m * (cell + gap)
+            s.txt(s.M, yy + 3.5, REP_MON[m], 7.5, "M", s.MUTE)
+            nd = (date(year + (m == 12), m % 12 + 1, 1) - timedelta(days=1)).day
+            for dd in range(1, nd + 1):
+                k = f"{year}-{m:02d}-{dd:02d}"
+                lv = by.get(k)
+                s.col(s.HEAT[lv] if lv is not None else (0.975, 0.97, 0.96))
+                s.c.roundRect(lx + (dd - 1) * (cell + gap), yy, cell, cell, 2.2, stroke=0, fill=1)
+        for dd in (1, 5, 10, 15, 20, 25, 31):
+            s.txt(lx + (dd - 1) * (cell + gap) + cell / 2, top - 13 * (cell + gap) + 4, str(dd), 6.5, "R", s.FAINT, "c")
+        s.y = top - 13 * (cell + gap) - 8
+        lx2 = s.M
+        for lv, nm_ in ((0, "bo‘sh"), (1, "boshlangan"), (2, "yarmidan ko‘p"), (3, "to‘liq"), (4, "a’lo"), (-1, "uzrli")):
+            s.col(s.HEAT[lv])
+            s.c.roundRect(lx2, s.y - 9, 9, 9, 2, stroke=0, fill=1)
+            s.txt(lx2 + 13, s.y - 8, nm_, 7.5, "R", s.MUTE)
+            lx2 += s.tw(nm_, 7.5) + 30
+        s.y -= 22
+
+
+def _nice(v):
+    import math
+    if v <= 0:
+        return 1
+    e = 10 ** math.floor(math.log10(v))
+    for k in (1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10):
+        if v <= k * e:
+            return k * e
+    return 10 * e
+
+
+def _pct_fmt(v):
+    return f"{round(v)}%"
+
+
+def render_year_pdf(R) -> bytes:
+    y = R["year"]
+    P = _Pdf(f"{y}-yil yakuni — {R['name']}", f"Oilaviy reja · {y}-yil yakuni · {R['name']} · tayyorlandi {R['made']}")
+    ms = R["months"]
+    lab = [REP_MON[m] for m in ms]
+    rng = f"{uz_day(d_parse(R['from']))} – {uz_day(d_parse(R['to']))} {y}"
+    # 1 — muqova va qisqa xulosa
+    P.page = 1
+    P.col(P.ACC)
+    P.c.rect(0, P.H - 230, P.W, 230, stroke=0, fill=1)
+    P.txt(P.M, P.H - 62, "OILAVIY REJA · YILLIK HISOBOT", 8.5, "B", (0.80, 0.90, 0.85))
+    P.txt(P.M - 3, P.H - 150, str(y), 84, "D", (1, 1, 1))
+    P.txt(P.M, P.H - 182, f"Yil yakuni — {R['name']}", 18, "M", (1, 1, 1))
+    P.txt(P.M, P.H - 202, rng + (" · yil hali tugamagan" if R["partial"] else ""), 9.5, "R", (0.80, 0.90, 0.85))
+    P.y = P.H - 252
+    tk, sp, bk, mo, w = R["tasks"], R["spirit"], R["books"], R["money"], R["work"]
+    sc = [x["me"] for x in R["index"] if x["me"] is not None]
+    fam = [x["family"] for x in R["index"] if x["family"] is not None]
+    k = [(f"{round(sum(sc) / len(sc))}" if sc else "—", "Shaxsiy indeks", f"oila: {round(sum(fam) / len(fam))}" if fam else "o‘rtacha, 100 ball"),
+         (f"{tk['rate']}%" if tk["rate"] is not None else "—", "Vazifalar bajarildi", f"{nf_(tk['done'])} / {nf_(tk['total'])}"),
+         (f"{sp['prayer_rate']}%" if sp["prayer_rate"] is not None else "—", "Namoz o‘z vaqtida", f"{nf_(sp['prayers_ok'])} ta"),
+         (nf_(sp["quran"]), "Qur’on, bet", f"qazo namoz: {nf_(sp['qazo_read'])} ta"),
+         (str(len(bk["finished"])), "Kitob tugatildi", f"{nf_(bk['pages'])} bet o‘qildi"),
+         (_money_s(mo["total"]), "Xarajat, so‘m", f"oyiga o‘rtacha {_money_s(mo['avg'])}")]
+    P.kpis(k)
+    P.section("Asosiy xulosalar")
+    for t_ in R["insights"] or ["Ma’lumotlar yig‘ilgani sari bu yerda yil xulosalari paydo bo‘ladi."]:
+        P.col(P.ACC)
+        P.c.circle(P.M + 3, P.y - 6.5, 2.2, stroke=0, fill=1)
+        P.para(t_, 9.5, x=P.M + 12, width=P.CW - 12)
+        P.y -= 2
+    if any(x["me"] is not None for x in R["index"]):
+        P.need(190, "Umumiy ko‘rinish", "Indeks")
+        P.section("Oilaviy indeks oyma-oy", "vazifalar · ruhiyat · kitob · moliya — 100 ball")
+        P.bars(lab, [[x["me"] for x in R["index"]], [x["family"] for x in R["index"]]], [P.ACC, P.ACC3],
+               names=[R["name"], "Oila"], maxv=100, h=110)
+    # 2 — faollik va vazifalar
+    P.new("Intizom", "Faollik va vazifalar")
+    hs = R["heat"]["summary"]
+    P.kpis([(str(hs["active"]), "Faol kunlar", f"{hs['n']} kundan"), (str(hs["full"]), "To‘liq bajarilgan kun", "barcha me’yorlar"),
+            (f"{hs['best']} kun", "Eng uzun seriya", f"hozirgi: {hs['streak']} kun")])
+    P.section("Yil kalendari", "har kun: vazifalar, me’yorlar va odatlar")
+    P.heat(R["heat"]["days"], y)
+    if tk["total"]:
+        P.need(170, "Intizom", "Vazifalar")
+        P.section("Vazifalar bajarilishi", f"{nf_(tk['done'])} / {nf_(tk['total'])}")
+        P.bars(lab, [tk["by_month"]], [P.ACC], fmt=_pct_fmt, maxv=100, h=96)
+    if tk["missed"]:
+        P.need(30 + 17 * len(tk["missed"]), "Intizom", "Vazifalar")
+        P.section("Ko‘p qoldirilgan vazifalar")
+        P.table(["Vazifa", "Necha marta"], [[x["title"], f"{x['n']} marta"] for x in tk["missed"]], [P.CW - 90, 90], ["l", "r"])
+    if R["goals"]["total"]:
+        P.need(60, "Intizom", "Maqsadlar")
+        P.section("Maqsadlar", f"{len(R['goals']['reached'])} / {R['goals']['total']} bajarildi")
+        if R["goals"]["reached"]:
+            P.para(" · ".join(R["goals"]["reached"][:14]), 9.5)
+    # 3 — ruhiyat
+    has_sp = sp["prayers_all"] or sp["quran"] or sp["qazo_read"] or any(sp["fasts"].values()) or sp["habits"] or sp["hifz"]
+    if has_sp:
+        P.new("Ruhiyat", "Ibodat va odatlar")
+        P.kpis([(f"{sp['prayer_rate']}%" if sp["prayer_rate"] is not None else "—", "Namoz o‘z vaqtida", f"{nf_(sp['prayers_ok'])} / {nf_(sp['prayers_all'])}"),
+                (nf_(sp["qazo_read"]), "Qazo namoz o‘qildi", f"qoldi: {nf_(sp['qazo_left'])} ta"),
+                (nf_(sp["quran"]), "Qur’on, bet", f"{round(sp['quran'] / 20, 1)} pora".replace(".", ",")),
+                (str(sum(sp["fasts"].values())), "Ro‘za tutildi", f"qazo ro‘za qoldi: {sp['fast_left']}"),
+                (str(len(sp["hifz"])), "Sura yodlandi", ", ".join(sp["hifz"][:3])),
+                (str(len(sp["habits"])), "Kuzatilgan odat", "me’yor bo‘yicha")])
+        if sp["prayers_all"]:
+            P.need(160, "Ruhiyat", "Namoz")
+            P.section("Namozlar o‘z vaqtida", "oyma-oy, %")
+            P.bars(lab, [sp["prayer_by_month"]], [P.ACC], fmt=_pct_fmt, maxv=100, h=90)
+        if sp["quran"]:
+            P.need(160, "Ruhiyat", "Qur’on")
+            P.section("Qur’on tilovati", "oyma-oy, bet")
+            P.bars(lab, [sp["quran_by_month"]], [P.ACC2], h=90)
+        fr = [(FAST_KINDS[k_], v, f"{v} kun") for k_, v in sp["fasts"].items() if v]
+        if fr:
+            P.need(40 + 18 * len(fr), "Ruhiyat", "Ro‘za")
+            P.section("Ro‘zalar")
+            P.hbars(fr, P.ACC2)
+        if sp["habits"]:
+            P.need(40 + 17 * min(12, len(sp["habits"])), "Ruhiyat", "Odatlar")
+            P.section("Me’yor va odatlar", "bajarildi / kerak")
+            P.table(["Odat", "Bajarildi", "Kerak", "Me’yor kunlari", "%"],
+                    [[h["title"], f"{nf_(h['count'])} {h['unit']}".strip(), nf_(h["need"]), f"{h['met']} / {h['slots']}", f"{h['pct']}%"]
+                     for h in sp["habits"][:12]], [P.CW - 280, 80, 70, 80, 50], ["l", "r", "r", "r", "r"])
+    # 4 — kitoblar
+    if bk["pages"] or bk["finished"]:
+        P.new("Kitob", "O‘qilgan kitoblar")
+        P.kpis([(str(len(bk["finished"])), "Kitob tugatildi", ""), (nf_(bk["pages"]), "Bet o‘qildi", f"kuniga o‘rtacha {round(bk['pages'] / max(1, hs['n']))}"),
+                (str(bk["avg_rating"] or "—").replace(".", ","), "O‘rtacha baho", f"iqtiboslar: {bk['quotes']}")])
+        P.section("Betlar oyma-oy")
+        P.bars(lab, [bk["by_month"]], [P.ACC2], h=90)
+        if bk["finished"]:
+            P.need(40 + 17 * len(bk["finished"][:20]), "Kitob", "Tugatilgan kitoblar")
+            P.section("Tugatilgan kitoblar")
+            x_r = P.M + P.CW - 46
+            heads, rows = ["Kitob", "Muallif", "Bet", "Tugatildi", ""], []
+            for b_ in bk["finished"][:20]:
+                rows.append([b_["title"], b_["author"], nf_(b_["pages"]) if b_["pages"] else "", uz_day(d_parse(b_["day"])), ""])
+            y_before = P.y
+            P.table(heads, rows, [P.CW - 300, 120, 50, 80, 50], ["l", "l", "r", "r", "l"])
+            yy = y_before - 16
+            for b_ in bk["finished"][:20]:
+                if b_["rating"]:
+                    P.dots(x_r + 6, yy - 8, b_["rating"])
+                yy -= 17
+        if bk["quote"]:
+            q = bk["quote"]
+            lines = P.wrap(f"«{q['text']}»", P.CW - 36, 11, "R")[:7]
+            hq = 30 + 16 * len(lines)
+            P.need(hq + 30, "Kitob", "Iqtibos")
+            P.y -= 12
+            P.col(P.TILE)
+            P.c.roundRect(P.M, P.y - hq, P.CW, hq, 8, stroke=0, fill=1)
+            P.col(P.ACC2)
+            P.c.rect(P.M, P.y - hq, 3, hq, stroke=0, fill=1)
+            yy = P.y - 22
+            for ln in lines:
+                P.txt(P.M + 18, yy, ln, 11, "R")
+                yy -= 16
+            P.txt(P.M + 18, yy - 2, f"— {q['title']}" + (f", {q['page']}-bet" if q["page"] else ""), 8.5, "M", P.MUTE)
+            P.y -= hq + 8
+    # 5 — moliya
+    if mo["total"]:
+        P.new("Moliya", "Oila xarajatlari")
+        mx_ = f"{MONTHS_T[mo['max_m']]}: {_money_s(mo['month_tot'][ms.index(mo['max_m'])])}" if mo["max_m"] else ""
+        mn_ = f"{MONTHS_T[mo['min_m']]}: {_money_s(mo['month_tot'][ms.index(mo['min_m'])])}" if mo["min_m"] else ""
+        tot_ = mo["total"] or 1
+        P.kpis([(_money_s(mo["total"]), "Jami, so‘m", f"{nf_(mo['count'])} ta xarajat"), (_money_s(mo["avg"]), "Oylik o‘rtacha", f"eng ko‘p — {mx_}"),
+                (f"{round(mo['by_cat'].get('xohish', 0) * 100 / tot_)}%", "Xohishlar ulushi", f"eng kam oy — {mn_}"),
+                (f"{round(mo['by_cat'].get('zarur', 0) * 100 / tot_)}%", "Zarur xarajatlar", ""),
+                (f"{round(mo['by_cat'].get('ehtiyoj', 0) * 100 / tot_)}%", "Ehtiyojlar", ""),
+                (f"{mo['limit_kept']} / {mo['months_used']}" if mo["limit_kept"] is not None else "—", "Limit saqlangan oylar",
+                 f"limit: {_money_s(mo['limit'])}" if mo["limit"] else "limit qo‘yilmagan")])
+        P.section("Xarajatlar oyma-oy", "so‘m")
+        P.stacked(lab, mo["by_month"], [P.ACC, P.ACC3, P.ACC2], [EXP_CATS[c] for c in EXP_CATS], h=110, fmt=_money_s)
+        if mo["areas"]:
+            P.need(40 + 18 * len(mo["areas"]), "Moliya", "Sohalar")
+            P.section("Sohalar bo‘yicha")
+            P.hbars([(a_["name"], a_["amount"], f"{_money_s(a_['amount'])} · {round(a_['share'])}%") for a_ in mo["areas"]], P.ACC, vw=110)
+        if mo["top"]:
+            P.need(40 + 17 * len(mo["top"]), "Moliya", "Eng katta xarajatlar")
+            P.section("Eng katta xarajat moddalari")
+            P.table(["Nima", "Necha marta", "Summa, so‘m"], [[t_["title"], f"{t_['n']}", nf_(t_["amount"])] for t_ in mo["top"]],
+                    [P.CW - 200, 80, 120], ["l", "r", "r"])
+    # 6 — ish (faqat egasiga)
+    if w:
+        P.new("Ish · faqat Sizga", "Ish va fokus")
+        P.kpis([(f"{round(w['minutes'] / 60)} soat", "Chuqur fokus", f"{w['sessions']} ta seans"), (str(w["done"]), "Ish yakunlandi", f"yangi qo‘shilgan: {w['created']}"),
+                (str(w["notes"]), "Ish kundaligi", "yozilgan kunlar")])
+        if w["minutes"]:
+            P.section("Fokus soatlari oyma-oy")
+            P.bars(lab, [w["by_month"]], [P.ACC], h=90, fmt=lambda v: f"{v:g}" if isinstance(v, float) and v != int(v) else str(round(v)))
+        if w["projects"]:
+            P.need(40 + 18 * len(w["projects"]), "Ish", "Loyihalar")
+            P.section("Loyihalar bo‘yicha vaqt")
+            P.hbars([(p_[0], p_[1], f"{p_[1]:g} soat") for p_ in w["projects"]], P.ACC)
+        P.y -= 6
+        P.para("Bu bo‘lim faqat Sizning hisobotingizda chiqadi — Menejer va turmush o‘rtog‘ingiz ko‘rmaydi.", 8, P.FAINT)
+    return P.done()
+
+
+async def build_year_pdf(viewer, person, y) -> tuple:
+    R = await year_report(viewer, person, y)
+    await ensure_pdf_fonts()
+    data = await asyncio.to_thread(render_year_pdf, R)
+    return data, R
+
+
+async def send_year_report(bot: Bot, viewer, person, y, caption=None):
+    from aiogram.types import BufferedInputFile
+    data, R = await build_year_pdf(viewer, person, y)
+    fn = f"{y}-yil-yakuni-{re.sub(r'[^A-Za-z0-9]+', '-', R['name']).strip('-').lower() or 'hisobot'}.pdf"
+    await bot.send_document(viewer, BufferedInputFile(data, filename=fn),
+                            caption=caption or f"📕 <b>{y}-yil yakuni</b> — {esc(R['name'])}" + (" (yil hali tugamagan)" if R["partial"] else ""))
+    return R
+
+
+@api
+async def f_report(request, body):
+    """{year, user?} — yillik hisobot PDF Telegram chatiga yuboriladi. GET — mavjud yillar."""
+    uid = request["uid"]
+    if request.method == "GET":
+        first = await first_data_day()
+        return {"years": list(range(today().year, first.year - 1, -1)), "can_others": is_manager(uid)}
+    person = _person(uid, body.get("user"))
+    if person != uid and not is_manager(uid):
+        raise FamError("Turmush o‘rtog‘ingizning hisobotini faqat Menejer oladi.", 403)
+    bot = request.app.get("fam_bot")
+    if not bot:
+        raise FamError("Bot ulanmagan.", 503)
+    y = _pint(body.get("year"), "Yil", 2000, 2100, today().year)
+    R = await send_year_report(bot, uid, person, y)
+    return {"ok": True, "partial": R["partial"]}
+
+
+SW_JS = """const C = "oila-v9";
+self.addEventListener("install", e => self.skipWaiting());
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== "GET") return;
+  const page = u.origin === location.origin && u.pathname === "/oila", tgjs = u.hostname === "telegram.org" && u.pathname.endsWith("telegram-web-app.js");
+  if (!page && !tgjs) return;
+  const key = page ? "/oila" : r.url;
+  e.respondWith(fetch(r).then(res => { if (res.ok || res.type === "opaque") { const c = res.clone(); caches.open(C).then(x => x.put(key, c)); } return res; })
+    .catch(() => caches.match(key).then(m => m || Response.error())));
+});
+"""
+
+
+async def sw_js(request):
+    return web.Response(text=SW_JS, content_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
+async def tick_v9(bot: Bot, n: datetime):
+    """1-yanvar: o'tgan yil hisoboti har a'zoga (Menejer yoqqan bo'lsa)."""
+    d = n.date()
+    if d.month != 1 or d.day != 1 or not (await notify_cfg())["yearly"]:
+        return
+    for uid in FAMILY_IDS:
+        mo = (_members.get(uid) or {}).get("morning") or "07:00"
+        k = f"yr:{uid}:{d.year - 1}"
+        at = _plus(mo, 60)
+        if k not in _sent and at <= n.strftime("%H:%M") < _plus(at, 240):
+            await _mark(k)
+            try:
+                await send_year_report(bot, uid, uid, d.year - 1)
+            except Exception:
+                log.exception("Yillik hisobot yuborilmadi")
+
+
+@router.message(Command("hisobot"), F.chat.type == ChatType.PRIVATE)
+async def cmd_report(message: Message):
+    uid = message.from_user.id
+    if uid not in ALL_IDS:
+        return
+    parts = (message.text or "").split()
+    y = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else today().year
+    person = uid if uid in FAMILY_IDS else (FAMILY_IDS[0] if FAMILY_IDS else None)
+    if person is None:
+        return
+    try:
+        await send_year_report(message.bot, uid, person, y)
+    except FamError as e:
+        await message.answer(esc(str(e)))
+
+
 # ---------------------------- Maktab boti servisiga ulash ----------------------------
 def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
     app.router.add_get("/oila", page)
+    app.router.add_get("/oila-sw.js", sw_js)
     for path, fn in (("me", f_me), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
                      ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
-                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work)):
+                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
@@ -3649,7 +4443,7 @@ def add_routes(app: web.Application, bot):
                      ("reminders", f_reminders_save), ("qazo/mark", f_qazo_mark), ("fast", f_fast_save), ("fast/calc", f_fast_calc), ("hifz", f_hifz_save),
                      ("date", f_date_save), ("budget", f_budget_save), ("book/notes", f_book_notes_save), ("backup", f_backup),
                      ("notify", f_notify), ("prayer", f_prayer_save), ("qazo/done", f_qazo_done), ("work/task", f_work_save),
-                     ("work/focus", f_work_focus), ("work/note", f_work_note)):
+                     ("work/focus", f_work_focus), ("work/note", f_work_note), ("report", f_report)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
