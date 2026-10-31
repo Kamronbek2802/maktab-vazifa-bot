@@ -2076,6 +2076,56 @@ async def f_library(request, body):
 
 
 @api
+async def f_suggest(request, body):
+    """Yozayotganda tavsiya: ?kind=author|source|spec|project&q= — oldin kiritilganlardan (ikkalangizniki), eng ko'p ishlatilgani oldinda."""
+    uid = request["uid"]
+    kind = request.query.get("kind") or "author"
+    q = book_key(request.query.get("q") or "")
+    cnt: dict = {}
+    disp: dict = {}
+    def add(v):
+        v = " ".join(str(v or "").split())
+        if len(v) < 2:
+            return
+        k = book_key(v)
+        cnt[k] = cnt.get(k, 0) + 1
+        disp.setdefault(k, v)
+    if kind == "author":
+        for r in await db.fetch("SELECT author FROM books WHERE author IS NOT NULL"):
+            add(r["author"])
+        for r in await db.fetch("SELECT author FROM library WHERE author IS NOT NULL"):
+            add(r["author"])
+    elif kind == "source":
+        for r in await db.fetch("SELECT source FROM recipes WHERE source IS NOT NULL"):
+            add(r["source"])
+    elif kind == "spec":
+        for r in await db.fetch("SELECT spec FROM contacts WHERE spec IS NOT NULL AND (private=0 OR private IS NULL OR created_by=?)", uid):
+            add(r["spec"])
+    elif kind == "project":
+        for r in await db.fetch("SELECT project FROM work_tasks WHERE user_id=? AND project IS NOT NULL", uid):
+            add(r["project"])
+    elif kind == "place":
+        for r in await db.fetch("SELECT place FROM library WHERE place IS NOT NULL"):
+            add(r["place"])
+    else:
+        raise FamError("Noma’lum tur.")
+    def score(k):
+        if not q:
+            return (0, -cnt[k])
+        words = k.split()
+        if k.startswith(q):
+            return (0, -cnt[k])
+        if any(w.startswith(q) for w in words):
+            return (1, -cnt[k])
+        if q in k:
+            return (2, -cnt[k])
+        return None
+    out = [(score(k), k) for k in cnt]
+    out = sorted((sc, k) for sc, k in out if sc is not None)
+    return {"items": [{"value": disp[k], "n": cnt[k]} for _sc, k in out[:8]]}
+
+
+@api
 async def f_library_check(request, body):
     """Kutubxonaga kitob yozilayotganda: shu ro'yxatda bor-yo'qligi va boshqa ro'yxat / kitoblardan tayyor variantlar (Ustoz tavsiyasi birinchi)."""
     uid = request["uid"]
@@ -6050,7 +6100,7 @@ def add_routes(app: web.Application, bot):
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
                      ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
-                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("contacts", f_contacts), ("contact", f_contact)):
+                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("contacts", f_contacts), ("contact", f_contact)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
