@@ -2122,7 +2122,22 @@ def _leaders(items: list, key, reverse=True, top=3, show_max=5):
     return tied[:show_max], max(0, len(tied) - show_max)
 
 
-async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> dict:
+SCORE_BANDS = [("a’lo", 90, 100), ("yaxshi", 70, 89), ("o‘rta", 50, 69), ("past", 1, 49), ("0%", 0, 0)]
+
+
+def _median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    if not n:
+        return None
+    return round(xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2)
+
+
+def _bands(vals):
+    return [sum(1 for v in vals if lo <= v <= hi) for _, lo, hi in SCORE_BANDS]
+
+
+async def school_stats(period: str, ym=None, my_groups=(), my_children=(), _full=False) -> dict:
     start, end, days, label = await period_range(period, ym)
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     kids = [c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups]
@@ -2225,6 +2240,76 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> di
     book_leaders = {"leaders": [pub(p, f"{p['_b']} ta kitob") for p in top_b], "more": more_b,
                     "total": sum(fin.get(p["id"], 0) for p in pupils)}
 
+    # --- Professional statistika: o'tgan davr bilan solishtirish, taqsimot, mediana ---
+    prev_pct, prev_label = {}, None
+    if period in ("week", "month") and kids:
+        span = (end - start).days
+        ps_ = start - timedelta(days=7) if period == "week" else (start - timedelta(days=1)).replace(day=1)
+        pe_ = min(ps_ + timedelta(days=span), start - timedelta(days=1))
+        psc = await period_scores(kids, ps_, pe_)
+        # o'tgan davrda bot bilan ishlamagan bolalar solishtirilmaydi (soxta «o'sish» chiqmasin)
+        prev_pct = {cid: v["pct"] for cid, v in psc.items() if v["submitted"]}
+        prev_label = "o‘tgan hafta" if period == "week" else "o‘tgan oy"
+    for p in pupils:
+        p["delta"] = (p["pct"] - prev_pct[p["id"]]) if (p["id"] in prev_pct and p["submitted"]) else None
+    coords = {r["group_id"]: r["name"] for r in await db.fetch("SELECT group_id, name FROM coordinators")}
+    active_idx = [i for i in range(n) if TASK_ACTIVE[i]]
+    for c in classes:
+        ps = [p for p in pupils if p["group_id"] == c["id"]]
+        vals = [p["pct"] for p in ps]
+        best_p = sorted(ps, key=lambda x: (-x["pct"], -x["pages"], x["name"]))[0]
+        prev_vals = [prev_pct[p["id"]] for p in ps if p["id"] in prev_pct]
+        cur_cmp = [p["pct"] for p in ps if p["id"] in prev_pct]
+        rated = [(c["trate"][i], i) for i in active_idx if c["trate"][i] is not None]
+        sub = sum(p["submitted"] for p in ps)
+        c.update({
+            "median": _median(vals), "min": min(vals), "max": max(vals),
+            "active_pct": percent(c["active"], c["pupils"]), "dist": _bands(vals),
+            "excellent": sum(1 for v in vals if v >= 90), "low": sum(1 for v in vals if v < 50),
+            "full_pct": percent(sum(p["full"] for p in ps), sub) if sub else None,
+            "coordinator": coords.get(c["id"]),
+            "best": {"name": best_p["name"], "pct": best_p["pct"]} if best_p["submitted"] else None,
+            "delta": round(sum(cur_cmp) / len(cur_cmp) - sum(prev_vals) / len(prev_vals)) if prev_vals else None,
+            "strong": TASKS[max(rated)[1]] if len(rated) > 1 else None,
+            "weak": TASKS[min(rated)[1]] if len(rated) > 1 and min(rated)[0] < max(rated)[0] else None,
+        })
+    for item in tasks_out:
+        i = item["i"]
+        td = sum(p["tdays"][i] for p in pupils)
+        item["rate"] = percent(sum(p["tdone"][i] for p in pupils), td) if td else None
+        item["classes"] = sorted(({"title": c["title"], "pct": c["trate"][i], "me": c["me"]} for c in classes if c["trate"][i] is not None),
+                                 key=lambda x: (-x["pct"], title_key(x["title"])))
+    ranked = sorted((p for p in pupils if p["submitted"]), key=lambda x: (-x["pct"], -x["pages"], x["name"]))
+    top_out, place, prev = [], 0, None
+    for j, p in enumerate(ranked, 1):
+        if (p["pct"], p["pages"]) != prev:
+            place, prev = j, (p["pct"], p["pages"])
+        top_out.append({"place": place, "name": p["name"], "cls": p["cls"], "pct": p["pct"], "pages": p["pages"],
+                        "full": p["full"], "submitted": p["submitted"], "delta": p["delta"], "me": p["me"]})
+    improved = sorted((p for p in pupils if p["delta"] and p["delta"] > 0), key=lambda x: (-x["delta"], -x["pct"], x["name"]))[:10]
+    class_best = []
+    for c in sorted(classes, key=lambda c: title_key(c["title"])):
+        ps = sorted((p for p in pupils if p["group_id"] == c["id"] and p["submitted"]), key=lambda x: (-x["pct"], -x["pages"], x["name"]))
+        if ps:
+            class_best.append({"title": c["title"], "name": ps[0]["name"], "pct": ps[0]["pct"], "me": ps[0]["me"],
+                               "ties": sum(1 for q in ps if q["pct"] == ps[0]["pct"]) - 1})
+    all_vals = [p["pct"] for p in pupils]
+    cmp_now = [p["pct"] for p in pupils if p["id"] in prev_pct]
+    sub_all = sum(p["submitted"] for p in pupils)
+    pro = {
+        "median": _median(all_vals), "dist": _bands(all_vals), "bands": [b[0] for b in SCORE_BANDS],
+        "excellent": sum(1 for v in all_vals if v >= 90), "low": sum(1 for v in all_vals if v < 50),
+        "perfect": sum(1 for v in all_vals if v >= 100),
+        "full_pct": percent(sum(p["full"] for p in pupils), sub_all) if sub_all else None,
+        "active_pct": percent(sum(1 for p in pupils if p["submitted"]), len(pupils)),
+        "prev_label": prev_label,
+        "prev_avg": round(sum(prev_pct.values()) / len(prev_pct)) if prev_pct else None,
+        "delta": round(sum(cmp_now) / len(cmp_now) - sum(prev_pct.values()) / len(prev_pct)) if prev_pct and cmp_now else None,
+        "up": sum(1 for p in pupils if p["delta"] is not None and p["delta"] > 0),
+        "down": sum(1 for p in pupils if p["delta"] is not None and p["delta"] < 0),
+        "class_avg_spread": [min((c["avg"] for c in classes), default=0), max((c["avg"] for c in classes), default=0)],
+    }
+
     # --- Sizning holatingiz: o'z sinflari va farzandlarining maktabdagi o'rni (faqat so'ragan odamga) ---
     def ranks(items, key):
         """Teng natija — teng o'rin. {id: o'rin}"""
@@ -2267,10 +2352,14 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=()) -> di
                    "active": sum(1 for p in pupils if p["submitted"]),
                    "avg": round(sum(p["pct"] for p in pupils) / len(pupils)) if pupils else 0,
                    "pages": sum(p["pages"] for p in pupils)},
-        "classes": [{k: c[k] for k in ("place", "title", "pupils", "active", "avg", "pages", "me")} for c in classes],
-        "top": [{"place": j + 1, "name": p["name"], "cls": p["cls"], "pct": p["pct"], "pages": p["pages"],
-                 "me": p["me"]} for j, p in enumerate(best)],
-        "tasks": tasks_out,
+        "classes": [{k: c[k] for k in ("place", "title", "pupils", "active", "avg", "pages", "me", "median", "min", "max",
+                                        "active_pct", "dist", "excellent", "low", "full_pct", "coordinator", "best", "delta",
+                                        "strong", "weak")} for c in classes],
+        "top": top_out, "ranked_total": len(top_out),
+        "pro": pro,
+        "improved": [{"name": p["name"], "cls": p["cls"], "pct": p["pct"], "delta": p["delta"], "me": p["me"]} for p in improved],
+        "class_best": class_best,
+        "tasks": [{k: v for k, v in t.items()} for t in tasks_out],
         "books": book_leaders,
         "mine": {"classes": my_classes, "children": sorted(my_kids, key=lambda k: k["name"]), "classes_total": len(classes)},
     }
@@ -3927,8 +4016,18 @@ async def api_reading_child(request: web.Request):
     return web.json_response({**d, "me": me, "class_top": class_top})
 
 
+async def _require_staff(request):
+    """Bosh koordinator, ko'ruvchi yoki koordinator (o'z sinfi bor o'qituvchi) — faqat ko'rish uchun."""
+    uid = request["user"].id
+    if is_director(uid) or is_viewer(uid):
+        return
+    if await teacher_groups(request.app["bot"], uid):
+        return
+    raise ApiError("Bu statistika koordinatorlar va bosh koordinator uchun.", 403)
+
+
 async def api_reading_stats(request: web.Request):
-    _require_director(request)
+    await _require_staff(request)
     return web.json_response(await reading_stats(request.query.get("period", "week")))
 
 
@@ -4166,7 +4265,7 @@ async def api_export(request: web.Request):
 
 
 # ---------------------------- Hisobot Excel (koordinatorlar, davomat, kitobxonlik, murojaatlar) ----------------------------
-REPORT_PARTS = {"coord": "Koordinatorlar", "att": "Davomat", "reading": "Kitobxonlik", "fb": "Murojaatlar"}
+REPORT_PARTS = {"school": "Maktab reytinglari", "coord": "Koordinatorlar", "att": "Davomat", "reading": "Kitobxonlik", "fb": "Murojaatlar"}
 PERIOD_TITLES = {"day": "Bugun", "week": "Shu hafta", "month": "Shu oy", "year": "O‘quv yili"}
 
 
@@ -4217,6 +4316,31 @@ async def build_report_excel(parts: list, period: str) -> bytes:
         return ws
 
     summary = []
+    if "school" in parts:
+        sp = {"day": "day", "week": "week", "month": "month"}.get(period, "all")
+        d = await school_stats(sp, _full=True)
+        P = d["pro"]
+        summary.append(("Maktab reytinglari", f"{d['label']}: o‘rtacha {d['totals']['avg']}%, mediana {P['median'] if P['median'] is not None else '—'}%, "
+                        f"faol {P['active_pct']}% · a’lochilar (90%+) {P['excellent']} · 50% dan past {P['low']}"
+                        + (f" · {P['prev_label']}ga nisbatan {P['delta']:+d}%" if P["delta"] is not None else "")))
+        sheet("Sinflar reytingi", "Sinflar reytingi", d["label"] + " · sinf foizi — o‘quvchilar foizining o‘rtachasi",
+              ["O‘rin", "Sinf", "Koordinator", "O‘quvchi", "Topshirgan", "Faollik", "O‘rtacha", "Mediana", "Eng past", "Eng yuqori",
+               "A’lochi (90%+)", "50% dan past", "To‘liq kunlar", "O‘zgarish", "Kuchli vazifa", "Zaif vazifa", "Eng yaxshi o‘quvchi", "Bet"],
+              [[c["place"], c["title"], c["coordinator"] or "—", c["pupils"], c["active"], c["active_pct"], c["avg"], c["median"], c["min"], c["max"],
+                c["excellent"], c["low"], c["full_pct"], c["delta"], c["strong"] or "—", c["weak"] or "—",
+                f"{c['best']['name']} ({c['best']['pct']}%)" if c["best"] else "—", c["pages"]] for c in d["classes"]],
+              [7, 18, 22, 10, 11, 10, 10, 10, 9, 10, 11, 11, 11, 10, 22, 22, 28, 8], pct_cols=(5, 6, 7, 8, 9, 12), rate_col=6, wrap_cols=(14, 15, 16))
+        sheet("O‘quvchilar reytingi", "O‘quvchilar reytingi", d["label"] + " · faqat shu davrda topshirganlar",
+              ["O‘rin", "O‘quvchi", "Sinf", "Foiz", "Topshirgan kun", "To‘liq kun", "Bet", "O‘zgarish"],
+              [[p["place"], p["name"], p["cls"], p["pct"], p["submitted"], p["full"], p["pages"], p["delta"]] for p in d["top"]],
+              [7, 28, 18, 9, 12, 10, 8, 10], pct_cols=(3,), rate_col=3)
+        sheet("Vazifalar", "Vazifalar bo‘yicha", d["label"],
+              ["№", "Vazifa", "Maktab bo‘yicha", "Bajarganlar", "Eng yaxshi sinf(lar)", "Eng past sinf", "Yetakchilar"],
+              [[t["i"] + 1, t["title"], t["rate"], t["did"],
+                (", ".join(t["best_class"]["titles"]) + f" — {t['best_class']['pct']}%") if t["best_class"] else "—",
+                (f"{t['classes'][-1]['title']} — {t['classes'][-1]['pct']}%") if len(t["classes"]) > 1 else "—",
+                ", ".join(f"{x['name']} ({x['cls']}, {x['value']})" for x in t["leaders"]) or "—"] for t in d["tasks"]],
+              [5, 30, 12, 11, 30, 22, 60], pct_cols=(2,), rate_col=2, wrap_cols=(4, 6))
     if "coord" in parts:
         r = await coord_rating(period if period in ("week", "month") else "month")
         summary.append(("Koordinatorlar reytingi", r["label"]))
@@ -5696,12 +5820,16 @@ async def api_essays_save(request: web.Request):
 
 # ---------------------------- O'quvchi profili ----------------------------
 async def api_child_profile(request: web.Request):
-    """Koordinator / bosh koordinator / faqat ko'radigan: bola haqida hammasi bitta sahifada."""
+    """O'quvchi kartasi: koordinator / bosh koordinator / faqat ko'radigan va bolaning o'z ota-onasi uchun."""
     cid = _int(request.query.get("child_id"), "o‘quvchi")
     child = await db.get_child_any(cid)
     if not child:
         raise ApiError("O‘quvchi topilmadi.", 404)
-    gid = await _teacher_group(request, child["group_id"])
+    # ota-ona — faqat o'z farzandini; koordinator / bosh koordinator / faqat ko'radigan — sinf huquqi bo'yicha
+    if await db.get_child(cid, request["user"].id):
+        gid = child["group_id"]
+    else:
+        gid = await _teacher_group(request, child["group_id"])
     t = now_local().date()
     sy, m1 = school_year_start(t), t.replace(day=1)
     kind = gkind(gid)
