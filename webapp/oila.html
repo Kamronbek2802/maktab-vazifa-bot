@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oilaviy reja</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F3EE; --sheet:#FFFFFF; --ink:#1F2A2E; --ink-2:#5B6669; --ink-3:#8E979A; --line:#E6E1D8;
+  --me:#0F8B7A; --me-soft:#DDF2EE; --sp:#D2557A; --sp-soft:#FBE4EB; --both:#C98419; --both-soft:#FBEED7;
+  --ok:#2E9E5B; --bad:#D9483B; --accent:#1F2A2E;
+  --r:18px; --body:"Onest",system-ui,-apple-system,sans-serif; --display:"Fraunces",Georgia,serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#141617; --sheet:#1D2022; --ink:#ECEFEF; --ink-2:#A9B2B4; --ink-3:#7C8688; --line:#2D3133;
+  --me-soft:#123A35; --sp-soft:#40202B; --both-soft:#3A2D14; --accent:#ECEFEF; } }
+:root[data-theme="dark"]{ --paper:#141617; --sheet:#1D2022; --ink:#ECEFEF; --ink-2:#A9B2B4; --ink-3:#7C8688; --line:#2D3133;
+  --me-soft:#123A35; --sp-soft:#40202B; --both-soft:#3A2D14; --accent:#ECEFEF; }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--paper);color:var(--ink);font:15px/1.45 var(--body);padding:0 16px calc(96px + env(safe-area-inset-bottom));min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+textarea{resize:vertical}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 0 10px}
+.hdr h1{font:600 24px/1.15 var(--display);letter-spacing:-.01em}
+.hdr small{display:block;color:var(--ink-2);font-size:13.5px;margin-top:2px}
+.ico{width:40px;height:40px;border-radius:12px;background:var(--sheet);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px}
+.demo{font-size:12px;color:var(--ink-3);text-align:center;padding-top:8px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--sheet);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--ink-3);padding:4px 0}
+nav button i{font-style:normal;font-size:20px;filter:grayscale(1);opacity:.7}
+nav button[aria-current]{color:var(--ink);font-weight:600}nav button[aria-current] i{filter:none;opacity:1}
+.seg{display:flex;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:3px;margin:6px 0 12px}
+.seg button{flex:1;padding:8px 6px;border-radius:999px;font-size:14px;color:var(--ink-2);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--paper);font-weight:600}
+.daynav{display:flex;align-items:center;justify-content:space-between;background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);padding:6px;margin:4px 0 12px}
+.daynav button{width:40px;height:40px;border-radius:12px;font-size:20px;color:var(--ink-2)}
+.daynav b{font-weight:600}.daynav small{display:block;text-align:center;color:var(--ink-3);font-size:12px}
+.prog{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;display:flex;gap:14px;align-items:center}
+.ring{width:58px;height:58px;flex:none}.ring circle{fill:none;stroke-width:7}.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--ok);stroke-linecap:round;transition:stroke-dashoffset .4s}
+.ring text{font:700 15px var(--body);fill:var(--ink)}
+.prog b{font-size:16px}.prog p{color:var(--ink-2);font-size:13.5px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);font-size:13.5px;color:var(--ink-2)}
+.chips button[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.list{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:14px}
+.item{display:flex;gap:12px;align-items:center;padding:12px 14px}.item+.item{border-top:1px solid var(--line)}
+.chk{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid var(--ink-3);display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;transition:.15s}
+.item.done .chk{background:var(--ok);border-color:var(--ok)}
+.item .body{flex:1;min-width:0;text-align:left}
+.item .t{font-weight:500;overflow-wrap:anywhere}.item.done .t{color:var(--ink-3);text-decoration:line-through}
+.meta{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:3px;font-size:12.5px;color:var(--ink-2);align-items:center}
+.tag{padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.tag.me{background:var(--me-soft);color:var(--me)}.tag.sp{background:var(--sp-soft);color:var(--sp)}.tag.both{background:var(--both-soft);color:var(--both)}
+.time{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.empty{text-align:center;color:var(--ink-2);padding:28px 16px;background:var(--sheet);border:1px dashed var(--line);border-radius:var(--r);margin-bottom:14px}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));height:52px;padding:0 20px;border-radius:999px;background:var(--accent);color:var(--paper);font-weight:600;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.18);z-index:15}
+h2{font-size:17px;margin:18px 0 8px}
+.note{color:var(--ink-3);font-size:12.5px;margin:4px 2px 14px}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
+.goal .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.goal .t{font-weight:600}.bar{height:9px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 8px}.bar i{display:block;height:100%;border-radius:99px;background:var(--me)}
+.goal.sp .bar i{background:var(--sp)}.goal.both .bar i{background:var(--both)}
+.goal .row{display:flex;justify-content:space-between;align-items:center}
+.step{display:flex;gap:6px}.step button{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);font-size:18px;font-weight:600}
+.step button.plus{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.goal.reached{border-color:var(--ok)}.goal.reached .bar i{background:var(--ok)}
+.add{display:flex;gap:8px;margin-bottom:12px;align-items:flex-end}.add textarea{min-height:46px}
+.btn{padding:12px 18px;border-radius:14px;background:var(--accent);color:var(--paper);font-weight:600;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.shop .item .t{font-weight:500}.shop .who{font-size:12px;color:var(--ink-3)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.kpi{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.kpi b{display:block;font:600 24px/1.1 var(--display)}.kpi span{font-size:12.5px;color:var(--ink-2)}
+.person{display:flex;gap:12px;align-items:center}
+.av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none}
+.av.me{background:var(--me-soft);color:var(--me)}.av.sp{background:var(--sp-soft);color:var(--sp)}
+.person .nm{font-weight:600}.person .sub{font-size:13px;color:var(--ink-2)}
+.person .big{margin-left:auto;text-align:right}.person .big b{font:600 24px var(--display)}.person .big small{display:block;font-size:12px;color:var(--ink-3)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;min-width:0}
+.bars .col{width:100%;max-width:26px;background:var(--line);border-radius:6px 6px 3px 3px;position:relative;overflow:hidden}
+.bars .col i{position:absolute;left:0;right:0;bottom:0;background:var(--ok)}
+.bars span{font-size:10.5px;color:var(--ink-3)}
+.rowx{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.rowx:first-of-type{border-top:0}
+.sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end}
+.sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.38);animation:fade .2s}
+.sheet .pn{position:relative;background:var(--paper);width:100%;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+.sheet .grab{width:40px;height:4px;border-radius:9px;background:var(--line);margin:4px auto 10px}
+.sheet h3{font-size:18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.lbl{font-size:13px;color:var(--ink-2);margin:12px 2px 6px;display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.days{display:flex;gap:5px}.days button{flex:1;padding:9px 0;border-radius:10px;border:1px solid var(--line);background:var(--sheet);font-size:13px}
+.days button[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.acts{display:flex;gap:8px;margin-top:16px}.acts .btn{flex:1}
+.emos{display:flex;gap:6px;flex-wrap:wrap}.emos button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--sheet);font-size:20px}
+.emos button[aria-pressed="true"]{border:2px solid var(--accent)}
+.toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--accent);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:90vw;text-align:center;animation:fade .2s}
+.pnav{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 10px}.pnav button{width:36px;height:36px;border-radius:10px;color:var(--ink-2);font-size:18px}.pnav b{font-weight:600}
+.role{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--accent);color:var(--paper);font-size:11.5px;font-weight:600;vertical-align:1px}
+.sprow{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--ink-2);margin-top:4px}
+.trk{display:flex;align-items:center;gap:12px}.trk .ic{font-size:26px;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.trk .ic.q{background:#E3F1E8}.trk .ic.z{background:#E8EAF6}
+.trk .v{flex:1;min-width:0}.trk .v b{font:600 22px var(--display)}.trk .v b small{font:500 14px var(--body);color:var(--ink-3)}
+.trk .v span{display:block;font-size:12.5px;color:var(--ink-2)}
+.qbtns{display:flex;gap:6px;margin-top:10px}.qbtns button{flex:1;height:40px;border-radius:12px;border:1px solid var(--line);font-weight:600}
+.qbtns button.p{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.bar.q i{background:var(--ok)}.bar.z i{background:#5C6BC0}
+.wk{display:flex;gap:4px;align-items:flex-end;height:46px;margin-top:8px}.wk div{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end}
+.wk i{display:block;width:100%;max-width:22px;border-radius:4px;background:var(--line)}.wk i.ok{background:var(--ok)}.wk span{font-size:10px;color:var(--ink-3)}
+.book .t{font-weight:600}.book .au{font-size:13px;color:var(--ink-2)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600}
+.pill.ahead{background:#E3F1E8;color:#2E7D32}.pill.ontrack{background:var(--me-soft);color:var(--me)}.pill.behind{background:#FFF0DC;color:#A6620A}.pill.over{background:#FDE7E4;color:var(--bad)}
+.need{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--paper);font-size:13.5px}
+.need b{font-size:16px}
+.mini{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.mini button{padding:6px 10px;border-radius:10px;border:1px solid var(--line);font-size:12.5px;background:var(--sheet)}
+.hint{font-size:13px;color:var(--me);margin-top:6px;min-height:18px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}@keyframes fade{from{opacity:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav"></nav>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+const DEMO = !(tg && tg.initData);
+if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const haptic = (k = "light") => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(k); } catch(e){} };
+const MONTHS = ["","yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
+const WD = ["Du","Se","Ch","Pa","Ju","Sh","Ya"];
+const S = { tab:"today", day:null, filt:"all", gPeriod:"week", gOff:0, sPeriod:"week", sOff:0 };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+
+async function api(path, body){
+  if (DEMO) return demo(path, body);
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers:{ "X-Init-Data": tg.initData, "Content-Type":"application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({ error:"Server javob bermadi" }));
+  if (!r.ok) throw new Error(j.error || "Xatolik");
+  return j;
+}
+function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2400); }
+function confirmBox(msg){ return new Promise(res => { if (tg && tg.showConfirm && !DEMO) tg.showConfirm(msg, res); else res(confirm(msg)); }); }
+
+/* kim? Er-xotin teng; Menejer ikkalasini ko'radi va tahrirlaydi */
+const isMgr = () => S.role === "manager";
+const couple = () => S.members.map(m => m.id);
+const who = id => id == null ? "both" : isMgr() ? (id === couple()[0] ? "me" : "sp") : (id === S.me.id ? "me" : "sp");
+const nameOf = id => id == null ? (isMgr() ? "Ikkalasi" : "Ikkalamiz") : ((S.members.find(m => m.id === id) || {}).name || "A’zo");
+const label = id => id === S.me.id ? "Men" : nameOf(id);
+const tagHtml = id => `<span class="tag ${who(id)}">${esc(label(id))}</span>`;
+const spouseName = () => S.spouse ? nameOf(S.spouse) : "Turmush o‘rtog‘im";
+/* "Kimniki" tanlovi: a'zo uchun Men / turmush o'rtog'i / Ikkalamiz; Menejer uchun ikkalasining ismi */
+const ownerOpts = () => isMgr() ? [...S.members.map(m => [String(m.id), esc(m.name)]), ["both", "Ikkalasi"]]
+  : [["me", "Men"], ["spouse", esc(spouseName())], ["both", "Ikkalamiz"]];
+
+const TABS = [["today","📅","Bugun"],["spirit","🕌","Ruhiyat"],["goals","🎯","Maqsadlar"],["shop","🛒","Xarid"],["stats","📊","Natija"]];
+function drawNav(){
+  $("#nav").innerHTML = TABS.map(([k, i, l]) => `<button data-t="${k}" ${S.tab === k ? 'aria-current="page"' : ""}><i>${i}</i>${l}</button>`).join("");
+  $("#nav").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { S.tab = b.dataset.t; haptic(); render(); window.scrollTo(0, 0); });
+}
+function header(title, sub){
+  return `${DEMO ? `<p class="demo">Namuna rejimi — haqiqiy ma’lumotlar Telegram ichida</p>` : ""}
+    <div class="hdr"><div><h1>${title}</h1>${sub || isMgr() ? `<small>${isMgr() ? `<span class="role">Menejer</span> ` : ""}${sub || ""}</small>` : ""}</div><button class="ico" id="setBtn" aria-label="Sozlamalar">⚙️</button></div>`;
+}
+function bindHeader(){ $("#setBtn").onclick = openSettings; }
+async function render(){
+  drawNav();
+  const old = document.querySelector(".fab"); if (old) old.remove();
+  try {
+    if (S.tab === "today") await renderToday();
+    else if (S.tab === "goals") await renderGoals();
+    else if (S.tab === "spirit") await renderSpirit();
+    else if (S.tab === "shop") await renderShop();
+    else await renderStats();
+  } catch(e){ $("#app").innerHTML = header("Oilaviy reja") + `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; bindHeader(); }
+}
+
+/* ---------------- Bugun ---------------- */
+async function renderToday(){
+  S.day = S.day || S.today;
+  const d = await api(`/fapi/day?d=${S.day}`);
+  const hello = new Date().getHours() < 12 ? "Xayrli tong" : new Date().getHours() < 18 ? "Xayrli kun" : "Xayrli kech";
+  const F = isMgr() ? [["all","Hammasi"], ["me", esc(nameOf(couple()[0]))], ["sp", esc(nameOf(couple()[1]))], ["both","Umumiy"]]
+    : [["all","Hammasi"],["me","Meniki"],["sp", esc(spouseName())],["both","Umumiy"]];
+  const list = d.items.filter(t => S.filt === "all" || who(t.owner) === S.filt);
+  const total = list.length, done = list.filter(t => t.done).length, pct = total ? Math.round(done * 100 / total) : 0;
+  const C = 2 * Math.PI * 24;
+  $("#app").innerHTML = header(`${hello}, ${esc(S.me.name)}${S.me.emoji ? " " + esc(S.me.emoji) : ""}`, d.label) + `
+    <div class="daynav"><button id="dPrev" aria-label="Oldingi kun">‹</button>
+      <div><b>${d.is_today ? "Bugun" : S.day === addDays(S.today, 1) ? "Ertaga" : S.day === addDays(S.today, -1) ? "Kecha" : esc(d.label.split(",")[0])}</b><small>${esc(d.label)}</small></div>
+      <button id="dNext" aria-label="Keyingi kun">›</button></div>
+    ${total ? `<div class="prog"><svg class="ring" viewBox="0 0 58 58"><circle class="bg" cx="29" cy="29" r="24"/><circle class="fg" cx="29" cy="29" r="24" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}" transform="rotate(-90 29 29)"/><text x="29" y="34" text-anchor="middle">${pct}%</text></svg>
+      <div><b>${done} / ${total} bajarildi</b><p>${done === total ? "Barakalla, hammasi bajarildi! 🎉" : `${total - done} ta qoldi`}</p></div></div>` : ""}
+    <div class="chips">${F.map(([k, l]) => `<button data-f="${k}" aria-pressed="${S.filt === k}">${l}</button>`).join("")}</div>
+    ${list.length ? `<div class="list">${list.map(t => `<div class="item ${t.done ? "done" : ""}">
+        <button class="chk" data-done="${t.id}" aria-label="Bajarildi">${t.done ? "✓" : ""}</button>
+        <button class="body" data-edit="${t.id}"><div class="t">${esc(t.title)}</div>
+          <div class="meta">${t.time ? `<span class="time">${t.time}</span>` : ""}${tagHtml(t.owner)}${t.repeat_label ? `<span>🔁 ${esc(t.repeat_label)}</span>` : ""}${t.done && t.owner == null ? `<span>✓ ${t.done.by === S.me.id ? "men" : esc(nameOf(t.done.by))}</span>` : ""}</div>
+          ${t.note ? `<div class="meta">${esc(t.note)}</div>` : ""}</button></div>`).join("")}</div>`
+      : `<div class="empty"><b>${d.items.length ? "Bu bo‘limda vazifa yo‘q" : "Bu kunga reja yo‘q"}</b>Pastdagi «＋ Vazifa» tugmasi bilan qo‘shing.</div>`}
+    <p class="note">Doiracha — bajarildi belgisi. Vazifani bosib o‘zgartirasiz yoki o‘chirasiz.</p>`;
+  bindHeader();
+  $("#dPrev").onclick = () => { S.day = addDays(S.day, -1); haptic(); render(); };
+  $("#dNext").onclick = () => { S.day = addDays(S.day, 1); haptic(); render(); };
+  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { S.filt = b.dataset.f; haptic(); render(); });
+  document.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => {
+    const t = d.items.find(x => x.id === +b.dataset.done);
+    if (S.day > S.today) { toast("Kelajakdagi vazifani hali belgilab bo‘lmaydi"); return; }
+    try { await api("/fapi/done", { task_id:t.id, day:S.day, done:!t.done }); haptic(t.done ? "light" : "medium"); render(); } catch(e){ toast(e.message); }
+  });
+  document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openTask(d.items.find(x => x.id === +b.dataset.edit)));
+  fab("＋ Vazifa", () => openTask(null));
+}
+function fab(label, fn){ const b = document.createElement("button"); b.className = "fab"; b.textContent = label; b.onclick = fn; document.body.appendChild(b); }
+
+function sheet(html){
+  closeSheet();
+  const el = document.createElement("div"); el.className = "sheet"; el.id = "sheet";
+  el.innerHTML = `<div class="bg"></div><div class="pn" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+  document.body.appendChild(el);
+  el.querySelector(".bg").onclick = closeSheet;
+  el.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheet);
+  return el;
+}
+function closeSheet(){ const el = $("#sheet"); if (el) el.remove(); }
+const ownerKey = id => id == null ? "both" : isMgr() ? String(id) : id === S.me.id ? "me" : "spouse";
+
+function openTask(t){
+  const st = { owner: t ? ownerKey(t.owner) : (isMgr() ? "both" : "me"), repeat: t ? t.repeat : "none", days: t ? [...t.days] : [] };
+  const el = sheet(`<h3>${t ? "Vazifani o‘zgartirish" : "Yangi vazifa"}<button data-close aria-label="Yopish">✕</button></h3>
+    <input id="tT" maxlength="200" placeholder="Masalan: Bolalarni maktabdan olish" value="${esc(t ? t.title : "")}">
+    <span class="lbl">Kimniki</span>
+    <div class="seg" id="tO" style="margin:0">${ownerOpts().map(([k, l]) => `<button data-o="${k}" aria-pressed="${st.owner === k}">${l}</button>`).join("")}</div>
+    <div class="two"><div><span class="lbl">Sana${st.repeat !== "none" ? " (boshlanishi)" : ""}</span><input id="tD" type="date" value="${t ? t.start : S.day || S.today}"></div>
+      <div><span class="lbl">Vaqti (ixtiyoriy)</span><input id="tH" type="time" value="${t && t.time ? t.time : ""}"></div></div>
+    <span class="lbl">Takrorlansinmi?</span>
+    <div class="seg" id="tR" style="margin:0">${[["none","Bir marta"],["daily","Har kuni"],["weekdays","Ish kunlari"],["days","Kunlar"]].map(([k, l]) => `<button data-r="${k}" aria-pressed="${st.repeat === k}">${l}</button>`).join("")}</div>
+    <div class="days" id="tW" style="margin-top:8px;${st.repeat === "days" ? "" : "display:none"}">${WD.map((w, i) => `<button data-w="${i}" aria-pressed="${st.days.includes(i)}">${w}</button>`).join("")}</div>
+    <span class="lbl">Izoh (ixtiyoriy)</span><textarea id="tN" rows="2" maxlength="500" placeholder="Qo‘shimcha ma’lumot">${esc(t ? t.note : "")}</textarea>
+    <p class="note" style="margin:8px 2px 0">Vaqt qo‘yilsa, o‘sha paytda bot eslatadi${st.owner !== "me" ? "" : ""}.</p>
+    <div class="acts">${t ? `<button class="btn danger" id="tDel">O‘chirish</button>` : ""}<button class="btn" id="tSave">Saqlash</button></div>`);
+  el.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { st.owner = b.dataset.o; el.querySelectorAll("[data-o]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  el.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { st.repeat = b.dataset.r; el.querySelectorAll("[data-r]").forEach(x => x.setAttribute("aria-pressed", x === b)); $("#tW").style.display = st.repeat === "days" ? "" : "none"; });
+  el.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { const i = +b.dataset.w; st.days = st.days.includes(i) ? st.days.filter(x => x !== i) : [...st.days, i]; b.setAttribute("aria-pressed", st.days.includes(i)); });
+  if (!t) setTimeout(() => $("#tT").focus(), 250);
+  $("#tSave").onclick = async () => {
+    $("#tSave").disabled = true;
+    try { await api("/fapi/task", { id:t ? t.id : null, title:$("#tT").value, owner:st.owner, date:$("#tD").value, time:$("#tH").value, repeat:st.repeat, days:st.days, note:$("#tN").value });
+      closeSheet(); haptic("medium"); toast(t ? "Saqlandi" : "Vazifa qo‘shildi"); render(); }
+    catch(e){ toast(e.message); $("#tSave").disabled = false; }
+  };
+  if (t) $("#tDel").onclick = async () => {
+    if (t.repeat !== "none") {
+      sheet(`<h3>Takrorlanuvchi vazifa<button data-close aria-label="Yopish">✕</button></h3><p style="color:var(--ink-2)">«${esc(t.title)}» — qanday o‘chiramiz?</p>
+        <div class="acts" style="flex-direction:column"><button class="btn ghost" id="dOne">Faqat ${S.day === S.today ? "bugun" : "shu kuni"}</button><button class="btn danger" id="dAll">Shu kundan boshlab butunlay</button></div>
+        <p class="note" style="margin-top:10px">O‘tgan kunlardagi natijalar statistikada saqlanib qoladi.</p>`);
+      $("#dOne").onclick = () => del("one"); $("#dAll").onclick = () => del("all");
+    } else if (await confirmBox("Vazifa o‘chirilsinmi?")) del("all");
+  };
+  async function del(scope){
+    try { await api("/fapi/task", { id:t.id, delete:true, scope, day:S.day }); closeSheet(); toast("O‘chirildi"); render(); } catch(e){ toast(e.message); }
+  }
+}
+
+/* ---------------- Ruhiyat: Qur'on, qazo, kitoblar ---------------- */
+const fmtD = s => { if (!s) return ""; const d = parse(s); return `${d.getDate()}-${MONTHS[d.getMonth()+1]}`; };
+const nf = n => Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ");
+const STATE = { ahead:["ahead","Jadvaldan oldinda"], ontrack:["ontrack","Jadval bo‘yicha"], behind:["behind","Ortda qolyapti"] };
+async function renderSpirit(){
+  S.spUser = S.spUser || (isMgr() ? couple()[0] : S.me.id);
+  const d = await api(`/fapi/spirit?user=${S.spUser}`);
+  const N = d.norms, T = d.today, ed = d.can_edit;
+  const tracker = (kind, icon, title, val, need, unit, extra) => `<div class="card">
+      <div class="trk"><div class="ic ${kind === "quran" ? "q" : "z"}">${icon}</div>
+        <div class="v"><span>${title}${need ? " · bugungi me’yor" : ""}</span><b>${val}${need ? ` <small>/ ${need} ${unit}</small>` : ` <small>${unit}</small>`}</b></div>
+        ${need && val >= need ? `<span class="pill ahead">✓ bajarildi</span>` : ""}</div>
+      ${need ? `<div class="bar ${kind === "quran" ? "q" : "z"}"><i style="width:${Math.min(100, Math.round(val * 100 / need))}%"></i></div>` : `<p class="note" style="margin:6px 0 0">${d.can_norms ? "Kunlik me’yor belgilanmagan — pastdagi «Me’yorlar» tugmasi." : S.normsByMgr ? "Kunlik me’yorni Menejer belgilaydi." : "Kunlik me’yor belgilanmagan."}</p>`}
+      ${extra}
+      ${ed ? `<div class="qbtns"><button data-sl="${kind}" data-v="-1" aria-label="Kamaytirish">−1</button><button data-sl="${kind}" data-v="1">+1</button><button data-sl="${kind}" data-v="5">+5</button><button class="p" data-sset="${kind}">Yozish</button></div>` : ""}
+    </div>`;
+  const wk = (k, need) => `<div class="wk">${d.week.map(x => `<div title="${x.day}: ${x[k]}"><i class="${need && x[k] >= need ? "ok" : ""}" style="height:${Math.max(3, Math.min(100, x[k] * 100 / Math.max(need || 1, ...d.week.map(y => y[k]))))}%"></i><span>${x.wd}</span></div>`).join("")}</div>`;
+  const qExtra = `<p class="note" style="margin:8px 0 0">Mushafda: <b>${d.quran.pos}-bet</b> / 604${d.quran.xatm ? ` · ${d.quran.xatm} marta xatm qilindi 🤲` : ""}</p>${wk("quran", N.quran_pages)}`;
+  const zExtra = `<p class="note" style="margin:8px 0 0">${d.qazo.left != null ? `Qolgan qazo: <b>${nf(d.qazo.left)} ta</b>${d.qazo.eta ? ` · shu me’yorda taxminan <b>${d.qazo.eta.slice(0, 4)}-yil ${fmtD(d.qazo.eta)}da</b> tugaydi` : ""}` : `Jami o‘qilgan: ${nf(d.qazo.done_total)} ta`}</p>${wk("qazo", N.qazo_per_day)}`;
+  const B = d.books;
+  const reading = B.reading.map(b => `<div class="card book">
+      <div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div class="t">📖 ${esc(b.title)}</div>${b.author ? `<div class="au">${esc(b.author)}</div>` : ""}</div>
+        ${ed ? `<button class="ico" data-bedit="${b.id}" aria-label="O‘zgartirish" style="width:34px;height:34px;font-size:15px">✏️</button>` : ""}</div>
+      <div class="bar"><i style="width:${b.pct || 0}%"></i></div>
+      <div style="display:flex;justify-content:space-between;font-size:13.5px"><span><b>${b.current}</b> / ${b.pages} bet · ${b.pct}%</span>
+        ${b.overdue ? `<span class="pill over">Muddat o‘tdi</span>` : b.state ? `<span class="pill ${STATE[b.state][0]}">${STATE[b.state][1]}</span>` : ""}</div>
+      <div class="need">${b.need_per_day ? `🎯 Kuniga <b>${b.need_per_day} bet</b> o‘qish kerak · ${b.days_left} kun qoldi (${fmtD(b.due)}gacha)` : b.overdue ? `⏰ ${fmtD(b.due)}da tugashi kerak edi — ${b.left} bet qoldi` : b.due ? `🎯 ${fmtD(b.due)}gacha` : "Tugatish sanasi belgilanmagan"}
+        <br><span style="color:var(--ink-2)">Bugun: <b style="font-size:14px">${b.today_read} bet</b>${b.pace ? ` · o‘rtacha ${b.pace} bet/kun` : ""}${b.eta ? ` · shu sur’atda ${fmtD(b.eta)}da tugaydi` : ""}</span></div>
+      ${ed ? `<div class="qbtns"><button class="p" data-bpage="${b.id}">Qaysi betga yetdim?</button><button data-bfin="${b.id}">Tugatdim</button></div>` : ""}</div>`).join("");
+  const isMe = S.spUser === S.me.id;
+  $("#app").innerHTML = header("Ruhiyat", isMe ? "Kitob, Qur’on va qazo namozlar" : `${esc(nameOf(S.spUser))}ning ruhiyati`) + `
+    ${S.members.length > 1 ? `<div class="chips">${(isMgr() ? couple() : [S.me.id, S.spouse].filter(Boolean)).map(id => `<button data-spu="${id}" aria-pressed="${S.spUser === id}">${esc(label(id))}</button>`).join("")}</div>` : ""}
+    ${tracker("quran", "📖", "Qur’on tilovati", T.quran, N.quran_pages, "bet", qExtra)}
+    ${tracker("qazo", "🕋", "Qazo namozlar", T.qazo, N.qazo_per_day, "ta", zExtra)}
+    ${d.can_norms ? `<button class="btn ghost" id="normBtn" style="width:100%;margin-bottom:6px">⚙️ Me’yorlar${S.normsByMgr ? "" : " (o‘zingiz belgilaysiz)"}</button>` : ""}
+    <h2>📚 Kitobxonlik</h2>
+    ${reading || `<div class="empty"><b>Hozir o‘qilayotgan kitob yo‘q</b>${ed ? "«＋ Kitob» bilan qo‘shing yoki «O‘qimoqchi»dan boshlang." : ""}</div>`}
+    ${B.want.length ? `<h2>📝 O‘qimoqchi <small style="color:var(--ink-3);font-weight:400">${B.want.length}</small></h2><div class="list">${B.want.map(b => `<div class="item"><div class="body"><div class="t">${esc(b.title)}</div>
+        <div class="meta">${b.author ? esc(b.author) : ""}${b.pages ? `<span>${b.pages} bet</span>` : ""}</div></div>
+        ${ed ? `<button class="btn ghost" data-bstart="${b.id}" style="padding:8px 12px">Boshlash</button><button data-bdel="${b.id}" aria-label="O‘chirish" style="color:var(--ink-3);padding:6px">✕</button>` : ""}</div>`).join("")}</div>` : ""}
+    ${B.done.length ? `<h2>📗 O‘qilgan <small style="color:var(--ink-3);font-weight:400">${B.done.length}</small></h2><div class="list">${B.done.slice(0, 20).map(b => `<div class="item done"><div class="chk">✓</div><div class="body"><div class="t" style="text-decoration:none">${esc(b.title)}</div>
+        <div class="meta">${b.author ? esc(b.author) + " · " : ""}${b.pages ? b.pages + " bet · " : ""}${fmtD(b.finished)}</div></div></div>`).join("")}</div>` : ""}
+    <p class="note">Kitobning qaysi betiga yetganingizni yozsangiz, bugun necha bet o‘qilgani va muddatga yetish uchun kuniga necha bet kerakligi o‘zi hisoblanadi. Ertalabki rejada va kechki yakunda ham ko‘rinadi.</p>`;
+  bindHeader();
+  document.querySelectorAll("[data-spu]").forEach(b => b.onclick = () => { S.spUser = +b.dataset.spu; haptic(); render(); });
+  document.querySelectorAll("[data-sl]").forEach(b => b.onclick = async () => {
+    try { await api("/fapi/spirit/log", { user:S.spUser, kind:b.dataset.sl, delta:+b.dataset.v }); haptic(+b.dataset.v > 0 ? "medium" : "light"); render(); } catch(e){ toast(e.message); }
+  });
+  document.querySelectorAll("[data-sset]").forEach(b => b.onclick = () => {
+    const kind = b.dataset.sset, cur = T[kind];
+    sheet(`<h3>${kind === "quran" ? "📖 Bugun necha bet o‘qildi?" : "🕋 Bugun nechta qazo o‘qildi?"}<button data-close aria-label="Yopish">✕</button></h3>
+      <input id="sV" type="number" inputmode="numeric" min="0" value="${cur}">
+      <div class="acts"><button class="btn" id="sVs">Saqlash</button></div>`);
+    setTimeout(() => $("#sV").select(), 200);
+    $("#sVs").onclick = async () => { try { await api("/fapi/spirit/log", { user:S.spUser, kind, value:$("#sV").value }); closeSheet(); haptic("medium"); render(); } catch(e){ toast(e.message); } };
+  });
+  const nb = $("#normBtn"); if (nb) nb.onclick = () => openNorms(d);
+  document.querySelectorAll("[data-bpage]").forEach(b => b.onclick = () => {
+    const bk = B.reading.find(x => x.id === +b.dataset.bpage);
+    sheet(`<h3>${esc(bk.title)}<button data-close aria-label="Yopish">✕</button></h3>
+      <span class="lbl" style="margin-top:0">Hozir qaysi betdasiz? (jami ${bk.pages} bet)</span>
+      <input id="bP" type="number" inputmode="numeric" min="0" max="${bk.pages}" value="${bk.current}">
+      <div class="hint" id="bPh"></div>
+      <div class="acts"><button class="btn" id="bPs">Saqlash</button></div>`);
+    const upd = () => { const v = +$("#bP").value || 0, r = v - (bk.current - bk.today_read); $("#bPh").textContent = v >= bk.pages ? "🎉 Kitob tugaydi!" : r > 0 ? `Bugun jami ${r} bet o‘qilgan bo‘ladi` : ""; };
+    $("#bP").oninput = upd; upd(); setTimeout(() => $("#bP").select(), 200);
+    $("#bPs").onclick = async () => { try { const r = await api("/fapi/book", { id:bk.id, page:$("#bP").value }); closeSheet(); haptic("medium"); toast(r.done ? "Barakalla! Kitob o‘qib tugatildi 📗" : "Saqlandi"); render(); } catch(e){ toast(e.message); } };
+  });
+  document.querySelectorAll("[data-bfin]").forEach(b => b.onclick = async () => { if (await confirmBox("Kitob o‘qib tugatildimi?")) { await api("/fapi/book", { id:+b.dataset.bfin, finish:true }); toast("Barakalla! 📗"); render(); } });
+  document.querySelectorAll("[data-bdel]").forEach(b => b.onclick = async () => { if (await confirmBox("Ro‘yxatdan o‘chirilsinmi?")) { await api("/fapi/book", { id:+b.dataset.bdel, delete:true }); render(); } });
+  document.querySelectorAll("[data-bstart]").forEach(b => b.onclick = () => openBook(B.want.find(x => x.id === +b.dataset.bstart), "start"));
+  document.querySelectorAll("[data-bedit]").forEach(b => b.onclick = () => openBook(B.reading.find(x => x.id === +b.dataset.bedit), "edit"));
+  if (ed) fab("＋ Kitob", () => openBook(null, "new"));
+}
+function dueHint(pages, cur, due){
+  if (!pages || !due) return "";
+  const days = Math.round((parse(due) - parse(S.today)) / 864e5) + 1, left = Math.max(0, pages - (cur || 0));
+  return days > 0 ? `🎯 Kuniga ≈ ${Math.ceil(left / days)} bet o‘qish kerak (${days} kun)` : "Sana bugundan keyin bo‘lsin";
+}
+function openBook(b, mode){
+  let status = mode === "new" ? "reading" : "reading";
+  const quick = [[7,"1 hafta"],[14,"2 hafta"],[30,"1 oy"]];
+  const el = sheet(`<h3>${mode === "new" ? "Yangi kitob" : mode === "start" ? "O‘qishni boshlash" : "Kitobni o‘zgartirish"}<button data-close aria-label="Yopish">✕</button></h3>
+    ${mode === "start" ? `<p style="font-weight:600;margin-bottom:4px">${esc(b.title)}</p>` : `<input id="bT" maxlength="150" placeholder="Kitob nomi" value="${esc(b ? b.title : "")}" style="margin-bottom:8px">
+    <input id="bA" maxlength="100" placeholder="Muallif (ixtiyoriy)" value="${esc(b ? b.author : "")}">`}
+    ${mode === "new" ? `<span class="lbl">Holati</span><div class="seg" style="margin:0"><button data-bs="reading" aria-pressed="true">Hozir o‘qiyapman</button><button data-bs="want" aria-pressed="false">O‘qimoqchiman</button></div>` : ""}
+    <div class="two"><div><span class="lbl">Kitob necha bet</span><input id="bN" type="number" inputmode="numeric" min="1" value="${b && b.pages ? b.pages : ""}" placeholder="320"></div>
+      <div id="bCw" ${mode === "new" ? "" : 'style="display:none"'}><span class="lbl">Hozir qaysi betda</span><input id="bC" type="number" inputmode="numeric" min="0" value="0"></div></div>
+    <div id="bDw"><span class="lbl">Qachongacha tugatish kerak</span><input id="bD" type="date" min="${S.today}" value="${b && b.due ? b.due : ""}">
+      <div class="mini">${quick.map(([n, l]) => `<button data-q="${n}">${l}</button>`).join("")}</div>
+      <div class="hint" id="bH"></div></div>
+    <div class="acts">${mode === "edit" ? `<button class="btn danger" id="bX">O‘chirish</button>` : ""}<button class="btn" id="bS">Saqlash</button></div>`);
+  const upd = () => { $("#bH").textContent = status === "reading" ? dueHint(+$("#bN").value, mode === "new" ? +$("#bC").value : (b ? b.current : 0), $("#bD").value) : ""; };
+  el.querySelectorAll("[data-bs]").forEach(x => x.onclick = () => { status = x.dataset.bs; el.querySelectorAll("[data-bs]").forEach(y => y.setAttribute("aria-pressed", y === x));
+    $("#bCw").style.display = status === "reading" ? "" : "none"; $("#bDw").style.display = status === "reading" ? "" : "none"; upd(); });
+  el.querySelectorAll("[data-q]").forEach(x => x.onclick = () => { $("#bD").value = addDays(S.today, +x.dataset.q - 1); upd(); });
+  ["#bN", "#bC", "#bD"].forEach(s => { const i = $(s); if (i) i.oninput = upd; });
+  upd();
+  $("#bS").onclick = async () => {
+    const body = mode === "start" ? { id:b.id, start:true, pages:$("#bN").value, due:$("#bD").value }
+      : mode === "edit" ? { id:b.id, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, due:$("#bD").value }
+      : { user:S.spUser, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, status, current:$("#bC").value, due:status === "reading" ? $("#bD").value : "" };
+    try { await api("/fapi/book", body); closeSheet(); haptic("medium"); toast("Saqlandi"); render(); } catch(e){ toast(e.message); }
+  };
+  if (mode === "edit") $("#bX").onclick = async () => { if (await confirmBox("Kitob o‘chirilsinmi?")) { await api("/fapi/book", { id:b.id, delete:true }); closeSheet(); render(); } };
+}
+function openNorms(d){
+  const N = d.norms;
+  sheet(`<h3>Me’yorlar — ${esc(label(d.user))}<button data-close aria-label="Yopish">✕</button></h3>
+    <p class="note" style="margin:0 0 4px">Kunlik majburiy miqdor. Ertalabki rejada va kechki yakunda ko‘rinadi.</p>
+    <div class="two"><div><span class="lbl">📖 Qur’on, kuniga (bet)</span><input id="nQ" type="number" inputmode="numeric" min="0" value="${N.quran_pages || ""}" placeholder="5"></div>
+      <div><span class="lbl">📖 Hozir qaysi betda</span><input id="nS" type="number" inputmode="numeric" min="1" max="604" value="${d.quran.pos}"></div></div>
+    <div class="two"><div><span class="lbl">🕋 Qazo, kuniga (ta)</span><input id="nZ" type="number" inputmode="numeric" min="0" value="${N.qazo_per_day || ""}" placeholder="5"></div>
+      <div><span class="lbl">🕋 Jami qazo qarzi (ta)</span><input id="nT" type="number" inputmode="numeric" min="0" value="${N.qazo_total || ""}" placeholder="ixtiyoriy"></div></div>
+    <p class="note" style="margin:8px 2px 0">«Jami qazo qarzi» kiritilsa, qancha qolgani va taxminan qachon tugashi hisoblanadi.</p>
+    <div class="acts"><button class="btn" id="nSave">Saqlash</button></div>`);
+  $("#nSave").onclick = async () => {
+    // "hozir qaysi betda" — o'qilgan jami betlarga qarab boshlang'ich bet qayta hisoblanadi
+    const pos = +$("#nS").value || 1, total = d.quran.total || 0;
+    const start = (((pos - 1 - total) % 604) + 604) % 604 + 1;
+    try { await api("/fapi/norms", { user:d.user, quran_pages:$("#nQ").value, qazo_per_day:$("#nZ").value, qazo_total:$("#nT").value, quran_start:start });
+      closeSheet(); toast("Saqlandi"); render(); } catch(e){ toast(e.message); }
+  };
+}
+
+/* ---------------- Maqsadlar ---------------- */
+async function renderGoals(){
+  const d = await api(`/fapi/goals?period=${S.gPeriod}&offset=${S.gOff}`);
+  const reached = d.items.filter(g => g.progress >= g.target).length;
+  $("#app").innerHTML = header("Maqsadlar", d.items.length ? `${reached} / ${d.items.length} ta maqsadga erishildi` : "Hafta va oy uchun maqsadlar") + `
+    <div class="seg"><button data-gp="week" aria-pressed="${S.gPeriod === "week"}">Hafta</button><button data-gp="month" aria-pressed="${S.gPeriod === "month"}">Oy</button></div>
+    <div class="pnav"><button id="gPrev" aria-label="Oldingi">‹</button><b>${S.gOff === 0 ? (S.gPeriod === "week" ? "Shu hafta" : "Shu oy") + " · " : ""}${esc(d.label)}</b><button id="gNext" aria-label="Keyingi" ${S.gOff === 0 ? "disabled style='opacity:.3'" : ""}>›</button></div>
+    ${d.items.length ? d.items.map(g => `<div class="card goal ${who(g.owner)} ${g.progress >= g.target ? "reached" : ""}">
+        <div class="top"><div><div class="t">${g.progress >= g.target ? "🏆 " : ""}${esc(g.title)}</div><div class="meta">${tagHtml(g.owner)}</div></div>
+          <button class="ico" data-gedit="${g.id}" aria-label="O‘zgartirish" style="width:34px;height:34px;font-size:15px">✏️</button></div>
+        <div class="bar"><i style="width:${g.pct}%"></i></div>
+        <div class="row"><span><b>${g.progress}</b> / ${g.target}${g.unit ? " " + esc(g.unit) : ""} <span style="color:var(--ink-3)">· ${g.pct}%</span></span>
+          ${S.gOff === 0 ? `<div class="step"><button data-gd="${g.id}" data-v="-1" aria-label="Kamaytirish">−</button><button class="plus" data-gd="${g.id}" data-v="1" aria-label="Qo‘shish">+</button></div>` : ""}</div></div>`).join("")
+      : `<div class="empty"><b>Maqsad yo‘q</b>${S.gOff === 0 ? "Masalan: «Haftada 3 marta birga sayr», «Oyda 4 ta kitob o‘qish»." : "Bu davrda maqsad qo‘yilmagan."}</div>`}
+    <p class="note">«+» bosganda maqsadga bir qadam yaqinlashasiz. Maqsadga yetganda turmush o‘rtog‘ingizga xabar boradi.</p>`;
+  bindHeader();
+  document.querySelectorAll("[data-gp]").forEach(b => b.onclick = () => { S.gPeriod = b.dataset.gp; S.gOff = 0; haptic(); render(); });
+  $("#gPrev").onclick = () => { S.gOff++; render(); };
+  $("#gNext").onclick = () => { if (S.gOff) { S.gOff--; render(); } };
+  document.querySelectorAll("[data-gd]").forEach(b => b.onclick = async () => {
+    try { await api("/fapi/goal", { id:+b.dataset.gd, delta:+b.dataset.v }); haptic(+b.dataset.v > 0 ? "medium" : "light"); render(); } catch(e){ toast(e.message); }
+  });
+  document.querySelectorAll("[data-gedit]").forEach(b => b.onclick = () => openGoal(d.items.find(g => g.id === +b.dataset.gedit)));
+  if (S.gOff === 0) fab("＋ Maqsad", () => openGoal(null));
+}
+function openGoal(g){
+  let owner = g ? ownerKey(g.owner) : "both";
+  const el = sheet(`<h3>${g ? "Maqsadni o‘zgartirish" : (S.gPeriod === "week" ? "Haftalik maqsad" : "Oylik maqsad")}<button data-close aria-label="Yopish">✕</button></h3>
+    <input id="gT" maxlength="150" placeholder="Masalan: Kitob o‘qish" value="${esc(g ? g.title : "")}">
+    <div class="two"><div><span class="lbl">Nechta / necha marta</span><input id="gN" type="number" inputmode="numeric" min="1" value="${g ? g.target : ""}" placeholder="10"></div>
+      <div><span class="lbl">Birligi (ixtiyoriy)</span><input id="gU" maxlength="30" value="${esc(g ? g.unit : "")}" placeholder="bet, marta, km"></div></div>
+    <span class="lbl">Kimniki</span>
+    <div class="seg" style="margin:0">${ownerOpts().map(([k, l]) => `<button data-o="${k}" aria-pressed="${owner === k}">${l}</button>`).join("")}</div>
+    <div class="acts">${g ? `<button class="btn danger" id="gDel">O‘chirish</button>` : ""}<button class="btn" id="gSave">Saqlash</button></div>`);
+  el.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { owner = b.dataset.o; el.querySelectorAll("[data-o]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  $("#gSave").onclick = async () => {
+    try { await api("/fapi/goal", { id:g ? g.id : null, title:$("#gT").value, target:$("#gN").value, unit:$("#gU").value, owner, period:S.gPeriod }); closeSheet(); haptic("medium"); render(); }
+    catch(e){ toast(e.message); }
+  };
+  if (g) $("#gDel").onclick = async () => { if (await confirmBox("Maqsad o‘chirilsinmi?")) { await api("/fapi/goal", { id:g.id, delete:true }); closeSheet(); render(); } };
+}
+
+/* ---------------- Xarid ---------------- */
+async function renderShop(){
+  const d = await api("/fapi/shop");
+  const need = d.items.filter(x => !x.bought), got = d.items.filter(x => x.bought);
+  $("#app").innerHTML = header("Xarid ro‘yxati", need.length ? `${need.length} ta narsa olish kerak` : "Hammasi olingan") + `
+    <div class="add"><textarea id="sT" rows="1" placeholder="Non, sut, olma… (har qatorda bittadan)"></textarea><button class="btn" id="sAdd">Qo‘shish</button></div>
+    ${need.length ? `<div class="list shop">${need.map(x => `<div class="item"><button class="chk" data-buy="${x.id}" aria-label="Olindi"></button>
+        <div class="body"><div class="t">${esc(x.title)}</div><div class="who">${x.by === S.me.id ? "men qo‘shdim" : esc(nameOf(x.by)) + " qo‘shdi"}</div></div>
+        <button data-sdel="${x.id}" aria-label="O‘chirish" style="color:var(--ink-3);padding:6px">✕</button></div>`).join("")}</div>`
+      : `<div class="empty"><b>Ro‘yxat bo‘sh</b>Kerakli narsani yozing — turmush o‘rtog‘ingizga ham ko‘rinadi.</div>`}
+    ${got.length ? `<h2>Olinganlar <small style="color:var(--ink-3);font-weight:400">· oxirgi 7 kun</small></h2>
+      <div class="list shop">${got.map(x => `<div class="item done"><button class="chk" data-unbuy="${x.id}" aria-label="Qaytarish">✓</button>
+        <div class="body"><div class="t">${esc(x.title)}</div><div class="who">${x.bought_by === S.me.id ? "men oldim" : esc(nameOf(x.bought_by)) + " oldi"} · ${esc((x.bought_at || "").slice(5).replace("-", ".").replace(" ", ", "))}</div></div></div>`).join("")}</div>
+      <button class="btn ghost" id="sClear" style="width:100%">Olinganlarni tozalash</button>` : ""}
+    <p class="note">Yangi narsa qo‘shilganda turmush o‘rtog‘ingizga bot orqali xabar boradi.</p>`;
+  bindHeader();
+  const ta = $("#sT"); ta.oninput = () => { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; };
+  $("#sAdd").onclick = async () => {
+    try { const r = await api("/fapi/shop", { text:ta.value }); haptic("medium"); toast(`${r.added} ta qo‘shildi`); render(); } catch(e){ toast(e.message); }
+  };
+  document.querySelectorAll("[data-buy]").forEach(b => b.onclick = async () => { await api("/fapi/shop", { id:+b.dataset.buy, bought:true }); haptic("medium"); render(); });
+  document.querySelectorAll("[data-unbuy]").forEach(b => b.onclick = async () => { await api("/fapi/shop", { id:+b.dataset.unbuy, bought:false }); render(); });
+  document.querySelectorAll("[data-sdel]").forEach(b => b.onclick = async () => { await api("/fapi/shop", { id:+b.dataset.sdel, delete:true }); render(); });
+  const c = $("#sClear"); if (c) c.onclick = async () => { await api("/fapi/shop", { clear_bought:true }); render(); };
+}
+
+/* ---------------- Natija ---------------- */
+async function renderStats(){
+  const d = await api(`/fapi/stats?period=${S.sPeriod}&offset=${S.sOff}`);
+  const mx = Math.max(1, ...d.days.map(x => x.total));
+  const person = p => `<div class="card person"><div class="av ${who(p.id)}">${esc((p.name || "?")[0])}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(label(p.id))}</div><div class="sub">${p.own_done}/${p.own} o‘z vazifasi · jami bajardi: ${p.did}</div>
+        <div class="sub">🔥 ${p.streak} kun ketma-ket to‘liq bajarildi</div>
+        ${p.spirit ? `<div class="sprow">${p.spirit.quran_need ? `<span>📖 ${p.spirit.quran}/${p.spirit.quran_need} bet</span>` : p.spirit.quran ? `<span>📖 ${p.spirit.quran} bet</span>` : ""}${p.spirit.qazo_need ? `<span>🕋 ${p.spirit.qazo}/${p.spirit.qazo_need}</span>` : p.spirit.qazo ? `<span>🕋 ${p.spirit.qazo}</span>` : ""}${p.spirit.book_pages ? `<span>📚 ${p.spirit.book_pages} bet</span>` : ""}${p.spirit.books_done ? `<span>📗 ${p.spirit.books_done} kitob</span>` : ""}</div>` : ""}</div>
+      <div class="big"><b>${p.rate == null ? "—" : p.rate + "%"}</b><small>bajarilish</small></div></div>`;
+  $("#app").innerHTML = header("Natija", esc(d.label)) + `
+    <div class="seg"><button data-sp="week" aria-pressed="${S.sPeriod === "week"}">Hafta</button><button data-sp="month" aria-pressed="${S.sPeriod === "month"}">Oy</button></div>
+    <div class="pnav"><button id="sPrev" aria-label="Oldingi">‹</button><b>${S.sOff === 0 ? (S.sPeriod === "week" ? "Shu hafta" : "Shu oy") : esc(d.label)}</b><button id="sNext" aria-label="Keyingi" ${S.sOff === 0 ? "disabled style='opacity:.3'" : ""}>›</button></div>
+    <div class="kpis"><div class="kpi"><b>${d.rate == null ? "—" : d.rate + "%"}</b><span>umumiy bajarilish (${d.done}/${d.total})</span></div>
+      <div class="kpi"><b>${d.common.rate == null ? "—" : d.common.rate + "%"}</b><span>umumiy vazifalar (${d.common.done}/${d.common.total})</span></div>
+      <div class="kpi"><b>${d.goals.reached}/${d.goals.total}</b><span>maqsadga erishildi</span></div>
+      <div class="kpi"><b>${Math.max(0, ...d.people.map(p => p.streak))}</b><span>eng uzun zanjir, kun</span></div></div>
+    ${d.people.map(person).join("")}
+    ${d.days.length ? `<div class="card"><b>Kunlar bo‘yicha</b><p class="note" style="margin:2px 0 0">Kulrang — rejadagi, yashil — bajarilgan vazifalar</p>
+      <div class="bars">${d.days.map(x => `<div title="${x.label}: ${x.done}/${x.total}"><div class="col" style="height:${Math.max(4, x.total * 100 / mx)}%"><i style="height:${x.total ? x.done * 100 / x.total : 0}%"></i></div><span>${d.days.length <= 7 ? x.wd : (+x.label.split(".")[0] % 5 === 1 ? x.label.split(".")[0] : "")}</span></div>`).join("")}</div></div>` : ""}
+    ${d.missed.length ? `<div class="card"><b>Ko‘p qolib ketayotganlar</b>${d.missed.map(x => `<div class="rowx"><span>${esc(x.title)}</span><span style="color:var(--bad)">${x.n} marta</span></div>`).join("")}</div>` : ""}
+    <p class="note">📖 Qur’on va 🕋 qazo — o‘qilgan / me’yor bo‘yicha kerak bo‘lgani, 📚 — kitoblardan o‘qilgan betlar. Bajarilish — o‘zingizga tegishli vazifalar bo‘yicha. Umumiy vazifani kim belgilasa, «jami bajardi»ga o‘sha odamga qo‘shiladi. Zanjir — o‘z va umumiy vazifalaringiz to‘liq bajarilgan ketma-ket kunlar.</p>`;
+  bindHeader();
+  document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.sPeriod = b.dataset.sp; S.sOff = 0; haptic(); render(); });
+  $("#sPrev").onclick = () => { S.sOff++; render(); };
+  $("#sNext").onclick = () => { if (S.sOff) { S.sOff--; render(); } };
+}
+
+/* ---------------- Sozlamalar ---------------- */
+function openSettings(){
+  let emo = S.me.emoji || "";
+  const E = ["", "🌿", "🌸", "☀️", "🌙", "⭐", "💙", "🌷", "🏡"];
+  const el = sheet(`<h3>Sozlamalar<button data-close aria-label="Yopish">✕</button></h3>
+    <span class="lbl" style="margin-top:0">Ismingiz (ilovada va xabarlarda)</span><input id="xN" maxlength="40" value="${esc(S.me.name)}">
+    <span class="lbl">Belgi</span><div class="emos">${E.map(x => `<button data-e="${x}" aria-pressed="${emo === x}">${x || "—"}</button>`).join("")}</div>
+    <div class="two"><div ${isMgr() ? 'style="display:none"' : ""}><span class="lbl">☀️ Ertalabki reja</span><input id="xM" type="time" value="${S.me.morning}"></div>
+      <div><span class="lbl">🌙 ${isMgr() ? "Oila kuni yakuni" : "Kun yakuni"}</span><input id="xE" type="time" value="${S.me.evening}"></div></div>
+    <span class="lbl">⏰ Vazifa eslatmasi</span>
+    <select id="xB">${[[0,"Aynan vaqtida"],[5,"5 daqiqa oldin"],[10,"10 daqiqa oldin"],[15,"15 daqiqa oldin"],[30,"30 daqiqa oldin"],[60,"1 soat oldin"]].map(([v, l]) => `<option value="${v}" ${S.me.before === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+    <p class="note" style="margin-top:10px">Har kim o‘z vaqtini o‘zi tanlaydi. Ertalab — bugungi reja, kechqurun — bajarilganlar va ertangi kun.</p>
+    <div class="acts"><button class="btn" id="xSave">Saqlash</button></div>`);
+  el.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { emo = b.dataset.e; el.querySelectorAll("[data-e]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  $("#xSave").onclick = async () => {
+    try { await api("/fapi/settings", { name:$("#xN").value, emoji:emo, morning:$("#xM").value, evening:$("#xE").value, before:+$("#xB").value });
+      Object.assign(S.me, { name:$("#xN").value.trim() || S.me.name, emoji:emo, morning:$("#xM").value, evening:$("#xE").value, before:+$("#xB").value });
+      const m = S.members.find(x => x.id === S.me.id); if (m) m.name = S.me.name;
+      closeSheet(); toast("Saqlandi"); render(); } catch(e){ toast(e.message); }
+  };
+}
+
+/* ---------------- Namuna rejimi (brauzerda ko‘rish uchun) ---------------- */
+const D = (() => {
+  const t = iso(new Date()), me = 1, sp = 2;
+  return { me, sp, today:t, next:100,
+    members:[{ id:me, name:"Shaxboz", emoji:"🌿" }, { id:sp, name:"Madina", emoji:"🌸" }],
+    set:{ morning:"07:00", evening:"21:00", before:10 },
+    tasks:[{ id:1, title:"Bomdod va tilovat", owner:me, time:"05:30", repeat:"daily", days:[], start:addDays(t, -20), note:"" },
+      { id:2, title:"Bolalarni maktabga olib borish", owner:me, time:"07:40", repeat:"weekdays", days:[], start:addDays(t, -20), note:"" },
+      { id:3, title:"Bozorlik", owner:sp, time:"11:00", repeat:"none", days:[], start:t, note:"Ro‘yxat «Xarid» bo‘limida" },
+      { id:4, title:"Oilaviy kechki ovqat va suhbat", owner:null, time:"19:30", repeat:"daily", days:[], start:addDays(t, -20), note:"" },
+      { id:5, title:"Bolalar bilan kitob o‘qish", owner:null, time:"20:30", repeat:"days", days:[0,2,4], start:addDays(t, -20), note:"" },
+      { id:6, title:"Kommunal to‘lovlar", owner:sp, time:null, repeat:"none", days:[], start:t, note:"" }],
+    done:{ [`1:${t}`]:me, [`2:${t}`]:me, [`3:${t}`]:sp },
+    goals:[{ id:1, title:"Kitob o‘qish", unit:"bet", target:150, progress:96, owner:me, period:"week" },
+      { id:2, title:"Birga sayr", unit:"marta", target:3, progress:3, owner:null, period:"week" },
+      { id:3, title:"Sport", unit:"marta", target:4, progress:1, owner:sp, period:"week" },
+      { id:4, title:"Qur’on xatmi", unit:"pora", target:30, progress:21, owner:null, period:"month" }],
+    sp_:{ [me]:{ norms:{ quran_pages:5, qazo_per_day:5, qazo_total:1800, quran_start:1 }, today:{ quran:3, qazo:5 }, qtotal:243, ztotal:560,
+        books:[{ id:301, title:"O‘tkan kunlar", author:"Abdulla Qodiriy", pages:384, current:212, status:"reading", started:addDays(t, -12), due:addDays(t, 8), tr:18, pace:14.3, st:"behind" },
+          { id:302, title:"Saodat asri qissalari", author:"Ahmad Lutfiy Qozonchi", pages:256, current:40, status:"reading", started:addDays(t, -2), due:addDays(t, 20), tr:12, pace:13.3, st:"ahead" },
+          { id:303, title:"Boburnoma", author:"Zahiriddin Muhammad Bobur", pages:480, current:0, status:"want" },
+          { id:304, title:"Mahzun bo‘lma", author:"Oiz al-Qarniy", pages:420, current:0, status:"want" },
+          { id:305, title:"Ota", author:"Hamdam", pages:180, current:180, status:"done", finished:addDays(t, -9) }] },
+      [sp]:{ norms:{ quran_pages:10, qazo_per_day:3, qazo_total:900, quran_start:120 }, today:{ quran:10, qazo:1 }, qtotal:610, ztotal:310,
+        books:[{ id:311, title:"Baxtiyor oila", author:"Shayx Muhammad Sodiq", pages:300, current:150, status:"reading", started:addDays(t, -10), due:addDays(t, 10), tr:15, pace:15, st:"ontrack" },
+          { id:312, title:"Ibodati islomiya", author:"Maqsudiy", pages:200, current:0, status:"want" }] } },
+    shop:[{ id:1, title:"Non", by:sp, bought:false }, { id:2, title:"Sut 2 litr", by:sp, bought:false }, { id:3, title:"Olma", by:me, bought:false },
+      { id:4, title:"Guruch", by:me, bought:true, bought_by:sp, bought_at:"2026-10-30 18:20" }] };
+})();
+function occurs(t, day){
+  if (day < t.start) return false;
+  if (t.repeat === "none") return day === t.start;
+  const w = (parse(day).getDay() + 6) % 7;
+  return t.repeat === "daily" || (t.repeat === "weekdays" && w < 5) || (t.repeat === "days" && t.days.includes(w));
+}
+const RL = t => t.repeat === "daily" ? "har kuni" : t.repeat === "weekdays" ? "ish kunlari" : t.repeat === "days" ? t.days.map(i => WD[i]).join(", ") : "";
+function demo(path, b){
+  const w = x => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(x))), 120));
+  const [p, qs] = path.split("?"), q = new URLSearchParams(qs || "");
+  const own = k => k === "me" ? D.me : k === "spouse" ? D.sp : null;
+  const MGR = /role=manager/.test(location.search);
+  if (p === "/fapi/me") return w(MGR ? { me:{ id:9, name:"Ota", emoji:"", ...D.set, evening:"21:30" }, role:"manager", spouse:null, members:D.members, managers:[{ id:9, name:"Ota" }], norms_by_manager:true, today:D.today }
+    : { me:{ id:D.me, name:D.members[0].name, emoji:D.members[0].emoji, ...D.set }, role:"member", spouse:D.sp, members:D.members, managers:[{ id:9, name:"Ota" }], norms_by_manager:true, today:D.today });
+  if (p === "/fapi/spirit") { const u = +q.get("user"), R = D.sp_[u], n = R.norms;
+    const week = Array.from({ length:7 }, (_, i) => { const day = addDays(D.today, i - 6); return { day, wd:WD[(parse(day).getDay() + 6) % 7], quran: i === 6 ? R.today.quran : [5,6,3,5,8,5,0][i] * (u === D.me ? 1 : 2), qazo: i === 6 ? R.today.qazo : [5,5,2,5,5,4,0][i] }; });
+    const reading = R.books.filter(b => b.status === "reading").map(b => { const left = b.pages - b.current, dl = Math.round((parse(b.due) - parse(D.today)) / 864e5) + 1;
+      return { ...b, left, days_left:dl, need_per_day:Math.ceil(left / dl), today_read:b.tr, pace:b.pace, eta:addDays(D.today, Math.ceil(left / b.pace) - 1), state:b.st, pct:Math.round(b.current * 100 / b.pages), overdue:false }; });
+    return w({ user:u, name:nameOf(u), norms:n, today:R.today, quran:{ pos:(n.quran_start - 1 + R.qtotal) % 604 + 1, xatm:Math.floor((n.quran_start - 1 + R.qtotal) / 604), total:R.qtotal },
+      qazo:{ done_total:R.ztotal, left:n.qazo_total - R.ztotal, eta:addDays(D.today, Math.ceil((n.qazo_total - R.ztotal) / n.qazo_per_day) - 1) },
+      books:{ reading, want:R.books.filter(b => b.status === "want"), done:R.books.filter(b => b.status === "done") }, week, can_edit: MGR || u === D.me, can_norms: MGR }); }
+  if (p === "/fapi/spirit/log") { const R = D.sp_[b.user]; const v = b.value != null ? +b.value : Math.max(0, R.today[b.kind] + b.delta); R[b.kind === "quran" ? "qtotal" : "ztotal"] += v - R.today[b.kind]; R.today[b.kind] = v; return w({ ok:true }); }
+  if (p === "/fapi/norms") { Object.assign(D.sp_[b.user].norms, { quran_pages:+b.quran_pages || 0, qazo_per_day:+b.qazo_per_day || 0, qazo_total:+b.qazo_total || 0, quran_start:b.quran_start }); return w({ ok:true }); }
+  if (p === "/fapi/book") { const all = [...D.sp_[D.me].books, ...D.sp_[D.sp].books]; const bk = all.find(x => x.id === b.id);
+    if (b.delete) { for (const k of [D.me, D.sp]) D.sp_[k].books = D.sp_[k].books.filter(x => x.id !== b.id); }
+    else if (b.page != null) { bk.tr += +b.page - bk.current; bk.current = Math.min(bk.pages, +b.page); if (bk.current >= bk.pages) { bk.status = "done"; bk.finished = D.today; return w({ ok:true, done:true }); } }
+    else if (b.finish) Object.assign(bk, { status:"done", finished:D.today, current:bk.pages });
+    else if (b.start) Object.assign(bk, { status:"reading", pages:+b.pages || bk.pages, due:b.due || addDays(D.today, 13), current:0, tr:0, pace:0.1, st:"ontrack", started:D.today });
+    else if (b.id) Object.assign(bk, { title:b.title, author:b.author, pages:+b.pages, due:b.due });
+    else D.sp_[b.user].books.push({ id:D.next++, title:b.title, author:b.author, pages:+b.pages || null, current:+b.current || 0, status:b.status, due:b.due || addDays(D.today, 13), tr:0, pace:1, st:"ontrack" });
+    return w({ ok:true }); }
+  if (p === "/fapi/day") { const day = q.get("d"), dd = parse(day);
+    const items = D.tasks.filter(t => occurs(t, day)).sort((a, b) => (a.time || "99") < (b.time || "99") ? -1 : 1)
+      .map(t => ({ ...t, repeat_label:RL(t), done: D.done[`${t.id}:${day}`] ? { by:D.done[`${t.id}:${day}`] } : null }));
+    return w({ day, items, is_today: day === D.today, label:`${["Yakshanba","Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba"][dd.getDay()]}, ${dd.getDate()}-${MONTHS[dd.getMonth()+1]}` }); }
+  if (p === "/fapi/done") { const k = `${b.task_id}:${b.day}`; if (b.done) D.done[k] = D.me; else delete D.done[k]; return w({ ok:true }); }
+  if (p === "/fapi/task") { if (b.delete) { D.tasks = D.tasks.filter(t => t.id !== b.id); return w({ ok:true }); }
+    if (!b.title || b.title.trim().length < 2) return Promise.reject(new Error("Vazifani yozing."));
+    const x = { title:b.title.trim(), owner:own(b.owner), time:b.time || null, repeat:b.repeat, days:b.days, start:b.date, note:b.note };
+    if (b.id) Object.assign(D.tasks.find(t => t.id === b.id), x); else D.tasks.push({ id:D.next++, ...x }); return w({ ok:true }); }
+  if (p === "/fapi/goals") { const per = q.get("period"), off = +q.get("offset");
+    const items = off ? [] : D.goals.filter(g => g.period === per).map(g => ({ ...g, pct:Math.min(100, Math.round(g.progress * 100 / g.target)) }));
+    return w({ period:per, label: per === "week" ? "26-oktabr – 1-noyabr" : "Oktabr 2026", items }); }
+  if (p === "/fapi/goal") { const g = D.goals.find(x => x.id === b.id);
+    if (b.delete) D.goals = D.goals.filter(x => x.id !== b.id); else if (b.delta != null) g.progress = Math.max(0, g.progress + b.delta);
+    else { const x = { title:b.title, target:+b.target, unit:b.unit, owner:own(b.owner) }; if (g) Object.assign(g, x); else D.goals.push({ id:D.next++, progress:0, period:b.period, ...x }); }
+    return w({ ok:true }); }
+  if (p === "/fapi/shop" && !b) return w({ items:[...D.shop].sort((a, c) => a.bought - c.bought) });
+  if (p === "/fapi/shop") { if (b.clear_bought) D.shop = D.shop.filter(x => !x.bought);
+    else if (b.id && b.delete) D.shop = D.shop.filter(x => x.id !== b.id);
+    else if (b.id) Object.assign(D.shop.find(x => x.id === b.id), { bought:b.bought, bought_by:D.me, bought_at:"2026-10-31 17:05" });
+    else { const L = b.text.split("\n").map(s => s.trim()).filter(s => s.length > 1); L.forEach(t => D.shop.unshift({ id:D.next++, title:t, by:D.me, bought:false })); return w({ ok:true, added:L.length }); }
+    return w({ ok:true }); }
+  if (p === "/fapi/stats") { const per = q.get("period"), n = per === "week" ? 6 : 31;
+    const days = Array.from({ length:n }, (_, i) => { const day = addDays(D.today, i - n + 1), dd = parse(day), tot = D.tasks.filter(t => occurs(t, day)).length || 3;
+      return { day, wd:WD[(dd.getDay() + 6) % 7], label:`${dd.getDate()}.${String(dd.getMonth()+1).padStart(2,"0")}`, total:tot, done:Math.max(0, tot - (i * 7 % 3)) }; });
+    return w({ label: per === "week" ? "26-oktabr – 1-noyabr" : "Oktabr 2026", days, total:days.reduce((a, x) => a + x.total, 0), done:days.reduce((a, x) => a + x.done, 0), rate:82,
+      people:[{ id:D.me, name:"Shaxboz", own:24, own_done:21, did:30, streak:4, rate:88, spirit:{ quran:31, quran_need:35, qazo:33, qazo_need:35, book_pages:96, books_done:1 } },
+        { id:D.sp, name:"Madina", own:12, own_done:11, did:19, streak:9, rate:92, spirit:{ quran:70, quran_need:70, qazo:19, qazo_need:21, book_pages:105, books_done:0 } }],
+      common:{ total:14, done:11, rate:79 }, missed:[{ title:"Bolalar bilan kitob o‘qish", n:2 }, { title:"Bomdod va tilovat", n:1 }], goals:{ total:3, reached:1 } }); }
+  if (p === "/fapi/settings") { Object.assign(D.set, { morning:b.morning, evening:b.evening, before:b.before }); D.members[0].name = b.name; D.members[0].emoji = b.emoji; return w({ ok:true }); }
+  return w({});
+}
+
+(async function boot(){
+  try {
+    const m = await api("/fapi/me");
+    Object.assign(S, { me:m.me, role:m.role, spouse:m.spouse, members:m.members, managers:m.managers || [], normsByMgr:m.norms_by_manager, today:m.today });
+  } catch(e){
+    $("#app").innerHTML = `<div class="hdr"><div><h1>Oilaviy reja</h1></div></div><div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return;
+  }
+  render();
+})();
+</script>
+</body>
+</html>
