@@ -552,6 +552,7 @@ details.cdet>summary::-webkit-details-marker{display:none}.cdet .cbody{padding:8
 .recex{font:12.5px/1.5 ui-monospace,monospace;background:var(--paper);border:1px dashed var(--mist);border-radius:10px;padding:8px 10px;margin:0 0 8px;white-space:pre-wrap;color:var(--ink-2)}
 .recagein{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;margin:0 0 8px}.recagein input{width:64px;margin:0;text-align:center}
 .recadd summary{font-weight:600;cursor:pointer}
+.autotp{border:1.5px solid #FFD2A1}.hwsave.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
 .doppi{width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:4px;border:1.5px solid #fff;box-shadow:0 0 0 1px #FFD2A1}
 .ustozh{display:flex;align-items:center;gap:12px;margin:12px 2px 4px}.ustozh img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 0 0 2px #FFB870;flex:none}.ustozh b{display:block;font-size:16px}.ustozh span{font-size:13px;color:var(--ink-2)}.linkbtn.danger{color:var(--pom);margin-top:12px;display:block}
 .cmdlist .arow2:first-child{border-top:0}.cmdlist code{font-size:14px;font-weight:600;color:#B35800;user-select:all}
@@ -1895,11 +1896,33 @@ async function renderTopics(){
       return ks.length ? `<h2>${h}</h2>${ks.map(card).join("")}` : ""; }).join("") + d.kinds.filter(k => !used.has(k.key)).map(card).join("");
   v.innerHTML = `<div class="top"><button class="back" id="tpBack">‹ ${hubLabel("tools")}</button><h2 style="margin:0 0 2px">Mavzular</h2>
       <p class="note" style="margin:0 0 10px">${esc(g.title)}: bot xabarlarining har bir turi qaysi mavzuga yuborilishini tanlang. General ota-onalar suhbatiga qoladi.</p></div>
-    ${d.topics.length ? "" : `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>Bot bu guruhda hali birorta mavzuni ko‘rmagan. Guruhda «Topics» (mavzular) yoqilgan bo‘lsa, har bir kerakli mavzuga bitta xabar yozing — ular shu yerda chiqadi.</div></div>`}
+    ${topicStatus(d.bot || {}, d.topics.length)}
+    <section class="tcard autotp"><b>✨ Mavzularni bot o‘zi yaratsin</b>
+      <p class="tnote" style="margin:4px 0 8px">Bir bosishda guruhda ${(d.auto || []).map(esc).join(", ")} mavzulari ochiladi va xabarlar o‘zi o‘sha joyga yo‘naltiriladi. Shu nomli mavzu bor bo‘lsa — o‘sha ishlatiladi, yangisi ochilmaydi.</p>
+      <div class="hwrow"><button class="hwsave" id="tpCreate" ${d.bot && d.bot.manage_topics === false ? "disabled" : ""}>Yaratish — ${esc(g.title)}</button>
+      ${S.me.director ? `<button class="hwsave ghost" id="tpCreateAll">Barcha sinflarda</button>` : ""}</div>
+      <div id="tpRes"></div></section>
     ${sections}
     <p class="note">Ro‘yxatda kerakli mavzu bo‘lmasa: guruhda o‘sha mavzuni oching va bitta xabar yozing. Yoki mavzu ichida faqat buyruqning o‘zini yozing (qavssiz):</p>
     <div class="tcard cmdlist">${[["/vazifalar","natija, eslatma, kunlik va oylik — hammasi"],["/natijalar","20:00 dagi kunlik natija"],["/eslatma","topshirish eslatmalari"],["/kunlik","kunlik hisobot"],["/oylik_hisobot","oylik hisobot"],["/sertifikatlar","oy g‘oliblari sertifikatlari"],["/davomat","kelmaganlar ro‘yxati"],["/dars","jonli dars jarayoni"],["/muhim","qolgan xabarlar"]].map(([c, t]) => `<div class="arow2"><code>${c}</code><span class="tnote">${t}</span></div>`).join("")}</div>`;
   $("#tpBack").onclick = () => { S.tab = hubBack("tools"); render(); };
+  $("#tpCreate").onclick = async () => {
+    $("#tpCreate").disabled = true;
+    try { const r = await api("/api/topics/create", { method:"POST", body:{ group_id:g.id } }); haptic("medium");
+      toast(r.made.length ? `Yaratildi: ${r.made.join(", ")}` : "Mavzular tayyor — yangisi kerak emas"); renderTopics(); }
+    catch(e){ toast(e.message); $("#tpCreate").disabled = false; }
+  };
+  const ca = $("#tpCreateAll");
+  if (ca) ca.onclick = async () => {
+    if (!(await confirmBox("Barcha sinf guruhlarida kerakli mavzular yaratilsinmi?"))) return;
+    ca.disabled = true; ca.textContent = "⏳ Yaratilmoqda…";
+    try { const r = await api("/api/topics/create", { method:"POST", body:{ all:true } }); haptic("medium");
+      const ok = r.items.filter(x => x.ok), bad = r.items.filter(x => !x.ok);
+      $("#tpRes").innerHTML = `<p class="tnote" style="margin:10px 0 4px"><b>✅ ${ok.length} ta guruhda tayyor</b>${bad.length ? `, <b class="rt">${bad.length} tasida bo‘lmadi:</b>` : ""}</p>
+        ${bad.map(x => `<div class="arow2"><span style="white-space:nowrap">${esc(x.title)}</span><span class="tnote">${esc(x.error)}</span></div>`).join("")}`;
+    } catch(e){ toast(e.message); }
+    ca.disabled = false; ca.textContent = "Barcha sinflarda";
+  };
   v.querySelectorAll("[data-tk]").forEach(sel => sel.onchange = async () => {
     const kind = sel.dataset.tk, val = sel.value === "" ? null : +sel.value;
     sel.disabled = true;
@@ -1908,6 +1931,13 @@ async function renderTopics(){
       toast(val == null ? `${t}: sukut bo‘yicha` : `${t} → ${name(val)}`); renderTopics(); }
     catch(e){ toast(e.message); renderTopics(); }
   });
+}
+function topicStatus(b, n){
+  if (b.forum === false) return `<div class="status lock" style="margin-bottom:12px"><i>!</i><div><b>Guruhda mavzular yoqilmagan.</b> Guruh sozlamalari → «Mavzular» (Topics) ni yoqing.</div></div>`;
+  if (b.sees_all === false) return `<div class="status lock" style="margin-bottom:12px"><i>!</i><div><b>Bot guruhdagi oddiy xabarlarni ko‘rmayapti</b> — shuning uchun mavzuga xabar yozsangiz ham bu yerda chiqmaydi.<br>
+    Yechim: guruh sozlamalari → <b>Administratorlar</b> → <b>Administrator qo‘shish</b> → botni tanlang va <b>«Mavzularni boshqarish»</b>ni yoqing. Shundan keyin pastdagi «Yaratish» tugmasini bosing.</div></div>`;
+  if (b.admin && b.manage_topics === false) return `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>Bot admin, lekin <b>«Mavzularni boshqarish»</b> huquqi yo‘q. Guruh sozlamalari → Administratorlar → bot → shu huquqni yoqing.</div></div>`;
+  return n ? "" : `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>Bot bu guruhda hali birorta mavzuni ko‘rmagan. Pastdagi «Yaratish» tugmasini bosing yoki kerakli mavzuga bitta xabar yozing.</div></div>`;
 }
 /* ---------------- Bosh koordinator: Hisobot ---------------- */
 async function renderRep(){
@@ -3487,8 +3517,11 @@ function demoApi(path, opts){
       ["cert","🏅 Sertifikatlar","Oy g‘oliblarining rasmli sertifikatlari",null],["att","📋 Davomat","Kelmagan bolalar ro‘yxati","main"],
       ["live","🟢 Dars jarayoni","Hozir qaysi dars ketyapti, tanaffus, uy vazifasi (jonli xabar)",null],["main","🔔 Qolgan xabarlar","Koordinator tayinlanishi va boshqa bot xabarlari",null]];
     return wait({ kinds:K.map(([key,title,desc,def]) => ({ key, title, desc, def, thread:D.tp[key] })),
-      topics:[{id:12,name:"Muhim xabarlar"},{id:15,name:"Vazifalar"},{id:18,name:"Davomat"},{id:21,name:"Savol-javob"}] });
+      topics:[{id:12,name:"Muhim xabarlar"},{id:15,name:"Vazifalar"},{id:18,name:"Davomat"},{id:21,name:"Savol-javob"}],
+      bot: window.__botAdmin ? { forum:true, admin:true, manage_topics:true, sees_all:true } : { forum:true, admin:false, manage_topics:false, sees_all:false },
+      auto:["📊 Vazifalar","📋 Davomat","🏅 Sertifikatlar","🟢 Dars jarayoni"] });
   }
+  if (p === "/api/topics/create") return wait(opts.body.all ? { items:[{ title:"5-A sinf", ok:true, made:["🏅 Sertifikatlar","🟢 Dars jarayoni"] },{ title:"7-B sinf", ok:false, error:"Botda «Mavzularni boshqarish» huquqi yo‘q." }] } : { ok:true, made:["🏅 Sertifikatlar","🟢 Dars jarayoni"], reused:["📊 Vazifalar","📋 Davomat"], kept:[] });
   if (p === "/api/topics") { D.tp[opts.body.kind] = opts.body.thread; return wait({ ok:true }); }
   if (p === "/api/class/overview") return wait({ items:(S.me.teacher_groups||[]).map((g,i) => ({ ...g, total:[28,25,27,22,9][i % 5], submitted:[21,18,9,20,4][i % 5] })) });
   if (p === "/api/dynamics") {
