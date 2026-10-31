@@ -78,6 +78,8 @@ CREATE TABLE IF NOT EXISTS habit_log (habit_id INTEGER NOT NULL, user_id BIGINT 
 CREATE TABLE IF NOT EXISTS excused (id {pk}, user_id BIGINT NOT NULL, d_from TEXT NOT NULL, d_to TEXT NOT NULL, note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS expenses (id {pk}, user_id BIGINT, amount BIGINT NOT NULL, category TEXT NOT NULL, method TEXT NOT NULL, title TEXT,
   day TEXT NOT NULL, shop_id INTEGER, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS quran_log (id {pk}, user_id BIGINT NOT NULL, day TEXT NOT NULL, p_from INTEGER NOT NULL, p_to INTEGER NOT NULL,
+  pages INTEGER NOT NULL, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS library (id {pk}, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, note TEXT, place TEXT,
   pos INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT);
 """
@@ -212,6 +214,7 @@ async def load_cache():
     for r in await db.fetch("SELECT * FROM tasks"):
         _tasks[r["id"]] = r
     await seed_defaults()
+    _cfg["weekly_time"] = await kv_get("weekly_time") or "14:00"
     await load_habits()
     await load_excused()
     for r in await db.fetch("SELECT task_id, day FROM skips WHERE day >= ?", d_iso(today() - timedelta(days=62))):
@@ -544,8 +547,21 @@ async def f_done(request, body):
     return {"ok": True}
 
 
+PERIODS = ("day", "week", "month", "year", "all")
+_first_day = [None]
+
+
 def period_bounds(period: str, offset: int = 0):
     t = today()
+    if period == "day":
+        d = t - timedelta(days=offset)
+        return d, d, f"{uz_day(d)}, {WD[d.weekday()].lower()}"
+    if period == "year":
+        y = t.year - offset
+        return date(y, 1, 1), date(y, 12, 31), f"{y}-yil"
+    if period == "all":
+        a = _first_day[0] or t
+        return a, t, f"Umumiy — {uz_day(a)} {a.year}dan"
     if period == "month":
         y, m = t.year, t.month - offset
         while m < 1:
@@ -657,9 +673,21 @@ async def f_shop_save(request, body):
     return {"ok": True, "added": len(added)}
 
 
+async def first_data_day() -> date:
+    best = today()
+    for sql in ("SELECT MIN(start_date) AS d FROM tasks", "SELECT MIN(day) AS d FROM spirit_log", "SELECT MIN(day) AS d FROM done",
+                "SELECT MIN(day) AS d FROM expenses", "SELECT MIN(day) AS d FROM book_log"):
+        r = await db.fetchrow(sql)
+        if r and r["d"]:
+            best = min(best, d_parse(r["d"]))
+    return max(best, today() - timedelta(days=3 * 366))
+
+
 @api
 async def f_stats(request, body):
-    period = request.query.get("period") if request.query.get("period") in ("week", "month") else "week"
+    period = request.query.get("period") if request.query.get("period") in PERIODS else "week"
+    if period == "all":
+        _first_day[0] = await first_data_day()
     start, end, label = period_bounds(period, max(0, int(request.query.get("offset") or 0)))
     last = min(end, today())
     dm = await done_map(start, last) if start <= last else {}
@@ -709,13 +737,7 @@ async def f_stats(request, body):
     for u, p in people.items():
         n = await norms_of(u)
         lg = await db.fetch("SELECT quran, qazo FROM spirit_log WHERE user_id=? AND day BETWEEN ? AND ?", u, d_iso(start), d_iso(last))
-        pages = 0
-        for b in await db.fetch("SELECT id, start_page FROM books WHERE user_id=?", u):
-            logs = await db.fetch("SELECT day, page FROM book_log WHERE book_id=? ORDER BY day", b["id"])
-            before = [x["page"] for x in logs if x["day"] < d_iso(start)]
-            inside = [x["page"] for x in logs if d_iso(start) <= x["day"] <= d_iso(last)]
-            if inside:
-                pages += max(0, max(inside) - (before[-1] if before else (b["start_page"] or 0)))
+        pages = sum(v for k, v in (await book_daily(u)).items() if d_iso(start) <= k <= d_iso(last))
         fin = (await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE user_id=? AND finished BETWEEN ? AND ?", u, d_iso(start), d_iso(last)))["n"]
         q, z = sum(x["quran"] for x in lg), sum(x["qazo"] for x in lg)
         p["fixed"] = await fixed_stats(u, start, last) if start <= last else []
@@ -727,9 +749,12 @@ async def f_stats(request, body):
                        "days": nd, "book_pages": pages, "books_done": fin}
     tot = sum(x["total"] for x in days)
     dn = sum(x["done"] for x in days)
-    g = await db.fetch("SELECT target, progress FROM goals WHERE period=? AND period_start=?", period, d_iso(start))
+    if period in ("week", "month"):
+        g = await db.fetch("SELECT target, progress FROM goals WHERE period=? AND period_start=?", period, d_iso(start))
+    else:
+        g = await db.fetch("SELECT target, progress FROM goals WHERE period_start BETWEEN ? AND ?", d_iso(start - timedelta(days=31)), d_iso(end))
     ex = await expense_summary(start, end)
-    return {"period": period, "label": label, "days": days, "people": list(people.values()),
+    return {"period": period, "label": label, "days": days, "people": list(people.values()), "start": d_iso(start), "end": d_iso(min(end, today())),
             "expenses": {k: ex[k] for k in ("total", "by_cat", "by_method", "by_user", "top", "count")}, "cats": EXP_CATS, "methods": EXP_METHODS,
             "books_done": [{"title": r["title"], "user": r["user_id"], "day": r["finished"]} for r in await db.fetch(
                 "SELECT title, user_id, finished FROM books WHERE finished BETWEEN ? AND ? ORDER BY finished", d_iso(start), d_iso(end))],
@@ -745,14 +770,54 @@ async def f_settings(request, body):
     m = _members[uid]
     name = " ".join(str(body.get("name") or "").split())[:40] or m.get("name") or "A’zo"
     emoji = str(body.get("emoji") or "")[:4]
-    morning = _hhmm(body.get("morning"), "Ertalabki vaqt", empty_ok=False)
+    await db.execute("UPDATE members SET name=?, emoji=? WHERE user_id=?", name, emoji, uid)
+    m.update({"name": name, "emoji": emoji})
+    return {"ok": True}
+
+
+# ---------------------------- Eslatma vaqtlari — faqat Menejer ----------------------------
+_cfg = {"weekly_time": "14:00"}
+
+
+@api
+async def f_reminders(request, body):
+    uid = request["uid"]
+    out = [{"id": u, "name": member_name(u), "role": "member", "morning": (_members.get(u) or {}).get("morning") or "07:00",
+            "evening": (_members.get(u) or {}).get("evening") or "21:00", "before": (_members.get(u) or {}).get("remind_before") or 0}
+           for u in FAMILY_IDS]
+    out += [{"id": u, "name": member_name(u), "role": "manager", "evening": (_members.get(u) or {}).get("evening") or "21:30"}
+            for u in MANAGER_IDS if u not in FAMILY_IDS]
+    return {"items": out, "weekly_time": _cfg["weekly_time"], "can_manage": can_manage(uid)}
+
+
+@api
+async def f_reminders_save(request, body):
+    """Menejer: {user, morning, evening, before} — bir kishiga; {weekly_time} — haftalik eslatma vaqti."""
+    uid = request["uid"]
+    if not can_manage(uid):
+        raise FamError("Eslatma vaqtlarini Menejer belgilaydi.", 403)
+    if body.get("weekly_time"):
+        wt = _hhmm(body.get("weekly_time"), "Haftalik eslatma vaqti", empty_ok=False)
+        _cfg["weekly_time"] = wt
+        await kv_set("weekly_time", wt)
+        return {"ok": True}
+    try:
+        person = int(body.get("user"))
+    except (TypeError, ValueError):
+        raise FamError("Kimga ekanini tanlang.")
+    if person not in ALL_IDS:
+        raise FamError("Kimga ekanini tanlang.")
+    m = _members[person]
     evening = _hhmm(body.get("evening"), "Kechki vaqt", empty_ok=False)
-    before = int(body.get("before") or 0)
-    if before not in (0, 5, 10, 15, 30, 60):
-        before = 0
-    await db.execute("UPDATE members SET name=?, emoji=?, morning=?, evening=?, remind_before=? WHERE user_id=?",
-                     name, emoji, morning, evening, before, uid)
-    m.update({"name": name, "emoji": emoji, "morning": morning, "evening": evening, "remind_before": before})
+    if person in FAMILY_IDS:
+        morning = _hhmm(body.get("morning"), "Ertalabki vaqt", empty_ok=False)
+        before = int(body.get("before") or 0)
+        if before not in (0, 5, 10, 15, 30, 60):
+            before = 0
+    else:
+        morning, before = m.get("morning") or "07:00", 0
+    await db.execute("UPDATE members SET morning=?, evening=?, remind_before=? WHERE user_id=?", morning, evening, before, person)
+    m.update({"morning": morning, "evening": evening, "remind_before": before})
     return {"ok": True}
 
 
@@ -797,16 +862,26 @@ async def norms_of(person) -> dict:
             "qazo_total": r.get("qazo_total") or 0, "quran_start": r.get("quran_start") or 1, "book_pages": r.get("book_pages") or 0}
 
 
+async def book_daily(person) -> dict:
+    """{kun: o'sha kuni barcha kitoblardan o'qilgan betlar} — bitta so'rov bilan (uzoq davr statistikasi uchun)."""
+    starts = {r["id"]: r["start_page"] or 0 for r in await db.fetch("SELECT id, start_page FROM books WHERE user_id=?", person)}
+    out: dict = {}
+    if not starts:
+        return out
+    prev = dict(starts)
+    for r in await db.fetch("SELECT l.book_id, l.day, l.page FROM book_log l JOIN books b ON b.id = l.book_id WHERE b.user_id=? "
+                            "ORDER BY l.book_id, l.day", person):
+        inc = max(0, r["page"] - prev.get(r["book_id"], 0))
+        prev[r["book_id"]] = max(prev.get(r["book_id"], 0), r["page"])
+        if inc:
+            out[r["day"]] = out.get(r["day"], 0) + inc
+    return out
+
+
 async def book_pages_between(person, a: date, b: date) -> int:
-    """Shu kunlarda barcha kitoblardan o'qilgan betlar (har kitob: oxirgi yozilgan bet − oldingi kundagi bet)."""
-    total = 0
-    for bk in await db.fetch("SELECT id, start_page FROM books WHERE user_id=?", person):
-        logs = await db.fetch("SELECT day, page FROM book_log WHERE book_id=? ORDER BY day", bk["id"])
-        before = [x["page"] for x in logs if x["day"] < d_iso(a)]
-        inside = [x["page"] for x in logs if d_iso(a) <= x["day"] <= d_iso(b)]
-        if inside:
-            total += max(0, max(inside) - (before[-1] if before else (bk["start_page"] or 0)))
-    return total
+    """Shu kunlarda barcha kitoblardan o'qilgan betlar."""
+    m = await book_daily(person)
+    return sum(v for k, v in m.items() if d_iso(a) <= k <= d_iso(b))
 
 
 async def spirit_day(person, d: date) -> dict:
@@ -864,10 +939,49 @@ async def books_of(person) -> dict:
 
 
 async def quran_state(person, n: dict) -> dict:
+    """Mushafdagi joy: oxirgi yozilgan betlardan keyingi bet; xatm — 604-betgacha yetib borilgan safar soni."""
     total = (await db.fetchrow("SELECT COALESCE(SUM(quran), 0) AS s FROM spirit_log WHERE user_id=?", person))["s"] or 0
+    logs = await db.fetch("SELECT p_from, p_to FROM quran_log WHERE user_id=? ORDER BY id", person)
+    if logs:
+        last = logs[-1]
+        xatm = sum(1 for r in logs if r["p_to"] == QURAN_PAGES or r["p_from"] > r["p_to"])
+        return {"pos": last["p_to"] % QURAN_PAGES + 1, "xatm": xatm, "total": total, "last": [last["p_from"], last["p_to"]]}
     start = n["quran_start"] or 1
     pos0 = start - 1 + total
-    return {"pos": pos0 % QURAN_PAGES + 1, "xatm": pos0 // QURAN_PAGES, "total": total}
+    return {"pos": pos0 % QURAN_PAGES + 1, "xatm": pos0 // QURAN_PAGES, "total": total, "last": None}
+
+
+def quran_pages(p_from: int, p_to: int) -> int:
+    return p_to - p_from + 1 if p_from <= p_to else (QURAN_PAGES - p_from + 1) + p_to
+
+
+async def quran_ranges(person, d: date) -> list:
+    return [{"id": r["id"], "from": r["p_from"], "to": r["p_to"], "pages": r["pages"]} for r in await db.fetch(
+        "SELECT id, p_from, p_to, pages FROM quran_log WHERE user_id=? AND day=? ORDER BY id", person, d_iso(d))]
+
+
+async def quran_add(uid, person, d: date, body) -> dict:
+    """Qur'on faqat «qaysi betlar» bilan yoziladi: {from, to} (to < from — 604-betdan o'tib boshidan davom etgan) yoki {range_id, delete}."""
+    if body.get("range_id"):
+        r = await db.fetchrow("SELECT * FROM quran_log WHERE id=? AND user_id=?", int(body["range_id"]), person)
+        if not r:
+            raise FamError("Yozuv topilmadi.", 404)
+        await db.execute("DELETE FROM quran_log WHERE id=?", r["id"])
+        await db.execute("UPDATE spirit_log SET quran=CASE WHEN quran > ? THEN quran - ? ELSE 0 END WHERE user_id=? AND day=?",
+                         r["pages"], r["pages"], person, r["day"])
+        return {"ok": True}
+    if body.get("from") in (None, "") or body.get("to") in (None, ""):
+        raise FamError("Qur’onning nechanchi betlarini o‘qiganingizni yozing (dan — gacha).")
+    a = _pint(body.get("from"), "Qaysi betdan", 1, QURAN_PAGES)
+    b = _pint(body.get("to"), "Qaysi betgacha", 1, QURAN_PAGES)
+    pages = quran_pages(a, b)
+    if pages > 120:
+        raise FamError("Bir yozuvda 120 betdan ko‘p bo‘lmasin — betlarni tekshiring.")
+    await db.execute("INSERT INTO quran_log(user_id, day, p_from, p_to, pages, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                     person, d_iso(d), a, b, pages, uid, now().strftime("%Y-%m-%d %H:%M"))
+    await db.execute("INSERT INTO spirit_log(user_id, day, quran) VALUES(?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET quran=spirit_log.quran + excluded.quran",
+                     person, d_iso(d), pages)
+    return {"ok": True, "pages": pages}
 
 
 async def qazo_state(person, n: dict) -> dict:
@@ -892,6 +1006,7 @@ async def f_spirit(request, body):
         week.append({"day": d_iso(d), "wd": WD_SHORT[d.weekday()], "quran": r.get("quran") or 0, "qazo": r.get("qazo") or 0})
     td = await spirit_day(person, t)
     td["books"] = await book_pages_between(person, t, t)
+    td["ranges"] = await quran_ranges(person, t)
     return {"user": person, "name": member_name(person), "norms": n, "today": td,
             "quran": await quran_state(person, n), "qazo": await qazo_state(person, n), "books": await books_of(person),
             "week": week, "can_edit": can_edit_person(uid, person), "can_norms": can_set_norms(uid, person)}
@@ -909,6 +1024,8 @@ async def f_spirit_log(request, body):
     d = _date(body.get("day"))
     if d > today():
         raise FamError("Kelajakdagi kunni belgilab bo‘lmaydi.")
+    if kind == "quran":
+        return await quran_add(uid, person, d, body)
     cur = (await spirit_day(person, d))[kind]
     if "value" in body:
         val = _pint(body.get("value"), "Soni", 0, 2000, 0)
@@ -1051,7 +1168,7 @@ async def spirit_lines(person, d: date, evening=False) -> list:
         unit = f" {x['unit']}" if x["unit"] else ""
         if x["excused"]:
             if evening and x["count"]:
-                out.append(f"{x['icon']} {esc(x['title'])}: {x['count']}{unit} (uzrli kun)")
+                out.append(f"{x['icon']} {esc(x['title'])}: {x['count']}{unit}")
             continue
         if evening:
             mark = " ✅" if x["count"] >= x["target"] else " ❗"
@@ -1126,7 +1243,9 @@ async def f_fixed(request, body):
     items = await fixed_state(person, d)
     reading = (await books_of(person))["reading"]
     ws = d - timedelta(days=d.weekday())
+    qs = await quran_state(person, await norms_of(person))
     return {"user": person, "day": d_iso(d), "items": items, "excused": is_excused(person, d) and (uid == person or is_manager(uid)),
+            "quran_pos": qs["pos"], "quran_ranges": await quran_ranges(person, d),
             "week": f"{uz_day(ws)} – {uz_day(ws + timedelta(days=6))}",
             "can_edit_person": can_edit_person(uid, person), "can_manage": can_manage(uid),
             "reading": [{"id": b["id"], "title": b["title"], "current": b["current"], "pages": b["pages"]} for b in reading]}
@@ -1148,6 +1267,8 @@ async def f_fixed_log(request, body):
     if key in ("quran", "qazo"):
         if not can_edit_person(uid, person):
             raise FamError("Faqat o‘zingiznikini belgilaysiz.", 403)
+        if key == "quran":
+            return await quran_add(uid, person, d, body)
         cur = (await spirit_day(person, d))[key]
         val = _pint(body.get("value"), "Soni", 0, 100000, 0) if "value" in body else max(0, cur + _pint(body.get("delta"), "Soni", -100000, 100000, 0))
         await db.execute(f"INSERT INTO spirit_log(user_id, day, {key}) VALUES(?, ?, ?) "
@@ -1501,13 +1622,14 @@ async def fixed_stats(person, a: date, b: date) -> list:
     while d <= b:
         days.append(d)
         d += timedelta(days=1)
+    bmap = await book_daily(person)
     for key, icon, title, unit, nk, excusable in NORM_ITEMS:
         tg = n[nk]
         if not tg:
             continue
         cnt = need = extra = met = slots = 0
         for d in days:
-            c = (await book_pages_between(person, d, d)) if key == "book" else ((lg.get(d_iso(d)) or {}).get(key) or 0)
+            c = bmap.get(d_iso(d), 0) if key == "book" else ((lg.get(d_iso(d)) or {}).get(key) or 0)
             cnt += c
             if excusable and is_excused(person, d):
                 extra += c
@@ -1609,7 +1731,7 @@ async def morning_text(uid, d: date, greet=True) -> str:
     sp = await spirit_lines(uid, d)
     sp_txt = ("\n\n🔁 <b>O‘zgarmas vazifalar</b>\n" + "\n".join(sp)) if sp else ""
     if is_excused(uid, d):
-        sp_txt += "\n🌸 Bugun uzrli kun — namoz va Qur’on bilan bog‘liq vazifalar talab qilinmaydi."
+        sp_txt += "\n🌸 Bugun namoz va Qur’on bilan bog‘liq amallarni qilmasligingiz kerak."
     wl = await weekly_left(uid, d)
     if wl and d.weekday() in (0, 4, 6):          # dushanba, juma va yakshanba — haftalik vazifalar eslatiladi
         sp_txt += "\n\n📅 <b>Bu hafta</b>: " + ", ".join(f"{x['icon']} {esc(x['title'])} {x['count']}/{x['target']}" for x in wl)
@@ -1686,7 +1808,8 @@ async def tick(bot: Bot):
                 await _notify(bot, uid, txt, app_kb())
         # haftalik vazifalar: shanba va yakshanba kunduzi (14:00) — hali bajarilmagan bo'lsa
         k = f"w:{uid}:{iso}"
-        if d.weekday() in (5, 6) and k not in _sent and "14:00" <= hm < "17:00":
+        wt = _cfg["weekly_time"]
+        if d.weekday() in (5, 6) and k not in _sent and wt <= hm < _plus(wt, 180):
             await _mark(k)
             wl = await weekly_left(uid, d)
             if wl:
@@ -1738,11 +1861,13 @@ def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
     app.router.add_get("/oila", page)
     for path, fn in (("me", f_me), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
-                     ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library)):
+                     ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library),
+                     ("reminders", f_reminders)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
-                     ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("library", f_library_save)):
+                     ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("library", f_library_save),
+                     ("reminders", f_reminders_save)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
