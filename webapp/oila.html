@@ -30,6 +30,10 @@ textarea{resize:vertical}
 .hdr small{display:block;color:var(--ink-2);font-size:12.5px;margin-top:2px}
 .ico{width:36px;height:36px;border-radius:11px;background:var(--sheet);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px}
 .demo{font-size:12px;color:var(--ink-3);text-align:center;padding-top:8px}
+#netBar{position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:60;display:flex;flex-direction:column;gap:1px;padding:8px 14px;border-radius:12px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.12);cursor:pointer}
+#netBar.off{background:#2b2f33;color:#fff}#netBar.sync{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#netBar span{font-size:11.5px;opacity:.75}
+body.nb #app{padding-top:58px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--sheet);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--ink-3);padding:4px 0}
 nav button i{font-style:normal;font-size:20px;filter:grayscale(1);opacity:.7}
@@ -256,13 +260,103 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
 const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
 
-async function api(path, body){
-  if (DEMO) return demo(path, body);
-  const r = await fetch(path, { method: body ? "POST" : "GET", headers:{ "X-Init-Data": tg.initData, "Content-Type":"application/json" }, body: body ? JSON.stringify(body) : undefined });
-  const j = await r.json().catch(() => ({ error:"Server javob bermadi" }));
-  if (!r.ok) throw new Error(j.error || "Xatolik");
+/* ---- Oflayn: GET javoblari saqlanadi; internet yo'qda amallar navbatga yoziladi va aloqa tiklanganda yuboriladi ---- */
+const NET = { off:false, at:null, q:[], busy:false };
+const QPATHS = ["/fapi/done","/fapi/prayer","/fapi/fixed/log","/fapi/spirit/log","/fapi/qazo/done","/fapi/fast","/fapi/expense","/fapi/shop",
+  "/fapi/work/task","/fapi/work/focus","/fapi/work/note","/fapi/book","/fapi/goal","/fapi/habit"];
+const ls = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }, del(k){ try { localStorage.removeItem(k); } catch(e){} } };
+const CK = () => `oc:${(S.me && S.me.id) || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 0}:`;
+NET.q = ls.get("oila_q") || [];
+function cachePut(path, j){
+  const k = CK() + path, idx = ls.get("oc_idx") || [];
+  const i = idx.indexOf(k); if (i >= 0) idx.splice(i, 1); idx.push(k);
+  while (idx.length > 80) ls.del(idx.shift());
+  if (!ls.set(k, { t:Date.now(), j })) { idx.splice(0, idx.length >> 1).forEach(x => ls.del(x)); ls.set(k, { t:Date.now(), j }); }
+  ls.set("oc_idx", idx);
+}
+const netErr = e => e && (e.name === "TypeError" || e.name === "AbortError" || e.offline);
+async function rawFetch(path, body){
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+  try {
+    const r = await fetch(path, { method: body ? "POST" : "GET", headers:{ "X-Init-Data": tg.initData, "Content-Type":"application/json" },
+      body: body ? JSON.stringify(body) : undefined, signal: ac.signal });
+    if ([502, 503, 504].includes(r.status)) { const e = new Error("Server vaqtincha javob bermayapti"); e.offline = true; throw e; }
+    return r;
+  } finally { clearTimeout(tm); }
+}
+function overlay(path, j){
+  /* navbatdagi amallarni ekrandagi ma'lumotga qo'shib ko'rsatish (bajarildi, namoz) */
+  if (!NET.q.length || !j || !Array.isArray(j.items)) return j;
+  const u = new URL(path, location.origin), who_ = +(u.searchParams.get("user") || (S.me && S.me.id));
+  for (const op of NET.q) {
+    const b = op.body;
+    if (op.path === "/fapi/done" && j.day === b.day) j.items.forEach(t => { if (t.id === b.task_id) t.done = b.done === false ? null : { by:S.me.id, at:"⏳" }; });
+    if (op.path === "/fapi/prayer" && b.prayer && j.day === b.day && (b.user || S.me.id) === who_) {
+      j.items.forEach(x => { if (x.key === b.prayer) { x.ok = b.ok !== false; x.missed = false; } });
+      j.items.forEach(x => { if (x.key === "prayers" && x.slots) { x.slots.forEach(sl => { if (sl.key === b.prayer) sl.ok = b.ok !== false; }); x.count = x.slots.filter(sl => sl.ok).length; x.done = x.count >= 6; } });
+    }
+  }
   return j;
 }
+function netBar(){
+  let el = $("#netBar");
+  const n = NET.q.length;
+  if (!NET.off && !n) { if (el) el.remove(); document.body.classList.remove("nb"); return; }
+  if (!el) { el = document.createElement("div"); el.id = "netBar"; document.body.appendChild(el); el.onclick = () => flushQ(true); }
+  document.body.classList.add("nb");
+  const t = NET.at ? new Date(NET.at) : null;
+  el.className = NET.off ? "off" : "sync";
+  el.innerHTML = NET.off ? `<b>📴 Internet yo‘q</b><span>${t ? `ma’lumot ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")} holatida` : "saqlangan holat"}${n ? ` · ⏳ ${n} ta amal navbatda` : ""}</span>`
+    : `<b>⏳ ${n} ta amal yuborilmoqda…</b><span>bosing — hozir yuborish</span>`;
+}
+async function flushQ(manual){
+  if (NET.busy || !NET.q.length || DEMO) return;
+  NET.busy = true; let sent = 0, fail = 0;
+  try {
+    while (NET.q.length) {
+      const op = NET.q[0];
+      let r;
+      try { r = await rawFetch(op.path, { ...op.body, _op:op.id, _at:op.day }); }
+      catch(e){ NET.off = true; break; }
+      NET.off = false;
+      if (r.status === 401) break;
+      if (!r.ok) { const j = await r.json().catch(() => ({})); fail++; toast(`Yuborilmadi: ${j.error || "xatolik"}`); }
+      else sent++;
+      NET.q.shift(); ls.set("oila_q", NET.q);
+    }
+  } finally { NET.busy = false; netBar(); }
+  if (sent) { toast(`✅ ${sent} ta amal yuborildi`); render(); }
+  else if (manual && NET.off) toast("Hali internet yo‘q");
+}
+window.addEventListener("online", () => flushQ());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) flushQ(); });
+setInterval(() => { if (NET.q.length) flushQ(); }, 20000);
+async function api(path, body){
+  if (DEMO) return demo(path, body);
+  let r;
+  try { r = await rawFetch(path, body); }
+  catch(e){
+    if (!netErr(e)) throw e;
+    NET.off = true;
+    if (body) {
+      if (!QPATHS.includes(path)) { netBar(); throw new Error("Internet yo‘q — bu amal aloqa tiklangach bajariladi"); }
+      NET.q.push({ id:`${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, path, body, day:iso(new Date()) });
+      ls.set("oila_q", NET.q); netBar(); toast("📴 Saqlandi — internet qaytganda yuboriladi");
+      return { ok:true, queued:true };
+    }
+    const c = ls.get(CK() + path);
+    netBar();
+    if (c) { NET.at = c.t; netBar(); return overlay(path, c.j); }
+    throw new Error("Internet yo‘q va bu sahifa hali saqlanmagan");
+  }
+  const j = await r.json().catch(() => ({ error:"Server javob bermadi" }));
+  if (!r.ok) throw new Error(j.error || "Xatolik");
+  if (NET.off) { NET.off = false; NET.at = null; netBar(); flushQ(); }
+  if (!body) { cachePut(path, j); return overlay(path, j); }
+  return j;
+}
+if (!DEMO && "serviceWorker" in navigator) { try { navigator.serviceWorker.register("/oila-sw.js", { scope:"/oila" }).catch(() => {}); } catch(e){} }
 function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2400); }
 function confirmBox(msg){ return new Promise(res => { if (tg && tg.showConfirm && !DEMO) tg.showConfirm(msg, res); else res(confirm(msg)); }); }
 
@@ -1042,13 +1136,14 @@ async function renderStats(){
   const SVV = [["index","🏅 Indeks"],["heat","🗓 Kalendar"],["tasks","✅ Vazifalar"],["fixed","🔁 O‘zgarmaslar"],["books","📚 Kitob"],["money","💰 Xarajat"]];
   const svChips = `<div class="chips">${SVV.map(([k, l]) => `<button data-sv="${k}" aria-pressed="${S.sView === k}">${l}</button>`).join("")}</div>`;
   if (S.sView === "index" || S.sView === "heat") {
-    const body = S.sView === "index" ? await indexView() : await heatView();
+    const body = S.sView === "index" ? await indexView() + await reportCard() : await heatView();
     $("#app").innerHTML = header("Natija", S.sView === "index" ? "Oila indeksi" : "Yil kalendari") + svChips + body;
     bindHeader();
     document.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { S.sView = b.dataset.sv; haptic(); render(); });
     document.querySelectorAll("[data-hm]").forEach(b => b.onclick = () => { S.hmM = b.dataset.hm; haptic(); render(); });
     document.querySelectorAll("[data-hmu]").forEach(b => b.onclick = () => { S.hmUser = +b.dataset.hmu; haptic(); render(); });
     const p_ = $("#hyP2"); if (p_) { p_.onclick = () => { S.hmY--; render(); }; $("#hyN2").onclick = () => { if (S.hmY < +S.today.slice(0, 4)) { S.hmY++; render(); } }; }
+    bindReport();
     document.querySelectorAll("[data-hk]").forEach(c => c.onclick = () => { const x = (window.__hm || {})[c.dataset.hk]; toast(`${fmtY(c.dataset.hk)}: ${x != null ? x : "—"}`); });
     return;
   }
@@ -1125,7 +1220,7 @@ function openSettings(){
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <button class="btn ghost" id="xBk" style="width:100%;margin-top:10px">🗄 Zaxira nusxa (Excel) olish</button>
-    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 8 · 31.10.2026</p>
+    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 9 · 31.10.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xBk").onclick = async () => { try { await api("/fapi/backup", {}); toast("Fayl bot orqali yuborildi 📩"); } catch(e){ toast(e.message); } };
@@ -1405,6 +1500,29 @@ const MS_SUB = [["exp","💰 Xarajatlar"],["budget","📊 Byudjet"],["shop","�
 
 /* ---------- Oila indeksi ---------- */
 const IX_P = [["tasks","✅ Vazifalar"],["spirit","🕌 Ruhiyat"],["books","📚 Kitob"],["money","💰 Moliya"]];
+async function reportCard(){
+  let r; try { r = await api("/fapi/report"); } catch(e){ return ""; }
+  S.repY = S.repY || r.years[0];
+  const people = r.can_others ? S.members : null;
+  if (people && !S.repU) S.repU = couple().includes(S.me.id) ? S.me.id : people[0].id;
+  return `<div class="card"><div class="ch"><b>📕 Yillik hisobot</b><span class="note" style="margin:0">PDF</span></div>
+    <p class="note" style="margin:0 0 8px">Indeks, faollik kalendari, vazifalar, ibodat, kitoblar, xarajatlar${couple().includes(S.me.id) ? " va ish (faqat o‘zingizga)" : ""} — grafiklar va xulosalar bilan. Telegram chatiga yuboriladi.</p>
+    <div class="seg" style="margin:0 0 8px">${r.years.slice(0, 4).map(y => `<button data-ry="${y}" aria-pressed="${S.repY === y}">${y}</button>`).join("")}</div>
+    ${people ? `<div class="seg" style="margin:0 0 8px">${people.map(m => `<button data-ru="${m.id}" aria-pressed="${S.repU === m.id}">${esc(m.name)}</button>`).join("")}</div>` : ""}
+    <div class="acts"><button class="btn" id="repGo">Hisobotni yuborish</button></div></div>`;
+}
+function bindReport(){
+  document.querySelectorAll("[data-ry]").forEach(b => b.onclick = () => { S.repY = +b.dataset.ry; haptic(); render(); });
+  document.querySelectorAll("[data-ru]").forEach(b => b.onclick = () => { S.repU = +b.dataset.ru; haptic(); render(); });
+  const g = $("#repGo"); if (!g) return;
+  g.onclick = async () => {
+    g.disabled = true; g.textContent = "Tayyorlanmoqda…";
+    try { const r = await api("/fapi/report", { year:S.repY, user:S.repU || undefined }); haptic("medium");
+      toast(r.partial ? "Yuborildi — Telegram chatini oching (yil hali tugamagan)" : "Yuborildi — Telegram chatini oching"); }
+    catch(e){ toast(e.message); }
+    g.disabled = false; g.textContent = "Hisobotni yuborish";
+  };
+}
 async function indexView(){
   const d = await api("/fapi/index?months=6");
   const c = d.current; if (!c) return `<div class="empty"><b>Hali ma’lumot yo‘q</b></div>`;
@@ -1461,7 +1579,8 @@ async function openNotes(id){
 const NOTIFY_T = { islamic:["🌙 Islomiy sanalar","Juma, Ramazon, Qadr kechasi, hayitlar, Arafa — ertalabki va kechki xabarda"], dates:["📅 Muhim sanalar","Tug‘ilgan kun, yillik, ziyorat — ertalabki xabarda"],
   budget:["⚠️ Byudjet ogohlantirishi","Limitning 80% va 100% iga yetganda ikkalangizga"], backup:["🗄 Haftalik zaxira nusxa","Har yakshanba kechqurun Menejerga Excel fayl"],
   prayer:["🕌 Namoz eslatmasi (iqtibos bilan)","Vaqti tugashidan 30 daqiqa oldin, o‘qilmagan bo‘lsa; Xufton va Vitr — 22:30"],
-  hadith:["📿 Kitoblardan iqtiboslar","Kechikkan vazifa (1 soatdan keyin), kun yakuni, qazoga o‘tgan namozlar"], work:["💼 Ish — ertalabki qator","Bugun muddati va kechikkan ishlar soni (faqat o‘zingizga)"] };
+  hadith:["📿 Kitoblardan iqtiboslar","Kechikkan vazifa (1 soatdan keyin), kun yakuni, qazoga o‘tgan namozlar"], work:["💼 Ish — ertalabki qator","Bugun muddati va kechikkan ishlar soni (faqat o‘zingizga)"],
+  yearly:["📕 Yillik hisobot","1-yanvar ertalab — o‘tgan yil yakuni PDF, har kimga o‘ziniki"] };
 async function notifyBlock(el){
   const n = await api("/fapi/notify");
   const box = el.querySelector("#nBox"); if (!box) return;
@@ -1921,6 +2040,7 @@ function demo(path, b){
     return w({ id, title:bk.title, author:bk.author, ...n, can_edit:true }); }
   if (p === "/fapi/book/notes") { if (b.quote_id) { Object.values(D.notes).forEach(n => n.quotes = n.quotes.filter(q_ => q_.id !== b.quote_id)); return w({ ok:true }); }
     const n = D.notes[b.id] = D.notes[b.id] || { rating:0, summary:"", quotes:[] }; if (b.quote != null) n.quotes.push({ id:D.next++, text:b.quote, page:+b.page || null }); else Object.assign(n, { rating:b.rating, summary:b.summary }); return w({ ok:true }); }
+  if (p === "/fapi/report") return b ? w({ ok:true, partial:true }) : w({ years:[2026, 2025], can_others:MGR || DUAL });
   if (p === "/fapi/notify" && !b) return w({ ...D.ntf, can_manage:MGR || DUAL });
   if (p === "/fapi/notify") { Object.assign(D.ntf, b); return w({ ok:true }); }
   if (p === "/fapi/backup") return w({ ok:true });
