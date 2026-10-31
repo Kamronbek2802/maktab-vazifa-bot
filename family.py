@@ -2083,6 +2083,72 @@ async def fast_state(person) -> dict:
     return {"initial": init, "missed_ramadan": missed, "kept_qazo": kept_q, "left": max(0, init + missed - kept_q), "rows": rows}
 
 
+def fast_calc(birth: date, baligh_age: int, start: date, female: bool, fasted_pct: int, hayz: int, made_up: bool) -> dict:
+    """Qazo ro'za hisoblagich: balog'atdan ro'zani muntazam tuta boshlagan kungacha bo'lgan Ramazonlar.
+    Tutilmagan kunlar — qazo; ayollarda tutilgan Ramazonlardagi hayz kunlari ham (keyin tutib berilmagan bo'lsa) qazo."""
+    try:
+        baligh = birth.replace(year=birth.year + baligh_age)
+    except ValueError:
+        baligh = birth.replace(year=birth.year + baligh_age, day=28)
+    out, total = [], 0
+    if start > baligh:
+        y0, y1 = g2h(baligh)[0], g2h(start)[0]
+        for hy in range(y0, y1 + 1):
+            a, b = ramadan_of(hy)
+            lo, hi = max(a, baligh), min(b, start - timedelta(days=1))
+            if lo > hi:
+                continue
+            days = (hi - lo).days + 1
+            miss = round(days * (100 - fasted_pct) / 100)
+            hz = 0
+            if female and hayz and not made_up:
+                hz = min(days - miss, round(hayz * (days - miss) / days)) if days else 0
+            owed = miss + hz
+            total += owed
+            out.append({"hy": hy, "from": d_iso(lo), "to": d_iso(hi), "days": days, "missed": miss, "hayz": hz, "owed": owed})
+    return {"baligh": d_iso(baligh), "ramadans": out, "count": len(out), "total": total}
+
+
+async def fast_breakdown(person, kept: int):
+    raw = await kv_get(f"fastcalc:{person}")
+    if not raw:
+        return None
+    try:
+        p_ = json.loads(raw)
+        r = fast_calc(d_parse(p_["birth"]), int(p_.get("baligh_age") or 15), d_parse(p_["start"]), bool(p_.get("female")),
+                      int(p_.get("fasted_pct") or 0), int(p_.get("hayz") or 0), bool(p_.get("made_up")))
+    except Exception:
+        return None
+    left = kept
+    for x in r["ramadans"]:                                  # tutilgan qazolar eng eskisidan boshlab uziladi
+        x["paid"] = min(x["owed"], left)
+        left -= x["paid"]
+    r["params"] = p_
+    return r
+
+
+@api
+async def f_fast_calc(request, body):
+    uid = request["uid"]
+    person = _person(uid, body.get("user"))
+    if not body.get("birth"):
+        stored = await kv_get(f"fastcalc:{person}")
+        return {"params": json.loads(stored) if stored else None}
+    birth, start = _date(body.get("birth")), _date(body.get("start"))
+    if start <= birth:
+        raise FamError("Ro‘zani boshlagan sana tug‘ilgan sanadan keyin bo‘lsin.")
+    age = _pint(body.get("baligh_age"), "Balog‘at yoshi", 7, 20, 15)
+    r = fast_calc(birth, age, start, bool(body.get("female")), _pint(body.get("fasted_pct"), "Tutilgan ulush", 0, 100, 0),
+                  _pint(body.get("hayz"), "Hayz kunlari", 0, 15, 0), bool(body.get("made_up")))
+    if body.get("apply"):
+        if not can_set_norms(uid, person):
+            raise FamError("Qazo ro‘za qarzini Menejer belgilaydi.", 403)
+        await kv_set(f"fast_qazo:{person}", str(r["total"]))
+        await kv_set(f"fastcalc:{person}", json.dumps({k: body.get(k) for k in ("birth", "baligh_age", "start", "female", "fasted_pct", "hayz", "made_up")}))
+        r["applied"] = True
+    return r
+
+
 @api
 async def f_fasts(request, body):
     uid = request["uid"]
@@ -2114,6 +2180,11 @@ async def f_fasts(request, body):
             sugg.append({"day": d_iso(x), "in": i, "reason": rs, "hijri": hijri_str(x), "kept": bool(by_day.get(d_iso(x)))})
     recent = sorted([r for r in st["rows"] if r["kind"] != "ramazon"], key=lambda r: r["day"], reverse=True)[:12]
     fid = int(await kv_get("fidya_per_day") or 0)
+    plan = int(await kv_get(f"fast_plan:{person}") or 0)
+    eta = None
+    if plan and st["left"]:
+        weeks = -(-st["left"] // plan)
+        eta = d_iso(t + timedelta(weeks=weeks))
     return {"user": person, "hy": hy, "ramadan": {"from": d_iso(a), "to": d_iso(b), "days": rdays,
             "kept": sum(1 for x in rdays if x["status"] == "kept"), "missed": sum(1 for x in rdays if x["status"] == "missed"),
             "now": a <= t <= b, "in": (a - t).days if a > t else None},
@@ -2123,6 +2194,8 @@ async def f_fasts(request, body):
             "today": {"day": d_iso(t), "hijri": hijri_str(t), "fast": (by_day.get(d_iso(t)) or {}).get("kind"), "forbidden": fast_forbidden(t),
                       "reason": nafl_reason(t)},
             "fidya": {"per_day": fid, "total": fid * st["left"]},
+            "plan": plan, "eta": eta, "breakdown": await fast_breakdown(person, st["kept_qazo"]),
+            "kept_week": sum(1 for r in st["rows"] if r["kind"] == "qazo" and r["day"] >= d_iso(t - timedelta(days=t.weekday()))),
             "can_edit": can_edit_person(uid, person), "can_norms": can_set_norms(uid, person), "can_manage": can_manage(uid)}
 
 
@@ -2136,6 +2209,11 @@ async def f_fast_save(request, body):
         await kv_set("fidya_per_day", str(_pint(body.get("fidya_per_day"), "Fidya", 0, 10_000_000, 0)))
         return {"ok": True}
     person = _person(uid, body.get("user"))
+    if "plan" in body:
+        if not can_edit_person(uid, person):
+            raise FamError("Faqat o‘zingizga reja qo‘yasiz.", 403)
+        await kv_set(f"fast_plan:{person}", str(_pint(body.get("plan"), "Haftada necha kun", 0, 7, 0)))
+        return {"ok": True}
     if "qazo_initial" in body:
         if not can_set_norms(uid, person):
             raise FamError("Qazo ro‘za qarzini Menejer belgilaydi.", 403)
@@ -3568,7 +3646,7 @@ def add_routes(app: web.Application, bot):
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
                      ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("library", f_library_save),
-                     ("reminders", f_reminders_save), ("qazo/mark", f_qazo_mark), ("fast", f_fast_save), ("hifz", f_hifz_save),
+                     ("reminders", f_reminders_save), ("qazo/mark", f_qazo_mark), ("fast", f_fast_save), ("fast/calc", f_fast_calc), ("hifz", f_hifz_save),
                      ("date", f_date_save), ("budget", f_budget_save), ("book/notes", f_book_notes_save), ("backup", f_backup),
                      ("notify", f_notify), ("prayer", f_prayer_save), ("qazo/done", f_qazo_done), ("work/task", f_work_save),
                      ("work/focus", f_work_focus), ("work/note", f_work_note)):
