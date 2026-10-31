@@ -6950,6 +6950,12 @@ def main():
     dp.startup.register(on_startup)
     dp.shutdown.register(on_shutdown)
     app = build_web_app(bot)
+    # Oilaviy reja boti (ixtiyoriy): FAMILY_BOT_TOKEN bo'lsa, shu servisning o'zida, alohida token va bazada ishlaydi
+    try:
+        import family
+        family.attach(app)
+    except Exception:
+        logging.exception("Oilaviy botni ulab bo'lmadi — maktab boti ishlashda davom etadi")
 
     if BASE_URL:
         # Server rejimi: Telegram yangiliklarni webhook orqali yuboradi
