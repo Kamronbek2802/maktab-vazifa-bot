@@ -265,6 +265,7 @@ nav button{font-size:11px}nav button i{font-size:19px}
 .fcr{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink-2);margin-top:4px}.fcr b{color:var(--ink)}.fcr small{color:var(--ink-3);font-weight:400}
 .sgbox:empty{display:none}.sgrow{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}.sgrow::-webkit-scrollbar{display:none}
 .sgrow button{flex:none;padding:5px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:13px}.sgrow button small{color:var(--ink-3)}
+.chips.srt{margin:0 0 8px}.chips.srt button{padding:4px 9px;font-size:12px}
 .srch{margin:0 0 10px}.item.ct .callb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;text-decoration:none;font-size:17px;flex:none}
 a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center}
 .stars{display:flex;gap:4px;font-size:28px;color:#E3A008}.stars button{color:inherit;line-height:1}.strs{color:#E3A008;font-size:12px;letter-spacing:-1px}
@@ -845,7 +846,19 @@ async function renderBooks(){
   const ed = d.can_edit, B = d.books;
   const TABS_ = [["reading", `📖 O‘qilmoqda ${B.reading.length}`], ["want", `📝 O‘qimoqchi ${B.want.length}`], ["done", `📗 O‘qilgan ${B.done.length}`],
     ["ustoz", `${USTOZ_AV} Ustoz tavsiyasi ${lib.ustoz.length}`], ["home", `🏠 Oila kutubxonasi ${lib.home.length}`]];
-  const reading = B.reading.map(b => `<div class="card book">
+  /* tartiblash: ro'yxat bo'yicha tanlov saqlanadi */
+  S.bkSort = S.bkSort || ls.get("oila_bksort") || {};
+  const SORTS = { newest:"⬇ Yangi", oldest:"⬆ Eski", title:"A–Ya", author:"Muallif", pages:"Bet", pos:"Ro‘yxat tartibi", progress:"Jarayon", finished:"Tugatilgan sana", rating:"Baho" };
+  const sortKeys = { reading:["progress", "newest", "title", "author", "pages"], want:["newest", "oldest", "title", "author", "pages"], done:["finished", "rating", "title", "author", "pages"], ustoz:["pos", "title", "author", "pages", "newest"], home:["newest", "title", "author", "pages", "place"] };
+  SORTS.place = "Javon";
+  const cmpT = (a, b) => String(a || "").localeCompare(String(b || ""), "uz");
+  const sortBy = (L, k) => { const A = [...L];
+    const f = { newest:(a, b) => cmpT(b.created, a.created) || b.id - a.id, oldest:(a, b) => cmpT(a.created, b.created) || a.id - b.id, title:(a, b) => cmpT(a.title, b.title), author:(a, b) => cmpT(a.author || "я", b.author || "я") || cmpT(a.title, b.title),
+      pages:(a, b) => (b.pages || 0) - (a.pages || 0), pos:(a, b) => (a.pos || 0) - (b.pos || 0) || a.id - b.id, progress:(a, b) => (b.pct || 0) - (a.pct || 0), finished:(a, b) => cmpT(b.finished, a.finished), rating:(a, b) => (b.rating || 0) - (a.rating || 0) || cmpT(b.finished, a.finished), place:(a, b) => cmpT(a.place || "я", b.place || "я") || cmpT(a.title, b.title) }[k];
+    return f ? A.sort(f) : A; };
+  const sortBar = key => { const cur = S.bkSort[key] || sortKeys[key][0]; return `<div class="chips srt"><span class="note" style="margin:0 2px 0 0;align-self:center">Tartib:</span>${sortKeys[key].map(k => `<button data-srt="${key}|${k}" aria-pressed="${cur === k}">${SORTS[k]}</button>`).join("")}</div>`; };
+  const sorted = (key, L) => sortBy(L, S.bkSort[key] || sortKeys[key][0]);
+  const reading = sorted("reading", B.reading).map(b => `<div class="card book">
       <div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div class="t">📖 ${esc(b.title)}</div>${b.author ? `<div class="au">${esc(b.author)}</div>` : ""}</div>
         ${ed ? `<button class="ico" data-bedit="${b.id}" aria-label="O‘zgartirish" style="width:34px;height:34px;font-size:15px">✏️</button>` : ""}</div>
       <div class="bar"><i style="width:${b.pct || 0}%"></i></div>
@@ -855,17 +868,18 @@ async function renderBooks(){
         <br><span style="color:var(--ink-2)">Bugun: <b style="font-size:14px">${b.today_read} bet</b>${b.pace ? ` · o‘rtacha ${b.pace} bet/kun` : ""}${b.eta ? ` · shu sur’atda ${fmtD(b.eta)}da tugaydi` : ""}</span></div>
       ${ed ? `<div class="qbtns"><button class="p" data-bpage="${b.id}">Qaysi betga yetdim?</button><button data-bfin="${b.id}">Tugatdim</button></div>` : ""}</div>`).join("");
   const libList = lst => {
-    const L0 = lib[lst], L = lst === "ustoz" && S.libHome ? L0.filter(x => x.home) : L0;
+    const L0 = sorted(lst, lib[lst]), L = lst === "ustoz" && S.libHome ? L0.filter(x => x.home) : L0;
     const st = { want:"📝 o‘qimoqchi", reading:"📖 o‘qiyapti", done:"📗 o‘qigan" };
     return `${lst === "ustoz" ? `<div class="ustozh"><img src="${USTOZ_IMG}" alt=""><div><b>Ustoz Muhammadali Eshonqulov</b><span>tavsiya qilgan kitoblar</span></div></div>
       ${lib.ustoz_progress && L.length ? `<div class="card upg">${S.members.map(m => { const g = lib.ustoz_progress[String(m.id)] || { done:0, reading:0, total:L.length, pct:0 };
         return `<div class="ixr"><span>${esc(m.name)}</span><span class="fbar"><i style="width:${g.pct}%;background:var(--both)"></i></span><b>${g.done}/${g.total}</b></div>`; }).join("")}<p class="note" style="margin:4px 0 0">O‘qilgan / jami tavsiya${lib.ustoz_home ? ` · 🏠 uyda bor: ${lib.ustoz_home} ta` : ""}</p></div>` : ""}
       ${lib.can_edit ? `<button class="btn ghost" id="lOneU" style="width:100%;margin-bottom:10px">＋ Tavsiyaga kitob qo‘shish</button>` : ""}` : `<p class="note" style="margin:0 0 8px">Oilamizdagi kitoblar — ikkalangiz ham qo‘shasiz. Qaysi birini kim o‘qigani ko‘rinib turadi.</p>
       <button class="btn" id="lOne" style="width:100%;margin-bottom:10px">＋ Kitob qo‘shish</button>`}
+      ${sortBar(lst)}
       ${lst === "ustoz" && lib.ustoz_home ? `<div class="chips"><button data-lh="0" aria-pressed="${!S.libHome}">Hammasi ${L0.length}</button><button data-lh="1" aria-pressed="${!!S.libHome}">🏠 Kutubxonamizda bor ${lib.ustoz_home}</button></div>` : ""}
       ${L.length ? `<div class="list">${L.map((x, i) => { const w = x.who || {}; const mine = w[String(S.spUser)];
         return `<div class="item"><span class="recn">${i + 1}</span><div class="body"><div class="t">${esc(x.title)}</div>
-          <div class="meta">${x.author ? esc(x.author) : ""}${x.pages ? `<span>${x.pages} bet</span>` : ""}${x.place ? `<span>📍 ${esc(x.place)}</span>` : ""}${x.home ? `<span class="tag home">🏠 uyda bor${x.home_place ? ` · ${esc(x.home_place)}` : ""}</span>` : ""}${x.ustoz ? `<span class="tag ust">${USTOZ_AV} Ustoz tavsiyasi</span>` : ""}${lst === "home" && x.by ? `<span>kiritdi: ${esc(nameOf(x.by))}</span>` : ""}${Object.entries(w).map(([u, s]) => `<span class="tag ${who(+u)}">${esc(label(+u))}: ${st[s] || s}</span>`).join("")}</div></div>
+          <div class="meta">${x.author ? esc(x.author) : ""}${x.pages ? `<span>${x.pages} bet</span>` : ""}${x.place ? `<span>📍 ${esc(x.place)}</span>` : ""}${x.home ? `<span class="tag home">🏠 uyda bor${x.home_place ? ` · ${esc(x.home_place)}` : ""}</span>` : ""}${x.ustoz ? `<span class="tag ust">${USTOZ_AV} Ustoz tavsiyasi</span>` : ""}${lst === "home" && x.by ? `<span>kiritdi: ${esc(nameOf(x.by))}${x.created ? ` · ${fmtD(x.created)}` : ""}</span>` : ""}${Object.entries(w).map(([u, s]) => `<span class="tag ${who(+u)}">${esc(label(+u))}: ${st[s] || s}</span>`).join("")}</div></div>
           ${ed && !mine ? `<div style="display:flex;flex-direction:column;gap:4px"><button class="btn ghost sm" data-lw="${x.id}">＋ O‘qimoqchi</button><button class="btn ghost sm" data-lr="${x.id}">📗 O‘qigan</button></div>` : ""}
           ${x.can_edit ? `<button data-le="${x.id}" style="padding:6px" aria-label="Tahrirlash">✏️</button>` : ""}${x.can_del !== false ? `<button data-ld="${x.id}" style="color:var(--ink-3);padding:6px" aria-label="O‘chirish">✕</button>` : ""}</div>`; }).join("")}</div>`
         : `<div class="empty"><b>Ro‘yxat bo‘sh</b>Pastdan bir yo‘la kiriting.</div>`}
@@ -874,11 +888,11 @@ async function renderBooks(){
         <textarea id="lT" rows="6" placeholder="1. O‘tkan kunlar — Abdulla Qodiriy (384 bet)&#10;2. Boburnoma — Zahiriddin Muhammad Bobur"></textarea>
         <div class="acts"><button class="btn" id="lAdd" data-list="${lst}">Qo‘shish</button></div></details>`;
   };
-  const body = S.bkTab === "reading" ? (reading || `<div class="empty"><b>Hozir o‘qilayotgan kitob yo‘q</b>${ed ? "«＋ Kitob» bilan qo‘shing yoki «O‘qimoqchi»dan boshlang." : ""}</div>`)
-    : S.bkTab === "want" ? (B.want.length ? `<div class="list">${B.want.map(b => `<div class="item"><div class="body"><div class="t">${esc(b.title)}</div>
+  const body = S.bkTab === "reading" ? ((reading && B.reading.length > 1 ? sortBar("reading") : "") + reading || `<div class="empty"><b>Hozir o‘qilayotgan kitob yo‘q</b>${ed ? "«＋ Kitob» bilan qo‘shing yoki «O‘qimoqchi»dan boshlang." : ""}</div>`)
+    : S.bkTab === "want" ? (B.want.length ? sortBar("want") + `<div class="list">${sorted("want", B.want).map(b => `<div class="item"><div class="body"><div class="t">${esc(b.title)}</div>
         <div class="meta">${b.author ? esc(b.author) : ""}${b.pages ? `<span>${b.pages} bet</span>` : ""}</div></div>
         ${ed ? `<button class="btn ghost sm" data-bstart="${b.id}">Boshlash</button><button data-bedw="${b.id}" aria-label="Tahrirlash" style="padding:6px">✏️</button><button data-bdel="${b.id}" aria-label="O‘chirish" style="color:var(--ink-3);padding:6px">✕</button>` : ""}</div>`).join("")}</div>` : `<div class="empty"><b>Ro‘yxat bo‘sh</b>«Ustoz tavsiyasi» yoki «Oila kutubxonasi»dan qo‘shing.</div>`)
-    : S.bkTab === "done" ? (B.done.length ? `<div class="list">${B.done.map(b => `<button class="item done" data-bn="${b.id}" style="width:100%;text-align:left"><div class="chk">✓</div><div class="body"><div class="t" style="text-decoration:none">${esc(b.title)}${b.rating ? ` <span class="strs">${"★".repeat(b.rating)}</span>` : ""}${b.has_notes ? " 📝" : ""}</div>
+    : S.bkTab === "done" ? (B.done.length ? sortBar("done") + `<div class="list">${sorted("done", B.done).map(b => `<button class="item done" data-bn="${b.id}" style="width:100%;text-align:left"><div class="chk">✓</div><div class="body"><div class="t" style="text-decoration:none">${esc(b.title)}${b.rating ? ` <span class="strs">${"★".repeat(b.rating)}</span>` : ""}${b.has_notes ? " 📝" : ""}</div>
         <div class="meta">${b.author ? esc(b.author) + " · " : ""}${b.pages ? b.pages + " bet · " : ""}${fmtD(b.finished)}</div></div><em class="nx">›</em></button>`).join("")}</div><p class="note">Kitobni bosing — baho, xulosa va iqtiboslar.</p>` : `<div class="empty"><b>Hali o‘qib tugatilgan kitob yo‘q</b></div>`)
     : libList(S.bkTab);
   $("#app").innerHTML = header("Kitobxonlik", S.spUser === S.me.id ? "Kitoblarim, Ustoz tavsiyasi va oila kutubxonasi" : `${esc(nameOf(S.spUser))}ning kitoblari`) + `
@@ -890,6 +904,7 @@ async function renderBooks(){
   bindHeader(); fx.bind(render);
   document.querySelectorAll("[data-spu]").forEach(b => b.onclick = () => { S.spUser = +b.dataset.spu; haptic(); render(); });
   document.querySelectorAll("[data-bt]").forEach(b => b.onclick = () => { S.bkTab = b.dataset.bt; haptic(); render(); });
+  document.querySelectorAll("[data-srt]").forEach(b => b.onclick = () => { const [k, v] = b.dataset.srt.split("|"); S.bkSort[k] = v; ls.set("oila_bksort", S.bkSort); haptic(); render(); });
   S._done = B.done;
   document.querySelectorAll("[data-bn]").forEach(b => b.onclick = () => openNotes(+b.dataset.bn));
   document.querySelectorAll("[data-bpage]").forEach(b => b.onclick = () => {
@@ -1327,7 +1342,7 @@ function openSettings(){
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <div class="two" style="margin-top:10px"><button class="btn ghost" id="xBk">🗄 Zaxira (Excel)</button><button class="btn ghost" id="xAud">🕓 O‘zgarishlar tarixi</button></div>
-    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 16 · 31.10.2026</p>
+    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 17 · 31.10.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xAud").onclick = openAudit;
