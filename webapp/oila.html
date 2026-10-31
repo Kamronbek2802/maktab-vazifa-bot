@@ -231,6 +231,8 @@ nav button{font-size:11px}nav button i{font-size:19px}
 .hg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.hg i{aspect-ratio:1;border-radius:3px;background:var(--line)}.hg i.e{background:transparent}.hg i.lf{background:transparent;border:1px dashed var(--line)}
 .hg i.l0,.hl i.l0{background:var(--line)}.l1{background:#C9E7D3!important}.l2{background:#86C9A0!important}.l3{background:#2E9E5B!important}.l4{background:#16663A!important}.lx{background:var(--sp-soft)!important;box-shadow:inset 0 0 0 1px var(--sp)}
 .hl i{display:inline-block;width:11px;height:11px;border-radius:3px;margin:0}
+.srch{margin:0 0 10px}.item.ct .callb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;text-decoration:none;font-size:17px;flex:none}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center}
 .stars{display:flex;gap:4px;font-size:28px;color:#E3A008}.stars button{color:inherit;line-height:1}.strs{color:#E3A008;font-size:12px;letter-spacing:-1px}
 .quote{position:relative;background:var(--sheet);border:1px solid var(--line);border-left:3px solid var(--both);border-radius:10px;padding:8px 30px 8px 10px;font-size:13.5px;margin-bottom:6px;font-style:italic}
 .quote small{font-style:normal;color:var(--ink-3)}.quote button{position:absolute;right:6px;top:6px;color:var(--ink-3)}
@@ -401,7 +403,7 @@ async function render(){
   const old = document.querySelector(".fab"); if (old) old.remove();
   try {
     if (S.tab === "today") await renderToday();
-    else if (S.tab === "goals") await (S.goSub === "dates" ? renderDates() : renderGoals());
+    else if (S.tab === "goals") await (S.goSub === "dates" ? renderDates() : S.goSub === "contacts" ? renderContacts() : renderGoals());
     else if (S.tab === "spirit") await (S.spSub === "fast" ? renderFast() : S.spSub === "hifz" ? renderHifz() : renderSpirit());
     else if (S.tab === "books") await renderBooks();
     else if (S.tab === "money") await renderMoney();
@@ -416,7 +418,7 @@ async function renderToday(){
   const d = await api(`/fapi/day?d=${S.day}`);
   S.fxUser = S.fxUser || defPerson();
   if (!isMgr() && !couple().includes(S.fxUser)) S.fxUser = defPerson();
-  const fxU = S.fxUser, fx = await fixedCard(fxU, isMgr() || fxU === S.me.id, { day:S.day });
+  const fxU = S.fxUser, fx = await fixedCard(fxU, fxU === S.me.id, { day:S.day });
   const hello = new Date().getHours() < 12 ? "Xayrli tong" : new Date().getHours() < 18 ? "Xayrli kun" : "Xayrli kech";
   const F = isMgr() ? [["all","Hammasi"], ["me", esc(label(couple()[0]))], ["sp", esc(label(couple()[1]))], ["both","Umumiy"]]
     : [["all","Hammasi"],["me", esc(S.me.name)],["sp", esc(spouseName())],["both","Umumiy"]];
@@ -1220,7 +1222,7 @@ function openSettings(){
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <button class="btn ghost" id="xBk" style="width:100%;margin-top:10px">🗄 Zaxira nusxa (Excel) olish</button>
-    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 9 · 31.10.2026</p>
+    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 10 · 31.10.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xBk").onclick = async () => { try { await api("/fapi/backup", {}); toast("Fayl bot orqali yuborildi 📩"); } catch(e){ toast(e.message); } };
@@ -1410,7 +1412,7 @@ async function renderHifz(){
 }
 
 /* ---------- Muhim sanalar (Oila bo'limida) ---------- */
-const GO_SUB = [["goals","🎯 Maqsadlar"],["dates","📅 Muhim sanalar"]];
+const GO_SUB = [["goals","🎯 Maqsadlar"],["dates","📅 Sanalar"],["contacts","📇 Kontaktlar"]];
 async function renderDates(){
   const d = await api("/fapi/dates");
   const when = x => x.in === 0 ? `<b class="tod">Bugun</b>` : x.in > 0 ? `${x.in} kundan keyin` : `<span style="color:var(--bad)">${-x.in} kun o‘tdi</span>`;
@@ -1418,10 +1420,10 @@ async function renderDates(){
     <div class="card hero hj"><div class="hr"><div><span class="cap">Hijriy sana</span><b class="big3">${esc(d.hijri)}</b></div>${d.can_manage ? `<button class="lnk" id="hjSet" aria-label="Tuzatish">⚙️</button>` : ""}</div>
       ${d.events.slice(0, 4).map(e => `<div class="rowx"><span>${e.icon} ${esc(e.title)}</span><span class="note" style="margin:0">${e.in === 0 ? "bugun" : e.in === 1 ? "ertaga" : `${e.in} kun · ${fmtD(e.day)}`}</span></div>`).join("")}</div>
     ${d.items.length ? `<div class="list">${d.items.map(x => `<div class="item dt"><span class="eic" style="background:var(--paper)">${x.icon}</span>
-        <button class="body" data-de="${x.id}"><div class="t">${esc(x.title)}</div><div class="meta"><span>${x.kind === "visit" ? `har ${x.every} kunda${x.last ? ` · oxirgisi ${fmtD(x.last)}` : ""}` : `${x.day}-${MONTHS[x.month]}${x.years ? ` · ${x.years} ${x.kind === "birthday" ? "yosh" : "yil"}` : ""}`}</span></div></button>
+        <button class="body" data-de="${x.id}"><div class="t">${x.private ? "🔒 " : ""}${esc(x.title)}</div><div class="meta"><span>${x.kind === "visit" ? `har ${x.every} kunda${x.last ? ` · oxirgisi ${fmtD(x.last)}` : ""}` : `${x.day}-${MONTHS[x.month]}${x.years ? ` · ${x.years} ${x.kind === "birthday" ? "yosh" : "yil"}` : ""}`}</span></div></button>
         <span class="dw">${when(x)}${x.kind === "visit" ? `<button class="btn sm" data-dd="${x.id}">✓ Bordim</button>` : ""}</span></div>`).join("")}</div>`
       : `<div class="empty"><b>Muhim sanalar yo‘q</b>Tug‘ilgan kunlar, to‘y yilligi, ota-onani ziyorat — «＋ Sana» bilan qo‘shing.</div>`}
-    <p class="note">Ikkalangiz ham qo‘shasiz. Menejer bildirishnomani yoqsa, ertalabki xabarda eslatiladi.</p>`;
+    <p class="note">Ikkalangiz ham qo‘shasiz. 🔒 Maxfiy sanani faqat kiritgan odam ko‘radi — turmush o‘rtog‘i ham, Menejer ham ko‘rmaydi, eslatma ham faqat unga keladi.</p>`;
   bindHeader(); bindSub("gos", "goSub");
   document.querySelectorAll("[data-de]").forEach(b => b.onclick = () => dateForm(d.items.find(x => x.id === +b.dataset.de), d));
   document.querySelectorAll("[data-dd]").forEach(b => b.onclick = async () => { await api("/fapi/date", { id:+b.dataset.dd, done:true }); haptic("medium"); toast("Barakalla! Silai rahm 🤲"); render(); });
@@ -1433,6 +1435,92 @@ async function renderDates(){
   };
   fab("＋ Sana", () => dateForm(null, d));
 }
+/* ---------- Kontaktlar: ustalar, xizmatlar, shifokorlar, yaqinlar ---------- */
+const fmtPh = p => { const m = String(p || "").match(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/); return m ? `+998 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : (p || ""); };
+const telA = (p, cls, label) => `<a class="${cls}" href="tel:${esc(p)}" data-tel="${esc(p)}">${label}</a>`;
+async function renderContacts(){
+  const d = await api("/fapi/contacts");
+  S.ctG = S.ctG || "all"; S.ctQ = S.ctQ || "";
+  const q = S.ctQ.trim().toLowerCase(), qd = q.replace(/\D/g, "");
+  const list = d.items.filter(x => (S.ctG === "all" || (S.ctG === "fav" ? x.fav : x.group === S.ctG))
+    && (!q || [x.name, x.soha_name, x.spec, x.note, x.place].join(" ").toLowerCase().includes(q) || (qd.length >= 3 && (x.phone + (x.phone2 || "")).includes(qd))))
+    .sort((u, v) => (v.fav - u.fav) || (v.uses - u.uses) || u.name.localeCompare(v.name));
+  const groups = d.groups.filter(g => d.counts[g.key]);
+  const stars = r => r ? `<span class="strs">${"★".repeat(r)}${"☆".repeat(5 - r)}</span>` : "";
+  $("#app").innerHTML = header("Oila", `${d.items.length} ta kontakt · ${d.soha_total} soha`) + subSeg(GO_SUB, "contacts", "gos") + `
+    <input id="ctQ" class="srch" type="search" placeholder="🔎 Ism, soha, raqam yoki izoh" value="${esc(S.ctQ)}">
+    ${d.items.length ? `<div class="chips"><button data-cg="all" aria-pressed="${S.ctG === "all"}">Hammasi ${d.items.length}</button>${d.favs ? `<button data-cg="fav" aria-pressed="${S.ctG === "fav"}">⭐ ${d.favs}</button>` : ""}${groups.map(g => `<button data-cg="${g.key}" aria-pressed="${S.ctG === g.key}">${g.icon} ${esc(g.name.split(" ")[0])} ${d.counts[g.key]}</button>`).join("")}</div>` : ""}
+    ${list.length ? `<div class="list">${list.map(x => `<div class="item ct"><span class="eic" style="background:var(--paper)">${x.icon}</span>
+        <button class="body" data-ct="${x.id}"><div class="t">${x.fav ? "⭐ " : ""}${x.private ? "🔒 " : ""}${esc(x.name)} ${stars(x.rating)}</div>
+          <div class="meta"><span>${esc(x.soha_name)}${x.spec ? ` · ${esc(x.spec)}` : ""}</span>${x.last ? `<span>oxirgi: ${fmtD(x.last)}</span>` : ""}</div></button>
+        ${telA(x.phone, "callb", "📞")}</div>`).join("")}</div>`
+      : `<div class="empty"><b>${d.items.length ? "Topilmadi" : "Kontaktlar yo‘q"}</b>${d.items.length ? "Qidiruvni o‘zgartiring." : `Santexnik, elektrik, shifokor, usta, oshpaz… — ${d.soha_total} ta soha. «＋ Kontakt» bilan qo‘shing. Ikkalangizga ko‘rinadi (🔒 maxfiy — faqat o‘zingizga).`}</div>`}`;
+  bindHeader(); bindSub("gos", "goSub");
+  const qi = $("#ctQ"); qi.oninput = () => { S.ctQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(async () => { const pos = qi.selectionStart; await render(); const n = $("#ctQ"); n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} }, 250); };
+  document.querySelectorAll("[data-cg]").forEach(b => b.onclick = () => { S.ctG = b.dataset.cg; haptic(); render(); });
+  document.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => openContact(+b.dataset.ct, d));
+  fab("＋ Kontakt", () => contactForm(null, d));
+}
+async function openContact(id, d){
+  const x = await api(`/fapi/contact?id=${id}`);
+  const el = sheet(`<h3>${x.icon} ${esc(x.name)}<button data-close aria-label="Yopish">✕</button></h3>
+    <p class="note" style="margin:-4px 0 10px">${esc(x.soha_name)}${x.spec ? ` · ${esc(x.spec)}` : ""}${x.private ? " · 🔒 maxfiy" : ""} · kiritdi: ${esc(x.by_name)}</p>
+    <div class="two">${telA(x.phone, "btn", `📞 ${esc(fmtPh(x.phone))}`)}<button class="btn ghost" id="cCopy">📋 Nusxa olish</button></div>
+    ${x.phone2 ? `<div class="rowx"><span>Qo‘shimcha raqam</span><b>${telA(x.phone2, "lnk", esc(fmtPh(x.phone2)))}</b></div>` : ""}
+    ${x.tg ? `<div class="rowx"><span>Telegram</span><b><button class="lnk" id="cTg">@${esc(x.tg)}</button></b></div>` : ""}
+    ${x.rating ? `<div class="rowx"><span>Baho</span><b class="strs" style="font-size:15px">${"★".repeat(x.rating)}${"☆".repeat(5 - x.rating)}</b></div>` : ""}
+    ${x.price ? `<div class="rowx"><span>Narxi</span><b>${esc(x.price)}</b></div>` : ""}
+    ${x.place ? `<div class="rowx"><span>Manzil</span><b>${esc(x.place)}</b></div>` : ""}
+    ${x.note ? `<p style="margin:8px 0;white-space:pre-wrap">${esc(x.note)}</p>` : ""}
+    <div class="ch" style="margin-top:12px"><b>Murojaatlar tarixi</b><span class="note" style="margin:0">${x.uses} marta${x.spent ? ` · ${nf(x.spent)} so‘m` : ""}</span></div>
+    ${x.log.length ? x.log.map(l => `<div class="rowx"><span>${fmtD(l.day)}${l.note ? ` · ${esc(l.note)}` : ""} <small class="note">${esc(l.by)}</small></span><b>${l.amount ? nf(l.amount) : ""}${l.expense ? " 💰" : ""}${l.can_del ? ` <button class="lnk" data-cld="${l.id}" aria-label="O‘chirish">✕</button>` : ""}</b></div>`).join("") : `<p class="note" style="margin:4px 0">Hali yozilmagan.</p>`}
+    <div class="acts"><button class="btn" id="cLog">＋ Murojaat qildim</button><button class="btn ghost" id="cFav">${x.fav ? "★ Sevimli" : "☆ Sevimli"}</button>${x.can_edit ? `<button class="btn ghost" id="cEd">✏️</button>` : ""}</div>`);
+  $("#cCopy").onclick = async () => { try { await navigator.clipboard.writeText(x.phone); toast("Raqam nusxalandi"); } catch(e){ toast(x.phone); } };
+  const ct = $("#cTg"); if (ct) ct.onclick = () => { const u = `https://t.me/${x.tg}`; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u); };
+  $("#cFav").onclick = async () => { await api("/fapi/contact", { id:x.id, fav:!x.fav }); haptic(); openContact(id, d); };
+  el.querySelectorAll("[data-cld]").forEach(b => b.onclick = async () => { if (await confirmBox("Yozuv o‘chirilsinmi?")) { await api("/fapi/contact", { log_delete:+b.dataset.cld }); openContact(id, d); } });
+  const ce = $("#cEd"); if (ce) ce.onclick = () => contactForm(x, d);
+  $("#cLog").onclick = () => {
+    const mine = couple().includes(S.me.id);
+    sheet(`<h3>Murojaat — ${esc(x.name)}<button data-close aria-label="Yopish">✕</button></h3>
+      <input id="lN" maxlength="300" placeholder="Nima qildi? (masalan: kran almashtirdi)">
+      <div class="two"><div><span class="lbl">Sana</span><input id="lD" type="date" value="${S.today}" max="${S.today}"></div>
+        <div><span class="lbl">To‘langan summa</span><input id="lA" inputmode="numeric" placeholder="ixtiyoriy"></div></div>
+      ${mine ? `<label class="both"><input type="checkbox" id="lE" checked> Xarajatlarga ham yozilsin</label>
+        <div id="lEw"><div class="two"><div><span class="lbl">Turi</span><select id="lC"><option value="zarur">Zarur</option><option value="ehtiyoj">Ehtiyoj</option><option value="xohish">Xohish</option></select></div>
+          <div><span class="lbl">To‘lov</span><select id="lM"><option value="naqd">Naqd</option><option value="karta">Karta</option></select></div></div></div>` : ""}
+      <div class="acts"><button class="btn" id="lS">Saqlash</button></div>`);
+    const le = $("#lE"); if (le) le.onchange = () => { $("#lEw").style.display = le.checked ? "" : "none"; };
+    $("#lS").onclick = async () => { try {
+        const r = await api("/fapi/contact", { id:x.id, log:{ day:$("#lD").value, note:$("#lN").value, amount:$("#lA").value.replace(/\D/g, ""),
+          expense:!!(le && le.checked), cat:$("#lC") ? $("#lC").value : "zarur", method:$("#lM") ? $("#lM").value : "naqd" } });
+        haptic("medium"); toast(r.expense ? "Yozildi — xarajatlarga ham qo‘shildi" : "Yozildi"); openContact(id, d); } catch(e){ toast(e.message); } };
+  };
+}
+function contactForm(x, d){
+  const st = { soha:x ? x.soha : "santexnik", rating:x ? x.rating || 0 : 0 };
+  const opts = d.groups.map(g => `<optgroup label="${g.icon} ${esc(g.name)}">${g.items.map(i => `<option value="${i.key}" ${st.soha === i.key ? "selected" : ""}>${i.icon} ${esc(i.name)}</option>`).join("")}</optgroup>`).join("");
+  const el = sheet(`<h3>${x ? "Kontaktni o‘zgartirish" : "Yangi kontakt"}<button data-close aria-label="Yopish">✕</button></h3>
+    <input id="cN" maxlength="80" placeholder="Ismi (masalan: Akmal aka)" value="${esc(x ? x.name : "")}">
+    <span class="lbl">Soha</span><select id="cC">${opts}</select>
+    <div class="two"><div><span class="lbl">Telefon</span><input id="cP" type="tel" inputmode="tel" placeholder="90 123 45 67" value="${esc(x ? fmtPh(x.phone) : "")}"></div>
+      <div><span class="lbl">Qo‘shimcha raqam</span><input id="cP2" type="tel" inputmode="tel" placeholder="ixtiyoriy" value="${esc(x ? fmtPh(x.phone2) : "")}"></div></div>
+    <div class="two"><div><span class="lbl">Mutaxassislik / tashkilot</span><input id="cO" maxlength="120" placeholder="masalan: «Shifo» klinikasi" value="${esc(x ? x.spec : "")}"></div>
+      <div><span class="lbl">Telegram</span><input id="cG" maxlength="40" placeholder="@akmal_usta" value="${esc(x && x.tg ? "@" + x.tg : "")}"></div></div>
+    <div class="two"><div><span class="lbl">Narxi</span><input id="cR" maxlength="100" placeholder="chaqiruv 100 ming" value="${esc(x ? x.price : "")}"></div>
+      <div><span class="lbl">Manzil</span><input id="cA" maxlength="150" placeholder="ixtiyoriy" value="${esc(x ? x.place : "")}"></div></div>
+    <span class="lbl">Izoh</span><textarea id="cT" maxlength="600" rows="2" placeholder="Qachon ishlaydi, kim tavsiya qilgan…">${esc(x ? x.note : "")}</textarea>
+    <span class="lbl">Baho</span><div class="stars" style="font-size:24px">${[1, 2, 3, 4, 5].map(i => `<button data-cs="${i}" aria-label="${i} baho">${i <= st.rating ? "★" : "☆"}</button>`).join("")}</div>
+    ${!x || x.by === S.me.id ? `<label class="both"><input type="checkbox" id="cPv" ${x && x.private ? "checked" : ""}> 🔒 Maxfiy — faqat o‘zim ko‘raman</label>` : ""}
+    <div class="acts">${x ? `<button class="btn danger" id="cDel">O‘chirish</button>` : ""}<button class="btn" id="cS">Saqlash</button></div>`);
+  el.querySelectorAll("[data-cs]").forEach(b => b.onclick = () => { st.rating = st.rating === +b.dataset.cs ? 0 : +b.dataset.cs; el.querySelectorAll("[data-cs]").forEach(y => y.textContent = +y.dataset.cs <= st.rating ? "★" : "☆"); });
+  $("#cS").onclick = async () => {
+    const body = { id:x ? x.id : null, name:$("#cN").value, soha:$("#cC").value, phone:$("#cP").value, phone2:$("#cP2").value, spec:$("#cO").value, tg:$("#cG").value,
+      price:$("#cR").value, place:$("#cA").value, note:$("#cT").value, rating:st.rating, private:!!($("#cPv") && $("#cPv").checked) };
+    try { await api("/fapi/contact", body); closeSheet(); haptic("medium"); toast("Saqlandi"); render(); } catch(e){ toast(e.message); }
+  };
+  if (x) $("#cDel").onclick = async () => { if (await confirmBox("Kontakt o‘chirilsinmi?")) { await api("/fapi/contact", { id:x.id, delete:true }); closeSheet(); render(); } };
+}
 function dateForm(x, d){
   if (x && !x.can_edit) { toast("Sanani kiritgan odam yoki Menejer o‘zgartiradi"); return; }
   const st = { kind:x ? x.kind : "birthday", before:x ? x.before : 1 };
@@ -1443,10 +1531,11 @@ function dateForm(x, d){
     <div id="dYear"><div class="two"><div><span class="lbl">Sana</span><input id="dD" type="date" value="${dv}"></div><div><span class="lbl">Ogohlantirish</span><select id="dB">${[[0,"o‘sha kuni"],[1,"1 kun oldin"],[3,"3 kun oldin"],[7,"1 hafta oldin"]].map(([v, l]) => `<option value="${v}" ${st.before === v ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
       <label class="both"><input type="checkbox" id="dY" ${!x || x.year ? "checked" : ""}> Yili ma’lum (yoshi / necha yil bo‘lgani ko‘rsatiladi)</label></div>
     <div id="dVisit"><div class="two"><div><span class="lbl">Har necha kunda</span><input id="dE" type="number" inputmode="numeric" min="1" max="365" value="${x && x.every ? x.every : 7}"></div><div><span class="lbl">Oxirgi marta</span><input id="dL" type="date" value="${x && x.last ? x.last : S.today}" max="${S.today}"></div></div></div>
+    ${!x || x.by === S.me.id ? `<label class="both"><input type="checkbox" id="dP" ${x && x.private ? "checked" : ""}> 🔒 Maxfiy — faqat o‘zim ko‘raman</label>` : ""}
     <div class="acts">${x ? `<button class="btn danger" id="dDel">O‘chirish</button>` : ""}<button class="btn" id="dS">Saqlash</button></div>`);
   const sync = () => { $("#dYear").style.display = st.kind === "visit" ? "none" : ""; $("#dVisit").style.display = st.kind === "visit" ? "" : "none"; };
   el.querySelectorAll("[data-dk]").forEach(b => b.onclick = () => { st.kind = b.dataset.dk; el.querySelectorAll("[data-dk]").forEach(y => y.setAttribute("aria-pressed", y === b)); sync(); }); sync();
-  $("#dS").onclick = async () => { try { await api("/fapi/date", { id:x ? x.id : null, title:$("#dT").value, kind:st.kind, date:$("#dD").value, year_known:$("#dY").checked, before:$("#dB").value, every:$("#dE").value, last:$("#dL").value });
+  $("#dS").onclick = async () => { try { await api("/fapi/date", { id:x ? x.id : null, title:$("#dT").value, kind:st.kind, date:$("#dD").value, year_known:$("#dY").checked, before:$("#dB").value, every:$("#dE").value, last:$("#dL").value, private:!!($("#dP") && $("#dP").checked) });
     closeSheet(); haptic("medium"); toast("Saqlandi"); render(); } catch(e){ toast(e.message); } };
   if (x) $("#dDel").onclick = async () => { if (await confirmBox("Sana o‘chirilsinmi?")) { await api("/fapi/date", { id:x.id, delete:true }); closeSheet(); render(); } };
 }
@@ -2040,6 +2129,21 @@ function demo(path, b){
     return w({ id, title:bk.title, author:bk.author, ...n, can_edit:true }); }
   if (p === "/fapi/book/notes") { if (b.quote_id) { Object.values(D.notes).forEach(n => n.quotes = n.quotes.filter(q_ => q_.id !== b.quote_id)); return w({ ok:true }); }
     const n = D.notes[b.id] = D.notes[b.id] || { rating:0, summary:"", quotes:[] }; if (b.quote != null) n.quotes.push({ id:D.next++, text:b.quote, page:+b.page || null }); else Object.assign(n, { rating:b.rating, summary:b.summary }); return w({ ok:true }); }
+  if (p === "/fapi/contacts" || p === "/fapi/contact" && !b) {
+    const G = [{ key:"uy", icon:"🔧", name:"Uy ta’miri va xizmat", items:[{ key:"santexnik", icon:"🚰", name:"Santexnik" }, { key:"elektrik", icon:"💡", name:"Elektrik" }] },
+      { key:"avto", icon:"🚗", name:"Avtomobil", items:[{ key:"avtoservis", icon:"🔩", name:"Avtoservis, motorist" }] },
+      { key:"salomatlik", icon:"🩺", name:"Salomatlik", items:[{ key:"pediatr", icon:"🧒", name:"Pediatr" }, { key:"stomatolog", icon:"🦷", name:"Stomatolog" }] },
+      { key:"marosim", icon:"🎉", name:"To‘y va marosimlar", items:[{ key:"oshpaz", icon:"🍲", name:"Oshpaz" }] }];
+    const SO = {}; G.forEach(g => g.items.forEach(i => SO[i.key] = { ...i, group:g.key }));
+    D.ct = D.ct || [{ id:1, name:"Akmal aka", phone:"+998901234567", phone2:null, tg:"akmal_usta", soha:"santexnik", spec:"", place:"Chilonzor", price:"chaqiruv 100 ming", note:"Ertalab 9 gacha qo‘ng‘iroq qiling", rating:5, private:false, by:D.me, fav:true, uses:3, last:"2026-09-14", spent:450000 },
+      { id:2, name:"Doktor Nodira", phone:"+998935557711", phone2:"+998712001010", tg:null, soha:"pediatr", spec:"«Shifo» klinikasi", place:"", price:"", note:"", rating:4, private:false, by:D.sp, fav:false, uses:2, last:"2026-10-02", spent:0 },
+      { id:3, name:"Botir oshpaz", phone:"+998974441122", phone2:null, tg:null, soha:"oshpaz", spec:"", place:"", price:"1 qozon 600 ming", note:"", rating:5, private:false, by:D.me, fav:false, uses:0, last:null, spent:0 },
+      { id:4, name:"Jamshid usta", phone:"+998909998877", phone2:null, tg:null, soha:"avtoservis", spec:"Sergeli", place:"", price:"", note:"", rating:3, private:true, by:D.me, fav:false, uses:1, last:"2026-07-20", spent:0 }];
+    const it = D.ct.map(x => ({ ...x, soha_name:SO[x.soha].name, icon:SO[x.soha].icon, group:SO[x.soha].group, by_name:x.by === D.me ? "Shaxboz" : "Madina", can_edit:MGR || DUAL || x.by === D.me }));
+    if (p === "/fapi/contact") return w({ ...it.find(x => x.id === +q.get("id")), log:[{ id:1, day:"2026-09-14", note:"Kran almashtirdi", amount:150000, by:"Shaxboz", expense:true, can_del:true }] });
+    const cnt = {}; it.forEach(x => cnt[x.group] = (cnt[x.group] || 0) + 1);
+    return w({ items:it, groups:G, counts:cnt, favs:it.filter(x => x.fav).length, soha_total:99, can_manage:MGR || DUAL }); }
+  if (p === "/fapi/contact") { if ("fav" in b) { const c_ = D.ct.find(x => x.id === b.id); c_.fav = b.fav; } return w({ ok:true, expense:!!(b.log && b.log.expense) }); }
   if (p === "/fapi/report") return b ? w({ ok:true, partial:true }) : w({ years:[2026, 2025], can_others:MGR || DUAL });
   if (p === "/fapi/notify" && !b) return w({ ...D.ntf, can_manage:MGR || DUAL });
   if (p === "/fapi/notify") { Object.assign(D.ntf, b); return w({ ok:true }); }
