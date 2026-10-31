@@ -541,6 +541,12 @@ details.cdet>summary::-webkit-details-marker{display:none}.cdet .cbody{padding:8
 .pfilt{display:grid;grid-template-columns:1fr 1.3fr;gap:6px;margin:0 0 8px}.pfilt select,.pfilt input{min-width:0;margin:0;height:42px}.pfilt input{border:1px solid var(--mist);border-radius:12px;padding:0 12px;font-size:14px;background:var(--sheet);color:var(--ink)}
 .arow2.me span{font-weight:700}
 .ak b small{font-size:.65em;opacity:.7}
+.avgt{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink-2);opacity:.55}
+.rchg{font-size:11.5px;font-weight:700;margin-left:4px;font-family:inherit}.rchg.up{color:#2E7D32}.rchg.dn{color:#C62828}
+.mecard{border:1.5px solid #FFB870;background:linear-gradient(180deg,var(--saffron-soft),var(--sheet) 60%)}
+.mehead{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}.merank{display:block;font-family:var(--display);font-size:30px;font-weight:500;line-height:1.1}
+.merank small{font-size:14px;color:var(--ink-3)}.mecard .arow2 b{text-align:right}.tip{margin:8px 0 0;font-size:13px;line-height:1.4;background:var(--paper);border-radius:10px;padding:8px 10px}
+.tcard.mine{border:1.5px solid #FFB870}.ldr{margin:-2px 0 4px;font-size:12px}
 .akpi .ak b{white-space:nowrap;font-size:clamp(15px,4.7vw,20px)}.cbody .arow2 b,.tcard .arow2>b{text-align:right;min-width:0}
 .secbar div.many{justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.secbar div.many::-webkit-scrollbar{display:none}.secbar div.many button{flex:none;min-width:60px}
 .esc{border-left:4px solid #7F77DD}.esc.cur{border-left-color:#FB8204;background:#FFF7EE}.esc .ew{font-size:12px;color:var(--ink-2)}.esc .et{font-size:17px;font-weight:600;margin:3px 0}
@@ -761,7 +767,7 @@ function renderNav(){
   $("#nav").classList.toggle("six", t.length >= 6);
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${({fb: S.fbAs === "coord" ? "klass" : "kids", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : hubBack("tools"), pread:"stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? "today" : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:"school", sch_read:"school", dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools")}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${({fb: S.fbAs === "coord" ? "klass" : "kids", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : hubBack("tools"), pread:"stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? "today" : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:"school", sch_read:"school", sch_coord:"school", dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools")}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; haptic(); render(); });
 }
 
@@ -1345,7 +1351,8 @@ function STATS(){
     { go:"sch_cls", ic:"🏆", bg:"#FAEEDA", t:"Sinflar reytingi", short:"Reyting", n:0, sub:"o‘rin, o‘sish, taqsimot" },
     { go:"sch_pup", ic:"🥇", bg:"#E1F5EE", t:"O‘quvchilar reytingi", short:"O‘quvchi", n:0, sub:"a’lochilar, o‘sganlar" },
     { go:"sch_task", ic:"⭐", bg:"#EEEDFE", t:"Vazifalar bo‘yicha", short:"Vazifalar", n:0, sub:"eng yaxshilar, sinflar" },
-    ...(isStaff() ? [{ go:"sch_read", ic:"📚", bg:"#E6F1FB", t:"Kitobxonlik", short:"Kitob", n:0, sub:"betlar, kitoblar" }] : [])];
+    ...(isStaff() ? [{ go:"sch_read", ic:"📚", bg:"#E6F1FB", t:"Kitobxonlik", short:"Kitob", n:0, sub:"betlar, kitoblar" },
+      { go:"sch_coord", ic:"👔", bg:"#FCE8E6", t:"Koordinatorlar reytingi", short:"Koord.", n:0, sub:"ball, o‘sish, o‘rningiz" }] : [])];
 }
 const secTile = x => `<button class="sec" data-go="${x.go}"><i style="background:${x.bg}">${x.ic}</i><div style="min-width:0"><b>${x.t}${x.n ? ` <span class="badge-n">${x.n}</span>` : ""}</b><span class="ss">${x.sub}</span></div></button>`;
 const BANDS = [["A’lo","90–100%","#2E9E5B"],["Yaxshi","70–89%","#8BC34A"],["O‘rta","50–69%","#F2B544"],["Past","1–49%","#E5533D"],["0%","topshirmagan yoki 0","#B9B2A8"]];
@@ -1437,8 +1444,8 @@ async function renderSchool(){
 async function schScreen(title, desc, draw){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.schoolPeriod = S.schoolPeriod || "week";
-  v.innerHTML = `<div class="top"><button class="back" id="schBack">‹ Maktab</button>
-      <h2 style="margin:0 0 2px">${title}</h2><p class="note" style="margin:0 0 10px">${desc}</p>${perSeg()}</div>
+  v.innerHTML = `<button class="back" id="schBack" style="margin-top:12px">‹ Maktab</button>
+      <h2 style="margin:0 0 2px">${title}</h2><p class="note" style="margin:0 0 10px">${desc}</p><div class="top" style="padding-top:6px">${perSeg()}</div>
     <div id="schb"><p class="note">Yuklanmoqda…</p></div>`;
   $("#schBack").onclick = () => { S.tab = "school"; haptic(); render(); };
   v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); schScreen(title, desc, draw); });
@@ -1791,6 +1798,17 @@ async function renderAtt(){
   let d;
   try { d = await api(`/api/attendance?group_id=${S.groupId}&day=${S.attDay}`); }
   catch(e){ v.innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; cta.classList.add("hidden"); return; }
+  if (d.off) {   // shanba, yakshanba yoki dam olish kuni — davomat olinmaydi
+    v.innerHTML = `<div class="top">${groupChips(groups)}
+        <div class="attbar"><input type="date" id="aday" value="${d.day}" min="${d.min_day}" max="${d.today}" aria-label="Sana"></div></div>
+      <div class="empty"><b>🌿 ${esc(d.off)}</b>Bu kuni davomat olinmaydi. Davomat dushanbadan jumagacha belgilanadi.
+        ${d.last_school_day !== d.day && d.last_school_day >= d.min_day ? `<button class="btn2 ghost" id="aLast" style="margin-top:12px">Oxirgi o‘quv kuni: ${esc(fmtDay(d.last_school_day))}</button>` : ""}</div>`;
+    bindGroupChips(renderAtt);
+    $("#aday").onchange = e => { if (e.target.value) { S.attDay = e.target.value; renderAtt(); } };
+    const al = $("#aLast"); if (al) al.onclick = () => { S.attDay = d.last_school_day; haptic(); renderAtt(); };
+    cta.classList.add("hidden");
+    return;
+  }
   // belgilanmagan kun: hamma "keldi" deb boshlanadi — faqat kelmaganlarning belgisini olib tashlaysiz
   const A = d.children.map(k => ({ id:k.id, name:k.name, status:k.status || "present", note:k.note || "" }));
   const g = groups.find(x => x.id === S.groupId);
@@ -1911,7 +1929,7 @@ async function renderRep(){
 }
 
 /* Hisobot bo'limlarini Excel qilib bot chatiga yuborish */
-function xlBtn(part){ if (!(S.me.director || S.me.viewer)) return ""; return `<button class="xlbtn" data-xl="${part}" aria-label="Excel qilib yuklab olish">📥 Excel</button>`; }
+function xlBtn(part){ if (!isAdm()) return ""; return `<button class="xlbtn" data-xl="${part}" aria-label="Excel qilib yuklab olish">📥 Excel</button>`; }
 async function reportXls(parts, period, btn){
   btn.disabled = true; const old = btn.textContent; btn.textContent = "⏳ Tayyorlanmoqda…";
   try { await api("/api/report/export", { method:"POST", body:{ parts, period } }); haptic("medium"); toast("Excel fayl bot chatiga yuborildi"); }
@@ -2210,7 +2228,7 @@ async function renderAttStats(){
     <div class="akpi">${kpi(pctTxt(K.rate), "davomat", rateCls(K.rate))}${kpi(absent, "kelmagan (bola-kun)")}${kpi(K.unexcused, "sababsiz", K.unexcused ? "r" : "")}${kpi(K.excused, "sababli")}
       ${kpi(pctTxt(K.coverage), "kunlar belgilangan", discCls(K.coverage))}${kpi(pctTxt(K.ontime), `${d.deadline} gacha belgilangan`, discCls(K.ontime))}</div>
     ${absent ? `<div class="asplit"><i style="width:${Math.round(K.excused * 100 / absent)}%"></i></div><p class="tnote" style="margin:4px 0 12px">Kelmaganlarning ${100 - (K.unexcused_share ?? 0)}% sababli, ${K.unexcused_share ?? 0}% sababsiz.</p>` : ""}
-    ${K.today_unmarked.length ? `<div class="status lock"><i>!</i><div><b>Bugun davomat belgilanmagan:</b> ${K.today_unmarked.map(esc).join(", ")}</div></div>` : ""}
+    ${K.today_unmarked.length ? `<div class="status lock"><i>!</i><div><b>Bugun davomat belgilanmagan:</b> ${K.today_unmarked.map(esc).join(", ")}</div></div>` : K.today_off ? `<p class="note" style="margin:0 0 10px">🌿 Bugun ${esc(K.today_off.toLowerCase())} — davomat olinmaydi.</p>` : ""}
     ${!K.records ? `<div class="empty" style="padding:24px 10px"><b>Bu davrda davomat kiritilmagan</b>Koordinatorlar Davomat bo‘limida har kuni belgilaydi.</div>` : `
     ${chart}
     ${d.weekdays.length > 1 ? `<section class="tcard"><b>Hafta kunlari bo‘yicha kelmaslik</b>${d.weekdays.map(x => `<div class="wdr"><span>${x.wd}</span><div class="pbar"><i style="width:${Math.round((100 - (x.rate ?? 100)) * 100 / wdMax)}%;background:var(--pom)"></i></div><b>${100 - (x.rate ?? 100)}%</b></div>`).join("")}</section>` : ""}
@@ -2318,22 +2336,68 @@ async function renderRating(){
   box.innerHTML = `<div class="xlrow" style="margin:4px 0 10px"><div class="seg" role="group" aria-label="Davr" style="margin:0">${[["week","Shu hafta"],["month","Shu oy"]].map(([k, l]) =>
       `<button data-rp="${k}" aria-pressed="${S.ratePeriod === k}">${l}</button>`).join("")}</div>${xlBtn("coord")}</div><div id="ratebox"><p class="note">Yuklanmoqda…</p></div>`;
   box.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { S.ratePeriod = b.dataset.rp; haptic(); renderRating(); });
-  let d; try { d = await api(`/api/coordinators/rating?period=${S.ratePeriod}`); } catch(e){ $("#ratebox").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
-  const W = d.weights, medal = r => r <= 3 ? MEDAL[r-1] : r;
-  const bar = (label, v, hint) => `<div>${label}<b>${v}</b><div class="pbar"><i style="width:${v}%"></i></div>${hint ? `<span class="tnote">${hint}</span>` : ""}</div>`;
-  const rows = d.items, none = d.unassigned || [];
-  $("#ratebox").innerHTML = `<p class="note" style="margin:0 0 10px">${esc(d.label)}. Reyting odam bo‘yicha: koordinatorning barcha sinflari birga hisoblanadi (o‘quvchilar soniga qarab). Ball: o‘quvchilar faolligi ${W.students}%, ota-onalar faolligi ${W.parents}%, vazifalarni vaqtida bajarish ${W.duties}%, sinflarning maktabdagi o‘rni ${W.place}%.</p>
-    ${rows.map(x => { const t = x.detail; const late = [t.req_late ? `${t.req_late} so‘rov kechikdi` : "", t.fb_late ? `${t.fb_late} murojaat kechikdi` : ""].filter(Boolean).join(", ");
+  await fillRating();
+}
+async function renderSchCoord(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  S.ratePeriod = S.ratePeriod || "month";
+  v.innerHTML = `<button class="back" id="schBack" style="margin-top:12px">‹ Maktab</button>
+      <h2 style="margin:0 0 2px">👔 Koordinatorlar reytingi</h2><p class="note" style="margin:0 0 10px">Har bir koordinatorning bali, o‘sishi, kuchli va zaif tomonlari.</p>
+      <div class="top" style="padding-top:6px"><div class="xlrow" style="margin:0"><div class="seg" role="group" aria-label="Davr" style="margin:0">${[["week","Shu hafta"],["month","Shu oy"]].map(([k, l]) =>
+      `<button data-rp="${k}" aria-pressed="${S.ratePeriod === k}">${l}</button>`).join("")}</div>${xlBtn("coord")}</div></div>
+    <div id="ratebox" style="margin-top:10px"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#schBack").onclick = () => { S.tab = "school"; haptic(); render(); };
+  v.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { S.ratePeriod = b.dataset.rp; haptic(); renderSchCoord(); });
+  await fillRating();
+}
+const RBANDS = ["#2E9E5B", "#8BC34A", "#F2B544", "#E5533D"];
+const RTIPS = {
+  students: () => "O‘quvchilar har kuni topshirishi uchun ota-onalarga eslating. «Sinf» bo‘limida kim topshirmayotganini ko‘ring.",
+  parents: m => m.unlinked ? `${m.unlinked} ta oila hali botga ulanmagan. Ularni ulasangiz, ball tez ko‘tariladi.` : "Ota-onalar har kuni topshirishini kuzatib boring.",
+  duties: () => "Davomatni 9:30 gacha belgilang, ro‘yxat so‘rovlariga 48 soat, murojaatlarga 24 soat ichida javob bering.",
+  place: () => "Sinf o‘rtacha natijasi ko‘tarilsa, maktabdagi o‘rningiz ham ko‘tariladi.",
+};
+async function fillRating(){
+  let d; try { d = await api(`/api/coordinators/rating?period=${S.ratePeriod}`); } catch(e){ const rb = $("#ratebox"); if (rb) rb.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  const rb = $("#ratebox"); if (!rb) return;
+  const W = d.weights, P = d.pro || {}, A = P.avg || {}, PT = P.parts || {}, me = d.mine, n = d.items.length;
+  const medal = r => r <= 3 ? MEDAL[r-1] : r;
+  const bar = (label, v, hint, avg) => `<div>${label}<b>${v}</b><div class="pbar" style="position:relative"><i style="width:${v}%"></i>${avg != null ? `<u class="avgt" style="left:${avg}%"></u>` : ""}</div>${hint ? `<span class="tnote">${hint}</span>` : ""}</div>`;
+  const rch = x => x.rank_change == null || x.rank_change === 0 ? "" : `<span class="rchg ${x.rank_change > 0 ? "up" : "dn"}">${x.rank_change > 0 ? "↑" : "↓"}${Math.abs(x.rank_change)}</span>`;
+  const tot = (P.bands || []).reduce((a, b) => a + b.n, 0) || 1;
+  const mineCard = me ? `<section class="tcard mecard">
+      <div class="mehead"><div><span class="tnote">Sizning o‘rningiz</span><b class="merank">${medal(me.rank)}${me.rank > 3 ? "" : ""} <small>/ ${n}</small></b></div>
+        <div style="text-align:right"><span class="tnote">Ball</span><b class="merank">${me.score}${dlt(me.delta, "")}</b></div></div>
+      <div class="arow2"><span>📊 Maktab o‘rtachasi</span><b>${A.score ?? "—"} ball${me.score >= (A.score ?? 0) ? ` · siz ${me.score - (A.score ?? 0)} ball yuqori` : ` · siz ${(A.score ?? 0) - me.score} ball past`}</b></div>
+      ${me.rank_change != null ? `<div class="arow2"><span>🔁 ${esc(P.prev_label || "")}ga nisbatan</span><b>${me.rank_change > 0 ? `${me.rank_change} pog‘ona ko‘tarildingiz` : me.rank_change < 0 ? `${-me.rank_change} pog‘ona tushdingiz` : "o‘rin o‘zgarmadi"}</b></div>` : ""}
+      ${me.gap_up != null ? `<div class="arow2"><span>🎯 Keyingi o‘ringacha</span><b>${me.gap_up ? `${me.gap_up} ball` : "teng ball"}</b></div>` : `<div class="arow2"><span>🏆 Siz birinchi o‘rindasiz</span><b>${n > 1 ? `ikkinchidan ${me.score - d.items[1].score} ball oldinda` : ""}</b></div>`}
+      ${n > 1 ? `<div class="arow2"><span>📈 Koordinatorlarning</span><b>${me.percentile}% idan yuqori</b></div>` : ""}
+      ${me.strong ? `<div class="arow2"><span>💪 Kuchli tomoningiz</span><b>${esc(me.strong.title)} (+${me.strong.diff})</b></div>` : ""}
+      ${me.weak ? `<div class="arow2"><span>⚠️ O‘sish nuqtasi</span><b>${esc(me.weak.title)} (${me.weak.diff})</b></div><p class="tip">💡 ${esc(RTIPS[me.weak.key](me))}</p>` : ""}
+    </section>` : "";
+  rb.innerHTML = `<p class="note" style="margin:0 0 10px">${esc(d.label)} · ${n} koordinator, ${P.classes_total ?? d.classes} sinf.</p>
+    ${mineCard}
+    ${n ? `<div class="akpi">${kpi(`${A.score ?? "—"}${dlt(P.delta, "")}`, "o‘rtacha ball")}${kpi(P.median ?? "—", "mediana")}${kpi(`${P.max ?? "—"}<small>/${P.min ?? "—"}</small>`, "eng yuqori / eng past")}
+      ${kpi(P.delta != null ? `${P.up}/${P.down}` : "—", "bali o‘sgan / tushgan")}${kpi(`${P.linked_pct ?? 0}%`, "oilalar ulangan")}${kpi(n, "koordinator")}</div>
+    <section class="tcard"><b>Ballar taqsimoti</b>
+      <div class="dbar" style="margin-top:8px">${(P.bands || []).map((b, i) => b.n ? `<i style="width:${b.n * 100 / tot}%;background:${RBANDS[i]}"></i>` : "").join("")}</div>
+      <div class="dleg">${(P.bands || []).map((b, i) => `<span><b style="background:${RBANDS[i]}"></b>${b.title} <small>${b.from}–${b.to}</small><em>${b.n} · ${Math.round(b.n * 100 / tot)}%</em></span>`).join("")}</div></section>
+    <section class="tcard"><b>Ko‘rsatkichlar bo‘yicha</b><p class="tnote" style="margin:2px 0 8px">Maktab o‘rtachasi va yetakchilar. Ball ulushi: ${Object.keys(PT).map(k => `${PT[k].toLowerCase()} ${W[k]}%`).join(", ")}.</p>
+      <div class="hbars">${Object.keys(PT).map(k => `<div class="hb"><span>${esc(PT[k])}</span><div><i style="width:${A[k] || 0}%"></i></div><b>${A[k] ?? "—"}</b></div>
+        ${P.leaders && P.leaders[k] ? `<p class="tnote ldr">🥇 ${P.leaders[k].names.map(esc).join(", ")} — ${P.leaders[k].value}</p>` : ""}`).join("")}</div></section>
+    <h2>Reyting</h2>` : ""}
+    ${d.items.map(x => { const t = x.detail; const late = t ? [t.req_late ? `${t.req_late} so‘rov kechikdi` : "", t.fb_late ? `${t.fb_late} murojaat kechikdi` : ""].filter(Boolean).join(", ") : "";
       const many = x.classes.length > 1;
-      return `<section class="tcard"><div class="crk"><span class="place medal">${medal(x.rank)}</span><div style="flex:1;min-width:0"><b>${esc(x.coordinator.name)}</b>
-          <div class="tnote">${many ? `${x.classes.length} ta sinf` : esc(x.classes[0].title)} · ${x.children} o‘quvchi</div></div><span class="sc">${x.score}</span></div>
-        <div class="mbars">${bar("O‘quvchilar", x.students, "o‘rtacha natija")}${bar("Ota-onalar", x.parents, `${x.linked}/${x.children} oila ulangan`)}
-          ${bar("Vaqtida", x.duties, `davomat ${t.att_marked}/${t.att_days} kun${late ? ` · ${late}` : ""}`)}${bar("O‘rni", x.place, many ? `eng yaxshisi ${x.best_place}/${d.classes}-o‘rin` : `${x.classes[0].class_place}/${d.classes}-o‘rin`)}</div>
+      return `<section class="tcard${x.me ? " mine" : ""}"><div class="crk"><span class="place medal">${medal(x.rank)}</span><div style="flex:1;min-width:0"><b>${esc(x.coordinator.name)}${x.me ? " <small class=\"tnote\">(siz)</small>" : ""}</b>
+          <div class="tnote">${many ? `${x.classes.length} ta sinf` : esc(x.classes[0].title)} · ${x.children} o‘quvchi</div></div><span class="sc">${x.score}${rch(x)}</span></div>
+        ${x.delta != null ? `<p class="tnote" style="margin:-2px 0 6px">${esc(P.prev_label || "")}: ${x.prev_score} ball ${dlt(x.delta, "")}${x.strong ? ` · 💪 ${esc(x.strong.title.toLowerCase())}` : ""}</p>` : x.strong ? `<p class="tnote" style="margin:-2px 0 6px">💪 ${esc(x.strong.title.toLowerCase())}</p>` : ""}
+        <div class="mbars">${bar("O‘quvchilar", x.students, "o‘rtacha natija", A.students)}${bar("Ota-onalar", x.parents, `${x.linked}/${x.children} oila ulangan`, A.parents)}
+          ${bar("Vaqtida", x.duties, t ? `davomat ${t.att_marked}/${t.att_days} kun${late ? ` · ${late}` : ""}` : "", A.duties)}${bar("O‘rni", x.place, many ? `eng yaxshisi ${x.best_place}/${d.classes}-o‘rin` : `${x.classes[0].class_place}/${d.classes}-o‘rin`, A.place)}</div>
         ${many ? `<div class="rcls">${x.classes.map(c => `<div><span>${esc(c.title)}</span><span class="tnote">${c.children} o‘q. · ${c.class_place}-o‘rin</span><b>${c.score}</b></div>`).join("")}</div>` : ""}
-        ${t.fb_kinds && (t.fb_kinds.taklif + t.fb_kinds.shikoyat + t.fb_kinds.savol) ? `<div class="fbk" style="margin-top:8px">Ota-onalardan: <span>💡 ${t.fb_kinds.taklif}</span><span class="${t.fb_kinds.shikoyat ? "bad" : ""}">⚠️ ${t.fb_kinds.shikoyat}</span><span>❓ ${t.fb_kinds.savol}</span></div>` : ""}</section>`; }).join("")
-      || `<p class="note">Hali koordinator tayinlanmagan. «Tayinlash» bo‘limidan tayinlang.</p>`}
-    ${none.length ? `<p class="note">Koordinatorsiz sinflar reytingga kirmaydi: ${none.map(x => esc(x.title)).join(", ")}.</p>` : ""}
-    <p class="note">Davomat soat 9:30 gacha belgilansa to‘liq, kechroq belgilansa yarim ball. Ro‘yxat so‘rovlari 48 soat, murojaatlar 24 soat ichida javob kutadi. Dam olish kunlari hisobga olinmaydi.</p>`;
+        ${t && t.fb_kinds && (t.fb_kinds.taklif + t.fb_kinds.shikoyat + t.fb_kinds.savol) ? `<div class="fbk" style="margin-top:8px">Ota-onalardan: <span>💡 ${t.fb_kinds.taklif}</span><span class="${t.fb_kinds.shikoyat ? "bad" : ""}">⚠️ ${t.fb_kinds.shikoyat}</span><span>❓ ${t.fb_kinds.savol}</span></div>` : ""}</section>`; }).join("")
+      || `<p class="note">Hali koordinator tayinlanmagan.${isAdm() ? " «Tayinlash» bo‘limidan tayinlang." : ""}</p>`}
+    ${(d.unassigned || []).length ? `<p class="note">Koordinatorsiz sinflar reytingga kirmaydi: ${d.unassigned.map(x => esc(x.title)).join(", ")}.</p>` : ""}
+    <p class="note">Ball: o‘quvchilar faolligi ${W.students}%, ota-onalar faolligi ${W.parents}%, vazifalarni vaqtida bajarish ${W.duties}%, sinflarning maktabdagi o‘rni ${W.place}%. Bir necha sinfi bor koordinator uchun sinflar o‘quvchilar soniga qarab birga hisoblanadi. Davomat 9:30 gacha belgilansa to‘liq, kechroq — yarim ball; ro‘yxat so‘rovlari 48 soat, murojaatlar 24 soat ichida javob kutadi. Shanba, yakshanba va dam olish kunlari hisobga olinmaydi. Chiziqcha — maktab o‘rtachasi.${isAdm() ? "" : " Boshqa koordinatorlarning murojaat va kechikishlari faqat bosh koordinatorga ko‘rinadi."}</p>`;
 }
 
 /* ---------------- Taklif va shikoyatlar ---------------- */
@@ -2922,6 +2986,7 @@ async function render(){
     else if (S.tab === "sch_pup") await renderSchPupils();
     else if (S.tab === "sch_task") await renderSchTasks();
     else if (S.tab === "sch_read") await renderSchRead();
+    else if (S.tab === "sch_coord") await renderSchCoord();
     else if (S.tab === "tt") await renderTT();
     else if (S.tab === "ttedit") renderTTEdit();
     else if (S.tab === "grades") await renderGrades();
@@ -3078,7 +3143,18 @@ function demoApi(path, opts){
     const items = [mk("Tursunov Azizbek", [cls("5-A sinf",28,88,1), cls("3-B sinf",26,79,3), cls("1-A sinf",25,74,4)], P?84:82, 81, 90, 88, 72, 74, P?15:62, P?15:66, 0, 0),
       mk("Karimova Dilnoza", [cls("7-B sinf",31,P?71:74,2)], P?71:74, 79, 85, 60, 83, 28, P?3:15, P?5:22, 1, 0),
       mk("Sobirov Anvar", [cls("9-A sinf",30,55,5), cls("9-B sinf",27,49,6)], P?55:52, 58, 70, 38, 10, 41, P?4:20, P?10:44, 2, 1)].map((x, i) => ({ ...x, rank:i+1 }));
-    return wait({ label:P ? "Shu hafta, 26-oktabr – 30-oktabr" : "Oktabr 2026", period:P ? "week" : "month", weights:{ students:30, parents:25, duties:30, place:15 }, classes:7, items, unassigned:[{ title:"Quyoshcha guruhi" }] });
+    const PT = { students:"O‘quvchilar faolligi", parents:"Ota-onalar faolligi", duties:"Vaqtida bajarish", place:"Sinflarning o‘rni" };
+    const avg = { students:73, parents:82, duties:62, place:55, score:70 };
+    const asC = S.role === "coord";
+    items.forEach((x, i) => { x.prev_score = x.score - [3,-4,6][i]; x.delta = [3,-4,6][i]; x.prev_rank = [2,1,3][i]; x.rank_change = x.prev_rank - x.rank;
+      x.gap_up = i ? items[i-1].score - x.score : null; x.percentile = [100,50,0][i]; x.unlinked = x.children - x.linked;
+      const df = Object.fromEntries(Object.keys(PT).map(k => [k, x[k] - avg[k]])); const bk = Object.keys(df).sort((a,b) => df[b]-df[a])[0], wk = Object.keys(df).sort((a,b) => df[a]-df[b])[0];
+      x.strong = df[bk] > 0 ? { key:bk, title:PT[bk], diff:df[bk] } : null; x.weak = df[wk] < 0 ? { key:wk, title:PT[wk], diff:df[wk] } : null;
+      x.me = asC && x.coordinator.name === "Karimova Dilnoza"; if (asC && !x.me) delete x.detail; });
+    const pro = { avg, median:74, min:items[2].score, max:items[0].score, prev_label:P ? "o‘tgan hafta" : "o‘tgan oy", prev_avg:68, delta:2, up:2, down:1, classes_total:7, children:167, linked_pct:86, parts:PT,
+      bands:[{ title:"A’lo", from:85, to:100, n:0 },{ title:"Yaxshi", from:70, to:84, n:2 },{ title:"O‘rta", from:50, to:69, n:1 },{ title:"Past", from:0, to:49, n:0 }],
+      leaders:{ students:{ value:81, names:["Tursunov Azizbek"] }, parents:{ value:90, names:["Tursunov Azizbek"] }, duties:{ value:88, names:["Tursunov Azizbek"] }, place:{ value:83, names:["Karimova Dilnoza"] } } };
+    return wait({ label:P ? "Shu hafta, 26-oktabr – 30-oktabr" : "Oktabr 2026", period:P ? "week" : "month", weights:{ students:30, parents:25, duties:30, place:15 }, classes:7, items, pro, mine:items.find(x => x.me) || null, unassigned:[{ title:"Quyoshcha guruhi" }] });
   }
   if (p.startsWith("/api/feedback/report")) {
     const Y = q.get("period") === "year", f = n => Y ? n * 5 : n;
@@ -3242,7 +3318,8 @@ function demoApi(path, opts){
   if (p.startsWith("/api/attendance") && (opts.method||"GET") === "GET") {
     D.att = D.att || {}; const day = q.get("day") || D.today; const rec = D.att[day] || {};
     const names = ["Aliyev Sardor","Ergasheva Laylo","Joxongirov Shohinur","Karimova Zebo","Nazarova Zebo","Rahimov Bekzod","Sobirov Jasur","Umarov Jasur"];
-    return wait({ day, today:D.today, min_day:"2026-09-15", marked:!!D.att[day], sent:!!D.att[day],
+    const wd = new Date(day + "T12:00").getDay(), last = (() => { const x = new Date(day + "T12:00"); while ([0,6].includes(x.getDay())) x.setDate(x.getDate()-1); return x.toISOString().slice(0,10); })();
+    return wait({ day, today:D.today, min_day:"2026-09-15", marked:!!D.att[day], sent:!!D.att[day], off: wd === 6 ? "Shanba — dam olish kuni" : wd === 0 ? "Yakshanba — dam olish kuni" : null, last_school_day:last,
       children:names.map((n,i) => ({ id:400+i, name:n, status:(rec[400+i]||{}).status || null, note:(rec[400+i]||{}).note || "" })),
       month:{ label:"Oktabr 2026", days:19, absent:[{name:"Karimova Zebo",excused:3,unexcused:1},{name:"Umarov Jasur",excused:0,unexcused:2},{name:"Aliyev Sardor",excused:1,unexcused:0}] } });
   }
