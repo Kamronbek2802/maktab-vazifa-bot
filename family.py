@@ -109,6 +109,10 @@ CREATE TABLE IF NOT EXISTS contact_log (id {pk}, contact_id INTEGER NOT NULL, da
   created_at TEXT, expense_id INTEGER);
 CREATE TABLE IF NOT EXISTS audit (id {pk}, at TEXT NOT NULL, by_id BIGINT, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id INTEGER,
   title TEXT, data TEXT, private INTEGER NOT NULL DEFAULT 0, restored TEXT);
+CREATE TABLE IF NOT EXISTS recipes (id {pk}, title TEXT NOT NULL, cat TEXT NOT NULL, prep INTEGER, cook INTEGER, serv INTEGER, diff INTEGER, tags TEXT,
+  ingredients TEXT, steps TEXT, source TEXT, note TEXT, photo TEXT, created_by BIGINT, created_at TEXT, seed INTEGER NOT NULL DEFAULT 0, pos INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS recipe_log (id {pk}, recipe_id INTEGER NOT NULL, day TEXT NOT NULL, by_id BIGINT, rating INTEGER, note TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS meal_plan (day TEXT NOT NULL, slot TEXT NOT NULL, recipe_id INTEGER NOT NULL, note TEXT, by_id BIGINT, PRIMARY KEY (day, slot));
 CREATE TABLE IF NOT EXISTS library (id {pk}, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, note TEXT, place TEXT,
   pos INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT);
 """
@@ -3031,6 +3035,10 @@ async def build_backup(viewer) -> bytes:
         ("Ish (shaxsiy)", ["Ish", "Loyiha", "Muhimlik", "Muddat", "Holati", "Bajarildi"],
          [(r["title"], r["project"], WORK_QUADS.get(r["quad"] or 2), r["due"], WORK_STATUS.get(r["status"]), r["done_at"])
           for r in await db.fetch("SELECT * FROM work_tasks WHERE user_id=? ORDER BY id", viewer)]),
+        ("Retseptlar", ["Taom", "Toifa", "Tayyorgarlik (daq)", "Pishirish (daq)", "Porsiya", "Masalliqlar", "Bosqichlar", "Manba", "Izoh"],
+         [(r["title"], RCATS.get(r["cat"], ("", r["cat"]))[1], r["prep"], r["cook"], r["serv"],
+           "; ".join(f"{x['n']} {x['q'] or ''} {x['u'] or ''}".strip() for x in _rjson(r["ingredients"], [])), " | ".join(_rjson(r["steps"], [])), r["source"], r["note"])
+          for r in await db.fetch("SELECT * FROM recipes ORDER BY pos, id")]),
         ("Odatlar", ["Odat", "Kim", "Kun/hafta", "Soni"],
          [((_habits.get(r["habit_id"]) or {}).get("title", r["habit_id"]), nm(r["user_id"]), r["pkey"], r["cnt"]) for r in await db.fetch("SELECT * FROM habit_log ORDER BY pkey")]),
     ]
@@ -3075,6 +3083,9 @@ async def extra_morning_lines(uid, d: date) -> list:
         if ms:
             out.append(f"💪 Kecha {len(ms)} ta vazifa qoldi ({', '.join(esc(t['title']) for t in ms[:3])}{'…' if len(ms) > 3 else ''}) — bugun yangi imkoniyat.\n"
                        + quote("task", f"m:{uid}:{d_iso(d)}"))
+    ml_ = await meal_line(d)
+    if ml_:
+        out.append(ml_)
     if cfg["islamic"]:
         ev = islamic_event(d)
         if ev:
@@ -5055,9 +5066,9 @@ async def f_contact_save(request, body):
 # ============================ 12-versiya ============================
 # ---------------------------- O'zgarishlar tarixi va tiklash ----------------------------
 AUDIT_ENT = {"task": "Vazifa", "expense": "Xarajat", "book": "Kitob", "goal": "Maqsad", "fdate": "Muhim sana", "contact": "Kontakt",
-             "work": "Ish", "library": "Kutubxona", "fast": "Ro‘za", "shop": "Xarid", "habit": "Odat"}
+             "work": "Ish", "library": "Kutubxona", "fast": "Ro‘za", "shop": "Xarid", "habit": "Odat", "recipe": "Retsept"}
 AUDIT_ICON = {"task": "✅", "expense": "💰", "book": "📚", "goal": "🎯", "fdate": "📅", "contact": "📇", "work": "💼", "library": "🏠", "fast": "🌙",
-              "shop": "🛒", "habit": "🔁"}
+              "shop": "🛒", "habit": "🔁", "recipe": "🍲"}
 AUDIT_ACT = {"delete": "o‘chirildi", "edit": "o‘zgartirildi", "restore": "tiklandi"}
 AUDIT_DAYS = 30          # o'chirilganni shuncha kun ichida tiklash mumkin
 AUDIT_KEEP = 90          # tarix shuncha kun saqlanadi
@@ -5122,6 +5133,8 @@ async def _restore(entity, data: dict) -> int:
         return await db.insert(*_ins_sql("work_tasks", row))
     if entity == "library":
         return await db.insert(*_ins_sql("library", row))
+    if entity == "recipe":
+        return await db.insert(*_ins_sql("recipes", row))
     if entity == "fast":
         await db.execute("INSERT INTO fasts(user_id, day, kind, status, created_by) VALUES(?, ?, ?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET kind=excluded.kind, status=excluded.status",
                          row["user_id"], row["day"], row["kind"], row["status"], row.get("created_by"))
@@ -5170,7 +5183,10 @@ async def f_audit(request, body):
 # ---------------------------- Odatlar seriyasi (streak) va yutuqlar ----------------------------
 STREAK_DEF = (("prayers", "🕌", "Namoz 6/6"), ("quran", "📖", "Qur’on me’yori"), ("qazo", "🕋", "Qazo me’yori"), ("book", "📚", "Kitob me’yori"),
               ("tasks", "✅", "Vazifalar to‘liq"), ("focus", "⏱", "Fokus kuni"), ("full", "🏆", "To‘liq kun"))
-STREAK_LEVELS = (7, 30, 100, 365)
+STREAK_LEVELS = (3, 7, 14, 30, 60, 100, 200, 365)
+STREAK_EXTRA = (("bomdod", "🌅", "Bomdod o‘z vaqtida"), ("expense", "💰", "Xarajat yozildi"), ("noxohish", "🛡", "Xohishsiz kun"), ("hifzrev", "🔁", "Hifz takrori"),
+                ("worknote", "📓", "Ish kundaligi"), ("quranany", "🕊", "Qur’on (har qanday)"))
+ACH_GROUPS = {"ibodat": "🕌 Ibodat", "quran": "📖 Qur’on va hifz", "kitob": "📚 Kitob", "intizom": "✅ Intizom", "ish": "💼 Ish", "moliya": "💰 Moliya", "oila": "🏡 Oila", "seriya": "🔥 Ketma-ket kunlar"}
 ACH_DEF = (   # key, icon, nom, izoh, (metrik, chegara)
     ("quran_juz", "📗", "Birinchi pora", "Jami 20 bet Qur’on", ("quran_pages", 20)),
     ("quran_xatm", "📘", "Xatm", "Jami 604 bet Qur’on — bir xatm", ("quran_pages", 604)),
@@ -5199,7 +5215,64 @@ ACH_DEF = (   # key, icon, nom, izoh, (metrik, chegara)
     ("work_100", "💼", "Yuz ish", "100 ta ish yakunlandi", ("work_done", 100)),
     ("quotes_10", "💬", "Iqtibosxon", "10 ta iqtibos yozildi", ("quotes", 10)),
     ("index_85", "🏡", "A’lo oy", "Shaxsiy indeks ≥ 85 (o‘tgan oy)", ("index_best", 85)),
+    # --- qo'shimcha rag'batlar
+    ("quran_xatm5", "🌙", "Besh xatm", "3 020 bet Qur’on", ("quran_pages", 3020)),
+    ("quran_xatm10", "🏆", "O‘n xatm", "6 040 bet Qur’on", ("quran_pages", 6040)),
+    ("hifz_30", "🌟", "O‘ttiz sura", "30 sura yodlandi", ("hifz", 30)),
+    ("hifz_60", "💫", "Oltmish sura", "60 sura yodlandi", ("hifz", 60)),
+    ("hifz_114", "👑", "Hofiz", "114 sura — butun Qur’on", ("hifz", 114)),
+    ("hifz_rev100", "🔁", "Yuz takror", "100 ta hifz takrori", ("hifz_rev", 100)),
+    ("pray_days30", "🕌", "30 to‘liq kun", "30 kun 6/6 namoz (jami)", ("pray_days", 30)),
+    ("pray_days100", "🕌", "100 to‘liq kun", "100 kun 6/6 namoz (jami)", ("pray_days", 100)),
+    ("pray_days365", "🕌", "Bir yil namoz", "365 kun 6/6 namoz (jami)", ("pray_days", 365)),
+    ("pray_1000", "🙏", "Ming namoz", "1 000 ta namoz o‘z vaqtida", ("pray_ok", 1000)),
+    ("pray_5000", "🙏", "Besh ming namoz", "5 000 ta namoz o‘z vaqtida", ("pray_ok", 5000)),
+    ("qazo_2500", "🕋", "Qazo: 2 500", "2 500 ta qazo namoz", ("qazo_done", 2500)),
+    ("qazo_5000", "🕋", "Qazo: 5 000", "5 000 ta qazo namoz", ("qazo_done", 5000)),
+    ("ramadan_full", "🌙", "To‘liq Ramazon", "Ramazonning barcha kunlari tutildi", ("ramadan_full", 1)),
+    ("nafl_30", "✨", "O‘ttiz nafl", "30 ta nafl ro‘za (dushanba, payshanba, ayyomi biyz)", ("nafl", 30)),
+    ("fast_100", "🌛", "Yuz ro‘za", "100 ta ro‘za", ("fasts", 100)),
+    ("habit_100", "🔁", "Yuz odat", "Odatlar 100 marta bajarildi", ("habits", 100)),
+    ("habit_1000", "🔁", "Ming odat", "Odatlar 1 000 marta bajarildi", ("habits", 1000)),
+    ("parents_30", "☎️", "Ota-ona: 30", "Ota-ona bilan 30 marta suhbat", ("parents", 30)),
+    ("parents_100", "☎️", "Ota-ona: 100", "Ota-ona bilan 100 marta suhbat", ("parents", 100)),
+    ("books_50", "🏛", "Ellik kitob", "50 kitob tugatildi", ("books_done", 50)),
+    ("books_100", "🎖", "Yuz kitob", "100 kitob tugatildi", ("books_done", 100)),
+    ("pages_10000", "📜", "O‘n ming bet", "10 000 bet kitob", ("book_pages", 10000)),
+    ("pages_25000", "📜", "25 ming bet", "25 000 bet kitob", ("book_pages", 25000)),
+    ("quotes_50", "💬", "Ellik iqtibos", "50 ta iqtibos yozildi", ("quotes", 50)),
+    ("summary_10", "📝", "O‘n xulosa", "10 kitobga xulosa yozildi", ("summaries", 10)),
+    ("ustoz_10", "🎓", "Ustoz: 10", "Ustoz tavsiyasidan 10 kitob o‘qildi", ("ustoz_read", 10)),
+    ("ustoz_all", "🎓", "Ustoz ro‘yxati", "Ustoz tavsiya qilgan barcha kitoblar o‘qildi", ("ustoz_all", 1)),
+    ("tasks_2500", "🥇", "2 500 vazifa", "2 500 ta vazifa bajarildi", ("tasks_done", 2500)),
+    ("tasks_5000", "🏆", "5 000 vazifa", "5 000 ta vazifa bajarildi", ("tasks_done", 5000)),
+    ("goals_10", "🎯", "O‘n maqsad", "10 maqsadga erishildi", ("goals", 10)),
+    ("goals_50", "🎯", "Ellik maqsad", "50 maqsadga erishildi", ("goals", 50)),
+    ("full_days30", "🏆", "30 to‘liq kun", "30 kun barcha me’yorlar bajarildi (jami)", ("full_days", 30)),
+    ("full_days100", "🏆", "100 to‘liq kun", "100 kun barcha me’yorlar bajarildi (jami)", ("full_days", 100)),
+    ("focus_250", "🧭", "250 soat fokus", "250 soat chuqur ish", ("focus_h", 250)),
+    ("focus_500", "🧭", "500 soat fokus", "500 soat chuqur ish", ("focus_h", 500)),
+    ("work_500", "💼", "Besh yuz ish", "500 ta ish yakunlandi", ("work_done", 500)),
+    ("review_4", "🗓", "To‘rt sharh", "4 haftalik sharh yozildi", ("reviews", 4)),
+    ("review_12", "🗓", "O‘n ikki sharh", "12 haftalik sharh yozildi", ("reviews", 12)),
+    ("exp_100", "💰", "Yuz xarajat", "100 ta xarajat yozildi", ("expenses", 100)),
+    ("exp_1000", "💰", "Ming xarajat", "1 000 ta xarajat yozildi", ("expenses", 1000)),
+    ("budget_3", "🛡", "Byudjet: 3 oy", "3 oy oylik limit saqlandi", ("budget_months", 3)),
+    ("budget_6", "🛡", "Byudjet: 6 oy", "6 oy oylik limit saqlandi", ("budget_months", 6)),
+    ("budget_12", "🛡", "Byudjet: 1 yil", "12 oy oylik limit saqlandi", ("budget_months", 12)),
+    ("index_85x3", "🏡", "Uch a’lo oy", "3 oy indeks ≥ 85", ("index_85_months", 3)),
+    ("index_85x6", "🏡", "Olti a’lo oy", "6 oy indeks ≥ 85", ("index_85_months", 6)),
+    ("index_95", "💎", "Mukammal oy", "Shaxsiy indeks ≥ 95 (o‘tgan oy)", ("index_best", 95)),
+    ("contacts_10", "📇", "O‘n kontakt", "10 ta kontakt", ("contacts", 10)),
+    ("contacts_50", "📇", "Ellik kontakt", "50 ta kontakt", ("contacts", 50)),
+    ("library_50", "🏠", "Kutubxona: 50", "Oila kutubxonasida 50 kitob", ("library", 50)),
+    ("dates_10", "📅", "O‘n sana", "10 ta muhim sana", ("dates", 10)),
 )
+ACH_GROUP_OF = {"quran_pages": "quran", "hifz": "quran", "hifz_rev": "quran", "hifz_amma": "quran", "books_done": "kitob", "book_pages": "kitob", "quotes": "kitob",
+                "summaries": "kitob", "ustoz_read": "kitob", "ustoz_all": "kitob", "qazo_done": "ibodat", "qazo_clear": "ibodat", "fasts": "ibodat", "fast_clear": "ibodat",
+                "pray_days": "ibodat", "pray_ok": "ibodat", "ramadan_full": "ibodat", "nafl": "ibodat", "habits": "intizom", "parents": "oila", "tasks_done": "intizom",
+                "goals": "intizom", "full_days": "intizom", "focus_h": "ish", "work_done": "ish", "reviews": "ish", "expenses": "moliya", "budget_months": "moliya",
+                "index_best": "intizom", "index_85_months": "intizom", "contacts": "oila", "library": "oila", "dates": "oila"}
 
 
 def _streak_from(days_ok: dict, lookback: int = 400) -> dict:
@@ -5304,6 +5377,75 @@ async def streaks_of(viewer, person) -> dict:
         else:
             m[x[0]] = x[1] >= 3
     out["full"] = _streak_from(m)
+    # --- qo'shimcha seriyalar
+    def days_map(ok_days: set, start: date, strict_future=True):
+        mm = {}
+        dd = max(a, start)
+        while dd <= t:
+            v = d_iso(dd) in ok_days
+            mm[d_iso(dd)] = None if exc(dd) and not v else (v if dd < t else (True if v else None))
+            dd += timedelta(days=1)
+        return mm
+    if ps:
+        bd = {r["day"] for r in await db.fetch("SELECT day FROM prayer_log WHERE user_id=? AND prayer='bomdod' AND status='ok' AND day >= ?", person, d_iso(a))}
+        out["bomdod"] = _streak_from(days_map(bd, d_parse(ps)))
+    else:
+        out["bomdod"] = None
+    ed_ = {r["day"] for r in await db.fetch("SELECT DISTINCT day FROM expenses WHERE day >= ? AND (user_id=? OR created_by=?)", d_iso(a), person, person)}
+    first_e = (await db.fetchrow("SELECT MIN(day) AS d FROM expenses WHERE user_id=? OR created_by=?", person, person))["d"] if ed_ else None
+    if first_e:
+        mm = {}
+        dd = max(a, d_parse(first_e))
+        while dd <= t:
+            mm[d_iso(dd)] = (d_iso(dd) in ed_) if dd < t else (True if d_iso(dd) in ed_ else None)
+            dd += timedelta(days=1)
+        out["expense"] = _streak_from(mm)
+        xd = {r["day"] for r in await db.fetch("SELECT DISTINCT day FROM expenses WHERE day >= ? AND category='xohish' AND (user_id=? OR created_by=?)", d_iso(a), person, person)}
+        mm = {}
+        dd = max(a, d_parse(first_e))
+        while dd <= t:
+            mm[d_iso(dd)] = d_iso(dd) not in xd
+            dd += timedelta(days=1)
+        out["noxohish"] = _streak_from(mm)
+    else:
+        out["expense"] = out["noxohish"] = None
+    hr = {r["day"] for r in await db.fetch("SELECT DISTINCT day FROM hifz_log WHERE user_id=? AND day >= ?", person, d_iso(a))}
+    hfirst = (await db.fetchrow("SELECT MIN(day) AS d FROM hifz_log WHERE user_id=?", person))["d"] if hr else None
+    out["hifzrev"] = _streak_from(days_map(hr, d_parse(hfirst))) if hfirst else None
+    if person in FAMILY_IDS and viewer == person:
+        wn = {r["day"] for r in await db.fetch("SELECT day FROM work_notes WHERE user_id=? AND day >= ? AND (done IS NOT NULL OR plan IS NOT NULL)", person, d_iso(a))}
+        wfirst = min(wn) if wn else None
+        out["worknote"] = _streak_from(days_map(wn, d_parse(wfirst))) if wfirst else None
+    else:
+        out["worknote"] = None
+    qa = {r["day"] for r in await db.fetch("SELECT day FROM spirit_log WHERE user_id=? AND quran > 0 AND day >= ?", person, d_iso(a))}
+    out["quranany"] = _streak_from(days_map(qa, min(map(d_parse, qa)))) if qa and not n["quran_pages"] else None   # me'yor bo'lsa — me'yor seriyasi kifoya
+    # --- har bir kunlik odat (Tahajjud, zikr, ota-ona bilan suhbat...) alohida seriya
+    for h in _habits.values():
+        if not habit_applies(h, person) or h["period"] != "day":
+            continue
+        uid_ = 0 if h["scope"] == "common" else person
+        rows = {r["pkey"]: r["cnt"] for r in await db.fetch("SELECT pkey, cnt FROM habit_log WHERE habit_id=? AND user_id=? AND pkey >= ?", h["id"], uid_, d_iso(a))}
+        if not rows:
+            out[f"h:{h['id']}"] = {"current": 0, "best": 0, "last": None, "today": False}
+            continue
+        first_h = min(rows)
+        mm = {}
+        dd = max(a, d_parse(first_h))
+        while dd <= t:
+            v = rows.get(d_iso(dd), 0) >= h["target"]
+            mm[d_iso(dd)] = None if (h["excusable"] and exc(dd) and not v) else (v if dd < t else (True if v else None))
+            dd += timedelta(days=1)
+        out[f"h:{h['id']}"] = _streak_from(mm)
+    return out
+
+
+def streak_defs(person) -> list:
+    """Ko'rsatiladigan seriyalar ro'yxati: asosiylar + qo'shimchalar + shaxsning kunlik odatlari."""
+    out = list(STREAK_DEF) + list(STREAK_EXTRA)
+    for h in _habits.values():
+        if habit_applies(h, person) and h["period"] == "day":
+            out.append((f"h:{h['id']}", h["icon"] or "✅", h["title"]))
     return out
 
 
@@ -5329,16 +5471,75 @@ async def achievements_of(viewer, person, streaks: dict) -> dict:
         ib = next((p_["score"] for p_ in mi["people"] if p_["id"] == person), None) or 0
     except Exception:
         ib = 0
+    pr_days = (await db.fetchrow("SELECT COUNT(*) AS n FROM (SELECT day FROM prayer_log WHERE user_id=? AND status='ok' GROUP BY day HAVING COUNT(*) >= 6) x", person))["n"]
+    pr_ok = (await db.fetchrow("SELECT COUNT(*) AS n FROM prayer_log WHERE user_id=? AND status='ok'", person))["n"]
+    hrev = (await db.fetchrow("SELECT COUNT(*) AS n FROM hifz_log WHERE user_id=? AND kind='review'", person))["n"]
+    nafl = (await db.fetchrow("SELECT COUNT(*) AS n FROM fasts WHERE user_id=? AND status='kept' AND kind='nafl'", person))["n"]
+    ram_full = 0
+    hy_now, hm_now, _ = g2h(t)
+    for hy in range(hy_now - 3, hy_now + 1):
+        ra, rb = ramadan_of(hy)
+        if rb < t:
+            kept = (await db.fetchrow("SELECT COUNT(*) AS n FROM fasts WHERE user_id=? AND kind='ramazon' AND status='kept' AND day BETWEEN ? AND ?", person, d_iso(ra), d_iso(rb)))["n"]
+            if kept >= (rb - ra).days + 1:
+                ram_full = 1
+    hab = (await db.fetchrow("SELECT COALESCE(SUM(cnt), 0) AS s FROM habit_log WHERE user_id IN (?, 0)", person))["s"] or 0
+    par = 0
+    for h in _habits.values():
+        if "ota-ona" in (h["title"] or "").lower():
+            par += (await db.fetchrow("SELECT COALESCE(SUM(cnt), 0) AS s FROM habit_log WHERE habit_id=? AND user_id IN (?, 0)", h["id"], person))["s"] or 0
+    summ = (await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE user_id=? AND summary IS NOT NULL AND summary != ''", person))["n"]
+    ust = [r for r in await db.fetch("SELECT title, author FROM library WHERE list='ustoz'")]
+    done_b = [r for r in await db.fetch("SELECT title, author FROM books WHERE user_id=? AND status='done'", person)]
+    ust_read = sum(1 for u in ust if any(book_sim(u["title"], b_["title"], u["author"], b_["author"]) >= 0.86 for b_ in done_b))
+    goals = (await db.fetchrow("SELECT COUNT(*) AS n FROM goals WHERE (owner_id=? OR owner_id IS NULL) AND progress >= target", person))["n"]
+    full_days = sum(1 for x in (await heat_data(viewer, person, "all", t.year))["days"] if x[1] >= 3)
+    if t.month <= 6:
+        full_days += sum(1 for x in (await heat_data(viewer, person, "all", t.year - 1))["days"] if x[1] >= 3)
+    reviews = (await db.fetchrow("SELECT COUNT(*) AS n FROM kv WHERE key LIKE ?", f"wreview:{person}:%"))["n"] if viewer == person else 0
+    exps = (await db.fetchrow("SELECT COUNT(*) AS n FROM expenses WHERE user_id=? OR created_by=?", person, person))["n"]
+    cfg_b = await budget_cfg()
+    bm = 0
+    if cfg_b["month"].get("total"):
+        y_, m_ = t.year, t.month
+        for _ in range(12):
+            m_ -= 1
+            if m_ < 1:
+                m_, y_ = 12, y_ - 1
+            ma, mb = month_bounds(f"{y_}-{m_:02d}")
+            sp_ = await _spent(ma, mb)
+            if sp_["total"] and sp_["total"] <= cfg_b["month"]["total"]:
+                bm += 1
+    i85 = 0
+    y_, m_ = t.year, t.month
+    for _ in range(12):
+        m_ -= 1
+        if m_ < 1:
+            m_, y_ = 12, y_ - 1
+        try:
+            raw_i = await kv_get(f"idx:{y_}-{m_:02d}")
+            if raw_i:
+                sc_ = next((p_["score"] for p_ in json.loads(raw_i)["people"] if p_["id"] == person), None)
+                if sc_ is not None and sc_ >= 85:
+                    i85 += 1
+        except Exception:
+            pass
+    cont = (await db.fetchrow("SELECT COUNT(*) AS n FROM contacts WHERE private=0 OR private IS NULL OR created_by=?", person))["n"]
+    libn = (await db.fetchrow("SELECT COUNT(*) AS n FROM library WHERE list='home'"))["n"]
+    dts = (await db.fetchrow("SELECT COUNT(*) AS n FROM fdates WHERE private=0 OR private IS NULL OR created_by=?", person))["n"]
     metrics = {"quran_pages": qp, "books_done": bd, "book_pages": bp, "qazo_done": qd, "qazo_clear": 1 if (qz["base_total"] and qz["left"] == 0) else 0,
                "fasts": fk, "fast_clear": 1 if ((fs["initial"] + fs["missed_ramadan"]) and fs["left"] == 0) else 0, "hifz": len(hz),
-               "hifz_amma": 1 if all(s in hz for s in range(78, 115)) else 0, "tasks_done": td, "focus_h": fh, "work_done": wd, "quotes": qt, "index_best": ib}
+               "hifz_amma": 1 if all(s in hz for s in range(78, 115)) else 0, "tasks_done": td, "focus_h": fh, "work_done": wd, "quotes": qt, "index_best": ib,
+               "hifz_rev": hrev, "pray_days": pr_days, "pray_ok": pr_ok, "ramadan_full": ram_full, "nafl": nafl, "habits": hab, "parents": par, "summaries": summ,
+               "ustoz_read": ust_read, "ustoz_all": 1 if ust and ust_read >= len(ust) else 0, "goals": goals, "full_days": full_days, "reviews": reviews,
+               "expenses": exps, "budget_months": bm, "index_85_months": i85, "contacts": cont, "library": libn, "dates": dts}
     try:
         earned = json.loads(await kv_get(f"ach:{person}") or "{}")
     except ValueError:
         earned = {}
     items, new = [], []
     for key, icon, name, desc, (mk, th) in ACH_DEF:
-        if mk in ("focus_h", "work_done") and viewer != person:
+        if mk in ("focus_h", "work_done", "reviews") and viewer != person:
             continue
         v = metrics.get(mk, 0)
         got = v >= th
@@ -5346,8 +5547,8 @@ async def achievements_of(viewer, person, streaks: dict) -> dict:
             earned[key] = d_iso(t)
             new.append(key)
         items.append({"key": key, "icon": icon, "name": name, "desc": desc, "got": got, "on": earned.get(key), "value": round(v, 1) if isinstance(v, float) else v,
-                      "target": th, "pct": min(100, round(v * 100 / th)) if th else 100})
-    for key, icon, name in STREAK_DEF:
+                      "target": th, "pct": min(100, round(v * 100 / th)) if th else 100, "group": ACH_GROUP_OF.get(mk, "intizom")})
+    for key, icon, name in streak_defs(person):
         s_ = streaks.get(key)
         if not s_:
             continue
@@ -5358,11 +5559,11 @@ async def achievements_of(viewer, person, streaks: dict) -> dict:
                 earned[k] = d_iso(t)
                 new.append(k)
             items.append({"key": k, "icon": icon, "name": f"{name}: {lv} kun", "desc": f"{lv} kun ketma-ket", "got": got, "on": earned.get(k),
-                          "value": s_["best"], "target": lv, "pct": min(100, round(s_["best"] * 100 / lv))})
+                          "value": s_["best"], "target": lv, "pct": min(100, round(s_["best"] * 100 / lv)), "group": "seriya"})
     if new:
         await kv_set(f"ach:{person}", json.dumps(earned))
     items.sort(key=lambda x: (not x["got"], -(x["pct"] or 0)))
-    return {"items": items, "earned": sum(1 for x in items if x["got"]), "total": len(items), "new": new}
+    return {"items": items, "earned": sum(1 for x in items if x["got"]), "total": len(items), "new": new, "groups": ACH_GROUPS}
 
 
 @api
@@ -5371,7 +5572,7 @@ async def f_streaks(request, body):
     person = _person(uid, request.query.get("user"))
     st = await streaks_of(uid, person)
     ach = await achievements_of(uid, person, st)
-    rows = [{"key": k, "icon": i, "name": nm_, **st[k]} for k, i, nm_ in STREAK_DEF if st.get(k)]
+    rows = [{"key": k, "icon": i, "name": nm_, **st[k]} for k, i, nm_ in streak_defs(person) if st.get(k)]
     broken = [x for x in rows if x["current"] == 0 and x["best"] >= 3]
     motiv = None
     if broken:
@@ -5403,6 +5604,443 @@ async def f_motiv(request, body):
     return {"show": True, **st, "quote": quote("task", salt)}
 
 
+# ============================ 15-versiya ============================
+# ---------------------------- Prognoz: uzoq maqsadlarning tugash sanalari ----------------------------
+def _eta(left, per_day, t):
+    if left <= 0:
+        return {"left": 0, "eta": d_iso(t), "days": 0}
+    if not per_day or per_day <= 0:
+        return {"left": left, "eta": None, "days": None}
+    days = int(-(-left // per_day))
+    return {"left": left, "eta": d_iso(t + timedelta(days=days)), "days": days}
+
+
+async def forecast_of(viewer, person) -> dict:
+    """Har bir uzoq maqsad uchun ikki sana: me'yor bo'yicha va oxirgi 30 kundagi haqiqiy sur'at bo'yicha."""
+    t = today()
+    a30 = t - timedelta(days=30)
+    n = await norms_of(person)
+    out = []
+    # Qur'on xatmi
+    qs = await quran_state(person, n)
+    left_q = QURAN_PAGES - (qs["pos"] - 1)
+    r30 = (await db.fetchrow("SELECT COALESCE(SUM(quran), 0) AS s FROM spirit_log WHERE user_id=? AND day > ? AND day <= ?", person, d_iso(a30), d_iso(t)))["s"] or 0
+    if n["quran_pages"] or r30:
+        out.append({"key": "quran", "icon": "📖", "title": "Qur’on xatmi", "unit": "bet", "left": left_q, "progress": qs["pos"] - 1, "total": QURAN_PAGES,
+                    "norm": _eta(left_q, n["quran_pages"], t) if n["quran_pages"] else None, "pace": _eta(left_q, r30 / 30, t), "pace_val": round(r30 / 30, 1), "pace_unit": "bet/kun",
+                    "xatm": qs["xatm"]})
+    # Qazo namoz
+    qz = await qazo_rows(person)
+    if qz["left"] or qz["base_total"]:
+        d30 = (await db.fetchrow("SELECT COALESCE(SUM(qazo), 0) AS s FROM spirit_log WHERE user_id=? AND day > ? AND day <= ?", person, d_iso(a30), d_iso(t)))["s"] or 0
+        out.append({"key": "qazo", "icon": "🕋", "title": "Qazo namozlar", "unit": "ta", "left": qz["left"], "progress": max(0, qz["base_total"] + qz["missed_total"] - qz["left"]),
+                    "total": qz["base_total"] + qz["missed_total"], "norm": _eta(qz["left"], n["qazo_per_day"], t) if n["qazo_per_day"] else None,
+                    "pace": _eta(qz["left"], d30 / 30, t), "pace_val": round(d30 / 30, 1), "pace_unit": "ta/kun", "rak": qz["left_rak"]})
+    # Qazo ro'za
+    fs = await fast_state(person)
+    tot_f = fs["initial"] + fs["missed_ramadan"]
+    if tot_f:
+        plan = int(await kv_get(f"fast_plan:{person}") or 0)
+        k90 = (await db.fetchrow("SELECT COUNT(*) AS n FROM fasts WHERE user_id=? AND kind='qazo' AND day > ? AND day <= ?", person, d_iso(t - timedelta(days=90)), d_iso(t)))["n"]
+        out.append({"key": "fast", "icon": "🌙", "title": "Qazo ro‘zalar", "unit": "kun", "left": fs["left"], "progress": fs["kept_qazo"], "total": tot_f,
+                    "norm": _eta(fs["left"], plan / 7, t) if plan else None, "pace": _eta(fs["left"], k90 / 90, t), "pace_val": round(k90 / 90 * 7, 1), "pace_unit": "kun/hafta"})
+    # Kitoblar — har biri (o'z hisobi bor) + yillik kitob soni
+    B = await books_of(person)
+    for b in B["reading"]:
+        if b["pages"]:
+            out.append({"key": f"book:{b['id']}", "icon": "📚", "title": b["title"], "unit": "bet", "left": max(0, b["pages"] - b["current"]), "progress": b["current"], "total": b["pages"],
+                        "norm": _eta(max(0, b["pages"] - b["current"]), n["book_pages"], t) if n["book_pages"] else None,
+                        "pace": {"left": max(0, b["pages"] - b["current"]), "eta": b.get("eta"), "days": (d_parse(b["eta"]) - t).days if b.get("eta") else None},
+                        "pace_val": b.get("pace") or 0, "pace_unit": "bet/kun", "due": b.get("due")})
+    done_y = (await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE user_id=? AND status='done' AND finished >= ?", person, f"{t.year}-01-01"))["n"]
+    doy = (t - date(t.year, 1, 1)).days + 1
+    out.append({"key": "books_year", "icon": "📗", "title": f"{t.year}-yilda kitoblar", "unit": "ta", "left": None, "progress": done_y, "total": None,
+                "norm": None, "pace": {"left": None, "eta": None, "days": None, "proj": round(done_y * 365 / doy, 1)}, "pace_val": round(done_y * 30 / doy, 2), "pace_unit": "ta/oy"})
+    # Hifz — Amma porasi va butun Qur'on
+    hz = {r["surah"] for r in await db.fetch("SELECT surah FROM hifz WHERE user_id=? AND status='done'", person)}
+    h90 = (await db.fetchrow("SELECT COUNT(*) AS n FROM hifz_log WHERE user_id=? AND kind='done' AND day > ?", person, d_iso(t - timedelta(days=90))))["n"]
+    if hz or h90:
+        amma_left = sum(1 for s_ in range(78, 115) if s_ not in hz)
+        out.append({"key": "hifz", "icon": "🧠", "title": "Hifz — Amma porasi", "unit": "sura", "left": amma_left, "progress": 37 - amma_left, "total": 37, "norm": None,
+                    "pace": _eta(amma_left, h90 / 90, t), "pace_val": round(h90 / 90 * 30, 1), "pace_unit": "sura/oy"})
+    # Ish — ochiq ishlar (faqat egasiga)
+    if viewer == person and person in FAMILY_IDS:
+        op = (await db.fetchrow("SELECT COUNT(*) AS n FROM work_tasks WHERE user_id=? AND status != 'done'", person))["n"]
+        dn30 = (await db.fetchrow("SELECT COUNT(*) AS n FROM work_tasks WHERE user_id=? AND status='done' AND done_at > ?", person, d_iso(a30)))["n"]
+        if op:
+            out.append({"key": "work", "icon": "💼", "title": "Ochiq ishlar", "unit": "ta", "left": op, "progress": dn30, "total": None, "norm": None,
+                        "pace": _eta(op, dn30 / 30, t), "pace_val": round(dn30 / 30 * 7, 1), "pace_unit": "ta/hafta"})
+    # Maqsadlar (joriy davr)
+    for g in await db.fetch("SELECT * FROM goals WHERE (owner_id=? OR owner_id IS NULL) AND progress < target ORDER BY period_start DESC LIMIT 6", person):
+        ps_, pe_, _lbl = period_bounds(g["period"], 0)
+        if not (d_iso(ps_) <= d_iso(t) <= d_iso(pe_)) or g["period_start"] != d_iso(ps_):
+            continue
+        days_left = (pe_ - t).days + 1
+        spent = (t - ps_).days + 1
+        rate = g["progress"] / spent if spent else 0
+        proj = g["progress"] + rate * days_left
+        out.append({"key": f"goal:{g['id']}", "icon": "🎯", "title": g["title"], "unit": g["unit"] or "", "left": g["target"] - g["progress"], "progress": g["progress"], "total": g["target"],
+                    "norm": None, "pace": _eta(g["target"] - g["progress"], rate, t), "pace_val": round(rate * 7, 1), "pace_unit": "hafta", "deadline": d_iso(pe_),
+                    "on_track": proj >= g["target"]})
+    return {"user": person, "items": out, "today": d_iso(t)}
+
+
+@api
+async def f_forecast(request, body):
+    uid = request["uid"]
+    person = _person(uid, request.query.get("user"))
+    return await forecast_of(uid, person)
+
+
+# ---------------------------- Retseptlar: oilaviy oshxona ----------------------------
+RCATS = {"sho‘rva": ("🍲", "Sho‘rva va suyuq"), "ikkinchi": ("🍛", "Ikkinchi taom"), "xamir": ("🥟", "Xamirli"), "salat": ("🥗", "Salat va gazak"),
+         "nonushta": ("🍳", "Nonushta"), "pishiriq": ("🥐", "Non va pishiriq"), "shirinlik": ("🍮", "Shirinlik"), "ichimlik": ("🍵", "Ichimlik"), "bolalar": ("🧒", "Bolalar uchun")}
+RTAGS = {"tez": "⚡ 30 daqiqada", "arzon": "💸 Arzon", "mehmon": "🎉 Mehmonga", "bayram": "🌙 Bayram", "parhez": "🥦 Yengil", "qish": "❄️ Qish", "yoz": "☀️ Yoz",
+         "goshtsiz": "🌱 Go‘shtsiz", "bir_qozon": "🍲 Bir qozonda", "tovuq": "🍗 Tovuqli", "baliq": "🐟 Baliqli"}
+RUNITS = ("g", "kg", "ml", "l", "dona", "osh q.", "choy q.", "stakan", "bog‘", "bosh", "tishcha", "ta’bga")
+RDIFF = {1: "Oson", 2: "O‘rtacha", 3: "Murakkab"}
+MEAL_SLOTS = {"nonushta": "🍳 Nonushta", "tushlik": "🍛 Tushlik", "kechki": "🍲 Kechki ovqat"}
+# Umumiy masalliqlar — xaridga qo'shilmaydi (odatda uyda bor), lekin retseptda ko'rsatiladi
+PANTRY_BASIC = {"tuz", "qora murch", "suv", "shakar", "o‘simlik yog‘i", "zira", "murch", "sirka", "soda", "un", "yog‘"}
+
+def _ing(name, qty, unit): return {"n": name, "q": qty, "u": unit}
+SEED_RECIPES = [
+    {"title": "Palov (Toshkent oshi)", "cat": "ikkinchi", "prep": 30, "cook": 90, "serv": 6, "diff": 2, "tags": ["mehmon", "bayram", "bir_qozon"], "source": "Milliy taom",
+     "ing": [_ing("guruch (lazer yoki devzira)", 1, "kg"), _ing("qo‘y yoki mol go‘shti", 800, "g"), _ing("sabzi (sariq)", 1, "kg"), _ing("piyoz", 3, "bosh"), _ing("o‘simlik yog‘i", 250, "ml"),
+             _ing("sarimsoq", 2, "bosh"), _ing("no‘xat (ivitilgan)", 150, "g"), _ing("mayiz", 100, "g"), _ing("zira", 1, "osh q."), _ing("tuz", 1, "ta’bga")],
+     "steps": ["Guruchni 3–4 marta yuvib, iliq sho‘r suvda 1 soat ivitib qo‘ying.", "Qozonda yog‘ni qizdirib, piyozni qizarguncha qovuring.", "Go‘shtni bo‘laklab solib, 10 daqiqa qovuring; sabzini qo‘shib, yumshaguncha 10 daqiqa aralashtiring.",
+               "Issiq suv quyib (sabzi ustini 2 sm yopsin), tuz, zira, no‘xat va butun sarimsoqni soling. Zirvakni past olovda 40–50 daqiqa qaynating.", "Guruchni suvini to‘kib, zirvak ustiga tekis soling. Issiq suv guruch ustidan 1,5 sm bo‘lsin. Kuchli olovda suv tortilguncha pishiring.",
+               "Guruchni o‘rtaga yig‘ib, mayizni soling, qopqoqni mahkam yopib, eng past olovda 25 daqiqa dimlang.", "Aralashtirib, sarimsoqni ustiga qo‘yib, laganga torting."]},
+    {"title": "Mastava", "cat": "sho‘rva", "prep": 20, "cook": 60, "serv": 6, "diff": 1, "tags": ["qish", "bir_qozon", "arzon"], "source": "Milliy taom",
+     "ing": [_ing("mol go‘shti", 500, "g"), _ing("guruch", 150, "g"), _ing("kartoshka", 3, "dona"), _ing("sabzi", 2, "dona"), _ing("piyoz", 2, "bosh"), _ing("pomidor", 3, "dona"),
+             _ing("bulg‘or qalampiri", 1, "dona"), _ing("o‘simlik yog‘i", 80, "ml"), _ing("qatiq", 200, "ml"), _ing("ko‘katlar (ukrop, kashnich)", 1, "bog‘"), _ing("tuz, murch, zira", 1, "ta’bga")],
+     "steps": ["Yog‘da piyoz va go‘shtni qovuring, pomidor va sabzini qo‘shib 10 daqiqa qovuring.", "2 litr issiq suv quyib, 30 daqiqa qaynating.", "Kartoshka, qalampir va yuvilgan guruchni soling, tuz-murch bering, guruch pishguncha (20 daqiqa) qaynating.",
+               "Olovdan olib 10 daqiqa dam bering. Qatiq va ko‘kat bilan tortiladi."]},
+    {"title": "Sho‘rva (qaynatma)", "cat": "sho‘rva", "prep": 15, "cook": 90, "serv": 6, "diff": 1, "tags": ["qish", "bir_qozon", "parhez"], "source": "Milliy taom",
+     "ing": [_ing("qo‘y go‘shti (suyakli)", 700, "g"), _ing("kartoshka", 4, "dona"), _ing("sabzi", 2, "dona"), _ing("piyoz", 2, "bosh"), _ing("pomidor", 2, "dona"), _ing("bulg‘or qalampiri", 1, "dona"),
+             _ing("no‘xat (ivitilgan)", 100, "g"), _ing("ko‘katlar", 1, "bog‘"), _ing("tuz, murch, dafna bargi", 1, "ta’bga")],
+     "steps": ["Go‘shtni sovuq suvda qo‘yib, ko‘pigini olib, no‘xat bilan past olovda 1 soat qaynating.", "Butun piyoz, sabzi (yirik), pomidor va qalampirni soling, 20 daqiqa qaynating.",
+               "Kartoshkani butun yoki ikkiga bo‘lib soling, tuz-murch bering, 20 daqiqa pishiring.", "Ko‘kat sepib, dam berib torting."]},
+    {"title": "Lag‘mon (qovurma)", "cat": "ikkinchi", "prep": 40, "cook": 30, "serv": 4, "diff": 2, "tags": ["mehmon"], "source": "Milliy taom",
+     "ing": [_ing("lag‘mon xamiri (tayyor yoki qo‘lda)", 600, "g"), _ing("mol go‘shti", 400, "g"), _ing("piyoz", 2, "bosh"), _ing("sabzi", 1, "dona"), _ing("bulg‘or qalampiri", 2, "dona"), _ing("pomidor", 3, "dona"),
+             _ing("baqlajon yoki loviya (ixtiyoriy)", 1, "dona"), _ing("sarimsoq", 4, "tishcha"), _ing("o‘simlik yog‘i", 80, "ml"), _ing("tuz, murch, zira, qizil qalampir", 1, "ta’bga")],
+     "steps": ["Go‘shtni mayda bo‘lakla, kuchli olovda yog‘da qovuring.", "Piyoz, sabzi, qalampir, pomidorni ketma-ket qo‘shib, har birini 3–4 daqiqa qovuring.", "Sarimsoq, ziravorlar va 300 ml suv qo‘shib 10 daqiqa dimlang (vaja).",
+               "Xamirni sho‘r suvda 3–4 daqiqa qaynatib, sovuq suvda chayqab, vaja bilan torting."]},
+    {"title": "Manti", "cat": "xamir", "prep": 60, "cook": 45, "serv": 6, "diff": 2, "tags": ["mehmon", "bayram"], "source": "Milliy taom",
+     "ing": [_ing("un", 700, "g"), _ing("tuxum", 1, "dona"), _ing("suv", 300, "ml"), _ing("qo‘y go‘shti (yoki mol)", 700, "g"), _ing("dumba yog‘i", 150, "g"), _ing("piyoz", 5, "bosh"),
+             _ing("tuz, qora murch, zira", 1, "ta’bga"), _ing("qatiq (tortish uchun)", 200, "ml")],
+     "steps": ["Un, tuxum, tuz va suvdan qattiq xamir qorib, 30 daqiqa dam bering.", "Go‘sht va dumbani mayda to‘g‘rang, mayda piyoz, tuz, murch bilan aralashtiring.", "Xamirni yupqa yoyib, 10×10 sm kvadratlarga bo‘ling, qiyma solib, manti shaklida chimchilang.",
+               "Mantiqasqonning moylangan tokchasiga terib, 40–45 daqiqa bug‘da pishiring. Qatiq va qora murch bilan torting."]},
+    {"title": "Somsa (tandir yoki duxovka)", "cat": "xamir", "prep": 50, "cook": 35, "serv": 6, "diff": 2, "tags": ["mehmon"], "source": "Milliy taom",
+     "ing": [_ing("un", 600, "g"), _ing("suv", 250, "ml"), _ing("sariyog‘ yoki margarin", 150, "g"), _ing("mol go‘shti", 500, "g"), _ing("dumba", 100, "g"), _ing("piyoz", 4, "bosh"),
+             _ing("tuxum (yuziga)", 1, "dona"), _ing("kunjut", 1, "osh q."), _ing("tuz, murch, zira", 1, "ta’bga")],
+     "steps": ["Un, tuz, suvdan xamir qorib, 20 daqiqa dam bering. Yupqa yoyib, eritilgan yog‘ surtib, o‘rab, 1 soat sovutgichga qo‘ying (qatlam uchun).", "Go‘sht, dumba, piyozni mayda to‘g‘rab, tuz-murch bilan aralashtiring.",
+               "Xamirni bo‘laklarga bo‘lib, yoyib, qiyma solib, uchburchak qilib yoping.", "Yuziga tuxum surtib, kunjut sepib, 200°C duxovkada 30–35 daqiqa pishiring."]},
+    {"title": "Chuchvara", "cat": "xamir", "prep": 60, "cook": 15, "serv": 6, "diff": 2, "tags": ["qish", "bolalar"], "source": "Milliy taom",
+     "ing": [_ing("un", 600, "g"), _ing("tuxum", 1, "dona"), _ing("suv", 250, "ml"), _ing("mol go‘shti (qiyma)", 500, "g"), _ing("piyoz", 3, "bosh"), _ing("tuz, murch, zira", 1, "ta’bga"),
+             _ing("sho‘rva uchun: kartoshka, sabzi, pomidor", 1, "ta’bga"), _ing("qatiq va ko‘kat", 1, "ta’bga")],
+     "steps": ["Qattiq xamir qorib, dam bering. Qiymaga mayda piyoz, tuz, murch, ozgina suv qo‘shing.", "Xamirni yupqa yoyib, 4×4 sm kvadratlarga bo‘ling, qiyma solib, chuchvara qilib buklang.",
+               "Sabzavotli sho‘rva (yoki sho‘r suv) qaynatib, chuchvarani solib, qalqib chiqqach 5–7 daqiqa pishiring.", "Qatiq, ko‘kat va murch bilan torting."]},
+    {"title": "Dimlama", "cat": "ikkinchi", "prep": 25, "cook": 90, "serv": 6, "diff": 1, "tags": ["yoz", "bir_qozon", "mehmon"], "source": "Milliy taom",
+     "ing": [_ing("mol yoki qo‘y go‘shti", 700, "g"), _ing("dumba yoki yog‘", 100, "g"), _ing("piyoz", 4, "bosh"), _ing("sabzi", 3, "dona"), _ing("kartoshka", 6, "dona"), _ing("pomidor", 4, "dona"),
+             _ing("bulg‘or qalampiri", 2, "dona"), _ing("karam", 0.5, "bosh"), _ing("baqlajon", 1, "dona"), _ing("sarimsoq", 1, "bosh"), _ing("ko‘katlar", 1, "bog‘"), _ing("tuz, zira, murch", 1, "ta’bga")],
+     "steps": ["Qozon tagiga dumba, ustiga go‘sht, keyin piyoz halqalarini qatlam qilib tering.", "Sabzi, pomidor, qalampir, baqlajon, kartoshkani qatlam-qatlam tering, har qatlamga tuz va zira seping.",
+               "Ustini karam barglari bilan yoping, sarimsoq va ko‘kat qo‘shing. Suv quyilmaydi.", "Qopqoqni mahkam yopib, eng past olovda 1,5 soat dimlang. Aralashtirmang."]},
+    {"title": "Qovurma (go‘sht-kartoshka)", "cat": "ikkinchi", "prep": 15, "cook": 40, "serv": 4, "diff": 1, "tags": ["tez", "arzon"], "source": "Oilaviy",
+     "ing": [_ing("mol go‘shti", 500, "g"), _ing("kartoshka", 5, "dona"), _ing("piyoz", 2, "bosh"), _ing("pomidor", 2, "dona"), _ing("o‘simlik yog‘i", 100, "ml"), _ing("tuz, murch, zira", 1, "ta’bga"), _ing("ko‘katlar", 1, "bog‘")],
+     "steps": ["Go‘shtni bo‘laklab, qizigan yog‘da qizarguncha qovuring.", "Piyoz va pomidorni qo‘shib 5 daqiqa qovuring, 150 ml suv quyib 20 daqiqa dimlang.", "Kartoshkani alohida qovurib (yoki birga solib), go‘sht bilan aralashtiring, tuz-murch bering.", "Ko‘kat bilan torting."]},
+    {"title": "Moshxo‘rda", "cat": "sho‘rva", "prep": 15, "cook": 60, "serv": 6, "diff": 1, "tags": ["arzon", "qish", "parhez", "bir_qozon"], "source": "Milliy taom",
+     "ing": [_ing("mosh", 200, "g"), _ing("guruch", 120, "g"), _ing("mol go‘shti", 400, "g"), _ing("piyoz", 2, "bosh"), _ing("sabzi", 2, "dona"), _ing("pomidor", 2, "dona"), _ing("kartoshka", 2, "dona"),
+             _ing("o‘simlik yog‘i", 80, "ml"), _ing("qatiq", 200, "ml"), _ing("tuz, murch, zira", 1, "ta’bga")],
+     "steps": ["Go‘sht, piyoz, sabzi, pomidorni yog‘da qovuring.", "2 litr suv quyib, yuvilgan moshni soling, 30 daqiqa qaynating.", "Mosh yorila boshlaganda guruch va kartoshkani qo‘shing, 20 daqiqa pishiring, tuz-murch bering.", "Qatiq bilan torting."]},
+    {"title": "Mashkichiri", "cat": "ikkinchi", "prep": 15, "cook": 60, "serv": 5, "diff": 1, "tags": ["arzon", "bir_qozon", "qish"], "source": "Milliy taom",
+     "ing": [_ing("mosh", 250, "g"), _ing("guruch", 250, "g"), _ing("mol go‘shti", 400, "g"), _ing("piyoz", 2, "bosh"), _ing("sabzi", 2, "dona"), _ing("pomidor", 2, "dona"), _ing("o‘simlik yog‘i", 100, "ml"),
+             _ing("qatiq", 200, "ml"), _ing("tuz, zira, murch", 1, "ta’bga")],
+     "steps": ["Go‘sht va sabzavotlarni yog‘da qovuring (zirvak).", "1,2 litr suv quyib moshni soling, 30 daqiqa qaynating.", "Guruchni qo‘shib, suv tortilguncha pishiring, keyin past olovda 20 daqiqa dimlang.", "Qatiq bilan torting."]},
+    {"title": "Norin", "cat": "ikkinchi", "prep": 60, "cook": 150, "serv": 8, "diff": 3, "tags": ["mehmon", "bayram", "qish"], "source": "Milliy taom",
+     "ing": [_ing("ot yoki mol go‘shti (qazi bilan)", 1.2, "kg"), _ing("un", 600, "g"), _ing("tuxum", 1, "dona"), _ing("suv", 250, "ml"), _ing("piyoz", 3, "bosh"), _ing("tuz, qora murch", 1, "ta’bga")],
+     "steps": ["Go‘shtni sho‘r suvda 2–2,5 soat yumshaguncha qaynating, suzib sovuting.", "Qattiq xamir qorib, juda yupqa yoyib, quritib, pishirgandan keyin kesish uchun bo‘laklang.",
+               "Xamir qatlamlarini go‘sht qaynatmasida 3–4 daqiqa pishirib, sovutib, yog‘ surtib, ingichka to‘g‘rang.", "Go‘shtni mayda to‘g‘rab, xamir va yangi piyoz bilan aralashtiring, qora murch seping. Sho‘rvasi alohida piyolada beriladi."]},
+    {"title": "Qozon kabob", "cat": "ikkinchi", "prep": 15, "cook": 60, "serv": 4, "diff": 1, "tags": ["mehmon", "bir_qozon"], "source": "Milliy taom",
+     "ing": [_ing("qo‘y go‘shti (yog‘li, suyakli)", 800, "g"), _ing("kartoshka", 6, "dona"), _ing("piyoz", 3, "bosh"), _ing("o‘simlik yog‘i", 120, "ml"), _ing("tuz, zira, qora murch", 1, "ta’bga"), _ing("ko‘katlar", 1, "bog‘")],
+     "steps": ["Go‘shtni tuz-zira bilan ishqab 15 daqiqa qo‘ying.", "Qozonda yog‘ni qizdirib, kartoshkani butun qizarguncha qovurib oling.", "Go‘shtni shu yog‘da har tomonini qizartiring, piyoz halqalarini ustiga qo‘yib, qopqoqni yopib, past olovda 40 daqiqa dimlang.",
+               "Kartoshkani qaytarib solib, 10 daqiqa birga dimlang. Ko‘kat bilan torting."]},
+    {"title": "Tovuq sho‘rva (bolalarbop)", "cat": "sho‘rva", "prep": 10, "cook": 45, "serv": 5, "diff": 1, "tags": ["tez", "parhez", "tovuq", "bolalar"], "source": "Oilaviy",
+     "ing": [_ing("tovuq (son yoki ko‘krak)", 600, "g"), _ing("kartoshka", 3, "dona"), _ing("sabzi", 1, "dona"), _ing("piyoz", 1, "bosh"), _ing("vermishel (mayda)", 80, "g"), _ing("tuz, dafna bargi", 1, "ta’bga"), _ing("ukrop", 1, "bog‘")],
+     "steps": ["Tovuqni 1,5 litr suvda ko‘pigini olib 25 daqiqa qaynating.", "Piyoz, sabzi, kartoshkani soling, 15 daqiqa pishiring.", "Vermishelni qo‘shib 5 daqiqa qaynating, tuz bering, ukrop seping."]},
+    {"title": "Tovuq qovurdoq sabzavot bilan", "cat": "ikkinchi", "prep": 15, "cook": 25, "serv": 4, "diff": 1, "tags": ["tez", "tovuq"], "source": "Oilaviy",
+     "ing": [_ing("tovuq filesi", 600, "g"), _ing("bulg‘or qalampiri", 2, "dona"), _ing("piyoz", 1, "bosh"), _ing("sabzi", 1, "dona"), _ing("sarimsoq", 3, "tishcha"), _ing("soya sousi", 2, "osh q."),
+             _ing("o‘simlik yog‘i", 60, "ml"), _ing("tuz, murch, paprika", 1, "ta’bga")],
+     "steps": ["Tovuqni tasmalab, tuz-murch-paprika bilan 10 daqiqa qo‘ying.", "Kuchli olovda yog‘da tovuqni 5 daqiqa qovuring, olib qo‘ying.", "Sabzavotlarni 5 daqiqa qovurib, tovuq, sarimsoq va soya sousini qo‘shib 3 daqiqa aralashtiring. Guruch bilan torting."]},
+    {"title": "Beshbarmoq", "cat": "ikkinchi", "prep": 40, "cook": 120, "serv": 8, "diff": 2, "tags": ["mehmon", "bayram"], "source": "Milliy taom",
+     "ing": [_ing("qo‘y yoki ot go‘shti", 1.5, "kg"), _ing("un", 600, "g"), _ing("tuxum", 2, "dona"), _ing("suv", 200, "ml"), _ing("piyoz", 4, "bosh"), _ing("kartoshka (ixtiyoriy)", 4, "dona"), _ing("tuz, qora murch, dafna bargi", 1, "ta’bga")],
+     "steps": ["Go‘shtni past olovda 2 soat qaynating, ko‘pigini olib turing, oxirida tuzlang.", "Un, tuxum, tuz, suvdan qattiq xamir qorib, yupqa yoyib, yirik rombga kesing.",
+               "Xamirni go‘sht sho‘rvasida 3–4 daqiqa pishiring. Piyozni halqalab, issiq yog‘li sho‘rvada yumshatib oling.", "Laganga xamir, ustiga to‘g‘ralgan go‘sht va piyoz; sho‘rvasi piyolada."]},
+    {"title": "Dolma (barg o‘rama)", "cat": "ikkinchi", "prep": 60, "cook": 60, "serv": 6, "diff": 2, "tags": ["yoz", "mehmon"], "source": "Milliy taom",
+     "ing": [_ing("uzum bargi (yosh)", 60, "dona"), _ing("qiyma (mol)", 600, "g"), _ing("guruch", 120, "g"), _ing("piyoz", 3, "bosh"), _ing("ko‘katlar (kashnich, rayhon, ukrop)", 2, "bog‘"), _ing("sariyog‘", 50, "g"),
+             _ing("qatiq va sarimsoq (sous)", 200, "ml"), _ing("tuz, murch", 1, "ta’bga")],
+     "steps": ["Barglarni qaynoq suvda 2 daqiqa yumshatib oling.", "Qiyma, yuvilgan guruch, mayda piyoz, ko‘kat, tuz-murchni aralashtiring.", "Har bargga 1 choy qoshiq qiyma qo‘yib, zich o‘rang; qozonga zich terib, ustiga likopcha bosing.",
+               "Suv ustini yopguncha quyib, sariyog‘ qo‘shib, past olovda 50–60 daqiqa pishiring. Sarimsoqli qatiq bilan torting."]},
+    {"title": "Shashlik (qo‘y)", "cat": "ikkinchi", "prep": 20, "cook": 20, "serv": 4, "diff": 2, "tags": ["yoz", "mehmon"], "source": "Milliy taom",
+     "ing": [_ing("qo‘y go‘shti (son)", 1, "kg"), _ing("dumba", 200, "g"), _ing("piyoz", 4, "bosh"), _ing("sirka (uzum)", 2, "osh q."), _ing("mineral suv", 100, "ml"), _ing("tuz, zira, kashnich urug‘i, qora murch", 1, "ta’bga")],
+     "steps": ["Go‘shtni 3 sm bo‘laklab, piyoz sharbati, ziravor, sirka va mineral suv bilan 3–6 soat (yaxshisi tunga) marinadlang.", "Six(lar)ga go‘sht va dumbani navbatma-navbat tering.",
+               "Cho‘g‘ ustida 12–15 daqiqa, aylantirib pishiring.", "Sirkali piyoz, non va ko‘kat bilan torting."]},
+    {"title": "Xonim (bug‘da o‘rama)", "cat": "xamir", "prep": 40, "cook": 40, "serv": 6, "diff": 2, "tags": ["arzon", "goshtsiz"], "source": "Milliy taom",
+     "ing": [_ing("un", 500, "g"), _ing("suv", 220, "ml"), _ing("kartoshka", 5, "dona"), _ing("piyoz", 3, "bosh"), _ing("o‘simlik yog‘i", 60, "ml"), _ing("tuz, murch, zira", 1, "ta’bga"), _ing("qatiq yoki pomidor sousi", 200, "ml")],
+     "steps": ["Yumshoq xamir qorib, 20 daqiqa dam bering.", "Kartoshka va piyozni mayda to‘g‘rab, yog‘, tuz, murch bilan aralashtiring.", "Xamirni yupqa yoyib, qiyma yoyib, rulet qilib o‘rang.",
+               "Mantiqasqonda 40 daqiqa bug‘lang. Bo‘laklab, qatiq yoki pomidor sousi bilan torting."]},
+    {"title": "Achchiq-chuchuk (pomidor salati)", "cat": "salat", "prep": 10, "cook": 0, "serv": 4, "diff": 1, "tags": ["tez", "yoz", "goshtsiz", "parhez"], "source": "Milliy taom",
+     "ing": [_ing("pomidor", 4, "dona"), _ing("piyoz", 1, "bosh"), _ing("achchiq qalampir", 0.5, "dona"), _ing("rayhon", 0.5, "bog‘"), _ing("tuz, qora murch", 1, "ta’bga")],
+     "steps": ["Pomidorni yupqa doira, piyozni yarim halqa qilib to‘g‘rang.", "Qalampir va rayhonni qo‘shib, tuz-murch bilan yengil aralashtiring. 5 daqiqa turib, osh bilan tortiladi."]},
+    {"title": "Shakarob va suzma bilan salat", "cat": "salat", "prep": 10, "cook": 0, "serv": 4, "diff": 1, "tags": ["tez", "yoz", "goshtsiz", "parhez"], "source": "Oilaviy",
+     "ing": [_ing("bodring", 3, "dona"), _ing("pomidor", 3, "dona"), _ing("rediska", 5, "dona"), _ing("suzma", 150, "g"), _ing("ko‘katlar (ukrop, yashil piyoz)", 1, "bog‘"), _ing("tuz", 1, "ta’bga")],
+     "steps": ["Sabzavotlarni kubik qilib to‘g‘rang.", "Suzma, ko‘kat va tuz bilan aralashtiring. Darhol torting."]},
+    {"title": "Tuxumli non (nonushta)", "cat": "nonushta", "prep": 5, "cook": 10, "serv": 2, "diff": 1, "tags": ["tez", "arzon", "bolalar", "goshtsiz"], "source": "Oilaviy",
+     "ing": [_ing("tuxum", 3, "dona"), _ing("sut", 50, "ml"), _ing("non (kechagi)", 4, "dona"), _ing("sariyog‘", 30, "g"), _ing("tuz", 1, "ta’bga")],
+     "steps": ["Tuxum, sut va tuzni chalib oling.", "Non bo‘laklarini aralashmaga botirib, sariyog‘da ikki tomonini qizartiring. Qaymoq yoki murabbo bilan."]},
+    {"title": "Suli bo‘tqasi meva bilan", "cat": "nonushta", "prep": 5, "cook": 10, "serv": 2, "diff": 1, "tags": ["tez", "parhez", "bolalar", "goshtsiz"], "source": "Oilaviy",
+     "ing": [_ing("suli yormasi", 100, "g"), _ing("sut", 400, "ml"), _ing("asal", 1, "osh q."), _ing("banan yoki olma", 1, "dona"), _ing("yong‘oq", 30, "g"), _ing("tuz", 1, "ta’bga")],
+     "steps": ["Sutni qaynatib, sulini solib, aralashtirib 5–7 daqiqa pishiring.", "Asal, to‘g‘ralgan meva va yong‘oq bilan torting."]},
+    {"title": "Patir non", "cat": "pishiriq", "prep": 90, "cook": 20, "serv": 4, "diff": 2, "tags": ["goshtsiz"], "source": "Milliy taom",
+     "ing": [_ing("un", 600, "g"), _ing("iliq suv", 250, "ml"), _ing("xamirturush (quruq)", 7, "g"), _ing("sariyog‘ yoki dumba yog‘i", 120, "g"), _ing("shakar", 1, "choy q."), _ing("tuz", 1, "choy q."), _ing("kunjut, qorakunjut", 1, "osh q.")],
+     "steps": ["Xamirturushni shakar bilan iliq suvda 10 daqiqa oching. Un, tuz, eritilgan yog‘ bilan yumshoq xamir qorib, 1 soat ko‘ptiring.", "4 ta patir qilib yoyib, o‘rtasini chekich bilan bosib, kunjut seping.",
+               "220°C duxovkada 15–20 daqiqa oltin rang bo‘lguncha pishiring."]},
+    {"title": "Chak-chak", "cat": "shirinlik", "prep": 30, "cook": 30, "serv": 8, "diff": 2, "tags": ["bayram", "mehmon", "goshtsiz"], "source": "Milliy taom",
+     "ing": [_ing("un", 400, "g"), _ing("tuxum", 4, "dona"), _ing("sut", 50, "ml"), _ing("shakar", 250, "g"), _ing("asal", 150, "g"), _ing("o‘simlik yog‘i (qovurish uchun)", 500, "ml"), _ing("tuz", 1, "ta’bga")],
+     "steps": ["Tuxum, sut, tuz va undan qattiq xamir qorib, 30 daqiqa dam bering.", "Yupqa yoyib, ingichka tasmalarga, so‘ng 1 sm bo‘lakchalarga kesing. Qizigan yog‘da oltin rang bo‘lguncha qovuring.",
+               "Shakar va asalni past olovda qaynatib (tomchisi suvda qotguncha), qovurilganlarni aralashtiring, likopga yig‘ib shakl bering, sovuting."]},
+    {"title": "Halvaytar", "cat": "shirinlik", "prep": 5, "cook": 15, "serv": 6, "diff": 1, "tags": ["tez", "arzon", "goshtsiz"], "source": "Milliy taom",
+     "ing": [_ing("un", 200, "g"), _ing("o‘simlik yog‘i", 150, "ml"), _ing("shakar", 200, "g"), _ing("suv", 400, "ml"), _ing("yong‘oq (ixtiyoriy)", 50, "g")],
+     "steps": ["Yog‘ni qizdirib, unni solib, to‘xtovsiz aralashtirib jigarrang bo‘lguncha qovuring.", "Shakarni suvda eritib, qovurilgan unga asta quyib, qaynab quyuqlashguncha aralashtiring.", "Likopga quyib, yong‘oq seping. Sovigach bo‘laklang."]},
+    {"title": "Choy — limon va zanjabil bilan", "cat": "ichimlik", "prep": 5, "cook": 10, "serv": 4, "diff": 1, "tags": ["tez", "qish", "parhez", "goshtsiz"], "source": "Oilaviy",
+     "ing": [_ing("ko‘k choy", 2, "choy q."), _ing("limon", 0.5, "dona"), _ing("zanjabil (yangi)", 20, "g"), _ing("asal", 2, "osh q."), _ing("suv", 1, "l")],
+     "steps": ["Zanjabilni yupqa to‘g‘rab, suv bilan 5 daqiqa qaynating.", "Choyni damlab, limon va asal qo‘shing (asalni iliganda soling)."]},
+    {"title": "Ayron", "cat": "ichimlik", "prep": 5, "cook": 0, "serv": 4, "diff": 1, "tags": ["tez", "yoz", "goshtsiz"], "source": "Milliy taom",
+     "ing": [_ing("qatiq", 500, "ml"), _ing("sovuq suv (yoki mineral)", 500, "ml"), _ing("tuz", 0.5, "choy q."), _ing("ukrop yoki rayhon", 0.5, "bog‘"), _ing("bodring (ixtiyoriy)", 1, "dona")],
+     "steps": ["Qatiq, suv va tuzni chalib oling.", "Mayda ko‘kat (va qirg‘ichdan o‘tkazilgan bodring) qo‘shib, muz bilan torting."]},
+    {"title": "Tovuqli palov (tez usul)", "cat": "ikkinchi", "prep": 15, "cook": 50, "serv": 5, "diff": 1, "tags": ["tovuq", "bir_qozon", "bolalar"], "source": "Oilaviy",
+     "ing": [_ing("tovuq", 700, "g"), _ing("guruch", 600, "g"), _ing("sabzi", 500, "g"), _ing("piyoz", 2, "bosh"), _ing("o‘simlik yog‘i", 150, "ml"), _ing("sarimsoq", 1, "bosh"), _ing("zira, tuz", 1, "ta’bga")],
+     "steps": ["Yog‘da piyoz, tovuq, sabzini qovuring, suv quyib 15 daqiqa qaynating (zirvak).", "Guruchni solib, suv ustini 1 sm yopsin, tortilguncha pishiring, sarimsoqni qo‘ying.", "Past olovda 20 daqiqa dimlang."]},
+    {"title": "Sabzavotli ragu (go‘shtsiz)", "cat": "ikkinchi", "prep": 15, "cook": 30, "serv": 4, "diff": 1, "tags": ["tez", "arzon", "goshtsiz", "parhez", "yoz"], "source": "Oilaviy",
+     "ing": [_ing("kartoshka", 3, "dona"), _ing("qovoqcha (kabachok)", 1, "dona"), _ing("baqlajon", 1, "dona"), _ing("bulg‘or qalampiri", 1, "dona"), _ing("pomidor", 3, "dona"), _ing("piyoz", 1, "bosh"),
+             _ing("sarimsoq", 2, "tishcha"), _ing("o‘simlik yog‘i", 60, "ml"), _ing("tuz, murch, ko‘kat", 1, "ta’bga")],
+     "steps": ["Piyozni yog‘da qovurib, kartoshka va baqlajonni qo‘shing, 10 daqiqa qovuring.", "Qolgan sabzavotlarni solib, 100 ml suv quyib, qopqoq ostida 15 daqiqa dimlang.", "Sarimsoq va ko‘kat qo‘shib, olovdan oling."]},
+]
+
+
+def _rjson(v, default):
+    try:
+        x = json.loads(v or "")
+        return x if isinstance(x, (list, dict)) else default
+    except (ValueError, TypeError):
+        return default
+
+
+async def seed_recipes():
+    if await kv_get("recipes_seeded"):
+        return
+    n = (await db.fetchrow("SELECT COUNT(*) AS n FROM recipes"))["n"]
+    if not n:
+        for i, r in enumerate(SEED_RECIPES):
+            await db.execute("INSERT INTO recipes(title, cat, prep, cook, serv, diff, tags, ingredients, steps, source, note, created_by, created_at, seed, pos) "
+                             "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 1, ?)", r["title"], r["cat"], r["prep"], r["cook"], r["serv"], r["diff"], ",".join(r["tags"]),
+                             json.dumps(r["ing"], ensure_ascii=False), json.dumps(r["steps"], ensure_ascii=False), r["source"], None, now().strftime("%Y-%m-%d %H:%M"), i)
+    await kv_set("recipes_seeded", "1")
+
+
+def _ing_key(name: str) -> str:
+    return " ".join(re.sub(r"\(.*?\)", "", str(name or "")).lower().replace("‘", "").replace("’", "").replace("'", "").split())
+
+
+PANTRY_BASIC = {_ing_key(x) for x in PANTRY_BASIC}
+
+
+def recipe_out(r, logs=None, fav=None, pantry=None) -> dict:
+    ing = _rjson(r["ingredients"], [])
+    pantry = pantry or set()
+    have = sum(1 for x in ing if _ing_key(x["n"]) in pantry or _ing_key(x["n"]) in PANTRY_BASIC) if pantry else 0
+    l_ = logs or []
+    return {"id": r["id"], "title": r["title"], "cat": r["cat"], "cat_name": RCATS.get(r["cat"], ("📌", r["cat"]))[1], "icon": RCATS.get(r["cat"], ("📌",))[0],
+            "prep": r["prep"] or 0, "cook": r["cook"] or 0, "total": (r["prep"] or 0) + (r["cook"] or 0), "serv": r["serv"] or 4, "diff": r["diff"] or 1, "diff_name": RDIFF.get(r["diff"] or 1),
+            "tags": [x for x in (r["tags"] or "").split(",") if x], "ingredients": ing, "steps": _rjson(r["steps"], []), "source": r["source"] or "", "note": r["note"] or "",
+            "by": r["created_by"], "seed": bool(r["seed"]), "rating": round(sum(x["rating"] for x in l_ if x["rating"]) / max(1, sum(1 for x in l_ if x["rating"])), 1) if any(x["rating"] for x in l_) else None,
+            "cooked": len(l_), "last": l_[0]["day"] if l_ else None, "fav": bool(fav), "have": have, "ing_n": len(ing), "photo": r["photo"]}
+
+
+async def _pantry() -> set:
+    return {_ing_key(x) for x in _rjson(await kv_get("pantry"), [])}
+
+
+@api
+async def f_recipes(request, body):
+    uid = request["uid"]
+    await seed_recipes()
+    rows = await db.fetch("SELECT * FROM recipes ORDER BY pos, id")
+    logs: dict = {}
+    for l_ in await db.fetch("SELECT * FROM recipe_log ORDER BY day DESC, id DESC"):
+        logs.setdefault(l_["recipe_id"], []).append(dict(l_))
+    favs = set(_rjson(await kv_get(f"rfav:{uid}"), []))
+    pantry = await _pantry()
+    items = [recipe_out(r, logs.get(r["id"]), r["id"] in favs, pantry) for r in rows]
+    t = today()
+    ws = t - timedelta(days=t.weekday())
+    plan = {f"{p_['day']}|{p_['slot']}": {"recipe_id": p_["recipe_id"], "note": p_["note"] or ""} for p_ in await db.fetch(
+        "SELECT * FROM meal_plan WHERE day BETWEEN ? AND ?", d_iso(ws - timedelta(days=7)), d_iso(ws + timedelta(days=13)))}
+    return {"items": items, "cats": {k: list(v) for k, v in RCATS.items()}, "tags": RTAGS, "units": RUNITS, "diff": RDIFF, "slots": MEAL_SLOTS,
+            "pantry": _rjson(await kv_get("pantry"), []), "plan": plan, "week_start": d_iso(ws), "can_edit": uid in ALL_IDS,
+            "today_plan": [{"slot": k, **v} for k, v in ((s_, plan.get(f"{d_iso(t)}|{s_}")) for s_ in MEAL_SLOTS) if v]}
+
+
+def _parse_ings(v) -> list:
+    """[{n,q,u}] yoki matn: har qatorda «nom — miqdor birlik» / «nom 500 g» / «nom»."""
+    out = []
+    if isinstance(v, list):
+        for x in v[:60]:
+            if isinstance(x, dict) and str(x.get("n") or "").strip():
+                q = x.get("q")
+                try:
+                    q = float(str(q).replace(",", ".")) if q not in (None, "") else None
+                except ValueError:
+                    q = None
+                out.append({"n": " ".join(str(x["n"]).split())[:80], "q": q, "u": str(x.get("u") or "")[:20]})
+        return out
+    for ln in str(v or "").splitlines()[:60]:
+        ln = ln.strip(" -•\t")
+        if not ln:
+            continue
+        m = re.match(r"^(.*?)[\s—:-]+(\d+(?:[.,]\d+)?)\s*([^\d\s].*)?$", ln)
+        if m and m.group(1).strip():
+            try:
+                out.append({"n": m.group(1).strip()[:80], "q": float(m.group(2).replace(",", ".")), "u": (m.group(3) or "").strip()[:20]})
+                continue
+            except ValueError:
+                pass
+        out.append({"n": ln[:80], "q": None, "u": ""})
+    return out
+
+
+@api
+async def f_recipe_save(request, body):
+    """{id?, title, cat, prep, cook, serv, diff, tags[], ingredients, steps, source, note} | {id, delete} | {id, fav} | {id, cooked:{day, rating, note}} | {log_delete}
+       | {pantry:[...]} | {meal:{day, slot, recipe_id|null, note}} | {shop:{ids:[...]} | {week: iso}} — xarid ro'yxatiga yetishmayotgan masalliqlar."""
+    uid = request["uid"]
+    if uid not in ALL_IDS:
+        raise FamError("Faqat oila a’zolari.", 403)
+    if "pantry" in body:
+        items = [" ".join(str(x).split())[:60] for x in (body.get("pantry") or []) if str(x).strip()][:200]
+        await kv_set("pantry", json.dumps(items, ensure_ascii=False))
+        return {"ok": True, "pantry": items}
+    if body.get("meal"):
+        m = body["meal"]
+        d = _date(m.get("day"))
+        slot = m.get("slot") if m.get("slot") in MEAL_SLOTS else "kechki"
+        rid = m.get("recipe_id")
+        if rid in (None, "", 0):
+            await db.execute("DELETE FROM meal_plan WHERE day=? AND slot=?", d_iso(d), slot)
+            return {"ok": True}
+        if not await db.fetchrow("SELECT id FROM recipes WHERE id=?", int(rid)):
+            raise FamError("Retsept topilmadi.", 404)
+        await db.execute("INSERT INTO meal_plan(day, slot, recipe_id, note, by_id) VALUES(?, ?, ?, ?, ?) ON CONFLICT(day, slot) DO UPDATE SET recipe_id=excluded.recipe_id, note=excluded.note, by_id=excluded.by_id",
+                         d_iso(d), slot, int(rid), str(m.get("note") or "")[:100] or None, uid)
+        return {"ok": True}
+    if body.get("shop"):
+        sh = body["shop"]
+        ids = [int(x) for x in (sh.get("ids") or []) if str(x).isdigit()]
+        if sh.get("week"):
+            ws = _date(sh["week"])
+            ids += [p_["recipe_id"] for p_ in await db.fetch("SELECT recipe_id FROM meal_plan WHERE day BETWEEN ? AND ?", d_iso(ws), d_iso(ws + timedelta(days=6)))]
+        if not ids:
+            raise FamError("Retsept tanlanmagan.")
+        pantry = await _pantry()
+        have = {_ing_key(r["title"].split(" — ")[0]) for r in await db.fetch("SELECT title FROM shop WHERE bought=0")}
+        agg: dict = {}
+        for r in await db.fetch(f"SELECT * FROM recipes WHERE id IN ({', '.join('?' for _ in ids)})", *ids):
+            for x in _rjson(r["ingredients"], []):
+                k = _ing_key(x["n"])
+                if k in pantry or k in PANTRY_BASIC or any(b_ in k for b_ in ("tuz", "murch", "ta’bga")):
+                    continue
+                a_ = agg.setdefault(k, {"n": re.sub(r"\s*\(.*?\)", "", x["n"]).strip(), "q": 0, "u": x.get("u") or "", "mixed": False})
+                if x.get("q") and (a_["u"] == (x.get("u") or "")):
+                    a_["q"] += x["q"]
+                elif x.get("q"):
+                    a_["mixed"] = True
+        added = 0
+        for k, a_ in agg.items():
+            if k in have:
+                continue
+            q = f" — {a_['q']:g} {a_['u']}".rstrip() if a_["q"] and not a_["mixed"] else ""
+            await db.execute("INSERT INTO shop(title, added_by, created_at) VALUES(?, ?, ?)", (a_["n"] + q)[:100], uid, now().strftime("%Y-%m-%d %H:%M"))
+            added += 1
+        return {"ok": True, "added": added, "skipped": len(agg) - added}
+    if body.get("log_delete"):
+        l_ = await db.fetchrow("SELECT * FROM recipe_log WHERE id=?", int(body["log_delete"]))
+        if not l_ or (l_["by_id"] != uid and not is_manager(uid)):
+            raise FamError("Yozuvni kiritgan odam o‘chiradi.", 403)
+        await db.execute("DELETE FROM recipe_log WHERE id=?", l_["id"])
+        return {"ok": True}
+    r = None
+    if body.get("id"):
+        r = await db.fetchrow("SELECT * FROM recipes WHERE id=?", int(body["id"]))
+        if not r:
+            raise FamError("Retsept topilmadi.", 404)
+    if r and "fav" in body:
+        favs = [x for x in _rjson(await kv_get(f"rfav:{uid}"), []) if x != r["id"]] + ([r["id"]] if body.get("fav") else [])
+        await kv_set(f"rfav:{uid}", json.dumps(favs))
+        return {"ok": True}
+    if r and body.get("cooked"):
+        c_ = body["cooked"]
+        d = _date(c_.get("day"))
+        if d > today():
+            raise FamError("Kelajakdagi kunni yozib bo‘lmaydi.")
+        rating = _pint(c_.get("rating"), "Baho", 1, 5, None) if c_.get("rating") not in (None, "", 0, "0") else None
+        await db.execute("INSERT INTO recipe_log(recipe_id, day, by_id, rating, note, created_at) VALUES(?, ?, ?, ?, ?, ?)", r["id"], d_iso(d), uid, rating,
+                         " ".join(str(c_.get("note") or "").split())[:300] or None, now().strftime("%Y-%m-%d %H:%M"))
+        return {"ok": True}
+    if r and body.get("delete"):
+        await audit(uid, "delete", "recipe", r["id"], r["title"], {"row": r})
+        await db.execute("DELETE FROM recipe_log WHERE recipe_id=?", r["id"])
+        await db.execute("DELETE FROM meal_plan WHERE recipe_id=?", r["id"])
+        await db.execute("DELETE FROM recipes WHERE id=?", r["id"])
+        return {"ok": True}
+    title = " ".join(str(body.get("title") or "").split())[:120]
+    if len(title) < 2:
+        raise FamError("Taom nomini yozing.")
+    cat = body.get("cat") if body.get("cat") in RCATS else "ikkinchi"
+    ings = _parse_ings(body.get("ingredients"))
+    if not ings:
+        raise FamError("Masalliqlarni yozing (har qatorda bitta: «guruch — 500 g»).")
+    steps = [" ".join(str(x).split())[:600] for x in (body.get("steps") if isinstance(body.get("steps"), list) else str(body.get("steps") or "").splitlines()) if str(x).strip(" -•\t")][:30]
+    steps = [x.strip(" -•\t") for x in steps]
+    steps = [re.sub(r"^\d+[.)]\s*", "", x) for x in steps]
+    if not steps:
+        raise FamError("Tayyorlash bosqichlarini yozing (har qatorda bitta).")
+    tags = ",".join(x for x in (body.get("tags") or []) if x in RTAGS)
+    vals = (title, cat, _pint(body.get("prep"), "Tayyorgarlik", 0, 600, 0), _pint(body.get("cook"), "Pishirish", 0, 900, 0), _pint(body.get("serv"), "Porsiya", 1, 50, 4),
+            _pint(body.get("diff"), "Murakkablik", 1, 3, 1), tags, json.dumps(ings, ensure_ascii=False), json.dumps(steps, ensure_ascii=False),
+            " ".join(str(body.get("source") or "").split())[:80] or None, str(body.get("note") or "").strip()[:500] or None)
+    if r:
+        await db.execute("UPDATE recipes SET title=?, cat=?, prep=?, cook=?, serv=?, diff=?, tags=?, ingredients=?, steps=?, source=?, note=? WHERE id=?", *vals, r["id"])
+        await audit(uid, "edit", "recipe", r["id"], title, before=r, after=await db.fetchrow("SELECT * FROM recipes WHERE id=?", r["id"]))
+        return {"ok": True, "id": r["id"]}
+    for x in await db.fetch("SELECT id, title FROM recipes"):
+        if book_key(x["title"]) == book_key(title) and not body.get("force"):
+            raise FamError(f"Bunday retsept bor: «{x['title']}».", 409, {"dupes": [{"id": x["id"], "title": x["title"]}]})
+    pos = ((await db.fetchrow("SELECT COALESCE(MAX(pos), 0) AS m FROM recipes"))["m"] or 0) + 1
+    rid = await db.insert("INSERT INTO recipes(title, cat, prep, cook, serv, diff, tags, ingredients, steps, source, note, created_by, created_at, seed, pos) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?) RETURNING id", *vals, uid, now().strftime("%Y-%m-%d %H:%M"), pos)
+    return {"ok": True, "id": rid}
+
+
+async def meal_line(d: date) -> str:
+    """Ertalabki xabarga: bugungi menyu (reja bo'lsa)."""
+    rows = await db.fetch("SELECT m.slot, r.title FROM meal_plan m JOIN recipes r ON r.id = m.recipe_id WHERE m.day=?", d_iso(d))
+    if not rows:
+        return ""
+    order = list(MEAL_SLOTS)
+    rows = sorted(rows, key=lambda x: order.index(x["slot"]) if x["slot"] in order else 9)
+    return "🍽 Bugungi menyu: " + " · ".join(f"{MEAL_SLOTS[x['slot']].split(' ', 1)[1]} — {esc(x['title'])}" for x in rows)
+
+
 # ---------------------------- Maktab boti servisiga ulash ----------------------------
 def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
@@ -5412,7 +6050,7 @@ def add_routes(app: web.Application, bot):
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
                      ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
-                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("contacts", f_contacts), ("contact", f_contact)):
+                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("contacts", f_contacts), ("contact", f_contact)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
@@ -5420,7 +6058,7 @@ def add_routes(app: web.Application, bot):
                      ("reminders", f_reminders_save), ("qazo/mark", f_qazo_mark), ("fast", f_fast_save), ("fast/calc", f_fast_calc), ("hifz", f_hifz_save),
                      ("date", f_date_save), ("budget", f_budget_save), ("book/notes", f_book_notes_save), ("backup", f_backup),
                      ("notify", f_notify), ("prayer", f_prayer_save), ("qazo/done", f_qazo_done), ("work/task", f_work_save),
-                     ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("report", f_report), ("contact", f_contact_save)):
+                     ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("recipe", f_recipe_save), ("report", f_report), ("contact", f_contact_save)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
