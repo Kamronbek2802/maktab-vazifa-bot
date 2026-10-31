@@ -161,7 +161,7 @@ const label = id => id === S.me.id ? "Men" : nameOf(id);
 const tagHtml = id => `<span class="tag ${who(id)}">${esc(label(id))}</span>`;
 const spouseName = () => S.spouse ? nameOf(S.spouse) : "Turmush o‘rtog‘im";
 /* "Kimniki" tanlovi: a'zo uchun Men / turmush o'rtog'i / Ikkalamiz; Menejer uchun ikkalasining ismi */
-const ownerOpts = () => isMgr() ? [...S.members.map(m => [String(m.id), esc(m.name)]), ["both", "Ikkalasi"]]
+const ownerOpts = () => isMgr() ? [...S.members.map(m => [String(m.id), esc(label(m.id))]), ["both", couple().includes(S.me.id) ? "Ikkalamiz" : "Ikkalasi"]]
   : [["me", "Men"], ["spouse", esc(spouseName())], ["both", "Ikkalamiz"]];
 
 const TABS = [["today","📅","Bugun"],["spirit","🕌","Ruhiyat"],["goals","🎯","Maqsadlar"],["shop","🛒","Xarid"],["stats","📊","Natija"]];
@@ -191,7 +191,7 @@ async function renderToday(){
   S.day = S.day || S.today;
   const d = await api(`/fapi/day?d=${S.day}`);
   const hello = new Date().getHours() < 12 ? "Xayrli tong" : new Date().getHours() < 18 ? "Xayrli kun" : "Xayrli kech";
-  const F = isMgr() ? [["all","Hammasi"], ["me", esc(nameOf(couple()[0]))], ["sp", esc(nameOf(couple()[1]))], ["both","Umumiy"]]
+  const F = isMgr() ? [["all","Hammasi"], ["me", esc(label(couple()[0]))], ["sp", esc(label(couple()[1]))], ["both","Umumiy"]]
     : [["all","Hammasi"],["me","Meniki"],["sp", esc(spouseName())],["both","Umumiy"]];
   const list = d.items.filter(t => S.filt === "all" || who(t.owner) === S.filt);
   const total = list.length, done = list.filter(t => t.done).length, pct = total ? Math.round(done * 100 / total) : 0;
@@ -237,7 +237,7 @@ function closeSheet(){ const el = $("#sheet"); if (el) el.remove(); }
 const ownerKey = id => id == null ? "both" : isMgr() ? String(id) : id === S.me.id ? "me" : "spouse";
 
 function openTask(t){
-  const st = { owner: t ? ownerKey(t.owner) : (isMgr() ? "both" : "me"), repeat: t ? t.repeat : "none", days: t ? [...t.days] : [] };
+  const st = { owner: t ? ownerKey(t.owner) : (isMgr() ? (couple().includes(S.me.id) ? String(S.me.id) : "both") : "me"), repeat: t ? t.repeat : "none", days: t ? [...t.days] : [] };
   const el = sheet(`<h3>${t ? "Vazifani o‘zgartirish" : "Yangi vazifa"}<button data-close aria-label="Yopish">✕</button></h3>
     <input id="tT" maxlength="200" placeholder="Masalan: Bolalarni maktabdan olish" value="${esc(t ? t.title : "")}">
     <span class="lbl">Kimniki</span>
@@ -278,7 +278,7 @@ const fmtD = s => { if (!s) return ""; const d = parse(s); return `${d.getDate()
 const nf = n => Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ");
 const STATE = { ahead:["ahead","Jadvaldan oldinda"], ontrack:["ontrack","Jadval bo‘yicha"], behind:["behind","Ortda qolyapti"] };
 async function renderSpirit(){
-  S.spUser = S.spUser || (isMgr() ? couple()[0] : S.me.id);
+  S.spUser = S.spUser || (couple().includes(S.me.id) ? S.me.id : couple()[0]);
   const d = await api(`/fapi/spirit?user=${S.spUser}`);
   const N = d.norms, T = d.today, ed = d.can_edit;
   const tracker = (kind, icon, title, val, need, unit, extra) => `<div class="card">
@@ -500,8 +500,8 @@ function openSettings(){
   const el = sheet(`<h3>Sozlamalar<button data-close aria-label="Yopish">✕</button></h3>
     <span class="lbl" style="margin-top:0">Ismingiz (ilovada va xabarlarda)</span><input id="xN" maxlength="40" value="${esc(S.me.name)}">
     <span class="lbl">Belgi</span><div class="emos">${E.map(x => `<button data-e="${x}" aria-pressed="${emo === x}">${x || "—"}</button>`).join("")}</div>
-    <div class="two"><div ${isMgr() ? 'style="display:none"' : ""}><span class="lbl">☀️ Ertalabki reja</span><input id="xM" type="time" value="${S.me.morning}"></div>
-      <div><span class="lbl">🌙 ${isMgr() ? "Oila kuni yakuni" : "Kun yakuni"}</span><input id="xE" type="time" value="${S.me.evening}"></div></div>
+    <div class="two"><div ${isMgr() && !couple().includes(S.me.id) ? 'style="display:none"' : ""}><span class="lbl">☀️ Ertalabki reja</span><input id="xM" type="time" value="${S.me.morning}"></div>
+      <div><span class="lbl">🌙 ${isMgr() && !couple().includes(S.me.id) ? "Oila kuni yakuni" : "Kun yakuni"}</span><input id="xE" type="time" value="${S.me.evening}"></div></div>
     <span class="lbl">⏰ Vazifa eslatmasi</span>
     <select id="xB">${[[0,"Aynan vaqtida"],[5,"5 daqiqa oldin"],[10,"10 daqiqa oldin"],[15,"15 daqiqa oldin"],[30,"30 daqiqa oldin"],[60,"1 soat oldin"]].map(([v, l]) => `<option value="${v}" ${S.me.before === v ? "selected" : ""}>${l}</option>`).join("")}</select>
     <p class="note" style="margin-top:10px">Har kim o‘z vaqtini o‘zi tanlaydi. Ertalab — bugungi reja, kechqurun — bajarilganlar va ertangi kun.</p>
