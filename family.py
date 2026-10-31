@@ -54,7 +54,7 @@ router = Router()
 log = logging.getLogger("oila")
 
 MIGRATE = (("expenses", "area TEXT"), ("expenses", "private INTEGER"), ("tasks", "private INTEGER"), ("books", "rating INTEGER"),
-           ("books", "summary TEXT"), ("goals", "kind TEXT"))
+           ("books", "summary TEXT"), ("goals", "kind TEXT"), ("fdates", "private INTEGER"))
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS members (user_id BIGINT PRIMARY KEY, name TEXT, emoji TEXT, morning TEXT, evening TEXT, remind_before INTEGER);
 CREATE TABLE IF NOT EXISTS tasks (id {pk}, title TEXT NOT NULL, note TEXT, owner_id BIGINT, start_date TEXT NOT NULL, end_date TEXT,
@@ -101,6 +101,10 @@ CREATE TABLE IF NOT EXISTS work_tasks (id {pk}, user_id BIGINT NOT NULL, title T
   due_time TEXT, status TEXT NOT NULL DEFAULT 'todo', created_at TEXT, done_at TEXT);
 CREATE TABLE IF NOT EXISTS work_focus (id {pk}, user_id BIGINT NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, task_id INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS work_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
+CREATE TABLE IF NOT EXISTS contacts (id {pk}, name TEXT NOT NULL, phone TEXT NOT NULL, phone2 TEXT, tg TEXT, soha TEXT NOT NULL, spec TEXT,
+  place TEXT, price TEXT, note TEXT, rating INTEGER, private INTEGER, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS contact_log (id {pk}, contact_id INTEGER NOT NULL, day TEXT NOT NULL, note TEXT, amount BIGINT, by_id BIGINT,
+  created_at TEXT, expense_id INTEGER);
 CREATE TABLE IF NOT EXISTS library (id {pk}, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, note TEXT, place TEXT,
   pos INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT);
 """
@@ -323,8 +327,9 @@ def is_manager(uid) -> bool:
 
 
 def can_edit_person(uid, person) -> bool:
-    """O'z ma'lumotini — o'zi; Menejer — hammanikini."""
-    return uid == person or is_manager(uid)
+    """Natijalarni (namoz, Qur'on, qazo, ro'za, hifz, kitob, odatlar) faqat egasi belgilaydi — Menejer ham, turmush o'rtog'i ham o'zgartirmaydi.
+    Menejer me'yor, qarz va uzrli kunlarni belgilaydi (can_set_norms)."""
+    return uid == person
 
 
 def can_set_norms(uid, person) -> bool:
@@ -2404,17 +2409,23 @@ def date_out(r, uid, t: date) -> dict:
     nx = date_next(r, t)
     x = {"id": r["id"], "title": r["title"], "kind": r["kind"], "icon": DATE_KINDS.get(r["kind"], ("📌",))[0], "month": r["month"], "day": r["day"],
          "year": r["year"], "every": r["every_days"], "last": r["last_done"], "before": r["remind_before"] or 0, "next": d_iso(nx),
-         "in": (nx - t).days, "by": r["created_by"], "can_edit": is_manager(uid) or r["created_by"] == uid}
+         "in": (nx - t).days, "by": r["created_by"], "private": bool(r["private"]),
+         "can_edit": r["created_by"] == uid or (is_manager(uid) and not r["private"])}
     if r["year"] and r["kind"] in ("birthday", "anniv"):
         x["years"] = nx.year - r["year"]
     return x
+
+
+def date_visible(r, uid) -> bool:
+    """Maxfiy sana — faqat kiritgan odamga (Menejerga ham, turmush o'rtog'iga ham ko'rinmaydi)."""
+    return not r["private"] or r["created_by"] == uid
 
 
 @api
 async def f_dates(request, body):
     uid = request["uid"]
     t = today()
-    items = [date_out(r, uid, t) for r in await db.fetch("SELECT * FROM fdates ORDER BY id")]
+    items = [date_out(r, uid, t) for r in await db.fetch("SELECT * FROM fdates ORDER BY id") if date_visible(r, uid)]
     items.sort(key=lambda x: x["in"])
     return {"items": items, "kinds": {k: list(v) for k, v in DATE_KINDS.items()}, "events": upcoming_events(t, 90),
             "hijri": hijri_str(t), "offset": _hcfg["offset"], "can_manage": can_manage(uid)}
@@ -2432,12 +2443,12 @@ async def f_date_save(request, body):
     r = None
     if body.get("id"):
         r = await db.fetchrow("SELECT * FROM fdates WHERE id=?", int(body["id"]))
-        if not r:
+        if not r or not date_visible(r, uid):
             raise FamError("Sana topilmadi.", 404)
         if body.get("done"):
             await db.execute("UPDATE fdates SET last_done=? WHERE id=?", d_iso(today()), r["id"])
             return {"ok": True}
-        if not (is_manager(uid) or r["created_by"] == uid):
+        if not (r["created_by"] == uid or (is_manager(uid) and not r["private"])):
             raise FamError("Sanani kiritgan odam yoki Menejer o‘zgartiradi.", 403)
         if body.get("delete"):
             await db.execute("DELETE FROM fdates WHERE id=?", r["id"])
@@ -2460,13 +2471,16 @@ async def f_date_save(request, body):
             y = None
     before = _pint(body.get("before"), "Necha kun oldin", 0, 30, 0)
     last = d_iso(_date(body.get("last"))) if kind == "visit" and body.get("last") else (r["last_done"] if r else None)
+    priv = 1 if body.get("private") else 0
     if r:
-        await db.execute("UPDATE fdates SET title=?, kind=?, month=?, day=?, year=?, every_days=?, remind_before=?, last_done=? WHERE id=?",
-                         title, kind, m, d_, y, every, before, last, r["id"])
+        if r["created_by"] != uid:
+            priv = r["private"]                          # maxfiylikni faqat kiritgan odam o'zgartiradi
+        await db.execute("UPDATE fdates SET title=?, kind=?, month=?, day=?, year=?, every_days=?, remind_before=?, last_done=?, private=? WHERE id=?",
+                         title, kind, m, d_, y, every, before, last, priv, r["id"])
         return {"ok": True}
-    await db.execute("INSERT INTO fdates(title, kind, month, day, year, every_days, last_done, remind_before, created_by, created_at) "
-                     "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", title, kind, m, d_, y, every, last or (d_iso(today()) if kind == "visit" else None),
-                     before, uid, now().strftime("%Y-%m-%d %H:%M"))
+    await db.execute("INSERT INTO fdates(title, kind, month, day, year, every_days, last_done, remind_before, created_by, created_at, private) "
+                     "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", title, kind, m, d_, y, every, last or (d_iso(today()) if kind == "visit" else None),
+                     before, uid, now().strftime("%Y-%m-%d %H:%M"), priv)
     return {"ok": True}
 
 
@@ -2783,7 +2797,10 @@ async def build_backup(viewer) -> bytes:
          [(r["title"], r["period"], r["period_start"], r["target"], r["progress"], r["unit"], nm(r["owner_id"])) for r in await db.fetch("SELECT * FROM goals ORDER BY period_start")]),
         ("Muhim sanalar", ["Nomi", "Turi", "Sana", "Yili", "Har necha kunda", "Oxirgi ziyorat"],
          [(r["title"], DATE_KINDS.get(r["kind"], ("", ""))[1], f"{r['day']:02d}.{r['month']:02d}" if r["month"] else "", r["year"], r["every_days"], r["last_done"])
-          for r in await db.fetch("SELECT * FROM fdates ORDER BY id")]),
+          for r in await db.fetch("SELECT * FROM fdates ORDER BY id") if date_visible(r, viewer)]),
+        ("Kontaktlar", ["Ism", "Soha", "Mutaxassisligi", "Telefon", "Telefon 2", "Telegram", "Manzil", "Narx", "Baho", "Izoh", "Kiritdi"],
+         [(r["name"], (CSOHA.get(r["soha"]) or CSOHA["boshqa"])["name"], r["spec"], r["phone"], r["phone2"], ("@" + r["tg"]) if r["tg"] else "", r["place"],
+           r["price"], r["rating"], r["note"], nm(r["created_by"])) for r in await db.fetch("SELECT * FROM contacts ORDER BY soha, name") if _cvis(r, viewer)]),
         ("Namozlar", ["Kim", "Kun", "Namoz", "Holati"],
          [(nm(r["user_id"]), r["day"], PNAME.get(r["prayer"], r["prayer"]), "o‘qildi" if r["status"] == "ok" else "qazo bo‘ldi")
           for r in await db.fetch("SELECT * FROM prayer_log ORDER BY day, user_id")]),
@@ -2837,6 +2854,8 @@ async def extra_morning_lines(uid, d: date) -> list:
             out.append("🕌 Bugun juma — juma muborak!")
     if cfg["dates"]:
         for r in await db.fetch("SELECT * FROM fdates"):
+            if not date_visible(r, uid):
+                continue
             x = date_out(r, uid, d)
             if x["in"] == 0:
                 out.append(f"{x['icon']} Bugun: {esc(x['title'])}" + (f" ({x['years']} yil)" if x.get("years") else ""))
@@ -4426,6 +4445,203 @@ async def cmd_report(message: Message):
         await message.answer(esc(str(e)))
 
 
+# ============================ 10-versiya ============================
+# ---------------------------- Kontaktlar: ustalar, shifokorlar, xizmatlar ----------------------------
+CONTACT_GROUPS = (
+    ("uy", "🔧", "Uy ta’miri va xizmat", (
+        ("santexnik", "🚰", "Santexnik"), ("elektrik", "💡", "Elektrik"), ("gaz", "🔥", "Gaz ustasi"), ("konditsioner", "❄️", "Konditsioner va isitish"),
+        ("texnika", "🧺", "Maishiy texnika ustasi"), ("duradgor", "🪚", "Duradgor, mebel ustasi"), ("boyoqchi", "🖌", "Bo‘yoqchi, suvoqchi"),
+        ("plitkachi", "🧱", "Plitkachi"), ("payvandchi", "⚙️", "Payvandchi"), ("tom", "🏠", "Tom ustasi"), ("deraza", "🪟", "Eshik-deraza ustasi"),
+        ("qulf", "🔑", "Qulf ustasi"), ("quruvchi", "🏗", "Quruvchi, brigada"), ("tozalash", "🧽", "Tozalash xizmati"), ("bogbon", "🌳", "Bog‘bon"),
+        ("dezinfeksiya", "🪲", "Dezinfeksiya"))),
+    ("avto", "🚗", "Avtomobil", (
+        ("avtoservis", "🔩", "Avtoservis, motorist"), ("avtoelektrik", "🔋", "Avtoelektrik"), ("kuzov", "🎨", "Kuzovchi, bo‘yoqchi"),
+        ("shina", "🛞", "Shinomontaj"), ("moyka", "🚿", "Avtomoyka"), ("evakuator", "🚚", "Evakuator"), ("ehtiyot", "🧰", "Ehtiyot qismlar"),
+        ("gazballon", "🛢", "Gaz ballon uskunasi"), ("haydovchi", "🚕", "Haydovchi, taksi"), ("avtomaktab", "🚦", "Avtomaktab instruktori"))),
+    ("salomatlik", "🩺", "Salomatlik", (
+        ("oilaviy", "👨‍⚕️", "Oilaviy shifokor"), ("pediatr", "🧒", "Pediatr"), ("stomatolog", "🦷", "Stomatolog"), ("ginekolog", "🤰", "Ginekolog"),
+        ("kardiolog", "❤️", "Kardiolog"), ("nevrolog", "🧠", "Nevrolog"), ("lor", "👂", "LOR (quloq, burun, tomoq)"), ("okulist", "👁", "Okulist"),
+        ("dermatolog", "🧴", "Dermatolog"), ("ortoped", "🦴", "Ortoped, travmatolog"), ("jarroh", "🏥", "Jarroh"), ("endokrinolog", "🩸", "Endokrinolog"),
+        ("urolog", "🩻", "Urolog"), ("laboratoriya", "🧪", "Laboratoriya, tahlil"), ("dorixona", "💊", "Dorixona"), ("hamshira", "💉", "Hamshira (ukol, tomchi)"),
+        ("massaj", "💆", "Massajchi"), ("psixolog", "🗣", "Psixolog"), ("veterinar", "🐾", "Veterinar"))),
+    ("talim", "🎓", "Ta’lim", (
+        ("repetitor", "📐", "Repetitor"), ("til", "🔤", "Til o‘qituvchisi"), ("quron", "📖", "Qur’on ustozi"), ("bogcha", "🧸", "Bog‘cha"),
+        ("maktab", "🏫", "Maktab, o‘qituvchi"), ("oquv", "🏛", "O‘quv markazi"), ("sport", "⚽", "Sport murabbiyi"), ("musiqa", "🎵", "Musiqa, san’at"))),
+    ("gozallik", "💇", "Go‘zallik va kiyim", (
+        ("sartarosh", "💈", "Sartarosh"), ("salon", "💅", "Go‘zallik saloni"), ("tikuvchi", "🧵", "Tikuvchi"), ("kimyoviy", "👔", "Kimyoviy tozalash"),
+        ("poyabzal", "👞", "Poyabzal ustasi"))),
+    ("marosim", "🎉", "To‘y va marosimlar", (
+        ("toyxona", "🏰", "To‘yxona, restoran"), ("oshpaz", "🍲", "Oshpaz"), ("fotograf", "📸", "Fotograf, videograf"), ("xonanda", "🎤", "Xonanda, sozanda"),
+        ("boshlovchi", "🎙", "Boshlovchi"), ("gul", "💐", "Gul va bezatish"), ("tort", "🎂", "Tort, shirinlik"), ("ijara", "🪑", "Ijara (kiyim, jihoz)"),
+        ("tadbir", "📋", "Tadbir tashkilotchisi"))),
+    ("savdo", "🛒", "Savdo va yetkazish", (
+        ("qassob", "🥩", "Qassob"), ("bozor", "🥕", "Bozor sotuvchisi"), ("novvoy", "🥖", "Novvoy"), ("sut", "🥛", "Sut mahsulotlari"),
+        ("ulgurji", "📦", "Ulgurji do‘kon"), ("qurilish", "🪵", "Qurilish mollari"), ("kuryer", "🛵", "Kuryer, yetkazish"), ("yuk", "🚛", "Yuk tashish, ko‘chish"))),
+    ("texno", "💻", "Texnologiya", (
+        ("kompyuter", "🖥", "Kompyuter ustasi"), ("telefon", "📱", "Telefon ustasi"), ("internet", "🌐", "Internet provayder"),
+        ("kamera", "📹", "Kamera, xavfsizlik"), ("dasturchi", "👨‍💻", "Dasturchi, IT"))),
+    ("huquq", "⚖️", "Huquq va moliya", (
+        ("advokat", "⚖️", "Advokat, yurist"), ("notarius", "📜", "Notarius"), ("buxgalter", "🧮", "Buxgalter"), ("bank", "🏦", "Bank xodimi"),
+        ("sugurta", "🛡", "Sug‘urta agenti"), ("rieltor", "🏘", "Rieltor"), ("soliq", "🧾", "Soliq maslahatchisi"))),
+    ("davlat", "🏛", "Davlat va kommunal", (
+        ("mahalla", "🏡", "Mahalla"), ("inspektor", "👮", "Profilaktika inspektori"), ("uyjoy", "🏢", "Uy-joy boshqaruvi"), ("elektr", "⚡", "Elektr ta’minoti"),
+        ("gazxizmat", "🧯", "Gaz ta’minoti"), ("suv", "💧", "Suv ta’minoti"), ("davxizmat", "🗂", "Davlat xizmatlari markazi"),
+        ("favqulodda", "🚨", "Favqulodda xizmatlar"))),
+    ("din", "🕌", "Diniy xizmatlar", (("imom", "🕌", "Imom"), ("janoza", "🤲", "Janoza va marosim xizmati"))),
+    ("boshqa", "📇", "Boshqa", (("tanish", "👤", "Tanish, do‘st"), ("boshqa", "📌", "Boshqa"))),
+)
+CSOHA = {k: {"icon": i, "name": n, "group": g} for g, _gi, _gn, items in CONTACT_GROUPS for k, i, n in items}
+CGROUP = {g: {"icon": gi, "name": gn} for g, gi, gn, _ in CONTACT_GROUPS}
+C_AREA = {"uy": "uy", "avto": "avto", "salomatlik": "salomatlik", "talim": "talim", "gozallik": "gozallik", "marosim": "sovga", "savdo": "oziq",
+          "texno": "aloqa", "huquq": "boshqa", "davlat": "uy", "din": "sadaqa", "boshqa": "boshqa"}
+C_AREA_SOHA = {"tikuvchi": "kiyim", "poyabzal": "kiyim", "kimyoviy": "kiyim", "qurilish": "uy", "yuk": "uy", "kuryer": "boshqa", "haydovchi": "transport",
+               "dorixona": "salomatlik", "veterinar": "boshqa", "toyxona": "sovga", "oshpaz": "sovga"}
+
+
+def _phone(v, need=True):
+    s_ = str(v or "").strip()
+    if not s_:
+        if need:
+            raise FamError("Telefon raqamini yozing.")
+        return None
+    dg = re.sub(r"\D", "", s_)
+    if len(dg) == 9:
+        dg = "998" + dg
+    if not 7 <= len(dg) <= 15:
+        raise FamError("Telefon raqami noto‘g‘ri (masalan: 90 123 45 67).")
+    return "+" + dg if (s_.startswith("+") or dg.startswith("998")) else dg
+
+
+def _cvis(r, uid) -> bool:
+    return not r["private"] or r["created_by"] == uid
+
+
+async def _cfavs(uid) -> list:
+    try:
+        return [int(x) for x in json.loads(await kv_get(f"cfav:{uid}") or "[]")]
+    except (ValueError, TypeError):
+        return []
+
+
+def contact_out(r, uid, favs, uses=None) -> dict:
+    so = CSOHA.get(r["soha"]) or CSOHA["boshqa"]
+    u = (uses or {}).get(r["id"]) or {}
+    return {"id": r["id"], "name": r["name"], "phone": r["phone"], "phone2": r["phone2"], "tg": r["tg"], "soha": r["soha"] if r["soha"] in CSOHA else "boshqa",
+            "soha_name": so["name"], "icon": so["icon"], "group": so["group"], "spec": r["spec"] or "", "place": r["place"] or "", "price": r["price"] or "",
+            "note": r["note"] or "", "rating": r["rating"] or 0, "private": bool(r["private"]), "by": r["created_by"], "by_name": member_name(r["created_by"]),
+            "fav": r["id"] in favs, "can_edit": r["created_by"] == uid or (is_manager(uid) and not r["private"]),
+            "uses": u.get("n", 0), "last": u.get("last"), "spent": u.get("sum", 0)}
+
+
+@api
+async def f_contacts(request, body):
+    uid = request["uid"]
+    favs = await _cfavs(uid)
+    rows = [r for r in await db.fetch("SELECT * FROM contacts ORDER BY name") if _cvis(r, uid)]
+    uses = {}
+    for r in await db.fetch("SELECT contact_id, COUNT(*) AS n, MAX(day) AS last, COALESCE(SUM(amount), 0) AS s FROM contact_log GROUP BY contact_id"):
+        uses[r["contact_id"]] = {"n": r["n"], "last": r["last"], "sum": r["s"] or 0}
+    items = [contact_out(r, uid, favs, uses) for r in rows]
+    cnt: dict = {}
+    for x in items:
+        cnt[x["group"]] = cnt.get(x["group"], 0) + 1
+    return {"items": items, "counts": cnt, "favs": sum(1 for x in items if x["fav"]),
+            "groups": [{"key": g, "icon": gi, "name": gn, "items": [{"key": k, "icon": i, "name": n} for k, i, n in its]} for g, gi, gn, its in CONTACT_GROUPS],
+            "soha_total": len(CSOHA), "can_manage": can_manage(uid)}
+
+
+async def _contact(uid, cid):
+    r = await db.fetchrow("SELECT * FROM contacts WHERE id=?", int(cid or 0))
+    if not r or not _cvis(r, uid):
+        raise FamError("Kontakt topilmadi.", 404)
+    return r
+
+
+@api
+async def f_contact(request, body):
+    """GET ?id= — to'liq ma'lumot va murojaatlar tarixi."""
+    uid = request["uid"]
+    r = await _contact(uid, request.query.get("id"))
+    log_ = await db.fetch("SELECT * FROM contact_log WHERE contact_id=? ORDER BY day DESC, id DESC", r["id"])
+    uses = {r["id"]: {"n": len(log_), "last": log_[0]["day"] if log_ else None, "sum": sum(x["amount"] or 0 for x in log_)}}
+    x = contact_out(r, uid, await _cfavs(uid), uses)
+    x["log"] = [{"id": l_["id"], "day": l_["day"], "note": l_["note"] or "", "amount": l_["amount"] or 0, "by": member_name(l_["by_id"]),
+                 "expense": bool(l_["expense_id"]), "can_del": l_["by_id"] == uid or is_manager(uid)} for l_ in log_]
+    return x
+
+
+@api
+async def f_contact_save(request, body):
+    """{name, phone, soha, ...} — yangi/tahrir; {id, delete}; {id, fav}; {id, log:{day, amount, note, expense, cat}}; {log_delete}."""
+    uid = request["uid"]
+    if body.get("log_delete"):
+        l_ = await db.fetchrow("SELECT * FROM contact_log WHERE id=?", int(body["log_delete"]))
+        if not l_:
+            raise FamError("Yozuv topilmadi.", 404)
+        await _contact(uid, l_["contact_id"])
+        if not (l_["by_id"] == uid or is_manager(uid)):
+            raise FamError("Yozuvni kiritgan odam yoki Menejer o‘chiradi.", 403)
+        await db.execute("DELETE FROM contact_log WHERE id=?", l_["id"])
+        return {"ok": True}
+    r = await _contact(uid, body["id"]) if body.get("id") else None
+    if r and "fav" in body:
+        favs = [x for x in await _cfavs(uid) if x != r["id"]] + ([r["id"]] if body.get("fav") else [])
+        await kv_set(f"cfav:{uid}", json.dumps(favs))
+        return {"ok": True}
+    if r and body.get("log") is not None:
+        lg = body.get("log") or {}
+        d = _date(lg.get("day"))
+        if d > today():
+            raise FamError("Kelajakdagi kunni yozib bo‘lmaydi.")
+        amount = _amount(lg.get("amount")) if lg.get("amount") not in (None, "", 0, "0") else 0
+        note = " ".join(str(lg.get("note") or "").split())[:300]
+        eid = None
+        if amount and lg.get("expense"):
+            so = CSOHA.get(r["soha"]) or CSOHA["boshqa"]
+            area = C_AREA_SOHA.get(r["soha"]) or C_AREA.get(so["group"], "boshqa")
+            title = f"{so['name'].split(',')[0]}: {r['name']}"[:100]
+            cat = lg.get("cat") if lg.get("cat") in EXP_CATS else "zarur"
+            method = lg.get("method") if lg.get("method") in EXP_METHODS else "naqd"
+            eid = await add_expense(uid, uid if uid in FAMILY_IDS else None, amount, title, cat, method, d_iso(d), area=area, private=1 if r["private"] else 0)
+            await budget_alerts(request.app.get("fam_bot"), uid, cat)
+        await db.execute("INSERT INTO contact_log(contact_id, day, note, amount, by_id, created_at, expense_id) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                         r["id"], d_iso(d), note or None, amount or None, uid, now().strftime("%Y-%m-%d %H:%M"), eid)
+        return {"ok": True, "expense": bool(eid)}
+    if r and not (r["created_by"] == uid or (is_manager(uid) and not r["private"])):
+        raise FamError("Kontaktni kiritgan odam yoki Menejer o‘zgartiradi.", 403)
+    if r and body.get("delete"):
+        await db.execute("DELETE FROM contact_log WHERE contact_id=?", r["id"])
+        await db.execute("DELETE FROM contacts WHERE id=?", r["id"])
+        return {"ok": True}
+    name = " ".join(str(body.get("name") or "").split())[:80]
+    if len(name) < 2:
+        raise FamError("Ismini yozing (masalan: Akmal aka).")
+    soha = body.get("soha")
+    if soha not in CSOHA:
+        raise FamError("Sohani tanlang.")
+    phone, phone2 = _phone(body.get("phone")), _phone(body.get("phone2"), need=False)
+    tgu = str(body.get("tg") or "").strip().lstrip("@").replace("https://t.me/", "")
+    if tgu and not re.fullmatch(r"[A-Za-z0-9_]{4,32}", tgu):
+        raise FamError("Telegram nomi noto‘g‘ri (masalan: @akmal_usta).")
+    for x in await db.fetch("SELECT id, name, phone, phone2, private, created_by FROM contacts WHERE phone=? OR phone2=?", phone, phone):
+        if (not r or x["id"] != r["id"]) and _cvis(x, uid):
+            raise FamError(f"Bu raqam allaqachon bor: {x['name']}.")
+    rating = _pint(body.get("rating"), "Baho", 0, 5, 0)
+    vals = (name, phone, phone2, tgu or None, soha, " ".join(str(body.get("spec") or "").split())[:120] or None,
+            " ".join(str(body.get("place") or "").split())[:150] or None, " ".join(str(body.get("price") or "").split())[:100] or None,
+            str(body.get("note") or "").strip()[:600] or None, rating)
+    priv = 1 if body.get("private") else 0
+    if r:
+        if r["created_by"] != uid:
+            priv = r["private"]                          # maxfiylikni faqat kiritgan odam o'zgartiradi
+        await db.execute("UPDATE contacts SET name=?, phone=?, phone2=?, tg=?, soha=?, spec=?, place=?, price=?, note=?, rating=?, private=? WHERE id=?",
+                         *vals, priv, r["id"])
+        return {"ok": True, "id": r["id"]}
+    cid = await db.insert("INSERT INTO contacts(name, phone, phone2, tg, soha, spec, place, price, note, rating, private, created_by, created_at) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", *vals, priv, uid, now().strftime("%Y-%m-%d %H:%M"))
+    return {"ok": True, "id": cid}
+
+
 # ---------------------------- Maktab boti servisiga ulash ----------------------------
 def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
@@ -4435,7 +4651,7 @@ def add_routes(app: web.Application, bot):
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
                      ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
-                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report)):
+                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("contacts", f_contacts), ("contact", f_contact)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
@@ -4443,7 +4659,7 @@ def add_routes(app: web.Application, bot):
                      ("reminders", f_reminders_save), ("qazo/mark", f_qazo_mark), ("fast", f_fast_save), ("fast/calc", f_fast_calc), ("hifz", f_hifz_save),
                      ("date", f_date_save), ("budget", f_budget_save), ("book/notes", f_book_notes_save), ("backup", f_backup),
                      ("notify", f_notify), ("prayer", f_prayer_save), ("qazo/done", f_qazo_done), ("work/task", f_work_save),
-                     ("work/focus", f_work_focus), ("work/note", f_work_note), ("report", f_report)):
+                     ("work/focus", f_work_focus), ("work/note", f_work_note), ("report", f_report), ("contact", f_contact_save)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
