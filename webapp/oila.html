@@ -371,8 +371,28 @@ async function flushQ(manual){
 window.addEventListener("online", () => flushQ());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) flushQ(); });
 setInterval(() => { if (NET.q.length) flushQ(); }, 20000);
+/* Xotira keshi: bo'limga qayta kirganda avval saqlangan javob darhol ko'rsatiladi, orqada yangilanadi (stale-while-revalidate) */
+const MEM = new Map(), MEM_TTL = 10 * 60 * 1000, MEM_FRESH = 2500;
+let memRerender = null;
+function memRefresh(path){
+  const m = MEM.get(path); if (!m || m.busy) return; m.busy = true;
+  const tab = S.tab, sub = `${S.goSub}|${S.spSub}|${S.sView}|${S.day}`;
+  rawFetch(path).then(async r => {
+    if (!r.ok) return;
+    const j = await r.json().catch(() => null); if (!j) return;
+    const txt = JSON.stringify(j), cur = MEM.get(path);
+    MEM.set(path, { j, txt, t:Date.now(), busy:false });
+    if (cur && cur.txt !== txt && S.tab === tab && `${S.goSub}|${S.spSub}|${S.sView}|${S.day}` === sub && !$("#sheet")) {
+      clearTimeout(memRerender); memRerender = setTimeout(() => render(), 150);
+    }
+  }).catch(() => {}).finally(() => { const m2 = MEM.get(path); if (m2) m2.busy = false; });
+}
 async function api(path, body){
   if (DEMO) return demo(path, body);
+  if (!body) {
+    const m = MEM.get(path);
+    if (m && Date.now() - m.t < MEM_TTL) { if (Date.now() - m.t > MEM_FRESH) memRefresh(path); return overlay(path, m.j); }
+  }
   let r;
   try { r = await rawFetch(path, body); }
   catch(e){
@@ -392,7 +412,8 @@ async function api(path, body){
   const j = await r.json().catch(() => ({ error:"Server javob bermadi" }));
   if (!r.ok) { const e = new Error(j.error || "Xatolik"); e.data = j; e.status = r.status; throw e; }
   if (NET.off) { NET.off = false; NET.at = null; netBar(); flushQ(); }
-  if (!body) { cachePut(path, j); return overlay(path, j); }
+  if (!body) { cachePut(path, j); MEM.set(path, { j, txt:JSON.stringify(j), t:Date.now(), busy:false }); return overlay(path, j); }
+  MEM.clear();   // yozuvdan keyin hamma bo'lim yangidan o'qiladi
   return j;
 }
 if (!DEMO && "serviceWorker" in navigator) { try { navigator.serviceWorker.register("/oila-sw.js", { scope:"/oila" }).catch(() => {}); } catch(e){} }
@@ -419,7 +440,7 @@ const TABS0 = [["today","📅","Bugun"],["spirit","🕌","Ruhiyat"],["books","�
 const TABS_ = () => TABS0.filter(t => t[0] !== "work" || (S.members && couple().includes(S.me.id)));
 function drawNav(){
   $("#nav").innerHTML = TABS_().map(([k, i, l]) => `<button data-t="${k}" ${S.tab === k ? 'aria-current="page"' : ""}><i>${i}</i>${l}</button>`).join("");
-  $("#nav").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { S.tab = b.dataset.t; haptic(); render(); window.scrollTo(0, 0); });
+  $("#nav").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (S.tab === b.dataset.t) MEM.clear(); S.tab = b.dataset.t; haptic(); render(); window.scrollTo(0, 0); });
 }
 function header(title, sub){
   return `${DEMO ? `<p class="demo">Namuna rejimi — haqiqiy ma’lumotlar Telegram ichida</p>` : ""}
@@ -452,10 +473,10 @@ async function render(){
 /* ---------------- Bugun ---------------- */
 async function renderToday(){
   S.day = S.day || S.today;
-  const d = await api(`/fapi/day?d=${S.day}`);
   S.fxUser = S.fxUser || defPerson();
   if (!isMgr() && !couple().includes(S.fxUser)) S.fxUser = defPerson();
-  const fxU = S.fxUser, fx = await fixedCard(fxU, fxU === S.me.id, { day:S.day });
+  const fxU = S.fxUser;
+  const [d, fx, MV, HK] = await Promise.all([api(`/fapi/day?d=${S.day}`), fixedCard(fxU, fxU === S.me.id, { day:S.day }), motivCard(), S.day === S.today ? hikmatCard() : ""]);
   const hello = new Date().getHours() < 12 ? "Xayrli tong" : new Date().getHours() < 18 ? "Xayrli kun" : "Xayrli kech";
   const F = isMgr() ? [["all","Hammasi"], ["me", esc(label(couple()[0]))], ["sp", esc(label(couple()[1]))], ["both","Umumiy"]]
     : [["all","Hammasi"],["me", esc(S.me.name)],["sp", esc(spouseName())],["both","Umumiy"]];
@@ -463,8 +484,6 @@ async function renderToday(){
   const counted = list.filter(t => !t.excused);
   const total = counted.length, done = counted.filter(t => t.done).length, pct = total ? Math.round(done * 100 / total) : 0;
   const C = 2 * Math.PI * 24;
-  const MV = await motivCard();
-  const HK = d.is_today ? await hikmatCard() : "";
   $("#app").innerHTML = header(`${hello}, ${esc(S.me.name)}${S.me.emoji ? " " + esc(S.me.emoji) : ""}`, `${esc(d.label)}${S.hijri && d.is_today ? ` · ${esc(S.hijri)}` : ""}`) + `
     ${d.is_today && S.event ? `<div class="evb">${S.event.icon} Bugun — <b>${esc(S.event.title)}</b></div>` : d.is_today && S.nextEvent && S.nextEvent.in <= 3 ? `<div class="evb soft">${S.nextEvent.icon} ${S.nextEvent.in === 0 ? "Ertaga" : `${S.nextEvent.in + 1} kundan keyin`} — <b>${esc(S.nextEvent.title)}</b></div>` : ""}
     <div class="daynav"><button id="dPrev" aria-label="Oldingi kun">‹</button>
@@ -712,12 +731,12 @@ async function renderSpirit(){
   const QR = T.ranges || [];
   const qExtra = `${QR.length ? `<div class="qr">${QR.map(r => `<span>📖 ${r.from}–${r.to}</span>`).join("")}</div>` : ""}<p class="note" style="margin:8px 0 0">Keyingi o‘qish: <b>${d.quran.pos}-betdan</b> / 604${d.quran.xatm ? ` · ${d.quran.xatm} marta xatm qilindi 🤲` : ""}</p>${wk("quran", N.quran_pages)}`;
   const zExtra = `<p class="note" style="margin:8px 0 0">${d.qazo.left != null ? `Qolgan qazo: <b>${nf(d.qazo.left)} ta</b>${d.qazo.eta ? ` · shu me’yorda taxminan <b>${d.qazo.eta.slice(0, 4)}-yil ${fmtD(d.qazo.eta)}da</b> tugaydi` : ""}` : `Jami o‘qilgan: ${nf(d.qazo.done_total)} ta · jami qarzni bilish uchun «🧮 Qazo hisoblagich»`}</p>${wk("qazo", N.qazo_per_day)}`;
-  const fx = await fixedCard(S.spUser, ed, { filter: x => x.period === "day" && !["quran", "qazo", "book", "prayers"].includes(x.key) && !x.common, noManage:true });
+  const [fx, prC, SK0] = await Promise.all([fixedCard(S.spUser, ed, { filter: x => x.period === "day" && !["quran", "qazo", "book", "prayers"].includes(x.key) && !x.common, noManage:true }),
+    prayerCard(S.spUser), api(`/fapi/streaks?user=${S.spUser}`).catch(() => null)]);
   const isMe = S.spUser === S.me.id;
-  const prC = await prayerCard(S.spUser);
   const qzC = await qazoCard(S.spUser, `<div class="trk2">Bugun: <b>${T.qazo}${N.qazo_per_day && !fx.f.excused ? ` / ${N.qazo_per_day}` : ""}</b> ta${N.qazo_per_day && T.qazo >= N.qazo_per_day ? ` <span class="pill ahead">✓${T.qazo > N.qazo_per_day ? ` +${T.qazo - N.qazo_per_day} ziyoda` : ""}</span>` : ""}</div>${zExtra}
     <div class="qbtns"><button class="p" id="qzBook">📅 Qazo daftari (sana bo‘yicha)</button></div>`);
-  let SK = null; try { SK = await api(`/fapi/streaks?user=${S.spUser}`); } catch(e){}
+  const SK = SK0;
   $("#app").innerHTML = header("Ruhiyat", isMe ? "Qur’on, qazo, Tahajjud va zikr" : `${esc(nameOf(S.spUser))}ning ruhiyati`) + subSeg(SP_SUB, "main", "sps") + `
     ${personChips(S.spUser, "spu")}
     ${streakCard(SK)}
@@ -1259,7 +1278,7 @@ async function renderStats(){
   const SVV = [["index","🏅 Indeks"],["heat","🗓 Kalendar"],["tasks","✅ Vazifalar"],["fixed","🔁 O‘zgarmaslar"],["books","📚 Kitob"],["money","💰 Xarajat"]];
   const svChips = `<div class="chips">${SVV.map(([k, l]) => `<button data-sv="${k}" aria-pressed="${S.sView === k}">${l}</button>`).join("")}</div>`;
   if (S.sView === "index" || S.sView === "heat") {
-    const body = S.sView === "index" ? await indexView() + await forecastCard() + await achView() + await reportCard() : await heatView();
+    const body = S.sView === "index" ? (await Promise.all([indexView(), forecastCard(), achView(), reportCard()])).join("") : await heatView();
     $("#app").innerHTML = header("Natija", S.sView === "index" ? "Oila indeksi" : "Yil kalendari") + svChips + body;
     bindHeader();
     document.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { S.sView = b.dataset.sv; haptic(); render(); });
@@ -1345,7 +1364,7 @@ function openSettings(){
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <div class="two" style="margin-top:10px"><button class="btn ghost" id="xBk">🗄 Zaxira (Excel)</button><button class="btn ghost" id="xAud">🕓 O‘zgarishlar tarixi</button></div>
-    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 19 · 31.10.2026</p>
+    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 20 · 31.10.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xAud").onclick = openAudit;
