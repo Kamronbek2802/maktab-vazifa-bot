@@ -247,9 +247,14 @@ async def load_cache():
         _members[r["user_id"]] = r
     for uid in ALL_IDS:
         if uid not in _members:
-            _members[uid] = {"user_id": uid, "name": None, "emoji": None, "morning": "07:00", "evening": "21:00", "remind_before": 0}
-            await db.execute("INSERT INTO members(user_id, morning, evening, remind_before) VALUES(?, '07:00', '21:00', 0) "
+            _members[uid] = {"user_id": uid, "name": None, "emoji": None, "morning": "07:00", "evening": "23:55", "remind_before": 0}
+            await db.execute("INSERT INTO members(user_id, morning, evening, remind_before) VALUES(?, '07:00', '23:55', 0) "
                              "ON CONFLICT(user_id) DO NOTHING", uid)
+    if not await kv_get("ev2355"):                     # 13-versiya: kun yakuni 23:55 (standart 21:00 da qolganlarga, bir marta)
+        await db.execute("UPDATE members SET evening='23:55' WHERE evening='21:00' OR evening IS NULL")
+        await kv_set("ev2355", "1")
+        for r in await db.fetch("SELECT * FROM members"):
+            _members[r["user_id"]] = r
     for r in await db.fetch("SELECT * FROM tasks"):
         _tasks[r["id"]] = r
     await seed_defaults()
@@ -534,7 +539,7 @@ async def f_me(request, body):
     uid = request["uid"]
     m = _members.get(uid) or {}
     return {"me": {"id": uid, "name": member_name(uid), "emoji": m.get("emoji") or "", "morning": m.get("morning") or "07:00",
-                   "evening": m.get("evening") or "21:00", "before": m.get("remind_before") or 0},
+                   "evening": m.get("evening") or "23:55", "before": m.get("remind_before") or 0},
             "role": "manager" if is_manager(uid) else "member", "spouse": spouse_of(uid), "members": _members_out(),
             "managers": _managers_out(), "norms_by_manager": bool(MANAGER_IDS), "today": d_iso(today()),
             "hijri": hijri_str(today()), "event": (lambda e: {"icon": e[0], "title": e[1]} if e else None)(islamic_event(today())),
@@ -908,9 +913,9 @@ _cfg = {"weekly_time": "14:00"}
 async def f_reminders(request, body):
     uid = request["uid"]
     out = [{"id": u, "name": member_name(u), "role": "member", "morning": (_members.get(u) or {}).get("morning") or "07:00",
-            "evening": (_members.get(u) or {}).get("evening") or "21:00", "before": (_members.get(u) or {}).get("remind_before") or 0}
+            "evening": (_members.get(u) or {}).get("evening") or "23:55", "before": (_members.get(u) or {}).get("remind_before") or 0}
            for u in FAMILY_IDS]
-    out += [{"id": u, "name": member_name(u), "role": "manager", "evening": (_members.get(u) or {}).get("evening") or "21:30"}
+    out += [{"id": u, "name": member_name(u), "role": "manager", "evening": (_members.get(u) or {}).get("evening") or "23:56"}
             for u in MANAGER_IDS if u not in FAMILY_IDS]
     return {"items": out, "weekly_time": _cfg["weekly_time"], "can_manage": can_manage(uid)}
 
@@ -2035,21 +2040,66 @@ def _lib_parse(line: str):
 @api
 async def f_library(request, body):
     uid = request["uid"]
-    status: dict = {}
-    for b in await db.fetch("SELECT user_id, title, status FROM books"):
-        status.setdefault(_norm_t(b["title"]), {})[b["user_id"]] = b["status"]
+    books = [dict(b) for b in await db.fetch("SELECT user_id, title, author, status FROM books")]
+    allr = await db.fetch("SELECT * FROM library ORDER BY pos, id")
+    home_rows = [r for r in allr if r["list"] == "home"]
+    ustoz_rows = [r for r in allr if r["list"] == "ustoz"]
+    def same(a, b_):                       # nomi (va muallifi) bo'yicha bir xil kitobmi — imlo farqlariga chidamli
+        return book_sim(a["title"], b_["title"], a["author"], b_["author"]) >= 0.86
     out = {}
     for lst in LIB_LISTS:
-        rows = await db.fetch("SELECT * FROM library WHERE list=? ORDER BY pos, id", lst)
-        out[lst] = [{"id": r["id"], "title": r["title"], "author": r["author"] or "", "pages": r["pages"], "note": r["note"] or "",
-                     "place": r["place"] or "", "who": {str(k): v for k, v in (status.get(_norm_t(r["title"])) or {}).items()},
-                     "by": r["created_by"], "can_del": is_manager(uid) or r["created_by"] == uid} for r in rows]
+        rows = [r for r in allr if r["list"] == lst]
+        items = []
+        for r in rows:
+            who = {}
+            for b in books:
+                if same(r, b):
+                    who[str(b["user_id"])] = b["status"]
+            hm = next((h for h in home_rows if same(r, h)), None) if lst != "home" else None
+            us = next((u for u in ustoz_rows if same(r, u)), None) if lst != "ustoz" else None
+            items.append({"id": r["id"], "title": r["title"], "author": r["author"] or "", "pages": r["pages"], "note": r["note"] or "",
+                          "place": r["place"] or "", "who": who, "by": r["created_by"], "can_del": is_manager(uid) or r["created_by"] == uid,
+                          "can_edit": uid in ALL_IDS, "home": bool(hm) if lst != "home" else None, "home_place": (hm["place"] or "") if hm else "",
+                          "home_id": hm["id"] if hm else None, "ustoz": bool(us) if lst != "ustoz" else None, "ustoz_id": us["id"] if us else None})
+        out[lst] = items
     prog = {}
     for u in FAMILY_IDS:
         w = [x["who"].get(str(u)) for x in out.get("ustoz", [])]
         prog[str(u)] = {"done": w.count("done"), "reading": w.count("reading"), "want": w.count("want"), "total": len(w),
                         "pct": round(w.count("done") * 100 / len(w)) if w else 0}
-    return {"lists": LIB_LISTS, **out, "can_edit": uid in ALL_IDS, "ustoz_progress": prog}
+    return {"lists": LIB_LISTS, **out, "can_edit": uid in ALL_IDS, "ustoz_progress": prog,
+            "ustoz_home": sum(1 for x in out.get("ustoz", []) if x["home"])}
+
+
+@api
+async def f_library_check(request, body):
+    """Kutubxonaga kitob yozilayotganda: shu ro'yxatda bor-yo'qligi va boshqa ro'yxat / kitoblardan tayyor variantlar (Ustoz tavsiyasi birinchi)."""
+    uid = request["uid"]
+    lst = request.query.get("list") if request.query.get("list") in LIB_LISTS else "home"
+    title, author = request.query.get("title") or "", request.query.get("author") or ""
+    k = book_key(title)
+    if len(k) < 2:
+        return {"dupes": [], "suggest": []}
+    from difflib import SequenceMatcher
+    dupes, sug, seen = [], [], set()
+    for r in await db.fetch("SELECT * FROM library ORDER BY list, pos"):
+        kk = book_key(r["title"])
+        if r["list"] == lst:
+            if book_sim(title, r["title"], author or None, r["author"]) >= 0.86 or (len(k) >= 4 and kk.startswith(k)):
+                dupes.append({"id": r["id"], "title": r["title"], "author": r["author"] or "", "place": r["place"] or ""})
+            continue
+        sc = 1.0 if kk.startswith(k) or k in kk else SequenceMatcher(None, k, kk[:len(k) + 4]).ratio()
+        if sc >= 0.72 and kk not in seen:
+            seen.add(kk)
+            sug.append({"title": r["title"], "author": r["author"] or "", "pages": r["pages"], "src": LIB_LISTS.get(r["list"], r["list"]), "score": sc + (0.01 if r["list"] == "ustoz" else 0)})
+    for b in await db.fetch("SELECT title, author, pages, user_id FROM books"):
+        kk = book_key(b["title"])
+        sc = 1.0 if kk.startswith(k) or k in kk else SequenceMatcher(None, k, kk[:len(k) + 4]).ratio()
+        if sc >= 0.72 and kk not in seen:
+            seen.add(kk)
+            sug.append({"title": b["title"], "author": b["author"] or "", "pages": b["pages"], "src": f"{member_name(b['user_id'])}ning kitoblari", "score": sc})
+    sug.sort(key=lambda x: -x["score"])
+    return {"dupes": dupes[:3], "suggest": sug[:6]}
 
 
 @api
@@ -2064,6 +2114,20 @@ async def f_library_save(request, body):
                 raise FamError("Kitobni kiritgan odam yoki Menejer o‘chiradi.", 403)
             await audit(uid, "delete", "library", r["id"], r["title"], {"row": r})
             await db.execute("DELETE FROM library WHERE id=?", r["id"])
+            return {"ok": True}
+        if body.get("edit"):
+            if uid not in ALL_IDS:
+                raise FamError("Faqat oila a’zolari o‘zgartiradi.", 403)
+            title = " ".join(str(body.get("title") or "").split())[:150]
+            if len(title) < 2:
+                raise FamError("Kitob nomini yozing.")
+            for x in await db.fetch("SELECT id, title, author FROM library WHERE list=? AND id != ?", r["list"], r["id"]):
+                if book_sim(title, x["title"], body.get("author"), x["author"]) >= 0.86 and not body.get("force"):
+                    raise FamError(f"Bu ro‘yxatda shunday kitob bor: «{x['title']}».", 409, {"dupes": [{"id": x["id"], "title": x["title"]}]})
+            await db.execute("UPDATE library SET title=?, author=?, pages=?, place=?, note=? WHERE id=?", title,
+                             " ".join(str(body.get("author") or "").split())[:100] or None, _pint(body.get("pages"), "Bet", 1, 20000, None),
+                             str(body.get("place") or "").strip()[:60] or None, str(body.get("note") or "").strip()[:300] or None, r["id"])
+            await audit(uid, "edit", "library", r["id"], title, before=r, after=await db.fetchrow("SELECT * FROM library WHERE id=?", r["id"]))
             return {"ok": True}
         if body.get("want") or body.get("read"):
             person = _person(uid, body.get("user"))
@@ -3852,34 +3916,36 @@ async def tick(bot: Bot):
     except Exception:
         log.exception("Ish eslatmasida xato")
     for uid in MANAGER_IDS:
-        ev = (_members.get(uid) or {}).get("evening") or "21:30"
-        k = f"f:{uid}:{iso}"
+        ev = (_members.get(uid) or {}).get("evening") or "23:56"
         if uid in FAMILY_IDS:
             ev = _plus(ev, 1)           # o'zining kun yakunidan keyin
-        if FAMILY_IDS and k not in _sent and ev <= hm < _plus(ev, 180):
-            await _mark(k)
-            await _notify(bot, uid, await manager_text(d), app_kb())
-        # haftalik zaxira nusxa: yakshanba, Menejerning kechki vaqtida (yoqilgan bo'lsa)
-        kb_ = f"bk:{uid}:{iso}"
-        if d.weekday() == 6 and kb_ not in _sent and ev <= hm < _plus(ev, 180) and (await notify_cfg())["backup"]:
-            await _mark(kb_)
-            try:
-                await send_backup(bot, uid, f"🗄 Haftalik zaxira nusxa — {uz_day(d)} {d.year}")
-            except Exception:
-                log.exception("Zaxira nusxa yuborilmadi")
+        for dd in due_days(d, ev, hm):
+            k = f"f:{uid}:{d_iso(dd)}"
+            if FAMILY_IDS and k not in _sent:
+                await _mark(k)
+                await _notify(bot, uid, await manager_text(dd), app_kb())
+            # haftalik zaxira nusxa: yakshanba, Menejerning kechki vaqtida (yoqilgan bo'lsa)
+            kb_ = f"bk:{uid}:{d_iso(dd)}"
+            if dd.weekday() == 6 and kb_ not in _sent and (await notify_cfg())["backup"]:
+                await _mark(kb_)
+                try:
+                    await send_backup(bot, uid, f"🗄 Haftalik zaxira nusxa — {uz_day(dd)} {dd.year}")
+                except Exception:
+                    log.exception("Zaxira nusxa yuborilmadi")
     for uid in FAMILY_IDS:
         m = _members.get(uid) or {}
-        mo, ev = m.get("morning") or "07:00", m.get("evening") or "21:00"
+        mo, ev = m.get("morning") or "07:00", m.get("evening") or "23:55"
         k = f"m:{uid}:{iso}"
         if k not in _sent and mo <= hm < _plus(mo, 180):
             await _mark(k)
             await _notify(bot, uid, await morning_text(uid, d), app_kb())
-        k = f"e:{uid}:{iso}"
-        if k not in _sent and ev <= hm < _plus(ev, 180):
-            await _mark(k)
-            txt = await evening_text(uid, d)
-            if txt:
-                await _notify(bot, uid, txt, app_kb())
+        for dd in due_days(d, ev, hm):
+            k = f"e:{uid}:{d_iso(dd)}"
+            if k not in _sent:
+                await _mark(k)
+                txt = await evening_text(uid, dd)
+                if txt:
+                    await _notify(bot, uid, txt, app_kb())
         # haftalik vazifalar: shanba va yakshanba kunduzi (14:00) — hali bajarilmagan bo'lsa
         k = f"w:{uid}:{iso}"
         wt = _cfg["weekly_time"]
@@ -3913,6 +3979,20 @@ async def tick(bot: Bot):
             if t["owner_id"] is None:
                 txt += "\n👥 umumiy vazifa"
             await _notify(bot, uid, txt, app_kb([InlineKeyboardButton(text="✅ Bajarildi", callback_data=f"fd:{t['id']}:{iso}")]))
+
+
+def due_days(d: date, at: str, hm: str, span: int = 180) -> list:
+    """Shu daqiqada qaysi kun uchun yuborish kerak: bugun (at <= hm < at+span) yoki kecha (oyna yarim tundan oshib ketgan bo'lsa).
+    Kechki yakun 23:55 ga qo'yilsa ham, server kechiksa yoki qayta yonsa — tun yarmidan keyin ham yetib boradi."""
+    h, m = map(int, at.split(":"))
+    start, end = h * 60 + m, h * 60 + m + span
+    cur = int(hm[:2]) * 60 + int(hm[3:])
+    out = []
+    if start <= cur < end:
+        out.append(d)
+    if end > 1440 and cur < end - 1440:
+        out.append(d - timedelta(days=1))
+    return out
 
 
 def _plus(hm: str, minutes: int) -> str:
@@ -5332,7 +5412,7 @@ def add_routes(app: web.Application, bot):
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
                      ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
-                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("contacts", f_contacts), ("contact", f_contact)):
+                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("contacts", f_contacts), ("contact", f_contact)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
