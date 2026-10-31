@@ -3114,7 +3114,7 @@ async def f_backup(request, body):
 
 
 # ---------------------------- Bildirishnomalar (Menejer yoqadi) ----------------------------
-NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work", "yearly", "worktime")
+NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work", "yearly", "worktime", "hikmat")
 
 
 async def notify_cfg() -> dict:
@@ -3138,6 +3138,9 @@ async def extra_morning_lines(uid, d: date) -> list:
     ml_ = await meal_line(d)
     if ml_:
         out.append(ml_)
+    if cfg.get("hikmat"):
+        h = await hikmat_of(d)
+        out.append(f"🌿 <b>Kunning hikmati</b>\n{esc(h['text'])}\n<i>— {esc(h['src'])}{', ' + h['page'] if h['page'] else ''}</i>")
     if cfg["islamic"]:
         ev = islamic_event(d)
         if ev:
@@ -3208,7 +3211,8 @@ SRC = {"OL": "Imom G‘azzoliy, «Ihyou ulumid-din. O‘limni eslash kitobi»", 
        "QO": "Imom G‘azzoliy, «Qiyomat va Oxirat»", "EF": "G‘azzoliy, «Ey, farzand»", "MQ": "Imom G‘azzoliy, «Mukoshafat-ul qulub»",
        "BO": "Shayx Muhammad Sodiq Muhammad Yusuf, «Baxtiyor oila»", "TA": "Fariduddin Attor, «Tazkirat ul-avliyo»",
        "AO": "Jeyms Klir, «Atom odatlar»", "ST": "Brayan Treysi, «Samaradorlikning 21 yo‘li»", "IF": "Jeyms Allen, «Insonning fikrlashi»",
-       "KO": "Stiven Kovi, «Muvaffaqiyatli insonlarning 7 ko‘nikmasi»"}
+       "KO": "Stiven Kovi, «Muvaffaqiyatli insonlarning 7 ko‘nikmasi»", "KQ": "Kaykovus, «Qobusnoma»", "TT": "«Temur tuzuklari»",
+       "VB": "Jorj Kleyson, «Vavilonlik eng boy odam»"}
 QUOTES = {
     "namoz": [
         ("«Ogoh bo‘ling! Bu kun amal kuni, unda hisob yo‘q. Yana ogoh bo‘linglarki, hisob kuni yaqin, u kunda amal qilish yo‘q!»", "OL", 6),
@@ -6093,6 +6097,112 @@ async def meal_line(d: date) -> str:
     return "🍽 Bugungi menyu: " + " · ".join(f"{MEAL_SLOTS[x['slot']].split(' ', 1)[1]} — {esc(x['title'])}" for x in rows)
 
 
+# ---------------------------- Kunning hikmati ----------------------------
+HIKMAT = [   # (matn, manba, bet) — foydalanuvchi kitoblaridan so'zma-so'z
+    ("«Bu jahon bir ziroatgohdur, har nima eksang, shuni o‘rasan va har na so‘z desang, shuning javobin eshitursan.»", "KQ", 14),
+    ("«...sen ota-onangga nima ish qilsang, farzanding ham sening haqingda shundoq ish qilur, chunki odam mevaga, ota-ona daraxtga o‘xshaydur.»", "KQ", 25),
+    ("«Bilg‘il, aql bir moldurki, uni o‘g‘ri ololmas, u o‘tda yonmas, suvga oqmas.»", "KQ", 26),
+    ("«Otni ota va onang qo‘ymishlar, sen unga g‘arra bo‘lmag‘il... Ammo sen hunar bila bir nomga ega bo‘lg‘il.»", "KQ", 26),
+    ("«Ey farzand, yaxshilik qil va qilg‘on yaxshilikdin hargiz pushaymon bo‘lmag‘il.»", "KQ", 28),
+    ("«Hunardin yaxshiroq narsa yo‘qtur va donishdan ulug‘roq narsa yo‘qtur, sharmdin yaxshiroq zevar yo‘qtur va badxo‘ylikdin yomonroq dushman yo‘qtur» (Suqrot so‘zi)", "KQ", 31),
+    ("«Hamma narsani hamma bilur, ammo hamma narsa hanuz onadin tug‘ilmamishdur».", "KQ", 34),
+    ("«Bilg‘ilkim, bir kishining ra’yi ikki kishining ra’yi chog‘liq bo‘lmag‘usidur va bir ko‘z ikki ko‘z yanglig‘ ko‘ra olmag‘usidur.»", "KQ", 35),
+    ("«Ko‘p bilib, oz so‘zlag‘il va kam bilib ko‘p so‘z demag‘il.»", "KQ", 40),
+    ("«Agar tiling uzun bo‘lmoqin tilasang, qo‘lingni qisqa qilg‘il.» (Anushirvon)", "KQ", 44),
+    ("«Ey farzand, har nechun yigit bo‘lsang ham, aqling qari bo‘lsun.»", "KQ", 45),
+    ("«Ammo hushmand kishilar o‘zlarining har bir ishlariga aniq vaqtni tayin etibdurlar.»", "KQ", 49),
+    ("«Har kishiki xarjini daxlidin oz qilsa, hech vaqt qashshoq bo‘lmag‘ay.»", "KQ", 71),
+    ("«Har ishning bir sababi bordur. Ammo qashshoqlikning sababi isrofdur.»", "KQ", 71),
+    ("«Omonatga xiyonat qilmoq juvonmardlikdin ermasdur.»", "KQ", 73),
+    ("«Kishi boshiga na ish tusharin bilmag‘usidur, fazl va hunar ishga yaratg‘usidur.»", "KQ", 87),
+    ("«Aqlsiz do‘st aqlli dushmandin yomonroqdur, chunki aqlsiz do‘st shundoq ish qilurki, aqlli dushman uni qila olmas.»", "KQ", 92),
+    ("«Naqd chumchuqni nasiya tovusdin afzal bil.»", "KQ", 111),
+    ("«...bir parcha nonning qilg‘on ishini ko‘p zar va sarupolar qila olmag‘usidur.»", "KQ", 146),
+    ("«Juvonmardlik asli uch narsadur: biri ulkim, aytg‘on so‘zingni o‘zing qilsang, ikkinchisi ulkim, rostlikka xilof qilmasang, uchinchisi ulki, xayr ishini ilgari tutsang.»", "KQ", 158),
+    ("«Nedinkim, barcha g‘amnoklikning asli hasaddur.»", "KQ", 163),
+    ("«...davlat ishlarining to‘qqiz ulushi kengash, tadbir va mashvarat, qolgan bir ulushi esa qilich bilan bajo keltirilishini angladim.»", "TT", 15),
+    ("«...ishbilarmon, mardlik va shijoat sohibi, azmi qat’iy, tadbirkor va hushyor bir kishi minglab tadbirsiz, loqayd kishilardan yaxshidir.»", "TT", 15),
+    ("«...kengash ikki turli bo‘lur. Biri — til uchida aytilgani, ikkinchisi yurakdan chiqqani. ... Yurakdan aytilgan maslahatni esa qalbim qulog‘iga quyardim va dilimga joylardim.»", "TT", 16),
+    ("«Bir ishga kirishmay turib, undan qutulib chiqish yo‘llarini mo‘ljallab qo‘yar edim.»", "TT", 16),
+    ("«...yuz ming otliq askar qila olmagan ishni bir to‘g‘ri tadbir bilan amalga oshirish mumkin ekan.»", "TT", 19),
+    ("«Yorga yetkur sabo, kim makr qilmishdir manga, / Qildi ersa kimga makrin, qaytadur bir kun anga.»", "TT", 38),
+    ("«Davlatlarining tanazzulga uchrashi sabablarini surishtirdim va davlatu saltanat zavoliga sabab bo‘luvchi ishlardan saqlandim.»", "TT", 55),
+    ("«...do‘stlarga shunday muomala qildimki, do‘stligi yanada ortdi, dushmanlarga esa shunday munosabatda bo‘ldimki, ularning dushmanligi do‘stlikka aylandi.»", "TT", 63),
+    ("«...har kimning so‘zini eshitsin, har kimdan fikr olsin. Qaysi biri foydaliroq bo‘lsa, uni ko‘ngil xazinasida saqlab, vaqtida ishlatsin.»", "TT", 69),
+    ("«...gaplarini tekshirib ko‘rmasdan g‘azab ustida amir Abbosni o‘limga buyurdim. ... qilgan ishimdan o‘kinib, juda pushaymon bo‘ldim.»", "TT", 73),
+    ("«Dono vazir shuldirki, o‘z o‘rniga qarab, goh qattiqqo‘llik, gohida esa muloyimlik bilan ish yuritadi.»", "TT", 76),
+    ("«...aqlli dushman, johilu nodon do‘stdan yaxshiroq ekan.»", "TT", 90),
+    ("«...bugungi ishni ertaga qoldirmadim. ... Shoshmaslik kerak yerda shoshilmadim, shoshilarli ishlarni kechiktirmadim.»", "TT", 92),
+    ("«Mamlakat kufr bilan turishi mumkin, lekin zulm bor yerda turolmaydi.»", "TT", 93),
+    ("«...shijoat bir soatlik sabr demakdir.» «...shoshqaloqlik shayton ishidir.»", "TT", 101),
+    ("«...kishining boyligi hamyonining qalinligi bilan o‘lchanmaydi. To‘la hamyon ham agarda uni to‘ldirib turadigan manba bo‘lmasa, tezda bo‘shab qoladi.»", "VB", 13),
+    ("«Sen o‘zingdan boshqa hammaga haq to‘laysan. Aqlsiz, sen boshqalar uchun ishlaysan.»", "VB", 21),
+    ("«Birinchi navbatda o‘z haqingni shaxsan o‘zingga to‘la.»", "VB", 22),
+    ("«Boylik ham, xuddi daraxtdek, zig‘ircha urug‘dan o‘sib chiqadi.»", "VB", 22),
+    ("«Maslahat — tekinga beriladigan yagona narsa. Lekin shuni yodda tutginki, faqat e’tiborga loyiq bo‘lgan maslahatlarnigina qabul qil.»", "VB", 24),
+    ("«Omad — bu har qanday sharoitda ham undan vaqtida foydalanib qolishga tayyor bo‘lmagan odamga fursat sarflab o‘tirmaydigan qudratli imkoniyat.»", "VB", 27),
+    ("«Kuchli iroda — bu sen o‘zing uchun belgilab qo‘ygan vazifani qanday bo‘lmasin bajarishga qat’iy qaror qilishdan boshqa hech narsa emas.»", "VB", 27),
+    ("«Daromadingiz oz bo‘lsa ham, lekin bexatar va halol bo‘lsin.»", "VB", 31),
+    ("«Ishlab topgan boyligining o‘ndan bir qismini, o‘zining va oilasining kelajagi uchun qayg‘urib, bir chetga olib qo‘yadigan kishiga tillaning o‘zi intiladi.»", "VB", 40),
+    ("«Oson boyishdek xom-xayol rejalaru yetib bo‘lmas havaslarga boyligini sarflagan kishidan, tilla qochadi.»", "VB", 40),
+]
+
+
+def hikmat_pool() -> list:
+    seen, out = set(), []
+    for t, s_, p_ in HIKMAT + [x for v in QUOTES.values() for x in v] + [x for v in MOTIV.values() for x in v]:
+        if t not in seen:
+            seen.add(t)
+            out.append({"text": t, "src": SRC[s_], "page": p_ if isinstance(p_, str) else f"{p_}-bet", "by": None})
+    return out
+
+
+async def hikmat_of(d: date) -> dict:
+    pool = hikmat_pool()
+    own = _rjson(await kv_get("hikmat_user"), [])
+    for i, u in enumerate(own):
+        pool.append({"text": u.get("text") or "", "src": u.get("source") or "Oilamizdan", "page": "", "by": u.get("by"), "uidx": i})
+    n = len(pool)
+    # deterministik: oila uchun bir xil; qo'shni kunlar bir-biridan uzoq indekslarga tushadi
+    i = (d.toordinal() * 7919 + 13) % n
+    x = dict(pool[i])
+    x.update({"date": d_iso(d), "idx": i, "total": n, "own": len(own)})
+    return x
+
+
+@api
+async def f_hikmat(request, body):
+    """GET ?d= — kunning hikmati; ?list=1 — oilaviy (o'zimiz qo'shgan) hikmatlar. POST {text, source} — qo'shish; {delete: idx}."""
+    uid = request["uid"]
+    if request.method == "POST":
+        items = _rjson(await kv_get("hikmat_user"), [])
+        if "delete" in body:
+            i = _pint(body.get("delete"), "Hikmat", 0, 100000, None)
+            if i is None or i >= len(items):
+                raise FamError("Hikmat topilmadi.", 404)
+            if items[i].get("by") != uid and not is_manager(uid):
+                raise FamError("Qo‘shgan odam yoki Menejer o‘chiradi.", 403)
+            items.pop(i)
+            await kv_set("hikmat_user", json.dumps(items, ensure_ascii=False))
+            return {"ok": True}
+        text = " ".join(str(body.get("text") or "").split())[:400]
+        if len(text) < 10:
+            raise FamError("Hikmat matnini yozing (kamida 10 ta belgi).")
+        if any(book_key(text) == book_key(x.get("text")) for x in items):
+            raise FamError("Bu hikmat allaqachon bor.")
+        items.append({"text": text, "source": " ".join(str(body.get("source") or "").split())[:80], "by": uid, "at": d_iso(today())})
+        await kv_set("hikmat_user", json.dumps(items, ensure_ascii=False))
+        return {"ok": True, "n": len(items)}
+    if request.query.get("list"):
+        items = _rjson(await kv_get("hikmat_user"), [])
+        return {"items": [{"idx": i, **x, "by_name": member_name(x.get("by")), "can_del": x.get("by") == uid or is_manager(uid)} for i, x in enumerate(items)],
+                "total": len(hikmat_pool()) + len(items)}
+    d = _date(request.query.get("d")) if request.query.get("d") else today()
+    if d > today():
+        d = today()
+    return await hikmat_of(d)
+
+
 # ---------------------------- Maktab boti servisiga ulash ----------------------------
 def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
@@ -6102,7 +6212,7 @@ def add_routes(app: web.Application, bot):
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
                      ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
-                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("contacts", f_contacts), ("contact", f_contact)):
+                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
@@ -6110,7 +6220,7 @@ def add_routes(app: web.Application, bot):
                      ("reminders", f_reminders_save), ("qazo/mark", f_qazo_mark), ("fast", f_fast_save), ("fast/calc", f_fast_calc), ("hifz", f_hifz_save),
                      ("date", f_date_save), ("budget", f_budget_save), ("book/notes", f_book_notes_save), ("backup", f_backup),
                      ("notify", f_notify), ("prayer", f_prayer_save), ("qazo/done", f_qazo_done), ("work/task", f_work_save),
-                     ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("recipe", f_recipe_save), ("report", f_report), ("contact", f_contact_save)):
+                     ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("recipe", f_recipe_save), ("hikmat", f_hikmat), ("report", f_report), ("contact", f_contact_save)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
