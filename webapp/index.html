@@ -2061,7 +2061,8 @@ async function loadBooks(){
   const hid = b => !(S.bkHide && S.bkHide.has(b.id));
   const L = { reading:d.reading.filter(hid), want:(d.want || []).filter(hid), done:d.finished.filter(hid) };
   const stars = n => n ? `<span class="stars">${"★".repeat(n)}${"☆".repeat(5 - n)}</span>` : "";
-  const prog = b => b.pages ? `<div class="meter bkm"><i style="width:${b.pct || 0}%"></i></div><div class="bkp"><b>${b.current || 0}</b> / ${b.pages} bet · ${b.pct || 0}%</div>` : "";
+  const prog = b => (b.pages ? `<div class="meter bkm"><i style="width:${b.pct || 0}%"></i></div><div class="bkp"><b>${b.current || 0}</b> / ${b.pages} bet · ${b.pct || 0}%</div>` : "")
+    + (b.reached ? `<div class="tnote">${b.locked ? "🔒" : "✓"} Bugun ${b.reached}-betga yetdi (+${b.read} bet)${b.locked ? " — o‘zgartirish faqat koordinatorda" : ""}</div>` : "");
   const info = b => {
     if (b.status === "reading") {
       const a = [];
@@ -2076,7 +2077,7 @@ async function loadBooks(){
   const row = b => `<div class="row book bkrow"><span class="bico">${BST[b.status][0]}</span>
       <div style="flex:1;min-width:0"><div class="name">${esc(b.title)}</div>${b.author ? `<div class="meta">${esc(b.author)}</div>` : ""}
         ${b.status === "reading" ? prog(b) : ""}${info(b)}${notesHtml(b, 2)}
-        <div class="bka">${b.status === "reading" ? `<button class="minibtn" data-bpg="${b.id}">Qaysi betga yetdi?</button><button class="minibtn" data-bfin="${b.id}">✓ Tugatdi</button>` : ""}
+        <div class="bka">${b.status === "reading" ? `<button class="minibtn" data-bpg="${b.id}">${b.locked ? "🔒 " : ""}Qaysi betga yetdi?</button><button class="minibtn" data-bfin="${b.id}">✓ Tugatdi</button>` : ""}
           ${b.status === "want" ? `<button class="minibtn" data-bst="${b.id}|reading">▶ O‘qishni boshlash</button>` : ""}
           ${b.status !== "want" ? `<button class="minibtn" data-bnote="${b.id}">📝 Xulosa va iqtibos</button>` : ""}
           <button class="minibtn ghost" data-bed="${b.id}">✏️</button></div></div></div>`;
@@ -2128,15 +2129,29 @@ function sheetOpen(title, inner){
 }
 function pageSheet(b){
   if (!b) return;
-  const el = sheetOpen(`📖 ${esc(b.title)}`, `<label>Qaysi betga yetdi?${b.pages ? ` (jami ${b.pages} bet)` : ""}</label>
-    <input id="pgC" inputmode="numeric" maxlength="4" value="${b.current || ""}" placeholder="bet raqami" style="font-size:22px;font-weight:600">
-    ${b.pages ? "" : `<label>Kitob necha betlik?</label><input id="pgP" inputmode="numeric" maxlength="4" placeholder="masalan 320">`}
+  const base = b.base ?? (b.current || 0);
+  if (b.locked) {
+    sheetOpen(`📖 ${esc(b.title)}`, `<div class="status lock" style="margin:0"><i>🔒</i><div>Bugun ${b.reached ? `<b>${b.reached}-betga</b> yetgani (+${b.read} bet) yozilgan` : "bet yozilgan"}.
+      Yetib kelgan bet kiritilgach 1 soat o‘tgach (yoki soat 20:00 dan keyin) uni faqat sinf koordinatori o‘zgartira oladi.</div></div>`);
+    return;
+  }
+  sheetOpen(`📖 ${esc(b.title)}`, `<p class="tnote" style="margin:0 0 8px">${base ? `Oldin <b>${base}-betga</b> yetgan` : "Hali boshlanmagan"}. Bugun qaysi betga yetganini yozing — ${base + 1}-betdan katta bo‘lishi kerak${b.pages ? `, ${b.pages}-betdan oshmasin` : ""}.
+      Kiritilgach 1 soat ichida tuzatish mumkin, keyin — faqat sinf koordinatori.</p>
+    <label>Bugun qaysi betga yetdi?</label>
+    <input id="pgC" inputmode="numeric" maxlength="4" value="${b.reached || ""}" placeholder="${base + 1}+" style="font-size:22px;font-weight:600">
+    <div id="pgN" class="tnote" style="margin:4px 0 8px"></div>
+    ${b.pages ? "" : `<label>Kitob necha betlik? *</label><input id="pgP" inputmode="numeric" maxlength="4" placeholder="masalan 320">`}
     <div class="acts"><button class="pri" id="pgS">Saqlash</button></div>`);
   setTimeout(() => $("#pgC").focus(), 200);
+  const note = () => { const v = +$("#pgC").value.replace(/\D/g, ""); $("#pgN").innerHTML = brNote({ ...b, base }, v, false); };
+  $("#pgC").oninput = () => { $("#pgC").value = $("#pgC").value.replace(/\D/g, "").slice(0, 4); note(); }; note();
   $("#pgS").onclick = async () => {
-    const body = { current:$("#pgC").value.trim() || null }; if ($("#pgP")) body.pages = $("#pgP").value.trim() || null;
-    try { const r = await api(`/api/books/${b.id}/edit`, { method:"POST", body }); closeSheet(); haptic("medium");
-      toast(r.finished_now ? "🎉 Barakalla! Kitob tugatildi" : `Saqlandi · ${r.book.pct ?? ""}${r.book.pct != null ? "%" : ""}`); if (r.finished_now) S.shelf = "done"; loadBooks(); }
+    const v = +$("#pgC").value, tot = $("#pgP") ? +$("#pgP").value : b.pages;
+    if (!v || v <= base) { toast(`${base + 1}-betdan katta betni yozing`); return; }
+    if (!tot) { toast("Kitob necha betligini yozing"); return; }
+    if (v > tot) { toast(`Kitob ${tot} betlik`); return; }
+    try { const r = await api(`/api/books/${b.id}/reached`, { method:"POST", body:{ page:v, ...($("#pgP") ? { pages:tot } : {}) } }); closeSheet(); haptic("medium");
+      toast(r.finished_now ? "🎉 Barakalla! Kitob tugatildi" : `Saqlandi · bugun ${r.pages_today || 0} bet${r.task_done ? " — «Kitob o‘qish» bajarildi ✓" : ""}`); if (r.finished_now) S.shelf = "done"; loadBooks(); }
     catch(e){ toast(e.message); }
   };
 }
@@ -2148,7 +2163,7 @@ function bookEdit(b, justStarted){
     <label>Kitob nomi</label><input id="eT" maxlength="120" value="${esc(b.title)}">
     <label>Muallif</label><input id="eA" maxlength="80" value="${esc(b.author)}">
     <div class="two2"><label>Betlar soni<input id="eP" inputmode="numeric" maxlength="4" value="${b.pages || ""}"></label>
-      <label>Joriy bet<input id="eC" inputmode="numeric" maxlength="4" value="${b.current || ""}"></label></div>
+      ${b.status === "want" ? `<label>Qaysi betdan boshlaydi<input id="eC" inputmode="numeric" maxlength="4" value="${b.current || ""}"></label>` : `<label>Joriy bet<input value="${b.current || 0}" disabled title="«Qaysi betga yetdi?» orqali yoziladi"></label>`}</div>
     ${b.status !== "done" ? `<label>Qachon tugatish</label><input id="eD" type="date" min="${S.me.today}" value="${b.due || ""}">` : ""}
     <label>Holati</label><div class="seg full" style="margin:4px 0 8px">${Object.keys(BST).map(k => `<button data-est="${k}" aria-pressed="${b.status === k}">${BST[k][0]} ${BST[k][1]}</button>`).join("")}</div>
     ${b.status === "done" ? `<label>Baho</label><div class="rate" id="eR">${[1,2,3,4,5].map(n => `<button data-rt="${n}" aria-label="${n} yulduz">${n <= rating ? "★" : "☆"}</button>`).join("")}</div>
@@ -2158,7 +2173,8 @@ function bookEdit(b, justStarted){
   el.querySelectorAll("[data-est]").forEach(x => x.onclick = () => { st = x.dataset.est; el.querySelectorAll("[data-est]").forEach(y => y.setAttribute("aria-pressed", y === x)); });
   el.querySelectorAll("[data-rt]").forEach(x => x.onclick = () => { rating = +x.dataset.rt; el.querySelectorAll("[data-rt]").forEach(y => y.textContent = +y.dataset.rt <= rating ? "★" : "☆"); haptic(); });
   $("#eS").onclick = async () => {
-    const body = { title:$("#eT").value, author:$("#eA").value, pages:$("#eP").value.trim() || null, current:$("#eC").value.trim() || null, status:st };
+    const body = { title:$("#eT").value, author:$("#eA").value, pages:$("#eP").value.trim() || null, status:st };
+    if ($("#eC")) body.current = $("#eC").value.trim() || null;
     if ($("#eD")) body.due = $("#eD").value || null;
     if ($("#eN")) { body.note = $("#eN").value; body.rating = rating || null; }
     try { const r = await api(`/api/books/${b.id}/edit`, { method:"POST", body }); closeSheet(); haptic("medium"); toast(r.finished_now ? "🎉 Barakalla! Kitob tugatildi" : "Saqlandi"); S.shelf = r.book.status; loadBooks(); }
@@ -4201,12 +4217,18 @@ function demoApi(path, opts){
     const reading = first ? (D.books ? D.books.filter(b => b.status === "reading").map(b => ({ id:b.id, title:b.title, author:b.author, pages:b.pages, current:b.current || 0 }))
       : [{ id:2, title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", pages:96, current:58 }, { id:4, title:"Shum bola", author:"G‘afur G‘ulom", pages:220, current:40 }]) : (D.rd2 || []);
     const R = (D.br = D.br || {})[k] || {};
-    reading.forEach(b => { b.base = b.current || 0; b.reached = R[b.id] || null; b.read = R[b.id] ? R[b.id] - b.base : 0; b.locked = !!(D.lockDemo && R[b.id]); });
+    const BD = D.bkDay || {};
+    reading.forEach(b => { const t = BD[b.id]; b.base = t ? t.base : (b.current || 0); b.reached = t ? t.reached : (R[b.id] || null); b.read = b.reached ? b.reached - b.base : 0;
+      b.locked = !!(t ? Date.now() - t.at > 3600e3 : (D.lockDemo && R[b.id])); });
     return wait({ streak:12, reading, book_pages:{}, ...(D.reports[k] || { day:q.get("day"), tasks:[true,false,true,true,false,false], wake_time:"6:30", pages:null, submitted_at:null }) });
   }
   if (p === "/api/report") {
     const b = opts.body, k = b.child_id+b.day, prev = D.reports[k] || {};
-    if (b.book_reached) { (D.br = D.br || {})[k] = Object.fromEntries(Object.entries(b.book_reached).filter(([, v]) => v)); }
+    if (b.book_reached) { (D.br = D.br || {})[k] = Object.fromEntries(Object.entries(b.book_reached).filter(([, v]) => v));
+      D.bkDay = D.bkDay || {};
+      for (const [id, v] of Object.entries(b.book_reached)) { const bk = (D.books || []).find(x => x.id === +id); if (!bk) continue; const t = D.bkDay[id], base = t ? t.base : (bk.current || 0);
+        if (t && Date.now() - t.at > 3600e3 && +v !== t.reached) return Promise.reject(Object.assign(new Error(`«${bk.title}»: 1 soatdan keyin faqat koordinator o‘zgartiradi`), { status:403, data:{} }));
+        if (+v > base) { D.bkDay[id] = { base, reached:+v, at:t ? t.at : Date.now() }; bk.current = +v; } else if (!+v && t) { delete D.bkDay[id]; bk.current = base; } } }
     D.reports[k] = { day:b.day, tasks:b.tasks, wake_time:b.wake_time, pages:b.pages, book_pages:b.book_pages || {}, submitted_at: b.submit ? new Date().toTimeString().slice(0,5) : (prev.submitted_at||null) };
     return wait(D.reports[k]);
   }
@@ -4447,12 +4469,28 @@ function demoApi(path, opts){
       { id:4, title:"Shum bola", author:"G‘afur G‘ulom", started:"2026-10-25", finished:null, status:"reading", pages:220, current:40, due:"2026-11-03" },
       { id:5, title:"Alkimyogar", author:"Paulo Koelo", started:null, finished:null, status:"want", pages:180 },
       { id:3, title:"Sariq devni minib", author:"Xudoyberdi To‘xtaboyev", started:"2026-09-10", finished:"2026-09-30", status:"done", pages:240, rating:4 }];
-    const o = D.books.map(bkOut);
+    D.bkDay = D.bkDay || {};      // namuna: bugungi yozuvlar {id: {base, reached, at}}
+    const o = D.books.map(b => { const x = bkOut(b), t = D.bkDay[b.id];
+      if (x.status === "reading" || t) Object.assign(x, { base:t ? t.base : (b.current || 0), reached:t ? t.reached : null, read:t ? t.reached - t.base : 0, locked:!!(t && Date.now() - t.at > 3600e3) });
+      return x; });
     return wait({ reading:o.filter(b => b.status === "reading"), want:o.filter(b => b.status === "want"), finished:o.filter(b => b.status === "done"),
       finished_year:o.filter(b => b.status === "done").length, pages_year:624, pace:18, statuses:{ want:"o‘qimoqchi", reading:"o‘qiyapti", done:"o‘qigan" } });
   }
   if (p === "/api/books" && opts.method === "POST" && opts.body.child_id !== (D.kids[0] || {}).id) { const b = opts.body, id = Date.now(); D.rd2 = [{ id, title:b.title, author:b.author, pages:b.pages ? +b.pages : null, current:0 }]; return wait({ id }); }
   if (p === "/api/books" && opts.method === "POST") { const b = opts.body; D.books = D.books || []; D.books.unshift({ id:Date.now(), title:b.title, author:b.author, status:b.status || "reading", pages:b.pages ? +b.pages : null, current:0, due:b.due || null, started:b.status === "want" ? null : D.today, finished:null }); return wait({ ok:true }); }
+  if (p.startsWith("/api/books/") && p.endsWith("/reached")) { const b = D.books.find(x => x.id === +p.split("/")[3]), o = opts.body; D.bkDay = D.bkDay || {};
+    const t = D.bkDay[b.id], base = t ? t.base : (b.current || 0), v = +o.page, err = m => Promise.reject(Object.assign(new Error(m), { status:400, data:{} }));
+    if (t && Date.now() - t.at > 3600e3) return Promise.reject(Object.assign(new Error(`«${b.title}» uchun bugun ${t.reached}-betga yetgani yozilgan. 1 soatdan keyin o‘zgartirib bo‘lmaydi — sinf koordinatoriga murojaat qiling.`), { status:403, data:{} }));
+    if (o.pages) b.pages = +o.pages;
+    if (!v || v <= base) return err(`«${b.title}»: oldin ${base}-betga yetgan. Bugun yetib kelgan betini yozing — ${base + 1}-betdan katta bo‘lsin.`);
+    if (b.pages && v > b.pages) return err(`«${b.title}» ${b.pages} betlik — ${b.pages}-betdan oshmasin.`);
+    D.bkDay[b.id] = { base, reached:v, at:t ? t.at : Date.now() }; b.current = v; let fin = false;
+    if (b.pages && v >= b.pages) { b.status = "done"; b.finished = D.today; fin = true; }
+    const tot = Object.values(D.bkDay).reduce((a, x) => a + x.reached - x.base, 0);
+    return wait({ book:bkOut(b), pages_today:tot, task_done:tot >= 10, finished_now:fin }); }
+  if (p.startsWith("/api/books/") && p.endsWith("/edit") && "current" in opts.body && opts.body.current != null) { const b = D.books.find(x => x.id === +p.split("/")[3]);
+    if (+opts.body.current !== (b.current || 0) && b.status !== "want" && !(b.status === "done" && opts.body.status === "reading"))
+      return Promise.reject(Object.assign(new Error("Joriy betni «Qaysi betga yetdi?» orqali yozing: u oldingi betdan katta bo‘lishi kerak, 1 soatdan keyin esa faqat sinf koordinatori o‘zgartiradi."), { status:400, data:{} })); }
   if (p.startsWith("/api/books/") && p.endsWith("/edit")) { const b = D.books.find(x => x.id === +p.split("/")[3]), o = opts.body, was = b.status; let fin = false;
     for (const k of ["title","author","pages","current","due","rating","note","status"]) if (k in o) b[k] = ["pages","current","rating"].includes(k) && o[k] != null && o[k] !== "" ? +o[k] : o[k];
     if (b.status === "reading" && was === "want") b.started = D.today;
