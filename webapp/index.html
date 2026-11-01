@@ -348,6 +348,8 @@ nav.six button svg{width:22px;height:22px}
 .pick{padding:6px 12px;border-radius:999px;border:1px solid var(--mist);background:var(--paper);font-size:14px;font-weight:500;color:var(--ink-2)}
 .pick[aria-pressed="true"]{background:var(--leaf);border-color:var(--leaf);color:#fff}
 .extra input[type=time]{border:1px solid var(--mist);background:var(--paper);border-radius:var(--radius-s);padding:6px 10px;font-weight:600}
+.bkx{flex-direction:column;align-items:stretch;gap:8px}.bkxh{font-weight:600;font-size:14.5px}.bkx input:not([data-bp]){padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--paper);color:var(--ink);font:inherit;width:100%;box-sizing:border-box}
+.bkxr{display:flex;align-items:center;justify-content:space-between;gap:10px}.bkxr label{flex:1;min-width:0;font-size:14px;color:var(--ink-2)}.bkxr label small{color:var(--ink-3)}.bkxr #nbP{width:120px!important;flex:none}.bkxt{text-align:right;font-size:14px;color:var(--ink-2)}
 .step{display:inline-flex;align-items:center;border:1px solid var(--mist);border-radius:var(--radius-s);background:var(--paper)}
 .step button{width:36px;height:34px;font-size:18px;color:var(--ink-2)}
 .step input{width:56px;border:0;background:transparent;text-align:center;font-weight:600;-moz-appearance:textfield}
@@ -842,7 +844,7 @@ function roles(){
 }
 const multiRole = () => roles().length > 1;
 const ROLE_TABS = {
-  parent: [["today","Bugun"],["stats","Natija"],["kitob","Kitob"],["tt","Jadval"],["kids","Farzandlar"],["profil","Profil"]],
+  parent: [["today","Bugun"],["stats","Natija"],["kitob","Kitob"],["tt","Jadval"],["profil","Profil"]],
   coord:  [["klass","Sinf"],["par","Ota-ona"],["att","Davomat"],["tools","Vositalar"],["kitob","Kitob"],["school","Maktab"],["tt","Jadval"],["profil","Profil"]],
   dir:    [["school","Maktab"],["rep","Hisobot"],["pos","Lavozim"],["klass","Sinf"],["att","Davomat"],["kitob","Kitob"],["tt","Jadval"]],
 };
@@ -931,7 +933,7 @@ function tabs(){
   t.push(["kitob","Kitob"],["tt","Jadval"]);
   if (S.me.teacher_groups.length) t.push(["klass","Sinf"],["att","Davomat"]);
   t.push(["school","Maktab"]);
-  if (S.me.parent) t.push(["kids","Farzandlar"],["profil","Profil"]);
+  if (S.me.parent) t.push(["profil","Profil"]);
   return t;
 }
 function renderNav(){
@@ -941,7 +943,7 @@ function renderNav(){
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").classList.toggle("eight", t.length >= 8);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${({fb: S.fbAs === "coord" ? "klass" : "kids", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "stats" ? "stats" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; haptic(); render(); });
 }
 
@@ -1061,7 +1063,10 @@ async function loadReport(){
   S.report = await api(`/api/report?child_id=${S.childId}&day=${S.me.today}`);
   /* navbatdagi (hali yuborilmagan) belgilar ekranda ko'rinib tursin */
   const q = NET.q.find(x => x.k === `${S.childId}|${S.me.today}`);
-  if (q) Object.assign(S.report, { tasks:q.body.tasks.slice(), wake_time:q.body.wake_time, pages:q.body.pages, queued:q.body.submit });
+  if (q) Object.assign(S.report, { tasks:q.body.tasks.slice(), wake_time:q.body.wake_time, pages:q.body.pages, queued:q.body.submit, ...(q.body.book_pages ? { book_pages:{ ...q.body.book_pages } } : {}) });
+  S.report.book_pages = Object.fromEntries(Object.entries(S.report.book_pages || {}).map(([k, v]) => [k, +v]).filter(([, v]) => v));
+  // bitta kitob — umumiy bet shu kitobniki (eski yozuvlar uchun ham)
+  if (RB(S.report).length === 1 && S.report.pages && !Object.keys(S.report.book_pages).length) S.report.book_pages = { [S.report.reading[0].id]:S.report.pages };
 }
 
 /* Vazifalar ro'yxati — ota-ona ekrani va admin tahriri uchun umumiy */
@@ -1073,6 +1078,20 @@ const childKind = () => ((S.me.children || []).find(k => k.id === S.childId) || 
 const groupKind = () => ((S.me.teacher_groups || []).find(g => g.id === S.groupId) || {}).kind || "main";
 const doneCount = tasks => tasks.reduce((a, v, i) => a + (v && isActive(i) ? 1 : 0), 0);
 const totalCount = () => S.me.tasks.filter((_, i) => isActive(i)).length;
+/* «Kitob o'qish» vazifasi: kitob(lar) va bet soni. Kitob yo'q — avval kitobni yozish; 2+ kitob — har biridan necha bet */
+const RB = r => r.reading || [];
+const bkStep = (id, val, dis, label) => `<span class="step"><button type="button" data-bstep="${id}" data-d="-1" ${dis} aria-label="1 bet kamaytirish">−</button><input data-bp="${id}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" ${dis} value="${val || ""}" placeholder="0" aria-label="${esc(label)}"><button type="button" data-bstep="${id}" data-d="1" ${dis} aria-label="1 bet qo‘shish">+</button></span>`;
+function bookExtra(r, dis){
+  const L = RB(r);
+  if (r.simpleBook) return `<div class="extra"><label>O‘qilgan bet</label>${bkStep("new", r.pages, dis, "O‘qilgan bet")}</div>`;     // koordinator tuzatishi
+  if (!L.length) return `<div class="extra bkx"><div class="bkxh">📖 Qaysi kitobni o‘qiyapti? <b class="rt">*</b></div>
+      <input id="nbT" maxlength="120" placeholder="Kitob nomi" ${dis} autocomplete="off"><input id="nbA" maxlength="80" placeholder="Muallif" ${dis} autocomplete="off">
+      <div class="bkxr"><label for="nbP">Kitob necha bet?</label><input id="nbP" inputmode="numeric" maxlength="4" placeholder="masalan 240" ${dis}></div>
+      <div class="bkxr"><label>Bugun o‘qilgan bet <b class="rt">*</b></label>${bkStep("new", r.pages, dis, "Bugun o‘qilgan bet")}</div>
+      <p class="tnote" style="margin:0">Kitob «Kitob» bo‘limidagi javonga qo‘shiladi, keyingi kunlari faqat bet soni yoziladi.</p></div>`;
+  return `<div class="extra bkx">${L.map(b => `<div class="bkxr"><label><b>${esc(b.title)}</b>${b.pages ? ` <small>${b.current || 0}/${b.pages}</small>` : ""}</label>${bkStep(b.id, (r.book_pages || {})[b.id], dis, b.title)}</div>`).join("")}
+    ${L.length > 1 ? `<div class="bkxt">Jami: <b id="bkTot">${r.pages || 0}</b> bet</div>` : ""}</div>`;
+}
 function taskListHtml(r, locked){
   const wi = S.me.wake_idx, bi = S.me.book_idx, dis = locked ? "disabled" : "";
   let num = 0;
@@ -1083,8 +1102,7 @@ function taskListHtml(r, locked){
     if (i===wi) extra = `<div class="extra wrap"><label for="wake">Uyg‘ongan vaqti</label>
       <input id="wake" type="time" step="900" ${dis} value="${r.wake_time ? r.wake_time.padStart(5,"0") : ""}">
       ${locked ? "" : `<div class="picks">${WAKE_PICKS.map(p => `<button type="button" class="pick" data-wake="${p}" aria-pressed="${r.wake_time===p}">${p}</button>`).join("")}</div>`}</div>`;
-    if (i===bi) extra = `<div class="extra"><label for="pages">O‘qilgan bet</label>
-      <span class="step"><button type="button" data-step="-1" ${dis} aria-label="1 bet kamaytirish">−</button><input id="pages" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" ${dis} value="${r.pages||""}" placeholder="0"><button type="button" data-step="1" ${dis} aria-label="1 bet qo‘shish">+</button></span></div>`;
+    if (i===bi) extra = bookExtra(r, dis);
     return `<button type="button" class="task" data-i="${i}" aria-pressed="${!!r.tasks[i]}" ${dis}>
       <span class="n">${num}</span><span class="t">${esc(t)}</span>
       <span class="tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
@@ -1097,8 +1115,8 @@ function syncTaskList(root, r){
   root.querySelectorAll("[data-wake]").forEach(b => b.setAttribute("aria-pressed", String(r.wake_time === b.dataset.wake)));
   const wake = root.querySelector("#wake");
   if (wake && document.activeElement !== wake) wake.value = r.wake_time ? r.wake_time.padStart(5,"0") : "";
-  const pg = root.querySelector("#pages");
-  if (pg && document.activeElement !== pg) pg.value = r.pages || "";
+  root.querySelectorAll("[data-bp]").forEach(x => { if (document.activeElement !== x) x.value = (x.dataset.bp === "new" ? r.pages : (r.book_pages || {})[x.dataset.bp]) || ""; });
+  const tot = root.querySelector("#bkTot"); if (tot) tot.textContent = r.pages || 0;
 }
 function bindTaskList(root, r, changed){
   const wi = S.me.wake_idx, bi = S.me.book_idx;
@@ -1108,14 +1126,39 @@ function bindTaskList(root, r, changed){
   const setWake = val => { r.wake_time = val ? val.replace(/^0(?=\d:)/,"") : null; if (r.wake_time) r.tasks[wi] = true; done(); };
   if (wake) { wake.onchange = () => setWake(wake.value); wake.oninput = () => { if (wake.value) setWake(wake.value); }; }
   root.querySelectorAll("[data-wake]").forEach(b => b.onclick = () => { haptic(); setWake(b.dataset.wake); });
-  const pg = root.querySelector("#pages");
-  if (pg) {
-    const setPages = n => { n = Math.max(0, Math.min(2000, n|0)); r.pages = n || null; r.tasks[bi] = n > 0; done(); };
-    pg.onfocus = () => pg.select();
-    pg.oninput = () => { pg.value = pg.value.replace(/\D/g, "").slice(0, 4); setPages(+pg.value || 0); };
-    pg.onkeydown = e => { if (e.key === "Enter") pg.blur(); };
-    root.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { haptic(); setPages((r.pages||0) + (+b.dataset.step)); pg.value = r.pages || ""; });
+  r.book_pages = r.book_pages || {};
+  const setBp = (id, n) => {
+    n = Math.max(0, Math.min(2000, n | 0));
+    if (id === "new") r.pages = n || null;
+    else { if (n) r.book_pages[id] = n; else delete r.book_pages[id]; r.pages = Object.values(r.book_pages).reduce((a, x) => a + x, 0) || null; }
+    if (r.pages) r.tasks[bi] = true;
+    done();
+  };
+  root.querySelectorAll("[data-bp]").forEach(x => {
+    x.onfocus = () => x.select();
+    x.oninput = () => { x.value = x.value.replace(/\D/g, "").slice(0, 4); setBp(x.dataset.bp, +x.value || 0); };
+    x.onkeydown = e => { if (e.key === "Enter") x.blur(); };
+  });
+  root.querySelectorAll("[data-bstep]").forEach(b => b.onclick = () => { haptic(); const id = b.dataset.bstep;
+    setBp(id, ((id === "new" ? r.pages : r.book_pages[id]) || 0) + (+b.dataset.d)); });
+  const nbP = root.querySelector("#nbP"); if (nbP) nbP.oninput = () => { nbP.value = nbP.value.replace(/\D/g, "").slice(0, 4); };
+}
+/* Yuborishdan oldin: kitob vazifasi belgilangan bo'lsa — kitob va bet soni majburiy */
+async function bookCheck(r){
+  const bi = S.me.book_idx;
+  if (bi == null || !isActive(bi) || !r.tasks[bi]) return true;
+  if (!RB(r).length) {
+    const t = ($("#nbT") || {}).value?.trim() || "", a = ($("#nbA") || {}).value?.trim() || "", pgs = ($("#nbP") || {}).value?.trim() || "";
+    if (t.length < 2) { toast("Qaysi kitobni o‘qiyotganini yozing: kitob nomi va muallifi"); $("#nbT") && $("#nbT").focus(); return false; }
+    if (a.length < 2) { toast("Kitob muallifini yozing"); $("#nbA").focus(); return false; }
+    if (!r.pages) { toast("Bugun necha bet o‘qiganini yozing"); return false; }
+    try { const b = await api("/api/books", { method:"POST", body:{ child_id:S.childId, title:t, author:a, pages:pgs || null, status:"reading", force:true } });
+      r.reading = [{ id:b.id, title:t, author:a, pages:pgs ? +pgs : null, current:0 }]; r.book_pages = { [b.id]:r.pages }; }
+    catch(e){ toast(e.message); return false; }
+    return true;
   }
+  if (!r.pages) { toast(RB(r).length > 1 ? "Har bir kitobdan necha bet o‘qiganini yozing" : "Necha bet o‘qiganini yozing"); const x = document.querySelector("[data-bp]"); if (x) x.focus(); return false; }
+  return true;
 }
 
 function renderToday(){
@@ -1182,7 +1225,9 @@ function queueSave(){
 async function save(submit){
   const r = S.report;
   try {
-    const res = await api("/api/report", { method:"POST", body:{ child_id:S.childId, day:S.me.today, tasks:r.tasks.slice(), wake_time:r.wake_time, pages:r.pages, submit } });
+    const L = RB(r), bp = L.length ? Object.fromEntries(L.map(b => [b.id, (r.book_pages || {})[b.id] || 0])) : undefined;
+    const res = await api("/api/report", { method:"POST", body:{ child_id:S.childId, day:S.me.today, tasks:r.tasks.slice(), wake_time:r.wake_time, pages:r.pages, submit, ...(bp ? { book_pages:bp } : {}) } });
+    if (res.finished_books && res.finished_books.length) setTimeout(() => toast(`🎉 «${res.finished_books.join("», «")}» kitobi o‘qib tugatildi!`), 1800);
     if (res.queued) { r.queued = r.queued || submit; const s = $("#saved"); if (s) s.textContent = "📴 telefonda saqlandi"; return "queued"; }
     // ob'ektni almashtirmaymiz: so'rov ketayotganda kiritilgan o'zgarishlar yo'qolmasin
     r.submitted_at = res.submitted_at; r.queued = false;
@@ -1198,6 +1243,7 @@ async function submit(){
   clearTimeout(S.saveTimer);
   const cta = $("#cta"); cta.disabled = true;
   const wasSent = !!S.report.submitted_at;
+  if (!(await bookCheck(S.report))) { cta.disabled = false; return; }
   const ok = await save(true);
   cta.disabled = false;
   if (ok === "queued") { haptic("medium"); renderToday(); toast("📴 Internet yo‘q — natija telefonda saqlandi va aloqa tiklanishi bilan guruhga yuboriladi"); return; }
@@ -1228,9 +1274,6 @@ async function renderStats(){
   const first = (new Date(y, mo-1, 1).getDay() + 6) % 7;   // Monday first
   const cells = Array(first).fill('<span></span>').join("") + m.calendar.map(c =>
     `<span class="d ${c.status} ${c.day_iso===S.me.today?'today':''}" title="${c.pages?c.pages+' bet':''}">${c.day}</span>`).join("");
-  const maxP = Math.max(1, ...m.calendar.map(c => c.pages||0));
-  const bars = m.calendar.filter(c => c.status!=="future").map(c =>
-    `<i class="${c.pages?'':'zero'}" style="height:${Math.round((c.pages||0)/maxP*100)}%" title="${c.day}: ${c.pages||0} bet"></i>`).join("");
   const isCur = S.ym === curYm();
   v.innerHTML = `
     <div class="top">${kidsBar()}${monthHead()}</div>
@@ -1246,21 +1289,12 @@ async function renderStats(){
     <h2>Sinfdagi o‘rni</h2><div id="rankbox"></div>
     ${weeksHtml(m.weeks)}
     ${badgesHtml(m.badges)}
-    <div class="trow" style="margin:14px 0 4px"><button class="btn2 readbtn" id="openPRead" style="margin:0">📚 Kitobxonlik <small>sinf va maktab</small></button><button class="btn2 readbtn" id="openPCard" style="margin:0">🪪 O‘quvchi kartasi <small>hammasi bir joyda</small></button></div>
-    <button class="reccard" id="goKitob"><i>📚</i><div><b>Kitoblar javoni va tavsiyalar</b><span>o‘qiyapti, o‘qimoqchi, o‘qigan · «Kitob» bo‘limida</span></div><em>›</em></button>
-    <button class="reccard" id="goEssay" style="margin-top:8px"><i>✍️</i><div><b>Insholar</b><span>haftalik mavzular va farzandingiz baholari</span></div><em>›</em></button>
     <h2>Kunlar</h2>
     <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d=>`<span class="h">${d}</span>`).join("")}${cells}</div>
     <div class="legend"><span style="--c:var(--leaf)">hammasi bajarilgan</span><span style="--c:var(--saffron)">qisman</span><span style="--c:var(--mist)">yuborilmagan</span></div>
-    <h2>Kitob o‘qish</h2>
-    <div class="bars">${bars || '<span class="note">Bu oyda hali ma’lumot yo‘q.</span>'}</div>
-    <p class="note">Har ustun bir kun. Eng ko‘p: ${maxP>1?maxP:0} bet.</p>`;
+`;
   bindKids(); bindMonth(renderStats);
   loadRank({ child_id:S.childId });
-  $("#openPRead").onclick = () => { S.preadFrom = null; S.tab = "pread"; haptic(); render(); };
-  $("#goKitob").onclick = () => { S.tab = "kitob"; haptic(); render(); };
-  $("#goEssay").onclick = () => { S.essayFrom = "today"; S.essayBack = "stats"; S.tab = "essay"; haptic(); render(); };
-  $("#openPCard").onclick = () => { S.tab = "profil"; haptic(); render(); window.scrollTo(0, 0); };
 }
 
 const PERIODS = [["day","Kunlik"],["week","Haftalik"],["month","Oylik"],["all","Umumiy"]];
@@ -1405,7 +1439,9 @@ async function renderTT(){
         `<button data-ttd="${i}" aria-pressed="${i===S.ttDay}" ${i===I.weekday?'class="istoday"':""}>${d}</button>`).join("")}</div></div>
     <p class="note" style="margin:10px 0">${WD[S.ttDay]}, ${fmtDay(selIso)}${today ? ", bugun" : ""}${lessons.filter(Boolean).length ? `, ${lessons.filter(Boolean).length} ta dars` : ""}</p>
     <div class="rows lessons">${rows || `<div class="row"><span class="meta">${T.can_edit ? "Jadval hali kiritilmagan. «Tahrirlash» ni bosib kiriting." : "Jadval hali kiritilmagan."}</span></div>`}</div>
-    ${T.updated_at ? `<p class="note">Oxirgi o‘zgartirish: ${esc(T.updated_at)}${T.updated_by ? `, ${esc(T.updated_by)}` : ""}</p>` : ""}`;
+    ${T.updated_at ? `<p class="note">Oxirgi o‘zgartirish: ${esc(T.updated_at)}${T.updated_by ? `, ${esc(T.updated_by)}` : ""}</p>` : ""}
+    ${S.me.children.length && !(multiRole() && S.role !== "parent") ? `<button class="reccard" id="goEssay" style="margin:6px 0 12px"><i>✍️</i><div><b>Insholar</b><span>haftalik mavzular va farzandingiz baholari</span></div><em>›</em></button>` : ""}`;
+  if ($("#goEssay")) $("#goEssay").onclick = () => { S.essayFrom = "today"; S.essayBack = "tt"; S.tab = "essay"; haptic(); render(); window.scrollTo(0, 0); };
   const ttPick = id => { S.ttGroup = id; if ((S.me.teacher_groups || []).some(g => g.id === id)) S.groupId = id; haptic(); renderTT(); };
   setPicker(I.groups, S.ttGroup, ttPick);
   v.querySelectorAll("[data-ttd]").forEach(b => b.onclick = () => { S.ttDay = +b.dataset.ttd; haptic(); renderTT(); });
@@ -2027,11 +2063,11 @@ function voteForm(b, done){
     catch(e){ toast(e.message); } };
 }
 function recommendForm(done){
-  sheetOpen("✍️ Kitob tavsiya qilish", `<p class="tnote" style="margin:0 0 8px">Tavsiyangiz «🤝 Jamoa tavsiyasi» ro‘yxatiga tushadi — hamma ko‘radi. Ism-familiya, kitob nomi, muallifi va yosh chegarasi majburiy. Kitob allaqachon tavsiya qilingan bo‘lsa, siz tavsiyachilar qatoriga qo‘shilasiz.</p>
+  sheetOpen("✍️ Kitob tavsiya qilish", `<p class="tnote" style="margin:0 0 8px">Tavsiyangiz «🤝 Jamoa tavsiyasi» ro‘yxatiga tushadi — hamma ko‘radi. Ism-familiya, kitob nomi, muallifi va necha yoshdan o‘qilishi majburiy. Kitob jamoa ro‘yxatida bo‘lsa, siz tavsiyachilar qatoriga qo‘shilasiz.</p>
     ${REC_NAME_FIELD()}
     <label>Kitob nomi *</label><input id="rcT" maxlength="150" placeholder="masalan: Kichkina shahzoda">
     <label>Muallif *</label><input id="rcA" maxlength="100" placeholder="masalan: Antuan de Sent-Ekzyuperi">
-    <label>Yosh chegarasi *</label><div class="recagein"><input id="rcF" inputmode="numeric" maxlength="2" placeholder="dan"><b>–</b><input id="rcTo" inputmode="numeric" maxlength="2" placeholder="gacha"><span>yosh</span></div>
+    <label>Necha yoshdan o‘qish mumkin? *</label><div class="recagein"><input id="rcF" inputmode="numeric" maxlength="2" placeholder="10"><span>yoshdan katta o‘quvchilar uchun</span></div>
     <label>Nega tavsiya qilasiz? (ixtiyoriy)</label><textarea id="rcN" maxlength="300" rows="2" placeholder="Qisqacha: nimasi foydali"></textarea>
     <div id="rcDup"></div>
     <div class="acts"><button class="pri" id="rcS">Tavsiya qilish</button></div>`);
@@ -2039,13 +2075,13 @@ function recommendForm(done){
   setTimeout(() => ($("#rcWho").value ? $("#rcT") : $("#rcWho")).focus(), 200);
   const send = async extra => {
     const who = recNameGet(); if (!who) return;
-    const t = $("#rcT").value.trim(), a = $("#rcA").value.trim(), f = $("#rcF").value.trim(), to = $("#rcTo").value.trim();
+    const t = $("#rcT").value.trim(), a = $("#rcA").value.trim(), f = $("#rcF").value.trim();
     if (!extra.vote_id) {
       if (t.length < 2) { toast("Kitob nomini yozing"); return; }
       if (a.length < 2) { toast("Muallifini yozing"); return; }
-      if (!f || !to) { toast("Yosh chegarasini yozing: nechi yoshdan nechi yoshgacha"); return; }
+      if (!f) { toast("Necha yoshdan o‘qish mumkinligini yozing"); return; }
     }
-    try { const r = await api("/api/recbooks/recommend", { method:"POST", body:{ name:who, title:t, author:a, age_from:f, age_to:to, note:$("#rcN").value, ...extra } });
+    try { const r = await api("/api/recbooks/recommend", { method:"POST", body:{ name:who, title:t, author:a, age_from:f, note:$("#rcN").value, ...extra } });
       recNameSave(who); closeSheet(); haptic("medium");
       if (r.joined) recJoined(r); else toast("Rahmat! Tavsiyangiz qo‘shildi 🤝");
       if (done) done(); }
@@ -2064,7 +2100,8 @@ function recommendForm(done){
 /* ---------- 👤 Profil: ota-onaga — farzand kartasi va shaxsiy statistika; koordinatorga — guruhlari va shaxsiy statistika ---------- */
 async function renderProfil(){
   const v = $("#view"); $("#cta").classList.add("hidden");
-  const asCoord = multiRole() ? S.role === "coord" : !(S.me.children && S.me.children.length);
+  const asCoord = multiRole() ? S.role === "coord" : !S.me.parent && !(S.me.children && S.me.children.length);
+  if (!asCoord && !(S.me.children && S.me.children.length)) return renderKids();     // farzand hali bog'lanmagan — bog'lash shu yerda
   v.innerHTML = `<h2 style="margin:14px 0 8px">👤 Profil</h2><div id="pmb"><p class="note">Yuklanmoqda…</p></div>`;
   let d; try { d = await api(`/api/my/stats?as=${asCoord ? "coord" : "parent"}`); }
   catch(e){ $("#pmb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
@@ -2080,9 +2117,13 @@ async function renderProfil(){
         ${kpi(X.avg_time_month || "—", "o‘rtacha yuborish vaqti")}${kpi(X.sent_year, "kun yuborildi (o‘quv yili)")}
         ${kpi(X.pages_year, "bet o‘qildi")}${kpi(X.books_done_year, "kitob tugatildi")}${kpi(X.books_reading, "kitob o‘qilmoqda")}
         ${kpi(X.recommended, "kitob tavsiya qildingiz")}${kpi(X.polls, "so‘rovnomada qatnashdingiz")}${kpi(X.ann_read, "e’lon o‘qidingiz")}</div>
-      ${d.kids.length > 1 ? `<section class="tcard">${d.kids.map(k => `<div class="arow2"><span>${esc(k.name)} <small class="tnote">${esc(k.group_title)}</small></span><span class="tnote">shu oy <b class="${k.month_pct >= 80 ? "gt" : k.month_pct < 50 ? "rt" : ""}">${k.month_pct ?? "—"}%</b>${k.streak >= 2 ? ` · 🔥 ${k.streak}` : ""}</span></div>`).join("")}</section>` : ""}
+      <h2>👨‍👩‍👧 Farzandlarim</h2>
+      <section class="tcard">${d.kids.map(k => `<div class="arow2"><span>${esc(k.name)} <small class="tnote">${esc(k.group_title)}</small></span><span class="tnote">shu oy <b class="${k.month_pct >= 80 ? "gt" : k.month_pct < 50 ? "rt" : ""}">${k.month_pct ?? "—"}%</b>${k.streak >= 2 ? ` · 🔥 ${k.streak}` : ""}</span></div>`).join("")}
+        <div class="trow" style="margin-top:10px"><button class="btn2 ghost" id="pfKids" style="margin:0">👨‍👩‍👧 Qo‘shish / ajratish</button><button class="btn2 ghost" id="pfFb" style="margin:0">💬 Taklif va shikoyat</button></div></section>
       <h2>🎓 O‘quvchi kartasi</h2>${kidsBar()}<div id="pcard"><p class="note">Yuklanmoqda…</p></div>`;
     bindKids();
+    $("#pfKids").onclick = () => { S.tab = "kids"; haptic(); render(); window.scrollTo(0, 0); };
+    $("#pfFb").onclick = () => { S.fbAs = "parent"; S.tab = "fb"; haptic(); render(); window.scrollTo(0, 0); };
     if (S.childId) await profileInto($("#pcard"), S.childId, true); else $("#pcard").innerHTML = noKids();
     return;
   }
@@ -2100,6 +2141,21 @@ async function renderProfil(){
       ${kpi(X.grade_weeks, "hafta baholar qo‘yildi")}${kpi(X.edits, "tuzatish / o‘zgartirish")}${kpi(X.recommended, "kitob tavsiya qildingiz")}</div>`;
   $("#pmb").querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { S.groupId = +b.dataset.pg; S.tab = "klass"; haptic(); render(); window.scrollTo(0, 0); });
 }
+/* Kitob bo'limi: farzandning oy davomida har kuni o'qigan betlari (Natijadan ko'chirildi) */
+async function loadReadChart(){
+  const box = $("#kchart"); if (!box || !S.childId) return;
+  let m; try { m = await api(`/api/month?child_id=${S.childId}&ym=${S.ym}`); } catch(e){ return; }
+  if (!$("#kchart")) return;
+  const maxP = Math.max(1, ...m.calendar.map(c => c.pages || 0));
+  const bars = m.calendar.filter(c => c.status !== "future").map(c =>
+    `<i class="${c.pages ? "" : "zero"}" style="height:${Math.round((c.pages || 0) / maxP * 100)}%" title="${c.day}: ${c.pages || 0} bet"></i>`).join("");
+  const [y, mo] = S.ym.split("-").map(Number);
+  box.innerHTML = `<h2>📈 Kitob o‘qish <small class="h2s">${m.pages} bet</small></h2>
+    <div class="month"><button data-km="-1" aria-label="Oldingi oy">‹</button><b>${MONTHS[mo]} ${y}</b><button data-km="1" aria-label="Keyingi oy" ${S.ym >= curYm() ? "disabled" : ""}>›</button></div>
+    <div class="bars">${bars || '<span class="note">Bu oyda hali ma’lumot yo‘q.</span>'}</div>
+    <p class="note">Har ustun bir kun. Eng ko‘p: ${maxP > 1 ? maxP : 0} bet.</p>`;
+  box.querySelectorAll("[data-km]").forEach(b => b.onclick = () => { S.ym = shiftYm(S.ym, +b.dataset.km); haptic(); loadReadChart(); });
+}
 /* ---------- 📚 Kitobxonlik bo'limi — hamma rollar uchun ---------- */
 async function renderKitob(){
   const v = $("#view"); $("#cta").classList.add("hidden");
@@ -2111,7 +2167,7 @@ async function renderKitob(){
       { go:"recommend", ic:"✍️", bg:"#EEEDFE", t:"Kitob tavsiya qilish", sub:"eng ko‘p tavsiya qilinganlar" },
       { go:par ? "pread" : "sch_read", ic:"📊", bg:"#E1F5EE", t:"Kitobxonlik statistikasi", sub:par ? "sinf va maktab, o‘rni" : "sinflar, kitobxonlar" },
       ...(staff ? [{ go:"sch_task", ic:"📗", bg:"#EAF3DE", t:"Eng ko‘p kitob tugatganlar", sub:"bosing — nimani o‘qiyapti" }] : [])])}
-    ${par ? `<h2>Kitoblar javoni</h2>${kidsBar()}<div id="booksbox"><p class="note">Yuklanmoqda…</p></div>` : ""}`;
+    ${par ? `<h2>Kitoblar javoni</h2>${kidsBar()}<div id="booksbox"><p class="note">Yuklanmoqda…</p></div><div id="kchart"></div>` : ""}`;
   v.querySelectorAll("[data-hub]").forEach(b => b.onclick = () => {
     const go = b.dataset.hub;
     if (go === "recommend") { S.recFrom = "kitob"; S.recList = "jamoa"; S.tab = "recb"; haptic(); render(); window.scrollTo(0, 0); return; }
@@ -2121,7 +2177,7 @@ async function renderKitob(){
     S.tab = go; haptic(); render(); window.scrollTo(0, 0);
     if (go === "sch_task") { let n = 0; const t = setInterval(() => { const h = $("#bkLead"); if (h || ++n > 30 || S.tab !== "sch_task") { clearInterval(t); if (h) h.scrollIntoView({ behavior:"smooth", block:"start" }); } }, 100); }
   });
-  if (par) { bindKids(); loadBooks(); }
+  if (par) { bindKids(); loadBooks(); loadReadChart(); }
 }
 
 /* ---------------- Excel ---------------- */
@@ -2450,8 +2506,8 @@ async function renderReadStats(){
 const USTOZ_IMG = "data:image/jpeg;base64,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";
 const DOPPI_ICON = `<img class="doppi" src="${USTOZ_IMG}" alt="">`;
 const REC_BACK = { stats:"Natija", pread:"Kitobxonlik", sch_read:"Kitobxonlik", rep:"Hisobot", today:"Bugun", kitob:"Kitob" };
-const REC_AGES = [["all","Hammasi"],["6-8","6–8 yosh"],["9-11","9–11"],["12-14","12–14"],["15-18","15+"]];
-const recAge = b => b.age_from == null && b.age_to == null ? "" : b.age_to == null ? `${b.age_from}+ yosh` : b.age_from == null ? `${b.age_to} yoshgacha` : `${b.age_from}–${b.age_to} yosh`;
+const REC_AGES = [["all","Hammasi"],["3-8","8 yoshgacha"],["9-11","9–11 yoshdan"],["12-14","12–14 yoshdan"],["15-18","15 yoshdan"]];
+const recAge = b => b.age_from == null ? "" : `${b.age_from}+ yosh`;      // faqat «necha yoshdan»
 function recCard(){
   return `<button class="reccard" id="openRec"><i>📚</i><div><b>Tavsiya etilgan kitoblar</b><span>Ustoz Muhammadali Eshonqulov va maktab tavsiyasi · yoshga qarab</span></div><em>›</em></button>`;
 }
@@ -2487,21 +2543,21 @@ async function renderRecBooks(){
     ${d.can_edit ? `<details class="tcard recadd"><summary>➕ Bitta kitob qo‘shish — «${esc(cur.title)}»</summary>
       <input id="r1T" placeholder="Kitob nomi" maxlength="150" style="margin:8px 0 0">
       <input id="r1A" placeholder="Muallif" maxlength="100" style="margin:8px 0 0">
-      <div class="recagein" style="margin-top:8px"><span>Yosh:</span><input id="r1F" inputmode="numeric" maxlength="2" placeholder="dan"><b>–</b><input id="r1To" inputmode="numeric" maxlength="2" placeholder="gacha"><span>yosh</span></div>
+      <div class="recagein" style="margin-top:8px"><span>Yosh:</span><input id="r1F" inputmode="numeric" maxlength="2" placeholder="10"><span>yoshdan</span></div>
       <div class="hwrow"><button class="hwsave" id="r1Add">Qo‘shish</button></div>
     </details>` : ""}
     ${d.can_edit ? `<details class="tcard recadd" ${cur.count ? "" : "open"}><summary>➕ Ro‘yxat bilan kiritish — «${esc(cur.title)}»</summary>
       <p class="tnote" style="margin:6px 0">Har qatorda bitta kitob. Bir yo‘la 500 tagacha. Muallifni tire bilan, yoshni oxirida yozing (yozmasangiz ham bo‘ladi):</p>
-      <pre class="recex">1. O‘tkan kunlar — Abdulla Qodiriy (14–18 yosh)
+      <pre class="recex">1. O‘tkan kunlar — Abdulla Qodiriy 14+
 2. Sariq devni minib — Xudoyberdi To‘xtaboyev 10+
-3. Kichkina shahzoda — Antuan de Sent-Ekzyuperi, 8-12
+3. Kichkina shahzoda — Antuan de Sent-Ekzyuperi (8 yoshdan)
 Alkimyogar — Paulo Koelo</pre>
       <textarea class="anntext" id="recText" rows="8" placeholder="Kitoblar ro‘yxatini shu yerga joylang (Word, Excel yoki Telegramdan nusxa olish mumkin)"></textarea>
-      <div class="recagein"><span>Yoshi yozilmagan kitoblar uchun:</span><input id="recFrom" inputmode="numeric" maxlength="2" placeholder="dan"><b>–</b><input id="recTo" inputmode="numeric" maxlength="2" placeholder="gacha"><span>yosh</span></div>
+      <div class="recagein"><span>Yoshi yozilmagan kitoblar uchun:</span><input id="recFrom" inputmode="numeric" maxlength="2" placeholder="10"><span>yoshdan</span></div>
       <div class="hwrow"><button class="hwsave" id="recAdd">Ro‘yxatga qo‘shish</button></div>
       ${cur.count ? `<button class="linkbtn danger" id="recClear">🗑 «${esc(cur.title)}» ro‘yxatini butunlay tozalash</button>` : ""}
     </details>` : ""}
-    <p class="note">Yosh chegarasi — kitob qaysi yoshdagi o‘quvchilarga mosligi. «👥 o‘qiyapti» — maktabda shu kitobni javoniga qo‘shgan o‘quvchilar soni.${asParent ? " «＋ Javonga» — kitob farzandingizning «Kitoblar javoni»ga qo‘shiladi." : ""}</p>`;
+    <p class="note">«10+ yosh» — kitobni 10 yoshdan katta o‘quvchilar o‘qishi mumkin. «👥 o‘qiyapti» — maktabda shu kitobni javoniga qo‘shgan o‘quvchilar soni.${asParent ? " «＋ Javonga» — kitob farzandingizning «Kitoblar javoni»ga qo‘shiladi." : ""}</p>`;
   bindKids();
   $("#recBack").onclick = () => { S.tab = from; haptic(); render(); };
   v.querySelectorAll("[data-rl]").forEach(b => b.onclick = () => { S.recList = b.dataset.rl; haptic(); renderRecBooks(); });
@@ -2510,7 +2566,7 @@ Alkimyogar — Paulo Koelo</pre>
   if ($("#recRec")) $("#recRec").onclick = () => recommendForm(() => { S.recList = "jamoa"; renderRecBooks(); });
   v.querySelectorAll(".rtop [data-rvote]").forEach(btn => btn.onclick = () => voteForm(d.items.find(x => x.id === +btn.dataset.rvote), renderRecBooks));
   $("#recQ").oninput = e => { S.recQ = e.target.value; pgReset(`rec_${cur.key}`); draw(); };
-  const inRange = (b, lo, hi) => (b.age_from == null || b.age_from <= hi) && (b.age_to == null || b.age_to >= lo);
+  const inRange = (b, lo, hi) => b.age_from != null && b.age_from >= lo && b.age_from <= hi;     // «necha yoshdan» shu oraliqda
   const draw = () => {
     const q = S.recQ.trim().toLowerCase();
     const all = d.items.filter(b => b.list === cur.key);
@@ -2557,7 +2613,7 @@ Alkimyogar — Paulo Koelo</pre>
     bookSuggest($("#r1T"), $("#r1A"), null, { list:cur.key });
     $("#r1Add").onclick = async () => {
       const t = $("#r1T").value.trim(); if (t.length < 2) { toast("Kitob nomini yozing"); return; }
-      try { const r = await withDupes(force => api("/api/recbooks/save", { method:"POST", body:{ list:cur.key, title:t, author:$("#r1A").value, age_from:$("#r1F").value.trim() || null, age_to:$("#r1To").value.trim() || null, force } }));
+      try { const r = await withDupes(force => api("/api/recbooks/save", { method:"POST", body:{ list:cur.key, title:t, author:$("#r1A").value, age_from:$("#r1F").value.trim() || null, age_to:null, force } }));
         if (r) { haptic("medium"); toast("Kitob qo‘shildi"); renderRecBooks(); } } catch(e){ toast(e.message); }
     };
     $("#recAdd").onclick = async () => {
@@ -2565,7 +2621,7 @@ Alkimyogar — Paulo Koelo</pre>
       if (!text.trim()) { toast("Kitoblarni yozing"); return; }
       $("#recAdd").disabled = true;
       try {
-        const r = await api("/api/recbooks/bulk", { method:"POST", body:{ list:cur.key, text, age_from:$("#recFrom").value.trim() || null, age_to:$("#recTo").value.trim() || null } });
+        const r = await api("/api/recbooks/bulk", { method:"POST", body:{ list:cur.key, text, age_from:$("#recFrom").value.trim() || null, age_to:null } });
         haptic("medium");
         toast(`${r.added} ta kitob qo‘shildi${r.skipped.length ? `, ${r.skipped.length} tasi ro‘yxatda bor edi` : ""}${r.bad.length ? `, ${r.bad.length} qator tushunilmadi` : ""}`);
         if (r.similar && r.similar.length) await confirmBox(`Qo‘shildi, lekin ${r.similar.length} tasi ro‘yxatdagi kitobga o‘xshaydi — takror emasligini tekshiring:\n\n${r.similar.slice(0, 3).map(x => `• «${x.title}» ≈ «${x.like}»`).join("\n")}${r.similar.length > 3 ? `\n… va yana ${r.similar.length - 3} ta` : ""}`);
@@ -2587,7 +2643,7 @@ function editRec(b, lists){
     <div style="padding:0 16px 16px">
       <input id="reT" value="${esc(b.title)}" placeholder="Kitob nomi" maxlength="150" style="margin-bottom:8px">
       <input id="reA" value="${esc(b.author)}" placeholder="Muallif" maxlength="100" style="margin-bottom:8px">
-      <div class="recagein"><span>Yosh:</span><input id="reF" inputmode="numeric" maxlength="2" value="${b.age_from ?? ""}" placeholder="dan"><b>–</b><input id="reTo" inputmode="numeric" maxlength="2" value="${b.age_to ?? ""}" placeholder="gacha"></div>
+      <div class="recagein"><span>Yosh:</span><input id="reF" inputmode="numeric" maxlength="2" value="${b.age_from ?? ""}" placeholder="10"><span>yoshdan</span></div>
       <input id="reN" value="${esc(b.note)}" placeholder="Izoh (ixtiyoriy)" maxlength="300" style="margin-bottom:8px">
       <select id="reL" style="margin-bottom:10px">${lists.map(l => `<option value="${l.key}" ${l.key === b.list ? "selected" : ""}>${esc(l.title)}</option>`).join("")}</select>
       <div class="hwrow"><button class="hwsave" id="reSave">Saqlash</button></div>
@@ -2596,7 +2652,7 @@ function editRec(b, lists){
   el.querySelectorAll("[data-close]").forEach(x => x.onclick = closeSheet);
   bookSuggest($("#reT"), $("#reA"), null, { list:b.list, exclude:b.id });
   $("#reSave").onclick = async () => {
-    try { await api("/api/recbooks/save", { method:"POST", body:{ id:b.id, title:$("#reT").value, author:$("#reA").value, age_from:$("#reF").value.trim() || null, age_to:$("#reTo").value.trim() || null, note:$("#reN").value, list:$("#reL").value } });
+    try { await api("/api/recbooks/save", { method:"POST", body:{ id:b.id, title:$("#reT").value, author:$("#reA").value, age_from:$("#reF").value.trim() || null, age_to:null, note:$("#reN").value, list:$("#reL").value } });
       closeSheet(); toast("Saqlandi"); renderRecBooks(); } catch(e){ toast(e.message); }
   };
   $("#reDel").onclick = async () => {
@@ -2658,7 +2714,7 @@ async function loadEssayCard(){
 async function renderEssays(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const from = S.essayFrom || "klass";
-  const back = { today:[S.essayBack || "today", S.essayBack === "stats" ? "Natija" : "Bugun"], school:["school","Maktab"], klass:[hubBack("tools"), hubLabel("tools")] }[from];
+  const back = { today:[S.essayBack === "tt" ? "tt" : "today", S.essayBack === "tt" ? "Jadval" : "Bugun"], school:["school","Maktab"], klass:[hubBack("tools"), hubLabel("tools")] }[from];
   let q;
   if (from === "today") q = `child_id=${S.childId}`;
   else if (from === "school") q = "";
@@ -3088,7 +3144,7 @@ async function renderFb(){
   const groups = asCoord ? myGroups() : ((S.me.parent && S.me.parent.groups) || []);
   S.fbKind = S.fbKind || "taklif"; S.fbTo = asCoord ? "admin" : (S.fbTo || "coord");
   if (!S.fbGroup || !groups.some(g => g.id === S.fbGroup)) S.fbGroup = groups[0]?.id ?? null;
-  v.innerHTML = `<div class="top"><button class="back" id="fbBack">‹ ${asCoord ? "Murojaatlar" : "Farzandlar"}</button><h2 style="margin:0 0 2px">${asCoord ? "Ma’muriyatga murojaat" : "Taklif va shikoyat"}</h2>
+  v.innerHTML = `<div class="top"><button class="back" id="fbBack">‹ ${asCoord ? "Murojaatlar" : "Profil"}</button><h2 style="margin:0 0 2px">${asCoord ? "Ma’muriyatga murojaat" : "Taklif va shikoyat"}</h2>
       <p class="note" style="margin:0 0 10px">${asCoord ? "Taklif yoki shikoyatingiz bosh koordinatorga boradi. Javob shu yerda va bot orqali keladi." : "Fikringiz biz uchun muhim. Javob shu yerda va bot orqali keladi."}</p></div>
     <section class="tcard" id="fbForm">
       <div class="kchips" role="group" aria-label="Turi">${FBK.map(([k, l]) => `<button data-fk="${k}" aria-pressed="${S.fbKind === k}">${l}</button>`).join("")}</div>
@@ -3099,7 +3155,7 @@ async function renderFb(){
       ${S.fbTo === "admin" ? `<label class="zchk" style="margin:0 0 8px"><input type="checkbox" id="fbAnon"> Ismim ko‘rinmasin</label>` : ""}
       <div class="hwrow"><button class="hwsave" id="fbSend">Yuborish</button></div></section>
     <div id="fbList"><p class="note">Yuklanmoqda…</p></div>`;
-  $("#fbBack").onclick = () => { S.tab = asCoord ? "inbox" : "kids"; render(); };
+  $("#fbBack").onclick = () => { S.tab = asCoord ? "inbox" : "profil"; render(); };
   v.querySelectorAll("[data-fk]").forEach(b => b.onclick = () => { S.fbKind = b.dataset.fk; const t = $("#fbText").value; renderFb().then(() => { $("#fbText").value = t; }); });
   v.querySelectorAll("[data-ft]").forEach(b => b.onclick = () => { S.fbTo = b.dataset.ft; const t = $("#fbText").value; renderFb().then(() => { $("#fbText").value = t; }); });
   const gs = $("#fbGroup"); if (gs) gs.onchange = () => { S.fbGroup = +gs.value; };
@@ -3409,7 +3465,7 @@ function applyRO(){
     v.classList.toggle("ro", on);
     if (on) {
       document.querySelectorAll(RO_HIDE).forEach(el => { if (el.id === "cta") el.classList.add("hidden"); else if (!el.hidden) el.hidden = true; });
-      v.querySelectorAll("input,select,textarea,.task,.pick,[data-step],[data-tg],[data-why],[data-kind],.switch input").forEach(el => { if (!el.matches(RO_KEEP)) el.disabled = true; });
+      v.querySelectorAll("input,select,textarea,.task,.pick,[data-step],[data-bstep],[data-tg],[data-why],[data-kind],.switch input").forEach(el => { if (!el.matches(RO_KEEP)) el.disabled = true; });
       if (!v.querySelector(".robar")) v.insertAdjacentHTML("afterbegin", `<div class="robar">👁 Faqat ko‘rish rejimi — o‘zgartira olmaysiz</div>`);
     } else v.querySelector(".robar")?.remove();
   } finally { roBusy = false; }
@@ -3560,7 +3616,7 @@ async function renderEdit(){
         <div class="datepick"><label for="eday" class="note" style="margin:0">Sana</label>
           <input id="eday" type="date" value="${E.day}" min="${isoMinusDays(S.me.today, S.me.admin_edit_days)}" max="${S.me.today}"></div></div>
       <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} <span id="edone">${done}</span>/${totalCount()} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
-      <div class="list">${taskListHtml(r, false)}</div>`;
+      <div class="list">${taskListHtml(Object.assign(r, { simpleBook:true }), false)}</div>`;
     $("#back").onclick = () => { S.tab = "klass"; render(); };
     $("#eday").onchange = e => { if (e.target.value) { E.day = e.target.value; renderEdit(); } };
     bindTaskList(v, r, () => { E.dirty = true; const n = v.querySelector("#edone"); if (n) n.textContent = doneCount(r.tasks); });
@@ -3581,7 +3637,7 @@ function renderKids(){
   const kids = S.me.children, reqs = S.me.requests || [];
   const groups = (S.me.parent && S.me.parent.groups) || [];
   if (!S.kidsGroup || !groups.some(g => g.id === S.kidsGroup)) S.kidsGroup = groups[0]?.id ?? null;
-  v.innerHTML = `<div class="top"><h2 style="margin:0">Farzandlar</h2></div>
+  v.innerHTML = `${kids.length ? `<button class="back" id="kBack" style="margin-top:12px">‹ Profil</button>` : ""}<div class="top"><h2 style="margin:0">${kids.length ? "Farzandlarim" : "👤 Profil — farzandni bog‘lash"}</h2></div>
     <button class="btn2 ghost" id="openFb" style="margin:0 0 14px">💬 Taklif va shikoyat</button>
     <div class="rows">${kids.map(k => `<div class="row"><span class="ava kidava">${esc(k.name.trim()[0] || "?")}</span><div style="flex:1;min-width:0"><div class="name">${esc(k.name)}</div><div class="grp">${esc(k.group_title)}</div></div>
         <button class="minibtn" data-card="${k.id}" style="margin-right:6px">🪪 Karta</button><button class="del" data-unlink="${k.id}">Ajratish</button></div>`).join("")
@@ -3595,6 +3651,7 @@ function renderKids(){
       <div id="rosterbox"><p class="note">Yuklanmoqda…</p></div>`
     : `<p class="note">Avval sinf guruhidagi «Vazifalarni belgilash» tugmasini bosing — shundan keyin sinf ro‘yxati shu yerda chiqadi.</p>`}`;
   $("#openFb").onclick = () => { S.fbAs = "parent"; S.tab = "fb"; haptic(); render(); };
+  if ($("#kBack")) $("#kBack").onclick = () => { S.tab = "profil"; haptic(); render(); };
   document.querySelectorAll("[data-card]").forEach(b => b.onclick = () => { S.childId = +b.dataset.card; S.tab = "profil"; haptic(); render(); window.scrollTo(0, 0); });
   const sel = $("#kgroup"); if (sel) sel.onchange = () => { S.kidsGroup = +sel.value; renderKids(); };
   const swk = $("#swKids"); if (swk) swk.onclick = openOtherBot;
@@ -3932,11 +3989,14 @@ function demoApi(path, opts){
     fb_admin:2, ...(DEMO_VIEWER ? { director:false, viewer:true, viewer_role:"Direktor" } : {}) });
   if (p === "/api/report" && (opts.method||"GET") === "GET") {
     const k = q.get("child_id")+q.get("day");
-    return wait({ streak:12, ...(D.reports[k] || { day:q.get("day"), tasks:[true,false,true,true,false,false], wake_time:"6:30", pages:null, submitted_at:null }) });
+    const first = +q.get("child_id") === (D.kids[0] || {}).id;
+    const reading = first ? (D.books ? D.books.filter(b => b.status === "reading").map(b => ({ id:b.id, title:b.title, author:b.author, pages:b.pages, current:b.current || 0 }))
+      : [{ id:2, title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", pages:96, current:58 }, { id:4, title:"Shum bola", author:"G‘afur G‘ulom", pages:220, current:40 }]) : (D.rd2 || []);
+    return wait({ streak:12, reading, book_pages:{}, ...(D.reports[k] || { day:q.get("day"), tasks:[true,false,true,true,false,false], wake_time:"6:30", pages:null, submitted_at:null }) });
   }
   if (p === "/api/report") {
     const b = opts.body, k = b.child_id+b.day, prev = D.reports[k] || {};
-    D.reports[k] = { day:b.day, tasks:b.tasks, wake_time:b.wake_time, pages:b.pages, submitted_at: b.submit ? new Date().toTimeString().slice(0,5) : (prev.submitted_at||null) };
+    D.reports[k] = { day:b.day, tasks:b.tasks, wake_time:b.wake_time, pages:b.pages, book_pages:b.book_pages || {}, submitted_at: b.submit ? new Date().toTimeString().slice(0,5) : (prev.submitted_at||null) };
     return wait(D.reports[k]);
   }
   if (p === "/api/month") {
@@ -4003,11 +4063,11 @@ function demoApi(path, opts){
       ["ustoz","Shum bola","G‘afur G‘ulom",11,null,"",18,11],["ustoz","Kichkina shahzoda","Antuan de Sent-Ekzyuperi",8,12,"",9,6],["ustoz","Alkimyogar","Paulo Koelo",14,18,"",4,1],["ustoz","Bolalik","Oybek",12,15,"",3,1],
       ["ustoz","Yulduzli tunlar","Pirimqul Qodirov",15,null,"",2,0],["ustoz","Ufq","Said Ahmad",15,18,"",0,0],["ustoz","Dunyoning ishlari","O‘tkir Hoshimov",12,null,"",7,4],
       ["maktab","Ertaklar","Hans Kristian Andersen",6,9,"",14,10],["maktab","Alpomish","Xalq dostoni",9,12,"",8,3],["maktab","Hamsa (nasriy bayon)","Alisher Navoiy",13,18,"",1,0],["maktab","Tom Soyerning sarguzashtlari","Mark Tven",10,14,"",6,4],["jamoa","Ikki eshik orasi","O‘tkir Hoshimov",14,18,"Urush yillari haqida ta’sirli roman",3,1,"Tursunov Azizbek (5-A sinf rahbari)"],["jamoa","Bolalik","Oybek",11,15,"",2,2,"Karimova Nilufar (ota-ona)"]]
-      .map(([list, title, author, a, b, note, r, f, by], i) => ({ id:500 + i, list, title, author, age_from:a, age_to:b, note, readers:r, finished:f, created:"2026-10-28",
+      .map(([list, title, author, a, b, note, r, f, by], i) => ({ id:500 + i, list, title, author, age_from:a, age_to:null, note, readers:r, finished:f, created:"2026-10-28",
         V: by ? [by.replace(/ \(.*/, ""), ...({ "Ikki eshik orasi":["Aliyev Bobur","Rahimova Dilnoza","Qodirov Sanjar"] }[title] || [])] : ({ "O‘tkan kunlar":["Karimova Nilufar","Tursunov Azizbek"], "Shum bola":["Aliyev Bobur"] }[title] || []) }));
     const kid = q.get("child_id") ? D.kids.find(k => k.id === +q.get("child_id")) || D.kids[0] : null, age = kid ? 11 : null;
     const items = D.rec.map(b => ({ ...b, V:undefined, votes:(b.V || []).length, voters:(b.V || []).map(n => n === "Siz" ? "Joxongirov Shoxinur" : n), voted:(b.V || []).includes("Siz"),
-      vote_notes: b.list === "jamoa" && b.note ? [{ name:(b.V || [])[0], note:b.note }] : [], by:(b.V || [])[0] || "", can_del:!!S.me.director || (b.V || []).includes("Siz"), fits: kid ? ((b.age_from == null || b.age_from <= age) && (b.age_to == null || age <= b.age_to)) : null, shelf: kid ? ({ "Sariq devni minib":"finished", "Shum bola":"reading", "Alkimyogar":"want" }[b.title] || null) : null }));
+      vote_notes: b.list === "jamoa" && b.note ? [{ name:(b.V || [])[0], note:b.note }] : [], by:(b.V || [])[0] || "", can_del:!!S.me.director || (b.V || []).includes("Siz"), fits: kid ? (b.age_from == null || b.age_from <= age) : null, shelf: kid ? ({ "Sariq devni minib":"finished", "Shum bola":"reading", "Alkimyogar":"want" }[b.title] || null) : null }));
     const top = items.filter(x => x.votes).sort((a, b) => b.votes - a.votes || CMP(a.title, b.title)).slice(0, 10).map(x => x.id);
     return wait({ can_recommend:!DEMO_VIEWER, top, my_name:D.recName || "", lists:[["ustoz","Ustoz Muhammadali Eshonqulov tavsiyasi"],["maktab","Maktab tavsiyasi"],["jamoa","Jamoa tavsiyasi"]].map(([key, title]) => ({ key, title, count:items.filter(x => x.list === key).length, read_by:0 })),
       items, can_edit: !!S.me.director && S.role === "dir", child: kid ? { id:kid.id, name:kid.name, age, age_src:"class" } : null });
@@ -4179,7 +4239,8 @@ function demoApi(path, opts){
     return wait({ reading:o.filter(b => b.status === "reading"), want:o.filter(b => b.status === "want"), finished:o.filter(b => b.status === "done"),
       finished_year:o.filter(b => b.status === "done").length, pages_year:624, pace:18, statuses:{ want:"o‘qimoqchi", reading:"o‘qiyapti", done:"o‘qigan" } });
   }
-  if (p === "/api/books" && opts.method === "POST") { const b = opts.body; D.books.unshift({ id:Date.now(), title:b.title, author:b.author, status:b.status || "reading", pages:b.pages ? +b.pages : null, current:0, due:b.due || null, started:b.status === "want" ? null : D.today, finished:null }); return wait({ ok:true }); }
+  if (p === "/api/books" && opts.method === "POST" && opts.body.child_id !== (D.kids[0] || {}).id) { const b = opts.body, id = Date.now(); D.rd2 = [{ id, title:b.title, author:b.author, pages:b.pages ? +b.pages : null, current:0 }]; return wait({ id }); }
+  if (p === "/api/books" && opts.method === "POST") { const b = opts.body; D.books = D.books || []; D.books.unshift({ id:Date.now(), title:b.title, author:b.author, status:b.status || "reading", pages:b.pages ? +b.pages : null, current:0, due:b.due || null, started:b.status === "want" ? null : D.today, finished:null }); return wait({ ok:true }); }
   if (p.startsWith("/api/books/") && p.endsWith("/edit")) { const b = D.books.find(x => x.id === +p.split("/")[3]), o = opts.body, was = b.status; let fin = false;
     for (const k of ["title","author","pages","current","due","rating","note","status"]) if (k in o) b[k] = ["pages","current","rating"].includes(k) && o[k] != null && o[k] !== "" ? +o[k] : o[k];
     if (b.status === "reading" && was === "want") b.started = D.today;
@@ -4205,9 +4266,9 @@ function demoApi(path, opts){
     return wait({ name:nm, group:"5-A sinf", reading:o.filter(b => b.status === "reading"), want:o.filter(b => b.status === "want"), finished:o.filter(b => b.status === "done"), finished_year:2 }); }
   if (p === "/api/recbooks/recommend") { const b = opts.body; D.recName = b.name;
     const K = t => String(t || "").toLowerCase().replace(/[«»"'‘’ʻʼ]/g, "").trim();
-    const ex = b.vote_id ? D.rec.find(x => x.id === b.vote_id) : D.rec.find(x => K(x.title) === K(b.title));
+    const ex = b.vote_id ? D.rec.find(x => x.id === b.vote_id) : D.rec.find(x => x.list === "jamoa" && K(x.title) === K(b.title));
     if (ex) { ex.V = ex.V || []; if (ex.V.includes("Siz")) return Promise.reject(Object.assign(new Error(`Siz «${ex.title}» kitobini allaqachon tavsiya qilgansiz.`), { status:409, data:{} })); ex.V.push("Siz"); return wait({ ok:true, joined:true, title:ex.title, votes:ex.V.length }); }
-    D.rec.push({ id:Date.now(), list:"jamoa", title:b.title, author:b.author, age_from:+b.age_from, age_to:+b.age_to, note:b.note || "", readers:0, finished:0, created:D.today, V:["Siz"] }); return wait({ ok:true, new:true, votes:1 }); }
+    D.rec.push({ id:Date.now(), list:"jamoa", title:b.title, author:b.author, age_from:+b.age_from, age_to:null, note:b.note || "", readers:0, finished:0, created:D.today, V:["Siz"] }); return wait({ ok:true, new:true, votes:1 }); }
   if (p === "/api/homework" && (opts.method||"GET") === "GET") {
     D.hw = D.hw || {}; const f = q.get("from"); const add = n => { const x = new Date(f); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
     if (!D.hwInit) { D.hwInit = true; D.hw[add(1)] = { "0": { text:"45-mashq va 3-betdagi savollar" }, "2": { text:"Unit 4: yangi so‘zlarni yodlash" } }; }
