@@ -152,6 +152,18 @@ class FamDB:
     def __init__(self):
         self.pg = self.lite = None
         self.ver = 0   # har bir yozuvda oshadi — GET javoblar keshi shunga bog'lanadi
+        self._qc = {}   # SELECT keshi: (sql, args) -> (jadvallar versiyasi, vaqt, qatorlar)
+        self._tv = {}   # jadval -> versiya (yozuvda oshadi)
+        self._tabs = {}
+
+    def _bump(self, sql):
+        self.ver += 1
+        m = re.match(r"\s*(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+([a-z_]+)", sql, re.I)
+        if m:
+            t_ = m.group(1).lower()
+            self._tv[t_] = self._tv.get(t_, 0) + 1
+        else:   # noma'lum yozuv (ALTER va h.k.) — hamma kesh eskiradi
+            self._qc.clear()
 
     async def connect(self, url: str = None):
         url = DATABASE_URL if url is None else url
@@ -160,8 +172,8 @@ class FamDB:
             p = urlsplit(url)
             q = [(k, v) for k, v in parse_qsl(p.query) if k != "channel_binding"]
             clean = urlunsplit(("postgresql", p.netloc, p.path, urlencode(q), p.fragment))
-            self.pg = await asyncpg.create_pool(clean, min_size=0, max_size=3, statement_cache_size=0,
-                                                max_inactive_connection_lifetime=60)
+            self.pg = await asyncpg.create_pool(clean, min_size=0, max_size=5, statement_cache_size=0,
+                                                max_inactive_connection_lifetime=120)
             async with self.pg.acquire() as con:
                 await con.execute(SCHEMA.format(pk="SERIAL PRIMARY KEY"))
                 await con.execute("ALTER TABLE norms ADD COLUMN IF NOT EXISTS book_pages INTEGER")
@@ -203,18 +215,42 @@ class FamDB:
         return re.sub(r"\?", r, sql)
 
     async def fetch(self, sql, *a):
+        # SELECT natijalari keshi: baza o'zgarmaguncha (ver) bir xil so'rov Neon'ga qayta yuborilmaydi.
+        # Har bir so'rov — tarmoq orqali borib-kelish; sahifalar bir xil so'rovni o'nlab marta berardi.
+        memo = sql.lstrip()[:6].upper() == "SELECT"
+        if memo:
+            k = (sql, a)
+            tabs = self._tabs.get(sql)
+            if tabs is None:
+                tabs = self._tabs[sql] = tuple(sorted(set(re.findall(r"\b(?:FROM|JOIN)\s+([a-z_]+)", sql, re.I))))
+            v0 = tuple(self._tv.get(t_, 0) for t_ in tabs)
+            e = self._qc.get(k)
+            if e and e[0] == v0 and time.time() - e[1] < 120:
+                return [dict(r) for r in e[2]]
         if self.pg:
             async with self.pg.acquire() as c:
-                return [dict(r) for r in await c.fetch(self._pg(sql), *a)]
-        cur = await self.lite.execute(sql, a)
-        return [dict(r) for r in await cur.fetchall()]
+                rows = [dict(r) for r in await c.fetch(self._pg(sql), *a)]
+        else:
+            cur = await self.lite.execute(sql, a)
+            rows = [dict(r) for r in await cur.fetchall()]
+        if memo and v0 == tuple(self._tv.get(t_, 0) for t_ in tabs):
+            if len(self._qc) > 3000:
+                self._qc.clear()
+            self._qc[k] = (v0, time.time(), rows)
+            return [dict(r) for r in rows]
+        return rows
 
     async def fetchrow(self, sql, *a):
         rows = await self.fetch(sql, *a)
         return rows[0] if rows else None
 
+    async def ping(self):
+        if self.pg:
+            async with self.pg.acquire() as c:
+                await c.fetchval("SELECT 1")
+
     async def execute(self, sql, *a):
-        self.ver += 1
+        self._bump(sql)
         if self.pg:
             async with self.pg.acquire() as c:
                 await c.execute(self._pg(sql), *a)
@@ -224,7 +260,7 @@ class FamDB:
 
     async def insert(self, sql, *a) -> int:
         """INSERT ... RETURNING id"""
-        self.ver += 1
+        self._bump(sql)
         if self.pg:
             return (await self.fetchrow(sql, *a))["id"]
         cur = await self.lite.execute(sql, a)
@@ -280,8 +316,37 @@ async def load_cache():
 
 
 async def kv_get(key):
-    r = await db.fetchrow("SELECT value FROM kv WHERE key=?", key)
-    return r["value"] if r else None
+    # butun kv jadvali bitta so'rovda olinadi va baza o'zgarmaguncha xotirada turadi (db.fetch keshi)
+    for r in await db.fetch("SELECT key, value FROM kv"):
+        if r["key"] == key:
+            return r["value"]
+    return None
+
+
+# --- foydalanuvchi jurnallari: bitta so'rovda olinadi (db.fetch keshi), sana oralig'i Python'da filtrlanadi.
+# Oldin har oy/har odat uchun alohida so'rov ketardi — Neon'gacha o'nlab borib-kelish sahifani qotirardi.
+def _rng(rows, key, a, b):
+    return [r for r in rows if (a is None or r[key] >= a) and (b is None or r[key] <= b)]
+
+
+async def _slog(uid, a=None, b=None) -> list:
+    return _rng(await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=?", uid), "day", a, b)
+
+
+async def _hlog(uid, a=None, b=None) -> list:
+    return _rng(await db.fetch("SELECT habit_id, pkey, cnt FROM habit_log WHERE user_id=?", uid), "pkey", a, b)
+
+
+async def _plog(uid, a=None, b=None) -> list:
+    return _rng(await db.fetch("SELECT day, prayer, status FROM prayer_log WHERE user_id=?", uid), "day", a, b)
+
+
+async def _pok(uid, a=None, b=None) -> list:
+    c = {}
+    for r in await _plog(uid, a, b):
+        if r["status"] == "ok":
+            c[r["day"]] = c.get(r["day"], 0) + 1
+    return [{"day": k, "c": v} for k, v in c.items()]
 
 
 async def kv_set(key, value):
@@ -441,6 +506,7 @@ class FamError(Exception):
 # GET javoblar keshi: bazaga biror yozuv bo'lmaguncha (db.ver) va 5 daqiqagacha bir xil so'rovga
 # qayta hisoblamasdan javob beradi — bo'limdan bo'limga o'tish tezlashadi. motiv vaqtga bog'liq, keshlanmaydi.
 _rc: dict = {}
+_last_req = [0.0]
 RC_TTL = 300
 RC_SKIP = ("/fapi/motiv",)
 
@@ -458,6 +524,7 @@ def api(fn):
             if data.user.id not in ALL_IDS:
                 raise FamError("Bu ilova faqat oila a’zolari uchun.", 403)
             request["uid"] = data.user.id
+            _last_req[0] = time.time()
             rck = None
             if request.method == "GET" and request.path not in RC_SKIP:
                 rck = (data.user.id, request.path_qs)
@@ -891,7 +958,7 @@ async def f_stats(request, body):
     nd = (last - start).days + 1 if start <= last else 0
     for u, p in people.items():
         n = await norms_of(u)
-        lg = await db.fetch("SELECT quran, qazo FROM spirit_log WHERE user_id=? AND day BETWEEN ? AND ?", u, d_iso(start), d_iso(last))
+        lg = await _slog(u, d_iso(start), d_iso(last))
         pages = sum(v for k, v in (await book_daily(u)).items() if d_iso(start) <= k <= d_iso(last))
         fin = (await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE user_id=? AND finished BETWEEN ? AND ?", u, d_iso(start), d_iso(last)))["n"]
         q, z = sum(x["quran"] for x in lg), sum(x["qazo"] for x in lg)
@@ -1162,8 +1229,7 @@ async def f_spirit(request, body):
     n = await norms_of(person)
     t = today()
     week = []
-    rows = {r["day"]: r for r in await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=? AND day >= ?",
-                                                person, d_iso(t - timedelta(days=6)))}
+    rows = {r["day"]: r for r in await _slog(person, d_iso(t - timedelta(days=6)))}
     for i in range(6, -1, -1):
         d = t - timedelta(days=i)
         r = rows.get(d_iso(d)) or {}
@@ -1399,8 +1465,10 @@ def habit_applies(h: dict, person) -> bool:
 
 async def habit_count(h: dict, person, pkey: str) -> int:
     uid_ = 0 if h["scope"] == "common" else person
-    r = await db.fetchrow("SELECT cnt FROM habit_log WHERE habit_id=? AND user_id=? AND pkey=?", h["id"], uid_, pkey)
-    return r["cnt"] if r else 0
+    for r in await _hlog(uid_, pkey, pkey):
+        if r["habit_id"] == h["id"]:
+            return r["cnt"]
+    return 0
 
 
 async def fixed_state(person, d: date) -> list:
@@ -2268,8 +2336,7 @@ async def fixed_stats(person, a: date, b: date) -> list:
     """Davr bo'yicha har bir o'zgarmas vazifa: bajarilgan, kerak (uzrli kunlarsiz), ziyoda, me'yor bajarilgan kunlar/haftalar."""
     out = []
     n = await norms_of(person)
-    lg = {r["day"]: r for r in await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=? AND day BETWEEN ? AND ?",
-                                                person, d_iso(a), d_iso(b))}
+    lg = {r["day"]: r for r in await _slog(person, d_iso(a), d_iso(b))}
     days = []
     d = a
     while d <= b:
@@ -2278,8 +2345,7 @@ async def fixed_stats(person, a: date, b: date) -> list:
     bmap = await book_daily(person)
     ps = await pr_start(person)
     pl = {}
-    for r in await db.fetch("SELECT day, COUNT(*) AS c FROM prayer_log WHERE user_id=? AND status='ok' AND day BETWEEN ? AND ? GROUP BY day",
-                            person, d_iso(a), d_iso(b)):
+    for r in await _pok(person, d_iso(a), d_iso(b)):
         pl[r["day"]] = r["c"]
     pdays = [d for d in days if d_iso(d) >= ps and not is_excused(person, d)]
     if pdays:
@@ -2304,8 +2370,7 @@ async def fixed_stats(person, a: date, b: date) -> list:
         if not habit_applies(h, person):
             continue
         uid_ = 0 if h["scope"] == "common" else person
-        rows = {r["pkey"]: r["cnt"] for r in await db.fetch("SELECT pkey, cnt FROM habit_log WHERE habit_id=? AND user_id=? AND pkey BETWEEN ? AND ?",
-                                                            h["id"], uid_, d_iso(a - timedelta(days=6)), d_iso(b))}
+        rows = {r["pkey"]: r["cnt"] for r in await _hlog(uid_, d_iso(a - timedelta(days=6)), d_iso(b)) if r["habit_id"] == h["id"]}
         keys = [d_iso(d) for d in days if not (h["excusable"] and is_excused(person, d))] if h["period"] == "day" else sorted({week_key(d) for d in days})
         cnt = sum(rows.get(k, 0) for k in keys)
         if h["period"] == "day":
@@ -2809,7 +2874,8 @@ def _bstate(spent, limit):
 
 
 async def _spent(a: date, b: date, viewer=None) -> dict:
-    rows = await db.fetch("SELECT amount, category, private, created_by FROM expenses WHERE day BETWEEN ? AND ?", d_iso(a), d_iso(b))
+    a_, b_ = d_iso(a), d_iso(b)
+    rows = [r for r in await db.fetch("SELECT day, amount, category, private, created_by FROM expenses") if a_ <= r["day"] <= b_]
     rows = [r for r in rows if not r["private"] or viewer is None or r["created_by"] == viewer]
     out = {k: sum(r["amount"] for r in rows if r["category"] == k) for k in EXP_CATS}
     out["total"] = sum(r["amount"] for r in rows)
@@ -3998,7 +4064,8 @@ async def tick(bot: Bot):
     iso = d_iso(d)
     hm = n.strftime("%H:%M")
     try:
-        await db.fetchrow("SELECT 1 AS x")   # ulanishni iliq tutish (Neon uxlab qolmasin, pool ulanishi uzilmasin)
+        if time.time() - _last_req[0] < 600:   # ilova ishlatilayotgan paytda ulanishni iliq tutish (keshsiz)
+            await db.ping()
     except Exception:
         log.exception("DB keep-alive")
     try:
@@ -4179,7 +4246,7 @@ async def heat_data(uid, person, metric, y) -> dict:
     a, b = date(y, 1, 1), min(date(y, 12, 31), t)
     n = await norms_of(person)
     see_exc = uid == person or is_manager(uid)
-    lg = {r["day"]: r for r in await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=? AND day BETWEEN ? AND ?", person, d_iso(a), d_iso(b))}
+    lg = {r["day"]: r for r in await _slog(person, d_iso(a), d_iso(b))}
     bmap = await book_daily(person)
     dm = await done_map(a, b) if metric in ("tasks", "all") else {}
     hl = {}
@@ -4187,8 +4254,7 @@ async def heat_data(uid, person, metric, y) -> dict:
         for h in _habits.values():
             if habit_applies(h, person) and h["period"] == "day":
                 uid_ = 0 if h["scope"] == "common" else person
-                hl[h["id"]] = {r["pkey"]: r["cnt"] for r in await db.fetch(
-                    "SELECT pkey, cnt FROM habit_log WHERE habit_id=? AND user_id=? AND pkey BETWEEN ? AND ?", h["id"], uid_, d_iso(a), d_iso(b))}
+                hl[h["id"]] = {r["pkey"]: r["cnt"] for r in await _hlog(uid_, d_iso(a), d_iso(b)) if r["habit_id"] == h["id"]}
     days = []
     d = a
     while d <= b:
@@ -4291,7 +4357,7 @@ async def year_report(viewer, person, y: int) -> dict:
     R["goals"] = {"total": len(g), "reached": [x["title"] for x in g if x["progress"] >= x["target"]]}
     R["heat"] = await heat_data(viewer, person, "all", y)
     # ruhiyat
-    pr = await db.fetch("SELECT day, status FROM prayer_log WHERE user_id=? AND day BETWEEN ? AND ?", person, d_iso(a), d_iso(b))
+    pr = await _plog(person, d_iso(a), d_iso(b))
     pm = {m: [0, 0] for m in months}
     for r in pr:
         mm = int(r["day"][5:7])
@@ -4299,7 +4365,7 @@ async def year_report(viewer, person, y: int) -> dict:
             pm[mm][0] += r["status"] == "ok"
             pm[mm][1] += 1
     pok, pall = sum(1 for r in pr if r["status"] == "ok"), len(pr)
-    sl = await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=? AND day BETWEEN ? AND ?", person, d_iso(a), d_iso(b))
+    sl = await _slog(person, d_iso(a), d_iso(b))
     qm = {m: 0 for m in months}
     for r in sl:
         qm[int(r["day"][5:7])] = qm.get(int(r["day"][5:7]), 0) + (r["quran"] or 0)
@@ -5400,14 +5466,14 @@ async def streaks_of(viewer, person) -> dict:
     exc = lambda d: is_excused(person, d)
     out = {}
     # namoz 6/6
-    pl = {r["day"]: r["c"] for r in await db.fetch("SELECT day, COUNT(*) AS c FROM prayer_log WHERE user_id=? AND status='ok' AND day >= ? GROUP BY day", person, d_iso(a))}
+    pl = {r["day"]: r["c"] for r in await _pok(person, d_iso(a))}
     m = {}
     d = max(a, d_parse(ps)) if ps else None
     while d and d <= t:
         m[d_iso(d)] = None if exc(d) else (pl.get(d_iso(d), 0) >= 6 if d < t else (True if pl.get(d_iso(d), 0) >= 6 else None))
         d += timedelta(days=1)
     out["prayers"] = _streak_from(m) if ps else None
-    sl = {r["day"]: r for r in await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=? AND day >= ?", person, d_iso(a))}
+    sl = {r["day"]: r for r in await _slog(person, d_iso(a))}
     for key, nk in (("quran", "quran_pages"), ("qazo", "qazo_per_day")):
         if not n[nk]:
             out[key] = None
@@ -5512,7 +5578,7 @@ async def streaks_of(viewer, person) -> dict:
         if not habit_applies(h, person) or h["period"] != "day":
             continue
         uid_ = 0 if h["scope"] == "common" else person
-        rows = {r["pkey"]: r["cnt"] for r in await db.fetch("SELECT pkey, cnt FROM habit_log WHERE habit_id=? AND user_id=? AND pkey >= ?", h["id"], uid_, d_iso(a))}
+        rows = {r["pkey"]: r["cnt"] for r in await _hlog(uid_, d_iso(a)) if r["habit_id"] == h["id"]}
         if not rows:
             out[f"h:{h['id']}"] = {"current": 0, "best": 0, "last": None, "today": False}
             continue
