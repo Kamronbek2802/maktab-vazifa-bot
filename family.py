@@ -9,6 +9,7 @@ Maktab boti bilan BITTA Render servisida ishlaydi, lekin hamma narsasi alohida:
 Maktab boti kodi va bazasiga tegmaydi. Bu yerda xato bo'lsa ham maktab boti ishlashda davom etadi.
 """
 import asyncio
+import functools
 import hashlib
 import html
 import json
@@ -2052,21 +2053,44 @@ def _norm_t(t) -> str:
     return book_key(t)
 
 
-def _vol_nums(k: str) -> set:
-    return set(re.findall(r"\d+", k))
+@functools.lru_cache(maxsize=20000)
+def _vol_nums(k: str) -> frozenset:
+    return frozenset(re.findall(r"\d+", k))
+
+
+@functools.lru_cache(maxsize=20000)
+def _bkey(t: str) -> str:
+    return book_key(t)
 
 
 def book_sim(a, b, aa=None, ab=None) -> float:
     """0..1 — ikki kitob bir xilmi. Jild/qism raqamlari farq qilsa — boshqa kitob; mualliflar aniq boshqa bo'lsa — boshqa kitob."""
+    return _book_sim(str(a or ""), str(b or ""), str(aa or ""), str(ab or ""))
+
+
+@functools.lru_cache(maxsize=200000)
+def _book_sim(a, b, aa, ab) -> float:
+    # Tezlik: kutubxona sahifasi yuzlab kitobni bir-biri bilan solishtiradi. Natija xotirada saqlanadi,
+    # nomlar umuman o'xshamasa (difflib'ning tez yuqori chegarasi 0.86 dan past) — og'ir hisob qilinmaydi.
     from difflib import SequenceMatcher
-    ka, kb = book_key(a), book_key(b)
+    ka, kb = _bkey(a), _bkey(b)
     if not ka or not kb or _vol_nums(ka) != _vol_nums(kb):
         return 0.0
-    r = 1.0 if ka == kb else SequenceMatcher(None, ka, kb).ratio()
+    if ka == kb:
+        r = 1.0
+    elif 2 * min(len(ka), len(kb)) / (len(ka) + len(kb)) < 0.86 and not (min(len(ka), len(kb)) >= 6 and (ka in kb or kb in ka)):
+        r = 0.0   # uzunliklar juda farq qiladi — o'xshashlik 0.86 ga yetmaydi (difflib real_quick_ratio)
+    else:
+        sm = SequenceMatcher(None, ka, kb)
+        r = sm.real_quick_ratio()
+        if r >= 0.86:
+            r = sm.quick_ratio()
+            if r >= 0.86:
+                r = sm.ratio()
     if ka != kb and min(len(ka), len(kb)) >= 6 and (ka in kb or kb in ka):
         r = max(r, 0.9)
     if aa and ab:
-        xa, xb = book_key(aa), book_key(ab)
+        xa, xb = _bkey(aa), _bkey(ab)
         if xa and xb and SequenceMatcher(None, xa, xb).ratio() < 0.5 and not (xa in xb or xb in xa):
             r = min(r, 0.6)
     return r
@@ -2144,6 +2168,11 @@ async def f_library(request, body):
     home_rows = [r for r in allr if r["list"] == "home"]
     ustoz_rows = [r for r in allr if r["list"] == "ustoz"]
     def same(a, b_):                       # nomi (va muallifi) bo'yicha bir xil kitobmi — imlo farqlariga chidamli
+        # tez saralash: kalitlar uzunligi juda farq qilsa va biri ikkinchisida bo'lmasa — book_sim baribir < 0.86
+        ka, kb = _bkey(str(a["title"] or "")), _bkey(str(b_["title"] or ""))
+        la, lb = len(ka), len(kb)
+        if ka != kb and la and lb and 2 * min(la, lb) < 0.86 * (la + lb) and not (min(la, lb) >= 6 and (ka in kb or kb in ka)):
+            return False
         return book_sim(a["title"], b_["title"], a["author"], b_["author"]) >= 0.86
     out = {}
     for lst in LIB_LISTS:
