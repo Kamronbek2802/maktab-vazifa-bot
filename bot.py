@@ -307,6 +307,8 @@ CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id INTEGER NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 CREATE TABLE IF NOT EXISTS coordinators (group_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, assigned_at TEXT, assigned_by INTEGER);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id INTEGER PRIMARY KEY, birthday TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by INTEGER, created_at TEXT, PRIMARY KEY (kind, key));
+CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NULL, book_id INTEGER NOT NULL, pages INTEGER NOT NULL, at TEXT, PRIMARY KEY (child_id, day, book_id));
 CREATE TABLE IF NOT EXISTS user_profile (user_id BIGINT PRIMARY KEY, name TEXT NOT NULL, updated_at TEXT);
@@ -360,6 +362,8 @@ CREATE TABLE IF NOT EXISTS announcements (id SERIAL PRIMARY KEY, group_id BIGINT
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id BIGINT NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 CREATE TABLE IF NOT EXISTS coordinators (group_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name TEXT, assigned_at TEXT, assigned_by BIGINT);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id BIGINT PRIMARY KEY, birthday TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by BIGINT, created_at TEXT, PRIMARY KEY (kind, key));
+CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NULL, book_id INTEGER NOT NULL, pages INTEGER NOT NULL, at TEXT, PRIMARY KEY (child_id, day, book_id));
 CREATE TABLE IF NOT EXISTS user_profile (user_id BIGINT PRIMARY KEY, name TEXT NOT NULL, updated_at TEXT);
@@ -1801,7 +1805,7 @@ GROUP_ID_TABLES = (("parent_groups", "group_id"), ("children", "group_id"), ("co
                    ("timetable", "group_id"), ("homework", "group_id"), ("announcements", "group_id"),
                    ("attendance", "group_id"), ("attendance_msgs", "group_id"), ("live_status", "group_id"),
                    ("link_requests", "group_id"), ("monthly_sent", "group_id"), ("reports", "message_chat"),
-                   ("group_topics", "group_id"), ("topics_seen", "group_id"), ("polls", "group_id"), ("feedback", "group_id"), ("essay_topics", "group_id"))
+                   ("group_topics", "group_id"), ("topics_seen", "group_id"), ("polls", "group_id"), ("feedback", "group_id"), ("essay_topics", "group_id"), ("key_dates", "group_id"))
 
 
 async def migrate_group_id(old: int, new: int):
@@ -2312,6 +2316,57 @@ async def period_range(period: str, ym=None, group_id=None):
     else:
         raise ApiError("Davr noto‘g‘ri.")
     return start, end, work_days(start, end), label
+
+
+_RANGE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$")
+RANGE_MAX_DAYS = 400
+
+
+def parse_range(period):
+    """«2026-09-01..2026-10-15» — istalgan davr oralig'i (Hisobot). Noto'g'ri bo'lsa ApiError; oraliq bo'lmasa None."""
+    m = _RANGE_RE.match(str(period or ""))
+    if not m:
+        return None
+    try:
+        a, b = (datetime.strptime(x, "%Y-%m-%d").date() for x in m.groups())
+    except ValueError:
+        raise ApiError("Sana noto‘g‘ri.")
+    t = now_local().date()
+    if a > b:
+        a, b = b, a
+    if a > t:
+        raise ApiError("Davr boshi kelajakda bo‘lmasin.")
+    b = min(b, t)
+    if (b - a).days + 1 > RANGE_MAX_DAYS:
+        raise ApiError(f"Oraliq {RANGE_MAX_DAYS} kundan oshmasin.")
+    return a, b
+
+
+def range_label(a, b) -> str:
+    t = now_local().date()
+    f = lambda d: _uz_day(d) + (f" {d.year}" if d.year != t.year or a.year != b.year else "")
+    return f(a) if a == b else f"{f(a)} – {f(b)}"
+
+
+def is_range(period) -> bool:
+    return bool(_RANGE_RE.match(str(period or "")))
+
+
+async def rep_range(period: str, default: str = "week"):
+    """Hisobot davri: day | week | month | year | «YYYY-MM-DD..YYYY-MM-DD» -> (start, end, label)."""
+    r = parse_range(period)
+    if r:
+        return r[0], r[1], range_label(*r)
+    t = now_local().date()
+    if period == "year":
+        return school_year_start(t), t, f"O‘quv yili, {_uz_day(school_year_start(t))}dan"
+    start, end, _w, label = await period_range(period if period in ("day", "week", "month") else default)
+    return start, end, label
+
+
+def period_title(period) -> str:
+    r = parse_range(period) if is_range(period) else None
+    return range_label(*r) if r else PERIOD_TITLES.get(period, str(period))
 
 
 async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> dict:
@@ -3585,6 +3640,7 @@ async def api_books_add(request: web.Request):
     author = " ".join(str(body.get("author", "")).split())[:80]
     if len(title) < 2:
         raise ApiError("Kitob nomini yozing.")
+    title, author = await canon_book(title, author)
     for b in await db.fetch("SELECT title, status FROM books WHERE child_id=? AND finished IS NULL", child["id"]):
         if _bk_key(b["title"]) == _bk_key(title):
             raise ApiError(f"«{b['title']}» allaqachon {'o‘qimoqchi' if b['status'] == 'want' else 'o‘qilmoqda'} ro‘yxatida bor.", 409)
@@ -3702,6 +3758,244 @@ async def _rec_dupes(title, author="", lst=None, exclude=None) -> list:
     return sorted(out, key=lambda x: -x["score"])
 
 
+# ---------------------------- Kitob nomlari katalogi: imlo xatolarini birlashtirish ----------------------------
+# Ota-onalar bir kitobni turlicha yozadi («Otkan kunlar», «O‘tkan kunlar», «Утган кунлар»), muallifni ham
+# («A.Qodiriy», «Abdulla Qodiri»). Yechim uch qatlamli:
+#  1) ko'rsatishda — o'xshash yozuvlar bitta kitobga yig'iladi (_bk_sim), nom va muallif to'g'ri shaklda chiqadi
+#     (tavsiya ro'yxatidagi shakl ustun, bo'lmasa eng ko'p yozilgani);
+#  2) bosh koordinator «Kitob nomlarini tartiblash» sahifasida bir bosishda bazadagi yozuvlarni to'g'rilaydi;
+#  3) to'g'rilangan shakl eslab qolinadi (book_alias): keyin shu xato bilan yozilsa — o'zi to'g'rilanadi.
+_ALIAS: dict = None          # ("t", key) -> (title, author) ; ("a", key) -> author
+
+
+async def _alias_map() -> dict:
+    global _ALIAS
+    if _ALIAS is None:
+        m = {}
+        for r in await db.fetch("SELECT kind, key, title, author FROM book_alias"):
+            m[(r["kind"], r["key"])] = (r["title"], r["author"]) if r["kind"] == "t" else r["author"]
+        _ALIAS = m
+    return _ALIAS
+
+
+async def canon_book(title: str, author: str):
+    """Saqlashdan oldin: eslab qolingan xato shakl bo'lsa — to'g'risiga almashtiriladi."""
+    m = await _alias_map()
+    t_ = m.get(("t", _bk_key(title)))
+    if t_:
+        title = t_[0] or title
+        if t_[1] and (not author or _au_same(author, t_[1])):
+            author = t_[1]
+    if author:
+        author = m.get(("a", _bk_key(author))) or author
+    return title, author
+
+
+def _au_initials_ok(a: list, b: list) -> bool:
+    """Ism qismlari: «A.» va «Abdulla» mos keladi."""
+    for x, y in zip(a, b):
+        if x == y or (len(x) == 1 and y.startswith(x)) or (len(y) == 1 and x.startswith(y)):
+            continue
+        from difflib import SequenceMatcher
+        if len(x) > 2 and len(y) > 2 and SequenceMatcher(None, x, y).ratio() >= 0.8:
+            continue
+        return False
+    return True
+
+
+@functools.lru_cache(maxsize=50000)
+def _au_same(a: str, b: str) -> bool:
+    """Bir muallifmi: imlo xatosi, kirill/lotin, bosh harf bilan qisqartirish («A. Qodiriy»)."""
+    from difflib import SequenceMatcher
+    ka, kb = _bk_key_c(a or ""), _bk_key_c(b or "")
+    if not ka or not kb:
+        return False
+    if ka == kb:
+        return True
+    ta, tb = ka.split(), kb.split()
+    sa, sb = ta[-1], tb[-1]                      # familiya — oxirgi so'z
+    if len(ta) > 1 and len(tb) > 1 and SequenceMatcher(None, ta[0], tb[0]).ratio() >= 0.85 and sa != sb and SequenceMatcher(None, sa, sb).ratio() < 0.75:
+        sa, sb = ta[0], tb[0]                    # «Qodiriy Abdulla» tartibi
+    if SequenceMatcher(None, sa, sb).ratio() < 0.8:
+        return SequenceMatcher(None, ka, kb).ratio() >= 0.9
+    return _au_initials_ok(ta[:-1], tb[:-1]) or _au_initials_ok(ta[1:], tb[1:]) or len(ta) == 1 or len(tb) == 1
+
+
+def _pretty_title(t: str) -> str:
+    t = " ".join(str(t or "").split())
+    return t[:1].upper() + t[1:] if t and t == t.lower() else t
+
+
+def _has_initials(a: str) -> bool:
+    return any(len(w) == 1 for w in _bk_key(a).split())
+
+
+_CAT_CACHE: dict = {}
+
+
+async def book_catalog(fresh: bool = False) -> dict:
+    """Kitoblar katalogi: {"authors": [klaster], "books": [klaster], "of": {(title, author): (c_title, c_author)}}.
+    Klaster: {"title", "author", "rec", "n", "variants": [{"title", "author", "n"}], "fix": bool}."""
+    rows = await db.fetch("SELECT title, author, COUNT(*) AS n FROM books GROUP BY title, author")
+    sig = (len(rows), sum(int(r["n"]) for r in rows), len(_ALIAS or {}))
+    hit = _CAT_CACHE.get("c")
+    if not fresh and hit and hit[0] == sig and time.time() - hit[1] < 300:
+        return hit[2]
+    rec = await db.fetch("SELECT title, author FROM rec_books")
+    pairs: dict = {}
+    for r in rows:
+        k = (" ".join(str(r["title"]).split()), " ".join(str(r["author"] or "").split()))
+        pairs[k] = pairs.get(k, 0) + int(r["n"])
+    # 1) mualliflar
+    au_cnt: dict = {}
+    for (t_, a_), n in pairs.items():
+        if a_:
+            au_cnt[a_] = au_cnt.get(a_, 0) + n
+    rec_au = {" ".join(str(r["author"] or "").split()) for r in rec if r["author"]}
+    A: list = []
+    for a_ in sorted(set(au_cnt) | rec_au, key=lambda x: (x not in rec_au, _has_initials(x), -au_cnt.get(x, 0), x)):
+        for c in A:
+            if _au_same(a_, c["author"]):
+                c["variants"].append({"author": a_, "n": au_cnt.get(a_, 0)}); break
+        else:
+            A.append({"author": a_, "rec": a_ in rec_au, "variants": [{"author": a_, "n": au_cnt.get(a_, 0)}]})
+    au_of = {}
+    for c in A:
+        best = c["author"] if c["rec"] else max(c["variants"], key=lambda v: (not _has_initials(v["author"]), v["n"], len(v["author"])))["author"]
+        c["author"] = best
+        c["n"] = sum(v["n"] for v in c["variants"])
+        c["variants"] = [v for v in c["variants"] if v["n"]]
+        c["fix"] = any(v["author"] != best for v in c["variants"])
+        for v in c["variants"]:
+            au_of[v["author"]] = best
+    # 2) kitoblar (muallif to'g'rilangan holda solishtiriladi; tavsiya ro'yxati — ustun shakl)
+    Bk: list = []
+    seeds = [(" ".join(str(r["title"]).split()), au_of.get(" ".join(str(r["author"] or "").split()), " ".join(str(r["author"] or "").split())), 0, True) for r in rec]
+    mapped: dict = {}
+    for (t_, a_), n in pairs.items():
+        k = (t_, au_of.get(a_, a_))
+        mapped[k] = mapped.get(k, 0) + n
+    items = seeds + sorted(((t_, a_, n, False) for (t_, a_), n in mapped.items()), key=lambda x: -x[2])
+    of = {}
+    for t_, a_, n, is_rec in items:
+        for c in Bk:
+            if _bk_sim(t_, c["title"], a_, c["author"]) >= BK_SAME:
+                break
+        else:
+            c = {"title": t_, "author": a_, "rec": is_rec, "variants": []}
+            Bk.append(c)
+        if is_rec:
+            continue
+        if a_ and not c["author"]:
+            c["author"] = a_
+        c["variants"].append({"title": t_, "author": a_, "n": n})
+    raw_of = {}
+    for (t_, a_), n in pairs.items():
+        raw_of.setdefault((t_, au_of.get(a_, a_)), []).append((t_, a_))
+    out = []
+    for c in Bk:
+        if not c["variants"]:
+            continue
+        if not c["rec"]:
+            c["title"] = _pretty_title(max(c["variants"], key=lambda v: (v["n"], v["title"] != v["title"].lower(), len(v["title"])))["title"])
+            au = {}
+            for v in c["variants"]:
+                if v["author"]:
+                    au[v["author"]] = au.get(v["author"], 0) + v["n"]
+            c["author"] = max(au, key=au.get) if au else c["author"]
+        orig = []                                    # bazadagi asl yozuvlar (muallif to'g'rilanmagan holda)
+        for v in c["variants"]:
+            for t_, a_ in raw_of.get((v["title"], v["author"]), []):
+                orig.append({"title": t_, "author": a_, "n": pairs[(t_, a_)]})
+        c["variants"] = sorted(orig, key=lambda v: -v["n"])
+        c["n"] = sum(v["n"] for v in c["variants"])
+        c["fix"] = any(v["title"] != c["title"] or (c["author"] and v["author"] != c["author"]) for v in c["variants"])
+        for v in c["variants"]:
+            of[(v["title"], v["author"])] = (c["title"], c["author"])
+        out.append(c)
+    res = {"authors": sorted(A, key=lambda c: -c["n"]), "books": sorted(out, key=lambda c: -c["n"]), "of": of}
+    _CAT_CACHE["c"] = (sig, time.time(), res)
+    return res
+
+
+def canon_of(cat: dict, title, author):
+    k = (" ".join(str(title).split()), " ".join(str(author or "").split()))
+    return cat["of"].get(k, (k[0], k[1]))
+
+
+async def api_books_catalog(request: web.Request):
+    """Bosh koordinator (va ko'ruvchi): turlicha yozilgan kitob nomlari va mualliflar."""
+    uid = request["user"].id
+    if not (is_director(uid) or is_viewer(uid)):
+        raise ApiError("Bu bo‘lim bosh koordinator uchun.", 403)
+    cat = await book_catalog(fresh=True)
+    books = [{k: c[k] for k in ("title", "author", "rec", "n", "variants")} for c in cat["books"] if c["fix"]]
+    authors = [{k: c[k] for k in ("author", "rec", "n", "variants")} for c in cat["authors"] if c["fix"]]
+    return web.json_response({"books": books, "authors": authors, "can_edit": is_director(uid),
+                              "total": len(cat["books"]), "aliases": len(await _alias_map())})
+
+
+async def api_books_merge(request: web.Request):
+    """Bosh koordinator: {title, author, variants: [{title, author}]} — kitob yozuvlarini bitta to'g'ri shaklga;
+    {author, authors: [..]} — muallif nomini barcha kitoblarda to'g'rilash. To'g'ri shakl eslab qolinadi."""
+    global _ALIAS
+    _require_director(request)
+    body = await request.json()
+    uid, now_s = request["user"].id, now_local().strftime("%Y-%m-%d %H:%M")
+    changed = 0
+
+    async def alias(kind, key, title, author):
+        if not key:
+            return
+        await db.execute("DELETE FROM book_alias WHERE kind=? AND key=?", kind, key)
+        await db.execute("INSERT INTO book_alias(kind, key, title, author, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?)",
+                         kind, key, title, author, uid, now_s)
+    if body.get("authors") is not None:
+        au = " ".join(str(body.get("author") or "").split())[:80]
+        if len(au) < 2:
+            raise ApiError("Muallifning to‘g‘ri ismini yozing.")
+        for a_ in body.get("authors") or []:
+            a_ = " ".join(str(a_ or "").split())
+            if not a_:
+                continue
+            before = await db.fetch("SELECT id, author FROM books WHERE author=?", a_)
+            if a_ != au and before:
+                await db.execute("UPDATE books SET author=? WHERE author=?", au, a_)
+                changed += len(before)
+            if _bk_key(a_) != _bk_key(au) or a_ != au:
+                await alias("a", _bk_key(a_), None, au)
+        await audit(request, "books_merge", "author", None, au, None, {"authors": body.get("authors"), "changed": changed})
+    else:
+        title = " ".join(str(body.get("title") or "").split())[:120]
+        au = " ".join(str(body.get("author") or "").split())[:80]
+        if len(title) < 2:
+            raise ApiError("Kitobning to‘g‘ri nomini yozing.")
+        V = [v for v in (body.get("variants") or []) if isinstance(v, dict)]
+        if not V:
+            raise ApiError("Birlashtiriladigan yozuvlarni tanlang.")
+        before = []
+        for v in V:
+            vt, va = " ".join(str(v.get("title") or "").split()), " ".join(str(v.get("author") or "").split())
+            rows = [r for r in await db.fetch("SELECT id, title, author FROM books WHERE title=?", vt)
+                    if " ".join(str(r["author"] or "").split()) == va]
+            for r in rows:
+                if r["title"] != title or (r["author"] or "") != au:
+                    await db.execute("UPDATE books SET title=?, author=? WHERE id=?", title, au or None, r["id"])
+                    before.append(dict(r)); changed += 1
+            if vt != title:
+                await alias("t", _bk_key(vt), title, au or None)
+            if va and au and va != au:
+                await alias("a", _bk_key(va), None, au)
+        # quizzes: shu kitob testlari ham to'g'ri nom bilan
+        for q in await db.fetch("SELECT id, book_title, book_author FROM quizzes"):
+            if any(" ".join(str(q["book_title"]).split()) == " ".join(str(v.get("title") or "").split()) for v in V) and q["book_title"] != title:
+                await db.execute("UPDATE quizzes SET book_title=?, book_author=? WHERE id=?", title, au or q["book_author"], q["id"])
+        await audit(request, "books_merge", "book", None, title, None, {"before": before[:500], "changed": changed})
+    _ALIAS = None
+    _CAT_CACHE.clear()
+    return web.json_response({"ok": True, "changed": changed})
+
+
 async def api_books_check(request: web.Request):
     """Yozilayotgan kitob: ?title&author&child_id= — farzandda o'xshashi bormi; ?list= — tavsiya ro'yxatida bormi."""
     await _rec_reader(request)
@@ -3729,7 +4023,9 @@ async def api_books_suggest(request: web.Request):
     if len(q) < 2:
         return web.json_response({"items": []})
     rec = await db.fetch("SELECT list, title, author FROM rec_books ORDER BY pos, id")
-    books = await db.fetch(f"SELECT child_id, title, author FROM books WHERE {BK_READING}")
+    cat = await book_catalog()            # turlicha yozilganlar — bitta to'g'ri shaklda
+    books = [{"child_id": b["child_id"], "title": c_[0], "author": c_[1]} for b in await db.fetch(f"SELECT child_id, title, author FROM books WHERE {BK_READING}")
+             for c_ in [canon_of(cat, b["title"], b["author"])]]
     if kind == "author":
         cnt: dict = {}
         for r in list(rec) + list(books):
@@ -3790,6 +4086,8 @@ async def api_books_edit(request: web.Request):
     if len(title) < 2:
         raise ApiError("Kitob nomini yozing.")
     author = " ".join(str(body.get("author", book["author"] or "")).split())[:80]
+    if title != book["title"] or author != (book["author"] or ""):
+        title, author = await canon_book(title, author)
     pages = _bk_pages(body["pages"]) if "pages" in body else book["pages"]
     cur = _bk_pages(body["current"], "Joriy bet") if body.get("current") not in (None, "") else book["current"]
     if (cur or 0) != (book["current"] or 0) and bk_status(book) != "want" and not (bk_status(book) == "done" and body.get("status") == "reading"):
@@ -4353,18 +4651,14 @@ async def api_feedback_answer(request: web.Request):
 async def feedback_report(period: str) -> dict:
     """Hisobot → Murojaatlar: holati (hal qilingan / jarayonda / hal qilinmagan / javobsiz), mavzular,
     turlar, sinf va koordinatorlar kesimi, o'rtacha javob vaqti va to'liq ro'yxat (muammo → qanday hal qilindi)."""
-    t = now_local().date()
-    if period == "year":
-        start, label = school_year_start(t), f"O‘quv yili, {_uz_day(school_year_start(t))}dan"
-    else:
-        start, _e, _w, label = await period_range(period if period in ("day", "week", "month") else "month")
+    start, f_end, label = await rep_range(period, "month")
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     _cr = await db.fetch("SELECT group_id, user_id, name FROM coordinators")
     coords = {r["group_id"]: r["name"] for r in _cr}
     cids = {r["group_id"]: r["user_id"] for r in _cr}          # ism ustiga bosilsa — Telegram lichkasi
     rows = [dict(r) for r in await db.fetch(
         "SELECT f.*, g.title AS group_title FROM feedback f LEFT JOIN groups g ON g.chat_id = f.group_id "
-        "WHERE f.created_at >= ? ORDER BY f.id DESC", start.isoformat())]
+        "WHERE f.created_at >= ? AND f.created_at < ? ORDER BY f.id DESC", start.isoformat(), (f_end + timedelta(days=1)).isoformat())]
     st = {k: 0 for k in FB_STATUS}
     kinds = {k: 0 for k in FB_KINDS}
     cats = {k: {"total": 0, "resolved": 0} for k in FB_CATS}
@@ -4670,16 +4964,25 @@ async def coord_rating_pro(period: str = "month", fresh: bool = True) -> dict:
     """Koordinatorlar reytingi + professional statistika: o'tgan davr bilan solishtirish (ball va o'rin o'zgarishi),
     o'rtacha/mediana, taqsimot, ko'rsatkichlar bo'yicha maktab o'rtachasi va yetakchilar, har kimning kuchli/zaif tomoni.
     Koordinatorlar uchun natija 2 daqiqa keshlanadi (bazaga ortiqcha yuk tushmasin); bosh koordinator har doim yangisini oladi."""
-    period = period if period in ("week", "month") else "month"
+    rr = parse_range(period) if is_range(period) else None
+    period = period if rr or period in ("week", "month") else "month"
     hit = _rating_cache.get(period)
     if not fresh and hit and time.time() - hit[0] < 120:
         return hit[1]
-    cur = await coord_rating(period)
-    start, end, _w, _l = await period_range(period)
-    span = (end - start).days
-    ps = start - timedelta(days=7) if period == "week" else (start - timedelta(days=1)).replace(day=1)
-    pe = min(ps + timedelta(days=span), start - timedelta(days=1))
-    prev_label = "o‘tgan hafta" if period == "week" else "o‘tgan oy"
+    if rr:                       # istalgan oraliq: o'tgan shunday uzunlikdagi davr bilan solishtiriladi
+        start, end = rr
+        cur = await coord_rating(period, rng=(start, end, work_days(start, end), range_label(start, end)))
+        span = (end - start).days
+        pe = start - timedelta(days=1)
+        ps = pe - timedelta(days=span)
+        prev_label = "oldingi shunday davr"
+    else:
+        cur = await coord_rating(period)
+        start, end, _w, _l = await period_range(period)
+        span = (end - start).days
+        ps = start - timedelta(days=7) if period == "week" else (start - timedelta(days=1)).replace(day=1)
+        pe = min(ps + timedelta(days=span), start - timedelta(days=1))
+        prev_label = "o‘tgan hafta" if period == "week" else "o‘tgan oy"
     prev = await coord_rating(period, rng=(ps, pe, work_days(ps, pe), prev_label))
     pmap = {x["coordinator"]["id"]: x for x in prev["items"]}
     items = cur["items"]
@@ -4744,11 +5047,7 @@ WD_SHORT = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"]
 async def attendance_stats(period: str) -> dict:
     """Butun maktab: davomat foizi, sababli/sababsiz, belgilash intizomi, kunlik dinamika, hafta kunlari,
     sinflar jadvali, ko'p qoldirganlar va koordinatorlar intizomi."""
-    if period == "year":
-        t = now_local().date()
-        start, end, label = school_year_start(t), t, f"O‘quv yili, {_uz_day(school_year_start(t))}dan"
-    else:
-        start, end, _w, label = await period_range(period if period in ("day", "week", "month") else "week")
+    start, end, label = await rep_range(period, "week")
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     coords = {r["group_id"]: r for r in await db.fetch("SELECT group_id, user_id, name FROM coordinators") if r["group_id"] in groups}
     kids = {}
@@ -4857,10 +5156,7 @@ async def reading_stats(period: str, _raw: dict = None) -> dict:
     """Butun maktab: o'qilgan betlar, o'quvchi boshiga o'rtacha, kitobxonlar ulushi, tugatilgan kitoblar,
     kunlik dinamika, sinflar jadvali, eng faol kitobxonlar va eng ko'p o'qilayotgan kitoblar."""
     t = now_local().date()
-    if period == "year":
-        start, end, label = school_year_start(t), t, f"O‘quv yili, {_uz_day(school_year_start(t))}dan"
-    else:
-        start, end, _w, label = await period_range(period if period in ("day", "week", "month") else "week")
+    start, end, label = await rep_range(period, "week")
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     _cr = await db.fetch("SELECT group_id, user_id, name FROM coordinators")
     coords = {r["group_id"]: r["name"] for r in _cr}
@@ -4928,12 +5224,13 @@ async def reading_stats(period: str, _raw: dict = None) -> dict:
                    "days": days_kid.get(cid, 0), "finished": fin_kid.get(cid, 0)} for cid, pg_ in pages_kid.items()),
                  key=lambda x: (-x["pages"], -x["finished"], x["name"]))[:15]
     pop: dict = {}
+    cat = await book_catalog()                   # imlo xatolari bilan yozilganlar bitta kitobga yig'iladi
     for b in finished + reading_now:
-        key = " ".join(str(b["title"]).split()).lower()
-        x = pop.setdefault(key, {"title": " ".join(str(b["title"]).split()), "author": b["author"] or "", "readers": 0, "finished": 0})
+        ct, ca = canon_of(cat, b["title"], b["author"])
+        x = pop.setdefault(_bk_key(ct), {"title": ct, "author": ca or "", "readers": 0, "finished": 0})
         x["readers"] += 1
     for b in finished:
-        pop[" ".join(str(b["title"]).split()).lower()]["finished"] += 1
+        pop[_bk_key(canon_of(cat, b["title"], b["author"])[0])]["finished"] += 1
     popular = sorted(pop.values(), key=lambda x: (-x["readers"], -x["finished"], x["title"]))[:10]
     recent = [{"title": b["title"], "author": b["author"] or "", "name": kids[b["child_id"]]["name"],
                "group": groups[kids[b["child_id"]]["group_id"]], "finished": b["finished"]}
@@ -5650,7 +5947,7 @@ async def api_contest_save(request: web.Request):
 QUIZ_KINDS = {"single": "Bitta to‘g‘ri javob", "multi": "Bir nechta to‘g‘ri javob", "tf": "To‘g‘ri yoki noto‘g‘ri",
               "text": "Qisqa yozma javob", "blank": "Bo‘sh joyni to‘ldirish", "number": "Raqamli javob",
               "order": "Tartib bilan joylashtirish", "match": "Juftlash"}
-QUIZ_CERT_SEND = False        # botdan sertifikat yuborish — xabar matni tasdiqlangach yoqiladi
+QUIZ_CERT_SEND = True         # botdan sertifikat yuborish (matn tasdiqlangan)
 QUIZ_MAX_Q = 60
 
 
@@ -6380,7 +6677,7 @@ async def build_report_excel(parts: list, period: str) -> bytes:
                 ", ".join(f"{x['name']} ({x['cls']}, {x['value']})" for x in t["leaders"]) or "—"] for t in d["tasks"]],
               [5, 30, 12, 11, 30, 22, 60], pct_cols=(2,), rate_col=2, wrap_cols=(4, 6))
     if "coord" in parts:
-        r = await coord_rating_pro(period if period in ("week", "month") else "month")
+        r = await coord_rating_pro(period if period in ("week", "month") or is_range(period) else "month")
         P_ = r["pro"]
         summary.append(("Koordinatorlar reytingi", f"{r['label']}: o‘rtacha ball {P_['avg']['score'] if P_['avg']['score'] is not None else '—'}, "
                         f"mediana {P_['median'] if P_['median'] is not None else '—'}, eng yuqori {P_['max'] if P_['max'] is not None else '—'}, "
@@ -6463,7 +6760,7 @@ async def build_report_excel(parts: list, period: str) -> bytes:
               [[x["title"], x["total"], x["resolved"]] for x in f_["categories"]], [28, 9, 13])
     ws = wb.create_sheet("Xulosa", 0)
     ws["A1"] = f"{SCHOOL_NAME or 'Maktab'} — hisobot"; ws["A1"].font = Font(name=F, bold=True, size=16, color="C25F00")
-    ws["A2"] = f"Davr: {PERIOD_TITLES.get(period, period)} · tayyorlandi: {stamp}"; ws["A2"].font = note_f
+    ws["A2"] = f"Davr: {period_title(period)} · tayyorlandi: {stamp}"; ws["A2"].font = note_f
     for i, (a_, b_) in enumerate(summary, 4):
         ws.cell(row=i, column=1, value=a_).font = bold_f
         ws.cell(row=i, column=2, value=b_).font = body_f
@@ -6482,14 +6779,14 @@ async def api_report_export(request: web.Request):
     parts = [p_ for p_ in (body.get("parts") or ["all"]) if p_ in REPORT_PARTS or p_ == "all"]
     if not parts or "all" in parts:
         parts = list(REPORT_PARTS)
-    period = body.get("period") if body.get("period") in PERIOD_TITLES else "month"
+    period = body.get("period") if body.get("period") in PERIOD_TITLES or parse_range(body.get("period")) else "month"
     data = await build_report_excel(parts, period)
     name = "Toliq_hisobot" if len(parts) > 1 else re.sub(r"[^0-9A-Za-z]+", "_", REPORT_PARTS[parts[0]].replace("‘", ""))
-    fname = f"{name}_{period}_{now_local().strftime('%Y-%m-%d')}.xlsx"
+    fname = f"{name}_{period.replace('..', '_')}_{now_local().strftime('%Y-%m-%d')}.xlsx"
     try:
         await request.app["bot"].send_document(
             request["user"].id, BufferedInputFile(data, filename=fname),
-            caption=f"📊 {', '.join(REPORT_PARTS[p_] for p_ in parts)} — {PERIOD_TITLES[period].lower()} ({now_local().strftime('%d.%m.%Y')})")
+            caption=f"📊 {', '.join(REPORT_PARTS[p_] for p_ in parts)} — {period_title(period) if is_range(period) else PERIOD_TITLES[period].lower()} ({now_local().strftime('%d.%m.%Y')})")
     except Exception:
         logging.exception("Hisobot Excelini yuborib bo'lmadi")
         raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
@@ -6519,7 +6816,7 @@ BACKUP_SHEETS = {
     "rec_votes": "Tavsiya ovozlari", "rec_comments": "Tavsiya fikrlari", "contests": "Musobaqalar",
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
-    "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar",
+    "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
     "todos": "Eslatmalar", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
 }
 
@@ -7953,6 +8250,143 @@ async def send_birthdays(bot: Bot, today_d):
         await db.mark_job("bday", 0, day)
 
 
+# ---------------------------- Tug'ilgan kunlar va muhim sanalar ----------------------------
+# Har yili takrorlanadigan umumiy sanalar (oy, kun, nomi). Maktab o'z sanalarini qo'shadi (key_dates).
+NATIONAL_DATES = [
+    (1, 14, "Vatan himoyachilari kuni"), (2, 9, "Alisher Navoiy tavallud kuni"), (2, 14, "Zahiriddin Muhammad Bobur tavallud kuni"),
+    (3, 8, "Xalqaro xotin-qizlar kuni"), (3, 21, "Navro‘z bayrami"), (4, 9, "Amir Temur tavallud kuni"),
+    (5, 9, "Xotira va qadrlash kuni"), (6, 1, "Xalqaro bolalarni himoya qilish kuni"), (8, 31, "Qatag‘on qurbonlarini yod etish kuni"),
+    (9, 1, "Mustaqillik kuni · Bilimlar kuni"), (10, 1, "O‘qituvchi va murabbiylar kuni"), (10, 21, "O‘zbek tili bayrami kuni"),
+    (11, 18, "Davlat bayrog‘i qabul qilingan kun"), (12, 8, "Konstitutsiya kuni")]
+
+
+def _next_on(month: int, day: int, t) -> "date":
+    """Shu oy-kunning bugundan boshlab eng yaqin sanasi (29-fevral kabisa bo'lmagan yilda 28-fevral)."""
+    for y in (t.year, t.year + 1):
+        dd = 28 if (month, day) == (2, 29) and not calendar.isleap(y) else day
+        d = datetime(y, month, dd).date()
+        if d >= t:
+            return d
+    return d
+
+
+def _parse_keyday(v) -> str:
+    """'YYYY-MM-DD' — bir martalik, 'MM-DD' — har yili."""
+    v = str(v or "").strip()
+    for fmt, out in (("%Y-%m-%d", "%Y-%m-%d"), ("%m-%d", "%m-%d")):
+        try:
+            d = datetime.strptime(v if fmt != "%m-%d" else "2000-" + v, "%Y-%m-%d" if fmt == "%m-%d" else fmt)
+            return d.strftime(out)
+        except ValueError:
+            continue
+    raise ApiError("Sanani tanlang.")
+
+
+async def _dates_scope(request):
+    """(gids | None — butun maktab, can_add_school, editable_gids)"""
+    uid = request["user"].id
+    editable = {g["id"] for g in await teacher_groups(request.app["bot"], uid)}
+    q = request.query.get("group_id")
+    if q not in (None, "", "all"):
+        gid = _int(q, "sinf")
+        if gid not in editable | {g["id"] for g in await view_groups(request.app["bot"], uid)}:
+            raise ApiError("Bu sinf sanalarini ko‘rish uchun huquq yo‘q.", 403)
+        return [gid], editable
+    if not (is_director(uid) or is_viewer(uid)):
+        raise ApiError("Sinfni tanlang.", 400)
+    return None, editable
+
+
+async def api_dates_get(request: web.Request):
+    uid = request["user"].id
+    gids, editable = await _dates_scope(request)
+    t = now_local().date()
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    all_g = list(titles) if gids is None else gids
+    items, missing = [], []
+    if all_g:
+        marks = ",".join("?" * len(all_g))
+        for r in await db.fetch(f"SELECT id, name, group_id, birthday FROM children WHERE group_id IN ({marks}) ORDER BY name", *all_g):
+            if not r["birthday"]:
+                missing.append({"id": r["id"], "name": r["name"], "group": titles.get(r["group_id"], "")})
+                continue
+            try:
+                b = datetime.strptime(str(r["birthday"])[:10], "%Y-%m-%d").date()
+            except ValueError:
+                continue
+            d = _next_on(b.month, b.day, t)
+            items.append({"kind": "child", "id": r["id"], "title": r["name"], "date": d.isoformat(), "when": (d - t).days,
+                          "age": d.year - b.year, "group": titles.get(r["group_id"], ""), "group_id": r["group_id"]})
+        coords = await db.fetch(f"SELECT group_id, user_id, name FROM coordinators WHERE group_id IN ({marks})", *all_g)
+        staff_bd = {r["user_id"]: r["birthday"] for r in await db.fetch("SELECT user_id, birthday FROM staff_birthdays")}
+        seen = set()
+        for c in coords:
+            bd = staff_bd.get(c["user_id"])
+            if not bd or c["user_id"] in seen:
+                continue
+            seen.add(c["user_id"])
+            b = datetime.strptime(str(bd)[:10], "%Y-%m-%d").date()
+            d = _next_on(b.month, b.day, t)
+            items.append({"kind": "staff", "id": c["user_id"], "title": NAMES.get(c["user_id"]) or c["name"] or "Koordinator",
+                          "date": d.isoformat(), "when": (d - t).days, "group": titles.get(c["group_id"], "")})
+    for m, dd, title in NATIONAL_DATES:
+        d = _next_on(m, dd, t)
+        items.append({"kind": "national", "title": title, "date": d.isoformat(), "when": (d - t).days})
+    rows = await db.fetch("SELECT * FROM key_dates" + ("" if gids is None else
+                          f" WHERE group_id IS NULL OR group_id IN ({','.join('?' * len(gids))})"), *([] if gids is None else gids))
+    for r in rows:
+        if len(r["day"]) == 5:
+            mm, dd = map(int, r["day"].split("-")); d = _next_on(mm, dd, t); yearly = True
+        else:
+            d = datetime.strptime(r["day"], "%Y-%m-%d").date(); yearly = False
+            if d < t:
+                continue
+        items.append({"kind": "date", "id": r["id"], "title": r["title"], "date": d.isoformat(), "when": (d - t).days, "yearly": yearly,
+                      "group": titles.get(r["group_id"], "") if r["group_id"] is not None else "Butun maktab",
+                      "can_edit": is_director(uid) or (r["group_id"] is not None and r["group_id"] in editable)})
+    for h in _holiday_ranges(t.isoformat()):
+        d = datetime.strptime(h["from"], "%Y-%m-%d").date()
+        if d >= t:
+            items.append({"kind": "holiday", "title": h["title"], "date": h["from"], "to": h["to"], "days": h["days"], "when": (d - t).days})
+    order = {"child": 0, "staff": 1, "date": 2, "holiday": 3, "national": 4}
+    items.sort(key=lambda x: (x["when"], order[x["kind"]], x["title"]))
+    can_add = is_director(uid) or bool(gids and gids[0] in editable)
+    return web.json_response({"items": items, "missing": missing, "today": t.isoformat(), "can_add": can_add,
+                              "can_school": is_director(uid), "can_bday": bool(gids and gids[0] in editable) or is_director(uid)})
+
+
+async def api_dates_save(request: web.Request):
+    """{title, day: 'YYYY-MM-DD' | 'MM-DD' (har yili), group_id | null} yoki {id, delete: true}"""
+    uid = request["user"].id
+    body = await request.json()
+    editable = {g["id"] for g in await teacher_groups(request.app["bot"], uid)}
+    if body.get("id"):
+        r = await db.fetchrow("SELECT * FROM key_dates WHERE id=?", _int(body["id"]))
+        if not r:
+            raise ApiError("Sana topilmadi.", 404)
+        if not (is_director(uid) or (r["group_id"] is not None and r["group_id"] in editable)):
+            raise ApiError("Bu sanani o‘zgartira olmaysiz.", 403)
+        if body.get("delete"):
+            await db.execute("DELETE FROM key_dates WHERE id=?", r["id"])
+            return web.json_response({"ok": True})
+    gid = body.get("group_id")
+    gid = None if gid in (None, "", "all") else _int(gid, "sinf")
+    if gid is None and not is_director(uid):
+        raise ApiError("Butun maktab uchun sanani faqat bosh koordinator kiritadi.", 403)
+    if gid is not None and not (is_director(uid) or gid in editable):
+        raise ApiError("Faqat o‘z sinfingiz uchun sana kiritasiz.", 403)
+    title = " ".join(str(body.get("title") or "").split())[:120]
+    if len(title) < 3:
+        raise ApiError("Sana nomini yozing.")
+    day = _parse_keyday(body.get("day"))
+    if body.get("id"):
+        await db.execute("UPDATE key_dates SET group_id=?, day=?, title=? WHERE id=?", gid, day, title, _int(body["id"]))
+        return web.json_response({"ok": True, "id": _int(body["id"])})
+    row = await db.insert_returning("INSERT INTO key_dates(group_id, day, title, created_by, created_at) VALUES(?, ?, ?, ?, ?) RETURNING id",
+                                    gid, day, title, uid, now_local().strftime("%Y-%m-%d %H:%M"))
+    return web.json_response({"ok": True, "id": row["id"]})
+
+
 async def api_staff_birthday(request: web.Request):
     """Bosh koordinator: koordinatorning tug'ilgan sanasi ({user_id, birthday: "YYYY-MM-DD" yoki ""})."""
     if not is_director(request["user"].id):
@@ -8212,7 +8646,7 @@ async def child_forecast(cid: int, gid) -> dict:
 
 
 # ---------------------------- 👋 Shaxsiy turtki: koordinator → yubormagan bolaning ota-onasiga ----------------------------
-NUDGE_ON = False            # xabar matni tasdiqlangach yoqiladi
+NUDGE_ON = True             # turtki xabari (matn tasdiqlangan)
 NUDGE_COORD_DAY = 40        # bir koordinator kuniga ko'pi bilan
 _nudge_cnt: dict = {}       # (uid, kun) -> soni
 
@@ -9249,6 +9683,10 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/viewers", api_viewers_set)
     app.router.add_get("/api/coordinators", api_coord_list)
     app.router.add_post("/api/staff/birthday", api_staff_birthday)
+    app.router.add_get("/api/dates", api_dates_get)
+    app.router.add_get("/api/books/catalog", api_books_catalog)
+    app.router.add_post("/api/books/merge", api_books_merge)
+    app.router.add_post("/api/dates", api_dates_save)
     app.router.add_post("/api/qr", api_qr)
     app.router.add_get("/api/todos", api_todos_get)
     app.router.add_get("/api/essays", api_essays_get)

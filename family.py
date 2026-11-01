@@ -1034,7 +1034,7 @@ async def _save_nav(uid, nav):
 
 
 # ---------------------------- Sherikka turtki (👋 Eslatib qo'y) ----------------------------
-NUDGE_ON = False          # xabar matni tasdiqlangach yoqiladi
+NUDGE_ON = True             # turtki xabari (matn tasdiqlangan)
 NUDGE_DAY_MAX = 5         # bir kishi kuniga ko'pi bilan
 NUDGE_GAP_MIN = 120       # bitta narsaga takroriy turtki oralig'i, daqiqa
 
@@ -1137,8 +1137,24 @@ async def f_reminders_save(request, body):
     return {"ok": True}
 
 
+_PAGE_CACHE: dict = {}
+
+
 async def page(request):
-    return web.FileResponse(WEBAPP, headers={"Cache-Control": "no-cache"})
+    """Ilova sahifasi gzip bilan siqib yuboriladi; fayl o'zgarsa kesh yangilanadi, ETag bilan 304."""
+    import gzip
+    st = WEBAPP.stat()
+    key = (st.st_mtime_ns, st.st_size)
+    if _PAGE_CACHE.get("key") != key:
+        raw = WEBAPP.read_bytes()
+        _PAGE_CACHE.update(key=key, raw=raw, gz=gzip.compress(raw, 9), etag=f'"{st.st_mtime_ns:x}-{st.st_size:x}"')
+    headers = {"Cache-Control": "no-cache", "ETag": _PAGE_CACHE["etag"], "Vary": "Accept-Encoding"}
+    if _PAGE_CACHE["etag"] in request.headers.get("If-None-Match", ""):
+        return web.Response(status=304, headers=headers)
+    if "gzip" in request.headers.get("Accept-Encoding", "").lower():
+        headers["Content-Encoding"] = "gzip"
+        return web.Response(body=_PAGE_CACHE["gz"], content_type="text/html", charset="utf-8", headers=headers)
+    return web.Response(body=_PAGE_CACHE["raw"], content_type="text/html", charset="utf-8", headers=headers)
 
 
 
