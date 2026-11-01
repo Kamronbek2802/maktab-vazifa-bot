@@ -350,7 +350,9 @@ nav.six button svg{width:22px;height:22px}
 .extra input[type=time]{border:1px solid var(--mist);background:var(--paper);border-radius:var(--radius-s);padding:6px 10px;font-weight:600}
 .bkx{flex-direction:column;align-items:stretch;gap:8px}.bkxh{font-weight:600;font-size:14.5px}.bkx input:not([data-bp]){padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--paper);color:var(--ink);font:inherit;width:100%;box-sizing:border-box}
 .bkxr{display:flex;align-items:center;justify-content:space-between;gap:10px}.bkxr label{flex:1;min-width:0;font-size:14px;color:var(--ink-2)}.bkxr label small{color:var(--ink-3)}.bkxr #nbP{width:120px!important;flex:none}.bkx input.brin{width:84px!important;flex:none;padding:8px 10px;border:1px solid var(--mist);border-radius:var(--radius-s);background:var(--paper);text-align:center;font-weight:700;font-size:16px;color:var(--ink)}.brin:disabled{opacity:.7;background:var(--sheet)}
-.bkxr label small{display:block;font-size:12px}.bkxd{font-size:12.5px;margin:-4px 0 4px;text-align:right}
+.bkxr label small{display:block;font-size:12px}
+.bkxr > label{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.bkxr > .step{flex:none}
+.bkx .bkxr > input[data-bt],.bkx .bkxr > #nbP{flex:none;width:104px!important;margin:0}.bkxd{font-size:12.5px;margin:-4px 0 4px;text-align:right}
 .bkxt{text-align:right;font-size:14px;color:var(--ink-2)}
 .step{display:inline-flex;align-items:center;border:1px solid var(--mist);border-radius:var(--radius-s);background:var(--paper)}
 .step button{width:36px;height:34px;font-size:18px;color:var(--ink-2)}
@@ -707,6 +709,8 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .ctn{display:flex;align-items:center;gap:8px;min-width:0;flex:1}.ctn > :last-child{min-width:0;overflow-wrap:anywhere}.ctpl{flex:none;width:24px;text-align:center;font-weight:700;color:var(--ink-3)}.ctv{white-space:nowrap;flex:none}
 .ctbar{position:relative;height:9px;border-radius:6px;background:var(--sheet);margin:7px 0 5px;overflow:visible}.ctbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#FFB15C,var(--saffron));transition:width .8s}
 .ctbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#2E7D32;border-radius:1px}
+.ctbtn{padding:11px 14px;border-radius:12px;font-weight:600;font-size:14.5px;white-space:nowrap}
+.ctnm summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:8px}.cthelp{margin-top:10px;padding:10px 12px;border-radius:12px;background:#EEF7EE;border:1px solid #BFDDBF}.cthelp select{margin:0}.cthelp .ctrow > :first-child{flex:1}
 .ctform label{display:block;font-size:13px;color:var(--ink-3);margin-top:8px}.ctform input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--mist);border-radius:var(--radius-s);background:var(--paper);color:var(--ink);font:inherit;margin-top:3px}
 /* matn ustma-ust chiqmasligi uchun (tor ekranlar) */
 .kidrow{flex-wrap:wrap}.kidnm{flex:1 1 150px;min-width:0}.kidnm .name,.kidnm .grp{overflow-wrap:anywhere}.kbtns{display:flex;gap:6px;align-items:center;margin-left:auto;flex:none}
@@ -1201,14 +1205,14 @@ function bookExtra(r, dis){
   if (r.simpleBook) return `<div class="extra"><label>O‘qilgan bet</label>${bkStep("new", r.pages, dis, "O‘qilgan bet")}</div>`;     // koordinator tuzatishi
   if (!L.length) return `<div class="extra bkx"><div class="bkxh">📖 Qaysi kitobni o‘qiyapti? <b class="rt">*</b></div>
       <input id="nbT" maxlength="120" placeholder="Kitob nomi" ${dis} autocomplete="off"><input id="nbA" maxlength="80" placeholder="Muallif" ${dis} autocomplete="off">
-      <div class="bkxr"><label for="nbP">Kitob necha bet? <b class="rt">*</b></label><input id="nbP" inputmode="numeric" maxlength="4" placeholder="masalan 240" ${dis}></div>
+      <div class="bkxr"><label for="nbP">Kitob necha bet? <b class="rt">*</b></label><input id="nbP" inputmode="numeric" maxlength="4" placeholder="240" ${dis}></div>
       <div class="bkxr"><label>Bugun qaysi betga yetdi? <b class="rt">*</b></label>${bkStep("new", r.pages, dis, "Bugun qaysi betga yetdi")}</div>
       <p class="tnote" style="margin:0">Kamida ${BOOK_MIN} bet o‘qisa — vazifa bajarilgan hisoblanadi. Kitob «Kitob» bo‘limidagi javonga qo‘shiladi, keyingi kunlari faqat qaysi betga yetgani yoziladi.</p></div>`;
   return `<div class="extra bkx"><div class="bkxh">📖 Bugun qaysi betga yetdi?</div>${L.map(b => { const lk = b.locked && !r.admin, v = (r.book_reached || {})[b.id];
       return `<div class="bkxr"><label><b>${esc(b.title)}</b><small>oldin: ${b.base ? `${b.base}-bet` : "boshlanmagan"}${b.pages ? ` · ${b.pages} betlik` : ""}</small></label>
         <input class="brin" data-br="${b.id}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" ${dis} ${lk ? "disabled" : ""} value="${v || ""}" placeholder="${b.base + 1}+" aria-label="${esc(b.title)} — qaysi betga yetdi"></div>
       <div class="bkxd" data-brd="${b.id}">${brNote(b, v, lk)}</div>`; }).join("")}${L.map(b =>
-      !b.pages ? `<div class="bkxr bkxs"><label>«${esc(b.title)}» necha bet? <b class="rt">*</b></label><input data-bt="${b.id}" inputmode="numeric" maxlength="4" placeholder="masalan 240" ${dis} value="${(r.book_totals || {})[b.id] || ""}"></div>` : "").join("")}
+      !b.pages ? `<div class="bkxr bkxs"><label>«${esc(b.title)}» necha bet? <b class="rt">*</b></label><input data-bt="${b.id}" inputmode="numeric" maxlength="4" placeholder="240" ${dis} value="${(r.book_totals || {})[b.id] || ""}"></div>` : "").join("")}
     <div class="bkxt">${L.length > 1 ? `Jami: <b id="bkTot">${r.pages || 0}</b> bet · ` : ""}<span class="${(r.pages || 0) >= BOOK_MIN ? "gt" : ""}" id="bkMin">kamida ${BOOK_MIN} bet — vazifa bajarildi</span></div></div>`;
 }
 function taskListHtml(r, locked){
@@ -1559,33 +1563,49 @@ async function contestInto(box, manage){
   const form = can && free ? `<section class="tcard ctform"><b>🚀 Yangi musobaqani boshlash</b>
       <label>Nomi</label><input id="ctT" maxlength="80" value="${esc(`${MONTHS[+S.me.today.slice(5, 7)]} kitobxonlik musobaqasi`)}">
       <div class="two2"><label>Boshlanishi<input id="ctS" type="date" value="${S.me.today}"></label><label>Tugashi<input id="ctE" type="date" value="${(() => { const [y, m] = S.me.today.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); })()}"></label></div>
-      <label>Maqsad — har bir o‘quvchi necha bet o‘qisin?</label><input id="ctG" inputmode="numeric" maxlength="5" value="300">
+      <label>Me’yor — har bir o‘quvchi necha bet o‘qisin?</label><input id="ctG" inputmode="numeric" maxlength="5" value="300">
+      <details class="ctnm"><summary>Sinflarga alohida me’yor (ixtiyoriy)</summary><p class="tnote" style="margin:4px 0">Bo‘sh qoldirilsa — yuqoridagi umumiy me’yor. Masalan kichik sinflarga kamroq.</p><div id="ctNorms"><p class="tnote">Yuklanmoqda…</p></div></details>
       <label>Izoh / sovrin (ixtiyoriy)</label><input id="ctN" maxlength="300" placeholder="masalan: g‘olib sinfga kitoblar to‘plami">
-      <p class="tnote" style="margin:6px 0">Sinflar o‘quvchi boshiga o‘rtacha bet bo‘yicha bellashadi (0-sinflar qatnashmaydi). Betlar kundalik «Kitob o‘qish» natijasidan olinadi.</p>
-      <button class="hwsave" id="ctStart" style="width:100%">🏁 Startni berish</button></section>` : "";
+      <p class="tnote" style="margin:6px 0">Har bir o‘quvchi o‘z me’yorini bajaradi. Sinf natijasi — o‘quvchilar me’yorini bajarish foizining o‘rtachasi (me’yordan ortig‘i hisobga kirmaydi), shuning uchun sinflardagi bolalar soni har xil bo‘lsa ham adolatli va har bir bola muhim. Me’yordan ortiq o‘qigan bola ortda qolgan sinfdoshiga yordam beradi: 10 bet = 1 bet. Betlar kundalik «Kitob o‘qish» natijasidan olinadi, 0-sinflar qatnashmaydi.</p>
+      <button class="hwsave ctbtn" id="ctStart" style="width:100%">🏁 Startni berish</button></section>` : "";
   if (!c) { box.innerHTML = form || `<div class="empty"><b>Hozircha musobaqa yo‘q</b>Bosh koordinator start berganda shu yerda ko‘rinadi.</div>`; bindCt(); return; }
   const me = c.me, mx = Math.max(1, ...c.classes.map(x => x.avg), c.target);
   box.innerHTML = `${form}<section class="tcard cthead"><div class="cttop"><span class="ctst ${c.state}">${CT_ST[c.state][0]} ${CT_ST[c.state][1]}</span><span class="tnote">${fmtD(c.start)} – ${fmtD(c.end)}</span></div>
       <h3 class="ctttl">${esc(c.title)}</h3>
-      <div class="ctkpi"><div><b>${nf(c.target)}</b><span>bet — maqsad</span></div><div><b>${c.state === "live" ? c.days_left : c.state === "soon" ? c.starts_in : 0}</b><span>${c.state === "soon" ? "kundan keyin start" : "kun qoldi"}</span></div><div><b>${c.reached_total}/${c.pupils_total}</b><span>maqsadga yetdi</span></div></div>
+      <div class="ctkpi"><div><b>${nf(c.target)}</b><span>bet — har bola me’yori${Object.keys(c.norms || {}).length ? " (asosiy)" : ""}</span></div><div><b>${c.state === "live" ? c.days_left : c.state === "soon" ? c.starts_in : 0}</b><span>${c.state === "soon" ? "kundan keyin start" : "kun qoldi"}</span></div><div><b>${c.reached_total}/${c.pupils_total}</b><span>maqsadga yetdi</span></div></div>
       ${c.note ? `<p class="tnote" style="margin:8px 0 0">🎁 ${esc(c.note)}</p>` : ""}
       ${c.winner ? `<div class="ctwin">🏆 G‘olib: <b>${esc(c.winner.title)}</b> — o‘quvchi boshiga ${nf(c.winner.avg)} bet</div>` : ""}
-      ${can && !free ? `<div class="hwrow" style="margin-top:10px"><button class="hwdel" id="ctStop">⏹ Musobaqani yakunlash</button></div>` : ""}
+      ${can && !free ? `<details class="ctnm" style="margin-top:10px"><summary>Sinf me’yorlarini o‘zgartirish</summary><div id="ctNorms"><p class="tnote">Yuklanmoqda…</p></div><button class="hwsave ctbtn" id="ctNormSave" style="width:100%;margin-top:8px">Me’yorlarni saqlash</button></details>
+        <div class="hwrow" style="margin-top:10px"><button class="hwdel" id="ctStop">⏹ Musobaqani yakunlash</button></div>` : ""}
       ${can ? `<button class="linkbtn danger" id="ctDel" style="margin-top:6px">🗑 O‘chirish</button>` : ""}</section>
-    ${me && c.state !== "soon" ? `<section class="tcard ctmy"><b>👦 ${esc(me.name)}</b><div class="meter" style="margin:8px 0 4px"><i style="width:${me.pct}%"></i></div>
-      <div class="ctrow"><span>${nf(me.pages)} / ${nf(c.target)} bet · ${me.pct}%</span><span>${me.left ? `yana ${nf(me.left)} bet` : "✅ Maqsadga yetdi!"}</span></div>
-      ${me.place ? `<div class="tnote">Maktabda ${me.place}-o‘rin</div>` : ""}</section>` : ""}
-    ${c.state !== "soon" ? `<h2>Sinflar <small class="h2s">o‘quvchi boshiga o‘rtacha bet</small></h2>
-    <section class="tcard ctcls">${c.classes.map(x => `<div class="ctc${x.mine ? " mine" : ""}">
-        <div class="ctrow"><span class="ctn"><span class="ctpl">${x.place <= 3 && x.avg ? MEDAL[x.place - 1] : x.place}</span><b>${esc(x.title)}</b></span><span class="ctv"><b>${nf(x.avg)}</b> bet</span></div>
-        <div class="ctbar"><i style="width:${Math.round(x.avg * 100 / mx)}%"></i><u style="left:${Math.min(100, c.target * 100 / mx)}%"></u></div>
-        <div class="ctrow tnote"><span>${x.children} o‘quvchi · ${nf(x.pages)} bet</span><span>${x.reached} ta maqsadga yetdi</span></div></div>`).join("") || `<p class="tnote">Hali sinflar yo‘q.</p>`}</section>
+    ${me && c.state !== "soon" ? `<section class="tcard ctmy"><b>👦 ${esc(me.name)}</b> <span class="tnote">— me’yori ${nf(me.norm)} bet</span><div class="meter" style="margin:8px 0 4px"><i style="width:${me.pct}%"></i></div>
+      <div class="ctrow"><span>${nf(me.eff)} / ${nf(me.norm)} bet · ${me.pct}%</span><span>${me.left ? `yana ${nf(me.left)} bet` : "✅ Me’yor bajarildi!"}</span></div>
+      <div class="tnote">O‘zi o‘qidi: ${nf(me.pages)} bet${me.got ? ` · sinfdoshlari yordami: <b>+${me.got} bet</b>` : ""}${me.gave ? ` · yordamga berdi: ${nf(me.gave)} bet` : ""}${me.place ? ` · maktabda ${me.place}-o‘rin` : ""}</div>
+      ${me.surplus ? `<div class="cthelp"><b>🤝 Me’yordan ortiq: ${nf(me.surplus)} bet</b>
+        ${me.can_help ? `<p class="tnote" style="margin:4px 0 6px">Ortda qolayotgan sinfdoshga yordam bering: har ${c.help_rate} bet = unga 1 bet.</p>
+          <select id="hTo">${me.lagging.map(x => `<option value="${x.id}">${esc(x.name)} — yana ${x.left} bet kerak</option>`).join("")}</select>
+          <div class="ctrow" style="margin-top:6px;align-items:center"><span><select id="hPg">${Array.from({ length:Math.min(20, Math.floor(me.surplus / c.help_rate)) }, (_, i) => (i + 1) * c.help_rate).map(n => `<option value="${n}">${n} bet → +${n / c.help_rate} bet</option>`).join("")}</select></span>
+          <button class="hwsave ctbtn" id="hGo">🤝 Yordam berish</button></div>` : `<p class="tnote" style="margin:4px 0 0">${c.state === "live" ? (me.surplus < c.help_rate ? `Yordam uchun kamida ${c.help_rate} bet ortiqcha kerak.` : "Sinfda hamma me’yorini bajargan 👏") : ""}</p>`}</div>` : ""}</section>` : ""}
+    ${c.state !== "soon" ? `<h2>Sinflar <small class="h2s">me’yor bajarilishi</small></h2>
+    <section class="tcard ctcls"><p class="tnote" style="margin:0 0 4px">Foiz — sinfdagi har bir o‘quvchi me’yorini necha foiz bajargani o‘rtachasi.</p>${c.classes.map(x => `<div class="ctc${x.mine ? " mine" : ""}">
+        <div class="ctrow"><span class="ctn"><span class="ctpl">${x.place <= 3 && x.pct ? MEDAL[x.place - 1] : x.place}</span><b>${esc(x.title)}</b></span><span class="ctv"><b>${x.pct}%</b></span></div>
+        <div class="ctbar"><i style="width:${x.pct}%"></i></div>
+        <div class="ctrow tnote"><span>${x.children} o‘quvchi × ${nf(x.norm)} = ${nf(x.class_norm)} bet me’yor</span><span>${x.reached}/${x.children} bajardi</span></div>
+        <div class="tnote">O‘qildi ${nf(x.pages)} bet · o‘rtacha ${nf(x.avg)}${x.helped ? ` · 🤝 yordam +${x.helped}` : ""}</div></div>`).join("") || `<p class="tnote">Hali sinflar yo‘q.</p>`}</section>
+    ${(c.helps || []).length ? `<h2>🤝 Yordamlar</h2><section class="tcard">${c.helps.map(h => `<div class="arow2"><span>${esc(h.from)} → <b>${esc(h.to)}</b></span><span class="tnote">${h.pages} bet → +${h.credit}</span></div>`).join("")}</section>` : ""}
     ${c.top.length ? `<h2>Eng faol kitobxonlar</h2><section class="tcard">${c.top.map((p, i) => `<div class="arow2 rdk" data-rd="${p.id}"><span class="ctn"><span class="ctpl">${i < 3 ? MEDAL[i] : i + 1}</span><span>${esc(p.name)} <small class="tnote">${esc(p.cls)}</small></span></span><b class="ctv">${nf(p.pages)} bet</b></div>`).join("")}</section>` : ""}` : ""}
     ${d.past.length ? `<h2>Oldingi musobaqalar</h2><section class="tcard">${d.past.map(p => `<div class="arow2"><span>${esc(p.title)} <small class="tnote">${fmtD(p.start)} – ${fmtD(p.end)}</small></span><span class="tnote">${p.winner ? `🏆 ${esc(p.winner)}` : "—"}</span></div>`).join("")}</section>` : ""}`;
   bindCt();
   function bindCt(){
-    const go = async body => { try { await api("/api/contest", { method:"POST", body }); haptic("medium"); toast(body.stop ? "Musobaqa yakunlandi" : body.delete ? "O‘chirildi" : "🏁 Start berildi!"); contestInto(box, manage); } catch(e){ toast(e.message); } };
-    if ($("#ctStart")) $("#ctStart").onclick = () => go({ title:$("#ctT").value, start:$("#ctS").value, end:$("#ctE").value, target:$("#ctG").value, note:$("#ctN").value });
+    const go = async body => { try { await api("/api/contest", { method:"POST", body }); haptic("medium"); toast(body.stop ? "Musobaqa yakunlandi" : body.delete ? "O‘chirildi" : body.norms && body.id ? "Me’yorlar saqlandi" : "🏁 Start berildi!"); contestInto(box, manage); } catch(e){ toast(e.message); } };
+    const norms = () => Object.fromEntries([...box.querySelectorAll("[data-nm]")].map(x => [x.dataset.nm, x.value.trim()]).filter(([, v]) => v));
+    if ($("#ctStart")) $("#ctStart").onclick = () => go({ title:$("#ctT").value, start:$("#ctS").value, end:$("#ctE").value, target:$("#ctG").value, note:$("#ctN").value, norms:norms() });
+    if ($("#ctNorms")) (async () => { const gs = byTitle((S.me.teacher_groups || []).filter(g => g.kind !== "zero")); const cur = (c && c.norms) || {};
+      $("#ctNorms").innerHTML = gs.map(g => `<div class="ctrow" style="align-items:center;margin-top:6px"><span>${esc(g.title)}</span><input data-nm="${g.id}" inputmode="numeric" maxlength="5" value="${cur[g.id] || ""}" placeholder="${c ? c.target : "umumiy"}" style="width:90px;flex:none;padding:7px 9px;border:1px solid var(--mist);border-radius:8px;background:var(--paper)"></div>`).join("") || `<p class="tnote">Sinflar yo‘q.</p>`; })();
+    if ($("#ctNormSave")) $("#ctNormSave").onclick = () => go({ id:c.id, norms:norms() });
+    if ($("#hGo")) $("#hGo").onclick = async () => { const to = $("#hTo"), pg = +$("#hPg").value, nm = to.options[to.selectedIndex].text.split(" — ")[0];
+      if (!(await confirmBox(`${pg} bet ortiqchangizdan ${nm}ga +${pg / c.help_rate} bet yordam berilsinmi?`))) return;
+      try { const r = await api("/api/contest/help", { method:"POST", body:{ from_child_id:me.id, to_child_id:+to.value, pages:pg } }); haptic("medium"); toast(`🤝 ${r.to}ga +${r.credit} bet yordam berildi`); contestInto(box, manage); } catch(e){ toast(e.message); } };
     if ($("#ctStop")) $("#ctStop").onclick = async () => { if (await confirmBox("Musobaqa hozir yakunlansinmi? Natijalar shu kungacha hisoblanadi.")) go({ id:c.id, stop:true }); };
     if ($("#ctDel")) $("#ctDel").onclick = async () => { if (await confirmBox("Musobaqa butunlay o‘chirilsinmi?")) go({ id:c.id, delete:true }); };
   }
@@ -3258,13 +3278,19 @@ async function renderEssays(){
   const W0 = d.this_week, addW = n => { const x = new Date(W0 + "T00:00:00"); x.setDate(x.getDate() + 7 * n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`; };
   const zero = from === "klass" && g && g.kind === "zero";
   const groups = (S.me.teacher_groups || []).filter(x => x.kind !== "zero" && !x.ro);
+  S.esMode = S.esMode || "one";
   const form = d.can_add && !zero ? `<section class="tcard" id="esForm"><b>Yangi mavzu</b>
+      <div class="seg full" role="group" aria-label="Kiritish usuli" style="margin:8px 0 0"><button data-esm="one" aria-pressed="${S.esMode === "one"}">Bittadan</button><button data-esm="bulk" aria-pressed="${S.esMode === "bulk"}">📋 Ro‘yxat bilan</button></div>
       ${from === "school" ? `<select id="esScope" aria-label="Kimlar uchun" style="margin:8px 0 0"><option value="all">🏫 Butun maktab (barcha sinflar)</option>${byTitle(groups).map(x => `<option value="${x.id}">${esc(x.title)}</option>`).join("")}</select>` : ""}
-      <select id="esWeek" aria-label="Hafta" style="margin:8px 0 0">${[0, 1, 2, 3].map(n => `<option value="${addW(n)}">${["Shu hafta", "Keyingi hafta", "2 haftadan keyin", "3 haftadan keyin"][n]} — ${fmtD(addW(n))}dan</option>`).join("")}</select>
-      <input class="tin" id="esTitle" maxlength="200" placeholder="Mavzu, masalan: Mening sevimli kitobim" style="margin-top:8px">
+      ${S.esMode === "bulk" ? `<label class="tnote" style="display:block;margin-top:8px">1-mavzu qaysi haftaga? Qolganlari keyingi haftalarga ketma-ket taqsimlanadi (mavzusi bor hafta tashlab o‘tiladi).</label>` : ""}
+      <select id="esWeek" aria-label="Hafta" style="margin:8px 0 0">${(S.esMode === "bulk" ? [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 3]).map(n => `<option value="${addW(n)}" ${n === 0 ? "selected" : ""}>${n === -1 ? "O‘tgan hafta" : ["Shu hafta", "Keyingi hafta"][n] || `${n} haftadan keyin`} — ${fmtD(addW(n))}dan</option>`).join("")}</select>
+      ${S.esMode === "bulk" ? `<textarea class="anntext" id="esBulk" rows="7" maxlength="8000" placeholder="Har qatorda bitta mavzu:\n1. Mening ustozim\n2. Kuz manzaralari\n3. Ona yurtim — faxrim" style="margin-top:8px"></textarea>
+        <div id="esPrev" class="tnote" style="margin:4px 0 8px"></div>
+        <div class="hwrow"><button class="hwsave" id="esBulkAdd">+ Hammasini qo‘shish</button></div></section>`
+      : `<input class="tin" id="esTitle" maxlength="200" placeholder="Mavzu, masalan: Mening sevimli kitobim" style="margin-top:8px">
       <textarea class="anntext" id="esNote" rows="2" maxlength="1000" placeholder="Izoh (ixtiyoriy): hajmi, talablar, topshirish kuni" style="margin-top:8px"></textarea>
       <label class="zchk" style="margin:0 0 8px"><input type="checkbox" id="esPost" checked> Guruh${from === "school" ? "lar" : ""}ga ham e’lon qilish</label>
-      <div class="hwrow"><button class="hwsave" id="esAdd">+ Qo‘shish</button></div></section>` : (zero ? `<div class="status admin"><i>i</i><div>0-sinflarda insho yo‘q.</div></div>` : "");
+      <div class="hwrow"><button class="hwsave" id="esAdd">+ Qo‘shish</button></div></section>`}` : (zero ? `<div class="status admin"><i>i</i><div>0-sinflarda insho yo‘q.</div></div>` : "");
   const GR = Object.fromEntries((d.grades || []).map(g => [g.week, g.insho]));
   const card = x => `<section class="tcard esc ${x.when === "current" ? "cur" : ""}"><div class="toprow"><span class="ew">${x.when === "current" ? "<b style='color:#B35800'>Shu hafta</b> · " : x.when === "next" ? "<b>Kelgusi</b> · " : ""}${esc(x.week_label)}</span>
       ${x.can_edit && d.can_add ? `<button class="iconbtn" data-edel="${x.id}" aria-label="O‘chirish">✕</button>` : ""}</div>
@@ -3278,6 +3304,18 @@ async function renderEssays(){
     ${cur.length ? `<h2>Shu hafta</h2>${cur.map(card).join("")}` : `<p class="note">Shu hafta uchun mavzu hali kiritilmagan.</p>`}
     ${nxt.length ? `<h2>Kelgusi haftalar</h2>${nxt.map(card).join("")}` : ""}
     ${past.length ? `<h2>O‘tgan mavzular</h2>${past.map(card).join("")}` : ""}`;
+  $("#esb").querySelectorAll("[data-esm]").forEach(b => b.onclick = () => { S.esMode = b.dataset.esm; haptic(); renderEssays(); });
+  const bl = $("#esBulk");
+  if (bl) {
+    const lines = () => bl.value.split("\n").map(x => x.replace(/^\s*\d+\s*[.)\-–]\s*/, "").trim()).filter(x => x.length >= 3);
+    const prev = () => { const L = lines(), w = $("#esWeek").value; if (!L.length) { $("#esPrev").innerHTML = ""; return; }
+      $("#esPrev").innerHTML = L.slice(0, 40).map((t, i) => { const d = new Date(w); d.setDate(d.getDate() + 7 * i); return `${fmtD(d.toISOString().slice(0, 10))} — «${esc(t)}»`; }).join("<br>") + (L.length > 40 ? "<br>… ko‘pi bilan 40 ta" : ""); };
+    bl.oninput = prev; $("#esWeek").onchange = prev;
+    $("#esBulkAdd").onclick = async () => { const L = lines(); if (!L.length) { toast("Mavzularni yozing — har qatorda bittadan"); return; }
+      const scope = $("#esScope") ? $("#esScope").value : String(S.groupId), btn = $("#esBulkAdd"); btn.disabled = true;
+      try { const r = await api("/api/essays", { method:"POST", body:{ group_id: scope === "all" ? null : +scope, week:$("#esWeek").value, bulk:L.join("\n") } });
+        haptic("medium"); toast(`${r.added} ta mavzu haftalarga taqsimlandi`); renderEssays(); } catch(e){ toast(e.message); btn.disabled = false; } };
+  }
   const add = $("#esAdd");
   if (add) add.onclick = async () => {
     const title = $("#esTitle").value.trim();
@@ -4609,16 +4647,22 @@ function demoApi(path, opts){
     return wait({ id:z.id, book_title:z.book_title, book_author:z.book_author, questions:z.questions.map((x, i) => { const sh = a => a.map((t, j) => ({ id:j, text:t })).sort(() => Math.random() - .5);
       const o = { id:i + 1, kind:x.kind, prompt:x.prompt }; if (x.options) o.options = sh(x.options); if (x.items) o.items = sh(x.items); if (x.pairs) { o.left = x.pairs.map(p => p[0]); o.right = sh(x.pairs.map(p => p[1])); } return o; }) });
   }
+  if (p === "/api/contest/help") { const m = D.ct.me, to = m.lagging.find(x => x.id === opts.body.to_child_id), cr = opts.body.pages / 10;
+    m.surplus -= opts.body.pages; m.gave += opts.body.pages; to.left -= cr; m.can_help = m.surplus >= 10; D.ct.helps.unshift({ from:m.name, to:to.name, pages:opts.body.pages, credit:cr });
+    return wait({ ok:true, pages:opts.body.pages, credit:cr, to:to.name }); }
   if (p === "/api/contest") {
     if (opts.method === "POST") { const b = opts.body;
       if (b.stop) Object.assign(D.ct, { state:"done", days_left:0, winner:D.ct.classes[0] }); else if (b.delete) D.ct = null;
-      else D.ct = { id:5, title:b.title, start:b.start, end:b.end, target:+b.target, note:b.note, state:"live", days_left:29, starts_in:null, reached_total:0, pupils_total:162, winner:null,
-        classes:[["5-A sinf",28,0],["7-B sinf",24,0],["3-B sinf",26,0]].map(([title, children], i) => ({ group_id:-1 - i, title, children, pages:0, avg:0, pct:0, reached:0, place:i + 1, mine:i === 0 })), top:[], me:null }; }
+      else if (b.id && b.norms) D.ct.norms = b.norms;
+      else D.ct = { id:5, title:b.title, start:b.start, end:b.end, target:+b.target, note:b.note, norms:b.norms || {}, help_rate:10, helps:[], state:"live", days_left:29, starts_in:null, reached_total:0, pupils_total:162, winner:null,
+        classes:[["5-A sinf",28,0],["7-B sinf",24,0],["3-B sinf",26,0]].map(([title, children], i) => ({ group_id:-1 - i, title, children, pages:0, avg:0, pct:0, norm:+b.target, class_norm:+b.target * children, helped:0, reached:0, place:i + 1, mine:i === 0 })), top:[], me:null }; }
     if (D.ct === undefined) D.ct = { id:4, title:"Noyabr kitobxonlik musobaqasi", start:"2026-11-01", end:"2026-11-30", target:300, note:"G‘olib sinfga 20 ta kitob sovg‘a qilinadi", state:"live", days_left:29, starts_in:null,
       reached_total:7, pupils_total:162, winner:null,
-      classes:[["5-A sinf",28,6720,4],["7-B sinf",24,4930,2],["1-A sinf",25,3150,1],["3-B sinf",26,2860,0],["9-A sinf",30,2610,0],["11-B sinf",29,980,0]].map(([title, children, pages, reached], i) => ({ group_id:-1 - i, title, children, pages, avg:Math.round(pages / children), pct:Math.min(100, Math.round(pages / children / 3)), reached, place:i + 1, mine:i === 0 })),
+      norms:{ "-3":150 }, help_rate:10, helps:[{ from:"Nazarova Zebo", to:"Rahimov Bekzod", pages:40, credit:4 }],
+      classes:[["5-A sinf",28,6720,9,300,4],["7-B sinf",24,4930,5,300,0],["1-A sinf",25,3150,8,150,0],["3-B sinf",26,2860,2,300,0],["9-A sinf",30,2610,1,300,0],["11-B sinf",29,980,0,300,0]].map(([title, children, pages, reached, norm, helped], i) => ({ group_id:-1 - i, title, children, pages, avg:Math.round(pages / children), pct:[71, 62, 58, 33, 27, 11][i], norm, class_norm:norm * children, reached, helped, place:i + 1, mine:i === 0 })),
       top:[["Nazarova Zebo","5-A sinf",412],["Toshpo‘latova Malika","7-B sinf",388],["Aliyev Sardor","5-A sinf",351],["Joxongirov Shohinur","5-A sinf",320],["Hakimov Sher","3-B sinf",296]].map(([name, cls, pages], i) => ({ id:60 + i, name, cls, pages })),
-      me:{ name:"Joxongirov Shohinur", pages:320, pct:100, left:0, place:4 } };
+      me:{ id:1, name:"Joxongirov Shohinur", pages:360, got:0, gave:0, eff:360, norm:300, pct:100, left:0, place:4, surplus:60, can_help:true,
+        lagging:[{ id:105, name:"Rahimov Bekzod", left:184 }, { id:107, name:"Umarov Jasur", left:251 }, { id:103, name:"Karimov Sardor", left:97 }] } };
     const asPar = q.get("child_id");
     return wait({ current:D.ct ? { ...D.ct, me:asPar ? D.ct.me : null } : null, past:[{ id:3, title:"Oktabr kitobxonlik musobaqasi", start:"2026-10-01", end:"2026-10-31", winner:"7-B sinf", reached:12 }], can_manage:!!S.me.director && S.role === "dir" });
   }
