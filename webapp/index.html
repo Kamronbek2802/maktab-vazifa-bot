@@ -433,6 +433,9 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 .thx-card p{color:var(--ink-2);font-size:15.5px;margin-bottom:12px}
 @keyframes thxUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.thx-card{animation:none}}
+.onb-dots{display:flex;justify-content:center;gap:6px;margin:0 0 14px}.onb-dots i{width:8px;height:8px;border-radius:50%;background:var(--mist)}.onb-dots i.on{background:var(--saffron);width:22px;border-radius:4px}
+.onb-ic{font-size:40px;line-height:1;margin:0 0 10px}.onb-card p{text-align:left}.onb-row{display:flex;gap:8px;margin-top:6px}.onb-row .cta{flex:1;margin:0}.onb-skip{background:none;border:0;color:var(--ink-2);font:inherit;font-size:14px;padding:10px 4px;cursor:pointer}
+
 .toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-80px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14.5px;font-weight:500;z-index:10;transition:transform .25s}
 .toast.show{transform:translate(-50%,0)}
 .demo{font-size:12.5px;text-align:center;color:var(--ink-3);padding:8px 0 0}
@@ -765,6 +768,11 @@ a.ulink{color:#B35800;font-weight:600;text-decoration:none;border-bottom:1px dot
   <nav id="nav"></nav>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="thanks" id="onb" hidden role="dialog" aria-modal="true" aria-labelledby="onb-t">
+  <div class="thx-card onb-card"><div class="onb-dots" id="onb-dots" aria-hidden="true"></div><div class="onb-ic" id="onb-ic" aria-hidden="true"></div>
+    <h3 id="onb-t"></h3><p id="onb-p"></p>
+    <div class="onb-row"><button class="onb-skip" id="onb-skip">O‘tkazib yuborish</button><button class="cta" id="onb-next"></button></div></div>
+</div>
 <div class="thanks" id="thanks" hidden role="dialog" aria-modal="true" aria-labelledby="thx-t">
   <div class="thx-card"><div class="thx-sun" aria-hidden="true"></div>
     <h3 id="thx-t"></h3><p id="thx-p"></p>
@@ -962,7 +970,7 @@ function fixGroup(){ const g = myGroups(); if (g.length && !g.some(x => x.id ===
 function setRole(r, quiet){
   S.role = r; try { localStorage.setItem("role", r); } catch(e){}
   fixGroup();
-  if (!quiet) { S.tab = ROLE_TABS[r][0][0]; haptic("medium"); render(); }
+  if (!quiet) { S.tab = ROLE_TABS[r][0][0]; haptic("medium"); render(); setTimeout(onbMaybe, 400); }
 }
 function drawRoles(){
   const h = document.querySelector(".brand"); if (!h) return;
@@ -2627,8 +2635,9 @@ async function renderProfil(){
   const X = d.stats;
   const head = sub => `<section class="tcard"><div class="pfh"><span class="pfa">${ini}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${ulink(S.me.user.id, nm)}</h2>
       <div class="tnote">${sub}</div>${d.custom ? `<div class="tnote">Telegramdagi ismi: ${esc(d.tg_name)}</div>` : ""}</div>
-      <button class="minibtn" id="pfName" aria-label="Ismni tahrirlash">✏️ Ism</button></div></section>`;
-  const bindName = () => { $("#pfName").onclick = () => {
+      <button class="minibtn" id="pfName" aria-label="Ismni tahrirlash">✏️ Ism</button></div>
+      <button class="linkbtn" id="pfGuide" style="margin-top:8px">📖 Ilovadan foydalanish yo‘riqnomasi</button></section>`;
+  const bindName = () => { const gb = $("#pfGuide"); if (gb) gb.onclick = () => { haptic(); onbShow(true); }; $("#pfName").onclick = () => {
     sheetOpen("✏️ Ismingiz", `<p class="tnote" style="margin:0 0 8px">Ilovada hamma shu ismni ko‘radi (koordinator, ota-onalar, tavsiyalar). Ismingiz ustiga bosilganda baribir Telegram lichkangiz ochiladi.</p>
       <label>Ism va familiya</label><input id="pnIn" maxlength="60" value="${esc(nm)}" placeholder="${esc(d.tg_name)}" autocomplete="name">
       <div class="acts">${d.custom ? `<button class="pnr" id="pnReset">Telegram ismiga qaytarish</button>` : ""}<button class="pri" id="pnSave">Saqlash</button></div>`);
@@ -2974,11 +2983,17 @@ async function renderRep(){
       <button class="btn2" id="fullXls" style="margin:0">📥 Yuklab olish</button></section>
     <div class="trow" style="margin:6px 0 8px"><button class="btn2" id="openDyn" style="margin:0">📈 Dinamika</button><button class="btn2 ghost" id="schoolXls" style="margin:0">📥 Sinflar Excel</button></div>
     <p class="note" style="margin:0 0 14px">«Sinflar Excel» — sinflar kesimida betlar, kitoblar va natijalar.</p>
+    ${S.me.director ? `<section class="tcard"><b>💾 Zaxira nusxa</b>
+      <p class="tnote" style="margin:3px 0 8px">Har yakshanba 21:00 da bot o‘zi yuboradi: tiklash uchun fayl (.json.gz) va ko‘rish uchun Excel. Hozir olish ham mumkin.</p>
+      <button class="btn2 ghost" id="bkNow" style="margin:0">💾 Hozir olish</button></section>` : ""}
     <div id="sigbox"></div>
     <div id="attbox"><p class="note">Yuklanmoqda…</p></div>`;
   loadSignals();
   $("#openDyn").onclick = () => { S.tab = "dyn"; haptic(); render(); };
   $("#schoolXls").onclick = () => exportXls({ scope:"school" }, $("#schoolXls"));
+  if ($("#bkNow")) $("#bkNow").onclick = async () => { const b = $("#bkNow"); b.disabled = true; b.textContent = "⏳ Tayyorlanmoqda…";
+    try { await api("/api/backup", { method:"POST", body:{} }); haptic("medium"); toast("Zaxira nusxa bot chatiga yuborildi"); }
+    catch(e){ toast(e.message); } finally { b.disabled = false; b.textContent = "💾 Hozir olish"; } };
   box.querySelectorAll("[data-xp]").forEach(b => b.onclick = () => { S.xlPeriod = b.dataset.xp; box.querySelectorAll("[data-xp]").forEach(x => x.setAttribute("aria-pressed", x === b)); haptic(); });
   $("#fullXls").onclick = () => reportXls(["all"], S.xlPeriod || "month", $("#fullXls"));
   let d; try { d = await api("/api/attention"); } catch(e){ $("#attbox").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
@@ -3258,6 +3273,14 @@ async function loadEssayCard(){
   box.innerHTML = `<button class="essaycard" id="essayGo"><small>✍️ Shu haftaning insho mavzusi</small><b>«${esc(cur.title)}»</b>${cur.note ? `<span class="tnote">${esc(cur.note.slice(0, 120))}</span>` : ""}</button>`;
   $("#essayGo").onclick = () => { S.essayFrom = "today"; S.essayBack = "today"; S.tab = "essay"; haptic(); render(); };
 }
+/* Insho haftalari: o‘quv yili boshidan (1-sentabr haftasi) keyingi 8 haftagacha */
+function esBack(d){ if (!d.year_week) return 1; return Math.max(0, Math.round((new Date(d.this_week + "T00:00:00") - new Date(d.year_week + "T00:00:00")) / 6048e5)); }
+function esWeeks(d){ const out = []; for (let n = -esBack(d); n <= 8; n++) out.push(n); return out; }
+function esWLabel(d, n){
+  const no = esBack(d) + n + 1, rel = n === 0 ? "Shu hafta" : n === -1 ? "O‘tgan hafta" : n === 1 ? "Keyingi hafta" : n < 0 ? `${-n} hafta oldin` : `${n} haftadan keyin`;
+  return `${no}-hafta · ${rel}`;
+}
+
 async function renderEssays(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const from = S.essayFrom || "klass";
@@ -3283,7 +3306,7 @@ async function renderEssays(){
       <div class="seg full" role="group" aria-label="Kiritish usuli" style="margin:8px 0 0"><button data-esm="one" aria-pressed="${S.esMode === "one"}">Bittadan</button><button data-esm="bulk" aria-pressed="${S.esMode === "bulk"}">📋 Ro‘yxat bilan</button></div>
       ${from === "school" ? `<select id="esScope" aria-label="Kimlar uchun" style="margin:8px 0 0"><option value="all">🏫 Butun maktab (barcha sinflar)</option>${byTitle(groups).map(x => `<option value="${x.id}">${esc(x.title)}</option>`).join("")}</select>` : ""}
       ${S.esMode === "bulk" ? `<label class="tnote" style="display:block;margin-top:8px">1-mavzu qaysi haftaga? Qolganlari keyingi haftalarga ketma-ket taqsimlanadi (mavzusi bor hafta tashlab o‘tiladi).</label>` : ""}
-      <select id="esWeek" aria-label="Hafta" style="margin:8px 0 0">${(S.esMode === "bulk" ? [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 3]).map(n => `<option value="${addW(n)}" ${n === 0 ? "selected" : ""}>${n === -1 ? "O‘tgan hafta" : ["Shu hafta", "Keyingi hafta"][n] || `${n} haftadan keyin`} — ${fmtD(addW(n))}dan</option>`).join("")}</select>
+      <select id="esWeek" aria-label="Hafta" style="margin:8px 0 0">${esWeeks(d).map(n => `<option value="${addW(n)}" ${n === 0 ? "selected" : ""}>${esWLabel(d, n)} — ${fmtD(d.year_week && addW(n) < d.year_week.slice(0, 4) + "-09-01" ? d.year_week.slice(0, 4) + "-09-01" : addW(n))}dan</option>`).join("")}</select>
       ${S.esMode === "bulk" ? `<textarea class="anntext" id="esBulk" rows="7" maxlength="8000" placeholder="Har qatorda bitta mavzu:\n1. Mening ustozim\n2. Kuz manzaralari\n3. Ona yurtim — faxrim" style="margin-top:8px"></textarea>
         <div id="esPrev" class="tnote" style="margin:4px 0 8px"></div>
         <div class="hwrow"><button class="hwsave" id="esBulkAdd">+ Hammasini qo‘shish</button></div></section>`
@@ -4524,7 +4547,48 @@ async function boot(){
   // soat 20:00 bo'lganda ochiq turgan ilova ham yopiladi
   if (!S.me.locked && S.me.seconds_left > 0 && S.me.seconds_left < 86400)
     setTimeout(() => { S.me.locked = true; if (S.tab === "today") renderToday(); toast(`Muddat tugadi (${S.me.deadline})`); }, S.me.seconds_left * 1000);
-  render();
+  render()
+  setTimeout(onbMaybe, 600);
+}
+
+/* ---------------- Birinchi kirish: 3 qadamli yo'riqnoma (har rol uchun bir marta) ---------------- */
+function onbRole(){ return multiRole() ? S.role : ((roles()[0] || [])[0] || "parent"); }
+function onbSteps(r){
+  const dl = esc(S.me.deadline || "20:00");
+  if (r === "parent") return [
+    ["☀️", "Belgilang", "«Bugun» bo‘limida farzandingiz bugun bajargan vazifalarni belgilang. Kitob o‘qigan bo‘lsa — qaysi kitob va nechanchi betga yetganini kiriting (kamida 10 bet)."],
+    ["📤", "Guruhga yuboring", `Pastdagi «Guruhga yuborish» tugmasini bosing — natija sinf guruhiga boradi. Soat ${dl} gacha tuzatib, qayta yuborish mumkin.`],
+    ["📈", "O‘sishni kuzating", "«Natija» — kunlar va oylar bo‘yicha o‘sish. «Kitob» — javon, o‘qish bashorati va testlar. «Profil» — o‘quvchi kartasi va farzandlar."]];
+  if (r === "coord") return [
+    ["🏫", "Sinfni ko‘ring", "«Sinf» bo‘limida bugun kim yuborgani va kim yubormagani bir qarashda ko‘rinadi. O‘quvchi ismiga bossangiz — kartasi ochiladi."],
+    ["📋", "Davomatni belgilang", "«Davomat» bo‘limida har kuni darsga kelmagan yoki kechikkan o‘quvchilarni belgilang."],
+    ["🧰", "Vositalardan foydalaning", "«Vositalar»da — ota-onalar bilan aloqa, dars jadvali, insho mavzulari, musobaqa, Excel hisobot va o‘zgarishlar tarixi."]];
+  return [
+    ["🏫", "Maktab bir sahifada", "«Maktab» bo‘limida bugungi faollik, sinflar va o‘sish dinamikasi ko‘rinadi."],
+    ["🧑‍🏫", "Lavozim", "«Lavozim» bo‘limida koordinatorlar va ularning faolligi, musobaqalarni boshlash."],
+    ["📊", "Hisobot", "«Hisobot» bo‘limida umumiy natija, davomat, kitobxonlik va murojaatlar; Excel va zaxira nusxa ham shu yerda."]];
+}
+function onbShow(force){
+  const r = onbRole(), key = "ym_onb_" + r;
+  if (!force && (LS.get(key, 0) || (r === "parent" && !(S.me.children || []).length))) return;
+  const steps = onbSteps(r), box = $("#onb"); let i = 0;
+  const done = () => { LS.set(key, 1); box.hidden = true; try { tg && tg.CloudStorage && tg.CloudStorage.setItem(key, "1", () => {}); } catch(e){} };
+  const draw = () => { const [ic, t, p] = steps[i];
+    $("#onb-dots").innerHTML = steps.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
+    $("#onb-ic").textContent = ic; $("#onb-t").textContent = `${i + 1}. ${t}`; $("#onb-p").innerHTML = p;
+    $("#onb-next").textContent = i < steps.length - 1 ? "Keyingisi ›" : "Boshladik!"; $("#onb-skip").hidden = i === steps.length - 1; };
+  $("#onb-next").onclick = () => { haptic(); if (i < steps.length - 1) { i++; draw(); } else done(); };
+  $("#onb-skip").onclick = done;
+  draw(); box.hidden = false;
+}
+function onbMaybe(){
+  const key = "ym_onb_" + onbRole();
+  if (LS.get(key, 0)) return;
+  try {    // boshqa qurilmada ko'rgan bo'lsa — qayta chiqmaydi
+    if (tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast("6.9"))
+      return tg.CloudStorage.getItem(key, (err, v) => { if (!err && v === "1") LS.set(key, 1); else onbShow(); });
+  } catch(e){}
+  onbShow();
 }
 
 /* ---------------- demo data (brauzerda ko'rish uchun) ---------------- */
@@ -4756,7 +4820,7 @@ function demoApi(path, opts){
         it(3,"shikoyat","⚠️ Shikoyat","talim","📚 Ta’lim, darslar","open","🆕 Yangi","Ism yashirilgan","9-B sinf","admin","Uy vazifasi juda ko‘p berilyapti.",null,null),
         it(4,"taklif","💡 Taklif","boshqa","📝 Boshqa","unresolved","❌ Hal qilinmadi","Aliyeva Malika","3-B sinf","coord","Shanba kuni to‘garaklar ochilsa.","Hozircha o‘qituvchi yo‘q, keyingi chorakda qaraymiz.","Tursunov Azizbek")] });
   }
-  if (p === "/api/report/export") return wait({ ok:true });
+  if (p === "/api/report/export" || p === "/api/backup") return wait({ ok:true });
   if (p.startsWith("/api/essays")) {
     D.es = D.es || [{ id:1, group_id:null, group_title:"Butun maktab", week:"2026-10-26", week_label:"26-oktabr – 1-noyabr", when:"current", title:"Mening ustozim", note:"Hajmi: 1 bet. Juma kuni sinf rahbariga topshiriladi.", author:"Shoxinur", can_edit:true },
       { id:2, group_id:-1, group_title:"5-A sinf", week:"2026-11-02", week_label:"2-noyabr – 8-noyabr", when:"next", title:"Kuz manzaralari", note:"", author:"Tursunov Azizbek", can_edit:true },
@@ -4767,8 +4831,8 @@ function demoApi(path, opts){
       return wait({ ok:true, posted:b.post ? (b.group_id ? 1 : 6) : 0 }); }
     const child = q.get("child_id"), zero = child && (D.kids.find(k => k.id === +child) || {}).group_id === -3;
     if (zero) return wait({ items:[], zero:true, can_add:false });
-    if (child) return wait({ items:D.es, can_add:false, can_all:false, this_week:"2026-10-26", grades:[{ week:"2026-10-19", insho:88 },{ week:"2026-10-12", insho:74 },{ week:"2026-10-05", insho:92 }], grade_avg:85 });
-    return wait({ items:D.es, can_add:!child && !DEMO_VIEWER, can_all:!q.get("group_id") && !child && !DEMO_VIEWER, this_week:"2026-10-26" });
+    if (child) return wait({ items:D.es, can_add:false, can_all:false, this_week:"2026-10-26", grades:[{ week:"2026-10-19", insho:88 },{ week:"2026-10-12", insho:74 },{ week:"2026-10-05", insho:92 }], grade_avg:85, year_week:"2026-08-31" });
+    return wait({ items:D.es, can_add:!child && !DEMO_VIEWER, can_all:!q.get("group_id") && !child && !DEMO_VIEWER, this_week:"2026-10-26", year_week:"2026-08-31" });
   }
   if (p.startsWith("/api/signals")) return wait({ drop:5, att_drop:5, items:[{ group_id:-5, title:"9-A sinf", coordinator:"Sobirov Anvar", coordinator_id:7001, reasons:[{ type:"result", values:[74, 66, 58] },{ type:"attendance", values:[96, 86] }] },
     { group_id:-6, title:"2-B sinf", coordinator:"Karimova Dilnoza", coordinator_id:7001, reasons:[{ type:"result", values:[81, 77, 72] }] }] });
