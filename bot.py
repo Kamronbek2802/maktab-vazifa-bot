@@ -306,6 +306,7 @@ CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id INTEGER N
 CREATE TABLE IF NOT EXISTS coordinators (group_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, assigned_at TEXT, assigned_by INTEGER);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id INTEGER PRIMARY KEY, birthday TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NULL, book_id INTEGER NOT NULL, pages INTEGER NOT NULL, PRIMARY KEY (child_id, day, book_id));
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_books (id INTEGER PRIMARY KEY AUTOINCREMENT, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, age_from INTEGER, age_to INTEGER, note TEXT, pos INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_id INTEGER, user_name TEXT, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, title TEXT, group_id INTEGER, data TEXT, restored_at TEXT, restored_by INTEGER);
@@ -347,6 +348,7 @@ CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id BIGINT NO
 CREATE TABLE IF NOT EXISTS coordinators (group_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name TEXT, assigned_at TEXT, assigned_by BIGINT);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id BIGINT PRIMARY KEY, birthday TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NULL, book_id INTEGER NOT NULL, pages INTEGER NOT NULL, PRIMARY KEY (child_id, day, book_id));
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_books (id SERIAL PRIMARY KEY, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, age_from INTEGER, age_to INTEGER, note TEXT, pos INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id SERIAL PRIMARY KEY, at TEXT NOT NULL, user_id BIGINT, user_name TEXT, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, title TEXT, group_id BIGINT, data TEXT, restored_at TEXT, restored_by BIGINT);
@@ -592,7 +594,7 @@ class DB:
             "LEFT JOIN groups g ON g.chat_id = c.group_id WHERE c.id=?", child_id)
 
     async def delete_child_full(self, child_id: int):
-        for t in ("reports", "weekly_grades", "books", "child_parents", "attendance"):
+        for t in ("reports", "weekly_grades", "books", "book_log", "child_parents", "attendance"):
             await self.execute(f"DELETE FROM {t} WHERE child_id=?", child_id)
         await self.execute("DELETE FROM link_requests WHERE child_id=?", child_id)
         await self.execute("DELETE FROM children WHERE id=?", child_id)
@@ -604,6 +606,7 @@ class DB:
             await self.execute("DELETE FROM reports WHERE child_id=?", child_id)
             await self.execute("DELETE FROM weekly_grades WHERE child_id=?", child_id)
             await self.execute("DELETE FROM books WHERE child_id=?", child_id)
+            await self.execute("DELETE FROM book_log WHERE child_id=?", child_id)
             await self.execute("DELETE FROM children WHERE id=?", child_id)
 
     # --- kunlik hisobotlar ---
@@ -1918,7 +1921,76 @@ async def api_get_report(request: web.Request):
     day = _parent_day(request.query.get("day", ""))
     out = _public(await db.get_report(child["id"], day))
     out["streak"] = (await group_streaks([child["id"]])).get(child["id"], 0)
+    logged = {r["book_id"]: r["pages"] for r in await db.fetch("SELECT book_id, pages FROM book_log WHERE child_id=? AND day=?", child["id"], day)}
+    rows = await db.fetch(f"SELECT * FROM books WHERE child_id=? AND ((finished IS NULL AND {BK_READING}) OR id IN "
+                          f"(SELECT book_id FROM book_log WHERE child_id=? AND day=?)) ORDER BY id", child["id"], child["id"], day)
+    out["reading"] = [book_out(b) for b in rows]
+    out["book_pages"] = {str(k): v for k, v in logged.items()}
     return web.json_response(out)
+
+
+async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool) -> list:
+    """«Kitob o'qish» vazifasi: qaysi kitobdan necha bet o'qilgani (book_log) va javondagi joriy betlar.
+    Belgilansa — bet soni majburiy; o'qilayotgan kitob bo'lmasa — avval kitobni yozish majburiy;
+    2+ kitob bo'lsa — har biridan necha bet. Kun ichida qayta saqlash farqni hisoblaydi."""
+    bi = BOOK_TASK_INDEX
+    if bi is None:
+        return []
+    cid = child["id"]
+    on = bool(rep["tasks"][bi]) if bi < len(rep["tasks"]) else False
+    logged = {r["book_id"]: r["pages"] for r in await db.fetch("SELECT book_id, pages FROM book_log WHERE child_id=? AND day=?", cid, day)}
+    reading = await db.fetch(f"SELECT * FROM books WHERE child_id=? AND finished IS NULL AND {BK_READING} ORDER BY id", cid)
+    allowed = {b["id"] for b in reading} | set(logged)
+    bp = body.get("book_pages")
+    want = None
+    if bp is not None:
+        if not isinstance(bp, dict):
+            raise ApiError("Kitob betlari noto‘g‘ri. Ilovani qayta oching.")
+        want = {}
+        for k, v in bp.items():
+            bid = _int(k, "kitob")
+            if bid not in allowed:
+                raise ApiError("Kitob javonda topilmadi. Ilovani qayta oching.")
+            n = _int(v, "bet soni") if v not in (None, "") else 0
+            if not 0 <= n <= 2000:
+                raise ApiError("Bet soni 0 dan 2000 gacha bo‘lishi kerak.")
+            if n:
+                want[bid] = n
+        if not on:
+            want = {}
+        rep["pages"] = sum(want.values()) or None
+    if submit and on:
+        if not allowed:
+            raise ApiError("Kitob o‘qigan bo‘lsa, qaysi kitobni o‘qiyotganini yozing: kitob nomi va muallifi.", 400, {"need_book": True})
+        if len(allowed) >= 2 and want is None:
+            raise ApiError("Har bir kitobdan necha bet o‘qiganini yozing.", 400, {"need_pages": True})
+        if not rep["pages"]:
+            raise ApiError("Necha bet o‘qiganini yozing.", 400, {"need_pages": True})
+        if want is None:                              # eski ilova: bitta kitob — hammasi shunga
+            want = {next(iter(allowed)): rep["pages"]}
+    if want is None:
+        return []
+    finished = []
+    for bid in set(want) | set(logged):
+        new, old = want.get(bid, 0), logged.get(bid, 0)
+        if new == old:
+            continue
+        b = await db.fetchrow("SELECT * FROM books WHERE id=? AND child_id=?", bid, cid)
+        if b:
+            cur = max(0, (b["current"] or 0) + new - old)
+            st, fin = b["status"], b["finished"]
+            if b["pages"] and cur >= b["pages"]:
+                cur, st = b["pages"], "done"
+                if not fin:
+                    fin = day
+                    finished.append(b["title"])
+            elif fin == day and st == "done":         # shu kuni tugagan deb belgilangan edi — qaytadi
+                st, fin = "reading", None
+            await db.execute("UPDATE books SET current=?, status=?, finished=? WHERE id=?", cur, st, fin, bid)
+        await db.execute("DELETE FROM book_log WHERE child_id=? AND day=? AND book_id=?", cid, day, bid)
+        if new:
+            await db.execute("INSERT INTO book_log(child_id, day, book_id, pages) VALUES(?, ?, ?, ?)", cid, day, bid, new)
+    return finished
 
 
 async def api_post_report(request: web.Request):
@@ -1929,6 +2001,7 @@ async def api_post_report(request: web.Request):
         raise ApiError(f"Bugungi muddat soat {DEADLINE_HOUR}:00 da tugadi. O‘zgartirish kerak bo‘lsa, "
                        "sinf rahbariga murojaat qiling.", 403)
     rep = _apply_body(await db.get_report(child["id"], day), body)
+    finished_books = await _book_day(child, day, rep, body, bool(body.get("submit")))
     user = request["user"]
     rep["parent_name"] = " ".join(x for x in (user.first_name, user.last_name) if x)
     first_submit = False
@@ -1950,7 +2023,7 @@ async def api_post_report(request: web.Request):
             await request.app["bot"].send_message(user.id, thanks_text(child["name"], group["title"] if group else "", rep, gkind(child["group_id"])))
         except Exception as e:
             logging.info("Minnatdorchilik xabari yetmadi: %s", e)
-    return web.json_response(_public(rep))
+    return web.json_response({**_public(rep), "finished_books": finished_books})
 
 
 # --- Admin (sinf rahbari): istalgan kunni tuzatish ---
@@ -3556,6 +3629,7 @@ async def api_books_edit(request: web.Request):
 async def api_books_delete(request: web.Request):
     book = await _book_owned(request, request.match_info["book_id"])
     await db.execute("DELETE FROM books WHERE id=?", book["id"])
+    await db.execute("DELETE FROM book_log WHERE book_id=?", book["id"])
     return web.json_response({"ok": True})
 
 
@@ -4805,10 +4879,9 @@ async def api_recbooks_get(request: web.Request):
                       "votes": len(V), "voters": [v["name"] for v in V[:8]], "voted": voted,
                       "vote_notes": [{"name": v["name"], "note": v["note"]} for v in V if v["note"]][:5],
                       "mine": voted, "can_del": is_director(uid) or voted,
-                      "age_from": r["age_from"], "age_to": r["age_to"], "note": r["note"] or "",
+                      "age_from": r["age_from"], "age_to": None, "note": r["note"] or "",
                       "readers": len(st["readers"]) if st else 0, "finished": len(st["finished"]) if st else 0,
-                      "fits": (age is not None and (r["age_from"] is None or r["age_from"] <= age)
-                               and (r["age_to"] is None or age <= r["age_to"])) if child else None,
+                      "fits": (age is not None and (r["age_from"] is None or r["age_from"] <= age)) if child else None,
                       "shelf": shelf.get(k) if child else None})
     lists = [{"key": k, "title": t, "count": sum(1 for x in items if x["list"] == k),
               "read_by": len({c for x in rows if x["list"] == k for c in (stat.get(_rec_norm(x["title"])) or {"readers": set()})["readers"]})}
@@ -4886,16 +4959,15 @@ async def api_recbooks_recommend(request: web.Request):
         raise ApiError("Kitob nomini yozing.")
     if len(author) < 2:
         raise ApiError("Muallifini yozing.")
-    a_from, a_to = _rec_age(body.get("age_from"), "Yoshdan"), _rec_age(body.get("age_to"), "Yoshgacha")
-    if a_from is None or a_to is None:
-        raise ApiError("Yosh chegarasini yozing: nechi yoshdan nechi yoshgacha.")
-    if a_to < a_from:
-        raise ApiError("«Yoshgacha» «Yoshdan» kichik bo‘lmasin.")
-    for r in await db.fetch("SELECT * FROM rec_books"):
+    a_from, a_to = _rec_age(body.get("age_from"), "Yoshdan"), None     # faqat «necha yoshdan»
+    if a_from is None:
+        raise ApiError("Necha yoshdan o‘qish mumkinligini yozing.")
+    for r in await db.fetch("SELECT * FROM rec_books WHERE list='jamoa'"):
         if _rec_norm(r["title"]) == _rec_norm(title):
-            return await _rec_vote(dict(r), uid, person, note)          # bor kitob — tavsiyachilar qatoriga
+            return await _rec_vote(dict(r), uid, person, note)          # jamoada bor — tavsiyachilar qatoriga
+    # Ustoz/Maktab ro'yxatida bo'lsa ham — jamoa tavsiyasiga alohida kiritiladi
     if not body.get("force"):
-        d_ = await _rec_dupes(title, author)
+        d_ = await _rec_dupes(title, author, "jamoa")
         if d_:
             raise ApiError(f"Shunga o‘xshash kitob tavsiya qilingan: «{d_[0]['title']}» ({d_[0]['list_name']}).", 409, {"dupes": d_})
     if (await db.fetchrow("SELECT COUNT(*) AS n FROM rec_books WHERE list='jamoa'"))["n"] >= REC_MAX:
@@ -4933,9 +5005,7 @@ async def api_recbooks_bulk(request: web.Request):
     lst = body.get("list")
     if lst not in REC_LISTS:
         raise ApiError("Ro‘yxatni tanlang.")
-    d_from, d_to = _rec_age(body.get("age_from"), "Yoshdan"), _rec_age(body.get("age_to"), "Yoshgacha")
-    if d_from is not None and d_to is not None and d_to < d_from:
-        raise ApiError("«Yoshgacha» «Yoshdan» kichik bo‘lmasin.")
+    d_from, d_to = _rec_age(body.get("age_from"), "Yoshdan"), None
     have = {_rec_norm(r["title"]) for r in await db.fetch("SELECT title FROM rec_books WHERE list=?", lst)}
     pos0 = (await db.fetchrow("SELECT COALESCE(MAX(pos), 0) AS m FROM rec_books WHERE list=?", lst))["m"] or 0
     if len(have) >= REC_MAX:
@@ -4952,8 +5022,9 @@ async def api_recbooks_bulk(request: web.Request):
         title, author, a_from, a_to = p_
         if a_from is not None and not 3 <= a_from <= 18 or a_to is not None and not 3 <= a_to <= 18:
             a_from = a_to = None
-        if a_from is None and a_to is None:
-            a_from, a_to = d_from, d_to
+        a_to = None                                     # «necha yoshgacha» saqlanmaydi
+        if a_from is None:
+            a_from = d_from
         k = _rec_norm(title)
         if k in have:
             skipped.append(title)
@@ -4982,9 +5053,7 @@ async def _rec_add_one(request, body):
     if len(title) < 2:
         raise ApiError("Kitob nomini yozing.")
     author = " ".join(str(body.get("author") or "").split())[:100]
-    a_from, a_to = _rec_age(body.get("age_from"), "Yoshdan"), _rec_age(body.get("age_to"), "Yoshgacha")
-    if a_from is not None and a_to is not None and a_to < a_from:
-        raise ApiError("«Yoshgacha» «Yoshdan» kichik bo‘lmasin.")
+    a_from, a_to = _rec_age(body.get("age_from"), "Yoshdan"), None
     if any(_rec_norm(r["title"]) == _rec_norm(title) for r in await db.fetch("SELECT title FROM rec_books WHERE list=?", lst)):
         raise ApiError("Bu kitob shu ro‘yxatda allaqachon bor.", 409)
     if not body.get("force"):
@@ -5044,9 +5113,7 @@ async def api_recbooks_save(request: web.Request):
     if len(title) < 2:
         raise ApiError("Kitob nomini yozing.")
     author = " ".join(str(body.get("author") or "").split())[:100]
-    a_from, a_to = _rec_age(body.get("age_from"), "Yoshdan"), _rec_age(body.get("age_to"), "Yoshgacha")
-    if a_from is not None and a_to is not None and a_to < a_from:
-        raise ApiError("«Yoshgacha» «Yoshdan» kichik bo‘lmasin.")
+    a_from, a_to = _rec_age(body.get("age_from"), "Yoshdan"), None
     note = str(body.get("note") or "").strip()[:300]
     lst = body.get("list") if body.get("list") in REC_LISTS else r["list"]
     await audit(request, "recbook_edit", "recbook", rid, r["title"], None, {"before": dict(r)})
@@ -7154,7 +7221,7 @@ async def _rows(sql, *a) -> list:
 
 async def child_snapshot(cid: int) -> dict:
     snap = {"children": await _rows("SELECT * FROM children WHERE id=?", cid)}
-    for t in ("reports", "weekly_grades", "books", "child_parents", "attendance"):
+    for t in ("reports", "weekly_grades", "books", "book_log", "child_parents", "attendance"):
         snap[t] = await _rows(f"SELECT * FROM {t} WHERE child_id=?", cid)
     return snap
 
@@ -7229,7 +7296,7 @@ async def api_audit_restore(request: web.Request):
         if not await db.get_group(ch["group_id"]):
             raise ApiError("O‘quvchining sinfi endi yo‘q.")
         await _put_rows("children", d["children"])
-        for t in ("reports", "weekly_grades", "books", "child_parents", "attendance"):
+        for t in ("reports", "weekly_grades", "books", "book_log", "child_parents", "attendance"):
             await _put_rows(t, d.get(t) or [], "")
         for p_ in d.get("child_parents") or []:
             await db.link_parent_group(p_["user_id"], ch["group_id"])
