@@ -316,6 +316,7 @@ CREATE TABLE IF NOT EXISTS quizzes (id INTEGER PRIMARY KEY, book_title TEXT NOT 
 CREATE TABLE IF NOT EXISTS quiz_questions (id INTEGER PRIMARY KEY, quiz_id INTEGER NOT NULL, pos INTEGER NOT NULL, kind TEXT NOT NULL, prompt TEXT NOT NULL, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS quiz_attempts (id INTEGER PRIMARY KEY, quiz_id INTEGER NOT NULL, user_id BIGINT NOT NULL, child_id INTEGER, name TEXT, score INTEGER NOT NULL, total INTEGER NOT NULL, perfect INTEGER NOT NULL DEFAULT 0, answers TEXT, created_at TEXT NOT NULL, cert_sent INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS contests (id INTEGER PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, target INTEGER NOT NULL, note TEXT, created_by BIGINT, created_at TEXT, stopped_at TEXT);
+CREATE TABLE IF NOT EXISTS contest_help (id INTEGER PRIMARY KEY, contest_id INTEGER NOT NULL, from_child INTEGER NOT NULL, to_child INTEGER NOT NULL, pages INTEGER NOT NULL, credit INTEGER NOT NULL, by_user BIGINT, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS contests (id INTEGER PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, goal INTEGER, status TEXT NOT NULL DEFAULT 'active', created_by BIGINT, created_at TEXT, finished_at TEXT);
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
 CREATE TABLE IF NOT EXISTS report_changes (id INTEGER PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
@@ -369,6 +370,7 @@ CREATE TABLE IF NOT EXISTS quizzes (id SERIAL PRIMARY KEY, book_title TEXT NOT N
 CREATE TABLE IF NOT EXISTS quiz_questions (id SERIAL PRIMARY KEY, quiz_id INTEGER NOT NULL, pos INTEGER NOT NULL, kind TEXT NOT NULL, prompt TEXT NOT NULL, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS quiz_attempts (id SERIAL PRIMARY KEY, quiz_id INTEGER NOT NULL, user_id BIGINT NOT NULL, child_id INTEGER, name TEXT, score INTEGER NOT NULL, total INTEGER NOT NULL, perfect INTEGER NOT NULL DEFAULT 0, answers TEXT, created_at TEXT NOT NULL, cert_sent INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS contests (id SERIAL PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, target INTEGER NOT NULL, note TEXT, created_by BIGINT, created_at TEXT, stopped_at TEXT);
+CREATE TABLE IF NOT EXISTS contest_help (id SERIAL PRIMARY KEY, contest_id INTEGER NOT NULL, from_child INTEGER NOT NULL, to_child INTEGER NOT NULL, pages INTEGER NOT NULL, credit INTEGER NOT NULL, by_user BIGINT, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS contests (id SERIAL PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, goal INTEGER, status TEXT NOT NULL DEFAULT 'active', created_by BIGINT, created_at TEXT, finished_at TEXT);
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
 CREATE TABLE IF NOT EXISTS report_changes (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
@@ -425,6 +427,7 @@ class DB:
                     await con.execute(f"ALTER TABLE books ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS at TEXT")
+                await con.execute("ALTER TABLE contests ADD COLUMN IF NOT EXISTS norms TEXT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS topic_id BIGINT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS status TEXT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS requested_by BIGINT")
@@ -448,6 +451,8 @@ class DB:
                     await self.lite.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
             if "at" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(book_log)")).fetchall()}:
                 await self.lite.execute("ALTER TABLE book_log ADD COLUMN at TEXT")
+            if "norms" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(contests)")).fetchall()}:
+                await self.lite.execute("ALTER TABLE contests ADD COLUMN norms TEXT")
             b_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(books)")).fetchall()}
             for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'INTEGER')]:
                 if col not in b_cols:
@@ -5567,54 +5572,120 @@ def _contest_state(c: dict) -> str:
     return "done" if (c["stopped_at"] or c["end_day"] < t) else "live"
 
 
-async def contest_out(c: dict, uid: int, child_id=None) -> dict:
-    """Sinflar bo'yicha: o'quvchi boshiga o'rtacha bet (maqsadga nisbatan), maqsadga yetganlar; eng faol kitobxonlar."""
+HELP_RATE = 10           # yordam: 10 o'qilgan bet = ortda qolgan bolaga 1 bet
+
+
+def _norms(c: dict) -> dict:
+    try:
+        return {int(k): int(v) for k, v in json.loads(c.get("norms") or "{}").items()}
+    except (ValueError, TypeError):
+        return {}
+
+
+async def _contest_calc(c: dict) -> dict:
+    """Har bola: o'z me'yori (sinf me'yori yoki umumiy), o'qigan bet, yordamdan olgan bet, bergan bet."""
     st = _contest_state(c)
     end = min(c["end_day"], today()) if st != "soon" else c["start_day"]
-    groups = [g for g in await db.all_groups() if gkind(g["chat_id"]) != "zero"]
-    mine = set(r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid))
-    rows, pupils = [], []
+    norms = _norms(c)
     pages = {}
     if st != "soon":
         for r in await db.fetch("SELECT child_id, COALESCE(SUM(pages), 0) AS s FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL "
                                 "GROUP BY child_id", c["start_day"], end):
             pages[r["child_id"]] = r["s"] or 0
-    child_gid = None
-    if child_id:
-        ch = await db.get_child_any(child_id)
-        child_gid = ch["group_id"] if ch else None
-    for g in groups:
-        kids = await db.group_children(g["chat_id"])
-        if not kids:
+    got, gave = {}, {}
+    helps = await db.fetch("SELECT * FROM contest_help WHERE contest_id=? ORDER BY id DESC", c["id"])
+    for h in helps:
+        got[h["to_child"]] = got.get(h["to_child"], 0) + h["credit"]
+        gave[h["from_child"]] = gave.get(h["from_child"], 0) + h["pages"]
+    kids = {}
+    for g in await db.all_groups():
+        if gkind(g["chat_id"]) == "zero":
             continue
-        tot = sum(pages.get(k["id"], 0) for k in kids)
-        avg = tot / len(kids)
-        reached = sum(1 for k in kids if pages.get(k["id"], 0) >= c["target"])
-        rows.append({"group_id": g["chat_id"], "title": g["title"], "children": len(kids), "pages": tot, "avg": round(avg),
-                     "pct": min(100, round(avg * 100 / c["target"])) if c["target"] else 0, "reached": reached,
-                     "mine": g["chat_id"] in mine or g["chat_id"] == child_gid})
-        for k in kids:
-            if pages.get(k["id"]):
-                pupils.append({"id": k["id"], "name": k["name"], "cls": g["title"], "pages": pages[k["id"]]})
-    rows.sort(key=lambda x: (-x["avg"], -x["reached"], title_key(x["title"])))
+        n = norms.get(g["chat_id"], c["target"])
+        for k in await db.group_children(g["chat_id"]):
+            own = pages.get(k["id"], 0)
+            eff = own + got.get(k["id"], 0)
+            kids[k["id"]] = {"id": k["id"], "name": k["name"], "gid": g["chat_id"], "cls": g["title"], "norm": n, "own": own,
+                             "got": got.get(k["id"], 0), "gave": gave.get(k["id"], 0), "eff": eff,
+                             "surplus": max(0, own - n - gave.get(k["id"], 0)), "done": eff >= n}
+    return {"kids": kids, "helps": helps, "norms": norms, "state": st}
+
+
+async def contest_out(c: dict, uid: int, child_id=None) -> dict:
+    """Sinflar bo'yicha: har bola o'z me'yorining necha foizini bajargani (100% dan oshmaydi) — sinf foizi shularning o'rtachasi,
+    shuning uchun sinfdagi o'quvchilar soni farq qilsa ham adolatli; har bola o'qishi muhim. Eng faol kitobxonlar, yordamlar."""
+    C = await _contest_calc(c)
+    st, K = C["state"], C["kids"]
+    groups = {g["chat_id"]: g for g in await db.all_groups() if gkind(g["chat_id"]) != "zero"}
+    mine = set(r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid))
+    child_gid = K[child_id]["gid"] if child_id in K else None
+    rows = []
+    for gid, g in groups.items():
+        ks = [k for k in K.values() if k["gid"] == gid]
+        if not ks:
+            continue
+        prog = [min(1, k["eff"] / k["norm"]) if k["norm"] else 0 for k in ks]
+        tot = sum(k["own"] for k in ks)
+        n = C["norms"].get(gid, c["target"])
+        rows.append({"group_id": gid, "title": g["title"], "children": len(ks), "pages": tot, "avg": round(tot / len(ks)),
+                     "pct": round(100 * sum(prog) / len(ks)), "reached": sum(1 for k in ks if k["done"]), "norm": n, "class_norm": n * len(ks),
+                     "helped": sum(k["got"] for k in ks), "mine": gid in mine or gid == child_gid})
+    rows.sort(key=lambda x: (-x["pct"], -x["avg"], title_key(x["title"])))
     for i, r in enumerate(rows):
         r["place"] = i + 1
-    pupils.sort(key=lambda x: -x["pages"])
+    pupils = sorted([k for k in K.values() if k["own"]], key=lambda x: -x["own"])
     me = None
-    if child_id and child_id in {p["id"] for p in pupils} | {child_id}:
-        ch = await db.get_child_any(child_id)
-        if ch:
-            pg = pages.get(child_id, 0)
-            me = {"name": ch["name"], "pages": pg, "pct": min(100, round(pg * 100 / c["target"])), "left": max(0, c["target"] - pg),
-                  "place": next((i + 1 for i, p in enumerate(pupils) if p["id"] == child_id), None)}
+    if child_id in K:
+        k = K[child_id]
+        lag = sorted([{"id": x["id"], "name": x["name"], "left": x["norm"] - x["eff"]} for x in K.values()
+                      if x["gid"] == k["gid"] and x["id"] != child_id and not x["done"]], key=lambda x: -x["left"])
+        me = {"id": child_id, "name": k["name"], "pages": k["own"], "got": k["got"], "gave": k["gave"], "eff": k["eff"], "norm": k["norm"],
+              "pct": min(100, round(k["eff"] * 100 / k["norm"])) if k["norm"] else 0, "left": max(0, k["norm"] - k["eff"]),
+              "surplus": k["surplus"], "can_help": st == "live" and k["surplus"] >= HELP_RATE and bool(lag), "lagging": lag[:30],
+              "place": next((i + 1 for i, p in enumerate(pupils) if p["id"] == child_id), None)}
+    hl = [{"from": K[h["from_child"]]["name"] if h["from_child"] in K else "—", "to": K[h["to_child"]]["name"] if h["to_child"] in K else "—",
+           "pages": h["pages"], "credit": h["credit"], "at": h["at"]} for h in C["helps"][:12]]
     d0 = datetime.strptime(c["start_day"], "%Y-%m-%d").date()
     d1 = datetime.strptime(c["end_day"], "%Y-%m-%d").date()
     tday = now_local().date()
     return {"id": c["id"], "title": c["title"], "start": c["start_day"], "end": c["end_day"], "target": c["target"], "note": c["note"] or "",
+            "norms": {str(k): v for k, v in C["norms"].items()}, "help_rate": HELP_RATE,
             "state": st, "days_total": (d1 - d0).days + 1, "days_left": max(0, (d1 - tday).days + 1) if st == "live" else (0 if st == "done" else None),
-            "starts_in": (d0 - tday).days if st == "soon" else None, "classes": rows, "top": pupils[:10], "me": me,
-            "winner": rows[0] if st == "done" and rows and rows[0]["pages"] else None,
+            "starts_in": (d0 - tday).days if st == "soon" else None, "classes": rows,
+            "top": [{"id": p["id"], "name": p["name"], "cls": p["cls"], "pages": p["own"]} for p in pupils[:10]], "me": me, "helps": hl,
+            "winner": rows[0] if st == "done" and rows and rows[0]["pct"] else None,
             "reached_total": sum(r["reached"] for r in rows), "pupils_total": sum(r["children"] for r in rows)}
+
+
+async def api_contest_help(request: web.Request):
+    """Ota-ona: farzandi o'z me'yoridan ortiq o'qigan betlarining bir qismini ortda qolgan sinfdoshiga beradi
+    {from_child_id, to_child_id, pages} — har 10 bet = 1 bet."""
+    body = await request.json()
+    me = await _own_child(request, body.get("from_child_id"))
+    c = next((x for x in await db.fetch("SELECT * FROM contests ORDER BY id DESC LIMIT 5") if _contest_state(x) == "live"), None)
+    if not c:
+        raise ApiError("Hozir musobaqa davom etmayapti.")
+    C = await _contest_calc(c)
+    K = C["kids"]
+    a, to = K.get(me["id"]), K.get(_int(body.get("to_child_id"), "o‘quvchi"))
+    if not a or not to or to["id"] == a["id"]:
+        raise ApiError("O‘quvchi topilmadi.", 404)
+    if to["gid"] != a["gid"]:
+        raise ApiError("Faqat sinfdoshingizga yordam bera olasiz.")
+    if to["done"]:
+        raise ApiError(f"{to['name']} me’yorini bajargan — yordam kerak emas.")
+    pg = _int(body.get("pages"), "bet")
+    if pg < HELP_RATE or pg % HELP_RATE:
+        raise ApiError(f"Yordam {HELP_RATE} betdan, {HELP_RATE} ga karrali bo‘lsin.")
+    if pg > a["surplus"]:
+        raise ApiError(f"Me’yordan ortiq {a['surplus']} bet bor — shundan ko‘p berib bo‘lmaydi.")
+    credit = pg // HELP_RATE
+    need = to["norm"] - to["eff"]
+    if credit > need:                                  # keragidan ortig'i berilmaydi
+        credit, pg = need, need * HELP_RATE
+    await db.execute("INSERT INTO contest_help(contest_id, from_child, to_child, pages, credit, by_user, at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                     c["id"], a["id"], to["id"], pg, credit, request["user"].id, now_local().strftime("%Y-%m-%d %H:%M"))
+    return web.json_response({"ok": True, "pages": pg, "credit": credit, "to": to["name"]})
 
 
 async def api_contest_get(request: web.Request):
@@ -5633,6 +5704,19 @@ async def api_contest_get(request: web.Request):
     return web.json_response({"current": await contest_out(cur, uid, cid) if cur else None, "past": pout, "can_manage": is_director(uid)})
 
 
+def _clean_norms(n) -> dict:
+    """{sinf_id: bola boshiga me'yor} — kichik sinflarga kamroq, kattalarga ko'proq."""
+    out = {}
+    for k, v in (n or {}).items() if isinstance(n, dict) else []:
+        if v in (None, ""):
+            continue
+        x = _int(v, "me’yor")
+        if not 10 <= x <= 10000:
+            raise ApiError("Me’yor 10 dan 10 000 betgacha.")
+        out[str(_int(k, "sinf"))] = x
+    return out
+
+
 async def api_contest_save(request: web.Request):
     """Bosh koordinator: yangi musobaqa {title, start, end, target, note} | {id, stop: true} | {id, delete: true}."""
     _require_director(request)
@@ -5644,6 +5728,8 @@ async def api_contest_save(request: web.Request):
         if body.get("delete"):
             await audit(request, "contest_delete", "contest", c["id"], c["title"], None, {"before": dict(c)})
             await db.execute("DELETE FROM contests WHERE id=?", c["id"])
+        elif "norms" in body:
+            await db.execute("UPDATE contests SET norms=? WHERE id=?", json.dumps(_clean_norms(body.get("norms"))), c["id"])
         elif body.get("stop"):
             t = today()
             await db.execute("UPDATE contests SET stopped_at=?, end_day=? WHERE id=?", now_local().strftime("%Y-%m-%d %H:%M"),
@@ -5666,9 +5752,9 @@ async def api_contest_save(request: web.Request):
     target = _int(body.get("target"), "maqsad")
     if not 10 <= target <= 10000:
         raise ApiError("Maqsad 10 dan 10 000 betgacha.")
-    await db.execute("INSERT INTO contests(title, start_day, end_day, target, note, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+    await db.execute("INSERT INTO contests(title, start_day, end_day, target, note, created_by, created_at, norms) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
                      title, d0.isoformat(), d1.isoformat(), target, str(body.get("note") or "").strip()[:300] or None,
-                     request["user"].id, now_local().strftime("%Y-%m-%d %H:%M"))
+                     request["user"].id, now_local().strftime("%Y-%m-%d %H:%M"), json.dumps(_clean_norms(body.get("norms"))))
     return await api_contest_get(request)
 
 
@@ -7948,6 +8034,44 @@ async def api_essays_get(request: web.Request):
                               "grades": grades, "grade_avg": round(sum(g["insho"] for g in grades) / len(grades)) if grades else None})
 
 
+async def _essays_bulk(request, body, gid, editable):
+    """Ro'yxat bilan: har qatorda bitta mavzu; 1-mavzu tanlangan haftaga, qolganlari keyingi bo'sh haftalarga."""
+    uid = request["user"].id
+    if gid is None and not is_director(uid):
+        raise ApiError("Butun maktab uchun mavzuni faqat bosh koordinator kiritadi.", 403)
+    if gid is not None and not (is_director(uid) or gid in editable):
+        raise ApiError("Faqat o‘z sinfingiz uchun mavzu kiritasiz.", 403)
+    if gid is not None and gkind(gid) == "zero":
+        raise ApiError("0-sinflarda insho yo‘q.")
+    lines = [" ".join(re.sub(r"^\s*\d+\s*[.)\-–]\s*", "", ln).split())[:200] for ln in str(body.get("bulk") or "").splitlines()]
+    lines = [ln.strip("«»\"") for ln in lines if len(ln) >= 3]
+    if not lines:
+        raise ApiError("Mavzularni yozing — har qatorda bittadan.")
+    if len(lines) > 40:
+        raise ApiError("Bir yo‘la ko‘pi bilan 40 ta mavzu.")
+    cur_w = week_start(now_local().date())
+    try:
+        w = week_start(datetime.strptime(str(body.get("week") or ""), "%Y-%m-%d").date()) if body.get("week") else cur_w
+    except ValueError:
+        raise ApiError("Haftani tanlang.")
+    if w < cur_w - timedelta(days=7 * 8):
+        raise ApiError("Birinchi hafta juda uzoq o‘tmishda.")
+    busy = {r["week"] for r in await db.fetch("SELECT week FROM essay_topics WHERE " + ("group_id IS NULL" if gid is None else "group_id=?"),
+                                               *([] if gid is None else [gid]))}
+    who = uname(request["user"])[:80]
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    out = []
+    for t in lines:
+        while w.isoformat() in busy:                   # band hafta — keyingisiga
+            w += timedelta(days=7)
+        await db.execute("INSERT INTO essay_topics(group_id, week, title, note, author, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                         gid, w.isoformat(), t, "", who, uid, now_s)
+        out.append({"week": w.isoformat(), "title": t})
+        busy.add(w.isoformat())
+        w += timedelta(days=7)
+    return web.json_response({"ok": True, "added": len(out), "items": out})
+
+
 async def api_essays_save(request: web.Request):
     """{id?, group_id (null — butun maktab), week, title, note, post: bool} yoki {id, delete: true}"""
     uid = request["user"].id
@@ -7964,6 +8088,8 @@ async def api_essays_save(request: web.Request):
             return web.json_response({"ok": True})
     gid = body.get("group_id")
     gid = None if gid in (None, "", "all") else _int(gid, "sinf")
+    if body.get("bulk") is not None and not body.get("id"):
+        return await _essays_bulk(request, body, gid, editable)
     if gid is None and not is_director(uid):
         raise ApiError("Butun maktab uchun mavzuni faqat bosh koordinator kiritadi.", 403)
     if gid is not None and not (is_director(uid) or gid in editable):
@@ -9136,6 +9262,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/quiz/cert/{aid}/send", api_quiz_cert_send)
     app.router.add_get("/quiz-cert/{aid}/{tok}.png", page_quiz_cert)
     app.router.add_post("/api/contest", api_contest_save)
+    app.router.add_post("/api/contest/help", api_contest_help)
     app.router.add_get("/api/contests", api_contests_get)
     app.router.add_post("/api/contests", api_contests_save)
     app.router.add_get("/api/books/check", api_books_check)
