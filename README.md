@@ -10,7 +10,7 @@ Bot uchta bepul xizmatda ishlaydi:
 | **GitHub** | Fayllar saqlanadigan joy |
 | **Render** | Bot va ilova shu yerda 24/7 ishlaydi (HTTPS manzil beradi) |
 | **Neon** | Ma'lumotlar bazasi (farzandlar, belgilar, hisobotlar) |
-| **cron-job.org** | Har 10 daqiqada botni "uyg'otib" turadi |
+| **UptimeRobot** | Har 5 daqiqada botni "uyg'otib" turadi |
 
 > ⚠️ Bot bir vaqtda faqat **bitta joyda** ishlashi mumkin. Serverga qo'yishdan oldin kompyuteringizdagi botni to'xtating (terminalda **Ctrl+C**) va boshqa ishga tushirmang.
 
@@ -59,20 +59,17 @@ Bot uchta bepul xizmatda ishlaydi:
    |---|---|
    | `BOT_TOKEN` | BotFather bergan token |
    | `DATABASE_URL` | Neon'dan nusxalangan manzil |
+   | `SCHOOL_NAME` | (ixtiyoriy) maktab nomi. Yozilmasa — **Yuksalish maktabi** (ilova, xabarlar imzosi, sertifikat, Excel) |
+   | `DIRECTOR_IDS` | (ixtiyoriy) bosh koordinator/zavuchlarning Telegram ID raqami, bir nechta bo'lsa vergul bilan: `12345678,87654321`. ID ni botga `/myid` yozib bilasiz |
 5. **Deploy Web Service** ni bosing. 2–4 daqiqa kuting.
    Loglarda `Webhook o'rnatildi` va `Bot ishga tushdi` yozuvlari chiqsa — tayyor.
 6. Sahifa tepasidagi manzilni nusxalang, masalan: `https://maktab-vazifa.onrender.com`
 
-## 4-qadam. Botni uxlatmaslik (cron-job.org)
+## 4-qadam. Botni uxlatmaslik (UptimeRobot)
 
-Render'ning bepul serveri 15 daqiqa so'rov bo'lmasa uxlab qoladi. Shunday bo'lmasligi uchun:
-
-1. https://cron-job.org saytida ro'yxatdan o'ting.
-2. **Create cronjob**:
-   - Title: `vazifa bot`
-   - URL: `https://maktab-vazifa.onrender.com/health` (o'z manzilingiz + `/health`)
-   - Schedule: **Every 10 minutes**
-3. **Create** ni bosing.
+Render'ning bepul serveri 15 daqiqa so'rov bo'lmasa uxlab qoladi. Shunday bo'lmasligi uchun https://uptimerobot.com da **HTTP(s)** monitor qo'shing:
+- URL: `https://maktab-vazifa-bot.onrender.com/health` (o'z manzilingiz + `/health`)
+- Interval: **5 minutes**
 
 ## 5-qadam. Tekshirish
 
@@ -83,7 +80,7 @@ Render'ning bepul serveri 15 daqiqa so'rov bo'lmasa uxlab qoladi. Shunday bo'lma
 
 ---
 
-## Guruh buyruqlari (faqat adminlar)
+## Guruh buyruqlari (koordinator va bosh koordinator)
 
 | Buyruq | Nima qiladi |
 |---|---|
@@ -91,28 +88,853 @@ Render'ning bepul serveri 15 daqiqa so'rov bo'lmasa uxlab qoladi. Shunday bo'lma
 | `/hisobot` | Bugun kim yuborgan / yubormaganini ko'rsatadi |
 | `/oylik` | Joriy oy hisoboti |
 | `/oylik 9` yoki `/oylik 2026-09` | Tanlangan oy hisoboti |
+| `/muhim` | «Muhim xabarlar» bo'limi ichida yozilsa — botning barcha guruh xabarlari shu bo'limga ketadi. `/muhim o'chirish` — umumiy qismga qaytaradi |
+| `/koordinator` | Bosh koordinator: xabarga javob qilib yozsa — o'sha odam sinf koordinatori bo'ladi. Boshqalar uchun — kim koordinator ekanini ko'rsatadi |
+
+## Kunlik tartib
+
+| Vaqt | Nima bo'ladi |
+|---|---|
+| **10:00** | Har bir guruhga bitta xabar: hali topshirmagan ota-onalar teg qilinadi (farzand ismi bilan) |
+| **18:00** | Hali ham topshirmaganlarga shaxsiy eslatma (bir marta) |
+| **20:00 gacha** | Ota-ona faqat **bugungi** kunni belgilaydi va guruhga yuboradi |
+| **20:00** | Belgilash yopiladi; har bir guruhga barcha bolalarning kunlik natijalari e'lon qilinadi |
+| **Yakshanba 20:00** | Har bir ota-onaga farzandining haftalik shaxsiy hisoboti (foiz, sinfdagi o'rni, kunlar, bet, kuchli va zaif vazifa) |
+| **Yakshanba 21:00** | Bosh koordinatorga butun bazaning zaxira nusxasi (`.json.gz`) shaxsiy chatga yuboriladi |
+| Istalgan payt | Admin (sinf rahbari) ilovaning **Sinf** bo'limida bolaning ismini bosib, oxirgi 45 kun ichidagi istalgan kunni tuzatadi |
+
+Vaqtlar `bot.py` boshidagi `REMIND_HOUR`, `DEADLINE_HOUR`, `ADMIN_EDIT_DAYS` da o'zgartiriladi.
 
 Har oyning **1-kuni soat 09:00** dan keyin o'tgan oy hisoboti guruhga avtomatik yuboriladi.
 **To'liq kun** — barcha vazifalar ✅ bo'lib, guruhga yuborilgan kun. **Foiz** = to'liq kunlar ÷ oydagi kunlar.
 
 ## Ilovada nimalar bor
 
-- **Bugun** — vazifalarni belgilash, uyg'onish vaqti, o'qilgan bet. Bugun va kecha uchun belgilash mumkin.
+- **Bugun** — vazifalarni belgilash, uyg'onish vaqti, o'qilgan bet. Faqat bugungi kun, soat 20:00 gacha.
 - **Natija** — oylik foiz, kunlar taqvimi (yashil — hammasi bajarilgan, sariq — qisman), kitob o'qish grafigi.
-- **Sinf** (faqat adminlar) — bugun kim yubordi, oylik reyting, hisobotni guruhga yuborish.
+- **Sinf** (faqat adminlar) — bugun kim yubordi, oylik reyting, hisobotni guruhga yuborish; ismni bosib istalgan kunni tuzatish.
+- **Jadval** — har bir sinfning dars jadvali (Du–Sh), qo'ng'iroq vaqtlari, har bir fanga 3 tagacha ustoz, xona. Bir o'quv yili uchun; faqat guruh admini tahrirlaydi.
+- **Maktab** — hamma uchun: sinflar reytingi, har bir vazifa bo'yicha eng yaxshilar (eng erta uyg'onganlar, eng ko'p o'qiganlar, eng ko'p kun bajarganlar, eng yaxshi sinf), maktab a'lochilari. Kunlik / haftalik / oylik / umumiy.
 - **Farzandlar** — qo'shish va o'chirish.
+- **E'lonlar** — sinf rahbari **Sinf → 📢 E'lonlar** orqali yozadi; har bir ota-onaga shaxsan boradi, "✅ O'qidim" tugmasi bilan. Kim o'qigan / o'qimagani ko'rinadi. O'qilmagan e'lon ota-onaning **Bugun** bo'limida ham turadi.
+- **Uy vazifasi** — sinf rahbari **Jadval** bo'limida har bir darsga uy vazifasi yozadi; ota-onalar ko'radi, darslar tugaganda guruhdagi jonli xabarga ham qo'shiladi.
+- **Ketma-ketlik va nishonlar** — **Natija** bo'limida: necha kun uzluksiz yuborilgani 🔥, 10 ta nishon (7 va 30 kun ketma-ket, erta turuvchi, 100/500/1000 bet, birinchi va beshinchi kitob, sinfda birinchi va h.k.).
+- **Zaif tomonlar** — har bir vazifa oy davomida necha foiz bajarilgani; eng past va eng yaxshisi belgilanadi.
+- **Haftalik hisobot** — yakshanba kechqurun bot o'zi yuboradi; istalgan payt botga `/haftalik` yozib shu haftani ko'rish mumkin. Oxirgi 4 haftada umuman yubormaganlarga yuborilmaydi.
+- **Sertifikatlar** — oy tugashi bilan har bir sinfda "Oyning a'lochisi" (eng yuqori natija, kamida 50%) va "Oyning kitobxoni" (eng ko'p bet, kamida 50 bet) sertifikati rasm ko'rinishida guruhga va ota-onaga yuboriladi. Sertifikatda Yuksalish maktabi logotipi, sana, bosh koordinator va sinf rahbari imzosi uchun joy bor.
+- **Kitoblar javoni** — bola o'qiyotgan va o'qib tugatgan kitoblar ro'yxati. Maktab bo'limida eng ko'p kitob o'qiganlar.
+
+## O'quvchilar ro'yxati va ota-onani bog'lash
+
+1. Koordinator **Sinf → 👥 O'quvchilar ro'yxati** da sinfdagi bolalar ismini kiritadi (har qatorda bittasi; jurnal yoki Excel'dan nusxalab joylash mumkin).
+2. Ota-ona ilovada **Farzandlar** bo'limida ro'yxatdan o'z farzandini tanlaydi (ism o'zgartirilmaydi). Ro'yxatda bo'lmasa — «Farzandim ro'yxatda yo'q» orqali ismini yozadi.
+3. Koordinatorga shaxsiy xabar keladi — **✅ Tasdiqlash** yoki **❌ Rad etish**. Ilovadagi ro'yxatda ham so'rovlar ko'rinadi; yangi bola ismini tuzatib tasdiqlash mumkin.
+4. Tasdiqlangach ota-ona har kuni belgilay boshlaydi.
+
+- Bitta bolaga 3 tagacha ota-ona (ona, ota, buvi) bog'lanishi mumkin; hammasi belgilay oladi va hammasiga haftalik hisobot boradi.
+- Ota-ona «Ajratish» bossa, faqat o'zi ajraladi — bola va natijalari ro'yxatda qoladi.
+- Koordinator ismni tuzatadi, bolani o'zi boshqaradigan boshqa sinfga ko'chiradi, ota-onani ajratadi yoki bolani o'chiradi.
+- Avval ota-onalar o'zlari qo'shgan bolalar bog'langan holda qoladi; koordinator ularning ismini tuzatishi mumkin.
+- **E'lonlar**: koordinator har bir e'lon ostida kim «O'qidim» bosganini (farzand ismi, ota-ona ismi, vaqti) va kim o'qimaganini ko'radi.
+
+## Davomat
+
+Ilovadagi alohida **Davomat** bo'limi faqat koordinator va bosh koordinatorga ko'rinadi.
+- Kun ochilganda hamma "keldi" (✓) deb turadi — kelmagan bolaning belgisini olib tashlaysiz.
+- Belgisi olingan bola tagida **Sababli / Sababsiz** chiqadi (tanlash majburiy) va **izoh** joyi (masalan: kasal).
+- **Saqlash va guruhga yuborish** — guruhga (Muhim xabarlar bo'limiga) kelmaganlar ro'yxati ketadi: nechta keldi, nechta kelmadi, har biri sababli/sababsiz va izohi bilan. Hamma kelgan bo'lsa — "Barcha o'quvchilar darsda!".
+- Shu kunni qayta o'zgartirsangiz, guruhdagi o'sha xabar yangilanadi (yangi xabar chiqmaydi).
+- Oxirgi 45 kun ichidagi istalgan kunni kiritish/tuzatish mumkin. Pastda oy bo'yicha kim necha kun kelmagani ko'rinadi.
+
+## Sinf koordinatorlari
+
+Har bir sinf guruhida bot ma'lumotlarini **faqat bitta koordinator** tahrirlaydi: natijalarni tuzatish, insho va xulq baholari, dars jadvali, uy vazifasi, e'lonlar, sinf Excel'i, `/hisobot` va `/oylik`. Koordinatorni **bosh koordinator** tayinlaydi:
+- ilovada **Maktab → 👤 Koordinatorlar** → sinf → **Tayinlash** (ro'yxatda guruh adminlari, shu sinf ota-onalari va guruhdagi «Vazifalarni belgilash» tugmasini bosgan har kim chiqadi); yoki
+- sinf guruhida o'sha odamning istalgan xabariga **javob** qilib `/koordinator` yozadi.
+
+Yangi koordinator tayinlansa, eskisining huquqi o'zi olinadi. Bosh koordinator barcha sinflarni tahrirlaydi. `DIRECTOR_IDS` hali kiritilmagan bo'lsa, eski tartib ishlaydi (Telegram guruh adminlari).
+
+## Bosh koordinator huquqlari
+
+`DIRECTOR_IDS` ga yozilgan kishi barcha sinflarni admin sifatida ko'radi va qo'shimcha:
+- **Maktab → 📊 Excel** — butun maktab bo'yicha Excel fayl bot chatiga keladi (yoki botga `/excel` yozing). Varaqlar: *Umumiy* (bugun / shu hafta / oktyabr / o'quv yili bo'yicha jami betlar va kitoblar, sinflar kesimida), *Kunlik betlar*, *Haftalik betlar*, *Oylik betlar*, *O'quvchilar*. Sinf rahbari esa **Sinf → Excel** orqali faqat o'z sinfining faylini oladi.
+- **Maktab → 📈 Maktab dinamikasi** — faol oilalar, o'rtacha natija va kitobxonlik haftalar bo'yicha grafikda; har bir sinf o'tgan haftaga nisbatan o'sdimi yoki tushdimi.
+- `/sertifikat` yoki `/sertifikat 10` — oy g'oliblarining sertifikatlarini oldindan faqat o'zingizga ko'rib chiqish.
+- **Maktab → Vazifalarni tahrirlash** — vazifa nomini o'zgartirish, vaqtincha o'chirish (foizga ta'sir qilmaydi, eski belgilar saqlanadi) va yangi vazifa qo'shish (15 tagacha).
+- `/zaxira` — bazaning zaxira nusxasini darhol olish.
+- Zaxiradan tiklash (faqat favqulodda): `python bot.py restore fayl.json.gz` (`DATABASE_URL` o'rnatilgan holda).
+
+## Bosh koordinator bo'limlari
+
+Bosh koordinator rolida pastki menyu: **Maktab · Hisobot · Lavozim · Sinf · Davomat · Jadval**.
+- **📊 Hisobot** — 📈 Dinamika, 📥 Excel hisobot (bot chatiga keladi), ⚠️ E'tibor kerak bolalar (butun maktab bo'yicha).
+- **💼 Lavozim** — har sinfga koordinator tayinlash, almashtirish, ozod qilish; faqat ko'radiganlarni qo'shish (rol nomi bilan).
+- **Maktab** — reyting, hamda ikki bo'lim: **🏫 Sinflar** (yangi guruhlarni tasdiqlash, sinf turi, o'chirish) va **⚙️ Sozlamalar** (kunlik vazifalar, dam olish kunlari).
+
+## Dam olish kunlari
+
+**Maktab → ⚙️ Sozlamalar → 🌴 Dam olish kunlari**: nomi va sana oralig'i (masalan «Kuzgi ta'til», 9–15-noyabr). Bu kunlarda:
+- 10:00 eslatma, shaxsiy eslatmalar va 20:00 kunlik natija yuborilmaydi, jonli dars xabari chiqmaydi;
+- yubormagan bolaning foizi tushmaydi (yuborgan bo'lsa — odatdagidek hisoblanadi);
+- «E'tibor kerak» ro'yxati bu kunlarni sanamaydi.
+
+## E'tibor kerak bolalar
+
+Ketma-ket 3 va undan ko'p kun (dam olish kunlarisiz) vazifa yubormagan bolalar:
+- har ish kuni soat 9:00 da sinf koordinatoriga shaxsan, ota-onasining Telegram havolasi bilan (ro'yxat bo'sh bo'lsa xabar yo'q);
+- ilovada **Sinf** sahifasining tepasida;
+- bosh koordinatorga butun maktab bo'yicha **Hisobot** bo'limida.
+
+## So'rovnomalar
+
+**Sinf → 🗳 So'rovnomalar**: koordinator savol va 2–6 ta javob variantini yozadi. Ota-onalarga shaxsan tugmalar bilan boradi; har kim bitta javob tanlaydi va yakunlanguncha fikrini o'zgartira oladi. Natijalar ilovada: foiz, kim nima tanlagani, kim javob bermagani. **Yakunlash** tugmasidan keyin ovoz qabul qilinmaydi.
+
+## Koordinatorlar reytingi (Lavozim → 🏆 Reyting)
+
+Reyting **odam bo'yicha**: koordinatorda 1, 2 yoki 3 sinf bo'lsa ham bitta qatorda turadi, ko'rsatkichlar sinflarning o'quvchilar soniga qarab tortilgan o'rtacha, sinflari kartochka ichida alohida ko'rinadi. Sinf botdan foydalanishni boshlagan kundan oldingi kunlar foizni tushirmaydi. Har bir koordinatorga shu hafta yoki shu oy uchun 0–100 ball:
+- **O'quvchilar faolligi — 30%:** sinf o'quvchilarining o'rtacha natijasi;
+- **Ota-onalar faolligi — 25%:** ulangan oilalar ulushi va ish kunlari topshirish ulushi;
+- **Vazifalarni vaqtida bajarish — 30%:** davomat soat 9:30 gacha belgilangani (kechroq — yarim ball), ro'yxat so'rovlari 48 soatda, murojaatlarga 24 soatda javob;
+- **Sinfning maktabdagi o'rni — 15%:** 1-o'rin — 100 ball.
+
+Kartochkada har bir qism alohida va shu sinfdan tushgan taklif / shikoyat / savollar soni ko'rinadi. Dam olish kunlari hisobga olinmaydi.
+
+## Hisobot bo'limi (bosh koordinator)
+
+Hisobot → **📊 Umumiy · 📋 Davomat · 📚 Kitob · 💬 Murojaat**:
+- **Davomat:** davomat foizi, sababli/sababsiz, kunlar bo'yicha grafik, hafta kunlari, sinflar jadvali (davomat, sababsiz, belgilangan kunlar, 9:30 gacha belgilangani), ko'p qoldirganlar, koordinatorlar intizomi, bugun belgilanmagan sinflar.
+- **Kitobxonlik:** jami betlar (o'tgan davrga nisbatan ▲/▼), o'quvchi boshiga, o'qiganlar ulushi, tugatilgan va o'qilayotgan kitoblar, kunlik grafik, sinflar reytingi, eng faol kitobxonlar, eng ko'p o'qilayotgan kitoblar.
+- **Murojaatlar:** jami, hal qilingan %, javob vaqti (mediana), jarayonda / hal qilinmagan / javobsiz; qanday muammolar bilan kelishayotgani (mavzular); koordinatorlar kesimi; to'liq ro'yxat — muammo va qanday hal qilingani, holat bo'yicha saralash.
+- **📥 Excel:** har bir bo'limda alohida tugma; «Umumiy» da — **to'liq hisobot** (hafta / oy / o'quv yili): Xulosa, Koordinatorlar, Davomat (sinflar, kunlar, ko'p qoldirganlar, intizom), Kitobxonlik (sinflar, kitobxonlar, kitoblar, kunlar), Murojaatlar (ro'yxat, koordinatorlar, mavzular). Fayl bot chatiga keladi. Lavozim → Reyting da ham Excel tugmasi bor.
+
+## Ota-onalar uchun kitobxonlik hisoboti
+
+Natija → **📚 Kitobxonlik hisoboti** (hafta / oy / o'quv yili): farzandining o'qigan betlari, necha kun o'qigani, tugatgan kitoblari, sinf o'rtachasiga nisbatan; sinfda va maktabda nechanchi o'rinda; sinfning kitobxonlari; maktab bo'yicha sinflar reytingi, eng faol kitobxonlar va eng ko'p o'qilayotgan kitoblar. Ota-ona faqat o'z farzandining hisobotini ochadi; koordinatorlar ismi ko'rsatilmaydi.
+
+## Taklif, shikoyat, savol (murojaatlar)
+
+- **Ota-ona:** Farzandlar → Taklif va shikoyat. Turi (taklif, shikoyat, savol) va kimga: sinf koordinatoriga yoki maktab ma'muriyatiga (ma'muriyatga ismsiz ham yuborish mumkin).
+- **Koordinator:** Sinf → 💬 Murojaatlar — o'z sinfi ota-onalarining murojaatlari va javob berish; shu yerdan ma'muriyatga o'z taklif yoki shikoyatini yozadi.
+- **Bosh koordinator:** Maktab → 💬 Murojaatlar — ma'muriyatga kelganlar, koordinatorlar 24 soatda javob bermaganlari va **sinflar bo'yicha** statistika: qaysi sinf (koordinator) guruhidan qancha taklif, shikoyat, savol tushgani (shu oy yoki o'quv yili).
+- Ota-ona yuborishda **mavzu** tanlaydi (ta'lim, ovqatlanish, transport, to'lov, sog'liq, bino, bot, boshqa). Javob berayotgan **holat** belgilaydi: ✅ hal qilindi / ⏳ jarayonda / ❌ hal qilinmadi; javob matni — «qanday hal qilindi». Jarayondagi murojaatni keyin bir tugma bilan yopish mumkin.
+- Javob va holat yuboruvchiga bot orqali shaxsan boradi.
+
+## Seriya va nishonlar
+
+Ota-ona ilovasida: 🔥 necha kun ketma-ket yuborilgani (dam olish kunlari zanjirni uzmaydi), eng uzun seriya va nishonlar: 7 / 30 kun ketma-ket, erta turish, to'liq kunlar, 100 / 500 / 1000 bet, kitoblar, oyning a'lochisi. Koordinator sinf ro'yxatida har bolaning seriyasini ko'radi.
+
+## Tug'ilgan kunlar
+
+- **Bolalar:** koordinator Sinf → O'quvchilar ro'yxati → ✎ orqali tug'ilgan sanani kiritadi. Har kuni ertalab (soat 8:00 da) bot **faqat koordinatorga** shaxsan yozadi: bugun va ertaga kimning tug'ilgan kuni, necha yoshga to'ladi. Guruhga hech narsa yuborilmaydi. Sinf sahifasida yaqin 7 kundagi tug'ilgan kunlar ko'rinadi.
+- **Koordinatorlar:** bosh koordinator Lavozim → Tayinlash da har bir koordinator yonidagi «+ tug'ilgan kun» orqali kiritadi. Bot **bosh koordinatorga** bugun va ertaga tug'ilgan kuni bo'lgan koordinatorlarni yozadi.
+
+## QR plakat
+
+Sinf → ▣ QR plakat — bot sizga shaxsiy chatda chop etishga tayyor plakat (PNG, A4) yuboradi: maktab logosi, sinf nomi, QR kod va 3 qadamli yo'riqnoma. Ota-ona skanerlaydi → Telegram ochiladi → «Start» → farzandini tanlaydi. Bosh koordinator Maktab → Sinflar → «Barcha sinflar uchun QR plakatlar» bilan hammasini birdaniga oladi. **Diqqat:** buning uchun `requirements.txt` ham yangilangan (`qrcode` kutubxonasi).
+
+## Rejalarim
+
+Koordinator (Sinf → 📝 Rejalarim) va bosh koordinator (Maktab → 📝 Rejalarim) kelgusi ishini yozadi: matn, sana va soat. Bot shaxsan eslatadi:
+- **1 kun qolganda** — alohida xabar;
+- **1 soat qolganda** — alohida xabar.
+
+Xabardagi «Bajarildi» tugmasi yoki ilovadagi belgi bilan yopiladi. Rejalarni faqat egasi ko'radi. Muddat o'zgartirilsa, eslatmalar qaytadan yuboriladi.
+
+## Insho mavzulari
+
+Haftalik insho mavzulari — **hamma ko'radi**:
+- **Bosh koordinator** (Maktab → ✍️ Insho mavzulari): butun maktab uchun yoki istalgan sinf uchun; shu hafta yoki 1–3 hafta oldindan.
+- **Koordinator** (Sinf → ✍️ Insho mavzulari): o'z sinfi uchun.
+- «Guruhga ham e'lon qilish» belgilansa, mavzu sinf guruh(lar)iga ham chiqadi.
+- **Ota-ona**: «Bugun» sahifasida shu haftaning mavzusi kartochkada; bosganda — barcha mavzular (shu hafta, kelgusi, o'tgan).
+- 0-sinflarda insho yo'q — ularga ko'rinmaydi va yuborilmaydi.
+
+## O'quvchi profili
+
+Sinf sahifasida bolaning ismini bossangiz — profil: shu oy natijasi (o'tgan oyga nisbatan ▲/▼), sinfdagi o'rni, yuborilgan kunlar, betlar, insho va xulq; so'nggi 14 kun (kunni bossangiz — tuzatish ochiladi); davomat va qoldirgan kunlar; kitoblar; haftalik baholar; ota-onalari (Telegram havolasi bilan) va ularning murojaatlari; «E'tibor kerak» belgisi.
+
+## Pasayish signali
+
+Har dushanba 9:00 da bosh koordinatorga: natijasi 2 hafta ketma-ket tushgan (jami 5% dan ko'p) yoki davomati o'tgan haftaga nisbatan 5% dan ko'p tushgan sinflar, koordinatori bilan. Shu ro'yxat Hisobot → Umumiy da ham turadi. Ta'til haftalari va sinf botni ishlatmagan haftalar solishtirilmaydi.
+
+## Koordinator bo'limlari
+
+Koordinator rolida pastki menyu: **Sinf · Ota-onalar · Davomat · Vositalar · Jadval**.
+- **Sinf** — bugungi holat, e'tibor kerak bolalar, tug'ilgan kunlar, o'quvchilar ro'yxati, haftalik baholar, reyting.
+- **Ota-onalar** — 📢 E'lonlar, 🗳 So'rovnomalar va **💬 Taklif va shikoyatlar** (holat bo'yicha: javobsiz / jarayonda / hal qilindi / hal qilinmadi / hammasi), ma'muriyatga yozish.
+- **Vositalar** — ✍️ Insho mavzulari, 📝 Rejalarim, 🧵 Mavzular, ▣ QR plakat, 📥 Excel hisobot.
+
+## O'quvchi kartasi
+
+Koordinator: Sinf ro'yxatida yoki O'quvchilar ro'yxatida ismni bosadi. Ota-ona: Natija → 🪪 O'quvchi kartasi yoki Farzandlar → «🪪 Karta» — faqat o'z farzandini, tuzatish tugmalarisiz. Ota-ona «Taklif va shikoyat» sahifasida o'z murojaatlarini holat bo'yicha (javob kutilmoqda / jarayonda / hal qilindi / hal qilinmadi) ko'radi.
+
+Ota-ona rolida Jadvaldagi uy vazifasini o'zgartirib bo'lmaydi (koordinator bo'lsa ham — buning uchun «Koordinator» roliga o'tadi).
+
+## Faqat ko'radiganlar (rol nomini o'zingiz yozasiz)
+
+Bosh koordinator ko'radigan hamma narsani ko'radigan, lekin hech narsani o'zgartira olmaydigan odamlar: barcha sinflar, natijalar, davomat, ro'yxatlar, e'lonni kim o'qigani, reyting, dinamika, Excel hisobot. Ilovada tahrirlash tugmalari chiqmaydi, server ham har qanday o'zgartirishni rad etadi.
+
+Qo'shish:
+1. U odam botga `/myid` yozadi va raqamni sizga yuboradi.
+2. **Maktab → 👤 Koordinatorlar** → pastda **👁 Faqat ko'radiganlar**: Telegram ID, ism va **rol nomi** (masalan: Direktor, Metodist, Zamdirektor).
+3. Rol nomi uning ilovasida tepadagi tugmada chiqadi. Keyin **Tahrirlash** orqali nomni o'zgartirish mumkin.
+
+Bunday odam biror sinfga koordinator qilib tayinlansa, o'sha sinfni tahrirlaydi, qolganlarini faqat ko'radi. `/zaxira` va yangi guruhlarni tasdiqlash faqat bosh koordinatorda.
+
+## Rollar bo'yicha almashtirgich
+
+Bir kishi bir vaqtda ota-ona, koordinator va bosh koordinator bo'lsa, ilova qalpog'ida rol tugmalari chiqadi. Har rolning o'z bo'limlari bor:
+- **Ota-ona:** Bugun, Natija, Jadval, Farzandlar;
+- **Koordinator:** Sinf, Davomat, Jadval (faqat o'zi koordinator bo'lgan sinflar);
+- **Bosh koordinator** (yoki faqat ko'radiganning rol nomi): Maktab, Sinf, Davomat, Jadval (barcha sinflar).
+
+Ilova oxirgi tanlangan rolda ochiladi. Bitta roli bor odam tugmalarni ko'rmaydi.
 
 ## O'zgartirishlar kiritish
 
-Vazifalar ro'yxati `bot.py` boshidagi `TASKS` da. GitHub'da faylni ochib, qalam (✏️) belgisi bilan tahrirlang va **Commit changes** ni bosing — Render o'zi qayta ishga tushiradi.
+Vazifalarni ilovaning o'zida bosh koordinator o'zgartiradi (yuqoriga qarang). Boshqa sozlamalar `bot.py` boshida. GitHub'da faylni ochib, qalam (✏️) belgisi bilan tahrirlang va **Commit changes** ni bosing — Render o'zi qayta ishga tushiradi.
 
 ## Bepul xizmatlar cheklovlari
 
 - Render bepul serveri oyiga 750 soat beradi — bitta bot uchun butun oyga yetadi. Boshqa bepul xizmat qo'shmang, aks holda soatlar yetmay qoladi.
 - Yangi kod yuklanganda bot 1–2 daqiqa javob bermasligi mumkin.
-- cron-job.org to'xtab qolsa, bot uxlaydi va birinchi xabarga ~1 daqiqada javob beradi.
+- UptimeRobot to'xtab qolsa, bot uxlaydi va birinchi xabarga ~1 daqiqada javob beradi.
 - Neon bazasida 1 GB joy bor — bir necha sinf uchun yillar davomida yetadi.
 
 ## Kompyuterda sinash (ixtiyoriy)
 
 `.env` faylida faqat `BOT_TOKEN` bo'lsa, bot kompyuterda polling rejimida ishlaydi, ilova esa http://localhost:8080/app manzilida **namuna rejimida** ochiladi. Telegram ichidagi haqiqiy ilova faqat serverda ishlaydi.
+
+## Haftalik baholar (insho va xulq)
+
+Sinf rahbari (guruh admini) ilovada **Sinf → ✍️ Haftalik baholar** orqali har bir o'quvchiga haftasiga bir marta ikkita baho qo'yadi (0–100):
+- **Insho**
+- **Xulq-atvor** — eslatma: *Ustozga hurmat, o'quvchilarga hurmat, maktab qoidalariga rioya qilish*.
+
+Hisob: **100 ball = 7 kunlik bitta vazifa og'irligi** (50 ball — yarmi). Haftalik, oylik va umumiy foiz endi har bir vazifa ulushi bo'yicha hisoblanadi (6/7 bajarilgan kun ham hisobga kiradi); insho va xulq har biri bitta vazifa sifatida qo'shiladi. Kunlik reytingda ular ko'rinmaydi. Sinf rahbari shu haftani umuman baholamagan bo'lsa, hafta foizga ta'sir qilmaydi. Baholarni istalgan vaqtda o'zgartirish mumkin.
+
+**Oylik hisobot** oyning oxirgi kuni soat 20:00 da (kunlik natijalardan keyin) guruhga yuboriladi; server o'sha paytda ishlamagan bo'lsa — keyingi oyning 1-kuni.
+
+## Jonli dars holati
+
+Jadval kiritilgan har bir sinf guruhiga bot har kuni **bitta xabar** yuboradi (ovozsiz) va pin qiladi: birinchi dars boshlanganda chiqadi, keyin har dars, tanaffus va tushlik boshlanganda **shu xabar o'zi yangilanadi** — hozir qaysi dars, ustozi, xonasi va keyingisi nima. Darslar tugagach "Bugungi darslar tugadi" deb yoziladi va pindan olinadi.
+- Guruhda `/hozir` — hozirgi darsni darhol ko'rsatadi.
+- O'chirish: Jadval → Tahrirlash → "Guruhga hozirgi darsni avtomatik yozish".
+- Pin qilish uchun bot guruhda admin bo'lishi va "Xabarlarni pin qilish" huquqiga ega bo'lishi kerak (bo'lmasa xabar baribir yangilanadi, faqat pin qilinmaydi).
+
+## Yuksalish maktabi brendi
+
+- Ilova ranglari logotipdan olingan (zarg'aldoq `#FB8204` va qora). Tepada logotip va nom, ochilishda maktab ekrani.
+- Guruh va shaxsiy xabarlar oxirida bitta qator imzo: *🧡 Yuksalish maktabi*.
+- Sertifikatda logotip; Excel fayl nomi va sarlavhasida maktab nomi.
+
+## Mavzular (superguruh «Topics»)
+
+Guruhda mavzular yoqilgan bo'lsa, koordinator **Sinf → 🧵 Mavzular** bo'limida 8 turdagi xabarning har biri qaysi mavzuga borishini alohida tanlaydi:
+
+| Tur | Nima | Tanlanmasa |
+|---|---|---|
+| 📝 Har bir bolaning natijasi | ota-ona belgilagan zahoti | «Qolgan xabarlar» bilan |
+| ⏰ 10:00 dagi eslatma | «Belgilash» tugmasi bilan | «Qolgan xabarlar» bilan |
+| 📊 20:00 dagi kunlik natijalar | kun yakuni, `/hisobot` | «Qolgan xabarlar» bilan |
+| 📅 Oylik hisobot | oy yakuni, `/oylik` | «Qolgan xabarlar» bilan |
+| 🏅 Sertifikatlar | oy g'oliblari | General |
+| 📋 Davomat | kelmaganlar ro'yxati | «Qolgan xabarlar» bilan |
+| 🟢 Dars jarayoni | jonli dars holati, uy vazifasi | General |
+| 🔔 Qolgan xabarlar | koordinator xabari va boshqalar | General |
+
+- Bot mavzuni unda xabar ko'rganda taniydi: ro'yxatda bo'lmasa, o'sha mavzuga bitta xabar yozing.
+- Mavzu ichida buyruq bilan ham bo'ladi (faqat buyruqning o'zi): `/vazifalar` — natija, eslatma, kunlik va oylik hammasi; `/natijalar`, `/eslatma`, `/kunlik`, `/oylik_hisobot`, `/sertifikatlar`, `/davomat`, `/dars`, `/muhim`. `/vazifa` kabi yozilishlar va buyruqdan keyin qo'shib yozilgan matn ham qabul qilinadi. Qaytarish: masalan `/davomat o'chirish`.
+- Nomida «vazifa», «sertifikat», «davomat», «dars», «muhim» bo'lgan mavzu o'zi tanlanadi. Mavzu o'chirib yuborilsa, xabar yo'qolmaydi — umumiy qismga ketadi.
+- Oldingi versiyada «Vazifa natijalari» uchun tanlangan mavzu natija, eslatma, kunlik va oylik turlariga o'tadi; sertifikatlar endi General'ga boradi.
+
+## Ikkinchi bot: 0-sinflar uchun (mustaqil)
+
+Kod bitta, botlar ikkita. 0-sinf boti o'z Telegram boti, o'z bazasi va o'z serveri bilan alohida ishlaydi — ma'lumotlari, bosh koordinatori, koordinatorlari, vazifalari asosiy botdan butunlay ajralgan. `BOT_PROFILE=0` bo'lsa: Badantarbiya va Ehson vazifalari yo'q, haftalik baholarda faqat Xulq (insho yo'q), ilova tepasida "0-sinflar" yoziladi.
+
+1. **Telegram:** @BotFather → `/newbot` → yangi bot (masalan `yuksalish_0sinf_bot`). Tokenni hech kimga yubormang.
+2. **Neon:** **New Project** (masalan `maktab-0sinf`, Frankfurt) → ulanish manzilini nusxalang. Har bir loyiha o'z bepul chegarasiga ega.
+3. **Render:** chap yuqoridagi workspace nomini bosib **+ New Workspace** (Hobby, bepul) yarating — har bir workspace'ga oyiga 750 soat beriladi, ikkala bot bir workspace'da bo'lsa soatlar oy o'rtasida tugaydi. Yangi workspace'da **New → Web Service** → shu `maktab-vazifa-bot` repozitoriyasi (GitHub ruxsatini shu workspace uchun ham bering). Sozlamalar asosiy bot bilan bir xil, Name: `maktab-0sinf`.
+4. **Environment:** `BOT_TOKEN` (yangi bot tokeni), `DATABASE_URL` (yangi Neon manzili), `BOT_PROFILE` = `0`, `DIRECTOR_IDS` (bosh koordinator ID raqami).
+5. **UptimeRobot:** yangi monitor — `https://maktab-0sinf.onrender.com/health`, har 5 daqiqa.
+6. Yangi botni 0-sinf guruhlariga admin qilib qo'shing, guruhda `/ulash` yozing; bosh koordinator koordinatorlarni tayinlaydi.
+
+Kod GitHub'da yangilansa, ikkala bot ham avtomatik yangilanadi.
+
+## Ikki bot orasida almashish
+
+Ilova tepasida ikkinchi botga o'tish tugmasi chiqadi (asosiy botda «0-sinflar ›», 0-sinf botida «1–11 sinflar ›»), Farzandlar bo'limida va `/start` xabarida ham. Botlar baribir mustaqil — faqat bir-biriga havola beradi.
+
+1. Render → har bir botning **Environment** bo'limiga: `OTHER_BOT` = ikkinchi botning username'i (`@` belgisisiz). Asosiy botga — 0-sinf botining nomi, 0-sinf botiga — asosiy botning nomi (`maktab_vazifa_bot`). Tugma yozuvini o'zgartirish: `OTHER_BOT_LABEL`.
+2. Tugma ilovani to'g'ridan-to'g'ri ochishi uchun **har ikkala bot** uchun @BotFather → `/mybots` → bot → **Bot Settings → Configure Mini App → Enable Mini App** → ilova manzili (`https://…onrender.com/app`). Buni qilmasangiz, tugma bot chatini ochadi va u yerda «Ochish» tugmasini bosish kerak bo'ladi.
+
+## Yangi guruhlarni bosh koordinator tasdiqlaydi
+
+Botni kimdir yangi guruhga qo'shsa, bot u yerda ishlamaydi: guruhga "tasdiqlash kutilmoqda" deb yozadi va bosh koordinatorga shaxsiy xabar yuboradi (guruh nomi, kim qo'shgani, a'zolar soni) — **✅ Tasdiqlash / ❌ Rad etish**. Xuddi shu so'rovlar ilovada **Maktab → 👤 Koordinatorlar** ekranining tepasida ham turadi.
+- Tasdiqlansa — guruhga "Vazifalarni belgilash" tugmasi chiqadi, bot odatdagidek ishlaydi.
+- Rad etilsa — bot guruhdan chiqib ketadi. Qayta qo'shilsa, yana so'raydi.
+- Tasdiqlanmagan guruhda bot eslatma, natija, davomat yubormaydi; ota-onalar ulana olmaydi; ilovada ko'rinmaydi.
+- Shu yangilanishgacha ishlab kelgan guruhlar tasdiqlangan hisoblanadi. `DIRECTOR_IDS` kiritilmagan bo'lsa, tasdiq so'ralmaydi.
+
+## 0-sinflar — shu botning ichida
+
+Alohida bot shart emas. Har bir guruhning turi bor: **1–11 sinf** yoki **🧸 0-sinf**.
+- Yangi guruh so'rovi kelganda bosh koordinator uchta tugmadan birini bosadi: **✅ 1–11 sinf**, **🧸 0-sinf** yoki **❌ Rad etish**. Guruh nomida "0" bo'lishi shart emas.
+- 0-sinf ota-onalari Badantarbiya va Ehsonni ko'rmaydi; foiz qolgan vazifalar bo'yicha hisoblanadi (5/5 = 100%). Haftalik baholarda insho yo'q, faqat xulq.
+- Xato tanlangan bo'lsa: ilovada **Maktab → 👤 Koordinatorlar** → guruh tagidagi "1–11 sinf / 🧸 0-sinf" almashtirgichi.
+- Qaysi vazifa 0-sinflarda ham borligini bosh koordinator **Maktab → ⚙️ Vazifalar** da har bir vazifa ostidagi "🧸 0-sinflarda ham bor" belgisi bilan tanlaydi.
+- Mavjud guruhlar 1–11 sinf hisoblanadi.
+
+## Keraksiz guruhni o'chirish
+
+- Ilovada: **Maktab → 👤 Koordinatorlar** → guruh kartochkasi pastidagi **🗑 Guruhni o'chirish**. Bot guruhdan chiqib ketadi, guruh ilovada, statistikada, Excel'da ko'rinmaydi, unga hech qanday xabar yuborilmaydi.
+- Yoki Telegram'da botni guruhdan chiqarib yuboring — bot buni sezadi va guruhni o'zi ro'yxatdan oladi.
+- O'quvchilar va natijalar o'chmaydi: botni o'sha guruhga qayta qo'shib tasdiqlasangiz, hammasi qaytadi.
+- Hali tasdiqlanmagan guruh — so'rovdagi **❌ Rad etish** bilan.
+
+## Maktab: reyting va statistika bo‘limlari
+Maktab sahifasida «Reyting va statistika» kartochkalari bor: 🏆 Sinflar reytingi, 🥇 O‘quvchilar reytingi, ⭐ Vazifalar bo‘yicha, 📚 Kitobxonlik.
+Ularni bosh koordinator ham, koordinatorlar ham ko‘radi (koordinator menyusida «Maktab» bo‘limi bor). «Boshqaruv» kartochkalari (Sinflar, Sozlamalar, Murojaatlar…) faqat bosh koordinatorda chiqadi.
+- **Sinflar reytingi**: o‘rtacha, mediana, faollik, eng past va eng yuqori natija, a’lochilar (90%+), 50% dan pastlar, o‘tgan hafta yoki oyga nisbatan o‘zgarish (▲▼), natijalar taqsimoti, kuchli va zaif vazifa, sinfning eng yaxshi o‘quvchisi. Saralash: o‘rtacha, faollik, o‘sish, mediana, kitob.
+- **O‘quvchilar reytingi**: to‘liq reyting (sinf bo‘yicha filtr va ism bo‘yicha qidiruv), eng ko‘p o‘sganlar, har sinfning eng yaxshisi.
+- **Vazifalar bo‘yicha**: har bir vazifaning maktab bo‘yicha bajarilish foizi, sinflar kesimi, yetakchilar.
+- **Excel**: «Maktab reytinglari» (3 varaq). Bu fayl faqat bosh koordinator uchun.
+
+## Koordinatorlar reytingi — koordinatorlarga ham
+Maktab → 👔 «Koordinatorlar reytingi» (koordinator ham, bosh koordinator ham ko‘radi; Lavozim → Reyting ham o‘sha ma’lumot).
+- **Sizning o‘rningiz** (koordinatorga): o‘rin, ball, o‘tgan hafta/oyga nisbatan ball va o‘rin o‘zgarishi, keyingi o‘ringacha necha ball, maktab o‘rtachasidan farq, kuchli tomon, o‘sish nuqtasi va maslahat.
+- Umumiy: o‘rtacha ball, mediana, eng yuqori/eng past, bali o‘sgan/tushganlar, oilalar ulangan ulushi, ballar taqsimoti, 4 ko‘rsatkich bo‘yicha maktab o‘rtachasi va yetakchilari.
+- Koordinator boshqalarning faqat ballarini ko‘radi; murojaatlar va kechikishlar tafsiloti faqat o‘ziniki va bosh koordinatorga ko‘rinadi.
+- Excel (Koordinatorlar varag‘i): o‘tgan davr bali, ball o‘zgarishi, o‘rin o‘zgarishi, kuchli va zaif tomon.
+- Shanba, yakshanba va dam olish kunlari davomat so‘ralmaydi; e’tibor ro‘yxati ham yuborilmaydi.
+
+## Tavsiya etilgan kitoblar
+Kitobxonlik bo‘limlarida (Maktab → Kitobxonlik, Hisobot → Kitob, ota-onada Natija → Kitoblar javoni va Kitobxonlik hisoboti) «📚 Tavsiya etilgan kitoblar» kartochkasi bor. Ikki ro‘yxat: **Ustoz Muhammadali Eshonqulov tavsiyasi** va **Maktab tavsiyasi**. Hamma ko‘radi; kiritish va tahrirlash — bosh koordinatorda.
+- **Ro‘yxat bilan kiritish**: har qatorda bitta kitob, bir yo‘la 500 tagacha (Word, Excel, Telegramdan nusxa). Masalan: `1. O‘tkan kunlar — Abdulla Qodiriy (14–18 yosh)`, `Sariq devni minib - X. To‘xtaboyev 10+`, Excel ustunlari: nom | muallif | yosh. Raqamlar va belgilarni bot o‘zi olib tashlaydi, ro‘yxatda bor kitob qayta qo‘shilmaydi.
+- **Yosh chegarasi**: har kitobga «...dan – ...gacha» (yoki «12+»). Yoshi yozilmagan qatorlar uchun umumiy yosh oralig‘ini kiritish mumkin. Ro‘yxatni yosh bo‘yicha saralash bor.
+- Ota-onaga: farzandining yoshi (tug‘ilgan kunidan, bo‘lmasa sinfidan taxminan) va «🎯 yoshiga mos» kitoblar; «＋ Javonga» — kitob farzandning Kitoblar javoniga qo‘shiladi.
+- Har kitob yonida maktabda nechta o‘quvchi o‘qiyotgani va tugatgani.
+
+## Mavzularni bot o‘zi yaratadi
+Sinf → 🧵 Mavzular: «✨ Mavzularni bot o‘zi yaratsin» — bir bosishda guruhda «📊 Vazifalar», «📋 Davomat», «🏅 Sertifikatlar», «🟢 Dars jarayoni» mavzulari ochiladi va xabarlar o‘sha joyga yo‘naltiriladi (shu nomli mavzu bor bo‘lsa — o‘sha ishlatiladi; allaqachon bog‘langan tur o‘zgarmaydi). Bosh koordinatorda «Barcha sinflarda» tugmasi ham bor.
+Buning uchun bot guruhda **admin** bo‘lishi va **«Mavzularni boshqarish»** huquqi yoqilgan bo‘lishi kerak. Bot admin bo‘lmasa, guruhdagi oddiy xabarlarni ko‘rmaydi (Telegram cheklovi) — mavzuga yozilgan xabardan keyin ham u ro‘yxatda chiqmaydi; ilova buni ogohlantiradi.
+
+## Oilaviy reja boti (ixtiyoriy, shu servisning o‘zida)
+`family.py` + `webapp/oila.html`. Maktab boti bilan bitta Render servisida ishlaydi (Render soati ko‘paymaydi), lekin token, baza, manzillar va kirish — alohida. `FAMILY_BOT_TOKEN` kiritilmasa, umuman ishga tushmaydi.
+- **Bo‘limlar:** Bugun (vazifalar: men / turmush o‘rtog‘im / ikkalamiz; vaqt; bir marta, har kuni, ish kunlari yoki tanlangan kunlar), Maqsadlar (hafta/oy, +/−), Xarid ro‘yxati, Natija (bajarilish %, ketma-ket kunlar, kunlar grafigi, ko‘p qolganlar).
+- **Eslatmalar:** ertalab bugungi reja, vazifa vaqtida (yoki 5–60 daqiqa oldin, «✅ Bajarildi» tugmasi bilan), kechqurun kun yakuni. Har kim vaqtini Sozlamalarda o‘zi tanlaydi.
+- **Render → Environment:** `FAMILY_BOT_TOKEN` (BotFather), `FAMILY_DATABASE_URL` (alohida Neon loyihasi), `FAMILY_IDS=111111111,222222222` (ikkalangizning Telegram ID; botga /start yoki /myid yozib bilasiz).
+- Manzillar: ilova `/oila`, webhook `/oila/webhook`, API `/fapi/...`.
+- **Rollar (3 kishi):** `FAMILY_IDS` — er-xotin (teng huquqli: vazifa, maqsad, xarid — hammasi umumiy; ruhiyatni har kim o‘ziniki belgilaydi, ikkinchisiniki ko‘rinadi). `FAMILY_MANAGER_IDS` — **Menejer** (alohida odam yoki er-xotindan biri — o‘sha holda o‘z vazifalari ham, Menejer huquqlari ham bo‘ladi): ikkalasining hamma narsasini ko‘radi va tahrirlaydi, ruhiyat me’yorlarini belgilaydi, kechqurun «Oila kuni yakuni» keladi.
+- **🕌 Ruhiyat:** o‘zgarmas kunlik me’yorlar (masalan Qur’on 10 bet, kitob 20 bet — Menejer bir bosishda ikkalasiga qo‘yadi; «Bugun» sahifasida ham ko‘rinadi); Qur’on — kunlik majburiy bet, mushafdagi joriy bet va xatmlar soni; qazo namozlar — kunlik majburiy son, jami qarz, qolgani va taxminiy tugash sanasi; kitobxonlik — hozir o‘qilayotgan (necha bet, qaysi betda, qachongacha, kuniga necha bet kerak, bugun necha bet o‘qildi, o‘rtacha sur’at, jadvaldan oldinda/ortda), o‘qimoqchi va o‘qilgan kitoblar. Ertalabki reja, kechki yakun va Natija bo‘limida ham ko‘rinadi.
+
+### Oilaviy bot — 3-versiya
+- **Bo‘limlar:** 📅 Bugun · 🕌 Ruhiyat · 📚 Kitob · 💰 Xarajat (ichida 🛒 Xaridlar) · 🎯 Maqsad · 📊 Natija.
+- **🔁 O‘zgarmas vazifalar** (birinchi ishga tushishda o‘zi qo‘shiladi, Menejer o‘zgartiradi): har kuni Qur’on 10 bet, kitob 20 bet, qazo 5 ta, Tahajjud, zikr 1000 ta; har hafta birga sayr va kino. Me’yordan ortig‘i **ziyoda** bo‘lib yoziladi. Haftalik vazifalar dushanba/juma/yakshanba ertalab va shanba/yakshanba 14:00 da (bajarilmagan bo‘lsa) eslatiladi.
+- **🌸 Uzrli kunlar:** Menejer sanalarni kiritadi; shu kunlarda namoz, Qur’on va «uzrli kunda talab qilinmaydi» belgili vazifalar so‘ralmaydi, eslatilmaydi va statistikani buzmaydi. Faqat Menejer va egasi ko‘radi.
+- **🧮 Qazo hisoblagich:** tug‘ilgan sana, balog‘at yoshi, namozni muntazam boshlagan sana, o‘qilgan ulush, vitr, ayollar uchun hayz/nifos — jami va har namoz bo‘yicha; Menejer qarz sifatida saqlaydi.
+- **💰 Xarajatlar:** Zarur / Ehtiyoj / Xohish, naqd / karta, kim to‘ladi, sana; oy bo‘yicha jami, turlar, to‘lov usuli, kunlar, kim sarfladi, o‘tgan oyga nisbatan. Xarid «olindi» deb belgilanganda narxi yozilsa — xarajatga o‘tadi.
+- **📚 Kitob:** o‘qilmoqda, o‘qimoqchi, o‘qilgan, **Ustoz Muhammadali Eshonqulov tavsiyasi** va **uy kutubxonasi** (ro‘yxat bilan kiritish; «＋ O‘qimoqchi», «📗 O‘qigan»).
+- **Rol tanlash:** er-xotindan biri Menejer ham bo‘lsa, tepadagi 👤/⭐ tugmasi bilan «A’zo» yoki «Menejer» sifatida kiradi.
+- **📊 Natija:** Vazifalar · O‘zgarmaslar (kerak / bajarildi / ziyoda / necha kun me’yor bajarildi) · Kitob · Xarajat.
+
+### Oilaviy bot — 4-versiya
+- **📊 Natija davrlari:** Kun · Hafta · Oy · Yil · Umumiy (‹ › bilan oldingi kun/hafta/oy/yilga o‘tiladi). Yil va umumiyda ustunlar hafta yoki oy bo‘yicha jamlanadi.
+- **🌸 Matn:** «Bugun uzrli kun» o‘rniga «Bugun namoz va Qur’on bilan bog‘liq amallarni qilmasligingiz kerak» (turmush o‘rtog‘i/Menejer ko‘rganda — «qilmasligi kerak»).
+- **📖 Qur’on — betlar majburiy:** faqat «qaysi betdan — qaysi betgacha» yoziladi (604-betdan o‘tib boshidan davom etsa ham bo‘ladi, masalan 600 → 5 — xatm hisoblanadi). Keyingi o‘qish qaysi betdan ekani ko‘rinadi; xato yozuvni o‘chirish mumkin. Faqat son yuborilsa — rad etiladi.
+- **⏰ Eslatma vaqtlari — faqat Menejer:** Sozlamalar → «⏰ Eslatma vaqtlari»: har a’zoning ertalab/kechqurun/vazifadan oldin vaqti, Menejerning oila yakuni vaqti va haftalik vazifalar eslatmasi vaqti (standart 14:00). A’zolar o‘z vaqtini faqat ko‘radi.
+
+### Oilaviy bot — 5-versiya
+- **📅 Qazo daftari** (Ruhiyat → Qazo → «Qaysi namozni o‘qidim»): qazo davri (balog‘atdan namozni boshlagan kungacha — Qazo hisoblagichdagi sanalar) kunma-kun; har kunning Bomdod, Peshin, Asr, Shom, Xufton, Vitr namozini alohida belgilash (masalan 2019-yil 31-mart Bomdod ✓). Har belgi qolgan qazoni 1 taga kamaytiradi va bugungi qazo me’yoriga qo‘shiladi; bekor qilinsa — qaytadi. «Navbatdagi kun», oy/yil tanlash, kunning hammasini bir bosishda belgilash, jami / to‘liq kunlar statistikasi.
+- **👁 Bir-birinikini ko‘rish:** er-xotin bir-birining vazifalari va o‘zgarmas vazifalarini ko‘radi, lekin o‘zgartira/belgilay olmaydi (Menejer — hammasini). Turmush o‘rtog‘iga vazifani Menejer qo‘shadi. Uzrli kunlar turmush o‘rtog‘iga ko‘rinmaydi.
+- **🤝 Birga bajariladigan vazifalar** («Ikkalamiz» vazifalari va Birga sayr/kino): biri belgilasa — ikkalasida belgilangan bo‘ladi.
+- **🏠 Oila kutubxonasi:** ikkalasi ham kitob qo‘shadi (bittalab forma: nomi, muallif, bet, qayerda turibdi; yoki ro‘yxat bilan). Kim kiritgani ko‘rinadi; o‘chirish — kiritgan yoki Menejer.
+- **Ism:** ilovada «Men» o‘rniga ism yoziladi.
+- **💰 Xarajat sohalari** (20 ta): Oziq-ovqat, Uy-joy va kommunal, Transport, Avtomobil, Sayohat, Kiyim-kechak, Sog‘liq va dori, Ta’lim, Bolalar, Kitoblar, Aloqa va internet, Uy jihozlari/texnika, Kafe va restoran, Dam olish, Sovg‘a va marosimlar, Sadaqa va ehson, Go‘zallik, Sport, Qarz va kredit, Boshqa. Nomidan avtomatik taxmin qilinadi (taksi → Transport). Statistika: har soha summasi, ulushi, soni, o‘rtacha chek, eng katta xarajat, o‘tgan oyga nisbatan ▲▼, Zarur/Ehtiyoj/Xohish va naqd/karta bo‘yicha, kim sarfladi, 6 oylik dinamika; Natija → Xarajatda har qanday davr uchun. Eski xarajatlar «Boshqa»da turadi.
+
+### Oilaviy bot — 6-versiya
+- **Dizayn:** ixchamroq (zich oraliqlar, bir xil kartalar, yengil soya), bo‘lim ichidagi yorliqlar (Ruhiyat: Qur’on·Qazo / Ro‘za / Hifz; Xarajat: Xarajatlar / Byudjet / Xaridlar; Oila: Maqsadlar / Muhim sanalar). «Maqsad» tabi «Oila» deb nomlandi.
+- **🏅 Oila indeksi (0–100):** vazifalar 30%, ruhiyat me’yorlari 35%, kitob 15%, byudjet intizomi 20%; oila va har kim bo‘yicha, oyma-oy grafik, o‘tgan oyga nisbatan. O‘tgan oylar keshlanadi.
+- **🗓 Yil kalendari:** 12 oylik issiqlik xaritasi — Umumiy / Qur’on / Vazifalar / Qazo / Kitob; faol kunlar, me’yor bajarilgan kunlar, hozirgi va eng uzun zanjir.
+- **🌙 Ro‘za:** Ramazon 30 kunlik jadvali (tutildi / qoldirildi → qazo ro‘zaga), qazo ro‘za hisobi (oldingi yillar + qoldirilgan − tutilgan), nafl ro‘za takliflari (Dushanba, Payshanba, Ayyomi biyz, Arafa, Ashuro, Shavvol 6 kuni), fidya hisoblagichi, hayit kunlari taqiqi.
+- **🌙 Hijriy sana:** Bugun sahifasida; islomiy kunlar ro‘yxati (Ramazon, Qadr kechasi, hayitlar, Arafa, Ashuro, hijriy yangi yil). Hisob-kitob usulida — Menejer ±1–2 kun tuzatadi.
+- **🧠 Hifz:** 114 sura (oyatlar soni bilan), yodlanmoqda (nechta oyat), yodlangan, takrorlash jadvali (1, 2, 4, 7, 14, 30, 60, 90 kun; «qiyin» — boshidan), 30-pora progressi, zanjir.
+- **📅 Muhim sanalar:** tug‘ilgan kun, yillik (yoshi / necha yil), silai rahm — har N kunda ziyorat («✓ Bordim»), ogohlantirish 0/1/3/7 kun oldin.
+- **📚 Kitob xulosasi:** o‘qilgan kitobga baho (★), xulosa va iqtiboslar (bet bilan); Ustoz ro‘yxati bo‘yicha har kimning progressi.
+- **📊 Byudjet:** Ehtiyoj va Xohishga haftalik va oylik limit, jami oylik byudjet (Zarurga limit yo‘q); qolgan summa va kunlik ruxsat, 80% / 100% ogohlantirish, 8 haftalik va 6 oylik tarix; xarajat kiritishda «bu haftada qoldi» ko‘rinadi. Limitni Menejer qo‘yadi.
+- **🗄 Zaxira nusxa:** Sozlamalar → «Zaxira nusxa (Excel) olish» — bot fayl yuboradi (14 varaq). Haftalik avtomatik — Menejer yoqsa.
+- **🔒 Shaxsiy yozuvlar:** vazifa va xarajatni «faqat o‘zim ko‘raman» qilish — boshqa hech kim (Menejer ham) ko‘rmaydi, zaxira nusxaga ham faqat egasiniki tushadi.
+- **🔔 Bildirishnomalar** (Sozlamalar → Eslatmalar, Menejer yoqadi; standart — o‘chiq): islomiy sanalar, muhim sanalar, byudjet ogohlantirishi, haftalik zaxira.
+
+### Oilaviy bot — 7-versiya
+- **🕌 5 mahal namoz va Vitr** — o‘zgarmas vazifa: Bugun va Ruhiyat sahifasida vaqtlari bilan (Toshkent yoki tanlangan viloyat; hisob-kitob, Hanafiy asr). Belgilanmagan namoz ertasi bomdod kirganda **qazoga qo‘shiladi** (uzrli kunlar bundan mustasno); kechagisini 7 kun ichida tuzatish mumkin.
+- **🕋 Qazo — namoz va rakat bo‘yicha:** Bomdod 2, Peshin 4, Asr 4, Shom 3, Xufton 4, Vitr 3 rakat; har namoz uchun qarz, qoldirilganlar (+), qolgani va rakatlari; «+ / −» bilan qaysi qazo o‘qilgani yoziladi. Jami: «qoldi N ta · M rakat».
+- **📿 Kitoblardan eslatmalar** (foydalanuvchi yuklagan kitoblardan so‘zma-so‘z, manba va bet bilan): namoz vaqti tugashidan 30 daqiqa oldin, kechikkan vazifa (1 soatdan keyin), kun yakunida, qazoga o‘tgan namozlar haqida ertalab. Menejer yoqadi (standart — o‘chiq).
+- **👁 Huquqlar:** a’zo turmush o‘rtog‘ining vazifa va **maqsadlarini** faqat ko‘radi; o‘zgartirish — faqat Menejer.
+- **🎯 Maqsadlar umumiy:** «Bir martalik ish» (bozorga chiqish, bog‘ga borish…) yoki «Son bilan».
+- **☎️ Ota-onam bilan suhbat** — har kungi o‘zgarmas vazifa.
+- **💼 Ish bo‘limi** (yangi tab) — faqat egasi ko‘radi, Menejer ham emas: Eyzenxauer matritsasi, loyihalar, muddat, holat (Rejada → Jarayonda → Bajarildi), fokus taymeri (15/25/50/90 daq), ish kundaligi, statistika.
+
+### Oilaviy reja — 8-versiya
+- **Qazo ro‘za hisoblagich** (Ruhiyat → Ro‘za → 🧮 Hisoblagich): tug‘ilgan sana, balog‘at yoshi, ro‘zani muntazam tuta boshlagan sana, o‘sha yillarda tutilgan ulush; ayollar uchun har Ramazondagi hayz kunlari. Natija Ramazonlar bo‘yicha (hijriy yil, kunlar). «Qarz sifatida saqlash» — faqat Menejer.
+- **Qazo uzish**: «＋ Qazo ro‘za tutdim» — progress (% uzildi, bu hafta nechta), Ramazonlar bo‘yicha uzilganlar (eng eski Ramazondan boshlab).
+- **Reja**: haftada 1–7 kun — tugash sanasi avtomatik hisoblanadi.
+
+### Oilaviy reja — 9-versiya
+- **Yillik hisobot (PDF)** — Natija → Indeks → «📕 Yillik hisobot»: yilni tanlab «Hisobotni yuborish», PDF Telegram chatiga keladi. Botda: `/hisobot` yoki `/hisobot 2026`.
+  Sahifalar: muqova va asosiy xulosalar, oilaviy indeks; faollik kalendari (365 kun), vazifalar; ibodat va odatlar; kitoblar (baho, iqtibos); xarajatlar (oyma-oy, sohalar, limit); ish va fokus (faqat egasiga).
+  Menejer turmush o‘rtog‘ining hisobotini ham oladi (ish bo‘limisiz). 1-yanvar ertalab avtomatik yuborish — Sozlamalar → Bildirishnomalar → «📕 Yillik hisobot» (standart o‘chiq).
+  Shriftlar (Noto, bepul litsenziya) birinchi hisobotda GitHub’dan avtomatik yuklanadi. `requirements.txt` ga `reportlab` qo‘shildi.
+- **Oflayn ishlash**: internet uzilsa — oxirgi ko‘rilgan ma’lumot ko‘rsatiladi, belgilashlar (vazifa, namoz, Qur’on, qazo, ro‘za, xarajat, xarid, ish...) navbatga yoziladi va aloqa tiklanganda o‘zi yuboriladi (takror bajarilmaydi; kechagi amal kechagi kun nomidan yoziladi). Ilova yopilsa ham navbat saqlanadi.
+
+### Oilaviy reja — 10-versiya
+- **Maxfiy muhim sanalar** — sana formasida «🔒 Maxfiy — faqat o‘zim ko‘raman». Turmush o‘rtog‘iga ham, Menejerga ham ko‘rinmaydi; ertalabki eslatma faqat kiritganga keladi.
+- **Kontaktlar** (Oila → 📇 Kontaktlar): 12 guruh, 99 soha (uy ta’miri, avtomobil, 19 xil shifokor, ta’lim, marosim, huquq-moliya, davlat va kommunal…).
+  Ism, 2 ta raqam, Telegram, mutaxassislik, narx, manzil, baho, izoh; qidiruv (ism/soha/raqam), ⭐ sevimlilar (har kimniki alohida), 🔒 maxfiy kontakt,
+  bitta tugma bilan qo‘ng‘iroq, murojaatlar tarixi — summa bilan va xohlansa xarajatlarga avtomatik yoziladi (soha bo‘yicha). Zaxira Excel’ga ham qo‘shildi.
+- **Ruhiyat natijalari** (namoz, Qur’on, qazo, ro‘za, hifz, kitob, odatlar) — faqat egasi belgilaydi: turmush o‘rtog‘i ham, Menejer ham o‘zgartira olmaydi, faqat ko‘radi.
+  Menejerda me’yor, qazo qarzi va uzrli kunlarni belgilash qoladi.
+
+### Oilaviy reja — 11-versiya
+- **Kitob tahrirlash** — barcha holatlarda: o‘qilmoqda (✏️), o‘qimoqchi (✏️), o‘qilgan (kitobni ochib → «ma’lumotlarini tahrirlash», tugatilgan sanasi ham).
+- **Takror kitobdan himoya**: nom yozilayotganda ro‘yxatda bor-yo‘qligi darhol ko‘rsatiladi (kirill/lotin, tutuq belgisi, «1.» raqam, katta-kichik harf farqi yo‘q; jildlar alohida kitob);
+  saqlashda takror topilsa — ogohlantiradi, «baribir saqlash» mumkin. Oila kutubxonasi / Ustoz tavsiyasi / turmush o‘rtog‘idagi kitobdan muallif va bet o‘zi to‘ldiriladi.
+- **Bugungi mutolaa**: «Kitob» bosilganda o‘qilayotgan kitoblar ro‘yxati chiqadi — har biriga necha bet o‘qilgani alohida yoziladi (bir kunda 2–3 kitob bo‘lsa ham).
+- **Muhim sanalar**: tepada grigoriy sana (hafta kuni bilan) va hijriy sana; ogohlantirishda standart — «o‘sha kuni (tavsiya)», eslatma qaysi kuni kelishi aniq ko‘rsatiladi.
+- **Ish bo‘limi**: ⭐ kunning 1–3 asosiy ishi; ☑ qadamlar (checklist) va progress; ⏱ taxminiy vaqt va haqiqiy fokus vaqti (rejalashtirish aniqligi %); ▥ Kanban doska;
+  ⏸ «Kutilmoqda» holati (kimdan nimani kutayotganingiz); 🔁 takrorlanadigan ishlar (bajarilganda keyingisi o‘zi qo‘shiladi); 🔎 qidiruv; 🗓 haftalik sharh (avtomatik xulosa + yutuqlar, to‘siqlar, kelasi hafta maqsadlari);
+  Fokus bo‘limida ish tanlanganda vaqt o‘sha ishga yoziladi. Bildirishnomalar → «💼 Ish vaqti eslatmasi» (standart o‘chiq): ish vaqtida faqat egasiga.
+
+### Oilaviy reja — 12-versiya
+- **🔥 Ketma-ket kunlar** (Ruhiyat tepasida): namoz 6/6, Qur’on, qazo, kitob me’yori, vazifalar to‘liq, fokus kuni, to‘liq kun — joriy va eng uzun seriya.
+  Uzrli kun seriyani uzmaydi; bugun hali belgilanmagan bo‘lsa ham uzilmaydi (kechagacha hisoblanadi). Seriya uzilsa — kitobdan motivatsiya.
+- **🏅 Yutuqlar** (Ruhiyat → «Yutuqlar», Natija → Indeks): 27 ta yig‘ma yutuq (pora, xatm, kitoblar, qazo 100/500/1000, qazodan ozod, ro‘za, hifz, Amma porasi, vazifalar, fokus, iqtiboslar, a’lo oy)
+  + har seriya uchun 7/30/100/365 kun nishonlari. Birinchi marta olinganda «🎉 Yangi yutuq» ko‘rsatiladi, sanasi saqlanadi.
+- **💬 Motivatsiya** (vazifa qoldirilganda): Bugun sahifasida vaqti o‘tgan yoki kecha qoldirilgan vazifa bo‘lsa — kitobdan iqtibos (Klir «Atom odatlar», Treysi «Samaradorlikning 21 yo‘li»,
+  Allen «Insonning fikrlashi», Kovi «7 ko‘nikma» + G‘azzoliy); so‘zma-so‘z, bet bilan. Xabarlarda (ertalab «kecha qoldi», kechqurun qolganlar, 1 soat kechikkan vazifa) — «📿 Kitoblardan iqtibos va motivatsiya» yoqilganda.
+- **🕓 O‘zgarishlar tarixi va tiklash** (Sozlamalar): kim, qachon, nimani o‘chirgan/o‘zgartirgan (maydonlar farqi bilan). O‘chirilgan vazifa (bajarilganlari bilan), xarajat, kitob (betlar, iqtiboslar),
+  maqsad, sana, kontakt (murojaatlar bilan), ish, kutubxona, ro‘za — 30 kun ichida «↩︎ Tiklash». Maxfiy yozuvlar faqat egasiga; Menejer qolganini ko‘radi va tiklaydi. Tarix 90 kun saqlanadi.
+
+### Oilaviy reja — 13-versiya
+- **Kun yakuni — 23:55** (standart; 21:00 da qolganlar avtomatik 23:55 ga o‘tadi, Menejer yakuni 23:56). Server kechiksa yoki qayta yonsa, yakun tun yarmidan keyin (03:00 gacha) ham kechagi kun nomidan yetib boradi, takrorlanmaydi.
+- **Kutubxona ↔ Ustoz tavsiyasi**: Ustoz ro‘yxatida uyda bor kitoblarga «🏠 uyda bor · javon», uy ro‘yxatida «Ustoz tavsiyasi» belgisi; taqqoslash imlo farqiga chidamli (kirill/lotin, tutuq, muallif qisqartmasi).
+  Ustoz ro‘yxatida «🏠 Kutubxonamizda bor» filtri. Kitob holati (o‘qiyapti/o‘qigan) ikkala ro‘yxatda ham bir xil ko‘rinadi.
+- **Tahrirlash** (✏️): kutubxona va Ustoz tavsiyasi kitoblarini ikkalangiz ham tahrirlaysiz (nom, muallif, bet, javon, izoh); o‘zgarishlar tarixiga yoziladi. Ustoz ro‘yxatiga bitta kitobni forma bilan qo‘shish.
+- **Yozayotganda tavsiya**: kutubxonaga kitob nomini yozayotganda Ustoz tavsiyasidagi (va boshqa ro‘yxatlardagi) mos kitoblar chiqadi — bitta bosishda nom, muallif, bet to‘ladi; shu ro‘yxatda bor bo‘lsa — ogohlantiradi.
+
+### Oilaviy reja — 14-versiya
+- **Seriyalar ko‘paydi**: avvalgi 7 tasiga qo‘shimcha — 🌅 Bomdod o‘z vaqtida, 💰 Xarajat yozilgan kun, 🛡 Xohishsiz kun, 🔁 Hifz takrori, 📓 Ish kundaligi (faqat egasiga), 🕊 Qur’on (me’yorsiz),
+  va **har bir kunlik odat alohida** (Tahajjud, Zikr, Ota-onam bilan suhbat…). Darajalar: 3, 7, 14, 30, 60, 100, 200, 365 kun. Ruhiyatda dastlabki 9 tasi, qolgani «Yana N ta seriya» ostida.
+- **Rag‘batlar 78 ta** (avval 27) + har seriya uchun 8 daraja (jami 150+): 5 va 10 xatm, 30/60/114 sura (Hofiz), 100 hifz takrori, 30/100/365 to‘liq namoz kuni, 1 000/5 000 namoz,
+  qazo 2 500/5 000, to‘liq Ramazon, 30 nafl, 100 ro‘za, 100/1 000 odat, ota-ona 30/100, 50/100 kitob, 10/25 ming bet, 50 iqtibos, 10 xulosa, Ustoz ro‘yxatidan 10 / hammasi,
+  2 500/5 000 vazifa, 10/50 maqsad, 30/100 to‘liq kun, 250/500 soat fokus, 500 ish, 4/12 haftalik sharh, 100/1 000 xarajat, byudjet 3/6/12 oy, 3/6 a’lo oy, mukammal oy (95),
+  10/50 kontakt, kutubxona 50, 10 sana. Yutuqlar oynasi guruhlangan: Ibodat, Qur’on va hifz, Kitob, Intizom, Ish, Moliya, Oila, Ketma-ket kunlar.
+
+### Oilaviy reja — 15-versiya
+- **🔮 Tugash sanalari** (Natija → Indeks): Qur’on xatmi, qazo namozlar, qazo ro‘zalar, har bir o‘qilayotgan kitob, yillik kitoblar soni, hifz (Amma porasi), ochiq ishlar (egasiga), joriy maqsadlar —
+  har biri uchun ikki sana: me’yor bo‘yicha va oxirgi 30 kundagi haqiqiy sur’at bo‘yicha; maqsadlarda «ulguradi / sur’at yetmaydi».
+- **🍲 Oshxona** (Oila → Oshxona): 30 ta milliy va oilaviy retsept bilan boshlanadi (palov, mastava, sho‘rva, lag‘mon, manti, somsa, chuchvara, dimlama, norin, qozon kabob, beshbarmoq, dolma…
+  — masalliqlar miqdori va bosqichlari bilan; o‘zingizga moslab tahrirlash mumkin).
+  - «🎲 Nima pishiramiz?» — vaqt (≤30 daq / 1 soat / 2 soat), toifa, teglar (tez, arzon, mehmon, bayram, yengil, qish/yoz, go‘shtsiz, bir qozonda, tovuqli), «faqat uyda bor masalliqlar bilan»;
+    taklif uzoq pishirilmagan, masalliqlari bor, sevimli va baholi taomlarni oldinga chiqaradi; «Boshqasini».
+  - Retsept: porsiya ± — miqdorlar o‘zi qayta hisoblanadi (g/ml 5 ga, dona 0,5 ga yaxlitlanadi); uyda bor masalliqlar ✓; «Pishirdim» (sana, baho, izoh), ⭐ sevimli (har kimniki), «Xaridga», «Menyuga», ✏️.
+  - «🗓 Hafta menyusi»: 7 kun × nonushta/tushlik/kechki; «Xaridga» — haftadagi barcha masalliqlardan uyda yo‘qlari xarid ro‘yxatiga (takrorlar jamlanadi, tuz/un/yog‘ kabi asosiylar qo‘shilmaydi);
+    bugungi menyu ertalabki xabarda.
+  - «🧺 Uyda bor» — masalliqlar ro‘yxati. Qo‘shish/tahrir — ikkalangiz; o‘chirilgan retsept 30 kun tiklanadi; retseptlar Excel zaxirasida.
+
+### Oilaviy reja — 16-versiya
+- **Yozayotganda tavsiya** (oldin kiritilganlardan, ikkalangizniki): muallif (kitob va kutubxona formalarida), retsept manbasi («Onam»…), kontakt mutaxassisligi/tashkiloti, kutubxona javoni.
+  Maydon ostida chiplar chiqadi — bosilsa to‘ladi; eng ko‘p ishlatilgani oldinda; kirill/lotin farqsiz; bo‘sh maydonga fokus — eng ko‘p ishlatilganlar.
+
+### Oilaviy reja — 17-versiya
+- **Kitoblarni tartiblash** — har ro‘yxatda «Tartib:» chiplari, tanlov telefonda eslab qolinadi:
+  O‘qilmoqda — jarayon, yangi, A–Ya, muallif, bet; O‘qimoqchi — yangi, eski, A–Ya, muallif, bet; O‘qilgan — tugatilgan sana, baho, A–Ya, muallif, bet;
+  Ustoz tavsiyasi — ro‘yxat tartibi (Ustoz bergan raqam), A–Ya, muallif, bet, yangi; Oila kutubxonasi — yangi, A–Ya, muallif, bet, javon. Kutubxonada kiritilgan sana ko‘rinadi.
+
+## 18-versiya — 🌿 Kunning hikmati
+
+- **Bugun sahifasida** har kuni bitta hikmat chiqadi: kitoblaringizdan so‘zma-so‘z iqtibos, manbasi va beti bilan (92 ta havza: Qobusnoma, Temur tuzuklari, Atom odatlar, 7 ko‘nikma, Vavilonlik eng boy odam, Samaradorlikning 21 yo‘li va boshqalar).
+- Hikmat sana bo‘yicha deterministik — ikkalangizga bir xil chiqadi, 30 kun ichida takrorlanmaydi. ‹ › bilan oldingi kunlarning hikmatini ko‘rish mumkin.
+- **📋 Nusxa**, **📤 Ulashish** (Telegram orqali), **✍️ O‘zimizniki** — oila a’zolari o‘z hikmatini (hadis, iqtibos) qo‘shadi; u ham havzaga qo‘shilib, kunning hikmati bo‘lib chiqadi. O‘chirish — qo‘shgan odam yoki Menejer.
+- **Ertalabki xabarga qo‘shish** — Sozlamalar → Bildirishnomalar → «🌿 Kunning hikmati» (standart o‘chiq).
+- API: `GET /fapi/hikmat?d=` · `GET /fapi/hikmat?list=1` · `POST /fapi/hikmat {text, source}` / `{delete: idx}`.
+
+## 19-versiya — Kunning hikmati faqat diniy manbalardan
+
+- Havza qayta tuzildi: **84 ta** hikmat — Imom G‘azzoliy («Mukoshafat-ul qulub», «Ihyou ulumid-din», «Qiyomat va Oxirat», «Ey, farzand»), Jaloliddin Rumiy («Masnaviyi ma’naviy», 1- va 3-kitob), Oiz al-Qarniy («Mahzun bo‘lma»), Attor («Tazkirat ul-avliyo»), Shayx Muhammad Sodiq («Baxtiyor oila»). Hammasi so‘zma-so‘z, bet bilan.
+- Dunyoviy kitoblar (Qobusnoma, Temur tuzuklari, Atom odatlar, Vavilonlik va h.k.) kunning hikmatidan chiqarildi; ular faqat vazifa qoldirilganda chiqadigan motivatsiyada qoladi.
+
+## 20-versiya — Tezlik
+
+- **Server keshi.** Bir xil GET so‘rovga (kim, qaysi sahifa, qaysi kun) bazaga biror yozuv bo‘lmaguncha va 5 daqiqagacha javob xotiradan qaytadi (`X-Cache: hit`). Har qanday yozuv (`db.execute/insert`) `db.ver`ni oshiradi — kesh o‘z-o‘zidan eskiradi. `/fapi/motiv` vaqtga bog‘liq, keshlanmaydi.
+- **Ilovada xotira keshi (stale-while-revalidate).** Bo‘limga qayta kirganda oldingi javob darhol chiziladi, orqada yangisi so‘raladi, farq bo‘lsa sahifa yangilanadi. Yozuvdan keyin kesh tozalanadi. Faol bo‘limni qayta bossangiz — majburan yangilanadi.
+- **Parallel so‘rovlar.** Bugun (4 ta), Ruhiyat (3 ta) va Natija (4 ta) sahifalari so‘rovlarni ketma-ket emas, bir vaqtda yuboradi — kutish 3–4 barobar qisqaradi.
+- **DB keep-alive.** Har daqiqalik tick `SELECT 1` bilan ulanishni iliq tutadi (Neon uxlab qolmaydi, pool ulanishi uzilmaydi).
+- Tekshirish: `test_family_v20.py`.
+
+## 21-versiya — Qotishni bartaraf etish
+
+- **Sabab:** Natija bo‘limi bir ochilishda bazaga ~450 ta so‘rov yuborardi (indeks 255, seriyalar 195): har oy, har odat, har sozlama uchun alohida. Neon’gacha har biri tarmoq orqali borib-keladi — 10+ soniya qotish.
+- **SELECT keshi jadval bo‘yicha** (`FamDB.fetch`): bir xil so‘rov o‘sha jadvalga yozuv bo‘lmaguncha (2 daqiqagacha) bazaga qayta bormaydi. Yozuv faqat o‘z jadvalining keshini eskirtiradi.
+- **Jurnallar bitta so‘rovda:** `_slog/_hlog/_plog/_pok` — ruhiyat, odat va namoz jurnali foydalanuvchi bo‘yicha bir marta olinadi, sana oralig‘i Python’da filtrlanadi. `kv_get` butun kv jadvalini bir so‘rovda oladi. Xarajatlar ham shunday.
+- Natija: indeks 255 → 31, seriyalar 195 → 60, Bugun 4, Ruhiyat 10 so‘rov; takroriy ochilishda — 0.
+- **Ulanish:** pool 5 ta, bo‘sh ulanish 2 daqiqa saqlanadi; «iliq tutish» faqat ilova oxirgi 10 daqiqada ishlatilgan bo‘lsa (Neon bepul limitini yemaslik uchun).
+
+## 22-versiya — Ochilish animatsiyasi «Uy chiziladi»
+
+- Ilova ochilganda uyning chizig‘i bir harakatda chiziladi, derazalarda iliq chiroq yonadi, so‘ng «Oilaviy reja» yozuvi chiqadi.
+- Animatsiya HTML bilan birga darhol chiziladi (JS va ma’lumot kutilmaydi) va birinchi sahifa tayyor bo‘lgach yopiladi — qo‘shimcha kuttirmaydi.
+- Kunning birinchi ochilishida to‘liq (≈1,6 s), keyingilarida tayyor uy 0,25 s. «Harakatni kamaytirish» yoqilgan telefonda animatsiyasiz. Tarmoq osilsa ham 9 soniyadan keyin o‘zi yopiladi.
+- Faqat `webapp/oila.html` o‘zgardi.
+
+## 23-versiya — Kitob bo‘limi tezlashdi
+
+- **Sabab:** kutubxona sahifasi har ochilishda har bir kitobni (Ustoz tavsiyasi, oila kutubxonasi, o‘qilganlar) har biri bilan imlo-chidamli solishtirardi — ~120 ming juftlik, serverda 1,8 s protsessor vaqti; shu vaqt ichida server boshqa so‘rovlarga ham javob bermasdi.
+- `book_sim` natijasi xotirada (`lru_cache`), kalitlar bir marta hisoblanadi; uzunligi juda farq qiladigan nomlar og‘ir hisobsiz o‘tkaziladi (natija o‘zgarmaydi — chegara 0,86). Birinchi ochilish 1,8 s → 0,3 s, keyingilari ~0.
+- Ilovada katta ro‘yxatlar avval 60 tadan ko‘rsatiladi, «Yana N ta kitobni ko‘rsatish» tugmasi bilan hammasi; ro‘yxat elementlariga `content-visibility:auto`.
+
+
+## 24-versiya — Kutubxona ro‘yxatlari 10 tadan, raqamli sahifalash
+
+- «Oila kutubxonasi» va «Ustoz tavsiyasi» (shu jumladan «Kutubxonamizda bor» filtri) ro‘yxatlari 10 tadan ko‘rsatiladi. Ostida Google’dagidek sahifalash: ‹ 1 2 3 4 5 … 33 › — joriy sahifa ajratilgan, yonida 5 ta ketma-ket raqam, birinchi va oxirgi sahifa doim bor. Ostida «41–50 / 323 ta kitob».
+- Sahifa almashganda ro‘yxat boshiga qaytadi; tartib yoki filtr o‘zgarsa — 1-sahifaga. Raqamlash sahifalar bo‘ylab davom etadi (41, 42 …).
+- Oldingi «Yana N ta kitobni ko‘rsatish» tugmasi olib tashlandi. Faqat `webapp/oila.html` o‘zgardi.
+
+## 25-versiya — ⚡ Tez xarajat (doimiy xarajatlar bir bosishda)
+
+- Xarajatlar bo‘limi tepasida «⚡ Tez xarajat» kartasi: o‘zingiz yaratgan tugmalar (masalan «🚕 Transport 2 500», «🥖 Non 4 000»). Bosilsa — bugungi kunga xarajat yoziladi (soha, tur, to‘lov usuli tugmadan olinadi). Ikki marta borib-kelsangiz — ikki marta bosasiz.
+- Har bosishdan keyin 5 soniya «✓ Transport — 2 500 so‘m yozildi · Bekor qilish» chiqadi. Byudjet chegarasiga yaqinlashsa ogohlantirish ham shu yerda.
+- Ko‘p ishlatilgan tugmalar avtomatik oldinga chiqadi. «Sozlash»da: tahrir, o‘chirish (yozilgan xarajatlar qoladi), necha marta ishlatilgani. Ko‘pi bilan 24 ta.
+- Yangi xarajat formasida «⚡ Tez xarajat tugmasi ham bo‘lsin» belgisi — oddiy xarajatni yozib, shu zahoti tugmaga aylantirish.
+- Har kimning tugmalari o‘ziniki; 🔒 shaxsiy tugma bilan yozilgan xarajat ham shaxsiy. Internet bo‘lmasa navbatga tushadi, aloqa tiklanganda o‘sha kun sanasi bilan yoziladi.
+- API: `GET /fapi/exptpl`; `POST /fapi/exptpl` {title, amount, category, method, area, private} | {id, …} | {id, delete} | {id, use}. Tekshirish: `test_family_v25.py`.
+
+## 26-versiya — Pastki menyuni sozlash; 👋 sherikka turtki (tayyor, tasdiqni kutmoqda)
+
+- **Sozlamalar → 🧭 Pastki menyuni sozlash**: bo‘limlarni ↑ ↓ bilan tartiblash, keraksizini yashirish (Bugun doim qoladi), nomini (14 belgigacha) va belgisini o‘zgartirish, «Standart holat». Tepada jonli ko‘rinish. Har kimning menyusi o‘ziniki, serverda saqlanadi (`kv nav:<uid>`), boshqa telefonda ham bir xil.
+- **👋 Turtki** (`NUDGE_ON = False` — xabar matni tasdiqlangach yoqiladi): Bugun sahifasida sherikning (yoki «ikkalamiz»ning) bugungi bajarilmagan vazifasi yonida 👋, Xaridlar ro‘yxati ostida «👋 …ga ro‘yxatni eslatish». Bitta narsaga 2 soatda bir marta, kuniga ko‘pi bilan 5 marta; o‘z vazifangizga, bajarilganga va ko‘rinmaydigan shaxsiy vazifaga yo‘q.
+- API: `POST /fapi/settings {nav}`; `POST /fapi/nudge {kind:"task", id} | {kind:"shop"}`. Tekshirish: `test_family_v26.py`.
+
+## 27-versiya — To‘liq ekran va telefon ekraniga belgi (Telegram Mini Apps 2.0)
+
+- **⛶ To‘liq ekran:** telefonda (iOS/Android) ilova ochilganda Telegram paneli yashirinadi, ilova butun ekranni egallaydi. Kontent telefon soati va Telegram tugmalari ostidan boshlanadi (`--tg-safe-area-inset-*`). Sozlamalarda o‘chirib qo‘yish mumkin (tanlov telefonda saqlanadi). Kompyuterda o‘zgarmaydi.
+- **📲 Telefon ekraniga belgi:** Sozlamalarda «Qo‘shish» — ilova bosh ekranda alohida ikonka bo‘ladi (`addToHomeScreen`). Qo‘shilgan bo‘lsa «✓ Bor»; imkoni yo‘q telefonda qator ko‘rinmaydi.
+- Pastga surganda ilova tasodifan yopilib qolmaydi (`disableVerticalSwipes`); Telegram sarlavhasi ilova foni rangida.
+- Telegram 8.0 dan eski ilovada hammasi avvalgidek ishlaydi. Bepul, ruxsat yoki BotFather sozlamasi kerak emas. Faqat `webapp/oila.html` o‘zgardi.
+
+## Maktab boti: 💡 Kun hikmati va to‘liq ekran
+
+- **Kun hikmati** — «Kun hikmati» taqvimi 2026–2027 (Yuksalish maktablari, 171 o‘quv kuni, 2-sentabr — 25-may) `bot.py` ichidagi `HIKMAT_CAL` da sanasi bilan. Har kuni o‘sha kunning hikmati chiqadi; dars bo‘lmagan kunda (shanba-yakshanba, ta’til, bayram) — oxirgi dars kuniniki.
+- **Hammaga ko‘rinadi:** ota-onada «Bugun» (natija doirasi ostida), koordinatorda «Sinf», bosh koordinator va kuzatuvchida «Maktab» sahifasida. ‹ › bilan oldingi kunlar hikmati.
+- **Faqat bosh koordinator** (`DIRECTOR_IDS`) o‘zgartiradi: «✏️ Tahrirlash» — istalgan sana, matn, muallif, mavzu; «↺ Asl holiga» — taqvimdagi matnga qaytarish. Bosh koordinator kelgusi kunlarni ham ko‘radi (oldindan tayyorlash uchun). Tahrirlar `settings` jadvalida (`key='hikmat'`). Kuzatuvchi faqat ko‘radi.
+- **To‘liq ekran (Telegram 8.0+):** telefonda ilova butun ekranni egallaydi, to‘q sariq sarlavha telefon soati ostigacha cho‘ziladi. Sahifa ostida «⤡ Oddiy ekran / ⛶ To‘liq ekran» va «📲 Telefon ekraniga qo‘shish» tugmalari. Pastga surganda ilova yopilib ketmaydi. Bepul, BotFather sozlamasi kerak emas.
+- API: `GET /api/hikmat?d=YYYY-MM-DD`; `POST /api/hikmat {day, text, author, topic} | {day, reset:true} | {day, delete:true}` (faqat bosh koordinator). Tekshirish: `test_hikmat_school.py`.
+- O‘zgargan fayllar: `bot.py`, `webapp/index.html`.
+
+## Maktab boti: kitob kiritishda jonli tekshiruv (2-botdagidek)
+
+- **O‘xshashlik algoritmi** (`_bk_sim`, 2-botdan): imlo xatosi, kirill/lotin, qo‘shtirnoq va tutuq belgisiga chidamli; jild/qism raqami farq qilsa — boshqa kitob; mualliflar aniq boshqa bo‘lsa — boshqa kitob. Chegara 0,86, natija xotirada.
+- **Yozish paytida:** nom ostida tavsiyalar (avvalgidek) + jonli ogohlantirish: «⚠️ Shunga o‘xshash kitob bor: «…» · avval o‘qigan / hozir o‘qilmoqda», «⭐ Ustoz tavsiyasida bor». Tavsiyani bossangiz muallif ham to‘ladi.
+- **Ota-ona kitob qo‘shganda** o‘xshashi topilsa — «Baribir qo‘shilsinmi?» (qayta o‘qish mumkin). Faqat o‘z farzandining javoni tekshiriladi.
+- **Tavsiya etilgan kitoblar:** bosh koordinator uchun «➕ Bitta kitob qo‘shish» formasi (tavsiya + o‘xshashlik tekshiruvi); tahrirlashda ham o‘xshashi ko‘rsatiladi (o‘zidan tashqari); «Ro‘yxat bilan kiritish»dan keyin o‘xshash qatorlar ro‘yxati chiqadi.
+- Tuzatildi: ota-ona formasida tavsiya qilingan kitob nomi oq rangda ko‘rinmay qolardi.
+- Kun hikmatidagi «✏️ Tahrirlash» faqat bosh koordinator **«Bosh koordinator» rolida** turganda ko‘rinadi (ota-ona yoki koordinator rolida — yo‘q); server ham faqat `DIRECTOR_IDS` ga ruxsat beradi.
+- API: `GET /api/books/check?title&author&child_id|list&exclude`; `POST /api/books {…, force}`; `POST /api/recbooks/save {list, title, author, age_from, age_to, force}` (yangi kitob). Tekshirish: `test_bookcheck_school.py`.
+
+## Maktab boti: yutuqlar, prognoz, turtki, tarix, oflayn rejim, sahifalash
+
+- **📚 Tavsiya etilgan kitoblar — 10 tadan sahifa** (‹ 1 2 3 4 5 … N ›, «21–30 / 87 ta kitob»), tartib: Ro‘yxat tartibi / A–Ya / Muallif / Ko‘p o‘qilgan / Yosh (tanlov telefonda eslab qolinadi). Xuddi shu sahifalash: o‘quvchilar reytingi (O‘rin / A–Ya / Sinf / O‘sish / Kitob beti) va farzandning o‘qigan kitoblari.
+- **🏅 Yutuqlar** (o‘quvchi kartasida): seriya (3–100 kun ketma-ket), hammasi bajarilgan kunlar, erta uyg‘onish, o‘qilgan kitoblar, betlar, faollik — 29 nishon; hozirgi va eng uzun seriya, keyingi 3 nishonga progress, «Barcha nishonlar» oynasi. Shu o‘quv yili bo‘yicha.
+- **📈 Prognoz** (o‘quvchi kartasida): chorak oxiridagi taxminiy foiz (2026–27 choraklari), 90% / 80% ga yetish uchun qolgan kunlarda kerakli o‘rtacha, kunlik o‘qish sur’ati va o‘quv yili oxirigacha taxminiy betlar.
+- **👋 Shaxsiy turtki** (`NUDGE_ON = False` — xabar matni tasdiqlangach yoqiladi): Sinf ro‘yxatida yubormagan bola yonida tugma → ota-onasiga shaxsiy eslatma. Bolaga kuniga 1 marta, koordinatorga kuniga 40 ta; muddat o‘tgach, yuborgan bolaga, ota-onasi bog‘lanmaganga — yo‘q. Koordinator o‘z sinfiga, bosh koordinator hammaga; kuzatuvchi — yo‘q.
+- **🕓 O‘zgarishlar tarixi va tiklash** (koordinator: Vositalar; bosh koordinator: Maktab → Boshqaruv): o‘quvchini o‘chirish (barcha natija, baho, kitob, davomat, ota-ona bog‘lanishi bilan), kunlik natijani tuzatish, haftalik baho, tavsiya kitobini o‘chirish/tahrirlash/ro‘yxatni tozalash, kun hikmati. 30 kun ichida «↺ Tiklash», tarix 120 kun. Koordinator o‘z sinfini, bosh koordinator va kuzatuvchi hammasini ko‘radi; kuzatuvchi tiklay olmaydi; tavsiya kitoblar va hikmatni faqat bosh koordinator tiklaydi. Jadval: `audit`.
+- **📴 Oflayn rejim**: internet yo‘qda ota-onaning belgilari va «Guruhga yuborish» telefonda navbatga tushadi («📴 … navbatda»), aloqa tiklanganda o‘zi yuboriladi; ilova va oxirgi ma’lumot internetsiz ham ochiladi (`/app-sw.js` service worker + mahalliy kesh).
+- API: `GET /api/audit`, `POST /api/audit/restore {id}`, `POST /api/nudge {child_id}`; `/api/child/profile` javobida `achievements`, `forecast`; `/api/class` ro‘yxatida `nudged`. Tekshirish: `test_ach_school.py`, `test_nudge_school.py`, `test_audit_school.py`.
+
+## Maktab boti: 📚 «Kitob» bo‘limi (Kitobxonlik), jamoa tavsiyasi, insho baholari
+
+- **Yangi «Kitob» bo‘limi** pastki menyuda — ota-ona, koordinator va bosh koordinator uchun. Kitobga oid hamma narsa shu yerda: Tavsiya etilgan kitoblar, «✍️ Kitob tavsiya qilish», kitobxonlik statistikasi, xodimlarda «Eng ko‘p kitob tugatganlar». Ota-onada pastroqda farzandning javoni. Xodimlarning javoni yo‘q: ular faqat ko‘radi va tavsiya qiladi.
+- **Farzand javoni (2-botdagidek):**
+  - Uch holat: 📖 O‘qiyapti · 📝 O‘qimoqchi · 📗 O‘qigan, har biri 10 tadan sahifalanadi.
+  - Kitob qo‘shishda nom ostida tavsiyalar chiqadi va o‘xshash kitob borligi tekshiriladi. Betlar soni va «Qachon tugatish» sanasi ham kiritiladi.
+  - Kartada progress chizig‘i, «3-noyabrgacha — kuniga N bet · N kun qoldi», «shu sur’atda X-sanada tugaydi (muddatdan kech)» ko‘rinadi.
+  - Tugmalar: «Qaysi betga yetdi?», «✓ Tugatdi», «▶ O‘qishni boshlash».
+  - ✏️ bilan nom, muallif, betlar, joriy bet, muddat, holat, ⭐ baho (1–5) va izoh tahrirlanadi.
+  - Bir vaqtda ko‘pi bilan 5 ta kitob o‘qiladi. Oxirgi betga yetsa, kitob o‘zi «o‘qigan»ga o‘tadi.
+- **Kitobxon ismini bossangiz** («Eng ko‘p kitob tugatganlar», «Eng faol kitobxonlar», sinf kitobxonlari) — maktabdagi hamma uning javonini ko‘radi: hozir o‘qiyotgani (progress bilan), o‘qimoqchi va o‘qigan kitoblari. Shaxsiy izohlar ko‘rinmaydi.
+- **🤝 Jamoa tavsiyasi** — maktabdagi istalgan inson (ota-ona yoki xodim) kitob tavsiya qila oladi:
+  - Kitob nomi, muallif va yosh chegarasi (dan–gacha) majburiy.
+  - Takror yoki o‘xshash kitob qo‘shilmaydi. Har bir kishi ko‘pi bilan 30 ta tavsiya qiladi.
+  - Kitob ostida «🤝 Tavsiya qildi: …» yoziladi. O‘z tavsiyasini muallifning o‘zi, istalganini bosh koordinator o‘chiradi; o‘chirilgani tarixga yoziladi.
+  - Tavsiyalar sahifasida «＋ O‘qimoqchi» tugmasi bor.
+- **Insholar ota-onaga:** «Natija» sahifasidagi «📝 Insho mavzulari» kartasi (va «Bugun»dagi tugma) ochadi:
+  - insho mavzulari ro‘yxati;
+  - «📝 Insho baholari» kartasi (haftalar bo‘yicha va o‘rtacha);
+  - har mavzu kartasida o‘sha haftaning bahosi.
+- **Ma’lumotlar bazasi:** `books` jadvaliga `status, pages, current, due, rating, note` ustunlari qo‘shiladi. Migratsiya o‘zi bajariladi; eski kitoblar avvalgidek ko‘rinadi.
+- **API:**
+  - `GET /api/books` (reading/want/finished, pace);
+  - `POST /api/books {…, status, pages, current, due}`;
+  - `POST /api/books/{id}/edit`;
+  - `GET /api/reader?child_id`;
+  - `POST /api/recbooks/recommend {title, author, age_from, age_to, note, force}`;
+  - `/api/essays?child_id` javobida `grades`, `grade_avg`.
+- **Tekshirish:** `test_shelf_school.py`.
+
+## Maktab boti: 👤 «Profil» bo‘limi, tavsiyada ism-familiya va «Eng ko‘p tavsiya qilinganlar»
+
+- **👤 Profil** (pastki menyuda, ota-ona va koordinator uchun):
+  - **Ota-onada:** ism va farzandlar soni, «📊 Shaxsiy statistikam» va «🎓 O‘quvchi kartasi» (farzand tanlanadi).
+    - Shaxsiy statistikada: shu oy yuborilgan kunlar, o‘rtacha yuborish vaqti, o‘quv yilida yuborilgan kunlar, o‘qilgan betlar, tugatilgan va o‘qilayotgan kitoblar, tavsiyalar, so‘rovnomalar va o‘qilgan e’lonlar.
+    - O‘quvchi kartasi ilgari «Natija» va «Farzandlar»dan ochilardi; endi ikkalasidagi tugma ham Profilga olib boradi.
+  - **Koordinatorda:** «🏫 Guruhlarim» va «📊 Shaxsiy statistikam» (o‘quv yili).
+    - Guruhlarim: har sinf — o‘quvchilar soni, ota-onasi bog‘langanlar, bugun nechtasi yubordi, shu oy o‘rtacha natija, qachondan koordinator. Bossangiz, «Sinf» ochiladi.
+    - Shaxsiy statistika: davomat belgilangan kunlar, berilgan insho mavzulari, tasdiqlangan ota-onalar, guruhlardagi e’lon va so‘rovnomalar, uy vazifasi yozilgan kunlar, baho qo‘yilgan haftalar, tuzatishlar soni va tavsiyalar.
+  - Koordinator menyusida 8 ta bo‘lim bo‘lgani uchun «Ota-onalar» yorlig‘i «Ota-ona» deb qisqartirildi.
+- **Ustoz va Maktab ro‘yxatlari:** ularga faqat bosh koordinator kitob qo‘shadi (server ham shuni tekshiradi). «✍️ Kitob tavsiya qilish» tugmasi endi faqat «🤝 Jamoa» varag‘ida chiqadi.
+- **Ism-familiya majburiy:** kitob tavsiya qilganda «Ismingiz va familiyangiz» kamida ikki so‘z bo‘lishi kerak. Ism telefonda eslab qolinadi va kitob ostida «🤝 Tavsiya qildi: …» bo‘lib chiqadi.
+- **🏆 Eng ko‘p tavsiya qilinganlar** — «Kitob → Kitob tavsiya qilish» (Jamoa varag‘i) tepasida, 10 tagacha kitob.
+  - Bitta kitobni bir necha kishi tavsiya qila oladi: «🤝 Men ham» tugmasi orqali yoki shu kitobni qayta yozish orqali. Yangi nusxa ochilmaydi, faqat tavsiya qilganlar soni oshadi.
+  - Kitob nomi o‘xshash bo‘lsa, ikki tanlov chiqadi: «Men ham shuni» yoki «bu boshqa kitob».
+  - Har bir kitob ostida kimlar tavsiya qilgani va ularning izohlari («💬 … — ism») ko‘rinadi.
+  - ✕ tugmasi o‘z tavsiyangizni qaytarib oladi. Hech kim qolmasa, jamoa kitobi o‘chadi.
+- **Ma’lumotlar bazasi:** yangi jadval `rec_votes(rec_id, user_id, name, note, created_at)`. Avvalgi jamoa tavsiyalari o‘zi ko‘chiriladi. Bosh koordinator kitobni o‘chirsa, tavsiyalar ham saqlanadi va «↺ Tiklash» bilan qaytadi.
+- **API:**
+  - `GET /api/my/stats?as=parent|coord`;
+  - `POST /api/recbooks/recommend {name, title, author, age_from, age_to, note, force} | {name, vote_id, note}`;
+  - `/api/recbooks` javobida `votes`, `voters`, `voted`, `vote_notes`, `top`, `my_name`.
+- **Tekshirish:** `test_profil_school.py`.
+
+## Maktab boti: Natija soddalashtirildi, Insholar «Jadval»da, tavsiyada faqat «necha yoshdan»
+
+- **Natija (ota-ona):** «📚 Kitobxonlik», «Kitoblar javoni va tavsiyalar» va «Insholar» tugmalari olib tashlandi, chunki ular «Kitob» bo‘limida bor. «🪪 O‘quvchi kartasi» tugmasi qoldi va «Profil»ga olib boradi.
+- **Insholar** endi «Jadval» bo‘limida, dars jadvali ostida. Ichida mavzular va farzandning baholari bor; «‹ Jadval» bilan orqaga qaytiladi.
+- **Yosh — faqat «necha yoshdan»:** tavsiya formalarida «gacha» maydoni yo‘q («10 yoshdan katta o‘quvchilar uchun»). Ro‘yxatda «10+ yosh» deb ko‘rinadi. Saralash tugmalari: 8 yoshgacha, 9–11 yoshdan, 12–14 yoshdan, 15 yoshdan. «Mos» — kitob yoshi bola yoshidan katta bo‘lmasa. Bazadagi eski «gacha» qiymatlari endi hisobga olinmaydi.
+- **Jamoa tavsiyasi:** kitob Ustoz yoki Maktab ro‘yxatida bo‘lsa ham, jamoa ro‘yxatiga alohida kiritiladi. Faqat jamoa ro‘yxatining o‘zida bor bo‘lsa, siz tavsiyachilar qatoriga qo‘shilasiz. O‘xshash nom ham faqat jamoa ro‘yxatida tekshiriladi.
+
+## Maktab boti: «Farzandlar» Profilga ko‘chdi, «Kitob o‘qish» diagrammasi Kitob bo‘limida
+
+- **Ota-ona menyusi:** Bugun · Natija · Kitob · Jadval · Profil. Alohida «Farzandlar» bo‘limi yo‘q.
+- **Profil (ota-ona):**
+  - «👨‍👩‍👧 Farzandlarim» bo‘limida har farzandning shu oydagi natijasi va seriyasi ko‘rinadi.
+  - Shu bo‘limdagi «Qo‘shish / ajratish» tugmasi oldingi Farzandlar ekranini ochadi (bog‘lash, ajratish, so‘rovlar). U yerdan «‹ Profil» bilan qaytiladi.
+  - «💬 Taklif va shikoyat» ham shu bo‘limda.
+  - Profil «🎓 O‘quvchi kartasi» bilan tugaydi.
+  - Farzand hali bog‘lanmagan bo‘lsa, Profil darhol bog‘lash ekranini ochadi.
+- **Natija:** «O‘quvchi kartasi» tugmasi va «Kitob o‘qish» diagrammasi olib tashlandi.
+- **Kitob bo‘limi (ota-ona):** javon ostida «📈 Kitob o‘qish» diagrammasi — oy bo‘yicha har kuni o‘qilgan betlar, ‹ › bilan oylar almashtiriladi.
+- Faqat `webapp/index.html` o‘zgardi.
+
+## Maktab boti: «Kitob o‘qish» vazifasi — kitob va bet soni majburiy, har kitobdan alohida
+
+- **Bet soni majburiy:** «Kitob o‘qish» belgilangan bo‘lsa, bet soni yozilmaguncha natija guruhga yuborilmaydi («Necha bet o‘qiganini yozing»).
+- **Kitob kiritilmagan bo‘lsa:** vazifa ostida «📖 Qaysi kitobni o‘qiyapti? *» chiqadi.
+  - Kitob nomi va muallif majburiy, kitob necha betligi ixtiyoriy, bugun o‘qilgan bet majburiy.
+  - Yuborishda kitob o‘zi javonga («O‘qiyapti») qo‘shiladi. Keyingi kunlari faqat bet soni yoziladi.
+- **Bir nechta kitob o‘qiyotgan bo‘lsa:** har kitob uchun alohida «− N +» maydoni, ostida «Jami: N bet». Har bir kitobning javondagi joriy beti chiqib turadi (masalan 58/96).
+- **Javon o‘zi yangilanadi:** yozilgan betlar kitobning joriy betiga qo‘shiladi.
+  - Oxirgi betga yetsa, kitob «O‘qigan»ga o‘tadi va «🎉 «…» kitobi o‘qib tugatildi!» xabari chiqadi.
+  - Kun ichida qayta o‘zgartirilsa, faqat farq hisoblanadi. Vazifa belgisi olib tashlansa, betlar qaytariladi.
+- **Koordinatorning kunni tuzatish ekrani:** avvalgidek bitta «O‘qilgan bet» maydoni.
+- **Ma’lumotlar bazasi:** yangi jadval `book_log(child_id, day, book_id, pages)` — qaysi kuni qaysi kitobdan necha bet o‘qilgani.
+- **API:**
+  - `GET /api/report` javobida `reading` (o‘qilayotgan kitoblar) va `book_pages`;
+  - `POST /api/report {…, book_pages: {kitob_id: bet}}` javobida `finished_books`.
+  - Xatolar: `need_book`, `need_pages`.
+- **Tekshirish:** `test_booklog_school.py`.
+
+## Maktab boti: Profilda ismni tahrirlash, ism — Telegram lichkasiga havola
+
+- **✏️ Ism** (Profil sarlavhasida, barcha lavozimlar uchun):
+  - Ota-ona, koordinator, bosh koordinator va kuzatuvchi o‘z ismini yozadi (masalan «Akobir aka (Shohinurning otasi)»). Ilovada hamma shu ismni ko‘radi.
+  - «Telegram ismiga qaytarish» tugmasi ham bor. Telegramdagi asl ism Profilda kichik qilib ko‘rsatiladi.
+  - Havola, «@», «<>» kabi belgilar qabul qilinmaydi.
+- **Bosh koordinator va kuzatuvchiga ham «Profil» bo‘limi** qo‘shildi (menyuda 8 ta bo‘lim): ism va shaxsiy statistika.
+- **Ism ustiga bosilsa, o‘sha odamning Telegram lichkasi ochiladi** (`tg://user?id=…`, ism o‘zgartirilgan bo‘lsa ham). Havola shu joylarda bor:
+  - koordinator ismlari: Hisobot, sinflar ro‘yxatlari, Lavozim (reyting va tayinlash), signallar, davomat;
+  - ota-onalar: o‘quvchi kartasi, «ketma-ket yubormaganlar», bog‘lanish so‘rovlari;
+  - kitob tavsiya qilganlar.
+- **Ism hamma joyda yangilanadi:** guruhga boradigan natija xabari, koordinatorlar jadvali, tarix, e’lon va so‘rovnoma muallifi, murojaatlar. Bu yangi yozuvlarga tegishli; eski yozuvlar o‘zgarmaydi.
+- **Ma’lumotlar bazasi:** yangi jadval `user_profile(user_id, name, updated_at)`.
+- **API:** `POST /api/my/name {name}` (bo‘sh — Telegram ismiga qaytish); `GET /api/my/stats?as=dir`. Javoblarda `coordinator_id`, `voter_ids`.
+- **Tekshirish:** `test_names_school.py`.
+
+## Maktab boti: tezkor bo‘limlar, «Bekor qilish», xulosa va iqtiboslar, tavsiyaga fikrlar, «Kitob o‘qish» — kamida 10 bet
+
+- **⚡ Bo‘limlar bir zumda ochiladi** (2-botdagidek). Oxirgi javob xotirada saqlanadi va bo‘limga qaytganda darhol ko‘rinadi, orqada yangilanadi. Yangi ma’lumot kelsa, sahifa o‘zi yangilanadi (yozayotgan bo‘lsangiz yoki oyna ochiq bo‘lsa — yo‘q). Har qanday saqlashdan keyin xotira tozalanadi. «Bugun» belgilari, ro‘yxat va bog‘lanish doim serverdan o‘qiladi.
+- **↩️ «Bekor qilish»:** kitobni javondan o‘chirish, tavsiyani qaytarib olish, farzandni ajratish, iqtibos va fikrni o‘chirish 5 soniyadan keyin bajariladi. Shu orada pastdagi «Bekor qilish» tugmasi bilan qaytariladi. Tasdiqlash oynalari olib tashlandi.
+- **📝 Kitob xulosasi va iqtiboslar:** javondagi kitob ostida «📝 Xulosa va iqtibos» tugmasi bor.
+  - Qisqa xulosa (1500 belgigacha) va so‘zma-so‘z iqtiboslar (bet raqami bilan, kitobga 30 tagacha) yoziladi.
+  - Ular kitob kartasida ham, kitobxon javonida ham (ismni bosganda) hammaga ko‘rinadi. Shaxsiy «taassurot» izohi esa avvalgidek faqat ota-onaga ko‘rinadi.
+- **💬 Tavsiya kitoblariga fikrlar:** Ustoz, Maktab va Jamoa ro‘yxatlaridagi har kitob ostida «💬 Fikrlar (N)» tugmasi bor.
+  - Maktabdagi har kim o‘qiydi va yozadi (600 belgigacha). Fikr muallifining ismi Profildagi ism bo‘ladi va Telegram lichkasiga havola.
+  - O‘z fikrini muallif, istalganini bosh koordinator o‘chiradi. Bir kishi kuniga ko‘pi bilan 30 ta fikr yoza oladi.
+- **📖 «Kitob o‘qish» vazifasi:**
+  - Vazifa ustiga bosish uni belgilamaydi, kursor bet maydoniga o‘tadi. Vazifa faqat **kamida 10 bet** yozilganda bajarilgan hisoblanadi; bu tekshiruv serverda ham bor (koordinator tuzatishida ham).
+  - 10 betdan kam yozilsa, natija yuborilaveradi, lekin vazifa bajarilmagan hisoblanadi.
+  - Bet yozilsa, **kitob necha betligi majburiy**: yangi kitob formasida ham, javondagi betsiz kitob uchun ham («… necha bet? *»).
+- **Ma’lumotlar bazasi:** yangi jadvallar `rec_comments`, `book_summary`, `book_quotes`.
+- **API:**
+  - `GET/POST /api/recbooks/{id}/comments {text} | {delete}`;
+  - `POST /api/books/{id}/notes {summary} | {quote:{text,page}} | {delete_quote}`;
+  - `POST /api/report {…, book_totals}`, xato `need_total`.
+  - `/api/books` va `/api/reader` javobida `summary`, `quotes`; `/api/recbooks` javobida `comments`.
+- **Tekshirish:** `test_booklog_school.py`.
+
+## Maktab boti: «Kitob o‘qish» — yetib kelgan bet, 1 soatdan keyin qulf
+
+- **Endi «nechta bet o‘qidi» emas, «bugun qaysi betga yetdi» yoziladi** (har kitob uchun alohida).
+  - O‘qilgan bet ilovaning o‘zida hisoblanadi: yetgan bet − oldingi bet (masalan oldin 56-bet, bugun 66 → +10 bet).
+  - Kiritilayotgan bet oldingi betdan katta bo‘lishi shart: kecha 56-betga yetgan bo‘lsa, bugun kamida 57-bet. Shu sababli 36–66 betni qayta sanab bo‘lmaydi.
+  - Kitob betlar sonidan oshib bo‘lmaydi.
+  - Har kitob ostida «+N bet o‘qildi» yoki xato sababi chiqadi. Bu tekshiruv serverda ham bor.
+- **🔒 1 soatdan keyin qulf:** yetib kelgan bet birinchi marta kiritilgandan 1 soat o‘tgach, ota-ona uni o‘zgartira yoki o‘chira olmaydi. Maydon qulflanadi: «🔒 66-betga yetgan (+10 bet). 1 soatdan keyin faqat koordinator o‘zgartiradi».
+- **Koordinator** «Sinf → kunni tuzatish» ekranida har kitobning yetgan betini istalgan vaqtda o‘zgartira oladi (45 kun ichida). Kitob javonidagi joriy bet ham shunga qarab o‘zgaradi.
+- **Kitob javonida** (Kitob bo‘limi) ota-ona joriy betni kamaytira olmaydi («Qaysi betga yetdi?» va ✏️). Faqat oshirish mumkin. Xato bo‘lsa — koordinatorga.
+- **Ma’lumotlar bazasi:** `book_log` jadvaliga `at` ustuni (birinchi kiritilgan vaqt) qo‘shildi. Migratsiya o‘zi bajariladi.
+- **API:**
+  - `POST /api/report {…, book_reached: {kitob_id: bet}}` va `POST /api/admin/report {…, book_reached}`;
+  - `GET /api/report`, `GET /api/admin/report` javobida `reading[]`: `base` (oldingi bet), `reached`, `read`, `locked`.
+  - Xatolar: qulf — 403 `locked`; kichik bet — 400 `min`.
+- **Tekshirish:** `test_booklog_school.py`.
+
+## Maktab boti: Jadval va Ota-onalar Vositalarga ko‘chdi, jadvalda «hozir» jonlanadi
+
+- **Koordinator menyusi:** Sinf · Davomat · Vositalar · Kitob · Maktab · Profil (8 tadan 6 taga tushdi).
+  - «Ota-onalar» bo‘limi to‘liq «Vositalar» ichiga ko‘chdi: e’lonlar, so‘rovnomalar, taklif-shikoyatlar va ma’muriyatga yozish. Orqaga tugmalari — «‹ Vositalar» va «‹ Ota-onalar».
+  - «Dars jadvali» ham «Vositalar» ichida. Ochilganda pastki menyuda «Vositalar» yonib turadi.
+- **Bosh koordinator menyusi:** Maktab · Hisobot · Lavozim · Sinf · Davomat · Kitob · Profil. «Jadval» bo‘limi «Sinf» sahifasiga alohida «🗓 Dars jadvali — 5-A sinf» tugmasi bo‘lib ko‘chdi (tanlangan sinfniki), orqaga «‹ Sinf».
+- **Ota-ona menyusi o‘zgarmadi** (Jadval o‘z joyida).
+- **⏱ Jadvalda «hozir» (bugungi kun ochilganda, hamma uchun):**
+  - **Dars paytida:** hozirgi dars qatori to‘lqinlanib yonadi, raqami «nafas oladi», pastida dars qancha o‘tganini ko‘rsatuvchi chiziq bor. Tepada «🟠 Hozir 2-dars: Matematika — tugashiga 30 daqiqa qoldi · keyin: Ingliz tili» yozuvi turadi.
+  - **Tushlik paytida** — «🍽 Hozir tushlik».
+  - **Tanaffusda** keyingi dars ko‘k rangda belgilanadi: «☕ Tanaffus — Ingliz tili 3 daqiqadan keyin».
+  - **Darsdan oldin** — «☀️ Darslar hali boshlanmadi», **darslar tugagach** — «✅ Bugungi darslar tugadi».
+  - O‘tgan darslar xiraroq ko‘rinadi. Holat har 20 soniyada yangilanadi, vaqt qo‘ng‘iroq jadvalidan olinadi. Telefonda «harakatni kamaytirish» yoqilgan bo‘lsa, animatsiya o‘chadi.
+- Faqat `webapp/index.html` o‘zgardi.
+
+## Maktab boti: Kitob javonidagi «Qaysi betga yetdi?» ham qulflandi
+
+- **Tuzatildi:** «Kitob» bo‘limidagi «Qaysi betga yetdi?» va ✏️ orqali joriy betni istalgancha o‘zgartirish mumkin edi. Namuna rejimi (brauzer) esa umuman tekshirmas edi.
+- **Endi «Qaysi betga yetdi?»** «Bugun» sahifasidagi qoidalar bilan ishlaydi va bugungi yozuvga tushadi (`POST /api/books/{id}/reached {page}`):
+  - bet oldingi betdan katta bo‘lishi shart («Oldin 58-betga yetgan… 59-betdan katta bo‘lishi kerak»);
+  - kiritilgach 1 soat ichida tuzatish mumkin;
+  - 1 soatdan keyin yoki soat 20:00 dan keyin oynada «🔒 … faqat sinf koordinatori o‘zgartira oladi» chiqadi;
+  - bugungi «Kitob o‘qish» vazifasi va guruhdagi xabar ham yangilanadi.
+- **Kitob kartasida** «✓ Bugun 70-betga yetdi (+12 bet)» yoki «🔒 … — o‘zgartirish faqat koordinatorda» yozuvi chiqadi.
+- **✏️ Tahrirlashda** «Joriy bet» maydoni faqat ko‘rish uchun. Istisnolar: «O‘qimoqchi» kitobni boshlashda («Qaysi betdan boshlaydi») va tugagan kitobni qayta o‘qishda. Server ham boshqa yo‘l bilan joriy betni o‘zgartirishga yo‘l qo‘ymaydi.
+- **Namuna rejimi** ham shu qoidalarni ko‘rsatadi.
+
+## Maktab boti: halollik — xulosa majburiy, koordinator tasdig‘i, haftalik tekshiruv, shubhali holatlar, o‘zgartirish izi
+
+- **📝 Xulosasiz «O‘qigan» bo‘lmaydi (2):**
+  - Kitob oxirgi betga yetsa, «✓ Tugatdi» bosilsa yoki ✏️ da «O‘qigan» tanlansa, avval qisqa xulosa so‘raladi: kamida 3 gap, har gapda 3 so‘zdan ko‘p, gaplar soni yozish paytida sanab turiladi.
+  - Xulosa yozilmaguncha kitob «O‘qiyapti»da qoladi va kartasida «📝 Kitob oxiriga yetdi! … xulosa yozing» chiqadi. Tugatilgan kitoblar soni, reyting va yutuqlar faqat shundan keyin oshadi.
+  - «O‘qigan» qilib yangi kitob qo‘shishda ham xulosa majburiy.
+  - Oldin tugatilgan kitoblarga tegilmaydi.
+- **✓ Koordinator tasdig‘i (3):**
+  - O‘quvchi kartasining «Kitoblar» qismida har tugatilgan kitob xulosasi bilan ko‘rinadi va «✓ Gaplashdim — tasdiqlash» tugmasi bor (bekor qilish ham mumkin).
+  - «Eng ko‘p kitob tugatganlar»da «3 ta kitob · 2 ✓» deb chiqadi. Ota-ona javonida va kitobxon oynasida «✓ Koordinator tasdiqlagan» yozuvi bor.
+- **🎯 Bu hafta so‘rang (5):** «Sinf» sahifasida o‘tgan hafta kitob o‘qiganlardan 3 ta o‘quvchi chiqadi. Tanlov tasodifiy, lekin hafta davomida o‘zgarmaydi.
+  - Har biri uchun qaysi kitobning qaysi betlarini o‘qigani ko‘rsatiladi (masalan «Shum bola» — 40–96-betlar).
+  - Koordinator «✓ Bildi / ✕ Bilmadi / — So‘ralmadi» deb belgilaydi.
+  - Telegramga xabar yuborilmaydi.
+- **🔍 E’tibor bering (7, 8):** «Sinf» sahifasidagi yig‘ma ro‘yxat, so‘nggi 14 kun bo‘yicha. Unga quyidagi holatlar tushadi:
+  - 8+ kun yuborilgan va hammasi 100%;
+  - har kuni bir xil bet soni (5+ kun);
+  - kuniga o‘rtacha bet sinfdagidan 2,5 baravar ko‘p (40+);
+  - maktabga kelmagan kuni 100% (davomat bilan solishtiriladi);
+  - natija bir haftada 40+ foizga sakragan;
+  - yuborilgandan keyin 3+ marta o‘zgartirilgan.
+  
+  Ismni bossangiz, o‘quvchi kartasi ochiladi.
+- **✎ O‘zgartirish izi (9):** ota-ona natijani guruhga yuborgandan keyin o‘zgartirsa, nima o‘zgargani saqlanadi (vazifa 4 → 7 · bet 12 → 30 · uyg‘onish 6:40 → 6:00).
+  - Bir daqiqa ichidagi ketma-ket saqlashlar bitta yozuv bo‘ladi.
+  - Koordinator buni o‘quvchi kartasida («✎ Yuborilgandan keyingi o‘zgartirishlar», 14 kunlik katakda ✎ belgisi) va kunni tuzatish ekranida ko‘radi. Ota-onaga ko‘rinmaydi.
+- **Ma’lumotlar bazasi:** `books` ga `verified_at`, `verified_by`; yangi jadvallar `spot_checks`, `report_changes`.
+- **API:**
+  - `POST /api/books/{id}/verify {ok}`, `POST /api/spotcheck {group_id, child_id, result}`;
+  - `/api/class` javobida `spot`, `suspicious`; `/api/child/profile` javobida `changes`, `can_verify`; `/api/report` javobida `need_summary`;
+  - `POST /api/books/{id}/notes {summary, finish}`.
+- **Tekshirish:** `test_honesty_school.py`.
+
+## Maktab boti: 🏁 Kitobxonlik musobaqasi, matn ustma-ust chiqishi tuzatildi
+
+- **Startni faqat bosh koordinator beradi:** «Lavozim → 🏁 Musobaqa».
+  - Kiritiladi: nomi (masalan «Noyabr kitobxonlik musobaqasi»), boshlanish va tugash sanasi (3 oygacha), maqsad (har o‘quvchi necha bet o‘qisin), izoh yoki sovrin.
+  - Bir vaqtda bitta musobaqa bo‘ladi. «⏹ Yakunlash» va «🗑 O‘chirish» tugmalari bor.
+- **Natija qanday hisoblanadi:** sinflar o‘quvchi boshiga o‘rtacha bet bo‘yicha bellashadi. Betlar kundalik «Kitob o‘qish» natijasidan olinadi, 0-sinflar qatnashmaydi.
+  - Har sinf uchun progress chizig‘i (yashil chiziq — maqsad), o‘quvchilar soni, jami bet va maqsadga yetganlar ko‘rinadi.
+  - 🥇🥈🥉 o‘rinlar, «Eng faol kitobxonlar» (ismni bossangiz, javoni ochiladi), yakunlangach «🏆 G‘olib» va oldingi musobaqalar ro‘yxati bor.
+- **Kimda qayerda ko‘rinadi:**
+  - koordinator — «Vositalar → 🏁 Musobaqa» (o‘z sinfi ajralib turadi);
+  - ota-ona — «Maktab» sahifasining tepasida banner: farzandning progressi, «… kun qoldi». Bosilsa to‘liq sahifa ochiladi va farzandning o‘z kartasi ko‘rinadi («320 / 300 bet · ✅ Maqsadga yetdi!», maktabdagi o‘rni).
+  - Ota-ona menyusiga «Maktab» bo‘limi qo‘shildi (yolg‘iz ota-onalarda u oldin ham bor edi). Ota-ona rolida u yerda xodimlarga mo‘ljallangan plitkalar ko‘rinmaydi.
+- **Tuzatildi — matn ustma-ust chiqishi (320–390 px ekranlar):**
+  - Bu qismlar ilovaning 50 dan ortiq ekranini avtomatik tekshirish orqali topildi.
+  - Farzandlarim ro‘yxati: uzun ism «🪪 Karta» tugmasi ustiga chiqardi — endi tugmalar kerak bo‘lsa pastki qatorga tushadi.
+  - Bajarilish darajasi: vazifa nomi foiz ustiga chiqardi — endi «…» bilan qisqaradi.
+  - Ikki ustunli qatorlardagi raqamlar (masalan «94%») siqilib qolardi — endi siqilmaydi, uzun matn esa o‘raladi.
+  - Sinf sahifasidagi raqamli blokda «yubormadi» chiqib ketardi — tor ekranda shrift kichrayadi.
+  - Rol tanlash qatorida «Bosh koordinator» kesilib qolardi — tor ekranda shrift moslashadi.
+- **Ma’lumotlar bazasi:** yangi jadval `contests`.
+- **API:** `GET /api/contest?child_id=`; `POST /api/contest {title, start, end, target, note} | {id, stop} | {id, delete}` (faqat bosh koordinator).
+- **Tekshirish:** `test_contest_school.py`.
+
+## Maktab boti: umumiy bashorat, 🧩 kitob testlari va sertifikat, bet qulfi 10 daqiqa
+
+- **📅 Umumiy bashorat** («Kitob → Kitoblar javoni → O‘qiyapti» tepasida):
+  - Jami qolgan betlar va so‘nggi 2 hafta sur’atida barcha kitoblar qachon tugashi: «Shu ketishda (kuniga 18 bet) 17-noyabrda ikkala kitob ham tugaydi — 13 kundan keyin».
+  - Belgilangan muddatlarning eng kechisi, ulgurish uchun kuniga kerakli bet, «✓ ulguradi» yoki «kechikadi».
+  - Qaysi kitob muddatidan kech qolishi va betlar soni yozilmagan kitoblar ham ko‘rsatiladi.
+- **🧩 Kitob testlari** («Kitob → Kitob testlari»):
+  - Testni faqat koordinatorlar va bosh koordinator kiritadi. Tahrirlash yoki o‘chirishni testni kiritgan koordinator yoki bosh koordinator qiladi.
+  - Ishlash hamma uchun ochiq: ota-ona farzandi nomidan (farzand tanlanadi), xodimlar o‘z nomidan.
+  - **8 xil savol:**
+    - 🔘 bitta to‘g‘ri javob;
+    - ☑️ bir nechta to‘g‘ri javob;
+    - ⚖️ to‘g‘ri yoki noto‘g‘ri;
+    - ✏️ qisqa yozma javob (bir nechta to‘g‘ri variant, katta-kichik harf va tutuq belgisi farqlanmaydi);
+    - ▁ bo‘sh joyni to‘ldirish;
+    - 🔢 raqamli javob;
+    - ↕️ tartib bilan joylashtirish (↑↓);
+    - 🔗 juftlash (qahramon ↔ ta’rif).
+  - Variantlar har safar aralashtiriladi. To‘g‘ri javoblar ilovaga yuborilmaydi, tekshirish serverda.
+  - Natijada xato savollar qizil bilan belgilanadi (to‘g‘ri javob ko‘rsatilmaydi) va qayta ishlash mumkin.
+  - **Hammasi to‘g‘ri bo‘lsa — 🏆 sertifikat** (oylik sertifikatlar uslubida, maktab logotipi bilan PNG): ilovada ko‘rinadi va «⬇️ Yuklab olish» (Telegram ichida yuklanadi).
+  - «📩 Botdan olish» (bot shaxsiy chatga yuboradi) xabar matni tasdiqlangach yoqiladi (`QUIZ_CERT_SEND`).
+  - Muharrir oynasida savollarni qo‘shish, turini o‘zgartirish, tartibini surish, o‘chirish mumkin; testni kim ishlagani va natijasi ham ko‘rinadi.
+- **Bet qulfi 10 daqiqa:**
+  - «Qaysi betga yetdi?» kiritilgach 10 daqiqa ichida tuzatish mumkin (oldin 1 soat edi), keyin faqat koordinator o‘zgartiradi.
+  - Kitob javonida soat 20:00 dan keyin ham bet kiritish mumkin; bugungi natija va guruhdagi xabar yangilanadi.
+- **Ma’lumotlar bazasi:** yangi jadvallar `quizzes`, `quiz_questions`, `quiz_attempts`.
+- **API:**
+  - `GET /api/quizzes?child_id`, `GET /api/quiz/{id}` (`?edit=1`), `POST /api/quiz`, `POST /api/quiz/{id}/submit`, `GET /quiz-cert/{id}/{imzo}.png`, `POST /api/quiz/cert/{id}/send`;
+  - `/api/books` javobida `forecast_all`.
+- **Tekshirish:** `test_quiz_school.py`.
+
+## Maktab boti: musobaqada har bolaga me’yor va sinfdoshga yordam, insho mavzulari ro‘yxat bilan, «Kitob o‘qish»da matn ustma-ust chiqishi tuzatildi
+
+- **Musobaqa — adolatli hisob:**
+  - Har bir o‘quvchining o‘z me’yori bor (umumiy me’yor, kerak bo‘lsa sinfga alohida — masalan 1-sinflarga 150, kattalarga 300).
+  - Sinf natijasi — har bola me’yorini bajarish foizining o‘rtachasi; me’yordan ortig‘i hisobga kirmaydi. Shuning uchun o‘quvchilar soni har xil sinflar teng bellashadi, bitta ko‘p o‘qigan bola butun sinfni tortib ketolmaydi va har bir bola muhim bo‘ladi.
+  - Sinf qatorida «28 o‘quvchi × 300 = 8 400 bet me’yor · 9/28 bajardi» ko‘rinadi.
+  - Bosh koordinator sinf me’yorlarini startda yoki musobaqa davomida o‘zgartiradi.
+- **🤝 Sinfdoshga yordam:**
+  - Me’yorini bajarib, ortig‘ini o‘qigan bola (ota-onasi ilovada) ortda qolayotgan sinfdoshini tanlab, ortiqcha betlaridan yordam beradi: har 10 bet = unga 1 bet.
+  - Faqat o‘z sinfi ichida, faqat me’yordan ortig‘idan, keragidan ko‘p berilmaydi.
+  - Yordam olgan bolaning kartasida «sinfdoshlari yordami: +4 bet» chiqadi, musobaqa sahifasida «🤝 Yordamlar» ro‘yxati bor.
+  - Bergan bolaning o‘zi o‘qigan betlari reytingda kamaymaydi.
+- **📋 Insho mavzulari ro‘yxat bilan:**
+  - «Bittadan / Ro‘yxat bilan» tanlovi. Har qatorda bitta mavzu (raqamlar o‘zi olib tashlanadi), 1-mavzu uchun hafta tanlanadi.
+  - Qolganlari keyingi haftalarga ketma-ket taqsimlanadi; mavzusi bor hafta tashlab o‘tiladi. Yozish paytida qaysi mavzu qaysi haftaga tushishi ko‘rinib turadi. Bir yo‘la 40 tagacha.
+- **Tuzatildi:** «Bugun → Kitob o‘qish»da betlar soni yozilmagan kitob uchun «… necha bet?» qatorida raqam maydoni yozuv ustiga chiqardi (uzun nomli kitoblarda ayniqsa). Endi maydon qat’iy kenglikda, yozuv o‘raladi.
+- **Ma’lumotlar bazasi:** `contests` ga `norms` ustuni, yangi jadval `contest_help`.
+- **API:** `POST /api/contest/help {from_child_id, to_child_id, pages}`, `POST /api/contest {id, norms}`, `POST /api/essays {group_id, week, bulk}`.
+- **Tekshirish:** `test_contest_school.py`, `test_essaybulk_school.py`.
+
+## Yangilanish: birinchi kirish yo‘riqnomasi va insho haftalari
+
+- **👋 3 qadamli yo‘riqnoma.** Ilova birinchi marta ochilganda har rol uchun alohida qisqa tanishuv chiqadi: ota-ona (belgilang → yuboring → o‘sishni kuzating), koordinator (Sinf → Davomat → Vositalar), bosh koordinator (Maktab → Lavozim → Hisobot). Bir marta ko‘rilgach qayta chiqmaydi (Telegram bulutida eslab qolinadi). «Profil» → «📖 Ilovadan foydalanish yo‘riqnomasi» orqali xohlagan payt qayta ochiladi.
+- **✍️ Insho mavzulari — sentabrdan beri barcha haftalar.** Hafta tanlagichida o‘quv yilining 1-haftasidan (1-sentabr) keyingi 8 haftagacha hamma haftalar chiqadi, har biri raqamlangan («5-hafta · 4 hafta oldin — 28-sentabrdan»). O‘tgan o‘quv yili haftalariga kiritib bo‘lmaydi.
+- **💾 Haftalik zaxira** (yakshanba 21:00, bosh koordinatorga .json.gz + Excel) va **⚡ ilovani gzip bilan siqish** avvaldan ishlaydi; yangi jadvallar (kitob betlari, testlar, musobaqa) ham zaxiraga avtomatik kiradi.

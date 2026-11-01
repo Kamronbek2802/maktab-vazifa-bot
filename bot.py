@@ -317,7 +317,6 @@ CREATE TABLE IF NOT EXISTS quiz_questions (id INTEGER PRIMARY KEY, quiz_id INTEG
 CREATE TABLE IF NOT EXISTS quiz_attempts (id INTEGER PRIMARY KEY, quiz_id INTEGER NOT NULL, user_id BIGINT NOT NULL, child_id INTEGER, name TEXT, score INTEGER NOT NULL, total INTEGER NOT NULL, perfect INTEGER NOT NULL DEFAULT 0, answers TEXT, created_at TEXT NOT NULL, cert_sent INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS contests (id INTEGER PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, target INTEGER NOT NULL, note TEXT, created_by BIGINT, created_at TEXT, stopped_at TEXT);
 CREATE TABLE IF NOT EXISTS contest_help (id INTEGER PRIMARY KEY, contest_id INTEGER NOT NULL, from_child INTEGER NOT NULL, to_child INTEGER NOT NULL, pages INTEGER NOT NULL, credit INTEGER NOT NULL, by_user BIGINT, at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS contests (id INTEGER PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, goal INTEGER, status TEXT NOT NULL DEFAULT 'active', created_by BIGINT, created_at TEXT, finished_at TEXT);
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
 CREATE TABLE IF NOT EXISTS report_changes (id INTEGER PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
@@ -371,7 +370,6 @@ CREATE TABLE IF NOT EXISTS quiz_questions (id SERIAL PRIMARY KEY, quiz_id INTEGE
 CREATE TABLE IF NOT EXISTS quiz_attempts (id SERIAL PRIMARY KEY, quiz_id INTEGER NOT NULL, user_id BIGINT NOT NULL, child_id INTEGER, name TEXT, score INTEGER NOT NULL, total INTEGER NOT NULL, perfect INTEGER NOT NULL DEFAULT 0, answers TEXT, created_at TEXT NOT NULL, cert_sent INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS contests (id SERIAL PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, target INTEGER NOT NULL, note TEXT, created_by BIGINT, created_at TEXT, stopped_at TEXT);
 CREATE TABLE IF NOT EXISTS contest_help (id SERIAL PRIMARY KEY, contest_id INTEGER NOT NULL, from_child INTEGER NOT NULL, to_child INTEGER NOT NULL, pages INTEGER NOT NULL, credit INTEGER NOT NULL, by_user BIGINT, at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS contests (id SERIAL PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, goal INTEGER, status TEXT NOT NULL DEFAULT 'active', created_by BIGINT, created_at TEXT, finished_at TEXT);
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
 CREATE TABLE IF NOT EXISTS report_changes (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id SERIAL PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
@@ -427,7 +425,8 @@ class DB:
                     await con.execute(f"ALTER TABLE books ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS at TEXT")
-                await con.execute("ALTER TABLE contests ADD COLUMN IF NOT EXISTS norms TEXT")
+                for col, typ in (("norms", "TEXT"), ("target", "INTEGER"), ("note", "TEXT"), ("stopped_at", "TEXT")):
+                    await con.execute(f"ALTER TABLE contests ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS topic_id BIGINT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS status TEXT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS requested_by BIGINT")
@@ -451,8 +450,10 @@ class DB:
                     await self.lite.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
             if "at" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(book_log)")).fetchall()}:
                 await self.lite.execute("ALTER TABLE book_log ADD COLUMN at TEXT")
-            if "norms" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(contests)")).fetchall()}:
-                await self.lite.execute("ALTER TABLE contests ADD COLUMN norms TEXT")
+            ct_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(contests)")).fetchall()}
+            for col, typ in (("norms", "TEXT"), ("target", "INTEGER"), ("note", "TEXT"), ("stopped_at", "TEXT")):
+                if col not in ct_cols:
+                    await self.lite.execute(f"ALTER TABLE contests ADD COLUMN {col} {typ}")
             b_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(books)")).fetchall()}
             for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'INTEGER')]:
                 if col not in b_cols:
@@ -1852,7 +1853,13 @@ async def api_middleware(request: web.Request, handler):
         if not data.user or time.time() - data.auth_date.timestamp() > 7 * 86400:
             raise ApiError("Sessiya eskirgan. Ilovani yopib, qayta oching.", 401)
         request["user"] = data.user
-        return await handler(request)
+        resp = await handler(request)
+        # katta JSON javoblar siqib yuboriladi (sekin internetda tezroq)
+        if isinstance(resp, web.Response) and not isinstance(resp, web.FileResponse) and resp.body is not None \
+                and isinstance(resp.body, (bytes, bytearray)) and len(resp.body) > 1400 \
+                and "gzip" in request.headers.get("Accept-Encoding", "").lower():
+            resp.enable_compression(web.ContentCoding.gzip)
+        return resp
     except ApiError as e:
         return web.json_response({**e.data, "error": str(e)}, status=e.status)
     except Exception:
@@ -5445,125 +5452,6 @@ async def suspicious(gid: int) -> list:
 
 
 # ---------------------------- 🏆 Kitobxonlik musobaqasi (startni faqat bosh koordinator beradi) ----------------------------
-def _c_label(d: str) -> str:
-    return f"{int(d[8:])}-{UZ_MONTHS_GEN[int(d[5:7])]}"
-
-
-async def contest_standings(c: dict, uid: int = 0, child_id: int = None) -> dict:
-    """Sinflar bir bola boshiga o'rtacha bet bo'yicha bellashadi (kitob o'qish vazifasidagi betlar, yuborilgan kunlar)."""
-    t = today()
-    end = min(c["end_day"], t)
-    status = c["status"]
-    if status == "active" and c["end_day"] < t:
-        status = "finished"
-    groups = {g["chat_id"]: g["title"] for g in await db.all_groups() if gkind(g["chat_id"]) != "zero"}
-    kids = [k for k in await db.fetch("SELECT id, name, group_id FROM children") if k["group_id"] in groups]
-    pages: dict = {}
-    if c["start_day"] <= end:
-        for r in await db.fetch("SELECT child_id, SUM(pages) AS s FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL "
-                                "AND pages IS NOT NULL GROUP BY child_id", c["start_day"], end):
-            pages[r["child_id"]] = r["s"] or 0
-    mine = set()
-    if uid:
-        mine = {r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid)}
-    cls: dict = {}
-    for k in kids:
-        x = cls.setdefault(k["group_id"], {"group_id": k["group_id"], "title": groups[k["group_id"]], "children": 0, "pages": 0, "reached": 0, "active": 0})
-        p_ = pages.get(k["id"], 0)
-        x["children"] += 1
-        x["pages"] += p_
-        x["active"] += 1 if p_ else 0
-        x["reached"] += 1 if c["goal"] and p_ >= c["goal"] else 0
-    classes = []
-    for x in cls.values():
-        x["per_child"] = round(x["pages"] / x["children"]) if x["children"] else 0
-        x["reached_pct"] = round(100 * x["reached"] / x["children"]) if c["goal"] and x["children"] else None
-        x["mine"] = x["group_id"] in mine
-        classes.append(x)
-    classes.sort(key=lambda x: (-x["per_child"], -x["pages"], title_key(x["title"])))
-    for i, x in enumerate(classes):
-        x["place"] = i + 1
-    ranked = sorted([k for k in kids if pages.get(k["id"])], key=lambda k: -pages[k["id"]])
-    top = [{"id": k["id"], "name": k["name"], "group": groups[k["group_id"]], "pages": pages[k["id"]]} for k in ranked[:10]]
-    me = None
-    if child_id:
-        k = next((k for k in kids if k["id"] == child_id), None)
-        if k:
-            p_ = pages.get(k["id"], 0)
-            mates = sorted([pages.get(m["id"], 0) for m in kids if m["group_id"] == k["group_id"]], reverse=True)
-            me = {"name": k["name"], "pages": p_, "goal_pct": min(100, round(100 * p_ / c["goal"])) if c["goal"] else None,
-                  "class_place": mates.index(p_) + 1 if p_ else None, "class_size": len(mates),
-                  "school_place": next((i + 1 for i, r in enumerate(ranked) if r["id"] == k["id"]), None),
-                  "class": next((x for x in classes if x["group_id"] == k["group_id"]), None)}
-    days_total = (date.fromisoformat(c["end_day"]) - date.fromisoformat(c["start_day"])).days + 1
-    days_gone = max(0, min(days_total, (date.fromisoformat(t) - date.fromisoformat(c["start_day"])).days + 1))
-    return {"id": c["id"], "title": c["title"], "start": c["start_day"], "end": c["end_day"], "goal": c["goal"], "status": status,
-            "period": f"{_c_label(c['start_day'])} – {_c_label(c['end_day'])}", "days_total": days_total, "days_gone": days_gone,
-            "days_left": max(0, (date.fromisoformat(c["end_day"]) - date.fromisoformat(t)).days) if status == "active" else 0,
-            "started": c["start_day"] <= t, "classes": classes, "top": top, "me": me,
-            "total_pages": sum(pages.get(k["id"], 0) for k in kids)}
-
-
-async def api_contests_get(request: web.Request):
-    uid = request["user"].id
-    child_id = None
-    if request.query.get("child_id"):
-        child_id = (await _own_child(request, request.query.get("child_id")))["id"]
-    else:
-        await _rec_reader(request)
-    rows = await db.fetch("SELECT * FROM contests WHERE status != 'deleted' ORDER BY start_day DESC, id DESC LIMIT 12")
-    t = today()
-    cur = next((r for r in rows if r["status"] == "active" and r["end_day"] >= t), None)
-    past = []
-    for r in rows:
-        if cur and r["id"] == cur["id"]:
-            continue
-        st = await contest_standings(dict(r), uid)
-        past.append({k: st[k] for k in ("id", "title", "period", "goal", "status", "total_pages")} | {"winners": st["classes"][:3], "top": st["top"][:3]})
-    return web.json_response({"active": await contest_standings(dict(cur), uid, child_id) if cur else None, "past": past,
-                              "can_manage": is_director(uid)})
-
-
-async def api_contests_save(request: web.Request):
-    """Bosh koordinator: yangi musobaqa {title, start, end, goal} | {id, finish} | {id, delete}."""
-    _require_director(request)
-    body = await request.json()
-    t = today()
-    if body.get("id"):
-        cid = _int(body["id"], "musobaqa")
-        r = await db.fetchrow("SELECT * FROM contests WHERE id=?", cid)
-        if not r:
-            raise ApiError("Musobaqa topilmadi.", 404)
-        if body.get("delete"):
-            await db.execute("UPDATE contests SET status='deleted' WHERE id=?", cid)
-        elif body.get("finish"):
-            end = min(r["end_day"], t)
-            await db.execute("UPDATE contests SET status='finished', end_day=?, finished_at=? WHERE id=?", end if end >= r["start_day"] else r["start_day"],
-                             now_local().strftime("%Y-%m-%d %H:%M"), cid)
-        return await api_contests_get(request)
-    title = " ".join(str(body.get("title") or "").split())[:80]
-    if len(title) < 3:
-        raise ApiError("Musobaqa nomini yozing (masalan: «Noyabr kitobxonlik musobaqasi»).")
-    try:
-        start, end = date.fromisoformat(str(body.get("start") or t)), date.fromisoformat(str(body.get("end") or ""))
-    except ValueError:
-        raise ApiError("Boshlanish va tugash sanasini tanlang.")
-    if start.isoformat() < t:
-        raise ApiError("Boshlanish sanasi bugundan oldin bo‘lmasin.")
-    if end < start:
-        raise ApiError("Tugash sanasi boshlanishdan keyin bo‘lsin.")
-    if (end - start).days > 92:
-        raise ApiError("Musobaqa ko‘pi bilan 3 oy davom etadi.")
-    goal = _int(body["goal"], "maqsad") if body.get("goal") not in (None, "") else None
-    if goal is not None and not 10 <= goal <= 20000:
-        raise ApiError("Maqsad 10 dan 20 000 betgacha.")
-    if await db.fetchrow("SELECT id FROM contests WHERE status='active' AND end_day >= ?", t):
-        raise ApiError("Hozir bitta musobaqa davom etyapti. Avval uni yakunlang.")
-    await db.execute("INSERT INTO contests(title, start_day, end_day, goal, status, created_by, created_at) VALUES(?, ?, ?, ?, 'active', ?, ?)",
-                     title, start.isoformat(), end.isoformat(), goal, request["user"].id, now_local().strftime("%Y-%m-%d %H:%M"))
-    return await api_contests_get(request)
-
-
 # ---------------------------- 🏁 Kitobxonlik musobaqasi (startni faqat bosh koordinator beradi) ----------------------------
 def _contest_state(c: dict) -> str:
     t = today()
@@ -6618,33 +6506,127 @@ async def cmd_excel(message: Message, bot: Bot):
 
 
 # ---------------------------- Zaxira nusxa ----------------------------
-BACKUP_TABLES = ["groups", "parents", "parent_groups", "children", "reports", "monthly_sent", "jobs_done", "timetable",
-                 "weekly_grades", "live_status", "msg_rotation", "settings", "books", "homework", "announcements",
-                 "ann_reads", "coordinators", "child_parents", "link_requests", "users", "attendance", "attendance_msgs",
-                 "group_topics", "topics_seen", "holidays", "polls", "poll_votes", "staff_birthdays", "feedback", "todos", "essay_topics", "rec_books"]
+# Jadvallar ro'yxati sxemaning o'zidan olinadi — yangi jadval qo'shilsa, zaxiraga avtomatik tushadi
+BACKUP_TABLES = list(dict.fromkeys(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", PG_SCHEMA)))
+SERIAL_TABLES = list(dict.fromkeys(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(\s*id SERIAL", PG_SCHEMA)))
+# Excel nusxada varaq nomlari (o'qish uchun); qolganlari jadval nomi bilan chiqadi
+BACKUP_SHEETS = {
+    "groups": "Sinflar", "children": "O‘quvchilar", "parents": "Ota-onalar", "child_parents": "Bola–ota-ona",
+    "reports": "Kunlik natijalar", "attendance": "Davomat", "books": "Kitoblar", "book_log": "Kitob betlari",
+    "book_summary": "Kitob xulosalari", "book_quotes": "Iqtiboslar", "coordinators": "Koordinatorlar",
+    "users": "Foydalanuvchilar", "user_profile": "Ismlar", "timetable": "Dars jadvali", "homework": "Uy vazifalari",
+    "announcements": "E’lonlar", "essay_topics": "Insho mavzulari", "rec_books": "Tavsiya kitoblar",
+    "rec_votes": "Tavsiya ovozlari", "rec_comments": "Tavsiya fikrlari", "contests": "Musobaqalar",
+    "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
+    "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
+    "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar",
+    "todos": "Eslatmalar", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
+}
 
 
-async def build_backup() -> bytes:
-    import gzip
+async def _backup_data() -> dict:
     data = {"created": now_local().isoformat(timespec="seconds"), "tables": {}}
     for tname in BACKUP_TABLES:
-        data["tables"][tname] = await db.fetch(f"SELECT * FROM {tname}")
+        try:
+            data["tables"][tname] = await db.fetch(f"SELECT * FROM {tname}")
+        except Exception:
+            logging.exception("Zaxira: %s jadvalini o'qib bo'lmadi", tname)
+    return data
+
+
+def build_backup_excel(data: dict) -> bytes:
+    """Zaxiraning o'qiladigan nusxasi: «Mundarija» + har jadval alohida varaqda."""
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    wb = Workbook()
+    toc = wb.active
+    toc.title = "Mundarija"
+    F = "Arial"
+    head_f, head_fill = Font(name=F, bold=True, color="FFFFFF"), PatternFill("solid", fgColor="C25F00")
+    toc["A1"] = f"Zaxira nusxa — {SCHOOL_NAME or 'Maktab'}"; toc["A1"].font = Font(name=F, bold=True, size=14)
+    toc["A2"] = f"Tayyorlangan: {data['created'].replace('T', ' ')}. Tiklash uchun .json.gz fayl ishlatiladi; bu fayl — ko‘rish uchun."
+    toc["A2"].font = Font(name=F, italic=True, color="666666", size=9)
+    for c_, h in enumerate(("Varaq", "Jadval", "Qatorlar"), 1):
+        cell = toc.cell(4, c_, h); cell.font, cell.fill = head_f, head_fill
+    used, r_ = set(), 5
+    for tname, rows in data["tables"].items():
+        name = (BACKUP_SHEETS.get(tname) or tname)[:31]
+        for bad in "[]:*?/\\":
+            name = name.replace(bad, " ")
+        while name in used:
+            name = (name[:28] + "_2") if not name.endswith("_2") else name[:-2] + "_3"
+        used.add(name)
+        toc.cell(r_, 1, name).font = Font(name=F); toc.cell(r_, 2, tname).font = Font(name=F, color="666666")
+        toc.cell(r_, 3, len(rows)).font = Font(name=F)
+        r_ += 1
+        ws = wb.create_sheet(name)
+        cols = list(rows[0].keys()) if rows else []
+        for c_, h in enumerate(cols, 1):
+            cell = ws.cell(1, c_, h); cell.font, cell.fill = head_f, head_fill
+            ws.column_dimensions[get_column_letter(c_)].width = 14
+        for i, row in enumerate(rows, 2):
+            for c_, h in enumerate(cols, 1):
+                v = row[h]
+                if v is not None and not isinstance(v, (int, float, str)):
+                    v = str(v)
+                if isinstance(v, str):
+                    v = v[:32000]
+                    if v[:1] in "=+-@":
+                        v = "'" + v      # formula sifatida o'qilmasin
+                ws.cell(i, c_, v)
+        if cols:
+            ws.freeze_panes = "A2"
+    for col, w in (("A", 26), ("B", 20), ("C", 10)):
+        toc.column_dimensions[col].width = w
+    out = BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+async def build_backup(data: dict = None) -> bytes:
+    import gzip
+    data = data or await _backup_data()
     return gzip.compress(json.dumps(data, ensure_ascii=False, default=str).encode())
 
 
 async def send_backup(bot: Bot, user_ids) -> int:
     from aiogram.types import BufferedInputFile
-    blob = await build_backup()
+    data = await _backup_data()
+    blob = await build_backup(data)
+    try:
+        xls = await asyncio.to_thread(build_backup_excel, data)
+    except Exception:
+        logging.exception("Zaxira Excelini tayyorlab bo'lmadi")
+        xls = None
+    stamp = now_local().strftime('%Y-%m-%d')
     sent = 0
     for uid in user_ids:
         try:
-            await bot.send_document(uid, BufferedInputFile(blob, filename=f"zaxira_{now_local().strftime('%Y-%m-%d')}.json.gz"),
+            await bot.send_document(uid, BufferedInputFile(blob, filename=f"zaxira_{stamp}.json.gz"),
                                     caption="💾 Bot ma’lumotlarining zaxira nusxasi. Bu faylni saqlab qo‘ying — "
                                             "kerak bo‘lsa hamma ma’lumot shundan tiklanadi.")
             sent += 1
         except Exception:
             logging.exception("Zaxira nusxani %s ga yuborib bo'lmadi", uid)
+            continue
+        if xls:
+            try:
+                await bot.send_document(uid, BufferedInputFile(xls, filename=f"zaxira_{stamp}.xlsx"),
+                                        caption="📗 Xuddi shu ma’lumotlar Excel ko‘rinishida — ochib ko‘rish uchun.")
+            except Exception:
+                logging.exception("Zaxira Excelini %s ga yuborib bo'lmadi", uid)
     return sent
+
+
+async def api_backup(request: web.Request):
+    """Bosh koordinator: zaxira nusxani (json.gz + Excel) hozir bot chatiga olish. Ko'ruvchilarga berilmaydi."""
+    if not is_director(request["user"].id):
+        raise ApiError("Zaxira nusxa faqat bosh koordinatorga yuboriladi.", 403)
+    if not await send_backup(request.app["bot"], [request["user"].id]):
+        raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True})
 
 
 @router.message(Command("zaxira"), F.chat.type == ChatType.PRIVATE)
@@ -6661,15 +6643,16 @@ async def restore_backup(path: str):
     with gzip.open(path, "rt", encoding="utf-8") as f:
         data = json.load(f)
     await db.connect()
-    for tname in reversed(BACKUP_TABLES):
+    present = [t_ for t_ in BACKUP_TABLES if t_ in data["tables"]]   # eski zaxirada yo'q jadvallarga tegilmaydi
+    for tname in reversed(present):
         await db.execute(f"DELETE FROM {tname}")
-    for tname in BACKUP_TABLES:
-        for row in data["tables"].get(tname, []):
+    for tname in present:
+        for row in data["tables"][tname]:
             cols = list(row)
             await db.execute(f"INSERT INTO {tname}({', '.join(cols)}) VALUES({', '.join('?' * len(cols))})",
                              *[row[c] for c in cols])
     if db.pg:
-        for tname in ("children", "books", "announcements", "link_requests", "polls", "feedback", "todos", "essay_topics", "rec_books"):
+        for tname in SERIAL_TABLES:
             await db.execute(f"SELECT setval(pg_get_serial_sequence('{tname}', 'id'), "
                              f"COALESCE((SELECT MAX(id) FROM {tname}), 1))")
     await db.close()
@@ -8031,6 +8014,7 @@ async def api_essays_get(request: web.Request):
             "SELECT week, insho FROM weekly_grades WHERE child_id=? AND insho IS NOT NULL ORDER BY week DESC LIMIT 40", child["id"])]
     return web.json_response({"items": [_essay_out(r, titles, uid, editable) for r in rows], "can_add": can_add,
                               "can_all": is_director(uid), "this_week": week_start(now_local().date()).isoformat(),
+                              "year_week": week_start(school_year_start(now_local().date())).isoformat(),
                               "grades": grades, "grade_avg": round(sum(g["insho"] for g in grades) / len(grades)) if grades else None})
 
 
@@ -8054,8 +8038,8 @@ async def _essays_bulk(request, body, gid, editable):
         w = week_start(datetime.strptime(str(body.get("week") or ""), "%Y-%m-%d").date()) if body.get("week") else cur_w
     except ValueError:
         raise ApiError("Haftani tanlang.")
-    if w < cur_w - timedelta(days=7 * 8):
-        raise ApiError("Birinchi hafta juda uzoq o‘tmishda.")
+    if w < week_start(school_year_start(cur_w + timedelta(days=6))):
+        raise ApiError("Hafta o‘quv yili boshidan (1-sentabr) oldin bo‘lmasin.")
     busy = {r["week"] for r in await db.fetch("SELECT week FROM essay_topics WHERE " + ("group_id IS NULL" if gid is None else "group_id=?"),
                                                *([] if gid is None else [gid]))}
     who = uname(request["user"])[:80]
@@ -8105,7 +8089,9 @@ async def api_essays_save(request: web.Request):
         w = week_start(datetime.strptime(str(body.get("week") or ""), "%Y-%m-%d").date()) if body.get("week") else cur_w
     except ValueError:
         raise ApiError("Haftani tanlang.")
-    if not cur_w - timedelta(days=7 * 8) <= w <= cur_w + timedelta(days=7 * 8):
+    if w < week_start(school_year_start(cur_w + timedelta(days=6))):
+        raise ApiError("Hafta o‘quv yili boshidan (1-sentabr) oldin bo‘lmasin.")
+    if w > cur_w + timedelta(days=7 * 8):
         raise ApiError("Hafta 8 haftadan uzoq bo‘lmasin.")
     user = request["user"]
     who = uname(user)[:80]
@@ -9118,8 +9104,31 @@ async def page_sw(request: web.Request):
     return web.Response(text=APP_SW_JS, content_type="application/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/app"})
 
 
+_HTML_CACHE: dict = {}
+
+
+def html_response(request: web.Request, path) -> web.Response:
+    """HTML sahifani siqib (gzip) yuboradi: ~450 KB → ~100 KB. Fayl o'zgarsa kesh yangilanadi; ETag bilan 304."""
+    import gzip
+    st = path.stat()
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    ent = _HTML_CACHE.get(str(path))
+    if not ent or ent[0] != key:
+        raw = path.read_bytes()
+        ent = (key, raw, gzip.compress(raw, 9), f'"{st.st_mtime_ns:x}-{st.st_size:x}"')
+        _HTML_CACHE[str(path)] = ent
+    _, raw, gz, etag = ent
+    headers = {"Cache-Control": "no-cache", "ETag": etag, "Vary": "Accept-Encoding"}
+    if etag in request.headers.get("If-None-Match", ""):
+        return web.Response(status=304, headers=headers)
+    if "gzip" in request.headers.get("Accept-Encoding", "").lower():
+        headers["Content-Encoding"] = "gzip"
+        return web.Response(body=gz, content_type="text/html", charset="utf-8", headers=headers)
+    return web.Response(body=raw, content_type="text/html", charset="utf-8", headers=headers)
+
+
 async def page_app(request: web.Request):
-    return web.FileResponse(WEBAPP_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+    return html_response(request, WEBAPP_DIR / "index.html")
 
 
 async def page_health(request: web.Request):
@@ -9263,8 +9272,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/quiz-cert/{aid}/{tok}.png", page_quiz_cert)
     app.router.add_post("/api/contest", api_contest_save)
     app.router.add_post("/api/contest/help", api_contest_help)
-    app.router.add_get("/api/contests", api_contests_get)
-    app.router.add_post("/api/contests", api_contests_save)
+    app.router.add_post("/api/backup", api_backup)
     app.router.add_get("/api/books/check", api_books_check)
     app.router.add_post("/api/nudge", api_nudge)
     app.router.add_get("/api/audit", api_audit_get)
