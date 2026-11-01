@@ -597,6 +597,53 @@ details.cdet>summary::-webkit-details-marker{display:none}.cdet .cbody{padding:8
 @media (prefers-reduced-motion:reduce){.splash .bar i{animation:none;width:100%}}
 .robar{background:#FFF1E3;color:#9A4A00;border:1px solid #FFD2A8;border-radius:12px;padding:8px 12px;margin:0 0 12px;font-size:13.5px;font-weight:600;text-align:center}
 #view.ro .task,#view.ro [data-tg],#view.ro [data-why]{opacity:.75}
+
+/* ---------- To'liq ekran (Telegram 8.0+): telefon soati va Telegram tugmalari ostidan ---------- */
+:root{--sat:0px}
+html.fs{--sat:calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))}
+html.fs .brand{padding-top:calc(12px + var(--sat))}
+html.fs .minibar>div{padding-top:calc(7px + var(--sat))}
+html.fs .toast{top:calc(16px + var(--sat))}
+html.fs .toast:not(.show){transform:translate(-50%,calc(-120px - var(--sat)))}
+html.fs .dock{padding-bottom:max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px))}
+html.fs .gsp{max-height:calc(75vh - var(--sat))}
+/* ---------- Kun hikmati ---------- */
+.hik{position:relative;background:linear-gradient(160deg,var(--saffron-soft),var(--sheet) 70%);border:1px solid color-mix(in srgb,var(--saffron) 35%,transparent);border-radius:var(--radius-l,18px);padding:12px 14px 12px;margin:0 0 14px}
+.hik .hh{display:flex;align-items:center;gap:8px}
+.hik .hh b{font-size:14px;font-weight:700;color:#B35800;letter-spacing:.01em}
+.hik .ht{font-size:11.5px;font-weight:600;color:var(--ink-2);background:var(--sheet);border:1px solid var(--mist);border-radius:99px;padding:1px 8px}
+.hik .hn{margin-left:auto;display:flex;gap:4px}
+.hik .hn button{width:30px;height:28px;border-radius:9px;border:1px solid var(--mist);background:var(--sheet);font-size:15px;line-height:1;color:var(--ink-2)}
+.hik .hn button:disabled{opacity:.3}
+.hik .hx{font-family:var(--display);font-size:16.5px;line-height:1.45;margin:8px 0 4px;color:var(--ink)}
+.hik .ha{font-size:13px;color:var(--ink-3)}
+.hik .hd{font-size:12px;color:var(--ink-3);margin-top:2px}
+.hik .he{margin-top:8px;font-size:13px;font-weight:600;color:#B35800;padding:0}
+.hikf textarea,.hikf input{width:100%;border:1px solid var(--mist);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);font:inherit;margin:4px 0 8px}
+.hikf textarea{min-height:110px;resize:vertical;font-family:var(--display);font-size:16px}
+.hikf label{font-size:12.5px;color:var(--ink-3)}
+.hikf .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hikf .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.hikf .acts button{flex:1;padding:11px 12px;border-radius:12px;font-weight:600;border:1px solid var(--mist);background:var(--sheet)}
+.hikf .acts .pri{background:#FB8204;color:#fff;border-color:#FB8204}
+.appset{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:18px 0 0}
+.appset button{font-size:13px;color:var(--ink-2);border:1px solid var(--mist);border-radius:99px;padding:6px 12px;background:var(--sheet)}
+
+/* ---------- Kitob nomi/muallifi yozilayotganda tavsiya ---------- */
+.bsg{display:flex;flex-direction:column;gap:4px;margin:4px 0 8px;flex:1 1 100%}
+.bsg button,.add .bsg button{color:var(--ink);font-weight:400;flex:none}
+.bck{flex:1 1 100%}
+.bck:empty{display:none}.bck p{font-size:13px;margin:4px 0 6px;padding:7px 10px;border-radius:10px;line-height:1.35}
+.bck .warn{background:var(--pom-soft);color:var(--pom)}.bck .okk{background:var(--leaf-soft);color:var(--leaf)}
+.bsg:empty{display:none}
+.bsg button{display:block;width:100%;text-align:left;padding:8px 11px;border:1px dashed color-mix(in srgb,var(--saffron) 45%,var(--mist));border-radius:12px;background:var(--sheet);font-size:14px;line-height:1.3}
+.bsg button b{font-weight:600}
+.bsg small{display:block;color:var(--ink-3);font-size:12px;margin-top:1px}
+.bsg .tg{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:0 7px;margin-left:4px;background:var(--saffron-soft);color:#B35800}
+.bsg .tg.have{background:var(--leaf-soft);color:var(--leaf)}
+.bsg .au{display:inline-block;width:auto;margin:0 4px 0 0;padding:5px 10px;border-radius:99px;font-size:13px}
+.bsg.row{flex-direction:row;flex-wrap:wrap}
+#bookf{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -640,6 +687,19 @@ if (tg) {
   try { tg.setHeaderColor("#FB8204"); tg.setBackgroundColor("#FFFFFF"); } catch(e){}
   try { tg.setBottomBarColor && tg.setBottomBarColor("#FFFFFF"); } catch(e){}
 }
+/* ---------- Telegram 8.0+: to'liq ekran va telefon ekraniga belgi (bepul, Telegram'ning o'z imkoniyati) ---------- */
+const TGV8 = !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0"));
+const MOBILE = !!(tg && ["ios", "android", "android_x"].includes(tg.platform));
+const fsWanted = () => { try { return localStorage.getItem("ym_fs") !== "0"; } catch(e){ return true; } };
+function fsSync(){ document.documentElement.classList.toggle("fs", !!(tg && tg.isFullscreen)); }
+if (TGV8) {
+  try {
+    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();   // ro'yxatni pastga surganda ilova yopilib ketmasin
+    tg.onEvent("fullscreenChanged", fsSync); tg.onEvent("fullscreenFailed", fsSync);
+    if (MOBILE && fsWanted() && !tg.isFullscreen) tg.requestFullscreen();
+    fsSync();
+  } catch(e){}
+}
 
 /* ---------------- API (with demo fallback) ---------------- */
 async function api(path, opts = {}) {
@@ -650,7 +710,7 @@ async function api(path, opts = {}) {
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Server javob bermadi. Birozdan keyin qayta urinib ko‘ring.");
+  if (!res.ok) { const e = new Error(data.error || "Server javob bermadi. Birozdan keyin qayta urinib ko‘ring."); e.data = data; e.status = res.status; throw e; }
   return data;
 }
 
@@ -933,7 +993,7 @@ function bindTaskList(root, r, changed){
 function renderToday(){
   S.curKind = childKind();
   const v = $("#view");
-  if (!S.me.children.length) { v.innerHTML = noKids(); $("#cta").classList.add("hidden"); return; }
+  if (!S.me.children.length) { v.innerHTML = noKids(); $("#cta").classList.add("hidden"); placeHik(); return; }
   const r = S.report, child = S.me.children.find(k => k.id===S.childId);
   const done = doneCount(r.tasks), total = totalCount();
   const locked = S.me.locked, dl = esc(S.me.deadline);
@@ -956,7 +1016,7 @@ function renderToday(){
     ${status}
     <div id="essayCard"></div>
     <div class="list${locked?" locked":""}">${taskListHtml(r, locked)}</div>`;
-  bindKids(); bindAnn(); loadEssayCard();
+  bindKids(); bindAnn(); loadEssayCard(); placeHik();
   if (!locked) bindTaskList(v, r, () => { queueSave(); updateDawn(); });
   const cta = $("#cta");
   if (locked) { cta.classList.add("hidden"); return; }
@@ -1133,6 +1193,7 @@ async function renderClass(){
   bindMonth(renderClass);
   loadRank({ group_id:S.groupId });
   $("#openGrades").onclick = () => { S.gradeWeek = null; S.tab = "grades"; haptic(); render(); };
+  placeHik();
   if ($("#openAnn")) $("#openAnn").onclick = () => { S.tab = "ann"; haptic(); render(); };
   if ($("#openPolls")) $("#openPolls").onclick = () => { S.tab = "poll"; haptic(); render(); };
   if ($("#openTodo")) $("#openTodo").onclick = () => { S.todoFrom = "klass"; S.tab = "todo"; haptic(); render(); };
@@ -1412,7 +1473,7 @@ async function renderSchool(){
     <div id="schoolbody"><p class="note">Yuklanmoqda…</p></div>`;
   v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); renderSchool(); });
   v.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goSec(b.dataset.go));
-  drawSecBar();
+  drawSecBar(); placeHik();
   let d;
   try { d = await schoolData(); }
   catch(e){ $("#schoolbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
@@ -1684,11 +1745,13 @@ async function loadBooks(){
     ${d.reading.length ? `<div class="rows">${d.reading.map(b => row(b, false)).join("")}</div>` : ""}
     <form class="add" id="bookf"><input id="btitle" placeholder="Kitob nomi" maxlength="120" aria-label="Kitob nomi"><input id="bauthor" placeholder="Muallif (ixtiyoriy)" maxlength="80" aria-label="Muallif"><button>Qo‘shish</button></form>
     ${d.finished.length ? `<p class="note" style="margin:4px 0 8px">O‘qib tugatilgan: ${d.finished.length} ta (shu o‘quv yilida ${d.finished_year} ta)</p><div class="rows">${d.finished.map(b => row(b, true)).join("")}</div>` : `<p class="note">Kitobni tugatgach «Tugatdi» ni bosing — u o‘qilganlar ro‘yxatiga o‘tadi.</p>`}`;
+  bookSuggest($("#btitle"), $("#bauthor"), S.childId);
   $("#bookf").onsubmit = async e => {
     e.preventDefault();
     const title = $("#btitle").value.trim();
     if (title.length < 2) { toast("Kitob nomini yozing"); return; }
-    try { await api("/api/books", { method:"POST", body:{ child_id:S.childId, title, author:$("#bauthor").value.trim() } }); haptic(); loadBooks(); }
+    try { const r = await withDupes(force => api("/api/books", { method:"POST", body:{ child_id:S.childId, title, author:$("#bauthor").value.trim(), force } }));
+      if (r) { haptic(); loadBooks(); } }
     catch(err){ toast(err.message); }
   };
   box.querySelectorAll("[data-bfin]").forEach(b => b.onclick = async () => {
@@ -2053,6 +2116,12 @@ async function renderRecBooks(){
     <div class="kchips" role="group" aria-label="Yosh">${[...(C && C.age != null ? [["fit", `🎯 ${C.age} yoshga mos`]] : []), ...REC_AGES].map(([k, l]) => `<button data-ra="${k}" aria-pressed="${S.recAge === k}">${l}</button>`).join("")}</div>
     <input id="recQ" type="search" class="recq" placeholder="Kitob yoki muallif bo‘yicha qidirish" value="${esc(S.recQ)}" aria-label="Qidirish">
     <div id="recList"></div>
+    ${d.can_edit ? `<details class="tcard recadd"><summary>➕ Bitta kitob qo‘shish — «${esc(cur.title)}»</summary>
+      <input id="r1T" placeholder="Kitob nomi" maxlength="150" style="margin:8px 0 0">
+      <input id="r1A" placeholder="Muallif" maxlength="100" style="margin:8px 0 0">
+      <div class="recagein" style="margin-top:8px"><span>Yosh:</span><input id="r1F" inputmode="numeric" maxlength="2" placeholder="dan"><b>–</b><input id="r1To" inputmode="numeric" maxlength="2" placeholder="gacha"><span>yosh</span></div>
+      <div class="hwrow"><button class="hwsave" id="r1Add">Qo‘shish</button></div>
+    </details>` : ""}
     ${d.can_edit ? `<details class="tcard recadd" ${cur.count ? "" : "open"}><summary>➕ Ro‘yxat bilan kiritish — «${esc(cur.title)}»</summary>
       <p class="tnote" style="margin:6px 0">Har qatorda bitta kitob. Bir yo‘la 500 tagacha. Muallifni tire bilan, yoshni oxirida yozing (yozmasangiz ham bo‘ladi):</p>
       <pre class="recex">1. O‘tkan kunlar — Abdulla Qodiriy (14–18 yosh)
@@ -2100,6 +2169,12 @@ Alkimyogar — Paulo Koelo</pre>
   };
   draw();
   if (d.can_edit) {
+    bookSuggest($("#r1T"), $("#r1A"), null, { list:cur.key });
+    $("#r1Add").onclick = async () => {
+      const t = $("#r1T").value.trim(); if (t.length < 2) { toast("Kitob nomini yozing"); return; }
+      try { const r = await withDupes(force => api("/api/recbooks/save", { method:"POST", body:{ list:cur.key, title:t, author:$("#r1A").value, age_from:$("#r1F").value.trim() || null, age_to:$("#r1To").value.trim() || null, force } }));
+        if (r) { haptic("medium"); toast("Kitob qo‘shildi"); renderRecBooks(); } } catch(e){ toast(e.message); }
+    };
     $("#recAdd").onclick = async () => {
       const text = $("#recText").value;
       if (!text.trim()) { toast("Kitoblarni yozing"); return; }
@@ -2108,6 +2183,7 @@ Alkimyogar — Paulo Koelo</pre>
         const r = await api("/api/recbooks/bulk", { method:"POST", body:{ list:cur.key, text, age_from:$("#recFrom").value.trim() || null, age_to:$("#recTo").value.trim() || null } });
         haptic("medium");
         toast(`${r.added} ta kitob qo‘shildi${r.skipped.length ? `, ${r.skipped.length} tasi ro‘yxatda bor edi` : ""}${r.bad.length ? `, ${r.bad.length} qator tushunilmadi` : ""}`);
+        if (r.similar && r.similar.length) await confirmBox(`Qo‘shildi, lekin ${r.similar.length} tasi ro‘yxatdagi kitobga o‘xshaydi — takror emasligini tekshiring:\n\n${r.similar.slice(0, 3).map(x => `• «${x.title}» ≈ «${x.like}»`).join("\n")}${r.similar.length > 3 ? `\n… va yana ${r.similar.length - 3} ta` : ""}`);
         renderRecBooks();
       } catch(e){ toast(e.message); $("#recAdd").disabled = false; }
     };
@@ -2133,6 +2209,7 @@ function editRec(b, lists){
       <button class="linkbtn danger" id="reDel">🗑 Ro‘yxatdan o‘chirish</button></div></div>`;
   document.body.appendChild(el);
   el.querySelectorAll("[data-close]").forEach(x => x.onclick = closeSheet);
+  bookSuggest($("#reT"), $("#reA"), null, { list:b.list, exclude:b.id });
   $("#reSave").onclick = async () => {
     try { await api("/api/recbooks/save", { method:"POST", body:{ id:b.id, title:$("#reT").value, author:$("#reA").value, age_from:$("#reF").value.trim() || null, age_to:$("#reTo").value.trim() || null, note:$("#reN").value, list:$("#reL").value } });
       closeSheet(); toast("Saqlandi"); renderRecBooks(); } catch(e){ toast(e.message); }
@@ -3140,10 +3217,134 @@ function openOtherBot(){
 }
 async function refreshMe(){ try { const me = await api("/api/me"); S.me.children = me.children; S.me.requests = me.requests; S.me.parent = me.parent; } catch(e){} }
 function confirmBox(msg){
+  if (msg.length > 250) msg = msg.slice(0, 247) + "…";   // Telegram oynasi 256 belgigacha
   return new Promise(res => { if (tg && tg.showConfirm && !DEMO) tg.showConfirm(msg, res); else res(confirm(msg)); });
 }
 
 /* ---------------- router ---------------- */
+/* ---------- 💡 Kun hikmati: hammaga ko'rinadi, faqat bosh koordinator o'zgartiradi ---------- */
+const HIK = { day:null, cache:{} };
+async function hikGet(day){
+  const k = day || "today";
+  if (!HIK.cache[k]) HIK.cache[k] = api(`/api/hikmat${day ? `?d=${day}` : ""}`).catch(e => { delete HIK.cache[k]; throw e; });
+  return HIK.cache[k];
+}
+/* tahrirlash faqat bosh koordinatorda va faqat «Bosh koordinator» rolida turganda (ota-ona/koordinator rolida — yo'q) */
+const hikCanEdit = h => !!(h && h.can_edit && S.me.director && (!multiRole() || S.role === "dir"));
+function hikHtml(h){
+  if (!h || h.none) return h && hikCanEdit(h) ? `<div class="hik" id="hikC"><div class="hh"><b>💡 Kun hikmati</b></div><p class="hd">Taqvimda hikmat yo‘q.</p><button class="he" id="hikEd">✏️ Hikmat qo‘shish</button></div>` : "";
+  const isToday = h.date === S.me.today, lbl = isToday ? "" : `${fmtDay(h.date)} hikmati${h.exact ? "" : " (oxirgi dars kuni)"}`;
+  return `<div class="hik" id="hikC"><div class="hh"><b>💡 Kun hikmati</b>${h.topic ? `<span class="ht">${esc(h.topic)}</span>` : ""}
+      <span class="hn"><button id="hikP" ${h.prev ? "" : "disabled"} aria-label="Oldingi hikmat">‹</button><button id="hikN" ${h.next ? "" : "disabled"} aria-label="Keyingi hikmat">›</button></span></div>
+    ${lbl ? `<p class="hd">${lbl}</p>` : ""}
+    <p class="hx">${esc(h.text).replace(/\n/g, "<br>")}</p>
+    ${h.author ? `<p class="ha">— ${esc(h.author)}</p>` : ""}
+    ${hikCanEdit(h) ? `<button class="he" id="hikEd">✏️ Tahrirlash${h.edited ? " · o‘zgartirilgan" : ""}</button>` : ""}</div>`;
+}
+async function placeHik(){
+  const v = $("#view"); if (!v || !S.me) return;
+  if (!v.querySelector("#hikSlot")) {
+    const slot = `<div id="hikSlot"></div>`;
+    const a = v.querySelector(".dawn") || (S.tab === "klass" ? v.querySelector(".top") : null) || v.querySelector("h2");
+    if (a) a.insertAdjacentHTML("afterend", slot); else v.insertAdjacentHTML("afterbegin", slot);
+    if (TGV8 && !v.querySelector(".appset")) v.insertAdjacentHTML("beforeend", `<div class="appset">${MOBILE ? `<button id="asFs">${tg.isFullscreen ? "⤡ Oddiy ekran" : "⛶ To‘liq ekran"}</button>` : ""}<button id="asHome" hidden>📲 Telefon ekraniga qo‘shish</button></div>`);
+    bindAppSet();
+  }
+  const tab = S.tab;
+  let h; try { h = await hikGet(HIK.day); } catch(e){ return; }
+  const slot = $("#hikSlot"); if (!slot || S.tab !== tab) return;
+  slot.innerHTML = hikHtml(h);
+  const go = d => { HIK.day = d; haptic(); placeHik(); };
+  if ($("#hikP")) $("#hikP").onclick = () => go(h.prev);
+  if ($("#hikN")) $("#hikN").onclick = () => go(h.next === S.me.today ? null : h.next);
+  if ($("#hikEd")) $("#hikEd").onclick = () => hikEdit(h);
+}
+function bindAppSet(){
+  const fb = $("#asFs");
+  if (fb) fb.onclick = () => { const on = !tg.isFullscreen; try { localStorage.setItem("ym_fs", on ? "1" : "0"); } catch(e){}
+    try { on ? tg.requestFullscreen() : tg.exitFullscreen(); } catch(e){} haptic(); setTimeout(() => { fb.textContent = tg.isFullscreen ? "⤡ Oddiy ekran" : "⛶ To‘liq ekran"; }, 300); };
+  const hb = $("#asHome");
+  if (hb && tg && tg.checkHomeScreenStatus) {
+    try { tg.checkHomeScreenStatus(st => { hb.hidden = !(st === "missed" || st === "unknown"); }); } catch(e){}
+    hb.onclick = () => { try { tg.addToHomeScreen(); } catch(e){ toast("Bu telefonda imkoni yo‘q"); } };
+    try { tg.onEvent("homeScreenAdded", () => { hb.hidden = true; toast("📲 Belgi ekranga qo‘shildi"); }); } catch(e){}
+  }
+}
+function hikEdit(h){
+  const day = (h && h.date) || S.me.today;
+  const el = document.createElement("div"); el.className = "gsheet"; el.id = "gsheet";
+  el.innerHTML = `<div class="gsbg" data-close></div><div class="gsp hikf" role="dialog" aria-modal="true" aria-label="Kun hikmatini tahrirlash" style="overflow:auto"><div class="gsg"></div>
+    <div class="gsh"><b>💡 Kun hikmati</b><button class="gsx" data-close aria-label="Yopish">✕</button></div>
+    <label>Sana</label><input type="date" id="hkD" value="${day}">
+    <label>Hikmat</label><textarea id="hkT" maxlength="600">${esc(h && !h.none ? h.text : "")}</textarea>
+    <div class="two"><div><label>Muallif</label><input id="hkA" maxlength="80" value="${esc(h && !h.none ? h.author : "")}" placeholder="ixtiyoriy"></div>
+      <div><label>Mavzu</label><input id="hkM" maxlength="30" value="${esc(h && !h.none ? h.topic : "")}" placeholder="Ilm, Odob…"></div></div>
+    ${h && h.base && h.edited ? `<p class="note" style="margin:0 0 6px">Taqvimdagi asl matn: «${esc(h.base.text)}»${h.base.author ? ` — ${esc(h.base.author)}` : ""}</p>` : ""}
+    <div class="acts">${h && h.edited ? `<button id="hkR">↺ Asl holiga</button>` : ""}<button class="pri" id="hkS">Saqlash</button></div>
+    <p class="note">O‘zgarish hamma uchun darhol ko‘rinadi: ota-onalar, koordinatorlar va kuzatuvchilar.</p></div>`;
+  document.body.appendChild(el);
+  el.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheet);
+  const done = async body => { try { await api("/api/hikmat", { method:"POST", body }); HIK.cache = {}; closeSheet(); haptic("medium"); toast("Saqlandi"); placeHik(); } catch(e){ toast(e.message); } };
+  $("#hkS").onclick = () => done({ day:$("#hkD").value, text:$("#hkT").value, author:$("#hkA").value, topic:$("#hkM").value });
+  if ($("#hkR")) $("#hkR").onclick = () => done({ day:$("#hkD").value, reset:true });
+}
+/* o'xshash kitob topilsa (409 + dupes) — so'rab, «baribir» qo'shish */
+async function withDupes(send){
+  try { return await send(false); }
+  catch(e){
+    if (e.status === 409 && e.data && e.data.dupes && e.data.dupes.length) {
+      if (await confirmBox(`${e.message}\n\nBaribir qo‘shilsinmi?`)) return await send(true);
+      return null;
+    }
+    throw e;
+  }
+}
+/* ---------- Kitob kiritishda tavsiya: nom va muallif (Ustoz/maktab tavsiyasi + maktabda o'qilayotganlar) ---------- */
+function bookSuggest(tIn, aIn, childId, opts = {}){
+  if (!tIn) return;
+  /* jonli tekshiruv: farzandda shunga o'xshash kitob bormi, tavsiya ro'yxatida bormi (2-botdagidek, imlo xatosiga chidamli) */
+  let ck = null;
+  const runC = async () => {
+    const t = tIn.value.trim();
+    if (!ck) { ck = document.createElement("div"); ck.className = "bck"; (aIn || tIn).insertAdjacentElement("afterend", ck); }
+    if (t.length < 3) { ck.innerHTML = ""; return; }
+    const qs = new URLSearchParams({ title:t, author:aIn ? aIn.value.trim() : "" });
+    if (childId) qs.set("child_id", childId); if (opts.list) qs.set("list", opts.list); if (opts.exclude) qs.set("exclude", opts.exclude);
+    let r; try { r = await api(`/api/books/check?${qs}`); } catch(e){ return; }
+    if (tIn.value.trim() !== t) return;
+    const SH = { reading:"hozir o‘qilmoqda", finished:"avval o‘qigan" };
+    ck.innerHTML = [
+      ...r.dupes.slice(0, 2).map(x => `<p class="warn">⚠️ Shunga o‘xshash kitob bor: «${esc(x.title)}»${x.author ? ` — ${esc(x.author)}` : ""} · ${SH[x.status]}</p>`),
+      ...(opts.list ? r.rec.slice(0, 2).map(x => `<p class="warn">⚠️ Ro‘yxatda o‘xshashi bor: «${esc(x.title)}»${x.author ? ` — ${esc(x.author)}` : ""}</p>`)
+        : r.rec.slice(0, 1).map(x => `<p class="okk">${x.list === "ustoz" ? "⭐" : "🏫"} ${esc(x.list_name)}da bor: «${esc(x.title)}»</p>`)),
+    ].join("");
+  };
+  const qC = () => { clearTimeout(tIn._ck); tIn._ck = setTimeout(runC, 450); };
+  tIn.addEventListener("input", qC); if (aIn) aIn.addEventListener("input", qC);
+  const box = (inp, cls) => { let b = inp.nextElementSibling; if (!b || !b.classList.contains("bsg")) { b = document.createElement("div"); b.className = "bsg" + (cls ? " " + cls : ""); inp.insertAdjacentElement("afterend", b); } return b; };
+  const tb = box(tIn), ab = aIn ? box(aIn, "row") : null;
+  const SH = { reading:"o‘qilmoqda", finished:"o‘qigan" };
+  const runT = async () => {
+    const q = tIn.value.trim(); if (q.length < 2) { tb.innerHTML = ""; return; }
+    let r; try { r = await api(`/api/books/suggest?kind=title&q=${encodeURIComponent(q)}${childId ? `&child_id=${childId}` : ""}`); } catch(e){ return; }
+    if (tIn.value.trim() !== q) return;
+    const L = r.items.filter(x => x.title.toLowerCase() !== q.toLowerCase() || x.shelf);
+    tb.innerHTML = L.map((x, i) => `<button type="button" data-bs="${i}"><b>${esc(x.title)}</b>${x.author ? ` — ${esc(x.author)}` : ""}${x.shelf ? `<span class="tg have">✓ ${SH[x.shelf]}</span>` : ""}
+      <small>${x.rec ? `${x.rec === "ustoz" ? "⭐" : "🏫"} ${esc(x.rec_name)}` : ""}${x.rec && x.readers ? " · " : ""}${x.readers ? `${x.readers} o‘quvchi o‘qiyapti/o‘qigan` : ""}</small></button>`).join("");
+    tb.querySelectorAll("[data-bs]").forEach(b => b.onclick = () => { const x = L[+b.dataset.bs]; tIn.value = x.title; if (aIn && x.author) aIn.value = x.author; tb.innerHTML = ""; if (ab) ab.innerHTML = ""; haptic(); runC(); });
+  };
+  const runA = async () => {
+    const q = aIn.value.trim(); if (q.length < 2) { ab.innerHTML = ""; return; }
+    let r; try { r = await api(`/api/books/suggest?kind=author&q=${encodeURIComponent(q)}`); } catch(e){ return; }
+    if (aIn.value.trim() !== q) return;
+    const L = r.items.filter(x => x.author.toLowerCase() !== q.toLowerCase());
+    ab.innerHTML = L.map((x, i) => `<button type="button" class="au" data-ba="${i}">${esc(x.author)}</button>`).join("");
+    ab.querySelectorAll("[data-ba]").forEach(b => b.onclick = () => { aIn.value = L[+b.dataset.ba].author; ab.innerHTML = ""; haptic(); });
+  };
+  tIn.setAttribute("autocomplete", "off");
+  tIn.addEventListener("input", () => { clearTimeout(tIn._bs); tIn._bs = setTimeout(runT, 220); });
+  if (aIn) { aIn.setAttribute("autocomplete", "off"); aIn.addEventListener("input", () => { clearTimeout(aIn._bs); aIn._bs = setTimeout(runA, 220); }); }
+}
 async function render(){
   renderNav();
   S.picker = null; closeSheet();
@@ -3236,6 +3437,19 @@ function demoApi(path, opts){
   const q = new URLSearchParams(path.split("?")[1] || "");
   const wait = v => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 120));
   const p = path.split("?")[0];
+  if (p === "/api/books/suggest") { const K = t => t.toLowerCase().replace(/[«»"'‘’ʻʼ]/g, ""), qq = K(q.get("q") || "");
+    const B = [["O‘tkan kunlar","Abdulla Qodiriy","ustoz",14],["Sariq devni minib","Xudoyberdi To‘xtaboyev","maktab",22],["Shum bola","G‘afur G‘ulom",null,9],["Alkimyogar","Paulo Koelo","ustoz",3],["Mehrobdan chayon","Abdulla Qodiriy","ustoz",5]];
+    if (q.get("kind") === "author") return wait({ items:[...new Set(B.map(x => x[1]))].filter(a => K(a).includes(qq)).map(a => ({ author:a, n:2 })) });
+    return wait({ items:B.filter(x => K(x[0]).split(" ").some(w => w.startsWith(qq)) || K(x[0]).startsWith(qq)).map(x => ({ title:x[0], author:x[1], rec:x[2], rec_name:x[2] === "ustoz" ? "Ustoz Muhammadali Eshonqulov tavsiyasi" : x[2] ? "Maktab tavsiyasi" : null, readers:x[3], shelf:x[0] === "Shum bola" ? "reading" : null })) }); }
+  if (p === "/api/hikmat") { D.hik = D.hik || [["2026-10-26", "Yaxshilik", "Navosiz ulusning navobaxshi bo‘l,\nNavoiy yomon bo‘lsa, sen yaxshi bo‘l.", "Alisher Navoiy"], ["2026-10-27", "Kitob", "Kitobni e’zozlash kerak, tafakkurning bu qasriga ehtirom bilan kirmoq lozim.", "A. Gertsen"], ["2026-10-28", "Odob", "Insonning qadri uning odobi va xulqida namoyon bo‘ladi.", "Yusuf Xos Hojib"], ["2026-10-29", "Maqsad", "Qanchalik buyuk ishlarni qilmoqchi bo‘lsangiz, buyukligingiz shunchalik bo‘ladi.", "Mahmud As’ad Jo‘shon"], ["2026-10-30", "Ilm", "Ilmsiz bir zum yashamoq — o‘likdek yashamoqdir.", "Imom G‘azzoliy"], ["2026-11-02", "Do‘stlik", "Agar biz do‘stlarning kamchilik va ayblarini ko‘rganimizda, do‘stsiz qolar edik.", "Bahouddin Naqshband"], ["2026-11-03", "Tafakkur", "Kamchilikni anglash mukammallikka yaqinlashtiradi.", "Gyote"], ["2026-11-09", "Tarbiya", "Har bir kishi kasb-korni mukammal bilmog‘i, yaxshi tarbiya olmog‘i va yaxshi xulq-odobga ega bo‘lmog‘i kerak.", "Abu Nasr Forobiy"], ["2026-11-10", "So‘z", "Ko‘pincha til bilan yetkazilgan jarohat qilich bilan yetkazilgan jarohatdan og‘irroqdir.", "Abulqosim Zamaxshariy"], ["2026-11-11", "Ilm", "Ilmning avvali — sukut, so‘ng eshitish, so‘ng yod olish, so‘ng amal qilish, so‘ng uni tarqatish.", "Imom G‘azzoliy"], ["2026-11-12", "Yaxshilik", "Dehqon kabi har kim ekkanini o‘radigan bu ekinzorda yaxshilik urug‘idan boshqa narsani ekmagan kishi baxtlidir.", "Alisher Navoiy"], ["2026-11-13", "Maqsad", "Katta orzular kichik, lekin qat’iy qadamlardan boshlanadi.", ""]];
+    if (opts.method === "POST") { const b = opts.body, i = D.hik.findIndex(x => x[0] === b.day); if (!b.reset) { const row = [b.day, b.topic, b.text, b.author]; if (i >= 0) D.hik[i] = row; else D.hik.push(row); D.hik.sort(); } return wait({ ok:true }); }
+    const L = D.hik.map(x => x[0]).sort(), dd = q.get("d") || D.today, pick = L.includes(dd) ? dd : (L.filter(x => x <= dd).pop() || L[0]), i = L.indexOf(pick), x = D.hik.find(r => r[0] === pick);
+    return wait({ date:pick, asked:dd, topic:x[1], text:x[2], author:x[3], n:i + 1, total:171, exact:pick === dd, prev:L[i - 1] || null, next:L[i + 1] && L[i + 1] <= D.today ? L[i + 1] : null, edited:false, can_edit:!DEMO_VIEWER }); }
+  if (p === "/api/books/check") { const K = t => String(t || "").toLowerCase().replace(/[«»"'‘’ʻʼ]/g, "").replace(/\s+/g, " ").trim(), t = K(q.get("title"));
+    const near = (a, b) => a === b || (a.length >= 5 && (b.startsWith(a.slice(0, -1)) || a.startsWith(b.slice(0, -1))));
+    const dupes = (D.books || []).filter(b => near(t, K(b.title))).map(b => ({ title:b.title, author:b.author || "", status:b.finished ? "finished" : "reading" }));
+    const rec = (D.rec || []).filter(b => b.title && near(t, K(b.title)) && (!q.get("list") || b.list === q.get("list"))).map(b => ({ ...b, list_name:b.list === "ustoz" ? "Ustoz tavsiyasi" : "Maktab tavsiyasi" }));
+    return wait({ dupes, rec }); }
   if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, requests:D.myReq || [], pending_groups:(D.pg ? D.pg.length : 1), tasks:D.tasks, active:D.tasks.map(() => true), director:true, announcements: D.annRead ? [] : [{ id:2, title:"5-A sinf", text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20" }], wake_idx:0, book_idx:4,
     parent:{ groups:D.groups }, children:D.kids.map(k => ({ ...k, kind: k.group_id === -3 ? "zero" : "main" })),
     task_zero:D.tasks.map(t => !/^(Badantarbiya|Ehson)/.test(t)),
@@ -3307,7 +3521,7 @@ function demoApi(path, opts){
         { name:"Karimova Dilnoza", classes:["7-B sinf"], coverage:80, ontime:40, missed:1 },{ name:"Sobirov Anvar", classes:["9-A sinf"], coverage:60, ontime:20, missed:2 }] });
   }
   if (p === "/api/recbooks/bulk") { D.rec = D.rec || []; let n = 0; for (const ln of opts.body.text.split("\n")) { const t = ln.replace(/^\s*\d+[.)]\s*/, "").trim(); if (!t) continue; const [ti, au] = t.split(/\s+[—–-]\s+/); D.rec.push({ id:900 + D.rec.length, list:opts.body.list, title:ti, author:au || "", age_from:opts.body.age_from ? +opts.body.age_from : null, age_to:opts.body.age_to ? +opts.body.age_to : null, note:"", readers:0, finished:0 }); n++; } return wait({ added:n, skipped:[], bad:[] }); }
-  if (p === "/api/recbooks/save") { const b = opts.body; if (b.clear) D.rec = D.rec.filter(x => x.list !== b.clear); else if (b.delete) D.rec = D.rec.filter(x => x.id !== b.id); else Object.assign(D.rec.find(x => x.id === b.id), { title:b.title, author:b.author, age_from:b.age_from ? +b.age_from : null, age_to:b.age_to ? +b.age_to : null, note:b.note, list:b.list }); return wait({ ok:true }); }
+  if (p === "/api/recbooks/save") { const b = opts.body; if (b.clear) D.rec = D.rec.filter(x => x.list !== b.clear); else if (b.delete) D.rec = D.rec.filter(x => x.id !== b.id); else if (!b.id) D.rec.push({ id:Date.now(), list:b.list, title:b.title, author:b.author, age_from:b.age_from ? +b.age_from : null, age_to:b.age_to ? +b.age_to : null, note:"", readers:0, finished:0 }); else Object.assign(D.rec.find(x => x.id === b.id), { title:b.title, author:b.author, age_from:b.age_from ? +b.age_from : null, age_to:b.age_to ? +b.age_to : null, note:b.note, list:b.list }); return wait({ ok:true }); }
   if (p === "/api/recbooks") {
     if (!D.rec) D.rec = [["ustoz","O‘tkan kunlar","Abdulla Qodiriy",14,18,"Har bir o‘zbek o‘quvchisi o‘qishi shart",12,7],["ustoz","Mehrobdan chayon","Abdulla Qodiriy",14,null,"",5,2],["ustoz","Sariq devni minib","Xudoyberdi To‘xtaboyev",10,13,"",21,15],
       ["ustoz","Shum bola","G‘afur G‘ulom",11,null,"",18,11],["ustoz","Kichkina shahzoda","Antuan de Sent-Ekzyuperi",8,12,"",9,6],["ustoz","Alkimyogar","Paulo Koelo",14,18,"",4,1],["ustoz","Bolalik","Oybek",12,15,"",3,1],
