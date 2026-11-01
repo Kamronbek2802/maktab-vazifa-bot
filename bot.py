@@ -306,6 +306,7 @@ CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id INTEGER N
 CREATE TABLE IF NOT EXISTS coordinators (group_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, assigned_at TEXT, assigned_by INTEGER);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id INTEGER PRIMARY KEY, birthday TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_books (id INTEGER PRIMARY KEY AUTOINCREMENT, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, age_from INTEGER, age_to INTEGER, note TEXT, pos INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_id INTEGER, user_name TEXT, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, title TEXT, group_id INTEGER, data TEXT, restored_at TEXT, restored_by INTEGER);
 CREATE TABLE IF NOT EXISTS todos (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, text TEXT NOT NULL, due_at TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, r1d INTEGER NOT NULL DEFAULT 0, r1h INTEGER NOT NULL DEFAULT 0);
@@ -346,6 +347,7 @@ CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id BIGINT NO
 CREATE TABLE IF NOT EXISTS coordinators (group_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name TEXT, assigned_at TEXT, assigned_by BIGINT);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id BIGINT PRIMARY KEY, birthday TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_books (id SERIAL PRIMARY KEY, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, age_from INTEGER, age_to INTEGER, note TEXT, pos INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id SERIAL PRIMARY KEY, at TEXT NOT NULL, user_id BIGINT, user_name TEXT, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, title TEXT, group_id BIGINT, data TEXT, restored_at TEXT, restored_by BIGINT);
 CREATE TABLE IF NOT EXISTS todos (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, text TEXT NOT NULL, due_at TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, r1d INTEGER NOT NULL DEFAULT 0, r1h INTEGER NOT NULL DEFAULT 0);
@@ -4791,13 +4793,18 @@ async def api_recbooks_get(request: web.Request):
         for b in await db.fetch("SELECT title, finished, status FROM books WHERE child_id=?", child["id"]):
             shelf[_rec_norm(b["title"])] = "finished" if b["finished"] else ("want" if b["status"] == "want" else "reading")
     items = []
-    who = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")} if any(r["list"] == "jamoa" for r in rows) else {}
+    await _rec_votes_migrate()
+    votes = await _rec_voters()
     for r in rows:
         k = _rec_norm(r["title"])
         st = stat.get(k)
+        V = votes.get(r["id"], [])
+        voted = any(v["user_id"] == uid for v in V)
         items.append({"id": r["id"], "list": r["list"], "title": r["title"], "author": r["author"] or "",
-                      "by": (who.get(r["created_by"]) or "") if r["list"] == "jamoa" else "", "created": (r["created_at"] or "")[:10],
-                      "mine": r["created_by"] == uid, "can_del": is_director(uid) or (r["list"] == "jamoa" and r["created_by"] == uid),
+                      "by": V[0]["name"] if V and r["list"] == "jamoa" else "", "created": (r["created_at"] or "")[:10],
+                      "votes": len(V), "voters": [v["name"] for v in V[:8]], "voted": voted,
+                      "vote_notes": [{"name": v["name"], "note": v["note"]} for v in V if v["note"]][:5],
+                      "mine": voted, "can_del": is_director(uid) or voted,
                       "age_from": r["age_from"], "age_to": r["age_to"], "note": r["note"] or "",
                       "readers": len(st["readers"]) if st else 0, "finished": len(st["finished"]) if st else 0,
                       "fits": (age is not None and (r["age_from"] is None or r["age_from"] <= age)
@@ -4806,15 +4813,73 @@ async def api_recbooks_get(request: web.Request):
     lists = [{"key": k, "title": t, "count": sum(1 for x in items if x["list"] == k),
               "read_by": len({c for x in rows if x["list"] == k for c in (stat.get(_rec_norm(x["title"])) or {"readers": set()})["readers"]})}
              for k, t in REC_LISTS.items()]
+    top = sorted([x for x in items if x["votes"]], key=lambda x: (-x["votes"], x["title"]))[:10]
+    my = await db.fetchrow("SELECT name FROM rec_votes WHERE user_id=? ORDER BY created_at DESC LIMIT 1", uid)
     return web.json_response({"lists": lists, "items": items, "can_edit": is_director(uid), "can_recommend": True,
+                              "top": [x["id"] for x in top], "my_name": my["name"] if my else "",
                               "child": ({"id": child["id"], "name": child["name"], "age": age, "age_src": src} if child else None)})
 
 
+_REC_VOTES_OK = False
+
+
+async def _rec_votes_migrate():
+    """Bir martalik: ovozlar jadvalidan oldingi jamoa tavsiyalariga — kiritgan kishining ovozi."""
+    global _REC_VOTES_OK
+    if _REC_VOTES_OK:
+        return
+    for r in await db.fetch("SELECT b.id, b.created_by, b.created_at, b.note, u.name FROM rec_books b LEFT JOIN users u ON u.user_id = b.created_by "
+                            "WHERE b.list='jamoa' AND b.created_by IS NOT NULL AND NOT EXISTS (SELECT 1 FROM rec_votes v WHERE v.rec_id = b.id)"):
+        await db.execute("INSERT INTO rec_votes(rec_id, user_id, name, note, created_at) VALUES(?, ?, ?, ?, ?)",
+                         r["id"], r["created_by"], r["name"] or "—", r["note"], r["created_at"] or now_local().strftime("%Y-%m-%d %H:%M"))
+    _REC_VOTES_OK = True
+
+
+async def _rec_voters(rec_id=None) -> dict:
+    rows = await (db.fetch("SELECT * FROM rec_votes WHERE rec_id=? ORDER BY created_at, user_id", rec_id) if rec_id is not None
+                  else db.fetch("SELECT * FROM rec_votes ORDER BY created_at, user_id"))
+    out: dict = {}
+    for v in rows:
+        out.setdefault(v["rec_id"], []).append(v)
+    return out
+
+
+def _rec_person(v) -> str:
+    """Tavsiya qilgan kishining ism-familiyasi — majburiy, kamida ikki so'z."""
+    name = " ".join(str(v or "").split())[:60]
+    words = [w for w in name.split(" ") if len(re.sub(r"[^\w]", "", w)) >= 2]
+    if len(words) < 2 or re.search(r"\d", name):
+        raise ApiError("Ismingiz va familiyangizni to‘liq yozing (masalan: Karimova Nilufar).")
+    return name
+
+
+async def _rec_vote(r: dict, uid: int, person: str, note) -> web.Response:
+    if await db.fetchrow("SELECT 1 AS x FROM rec_votes WHERE rec_id=? AND user_id=?", r["id"], uid):
+        raise ApiError(f"Siz «{r['title']}» kitobini allaqachon tavsiya qilgansiz.", 409, {"voted": True})
+    await db.execute("INSERT INTO rec_votes(rec_id, user_id, name, note, created_at) VALUES(?, ?, ?, ?, ?)",
+                     r["id"], uid, person, note, now_local().strftime("%Y-%m-%d %H:%M"))
+    n = (await db.fetchrow("SELECT COUNT(*) AS n FROM rec_votes WHERE rec_id=?", r["id"]))["n"]
+    return web.json_response({"ok": True, "joined": True, "title": r["title"], "list_name": REC_LISTS.get(r["list"], ""), "votes": n})
+
+
 async def api_recbooks_recommend(request: web.Request):
-    """Istalgan maktab a'zosi: {title, author, age_from, age_to, note?, force?} — «Jamoa tavsiyasi»ga qo'shadi.
-    Nomi, muallifi va yosh chegarasi majburiy. Boshqa ro'yxatda bori — 409 (o'xshashi — «baribir» bilan)."""
+    """Istalgan maktab a'zosi: {name, title, author, age_from, age_to, note?, force?} yoki {name, vote_id, note?}.
+    Ism-familiya, kitob nomi, muallifi va yosh chegarasi majburiy. Kitob ro'yxatlarda bo'lsa — yangisi qo'shilmaydi,
+    tavsiya qilganlar soniga qo'shiladi (eng ko'p tavsiya qilinganlar shundan). O'xshashi bo'lsa — 409 + dupes."""
     uid = await _rec_reader(request)          # ota-ona, koordinator, bosh koordinator, kuzatuvchi
+    await _rec_votes_migrate()
     body = await request.json()
+    person = _rec_person(body.get("name"))
+    note = str(body.get("note") or "").strip()[:300] or None
+    mine = (await db.fetchrow("SELECT COUNT(*) AS n FROM rec_votes WHERE user_id=?", uid))["n"]
+    if mine >= 30 and not is_director(uid):
+        raise ApiError("Bir kishi ko‘pi bilan 30 ta kitob tavsiya qila oladi.")
+    await remember_user(request["user"])
+    if body.get("vote_id"):
+        r = await db.fetchrow("SELECT * FROM rec_books WHERE id=?", _int(body.get("vote_id"), "kitob"))
+        if not r:
+            raise ApiError("Kitob topilmadi.", 404)
+        return await _rec_vote(dict(r), uid, person, note)
     title = " ".join(str(body.get("title") or "").split())[:150]
     author = " ".join(str(body.get("author") or "").split())[:100]
     if len(title) < 2:
@@ -4826,23 +4891,21 @@ async def api_recbooks_recommend(request: web.Request):
         raise ApiError("Yosh chegarasini yozing: nechi yoshdan nechi yoshgacha.")
     if a_to < a_from:
         raise ApiError("«Yoshgacha» «Yoshdan» kichik bo‘lmasin.")
-    for r in await db.fetch("SELECT list, title FROM rec_books"):
+    for r in await db.fetch("SELECT * FROM rec_books"):
         if _rec_norm(r["title"]) == _rec_norm(title):
-            raise ApiError(f"Bu kitob «{REC_LISTS.get(r['list'], '')}»da allaqachon bor.", 409)
+            return await _rec_vote(dict(r), uid, person, note)          # bor kitob — tavsiyachilar qatoriga
     if not body.get("force"):
         d_ = await _rec_dupes(title, author)
         if d_:
             raise ApiError(f"Shunga o‘xshash kitob tavsiya qilingan: «{d_[0]['title']}» ({d_[0]['list_name']}).", 409, {"dupes": d_})
-    mine = (await db.fetchrow("SELECT COUNT(*) AS n FROM rec_books WHERE list='jamoa' AND created_by=?", uid))["n"]
-    if mine >= 30 and not is_director(uid):
-        raise ApiError("Bir kishi ko‘pi bilan 30 ta kitob tavsiya qila oladi.")
     if (await db.fetchrow("SELECT COUNT(*) AS n FROM rec_books WHERE list='jamoa'"))["n"] >= REC_MAX:
         raise ApiError("Jamoa tavsiyasi ro‘yxati to‘lgan.")
-    await remember_user(request["user"])
     pos = ((await db.fetchrow("SELECT COALESCE(MAX(pos), 0) AS m FROM rec_books WHERE list='jamoa'"))["m"] or 0) + 1
-    await db.execute("INSERT INTO rec_books(list, title, author, age_from, age_to, note, pos, created_by, created_at) VALUES('jamoa', ?, ?, ?, ?, ?, ?, ?, ?)",
-                     title, author, a_from, a_to, str(body.get("note") or "").strip()[:300] or None, pos, uid, now_local().strftime("%Y-%m-%d %H:%M"))
-    return web.json_response({"ok": True})
+    at = now_local().strftime("%Y-%m-%d %H:%M")
+    row = await db.insert_returning("INSERT INTO rec_books(list, title, author, age_from, age_to, note, pos, created_by, created_at) "
+                                    "VALUES('jamoa', ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", title, author, a_from, a_to, note, pos, uid, at)
+    await db.execute("INSERT INTO rec_votes(rec_id, user_id, name, note, created_at) VALUES(?, ?, ?, ?, ?)", row["id"], uid, person, note, at)
+    return web.json_response({"ok": True, "new": True, "votes": 1})
 
 
 async def api_reader(request: web.Request):
@@ -4943,11 +5006,17 @@ async def api_recbooks_save(request: web.Request):
     yoki butun ro'yxatni tozalash {clear: list}. Jamoa tavsiyasini uni kiritgan odam ham o'chira oladi."""
     body = await request.json()
     if body.get("id") and body.get("delete") and not is_director(request["user"].id):
-        await _rec_reader(request)
+        uid = await _rec_reader(request)
+        await _rec_votes_migrate()
         r0 = await db.fetchrow("SELECT * FROM rec_books WHERE id=?", _int(body.get("id"), "kitob"))
-        if r0 and r0["list"] == "jamoa" and r0["created_by"] == request["user"].id:
-            await audit(request, "recbook_delete", "recbook", r0["id"], r0["title"], None, {"before": dict(r0)})
-            await db.execute("DELETE FROM rec_books WHERE id=?", r0["id"])
+        if r0 and await db.fetchrow("SELECT 1 AS x FROM rec_votes WHERE rec_id=? AND user_id=?", r0["id"], uid):
+            await db.execute("DELETE FROM rec_votes WHERE rec_id=? AND user_id=?", r0["id"], uid)      # o'z tavsiyasini qaytarib oladi
+            left = await db.fetch("SELECT user_id FROM rec_votes WHERE rec_id=? ORDER BY created_at, user_id", r0["id"])
+            if r0["list"] == "jamoa" and not left:
+                await audit(request, "recbook_delete", "recbook", r0["id"], r0["title"], None, {"before": dict(r0)})
+                await db.execute("DELETE FROM rec_books WHERE id=?", r0["id"])
+            elif r0["list"] == "jamoa" and r0["created_by"] == uid:
+                await db.execute("UPDATE rec_books SET created_by=? WHERE id=?", left[0]["user_id"], r0["id"])
             return web.json_response({"ok": True})
     _require_director(request)
     if body.get("clear"):
@@ -4955,7 +5024,9 @@ async def api_recbooks_save(request: web.Request):
             raise ApiError("Ro‘yxatni tanlang.")
         rows_ = await _rows("SELECT * FROM rec_books WHERE list=?", body["clear"])
         if rows_:
-            await audit(request, "recbook_clear", "recbook", body["clear"], f"{REC_LISTS[body['clear']]} — {len(rows_)} ta kitob", None, {"rows": rows_})
+            vs = await _rows("SELECT v.* FROM rec_votes v JOIN rec_books b ON b.id = v.rec_id WHERE b.list=?", body["clear"])
+            await audit(request, "recbook_clear", "recbook", body["clear"], f"{REC_LISTS[body['clear']]} — {len(rows_)} ta kitob", None, {"rows": rows_, "votes": vs})
+        await db.execute("DELETE FROM rec_votes WHERE rec_id IN (SELECT id FROM rec_books WHERE list=?)", body["clear"])
         await db.execute("DELETE FROM rec_books WHERE list=?", body["clear"])
         return web.json_response({"ok": True})
     if not body.get("id"):
@@ -4965,7 +5036,8 @@ async def api_recbooks_save(request: web.Request):
     if not r:
         raise ApiError("Kitob topilmadi.", 404)
     if body.get("delete"):
-        await audit(request, "recbook_delete", "recbook", rid, r["title"], None, {"before": dict(r)})
+        await audit(request, "recbook_delete", "recbook", rid, r["title"], None, {"before": dict(r), "votes": await _rows("SELECT * FROM rec_votes WHERE rec_id=?", rid)})
+        await db.execute("DELETE FROM rec_votes WHERE rec_id=?", rid)
         await db.execute("DELETE FROM rec_books WHERE id=?", rid)
         return web.json_response({"ok": True})
     title = " ".join(str(body.get("title") or "").split())[:150]
@@ -7174,10 +7246,16 @@ async def api_audit_restore(request: web.Request):
         b = d["before"]
         await db.execute("DELETE FROM rec_books WHERE id=?", b["id"])
         await _put_rows("rec_books", [b])
+        if d.get("votes"):
+            await db.execute("DELETE FROM rec_votes WHERE rec_id=?", b["id"])
+            await _put_rows("rec_votes", d["votes"])
     elif a == "recbook_clear":
         for b in d["rows"]:
             await db.execute("DELETE FROM rec_books WHERE id=?", b["id"])
         await _put_rows("rec_books", d["rows"])
+        for v in d.get("votes") or []:
+            await db.execute("DELETE FROM rec_votes WHERE rec_id=? AND user_id=?", v["rec_id"], v["user_id"])
+        await _put_rows("rec_votes", d.get("votes") or [])
     elif a == "hikmat_edit":
         await _hik_load()
         if d.get("before") is None:
@@ -7191,6 +7269,101 @@ async def api_audit_restore(request: web.Request):
 
 
 # ---------------------------- O'quvchi profili ----------------------------
+def _avg_hm(times: list):
+    mins = []
+    for x in times:
+        m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(x or "")[:5])
+        if m:
+            mins.append(int(m.group(1)) * 60 + int(m.group(2)))
+    if not mins:
+        return None
+    a = round(sum(mins) / len(mins))
+    return f"{a // 60}:{a % 60:02d}"
+
+
+async def api_my_stats(request: web.Request):
+    """«Profil» bo'limi: ?as=parent — farzandlari va ota-onaning shaxsiy faolligi;
+    ?as=coord — koordinatorning sinflari va shaxsiy faolligi."""
+    user = request["user"]
+    uid = user.id
+    await remember_user(user)
+    t = now_local().date()
+    sy, m1 = school_year_start(t), t.replace(day=1)
+    sy_s, m1_s = sy.isoformat(), m1.isoformat()
+    cnt = lambda r: (r or {}).get("n") or 0
+    common = {
+        "recommended": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM rec_votes WHERE user_id=?", uid)),
+        "polls": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM poll_votes WHERE user_id=?", uid)),
+        "feedback": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM feedback WHERE user_id=?", uid)),
+    }
+    name = " ".join(x for x in (user.first_name, user.last_name) if x)
+    if request.query.get("as") == "coord":
+        rows = await db.fetch("SELECT c.group_id AS id, g.title, c.assigned_at FROM coordinators c JOIN groups g ON g.chat_id = c.group_id "
+                              "WHERE c.user_id=? AND g.status='approved'", uid)
+        G = [dict(r) for r in rows] or [{"id": g["id"], "title": g["title"], "assigned_at": None}
+                                         for g in await view_groups(request.app["bot"], uid) if not g.get("ro")]
+        if not G:
+            raise ApiError("Siz hali hech qaysi sinfga koordinator emassiz.", 403)
+        groups, gids = [], [g["id"] for g in G]
+        for g in sorted(G, key=lambda g: title_key(g["title"])):
+            kids = await db.group_children(g["id"])
+            ids = [k["id"] for k in kids]
+            linked = set()
+            if ids:
+                mk = ",".join("?" * len(ids))
+                linked = {r["child_id"] for r in await db.fetch(f"SELECT DISTINCT child_id FROM child_parents WHERE child_id IN ({mk})", *ids)}
+                sub = cnt(await db.fetchrow(f"SELECT COUNT(*) AS n FROM reports WHERE day=? AND submitted_at IS NOT NULL AND child_id IN ({mk})", t.isoformat(), *ids))
+            else:
+                sub = 0
+            sc = await period_scores([{"id": i, "group_id": g["id"]} for i in ids], m1, t) if ids else {}
+            pcts = [v["pct"] for v in sc.values()]
+            groups.append({"id": g["id"], "title": g["title"], "kind": gkind(g["id"]), "children": len(ids), "linked": len(linked),
+                           "today_sent": sub, "school_day": not att_off(t), "month_pct": round(sum(pcts) / len(pcts)) if pcts else None,
+                           "since": (g.get("assigned_at") or "")[:10] or None})
+        mk = ",".join("?" * len(gids))
+        st = {
+            **common,
+            "essays": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM essay_topics WHERE created_by=? AND week >= ?", uid, sy_s)),
+            "att_days": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM (SELECT DISTINCT group_id, day FROM attendance WHERE marked_by=? AND day >= ?) x", uid, sy_s)),
+            "approved": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM link_requests WHERE decided_by=? AND status='approved'", uid)),
+            "edits": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM audit WHERE user_id=? AND at >= ?", uid, sy_s)),
+            "announcements": cnt(await db.fetchrow(f"SELECT COUNT(*) AS n FROM announcements WHERE group_id IN ({mk}) AND created_at >= ?", *gids, sy_s)),
+            "polls_made": cnt(await db.fetchrow(f"SELECT COUNT(*) AS n FROM polls WHERE group_id IN ({mk}) AND created_at >= ?", *gids, sy_s)),
+            "homework_days": cnt(await db.fetchrow(f"SELECT COUNT(*) AS n FROM (SELECT DISTINCT group_id, day FROM homework WHERE group_id IN ({mk}) AND day >= ?) x", *gids, sy_s)),
+            "grade_weeks": cnt(await db.fetchrow(f"SELECT COUNT(*) AS n FROM (SELECT DISTINCT c.group_id, w.week FROM weekly_grades w JOIN children c ON c.id = w.child_id "
+                                                 f"WHERE c.group_id IN ({mk}) AND w.week >= ?) x", *gids, sy_s)),
+        }
+        return web.json_response({"role": "coord", "name": name, "groups": groups, "stats": st,
+                                  "totals": {"children": sum(g["children"] for g in groups), "linked": sum(g["linked"] for g in groups)}})
+    kids = [dict(k) for k in await db.children_of(uid)]
+    if not kids:
+        raise ApiError("Farzandingiz hali bog‘lanmagan.", 403)
+    ids = [k["id"] for k in kids]
+    mk = ",".join("?" * len(ids))
+    since = await db.fetchrow("SELECT MIN(linked_at) AS m FROM child_parents WHERE user_id=?", uid)
+    reps = await db.fetch(f"SELECT child_id, day, submitted_at, pages FROM reports WHERE child_id IN ({mk}) AND day >= ? AND submitted_at IS NOT NULL", *ids, sy_s)
+    mon = [r for r in reps if r["day"] >= m1_s]
+    sdays = len(_school_days(kids[0]["group_id"], m1, t))
+    streaks = await group_streaks(ids)
+    out_k = []
+    for k in kids:
+        sc = (await period_scores([{"id": k["id"], "group_id": k["group_id"]}], m1, t)).get(k["id"], {})
+        out_k.append({"id": k["id"], "name": k["name"], "group_title": k["group_title"], "month_pct": sc.get("pct"),
+                      "streak": streaks.get(k["id"], 0),
+                      "month_sent": sum(1 for r in mon if r["child_id"] == k["id"]), "school_days": sdays})
+    bk = await db.fetch(f"SELECT finished, status FROM books WHERE child_id IN ({mk})", *ids)
+    st = {
+        **common,
+        "sent_year": len(reps), "sent_month": len(mon), "school_days_month": sdays,
+        "avg_time_month": _avg_hm([r["submitted_at"] for r in mon]),
+        "pages_year": sum(r["pages"] or 0 for r in reps),
+        "books_done_year": sum(1 for b in bk if (b["finished"] or "") >= sy_s),
+        "books_reading": sum(1 for b in bk if not b["finished"] and b["status"] != "want"),
+        "ann_read": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM ann_reads WHERE user_id=?", uid)),
+    }
+    return web.json_response({"role": "parent", "name": name, "since": ((since or {}).get("m") or "")[:10] or None, "kids": out_k, "stats": st})
+
+
 async def api_child_profile(request: web.Request):
     """O'quvchi kartasi: koordinator / bosh koordinator / faqat ko'radigan va bolaning o'z ota-onasi uchun."""
     cid = _int(request.query.get("child_id"), "o‘quvchi")
@@ -7907,6 +8080,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/audit/restore", api_audit_restore)
     app.router.add_post("/api/essays", api_essays_save)
     app.router.add_get("/api/child/profile", api_child_profile)
+    app.router.add_get("/api/my/stats", api_my_stats)
     app.router.add_get("/api/signals", api_signals)
     app.router.add_post("/api/todos", api_todos_create)
     app.router.add_post("/api/todos/{todo_id}", api_todos_update)
