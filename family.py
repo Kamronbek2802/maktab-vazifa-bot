@@ -641,7 +641,8 @@ async def f_me(request, body):
             "role": "manager" if is_manager(uid) else "member", "spouse": spouse_of(uid), "members": _members_out(),
             "managers": _managers_out(), "norms_by_manager": bool(MANAGER_IDS), "today": d_iso(today()),
             "hijri": hijri_str(today()), "event": (lambda e: {"icon": e[0], "title": e[1]} if e else None)(islamic_event(today())),
-            "next_event": (upcoming_events(today() + timedelta(days=1), 45) or [None])[0]}
+            "next_event": (upcoming_events(today() + timedelta(days=1), 45) or [None])[0],
+            "nav": _rjson(await kv_get(f"nav:{uid}"), None), "nudge": NUDGE_ON}
 
 
 @api
@@ -995,12 +996,99 @@ async def f_stats(request, body):
 @api
 async def f_settings(request, body):
     uid = request["uid"]
+    if "nav" in body and "name" not in body:
+        return await _save_nav(uid, body.get("nav"))
     m = _members[uid]
     name = " ".join(str(body.get("name") or "").split())[:40] or m.get("name") or "A’zo"
     emoji = str(body.get("emoji") or "")[:4]
     await db.execute("UPDATE members SET name=?, emoji=? WHERE user_id=?", name, emoji, uid)
     m.update({"name": name, "emoji": emoji})
     return {"ok": True}
+
+
+# ---------------------------- Pastki menyu: har kim o'zi sozlaydi ----------------------------
+NAV_KEYS = ("today", "spirit", "books", "money", "goals", "work", "stats")
+
+
+async def _save_nav(uid, nav):
+    """nav: [{key, hidden, label, icon}] tartib bilan; None — standart holatga qaytarish."""
+    if nav is None:
+        await db.execute("DELETE FROM kv WHERE key=?", f"nav:{uid}")
+        return {"ok": True, "nav": None}
+    if not isinstance(nav, list):
+        raise FamError("Menyu noto‘g‘ri.")
+    out, seen = [], set()
+    for x in nav:
+        k = str((x or {}).get("key") or "")
+        if k not in NAV_KEYS or k in seen:
+            continue
+        seen.add(k)
+        lbl = " ".join(str(x.get("label") or "").split())[:14]
+        ico = str(x.get("icon") or "").strip()[:4]
+        out.append({"key": k, "hidden": bool(x.get("hidden")) and k != "today", "label": lbl, "icon": ico})
+    for k in NAV_KEYS:
+        if k not in seen:
+            out.append({"key": k, "hidden": False, "label": "", "icon": ""})
+    await kv_set(f"nav:{uid}", json.dumps(out, ensure_ascii=False))
+    return {"ok": True, "nav": out}
+
+
+# ---------------------------- Sherikka turtki (👋 Eslatib qo'y) ----------------------------
+NUDGE_ON = False          # xabar matni tasdiqlangach yoqiladi
+NUDGE_DAY_MAX = 5         # bir kishi kuniga ko'pi bilan
+NUDGE_GAP_MIN = 120       # bitta narsaga takroriy turtki oralig'i, daqiqa
+
+
+def nudge_task_text(sender: str, title: str) -> str:
+    return f"👋 <b>{esc(sender)}</b> eslatmoqda: «{esc(title)}» hali bajarilmagan. Imkon bo‘lsa, bugun bajaring 🙂"
+
+
+def nudge_shop_text(sender: str, items: list) -> str:
+    more = f" va yana {len(items) - 5} ta" if len(items) > 5 else ""
+    return f"👋 <b>{esc(sender)}</b> eslatmoqda: xaridlar ro‘yxatida {len(items)} ta narsa bor — {esc(', '.join(items[:5]))}{more}."
+
+
+@api
+async def f_nudge(request, body):
+    """{kind:"task", id} — sherikning bajarilmagan vazifasi; {kind:"shop"} — olinmagan xaridlar."""
+    uid = request["uid"]
+    if not NUDGE_ON:
+        raise FamError("Bu imkoniyat hali yoqilmagan.", 403)
+    kind = body.get("kind")
+    sent_today = _rjson(await kv_get(f"nudge:{uid}:{d_iso(today())}"), {})
+    if sum(1 for _ in sent_today) >= NUDGE_DAY_MAX:
+        raise FamError(f"Bugun {NUDGE_DAY_MAX} marta eslatdingiz — ertaga yana bo‘ladi.", 429)
+    if kind == "task":
+        t = _tasks.get(int(body.get("id") or 0))
+        if not t or not visible(t, uid):
+            raise FamError("Vazifa topilmadi.", 404)
+        if t["owner_id"] == uid:
+            raise FamError("Bu o‘zingizning vazifangiz.")
+        target = t["owner_id"] or spouse_of(uid)
+        if not target or target == uid or target not in FAMILY_IDS:
+            raise FamError("Bu vazifani kimga eslatish noma’lum.")
+        if (t["id"], d_iso(today())) in await done_map(today(), today()):
+            raise FamError("Bu vazifa allaqachon bajarilgan 👍")
+        key, text = f"t{t['id']}", nudge_task_text(member_name(uid), t["title"])
+    elif kind == "shop":
+        target = spouse_of(uid)
+        items = [r["title"] for r in await db.fetch("SELECT title FROM shop WHERE bought=0 ORDER BY id")]
+        if not target or target not in FAMILY_IDS:
+            raise FamError("Eslatadigan odam yo‘q.")
+        if not items:
+            raise FamError("Ro‘yxat bo‘sh — eslatadigan narsa yo‘q.")
+        key, text = "shop", nudge_shop_text(member_name(uid), items)
+    else:
+        raise FamError("Nimani eslatishni tanlang.")
+    last = sent_today.get(key)
+    if last and (now() - datetime.fromisoformat(last)).total_seconds() < NUDGE_GAP_MIN * 60:
+        raise FamError("Buni yaqinda eslatgansiz — biroz kuting.", 429)
+    bot = request.app.get("fam_bot")
+    if bot:
+        await _notify(bot, target, text, app_kb())
+    sent_today[key] = now().isoformat(timespec="seconds")
+    await kv_set(f"nudge:{uid}:{d_iso(today())}", json.dumps(sent_today))
+    return {"ok": True, "to": member_name(target), "left": NUDGE_DAY_MAX - len(sent_today)}
 
 
 # ---------------------------- Eslatma vaqtlari — faqat Menejer ----------------------------
@@ -1844,7 +1932,7 @@ EXP_AREAS = {   # nimaga sarflandi
 }
 AREA_WORDS = {   # soha tanlanmasa — nomidan taxmin
     "oziq": "non sut tuxum go‘sht gosht go'sht meva sabzavot guruch yog‘ yog un shakar choy bozor oziq kartoshka piyoz",
-    "uy": "kommunal svet gaz suv ijara kvartira uy-joy elektr", "transport": "taksi avtobus metro yo‘l kira poyezd yandex",
+    "uy": "kommunal svet gaz suv ijara kvartira uy-joy elektr", "transport": "transport marshrutka taksi avtobus metro yo‘l kira poyezd yandex",
     "avto": "benzin metan propan moy shina avto mashina moyka", "sayohat": "sayohat mehmonxona chipta aviabilet samolyot umra haj",
     "kiyim": "kiyim kofta shim ko‘ylak koylak poyabzal tufli etik kurtka", "salomatlik": "dori shifokor klinika apteka tahlil tish",
     "talim": "kurs repetitor maktab o‘qish kontrakt", "bolalar": "bolalar bog‘cha bogcha o‘yinchoq oyinchoq pampers", "kitob": "kitob",
@@ -2029,6 +2117,68 @@ async def f_expense_save(request, body):
                             private=1 if body.get("private") else 0)
     await budget_alerts(request.app.get("fam_bot"), uid, body.get("category"))
     return {"ok": True, "id": eid, "budget": await budget_status(uid)}
+
+
+# ---------------------------- Tez xarajat: doimiy xarajatlar uchun bir bosishli tugmalar ----------------------------
+# Har kimning o'z shablonlari (kv "exptpl:<uid>"): transport 2 500, non 8 000 va h.k. Bosilganda shu kunga xarajat yoziladi.
+TPL_MAX = 24
+
+
+async def _tpls(uid) -> list:
+    return _rjson(await kv_get(f"exptpl:{uid}"), [])
+
+
+def _tpl_out(t: dict) -> dict:
+    return {k: t.get(k) for k in ("id", "title", "amount", "category", "method", "area", "private", "n", "last")}
+
+
+@api
+async def f_exptpl(request, body):
+    """GET — shablonlar (ko'p ishlatilgani oldin). POST {title, amount, category, method, area, private} — yangi;
+    {id, ...} — tahrir; {id, delete:true}; {id, use:true, day?} — xarajatga yozish."""
+    uid = request["uid"]
+    L = await _tpls(uid)
+    if request.method == "GET":
+        L.sort(key=lambda t: (-(t.get("n") or 0), str(t.get("title") or "").lower()))
+        return {"items": [_tpl_out(t) for t in L], "max": TPL_MAX}
+    tid = body.get("id")
+    t = next((x for x in L if x.get("id") == tid), None) if tid else None
+    if tid and not t:
+        raise FamError("Tugma topilmadi.", 404)
+    if t and body.get("use"):
+        person = _person(uid, None) if uid in FAMILY_IDS else None
+        day = d_iso(_date(body.get("day"))) if body.get("day") else d_iso(today())
+        eid = await add_expense(uid, person, int(t["amount"]), t["title"], t["category"], t["method"], day, area=t.get("area"), private=1 if t.get("private") else 0)
+        t["n"] = (t.get("n") or 0) + 1
+        t["last"] = day
+        await kv_set(f"exptpl:{uid}", json.dumps(L, ensure_ascii=False))
+        await budget_alerts(request.app.get("fam_bot"), uid, t["category"])
+        return {"ok": True, "id": eid, "amount": t["amount"], "title": t["title"], "budget": await budget_status(uid)}
+    if t and body.get("delete"):
+        L.remove(t)
+        await kv_set(f"exptpl:{uid}", json.dumps(L, ensure_ascii=False))
+        return {"ok": True}
+    title = " ".join(str(body.get("title") or "").split())[:40]
+    if not title:
+        raise FamError("Tugma nomini yozing (masalan: Transport).")
+    cat, method = body.get("category"), body.get("method")
+    if cat not in EXP_CATS:
+        raise FamError("Xarajat turini tanlang: Zarur, Ehtiyoj yoki Xohish.")
+    if method not in EXP_METHODS:
+        raise FamError("Naqd yoki karta ekanini tanlang.")
+    row = {"title": title, "amount": _amount(body.get("amount")), "category": cat, "method": method,
+           "area": _area(body.get("area"), title), "private": 1 if body.get("private") else 0}
+    if any(book_key(x["title"]) == book_key(title) and x["amount"] == row["amount"] and x is not t for x in L):
+        raise FamError("Bunday tugma allaqachon bor.")
+    if t:
+        t.update(row)
+    else:
+        if len(L) >= TPL_MAX:
+            raise FamError(f"Ko‘pi bilan {TPL_MAX} ta tugma. Keraksizini o‘chiring.")
+        row.update({"id": max([x.get("id") or 0 for x in L] + [0]) + 1, "n": 0, "last": None})
+        L.append(row)
+    await kv_set(f"exptpl:{uid}", json.dumps(L, ensure_ascii=False))
+    return {"ok": True, "id": (t or row)["id"]}
 
 
 # ---------------------------- Kutubxona: Ustoz tavsiyasi va uy kutubxonasi ----------------------------
@@ -6350,7 +6500,7 @@ def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
     app.router.add_get("/oila", page)
     app.router.add_get("/oila-sw.js", sw_js)
-    for path, fn in (("me", f_me), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
+    for path, fn in (("me", f_me), ("exptpl", f_exptpl), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
                      ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
@@ -6358,7 +6508,7 @@ def add_routes(app: web.Application, bot):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
-                     ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("library", f_library_save),
+                     ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("exptpl", f_exptpl), ("nudge", f_nudge), ("library", f_library_save),
                      ("reminders", f_reminders_save), ("qazo/mark", f_qazo_mark), ("fast", f_fast_save), ("fast/calc", f_fast_calc), ("hifz", f_hifz_save),
                      ("date", f_date_save), ("budget", f_budget_save), ("book/notes", f_book_notes_save), ("backup", f_backup),
                      ("notify", f_notify), ("prayer", f_prayer_save), ("qazo/done", f_qazo_done), ("work/task", f_work_save),
