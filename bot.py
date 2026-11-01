@@ -1787,9 +1787,10 @@ async def any_private(message: Message):
 
 # ---------------------------- Mini App API ----------------------------
 class ApiError(Exception):
-    def __init__(self, msg: str, status: int = 400):
+    def __init__(self, msg: str, status: int = 400, data: dict = None):
         super().__init__(msg)
         self.status = status
+        self.data = data or {}
 
 
 @web.middleware
@@ -1807,7 +1808,7 @@ async def api_middleware(request: web.Request, handler):
         request["user"] = data.user
         return await handler(request)
     except ApiError as e:
-        return web.json_response({"error": str(e)}, status=e.status)
+        return web.json_response({**e.data, "error": str(e)}, status=e.status)
     except Exception:
         logging.exception("API xatosi: %s", request.path)
         return web.json_response({"error": "Serverda xatolik. Birozdan keyin qayta urinib ko‘ring."}, status=500)
@@ -2884,6 +2885,267 @@ async def api_grades_save(request: web.Request):
     return web.json_response({"ok": True, "saved": saved, "week": w.isoformat()})
 
 
+# ---------------------------- Kun hikmati (hammaga ko'rinadi, faqat bosh koordinator o'zgartiradi) ----------------------------
+HIKMAT_CAL = [   # (sana, mavzu, hikmat, muallif) — «Kun hikmati» taqvimi 2026–2027 (Yuksalish maktablari), 171 o'quv kuni
+    ('2026-09-02', 'Ilm', 'Yagona yaxshilik — ilm, yagona yomonlik esa jaholatdir.', 'Suqrot'),
+    ('2026-09-03', 'Maqsad', 'Kimning maqsadi bo‘lmasa, maqsadi borlarga xizmat qiladi.', '«Savdogarlar ustozi» kitobidan'),
+    ('2026-09-04', 'Tarbiya', 'Insonni inson qilib yetishtiruvchi narsa tarbiyadir.', 'Demokrit'),
+    ('2026-09-07', 'So‘z', 'To‘rt narsa kishining yaxshi ekaniga dalolat qiladi: tilining rostgo‘yligi; do‘stlarining xato-kamchiliklarini kechirishi; hurmatli kishilarga saxovat ko‘rsatishi; tanish va qo‘shnilarga ozor berishdan tiyilishi.', 'Hasan Basriy'),
+    ('2026-09-08', 'Odob', 'Kim nimaga erishsa, faqat odob bilan erishadi. Kim nima bilan qulasa, faqat beodoblik bilan qulaydi.', ''),
+    ('2026-09-09', 'Yaxshilik', 'Yaxshilik gar qilmasa, bori yomonlig‘ qilmasa,\nKim yomonlig‘ qilmasa, qilgancha bordir yaxshilik.', 'Alisher Navoiy'),
+    ('2026-09-10', 'Ilm', 'Dunyoda eng buyuk boylik — ilm, eng katta meros — odob, eng yomon kambag‘allik — jaholatdir.', 'Abu Rayhon Beruniy'),
+    ('2026-09-11', 'Kitob', 'Agar yolg‘iz esang, hamdam kitobdir. Bilim subhidagi nur ham kitobdur.', 'Abdurahmon Jomiy'),
+    ('2026-09-14', 'Ilm', 'Inson o‘z ilmiga yarasha buyukdir.', 'Alisher Navoiy'),
+    ('2026-09-15', 'Maqsad', 'Omad — omadsizlar qilishni istamagan ishni qilishingda.', '«Savdogarlar ustozi» kitobidan'),
+    ('2026-09-16', 'Tarbiya', 'Inson faqat tarbiya orqali inson bo‘la oladi.', 'Immanuel Kant'),
+    ('2026-09-17', 'So‘z', 'Vijdoningga teskari yurma va haqiqatga zid narsani gapirma. Shu maslahatga rioya qilsang, hayotingda o‘z oldingga qo‘ygan vazifalarni to‘la ado etasan.', 'Mark Avreliy'),
+    ('2026-09-18', 'Odob', 'Go‘zal xulq bilan dunyo izzati ham nasib etadi, oxirat saodati ham.', 'Bahouddin Naqshband'),
+    ('2026-09-21', 'Do‘stlik', 'Hayotimiz qisqadir — uni umidsizlik bilan battar qisqartirmagin!\nDo‘stlarimiz ozginadir — malomat qilish bilan ularni kamaytirmagin!\nDushmanlarimiz ko‘pdir — yomon xulq bilan ularni ko‘paytirmagin!', ''),
+    ('2026-09-22', 'Tafakkur', 'Inson dunyoni qanchalik bilsa, o‘zligini ham shunchalik anglaydi.', 'Gyote'),
+    ('2026-09-23', 'Ilm', 'Bilmaganin so‘rab o‘rgangan olim, orlanib so‘ramagan o‘ziga zolim.', 'Alisher Navoiy'),
+    ('2026-09-24', 'Yaxshilik', 'Yaxshilikni bilmasang, bor-u, yaxshilarga qo‘shul.', 'Alisher Navoiy'),
+    ('2026-09-25', 'Vaqt', 'Umr — insonga berilgan eng qimmat omonat. Uni nimalarga sarflayotganimiz esa eng katta savollarimizdan biridir.', ''),
+    ('2026-09-28', 'Maqsad', 'Juda ko‘p insonlar maqsadsiz yashaydilar. Ular xuddi daryo sathidagi xas-cho‘pdek yashaydilar — rivojlanmaydilar, oqim ularni qayerga olib ketsa, ketaveradilar.', 'Seneka'),
+    ('2026-09-29', 'Ilm', 'Oz-oz o‘rganib dono bo‘lur, qatra-qatra yig‘ilib daryo bo‘lur.', 'Alisher Navoiy'),
+    ('2026-09-30', 'Tarbiya', 'Tarbiya — biz uchun yo hayot, yo mamot, yo najot, yo halokat masalasidir.', 'Abdulla Avloniy'),
+    ('2026-10-02', 'So‘z', 'Haqiqat havoga o‘xshaydi: rangini ko‘rmaysiz, ovozini eshitmaysiz, hidini bilmaysiz... Ammo bir lahza havosiz qolsangiz, bo‘g‘ilib ketasiz.', 'Jaloliddin Rumiy'),
+    ('2026-10-05', 'Vatan', 'Kuch — adolatdadir.', 'Amir Temur'),
+    ('2026-10-06', 'Odob', 'Go‘zal xulqning haqiqati — yaxshilik qilish, ozor bermaslik hamda ochiq yuzlilikdir.', 'Hasan Basriy'),
+    ('2026-10-07', 'Kitob', 'Kitob o‘qishni odat qilmagan oila — ma’naviy qashshoq oiladir.', 'P. A. Pavlenko'),
+    ('2026-10-08', 'Ilm', 'Yigitlikda yig‘ ilmning maxzani, qarilik chog‘i xarj qil ani.', 'Alisher Navoiy'),
+    ('2026-10-09', 'Maqsad', 'Kun kechirish kerak emas, yashash — buyuk maqsad yo‘lida yurish — kerak!', 'Mahmud Sa’diy'),
+    ('2026-10-12', 'Yaxshilik', 'Odami ersang, demagil odami,\nOnikim yo‘q xalq g‘amidin g‘ami.', 'Alisher Navoiy'),
+    ('2026-10-13', 'Ilm', 'Ilm o‘rganmoq, hunar topmoq uchun yoshlikni g‘animat bil.', 'Alisher Navoiy'),
+    ('2026-10-14', 'Tarbiya', 'Tarbiya uch qismdan iborat: badan tarbiyasi, aqliy tarbiya va axloq tarbiyasi.', 'Abdurauf Fitrat'),
+    ('2026-10-15', 'So‘z', 'Chin so‘z mo‘tabar, yaxshi so‘z muxtasar.', 'Alisher Navoiy'),
+    ('2026-10-16', 'Odob', 'Insonning ziynati — yaxshi xulqdir.', 'Abdurahmon Jomiy'),
+    ('2026-10-19', 'Ilm', 'Ilmni kim vositayi joh etar,\nO‘ziniyu xalqni gumroh etar.', 'Alisher Navoiy'),
+    ('2026-10-20', 'Maqsad', 'G‘oya va maqsad sari intilgan inson uchun hech bir qiyinchilik yengilmas emas.', 'Mirzo Ulug‘bek'),
+    ('2026-10-21', 'Tarbiya', 'Ta’lim so‘z va o‘rgatish orqali, tarbiya esa amaliy ish va tajriba orqali amalga oshadi.', 'Abu Nasr Forobiy'),
+    ('2026-10-22', 'So‘z', 'So‘z — qilichdan ham o‘tkir: u ko‘ngilni ham obod qilishi, ham vayron qilishi mumkin.', 'Alisher Navoiy'),
+    ('2026-10-23', 'Ilm', 'O‘qimay turib yetuk inson bo‘lishni istagan kishiga ajablanaman.', 'Abdulloh ibn Muborak'),
+    ('2026-10-26', 'Yaxshilik', 'Navosiz ulusning navobaxshi bo‘l,\nNavoiy yomon bo‘lsa, sen yaxshi bo‘l.', 'Alisher Navoiy'),
+    ('2026-10-27', 'Kitob', 'Kitobni e’zozlash kerak, tafakkurning bu qasriga ehtirom bilan kirmoq lozim.', 'A. Gertsen'),
+    ('2026-10-28', 'Odob', 'Insonning qadri uning odobi va xulqida namoyon bo‘ladi.', 'Yusuf Xos Hojib'),
+    ('2026-10-29', 'Maqsad', 'Qanchalik buyuk ishlarni qilmoqchi bo‘lsangiz, buyukligingiz shunchalik bo‘ladi.', 'Mahmud As’ad Jo‘shon'),
+    ('2026-10-30', 'Ilm', 'Ilmsiz bir zum yashamoq — o‘likdek yashamoqdir.', 'Imom G‘azzoliy'),
+    ('2026-11-02', 'Do‘stlik', 'Agar biz do‘stlarning kamchilik va ayblarini ko‘rganimizda, do‘stsiz qolar edik.', 'Bahouddin Naqshband'),
+    ('2026-11-03', 'Tafakkur', 'Kamchilikni anglash mukammallikka yaqinlashtiradi.', 'Gyote'),
+    ('2026-11-09', 'Tarbiya', 'Har bir kishi kasb-korni mukammal bilmog‘i, yaxshi tarbiya olmog‘i va yaxshi xulq-odobga ega bo‘lmog‘i kerak.', 'Abu Nasr Forobiy'),
+    ('2026-11-10', 'So‘z', 'Ko‘pincha til bilan yetkazilgan jarohat qilich bilan yetkazilgan jarohatdan og‘irroqdir.', 'Abulqosim Zamaxshariy'),
+    ('2026-11-11', 'Ilm', 'Ilmning avvali — sukut, so‘ng eshitish, so‘ng yod olish, so‘ng amal qilish, so‘ng uni tarqatish.', 'Imom G‘azzoliy'),
+    ('2026-11-12', 'Yaxshilik', 'Dehqon kabi har kim ekkanini o‘radigan bu ekinzorda yaxshilik urug‘idan boshqa narsani ekmagan kishi baxtlidir.', 'Alisher Navoiy'),
+    ('2026-11-13', 'Maqsad', 'Katta orzular kichik, lekin qat’iy qadamlardan boshlanadi.', ''),
+    ('2026-11-16', 'Odob', 'Odamning qadri uning ilm-u odobi bilan belgilanadi, oltin va kumush bilan emas.', 'Kaykovus, «Qobusnoma»'),
+    ('2026-11-17', 'Ilm', 'Ilmga barcha narsangni bermaguningcha, u senga hech narsasini bermaydi.', 'Imom G‘azzoliy'),
+    ('2026-11-18', 'Vaqt', 'Eng fazilatli ish — vaqtni maqsadga muvofiq sarflashdir.', 'Abdulloh Ansoriy'),
+    ('2026-11-19', 'Tarbiya', 'Inson yuksak kamolotga erishuv yo‘lida harakat qilganidek, aqliy bilimni oshirishga ham harakat qilsa, hech shubhasiz o‘zi orzu qilgan baxt-saodatga erishadi.', 'Abu Nasr Forobiy'),
+    ('2026-11-20', 'So‘z', 'Til insonni yuksaltirishi ham, obro‘sini tushirishi ham mumkin.', 'Yusuf Xos Hojib, «Qutadg‘u bilig»'),
+    ('2026-11-23', 'Kitob', 'Kitob — o‘tmish bilan kelajak o‘rtasidagi ko‘prik, tafakkur xazinasidir.', 'A. Gertsen'),
+    ('2026-11-24', 'Ilm', 'Aytganiga amal qilmagan olim ignaga o‘xshaydi: igna hammani kiyintirib, o‘zi yalang‘och qoladi.', 'Imom G‘azzoliy'),
+    ('2026-11-25', 'Maqsad', 'Hayotda muvaffaqiyatga erishish uchun uch narsa kerak: diqqat, intizom va harakat.', 'Jaloliddin Rumiy'),
+    ('2026-11-26', 'Odob', 'Odob — aqlning tarjimonidir. Inson odobi qadar aqlli, aqli qadar sharafli, sharafi qadar qiymatlidir.', 'Shamsi Tabriziy'),
+    ('2026-11-27', 'Yaxshilik', 'Har g‘aniyki, tirikligida ehsonidin ko‘ngullarni shod qilmag‘ay, o‘lganidin so‘ng ani kimsa duo bilan yod qilmag‘ay.', 'Alisher Navoiy'),
+    ('2026-11-30', 'Ilm', 'Ilm hayo bilan kibr orasida yo‘q bo‘lib ketadi.', 'Imom G‘azzoliy'),
+    ('2026-12-01', 'Tarbiya', 'Ta’lim — dunyoni o‘zgartirish uchun foydalanish mumkin bo‘lgan eng qudratli quroldir.', 'Nelson Mandela'),
+    ('2026-12-02', 'So‘z', 'Nodonlardek yuzlab so‘zni qilmagil qator, dono ersang bir so‘z degil, lekin ma’nodor.', 'Sa’diy Sheroziy'),
+    ('2026-12-03', 'Maqsad', 'Harakat — bu barcha muvaffaqiyatlar uchun asosiy kalitdir.', 'Pablo Pikasso'),
+    ('2026-12-04', 'Ilm', 'Ilm hilmsiz kishiga yuqmas.', 'Oltin qoida'),
+    ('2026-12-07', 'Vatan', 'Har mamlakatda adolat eshigini ochdim, zulm-u sitam yo‘lini to‘sdim.', 'Amir Temur'),
+    ('2026-12-09', 'Odob', 'Insonning odob-axloqi bo‘lsa, u 1 ga teng. Boyligi bo‘lsa, 0 qo‘shiladi (10). Husni bo‘lsa, yana 0 (100). Nasabi bo‘lsa, yana 0 (1000). Ammo 1 yo‘qolsa — qolgan nollar hech narsaga arzimaydi.', 'Al-Xorazmiy'),
+    ('2026-12-10', 'Ilm', 'Ilmning dastlabki manfaati — bir-biriga o‘rgatishdir.', 'Abdulloh ibn Muborak'),
+    ('2026-12-11', 'Tarbiya', 'Yoshlarga berilgan ta’lim — kelajakka tikilgan eng ishonchli sarmoyadir.', 'Mahmudxo‘ja Behbudiy'),
+    ('2026-12-14', 'So‘z', 'Odamning go‘zalligi uning nutqida, aqlining ko‘rki esa bilimidadir.', 'Sa’diy Sheroziy'),
+    ('2026-12-15', 'Yaxshilik', 'Bu dunyoda abadiy qolmoq mumkin emas, biroq yaxshi nom qoldirmoq katta saodatdir.', 'Alisher Navoiy'),
+    ('2026-12-16', 'Kitob', 'Kitob odamni bilag‘on, suhbat topqir qiladi, yozib olish odati esa uni aniqlikka o‘rgatadi.', 'Frensis Bekon'),
+    ('2026-12-17', 'Maqsad', 'Intizom — kayfiyatingiz bo‘lmagan kunda ham maqsadingizga sodiq qolishdir. Orzu sizni yo‘lga boshlaydi, intizom esa manzilingizga yetkazadi.', 'AbduRofe Xayrulloyev'),
+    ('2026-12-18', 'Do‘stlik', 'Chin do‘st uldirki, do‘stidan hech qachon ranjimaydi, agar ranjisa ham, uzrini qabul qiladi.', 'Amir Temur'),
+    ('2026-12-21', 'Tafakkur', 'Kecha men aqlli edim va dunyoni o‘zgartirmoqchi edim; bugun esa dono bo‘lib, o‘zimni o‘zgartiryapman.', ''),
+    ('2026-12-22', 'Ilm', 'Ilm unga amal qilgan kishiga chiroy bo‘ladi, amal qilmaganga naqadar zarar!', 'Bishr ibn Horis'),
+    ('2026-12-23', 'Odob', 'Yo‘qligingda seni himoya qiladigan eng yaxshi himoyaching — axloqingdir.', 'Jaloliddin Rumiy'),
+    ('2026-12-24', 'Ilm', 'Ilmsiz kishi — mevasi yo‘q daraxt kabidir.', 'Abu Lays Samarqandiy'),
+    ('2026-12-25', 'Tarbiya', 'Bir bolaga ilm o‘rgatish — butun millatni yuksaltirish demakdir.', 'Ubaydulla ibn Mas’ud'),
+    ('2027-01-04', 'So‘z', 'Oz so‘zla, ko‘p tingla, foydali ish qil.', 'Bahouddin Naqshband'),
+    ('2027-01-05', 'Maqsad', 'Bugun ekkan odatingiz ertaga taqdiringizning bir qismiga aylanadi. Kitob o‘qish, va’daga vafo qilish va vaqtni qadrlash — kelajakka ekilgan urug‘lardir.', 'AbduRofe Xayrulloyev'),
+    ('2027-01-06', 'Yaxshilik', 'Gar birovlarning mashaqqatiga beparvo erursen,\nSen hech qachon odamiy deb aytila olmaysan.', 'Sa’diy Sheroziy'),
+    ('2027-01-07', 'Ilm', 'Ilmdan yaxshiroq xazina yo‘qdir, qo‘lingdan kelgancha terib ol uni.', 'Rudakiy'),
+    ('2027-01-08', 'Ilm', 'Ilm — doimiy boylikdir, mol-dunyo esa yo‘qolishi mumkin.', 'Sa’diy Sheroziy'),
+    ('2027-01-11', 'Kitob', 'Kitob — aqlni charxlovchi eng yaxshi qayroq toshdir.', 'Frensis Bekon'),
+    ('2027-01-12', 'Tarbiya', 'Agar biz butun dunyoda tinchlik o‘rnatishni istasak, ishni bolalar tarbiyasidan boshlashimiz zarur. Dunyoni o‘zgartirish istagidagi inson avvalo o‘zini o‘zgartirmog‘i lozim.', 'Mahatma Gandi'),
+    ('2027-01-13', 'Odob', 'Eng avvalo ezgu axloqqa ega bo‘lishga harakat qiling, zero, axloq qonunning asosidir.', 'Pifagor'),
+    ('2027-01-14', 'So‘z', 'So‘zlaguvchi gar nodon erur, tinglaguvchi dono o‘lsin.', 'Amir Temur'),
+    ('2027-01-15', 'Maqsad', 'Inson o‘z odatlarini o‘zgartirsa, hayotini ham o‘zgartira oladi.', 'Uilyam Jeyms'),
+    ('2027-01-18', 'Vaqt', 'Hamma narsaga vaqt yetmaydi, lekin eng muhimlari uchun doim vaqt yetarli.', '«Samaradorlikning 21 yo‘li» kitobidan'),
+    ('2027-01-19', 'Ilm', 'Dunyoda ilmdan boshqa najot yo‘q va bo‘lmagay.', 'Imom Buxoriy'),
+    ('2027-01-20', 'Yaxshilik', 'Odamlarga yaxshilik qilish — insoniylikning eng go‘zal ko‘rinishidir.', 'Sa’diy Sheroziy'),
+    ('2027-01-21', 'Maqsad', 'Qaysi narsaga ko‘p mehnat singsa, o‘sha narsa sevimli, hamma narsadan aziz bo‘ladi.', 'Yusuf Xos Hojib'),
+    ('2027-01-22', 'Tarbiya', 'Oilada ota-onalar o‘z farzandlarini haqiqiy inson bo‘lib kamol topishiga alohida e’tibor berishlari lozim.', 'Mirzo Ulug‘bek'),
+    ('2027-01-25', 'So‘z', 'Tortishuvda birinchi to‘xtaganni ko‘rsang, bilki, o‘sha ilmliroq.', 'Jaloliddin Rumiy'),
+    ('2027-01-26', 'Ilm', 'Bilim olish yosh tanlamaydi, ilm — umrboqiy xazina.', 'Imom Buxoriy'),
+    ('2027-01-27', 'Odob', 'Kamtarlik — inson ziynati, kibru havo esa uning aybidir.', 'Alisher Navoiy'),
+    ('2027-01-28', 'Ilm', 'Beshikdan to qabrgacha ilm izlang.', 'Hadisi sharif'),
+    ('2027-01-29', 'Do‘stlik', 'Aqlli dushman johil-u nodon do‘stdan yaxshiroq.', 'Amir Temur'),
+    ('2027-02-01', 'Tafakkur', 'Xato qilish ayb emas, xatosini tan olishdan qochish — katta to‘siq. Aqlli inson xatosini yashirmaydi, undan saboq oladi.', 'AbduRofe Xayrulloyev'),
+    ('2027-02-02', 'Maqsad', 'G‘oyalar arzon mahsulotlardir. G‘oyalardan ko‘ra ularni ro‘yobga chiqarish qimmatliroqdir.', 'Maykl Dell'),
+    ('2027-02-03', 'Kitob', 'Kitoblar insoniyat fikri durdonalarini avlodlarga yetkazadi.', 'Oybek'),
+    ('2027-02-04', 'Yaxshilik', 'Har kimki vafo qilsa, vafo topqusidur; har kimki jafo qilsa, jafo topqusidur.', 'Zahiriddin Muhammad Bobur'),
+    ('2027-02-05', 'Tarbiya', 'Agar bir mamlakat aholisi axloqsizlik va johillik bilan oilaviy munosabatlarni zaiflashtirib yuborsa va intizomsizlikka yo‘l qo‘ysa, bu millatning saodati va hayoti shubha ostida qoladi.', 'Abdurauf Fitrat'),
+    ('2027-02-08', 'So‘z', 'Yaxshi gap — yaxshilikka chaqirish, yomonlikdan qaytarish, afv-kechirim va shirin so‘zlardan iboratdir.', 'Hasan Basriy'),
+    ('2027-02-09', 'Ilm', 'Zamonaning ilmini egallang, chunki siz o‘zgacha zamon uchun yaratilgansiz.', 'Hazrati Ali'),
+    ('2027-02-10', 'Odob', 'Haqiqiy ilm — egasini kamtar qiladigan ilmdir.', 'Abu Bakr Siddiq'),
+    ('2027-02-11', 'Vatan', 'Rahbar xalqning dardi va manfaatini o‘z manfaatidan ustun qo‘yishi lozim.', 'Amir Temur'),
+    ('2027-02-12', 'Ilm', 'Bilim qaytarish va takrorlash mevasidir.', 'Abu Rayhon Beruniy'),
+    ('2027-02-15', 'Maqsad', 'Ish meni charchatgan vaqtni eslolmayman. Lekin bekorchilik meni charchatadi.', 'Artur Konan Doyl'),
+    ('2027-02-16', 'Tarbiya', 'Yaxshi o‘qituvchi o‘quvchiga yo‘l ko‘rsatadi, buyuk o‘qituvchi esa unga o‘z yo‘lini topishga ilhom beradi.', 'Konfutsiy'),
+    ('2027-02-17', 'So‘z', 'Kim senga gap yetkazsa, bilginki, u sening gapingni ham boshqaga yetkazadi.', 'Hasan Basriy'),
+    ('2027-02-18', 'Ilm', 'Bilimning qadri uni amalda qo‘llash bilan namoyon bo‘ladi.', 'Abu Rayhon Beruniy'),
+    ('2027-02-19', 'Yaxshilik', 'Insonlarning dard-u tashvishlarini o‘ylab yashash odamiylikning eng oliy mezonidir.', 'Shavkat Mirziyoyev'),
+    ('2027-02-22', 'Odob', 'Ming yil o‘qisam-u, mendan «Nimani bilding?» deb so‘rasalar, «Haddimni bildim», deyman.', 'Jaloliddin Rumiy'),
+    ('2027-02-23', 'Maqsad', 'Yetti marta yiqilsang, sakkiz marta tur!', 'Mark Tven'),
+    ('2027-02-24', 'Ilm', 'Harakat zaif bo‘lgan joyda kuchli bilim foydasizdir. Harakatsiz bilim — ipsiz kamon o‘qidir.', 'Abulqosim Zamaxshariy'),
+    ('2027-02-25', 'Kitob', 'Kitobning mohiyati mangudir — bu mohiyat tafakkurni abadiylashtiradi.', 'Lev Tolstoy'),
+    ('2027-02-26', 'Tarbiya', 'Haq yo‘linda kim sanga bir harf o‘qitmish ranj ila,\nAylamak bo‘lmas ado oning haqqin yuz ganj ila.', 'Alisher Navoiy'),
+    ('2027-03-01', 'So‘z', 'Bir so‘z sening fikringni o‘zgartirishi mumkin, bir tuyg‘u hayotingni o‘zgartirishi mumkin, bir inson seni o‘zgartirishi mumkin.', 'Konfutsiy'),
+    ('2027-03-02', 'Vaqt', 'Har bir insonga ikkita sovg‘a beriladi: miya va vaqt. Ularni qanday maqsadda ishlatish esa o‘z qo‘lingizda.', 'Robert Kiyosaki'),
+    ('2027-03-03', 'Ilm', 'Hamma ezguliklar bilim tufaylidir. Bilim tufayli go‘yo ko‘kka yo‘l topiladi.', 'Yusuf Xos Hojib'),
+    ('2027-03-04', 'Odob', 'Avval inson bo‘ling, keyin buyuk inson bo‘ling. Kasbingiz sizni tanitishi mumkin, ammo xulqingiz sizni qadrlatadi.', 'AbduRofe Xayrulloyev'),
+    ('2027-03-05', 'Maqsad', 'Muvaffaqiyatsizlikka uchrash og‘ir, biroq undan ham og‘iri — muvaffaqiyatga erishish uchun sira harakat qilmaslikdir.', 'Teodor Ruzvelt'),
+    ('2027-03-10', 'Yaxshilik', 'Hayotning yagona mazmuni insoniyatga xizmat qilishdir.', 'Lev Tolstoy'),
+    ('2027-03-11', 'Ilm', 'Odamzod naslining ulug‘ligi bilimdan. U aql-idrok tufayli ne-ne tugunlarni yechishga qodir. Uquv-idrok va bilim egasi bo‘lgan har qanday odam sharaflidir.', 'Yusuf Xos Hojib'),
+    ('2027-03-12', 'Tarbiya', 'Muallimning birinchi vazifasi — ilmni sevdirishdir. O‘rgatish esa undan keyingi ishdir.', 'Hasanxon Yahyo Abdulmajid'),
+    ('2027-03-15', 'So‘z', 'Tilga ixtiyorsiz — elga e’tiborsiz.', 'Alisher Navoiy'),
+    ('2027-03-16', 'Do‘stlik', 'Ulamolar suhbatida bo‘l, pok va sof niyatli kishilarga talpin.', 'Amir Temur'),
+    ('2027-03-17', 'Tafakkur', 'Agar temir ishlatilmasa, zanglaydi. Agar suv harakatlanib turmasa, ayniydi. Agar kishi fikrlamasa, aqlda ham shunday holat yuz beradi.', 'Leonardo da Vinchi'),
+    ('2027-03-18', 'Ilm', 'O‘quv qayda bo‘lsa, ulug‘lik bo‘lar; bilim qayda bo‘lsa, buyuklik bo‘lar.', 'Yusuf Xos Hojib'),
+    ('2027-03-19', 'Maqsad', 'Shaxmatda piyoda yo‘lga chiqib, oxirida vazir bo‘ladi.', 'Jaloliddin Rumiy'),
+    ('2027-03-29', 'Odob', 'Hayotdagi eng katta g‘alaba — ko‘p narsaga erishib, insoniyligingizni yo‘qotmaslikdir.', 'AbduRofe Xayrulloyev'),
+    ('2027-03-30', 'Kitob', 'Kitob o‘qimagan odamning fikri tor, dunyoqarashi cheklangan bo‘ladi.', 'Abdulla Oripov'),
+    ('2027-03-31', 'Yaxshilik', 'Haqiqiy kamolot insonning o‘zi bilan birga jamiyatga ham yaxshilik keltirishidadir.', ''),
+    ('2027-04-01', 'Ilm', 'Bilim — insonni yuksaltiruvchi, jaholatdan qutqaruvchi kuchdir.', 'Yusuf Xos Hojib'),
+    ('2027-04-02', 'Tarbiya', 'Ustozlarning duosi har qanday ochilmay turgan eshiklarni ochib yuboradi. Hazrat Navoiy «Xamsa» yozishdan oldin xotifdan shunday ovoz eshitadilar va ustozlari Abdurahmon Jomiyning duolarini olgani boradilar.', ''),
+    ('2027-04-05', 'So‘z', 'Tilga e’tibor — elga e’tibor.', 'O‘zbek xalq maqoli'),
+    ('2027-04-06', 'Maqsad', 'Muammolar aqlli insonlarni chora ko‘rishga, nodonlarni esa tushkunlikka tushishga undaydi.', 'Yuliy Sezar'),
+    ('2027-04-07', 'Ilm', 'Ilm — o‘chmas chiroq, u insonni zulmatdan nurga olib chiqadi.', 'Sharq maqoli'),
+    ('2027-04-08', 'Odob', 'Kuchli inson boshqalarni sindirib emas, ularni ko‘tarib yuksaladi. Birovni kamsitish sizni buyuk qilmaydi, birovga yordam berish sizni ulug‘laytiradi.', 'AbduRofe Xayrulloyev'),
+    ('2027-04-09', 'Ilm', 'Ilm olmoq — igna bilan quduq qazishdek matonat talab qiladigan sharafli ishdir.', 'O‘zbek xalq maqoli'),
+    ('2027-04-12', 'Tarbiya', 'Varrak (shogird) qanchalik baland parvoz qilmasin, kalavaning uchi uchirguvchining (ustozning) qo‘lida bo‘ladi.', ''),
+    ('2027-04-13', 'So‘z', 'Til — millatning ko‘zgusi, ma’naviyatining jonidir.', 'Abdulla Qodiriy'),
+    ('2027-04-14', 'Yaxshilik', 'Yaxshilik istovchi ko‘p, lek ado etguvchi kam,\nIshga kirishganlar bisyor, poyoniga yetguvchi kam.', ''),
+    ('2027-04-15', 'Maqsad', 'Ishning ko‘zini bilgan kishi har qanday mushkulotni yenga oladi.', 'Amir Temur'),
+    ('2027-04-16', 'Ilm', 'Bilagi zo‘r birni yiqar, bilimi zo‘r — mingni.', 'Amir Temur'),
+    ('2027-04-19', 'Kitob', 'Har bir o‘qigan kitobingiz — ruhingizga qo‘shilgan yana bir qanotdir.', 'Muhammad Yusuf'),
+    ('2027-04-20', 'Odob', 'Inson uchun eng katta jasorat — bu o‘zini yenga olishidir.', 'Erazm Rotterdamlik'),
+    ('2027-04-21', 'Vatan', 'Vatan tuprog‘ini sevmoq, uni e’zozlamoq — eng buyuk burchdir.', 'Erkin Vohidov'),
+    ('2027-04-22', 'Tarbiya', 'Ey yigit, qariganda asl haqiqat gavharini topishni istasang, yoshlikda ulug‘lar — ota-ona, ustozlar — izi tuprog‘ini ko‘zingga to‘tiyo qil.', 'Alisher Navoiy'),
+    ('2027-04-23', 'So‘z', 'Ona tilini sevgan kishi o‘z xalqining yuragini sevgan bo‘ladi.', 'G‘afur G‘ulom'),
+    ('2027-04-26', 'Ilm', 'Yozning harorati halaqit bersa,\nKuzning xazoni-yu, qishda qahraton.\nBahor go‘zalligi rom etaversa,\nAytgin-chi, ilmni o‘qiysan qachon?!', 'Ahmad ibn Foris'),
+    ('2027-04-27', 'Maqsad', 'Har bir ishni maslahat va tadbir bilan amalga oshirish lozim.', 'Amir Temur'),
+    ('2027-04-28', 'Vaqt', 'Agar keraksiz narsani sotib olsangiz, tez orada kerakli narsani sotasiz.', 'Uorren Baffet'),
+    ('2027-04-29', 'Yaxshilik', 'Tafakkur — yaxshilik va yomonlikni ko‘rsatuvchi oynadir.', 'Hasan Basriy'),
+    ('2027-04-30', 'Ilm', 'Tafakkursiz o‘rganish — behuda mehnat; o‘rganmasdan tafakkur qilish xatarlidir.', 'Konfutsiy'),
+    ('2027-05-03', 'Do‘stlik', 'Donoga yondoshgil, qoch nodondan san, hatto u xavflidir dono dushmandan.', 'Jaloliddin Rumiy'),
+    ('2027-05-04', 'Tafakkur', 'Qancha no‘noq munajjim toparman deb osmondagi yulduzni,\nG‘aflat bosib, ko‘rmay qolur oyoq ostidagi quduqni.', 'Ziyo Posho'),
+    ('2027-05-05', 'Odob', 'Dono odam hamma narsani o‘zidan talab qiladi, nodon esa boshqalardan.', 'Lev Tolstoy'),
+    ('2027-05-06', 'Tarbiya', 'Uch toifa insonni aslo unutma: seni tarbiyalagan ota-onangni, senga ta’lim bergan ustozingni va boshingga og‘ir ish tushgan vaqtda senga yaxshilik qilgan insonni.', 'Muhammad Xayr Ramazon Yusuf'),
+    ('2027-05-07', 'So‘z', 'Tilimizning sofligini saqlash — milliy o‘zligimizni saqlash demakdir.', 'Cho‘lpon'),
+    ('2027-05-11', 'Maqsad', 'Masalani tushunish — uni yechish sari qo‘yilgan birinchi qadamdir.', 'Muhammad al-Xorazmiy'),
+    ('2027-05-12', 'Ilm', 'O‘rganish hech qachon aqlni charchatmaydi.', 'Leonardo da Vinchi'),
+    ('2027-05-13', 'Kitob', 'Kitobsiz uy — ruhsiz tanaga o‘xshaydi.', 'Tsitseron'),
+    ('2027-05-14', 'Ilm', 'Inson o‘zining butun umri davomida o‘qib-o‘rganishi va kamolotga intilishi shart.', 'Abdulla Qahhor'),
+    ('2027-05-18', 'Yaxshilik', 'Dunyo har qanday insonning ehtiyojlarini qondirish uchun yetarlicha katta, lekin insonning ochko‘zligini qondirish uchun juda kichik.', 'Mahatma Gandi'),
+    ('2027-05-19', 'Odob', 'Kishilardan qanday muomala kutsang, ularga xuddi shunday muomala qilgin.', 'Imom G‘azzoliy'),
+    ('2027-05-20', 'Tarbiya', 'Ota-onangizning ko‘nglini ko‘tarish uchun katta boylik emas, go‘zal xulq kerak. Ularning siz bilan faxrlanishiga sabab bo‘ling — bu eng qimmat yutuqlardan biridir.', 'AbduRofe Xayrulloyev'),
+    ('2027-05-21', 'So‘z', 'O‘z tilini bilmagan odam o‘z otasining ismini unutgan yetim bolaga o‘xshaydi.', 'Abdurauf Fitrat'),
+    ('2027-05-24', 'Maqsad', 'O‘zingiz yoqtirgan narsaga ega bo‘lish uchun, avvalo, yoqtirmagan narsangizga sabr qilishingiz kerak.', 'Imom G‘azzoliy'),
+    ('2027-05-25', 'Ilm', 'Ilm — aqlni, tarbiya — qalbni, mehnat — kelajakni yuksaltiradi.', ''),
+]
+_hik_over: dict = {}        # "YYYY-MM-DD" -> {"text","author","topic"} yoki {"deleted": True}; settings 'hikmat'
+_hik_loaded = [False]
+
+
+async def _hik_load():
+    if _hik_loaded[0]:
+        return
+    row = await db.fetchrow("SELECT value FROM settings WHERE key='hikmat'")
+    _hik_over.clear()
+    if row:
+        try:
+            _hik_over.update(json.loads(row["value"]))
+        except Exception:
+            logging.exception("Kun hikmati tahrirlarini o'qib bo'lmadi")
+    _hik_loaded[0] = True
+
+
+async def _hik_save():
+    await db.execute("INSERT INTO settings(key, value) VALUES('hikmat', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     json.dumps(_hik_over, ensure_ascii=False))
+
+
+def _hik_all() -> dict:
+    """Taqvim + bosh koordinator tahrirlari: sana -> yozuv."""
+    out = {d: {"topic": t, "text": x, "author": a, "edited": False} for d, t, x, a in HIKMAT_CAL}
+    for d, o in _hik_over.items():
+        if o.get("deleted"):
+            out.pop(d, None)
+        else:
+            out[d] = {"topic": o.get("topic") or "", "text": o.get("text") or "", "author": o.get("author") or "", "edited": True}
+    return out
+
+
+def hikmat_for(day: str, allow_future=False) -> dict:
+    """Shu kunning hikmati; dars bo'lmagan kunda (dam olish, ta'til) — oxirgi dars kuniniki."""
+    if not allow_future and day > today():
+        day = today()
+    allm = _hik_all()
+    if not allm:
+        return None
+    days = sorted(allm)
+    pick = day if day in allm else (max((d for d in days if d <= day), default=None) or days[0])
+    i = days.index(pick)
+    lim = None if allow_future else today()
+    nxt = next((d for d in days[i + 1:] if lim is None or d <= lim), None)
+    return {"date": pick, "asked": day, **allm[pick], "n": i + 1, "total": len(days), "exact": pick == day,
+            "prev": days[i - 1] if i else None, "next": nxt, "base": next(({"topic": t, "text": x, "author": a} for d, t, x, a in HIKMAT_CAL if d == pick), None)}
+
+
+async def api_hikmat_get(request: web.Request):
+    await _hik_load()
+    uid = request["user"].id
+    d = request.query.get("d") or today()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
+        raise ApiError("Sana noto‘g‘ri.")
+    h = hikmat_for(d, allow_future=is_director(uid))
+    if h is None:
+        return web.json_response({"none": True, "can_edit": is_director(uid)})
+    if not is_director(uid):
+        h.pop("base", None)
+    return web.json_response({**h, "can_edit": is_director(uid)})
+
+
+async def api_hikmat_save(request: web.Request):
+    """{day, text, author, topic} — saqlash; {day, reset:true} — taqvimdagi asl holiga; {day, delete:true} — shu kunga hikmat yo'q."""
+    _require_director(request)
+    await _hik_load()
+    body = await request.json()
+    day = str(body.get("day") or "")
+    try:
+        datetime.strptime(day, "%Y-%m-%d")
+    except ValueError:
+        raise ApiError("Sanani tanlang.")
+    if body.get("reset"):
+        _hik_over.pop(day, None)
+    elif body.get("delete"):
+        _hik_over[day] = {"deleted": True}
+    else:
+        text = "\n".join(" ".join(ln.split()) for ln in str(body.get("text") or "").strip().splitlines() if ln.strip())[:600]
+        if len(text) < 5:
+            raise ApiError("Hikmat matnini yozing.")
+        _hik_over[day] = {"text": text, "author": " ".join(str(body.get("author") or "").split())[:80],
+                          "topic": " ".join(str(body.get("topic") or "").split())[:30]}
+    await _hik_save()
+    return web.json_response({"ok": True, **(hikmat_for(day, allow_future=True) or {})})
+
+
 # --- Maktab sozlamalari: vazifalar ro'yxati (faqat direktor) ---
 def _require_director(request):
     uid = request["user"].id
@@ -2955,6 +3217,14 @@ async def api_books_add(request: web.Request):
     author = " ".join(str(body.get("author", "")).split())[:80]
     if len(title) < 2:
         raise ApiError("Kitob nomini yozing.")
+    for b in await db.fetch("SELECT title FROM books WHERE child_id=? AND finished IS NULL", child["id"]):
+        if _bk_key(b["title"]) == _bk_key(title):
+            raise ApiError(f"«{b['title']}» allaqachon o‘qilmoqda ro‘yxatida bor.", 409)
+    if not body.get("force"):
+        d_ = await _child_dupes(child["id"], title, author)
+        if d_:
+            x = d_[0]
+            raise ApiError(f"Shunga o‘xshash kitob bor: «{x['title']}» — {'o‘qigan' if x['status'] == 'finished' else 'o‘qilmoqda'}.", 409, {"dupes": d_})
     n = await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE child_id=? AND finished IS NULL", child["id"])
     if n and n["n"] >= 5:
         raise ApiError("Bir vaqtda ko‘pi bilan 5 ta kitob o‘qilyapti deb belgilash mumkin. Avval birini tugating.")
@@ -2962,6 +3232,159 @@ async def api_books_add(request: web.Request):
         "INSERT INTO books(child_id, title, author, started) VALUES(?, ?, ?, ?) RETURNING id, title, author, started, finished",
         child["id"], title, author or None, today())
     return web.json_response(row)
+
+
+# ---------------------------- Kitob nomi/muallifi yozilayotganda tavsiya ----------------------------
+# Manba: Ustoz va maktab tavsiyasi ro'yxatlari + maktabda o'qilayotgan kitoblar. Kirill/lotin, qo'shtirnoq,
+# tutuq belgisi va katta-kichik harf farqi hisobga olinmaydi; 4+ harfda kichik imlo xatosiga ham chidamli.
+_BK_CYR = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюяўқғҳ",
+                   ["a", "b", "v", "g", "d", "e", "yo", "j", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u", "f", "x", "ts", "ch", "sh",
+                    "sh", "", "i", "", "e", "yu", "ya", "o", "q", "g", "h"]))
+
+
+def _bk_key(t) -> str:
+    t = "".join(_BK_CYR.get(ch, ch) for ch in str(t or "").lower())
+    t = re.sub(r"[‘’ʻʼ`´'\"«»“”]", "", t)
+    t = re.sub(r"[^\w\s]", " ", t)
+    return " ".join(t.split())
+
+
+def _bk_match(q: str, k: str) -> int:
+    """0 — mos emas; 3 — boshidan; 2 — so'z boshidan; 1 — ichida yoki kichik imlo xatosi bilan."""
+    if not q or not k:
+        return 0
+    if k.startswith(q):
+        return 3
+    if f" {q}" in f" {k}":
+        return 2
+    if len(q) >= 3 and q in k:
+        return 1
+    if len(q) >= 4:
+        from difflib import SequenceMatcher
+        if any(SequenceMatcher(None, q, w[:len(q) + 1]).ratio() >= 0.8 for w in [k] + k.split()):
+            return 1
+    return 0
+
+
+# --- Bir xil kitobmi (2-botdagi algoritm): imlo xatosiga chidamli; jild/qism raqami farq qilsa — boshqa kitob;
+#     mualliflar aniq boshqa bo'lsa — boshqa kitob. Natija xotirada saqlanadi.
+@functools.lru_cache(maxsize=50000)
+def _bk_key_c(t: str) -> str:
+    return _bk_key(t)
+
+
+@functools.lru_cache(maxsize=100000)
+def _bk_sim(a: str, b: str, aa: str = "", ab: str = "") -> float:
+    from difflib import SequenceMatcher
+    ka, kb = _bk_key_c(a or ""), _bk_key_c(b or "")
+    if not ka or not kb or set(re.findall(r"\d+", ka)) != set(re.findall(r"\d+", kb)):
+        return 0.0
+    if ka == kb:
+        r = 1.0
+    else:
+        sub = min(len(ka), len(kb)) >= 6 and (ka in kb or kb in ka)
+        if 2 * min(len(ka), len(kb)) < 0.86 * (len(ka) + len(kb)) and not sub:
+            return 0.0
+        r = SequenceMatcher(None, ka, kb).ratio()
+        if sub:
+            r = max(r, 0.9)
+    if aa and ab:
+        xa, xb = _bk_key_c(aa), _bk_key_c(ab)
+        if xa and xb and SequenceMatcher(None, xa, xb).ratio() < 0.5 and not (xa in xb or xb in xa):
+            r = min(r, 0.6)
+    return r
+
+
+BK_SAME = 0.86
+
+
+async def _child_dupes(child_id, title, author="") -> list:
+    out = []
+    for b in await db.fetch("SELECT title, author, finished FROM books WHERE child_id=?", child_id):
+        sc = _bk_sim(title, b["title"], author or "", b["author"] or "")
+        if sc >= BK_SAME:
+            out.append({"title": b["title"], "author": b["author"] or "", "status": "finished" if b["finished"] else "reading", "score": round(sc, 2)})
+    return sorted(out, key=lambda x: -x["score"])
+
+
+async def _rec_dupes(title, author="", lst=None, exclude=None) -> list:
+    out = []
+    for r in await db.fetch("SELECT id, list, title, author FROM rec_books"):
+        if exclude and r["id"] == exclude or lst and r["list"] != lst:
+            continue
+        sc = _bk_sim(title, r["title"], author or "", r["author"] or "")
+        if sc >= BK_SAME:
+            out.append({"id": r["id"], "list": r["list"], "list_name": REC_LISTS.get(r["list"], ""), "title": r["title"], "author": r["author"] or "", "score": round(sc, 2)})
+    return sorted(out, key=lambda x: -x["score"])
+
+
+async def api_books_check(request: web.Request):
+    """Yozilayotgan kitob: ?title&author&child_id= — farzandda o'xshashi bormi; ?list= — tavsiya ro'yxatida bormi."""
+    await _rec_reader(request)
+    title = " ".join(str(request.query.get("title") or "").split())
+    author = " ".join(str(request.query.get("author") or "").split())
+    if len(_bk_key(title)) < 3:
+        return web.json_response({"dupes": [], "rec": []})
+    dupes = []
+    if request.query.get("child_id"):
+        try:
+            child = await _own_child(request, request.query.get("child_id"))
+            dupes = await _child_dupes(child["id"], title, author)
+        except ApiError:
+            pass
+    ex = request.query.get("exclude")
+    rec = await _rec_dupes(title, author, request.query.get("list") or None, int(ex) if ex and ex.isdigit() else None)
+    return web.json_response({"dupes": dupes, "rec": rec[:3]})
+
+
+async def api_books_suggest(request: web.Request):
+    """?kind=title|author&q=…&child_id= — nom yoki muallif tavsiyasi."""
+    await _rec_reader(request)
+    kind = request.query.get("kind") or "title"
+    q = _bk_key(request.query.get("q"))
+    if len(q) < 2:
+        return web.json_response({"items": []})
+    rec = await db.fetch("SELECT list, title, author FROM rec_books ORDER BY pos, id")
+    books = await db.fetch("SELECT child_id, title, author FROM books")
+    if kind == "author":
+        cnt: dict = {}
+        for r in list(rec) + list(books):
+            a = " ".join(str(r["author"] or "").split())
+            if not a:
+                continue
+            k = _bk_key(a)
+            x = cnt.setdefault(k, {"author": a, "n": 0, "m": _bk_match(q, k)})
+            x["n"] += 1
+        L = sorted((x for x in cnt.values() if x["m"]), key=lambda x: (-x["m"], -x["n"], x["author"].lower()))
+        return web.json_response({"items": [{"author": x["author"], "n": x["n"]} for x in L[:6]]})
+    shelf: dict = {}
+    if request.query.get("child_id"):
+        try:
+            child = await _own_child(request, request.query.get("child_id"))
+            for b in await db.fetch("SELECT title, finished FROM books WHERE child_id=?", child["id"]):
+                shelf[_bk_key(b["title"])] = "finished" if b["finished"] else "reading"
+        except ApiError:
+            pass
+    by: dict = {}
+    for r in rec:
+        k = _bk_key(r["title"])
+        x = by.setdefault(k, {"title": r["title"], "author": r["author"] or "", "rec": r["list"], "readers": set()})
+        if not x["author"] and r["author"]:
+            x["author"] = r["author"]
+    for b in books:
+        k = _bk_key(b["title"])
+        x = by.setdefault(k, {"title": " ".join(str(b["title"]).split()), "author": b["author"] or "", "rec": None, "readers": set()})
+        x["readers"].add(b["child_id"])
+        if not x["author"] and b["author"]:
+            x["author"] = b["author"]
+    out = []
+    for k, x in by.items():
+        m = _bk_match(q, k)
+        if m:
+            out.append((m, x, k))
+    out.sort(key=lambda t: (-t[0], 0 if t[1]["rec"] == "ustoz" else 1 if t[1]["rec"] else 2, -len(t[1]["readers"]), t[1]["title"].lower()))
+    return web.json_response({"items": [{"title": x["title"], "author": x["author"], "rec": x["rec"], "rec_name": REC_LISTS.get(x["rec"]) if x["rec"] else None,
+                                         "readers": len(x["readers"]), "shelf": shelf.get(k)} for m, x, k in out[:6]]})
 
 
 async def api_books_finish(request: web.Request):
@@ -4240,7 +4663,7 @@ async def api_recbooks_bulk(request: web.Request):
     pos0 = (await db.fetchrow("SELECT COALESCE(MAX(pos), 0) AS m FROM rec_books WHERE list=?", lst))["m"] or 0
     if len(have) >= REC_MAX:
         raise ApiError(f"Bitta ro‘yxatda ko‘pi bilan {REC_MAX} ta kitob bo‘ladi.")
-    added, skipped, bad = 0, [], []
+    added, skipped, bad, similar = 0, [], [], []
     now_s = now_local().strftime("%Y-%m-%d %H:%M")
     for raw in str(body.get("text") or "").splitlines()[:REC_MAX]:
         if not raw.strip():
@@ -4260,6 +4683,9 @@ async def api_recbooks_bulk(request: web.Request):
             continue
         if len(have) >= REC_MAX:
             break
+        sim_ = await _rec_dupes(title, author, lst)
+        if sim_:
+            similar.append({"title": title, "like": sim_[0]["title"]})
         have.add(k)
         pos0 += 1
         await db.execute("INSERT INTO rec_books(list, title, author, age_from, age_to, pos, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
@@ -4267,7 +4693,35 @@ async def api_recbooks_bulk(request: web.Request):
         added += 1
     if not added and not skipped:
         raise ApiError("Kitoblarni yozing: har qatorda bitta kitob.")
-    return web.json_response({"added": added, "skipped": skipped, "bad": bad})
+    return web.json_response({"added": added, "skipped": skipped, "bad": bad, "similar": similar})
+
+
+async def _rec_add_one(request, body):
+    """Bosh koordinator: bitta kitob {list, title, author, age_from, age_to, note, force?}; o'xshashi bo'lsa — 409."""
+    lst = body.get("list")
+    if lst not in REC_LISTS:
+        raise ApiError("Ro‘yxatni tanlang.")
+    title = " ".join(str(body.get("title") or "").split())[:150]
+    if len(title) < 2:
+        raise ApiError("Kitob nomini yozing.")
+    author = " ".join(str(body.get("author") or "").split())[:100]
+    a_from, a_to = _rec_age(body.get("age_from"), "Yoshdan"), _rec_age(body.get("age_to"), "Yoshgacha")
+    if a_from is not None and a_to is not None and a_to < a_from:
+        raise ApiError("«Yoshgacha» «Yoshdan» kichik bo‘lmasin.")
+    if any(_rec_norm(r["title"]) == _rec_norm(title) for r in await db.fetch("SELECT title FROM rec_books WHERE list=?", lst)):
+        raise ApiError("Bu kitob shu ro‘yxatda allaqachon bor.", 409)
+    if not body.get("force"):
+        d_ = await _rec_dupes(title, author, lst)
+        if d_:
+            raise ApiError(f"Ro‘yxatda shunga o‘xshash kitob bor: «{d_[0]['title']}».", 409, {"dupes": d_})
+    n = (await db.fetchrow("SELECT COUNT(*) AS n FROM rec_books WHERE list=?", lst))["n"]
+    if n >= REC_MAX:
+        raise ApiError(f"Bitta ro‘yxatda ko‘pi bilan {REC_MAX} ta kitob bo‘ladi.")
+    pos = ((await db.fetchrow("SELECT COALESCE(MAX(pos), 0) AS m FROM rec_books WHERE list=?", lst))["m"] or 0) + 1
+    await db.execute("INSERT INTO rec_books(list, title, author, age_from, age_to, note, pos, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     lst, title, author or None, a_from, a_to, str(body.get("note") or "").strip()[:300] or None, pos, request["user"].id,
+                     now_local().strftime("%Y-%m-%d %H:%M"))
+    return web.json_response({"ok": True, "added": 1})
 
 
 async def api_recbooks_save(request: web.Request):
@@ -4280,6 +4734,8 @@ async def api_recbooks_save(request: web.Request):
             raise ApiError("Ro‘yxatni tanlang.")
         await db.execute("DELETE FROM rec_books WHERE list=?", body["clear"])
         return web.json_response({"ok": True})
+    if not body.get("id"):
+        return await _rec_add_one(request, body)
     rid = _int(body.get("id"), "kitob")
     r = await db.fetchrow("SELECT * FROM rec_books WHERE id=?", rid)
     if not r:
@@ -6829,6 +7285,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/app", page_app)
     app.router.add_get("/health", page_health)
     app.router.add_get("/api/me", api_me)
+    app.router.add_get("/api/hikmat", api_hikmat_get)
+    app.router.add_post("/api/hikmat", api_hikmat_save)
     app.router.add_get("/api/report", api_get_report)
     app.router.add_post("/api/report", api_post_report)
     app.router.add_get("/api/month", api_month)
@@ -6840,6 +7298,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/rank", api_rank)
     app.router.add_get("/api/books", api_books_get)
     app.router.add_post("/api/books", api_books_add)
+    app.router.add_get("/api/books/suggest", api_books_suggest)
     app.router.add_post("/api/books/{book_id}/finish", api_books_finish)
     app.router.add_delete("/api/books/{book_id}", api_books_delete)
     app.router.add_get("/api/homework", api_homework_get)
@@ -6900,6 +7359,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/recbooks", api_recbooks_get)
     app.router.add_post("/api/recbooks/bulk", api_recbooks_bulk)
     app.router.add_post("/api/recbooks/save", api_recbooks_save)
+    app.router.add_get("/api/books/check", api_books_check)
     app.router.add_post("/api/essays", api_essays_save)
     app.router.add_get("/api/child/profile", api_child_profile)
     app.router.add_get("/api/signals", api_signals)
