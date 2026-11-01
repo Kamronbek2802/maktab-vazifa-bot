@@ -19,6 +19,7 @@ Ishga tushirish:
 import asyncio
 import calendar
 import hashlib
+import hmac
 import html
 import json
 import math
@@ -311,6 +312,9 @@ CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS user_profile (user_id BIGINT PRIMARY KEY, name TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS rec_comments (id INTEGER PRIMARY KEY, rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, name TEXT, text TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS book_summary (book_id INTEGER PRIMARY KEY, text TEXT NOT NULL, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS quizzes (id INTEGER PRIMARY KEY, book_title TEXT NOT NULL, book_author TEXT, title TEXT, age_from INTEGER, created_by BIGINT, author_name TEXT, created_at TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS quiz_questions (id INTEGER PRIMARY KEY, quiz_id INTEGER NOT NULL, pos INTEGER NOT NULL, kind TEXT NOT NULL, prompt TEXT NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS quiz_attempts (id INTEGER PRIMARY KEY, quiz_id INTEGER NOT NULL, user_id BIGINT NOT NULL, child_id INTEGER, name TEXT, score INTEGER NOT NULL, total INTEGER NOT NULL, perfect INTEGER NOT NULL DEFAULT 0, answers TEXT, created_at TEXT NOT NULL, cert_sent INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS contests (id INTEGER PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, target INTEGER NOT NULL, note TEXT, created_by BIGINT, created_at TEXT, stopped_at TEXT);
 CREATE TABLE IF NOT EXISTS contests (id INTEGER PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, goal INTEGER, status TEXT NOT NULL DEFAULT 'active', created_by BIGINT, created_at TEXT, finished_at TEXT);
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
@@ -361,6 +365,9 @@ CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS user_profile (user_id BIGINT PRIMARY KEY, name TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS rec_comments (id SERIAL PRIMARY KEY, rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, name TEXT, text TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS book_summary (book_id INTEGER PRIMARY KEY, text TEXT NOT NULL, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS quizzes (id SERIAL PRIMARY KEY, book_title TEXT NOT NULL, book_author TEXT, title TEXT, age_from INTEGER, created_by BIGINT, author_name TEXT, created_at TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS quiz_questions (id SERIAL PRIMARY KEY, quiz_id INTEGER NOT NULL, pos INTEGER NOT NULL, kind TEXT NOT NULL, prompt TEXT NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS quiz_attempts (id SERIAL PRIMARY KEY, quiz_id INTEGER NOT NULL, user_id BIGINT NOT NULL, child_id INTEGER, name TEXT, score INTEGER NOT NULL, total INTEGER NOT NULL, perfect INTEGER NOT NULL DEFAULT 0, answers TEXT, created_at TEXT NOT NULL, cert_sent INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS contests (id SERIAL PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, target INTEGER NOT NULL, note TEXT, created_by BIGINT, created_at TEXT, stopped_at TEXT);
 CREATE TABLE IF NOT EXISTS contests (id SERIAL PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, goal INTEGER, status TEXT NOT NULL DEFAULT 'active', created_by BIGINT, created_at TEXT, finished_at TEXT);
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
@@ -1984,7 +1991,7 @@ async def api_get_report(request: web.Request):
     return web.json_response(out)
 
 
-BOOK_LOCK_MIN = 60           # yetib kelgan bet kiritilgach, ota-ona shuncha daqiqa ichida o'zgartira oladi; keyin — faqat koordinator
+BOOK_LOCK_MIN = 10           # yetib kelgan bet kiritilgach, ota-ona shuncha daqiqa ichida o'zgartira oladi; keyin — faqat koordinator
 
 
 async def _book_state(cid: int, day: str) -> list:
@@ -2066,11 +2073,11 @@ async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool, 
             if n:
                 want[bid] = n
     if want is not None:
-        if not admin:                                 # 1 soatdan keyin — faqat koordinator
+        if not admin:                                 # 10 daqiqadan keyin — faqat koordinator
             for bid, x in state.items():
                 if x["locked"] and want.get(bid, 0) != logged.get(bid, 0):
                     raise ApiError(f"«{x['title']}» uchun bugun {x['reached']}-betga yetgani yozilgan. "
-                                   f"{BOOK_LOCK_MIN // 60} soatdan keyin o‘zgartirib bo‘lmaydi — sinf koordinatoriga murojaat qiling.",
+                                   f"{BOOK_LOCK_MIN} daqiqadan keyin o‘zgartirib bo‘lmaydi — sinf koordinatoriga murojaat qiling.",
                                    403, {"locked": bid})
         rep["pages"] = sum(want.values()) or None
     pages = rep["pages"] or 0
@@ -3477,6 +3484,29 @@ async def child_pace(child_id: int) -> float:
     return round((r["s"] or 0) / 14, 1)
 
 
+def _all_forecast(reading: list, pace: float):
+    """O'qilayotgan barcha kitoblar bo'yicha umumiy bashorat: jami qolgan bet, shu sur'atda hammasi qachon tugaydi."""
+    L = [x for x in reading if x.get("pages")]
+    if not L:
+        return None
+    left = sum(x.get("left") or 0 for x in L)
+    t = now_local().date()
+    dues = [x["due"] for x in L if x.get("due")]
+    out = {"books": len(L), "left": left, "pace": pace, "last_due": max(dues) if dues else None, "no_pages": len(reading) - len(L)}
+    if pace and left:
+        out["eta"] = (t + timedelta(days=math.ceil(left / pace))).isoformat()
+        out["days"] = math.ceil(left / pace)
+        if dues:
+            out["on_track"] = out["eta"] <= max(dues)
+    if dues and left:
+        dl = (datetime.strptime(max(dues), "%Y-%m-%d").date() - t).days + 1
+        if dl > 0:
+            out["need_per_day"] = math.ceil(left / dl)
+    late = [x["title"] for x in L if x.get("on_track") is False]
+    out["late"] = late
+    return out
+
+
 def book_out(b: dict, pace: float = 0) -> dict:
     """Javondagi kitob: progress, muddat, kuniga kerakli bet, shu sur'atda tugash sanasi."""
     t = now_local().date()
@@ -3524,7 +3554,7 @@ async def api_books_get(request: web.Request):
         x["summary"], x["quotes"] = summ.get(x["id"], ""), qs.get(x["id"], [])
         if x["id"] in tst:                                   # bugungi holat: kun boshidagi bet, bugun yetgan bet, qulf
             t_ = tst[x["id"]]
-            x["base"], x["reached"], x["read"], x["locked"] = t_["base"], t_["reached"], t_["read"], t_["locked"] or deadline_passed()
+            x["base"], x["reached"], x["read"], x["locked"] = t_["base"], t_["reached"], t_["read"], t_["locked"]
     done = sorted([x for x in out if x["status"] == "done"], key=lambda x: x["finished"] or "", reverse=True)
     return web.json_response({
         "reading": [x for x in out if x["status"] == "reading"],
@@ -3532,7 +3562,7 @@ async def api_books_get(request: web.Request):
         "finished": done,
         "finished_year": sum(1 for x in done if (x["finished"] or "") >= sy),
         "pages_year": sum(x["pages"] or 0 for x in done if (x["finished"] or "") >= sy),
-        "pace": pace, "statuses": BOOK_ST,
+        "pace": pace, "statuses": BOOK_ST, "forecast_all": _all_forecast([x for x in out if x["status"] == "reading"], pace),
     })
 
 
@@ -3752,7 +3782,7 @@ async def api_books_edit(request: web.Request):
     cur = _bk_pages(body["current"], "Joriy bet") if body.get("current") not in (None, "") else book["current"]
     if (cur or 0) != (book["current"] or 0) and bk_status(book) != "want" and not (bk_status(book) == "done" and body.get("status") == "reading"):
         raise ApiError("Joriy betni «Qaysi betga yetdi?» orqali yozing: u oldingi betdan katta bo‘lishi kerak, "
-                       "1 soatdan keyin esa faqat sinf koordinatori o‘zgartiradi.")
+                       "10 daqiqadan keyin esa faqat sinf koordinatori o‘zgartiradi.")
     if pages and cur and cur > pages:
         raise ApiError("Joriy bet kitob betlaridan oshmasin.")
     due = book["due"]
@@ -5258,13 +5288,11 @@ async def api_book_notes(request: web.Request):
 
 async def api_book_reached(request: web.Request):
     """Kitob javonidagi «Qaysi betga yetdi?» — «Bugun» bilan bir xil qoida: bugungi yozuvga tushadi,
-    oldingi betdan katta bo'lishi shart, 1 soatdan keyin va muddat (20:00) o'tgach — faqat koordinator. {page, pages?}"""
+    oldingi betdan katta bo'lishi shart, 10 daqiqadan keyin — faqat koordinator. {page, pages?}"""
     b = await _book_owned(request, request.match_info["book_id"])
     body = await request.json()
     child = await db.get_child_any(b["child_id"])
-    day = today()
-    if deadline_passed():
-        raise ApiError(f"Bugungi muddat soat {DEADLINE_HOUR}:00 da tugadi. Betni sinf koordinatori tuzatadi.", 403)
+    day = today()                                   # soat 20:00 dan keyin ham kiritish mumkin
     if bk_status(b) != "reading":
         raise ApiError("Bu kitob hozir o‘qilmayapti.")
     st = {x["id"]: x for x in await _book_state(b["child_id"], day)}
@@ -5642,6 +5670,274 @@ async def api_contest_save(request: web.Request):
                      title, d0.isoformat(), d1.isoformat(), target, str(body.get("note") or "").strip()[:300] or None,
                      request["user"].id, now_local().strftime("%Y-%m-%d %H:%M"))
     return await api_contest_get(request)
+
+
+# ---------------------------- 🧩 Kitoblardan testlar: koordinator/bosh koordinator kiritadi, hamma ishlaydi ----------------------------
+QUIZ_KINDS = {"single": "Bitta to‘g‘ri javob", "multi": "Bir nechta to‘g‘ri javob", "tf": "To‘g‘ri yoki noto‘g‘ri",
+              "text": "Qisqa yozma javob", "blank": "Bo‘sh joyni to‘ldirish", "number": "Raqamli javob",
+              "order": "Tartib bilan joylashtirish", "match": "Juftlash"}
+QUIZ_CERT_SEND = False        # botdan sertifikat yuborish — xabar matni tasdiqlangach yoqiladi
+QUIZ_MAX_Q = 60
+
+
+def _qnorm(t) -> str:
+    t = str(t or "").lower().replace("ʻ", "‘").replace("'", "‘").replace("`", "‘").replace("’", "‘").replace("ʼ", "‘")
+    t = re.sub(r"[«»\"“”.,!?;:()\-–—]", " ", t)
+    return " ".join(t.split())
+
+
+async def _can_quiz(uid: int) -> bool:
+    return is_director(uid) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
+
+
+def _quiz_q_clean(q: dict) -> dict:
+    """Muharrir yuborgan savolni tekshiradi: {kind, prompt, ...}."""
+    kind = q.get("kind")
+    if kind not in QUIZ_KINDS:
+        raise ApiError("Savol turi noto‘g‘ri.")
+    prompt = " ".join(str(q.get("prompt") or "").split())[:500]
+    if len(prompt) < 3:
+        raise ApiError("Savol matnini yozing.")
+    lst = lambda k, n=2: [" ".join(str(x).split())[:200] for x in (q.get(k) or []) if str(x).strip()][:10]
+    d: dict = {}
+    if kind in ("single", "multi"):
+        opts = lst("options")
+        if len(opts) < 2:
+            raise ApiError(f"«{prompt[:40]}»: kamida 2 ta variant yozing.")
+        cor = sorted({int(i) for i in (q.get("correct") or []) if str(i).lstrip("-").isdigit() and 0 <= int(i) < len(opts)})
+        if not cor:
+            raise ApiError(f"«{prompt[:40]}»: to‘g‘ri javobni belgilang.")
+        if kind == "single" and len(cor) != 1:
+            raise ApiError(f"«{prompt[:40]}»: bitta to‘g‘ri javob tanlang.")
+        d = {"options": opts, "correct": cor}
+    elif kind == "tf":
+        d = {"correct": bool(q.get("correct"))}
+    elif kind in ("text", "blank"):
+        ans = lst("answers")
+        if not ans:
+            raise ApiError(f"«{prompt[:40]}»: to‘g‘ri javobni yozing (bir nechta bo‘lishi mumkin).")
+        if kind == "blank" and "___" not in prompt:
+            raise ApiError(f"«{prompt[:40]}»: gapda bo‘sh joyni ___ (uchta pastki chiziq) bilan belgilang.")
+        d = {"answers": ans}
+    elif kind == "number":
+        try:
+            d = {"answer": float(str(q.get("answer")).replace(",", "."))}
+        except ValueError:
+            raise ApiError(f"«{prompt[:40]}»: to‘g‘ri javob — raqam.")
+    elif kind == "order":
+        items = lst("items")
+        if len(items) < 3:
+            raise ApiError(f"«{prompt[:40]}»: kamida 3 ta bandni to‘g‘ri tartibda yozing.")
+        d = {"items": items}
+    elif kind == "match":
+        pairs = [[" ".join(str(a).split())[:120], " ".join(str(b).split())[:120]] for a, b in (q.get("pairs") or []) if str(a).strip() and str(b).strip()][:8]
+        if len(pairs) < 2:
+            raise ApiError(f"«{prompt[:40]}»: kamida 2 ta juftlik yozing.")
+        d = {"pairs": pairs}
+    return {"kind": kind, "prompt": prompt, "data": d}
+
+
+def _quiz_check(q: dict, ans) -> bool:
+    d, k = q["data"], q["kind"]
+    try:
+        if k == "single":
+            return int(ans) in d["correct"]
+        if k == "multi":
+            return sorted({int(x) for x in (ans or [])}) == d["correct"]
+        if k == "tf":
+            return ans is not None and bool(ans) == d["correct"]
+        if k in ("text", "blank"):
+            return _qnorm(ans) in {_qnorm(a) for a in d["answers"]} and bool(_qnorm(ans))
+        if k == "number":
+            return abs(float(str(ans).replace(",", ".")) - d["answer"]) < 1e-6
+        if k == "order":
+            return [int(i) for i in ans] == list(range(len(d["items"])))
+        if k == "match":
+            return [int(i) for i in ans] == list(range(len(d["pairs"])))
+    except (TypeError, ValueError):
+        return False
+    return False
+
+
+def _quiz_public(q: dict, rnd) -> dict:
+    """Ishlovchiga: javoblarsiz; variantlar aralashtirilgan (id — asl tartib raqami)."""
+    d, k = q["data"], q["kind"]
+    out = {"id": q["id"], "kind": k, "kind_name": QUIZ_KINDS[k], "prompt": q["prompt"]}
+    if k in ("single", "multi"):
+        o = list(enumerate(d["options"])); rnd.shuffle(o)
+        out["options"] = [{"id": i, "text": t} for i, t in o]
+    elif k == "order":
+        o = list(enumerate(d["items"])); rnd.shuffle(o)
+        if [i for i, _ in o] == list(range(len(o))):
+            o = o[1:] + o[:1]
+        out["items"] = [{"id": i, "text": t} for i, t in o]
+    elif k == "match":
+        out["left"] = [a for a, _ in d["pairs"]]
+        r = list(enumerate(b for _, b in d["pairs"])); rnd.shuffle(r)
+        out["right"] = [{"id": i, "text": t} for i, t in r]
+    return out
+
+
+async def _quiz_rows(qid: int) -> list:
+    return [{"id": r["id"], "kind": r["kind"], "prompt": r["prompt"], "data": json.loads(r["data"])}
+            for r in await db.fetch("SELECT * FROM quiz_questions WHERE quiz_id=? ORDER BY pos, id", qid)]
+
+
+def _cert_token(aid: int) -> str:
+    return hmac.new(BOT_TOKEN.encode(), f"quizcert:{aid}".encode(), hashlib.sha256).hexdigest()[:20]
+
+
+async def api_quizzes(request: web.Request):
+    """Testlar ro'yxati: ?child_id — farzand natijalari bilan."""
+    uid = await _rec_reader(request)
+    cid = (await _own_child(request, request.query.get("child_id")))["id"] if request.query.get("child_id") else None
+    can = await _can_quiz(uid)
+    cnt = {r["quiz_id"]: r["n"] for r in await db.fetch("SELECT quiz_id, COUNT(*) AS n FROM quiz_questions GROUP BY quiz_id")}
+    st = {r["quiz_id"]: r for r in await db.fetch("SELECT quiz_id, COUNT(*) AS n, SUM(perfect) AS p FROM quiz_attempts GROUP BY quiz_id")}
+    mine: dict = {}
+    for a in await db.fetch("SELECT quiz_id, score, total, perfect, id FROM quiz_attempts WHERE " + ("child_id=?" if cid else "user_id=? AND child_id IS NULL")
+                            + " ORDER BY score DESC, id DESC", cid or uid):
+        mine.setdefault(a["quiz_id"], a)
+    items = []
+    for q in await db.fetch("SELECT * FROM quizzes ORDER BY id DESC"):
+        m = mine.get(q["id"])
+        items.append({"id": q["id"], "book_title": q["book_title"], "book_author": q["book_author"] or "", "title": q["title"] or "",
+                      "age_from": q["age_from"], "questions": cnt.get(q["id"], 0), "author": q["author_name"] or "",
+                      "attempts": (st.get(q["id"]) or {}).get("n") or 0, "perfect": (st.get(q["id"]) or {}).get("p") or 0,
+                      "best": {"score": m["score"], "total": m["total"], "perfect": bool(m["perfect"]), "attempt": m["id"]} if m else None,
+                      "can_edit": is_director(uid) or (can and q["created_by"] == uid)})
+    return web.json_response({"items": items, "can_create": can, "kinds": QUIZ_KINDS})
+
+
+async def api_quiz_get(request: web.Request):
+    """Ishlash uchun (javoblarsiz) yoki ?edit=1 — muharrir uchun to'liq."""
+    uid = await _rec_reader(request)
+    q = await db.fetchrow("SELECT * FROM quizzes WHERE id=?", _int(request.match_info["quiz_id"], "test"))
+    if not q:
+        raise ApiError("Test topilmadi.", 404)
+    rows = await _quiz_rows(q["id"])
+    head = {"id": q["id"], "book_title": q["book_title"], "book_author": q["book_author"] or "", "title": q["title"] or "", "age_from": q["age_from"]}
+    if request.query.get("edit"):
+        if not (is_director(uid) or (await _can_quiz(uid) and q["created_by"] == uid)):
+            raise ApiError("Testni faqat uni kiritgan koordinator yoki bosh koordinator tahrirlaydi.", 403)
+        res = await db.fetch("SELECT name, score, total, perfect, created_at FROM quiz_attempts WHERE quiz_id=? ORDER BY id DESC LIMIT 100", q["id"])
+        return web.json_response({**head, "questions": [{"kind": r["kind"], "prompt": r["prompt"], **r["data"]} for r in rows],
+                                  "results": [dict(r) for r in res]})
+    import random as _r
+    rnd = _r.Random()
+    qs = [_quiz_public(r, rnd) for r in rows]
+    return web.json_response({**head, "questions": qs})
+
+
+async def api_quiz_save(request: web.Request):
+    """Koordinator / bosh koordinator: {id?, book_title, book_author, title, age_from, questions:[...]} | {id, delete:true}."""
+    user = request["user"]
+    if not await _can_quiz(user.id):
+        raise ApiError("Testni faqat koordinatorlar va bosh koordinator kiritadi.", 403)
+    body = await request.json()
+    old = None
+    if body.get("id"):
+        old = await db.fetchrow("SELECT * FROM quizzes WHERE id=?", _int(body["id"], "test"))
+        if not old:
+            raise ApiError("Test topilmadi.", 404)
+        if not (is_director(user.id) or old["created_by"] == user.id):
+            raise ApiError("Bu testni boshqa koordinator kiritgan.", 403)
+        if body.get("delete"):
+            await audit(request, "quiz_delete", "quiz", old["id"], old["book_title"], None, {"before": dict(old)})
+            await db.execute("DELETE FROM quiz_questions WHERE quiz_id=?", old["id"])
+            await db.execute("DELETE FROM quizzes WHERE id=?", old["id"])
+            return web.json_response({"ok": True})
+    bt = " ".join(str(body.get("book_title") or "").split())[:150]
+    if len(bt) < 2:
+        raise ApiError("Kitob nomini yozing.")
+    qs = body.get("questions") or []
+    if not isinstance(qs, list) or not qs:
+        raise ApiError("Kamida bitta savol qo‘shing.")
+    if len(qs) > QUIZ_MAX_Q:
+        raise ApiError(f"Bitta testda ko‘pi bilan {QUIZ_MAX_Q} ta savol.")
+    clean = [_quiz_q_clean(q if isinstance(q, dict) else {}) for q in qs]
+    age = _rec_age(body.get("age_from"), "Yoshdan")
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    ba, tt = " ".join(str(body.get("book_author") or "").split())[:100] or None, " ".join(str(body.get("title") or "").split())[:120] or None
+    await remember_user(user)
+    if old:
+        qid = old["id"]
+        await db.execute("UPDATE quizzes SET book_title=?, book_author=?, title=?, age_from=?, updated_at=? WHERE id=?", bt, ba, tt, age, now_s, qid)
+        await db.execute("DELETE FROM quiz_questions WHERE quiz_id=?", qid)
+    else:
+        qid = (await db.insert_returning("INSERT INTO quizzes(book_title, book_author, title, age_from, created_by, author_name, created_at, updated_at) "
+                                         "VALUES(?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", bt, ba, tt, age, user.id, uname(user)[:60], now_s, now_s))["id"]
+    for i, q in enumerate(clean):
+        await db.execute("INSERT INTO quiz_questions(quiz_id, pos, kind, prompt, data) VALUES(?, ?, ?, ?, ?)", qid, i, q["kind"], q["prompt"], json.dumps(q["data"], ensure_ascii=False))
+    return web.json_response({"ok": True, "id": qid})
+
+
+async def api_quiz_submit(request: web.Request):
+    """{child_id?, answers: {savol_id: javob}} — natija; hammasi to'g'ri bo'lsa — sertifikat."""
+    uid = await _rec_reader(request)
+    user = request["user"]
+    q = await db.fetchrow("SELECT * FROM quizzes WHERE id=?", _int(request.match_info["quiz_id"], "test"))
+    if not q:
+        raise ApiError("Test topilmadi.", 404)
+    body = await request.json()
+    child = await _own_child(request, body.get("child_id")) if body.get("child_id") else None
+    ans = body.get("answers") if isinstance(body.get("answers"), dict) else {}
+    rows = await _quiz_rows(q["id"])
+    if not rows:
+        raise ApiError("Testda savol yo‘q.")
+    ok = {r["id"]: _quiz_check(r, ans.get(str(r["id"]))) for r in rows}
+    score = sum(ok.values())
+    perfect = score == len(rows)
+    name = child["name"] if child else uname(user)
+    row = await db.insert_returning("INSERT INTO quiz_attempts(quiz_id, user_id, child_id, name, score, total, perfect, answers, created_at) "
+                                    "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", q["id"], uid, child["id"] if child else None, name[:80],
+                                    score, len(rows), 1 if perfect else 0, json.dumps(ans, ensure_ascii=False)[:20000], now_local().strftime("%Y-%m-%d %H:%M"))
+    aid = row["id"]
+    return web.json_response({"score": score, "total": len(rows), "perfect": perfect, "wrong": [i for i, v in ok.items() if not v],
+                              "attempt": aid, "cert": f"/quiz-cert/{aid}/{_cert_token(aid)}.png" if perfect else None,
+                              "can_send": QUIZ_CERT_SEND and perfect})
+
+
+async def _quiz_cert_png(aid: int) -> tuple:
+    a = await db.fetchrow("SELECT * FROM quiz_attempts WHERE id=? AND perfect=1", aid)
+    if not a:
+        raise ApiError("Sertifikat topilmadi.", 404)
+    q = await db.fetchrow("SELECT * FROM quizzes WHERE id=?", a["quiz_id"])
+    await ensure_fonts()
+    title = f"«{q['book_title'] if q else 'Kitob'}» — test sertifikati"
+    detail = f"{(q['book_author'] + '  ·  ') if q and q['book_author'] else ''}{a['total']} ta savolning barchasiga to‘g‘ri javob"
+    d = datetime.strptime(a["created_at"][:10], "%Y-%m-%d")
+    png = await asyncio.to_thread(render_certificate, a["name"] or "", title, detail,
+                                  "Kitobni chuqur o‘qib, barcha savollarga to‘g‘ri javob bergani uchun", d.strftime("%d.%m.%Y"))
+    return a, q, png
+
+
+async def page_quiz_cert(request: web.Request):
+    """Sertifikat rasmi (imzolangan havola — Telegram ichida yuklab olish uchun)."""
+    aid = _int(request.match_info["aid"], "sertifikat")
+    if not hmac.compare_digest(request.match_info["tok"], _cert_token(aid)):
+        raise web.HTTPNotFound()
+    try:
+        _, _, png = await _quiz_cert_png(aid)
+    except ApiError:
+        raise web.HTTPNotFound()
+    return web.Response(body=png, content_type="image/png", headers={"Content-Disposition": f'inline; filename="sertifikat_{aid}.png"',
+                                                                     "Cache-Control": "private, max-age=86400"})
+
+
+async def api_quiz_cert_send(request: web.Request):
+    """Bot sertifikatni shaxsiy chatga yuboradi (matn tasdiqlangach yoqiladi)."""
+    if not QUIZ_CERT_SEND:
+        raise ApiError("Hozircha sertifikatni ilovadan yuklab oling.", 403)
+    from aiogram.types import BufferedInputFile
+    uid = await _rec_reader(request)
+    a, q, png = await _quiz_cert_png(_int(request.match_info["aid"], "sertifikat"))
+    if a["user_id"] != uid:
+        raise ApiError("Bu sertifikat sizniki emas.", 403)
+    await request.app["bot"].send_photo(uid, BufferedInputFile(png, filename=f"sertifikat_{a['id']}.png"),
+                                        caption=signed(f"🏆 <b>{esc(a['name'])}</b> — «{esc(q['book_title'])}» kitobi bo‘yicha test sertifikati!\nTabriklaymiz! 👏"))
+    await db.execute("UPDATE quiz_attempts SET cert_sent=1 WHERE id=?", a["id"])
+    return web.json_response({"ok": True})
 
 
 async def api_reader(request: web.Request):
@@ -7865,7 +8161,7 @@ async def api_nudge(request: web.Request):
 AUDIT_RESTORE_DAYS = 30
 AUDIT_KEEP_DAYS = 120
 AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "report_edit": "Kunlik natija tuzatildi", "grade_edit": "Haftalik baho o‘zgardi",
-               "contest_delete": "Musobaqa o‘chirildi", "recbook_delete": "Tavsiya kitobi o‘chirildi", "recbook_edit": "Tavsiya kitobi tahrirlandi", "recbook_clear": "Tavsiya ro‘yxati tozalandi",
+               "contest_delete": "Musobaqa o‘chirildi", "quiz_delete": "Kitob testi o‘chirildi", "recbook_delete": "Tavsiya kitobi o‘chirildi", "recbook_edit": "Tavsiya kitobi tahrirlandi", "recbook_clear": "Tavsiya ro‘yxati tozalandi",
                "hikmat_edit": "Kun hikmati o‘zgardi", "restore": "Tiklandi"}
 AUDIT_RESTORABLE = {"child_delete", "report_edit", "grade_edit", "recbook_delete", "recbook_edit", "recbook_clear", "hikmat_edit"}
 
@@ -8833,6 +9129,12 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/books/{book_id}/verify", api_book_verify)
     app.router.add_post("/api/spotcheck", api_spot_check)
     app.router.add_get("/api/contest", api_contest_get)
+    app.router.add_get("/api/quizzes", api_quizzes)
+    app.router.add_get("/api/quiz/{quiz_id}", api_quiz_get)
+    app.router.add_post("/api/quiz", api_quiz_save)
+    app.router.add_post("/api/quiz/{quiz_id}/submit", api_quiz_submit)
+    app.router.add_post("/api/quiz/cert/{aid}/send", api_quiz_cert_send)
+    app.router.add_get("/quiz-cert/{aid}/{tok}.png", page_quiz_cert)
     app.router.add_post("/api/contest", api_contest_save)
     app.router.add_get("/api/contests", api_contests_get)
     app.router.add_post("/api/contests", api_contests_save)
