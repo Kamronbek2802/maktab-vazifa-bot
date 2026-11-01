@@ -268,7 +268,8 @@ nav button{font-size:11px}nav button i{font-size:19px}
 .chips.srt{margin:0 0 8px}.chips.srt button{padding:4px 9px;font-size:12px}
 .hkm{background:linear-gradient(160deg,color-mix(in srgb,var(--both) 10%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--both) 30%,transparent)}
 .hkt{margin:6px 0 4px;font:500 15.5px/1.5 var(--display);letter-spacing:-.005em}.hks{margin:0;font-size:12.5px;color:var(--ink-3)}.hka{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
-.srch{margin:0 0 10px}.item.ct .callb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;text-decoration:none;font-size:17px;flex:none}
+.srch{margin:0 0 10px}
+.list > .item{content-visibility:auto;contain-intrinsic-size:auto 66px}.item.ct .callb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;text-decoration:none;font-size:17px;flex:none}
 a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center}
 .stars{display:flex;gap:4px;font-size:28px;color:#E3A008}.stars button{color:inherit;line-height:1}.strs{color:#E3A008;font-size:12px;letter-spacing:-1px}
 .quote{position:relative;background:var(--sheet);border:1px solid var(--line);border-left:3px solid var(--both);border-radius:10px;padding:8px 30px 8px 10px;font-size:13.5px;margin-bottom:6px;font-style:italic}
@@ -930,11 +931,11 @@ async function renderBooks(){
       <button class="btn" id="lOne" style="width:100%;margin-bottom:10px">＋ Kitob qo‘shish</button>`}
       ${sortBar(lst)}
       ${lst === "ustoz" && lib.ustoz_home ? `<div class="chips"><button data-lh="0" aria-pressed="${!S.libHome}">Hammasi ${L0.length}</button><button data-lh="1" aria-pressed="${!!S.libHome}">🏠 Kutubxonamizda bor ${lib.ustoz_home}</button></div>` : ""}
-      ${L.length ? `<div class="list">${L.map((x, i) => { const w = x.who || {}; const mine = w[String(S.spUser)];
+      ${L.length ? `<div class="list">${L.slice(0, (S.libLim || {})[lst] || 60).map((x, i) => { const w = x.who || {}; const mine = w[String(S.spUser)];
         return `<div class="item"><span class="recn">${i + 1}</span><div class="body"><div class="t">${esc(x.title)}</div>
           <div class="meta">${x.author ? esc(x.author) : ""}${x.pages ? `<span>${x.pages} bet</span>` : ""}${x.place ? `<span>📍 ${esc(x.place)}</span>` : ""}${x.home ? `<span class="tag home">🏠 uyda bor${x.home_place ? ` · ${esc(x.home_place)}` : ""}</span>` : ""}${x.ustoz ? `<span class="tag ust">${USTOZ_AV} Ustoz tavsiyasi</span>` : ""}${lst === "home" && x.by ? `<span>kiritdi: ${esc(nameOf(x.by))}${x.created ? ` · ${fmtD(x.created)}` : ""}</span>` : ""}${Object.entries(w).map(([u, s]) => `<span class="tag ${who(+u)}">${esc(label(+u))}: ${st[s] || s}</span>`).join("")}</div></div>
           ${ed && !mine ? `<div style="display:flex;flex-direction:column;gap:4px"><button class="btn ghost sm" data-lw="${x.id}">＋ O‘qimoqchi</button><button class="btn ghost sm" data-lr="${x.id}">📗 O‘qigan</button></div>` : ""}
-          ${x.can_edit ? `<button data-le="${x.id}" style="padding:6px" aria-label="Tahrirlash">✏️</button>` : ""}${x.can_del !== false ? `<button data-ld="${x.id}" style="color:var(--ink-3);padding:6px" aria-label="O‘chirish">✕</button>` : ""}</div>`; }).join("")}</div>`
+          ${x.can_edit ? `<button data-le="${x.id}" style="padding:6px" aria-label="Tahrirlash">✏️</button>` : ""}${x.can_del !== false ? `<button data-ld="${x.id}" style="color:var(--ink-3);padding:6px" aria-label="O‘chirish">✕</button>` : ""}</div>`; }).join("")}</div>${L.length > ((S.libLim || {})[lst] || 60) ? `<button class="btn ghost" data-lmore="${lst}" style="width:100%;margin-top:8px">Yana ${L.length - ((S.libLim || {})[lst] || 60)} ta kitobni ko‘rsatish</button>` : ""}`
         : `<div class="empty"><b>Ro‘yxat bo‘sh</b>Pastdan bir yo‘la kiriting.</div>`}
       <details class="card" ${L.length ? "" : "open"}><summary style="font-weight:600;cursor:pointer">＋ Ro‘yxat bilan kiritish</summary>
         <p class="note" style="margin:6px 0">Har qatorda bitta kitob: <i>Nomi — Muallif (320 bet)</i>. Raqamlar o‘zi olib tashlanadi, bor kitob qayta qo‘shilmaydi.</p>
@@ -980,6 +981,7 @@ async function renderBooks(){
   document.querySelectorAll("[data-lr]").forEach(b => b.onclick = async () => { try { await api("/fapi/library", { id:+b.dataset.lr, read:true, user:S.spUser }); haptic("medium"); toast("«O‘qilgan»ga qo‘shildi"); render(); } catch(e){ toast(e.message); } });
   document.querySelectorAll("[data-ld]").forEach(b => b.onclick = async () => { if (await confirmBox("Ro‘yxatdan o‘chirilsinmi?")) { await api("/fapi/library", { id:+b.dataset.ld, delete:true }); render(); } });
   document.querySelectorAll("[data-lh]").forEach(b => b.onclick = () => { S.libHome = b.dataset.lh === "1"; haptic(); render(); });
+  document.querySelectorAll("[data-lmore]").forEach(b => b.onclick = () => { S.libLim = S.libLim || {}; S.libLim[b.dataset.lmore] = 100000; const y = window.scrollY; haptic(); render().then(() => window.scrollTo(0, y)); });
   document.querySelectorAll("[data-le]").forEach(b => b.onclick = () => { const x = [...lib.ustoz, ...lib.home].find(y => y.id === +b.dataset.le); libForm(x, lib.ustoz.includes(x) ? "ustoz" : "home"); });
   const lo = $("#lOne"); if (lo) lo.onclick = () => libForm(null, "home");
   const lou = $("#lOneU"); if (lou) lou.onclick = () => libForm(null, "ustoz");
@@ -1395,7 +1397,7 @@ function openSettings(){
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <div class="two" style="margin-top:10px"><button class="btn ghost" id="xBk">🗄 Zaxira (Excel)</button><button class="btn ghost" id="xAud">🕓 O‘zgarishlar tarixi</button></div>
-    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 22 · 01.11.2026</p>
+    <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 23 · 01.11.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xAud").onclick = openAudit;
