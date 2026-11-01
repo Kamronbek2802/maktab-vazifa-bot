@@ -3489,8 +3489,12 @@ async def api_books_get(request: web.Request):
     pace = await child_pace(child["id"])
     out = [book_out(r, pace) for r in rows]
     summ, qs = await _book_notes([r["id"] for r in rows])
+    tst = {x["id"]: x for x in await _book_state(child["id"], today())}
     for x in out:
         x["summary"], x["quotes"] = summ.get(x["id"], ""), qs.get(x["id"], [])
+        if x["id"] in tst:                                   # bugungi holat: kun boshidagi bet, bugun yetgan bet, qulf
+            t_ = tst[x["id"]]
+            x["base"], x["reached"], x["read"], x["locked"] = t_["base"], t_["reached"], t_["read"], t_["locked"] or deadline_passed()
     done = sorted([x for x in out if x["status"] == "done"], key=lambda x: x["finished"] or "", reverse=True)
     return web.json_response({
         "reading": [x for x in out if x["status"] == "reading"],
@@ -3709,9 +3713,9 @@ async def api_books_edit(request: web.Request):
     author = " ".join(str(body.get("author", book["author"] or "")).split())[:80]
     pages = _bk_pages(body["pages"]) if "pages" in body else book["pages"]
     cur = _bk_pages(body["current"], "Joriy bet") if body.get("current") not in (None, "") else book["current"]
-    if (cur or 0) < (book["current"] or 0) and not (bk_status(book) == "done" and body.get("status") == "reading"):
-        raise ApiError(f"Joriy betni kamaytirib bo‘lmaydi: oldin {book['current']}-betga yetgan. "
-                       "Xato kiritilgan bo‘lsa — sinf koordinatoriga murojaat qiling.")
+    if (cur or 0) != (book["current"] or 0) and bk_status(book) != "want" and not (bk_status(book) == "done" and body.get("status") == "reading"):
+        raise ApiError("Joriy betni «Qaysi betga yetdi?» orqali yozing: u oldingi betdan katta bo‘lishi kerak, "
+                       "1 soatdan keyin esa faqat sinf koordinatori o‘zgartiradi.")
     if pages and cur and cur > pages:
         raise ApiError("Joriy bet kitob betlaridan oshmasin.")
     due = book["due"]
@@ -5185,6 +5189,33 @@ async def api_book_notes(request: web.Request):
         await db.execute("DELETE FROM book_quotes WHERE id=? AND book_id=?", _int(body["delete_quote"], "iqtibos"), b["id"])
     summ, qs = await _book_notes([b["id"]])
     return web.json_response({"summary": summ.get(b["id"], ""), "quotes": qs.get(b["id"], [])})
+
+
+async def api_book_reached(request: web.Request):
+    """Kitob javonidagi «Qaysi betga yetdi?» — «Bugun» bilan bir xil qoida: bugungi yozuvga tushadi,
+    oldingi betdan katta bo'lishi shart, 1 soatdan keyin va muddat (20:00) o'tgach — faqat koordinator. {page, pages?}"""
+    b = await _book_owned(request, request.match_info["book_id"])
+    body = await request.json()
+    child = await db.get_child_any(b["child_id"])
+    day = today()
+    if deadline_passed():
+        raise ApiError(f"Bugungi muddat soat {DEADLINE_HOUR}:00 da tugadi. Betni sinf koordinatori tuzatadi.", 403)
+    if bk_status(b) != "reading":
+        raise ApiError("Bu kitob hozir o‘qilmayapti.")
+    st = {x["id"]: x for x in await _book_state(b["child_id"], day)}
+    br = {str(k): (x["reached"] or 0) for k, x in st.items()}
+    br[str(b["id"])] = body.get("page")
+    rep = await db.get_report(child["id"], day)
+    finished = await _book_day(child, day, rep, {"book_reached": br, "book_totals": {str(b["id"]): body.get("pages")} if body.get("pages") else None}, False)
+    if rep.get("submitted_at"):
+        try:
+            rep = await publish_report(request.app["bot"], child, day, rep, allow_new=False)    # guruhdagi xabar ham yangilanadi
+        except Exception:
+            logging.exception("Javondan bet: guruh xabarini yangilab bo'lmadi")
+    await db.save_report(child["id"], day, rep)
+    nb = await db.fetchrow("SELECT * FROM books WHERE id=?", b["id"])
+    return web.json_response({"book": book_out(nb), "pages_today": rep["pages"], "task_done": bool(BOOK_TASK_INDEX is not None and rep["tasks"][BOOK_TASK_INDEX]),
+                              "finished_now": bool(finished)})
 
 
 async def api_reader(request: web.Request):
@@ -8361,6 +8392,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/recbooks/{rec_id}/comments", api_rec_comments)
     app.router.add_post("/api/recbooks/{rec_id}/comments", api_rec_comments)
     app.router.add_post("/api/books/{book_id}/notes", api_book_notes)
+    app.router.add_post("/api/books/{book_id}/reached", api_book_reached)
     app.router.add_get("/api/books/check", api_books_check)
     app.router.add_post("/api/nudge", api_nudge)
     app.router.add_get("/api/audit", api_audit_get)
