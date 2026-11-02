@@ -336,6 +336,7 @@ label.tg input:checked{background:var(--ok)}label.tg input:checked::after{left:2
 @keyframes spGlow{to{opacity:.55}}
 @keyframes spUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){ #splash *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important} #splash .glow{opacity:.55!important} }
+.buyi{border-left:3px solid var(--bp)}.tag.over{background:color-mix(in srgb,var(--bad) 12%,var(--card));color:var(--bad)}.buyh .big2{margin:2px 0}.tag.buyt{background:none;font-size:15px;padding:6px}
 </style>
 </head>
 <body>
@@ -987,11 +988,13 @@ function pager(lst, total){
 async function renderBooks(){
   S.spUser = S.spUser || defPerson();
   S.bkTab = S.bkTab || "reading";
-  const [d, lib, fx] = await Promise.all([api(`/fapi/spirit?user=${S.spUser}`), api("/fapi/library"),
-    fixedCard(S.spUser, true, { filter: x => x.key === "book", noManage:true })]);
+  const [d, lib, fx, buy] = await Promise.all([api(`/fapi/spirit?user=${S.spUser}`), api("/fapi/library"),
+    fixedCard(S.spUser, true, { filter: x => x.key === "book", noManage:true }), api("/fapi/bookbuy").catch(() => null)]);
   const ed = d.can_edit, B = d.books;
   const TABS_ = [["reading", `📖 O‘qilmoqda ${B.reading.length}`], ["want", `📝 O‘qimoqchi ${B.want.length}`], ["done", `📗 O‘qilgan ${B.done.length}`],
-    ["ustoz", `${USTOZ_AV} Ustoz tavsiyasi ${lib.ustoz.length}`], ["home", `🏠 Oila kutubxonasi ${lib.home.length}`]];
+    ["ustoz", `${USTOZ_AV} Ustoz tavsiyasi ${lib.ustoz.length}`], ["home", `🏠 Oila kutubxonasi ${lib.home.length}`], ...(buy ? [["buy", `🛒 Sotib olish ${buy.items.length}`]] : [])];
+  const bkK = t => String(t || "").toLowerCase().replace(/[‘’'ʻʼ`´"«»“”]/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  const inBuy = new Set(buy ? buy.items.map(x => bkK(x.title)) : []);
   /* tartiblash: ro'yxat bo'yicha tanlov saqlanadi */
   S.bkSort = S.bkSort || ls.get("oila_bksort") || {};
   const SORTS = { newest:"⬇ Yangi", oldest:"⬆ Eski", title:"A–Ya", author:"Muallif", pages:"Bet", pos:"Ro‘yxat tartibi", progress:"Jarayon", finished:"Tugatilgan sana", rating:"Baho" };
@@ -1027,6 +1030,7 @@ async function renderBooks(){
         return `<div class="item"><span class="recn">${pgOff(lst, L.length) + i + 1}</span><div class="body"><div class="t">${esc(x.title)}</div>
           <div class="meta">${x.author ? esc(x.author) : ""}${x.pages ? `<span>${x.pages} bet</span>` : ""}${x.place ? `<span>📍 ${esc(x.place)}</span>` : ""}${x.home ? `<span class="tag home">🏠 uyda bor${x.home_place ? ` · ${esc(x.home_place)}` : ""}</span>` : ""}${x.ustoz ? `<span class="tag ust">${USTOZ_AV} Ustoz tavsiyasi</span>` : ""}${lst === "home" && x.by ? `<span>kiritdi: ${esc(nameOf(x.by))}${x.created ? ` · ${fmtD(x.created)}` : ""}</span>` : ""}${Object.entries(w).map(([u, s]) => `<span class="tag ${who(+u)}">${esc(label(+u))}: ${st[s] || s}</span>`).join("")}</div></div>
           ${ed && !mine ? `<div style="display:flex;flex-direction:column;gap:4px"><button class="btn ghost sm" data-lw="${x.id}">＋ O‘qimoqchi</button><button class="btn ghost sm" data-lr="${x.id}">📗 O‘qigan</button></div>` : ""}
+          ${buy && lst === "ustoz" && !x.home ? (inBuy.has(bkK(x.title)) ? `<span class="tag buyt" title="Sotib olish ro‘yxatida">🛒</span>` : `<button data-lbuy="${x.id}" style="padding:6px" aria-label="Sotib olish ro‘yxatiga">🛒</button>`) : ""}
           ${x.can_edit ? `<button data-le="${x.id}" style="padding:6px" aria-label="Tahrirlash">✏️</button>` : ""}${x.can_del !== false ? `<button data-ld="${x.id}" style="color:var(--ink-3);padding:6px" aria-label="O‘chirish">✕</button>` : ""}</div>`; }).join("")}</div>${pager(lst, L.length)}`
         : `<div class="empty"><b>Ro‘yxat bo‘sh</b>Pastdan bir yo‘la kiriting.</div>`}
       <details class="card" ${L.length ? "" : "open"}><summary style="font-weight:600;cursor:pointer">＋ Ro‘yxat bilan kiritish</summary>
@@ -1040,6 +1044,7 @@ async function renderBooks(){
         ${ed ? `<button class="btn ghost sm" data-bstart="${b.id}">Boshlash</button><button data-bedw="${b.id}" aria-label="Tahrirlash" style="padding:6px">✏️</button><button data-bdel="${b.id}" aria-label="O‘chirish" style="color:var(--ink-3);padding:6px">✕</button>` : ""}</div>`).join("")}</div>` : `<div class="empty"><b>Ro‘yxat bo‘sh</b>«Ustoz tavsiyasi» yoki «Oila kutubxonasi»dan qo‘shing.</div>`)
     : S.bkTab === "done" ? (B.done.length ? sortBar("done") + `<div class="list">${sorted("done", B.done).map(b => `<button class="item done" data-bn="${b.id}" style="width:100%;text-align:left"><div class="chk">✓</div><div class="body"><div class="t" style="text-decoration:none">${esc(b.title)}${b.rating ? ` <span class="strs">${"★".repeat(b.rating)}</span>` : ""}${b.has_notes ? " 📝" : ""}</div>
         <div class="meta">${b.author ? esc(b.author) + " · " : ""}${b.pages ? b.pages + " bet · " : ""}${fmtD(b.finished)}</div></div><em class="nx">›</em></button>`).join("")}</div><p class="note">Kitobni bosing — baho, xulosa va iqtiboslar.</p>` : `<div class="empty"><b>Hali o‘qib tugatilgan kitob yo‘q</b></div>`)
+    : S.bkTab === "buy" && buy ? buyView(buy)
     : libList(S.bkTab);
   $("#app").innerHTML = header("Kitobxonlik", S.spUser === S.me.id ? "Kitoblarim, Ustoz tavsiyasi va oila kutubxonasi" : `${esc(nameOf(S.spUser))}ning kitoblari`) + `
     ${personChips(S.spUser, "spu")}
@@ -1079,7 +1084,115 @@ async function renderBooks(){
   const lo = $("#lOne"); if (lo) lo.onclick = () => libForm(null, "home");
   const lou = $("#lOneU"); if (lou) lou.onclick = () => libForm(null, "ustoz");
   const la = $("#lAdd"); if (la) la.onclick = async () => { try { const r = await api("/fapi/library", { list:la.dataset.list, text:$("#lT").value }); toast(`${r.added} ta qo‘shildi${r.skipped ? `, ${r.skipped} tasi bor edi` : ""}`); render(); } catch(e){ toast(e.message); } };
+  document.querySelectorAll("[data-lbuy]").forEach(b => b.onclick = async () => { try { await api("/fapi/bookbuy", { from_lib:+b.dataset.lbuy }); haptic("medium"); toast("🛒 Sotib olish ro‘yxatiga qo‘shildi"); render(); } catch(e){ toast(e.message); } });
+  if (S.bkTab === "buy" && buy) { bindBuy(buy); if (buy.can_edit) fab("＋ Kitob", () => buyForm(null, buy)); return; }
   if (ed) fab("＋ Kitob", () => openBook(null, "new"));
+}
+/* ---------- 🛒 Sotib olmoqchi bo'lgan kitoblar: narx, kim uchun, muhimligi; «Sotib oldim» → kutubxona, xarajat, «O‘qimoqchi» ---------- */
+const BUY_P = { 1:["🔴", "Albatta kerak"], 2:["🟡", "Kerak"], 3:["⚪", "Keyinroq"] };
+function buyView(d){
+  const st = d.stats;
+  S.buyF = S.buyF || "all";
+  const F = { all:() => true, must:x => x.prio === 1, ...Object.fromEntries(S.members.map(m => [`u${m.id}`, x => x.for_id === m.id])), fam:x => x.for_id == null }[S.buyF] || (() => true);
+  const L = d.items.filter(F);
+  const sw = { want:"📝 o‘qimoqchi", reading:"📖 o‘qiyapti", done:"📗 o‘qigan" };
+  const row = x => `<div class="item buyi" style="--bp:${x.prio === 1 ? "var(--bad)" : x.prio === 2 ? "#E0A92B" : "var(--ink-3)"}"><div class="body"><div class="t">${BUY_P[x.prio][0]} ${esc(x.title)}</div>
+      <div class="meta">${x.author ? esc(x.author) : ""}${x.price ? `<span><b>${som(x.price)}</b></span>` : ""}<span>👤 ${x.for_id ? esc(nameOf(x.for_id)) : "Oila uchun"}</span>${x.shop ? `<span>🏪 ${esc(x.shop)}</span>` : ""}
+        ${x.ustoz ? `<span class="tag ust">${USTOZ_AV} Ustoz tavsiyasi</span>` : ""}${x.home ? `<span class="tag over">🏠 uyda bor${x.home_place ? ` · ${esc(x.home_place)}` : ""}</span>` : ""}
+        ${Object.entries(x.who || {}).map(([u, s_]) => `<span class="tag ${who(+u)}">${esc(label(+u))}: ${sw[s_] || s_}</span>`).join("")}</div>
+      ${x.note ? `<div class="note" style="margin:4px 0 0">${esc(x.note)}</div>` : ""}</div>
+    ${d.can_edit ? `<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button class="btn sm" data-bb="${x.id}">✅ Sotib oldim</button><span style="display:flex;gap:2px"><button data-be="${x.id}" style="padding:6px" aria-label="Tahrirlash">✏️</button><button data-bx="${x.id}" style="color:var(--ink-3);padding:6px" aria-label="O‘chirish">✕</button></span></div>` : ""}</div>`;
+  return `<div class="card hero buyh"><span class="cap">🛒 Sotib olmoqchi bo‘lgan kitoblar</span>
+      <div class="big2">${st.count} ta kitob</div>
+      <div class="kpis k3" style="margin:8px 0 0"><div class="kpi"><b>${st.sum ? nf(st.sum) : "—"}</b><span>so‘m taxminan${st.no_price ? ` · ${st.no_price} tasi narxsiz` : ""}</span></div>
+        <div class="kpi"><b style="color:${st.must ? "var(--bad)" : "inherit"}">${st.must}</b><span>albatta kerak${st.must_sum ? ` · ${nf(st.must_sum)}` : ""}</span></div>
+        <div class="kpi"><b>${st.bought_month}</b><span>shu oy olindi${st.spent_month ? ` · ${nf(st.spent_month)}` : ""}</span></div></div>
+      ${st.at_home ? `<p class="note" style="margin:8px 0 0;color:var(--bad)">⚠️ ${st.at_home} ta kitob oila kutubxonasida allaqachon bor — tekshirib ko‘ring.</p>` : ""}
+      ${d.items.length ? `<div class="acts" style="margin-top:8px"><button class="btn ghost" id="byCopy">📋 Ro‘yxatni nusxalash</button></div>` : ""}</div>
+    ${d.items.length ? `<div class="chips"><button data-bf="all" aria-pressed="${S.buyF === "all"}">Hammasi ${d.items.length}</button><button data-bf="must" aria-pressed="${S.buyF === "must"}">🔴 Albatta ${st.must}</button>
+      ${S.members.map(m => { const n = d.items.filter(x => x.for_id === m.id).length; return n ? `<button data-bf="u${m.id}" aria-pressed="${S.buyF === `u${m.id}`}">👤 ${esc(m.name)} ${n}</button>` : ""; }).join("")}
+      ${d.items.some(x => x.for_id == null) ? `<button data-bf="fam" aria-pressed="${S.buyF === "fam"}">🏡 Oila ${d.items.filter(x => x.for_id == null).length}</button>` : ""}</div>` : ""}
+    ${L.length ? `<div class="list">${L.map(row).join("")}</div>` : `<div class="empty"><b>${d.items.length ? "Bu filtrda kitob yo‘q" : "Ro‘yxat bo‘sh"}</b>${d.items.length ? "" : "Do‘konga borganda nimani olish kerakligini shu yerga yozib boring: «＋ Kitob»."}</div>`}
+    ${d.suggest.length && d.can_edit ? `<div class="card"><b>${USTOZ_AV} Ustoz tavsiyasidan — uyda yo‘q</b><p class="note" style="margin:2px 0 6px">Hali hech kim o‘qimagan va kutubxonada yo‘q kitoblar. 🛒 — ro‘yxatga qo‘shish.</p>
+      ${d.suggest.map(x => `<div class="ixr"><span>${esc(x.title)}${x.author ? ` <small class="note">${esc(x.author)}</small>` : ""}</span><button class="btn ghost sm" data-bs="${x.lib_id}" style="flex:none;width:auto;padding:6px 10px">🛒 Qo‘shish</button></div>`).join("")}</div>` : ""}
+    ${d.bought.length ? `<details class="card"><summary style="font-weight:600;cursor:pointer">✅ Sotib olinganlar <small class="note">${d.bought.length}</small></summary>
+      ${d.bought.map(x => `<div class="ixr"><span>${esc(x.title)}<small class="note"> · ${fmtD(x.bought_at)}${x.bought_by ? ` · ${esc(nameOf(x.bought_by))}` : ""}</small></span><b>${x.paid ? nf(x.paid) : "—"}</b>${d.can_edit ? `<button data-bu="${x.id}" style="color:var(--ink-3);padding:4px 6px" aria-label="Bekor qilish">↩</button>` : ""}</div>`).join("")}</details>` : ""}
+    ${d.can_edit ? `<details class="card" ${d.items.length ? "" : "open"}><summary style="font-weight:600;cursor:pointer">＋ Ro‘yxat bilan kiritish</summary>
+      <p class="note" style="margin:6px 0">Har qatorda bitta kitob: <i>Nomi — Muallif — 45 000 so‘m</i>. Muallif va narx ixtiyoriy, ro‘yxatda bori qayta qo‘shilmaydi.</p>
+      <textarea id="byT" rows="5" placeholder="Boburnoma — Zahiriddin Muhammad Bobur — 85 000 so‘m&#10;Shum bola — G‘afur G‘ulom&#10;Alkimyogar"></textarea>
+      <div class="acts"><button class="btn" id="byAdd">Qo‘shish</button></div></details>` : ""}
+    <p class="note">«✅ Sotib oldim» — kitob oila kutubxonasiga qo‘shiladi, xohlasangiz xarajatlarga («📚 Kitoblar») va «O‘qimoqchi» ro‘yxatingizga ham yoziladi.</p>`;
+}
+function bindBuy(d){
+  document.querySelectorAll("[data-bf]").forEach(b => b.onclick = () => { S.buyF = b.dataset.bf; haptic(); render(); });
+  document.querySelectorAll("[data-be]").forEach(b => b.onclick = () => buyForm(d.items.find(x => x.id === +b.dataset.be), d));
+  document.querySelectorAll("[data-bx]").forEach(b => b.onclick = async () => { if (await confirmBox("Ro‘yxatdan o‘chirilsinmi?")) { try { await api("/fapi/bookbuy", { id:+b.dataset.bx, delete:true }); toast("O‘chirildi"); render(); } catch(e){ toast(e.message); } } });
+  document.querySelectorAll("[data-bb]").forEach(b => b.onclick = () => buyDone(d.items.find(x => x.id === +b.dataset.bb)));
+  document.querySelectorAll("[data-bu]").forEach(b => b.onclick = async () => { if (await confirmBox("«Sotib olindi» bekor qilinsinmi? Kutubxonaga va xarajatlarga yozilgani ham o‘chadi.")) { try { await api("/fapi/bookbuy", { id:+b.dataset.bu, unbuy:true }); toast("Ro‘yxatga qaytarildi"); render(); } catch(e){ toast(e.message); } } });
+  document.querySelectorAll("[data-bs]").forEach(b => b.onclick = async () => { try { await api("/fapi/bookbuy", { from_lib:+b.dataset.bs }); haptic("medium"); toast("🛒 Ro‘yxatga qo‘shildi"); render(); } catch(e){ toast(e.message); } });
+  const cp = $("#byCopy"); if (cp) cp.onclick = async () => {
+    const txt = `📚 Sotib olinadigan kitoblar (${d.items.length} ta)\n` + d.items.map((x, i) => `${i + 1}. ${x.title}${x.author ? ` — ${x.author}` : ""}${x.price ? ` — ${nf(x.price)} so‘m` : ""}${x.prio === 1 ? " ❗" : ""}`).join("\n")
+      + (d.stats.sum ? `\n\nJami taxminan: ${nf(d.stats.sum)} so‘m` : "");
+    try { await navigator.clipboard.writeText(txt); toast("Ro‘yxat nusxalandi — Telegramga joylashingiz mumkin"); } catch(e){ sheet(`<h3>📋 Ro‘yxat<button data-close aria-label="Yopish">✕</button></h3><textarea rows="10" readonly>${esc(txt)}</textarea>`); }
+  };
+  const ba = $("#byAdd"); if (ba) ba.onclick = async () => { try { const r = await api("/fapi/bookbuy", { text:$("#byT").value }); toast(`${r.added} ta qo‘shildi${r.skipped ? `, ${r.skipped} tasi ro‘yxatda bor edi` : ""}`); render(); } catch(e){ toast(e.message); } };
+}
+function buyForm(x, d){
+  const st = { prio:x ? x.prio : 2, for_id:x ? x.for_id : null };
+  const el = sheet(`<h3>${x ? "✏️ Kitobni o‘zgartirish" : "🛒 Sotib olish ro‘yxatiga"}<button data-close aria-label="Yopish">✕</button></h3>
+    <input id="byTi" maxlength="150" placeholder="Kitob nomi" value="${esc(x ? x.title : "")}" autocomplete="off"><div id="byS"></div>
+    <div class="two"><div><span class="lbl">Muallif</span><input id="byA" maxlength="100" placeholder="ixtiyoriy" value="${esc(x ? x.author : "")}"></div>
+      <div><span class="lbl">Narxi (taxminan)</span><input id="byP" inputmode="numeric" maxlength="12" placeholder="so‘m" value="${x && x.price ? nf(x.price) : ""}"></div></div>
+    <span class="lbl">Muhimligi</span><div class="seg">${[1, 2, 3].map(p => `<button data-byp="${p}" aria-pressed="${st.prio === p}">${BUY_P[p][0]} ${BUY_P[p][1]}</button>`).join("")}</div>
+    <span class="lbl">Kim uchun</span><div class="seg"><button data-byf="" aria-pressed="${st.for_id == null}">🏡 Oila</button>${S.members.map(m => `<button data-byf="${m.id}" aria-pressed="${st.for_id === m.id}">${esc(m.name)}</button>`).join("")}</div>
+    <span class="lbl">Qayerdan olish mumkin</span><input id="bySh" maxlength="80" placeholder="masalan: kitob do‘koni, internet do‘kon (ixtiyoriy)" value="${esc(x ? x.shop : "")}">
+    <span class="lbl">Izoh</span><input id="byN" maxlength="300" placeholder="masalan: qattiq muqovali nashri (ixtiyoriy)" value="${esc(x ? x.note : "")}">
+    <div class="acts"><button class="btn" id="bySv">${x ? "Saqlash" : "Qo‘shish"}</button></div>`);
+  const t = $("#byTi"), a = $("#byA"), box = $("#byS");
+  const run = async () => {
+    const q = t.value.trim(); if (q.length < 2) { box.innerHTML = ""; return; }
+    let r; try { r = await api(`/fapi/library/check?list=home&title=${encodeURIComponent(q)}&author=${encodeURIComponent(a.value)}`); } catch(e){ return; }
+    if (t.value.trim() !== q) return;
+    box.innerHTML = (r.dupes.length ? `<div class="dupw">🏠 <b>Oila kutubxonasida bor:</b> ${r.dupes.map(y => `«${esc(y.title)}»${y.place ? ` · 📍 ${esc(y.place)}` : ""}`).join("; ")}</div>` : "")
+      + (r.suggest.length ? `<div class="sugg">${r.suggest.map((y, i) => `<button data-sg="${i}"><b>${esc(y.title)}</b>${y.author ? ` — ${esc(y.author)}` : ""} <small>· ${esc(y.src)}</small></button>`).join("")}</div>` : "");
+    box.querySelectorAll("[data-sg]").forEach(b => b.onclick = () => { const y = r.suggest[+b.dataset.sg]; t.value = y.title; if (y.author) a.value = y.author; box.innerHTML = ""; haptic(); run(); });
+  };
+  const deb = () => { clearTimeout(t._t); t._t = setTimeout(run, 250); };
+  t.addEventListener("input", deb); a.addEventListener("input", deb);
+  suggestFor(a, "author");
+  const pr = $("#byP"); pr.oninput = () => { const v = pr.value.replace(/\D/g, ""); pr.value = v ? nf(+v) : ""; };
+  el.querySelectorAll("[data-byp]").forEach(b => b.onclick = () => { st.prio = +b.dataset.byp; el.querySelectorAll("[data-byp]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
+  el.querySelectorAll("[data-byf]").forEach(b => b.onclick = () => { st.for_id = b.dataset.byf ? +b.dataset.byf : null; el.querySelectorAll("[data-byf]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
+  if (!x) setTimeout(() => t.focus(), 250); else run();
+  $("#bySv").onclick = async (force) => {
+    const body = { title:t.value, author:a.value, price:pr.value, prio:st.prio, for_id:st.for_id, shop:$("#bySh").value, note:$("#byN").value, force:force === true };
+    try { await api("/fapi/bookbuy", x ? { id:x.id, ...body } : body); closeSheet(); haptic("medium"); toast(x ? "Saqlandi" : "🛒 Ro‘yxatga qo‘shildi"); render(); }
+    catch(e){ if (e.status === 409 && await confirmBox(e.message + " Baribir qo‘shilsinmi?")) $("#bySv").onclick(true); else toast(e.message); }
+  };
+}
+function buyDone(x){
+  if (!x) return;
+  const fam = S.members.some(m => m.id === S.me.id);
+  const st = { cat:"ehtiyoj", method:"naqd" };
+  const el = sheet(`<h3>✅ «${esc(x.title)}» sotib olindi<button data-close aria-label="Yopish">✕</button></h3>
+    <span class="lbl" style="margin-top:0">Qancha to‘landi?</span><input id="bdP" inputmode="numeric" maxlength="12" placeholder="so‘m (ixtiyoriy)" value="${x.price ? nf(x.price) : ""}">
+    <label class="both" style="margin-top:10px"><input type="checkbox" id="bdH" ${x.home ? "" : "checked"}> 🏠 Oila kutubxonasiga qo‘shilsin${x.home ? " (allaqachon bor)" : ""}</label>
+    <div id="bdHw" style="${x.home ? "display:none" : ""}"><span class="lbl">Qayerga qo‘yildi</span><input id="bdL" maxlength="60" placeholder="masalan: zal, 2-javon (ixtiyoriy)"></div>
+    <label class="both" style="margin-top:8px"><input type="checkbox" id="bdE" ${x.price ? "checked" : ""}> 💰 Xarajatlarga yozilsin (📚 Kitoblar)</label>
+    <div id="bdEw" style="${x.price ? "" : "display:none"}"><div class="seg" style="margin-top:6px">${[["zarur","Zarur"],["ehtiyoj","Ehtiyoj"],["xohish","Xohish"]].map(([k, l]) => `<button data-bdc="${k}" aria-pressed="${st.cat === k}">${l}</button>`).join("")}</div>
+      <div class="seg" style="margin-top:6px">${[["naqd","💵 Naqd"],["karta","💳 Karta"]].map(([k, l]) => `<button data-bdm="${k}" aria-pressed="${st.method === k}">${l}</button>`).join("")}</div></div>
+    ${fam ? `<label class="both" style="margin-top:8px"><input type="checkbox" id="bdW" ${x.for_id === S.me.id && !(x.who || {})[String(S.me.id)] ? "checked" : ""}> 📝 «O‘qimoqchi» ro‘yxatimga qo‘shilsin</label>` : ""}
+    <div class="acts"><button class="btn" id="bdS">✅ Tasdiqlash</button></div>`);
+  const pr = $("#bdP"); pr.oninput = () => { const v = pr.value.replace(/\D/g, ""); pr.value = v ? nf(+v) : ""; if (v && !$("#bdE").checked) { $("#bdE").checked = true; $("#bdEw").style.display = ""; } };
+  $("#bdH").onchange = () => { $("#bdHw").style.display = $("#bdH").checked ? "" : "none"; };
+  $("#bdE").onchange = () => { $("#bdEw").style.display = $("#bdE").checked ? "" : "none"; };
+  el.querySelectorAll("[data-bdc]").forEach(b => b.onclick = () => { st.cat = b.dataset.bdc; el.querySelectorAll("[data-bdc]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
+  el.querySelectorAll("[data-bdm]").forEach(b => b.onclick = () => { st.method = b.dataset.bdm; el.querySelectorAll("[data-bdm]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
+  $("#bdS").onclick = async () => {
+    try { const r = await api("/fapi/bookbuy", { id:x.id, buy:true, paid:pr.value, to_home:$("#bdH").checked, place:$("#bdL").value, to_expense:$("#bdE").checked && !!pr.value,
+        category:st.cat, method:st.method, want:!!($("#bdW") && $("#bdW").checked) });
+      closeSheet(); haptic("medium"); toast(`📚 Muborak bo‘lsin!${r.home ? " Kutubxonaga qo‘shildi." : ""}${r.expense ? " Xarajat yozildi." : ""}`); render(); } catch(e){ toast(e.message); }
+  };
 }
 function dueHint(pages, cur, due){
   if (!pages || !due) return "";
@@ -2696,6 +2809,27 @@ function demo(path, b){
   if (p === "/fapi/suggest") { const k = q.get("kind"), t = (q.get("q") || "").toLowerCase();
     const pool = { author:["Abdulla Qodiriy", "Hamdam", "Jeyms Klir", "Brayan Treysi", "Imom G‘azzoliy", "Zahiriddin Muhammad Bobur", "Cho‘lpon"], source:["Onam", "Milliy taom", "Oilaviy", "Qaynonam"], spec:["«Shifo» klinikasi", "Sergeli avtoservis"], place:["zal, 1-javon", "2-javon"] }[k] || [];
     return w({ items:pool.filter(x => x.toLowerCase().includes(t)).map((x, i) => ({ value:x, n:i === 0 ? 3 : 1 })) }); }
+  if (p === "/fapi/bookbuy") { const k = t => String(t || "").toLowerCase().replace(/[‘’'ʻ`]/g, "");
+    D.buy = D.buy || [{ id:901, title:"Boburnoma", author:"Zahiriddin Muhammad Bobur", price:85000, for_id:null, prio:1, shop:"Kitob olami", note:"qattiq muqovali", status:"want", created:D.today },
+      { id:902, title:"Shum bola", author:"G‘afur G‘ulom", price:38000, for_id:D.members[1] ? D.members[1].id : null, prio:2, shop:"", note:"", status:"want", created:D.today },
+      { id:903, title:"Ikki eshik orasi", author:"O‘tkir Hoshimov", price:null, for_id:D.me, prio:3, shop:"", note:"", status:"want", created:D.today },
+      { id:904, title:"Mehrobdan chayon", author:"Abdulla Qodiriy", price:52000, for_id:null, prio:2, status:"bought", bought_at:D.today, bought_by:D.me, paid:50000 }];
+    const H = new Set(D.lib.home.map(x => k(x.title))), U = new Set(D.lib.ustoz.map(x => k(x.title)));
+    if (b) { const x = D.buy.find(y => y.id === b.id);
+      if (b.delete) D.buy = D.buy.filter(y => y !== x);
+      else if (b.buy) { Object.assign(x, { status:"bought", bought_at:D.today, bought_by:D.me, paid:+String(b.paid || "").replace(/\D/g, "") || x.price }); if (b.to_home && !H.has(k(x.title))) D.lib.home.push({ id:D.next++, title:x.title, author:x.author, pages:null, place:b.place || "", who:{}, by:D.me, can_del:true }); return w({ ok:true, home:!!b.to_home, expense:!!b.to_expense }); }
+      else if (b.unbuy) Object.assign(x, { status:"want", bought_at:null, paid:null });
+      else if (b.from_lib) { const u = D.lib.ustoz.find(y => y.id === b.from_lib); D.buy.unshift({ id:D.next++, title:u.title, author:u.author, price:null, for_id:null, prio:2, status:"want", created:D.today }); }
+      else if (b.text != null && b.title == null) { const L = b.text.split("\n").map(t => t.trim()).filter(t => t.length > 1); L.forEach(t => { const [ti, au, pr] = t.split(/\s+[—–-]\s+/); D.buy.unshift({ id:D.next++, title:ti, author:au || "", price:+String(pr || "").replace(/\D/g, "") || null, for_id:null, prio:2, status:"want" }); }); return w({ ok:true, added:L.length, skipped:0 }); }
+      else { const f = { title:b.title, author:b.author, price:+String(b.price || "").replace(/\D/g, "") || null, prio:b.prio, for_id:b.for_id, shop:b.shop, note:b.note };
+        if (x) Object.assign(x, f); else D.buy.unshift({ id:D.next++, status:"want", created:D.today, ...f }); }
+      return w({ ok:true }); }
+    const items = D.buy.filter(x => x.status === "want").sort((a, b_) => a.prio - b_.prio).map(x => ({ ...x, author:x.author || "", shop:x.shop || "", note:x.note || "", home:H.has(k(x.title)), home_place:"", ustoz:U.has(k(x.title)), who:{} }));
+    const bought = D.buy.filter(x => x.status === "bought");
+    return w({ items, bought, prio:{ 1:"Albatta kerak", 2:"Kerak", 3:"Keyinroq" }, can_edit:true,
+      suggest:D.lib.ustoz.filter(x => !H.has(k(x.title)) && !D.buy.some(y => k(y.title) === k(x.title))).slice(0, 5).map(x => ({ lib_id:x.id, title:x.title, author:x.author, pages:x.pages })),
+      stats:{ count:items.length, sum:items.reduce((a, x) => a + (x.price || 0), 0), no_price:items.filter(x => !x.price).length, must:items.filter(x => x.prio === 1).length, must_sum:items.filter(x => x.prio === 1).reduce((a, x) => a + (x.price || 0), 0),
+        at_home:items.filter(x => x.home).length, bought_month:bought.length, spent_month:bought.reduce((a, x) => a + (x.paid || 0), 0) } }); }
   if (p === "/fapi/library/check") { const t = (q.get("title") || "").toLowerCase(), lst = q.get("list") || "home", k = x => x.toLowerCase();
     const src = lst === "home" ? D.lib.ustoz.map(x => ({ ...x, src:"Ustoz Muhammadali Eshonqulov tavsiyasi" })) : D.lib.home.map(x => ({ ...x, src:"Oila kutubxonasi" }));
     return w({ dupes:(lst === "home" ? D.lib.home : D.lib.ustoz).filter(x => k(x.title).includes(t) && t.length >= 3).map(x => ({ id:x.id, title:x.title, author:x.author, place:x.place || "" })),
