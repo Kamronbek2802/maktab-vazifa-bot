@@ -1040,3 +1040,36 @@ Buning uchun bot guruhda **admin** bo‘lishi va **«Mavzularni boshqarish»** h
 
 **Texnik**
 - Yangi jadval: `week_books`. U avtomatik yaratiladi va zaxira nusxaga ham tushadi.
+
+## Yangilanish: 🤲 Ehson hisobi (1-bot)
+
+Excel’dagi «Ehson sinf hisobi» endi ilovaning ichida ishlaydi.
+
+**Koordinator va bosh koordinator uchun: «Vositalar» → «🤲 Ehson hisobi»**
+Bosh koordinator bu bo‘limni «Maktab» bo‘limida ham ko‘radi. Ota-onalar va kuzatuvchilar bu bo‘limni ko‘rmaydi.
+
+- **💰 Tushum**
+  - O‘quv yili oylari (sentabr – iyun) bo‘yicha har bir o‘quvchi bergan pul yoziladi.
+  - «Bo‘shlarga qo‘yish» tugmasi bir xil summani bo‘sh qolgan hamma bolalarga qo‘yadi.
+  - «Boshqa tushum» qatori — homiy, ota-onalar qo‘mitasi va boshqalar uchun.
+  - Sinfdan chiqib ketgan bolaning bergan puli hisobda qoladi.
+- **🤲 Ehsonlar**
+  - Har bir ehson alohida yoziladi: sana, turi, soni, sarflangan summa, izoh.
+  - Turlari: «Oilalarga ehson» (nechta oila), «Ehson oshi» (necha kishi), «Boshqa ehson».
+  - Oilalarning ismi yozilmaydi.
+- **📊 Oylar:** har oy uchun yig‘ilgan, sarflangan va oy oxiridagi qoldiq ko‘rinadi. O‘tgan o‘quv yilidan qolgan pul keyingi yilga o‘tadi. Ko‘p sarflansa, qoldiq qizil bo‘lib ko‘rinadi.
+- **Bosh koordinator** butun maktab jamini ko‘radi va har bir sinfga kira oladi.
+- **Excel** fayl Telegram’ga yuboriladi. Unda uchta varaq bor: «Tushum», «Ehsonlar», «Yillik jami». Butun maktab uchun avval «Maktab» varag‘i keladi.
+- O‘zgartirilgan yoki o‘chirilgan yozuvni «O‘zgarishlar tarixi»dan qaytarish mumkin.
+
+**Ota-onalar uchun: «Maktab» → «🤲 Ehson statistikasi»**
+- Faqat butun maktab bo‘yicha umumiy raqamlar ko‘rinadi:
+  - jami yig‘ilgan pul;
+  - nechta oilaga ehson qilingan;
+  - necha kishiga ehson oshi berilgan;
+  - ehsonga sarflangan pul;
+  - oylar bo‘yicha dinamika;
+  - so‘nggi ehsonlar (sana, turi, soni).
+- Sinflar, kim qancha bergani, izohlar va oilalar ko‘rsatilmaydi.
+
+**Texnik:** yangi jadvallar `ehson_in` va `ehson_out` avtomatik yaratiladi va zaxira nusxaga tushadi.

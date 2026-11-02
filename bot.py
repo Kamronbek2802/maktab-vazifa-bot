@@ -312,6 +312,8 @@ CREATE TABLE IF NOT EXISTS coord_task_users (task_id INTEGER NOT NULL, user_id I
 CREATE TABLE IF NOT EXISTS meetings (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, at TEXT NOT NULL, place TEXT, agenda TEXT, scope TEXT, created_by INTEGER, created_at TEXT, cancelled INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS meeting_users (meeting_id INTEGER NOT NULL, user_id INTEGER NOT NULL, answer TEXT, reason TEXT, attended TEXT, r30 INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (meeting_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
+CREATE TABLE IF NOT EXISTS ehson_in (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
+CREATE TABLE IF NOT EXISTS ehson_out (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount INTEGER NOT NULL DEFAULT 0, note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS week_books (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, week TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 1, note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS todo_focus (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS todo_notes (user_id INTEGER NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
@@ -376,6 +378,8 @@ CREATE TABLE IF NOT EXISTS coord_task_users (task_id INTEGER NOT NULL, user_id B
 CREATE TABLE IF NOT EXISTS meetings (id SERIAL PRIMARY KEY, title TEXT NOT NULL, at TEXT NOT NULL, place TEXT, agenda TEXT, scope TEXT, created_by BIGINT, created_at TEXT, cancelled INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS meeting_users (meeting_id INTEGER NOT NULL, user_id BIGINT NOT NULL, answer TEXT, reason TEXT, attended TEXT, r30 INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (meeting_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
+CREATE TABLE IF NOT EXISTS ehson_in (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
+CREATE TABLE IF NOT EXISTS ehson_out (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount BIGINT NOT NULL DEFAULT 0, note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS week_books (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, week TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 1, note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS todo_focus (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS todo_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
@@ -5757,6 +5761,383 @@ async def _rec_reader(request) -> int:
     raise ApiError("Ro‘yxatni ko‘rish uchun avval guruhdagi «Vazifalarni belgilash» tugmasini bosing.", 403)
 
 
+# ---------------------------- 🤲 Ehson hisobi (sinf jamg'armasi) ----------------------------
+# Har oy o'quvchilardan yig'ilgan pul va qilingan ehsonlar (oilalarga, ehson oshi). Faqat koordinator (o'z sinfi)
+# va bosh koordinator (hamma sinflar) ko'radi va kiritadi; ota-onalar va kuzatuvchilar ko'rmaydi.
+EH_KINDS = {"family": "Oilalarga ehson", "osh": "Ehson oshi", "other": "Boshqa ehson"}
+EH_MAX = 1_000_000_000
+EH_OTHER = 0          # child_id=0 — o'quvchiga bog'lanmagan tushum (homiy, boshqa)
+
+
+async def _eh_group(request, gid) -> dict:
+    gid = _int(gid, "sinf")
+    uid = request["user"].id
+    gs = await teacher_groups(request.app["bot"], uid)
+    g = next((x for x in gs if x["id"] == gid), None)
+    if not g:
+        raise ApiError("Ehson hisobini sinf koordinatori va bosh koordinator ko‘radi.", 403)
+    return g
+
+
+def _eh_year(q) -> int:
+    t = now_local().date()
+    y = school_year_start(t).year
+    try:
+        v = int(q.get("year") or y)
+    except ValueError:
+        v = y
+    return v if 2020 <= v <= y else y
+
+
+def _eh_months(y: int) -> list:
+    """O'quv yili oylari: sentabr – iyun; joriy yil bo'lsa — joriy oygacha (kelajak oylari yo'q)."""
+    t = now_local().date()
+    out = []
+    for i in range(10):
+        m = 9 + i
+        yy, mm = (y, m) if m <= 12 else (y + 1, m - 12)
+        if (yy, mm) > (t.year, t.month):
+            break
+        out.append(f"{yy}-{mm:02d}")
+    return out
+
+
+def _eh_amount(v) -> int:
+    s_ = re.sub(r"[\s '’,.]", "", str(v if v is not None else "")).replace("so‘m", "").replace("som", "")
+    if s_ == "":
+        return 0
+    if not s_.isdigit():
+        raise ApiError("Summani raqam bilan yozing (masalan 50 000).")
+    n = int(s_)
+    if n > EH_MAX:
+        raise ApiError("Summa juda katta.")
+    return n
+
+
+async def _eh_class(gid: int, y: int) -> dict:
+    months = _eh_months(y)
+    m0, m1 = f"{y}-09", f"{y + 1}-06"
+    kids = [dict(k) for k in await db.fetch("SELECT id, name FROM children WHERE group_id=? ORDER BY name", gid)]
+    ins = await db.fetch("SELECT child_id, month, amount FROM ehson_in WHERE group_id=? AND month BETWEEN ? AND ?", gid, m0, m1)
+    outs = [dict(r) for r in await db.fetch("SELECT * FROM ehson_out WHERE group_id=? AND day BETWEEN ? AND ? ORDER BY day DESC, id DESC",
+                                            gid, f"{m0}-01", f"{m1}-31")]
+    # o'tgan o'quv yillaridan qolgan pul
+    pin = await db.fetchrow("SELECT COALESCE(SUM(amount), 0) AS s FROM ehson_in WHERE group_id=? AND month < ?", gid, m0)
+    pout = await db.fetchrow("SELECT COALESCE(SUM(amount), 0) AS s FROM ehson_out WHERE group_id=? AND day < ?", gid, f"{m0}-01")
+    carry = int(pin["s"] or 0) - int(pout["s"] or 0)
+    names = {k["id"]: k["name"] for k in kids}
+    per: dict = {}
+    for r in ins:
+        per.setdefault(r["child_id"], {})[r["month"]] = int(r["amount"])
+    # sinfdan chiqib ketgan, lekin pul bergan bolalar ham ko'rinsin
+    gone = [c for c in per if c != EH_OTHER and c not in names]
+    if gone:
+        mk = ",".join("?" * len(gone))
+        for r in await db.fetch(f"SELECT id, name FROM children WHERE id IN ({mk})", *gone):
+            names[r["id"]] = r["name"]
+    pupils = [{"id": k["id"], "name": k["name"], "m": per.get(k["id"], {}), "total": sum(per.get(k["id"], {}).values())} for k in kids]
+    pupils += [{"id": c, "name": names.get(c, "O‘quvchi"), "m": per[c], "total": sum(per[c].values()), "left": True} for c in gone]
+    other = {"m": per.get(EH_OTHER, {}), "total": sum(per.get(EH_OTHER, {}).values())}
+    rows, bal = [], carry
+    for m in months + [x for x in sorted({r["day"][:7] for r in outs} | {r["month"] for r in ins}) if x not in months]:
+        inn = sum(v.get(m, 0) for v in per.values())
+        oo = [o for o in outs if o["day"][:7] == m]
+        out_ = sum(int(o["amount"] or 0) for o in oo)
+        bal += inn - out_
+        rows.append({"month": m, "in": inn, "out": out_, "balance": bal,
+                     "families": sum(int(o["people"] or 0) for o in oo if o["kind"] == "family"),
+                     "osh": sum(int(o["people"] or 0) for o in oo if o["kind"] == "osh"), "count": len(oo),
+                     "donors": sum(1 for c, v in per.items() if c != EH_OTHER and v.get(m, 0) > 0)})
+    rows.sort(key=lambda r: r["month"])
+    bal = carry
+    for r in rows:
+        bal += r["in"] - r["out"]
+        r["balance"] = bal
+    tin = sum(r["in"] for r in rows)
+    tout = sum(r["out"] for r in rows)
+    totals = {"in": tin, "out": tout, "carry": carry, "balance": carry + tin - tout, "families": sum(r["families"] for r in rows), "osh": sum(r["osh"] for r in rows),
+              "count": len(outs), "donors": sum(1 for p in pupils if p["total"] > 0), "pupils": len(kids)}
+    for o in outs:
+        o["kind_title"] = EH_KINDS.get(o["kind"], o["kind"])
+        o.pop("created_by", None)
+    return {"months": months, "pupils": pupils, "other": other, "outs": outs, "rows": rows, "totals": totals}
+
+
+async def api_ehson_get(request: web.Request):
+    uid = request["user"].id
+    y = _eh_year(request.query)
+    gs = await teacher_groups(request.app["bot"], uid)
+    if not gs:
+        raise ApiError("Ehson hisobini sinf koordinatori va bosh koordinator ko‘radi.", 403)
+    base = {"year": y, "year_label": f"{y}–{y + 1} o‘quv yili", "this_year": school_year_start(now_local().date()).year,
+            "kinds": EH_KINDS, "this_month": now_local().strftime("%Y-%m"), "director": is_director(uid),
+            "groups": [{"id": g["id"], "title": g["title"]} for g in sorted(gs, key=lambda g: title_key(g["title"]))]}
+    gid = request.query.get("group_id")
+    if is_director(uid) and gid in (None, "", "0"):
+        classes, mon = [], {}
+        for g in base["groups"]:
+            c = await _eh_class(g["id"], y)
+            t = c["totals"]
+            last = max([o["day"] for o in c["outs"]] or [""])
+            classes.append({"id": g["id"], "title": g["title"], **t, "last_out": last})
+            for r in c["rows"]:
+                x = mon.setdefault(r["month"], {"month": r["month"], "in": 0, "out": 0, "families": 0, "osh": 0, "count": 0, "donors": 0})
+                for k in ("in", "out", "families", "osh", "count", "donors"):
+                    x[k] += r[k]
+        tot = {k: sum(c[k] for c in classes) for k in ("in", "out", "carry", "balance", "families", "osh", "count", "donors", "pupils")}
+        rows, bal = sorted(mon.values(), key=lambda r: r["month"]), tot["carry"]
+        for r in rows:
+            bal += r["in"] - r["out"]
+            r["balance"] = bal
+        return web.json_response({**base, "mode": "school", "classes": classes, "rows": rows, "totals": tot})
+    g = await _eh_group(request, gid if gid not in (None, "") else base["groups"][0]["id"])
+    return web.json_response({**base, "mode": "class", "group_id": g["id"], "group_title": g["title"], **await _eh_class(g["id"], y)})
+
+
+async def api_ehson_stats(request: web.Request):
+    """Ota-onalar uchun umumiy ehson statistikasi (butun maktab): yig'ilgan, sarflangan, nechta oila, necha kishi osh.
+    Sinflar, o'quvchilar, kim qancha bergani va izohlar ko'rsatilmaydi."""
+    uid = request["user"].id
+    if not (await db.children_of(uid) or await teacher_groups(request.app["bot"], uid) or is_viewer(uid)):
+        raise ApiError("Statistika maktab ota-onalari uchun.", 403)
+    y = _eh_year(request.query)
+    m0, m1 = f"{y}-09", f"{y + 1}-06"
+    gids = {g["chat_id"] for g in await db.all_groups()}
+    ins = [r for r in await db.fetch("SELECT group_id, child_id, month, amount FROM ehson_in WHERE month BETWEEN ? AND ?", m0, m1) if r["group_id"] in gids]
+    outs = [r for r in await db.fetch("SELECT group_id, day, kind, people, amount FROM ehson_out WHERE day BETWEEN ? AND ? ORDER BY day DESC, id DESC",
+                                      f"{m0}-01", f"{m1}-31") if r["group_id"] in gids]
+    rows = []
+    for m in _eh_months(y):
+        oo = [o for o in outs if o["day"][:7] == m]
+        rows.append({"month": m, "in": sum(int(r["amount"]) for r in ins if r["month"] == m), "out": sum(int(o["amount"] or 0) for o in oo),
+                     "families": sum(int(o["people"] or 0) for o in oo if o["kind"] == "family"),
+                     "osh": sum(int(o["people"] or 0) for o in oo if o["kind"] == "osh"), "count": len(oo)})
+    tot = {"in": sum(int(r["amount"]) for r in ins), "out": sum(int(o["amount"] or 0) for o in outs),
+           "families": sum(int(o["people"] or 0) for o in outs if o["kind"] == "family"),
+           "osh": sum(int(o["people"] or 0) for o in outs if o["kind"] == "osh"),
+           "count": len(outs), "fam_count": sum(1 for o in outs if o["kind"] == "family"), "osh_count": sum(1 for o in outs if o["kind"] == "osh"),
+           "donors": len({r["child_id"] for r in ins if r["child_id"] != EH_OTHER and int(r["amount"]) > 0}),
+           "classes": len({r["group_id"] for r in ins} | {o["group_id"] for o in outs})}
+    recent = [{"day": o["day"], "kind": o["kind"], "kind_title": EH_KINDS.get(o["kind"], ""), "people": o["people"]} for o in outs[:8]]
+    return web.json_response({"year": y, "year_label": f"{y}–{y + 1} o‘quv yili", "this_year": school_year_start(now_local().date()).year,
+                              "totals": tot, "rows": rows, "recent": recent})
+
+
+async def api_ehson_in(request: web.Request):
+    body = await request.json()
+    g = await _eh_group(request, body.get("group_id"))
+    m = str(body.get("month") or "")
+    if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", m) or m > now_local().strftime("%Y-%m"):
+        raise ApiError("Oyni tanlang.")
+    am = body.get("amounts") or {}
+    if not isinstance(am, dict) or not am:
+        raise ApiError("O‘zgarish yo‘q.")
+    kids = {r["id"] for r in await db.fetch("SELECT id FROM children WHERE group_id=?", g["id"])}
+    had = {r["child_id"]: int(r["amount"]) for r in await db.fetch("SELECT child_id, amount FROM ehson_in WHERE group_id=? AND month=?", g["id"], m)}
+    new = {}
+    for k, v in am.items():
+        cid = _int(k, "o‘quvchi") if str(k) != "0" else EH_OTHER
+        if cid != EH_OTHER and cid not in kids and cid not in had:
+            raise ApiError("O‘quvchi bu sinfda emas.", 404)
+        new[cid] = _eh_amount(v)
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    before, changed = {}, 0
+    for cid, v in new.items():
+        if had.get(cid, 0) == v:
+            continue
+        before[str(cid)] = had.get(cid, 0)
+        await db.execute("DELETE FROM ehson_in WHERE group_id=? AND child_id=? AND month=?", g["id"], cid, m)
+        if v:
+            await db.execute("INSERT INTO ehson_in(group_id, child_id, month, amount, updated_at, updated_by) VALUES(?, ?, ?, ?, ?, ?)",
+                             g["id"], cid, m, v, now_s, request["user"].id)
+        changed += 1
+    if changed:
+        await audit(request, "ehson_in_edit", "ehson", None, f"{_eh_mtitle(m)} — {changed} ta o‘quvchi", g["id"],
+                    {"group_id": g["id"], "month": m, "before": before})
+    return web.json_response({"ok": True, "changed": changed})
+
+
+async def api_ehson_out(request: web.Request):
+    body = await request.json()
+    if body.get("id"):
+        r = await db.fetchrow("SELECT * FROM ehson_out WHERE id=?", _int(body["id"]))
+        if not r:
+            raise ApiError("Topilmadi.", 404)
+        g = await _eh_group(request, r["group_id"])
+        if body.get("delete"):
+            await db.execute("DELETE FROM ehson_out WHERE id=?", r["id"])
+            await audit(request, "ehson_out_delete", "ehson", r["id"], f"{EH_KINDS.get(r['kind'], '')} · {r['day']}", g["id"], {"before": dict(r)})
+            return web.json_response({"ok": True})
+    else:
+        r = None
+        g = await _eh_group(request, body.get("group_id"))
+    kind = body.get("kind")
+    if kind not in EH_KINDS:
+        raise ApiError("Ehson turini tanlang.")
+    day = str(body.get("day") or "")
+    try:
+        dd = datetime.strptime(day, "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sanani tanlang.")
+    if dd > now_local().date() + timedelta(days=60) or dd.year < 2020:
+        raise ApiError("Sana noto‘g‘ri.")
+    try:
+        people = int(str(body.get("people") or "0").strip() or 0)
+    except ValueError:
+        raise ApiError("Sonini raqam bilan yozing.")
+    if people < 0 or people > 100000:
+        raise ApiError("Soni noto‘g‘ri.")
+    if kind in ("family", "osh") and not people:
+        raise ApiError("Nechta oilaga ehson qilinganini yozing." if kind == "family" else "Necha kishi osh yeganini yozing.")
+    amount = _eh_amount(body.get("amount"))
+    note = str(body.get("note") or "").strip()[:300]
+    if not amount and not note:
+        raise ApiError("Sarflangan summani yozing.")
+    if r:
+        await db.execute("UPDATE ehson_out SET day=?, kind=?, people=?, amount=?, note=? WHERE id=?", day, kind, people or None, amount, note, r["id"])
+        await audit(request, "ehson_out_edit", "ehson", r["id"], f"{EH_KINDS[kind]} · {day}", g["id"], {"before": dict(r)})
+        return web.json_response({"ok": True, "id": r["id"]})
+    rid = (await db.insert_returning("INSERT INTO ehson_out(group_id, day, kind, people, amount, note, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                                     g["id"], day, kind, people or None, amount, note, request["user"].id, now_local().strftime("%Y-%m-%d %H:%M")))["id"]
+    await audit(request, "ehson_out_add", "ehson", rid, f"{EH_KINDS[kind]} · {day}", g["id"])
+    return web.json_response({"ok": True, "id": rid})
+
+
+def _eh_mtitle(m: str) -> str:
+    return f"{UZ_MONTHS_GEN[int(m[5:])].capitalize()} {m[:4]}"
+
+
+async def build_ehson_excel(groups: list, y: int) -> bytes:
+    """Har sinf: «Tushum» (o'quvchi × oy), «Ehsonlar» ro'yxati, «Yillik jami». Bir nechta sinf bo'lsa — avval «Maktab» varag'i."""
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    wb = Workbook(); wb.remove(wb.active)
+    F = "Arial"
+    hf, hfill = Font(name=F, bold=True, color="FFFFFF"), PatternFill("solid", fgColor="2E7D32")
+    tf, nf, bf = Font(name=F, bold=True, size=14), Font(name=F, italic=True, color="666666", size=9), Font(name=F, bold=True)
+    thin = Side(style="thin", color="D5E3D5"); box = Border(left=thin, right=thin, top=thin, bottom=thin)
+    tot_fill, neg = PatternFill("solid", fgColor="E8F5E9"), Font(name=F, bold=True, color="C62828")
+    money = '#,##0" so‘m"'
+    stamp = now_local().strftime("%d.%m.%Y %H:%M")
+
+    def head(ws, row, cols, widths):
+        for i, (c, w) in enumerate(zip(cols, widths), 1):
+            x = ws.cell(row=row, column=i, value=c); x.font, x.fill, x.border = hf, hfill, box
+            x.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            ws.column_dimensions[get_column_letter(i)].width = w
+        ws.row_dimensions[row].height = 44
+
+    def safe(t):
+        return re.sub(r"[\[\]:*?/\\]", "", t)[:28] or "Sinf"
+
+    data = [(g, await _eh_class(g["id"], y)) for g in groups]
+    if len(groups) > 1:
+        ws = wb.create_sheet("Maktab")
+        ws["A1"] = f"EHSON HISOBI — {y}–{y + 1} o‘quv yili"; ws["A1"].font = tf
+        ws["A2"] = f"Tayyorlandi: {stamp}"; ws["A2"].font = nf
+        head(ws, 4, ["Sinf", "Yig‘ilgan", "Sarflangan", "Qoldiq", "Oilalar", "Osh yeganlar", "Ehsonlar soni", "Pul bergan bolalar"], [16, 16, 16, 16, 10, 12, 11, 14])
+        r = 5
+        for g, c in data:
+            t = c["totals"]
+            for i, v in enumerate([g["title"], t["in"], t["out"], t["balance"], t["families"], t["osh"], t["count"], f"{t['donors']}/{t['pupils']}"], 1):
+                x = ws.cell(row=r, column=i, value=v); x.border = box
+                if i in (2, 3, 4): x.number_format = money
+                if i == 4 and v < 0: x.font = neg
+            r += 1
+        ws.cell(row=r, column=1, value="JAMI").font = bf
+        for i in range(2, 8):
+            col = get_column_letter(i)
+            x = ws.cell(row=r, column=i, value=f"=SUM({col}5:{col}{r - 1})"); x.font, x.fill, x.border = bf, tot_fill, box
+            if i in (2, 3, 4): x.number_format = money
+        ws.freeze_panes = "B5"
+    for g, c in data:
+        ms = c["months"] or [r_["month"] for r_ in c["rows"]]
+        ws = wb.create_sheet(safe(f"{g['title']} tushum") if len(groups) > 1 else "Tushum")
+        ws["A1"] = f"{g['title']} — tushum ({y}–{y + 1})"; ws["A1"].font = tf
+        ws["A2"] = f"Tayyorlandi: {stamp}"; ws["A2"].font = nf
+        head(ws, 4, ["№", "O‘quvchi"] + [_eh_mtitle(m) for m in ms] + ["Yil bo‘yicha jami"], [5, 28] + [15] * len(ms) + [17])
+        r = 5
+        rows_ = [p_ for p_ in c["pupils"]] + ([{"name": "Boshqa tushum (homiy va b.)", **c["other"]}] if c["other"]["total"] else [])
+        for i, p_ in enumerate(rows_, 1):
+            ws.cell(row=r, column=1, value=i).border = box
+            ws.cell(row=r, column=2, value=p_["name"] + (" (sinfdan chiqqan)" if p_.get("left") else "")).border = box
+            for j, m in enumerate(ms):
+                x = ws.cell(row=r, column=3 + j, value=p_["m"].get(m) or None); x.number_format = money; x.border = box
+            lc = get_column_letter(2 + len(ms))
+            x = ws.cell(row=r, column=3 + len(ms), value=f"=SUM(C{r}:{lc}{r})"); x.number_format = money; x.font = bf; x.border = box
+            r += 1
+        ws.cell(row=r, column=2, value="Jami yig‘ilgan").font = bf
+        ws.cell(row=r + 1, column=2, value="Pul bergan bolalar").font = bf
+        for j in range(len(ms) + 1):
+            col = get_column_letter(3 + j)
+            x = ws.cell(row=r, column=3 + j, value=f"=SUM({col}5:{col}{r - 1})"); x.number_format = money; x.font, x.fill, x.border = bf, tot_fill, box
+            x = ws.cell(row=r + 1, column=3 + j, value=f'=COUNTIF({col}5:{col}{max(5, r - 1 - (1 if c["other"]["total"] else 0))},">0")'); x.font, x.border = bf, box
+        ws.freeze_panes = "C5"
+        ws = wb.create_sheet(safe(f"{g['title']} ehsonlar") if len(groups) > 1 else "Ehsonlar")
+        ws["A1"] = f"{g['title']} — ehsonlar ro‘yxati"; ws["A1"].font = tf
+        head(ws, 3, ["№", "Sana", "Turi", "Oila / kishilar soni", "Sarflangan summa", "Izoh"], [5, 12, 18, 14, 18, 44])
+        r = 4
+        for i, o in enumerate(sorted(c["outs"], key=lambda o: (o["day"], o["id"])), 1):
+            for k, v in enumerate([i, datetime.strptime(o["day"], "%Y-%m-%d"), o["kind_title"], o["people"], o["amount"], o["note"]], 1):
+                x = ws.cell(row=r, column=k, value=v); x.border = box
+                if k == 2: x.number_format = "DD.MM.YYYY"
+                if k == 5: x.number_format = money
+                if k == 6: x.alignment = Alignment(wrap_text=True, vertical="top")
+            r += 1
+        ws.cell(row=r, column=3, value="JAMI").font = bf
+        x = ws.cell(row=r, column=5, value=f"=SUM(E4:E{max(4, r - 1)})"); x.number_format = money; x.font, x.fill = bf, tot_fill
+        ws.freeze_panes = "A4"
+        ws = wb.create_sheet(safe(f"{g['title']} yillik") if len(groups) > 1 else "Yillik jami")
+        ws["A1"] = f"{g['title']} — yillik jami"; ws["A1"].font = tf
+        if c["totals"]["carry"]:
+            ws["A2"] = f"O‘tgan yillardan qoldiq: {c['totals']['carry']:,} so‘m".replace(",", " "); ws["A2"].font = nf
+        head(ws, 4, ["Oy", "Yig‘ilgan pul", "Sarflangan pul", "Qoldiq", "Ehson qilingan oilalar", "Osh yegan kishilar", "Ehsonlar soni", "Pul bergan bolalar"], [16, 16, 16, 16, 14, 14, 11, 12])
+        r = 5
+        for rw in c["rows"]:
+            for k, v in enumerate([_eh_mtitle(rw["month"]), rw["in"], rw["out"], rw["balance"], rw["families"], rw["osh"], rw["count"], rw["donors"]], 1):
+                x = ws.cell(row=r, column=k, value=v); x.border = box
+                if k in (2, 3, 4): x.number_format = money
+                if k == 4 and v < 0: x.font = neg
+            r += 1
+        t = c["totals"]
+        for k, v in enumerate(["JAMI", t["in"], t["out"], t["balance"], t["families"], t["osh"], t["count"], f"{t['donors']}/{t['pupils']}"], 1):
+            x = ws.cell(row=r, column=k, value=v); x.font, x.fill, x.border = (neg if k == 4 and isinstance(v, int) and v < 0 else bf), tot_fill, box
+            if k in (2, 3, 4): x.number_format = money
+        ws.cell(row=r + 2, column=1, value="Qoldiq = shu oygacha yig‘ilgan pul minus sarflangan pul (o‘tgan yillar qoldig‘i bilan). Qizil — yig‘ilganidan ko‘p sarflangan.").font = nf
+    for ws in wb.worksheets:              # chop etishda bitta sahifa kengligida
+        ws.page_setup.orientation = "landscape"
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+    bio = BytesIO(); wb.save(bio)
+    return bio.getvalue()
+
+
+async def api_ehson_export(request: web.Request):
+    from aiogram.types import BufferedInputFile
+    body = await request.json()
+    uid = request["user"].id
+    y = _eh_year(body)
+    gid = body.get("group_id")
+    if is_director(uid) and gid in (None, "", 0, "0"):
+        groups = sorted(await teacher_groups(request.app["bot"], uid), key=lambda g: title_key(g["title"]))
+        title = SCHOOL_NAME or "Maktab"
+    else:
+        groups = [await _eh_group(request, gid)]
+        title = groups[0]["title"]
+    if not groups:
+        raise ApiError("Sinflar yo‘q.")
+    data = await build_ehson_excel(groups, y)
+    slug = re.sub(r"[^0-9A-Za-zЀ-ӿ]+", "_", title).strip("_") or "sinf"
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(data, filename=f"Ehson_{slug}_{y}-{y + 1}.xlsx"))
+    except Exception:
+        logging.exception("Ehson Excel yuborib bo'lmadi")
+        raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True})
+
+
 # ---------------------------- 📅 Haftalik kitoblar ro'yxati ----------------------------
 # Har hafta bitta kitob; katta kitob 2–4 hafta o'qiladi. group_id=0 — butun maktab uchun (bosh koordinator),
 # sinf uchun kiritilgani shu haftalarda maktab rejasining o'rnini bosadi. Koordinator — o'z sinf(lar)i uchun.
@@ -7601,7 +7982,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
 }
 
 
@@ -9493,9 +9874,10 @@ AUDIT_RESTORE_DAYS = 30
 AUDIT_KEEP_DAYS = 120
 AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "report_edit": "Kunlik natija tuzatildi", "grade_edit": "Haftalik baho o‘zgardi",
                "contest_delete": "Musobaqa o‘chirildi", "quiz_delete": "Kitob testi o‘chirildi", "recbook_delete": "Tavsiya kitobi o‘chirildi", "recbook_edit": "Tavsiya kitobi tahrirlandi", "recbook_clear": "Tavsiya ro‘yxati tozalandi",
+               "ehson_in_edit": "Ehson tushumi o‘zgardi", "ehson_out_add": "Ehson yozildi", "ehson_out_edit": "Ehson o‘zgardi", "ehson_out_delete": "Ehson o‘chirildi",
                "weekbook_add": "Haftalik kitob qo‘shildi", "weekbook_edit": "Haftalik kitob o‘zgardi", "weekbook_delete": "Haftalik kitob o‘chirildi",
                "hikmat_edit": "Kun hikmati o‘zgardi", "restore": "Tiklandi"}
-AUDIT_RESTORABLE = {"child_delete", "report_edit", "grade_edit", "recbook_delete", "recbook_edit", "recbook_clear", "hikmat_edit", "weekbook_delete", "weekbook_edit"}
+AUDIT_RESTORABLE = {"child_delete", "report_edit", "grade_edit", "recbook_delete", "recbook_edit", "recbook_clear", "hikmat_edit", "weekbook_delete", "weekbook_edit", "ehson_in_edit", "ehson_out_delete", "ehson_out_edit"}
 
 
 async def audit(request, action, entity, entity_id, title, group_id=None, data=None):
@@ -9552,6 +9934,8 @@ async def api_audit_get(request: web.Request):
             continue
         if r["entity"] in ("recbook", "hikmat") and not all_:
             continue
+        if r["entity"] == "ehson" and not is_director(uid) and r["group_id"] not in groups:
+            continue                                   # ehson hisobi — faqat koordinator va bosh koordinatorga
         restorable = (r["action"] in AUDIT_RESTORABLE and not r["restored_at"] and r["at"] >= lim and can_w
                       and (r["entity"] not in ("recbook", "hikmat") or is_director(uid)))
         out.append({"id": r["id"], "at": r["at"], "who": r["user_name"] or "", "mine": r["user_id"] == uid, "action": r["action"],
@@ -9617,6 +10001,16 @@ async def api_audit_restore(request: web.Request):
         for v in d.get("votes") or []:
             await db.execute("DELETE FROM rec_votes WHERE rec_id=? AND user_id=?", v["rec_id"], v["user_id"])
         await _put_rows("rec_votes", d.get("votes") or [])
+    elif a == "ehson_in_edit":
+        for k, v in d["before"].items():
+            await db.execute("DELETE FROM ehson_in WHERE group_id=? AND child_id=? AND month=?", d["group_id"], int(k), d["month"])
+            if v:
+                await db.execute("INSERT INTO ehson_in(group_id, child_id, month, amount, updated_at, updated_by) VALUES(?, ?, ?, ?, ?, ?)",
+                                 d["group_id"], int(k), d["month"], int(v), now_local().strftime("%Y-%m-%d %H:%M"), uid)
+    elif a in ("ehson_out_delete", "ehson_out_edit"):
+        b = d["before"]
+        await db.execute("DELETE FROM ehson_out WHERE id=?", b["id"])
+        await _put_rows("ehson_out", [b])
     elif a in ("weekbook_delete", "weekbook_edit"):
         b = d["before"]
         for o in await db.fetch("SELECT id, title, week, weeks FROM week_books WHERE group_id=? AND id != ?", b["group_id"], b["id"]):
@@ -11238,6 +11632,11 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/essays", api_essays_get)
     app.router.add_get("/api/recbooks", api_recbooks_get)
     app.router.add_get("/api/weekbooks", api_weekbooks_get)
+    app.router.add_get("/api/ehson", api_ehson_get)
+    app.router.add_get("/api/ehson/stats", api_ehson_stats)
+    app.router.add_post("/api/ehson/in", api_ehson_in)
+    app.router.add_post("/api/ehson/out", api_ehson_out)
+    app.router.add_post("/api/ehson/export", api_ehson_export)
     app.router.add_post("/api/weekbooks", api_weekbooks_post)
     app.router.add_post("/api/recbooks/bulk", api_recbooks_bulk)
     app.router.add_post("/api/recbooks/save", api_recbooks_save)
