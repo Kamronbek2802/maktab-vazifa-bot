@@ -314,6 +314,9 @@ CREATE TABLE IF NOT EXISTS meeting_users (meeting_id INTEGER NOT NULL, user_id I
 CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS ehson_in (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS ehson_out (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount INTEGER NOT NULL DEFAULT 0, note TEXT, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS broadcasts (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, author TEXT, author_id INTEGER, created_at TEXT NOT NULL, send_at TEXT, status TEXT NOT NULL DEFAULT 'scheduled', to_groups INTEGER NOT NULL DEFAULT 1, to_parents INTEGER NOT NULL DEFAULT 1, to_coords INTEGER NOT NULL DEFAULT 0, scope TEXT, pin INTEGER NOT NULL DEFAULT 0, started_at TEXT, finished_at TEXT, reminded_at TEXT, recalled_at TEXT);
+CREATE TABLE IF NOT EXISTS bc_msgs (bc_id INTEGER NOT NULL, chat_id INTEGER NOT NULL, kind TEXT NOT NULL, message_id INTEGER, ok INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (bc_id, chat_id));
+CREATE TABLE IF NOT EXISTS bc_reads (bc_id INTEGER NOT NULL, user_id INTEGER NOT NULL, read_at TEXT, PRIMARY KEY (bc_id, user_id));
 CREATE TABLE IF NOT EXISTS kb_books (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, month TEXT NOT NULL, title TEXT NOT NULL, author TEXT, price INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS kb_sales (book_id INTEGER NOT NULL, child_id INTEGER NOT NULL, created_at TEXT, PRIMARY KEY (book_id, child_id));
 CREATE TABLE IF NOT EXISTS kb_pay (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
@@ -383,6 +386,9 @@ CREATE TABLE IF NOT EXISTS meeting_users (meeting_id INTEGER NOT NULL, user_id B
 CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS ehson_in (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS ehson_out (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount BIGINT NOT NULL DEFAULT 0, note TEXT, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS broadcasts (id SERIAL PRIMARY KEY, text TEXT NOT NULL, author TEXT, author_id BIGINT, created_at TEXT NOT NULL, send_at TEXT, status TEXT NOT NULL DEFAULT 'scheduled', to_groups INTEGER NOT NULL DEFAULT 1, to_parents INTEGER NOT NULL DEFAULT 1, to_coords INTEGER NOT NULL DEFAULT 0, scope TEXT, pin INTEGER NOT NULL DEFAULT 0, started_at TEXT, finished_at TEXT, reminded_at TEXT, recalled_at TEXT);
+CREATE TABLE IF NOT EXISTS bc_msgs (bc_id INTEGER NOT NULL, chat_id BIGINT NOT NULL, kind TEXT NOT NULL, message_id BIGINT, ok INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (bc_id, chat_id));
+CREATE TABLE IF NOT EXISTS bc_reads (bc_id INTEGER NOT NULL, user_id BIGINT NOT NULL, read_at TEXT, PRIMARY KEY (bc_id, user_id));
 CREATE TABLE IF NOT EXISTS kb_books (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, month TEXT NOT NULL, title TEXT NOT NULL, author TEXT, price BIGINT NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS kb_sales (book_id INTEGER NOT NULL, child_id INTEGER NOT NULL, created_at TEXT, PRIMARY KEY (book_id, child_id));
 CREATE TABLE IF NOT EXISTS kb_pay (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
@@ -1564,6 +1570,10 @@ async def scheduler_loop(bot: Bot):
             await coord_tick(bot, now_local())
         except Exception:
             logging.exception("Topshiriq/majlis eslatmasi xatosi")
+        try:
+            await bc_tick(bot, now_local())
+        except Exception:
+            logging.exception("Maktab e'loni xatosi")
         await asyncio.sleep(60)
 
 
@@ -1995,7 +2005,7 @@ async def api_me(request: web.Request):
                           if is_director(user.id) else 0,
         "weekly_items": WEEKLY_ITEMS, "subtitle": APP_SUBTITLE,
         "other_bot": {"url": OTHER_BOT_URL, "label": OTHER_BOT_LABEL} if OTHER_BOT else None,
-        "announcements": await unread_announcements(user.id),
+        "announcements": [dict(a) for a in await unread_announcements(user.id)] + await bc_unread(user.id),
         "parent": {"groups": groups} if (groups or children) else None,
         "children": children,
         "requests": await db.fetch("SELECT r.id, r.group_id, COALESCE(c.name, r.child_name) AS child_name, g.title AS group_title "
@@ -4519,6 +4529,10 @@ async def mark_read(ann_id: int, user_id: int):
 
 async def api_announce_read(request: web.Request):
     ann_id = _int(request.match_info["ann_id"])
+    if ann_id < 0:                                     # butun maktab e'loni
+        if not await bc_mark_read(-ann_id, request["user"].id):
+            raise ApiError("E’lon topilmadi.", 404)
+        return web.json_response({"ok": True})
     a = await db.fetchrow("SELECT group_id FROM announcements WHERE id=?", ann_id)
     if not a or request["user"].id not in await group_parents(a["group_id"]):
         raise ApiError("E’lon topilmadi.", 404)
@@ -4535,6 +4549,314 @@ async def unread_announcements(user_id: int) -> list:
         "AND a.id NOT IN (SELECT ann_id FROM ann_reads WHERE user_id=?) ORDER BY a.id DESC LIMIT 5",
         since, user_id, user_id, user_id)
     return rows
+
+
+# ---------------------------- 📢 Butun maktabga e'lon (bosh koordinator) ----------------------------
+# Bitta e'lon bir yo'la: sinf guruhlariga (Telegram guruh chatlari), ota-onalarga shaxsan (✅ O'qidim bilan)
+# va xohlasa koordinatorlarga. Hammasi yoki tanlangan sinflar; hozir yoki belgilangan vaqtda; guruhda qadash.
+# Yuborish fon rejimida (Telegram cheklovlariga mos), kim o'qigani sinflar bo'yicha; o'qimaganlarga qayta
+# yuborish va kerak bo'lsa hammadan o'chirib olish.
+BC_TITLE = "Butun maktab"
+_bc_running: set = set()
+
+
+def bc_text(text: str, author: str) -> str:
+    return f"📢 <b>E’lon — {esc(SCHOOL_NAME or BC_TITLE)}</b>\n\n{esc(text)}\n\n<i>{esc(author)} · {esc(SCHOOL_NAME)}</i>"
+
+
+def bc_keyboard(bc_id: int, read: bool = False) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+        text="✅ O‘qildi" if read else "✅ O‘qidim", callback_data=f"bc:{bc_id}")]])
+
+
+def _bc_scope(v) -> list:
+    if not v or v == "all":
+        return []
+    try:
+        return [int(x) for x in (json.loads(v) if isinstance(v, str) else v)]
+    except Exception:
+        return []
+
+
+async def bc_targets(scope, to_groups, to_parents, to_coords) -> dict:
+    """{"groups": [chat_id], "parents": [uid], "coords": [uid], "classes": n} — takrorlarsiz."""
+    sc = set(_bc_scope(scope))
+    groups = [g for g in await db.all_groups() if not sc or g["chat_id"] in sc]
+    gids = [g["chat_id"] for g in groups]
+    parents: list = []
+    if to_parents:
+        seen = set()
+        for gid in gids:
+            for u in await group_parents(gid):
+                if u not in seen:
+                    seen.add(u); parents.append(u)
+    coords: list = []
+    if to_coords:
+        coords = sorted({r["user_id"] for r in await db.fetch("SELECT group_id, user_id FROM coordinators") if r["group_id"] in set(gids)})
+    return {"groups": gids if to_groups else [], "parents": parents, "coords": coords, "classes": len(gids)}
+
+
+async def _bc_send_one(bot, chat_id: int, text: str, kb=None, tries: int = 4):
+    for _ in range(tries):
+        try:
+            return await bot.send_message(chat_id, text, reply_markup=kb, disable_web_page_preview=True)
+        except TelegramRetryAfter as e:
+            await asyncio.sleep(e.retry_after + 1)
+        except Exception:
+            return None
+    return None
+
+
+async def bc_run(bot, bc_id: int):
+    """Fon rejimida yuborish; qayta ishga tushsa — yuborilmaganlaridan davom etadi."""
+    if bc_id in _bc_running:
+        return
+    _bc_running.add(bc_id)
+    try:
+        b = await db.fetchrow("SELECT * FROM broadcasts WHERE id=?", bc_id)
+        if not b or b["status"] not in ("scheduled", "sending"):
+            return
+        now_s = now_local().strftime("%Y-%m-%d %H:%M")
+        await db.execute("UPDATE broadcasts SET status='sending', started_at=COALESCE(started_at, ?) WHERE id=?", now_s, bc_id)
+        t = await bc_targets(b["scope"], b["to_groups"], b["to_parents"], b["to_coords"])
+        done = {r["chat_id"] for r in await db.fetch("SELECT chat_id FROM bc_msgs WHERE bc_id=?", bc_id)}
+        msg = bc_text(b["text"], b["author"] or "")
+        todo = [(c, "g") for c in t["groups"]] + [(c, "p") for c in t["parents"]] + [(c, "c") for c in t["coords"] if c not in set(t["parents"])]
+        for chat_id, kind in todo:
+            if chat_id in done:
+                continue
+            cur = await db.fetchrow("SELECT status FROM broadcasts WHERE id=?", bc_id)
+            if not cur or cur["status"] != "sending":
+                return                                   # bekor qilindi yoki o'chirildi
+            m = await _bc_send_one(bot, chat_id, msg, None if kind == "g" else bc_keyboard(bc_id))
+            pinned = 0
+            if m and kind == "g" and b["pin"]:
+                try:
+                    await bot.pin_chat_message(chat_id, m.message_id, disable_notification=True)
+                    pinned = 1
+                except Exception:
+                    pass
+            await db.execute("INSERT INTO bc_msgs(bc_id, chat_id, kind, message_id, ok, pinned) VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                             bc_id, chat_id, kind, m.message_id if m else None, 1 if m else 0, pinned)
+            done.add(chat_id)
+            await asyncio.sleep(0.04)
+        await db.execute("UPDATE broadcasts SET status='done', finished_at=? WHERE id=? AND status='sending'", now_local().strftime("%Y-%m-%d %H:%M"), bc_id)
+    except Exception:
+        logging.exception("Maktab e'lonini yuborishda xato (%s)", bc_id)
+    finally:
+        _bc_running.discard(bc_id)
+
+
+def bc_start(bot, bc_id: int):
+    t = asyncio.create_task(bc_run(bot, bc_id))
+    _bg_tasks.add(t)
+    t.add_done_callback(_bg_tasks.discard)
+
+
+async def bc_tick(bot, now: datetime):
+    """Vaqti kelgan rejalashtirilgan e'lonlar va uzilib qolgan yuborishlar."""
+    n_s = now.strftime("%Y-%m-%d %H:%M")
+    for b in await db.fetch("SELECT id FROM broadcasts WHERE (status='scheduled' AND send_at <= ?) OR status='sending'", n_s):
+        if b["id"] not in _bc_running:
+            bc_start(bot, b["id"])
+
+
+def _bc_need_dir(request):
+    if not is_director(request["user"].id):
+        raise ApiError("Butun maktabga e’lonni bosh koordinator yuboradi.", 403)
+
+
+async def api_bc_preview(request: web.Request):
+    _bc_need_dir(request)
+    q = request.query
+    scope = [int(x) for x in q.get("scope", "").split(",") if x.strip().lstrip("-").isdigit()]
+    t = await bc_targets(scope, q.get("groups") != "0", q.get("parents") != "0", q.get("coords") == "1")
+    return web.json_response({"groups": len(t["groups"]), "parents": len(t["parents"]), "coords": len(t["coords"]), "classes": t["classes"]})
+
+
+async def api_bc_create(request: web.Request):
+    _bc_need_dir(request)
+    if is_viewer(request["user"].id) and not is_director(request["user"].id):
+        raise ApiError("Sizda faqat ko‘rish huquqi bor.", 403)
+    body = await request.json()
+    text = str(body.get("text", "")).strip()[:3000]
+    if len(text) < 3:
+        raise ApiError("E’lon matnini yozing.")
+    tg, tp, tc = bool(body.get("to_groups", True)), bool(body.get("to_parents", True)), bool(body.get("to_coords"))
+    if not (tg or tp or tc):
+        raise ApiError("Kimga yuborilishini tanlang.")
+    raw = body.get("scope") or "all"
+    all_g = {g["chat_id"] for g in await db.all_groups()}
+    if raw == "all":
+        scope = "all"
+    else:
+        sc = sorted({_int(x, "sinf") for x in raw} & all_g) if isinstance(raw, list) else []
+        if not sc:
+            raise ApiError("Sinflarni tanlang.")
+        scope = json.dumps(sc)
+    t = await bc_targets(scope, tg, tp, tc)
+    if not (t["groups"] or t["parents"] or t["coords"]):
+        raise ApiError("Tanlangan sinflarda yuboriladigan hech kim yo‘q.")
+    now = now_local()
+    send_at = None
+    if body.get("send_at"):
+        try:
+            sa = datetime.strptime(str(body["send_at"]), "%Y-%m-%d %H:%M")
+        except ValueError:
+            raise ApiError("Yuborish vaqtini to‘g‘ri tanlang.")
+        if sa <= now.replace(tzinfo=None):
+            raise ApiError("Yuborish vaqti hozirdan keyin bo‘lsin.")
+        if sa > now.replace(tzinfo=None) + timedelta(days=60):
+            raise ApiError("Ko‘pi bilan 60 kun oldin rejalashtirish mumkin.")
+        send_at = sa.strftime("%Y-%m-%d %H:%M")
+    u = request["user"]
+    who = uname(u)
+    bid = (await db.insert_returning(
+        "INSERT INTO broadcasts(text, author, author_id, created_at, send_at, status, to_groups, to_parents, to_coords, scope, pin) "
+        "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+        text, who, u.id, now.strftime("%Y-%m-%d %H:%M"), send_at or now.strftime("%Y-%m-%d %H:%M"), "scheduled",
+        int(tg), int(tp), int(tc), scope, int(bool(body.get("pin")))))["id"]
+    await audit(request, "bc_add", "bc", bid, text[:80], None)
+    if not send_at:
+        bc_start(request.app["bot"], bid)
+    return web.json_response({"ok": True, "id": bid, "scheduled": bool(send_at), "groups": len(t["groups"]), "parents": len(t["parents"]), "coords": len(t["coords"])})
+
+
+async def _bc_stats(b) -> dict:
+    rows = await db.fetch("SELECT chat_id, kind, ok, pinned FROM bc_msgs WHERE bc_id=?", b["id"])
+    reads = {r["user_id"]: r["read_at"] for r in await db.fetch("SELECT user_id, read_at FROM bc_reads WHERE bc_id=?", b["id"])}
+    t = await bc_targets(b["scope"], b["to_groups"], b["to_parents"], b["to_coords"]) if b["status"] in ("scheduled", "sending") else None
+    total = (len(t["groups"]) + len(t["parents"]) + len([c for c in t["coords"] if c not in set(t["parents"])])) if t else len(rows)
+    ok = lambda k: sum(1 for r in rows if r["kind"] == k and r["ok"])
+    par = [r["chat_id"] for r in rows if r["kind"] == "p" and r["ok"]]
+    return {"total": total, "done": len(rows), "groups": ok("g"), "parents": len(par), "coords": ok("c"),
+            "failed": sum(1 for r in rows if not r["ok"]), "pinned": sum(1 for r in rows if r["pinned"]),
+            "read": sum(1 for p_ in par if p_ in reads), "read_coords": sum(1 for r in rows if r["kind"] == "c" and r["ok"] and r["chat_id"] in reads)}
+
+
+def _bc_out(b, st) -> dict:
+    sc = _bc_scope(b["scope"])
+    return {"id": b["id"], "text": b["text"], "author": b["author"], "created_at": b["created_at"], "send_at": b["send_at"], "status": b["status"],
+            "to_groups": bool(b["to_groups"]), "to_parents": bool(b["to_parents"]), "to_coords": bool(b["to_coords"]), "pin": bool(b["pin"]),
+            "scope": sc, "finished_at": b["finished_at"], "reminded_at": b["reminded_at"], "recalled_at": b["recalled_at"], **st}
+
+
+async def api_bc_list(request: web.Request):
+    _bc_need_dir(request)
+    out = [_bc_out(b, await _bc_stats(b)) for b in await db.fetch("SELECT * FROM broadcasts ORDER BY id DESC LIMIT 30")]
+    gs = sorted(({"id": g["chat_id"], "title": g["title"]} for g in await db.all_groups()), key=lambda g: title_key(g["title"]))
+    return web.json_response({"items": out, "groups": gs, "school": SCHOOL_NAME or BC_TITLE})
+
+
+async def api_bc_detail(request: web.Request):
+    """Sinflar bo'yicha kim o'qidi / o'qimadi."""
+    _bc_need_dir(request)
+    b = await db.fetchrow("SELECT * FROM broadcasts WHERE id=?", _int(request.match_info["bc_id"]))
+    if not b:
+        raise ApiError("E’lon topilmadi.", 404)
+    sent = {r["chat_id"] for r in await db.fetch("SELECT chat_id FROM bc_msgs WHERE bc_id=? AND kind='p' AND ok=1", b["id"])}
+    gfail = {r["chat_id"] for r in await db.fetch("SELECT chat_id FROM bc_msgs WHERE bc_id=? AND kind='g' AND ok=0", b["id"])}
+    reads = {r["user_id"]: r["read_at"] for r in await db.fetch("SELECT user_id, read_at FROM bc_reads WHERE bc_id=?", b["id"])}
+    sc = set(_bc_scope(b["scope"]))
+    classes = []
+    for g in sorted(await db.all_groups(), key=lambda g: title_key(g["title"])):
+        if sc and g["chat_id"] not in sc:
+            continue
+        ps = [p_ for p_ in await group_parents(g["chat_id"]) if p_ in sent]
+        labels = await parent_labels(g["chat_id"], ps) if ps else {}
+        classes.append({"id": g["chat_id"], "title": g["title"], "total": len(ps), "read": sum(1 for p_ in ps if p_ in reads),
+                        "unread": sorted(labels[p_] for p_ in ps if p_ not in reads), "group_failed": g["chat_id"] in gfail})
+    return web.json_response({"id": b["id"], "classes": classes})
+
+
+async def api_bc_action(request: web.Request):
+    _bc_need_dir(request)
+    body = await request.json()
+    b = await db.fetchrow("SELECT * FROM broadcasts WHERE id=?", _int(body.get("id")))
+    if not b:
+        raise ApiError("E’lon topilmadi.", 404)
+    bot = request.app["bot"]
+    act = body.get("action")
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    if act == "cancel":
+        if b["status"] not in ("scheduled", "sending"):
+            raise ApiError("Bu e’lon allaqachon yuborilgan.")
+        await db.execute("UPDATE broadcasts SET status='cancelled', finished_at=? WHERE id=?", now_s, b["id"])
+        await audit(request, "bc_cancel", "bc", b["id"], b["text"][:80], None)
+        return web.json_response({"ok": True})
+    if act == "remind":
+        if b["status"] != "done":
+            raise ApiError("Avval e’lon to‘liq yuborilsin.")
+        reads = {r["user_id"] for r in await db.fetch("SELECT user_id FROM bc_reads WHERE bc_id=?", b["id"])}
+        rows = [r for r in await db.fetch("SELECT chat_id, message_id FROM bc_msgs WHERE bc_id=? AND kind IN ('p', 'c') AND ok=1", b["id"]) if r["chat_id"] not in reads]
+        if not rows:
+            raise ApiError("Hamma o‘qigan — qayta yuboradigan odam yo‘q.")
+        if b["reminded_at"] and b["reminded_at"] > (now_local() - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M"):
+            raise ApiError("Qayta yuborish 3 soatda bir marta mumkin.")
+        await db.execute("UPDATE broadcasts SET reminded_at=? WHERE id=?", now_s, b["id"])
+        msg = bc_text(b["text"], b["author"] or "")
+
+        async def go():
+            for r in rows:
+                m = await _bc_send_one(bot, r["chat_id"], msg, bc_keyboard(b["id"]))
+                if m:
+                    await db.execute("UPDATE bc_msgs SET message_id=? WHERE bc_id=? AND chat_id=?", m.message_id, b["id"], r["chat_id"])
+                await asyncio.sleep(0.04)
+        t = asyncio.create_task(go()); _bg_tasks.add(t); t.add_done_callback(_bg_tasks.discard)
+        await audit(request, "bc_remind", "bc", b["id"], f"{b['text'][:60]} — {len(rows)} kishiga", None)
+        return web.json_response({"ok": True, "count": len(rows)})
+    if act == "recall":
+        if b["status"] == "recalled":
+            raise ApiError("Allaqachon o‘chirilgan.")
+        await db.execute("UPDATE broadcasts SET status='recalled', recalled_at=? WHERE id=?", now_s, b["id"])
+        rows = await db.fetch("SELECT chat_id, message_id, pinned FROM bc_msgs WHERE bc_id=? AND ok=1 AND message_id IS NOT NULL", b["id"])
+        ok = fail = 0
+        for r in rows:
+            try:
+                await bot.delete_message(r["chat_id"], r["message_id"])
+                ok += 1
+            except TelegramRetryAfter as e:
+                await asyncio.sleep(e.retry_after + 1)
+                try:
+                    await bot.delete_message(r["chat_id"], r["message_id"]); ok += 1
+                except Exception:
+                    fail += 1
+            except Exception:
+                fail += 1
+            await asyncio.sleep(0.03)
+        await audit(request, "bc_recall", "bc", b["id"], f"{b['text'][:60]} — {ok} ta o‘chirildi", None)
+        return web.json_response({"ok": True, "deleted": ok, "failed": fail})
+    raise ApiError("Noma’lum amal.")
+
+
+async def bc_unread(user_id: int) -> list:
+    since = (now_local() - timedelta(days=30)).strftime("%Y-%m-%d")
+    rows = await db.fetch("SELECT b.id, b.text, b.author, b.created_at, b.send_at FROM broadcasts b JOIN bc_msgs m ON m.bc_id = b.id "
+                          "WHERE m.chat_id=? AND m.kind IN ('p', 'c') AND m.ok=1 AND b.status='done' AND b.created_at >= ? "
+                          "AND b.id NOT IN (SELECT bc_id FROM bc_reads WHERE user_id=?) ORDER BY b.id DESC LIMIT 3", user_id, since, user_id)
+    return [{"id": -r["id"], "text": r["text"], "author": r["author"], "created_at": r["send_at"] or r["created_at"], "title": BC_TITLE} for r in rows]
+
+
+async def bc_mark_read(bc_id: int, user_id: int) -> bool:
+    if not await db.fetchrow("SELECT 1 AS x FROM bc_msgs WHERE bc_id=? AND chat_id=? AND kind IN ('p', 'c')", bc_id, user_id):
+        return False
+    await db.execute("INSERT INTO bc_reads(bc_id, user_id, read_at) VALUES(?, ?, ?) ON CONFLICT DO NOTHING", bc_id, user_id, now_local().strftime("%Y-%m-%d %H:%M"))
+    return True
+
+
+@router.callback_query(F.data.startswith("bc:"))
+async def cb_bc_read(call: CallbackQuery):
+    try:
+        bc_id = int(call.data.split(":")[1])
+        await bc_mark_read(bc_id, call.from_user.id)
+        await call.answer("Rahmat! O‘qilgan deb belgilandi.")
+        try:
+            await call.message.edit_reply_markup(reply_markup=bc_keyboard(bc_id, True))
+        except Exception:
+            pass
+    except Exception:
+        logging.exception("E'lonni o'qildi deb belgilab bo'lmadi")
+        await call.answer()
 
 
 @router.callback_query(F.data.startswith("ann:"))
@@ -8441,7 +8763,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
 }
 
 
@@ -10333,6 +10655,7 @@ AUDIT_RESTORE_DAYS = 30
 AUDIT_KEEP_DAYS = 120
 AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "report_edit": "Kunlik natija tuzatildi", "grade_edit": "Haftalik baho o‘zgardi",
                "contest_delete": "Musobaqa o‘chirildi", "quiz_delete": "Kitob testi o‘chirildi", "recbook_delete": "Tavsiya kitobi o‘chirildi", "recbook_edit": "Tavsiya kitobi tahrirlandi", "recbook_clear": "Tavsiya ro‘yxati tozalandi",
+               "bc_add": "Maktabga e’lon", "bc_cancel": "Maktab e’loni bekor qilindi", "bc_remind": "E’lon o‘qimaganlarga qayta yuborildi", "bc_recall": "Maktab e’loni hammadan o‘chirildi",
                "kb_book_add": "Sotiladigan kitob qo‘shildi", "kb_book_edit": "Sotiladigan kitob o‘zgardi", "kb_book_delete": "Sotiladigan kitob o‘chirildi", "kb_edit": "Kitob olganlar / to‘lovlar o‘zgardi",
                "ehson_in_edit": "Ehson tushumi o‘zgardi", "ehson_out_add": "Ehson yozildi", "ehson_out_edit": "Ehson o‘zgardi", "ehson_out_delete": "Ehson o‘chirildi",
                "weekbook_add": "Haftalik kitob qo‘shildi", "weekbook_edit": "Haftalik kitob o‘zgardi", "weekbook_delete": "Haftalik kitob o‘chirildi",
@@ -12050,6 +12373,11 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/homework", api_homework_get)
     app.router.add_post("/api/homework", api_homework_save)
     app.router.add_post("/api/announce", api_announce_create)
+    app.router.add_get("/api/broadcast", api_bc_list)
+    app.router.add_get("/api/broadcast/preview", api_bc_preview)
+    app.router.add_get("/api/broadcast/{bc_id}", api_bc_detail)
+    app.router.add_post("/api/broadcast", api_bc_create)
+    app.router.add_post("/api/broadcast/action", api_bc_action)
     app.router.add_get("/api/announce", api_announce_list)
     app.router.add_get("/api/polls", api_polls_list)
     app.router.add_post("/api/feedback", api_feedback_send)

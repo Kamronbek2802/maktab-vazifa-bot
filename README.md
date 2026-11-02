@@ -1109,3 +1109,39 @@ O‘zgartirilgan yoki o‘chirilgan yozuvni «O‘zgarishlar tarixi»dan qaytari
 - Davrdan oldingi qarz (kitob) va qoldiq (ehson) alohida ko‘rsatiladi.
 
 **Texnik:** yangi jadvallar `kb_books`, `kb_sales`, `kb_pay` avtomatik yaratiladi va zaxira nusxaga tushadi.
+
+## Yangilanish: 📢 Butun maktabga e’lon (1-bot, bosh koordinator)
+
+Bosh koordinator bitta xabarni butun maktabga bir yo‘la yuboradi.
+
+**Qayerda:** «Maktab» bo‘limida «📢 Maktabga e’lon». «E’lonlar» sahifasining tepasida ham shu bo‘limga havola bor.
+
+**Kimga yuboriladi**
+- 💬 Sinf guruhlariga — Telegram guruh chatiga.
+- 👤 Har bir ota-onaga shaxsan, «✅ O‘qidim» tugmasi bilan.
+- 🧑‍🏫 Koordinatorlarga ham shaxsan (ixtiyoriy).
+- Hamma sinflarga yoki tanlangan sinflarga.
+- Bir nechta sinfda farzandi bor ota-ona xabarni faqat bir marta oladi.
+
+**Yuborishdan oldin**
+- Necha guruh, nechta ota-ona va nechta koordinatorga borishi oldindan hisoblab ko‘rsatiladi.
+- Xabarning Telegram’da qanday ko‘rinishini ko‘rish mumkin.
+- Yuborishdan oldin tasdiqlash so‘raladi.
+
+**Qo‘shimcha imkoniyatlar**
+- 📌 Guruhlarda qadab qo‘yish (bot guruhda admin bo‘lsa).
+- ⏰ Keyinroq yuborish: sana va soat tanlanadi, 60 kungacha oldin. Rejalashtirilgan e’lonni bekor qilish mumkin.
+- Yuborish fon rejimida, Telegram cheklovlariga mos ishlaydi. Jarayon foizda ko‘rinadi. Server qayta ishga tushsa, yuborish to‘xtagan joyidan davom etadi va hech kimga ikki marta bormaydi.
+
+**Natija va boshqarish**
+- Nechta guruh va ota-onaga yetgani, nechtasiga yetmagani, nechta guruhda qadalgani ko‘rinadi.
+- Kim o‘qigani foizda ko‘rinadi. «Sinflar bo‘yicha kim o‘qimadi» ro‘yxatida ismlar bor.
+- 🔁 O‘qimaganlarga qayta yuborish — 3 soatda bir marta.
+- 🗑 Hammadan o‘chirish: xabar barcha guruh va chatlardan o‘chiriladi. Telegram 48 soatdan eski xabarlarni o‘chirishga ruxsat bermasligi mumkin.
+- 📋 Nusxa: eski e’lon matnini qayta ishlatish.
+
+**Ota-ona uchun:** ilovada o‘qilmagan e’lon «E’lon, Butun maktab» bo‘lib ko‘rinadi. «✅ O‘qidim» Telegram’da ham, ilovada ham ishlaydi.
+
+**Xabar matni** sinf e’lonlaridagi bilan bir xil shaklda: «📢 E’lon — {maktab nomi}», keyin e’lon matni, keyin muallif va maktab nomi. Guruhlarga tugmasiz yuboriladi.
+
+**Texnik:** yangi jadvallar `broadcasts`, `bc_msgs`, `bc_reads` avtomatik yaratiladi.
