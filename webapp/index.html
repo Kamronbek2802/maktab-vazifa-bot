@@ -434,10 +434,24 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 .thx-card p{color:var(--ink-2);font-size:15.5px;margin-bottom:12px}
 @keyframes thxUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.thx-card{animation:none}}
+.ehk>div.neg b{color:var(--pom)}.ehk>div.pos b{color:#2E7D32}.ehtop{margin-bottom:4px}
+.ehmonths{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.ehmonths .chip{flex:none;background:var(--sheet);border:1px solid var(--mist)}.ehmonths .chip.on{background:var(--saffron-soft);border-color:#FFB870;font-weight:600}
+.ehin{padding:4px 12px}.ehrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--mist)}.ehrow:last-child{border-bottom:0}
+.ehn{flex:1;min-width:0;display:flex;flex-direction:column;font-size:15px;overflow-wrap:anywhere}.ehrow .tin{flex:none;width:118px;text-align:right;margin:0;padding:8px 10px}
+.ehoth{background:var(--saffron-soft);margin:4px -12px -4px;padding:8px 12px;border-radius:0 0 var(--radius-l) var(--radius-l)}
+.ehsave{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:3;margin-top:8px}
+.ehmon{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l);padding:8px 14px}.ehmr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--mist)}.ehmr:last-of-type{border-bottom:0}
+.ehml{display:flex;flex-direction:column;min-width:0}.ehmv{display:flex;flex-direction:column;align-items:flex-end;font-size:13px;grid-row:span 2}.ehmv b{font-size:14.5px}
+.ehbars{display:flex;flex-direction:column;gap:2px;grid-column:1;grid-row:2;align-self:center}.ehml{grid-column:1;grid-row:1}.ehmr>.ehmv{grid-column:2;grid-row:1 / span 2;align-self:center}.ehbars i{display:block;height:6px;border-radius:9px;min-width:2px}.ehbars i.in,.ehdot.in{background:#43A047}.ehbars i.out,.ehdot.out{background:#F57C00}
+.ehdot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle}
+.ehc{display:flex;flex-direction:column;gap:3px;text-align:left;width:100%}.eho .toprow b:last-child{white-space:nowrap}
 .wbban{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;border:1.5px solid #FFB870;background:var(--saffron-soft)}
 .wbc h3{font-size:16px}.wbrep{opacity:.55}.wbst{padding:2px 10px;font-size:12.5px;white-space:nowrap}.wbst:not(.g):not(.y){background:var(--mist);color:var(--ink-2)}
 .wbact{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.wbstat{margin-top:8px}.wbstat .pbar{display:flex;margin:0 0 4px}.wbstat .pbar i{display:block}
 .wbm{display:flex;align-items:baseline;gap:8px}.wbpast{margin-top:10px}.wbpast>summary{padding:8px 0;cursor:pointer}
+.ephero{display:flex;flex-direction:column;gap:2px;background:linear-gradient(135deg,#E1F5EE,#F3FBF7);border:1px solid #BFE5D2;border-radius:var(--radius-l);padding:14px 16px;margin:10px 0}
+.ephero>span:first-child{font-size:13px;color:var(--ink-2)}.ephero b{font-family:var(--display);font-size:30px;line-height:1.15;color:#1F7A4D}.ephero b small{font-size:15px;font-weight:500}
+.eprow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--mist)}.eprow:last-child{border-bottom:0}
 .ctbonus{margin-top:8px;background:var(--saffron-soft);border-radius:10px;padding:6px 10px;font-size:13.5px}
 
 .ctk.overdue{border-left:3px solid var(--pom)}.ctk.done{opacity:.85}.mtx{opacity:.6}.mtatt{display:inline-flex;gap:2px;flex:none}.mtatt button{border:1px solid var(--line);background:none;border-radius:8px;padding:3px 6px;font-size:14px;cursor:pointer}.mtatt button[aria-pressed="true"]{background:var(--saffron-soft);border-color:var(--saffron)}
@@ -1105,7 +1119,7 @@ function renderNav(){
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").classList.toggle("eight", t.length >= 8);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", wbk:"kitob", mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", ehpub:"school", wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.klView = null; S.schView = null; haptic(); render(); });
 }
 
@@ -1941,6 +1955,7 @@ function SECS(){
     ...(S.me.director ? [{ go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", short:"Rejalar", n:0, sub:"1 kun, 1 soat oldin" }] : []),
     { go:"ctask", ic:"📌", bg:"#FCE8E3", t:"Topshiriqlar", short:"Topshiriq", n:0, sub:"koordinatorlarga, reytingda 30%" },
     { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", short:"Majlis", n:0, sub:"belgilash, javoblar, davomat" },
+    ...(S.me.director ? [{ go:"ehson", ic:"🤲", bg:"#E1F5EE", t:"Ehson hisobi", short:"Ehson", n:0, sub:"yig‘ilgan pul, ehsonlar, qoldiq" }] : []),
     { go:"inbox", ic:"💬", bg:"#E6F1FB", t:"Murojaatlar", short:"Murojaat", n:S.me.fb_admin || 0, sub:S.me.fb_admin ? "javob kutmoqda" : "taklif, shikoyat" },
     { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", short:"Insho", n:0, sub:"butun maktab va sinflar" },
     { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", short:"Sanalar", n:0, sub:"tug‘ilgan kunlar, muhim sanalar" },
@@ -1955,7 +1970,8 @@ function STATS(){
     { go:"sch_pup", ic:"🥇", bg:"#E1F5EE", t:"O‘quvchilar reytingi", short:"O‘quvchi", n:0, sub:"a’lochilar, o‘sganlar" },
     { go:"sch_task", ic:"⭐", bg:"#EEEDFE", t:"Vazifalar bo‘yicha", short:"Vazifalar", n:0, sub:"eng yaxshilar, sinflar" },
     ...(isStaff() && !(multiRole() && S.role === "parent") ? [{ go:"sch_read", ic:"📚", bg:"#E6F1FB", t:"Kitobxonlik", short:"Kitob", n:0, sub:"betlar, kitoblar" },
-      { go:"sch_coord", ic:"👔", bg:"#FCE8E6", t:"Koordinatorlar reytingi", short:"Koord.", n:0, sub:"ball, o‘sish, o‘rningiz" }] : [])];
+      { go:"sch_coord", ic:"👔", bg:"#FCE8E6", t:"Koordinatorlar reytingi", short:"Koord.", n:0, sub:"ball, o‘sish, o‘rningiz" }] : []),
+    { go:"ehpub", ic:"🤲", bg:"#E1F5EE", t:"Ehson statistikasi", short:"Ehson", n:0, sub:"yig‘ilgan, oilalar, osh" }];
 }
 const secTile = x => `<button class="sec" data-go="${x.go}"><i style="background:${x.bg}">${x.ic}</i><div style="min-width:0"><b>${x.t}${x.n ? ` <span class="badge-n">${x.n}</span>` : ""}</b><span class="ss">${x.sub}</span></div></button>`;
 const BANDS = [["A’lo","90–100%","#2E9E5B"],["Yaxshi","70–89%","#8BC34A"],["O‘rta","50–69%","#F2B544"],["Past","1–49%","#E5533D"],["0%","topshirmagan yoki 0","#B9B2A8"]];
@@ -1977,7 +1993,7 @@ async function schoolData(force){
 }
 const perSeg = () => `<div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) => `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div>`;
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
-function goSec(go){ S.schFrom = null; if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "dates") S.datesFrom = "school"; if (go === "ctask" || go === "meet") S.ctFrom = "school"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
+function goSec(go){ S.schFrom = null; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "dates") S.datesFrom = "school"; if (go === "ctask" || go === "meet") S.ctFrom = "school"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
 function drawSecBar(){
   let bar = $("#secbar");
   if (S.tab !== "school") { if (bar) bar.remove(); return; }
@@ -3495,7 +3511,7 @@ async function renderToolsHub(){
   const g = myGroups().find(x => x.id === S.groupId) || myGroups()[0];
   v.innerHTML = `<h2 style="margin:14px 0 4px">Vositalar</h2><p class="note" style="margin:0 0 10px">${esc(g ? g.title : "")}: ota-onalar bilan aloqa, dars jadvali, ish rejalari, insho mavzulari, guruh sozlamalari va fayllar.</p>
     ${hubTiles([{ go:"par", ic:"👨‍👩‍👧", bg:"#FCE8E3", t:"Ota-onalar", sub:"e’lonlar, so‘rovnomalar, murojaatlar" },
-      { go:"tt", ic:"🗓", bg:"#E6F1FB", t:"Dars jadvali", sub:"hozirgi dars, uy vazifasi" }, { go:"contest", ic:"🏁", bg:"#FAEEDA", t:"Musobaqa", sub:"kitobxonlik yoki vazifalar — sinflar bellashuvi" }, { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", sub:"haftalik mavzu" }, { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", sub:"tug‘ilgan kunlar, muhim sanalar" }, { go:"ish", ic:"💼", bg:"#FAEEDA", t:"Ish", sub:"topshiriqlar, majlislar, rejalarim" },
+      { go:"tt", ic:"🗓", bg:"#E6F1FB", t:"Dars jadvali", sub:"hozirgi dars, uy vazifasi" }, { go:"contest", ic:"🏁", bg:"#FAEEDA", t:"Musobaqa", sub:"kitobxonlik yoki vazifalar — sinflar bellashuvi" }, { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", sub:"haftalik mavzu" }, { go:"ehson", ic:"🤲", bg:"#E1F5EE", t:"Ehson hisobi", sub:"yig‘ilgan pul, ehsonlar, qoldiq" }, { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", sub:"tug‘ilgan kunlar, muhim sanalar" }, { go:"ish", ic:"💼", bg:"#FAEEDA", t:"Ish", sub:"topshiriqlar, majlislar, rejalarim" },
       { go:"topics", ic:"🧵", bg:"#E1F5EE", t:"Mavzular", sub:"guruhdagi bo‘limlar" }, { go:"qr", ic:"▣", bg:"#F1EFE8", t:"QR plakat", sub:"ota-onalar ulanishi" },
       { go:"xls", ic:"📥", bg:"#EAF3DE", t:"Excel hisobot", sub:"sinf natijalari" }, { go:"audit", ic:"🕓", bg:"#F1EFE8", t:"O‘zgarishlar tarixi", sub:"kim nima qildi, tiklash" }])}`;
   v.querySelectorAll("[data-hub]").forEach(b => b.onclick = () => {
@@ -3509,6 +3525,7 @@ async function renderToolsHub(){
     if (go === "audit") S.auditFrom = "tools";
     if (go === "tt") S.ttFrom = "tools";
     if (go === "contest") S.contestFrom = "tools";
+    if (go === "ehson") { S.ehFrom = "tools"; S.ehG = S.groupId; }
     S.tab = go; haptic(); render(); window.scrollTo(0, 0);
   });
 }
@@ -4353,6 +4370,147 @@ async function renderMeet(){
   box.querySelectorAll("[data-mtdel]").forEach(b => b.onclick = async () => { if (await confirmBox("Majlis o‘chirilsinmi?")) { try { await api("/api/meetings", { method:"POST", body:{ id:+b.dataset.mtdel, delete:true } }); toast("O‘chirildi"); renderMeet(); } catch(e){ toast(e.message); } } });
 }
 
+/* ---------------- 🤲 Ehson statistikasi — hamma uchun (ota-onalar ham): faqat umumiy raqamlar, sinf va ismlarsiz ---------------- */
+async function renderEhPub(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  v.innerHTML = `<div class="top"><button class="back" id="epBack">‹ Maktab</button><h2 style="margin:0 0 2px">🤲 Ehson statistikasi</h2></div>
+    <p class="note" style="margin:0 0 8px">Butun maktab bo‘yicha: o‘quvchilar ehson uchun qancha pul yig‘gani va undan qancha oilaga yordam berilgani, necha kishiga ehson oshi tarqatilgani.</p><div id="epb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#epBack").onclick = () => { S.tab = "school"; render(); };
+  let d; try { d = await api(`/api/ehson/stats${S.epY ? `?year=${S.epY}` : ""}`); } catch(e){ $("#epb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "ehpub") return;
+  const T = d.totals, years = [d.this_year, d.this_year - 1, d.this_year - 2];
+  const rows = d.rows.filter(r => r.in || r.out), mx = Math.max(1, ...rows.map(r => Math.max(r.in, r.out)));
+  $("#epb").innerHTML = `<label class="tnote">O‘quv yili<select class="tin" id="epY">${years.map(y => `<option value="${y}" ${y === d.year ? "selected" : ""}>${y}–${y + 1}</option>`).join("")}</select></label>
+    <div class="ephero"><span>Jami yig‘ilgan</span><b>${som(T.in)} <small>so‘m</small></b><span class="tnote">${T.donors ? `${T.donors} nafar o‘quvchi hissa qo‘shdi` : "hali yozilmagan"}${T.classes ? ` · ${T.classes} ta sinf` : ""}</span></div>
+    <div class="kpi4 ehk"><div><span>🏠 Oilalarga ehson</span><b>${T.families}</b><small>oila${T.fam_count ? ` · ${T.fam_count} marta` : ""}</small></div>
+      <div><span>🍲 Ehson oshi</span><b>${T.osh}</b><small>kishi${T.osh_count ? ` · ${T.osh_count} marta` : ""}</small></div>
+      <div><span>Ehsonga sarflangan</span><b>${som(T.out)}</b><small>so‘m</small></div>
+      <div><span>Ehsonlar soni</span><b>${T.count}</b><small>marta</small></div></div>
+    ${rows.length ? `<h2>Oylar bo‘yicha</h2><div class="ehmon">${rows.map(r => `<div class="ehmr"><div class="ehml"><b>${ehM(r.month)}</b><span class="tnote">${r.count ? `${r.count} ehson` : "ehson yo‘q"}${r.families ? ` · ${r.families} oila` : ""}${r.osh ? ` · ${r.osh} kishi osh` : ""}</span></div>
+        <div class="ehbars"><i class="in" style="width:${r.in * 100 / mx}%"></i><i class="out" style="width:${r.out * 100 / mx}%"></i></div>
+        <div class="ehmv"><span class="gt">+${som(r.in)}</span><span class="rt">${r.out ? "−" + som(r.out) : "0"}</span></div></div>`).join("")}
+      <p class="tnote" style="margin:6px 0 0"><i class="ehdot in"></i> yig‘ilgan · <i class="ehdot out"></i> ehsonga sarflangan</p></div>` : `<div class="empty"><b>Hali ma’lumot yo‘q</b>Koordinatorlar ehsonlarni yozib borgach, shu yerda ko‘rinadi.</div>`}
+    ${d.recent.length ? `<h2>So‘nggi ehsonlar</h2><div class="tcard">${d.recent.map(o => `<div class="eprow"><span>${{ family:"🏠", osh:"🍲", other:"🤲" }[o.kind] || "🤲"} ${esc(o.kind_title)}</span><span class="tnote">${o.people ? `${o.people} ${o.kind === "osh" ? "kishi" : o.kind === "family" ? "oila" : "ta"} · ` : ""}${fmtD(o.day)}</span></div>`).join("")}</div>` : ""}
+    <p class="tnote">🔒 Kim qancha bergani va oilalar ismi ko‘rsatilmaydi.</p>`;
+  $("#epY").onchange = () => { S.epY = +$("#epY").value; renderEhPub(); };
+}
+/* ---------------- 🤲 Ehson hisobi: o'quvchilardan yig'ilgan pul (oyma-oy), ehsonlar, qoldiq — faqat koordinator va bosh koordinator ---------------- */
+const som = n => `${n < 0 ? "−" : ""}${String(Math.abs(Math.round(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, " ")}`;
+const ehM = m => `${MONTHS[+m.slice(5)]}${m.slice(0, 4) !== String(new Date().getFullYear()) ? " " + m.slice(0, 4) : ""}`;
+const ehNum = v => +String(v || "").replace(/\D/g, "") || 0;
+function ehKpi(T){
+  return `<div class="kpi4 ehk"><div><span>Yig‘ilgan</span><b>${som(T.in)}</b><small>so‘m</small></div><div><span>Sarflangan</span><b>${som(T.out)}</b><small>so‘m</small></div>
+    <div class="${T.balance < 0 ? "neg" : "pos"}"><span>Qoldiq</span><b>${som(T.balance)}</b><small>${T.carry ? `o‘tgan yildan: ${som(T.carry)}` : "so‘m"}</small></div>
+    <div><span>Ehsonlar</span><b>${T.count}</b><small>${T.families} oila · ${T.osh} kishi osh</small></div></div>
+    <p class="tnote" style="margin:4px 0 10px">💰 Pul bergan bolalar: <b>${T.donors}</b>${T.pupils ? ` / ${T.pupils}` : ""}${T.balance < 0 ? ` · <span style="color:var(--pom)">yig‘ilganidan ${som(-T.balance)} so‘m ko‘p sarflangan</span>` : ""}</p>`;
+}
+function ehMonths(rows, bal = true){
+  const mx = Math.max(1, ...rows.map(r => Math.max(r.in, r.out)));
+  return rows.length ? `<div class="ehmon">${rows.map(r => `<div class="ehmr"><div class="ehml"><b>${ehM(r.month)}</b><span class="tnote">${r.donors} bola · ${r.count} ehson${r.families ? ` · ${r.families} oila` : ""}${r.osh ? ` · ${r.osh} kishi osh` : ""}</span></div>
+      <div class="ehbars"><i class="in" style="width:${r.in * 100 / mx}%"></i><i class="out" style="width:${r.out * 100 / mx}%"></i></div>
+      <div class="ehmv"><span class="gt">+${som(r.in)}</span><span class="rt">${r.out ? "−" + som(r.out) : "0"}</span>${bal ? `<b class="${r.balance < 0 ? "rt" : ""}">${som(r.balance)}</b>` : ""}</div></div>`).join("")}
+    <p class="tnote" style="margin:6px 0 0"><i class="ehdot in"></i> yig‘ilgan · <i class="ehdot out"></i> sarflangan${bal ? " · qalin — oy oxiridagi qoldiq" : ""}</p></div>` : `<p class="tnote">Hali yozuv yo‘q.</p>`;
+}
+function ehOutForm(d, o){
+  const t = new Date(), td = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`, k = o ? o.kind : (S.ehKind || "family");
+  return `<label class="tnote rjlbl">Turi</label><div class="seg full">${Object.entries(d.kinds).map(([key, l]) => `<button data-ehk="${key}" aria-pressed="${key === k}">${{ family:"🏠", osh:"🍲", other:"🤲" }[key]} ${l}</button>`).join("")}</div>
+    <div class="trow" style="margin-top:8px"><label class="tnote" style="flex:1.2">Sana<input class="tin" type="date" id="ehD" value="${o ? o.day : td}"></label>
+      <label class="tnote" style="flex:1" id="ehPl">${k === "osh" ? "Necha kishi" : k === "family" ? "Nechta oila" : "Soni (ixtiyoriy)"}<input class="tin" id="ehP" inputmode="numeric" maxlength="6" value="${o && o.people ? o.people : ""}" placeholder="${k === "osh" ? "50" : "1"}"></label></div>
+    <label class="tnote" style="display:block;margin-top:8px">Sarflangan summa (so‘m)<input class="tin" id="ehA" inputmode="numeric" maxlength="15" value="${o ? som(o.amount) : ""}" placeholder="masalan 600 000"></label>
+    <input class="tin" id="ehN" maxlength="300" placeholder="Izoh: qayerda, nima qilindi (oila ismini yozish shart emas)" value="${o ? esc(o.note || "") : ""}" style="margin-top:8px">
+    <button class="cta" id="ehS" style="margin-top:10px">${o ? "Saqlash" : "🤲 Ehsonni yozish"}</button>`;
+}
+function ehMoney(inp){ inp.oninput = () => { const n = ehNum(inp.value); inp.value = n ? som(n) : ""; }; }
+function ehOutBind(root, d, o, done){
+  let k = o ? o.kind : (S.ehKind || "family");
+  root.querySelectorAll("[data-ehk]").forEach(b => b.onclick = () => { k = b.dataset.ehk; if (!o) S.ehKind = k; root.querySelectorAll("[data-ehk]").forEach(y => y.setAttribute("aria-pressed", y === b));
+    root.querySelector("#ehPl").firstChild.textContent = k === "osh" ? "Necha kishi" : k === "family" ? "Nechta oila" : "Soni (ixtiyoriy)"; });
+  ehMoney(root.querySelector("#ehA"));
+  root.querySelector("#ehS").onclick = async () => {
+    const body = { kind:k, day:root.querySelector("#ehD").value, people:root.querySelector("#ehP").value, amount:ehNum(root.querySelector("#ehA").value), note:root.querySelector("#ehN").value };
+    if (o) body.id = o.id; else body.group_id = d.group_id;
+    const btn = root.querySelector("#ehS"); btn.disabled = true;
+    try { await api("/api/ehson/out", { method:"POST", body }); haptic("medium"); toast(o ? "Saqlandi" : "Ehson yozildi"); done(); } catch(e){ toast(e.message); btn.disabled = false; }
+  };
+}
+async function renderEhson(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const fromSchool = S.ehFrom === "school", back = fromSchool ? ["school", "Maktab"] : [hubBack("tools"), hubLabel("tools")];
+  v.innerHTML = `<div class="top"><button class="back" id="ehBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">🤲 Ehson hisobi</h2></div>
+    <p class="note" style="margin:0 0 8px">Har oy o‘quvchilardan yig‘ilgan pul, qilingan ehsonlar va qoldiq. 🔒 Faqat sinf koordinatori va bosh koordinatorga ko‘rinadi — ota-onalar ko‘rmaydi.</p><div id="ehb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#ehBack").onclick = () => { S.tab = back[0]; render(); };
+  const qs = new URLSearchParams(); if (S.ehG != null) qs.set("group_id", S.ehG); if (S.ehY) qs.set("year", S.ehY);
+  let d; try { d = await api(`/api/ehson${qs.toString() ? "?" + qs : ""}`); } catch(e){ $("#ehb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "ehson") return;
+  const reload = () => { if (S.tab === "ehson") { const y = scrollY; renderEhson().then(() => scrollTo(0, y)); } };
+  const years = [d.this_year, d.this_year - 1, d.this_year - 2];
+  const top = `<div class="trow ehtop">${d.director || d.groups.length > 1 ? `<label class="tnote" style="flex:1.5">Sinf<select class="tin" id="ehG">${d.director ? `<option value="0" ${d.mode === "school" ? "selected" : ""}>🏫 Butun maktab</option>` : ""}${d.groups.map(g => `<option value="${g.id}" ${d.mode === "class" && g.id === d.group_id ? "selected" : ""}>${esc(g.title)}</option>`).join("")}</select></label>` : ""}
+      <label class="tnote" style="flex:1">O‘quv yili<select class="tin" id="ehY">${years.map(y => `<option value="${y}" ${y === d.year ? "selected" : ""}>${y}–${y + 1}</option>`).join("")}</select></label></div>`;
+  const xls = `<button class="chip" id="ehX" style="margin-top:12px">📥 Excel (Telegram’ga)</button>`;
+  if (d.mode === "school") {
+    const C = d.classes.slice().sort((a, b) => b.in - a.in);
+    $("#ehb").innerHTML = `${top}<h2 style="margin-top:6px">${esc(d.year_label)} — butun maktab</h2>${ehKpi(d.totals)}
+      <h2>Sinflar</h2><div class="ehcls">${C.map(c => `<button class="tcard ehc" data-ehc="${c.id}"><div class="toprow"><b>${esc(c.title)}</b><b class="${c.balance < 0 ? "rt" : ""}">${som(c.balance)}</b></div>
+        <span class="tnote">+${som(c.in)} · −${som(c.out)} · ${c.count} ehson · 💰 ${c.donors}/${c.pupils} bola${c.last_out ? ` · oxirgi ehson ${fmtD(c.last_out)}` : ""}</span></button>`).join("") || `<p class="tnote">Sinflar yo‘q.</p>`}</div>
+      <h2>Oylar bo‘yicha</h2>${ehMonths(d.rows)}${xls}`;
+    $("#ehb").querySelectorAll("[data-ehc]").forEach(b => b.onclick = () => { S.ehG = +b.dataset.ehc; haptic(); renderEhson(); window.scrollTo(0, 0); });
+  } else {
+    S.ehView = S.ehView || "in";
+    const ms = d.months.length ? d.months : [d.this_month];
+    if (!S.ehMon || !ms.includes(S.ehMon)) S.ehMon = ms.includes(d.this_month) ? d.this_month : ms[ms.length - 1];
+    const M = S.ehMon, rows = d.pupils.filter(p => !p.left || p.m[M]);
+    const mTot = rows.reduce((a, p) => a + (p.m[M] || 0), 0) + (d.other.m[M] || 0), mDon = rows.filter(p => p.m[M] > 0).length;
+    const inView = `<div class="ehmonths">${ms.map(m => `<button class="chip ${m === M ? "on" : ""}" data-ehm="${m}">${ehM(m)}</button>`).join("")}</div>
+      <div class="tcard"><div class="toprow"><b>${ehM(M)}: ${som(mTot)} so‘m</b><span class="tnote">💰 ${mDon} / ${d.totals.pupils} bola</span></div>
+        <div class="trow" style="margin-top:8px"><input class="tin" id="ehFill" inputmode="numeric" maxlength="12" placeholder="masalan 20 000" style="flex:1.4"><button class="chip" id="ehFillB" style="flex:1">Bo‘shlarga qo‘yish</button></div>
+        <p class="tnote" style="margin:4px 0 0">Har bola shu oyda bergan pulni yozing — bermagan bo‘lsa, bo‘sh qoldiring. Oxirida «Saqlash».</p></div>
+      <div class="tcard ehin">${rows.map((p, i) => `<label class="ehrow"><span class="ehn">${i + 1}. ${esc(p.name)}${p.left ? ` <small class="tnote">(sinfdan chiqqan)</small>` : ""}<small class="tnote">${p.total ? `yil: ${som(p.total)}` : ""}</small></span>
+          <input class="tin" data-ehin="${p.id}" inputmode="numeric" maxlength="13" value="${p.m[M] ? som(p.m[M]) : ""}" placeholder="—" data-was="${p.m[M] || 0}"></label>`).join("") || `<p class="tnote">Sinfda o‘quvchi yo‘q.</p>`}
+        <label class="ehrow ehoth"><span class="ehn">➕ Boshqa tushum<small class="tnote">homiy, ota-onalar qo‘mitasi va b.</small></span><input class="tin" data-ehin="0" inputmode="numeric" maxlength="13" value="${d.other.m[M] ? som(d.other.m[M]) : ""}" placeholder="—" data-was="${d.other.m[M] || 0}"></label></div>
+      <button class="cta ehsave" id="ehSave" disabled>Saqlash</button>`;
+    const byM = {}; d.outs.forEach(o => (byM[o.day.slice(0, 7)] = byM[o.day.slice(0, 7)] || []).push(o));
+    const outView = `<details class="tcard" id="ehF" ${d.outs.length ? "" : "open"}><summary><b>＋ Ehson yozish</b></summary>${ehOutForm(d, null)}</details>
+      ${Object.entries(byM).map(([m, xs]) => `<h2 class="wbm">${ehM(m)} <small class="tnote">${xs.length} ta · ${som(xs.reduce((a, o) => a + o.amount, 0))} so‘m</small></h2>
+        ${xs.map(o => `<div class="tcard eho"><div class="toprow"><b>${{ family:"🏠", osh:"🍲", other:"🤲" }[o.kind] || "🤲"} ${esc(o.kind_title)}</b><b>${som(o.amount)} so‘m</b></div>
+          <div class="tnote">${fmtD(o.day)}${o.people ? ` · ${o.people} ${o.kind === "osh" ? "kishi" : o.kind === "family" ? "oila" : "ta"}` : ""}${o.note ? ` · ${esc(o.note)}` : ""}</div>
+          <div class="wbact"><button class="chip" data-ehe="${o.id}">✏️ O‘zgartirish</button><button class="chip" data-ehdel="${o.id}">🗑</button></div></div>`).join("")}`).join("") || `<div class="empty"><b>Hali ehson yozilmagan</b>Har bir ehsonni alohida yozing: sana, turi, nechta oila (yoki osh yeganlar soni), sarflangan summa.</div>`}`;
+    const monView = `${ehMonths(d.rows)}${d.totals.carry ? `<p class="tnote">O‘tgan o‘quv yillaridan qolgan pul (${som(d.totals.carry)} so‘m) qoldiqqa qo‘shilgan.</p>` : ""}`;
+    $("#ehb").innerHTML = `${top}<h2 style="margin-top:6px">${esc(d.group_title)} · ${esc(d.year_label)}</h2>${ehKpi(d.totals)}
+      <div class="seg full" role="tablist"><button data-ehv="in" aria-pressed="${S.ehView === "in"}">💰 Tushum</button><button data-ehv="out" aria-pressed="${S.ehView === "out"}">🤲 Ehsonlar</button><button data-ehv="mon" aria-pressed="${S.ehView === "mon"}">📊 Oylar</button></div>
+      <div id="ehv" style="margin-top:10px">${S.ehView === "in" ? inView : S.ehView === "out" ? outView : monView}</div>${xls}`;
+    $("#ehb").querySelectorAll("[data-ehv]").forEach(b => b.onclick = async () => { if (S.ehView === "in" && dirty() && !(await confirmBox("Saqlanmagan o‘zgarishlar bor. Ularni tashlab chiqilsinmi?"))) return; S.ehView = b.dataset.ehv; haptic(); renderEhson(); });
+    const ins = [...$("#ehb").querySelectorAll("[data-ehin]")];
+    const dirty = () => ins.some(x => ehNum(x.value) !== +x.dataset.was);
+    const upd = () => { const sb = $("#ehSave"); if (!sb) return; const n = ins.filter(x => ehNum(x.value) !== +x.dataset.was).length; sb.disabled = !n; sb.textContent = n ? `Saqlash (${n} ta o‘zgarish)` : "Saqlash"; };
+    ins.forEach(x => { x.oninput = () => { const n = ehNum(x.value); x.value = n ? som(n) : ""; upd(); }; });
+    $("#ehb").querySelectorAll("[data-ehm]").forEach(b => b.onclick = async () => {
+      if (dirty() && !(await confirmBox("Saqlanmagan o‘zgarishlar bor. Ularni tashlab, boshqa oyga o‘tilsinmi?"))) return;
+      S.ehMon = b.dataset.ehm; haptic(); renderEhson(); });
+    if ($("#ehFill")) { ehMoney($("#ehFill")); $("#ehFillB").onclick = () => { const n = ehNum($("#ehFill").value); if (!n) { toast("Summani yozing"); return; }
+      ins.filter(x => x.dataset.ehin !== "0" && !ehNum(x.value)).forEach(x => x.value = som(n)); upd(); haptic(); }; }
+    if ($("#ehSave")) $("#ehSave").onclick = async () => {
+      const amounts = {}; ins.forEach(x => { if (ehNum(x.value) !== +x.dataset.was) amounts[x.dataset.ehin] = ehNum(x.value); });
+      $("#ehSave").disabled = true;
+      try { const r = await api("/api/ehson/in", { method:"POST", body:{ group_id:d.group_id, month:M, amounts } }); haptic("medium"); toast(`Saqlandi: ${r.changed} ta`); reload(); }
+      catch(e){ toast(e.message); upd(); }
+    };
+    if ($("#ehF")) ehOutBind($("#ehF"), d, null, reload);
+    $("#ehb").querySelectorAll("[data-ehe]").forEach(b => b.onclick = () => { const o = d.outs.find(x => x.id === +b.dataset.ehe), el = sheetOpen("✏️ Ehson", ehOutForm(d, o)); ehOutBind(el, d, o, () => { closeSheet(); reload(); }); });
+    $("#ehb").querySelectorAll("[data-ehdel]").forEach(b => b.onclick = async () => {
+      const o = d.outs.find(x => x.id === +b.dataset.ehdel);
+      if (!(await confirmBox(`${o.kind_title} (${fmtD(o.day)}, ${som(o.amount)} so‘m) o‘chirilsinmi? Kerak bo‘lsa, «O‘zgarishlar tarixi»dan tiklanadi.`))) return;
+      try { await api("/api/ehson/out", { method:"POST", body:{ id:o.id, delete:true } }); haptic("medium"); toast("O‘chirildi"); reload(); } catch(e){ toast(e.message); }
+    });
+  }
+  if ($("#ehG")) $("#ehG").onchange = () => { S.ehG = +$("#ehG").value; renderEhson(); };
+  $("#ehY").onchange = () => { S.ehY = +$("#ehY").value; renderEhson(); };
+  $("#ehX").onclick = () => exportEh({ group_id:d.mode === "school" ? 0 : d.group_id, year:d.year }, $("#ehX"));
+}
+async function exportEh(body, btn){
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "⏳ Tayyorlanmoqda…";
+  try { await api("/api/ehson/export", { method:"POST", body }); haptic("medium"); toast("Excel fayl Telegram’da bot chatiga yuborildi"); }
+  catch(e){ toast(e.message); } finally { btn.disabled = false; btn.textContent = old; }
+}
 /* ---------------- 📅 Haftalik kitoblar ro'yxati: har hafta bitta kitob, kattasi 2–4 hafta ---------------- */
 const WB_ST = { now:["Shu hafta", "g"], next:["Keyingi hafta", "y"], soon:["Rejada", ""], done:["O‘qildi", ""] };
 const wbFmt = iso => { const d = new Date(iso + "T00:00:00"); return `${d.getDate()}-${MONTHS_GEN[d.getMonth() + 1]}`; };
@@ -5253,6 +5411,8 @@ async function render(){
     else if (S.tab === "ish") await renderIsh();
     else if (S.tab === "mybk") await renderMyBooks();
     else if (S.tab === "wbk") await renderWeekBooks();
+    else if (S.tab === "ehpub") await renderEhPub();
+    else if (S.tab === "ehson") await renderEhson();
     else if (S.tab === "ctask") await renderCtasks();
     else if (S.tab === "meet") await renderMeet();
     else if (S.tab === "bkfix") await renderBkFix();
@@ -5724,6 +5884,49 @@ function demoApi(path, opts){
     return wait({ i, title:S.me.tasks[i], label:"Shu hafta, 26-oktabr – 1-noyabr", days_n:6, rate:72, prev:66, delta:6, done:612, submitted:850, did:120, never:9, silent:14, pupils_n:162, full:38,
       days, weekdays:days.map(x => ({ wd:x.wd, pct:x.pct })), kind:i === S.me.book_idx ? "book" : i === S.me.wake_idx ? "wake" : "count", ...(i === S.me.book_idx ? { pages:14820 } : {}),
       classes:[["5-A sinf",86,28],["7-B sinf",79,24],["1-A sinf",74,25],["3-B sinf",68,26],["9-A sinf",61,30],["11-B sinf",55,29]].map(([title, pct, n], k) => ({ id:-1 - k, title, pupils:n, did:n - 3, pct, me:k === 0 })), pupils }); }
+  if (p.startsWith("/api/ehson/stats")) {
+    const T = new Date(D.today + "T00:00:00"), y = T.getMonth() >= 8 ? T.getFullYear() : T.getFullYear() - 1, tm = `${T.getFullYear()}-${String(T.getMonth() + 1).padStart(2, "0")}`, rows = [];
+    for (let i = 0; i < 10; i++) { const m = 9 + i, yy = m > 12 ? y + 1 : y, mm = m > 12 ? m - 12 : m, k = `${yy}-${String(mm).padStart(2, "0")}`; if (k > tm) break;
+      rows.push({ month:k, in:[3850000, 4120000, 2900000][i] || 0, out:[2400000, 3600000, 1800000][i] || 0, families:[4, 3, 2][i] || 0, osh:[0, 120, 60][i] || 0, count:[4, 4, 3][i] || 0 }); }
+    const s_ = k => rows.reduce((a, r) => a + r[k], 0);
+    return wait({ year:y, year_label:`${y}–${y + 1} o‘quv yili`, this_year:y, totals:{ in:s_("in"), out:s_("out"), families:s_("families"), osh:s_("osh"), count:s_("count"), fam_count:9, osh_count:2, donors:186, classes:7 }, rows,
+      recent:[{ day:`${tm}-01`, kind:"osh", kind_title:"Ehson oshi", people:60 }, { day:`${rows[1] ? rows[1].month : tm}-24`, kind:"family", kind_title:"Oilalarga ehson", people:2 }, { day:`${rows[1] ? rows[1].month : tm}-12`, kind:"osh", kind_title:"Ehson oshi", people:120 }, { day:`${rows[0].month}-28`, kind:"family", kind_title:"Oilalarga ehson", people:3 }] });
+  }
+  if (p.startsWith("/api/ehson")) {
+    const GR = [{ id:-1001, title:"5-A sinf" }, { id:-1002, title:"3-B sinf" }], T = new Date(D.today + "T00:00:00"), y = T.getMonth() >= 8 ? T.getFullYear() : T.getFullYear() - 1;
+    const tm = `${T.getFullYear()}-${String(T.getMonth() + 1).padStart(2, "0")}`, months = [];
+    for (let i = 0; i < 10; i++) { const m = 9 + i, yy = m > 12 ? y + 1 : y, mm = m > 12 ? m - 12 : m, k = `${yy}-${String(mm).padStart(2, "0")}`; if (k > tm) break; months.push(k); }
+    const NM = ["Abdullayev Jasur","Aliyeva Madina","Bakirov Sardor","Ergasheva Zilola","Hasanov Bobur","Ismoilova Sevara","Karimov Aziz","Latipova Nilufar","Mirzayev Javohir","Nazarova Dilnoza","Olimov Shohruh","Rahimova Malika","Sodiqov Ulug‘bek","To‘xtayeva Gulnoza"];
+    if (!D.eh) { D.eh = { in:{}, out:[] }; GR.forEach((g, gi) => { const ins = D.eh.in[g.id] = {}; NM.slice(0, gi ? 10 : 14).forEach((n, i) => { const id = (gi ? 2000 : 1000) + i; ins[id] = {};
+        months.forEach((m, j) => { if ((i + j) % 4 !== 3) ins[id][m] = [20000, 30000, 50000, 20000, 100000][(i + j) % 5]; }); }); ins[0] = { [months[0]]:500000 }; });
+      D.eh.out = [{ id:1, group_id:-1001, day:`${months[0]}-26`, kind:"family", people:2, amount:600000, note:"Ikki oilaga oziq-ovqat" }, { id:2, group_id:-1001, day:`${months[months.length - 1]}-15`, kind:"osh", people:60, amount:1200000, note:"Maktab oshxonasida ehson oshi" },
+        { id:3, group_id:-1002, day:`${months[0]}-30`, kind:"family", people:1, amount:400000, note:"" }]; }
+    const b = opts.body || {};
+    if (p === "/api/ehson/export") return wait({ ok:true });
+    if (p === "/api/ehson/in") { let n = 0; const ins = D.eh.in[b.group_id]; for (const [k, v] of Object.entries(b.amounts)) { ins[k] = ins[k] || {}; if ((ins[k][b.month] || 0) !== v) { n++; if (v) ins[k][b.month] = v; else delete ins[k][b.month]; } } return wait({ ok:true, changed:n }); }
+    if (p === "/api/ehson/out") { if (b.delete) { D.eh.out = D.eh.out.filter(o => o.id !== b.id); return wait({ ok:true }); }
+      if ((b.kind === "family" || b.kind === "osh") && !+b.people) return Promise.reject(Object.assign(new Error(b.kind === "family" ? "Nechta oilaga ehson qilinganini yozing." : "Necha kishi osh yeganini yozing."), { status:400 }));
+      const row = { day:b.day, kind:b.kind, people:+b.people || null, amount:+b.amount || 0, note:b.note || "" };
+      if (b.id) Object.assign(D.eh.out.find(o => o.id === b.id), row); else D.eh.out.push({ id:Date.now(), group_id:b.group_id, ...row }); return wait({ ok:true }); }
+    const K = { family:"Oilalarga ehson", osh:"Ehson oshi", other:"Boshqa ehson" };
+    const cls = gid => { const ins = D.eh.in[gid] || {}, gi = gid === -1002 ? 1 : 0, kids = NM.slice(0, gi ? 10 : 14).map((n, i) => ({ id:(gi ? 2000 : 1000) + i, name:n }));
+      const outs = D.eh.out.filter(o => o.group_id === gid).sort((a, c) => a.day < c.day ? 1 : -1).map(o => ({ ...o, kind_title:K[o.kind] }));
+      const rows = months.map(m => { const oo = outs.filter(o => o.day.slice(0, 7) === m); return { month:m, in:Object.values(ins).reduce((a, v) => a + (v[m] || 0), 0), out:oo.reduce((a, o) => a + o.amount, 0),
+        families:oo.filter(o => o.kind === "family").reduce((a, o) => a + (o.people || 0), 0), osh:oo.filter(o => o.kind === "osh").reduce((a, o) => a + (o.people || 0), 0), count:oo.length, donors:kids.filter(k => (ins[k.id] || {})[m] > 0).length }; });
+      let bal = 0; rows.forEach(r => { bal += r.in - r.out; r.balance = bal; });
+      const pupils = kids.map(k => ({ ...k, m:ins[k.id] || {}, total:Object.values(ins[k.id] || {}).reduce((a, v) => a + v, 0) }));
+      const totals = { in:rows.reduce((a, r) => a + r.in, 0), out:rows.reduce((a, r) => a + r.out, 0), carry:0, balance:bal, families:rows.reduce((a, r) => a + r.families, 0), osh:rows.reduce((a, r) => a + r.osh, 0), count:outs.length, donors:pupils.filter(x => x.total).length, pupils:kids.length };
+      return { months, pupils, other:{ m:ins[0] || {}, total:Object.values(ins[0] || {}).reduce((a, v) => a + v, 0) }, outs, rows, totals }; };
+    const dir = S.role === "dir", base = { year:y, year_label:`${y}–${y + 1} o‘quv yili`, this_year:y, kinds:K, this_month:tm, director:dir, groups:dir ? GR : GR.slice(0, 1) };
+    const g = q.get("group_id");
+    if (dir && (g == null || g === "0")) { const C = GR.map(x => { const c = cls(x.id); return { id:x.id, title:x.title, ...c.totals, last_out:(c.outs[0] || {}).day || "" }; });
+      const rows = months.map(m => { const rr = GR.map(x => cls(x.id).rows.find(r => r.month === m)); const o = { month:m }; ["in","out","families","osh","count","donors"].forEach(k => o[k] = rr.reduce((a, r) => a + r[k], 0)); return o; });
+      let bal = 0; rows.forEach(r => { bal += r.in - r.out; r.balance = bal; });
+      const tot = {}; ["in","out","carry","balance","families","osh","count","donors","pupils"].forEach(k => tot[k] = C.reduce((a, c) => a + c[k], 0));
+      return wait({ ...base, mode:"school", classes:C, rows, totals:tot }); }
+    const gid = GR.some(x => x.id === +g) ? +g : GR[0].id;
+    return wait({ ...base, mode:"class", group_id:gid, group_title:GR.find(x => x.id === gid).title, ...cls(gid) });
+  }
   if (p === "/api/weekbooks") {
     const T = new Date(D.today + "T00:00:00"), mon = x => { const d = new Date(x); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }, iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     const cw = mon(T), add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
