@@ -460,6 +460,10 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 .kbtg[aria-pressed="true"]{background:#E8F5E9;border-color:#66BB6A;color:#1B5E20;font-weight:600}.kbtg[aria-pressed="true"]::before{content:"✓ "}
 .kbpay{display:flex;align-items:center;gap:8px}.kbpay .tin{width:120px;margin:0;padding:7px 10px;text-align:right}.kbpay .chip{padding:5px 10px;font-size:13px}
 .kbtab{padding:6px 12px}.kbtr{display:grid;grid-template-columns:1.1fr .7fr 1fr 1fr 1fr;gap:6px;padding:7px 0;border-bottom:1px solid var(--mist);font-size:13.5px;align-items:baseline}.kbtr:last-child{border-bottom:0}.kbtr>span{text-align:right}.kbth{font-size:12px;color:var(--ink-3)}.kbth>span:first-child{text-align:left}
+.bcnums{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:13.5px}.bcpv{margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--saffron-soft);font-size:14px}
+.bcgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.bcmsg{margin-top:6px;padding:10px 12px;border-radius:12px;background:#EEF4FB;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.bcbtn{margin-top:8px;text-align:center;padding:7px;border-radius:8px;background:#fff;color:#2A7BD0;font-weight:600;font-size:13.5px}.bcdet{margin-top:6px}.bcdet>summary{cursor:pointer;padding:4px 0}
+.bccl{padding:6px 0;border-bottom:1px solid var(--mist)}.bccl:last-child{border-bottom:0}
 .ctbonus{margin-top:8px;background:var(--saffron-soft);border-radius:10px;padding:6px 10px;font-size:13.5px}
 
 .ctk.overdue{border-left:3px solid var(--pom)}.ctk.done{opacity:.85}.mtx{opacity:.6}.mtatt{display:inline-flex;gap:2px;flex:none}.mtatt button{border:1px solid var(--line);background:none;border-radius:8px;padding:3px 6px;font-size:14px;cursor:pointer}.mtatt button[aria-pressed="true"]{background:var(--saffron-soft);border-color:var(--saffron)}
@@ -1127,7 +1131,7 @@ function renderNav(){
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").classList.toggle("eight", t.length >= 8);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", ehpub:"school", kbuy:S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", ehpub:"school", bcast:S.bcFrom === "ann" ? hubBack("par") : "school", kbuy:S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.klView = null; S.schView = null; haptic(); render(); });
 }
 
@@ -1965,6 +1969,7 @@ function SECS(){
     { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", short:"Majlis", n:0, sub:"belgilash, javoblar, davomat" },
     ...(S.me.director ? [{ go:"ehson", ic:"🤲", bg:"#E1F5EE", t:"Ehson hisobi", short:"Ehson", n:0, sub:"yig‘ilgan pul, ehsonlar, qoldiq" },
       { go:"kbuy", ic:"📚", bg:"#E6F1FB", t:"Kitob sotib olish", short:"Kitob sotuvi", n:0, sub:"kim oldi, to‘lov, qarz" }] : []),
+    ...(S.me.director ? [{ go:"bcast", ic:"📢", bg:"#FAEEDA", t:"Maktabga e’lon", short:"E’lon", n:0, sub:"hamma guruh va ota-onalarga" }] : []),
     { go:"inbox", ic:"💬", bg:"#E6F1FB", t:"Murojaatlar", short:"Murojaat", n:S.me.fb_admin || 0, sub:S.me.fb_admin ? "javob kutmoqda" : "taklif, shikoyat" },
     { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", short:"Insho", n:0, sub:"butun maktab va sinflar" },
     { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", short:"Sanalar", n:0, sub:"tug‘ilgan kunlar, muhim sanalar" },
@@ -2002,7 +2007,7 @@ async function schoolData(force){
 }
 const perSeg = () => `<div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) => `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div>`;
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
-function goSec(go){ S.schFrom = null; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "dates") S.datesFrom = "school"; if (go === "ctask" || go === "meet") S.ctFrom = "school"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
+function goSec(go){ S.schFrom = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "dates") S.datesFrom = "school"; if (go === "ctask" || go === "meet") S.ctFrom = "school"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
 function drawSecBar(){
   let bar = $("#secbar");
   if (S.tab !== "school") { if (bar) bar.remove(); return; }
@@ -2914,12 +2919,98 @@ async function exportXls(body, btn){
 }
 
 /* ---------------- E'lonlar (sinf rahbari) ---------------- */
+/* ---------------- 📢 Butun maktabga e'lon — bosh koordinator: guruhlar + ota-onalar (+ koordinatorlar) bir yo'la ---------------- */
+const BC_ST = { scheduled:["⏰ Rejalashtirilgan", "y"], sending:["⏳ Yuborilmoqda", "y"], done:["✅ Yuborildi", "g"], cancelled:["Bekor qilindi", ""], recalled:["🗑 O‘chirib olingan", ""] };
+async function renderBcast(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const back = S.bcFrom === "ann" ? ["ann", "E’lonlar"] : ["school", "Maktab"];
+  S.bc = S.bc || { text:"", g:true, p:true, c:false, pin:false, all:true, sel:[], later:false };
+  const F = S.bc;
+  v.innerHTML = `<div class="top"><button class="back" id="bcBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">📢 Butun maktabga e’lon</h2></div>
+    <p class="note" style="margin:0 0 8px">Bitta xabar bir yo‘la: sinf guruhlariga va har bir ota-onaga shaxsan («✅ O‘qidim» tugmasi bilan). Kim o‘qiganini sinflar bo‘yicha ko‘rasiz.</p><div id="bcb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#bcBack").onclick = () => { S.tab = back[0]; render(); };
+  let d; try { d = await api("/api/broadcast"); } catch(e){ $("#bcb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "bcast") return;
+  const t0 = new Date(Date.now() + 3600e3), dDef = `${t0.getFullYear()}-${String(t0.getMonth() + 1).padStart(2, "0")}-${String(t0.getDate()).padStart(2, "0")}`;
+  const card = x => { const st = BC_ST[x.status] || ["", ""], pct = x.parents ? Math.round(x.read * 100 / x.parents) : 0, prog = x.total ? Math.round(x.done * 100 / x.total) : 0;
+    const to = [x.to_groups ? "guruhlar" : "", x.to_parents ? "ota-onalar" : "", x.to_coords ? "koordinatorlar" : ""].filter(Boolean).join(", ");
+    return `<section class="tcard bcc" data-bc="${x.id}"><div class="toprow"><span class="pill wbst ${st[1]}">${st[0]}${x.status === "sending" ? ` ${prog}%` : ""}</span><span class="tnote">${esc(x.status === "scheduled" ? `⏰ ${x.send_at}` : x.send_at || x.created_at)}</span></div>
+      <div class="annt" style="margin-top:6px">${esc(x.text)}</div>
+      <p class="tnote" style="margin:6px 0 0">👥 ${x.scope.length ? `${x.scope.length} ta sinf` : "hamma sinflar"} → ${to}${x.pin ? " · 📌 qadaladi" : ""}</p>
+      ${x.status === "done" || x.status === "sending" || x.status === "recalled" ? `<div class="bcnums"><span>💬 <b>${x.groups}</b> guruh${x.pinned ? ` (📌 ${x.pinned})` : ""}</span><span>👤 <b>${x.parents}</b> ota-ona</span>${x.to_coords ? `<span>🧑‍🏫 <b>${x.coords}</b> koord.</span>` : ""}${x.failed ? `<span class="rt">⚠️ ${x.failed} taga yetmadi</span>` : ""}</div>` : ""}
+      ${x.status === "done" && x.parents ? `<div class="meter" style="margin:8px 0 2px"><i style="width:${pct}%"></i></div><p class="tnote" style="margin:0">O‘qidi: <b>${x.read}/${x.parents}</b> ota-ona (${pct}%)${x.to_coords && x.coords ? ` · koordinatorlar: ${x.read_coords}/${x.coords}` : ""}${x.reminded_at ? ` · 🔁 ${esc(x.reminded_at.slice(5))}` : ""}</p>
+        <details class="bcdet" data-bcd="${x.id}"><summary class="tnote">Sinflar bo‘yicha kim o‘qimadi</summary><div class="bcdb"><p class="tnote">Yuklanmoqda…</p></div></details>` : ""}
+      <div class="wbact">${x.status === "scheduled" || x.status === "sending" ? `<button class="chip" data-bca="cancel:${x.id}">✋ Bekor qilish</button>` : ""}
+        ${x.status === "done" && x.parents > x.read ? `<button class="chip" data-bca="remind:${x.id}">🔁 O‘qimaganlarga qayta</button>` : ""}
+        ${x.status === "done" || x.status === "cancelled" && x.done ? `<button class="chip" data-bca="recall:${x.id}">🗑 Hammadan o‘chirish</button>` : ""}
+        <button class="chip" data-bccopy="${x.id}">📋 Nusxa</button></div></section>`; };
+  $("#bcb").innerHTML = `<section class="tcard"><textarea id="bcT" class="anntext" rows="5" maxlength="3000" placeholder="Masalan: Hurmatli ota-onalar! 5-noyabr kuni soat 10:00 da maktabimizda «Kitob bayrami» bo‘lib o‘tadi.">${esc(F.text)}</textarea>
+      <div class="tnote" style="text-align:right" id="bcLen">${F.text.length}/3000</div>
+      <label class="tnote rjlbl">Kimga</label>
+      <label class="bkv"><input type="checkbox" id="bcG" ${F.g ? "checked" : ""}><span>💬 Sinf guruhlariga (Telegram guruh chatiga)</span></label>
+      <label class="bkv"><input type="checkbox" id="bcP" ${F.p ? "checked" : ""}><span>👤 Har bir ota-onaga shaxsan — «✅ O‘qidim» bilan</span></label>
+      <label class="bkv"><input type="checkbox" id="bcC" ${F.c ? "checked" : ""}><span>🧑‍🏫 Koordinatorlarga ham shaxsan</span></label>
+      <label class="tnote rjlbl">Qaysi sinflar</label><div class="seg full"><button data-bcs="all" aria-pressed="${F.all}">🏫 Hamma sinflar</button><button data-bcs="some" aria-pressed="${!F.all}">Tanlab</button></div>
+      <div id="bcSel" style="${F.all ? "display:none;" : ""}margin-top:6px"><div class="bcgrid">${d.groups.map(g => `<label class="bkv"><input type="checkbox" data-bcg="${g.id}" ${F.sel.includes(g.id) ? "checked" : ""}><span>${esc(g.title)}</span></label>`).join("")}</div></div>
+      <label class="tnote rjlbl">Qo‘shimcha</label>
+      <label class="bkv"><input type="checkbox" id="bcPin" ${F.pin ? "checked" : ""}><span>📌 Guruhlarda qadab qo‘yish <small class="tnote">(bot guruhda admin bo‘lsa)</small></span></label>
+      <label class="bkv"><input type="checkbox" id="bcL" ${F.later ? "checked" : ""}><span>⏰ Keyinroq yuborish</span></label>
+      <div class="trow" id="bcLw" style="${F.later ? "" : "display:none;"}margin-top:4px"><label class="tnote" style="flex:1.3">Sana<input class="tin" type="date" id="bcD" value="${F.d || dDef}" min="${S.me.today || ""}"></label><label class="tnote" style="flex:1">Soat<input class="tin" type="time" id="bcH" value="${F.h || "09:00"}"></label></div>
+      <div class="bcpv" id="bcPv"><span class="tnote">Hisoblanmoqda…</span></div>
+      <details class="bcdet"><summary class="tnote">👁 Xabar qanday ko‘rinadi</summary><div class="bcmsg" id="bcMsg"></div></details>
+      <button class="cta" id="bcS" style="margin-top:10px">📢 Yuborish</button></section>
+    <h2>Yuborilganlar</h2>${d.items.map(card).join("") || `<p class="note">Hali maktabga e’lon yuborilmagan.</p>`}`;
+  const save = () => { F.text = $("#bcT").value; F.g = $("#bcG").checked; F.p = $("#bcP").checked; F.c = $("#bcC").checked; F.pin = $("#bcPin").checked; F.later = $("#bcL").checked;
+    F.sel = [...$("#bcb").querySelectorAll("[data-bcg]:checked")].map(x => +x.dataset.bcg); F.d = $("#bcD").value; F.h = $("#bcH").value; };
+  let pvT, pv = null;
+  const preview = () => { save(); $("#bcLen").textContent = `${F.text.length}/3000`;
+    $("#bcMsg").innerHTML = `<b>📢 E’lon — ${esc(d.school)}</b><br><br>${esc(F.text || "…").replace(/\n/g, "<br>")}<br><br><i>${esc(S.me.user && S.me.user.name || "")} · ${esc(d.school)}</i>${F.p || F.c ? `<div class="bcbtn">✅ O‘qidim</div>` : ""}`;
+    clearTimeout(pvT); pvT = setTimeout(async () => { try { pv = await api(`/api/broadcast/preview?groups=${F.g ? 1 : 0}&parents=${F.p ? 1 : 0}&coords=${F.c ? 1 : 0}${F.all ? "" : `&scope=${F.sel.join(",")}`}`);
+      $("#bcPv").innerHTML = `📨 Yuboriladi: ${F.g ? `<b>${pv.groups}</b> guruh` : ""}${F.g && (F.p || F.c) ? " · " : ""}${F.p ? `<b>${pv.parents}</b> ota-ona` : ""}${F.c ? `${F.p ? " · " : ""}<b>${pv.coords}</b> koordinator` : ""}${!F.g && !F.p && !F.c ? "hech kimga — kimga yuborishni tanlang" : ""}<span class="tnote"> (${pv.classes} ta sinf; bir nechta farzandi bor ota-onaga bir marta)</span>`; } catch(e){} }, 250); };
+  $("#bcT").oninput = preview;
+  ["#bcG", "#bcP", "#bcC", "#bcPin"].forEach(q => $(q).onchange = preview);
+  $("#bcL").onchange = () => { $("#bcLw").style.display = $("#bcL").checked ? "" : "none"; preview(); };
+  $("#bcb").querySelectorAll("[data-bcg]").forEach(x => x.onchange = preview);
+  $("#bcb").querySelectorAll("[data-bcs]").forEach(b => b.onclick = () => { F.all = b.dataset.bcs === "all"; $("#bcb").querySelectorAll("[data-bcs]").forEach(y => y.setAttribute("aria-pressed", y === b)); $("#bcSel").style.display = F.all ? "none" : ""; preview(); });
+  preview();
+  $("#bcS").onclick = async () => {
+    save();
+    if (F.text.trim().length < 3) { toast("E’lon matnini yozing"); return; }
+    if (!F.all && !F.sel.length) { toast("Sinflarni tanlang"); return; }
+    const who = [F.g && pv ? `${pv.groups} guruh` : "", F.p && pv ? `${pv.parents} ota-ona` : "", F.c && pv ? `${pv.coords} koordinator` : ""].filter(Boolean).join(", ");
+    const when = F.later ? `${F.d} ${F.h}` : "";
+    if (!(await confirmBox(`E’lon ${when ? `${fmtD(F.d)} soat ${F.h} da` : "hozir"} yuborilsinmi?\n${who}`))) return;
+    $("#bcS").disabled = true;
+    try { const r = await api("/api/broadcast", { method:"POST", body:{ text:F.text, to_groups:F.g, to_parents:F.p, to_coords:F.c, pin:F.pin, scope:F.all ? "all" : F.sel, send_at:when || undefined } });
+      haptic("medium"); toast(r.scheduled ? `Rejalashtirildi: ${fmtD(F.d)}, ${F.h}` : "Yuborilmoqda…"); S.bc = null; renderBcast(); }
+    catch(e){ toast(e.message); $("#bcS").disabled = false; }
+  };
+  $("#bcb").querySelectorAll("[data-bca]").forEach(b => b.onclick = async () => {
+    const [act, id] = b.dataset.bca.split(":"), x = d.items.find(i => i.id === +id);
+    const q = { cancel:"E’lon bekor qilinsinmi?", remind:`E’lon o‘qimagan ${x.parents - x.read} ota-onaga qayta yuborilsinmi?`, recall:"E’lon hamma guruh va ota-onalarning chatidan o‘chirilsinmi? (Telegram 48 soatdan eski xabarlarni o‘chirishga ruxsat bermasligi mumkin.)" }[act];
+    if (!(await confirmBox(q))) return;
+    b.disabled = true;
+    try { const r = await api("/api/broadcast/action", { method:"POST", body:{ id:+id, action:act } }); haptic("medium");
+      toast(act === "remind" ? `Qayta yuborilmoqda: ${r.count} kishi` : act === "recall" ? `O‘chirildi: ${r.deleted}${r.failed ? `, o‘chmadi: ${r.failed}` : ""}` : "Bekor qilindi"); renderBcast(); }
+    catch(e){ toast(e.message); b.disabled = false; }
+  });
+  $("#bcb").querySelectorAll("[data-bccopy]").forEach(b => b.onclick = () => { const x = d.items.find(i => i.id === +b.dataset.bccopy); S.bc = { ...S.bc, text:x.text }; $("#bcT").value = x.text; preview(); window.scrollTo({ top:0, behavior:"smooth" }); toast("Matn formaga qo‘yildi"); });
+  $("#bcb").querySelectorAll("[data-bcd]").forEach(el => el.addEventListener("toggle", async () => {
+    if (!el.open || el.dataset.loaded) return; el.dataset.loaded = 1;
+    try { const r = await api(`/api/broadcast/${el.dataset.bcd}`);
+      el.querySelector(".bcdb").innerHTML = r.classes.map(k => `<div class="bccl"><div class="toprow"><b>${esc(k.title)}${k.group_failed ? ` <small class="rt">guruhga yetmadi</small>` : ""}</b><span class="tnote">${k.read}/${k.total}</span></div>
+        ${k.unread.length ? `<div class="tnote">⏳ ${k.unread.map(esc).join(", ")}</div>` : `<div class="tnote">✅ hammasi o‘qidi</div>`}</div>`).join(""); }
+    catch(e){ el.querySelector(".bcdb").innerHTML = `<p class="tnote">${esc(e.message)}</p>`; }
+  }));
+  if (d.items.some(x => x.status === "sending")) { clearTimeout(S._bcT); S._bcT = setTimeout(() => { if (S.tab === "bcast" && !$("#gsheet") && document.activeElement !== $("#bcT")) { const y = scrollY; renderBcast().then(() => scrollTo(0, y)); } }, 3000); }
+}
 async function renderAnn(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   teacherPicker(renderAnn);
   const d = await api(`/api/announce?group_id=${S.groupId}`);
   v.innerHTML = `<div class="top"><button class="back" id="aBack">‹ ${hubLabel("par")}</button><h2 style="margin:0 0 2px">E’lonlar</h2>
       <p class="note" style="margin:0 0 10px">E’lon sinfdagi har bir ota-onaga shaxsan yuboriladi. Kim o‘qiganini shu yerda ko‘rasiz.</p></div>
+    ${S.me.director ? `<button class="tcard wbban" id="annAll"><b>📢 Butun maktabga e’lon</b><span class="tnote">Hamma sinf guruhlariga va hamma ota-onalarga bir yo‘la — bosh koordinator uchun ›</span></button>` : ""}
     <textarea id="annText" class="anntext" rows="4" maxlength="2000" placeholder="Masalan: Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi."></textarea>
     <button class="btn2" id="annSend">📢 Yuborish</button>
     <h2>Yuborilganlar</h2>
@@ -2931,6 +3022,7 @@ async function renderAnn(){
       ${a.unread.length ? `<details><summary class="tnote">⏳ O‘qimaganlar (${a.unread.length})</summary><div class="rdl">${a.unread.map(n => `<div><span>${esc(n)}</span></div>`).join("")}</div></details>` : ""}</section>`).join("")
       || `<p class="note">Hali e’lon yuborilmagan.</p>`}`;
   $("#aBack").onclick = () => { S.tab = hubBack("par"); render(); };
+  if ($("#annAll")) $("#annAll").onclick = () => { S.bcFrom = "ann"; S.tab = "bcast"; haptic(); render(); window.scrollTo(0, 0); };
   $("#annSend").onclick = async () => {
     const text = $("#annText").value.trim();
     if (text.length < 3) { toast("E’lon matnini yozing"); return; }
@@ -5571,6 +5663,7 @@ async function render(){
     else if (S.tab === "wbk") await renderWeekBooks();
     else if (S.tab === "ehpub") await renderEhPub();
     else if (S.tab === "kbuy") await renderKb();
+    else if (S.tab === "bcast") await renderBcast();
     else if (S.tab === "ehson") await renderEhson();
     else if (S.tab === "ctask") await renderCtasks();
     else if (S.tab === "meet") await renderMeet();
@@ -6043,6 +6136,28 @@ function demoApi(path, opts){
     return wait({ i, title:S.me.tasks[i], label:"Shu hafta, 26-oktabr – 1-noyabr", days_n:6, rate:72, prev:66, delta:6, done:612, submitted:850, did:120, never:9, silent:14, pupils_n:162, full:38,
       days, weekdays:days.map(x => ({ wd:x.wd, pct:x.pct })), kind:i === S.me.book_idx ? "book" : i === S.me.wake_idx ? "wake" : "count", ...(i === S.me.book_idx ? { pages:14820 } : {}),
       classes:[["5-A sinf",86,28],["7-B sinf",79,24],["1-A sinf",74,25],["3-B sinf",68,26],["9-A sinf",61,30],["11-B sinf",55,29]].map(([title, pct, n], k) => ({ id:-1 - k, title, pupils:n, did:n - 3, pct, me:k === 0 })), pupils }); }
+  if (p.startsWith("/api/broadcast")) {
+    const GR = [["5-A sinf",-1001,28],["5-B sinf",-1002,26],["6-A sinf",-1003,30],["7-A sinf",-1004,27],["7-B sinf",-1005,31],["9-A sinf",-1006,25],["Quyoshcha guruhi",-1007,18]].map(([t, id, n]) => ({ id, title:t, n }));
+    const b = opts.body || {}, now = `${D.today} 12:00`;
+    D.bc = D.bc || [{ id:2, text:"Hurmatli ota-onalar! 5-noyabr kuni soat 10:00 da maktabimizda «Kitob bayrami» bo‘lib o‘tadi. Farzandlaringiz bilan birga keling.", author:"Bosh koordinator", created_at:`${D.today} 08:10`, send_at:`${D.today} 08:10`, status:"done",
+        to_groups:true, to_parents:true, to_coords:false, pin:true, scope:[], groups:7, parents:176, coords:0, failed:2, pinned:5, read:131, read_coords:0, total:183, done:183, reminded_at:null },
+      { id:1, text:"Ertaga 1-noyabr — dars jadvali o‘zgarmaydi. Kunlik vazifalarni topshirish odatdagidek.", author:"Bosh koordinator", created_at:"2026-10-31 18:00", send_at:"2026-10-31 18:00", status:"done",
+        to_groups:true, to_parents:true, to_coords:true, pin:false, scope:[-1001, -1002], groups:2, parents:51, coords:2, failed:0, pinned:0, read:49, read_coords:2, total:55, done:55, reminded_at:"2026-11-01 09:00" }];
+    if (p === "/api/broadcast/preview") { const sc = (q.get("scope") || "").split(",").filter(Boolean).map(Number), gs = sc.length ? GR.filter(g => sc.includes(g.id)) : GR;
+      return wait({ groups:q.get("groups") === "0" ? 0 : gs.length, parents:q.get("parents") === "0" ? 0 : gs.reduce((a, g) => a + g.n, 0) - (gs.length > 1 ? 3 : 0), coords:q.get("coords") === "1" ? Math.ceil(gs.length / 1.5) : 0, classes:gs.length }); }
+    if (/^\/api\/broadcast\/\d+$/.test(p)) { const x = D.bc.find(i => i.id === +p.split("/").pop()), gs = x.scope.length ? GR.filter(g => x.scope.includes(g.id)) : GR;
+      return wait({ id:x.id, classes:gs.map((g, i) => { const r = Math.min(g.n, Math.round(g.n * [0.9, 0.75, 0.6, 0.8, 0.7, 0.85, 0.5][i])); return { id:g.id, title:g.title, total:g.n, read:r, unread:["Aliyev Sardor (Botir aka)", "Karimova Zebo (ota-ona)", "Nazarov Jasur (Nodira)"].slice(0, Math.min(3, g.n - r)), group_failed:i === 6 }; }) }); }
+    if (p === "/api/broadcast/action") { const x = D.bc.find(i => i.id === b.id);
+      if (b.action === "cancel") { x.status = "cancelled"; return wait({ ok:true }); }
+      if (b.action === "remind") { if (x.reminded_at) return Promise.reject(Object.assign(new Error("Qayta yuborish 3 soatda bir marta mumkin."), { status:400 })); x.reminded_at = now; return wait({ ok:true, count:x.parents - x.read }); }
+      if (b.action === "recall") { x.status = "recalled"; return wait({ ok:true, deleted:x.done - x.failed, failed:0 }); } }
+    if ((opts.method || "GET") === "POST") { if (!b.text || b.text.trim().length < 3) return Promise.reject(Object.assign(new Error("E’lon matnini yozing."), { status:400 }));
+      const gs = b.scope === "all" ? GR : GR.filter(g => b.scope.includes(g.id)), par = b.to_parents ? gs.reduce((a, g) => a + g.n, 0) : 0, gr = b.to_groups ? gs.length : 0, co = b.to_coords ? Math.ceil(gs.length / 1.5) : 0;
+      D.bc.unshift({ id:Date.now(), text:b.text.trim(), author:"Bosh koordinator", created_at:now, send_at:b.send_at || now, status:b.send_at ? "scheduled" : "done", to_groups:!!b.to_groups, to_parents:!!b.to_parents, to_coords:!!b.to_coords, pin:!!b.pin,
+        scope:b.scope === "all" ? [] : b.scope, groups:b.send_at ? 0 : gr, parents:b.send_at ? 0 : par, coords:b.send_at ? 0 : co, failed:0, pinned:b.pin && !b.send_at ? gr : 0, read:0, read_coords:0, total:gr + par + co, done:b.send_at ? 0 : gr + par + co, reminded_at:null });
+      return wait({ ok:true, scheduled:!!b.send_at, groups:gr, parents:par, coords:co }); }
+    return wait({ items:D.bc, groups:GR.map(g => ({ id:g.id, title:g.title })), school:"Yuksalish maktabi" });
+  }
   if (p.startsWith("/api/kb")) {
     const GR = [{ id:-1001, title:"5-A sinf" }, { id:-1002, title:"3-B sinf" }], cm = curM(), b = opts.body || {};
     const NM = ["Abdullayev Jasur","Aliyeva Madina","Bakirov Sardor","Ergasheva Zilola","Hasanov Bobur","Ismoilova Sevara","Karimov Aziz","Latipova Nilufar","Mirzayev Javohir","Nazarova Dilnoza","Olimov Shohruh","Rahimova Malika"];
