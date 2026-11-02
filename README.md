@@ -1011,3 +1011,32 @@ Buning uchun bot guruhda **admin** bo‘lishi va **«Mavzularni boshqarish»** h
 - **Qazo daftari.** Bir kunning hamma qazo namozlari ado qilinsa, o‘sha kun ro‘yxatdan yo‘qoladi. Kun to‘liq yakunlanishidan oldin tasdiqlash so‘raladi (adashib bosilmasligi uchun). Yakunlangan kunlarni «Yakunlanganlarni ko‘rsatish» tugmasi bilan ko‘rish mumkin.
 - **Kunlik hisobot.** «Oila kuni yakuni» endi turmush o‘rtog‘ingizga ham yuboriladi.
 - **Kitob bo‘limi tezlashdi.** Kitob nomlarini solishtirish indeks orqali ishlaydi (eng og‘ir holatda 1,5 s dan 0,4 s gacha). Ilova ochilganda kitob ma’lumotlari oldindan yuklab qo‘yiladi.
+
+## Yangilanish: 📅 Haftalik kitoblar ro‘yxati (1-bot)
+
+«Kitob» bo‘limida yangi qism — o‘quv yili bo‘yicha kitob o‘qish rejasi. Har hafta bitta kitob o‘qiladi. Katta kitob 2, 3 yoki 4 haftaga beriladi.
+
+**Kim kiritadi**
+- **Bosh koordinator:** butun maktab uchun yoki tanlangan sinflar uchun.
+- **Koordinator:** o‘z sinfi yoki sinflari uchun.
+- Sinf uchun kiritilgan kitob o‘sha haftalarda maktab rejasidagi kitob o‘rnini bosadi. Maktab kitobi xira ko‘rinadi va yonida «sinf o‘z kitobini o‘qiydi» yozuvi chiqadi.
+
+**Kitob qo‘shish**
+- Kiritiladi: kitob nomi, muallif, betlar soni, izoh.
+- **Boshlanadigan hafta** tanlanadi: o‘quv yilining haftalari ro‘yxatidan, masalan «13-hafta · 23–29-noyabr». Band haftalar belgilanadi.
+- **Necha hafta o‘qilishi** tanlanadi: 1, 2, 3 yoki 4 hafta.
+- Ilova o‘zi hisoblaydi: tugash sanasi, haftasiga va kuniga necha bet o‘qish kerakligi.
+- Bir sinf rejasida ikki kitob bir haftaga tushsa, ilova ogohlantiradi.
+
+**Ko‘rinish va boshqarish**
+- Reja oylar bo‘yicha ko‘rsatiladi. Har bir kitobda holat bor: «Shu hafta (2/3)», «Keyingi hafta», «Rejada». O‘tgan kitoblar «O‘qilganlar» ichiga yig‘iladi.
+- Koordinator joriy va o‘tgan kitoblar bo‘yicha sinfini ko‘radi: kim tugatdi, kim o‘qiyapti, kimning javonida yo‘q.
+- Kitobni o‘zgartirish va o‘chirish mumkin. O‘chirilgani «O‘zgarishlar tarixi»dan tiklanadi.
+
+**Ota-ona**
+- «Kitob» sahifasining tepasida «Shu haftaning kitobi» kartochkasi turadi.
+- Ro‘yxatda farzandining javonida kitob bor-yo‘qligi ko‘rinadi.
+- Shu haftaning kitobini bir bosishda javonga qo‘shish mumkin: «O‘qiyapti» holatida, muddati bilan. Keyingi haftalarning kitoblari «O‘qimoqchi» ro‘yxatiga qo‘shiladi.
+
+**Texnik**
+- Yangi jadval: `week_books`. U avtomatik yaratiladi va zaxira nusxaga ham tushadi.
