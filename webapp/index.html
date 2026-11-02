@@ -120,7 +120,7 @@ button{cursor:pointer;border:0;background:none}
 .hw{margin-top:6px;font-size:14px;background:var(--saffron-soft);border-radius:8px;padding:6px 9px;white-space:pre-wrap}
 .hwbtn{margin-top:6px;font-size:13.5px;font-weight:500;color:var(--ink-2);padding:2px 0}
 .hwedit textarea{width:100%;margin-top:6px;padding:8px 10px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--paper);color:var(--ink);font:inherit;resize:vertical}
-.hwrow{display:flex;gap:8px;margin-top:6px}
+.hwrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .hwrow button{padding:7px 14px;border-radius:999px;font-weight:600;font-size:13.5px}
 .hwsave{background:var(--ink);color:var(--paper)}
 .hwdel{border:1px solid var(--mist);color:var(--pom)}
@@ -1131,7 +1131,7 @@ function renderNav(){
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").classList.toggle("eight", t.length >= 8);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", ehpub:"school", bcast:S.bcFrom === "ann" ? hubBack("par") : "school", kbuy:S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", ehpub:"school", bcast:S.bcFrom === "ann" ? hubBack("par") : S.bcFrom === "tools" ? hubBack("tools") : "school", kbuy:S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.klView = null; S.schView = null; haptic(); render(); });
 }
 
@@ -2923,7 +2923,7 @@ async function exportXls(body, btn){
 const BC_ST = { scheduled:["⏰ Rejalashtirilgan", "y"], sending:["⏳ Yuborilmoqda", "y"], done:["✅ Yuborildi", "g"], cancelled:["Bekor qilindi", ""], recalled:["🗑 O‘chirib olingan", ""] };
 async function renderBcast(){
   const v = $("#view"); $("#cta").classList.add("hidden");
-  const back = S.bcFrom === "ann" ? ["ann", "E’lonlar"] : ["school", "Maktab"];
+  const back = S.bcFrom === "ann" ? ["ann", "E’lonlar"] : S.bcFrom === "tools" ? [hubBack("tools"), hubLabel("tools")] : ["school", "Maktab"];
   S.bc = S.bc || { text:"", g:true, p:true, c:false, pin:false, all:true, sel:[], later:false };
   const F = S.bc;
   v.innerHTML = `<div class="top"><button class="back" id="bcBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">📢 Butun maktabga e’lon</h2></div>
@@ -2940,9 +2940,10 @@ async function renderBcast(){
       ${x.status === "done" || x.status === "sending" || x.status === "recalled" ? `<div class="bcnums"><span>💬 <b>${x.groups}</b> guruh${x.pinned ? ` (📌 ${x.pinned})` : ""}</span><span>👤 <b>${x.parents}</b> ota-ona</span>${x.to_coords ? `<span>🧑‍🏫 <b>${x.coords}</b> koord.</span>` : ""}${x.failed ? `<span class="rt">⚠️ ${x.failed} taga yetmadi</span>` : ""}</div>` : ""}
       ${x.status === "done" && x.parents ? `<div class="meter" style="margin:8px 0 2px"><i style="width:${pct}%"></i></div><p class="tnote" style="margin:0">O‘qidi: <b>${x.read}/${x.parents}</b> ota-ona (${pct}%)${x.to_coords && x.coords ? ` · koordinatorlar: ${x.read_coords}/${x.coords}` : ""}${x.reminded_at ? ` · 🔁 ${esc(x.reminded_at.slice(5))}` : ""}</p>
         <details class="bcdet" data-bcd="${x.id}"><summary class="tnote">Sinflar bo‘yicha kim o‘qimadi</summary><div class="bcdb"><p class="tnote">Yuklanmoqda…</p></div></details>` : ""}
-      <div class="wbact">${x.status === "scheduled" || x.status === "sending" ? `<button class="chip" data-bca="cancel:${x.id}">✋ Bekor qilish</button>` : ""}
+      ${!x.mine ? `<p class="tnote" style="margin:4px 0 0">✍️ ${esc(x.author || "")}</p>` : ""}
+      <div class="wbact">${x.can_manage === false ? "" : `${x.status === "scheduled" || x.status === "sending" ? `<button class="chip" data-bca="cancel:${x.id}">✋ Bekor qilish</button>` : ""}
         ${x.status === "done" && x.parents > x.read ? `<button class="chip" data-bca="remind:${x.id}">🔁 O‘qimaganlarga qayta</button>` : ""}
-        ${x.status === "done" || x.status === "cancelled" && x.done ? `<button class="chip" data-bca="recall:${x.id}">🗑 Hammadan o‘chirish</button>` : ""}
+        ${x.status === "done" || x.status === "cancelled" && x.done ? `<button class="chip" data-bca="recall:${x.id}">🗑 Hammadan o‘chirish</button>` : ""}`}
         <button class="chip" data-bccopy="${x.id}">📋 Nusxa</button></div></section>`; };
   $("#bcb").innerHTML = `<section class="tcard"><textarea id="bcT" class="anntext" rows="5" maxlength="3000" placeholder="Masalan: Hurmatli ota-onalar! 5-noyabr kuni soat 10:00 da maktabimizda «Kitob bayrami» bo‘lib o‘tadi.">${esc(F.text)}</textarea>
       <div class="tnote" style="text-align:right" id="bcLen">${F.text.length}/3000</div>
@@ -2959,7 +2960,17 @@ async function renderBcast(){
       <div class="bcpv" id="bcPv"><span class="tnote">Hisoblanmoqda…</span></div>
       <details class="bcdet"><summary class="tnote">👁 Xabar qanday ko‘rinadi</summary><div class="bcmsg" id="bcMsg"></div></details>
       <button class="cta" id="bcS" style="margin-top:10px">📢 Yuborish</button></section>
+    ${d.director ? `<details class="tcard" id="bcPerm"><summary><b>🔑 Kimlar e’lon bera oladi</b> <span class="tnote">— bosh koordinator va siz tanlagan koordinatorlar</span></summary><div class="bcpb"><p class="tnote">Yuklanmoqda…</p></div></details>` : ""}
     <h2>Yuborilganlar</h2>${d.items.map(card).join("") || `<p class="note">Hali maktabga e’lon yuborilmagan.</p>`}`;
+  if ($("#bcPerm")) $("#bcPerm").addEventListener("toggle", async () => {
+    const el = $("#bcPerm"); if (!el.open || el.dataset.loaded) return; el.dataset.loaded = 1;
+    let r; try { r = await api("/api/broadcast/perms"); } catch(e){ el.querySelector(".bcpb").innerHTML = `<p class="tnote">${esc(e.message)}</p>`; return; }
+    el.querySelector(".bcpb").innerHTML = r.items.length ? `<p class="tnote" style="margin:6px 0 4px">Belgilangan koordinatorlar ham «📢 Maktabga e’lon» bera oladi (Vositalar bo‘limida chiqadi). Ular faqat o‘z e’lonlarini bekor qiladi yoki o‘chiradi.</p>
+      ${r.items.map(p => `<label class="bkv"><input type="checkbox" data-bcp="${p.id}" ${p.on ? "checked" : ""}><span>${esc(p.name)} <small class="tnote">${p.classes.map(esc).join(", ")}</small></span></label>`).join("")}
+      <button class="chip" id="bcPS" style="margin-top:8px">💾 Saqlash</button>` : `<p class="tnote">Koordinator tayinlanmagan.</p>`;
+    if ($("#bcPS")) $("#bcPS").onclick = async () => { const ids = [...el.querySelectorAll("[data-bcp]:checked")].map(x => +x.dataset.bcp);
+      try { await api("/api/broadcast/perms", { method:"POST", body:{ ids } }); haptic("medium"); toast(ids.length ? `Ruxsat berildi: ${ids.length} koordinator` : "Faqat siz e’lon bera olasiz"); } catch(e){ toast(e.message); } };
+  });
   const save = () => { F.text = $("#bcT").value; F.g = $("#bcG").checked; F.p = $("#bcP").checked; F.c = $("#bcC").checked; F.pin = $("#bcPin").checked; F.later = $("#bcL").checked;
     F.sel = [...$("#bcb").querySelectorAll("[data-bcg]:checked")].map(x => +x.dataset.bcg); F.d = $("#bcD").value; F.h = $("#bcH").value; };
   let pvT, pv = null;
@@ -3010,7 +3021,7 @@ async function renderAnn(){
   const d = await api(`/api/announce?group_id=${S.groupId}`);
   v.innerHTML = `<div class="top"><button class="back" id="aBack">‹ ${hubLabel("par")}</button><h2 style="margin:0 0 2px">E’lonlar</h2>
       <p class="note" style="margin:0 0 10px">E’lon sinfdagi har bir ota-onaga shaxsan yuboriladi. Kim o‘qiganini shu yerda ko‘rasiz.</p></div>
-    ${S.me.director ? `<button class="tcard wbban" id="annAll"><b>📢 Butun maktabga e’lon</b><span class="tnote">Hamma sinf guruhlariga va hamma ota-onalarga bir yo‘la — bosh koordinator uchun ›</span></button>` : ""}
+    ${S.me.can_broadcast ? `<button class="tcard wbban" id="annAll"><b>📢 Butun maktabga e’lon</b><span class="tnote">Hamma sinf guruhlariga va hamma ota-onalarga bir yo‘la ›</span></button>` : ""}
     <textarea id="annText" class="anntext" rows="4" maxlength="2000" placeholder="Masalan: Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi."></textarea>
     <button class="btn2" id="annSend">📢 Yuborish</button>
     <h2>Yuborilganlar</h2>
@@ -3610,9 +3621,10 @@ async function renderToolsHub(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   teacherPicker(renderToolsHub); fixGroup();
   const g = myGroups().find(x => x.id === S.groupId) || myGroups()[0];
-  v.innerHTML = `<h2 style="margin:14px 0 4px">Vositalar</h2><p class="note" style="margin:0 0 10px">${esc(g ? g.title : "")}: ota-onalar bilan aloqa, dars jadvali, ish rejalari, insho mavzulari, guruh sozlamalari va fayllar.</p>
+  v.innerHTML = `<h2 style="margin:14px 0 4px">Vositalar</h2><p class="note" style="margin:0 0 10px">${esc(g ? g.title : "")}: ota-onalar bilan aloqa, dars jadvali, insho mavzulari, hisoblar, guruh sozlamalari va fayllar.</p>
     ${hubTiles([{ go:"par", ic:"👨‍👩‍👧", bg:"#FCE8E3", t:"Ota-onalar", sub:"e’lonlar, so‘rovnomalar, murojaatlar" },
-      { go:"tt", ic:"🗓", bg:"#E6F1FB", t:"Dars jadvali", sub:"hozirgi dars, uy vazifasi" }, { go:"contest", ic:"🏁", bg:"#FAEEDA", t:"Musobaqa", sub:"kitobxonlik yoki vazifalar — sinflar bellashuvi" }, { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", sub:"haftalik mavzu" }, { go:"ehson", ic:"🤲", bg:"#E1F5EE", t:"Ehson hisobi", sub:"yig‘ilgan pul, ehsonlar, qoldiq" }, { go:"kbuy", ic:"📚", bg:"#E6F1FB", t:"Kitob sotib olish", sub:"kim oldi, to‘lov, qarz" }, { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", sub:"tug‘ilgan kunlar, muhim sanalar" }, { go:"ish", ic:"💼", bg:"#FAEEDA", t:"Ish", sub:"topshiriqlar, majlislar, rejalarim" },
+      { go:"tt", ic:"🗓", bg:"#E6F1FB", t:"Dars jadvali", sub:"hozirgi dars, uy vazifasi" }, { go:"contest", ic:"🏁", bg:"#FAEEDA", t:"Musobaqa", sub:"kitobxonlik yoki vazifalar — sinflar bellashuvi" }, { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", sub:"haftalik mavzu" }, { go:"ehson", ic:"🤲", bg:"#E1F5EE", t:"Ehson hisobi", sub:"yig‘ilgan pul, ehsonlar, qoldiq" }, { go:"kbuy", ic:"📚", bg:"#E6F1FB", t:"Kitob sotib olish", sub:"kim oldi, to‘lov, qarz" }, { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", sub:"tug‘ilgan kunlar, muhim sanalar" },
+      ...(S.me.can_broadcast && !S.me.director ? [{ go:"bcast", ic:"📢", bg:"#FAEEDA", t:"Maktabga e’lon", sub:"hamma guruh va ota-onalarga" }] : []),
       { go:"topics", ic:"🧵", bg:"#E1F5EE", t:"Mavzular", sub:"guruhdagi bo‘limlar" }, { go:"qr", ic:"▣", bg:"#F1EFE8", t:"QR plakat", sub:"ota-onalar ulanishi" },
       { go:"xls", ic:"📥", bg:"#EAF3DE", t:"Excel hisobot", sub:"sinf natijalari" }, { go:"audit", ic:"🕓", bg:"#F1EFE8", t:"O‘zgarishlar tarixi", sub:"kim nima qildi, tiklash" }])}`;
   v.querySelectorAll("[data-hub]").forEach(b => b.onclick = () => {
@@ -3622,7 +3634,7 @@ async function renderToolsHub(){
     if (go === "essay") S.essayFrom = "klass";
     if (go === "dates") S.datesFrom = "tools";
     if (go === "todo") S.todoFrom = "klass";
-    if (go === "ish") { S.tab = "ish"; haptic(); render(); window.scrollTo(0, 0); return; }
+    if (go === "bcast") S.bcFrom = "tools";
     if (go === "audit") S.auditFrom = "tools";
     if (go === "tt") S.ttFrom = "tools";
     if (go === "contest") S.contestFrom = "tools";
@@ -4388,8 +4400,8 @@ async function renderCtasks(){
   const T = new Date(); T.setDate(T.getDate() + 1);
   const iso = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;
   S.ctWho = S.ctWho || "all";
-  const grp = d.group && d.group.id ? `<section class="tcard"><b>👥 Koordinatorlar guruhi:</b> ${esc(d.group.title || "")}<div class="tnote">Yangi topshiriq, majlis va ogohlantirishlar shu guruhga ham yuboriladi.</div></section>`
-    : `<details class="tcard"><summary><b>👥 Koordinatorlar guruhini ulash</b></summary><ol class="tnote" style="margin:6px 0 0;padding-left:18px"><li>Koordinatorlar guruhini oching (yoki yarating).</li><li>Botni guruhga qo‘shing.</li><li>Guruhda <b>/koordinatorlar</b> deb yozing (faqat bosh koordinator).</li></ol><p class="tnote" style="margin:6px 0 0">Shundan keyin topshiriq, majlis va ogohlantirishlar guruhga ham boradi. Bu guruh sinf sifatida ro‘yxatga olinmaydi.</p></details>`;
+  const grp = d.group && d.group.id ? `<details class="tcard" id="cgBox"><summary><b>👥 Koordinatorlar guruhi:</b> ${esc(d.group.title || "")}</summary><div class="tnote">Yangi topshiriq, majlis va ogohlantirishlar shu guruhga ham yuboriladi.</div><div id="cgInfo"><p class="tnote">Tekshirilmoqda…</p></div></details>`
+    : `<details class="tcard"><summary><b>👥 Koordinatorlar guruhini ulash</b></summary><ol class="tnote" style="margin:6px 0 0;padding-left:18px"><li>Koordinatorlar guruhini oching (yoki yarating).</li><li>Botni guruhga qo‘shing.</li><li>Sizga so‘rov keladi — <b>«👔 Koordinatorlar guruhi»</b> tugmasini bosing. (Yoki guruhda <b>/koordinatorlar</b> deb yozing.)</li></ol><p class="tnote" style="margin:6px 0 0">Shundan keyin topshiriq, majlis va ogohlantirishlar guruhga ham boradi. Bu guruh sinf sifatida ro‘yxatga olinmaydi.</p></details>`;
   const form = ed ? `<details class="tcard" id="ctkF" ${d.items.length ? "" : "open"}><summary><b>＋ Yangi topshiriq</b></summary>
       <input class="tin" id="ckT" maxlength="200" placeholder="Masalan: Choraklik hisobotni topshirish" style="margin-top:8px">
       <textarea class="anntext" id="ckN" rows="3" maxlength="1500" placeholder="Batafsil (ixtiyoriy): nima, qanday shaklda" style="margin-top:6px"></textarea>
@@ -4412,6 +4424,18 @@ async function renderCtasks(){
     ${act.length ? `<h2>Joriy <small class="h2s">${act.length}</small></h2>${act.map(row).join("")}` : (d.items.length ? "" : `<div class="empty"><b>Hali topshiriq yo‘q</b>«＋ Yangi topshiriq» orqali yuklang.</div>`)}
     ${old.length ? `<details style="margin-top:8px"><summary class="note">Yakunlanganlar: ${old.length}</summary>${old.map(row).join("")}</details>` : ""}`;
   if ($("#ckR")) $("#ckR").onchange = () => { $("#ckNw").style.display = $("#ckR").value === "n" ? "" : "none"; };
+  if ($("#cgBox")) $("#cgBox").addEventListener("toggle", async () => {
+    const el = $("#cgBox"); if (!el.open || el.dataset.loaded) return; el.dataset.loaded = 1;
+    let r; try { r = await api("/api/coordgroup"); } catch(e){ $("#cgInfo").innerHTML = `<p class="tnote">${esc(e.message)}</p>`; return; }
+    const g = r.group; if (!g) { $("#cgInfo").innerHTML = ""; return; }
+    $("#cgInfo").innerHTML = `${!g.alive ? `<p class="tnote rt" style="margin:6px 0 0">⚠️ Bot bu guruhda yo‘q (chiqarilgan yoki guruh o‘chirilgan). Botni qayta qo‘shing.</p>` : ""}
+      ${g.members ? `<p class="tnote" style="margin:6px 0 0">A’zolar: ${g.members} kishi</p>` : ""}
+      ${g.alive ? g.missing.length ? `<p class="tnote" style="margin:6px 0 0">⚠️ Guruhda yo‘q koordinatorlar (${g.missing.length}): <b>${g.missing.map(esc).join(", ")}</b> — ularni guruhga qo‘shing, aks holda guruhdagi xabarlarni ko‘rmaydi.</p>`
+        : `<p class="tnote" style="margin:6px 0 0">✅ Hamma koordinatorlar guruhda.</p>` : ""}
+      <button class="linkbtn" id="cgUn" style="margin-top:8px;color:var(--pom)">Guruhni uzish</button>`;
+    $("#cgUn").onclick = async () => { if (!(await confirmBox(`«${g.title}» koordinatorlar guruhi sifatida uzilsinmi? Xabarlar endi guruhga bormaydi (koordinatorlarning o‘ziga boradi).`))) return;
+      try { await api("/api/coordgroup", { method:"POST", body:{ unlink:true } }); haptic("medium"); toast("Uzildi"); renderCtasks(); } catch(e){ toast(e.message); } };
+  });
   box.querySelectorAll("[data-ckw]").forEach(b => b.onclick = () => { S.ctWho = b.dataset.ckw; box.querySelectorAll("[data-ckw]").forEach(y => y.setAttribute("aria-pressed", y === b)); $("#ckU").style.display = S.ctWho === "some" ? "" : "none"; });
   if ($("#ckS")) $("#ckS").onclick = async () => {
     const users = S.ctWho === "all" ? "all" : [...box.querySelectorAll("[data-cku2]")].filter(x => x.checked).map(x => +x.dataset.cku2);
@@ -5098,7 +5122,9 @@ async function renderCoord(){
       <p class="note" style="margin:-6px 0 10px">Botni kimdir yangi guruhga qo‘shdi. Tasdiqlamaguningizcha bot u yerda ishlamaydi; rad etsangiz, guruhdan chiqib ketadi.</p>
       ${pend.items.map(g => `<section class="tcard"><div class="toprow"><b>${esc(g.title)}</b><span class="tnote">${esc(g.requested_at || "")}</span></div>
         ${g.by ? `<p class="tnote" style="margin-top:4px">Qo‘shgan: ${esc(g.by)}</p>` : ""}
-        <div class="hwrow"><button class="hwsave" data-gok="${g.group_id}" data-gk="main">✅ 1–11 sinf</button><button class="hwsave zero" data-gok="${g.group_id}" data-gk="zero">🧸 0-sinf</button><button class="hwdel" data-gno="${g.group_id}">Rad etish</button></div></section>`).join("")}` : ""}`;
+        ${g.coord_like ? `<p class="tnote" style="margin-top:4px">👔 Nomiga qaraganda — koordinatorlar guruhi.</p>` : ""}
+        <div class="hwrow">${g.coord_like ? `<button class="hwsave" data-gok="${g.group_id}" data-gk="coord">👔 Koordinatorlar guruhi</button>` : ""}<button class="hwsave" data-gok="${g.group_id}" data-gk="main">✅ 1–11 sinf</button><button class="hwsave zero" data-gok="${g.group_id}" data-gk="zero">🧸 0-sinf</button>
+          ${g.coord_like ? "" : `<button class="hwsave" data-gok="${g.group_id}" data-gk="coord">👔 Koordinatorlar</button>`}<button class="hwdel" data-gno="${g.group_id}">Rad etish</button></div></section>`).join("")}` : ""}`;
   $("#coordbody").innerHTML = pos ? `
     ${free ? `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>${free} ta sinfga hali koordinator tayinlanmagan.</div></div>` : ""}
     ${byTitle(d.items).map(g => `<section class="tcard crd" data-g="${g.group_id}">
@@ -5153,7 +5179,7 @@ async function renderCoord(){
   });
   document.querySelectorAll("[data-gok],[data-gno]").forEach(b => b.onclick = async () => {
     const ok = !!b.dataset.gok, gid = +(b.dataset.gok || b.dataset.gno), g = pend.items.find(x => x.group_id === gid), kind = b.dataset.gk || "main";
-    if (!(await confirmBox(ok ? `«${g.title}» — ${kind === "zero" ? "0-sinf" : "1–11 sinf"} guruhi sifatida tasdiqlansinmi?` : `«${g.title}» rad etilsinmi? Bot guruhdan chiqib ketadi.`))) return;
+    if (!(await confirmBox(ok ? (kind === "coord" ? `«${g.title}» koordinatorlar guruhi sifatida ulansinmi? Sinflar ro‘yxatiga kirmaydi.` : `«${g.title}» — ${kind === "zero" ? "0-sinf" : "1–11 sinf"} guruhi sifatida tasdiqlansinmi?`) : `«${g.title}» rad etilsinmi? Bot guruhdan chiqib ketadi.`))) return;
     try { const r = await api(`/api/groups/${gid}/decide`, { method:"POST", body:{ ok, kind } }); haptic("medium"); toast(r.result); renderCoord(); }
     catch(e){ toast(e.message); }
   });
@@ -5793,7 +5819,7 @@ function demoApi(path, opts){
       { id:1, at:"2026-10-29 09:40", who:"", mine:true, action:"hikmat_edit", label:"Kun hikmati o‘zgardi", title:"29.10.2026 hikmati", group:"", restored:"2026-10-29 09:45", can_restore:false }];
     if (opts.method === "POST") { const x = D.au.find(y => y.id === opts.body.id); x.restored = "hozir"; x.can_restore = false; return wait({ ok:true }); }
     return wait({ items:D.au, restore_days:30, keep_days:120 }); }
-  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, requests:D.myReq || [], pending_groups:(D.pg ? D.pg.length : 1), tasks:D.tasks, active:D.tasks.map(() => true), director:true, reader:true, announcements: D.annRead ? [] : [{ id:2, title:"5-A sinf", text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20" }], wake_idx:0, book_idx:4,
+  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, requests:D.myReq || [], pending_groups:(D.pg ? D.pg.length : 1), tasks:D.tasks, active:D.tasks.map(() => true), director:true, reader:true, can_broadcast:true, announcements: D.annRead ? [] : [{ id:2, title:"5-A sinf", text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20" }], wake_idx:0, book_idx:4,
     parent:{ groups:D.groups }, children:D.kids.map(k => ({ ...k, kind: k.group_id === -3 ? "zero" : "main" })),
     task_zero:D.tasks.map(t => !/^(Badantarbiya|Ehson)/.test(t)),
     teacher_groups:[{ id:-1, title:"5-A sinf", kind:"main" },{ id:-2, title:"3-B sinf", kind:"main" },{ id:-3, title:"Quyoshcha guruhi", kind:"zero" }].map(g => ({ ...g, ro:DEMO_VIEWER })), coord_groups:DEMO_VIEWER ? [] : [-1,-3],
@@ -6136,6 +6162,10 @@ function demoApi(path, opts){
     return wait({ i, title:S.me.tasks[i], label:"Shu hafta, 26-oktabr – 1-noyabr", days_n:6, rate:72, prev:66, delta:6, done:612, submitted:850, did:120, never:9, silent:14, pupils_n:162, full:38,
       days, weekdays:days.map(x => ({ wd:x.wd, pct:x.pct })), kind:i === S.me.book_idx ? "book" : i === S.me.wake_idx ? "wake" : "count", ...(i === S.me.book_idx ? { pages:14820 } : {}),
       classes:[["5-A sinf",86,28],["7-B sinf",79,24],["1-A sinf",74,25],["3-B sinf",68,26],["9-A sinf",61,30],["11-B sinf",55,29]].map(([title, pct, n], k) => ({ id:-1 - k, title, pupils:n, did:n - 3, pct, me:k === 0 })), pupils }); }
+  if (p === "/api/coordgroup") { if ((opts.method || "GET") === "POST") { D.cgOff = true; return wait({ ok:true }); }
+    return wait({ group:D.cgOff ? null : { id:-900, title:"Faqat koordinatorlar", members:15, missing:["Sobirov Anvar"], alive:true } }); }
+  if (p === "/api/broadcast/perms") { D.bcp = D.bcp || [12]; if ((opts.method || "GET") === "POST") { D.bcp = opts.body.ids; return wait({ ok:true, ids:D.bcp }); }
+    return wait({ items:[{ id:11, name:"Tursunov Azizbek", classes:["5-A sinf","3-B sinf"] }, { id:12, name:"Karimova Dilnoza", classes:["7-B sinf"] }, { id:13, name:"Sobirov Anvar", classes:["9-A sinf","9-B sinf"] }].map(x => ({ ...x, on:D.bcp.includes(x.id) })) }); }
   if (p.startsWith("/api/broadcast")) {
     const GR = [["5-A sinf",-1001,28],["5-B sinf",-1002,26],["6-A sinf",-1003,30],["7-A sinf",-1004,27],["7-B sinf",-1005,31],["9-A sinf",-1006,25],["Quyoshcha guruhi",-1007,18]].map(([t, id, n]) => ({ id, title:t, n }));
     const b = opts.body || {}, now = `${D.today} 12:00`;
@@ -6156,7 +6186,7 @@ function demoApi(path, opts){
       D.bc.unshift({ id:Date.now(), text:b.text.trim(), author:"Bosh koordinator", created_at:now, send_at:b.send_at || now, status:b.send_at ? "scheduled" : "done", to_groups:!!b.to_groups, to_parents:!!b.to_parents, to_coords:!!b.to_coords, pin:!!b.pin,
         scope:b.scope === "all" ? [] : b.scope, groups:b.send_at ? 0 : gr, parents:b.send_at ? 0 : par, coords:b.send_at ? 0 : co, failed:0, pinned:b.pin && !b.send_at ? gr : 0, read:0, read_coords:0, total:gr + par + co, done:b.send_at ? 0 : gr + par + co, reminded_at:null });
       return wait({ ok:true, scheduled:!!b.send_at, groups:gr, parents:par, coords:co }); }
-    return wait({ items:D.bc, groups:GR.map(g => ({ id:g.id, title:g.title })), school:"Yuksalish maktabi" });
+    return wait({ items:D.bc.map(x => ({ ...x, mine:true, can_manage:true })), groups:GR.map(g => ({ id:g.id, title:g.title })), school:"Yuksalish maktabi", director:S.role === "dir" });
   }
   if (p.startsWith("/api/kb")) {
     const GR = [{ id:-1001, title:"5-A sinf" }, { id:-1002, title:"3-B sinf" }], cm = curM(), b = opts.body || {};
@@ -6306,7 +6336,7 @@ function demoApi(path, opts){
         const RL = { d:"Har kuni", wd:"Ish kunlari (Du–Sh)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" };
         D.ck.unshift({ id:Date.now(), title:b.title, note:b.note, due_at:`${b.due} ${b.time}`, rl:b.repeat ? (RL[b.repeat] || `Har ${b.repeat.slice(2)} kunda`) : "", scope:b.users === "all" ? "all" : "some", u:Object.fromEntries(us.map(i => [i, ["open"]])) }); return wait({ ok:true, users:us.length, sent:0, msg_on:false }); }
       return wait({ ok:true }); }
-    if (S.role !== "coord") return wait({ role:"dir", now, can_edit:!DEMO_VIEWER, msg_on:false, repeats:{ d:"Har kuni", wd:"Ish kunlari (Du–Sh)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" }, group:{ id:null }, coordinators:CO, items:D.ck.map(x => { const us = Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, state:state(x, u), done_at:u[1] || null, report:u[2] || "", warned_at:null }));
+    if (S.role !== "coord") return wait({ role:"dir", now, can_edit:!DEMO_VIEWER, msg_on:false, repeats:{ d:"Har kuni", wd:"Ish kunlari (Du–Sh)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" }, group:D.cgOff ? { id:null } : { id:-900, title:"Faqat koordinatorlar" }, coordinators:CO, items:D.ck.map(x => { const us = Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, state:state(x, u), done_at:u[1] || null, report:u[2] || "", warned_at:null }));
       return { ...x, repeat_label:x.rl || "", created:T, users:us, done:us.filter(y => y.state === "done" || y.state === "late").length, total:us.length, overdue:us.filter(y => y.state === "overdue").length, past:now > x.due_at }; }) });
     const items = D.ck.filter(x => x.u[12]).map(x => ({ id:x.id, repeat_label:x.rl || "", title:x.title, note:x.note, due_at:x.due_at, scope:x.scope, state:state(x, x.u[12]), done_at:x.u[12][1] || null, report:x.u[12][2] || "" }));
     return wait({ role:"coord", now, items, stats:{ open:items.filter(x => x.state === "open").length, overdue:items.filter(x => x.state === "overdue").length, done:items.filter(x => x.state === "done").length, late:items.filter(x => x.state === "late").length } });
@@ -6460,7 +6490,7 @@ function demoApi(path, opts){
   if (p === "/api/export") return wait({ ok:true });
   if (p === "/api/viewers" && (opts.method||"GET") === "GET") { D.viewers = D.viewers || [{ id:5551234567, name:"Karimova Nodira", role:"Direktor" }]; return wait({ items:D.viewers }); }
   if (p === "/api/viewers") { const b = opts.body; D.viewers = (D.viewers || []).filter(x => x.id !== b.id); if (!b.remove) D.viewers.push({ id:b.id, name:b.name || `ID ${b.id}`, role:b.role || "" }); return wait({ ok:true }); }
-  if (p === "/api/groups/pending") { D.pg = D.pg || [{ group_id:-9, title:"8-V sinf ota-onalari", requested_at:"2026-10-29 15:31", by:"Sobirov Anvar" }]; return wait({ items:D.pg }); }
+  if (p === "/api/groups/pending") { D.pg = D.pg || [{ group_id:-8, title:"Faqat koordinatorlar", requested_at:"2026-11-02 14:48", by:"Kamronbek", coord_like:true }, { group_id:-9, title:"8-V sinf ota-onalari", requested_at:"2026-10-29 15:31", by:"Sobirov Anvar", coord_like:false }]; return wait({ items:D.pg }); }
   if (p.endsWith("/remove")) { const gid = p.split("/")[3]; D.removed = D.removed || []; D.removed.push(gid); return wait({ ok:true, result:"Guruh o‘chirildi" }); }
   if (p.endsWith("/kind")) { D.kinds = D.kinds || {}; D.kinds[p.split("/")[3]] = opts.body.kind; return wait({ ok:true, kind:opts.body.kind }); }
   if (p.startsWith("/api/groups/")) { const gid = +p.split("/")[3]; const g = D.pg.find(x => x.group_id === gid); D.pg = D.pg.filter(x => x.group_id !== gid);
