@@ -1073,3 +1073,39 @@ Bosh koordinator bu bo‘limni «Maktab» bo‘limida ham ko‘radi. Ota-onalar 
 - Sinflar, kim qancha bergani, izohlar va oilalar ko‘rsatilmaydi.
 
 **Texnik:** yangi jadvallar `ehson_in` va `ehson_out` avtomatik yaratiladi va zaxira nusxaga tushadi.
+
+## Yangilanish: 📚 Kitob sotib olish va hisobot davri (1-bot)
+
+Excel’dagi «Kitoblar hisobi» endi ilovaning ichida ishlaydi.
+
+**Kim ko‘radi va qayerda**
+- Koordinator: «Vositalar» → «📚 Kitob sotib olish».
+- Bosh koordinator: «Maktab» bo‘limida ham bor.
+- Faqat koordinator (o‘z sinfi) va bosh koordinator ko‘radi. Ota-onalar va kuzatuvchilar ko‘rmaydi.
+
+**📚 Oyma-oy belgilash**
+- **Kitob qo‘shish.** Har oyga sotiladigan kitoblar kiritiladi: nomi, muallif, narxi. Bir oyga 12 tagacha kitob.
+  - Haftalik kitoblar rejasidagi shu oy kitoblari tayyor taklif sifatida chiqadi.
+  - Bosh koordinator kitobni hamma sinflarga birdan qo‘sha oladi.
+- **Kim oldi.** Har bir o‘quvchi uchun kitob nomi bosib belgilanadi (✓ — oldi). Bu Excel’dagi «+» o‘rnida. «✓ hammaga» tugmasi kitobni butun sinfga birdan belgilaydi.
+- **To‘lov.** Har o‘quvchi to‘lagan summa yoziladi. «to‘liq» tugmasi olgan kitoblarining jami narxini qo‘yadi.
+- Har bir o‘quvchining yonida jami to‘lovi va holati ko‘rinadi: qarz, to‘langan yoki ortiqcha to‘lagan.
+- O‘zgarishlar oxirida bitta «Saqlash» tugmasi bilan saqlanadi.
+
+**📊 Hisobot**
+- Ko‘rsatkichlar: sotilgan kitoblar soni, jami summa, to‘langan, qarz va qarzdorlar soni.
+- Oylar jadvali (Excel’dagi «Yillik jami» kabi), kitoblar bo‘yicha (qaysi kitob nechta sotildi), qarzdorlar ro‘yxati.
+- Bosh koordinator butun maktab jamini ko‘radi va istalgan sinfga kiradi.
+
+**Excel** fayli Telegram’ga yuboriladi.
+- Sinf uchun: «Jami» varag‘i, har oy uchun alohida varaq («+/-» belgilari, narxlar, jami to‘lov, to‘langan, qarz — formulalar bilan), «Kitoblar», «Qarzdorlar».
+- Maktab uchun: «Maktab», «Oylar», «Kitoblar», «Qarzdorlar».
+
+O‘zgartirilgan yoki o‘chirilgan yozuvni «O‘zgarishlar tarixi»dan qaytarish mumkin.
+
+**🗓 Hisobot davri — «Kitob sotib olish» va «Ehson hisobi»da**
+- Tanlash mumkin: «Shu oy», «O‘tgan oy», «Chorak» (1–4-chorak), «O‘quv yili» yoki «Boshqa» (istalgan oydan istalgan oygacha).
+- Ilovadagi raqamlar ham, Excel fayl ham tanlangan davr bo‘yicha chiqadi.
+- Davrdan oldingi qarz (kitob) va qoldiq (ehson) alohida ko‘rsatiladi.
+
+**Texnik:** yangi jadvallar `kb_books`, `kb_sales`, `kb_pay` avtomatik yaratiladi va zaxira nusxaga tushadi.
