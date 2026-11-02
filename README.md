@@ -1145,3 +1145,28 @@ Bosh koordinator bitta xabarni butun maktabga bir yo‘la yuboradi.
 **Xabar matni** sinf e’lonlaridagi bilan bir xil shaklda: «📢 E’lon — {maktab nomi}», keyin e’lon matni, keyin muallif va maktab nomi. Guruhlarga tugmasiz yuboriladi.
 
 **Texnik:** yangi jadvallar `broadcasts`, `bc_msgs`, `bc_reads` avtomatik yaratiladi.
+
+## Yangilanish: 👔 Koordinatorlar guruhi, e’lon berish huquqi (1-bot)
+
+**Koordinatorlar guruhi endi alohida so‘rov bilan kutib olinadi**
+- Botni nomida «koordinator», «o‘qituvchilar», «ustozlar», «pedagog», «xodimlar», «ma’muriyat», «metodist» kabi so‘z bor guruhga qo‘shsangiz, bosh koordinatorga boshqacha so‘rov boradi: «Koordinatorlar guruhi sifatida ulansinmi?».
+- So‘rovdagi tugmalar: «👔 Ha, koordinatorlar guruhi», «🎒 Yo‘q, bu sinf guruhi» (oddiy sinf so‘roviga o‘tadi), «❌ Rad etish».
+- Oddiy sinf so‘rovida ham, ilovadagi «Sinflar» bo‘limida ham «👔 Koordinatorlar guruhi» tugmasi bor. Nomi bo‘yicha aniqlanmagan guruhni shu tugma bilan ulash mumkin.
+- Koordinatorlar guruhi sinflar ro‘yxatiga kirmaydi. Unga topshiriqlar, majlislar va ogohlantirishlar boradi.
+- Yangi koordinatorlar guruhi ulansa, oldingisining o‘rnini egallaydi.
+- O‘quvchilari bor sinf guruhini adashib koordinatorlar guruhiga aylantirib bo‘lmaydi.
+- Bosh koordinator «Maktab» → «Topshiriqlar» sahifasida ko‘radi:
+  - guruh a’zolari soni;
+  - qaysi koordinatorlar guruhda yo‘q;
+  - bot guruhdan chiqarilgan bo‘lsa, ogohlantirish.
+  
+  Shu yerda guruhni uzish ham mumkin.
+- Bosh koordinator tasdiqlagan yangi matnlar: so‘rov xabari, uning tugmalari va natija xabari.
+
+**Vositalar:** koordinatorning «Vositalar» bo‘limidan «Ish» kartochkasi olib tashlandi. Pastki menyudagi «Ish» bo‘limi joyida turibdi.
+
+**📢 E’lon berish huquqi**
+- Bosh koordinator «📢 Maktabga e’lon» sahifasidagi «🔑 Kimlar e’lon bera oladi» bo‘limida koordinatorlarni belgilaydi.
+- Ruxsat olgan koordinatorda «Vositalar» va «E’lonlar» sahifalarida «📢 Maktabga e’lon» chiqadi. U bosh koordinator kabi butun maktabga yoki tanlangan sinflarga e’lon yubora oladi.
+- Koordinator faqat o‘z e’lonlarini boshqaradi: bekor qilish, qayta yuborish, o‘chirish. Bosh koordinator hammasini boshqaradi.
+- Ruxsat berish va olib qo‘yish «O‘zgarishlar tarixi»ga yoziladi.

@@ -1590,7 +1590,42 @@ def group_keyboard(gid: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="✅ 1–11 sinf", callback_data=f"grp:ok:{gid}:main"),
          InlineKeyboardButton(text="🧸 0-sinf", callback_data=f"grp:ok:{gid}:zero")],
+        [InlineKeyboardButton(text="👔 Koordinatorlar guruhi", callback_data=f"grp:ok:{gid}:coord")],
         [InlineKeyboardButton(text="❌ Rad etish", callback_data=f"grp:no:{gid}")]])
+
+
+def coord_group_keyboard(gid: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="👔 Ha, koordinatorlar guruhi", callback_data=f"grp:ok:{gid}:coord")],
+        [InlineKeyboardButton(text="🎒 Yo‘q, bu sinf guruhi", callback_data=f"grp:cls:{gid}")],
+        [InlineKeyboardButton(text="❌ Rad etish", callback_data=f"grp:no:{gid}")]])
+
+
+# Nomidan koordinatorlar (xodimlar) guruhiga o'xshaydimi — shunda direktorga boshqacha so'rov boradi
+COORD_GROUP_WORDS = ("koordinator", "координатор", "ustozlar", "o‘qituvchilar", "o'qituvchilar", "oqituvchilar", "учител",
+                     "pedagog", "педагог", "xodimlar", "ходим", "ma’muriyat", "ma'muriyat", "rahbariyat", "metodist", "методист")
+
+
+def looks_coord_group(title) -> bool:
+    t = str(title or "").lower().replace("ʻ", "‘").replace("’", "‘")
+    return any(w.replace("’", "‘") in t for w in COORD_GROUP_WORDS)
+
+
+async def set_coord_group(bot, gid: int, title: str) -> str:
+    """Guruhni koordinatorlar guruhi qilib ulash: sinflar ro'yxatiga kirmaydi; topshiriq, majlis va e'lonlar shu yerga boradi."""
+    old = await coord_group_id()
+    await db.execute("INSERT INTO settings(key, value) VALUES('coord_group', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     json.dumps({"id": gid, "title": title or "Koordinatorlar"}, ensure_ascii=False))
+    g = await db.get_group_any(gid)
+    if g and not await db.fetchrow("SELECT 1 AS x FROM children WHERE group_id=?", gid):
+        await db.execute("DELETE FROM groups WHERE chat_id=?", gid)
+    elif g:
+        await db.execute("UPDATE groups SET status='removed' WHERE chat_id=?", gid)
+    try:
+        await bot.send_message(gid, "✅ Bu guruh koordinatorlar guruhi sifatida ulandi. Topshiriqlar, majlislar va ogohlantirishlar shu yerga yuboriladi.")
+    except Exception as e:
+        logging.info("Koordinatorlar guruhiga xabar yetmadi: %s", e)
+    return f"«{title}» koordinatorlar guruhi sifatida ulandi" + (" (oldingisining o‘rniga)" if old and old != gid else "")
 
 
 async def request_group(bot: Bot, chat, user) -> str:
@@ -1629,12 +1664,26 @@ async def notify_group_request(bot: Bot, gid: int, user, again: bool = False):
         members = None
     who = (f'<a href="tg://user?id={user.id}">{esc(uname(user) or user.id)}</a>'
            if user else "noma’lum")
-    text = (f"🆕 <b>{'Yana so‘ralmoqda' if again else 'Yangi guruh'}: {esc(g['title'] if g else 'Guruh')}</b>\n\n"
-            f"Botni qo‘shgan: {who}\n" + (f"A’zolar: {members} kishi\n" if members else "") +
-            "\nBot shu guruhda ishlasinmi? Rad etsangiz, bot guruhdan chiqib ketadi.")
+    title = g["title"] if g else "Guruh"
+    coord = looks_coord_group(title)
+    if coord:
+        old = await coord_group_id()
+        oldt = ""
+        if old and old != gid:
+            r_ = await db.fetchrow("SELECT value FROM settings WHERE key='coord_group'")
+            oldt = (json.loads(r_["value"]).get("title") or "") if r_ else ""
+        text = (f"👔 <b>{'Yana so‘ralmoqda' if again else 'Yangi guruh'}: {esc(title)}</b>\n\n"
+                f"Botni qo‘shgan: {who}\n" + (f"A’zolar: {members} kishi\n" if members else "") +
+                "\nBu guruh koordinatorlar guruhiga o‘xshaydi. Koordinatorlar guruhi sifatida ulansinmi? "
+                "Unga topshiriqlar, majlislar va ogohlantirishlar yuboriladi; sinflar ro‘yxatiga kirmaydi."
+                + (f"\n\nHozirgi koordinatorlar guruhi: «{esc(oldt)}» — yangisi uning o‘rniga ulanadi." if oldt else ""))
+    else:
+        text = (f"🆕 <b>{'Yana so‘ralmoqda' if again else 'Yangi guruh'}: {esc(title)}</b>\n\n"
+                f"Botni qo‘shgan: {who}\n" + (f"A’zolar: {members} kishi\n" if members else "") +
+                "\nBot shu guruhda ishlasinmi? Rad etsangiz, bot guruhdan chiqib ketadi.")
     for d in sorted(DIRECTOR_IDS):
         try:
-            await bot.send_message(d, text, reply_markup=group_keyboard(gid))
+            await bot.send_message(d, text, reply_markup=coord_group_keyboard(gid) if coord else group_keyboard(gid))
         except Exception as e:
             logging.info("Guruh so'rovi direktorga yetmadi: %s", e)
 
@@ -1643,6 +1692,10 @@ async def decide_group(bot: Bot, gid: int, ok: bool, kind: str = "main") -> str:
     g = await db.get_group_any(gid)
     if not g:
         raise ApiError("Guruh topilmadi (ehtimol allaqachon rad etilgan).", 404)
+    if ok and kind == "coord":
+        if g["status"] == "approved" and await db.fetchrow("SELECT 1 AS x FROM children WHERE group_id=?", gid):
+            raise ApiError("Bu guruh allaqachon sinf sifatida ishlayapti (o‘quvchilari bor).")
+        return await set_coord_group(bot, gid, g["title"])
     if ok:
         kind = kind if kind in GROUP_KINDS else "main"
         if g["status"] == "approved":
@@ -1750,6 +1803,15 @@ async def cb_group(call: CallbackQuery, bot: Bot):
         parts = call.data.split(":")
         act, gid = parts[1], parts[2]
         kind = parts[3] if len(parts) > 3 else "main"
+        if act == "cls":                       # «Yo'q, bu sinf guruhi» — oddiy sinf so'roviga o'tadi
+            g = await db.get_group_any(int(gid))
+            if not g:
+                raise ApiError("Guruh topilmadi (ehtimol allaqachon hal qilingan).", 404)
+            await call.answer()
+            await call.message.edit_text(call.message.html_text.split("\n\nBu guruh koordinatorlar")[0].replace("👔", "🆕", 1)
+                                         + "\n\nBot shu guruhda ishlasinmi? Rad etsangiz, bot guruhdan chiqib ketadi.",
+                                         reply_markup=group_keyboard(int(gid)))
+            return
         res = await decide_group(bot, int(gid), act == "ok", kind)
     except ApiError as e:
         await call.answer(str(e), show_alert=True)
@@ -2000,7 +2062,7 @@ async def api_me(request: web.Request):
         "deadline": f"{DEADLINE_HOUR}:00", "locked": deadline_passed(), "seconds_left": seconds_to_deadline(),
         "admin_edit_days": ADMIN_EDIT_DAYS,
         "tasks": TASKS, "active": TASK_ACTIVE, "task_zero": TASK_ZERO, "wake_idx": WAKE_TASK_INDEX, "book_idx": BOOK_TASK_INDEX,
-        "director": is_director(user.id), "nudge": NUDGE_ON,
+        "director": is_director(user.id), "nudge": NUDGE_ON, "can_broadcast": can_broadcast(user.id),
         "pending_groups": (await db.fetchrow("SELECT COUNT(*) AS n FROM groups WHERE status='pending'"))["n"]
                           if is_director(user.id) else 0,
         "weekly_items": WEEKLY_ITEMS, "subtitle": APP_SUBTITLE,
@@ -4661,9 +4723,48 @@ async def bc_tick(bot, now: datetime):
             bc_start(bot, b["id"])
 
 
+BC_PERM: set = set()            # bosh koordinator ruxsat bergan koordinatorlar (settings: bc_perm)
+
+
+async def load_bc_perm():
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='bc_perm'")
+    BC_PERM.clear()
+    if r:
+        try:
+            BC_PERM.update(int(x) for x in json.loads(r["value"]))
+        except Exception:
+            pass
+
+
+def can_broadcast(uid: int) -> bool:
+    return is_director(uid) or uid in BC_PERM
+
+
 def _bc_need_dir(request):
-    if not is_director(request["user"].id):
-        raise ApiError("Butun maktabga e’lonni bosh koordinator yuboradi.", 403)
+    if not can_broadcast(request["user"].id):
+        raise ApiError("Butun maktabga e’lonni bosh koordinator va u ruxsat bergan koordinatorlar yuboradi.", 403)
+
+
+async def api_bc_perms(request: web.Request):
+    """Bosh koordinator: qaysi koordinatorlar butun maktabga e'lon bera oladi."""
+    _require_director(request)
+    people = await coord_people()
+    if request.method == "POST":
+        body = await request.json()
+        ids = body.get("ids")
+        if not isinstance(ids, list):
+            raise ApiError("Ro‘yxat noto‘g‘ri.")
+        known = {p_["id"] for p_ in people}
+        new = sorted({_int(x, "koordinator") for x in ids} & known)
+        before = sorted(BC_PERM)
+        await db.execute("INSERT INTO settings(key, value) VALUES('bc_perm', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(new))
+        await load_bc_perm()
+        names = {p_["id"]: p_["name"] for p_ in people}
+        added, removed = [names.get(x, "") for x in new if x not in before], [names.get(x, "") for x in before if x not in new]
+        if added or removed:
+            await audit(request, "bc_perm", "bc", None, ("+ " + ", ".join(added) if added else "") + (" − " + ", ".join(removed) if removed else ""), None)
+        return web.json_response({"ok": True, "ids": new})
+    return web.json_response({"items": [{"id": p_["id"], "name": p_["name"], "classes": p_["classes"], "on": p_["id"] in BC_PERM} for p_ in people]})
 
 
 async def api_bc_preview(request: web.Request):
@@ -4676,8 +4777,6 @@ async def api_bc_preview(request: web.Request):
 
 async def api_bc_create(request: web.Request):
     _bc_need_dir(request)
-    if is_viewer(request["user"].id) and not is_director(request["user"].id):
-        raise ApiError("Sizda faqat ko‘rish huquqi bor.", 403)
     body = await request.json()
     text = str(body.get("text", "")).strip()[:3000]
     if len(text) < 3:
@@ -4745,7 +4844,11 @@ async def api_bc_list(request: web.Request):
     _bc_need_dir(request)
     out = [_bc_out(b, await _bc_stats(b)) for b in await db.fetch("SELECT * FROM broadcasts ORDER BY id DESC LIMIT 30")]
     gs = sorted(({"id": g["chat_id"], "title": g["title"]} for g in await db.all_groups()), key=lambda g: title_key(g["title"]))
-    return web.json_response({"items": out, "groups": gs, "school": SCHOOL_NAME or BC_TITLE})
+    uid = request["user"].id
+    for x, b in zip(out, await db.fetch("SELECT id, author_id FROM broadcasts ORDER BY id DESC LIMIT 30")):
+        x["mine"] = b["author_id"] == uid
+        x["can_manage"] = is_director(uid) or b["author_id"] == uid
+    return web.json_response({"items": out, "groups": gs, "school": SCHOOL_NAME or BC_TITLE, "director": is_director(uid)})
 
 
 async def api_bc_detail(request: web.Request):
@@ -4777,6 +4880,8 @@ async def api_bc_action(request: web.Request):
         raise ApiError("E’lon topilmadi.", 404)
     bot = request.app["bot"]
     act = body.get("action")
+    if not is_director(request["user"].id) and b["author_id"] != request["user"].id:
+        raise ApiError("Boshqa kishining e’lonini faqat bosh koordinator boshqaradi.", 403)
     now_s = now_local().strftime("%Y-%m-%d %H:%M")
     if act == "cancel":
         if b["status"] not in ("scheduled", "sending"):
@@ -9885,7 +9990,42 @@ async def api_groups_pending(request: web.Request):
     rows = await db.fetch("SELECT g.chat_id, g.title, g.requested_at, g.requested_by, u.name FROM groups g "
                           "LEFT JOIN users u ON u.user_id = g.requested_by WHERE g.status='pending' ORDER BY g.requested_at", )
     return web.json_response({"items": [{"group_id": r["chat_id"], "title": r["title"], "requested_at": r["requested_at"],
-                                         "by": r["name"]} for r in rows]})
+                                         "by": r["name"], "coord_like": looks_coord_group(r["title"])} for r in rows]})
+
+
+async def api_coordgroup(request: web.Request):
+    """Bosh koordinator: koordinatorlar guruhi holati (qaysi koordinatorlar guruhda yo'q) va uzish."""
+    _require_director(request)
+    bot = request.app["bot"]
+    if request.method == "POST":
+        body = await request.json()
+        if body.get("unlink"):
+            await db.execute("DELETE FROM settings WHERE key='coord_group'")
+            await audit(request, "cgroup_unlink", "cgroup", None, "Koordinatorlar guruhi uzildi", None)
+            return web.json_response({"ok": True})
+        raise ApiError("Noma’lum amal.")
+    gid = await coord_group_id()
+    if not gid:
+        return web.json_response({"group": None})
+    r_ = await db.fetchrow("SELECT value FROM settings WHERE key='coord_group'")
+    title = (json.loads(r_["value"]).get("title") or "") if r_ else ""
+    members = None
+    try:
+        members = await bot.get_chat_member_count(gid)
+    except Exception:
+        pass
+    missing, alive = [], True
+    for p_ in await coord_people():
+        try:
+            m = await bot.get_chat_member(gid, p_["id"])
+            if getattr(m, "status", "member") in ("left", "kicked"):
+                missing.append(p_["name"])
+        except Exception as e:
+            if "chat not found" in str(e).lower() or "kicked" in str(e).lower():
+                alive = False
+                break
+            missing.append(p_["name"])
+    return web.json_response({"group": {"id": gid, "title": title, "members": members, "missing": sorted(missing, key=str.lower), "alive": alive}})
 
 
 async def api_groups_decide(request: web.Request):
@@ -10655,7 +10795,7 @@ AUDIT_RESTORE_DAYS = 30
 AUDIT_KEEP_DAYS = 120
 AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "report_edit": "Kunlik natija tuzatildi", "grade_edit": "Haftalik baho o‘zgardi",
                "contest_delete": "Musobaqa o‘chirildi", "quiz_delete": "Kitob testi o‘chirildi", "recbook_delete": "Tavsiya kitobi o‘chirildi", "recbook_edit": "Tavsiya kitobi tahrirlandi", "recbook_clear": "Tavsiya ro‘yxati tozalandi",
-               "bc_add": "Maktabga e’lon", "bc_cancel": "Maktab e’loni bekor qilindi", "bc_remind": "E’lon o‘qimaganlarga qayta yuborildi", "bc_recall": "Maktab e’loni hammadan o‘chirildi",
+               "bc_add": "Maktabga e’lon", "bc_perm": "E’lon berish huquqi o‘zgardi", "cgroup_unlink": "Koordinatorlar guruhi uzildi", "bc_cancel": "Maktab e’loni bekor qilindi", "bc_remind": "E’lon o‘qimaganlarga qayta yuborildi", "bc_recall": "Maktab e’loni hammadan o‘chirildi",
                "kb_book_add": "Sotiladigan kitob qo‘shildi", "kb_book_edit": "Sotiladigan kitob o‘zgardi", "kb_book_delete": "Sotiladigan kitob o‘chirildi", "kb_edit": "Kitob olganlar / to‘lovlar o‘zgardi",
                "ehson_in_edit": "Ehson tushumi o‘zgardi", "ehson_out_add": "Ehson yozildi", "ehson_out_edit": "Ehson o‘zgardi", "ehson_out_delete": "Ehson o‘chirildi",
                "weekbook_add": "Haftalik kitob qo‘shildi", "weekbook_edit": "Haftalik kitob o‘zgardi", "weekbook_delete": "Haftalik kitob o‘chirildi",
@@ -11580,12 +11720,10 @@ async def cmd_coord_group(message: Message, bot: Bot):
     if not is_director(message.from_user.id):
         return
     chat = message.chat
-    await db.execute("INSERT INTO settings(key, value) VALUES('coord_group', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                     json.dumps({"id": chat.id, "title": chat.title or "Koordinatorlar"}, ensure_ascii=False))
     g = await db.get_group_any(chat.id)
-    if g and (g["status"] in ("pending", "removed")) and not await db.fetchrow("SELECT 1 AS x FROM children WHERE group_id=?", chat.id):
-        await db.execute("DELETE FROM groups WHERE chat_id=?", chat.id)
-    await message.reply("✅ Bu guruh koordinatorlar guruhi sifatida ulandi. Topshiriqlar, majlislar va ogohlantirishlar shu yerga yuboriladi.")
+    if g and g["status"] == "approved" and await db.fetchrow("SELECT 1 AS x FROM children WHERE group_id=?", chat.id):
+        return                                    # sinf guruhini adashib koordinatorlar guruhiga aylantirmaymiz
+    await set_coord_group(bot, chat.id, chat.title or "Koordinatorlar")
 
 
 # ---------------------------- Rejalarim (koordinator va bosh koordinator) ----------------------------
@@ -12374,6 +12512,10 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/homework", api_homework_save)
     app.router.add_post("/api/announce", api_announce_create)
     app.router.add_get("/api/broadcast", api_bc_list)
+    app.router.add_get("/api/coordgroup", api_coordgroup)
+    app.router.add_post("/api/coordgroup", api_coordgroup)
+    app.router.add_get("/api/broadcast/perms", api_bc_perms)
+    app.router.add_post("/api/broadcast/perms", api_bc_perms)
     app.router.add_get("/api/broadcast/preview", api_bc_preview)
     app.router.add_get("/api/broadcast/{bc_id}", api_bc_detail)
     app.router.add_post("/api/broadcast", api_bc_create)
@@ -12509,6 +12651,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await load_names()
     await load_group_kinds()
     await load_viewers()
+    await load_bc_perm()
     await load_todos()
     await load_holidays()
     try:
