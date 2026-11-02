@@ -937,21 +937,32 @@ async function openQazoBook(user, month){
       <select id="qzY">${Array.from({ length:ty - fy + 1 }, (_, i) => fy + i).map(v => `<option ${v === y ? "selected" : ""}>${v}</option>`).join("")}</select>
       <button id="qzN" aria-label="Keyingi oy">›</button></div>
     <p class="note" style="margin:0 0 6px">${esc(d.label)}: ${d.month_marked} / ${d.month_slots} belgilandi. ${ed ? "Namozni bossangiz — o‘qildi ✓ (qolgan qazo 1 taga kamayadi, bugungi me’yorga qo‘shiladi). Qayta bossangiz — bekor bo‘ladi." : "👁 Faqat ko‘rish."}</p>
+    ${(() => { const fullN = d.days.filter(x => x.m.length === d.keys.length).length; return fullN ? `<button class="btn ghost sm" id="qzSF" style="width:100%;margin:0 0 6px">${S.qzShowFull ? "🙈 To‘liq ado qilingan kunlarni yashirish" : `✅ ${fullN} kun to‘liq ado qilingan — ko‘rsatish`}</button>` : ""; })()}
+    ${d.days.some(x => x.m.length < d.keys.length) || S.qzShowFull ? "" : `<p class="note" style="text-align:center;margin:10px 0">🤲 Bu oyning hamma qazo namozlari ado qilingan.${d.first_open ? " «➡ Navbatdagi kun»ni bosing." : ""}</p>`}
     <div class="qzg" style="--n:${d.keys.length}"><span></span>${d.keys.map(k => `<b>${QZ_SHORT[k]}</b>`).join("")}<span></span>
-      ${d.days.map(x => `<span class="dl">${+x.day.slice(8)} <small>${x.wd}</small></span>${d.keys.map(k => `<button class="qzc${x.m.includes(k) ? " on" : ""}" data-qd="${x.day}" data-qp="${k}" ${ed ? "" : "disabled"} aria-label="${x.day} ${k}">${x.m.includes(k) ? "✓" : ""}</button>`).join("")}<button class="qza" data-qall="${x.day}" ${ed ? "" : "disabled"} aria-label="Hammasi">${x.m.length === d.keys.length ? "↺" : "✓✓"}</button>`).join("")}</div>`);
+      ${d.days.filter(x => S.qzShowFull || x.m.length < d.keys.length).map(x => `<span class="dl">${+x.day.slice(8)} <small>${x.wd}</small></span>${d.keys.map(k => `<button class="qzc${x.m.includes(k) ? " on" : ""}" data-qd="${x.day}" data-qp="${k}" ${ed ? "" : "disabled"} aria-label="${x.day} ${k}">${x.m.includes(k) ? "✓" : ""}</button>`).join("")}<button class="qza" data-qall="${x.day}" ${ed ? "" : "disabled"} aria-label="Hammasi">${x.m.length === d.keys.length ? "↺" : "✓✓"}</button>`).join("")}</div>`);
   const go = mm => openQazoBook(user, mm);
   const ymS = (yy, mm) => `${yy}-${String(mm).padStart(2, "0")}`;
   $("#qzP").onclick = () => go(ym(d.month, -1)); $("#qzN").onclick = () => go(ym(d.month, 1));
   $("#qzM").onchange = $("#qzY").onchange = () => go(ymS($("#qzY").value, $("#qzM").value));
   const nx = $("#qzNext"); if (nx) nx.onclick = () => go(d.first_open.slice(0, 7));
+  const sf = $("#qzSF"); if (sf) sf.onclick = () => { S.qzShowFull = !S.qzShowFull; go(d.month); };
+  const dayOf = k => d.days.find(x => x.day === k);
+  const fullAsk = day => confirmBox(`${fmtD(day)} ${day.slice(0, 4)} — shu kunning hamma qazo namozlari ado qilindimi?\n\nTasdiqlasangiz, kun ro‘yxatdan yashiriladi.`);
   el.querySelectorAll("[data-qp]").forEach(b => b.onclick = async () => {
-    const on = !b.classList.contains("on");
+    const on = !b.classList.contains("on"), x = dayOf(b.dataset.qd);
+    const completes = on && x && x.m.length === d.keys.length - 1;          // shu belgi bilan kun to'liq bo'ladi
+    if (completes && !(await fullAsk(x.day))) return;
     try { const r = await api("/fapi/qazo/mark", { user, day:b.dataset.qd, prayer:b.dataset.qp, done:on }); render(); haptic(on ? "medium" : "light");
+      if (completes) { toast("🤲 Kun to‘liq ado qilindi"); go(d.month); return; }
+      if (x) x.m = on ? [...x.m, b.dataset.qp] : x.m.filter(k => k !== b.dataset.qp);
       b.classList.toggle("on", on); b.textContent = on ? "✓" : ""; if (on && r.left != null) toast(`Qolgan qazo: ${nf(r.left)} ta`); } catch(e){ toast(e.message); }
   });
   el.querySelectorAll("[data-qall]").forEach(b => b.onclick = async () => {
     const all = b.textContent !== "↺";
-    try { await api("/fapi/qazo/mark", { user, day:b.dataset.qall, all }); render(); haptic("medium"); go(d.month); } catch(e){ toast(e.message); }
+    if (all && !(await fullAsk(b.dataset.qall))) return;
+    if (!all && !(await confirmBox("Bu kunning belgilari bekor qilinsinmi?"))) return;
+    try { await api("/fapi/qazo/mark", { user, day:b.dataset.qall, all }); render(); haptic("medium"); if (all) toast("🤲 Kun to‘liq ado qilindi"); go(d.month); } catch(e){ toast(e.message); }
   });
 }
 /* ---------------- Uzrli kunlar (Menejer) ---------------- */
@@ -3143,6 +3154,9 @@ function demo(path, b){
   }
   await render();
   hideSplash();
+  // «Kitob» bo'limi tez ochilishi uchun — og'irroq ma'lumotlar orqa fonda oldindan yuklanadi
+  setTimeout(() => { if (DEMO) return; const u = S.spUser || defPerson();
+    ["/fapi/library", "/fapi/bookbuy", ...(u ? [`/fapi/spirit?user=${u}`] : [])].forEach(pth => { if (!MEM.get(pth)) api(pth).catch(() => {}); }); }, 1200);
 })();
 function hideSplash(){
   const el = document.getElementById("splash"); if (!el || el.dataset.h) return; el.dataset.h = 1;

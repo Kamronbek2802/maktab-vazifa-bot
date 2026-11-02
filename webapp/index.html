@@ -434,6 +434,10 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 .thx-card p{color:var(--ink-2);font-size:15.5px;margin-bottom:12px}
 @keyframes thxUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.thx-card{animation:none}}
+.ctbonus{margin-top:8px;background:var(--saffron-soft);border-radius:10px;padding:6px 10px;font-size:13.5px}
+
+.ctk.overdue{border-left:3px solid var(--pom)}.ctk.done{opacity:.85}.mtx{opacity:.6}.mtatt{display:inline-flex;gap:2px;flex:none}.mtatt button{border:1px solid var(--line);background:none;border-radius:8px;padding:3px 6px;font-size:14px;cursor:pointer}.mtatt button[aria-pressed="true"]{background:var(--saffron-soft);border-color:var(--saffron)}
+
 .recst{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 2px}.stars{display:inline-flex;gap:1px}.stars button{background:none;border:0;padding:0 2px;font-size:20px;line-height:1;color:var(--mist);cursor:pointer}.stars button.on{color:#F2B544}
 .rppl{display:block;text-align:left;padding:2px 0;font-size:13.5px}.rpph{margin:10px 0 4px;font-size:15px}
 
@@ -971,6 +975,7 @@ const S = { me:null, tab:"today", childId:null, dayKey:"today", report:null, ym:
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
 
 const ICONS = {
+  ish:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17M10.5 12.5v1.5h3v-1.5"/></svg>',
   kitob:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8M8 11h6"/></svg>',
   att:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6v2.5H9zM9 13l2 2 4-4"/></svg>',
   today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17h16M7 17a5 5 0 0 1 10 0M12 7V4M5.6 10.6 3.5 8.5M18.4 10.6l2.1-2.1"/></svg>',
@@ -998,7 +1003,7 @@ function roles(){
 const multiRole = () => roles().length > 1;
 const ROLE_TABS = {
   parent: [["today","Bugun"],["stats","Natija"],["kitob","Kitob"],["tt","Jadval"],["school","Maktab"],["profil","Profil"]],
-  coord:  [["klass","Sinf"],["att","Davomat"],["tools","Vositalar"],["kitob","Kitob"],["school","Maktab"],["profil","Profil"]],
+  coord:  [["klass","Sinf"],["att","Davomat"],["tools","Vositalar"],["ish","Ish"],["kitob","Kitob"],["school","Maktab"],["profil","Profil"]],
   dir:    [["school","Maktab"],["rep","Hisobot"],["pos","Lavozim"],["klass","Sinf"],["att","Davomat"],["kitob","Kitob"],["profil","Profil"]],
 };
 /* Sinf tanlagichdagi sinflar: «Koordinator» rolida — faqat o'zi koordinator bo'lgan sinflar, «Direktor» rolida — hammasi */
@@ -1096,7 +1101,7 @@ function renderNav(){
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").classList.toggle("eight", t.length >= 8);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
+    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:"klass", ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.klView = null; S.schView = null; haptic(); render(); });
 }
 
@@ -1930,6 +1935,8 @@ function SECS(){
     { go:"grp", ic:"🏫", bg:"#E1F5EE", t:"Sinflar", short:"Sinflar", n:S.me.pending_groups || 0, sub:S.me.pending_groups ? "tasdiq kutmoqda" : "tur, tasdiqlash" },
     { go:"set", ic:"⚙️", bg:"#F1EFE8", t:"Sozlamalar", short:"Sozlama", n:0, sub:"vazifalar, ta’til" },
     ...(S.me.director ? [{ go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", short:"Rejalar", n:0, sub:"1 kun, 1 soat oldin" }] : []),
+    { go:"ctask", ic:"📌", bg:"#FCE8E3", t:"Topshiriqlar", short:"Topshiriq", n:0, sub:"koordinatorlarga, reytingda 30%" },
+    { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", short:"Majlis", n:0, sub:"belgilash, javoblar, davomat" },
     { go:"inbox", ic:"💬", bg:"#E6F1FB", t:"Murojaatlar", short:"Murojaat", n:S.me.fb_admin || 0, sub:S.me.fb_admin ? "javob kutmoqda" : "taklif, shikoyat" },
     { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", short:"Insho", n:0, sub:"butun maktab va sinflar" },
     { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", short:"Sanalar", n:0, sub:"tug‘ilgan kunlar, muhim sanalar" },
@@ -1966,7 +1973,7 @@ async function schoolData(force){
 }
 const perSeg = () => `<div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) => `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div>`;
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
-function goSec(go){ S.schFrom = null; if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "dates") S.datesFrom = "school"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
+function goSec(go){ S.schFrom = null; if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "dates") S.datesFrom = "school"; if (go === "ctask" || go === "meet") S.ctFrom = "school"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
 function drawSecBar(){
   let bar = $("#secbar");
   if (S.tab !== "school") { if (bar) bar.remove(); return; }
@@ -2849,6 +2856,7 @@ async function renderKitob(){
       { go:"quiz", ic:"🧩", bg:"#E6F1FB", t:"Kitob testlari", sub:"savollar va sertifikat" },
       { go:par ? "pread" : "sch_read", ic:"📊", bg:"#E1F5EE", t:"Kitobxonlik statistikasi", sub:par ? "sinf va maktab, o‘rni" : "sinflar, kitobxonlar" },
       ...(staff ? [{ go:"sch_task", ic:"📗", bg:"#EAF3DE", t:"Eng ko‘p kitob tugatganlar", sub:"bosing — nimani o‘qiyapti" }] : []),
+      ...(S.me.reader && !(multiRole() && S.role === "parent") ? [{ go:"mybk", ic:"📖", bg:"#EAF3DE", t:"Mening kitoblarim", sub:"kuniga 20 bet — reytingda 5%" }] : []),
       ...(S.me.director && !(multiRole() && S.role !== "dir") ? [{ go:"bkfix", ic:"✏️", bg:"#FCE8E3", t:"Kitob nomlarini tartiblash", sub:"xato yozilgan nom va mualliflar" }] : [])])}
     ${par ? `<h2>Kitoblar javoni</h2>${kidsBar()}<div id="booksbox"><p class="note">Yuklanmoqda…</p></div><div id="kchart"></div>` : ""}`;
   v.querySelectorAll("[data-hub]").forEach(b => b.onclick = () => {
@@ -2858,6 +2866,7 @@ async function renderKitob(){
     if (go === "recb") { S.recFrom = "kitob"; if (S.recList === "jamoa") S.recList = "ustoz"; }
     if (go === "pread") S.preadFrom = "kitob";
     if (go === "bkfix") S.bkfixFrom = "kitob";
+    if (go === "mybk") S.mybkFrom = "kitob";
     if (go === "sch_read" || go === "sch_task") S.schFrom = "kitob";
     S.tab = go; haptic(); render(); window.scrollTo(0, 0);
     if (go === "sch_task") { let n = 0; const t = setInterval(() => { const h = $("#bkLead"); if (h || ++n > 30 || S.tab !== "sch_task") { clearInterval(t); if (h) h.scrollIntoView({ behavior:"smooth", block:"start" }); } }, 100); }
@@ -3480,7 +3489,7 @@ async function renderToolsHub(){
   const g = myGroups().find(x => x.id === S.groupId) || myGroups()[0];
   v.innerHTML = `<h2 style="margin:14px 0 4px">Vositalar</h2><p class="note" style="margin:0 0 10px">${esc(g ? g.title : "")}: ota-onalar bilan aloqa, dars jadvali, ish rejalari, insho mavzulari, guruh sozlamalari va fayllar.</p>
     ${hubTiles([{ go:"par", ic:"👨‍👩‍👧", bg:"#FCE8E3", t:"Ota-onalar", sub:"e’lonlar, so‘rovnomalar, murojaatlar" },
-      { go:"tt", ic:"🗓", bg:"#E6F1FB", t:"Dars jadvali", sub:"hozirgi dars, uy vazifasi" }, { go:"contest", ic:"🏁", bg:"#FAEEDA", t:"Musobaqa", sub:"kitobxonlik yoki vazifalar — sinflar bellashuvi" }, { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", sub:"haftalik mavzu" }, { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", sub:"tug‘ilgan kunlar, muhim sanalar" }, { go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", sub:"1 kun, 1 soat oldin eslatma" },
+      { go:"tt", ic:"🗓", bg:"#E6F1FB", t:"Dars jadvali", sub:"hozirgi dars, uy vazifasi" }, { go:"contest", ic:"🏁", bg:"#FAEEDA", t:"Musobaqa", sub:"kitobxonlik yoki vazifalar — sinflar bellashuvi" }, { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", sub:"haftalik mavzu" }, { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", sub:"tug‘ilgan kunlar, muhim sanalar" }, { go:"ish", ic:"💼", bg:"#FAEEDA", t:"Ish", sub:"topshiriqlar, majlislar, rejalarim" },
       { go:"topics", ic:"🧵", bg:"#E1F5EE", t:"Mavzular", sub:"guruhdagi bo‘limlar" }, { go:"qr", ic:"▣", bg:"#F1EFE8", t:"QR plakat", sub:"ota-onalar ulanishi" },
       { go:"xls", ic:"📥", bg:"#EAF3DE", t:"Excel hisobot", sub:"sinf natijalari" }, { go:"audit", ic:"🕓", bg:"#F1EFE8", t:"O‘zgarishlar tarixi", sub:"kim nima qildi, tiklash" }])}`;
   v.querySelectorAll("[data-hub]").forEach(b => b.onclick = () => {
@@ -3490,6 +3499,7 @@ async function renderToolsHub(){
     if (go === "essay") S.essayFrom = "klass";
     if (go === "dates") S.datesFrom = "tools";
     if (go === "todo") S.todoFrom = "klass";
+    if (go === "ish") { S.tab = "ish"; haptic(); render(); window.scrollTo(0, 0); return; }
     if (go === "audit") S.auditFrom = "tools";
     if (go === "tt") S.ttFrom = "tools";
     if (go === "contest") S.contestFrom = "tools";
@@ -3506,7 +3516,7 @@ function dtWhen(x){
 }
 function dtSub(x, school){
   if (x.kind === "child") return `${x.age} yoshga to‘ladi${school && x.group ? ` · ${esc(x.group)}` : ""}`;
-  if (x.kind === "staff") return `Koordinator${x.group ? ` · ${esc(x.group)}` : ""}`;
+  if (x.kind === "staff") return `Koordinator${x.group ? ` · ${esc(x.group)}` : ""} · 🤫 faqat sizga ko‘rinadi`;
   if (x.kind === "holiday") return `Dam olish${x.days > 1 ? ` · ${x.days} kun (${fmtD(x.date)} – ${fmtD(x.to)})` : ""}`;
   if (x.kind === "national") return "Umumxalq sanasi";
   return `${esc(x.group || "")} · ${x.yearly ? "har yili" : "bir martalik"}${x.can_edit ? ` · <button class="linkbtn" data-dtdel="${x.id}" style="display:inline;font-size:13px;color:var(--pom)">o‘chirish</button>` : ""}`;
@@ -3994,6 +4004,8 @@ async function renderSchCoord(){
 }
 const RBANDS = ["#2E9E5B", "#8BC34A", "#F2B544", "#E5533D"];
 const RTIPS = {
+  reading: () => "Kuniga 20 bet o‘qing va «Kitob» → «Mening kitoblarim»da «Qaysi betga yetdingiz?» orqali yozing.",
+  tasks: m => m.detail && m.detail.t_missed ? `${m.detail.t_missed} ta topshiriq bajarilmagan. «Ish» → «Topshiriqlar»da muddatigacha «✅ Bajardim» deb belgilang.` : "Bosh koordinator topshiriqlarini muddatigacha bajaring — vaqtida to‘liq ball, kech yarim ball.",
   students: () => "O‘quvchilar har kuni topshirishi uchun ota-onalarga eslating. «Sinf» bo‘limida kim topshirmayotganini ko‘ring.",
   parents: m => m.unlinked ? `${m.unlinked} ta oila hali botga ulanmagan. Ularni ulasangiz, ball tez ko‘tariladi.` : "Ota-onalar har kuni topshirishini kuzatib boring.",
   duties: () => "Davomatni 9:30 gacha belgilang, ro‘yxat so‘rovlariga 48 soat, murojaatlarga 24 soat ichida javob bering.",
@@ -4034,12 +4046,15 @@ async function fillRating(){
           <div class="tnote">${many ? `${x.classes.length} ta sinf` : esc(x.classes[0].title)} · ${x.children} o‘quvchi</div></div><span class="sc">${x.score}${rch(x)}</span></div>
         ${x.delta != null ? `<p class="tnote" style="margin:-2px 0 6px">${esc(P.prev_label || "")}: ${x.prev_score} ball ${dlt(x.delta, "")}${x.strong ? ` · 💪 ${esc(x.strong.title.toLowerCase())}` : ""}</p>` : x.strong ? `<p class="tnote" style="margin:-2px 0 6px">💪 ${esc(x.strong.title.toLowerCase())}</p>` : ""}
         <div class="mbars">${bar("O‘quvchilar", x.students, "o‘rtacha natija", A.students)}${bar("Ota-onalar", x.parents, `${x.linked}/${x.children} oila ulangan`, A.parents)}
-          ${bar("Vaqtida", x.duties, t ? `davomat ${t.att_marked}/${t.att_days} kun${late ? ` · ${late}` : ""}` : "", A.duties)}${bar("O‘rni", x.place, many ? `eng yaxshisi ${x.best_place}/${d.classes}-o‘rin` : `${x.classes[0].class_place}/${d.classes}-o‘rin`, A.place)}</div>
+          ${bar("Kitob (o‘zi)", x.reading ?? 0, t && t.r_days ? `o‘rtacha ${t.r_avg} bet/kun · ${t.r_full}/${t.r_days} kun 20+` : "kuniga 20 bet", A.reading)}
+          ${bar("Topshiriq", x.tasks ?? 100, t && t.t_total ? `${t.t_done} vaqtida${t.t_late ? `, ${t.t_late} kech` : ""}${t.t_missed ? `, ${t.t_missed} bajarilmagan` : ""} / ${t.t_total}` : "muddati kelgan topshiriq yo‘q", A.tasks)}
+          ${bar("Vaqtida", x.duties, t ? [`davomat ${t.att_marked}/${t.att_days} kun`, t.spot_need ? `so‘ralgan ${t.spot_done}/${t.spot_need}` : "", t.weeks ? `insho mavzusi ${t.essay_weeks}/${t.weeks} hafta` : "", t.insho_need ? `insho bahosi ${Math.round(t.insho_ok * 100 / t.insho_need)}%` : "", t.xulq_need ? `xulq bahosi ${Math.round(t.xulq_ok * 100 / t.xulq_need)}%` : "", late].filter(Boolean).join(" · ") : "", A.duties)}${bar("O‘rni", x.place, many ? `eng yaxshisi ${x.best_place}/${d.classes}-o‘rin` : `${x.classes[0].class_place}/${d.classes}-o‘rin`, A.place)}</div>
+        ${t && t.bonus ? `<div class="ctbonus">🏁 Musobaqa bonusi: <b>+${t.bonus} ball</b><br><small class="tnote">${(t.bonus_items || []).map(b => `${esc(b.contest)}: ${esc(b.what)} +${b.points}`).join(" · ")}</small></div>` : ""}
         ${many ? `<div class="rcls">${x.classes.map(c => `<div><span>${esc(c.title)}</span><span class="tnote">${c.children} o‘q. · ${c.class_place}-o‘rin</span><b>${c.score}</b></div>`).join("")}</div>` : ""}
         ${t && t.fb_kinds && (t.fb_kinds.taklif + t.fb_kinds.shikoyat + t.fb_kinds.savol) ? `<div class="fbk" style="margin-top:8px">Ota-onalardan: <span>💡 ${t.fb_kinds.taklif}</span><span class="${t.fb_kinds.shikoyat ? "bad" : ""}">⚠️ ${t.fb_kinds.shikoyat}</span><span>❓ ${t.fb_kinds.savol}</span></div>` : ""}</section>`; }).join("")
       || `<p class="note">Hali koordinator tayinlanmagan.${isAdm() ? " «Tayinlash» bo‘limidan tayinlang." : ""}</p>`}
     ${(d.unassigned || []).length ? `<p class="note">Koordinatorsiz sinflar reytingga kirmaydi: ${d.unassigned.map(x => esc(x.title)).join(", ")}.</p>` : ""}
-    <p class="note">Ball: o‘quvchilar faolligi ${W.students}%, ota-onalar faolligi ${W.parents}%, vazifalarni vaqtida bajarish ${W.duties}%, sinflarning maktabdagi o‘rni ${W.place}%. Bir necha sinfi bor koordinator uchun sinflar o‘quvchilar soniga qarab birga hisoblanadi. Davomat 9:30 gacha belgilansa to‘liq, kechroq — yarim ball; ro‘yxat so‘rovlari 48 soat, murojaatlar 24 soat ichida javob kutadi. Shanba, yakshanba va dam olish kunlari hisobga olinmaydi. Chiziqcha — maktab o‘rtachasi.${isAdm() ? "" : " Boshqa koordinatorlarning murojaat va kechikishlari faqat bosh koordinatorga ko‘rinadi."}</p>`;
+    <p class="note">Ball: bosh koordinator topshiriqlari ${W.tasks ?? 0}%, o‘zi kitob o‘qishi (kuniga 20 bet) ${W.reading ?? 0}%, o‘quvchilar faolligi ${W.students}%, ota-onalar faolligi ${W.parents}%, vazifalarni vaqtida bajarish ${W.duties}% (davomat, so‘rov va murojaatlar, bolalardan kitobni so‘rash, insho mavzusi, insho va xulq baholarini vaqtida — dushanba 12:00 gacha — qo‘yish), sinflarning maktabdagi o‘rni ${W.place}%. Musobaqada sinfi 1-, 2-, 3-o‘rin olsa +5, +3, +2 ball, o‘quvchisi eng faol uchlikda bo‘lsa har biri uchun +1 ball qo‘shiladi. Bir necha sinfi bor koordinator uchun sinflar o‘quvchilar soniga qarab birga hisoblanadi. Davomat 9:30 gacha belgilansa to‘liq, kechroq — yarim ball; ro‘yxat so‘rovlari 48 soat, murojaatlar 24 soat ichida javob kutadi. Shanba, yakshanba va dam olish kunlari hisobga olinmaydi. Chiziqcha — maktab o‘rtachasi.${isAdm() ? "" : " Boshqa koordinatorlarning murojaat va kechikishlari faqat bosh koordinatorga ko‘rinadi."}</p>`;
 }
 
 /* ---------------- Taklif va shikoyatlar ---------------- */
@@ -4189,6 +4204,169 @@ function dueLabel(due, now){
   const day = days === 0 ? "bugun" : days === 1 ? "ertaga" : days === 2 ? "indinga" : days > 0 ? `${days} kundan keyin` : `${-days} kun oldin`;
   return { text:`${fmtD(due.slice(0, 10))}, ${hm} · ${day}`, soon: mins > 0 && mins <= 24 * 60, past: mins <= 0 };
 }
+/* ---------------- 💼 Ish: koordinator — topshiriqlar, majlislar, rejalarim; bosh koordinator — topshiriq va majlis belgilaydi ---------------- */
+const CK_ST = { open:["○", "Bajarilmagan", ""], overdue:["⏰", "Muddati o‘tdi", "rt"], done:["✓", "Vaqtida bajarildi", "gt"], late:["✓", "Kech bajarildi", "yt"] };
+const ctWhen = at => at ? `${fmtD(at.slice(0, 10))}, ${at.slice(11, 16)}` : "";
+const ctLeft = (at, now) => { const m = Math.round((new Date(at.replace(" ", "T")) - new Date(now.replace(" ", "T"))) / 60000);
+  if (m < 0) return ""; if (m < 60) return `${m} daqiqa qoldi`; if (m < 1440) return `${Math.floor(m / 60)} soat qoldi`; return `${Math.floor(m / 1440)} kun qoldi`; };
+const ctBack = () => S.ctFrom === "school" ? ["school", "Maktab"] : ["ish", "Ish"];
+async function renderIsh(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  v.innerHTML = `<h2 style="margin:14px 0 4px">💼 Ish</h2><p class="note" style="margin:0 0 10px">Bosh koordinator topshiriqlari, majlislar va shaxsiy rejalaringiz — hammasi shu yerda.</p><div id="ishb"><p class="note">Yuklanmoqda…</p></div>`;
+  let t = null, m = null;
+  try { [t, m] = await Promise.all([api("/api/ctasks").catch(() => null), api("/api/meetings").catch(() => null)]); } catch(e){}
+  if (S.tab !== "ish") return;
+  const st = t && t.stats ? t.stats : { open:0, overdue:0, done:0, late:0 };
+  const open = t && t.items ? t.items.filter(x => x.state === "open" || x.state === "overdue") : [];
+  const next = m && m.items ? m.items.find(x => !x.past && !x.cancelled) : null;
+  $("#ishb").innerHTML = `${hubTiles([
+      { go:"ctask", ic:"📌", bg:"#FCE8E3", t:`Topshiriqlar${st.open + st.overdue ? ` <span class="badge-n">${st.open + st.overdue}</span>` : ""}`, sub:st.overdue ? `⏰ ${st.overdue} tasi muddati o‘tgan` : st.open ? `${st.open} ta bajarilmagan` : "bosh koordinatordan" },
+      { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", sub:next ? `${ctWhen(next.at)}${next.my_answer ? "" : " · javob bering"}` : "hozircha yo‘q" },
+      { go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", sub:"shaxsiy ishlar, fokus, kundalik" },
+      ...(S.me.reader ? [{ go:"mybk", ic:"📖", bg:"#EAF3DE", t:"Mening kitoblarim", sub:"kuniga 20 bet" }] : [])])}
+    ${open.length ? `<h2>📌 Bajarilishi kerak</h2><section class="tcard">${open.slice(0, 5).map(x => `<div class="arow2"><span><b>${esc(x.title)}</b><br><small class="tnote ${x.state === "overdue" ? "rt" : ""}">⏰ ${ctWhen(x.due_at)}${x.state === "overdue" ? " · muddati o‘tdi" : ` · ${ctLeft(x.due_at, t.now)}`}</small></span>
+      <button class="minibtn" data-ishd="${x.id}">✅ Bajardim</button></div>`).join("")}</section>` : ""}
+    ${next ? `<h2>🗓 Keyingi majlis</h2><section class="tcard"><b>${esc(next.title)}</b><div class="tnote">📅 ${ctWhen(next.at)}${next.place ? ` · 📍 ${esc(next.place)}` : ""}</div>
+      <div class="tnote" style="margin-top:4px">${next.my_answer === "yes" ? "✅ Borasiz" : next.my_answer === "no" ? "❌ Bora olmaysiz" : "Javob berilmagan"}</div></section>` : ""}
+    <p class="note">Topshiriqlarni vaqtida bajarish koordinatorlar reytingida 30% ni tashkil qiladi.</p>`;
+  $("#ishb").querySelectorAll("[data-hub]").forEach(b => b.onclick = () => { const go = b.dataset.hub; if (go === "todo") S.todoFrom = "ish"; else if (go === "mybk") S.mybkFrom = "ish"; else S.ctFrom = "ish"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); });
+  $("#ishb").querySelectorAll("[data-ishd]").forEach(b => b.onclick = () => ctDone(t.items.find(x => x.id === +b.dataset.ishd), renderIsh));
+}
+function ctDone(x, after){
+  if (!x) return;
+  sheetOpen(`✅ ${esc(x.title)}`, `<p class="tnote" style="margin:0 0 8px">Muddat: ${ctWhen(x.due_at)}</p>${x.note ? `<p style="margin:0 0 8px;white-space:pre-wrap">${esc(x.note)}</p>` : ""}
+    <label class="tnote">Qisqa hisobot (ixtiyoriy)</label><textarea class="anntext" id="ctR" rows="3" maxlength="1000" placeholder="Nima qilindi — bosh koordinator ko‘radi">${esc(x.report || "")}</textarea>
+    <div class="hwrow" style="margin-top:10px"><button class="hwsave" id="ctOk">✅ Bajardim</button></div>`);
+  $("#ctOk").onclick = async () => { try { await api(`/api/ctasks/${x.id}/done`, { method:"POST", body:{ done:true, report:$("#ctR").value } }); closeSheet(); haptic("medium"); toast("Barakalla! ✓ Bosh koordinator ko‘radi"); after(); } catch(e){ toast(e.message); } };
+}
+async function renderCtasks(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const back = ctBack();
+  v.innerHTML = `<div class="top"><button class="back" id="ctkBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">📌 Topshiriqlar</h2></div><div id="ctkb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#ctkBack").onclick = () => { S.tab = back[0]; render(); };
+  let d; try { d = await api("/api/ctasks"); } catch(e){ $("#ctkb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "ctask") return;
+  const box = $("#ctkb");
+  if (d.role === "coord") {
+    const st = d.stats, row = x => `<section class="tcard ctk ${x.state}"><div class="toprow"><b>${esc(x.title)}</b><span class="tnote ${CK_ST[x.state][2]}">${CK_ST[x.state][0]} ${CK_ST[x.state][1]}</span></div>
+      <div class="tnote">⏰ ${ctWhen(x.due_at)}${x.state === "open" ? ` · ${ctLeft(x.due_at, d.now)}` : ""}${x.done_at ? ` · bajarildi: ${ctWhen(x.done_at)}` : ""}${x.scope === "all" ? " · 👥 hammaga" : ""}${x.repeat_label ? ` · 🔁 ${esc(x.repeat_label)}` : ""}</div>
+      ${x.note ? `<p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.note)}</p>` : ""}${x.report ? `<p class="tnote" style="margin:6px 0 0">📝 ${esc(x.report)}</p>` : ""}
+      <div class="hwrow" style="margin-top:8px">${x.state === "open" || x.state === "overdue" ? `<button class="hwsave" data-ckd="${x.id}">✅ Bajardim</button>` : `<button class="linkbtn" data-cku="${x.id}">↩ Bajarilmagan deb belgilash</button>`}</div></section>`;
+    box.innerHTML = `<p class="note" style="margin:4px 0 10px">Bosh koordinator sizga yuklagan topshiriqlar. Faqat siz ko‘rasiz. Vaqtida bajarish reytingda 30%.</p>
+      <div class="kpi4"><div><span>Bajarilmagan</span><b>${st.open}</b></div><div><span>Muddati o‘tgan</span><b class="${st.overdue ? "rt" : ""}">${st.overdue}</b></div><div><span>Vaqtida</span><b class="gt">${st.done}</b></div><div><span>Kech</span><b>${st.late}</b></div></div>
+      ${d.items.map(row).join("") || `<div class="empty"><b>Hozircha topshiriq yo‘q</b>Bosh koordinator topshiriq yuklasa, shu yerda ko‘rinadi.</div>`}`;
+    box.querySelectorAll("[data-ckd]").forEach(b => b.onclick = () => ctDone(d.items.find(x => x.id === +b.dataset.ckd), renderCtasks));
+    box.querySelectorAll("[data-cku]").forEach(b => b.onclick = async () => { try { await api(`/api/ctasks/${b.dataset.cku}/done`, { method:"POST", body:{ done:false } }); toast("Qaytarildi"); renderCtasks(); } catch(e){ toast(e.message); } });
+    return;
+  }
+  const C = d.coordinators, ed = d.can_edit;
+  const T = new Date(); T.setDate(T.getDate() + 1);
+  const iso = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;
+  S.ctWho = S.ctWho || "all";
+  const grp = d.group && d.group.id ? `<section class="tcard"><b>👥 Koordinatorlar guruhi:</b> ${esc(d.group.title || "")}<div class="tnote">Yangi topshiriq, majlis va ogohlantirishlar shu guruhga ham yuboriladi.</div></section>`
+    : `<details class="tcard"><summary><b>👥 Koordinatorlar guruhini ulash</b></summary><ol class="tnote" style="margin:6px 0 0;padding-left:18px"><li>Koordinatorlar guruhini oching (yoki yarating).</li><li>Botni guruhga qo‘shing.</li><li>Guruhda <b>/koordinatorlar</b> deb yozing (faqat bosh koordinator).</li></ol><p class="tnote" style="margin:6px 0 0">Shundan keyin topshiriq, majlis va ogohlantirishlar guruhga ham boradi. Bu guruh sinf sifatida ro‘yxatga olinmaydi.</p></details>`;
+  const form = ed ? `<details class="tcard" id="ctkF" ${d.items.length ? "" : "open"}><summary><b>＋ Yangi topshiriq</b></summary>
+      <input class="tin" id="ckT" maxlength="200" placeholder="Masalan: Choraklik hisobotni topshirish" style="margin-top:8px">
+      <textarea class="anntext" id="ckN" rows="3" maxlength="1500" placeholder="Batafsil (ixtiyoriy): nima, qanday shaklda" style="margin-top:6px"></textarea>
+      <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1.3">Muddat<input class="tin" type="date" id="ckD" value="${iso(T)}" min="${S.me.today}"></label><label class="tnote" style="flex:1">Soat<input class="tin" type="time" id="ckH" value="18:00"></label></div>
+      <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1.4">Takrorlanadi<select class="tin" id="ckR"><option value="">yo‘q — bir martalik</option>${Object.entries(d.repeats || {}).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}<option value="n">Har N kunda…</option></select></label>
+        <label class="tnote" id="ckNw" style="flex:1;display:none">Necha kunda<input class="tin" id="ckNn" inputmode="numeric" maxlength="2" value="10"></label></div>
+      <label class="tnote rjlbl">Kimga</label><div class="seg full"><button data-ckw="all" aria-pressed="${S.ctWho === "all"}">👥 Hammaga (${C.length})</button><button data-ckw="some" aria-pressed="${S.ctWho === "some"}">👤 Tanlab</button></div>
+      <div id="ckU" style="${S.ctWho === "some" ? "" : "display:none"};margin-top:6px">${C.map(c => `<label class="bkv"><input type="checkbox" data-cku2="${c.id}"><span>${esc(c.name)} <small class="tnote">${c.classes.map(esc).join(", ")}</small></span></label>`).join("") || `<p class="tnote">Koordinator tayinlanmagan.</p>`}</div>
+      <p class="tnote" style="margin:8px 0 0">${d.msg_on ? "Koordinatorga darhol xabar boradi, muddatga 30 daqiqa qolganda qayta eslatiladi." : "Bot xabarlari matnlar tasdiqlangach yoqiladi — hozircha topshiriq ilovada ko‘rinadi."}</p>
+      <div class="hwrow" style="margin-top:8px"><button class="hwsave" id="ckS">📌 Yuklash</button></div></details>` : "";
+  const now = d.now, row = x => `<section class="tcard ctk"><div class="toprow"><b>${esc(x.title)}</b><span class="tnote ${x.done === x.total ? "gt" : x.overdue ? "rt" : ""}">${x.done}/${x.total}</span></div>
+      <div class="tnote">⏰ ${ctWhen(x.due_at)}${x.past ? " · muddat o‘tdi" : ` · ${ctLeft(x.due_at, now)}`} · ${x.scope === "all" ? "👥 hammaga" : `👤 ${x.total} kishiga`}${x.repeat_label ? ` · 🔁 ${esc(x.repeat_label)}` : ""}</div>
+      ${x.note ? `<p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.note)}</p>` : ""}
+      <div class="meter" style="margin:8px 0 4px"><i style="width:${x.total ? x.done * 100 / x.total : 0}%"></i></div>
+      <details><summary class="tnote" style="cursor:pointer">Koordinatorlar bo‘yicha</summary>${x.users.map(u => `<div class="arow2"><span>${ulink(u.id, u.name)}${u.report ? `<br><small class="tnote">📝 ${esc(u.report)}</small>` : ""}</span><span class="tnote ${CK_ST[u.state][2]}">${CK_ST[u.state][0]} ${CK_ST[u.state][1]}${u.done_at ? ` · ${u.done_at.slice(11, 16)}` : ""}${u.warned_at ? " · ⚠️" : ""}</span></div>`).join("")}</details>
+      ${ed ? `<div class="hwrow" style="margin-top:8px">${x.done < x.total ? `<button class="hwdel" data-ckwarn="${x.id}">⚠️ Bajarmaganlarni ogohlantirish</button>` : ""}<button class="linkbtn danger" data-ckdel="${x.id}">🗑</button></div>` : ""}</section>`;
+  const act = d.items.filter(x => !x.past || x.done < x.total), old = d.items.filter(x => x.past && x.done >= x.total);
+  box.innerHTML = `<p class="note" style="margin:4px 0 10px">Koordinatorlar zimmasiga topshiriq yuklang — alohida yoki hammaga. Faqat o‘sha koordinator ko‘radi va bajaradi. Koordinatorlar reytingida 30%: vaqtida — to‘liq, kech — yarim ball.</p>
+    ${grp}${form}
+    ${act.length ? `<h2>Joriy <small class="h2s">${act.length}</small></h2>${act.map(row).join("")}` : (d.items.length ? "" : `<div class="empty"><b>Hali topshiriq yo‘q</b>«＋ Yangi topshiriq» orqali yuklang.</div>`)}
+    ${old.length ? `<details style="margin-top:8px"><summary class="note">Yakunlanganlar: ${old.length}</summary>${old.map(row).join("")}</details>` : ""}`;
+  if ($("#ckR")) $("#ckR").onchange = () => { $("#ckNw").style.display = $("#ckR").value === "n" ? "" : "none"; };
+  box.querySelectorAll("[data-ckw]").forEach(b => b.onclick = () => { S.ctWho = b.dataset.ckw; box.querySelectorAll("[data-ckw]").forEach(y => y.setAttribute("aria-pressed", y === b)); $("#ckU").style.display = S.ctWho === "some" ? "" : "none"; });
+  if ($("#ckS")) $("#ckS").onclick = async () => {
+    const users = S.ctWho === "all" ? "all" : [...box.querySelectorAll("[data-cku2]")].filter(x => x.checked).map(x => +x.dataset.cku2);
+    $("#ckS").disabled = true;
+    const rv = $("#ckR").value, repeat = rv === "n" ? `n:${+$("#ckNn").value || 0}` : rv;
+    try { const r = await api("/api/ctasks", { method:"POST", body:{ title:$("#ckT").value, note:$("#ckN").value, due:$("#ckD").value, time:$("#ckH").value, users, repeat } });
+      haptic("medium"); toast(`📌 ${r.users} koordinatorga yuklandi${r.sent ? " — xabar yuborildi" : ""}`); renderCtasks(); } catch(e){ toast(e.message); $("#ckS").disabled = false; }
+  };
+  box.querySelectorAll("[data-ckwarn]").forEach(b => b.onclick = async () => { if (!(await confirmBox("Bajarmagan koordinatorlar ogohlantirilsinmi?"))) return;
+    try { const r = await api("/api/ctasks", { method:"POST", body:{ id:+b.dataset.ckwarn, warn:true } }); haptic("medium"); toast(r.msg_on ? `⚠️ ${r.warned} kishi ogohlantirildi${r.group ? " (guruhga ham)" : ""}` : `${r.warned} kishi belgilandi — xabarlar tasdiqlangach yuboriladi`); renderCtasks(); } catch(e){ toast(e.message); } });
+  box.querySelectorAll("[data-ckdel]").forEach(b => b.onclick = async () => { if (await confirmBox("Topshiriq o‘chirilsinmi?")) { try { await api("/api/ctasks", { method:"POST", body:{ id:+b.dataset.ckdel, delete:true } }); toast("O‘chirildi"); renderCtasks(); } catch(e){ toast(e.message); } } });
+}
+const MT_ATT = { present:["✅", "Keldi"], late:["🕒", "Kechikdi"], absent:["❌", "Kelmadi"] };
+async function renderMeet(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const back = ctBack();
+  v.innerHTML = `<div class="top"><button class="back" id="mtBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">🗓 Majlislar</h2></div><div id="mtb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#mtBack").onclick = () => { S.tab = back[0]; render(); };
+  let d; try { d = await api("/api/meetings"); } catch(e){ $("#mtb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "meet") return;
+  const box = $("#mtb"), dir = d.role === "dir", ed = d.can_edit;
+  const T = new Date(); T.setDate(T.getDate() + 1);
+  const iso = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;
+  S.mtWho = S.mtWho || "all";
+  const form = ed ? `<details class="tcard" ${d.items.length ? "" : "open"}><summary><b>＋ Majlis belgilash</b></summary>
+      <input class="tin" id="mtT" maxlength="200" placeholder="Masalan: Chorak yakunlari bo‘yicha majlis" style="margin-top:8px">
+      <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1.3">Sana<input class="tin" type="date" id="mtD" value="${iso(T)}" min="${S.me.today}"></label><label class="tnote" style="flex:1">Soat<input class="tin" type="time" id="mtH" value="15:00"></label></div>
+      <input class="tin" id="mtP" maxlength="120" placeholder="📍 Joyi: masalan, direktor xonasi" style="margin-top:6px">
+      <textarea class="anntext" id="mtA" rows="3" maxlength="2000" placeholder="Kun tartibi (ixtiyoriy)" style="margin-top:6px"></textarea>
+      <label class="tnote rjlbl">Kimlar</label><div class="seg full"><button data-mtw="all" aria-pressed="${S.mtWho === "all"}">👥 Barcha koordinatorlar</button><button data-mtw="some" aria-pressed="${S.mtWho === "some"}">👤 Tanlab</button></div>
+      <div id="mtU" style="${S.mtWho === "some" ? "" : "display:none"};margin-top:6px">${d.coordinators.map(c => `<label class="bkv"><input type="checkbox" data-mtu="${c.id}"><span>${esc(c.name)}</span></label>`).join("")}</div>
+      <p class="tnote" style="margin:8px 0 0">${d.msg_on ? "Koordinatorlarga va guruhga xabar boradi, 30 daqiqa oldin eslatiladi." : "Bot xabarlari matnlar tasdiqlangach yoqiladi — hozircha majlis ilovada ko‘rinadi."}</p>
+      <div class="hwrow" style="margin-top:8px"><button class="hwsave" id="mtS">🗓 Belgilash</button></div></details>` : "";
+  const row = x => `<section class="tcard${x.cancelled ? " mtx" : ""}"><div class="toprow"><b>${x.cancelled ? "❌ " : ""}${esc(x.title)}</b>${dir ? `<span class="tnote">✅ ${x.yes} · ❌ ${x.no} / ${x.total}</span>` : ""}</div>
+      <div class="tnote">📅 ${ctWhen(x.at)}${x.place ? ` · 📍 ${esc(x.place)}` : ""}${x.cancelled ? " · bekor qilingan" : ""}</div>
+      ${x.agenda ? `<p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.agenda)}</p>` : ""}
+      ${!dir && !x.past && !x.cancelled ? `<div class="seg full" style="margin-top:8px"><button data-mta="${x.id}|yes" aria-pressed="${x.my_answer === "yes"}">✅ Boraman</button><button data-mta="${x.id}|no" aria-pressed="${x.my_answer === "no"}">❌ Bora olmayman</button></div>${x.my_answer === "no" && x.my_reason ? `<p class="tnote" style="margin:4px 0 0">Sabab: ${esc(x.my_reason)}</p>` : ""}` : ""}
+      ${!dir && x.past && x.my_att ? `<p class="tnote" style="margin:6px 0 0">${MT_ATT[x.my_att][0]} ${MT_ATT[x.my_att][1]}</p>` : ""}
+      ${dir ? `<details style="margin-top:6px"><summary class="tnote" style="cursor:pointer">Qatnashchilar${x.past && !x.cancelled ? " — davomat" : ""}</summary>${x.users.map(u => `<div class="arow2"><span>${ulink(u.id, u.name)}${u.reason ? `<br><small class="tnote">${esc(u.reason)}</small>` : ""}</span>
+        ${x.past && !x.cancelled && ed ? `<span class="mtatt">${Object.entries(MT_ATT).map(([k, [i, l]]) => `<button data-mtt="${x.id}|${u.id}|${k}" aria-pressed="${u.attended === k}" title="${l}">${i}</button>`).join("")}</span>` : `<span class="tnote">${u.answer === "yes" ? "✅ boradi" : u.answer === "no" ? "❌ bora olmaydi" : "javob yo‘q"}</span>`}</div>`).join("")}</details>
+        ${ed ? `<div class="hwrow" style="margin-top:8px">${!x.past && !x.cancelled ? `<button class="hwdel" data-mtc="${x.id}">Bekor qilish</button>` : ""}<button class="linkbtn danger" data-mtdel="${x.id}">🗑</button></div>` : ""}` : ""}</section>`;
+  const up = d.items.filter(x => !x.past && !x.cancelled), old = d.items.filter(x => x.past || x.cancelled);
+  box.innerHTML = `<p class="note" style="margin:4px 0 10px">${dir ? "Majlis belgilang — koordinatorlar ilovada «Boraman / Bora olmayman» deb javob beradi. Majlisdan keyin davomatni belgilang." : "Bosh koordinator belgilagan majlislar. Qatnashishingizni belgilang."}</p>
+    ${form}${up.length ? `<h2>Kelgusi <small class="h2s">${up.length}</small></h2>${up.map(row).join("")}` : `<div class="empty"><b>Kelgusi majlis yo‘q</b></div>`}
+    ${old.length ? `<details style="margin-top:8px"><summary class="note">O‘tgan majlislar: ${old.length}</summary>${old.map(row).join("")}</details>` : ""}`;
+  box.querySelectorAll("[data-mtw]").forEach(b => b.onclick = () => { S.mtWho = b.dataset.mtw; box.querySelectorAll("[data-mtw]").forEach(y => y.setAttribute("aria-pressed", y === b)); $("#mtU").style.display = S.mtWho === "some" ? "" : "none"; });
+  if ($("#mtS")) $("#mtS").onclick = async () => { const users = S.mtWho === "all" ? "all" : [...box.querySelectorAll("[data-mtu]")].filter(x => x.checked).map(x => +x.dataset.mtu);
+    try { const r = await api("/api/meetings", { method:"POST", body:{ title:$("#mtT").value, day:$("#mtD").value, time:$("#mtH").value, place:$("#mtP").value, agenda:$("#mtA").value, users } });
+      haptic("medium"); toast(`🗓 Majlis belgilandi — ${r.users} kishi`); renderMeet(); } catch(e){ toast(e.message); } };
+  box.querySelectorAll("[data-mta]").forEach(b => b.onclick = async () => { const [id, ans] = b.dataset.mta.split("|");
+    let reason = "";
+    if (ans === "no") { reason = await new Promise(res => { sheetOpen("❌ Bora olmayman", `<label class="tnote">Sababi</label><input class="tin" id="mtRs" maxlength="300" placeholder="Masalan: dars bor" style="margin-top:6px"><div class="hwrow" style="margin-top:10px"><button class="hwsave" id="mtRo">Yuborish</button></div>`);
+      $("#mtRo").onclick = () => { const v_ = $("#mtRs").value; closeSheet(); res(v_); }; }); if (!reason) return; }
+    try { await api(`/api/meetings/${id}/answer`, { method:"POST", body:{ answer:ans, reason } }); haptic("medium"); toast("Javobingiz qayd etildi"); renderMeet(); } catch(e){ toast(e.message); } });
+  box.querySelectorAll("[data-mtt]").forEach(b => b.onclick = async () => { const [id, u, k] = b.dataset.mtt.split("|");
+    try { await api("/api/meetings", { method:"POST", body:{ id:+id, attendance:{ [u]:b.getAttribute("aria-pressed") === "true" ? "" : k } } }); haptic("light"); renderMeet(); } catch(e){ toast(e.message); } });
+  box.querySelectorAll("[data-mtc]").forEach(b => b.onclick = async () => { if (await confirmBox("Majlis bekor qilinsinmi?")) { try { await api("/api/meetings", { method:"POST", body:{ id:+b.dataset.mtc, cancel:true } }); toast("Bekor qilindi"); renderMeet(); } catch(e){ toast(e.message); } } });
+  box.querySelectorAll("[data-mtdel]").forEach(b => b.onclick = async () => { if (await confirmBox("Majlis o‘chirilsinmi?")) { try { await api("/api/meetings", { method:"POST", body:{ id:+b.dataset.mtdel, delete:true } }); toast("O‘chirildi"); renderMeet(); } catch(e){ toast(e.message); } } });
+}
+
+/* ---------------- 📖 Koordinatorning o'z kitoblari: o'quvchilardagidek javon, kuniga 20 bet ---------------- */
+async function renderMyBooks(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const back = S.mybkFrom === "ish" && inNav("ish") ? ["ish", "Ish"] : ["kitob", "Kitob"];
+  v.innerHTML = `<div class="top"><button class="back" id="mbBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">📖 Mening kitoblarim</h2></div><div id="mbHead"><p class="note">Yuklanmoqda…</p></div><div id="booksbox"></div>`;
+  $("#mbBack").onclick = () => { S.tab = back[0]; render(); };
+  let d; try { d = await api("/api/my/reading"); } catch(e){ $("#mbHead").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "mybk") return;
+  if (S._pchild === undefined) S._pchild = S.childId;
+  S.childId = d.child_id;
+  const pct = Math.min(100, Math.round(d.today * 100 / d.norm)), mx = Math.max(d.norm, ...d.days.map(x => x.pages)), M = d.month || {};
+  $("#mbHead").innerHTML = `<section class="tcard mbh"><div class="toprow"><b>Bugun: ${d.today} / ${d.norm} bet</b><span class="tnote ${d.today >= d.norm ? "gt" : ""}">${d.today >= d.norm ? "✅ me’yor bajarildi" : `yana ${d.norm - d.today} bet`}</span></div>
+      <div class="meter" style="margin:8px 0"><i style="width:${pct}%"></i></div>
+      <div class="rjbars" style="height:80px">${d.days.map(x => `<div title="${x.day}: ${x.pages} bet"><em><i class="${x.pages >= d.norm ? "ok" : ""}" style="height:${Math.max(3, x.pages * 100 / mx)}%;${x.before || x.holiday ? "opacity:.35" : ""}"></i></em><span>${+x.day.slice(8)}</span></div>`).join("")}</div>
+      <div class="kpi4 rjk" style="margin-top:8px"><div><span>Ketma-ket</span><b>${d.streak}</b><small>kun 20+ bet</small></div><div><span>Shu oy</span><b>${M.avg ?? 0}</b><small>bet/kun o‘rtacha</small></div>
+        <div><span>Me’yor kunlari</span><b>${M.full_days ?? 0}<small class="of">/${M.days ?? 0}</small></b></div><div><span>Reyting ulushi</span><b>${M.score ?? 0}%</b><small>umumiy ballning ${d.weight}%</small></div></div>
+      <p class="tnote" style="margin:6px 0 0">Kuniga ${d.norm} bet majburiy — o‘quvchilardagidek: «Qaysi betga yetdingiz?» orqali yozing (10 daqiqadan keyin qulflanadi), kitob tugaganda xulosa yozasiz. Har kun: ${d.norm} va undan ko‘p bet — to‘liq, kamroq — ulushiga qarab. Bu javon faqat sizniki; o‘quvchilar ro‘yxatiga qo‘shilmaydi.</p></section>
+    <h2>Kitoblar javoni</h2>`;
+  await loadBooks();
+}
 /* ---------------- 📝 Rejalarim (2-botdagi «Ish» kabi): muhimlik matritsasi, holatlar, loyihalar, qadamlar, fokus, kundalik ---------------- */
 const RJ_SUB = [["tasks","📋 Ishlar"],["focus","⏱ Fokus"],["notes","📓 Kundalik"],["stats","📊 Tahlil"]];
 const RJ_EST = [0, 15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
@@ -4196,7 +4374,7 @@ const rjHm = m => { m = +m || 0; const h = Math.floor(m / 60), r = m % 60; retur
 let RJT = null;          // fokus taymeri
 async function renderTodo(){
   const v = $("#view"); $("#cta").classList.add("hidden");
-  const back = S.todoFrom === "school" ? ["school", "Maktab"] : [hubBack("tools"), hubLabel("tools")];
+  const back = S.todoFrom === "school" ? ["school", "Maktab"] : S.todoFrom === "ish" ? [inNav("ish") ? "ish" : hubBack("tools"), inNav("ish") ? "Ish" : hubLabel("tools")] : [hubBack("tools"), hubLabel("tools")];
   S.rjSub = S.rjSub || "tasks"; S.rjF = S.rjF || "today"; S.rjQ = S.rjQ || "";
   v.innerHTML = `<div class="top"><button class="back" id="rjBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">📝 Rejalarim</h2>
       <p class="note" style="margin:0 0 8px">🔒 Faqat siz ko‘rasiz. Muddati bor ishni bot 1 kun va 1 soat qolganda shaxsan eslatadi.</p>
@@ -4920,6 +5098,7 @@ async function renderAudit(){
   draw();
 }
 async function render(){
+  if (S.tab !== "mybk" && S._pchild !== undefined) { S.childId = S._pchild; delete S._pchild; }   // «Mening kitoblarim»dan chiqildi
   renderNav();
   S.picker = null; closeSheet();
   try {
@@ -4956,6 +5135,10 @@ async function render(){
     else if (S.tab === "pread") await renderParentRead();
     else if (S.tab === "essay") await renderEssays();
     else if (S.tab === "dates") await renderDates();
+    else if (S.tab === "ish") await renderIsh();
+    else if (S.tab === "mybk") await renderMyBooks();
+    else if (S.tab === "ctask") await renderCtasks();
+    else if (S.tab === "meet") await renderMeet();
     else if (S.tab === "bkfix") await renderBkFix();
     else if (S.tab === "prof") await renderProfile();
     else if (S.tab === "par") await renderParHub();
@@ -5082,7 +5265,7 @@ function demoApi(path, opts){
       { id:1, at:"2026-10-29 09:40", who:"", mine:true, action:"hikmat_edit", label:"Kun hikmati o‘zgardi", title:"29.10.2026 hikmati", group:"", restored:"2026-10-29 09:45", can_restore:false }];
     if (opts.method === "POST") { const x = D.au.find(y => y.id === opts.body.id); x.restored = "hozir"; x.can_restore = false; return wait({ ok:true }); }
     return wait({ items:D.au, restore_days:30, keep_days:120 }); }
-  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, requests:D.myReq || [], pending_groups:(D.pg ? D.pg.length : 1), tasks:D.tasks, active:D.tasks.map(() => true), director:true, announcements: D.annRead ? [] : [{ id:2, title:"5-A sinf", text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20" }], wake_idx:0, book_idx:4,
+  if (p === "/api/me") return wait({ user:{id:1,name:"Shoxinur"}, today:D.today, deadline:"20:00", locked:new Date().getHours()>=20, seconds_left:Math.max(0,(20-new Date().getHours())*3600-new Date().getMinutes()*60), admin_edit_days:45, requests:D.myReq || [], pending_groups:(D.pg ? D.pg.length : 1), tasks:D.tasks, active:D.tasks.map(() => true), director:true, reader:true, announcements: D.annRead ? [] : [{ id:2, title:"5-A sinf", text:"Ertaga soat 17:00 da ota-onalar majlisi bo‘ladi. Iltimos, kechikmay keling.", author:"Tursunov Azizbek", created_at:"2026-10-28 15:20" }], wake_idx:0, book_idx:4,
     parent:{ groups:D.groups }, children:D.kids.map(k => ({ ...k, kind: k.group_id === -3 ? "zero" : "main" })),
     task_zero:D.tasks.map(t => !/^(Badantarbiya|Ehson)/.test(t)),
     teacher_groups:[{ id:-1, title:"5-A sinf", kind:"main" },{ id:-2, title:"3-B sinf", kind:"main" },{ id:-3, title:"Quyoshcha guruhi", kind:"zero" }].map(g => ({ ...g, ro:DEMO_VIEWER })), coord_groups:DEMO_VIEWER ? [] : [-1,-3],
@@ -5257,8 +5440,11 @@ function demoApi(path, opts){
     const items = [mk("Tursunov Azizbek", [cls("5-A sinf",28,88,1), cls("3-B sinf",26,79,3), cls("1-A sinf",25,74,4)], P?84:82, 81, 90, 88, 72, 74, P?15:62, P?15:66, 0, 0),
       mk("Karimova Dilnoza", [cls("7-B sinf",31,P?71:74,2)], P?71:74, 79, 85, 60, 83, 28, P?3:15, P?5:22, 1, 0),
       mk("Sobirov Anvar", [cls("9-A sinf",30,55,5), cls("9-B sinf",27,49,6)], P?55:52, 58, 70, 38, 10, 41, P?4:20, P?10:44, 2, 1)].map((x, i) => ({ ...x, rank:i+1 }));
-    const PT = { students:"O‘quvchilar faolligi", parents:"Ota-onalar faolligi", duties:"Vaqtida bajarish", place:"Sinflarning o‘rni" };
-    const avg = { students:73, parents:82, duties:62, place:55, score:70 };
+    items.forEach((x, i) => { x.tasks = [100, 75, 33][i]; x.reading = [92, 64, 18][i]; x.bonus = [7, 1, 0][i]; x.score += x.bonus; Object.assign(x.detail, { r_avg:[21.4, 14.2, 3.6][i], r_days:[26,26,26][i], r_full:[22,9,1][i], r_pages:[556,369,94][i], bonus:[7,1,0][i],
+      bonus_items:[[{ contest:"Oktabr kitobxonligi", what:"5-A sinf — 1-o‘rin", points:5 }, { contest:"Oktabr kitobxonligi", what:"Aliyev Sardor — eng faol uchlikda", points:1 }, { contest:"Insho haftaligi", what:"Karimov Bobur — eng faol uchlikda", points:1 }], [{ contest:"Insho haftaligi", what:"Raxmonova Madina — eng faol uchlikda", points:1 }], []][i], t_total:[4,4,3][i], t_done:[4,2,1][i], t_late:[0,2,0][i], t_missed:[0,0,2][i], spot_done:[9,6,2][i], spot_need:[9,9,9][i],
+      essay_weeks:[4,4,2][i], weeks:4, insho_ok:[110,90,40][i], insho_need:[112,124,114][i], xulq_ok:[112,100,50][i], xulq_need:[112,124,114][i] }); });
+    const PT = { tasks:"Topshiriqlar", reading:"Kitobxonligi (o‘zi)", students:"O‘quvchilar faolligi", parents:"Ota-onalar faolligi", duties:"Vaqtida bajarish", place:"Sinflarning o‘rni" };
+    const avg = { tasks:69, reading:58, students:73, parents:82, duties:62, place:55, score:70 };
     const asC = S.role === "coord";
     items.forEach((x, i) => { x.prev_score = x.score - [3,-4,6][i]; x.delta = [3,-4,6][i]; x.prev_rank = [2,1,3][i]; x.rank_change = x.prev_rank - x.rank;
       x.gap_up = i ? items[i-1].score - x.score : null; x.percentile = [100,50,0][i]; x.unlinked = x.children - x.linked;
@@ -5268,7 +5454,7 @@ function demoApi(path, opts){
     const pro = { avg, median:74, min:items[2].score, max:items[0].score, prev_label:P ? "o‘tgan hafta" : "o‘tgan oy", prev_avg:68, delta:2, up:2, down:1, classes_total:7, children:167, linked_pct:86, parts:PT,
       bands:[{ title:"A’lo", from:85, to:100, n:0 },{ title:"Yaxshi", from:70, to:84, n:2 },{ title:"O‘rta", from:50, to:69, n:1 },{ title:"Past", from:0, to:49, n:0 }],
       leaders:{ students:{ value:81, names:["Tursunov Azizbek"] }, parents:{ value:90, names:["Tursunov Azizbek"] }, duties:{ value:88, names:["Tursunov Azizbek"] }, place:{ value:83, names:["Karimova Dilnoza"] } } };
-    return wait({ label:P ? "Shu hafta, 26-oktabr – 30-oktabr" : "Oktabr 2026", period:P ? "week" : "month", weights:{ students:30, parents:25, duties:30, place:15 }, classes:7, items, pro, mine:items.find(x => x.me) || null, unassigned:[{ title:"Quyoshcha guruhi" }] });
+    return wait({ label:P ? "Shu hafta, 26-oktabr – 30-oktabr" : "Oktabr 2026", period:P ? "week" : "month", weights:{ tasks:30, reading:5, students:20, parents:15, duties:20, place:10 }, classes:7, items, pro, mine:items.find(x => x.me) || null, unassigned:[{ title:"Quyoshcha guruhi" }] });
   }
   if (p.startsWith("/api/feedback/report")) {
     const Y = q.get("period") === "year", f = n => Y ? n * 5 : n;
@@ -5422,6 +5608,47 @@ function demoApi(path, opts){
     return wait({ i, title:S.me.tasks[i], label:"Shu hafta, 26-oktabr – 1-noyabr", days_n:6, rate:72, prev:66, delta:6, done:612, submitted:850, did:120, never:9, silent:14, pupils_n:162, full:38,
       days, weekdays:days.map(x => ({ wd:x.wd, pct:x.pct })), kind:i === S.me.book_idx ? "book" : i === S.me.wake_idx ? "wake" : "count", ...(i === S.me.book_idx ? { pages:14820 } : {}),
       classes:[["5-A sinf",86,28],["7-B sinf",79,24],["1-A sinf",74,25],["3-B sinf",68,26],["9-A sinf",61,30],["11-B sinf",55,29]].map(([title, pct, n], k) => ({ id:-1 - k, title, pupils:n, did:n - 3, pct, me:k === 0 })), pupils }); }
+  if (p === "/api/my/reading") {
+    const base = new Date(D.today + "T00:00:00"), days = [...Array(14)].map((_, i) => { const t = new Date(base); t.setDate(t.getDate() - 13 + i); const ds = t.toISOString().slice(0, 10), hol = t.getDay() === 0;
+      return { day:ds, pages:hol ? 0 : [22,18,25,20,0,24,21,30,12,20,26,22,20,14][i], holiday:hol, before:false }; });
+    return wait({ child_id:(D.kids[0] || {}).id, name:"Karimova Dilnoza", norm:20, today:14, days, streak:0, month:{ avg:19.1, days:26, full_days:17, pages:497, score:86 }, weight:5 });
+  }
+  if (p === "/api/ctasks" || /^\/api\/ctasks\/\d+\/done$/.test(p)) {
+    const T = D.today, add = (n, h) => { const x = new Date(T + "T00:00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")} ${h}`; };
+    const CO = [{ id:11, name:"Tursunov Azizbek", classes:["5-A sinf","3-B sinf"] }, { id:12, name:"Karimova Dilnoza", classes:["7-B sinf"] }, { id:13, name:"Sobirov Anvar", classes:["9-A sinf","9-B sinf"] }];
+    D.ck = D.ck || [{ id:1, title:"Choraklik hisobotni topshirish", note:"Davomat, baholar va kitobxonlik — Excel shaklida.", due_at:add(1, "18:00"), scope:"all", rl:"Har oy", u:{ 11:["done", add(0, "10:12"), "Yuborildi"], 12:["open"], 13:["open"] } },
+      { id:2, title:"Ota-onalar majlisi bayonnomasi", note:"", due_at:add(-1, "17:00"), scope:"some", u:{ 12:["done", add(-1, "18:40"), ""], 13:["open"] } },
+      { id:3, title:"Sinf burchagini yangilash", note:"", due_at:add(-5, "12:00"), scope:"all", u:{ 11:["done", add(-6, "09:00"), ""], 12:["done", add(-5, "11:00"), ""], 13:["done", add(-5, "11:30"), ""] } }];
+    const now = add(0, "12:00"), state = (x, u) => u[0] === "done" ? (u[1] > x.due_at ? "late" : "done") : (now > x.due_at ? "overdue" : "open");
+    const m = p.match(/\/api\/ctasks\/(\d+)\/done/), b = opts.body || {};
+    if (m) { const x = D.ck.find(y => y.id === +m[1]); x.u[12] = b.done === false ? ["open"] : ["done", now, b.report || ""]; return wait({ ok:true }); }
+    if ((opts.method || "GET") === "POST") { if (b.delete) D.ck = D.ck.filter(y => y.id !== b.id); else if (b.warn) return wait({ ok:true, warned:1, sent:0, group:false, msg_on:false });
+      else { const us = b.users === "all" ? CO.map(c => c.id) : b.users; if (!b.title || b.title.length < 3) return Promise.reject(Object.assign(new Error("Topshiriqni yozing."), { status:400 }));
+        const RL = { d:"Har kuni", wd:"Ish kunlari (Du–Sh)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" };
+        D.ck.unshift({ id:Date.now(), title:b.title, note:b.note, due_at:`${b.due} ${b.time}`, rl:b.repeat ? (RL[b.repeat] || `Har ${b.repeat.slice(2)} kunda`) : "", scope:b.users === "all" ? "all" : "some", u:Object.fromEntries(us.map(i => [i, ["open"]])) }); return wait({ ok:true, users:us.length, sent:0, msg_on:false }); }
+      return wait({ ok:true }); }
+    if (S.role !== "coord") return wait({ role:"dir", now, can_edit:!DEMO_VIEWER, msg_on:false, repeats:{ d:"Har kuni", wd:"Ish kunlari (Du–Sh)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" }, group:{ id:null }, coordinators:CO, items:D.ck.map(x => { const us = Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, state:state(x, u), done_at:u[1] || null, report:u[2] || "", warned_at:null }));
+      return { ...x, repeat_label:x.rl || "", created:T, users:us, done:us.filter(y => y.state === "done" || y.state === "late").length, total:us.length, overdue:us.filter(y => y.state === "overdue").length, past:now > x.due_at }; }) });
+    const items = D.ck.filter(x => x.u[12]).map(x => ({ id:x.id, repeat_label:x.rl || "", title:x.title, note:x.note, due_at:x.due_at, scope:x.scope, state:state(x, x.u[12]), done_at:x.u[12][1] || null, report:x.u[12][2] || "" }));
+    return wait({ role:"coord", now, items, stats:{ open:items.filter(x => x.state === "open").length, overdue:items.filter(x => x.state === "overdue").length, done:items.filter(x => x.state === "done").length, late:items.filter(x => x.state === "late").length } });
+  }
+  if (p === "/api/meetings" || /^\/api\/meetings\/\d+\/answer$/.test(p)) {
+    const T = D.today, add = (n, h) => { const x = new Date(T + "T00:00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")} ${h}`; };
+    const CO = [{ id:11, name:"Tursunov Azizbek" }, { id:12, name:"Karimova Dilnoza" }, { id:13, name:"Sobirov Anvar" }];
+    D.mt = D.mt || [{ id:1, title:"Chorak yakunlari bo‘yicha majlis", at:add(2, "15:00"), place:"Direktor xonasi", agenda:"1. Chorak natijalari\n2. Kitobxonlik musobaqasi\n3. Ota-onalar majlisiga tayyorgarlik", scope:"all", cancelled:false, u:{ 11:["yes"], 12:[null], 13:["no", "Darsim bor"] } },
+      { id:2, title:"Haftalik yig‘ilish", at:add(-3, "14:00"), place:"Majlislar zali", agenda:"", scope:"all", cancelled:false, u:{ 11:["yes", null, "present"], 12:["yes", null, "late"], 13:[null, null, "absent"] } }];
+    const now = add(0, "12:00"), m = p.match(/\/api\/meetings\/(\d+)\/answer/), b = opts.body || {};
+    if (m) { const x = D.mt.find(y => y.id === +m[1]); x.u[12] = [b.answer, b.reason]; return wait({ ok:true }); }
+    if ((opts.method || "GET") === "POST") { const x = D.mt.find(y => y.id === b.id);
+      if (b.delete) D.mt = D.mt.filter(y => y !== x); else if (b.cancel) x.cancelled = true; else if (b.attendance) Object.entries(b.attendance).forEach(([u, v]) => { x.u[u] = [...(x.u[u] || [null, null]).slice(0, 2), v || null]; });
+      else { const us = b.users === "all" ? CO.map(c => c.id) : b.users; D.mt.unshift({ id:Date.now(), title:b.title, at:`${b.day} ${b.time}`, place:b.place, agenda:b.agenda, scope:"all", cancelled:false, u:Object.fromEntries(us.map(i => [i, [null]])) }); return wait({ ok:true, users:us.length }); }
+      return wait({ ok:true }); }
+    const dir = S.role !== "coord";
+    const items = D.mt.filter(x => dir || x.u[12]).map(x => ({ id:x.id, title:x.title, at:x.at, place:x.place, agenda:x.agenda, scope:x.scope, cancelled:x.cancelled, past:now > x.at,
+      my_answer:(x.u[12] || [])[0] || null, my_reason:(x.u[12] || [])[1] || "", my_att:(x.u[12] || [])[2] || null, yes:Object.values(x.u).filter(u => u[0] === "yes").length, no:Object.values(x.u).filter(u => u[0] === "no").length, total:Object.keys(x.u).length,
+      ...(dir ? { users:Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, answer:u[0], reason:u[1] || "", attended:u[2] || null })) } : {}) }));
+    return wait({ role:dir ? "dir" : "coord", now, can_edit:dir && !DEMO_VIEWER, msg_on:false, coordinators:dir ? CO : [], items:[...items.filter(x => !x.past && !x.cancelled), ...items.filter(x => x.past || x.cancelled)] });
+  }
   if (p === "/api/dates") {
     D.kd = D.kd || [{ id:1, title:"Maktab tashkil topgan kun", md:"11-20", yearly:true, group:"Butun maktab" }, { id:2, title:"Ota-onalar majlisi", md:"2026-11-05", yearly:false, group:"5-A sinf" }];
     if (opts.method === "POST") { const b = opts.body; if (b.delete) D.kd = D.kd.filter(x => x.id !== b.id); else D.kd.push({ id:Date.now(), title:b.title, md:b.day, yearly:b.day.length === 5, group:b.group_id == null ? "Butun maktab" : "5-A sinf" }); return wait({ ok:true }); }
