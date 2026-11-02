@@ -971,3 +971,43 @@ Buning uchun bot guruhda **admin** bo‘lishi va **«Mavzularni boshqarish»** h
 - «Ustoz tavsiyasidan — uyda yo‘q» takliflari va Ustoz tavsiyasi ro‘yxatida uyda yo‘q kitoblar yonida 🛒 tugmasi;
 - «✅ Sotib oldim» — bir bosishda: oila kutubxonasiga (javoni bilan), xarajatlarga («📚 Kitoblar», Zarur/Ehtiyoj/Xohish, naqd/karta — byudjet ogohlantirishlari bilan) va «O‘qimoqchi» ro‘yxatingizga; «↩» bilan bekor qilinsa — kutubxona va xarajat yozuvi ham qaytadi;
 - o‘chirilgani «O‘zgarishlar tarixi»dan tiklanadi; zaxira Excelda alohida varaq. Jadval: `book_buy` (avtomatik yaratiladi).
+
+## Yangilanish: 💼 Ish bo‘limi, topshiriqlar, majlislar, reyting
+
+- **💼 Ish** — koordinatorning pastki menyusida yangi bo‘lim: 📌 Topshiriqlar, 🗓 Majlislar, 📝 Rejalarim (Vositalar’dan ko‘chirildi). Bosh sahifada bajarilishi kerak topshiriqlar («✅ Bajardim») va keyingi majlis.
+- **📌 Topshiriqlar** — bosh koordinator («Maktab» → «Topshiriqlar») koordinator(lar) zimmasiga yuklaydi: alohida tanlab yoki hammaga. Faqat o‘sha koordinator ko‘radi va «✅ Bajardim» (qisqa hisobot bilan) deydi. Bosh koordinator har topshiriq bo‘yicha kim bajardi / kech / bajarmaganini ko‘radi, «⚠️ Bajarmaganlarni ogohlantirish» tugmasi bor.
+- **🗓 Majlislar** — bosh koordinator sana, soat, joy va kun tartibi bilan belgilaydi; koordinatorlar «✅ Boraman / ❌ Bora olmayman (sabab)» deb javob beradi; majlisdan keyin davomat (keldi / kechikdi / kelmadi); bekor qilish.
+- **👥 Koordinatorlar guruhi** — botni koordinatorlar guruhiga qo‘shing va bosh koordinator guruhda `/koordinatorlar` deb yozsin. Shu guruh sinf sifatida ro‘yxatga olinmaydi; topshiriq, majlis va ogohlantirishlar guruhga ham yuboriladi.
+- **Bot xabarlari** (yangi topshiriq, 30 daqiqa qolganda eslatma, ogohlantirish, majlis, majlisga 30 daqiqa qolganda, bekor qilindi) — matnlar tasdiqlangach `COORD_MSG_ON = True` qilinadi. Hozircha hammasi ilovada ishlaydi.
+- **Koordinatorlar reytingi:** topshiriqlar — **30%** (vaqtida — to‘liq, kech — yarim, muddati o‘tib bajarilmagan — 0; topshiriq bo‘lmasa — 100); o‘quvchilar faolligi 20%, ota-onalar 15%, vaqtida bajarish 25%, sinflar o‘rni 10%. «Vaqtida bajarish»ga qo‘shildi: «Bu hafta so‘rang» (tasodifiy bolalardan kitobni so‘rash), haftalik insho mavzusini joylash, insho va xulq baholarini qo‘yish (keyingi dushanba 12:00 gacha — to‘liq, kech — yarim, qo‘yilmasa — 0). Excel hisobotida yangi ustunlar.
+- **🎂 Koordinatorlarning tug‘ilgan kuni** faqat bosh koordinatorga ko‘rinadi («Sanalar»da «🤫 faqat sizga ko‘rinadi»), koordinatorlarning o‘zlariga ko‘rinmaydi.
+- Jadvallar: `coord_tasks`, `coord_task_users`, `meetings`, `meeting_users` (avtomatik).
+
+## Yangilanish: koordinator kitobxonligi, takrorlanadigan topshiriqlar, musobaqa bonusi
+
+**1-bot**
+- **📖 Mening kitoblarim** — har bir koordinatorning o‘z kitob javoni («Kitob» va «Ish» bo‘limlarida). Kitob bilan bog‘liq hamma narsa o‘quvchilardagidek ishlaydi: javon, «Qaysi betga yetdingiz?» (10 daqiqadan keyin qulflanadi), xulosa va iqtibos, test, sertifikat. Javon alohida turadi: o‘quvchilar ro‘yxati, sinf hisobotlari va eslatmalariga qo‘shilmaydi, koordinator «ota-ona» bo‘lib ham ko‘rinmaydi.
+- **Kuniga 20 bet majburiy.** Har kun shunday baholanadi: 20 bet va undan ko‘p — to‘liq, kamroq — o‘qilgan bet ulushicha. Dam olish kunlari hisobga kirmaydi. Hisob shu yangilanish ishga tushgan kundan boshlanadi.
+- **Koordinatorlar reytingidagi ulushlar:**
+
+  | Qism | Ulush |
+  |---|---|
+  | Topshiriqlar | 30% |
+  | Kitobxonligi (o‘zi) | **5%** |
+  | O‘quvchilar faolligi | 20% |
+  | Ota-onalar faolligi | 15% |
+  | Vaqtida bajarish | 20% (25% edi) |
+  | Sinflar o‘rni | 10% |
+
+- **🏁 Musobaqa bonusi.** Har bir yakunlangan musobaqada:
+  - sinf 1-, 2- yoki 3-o‘rin olsa — koordinatorga +5, +3 yoki +2 ball;
+  - o‘quvchisi maktab bo‘yicha eng faol uchlikda bo‘lsa — har bir shunday o‘quvchi uchun +1 ball.
+
+  Bonus umumiy ballga qo‘shiladi va reytingda alohida ko‘rinadi. Excel hisobotida yangi ustunlar bor: «Kitobxonligi (o‘zi)» va «Musobaqa bonusi».
+- **🔁 Takrorlanadigan topshiriqlar.** Topshiriq yuklashda «Takrorlanadi» maydoni bor: har kuni, ish kunlari (Du–Sh), har hafta, har 2 haftada, har oy yoki har N kunda (2–90). Muddat o‘tishi bilan keyingi nusxa avtomatik yaratiladi, har biri alohida baholanadi. «Hammaga» berilgan topshiriq yangi qo‘shilgan koordinatorlarga ham boradi.
+- Ma’lumotlar bazasi o‘zi yangilanadi: `coord_tasks` jadvaliga `repeat` va `spawned` ustunlari qo‘shiladi.
+
+**2-bot**
+- **Qazo daftari.** Bir kunning hamma qazo namozlari ado qilinsa, o‘sha kun ro‘yxatdan yo‘qoladi. Kun to‘liq yakunlanishidan oldin tasdiqlash so‘raladi (adashib bosilmasligi uchun). Yakunlangan kunlarni «Yakunlanganlarni ko‘rsatish» tugmasi bilan ko‘rish mumkin.
+- **Kunlik hisobot.** «Oila kuni yakuni» endi turmush o‘rtog‘ingizga ham yuboriladi.
+- **Kitob bo‘limi tezlashdi.** Kitob nomlarini solishtirish indeks orqali ishlaydi (eng og‘ir holatda 1,5 s dan 0,4 s gacha). Ilova ochilganda kitob ma’lumotlari oldindan yuklab qo‘yiladi.

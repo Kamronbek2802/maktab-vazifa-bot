@@ -2265,6 +2265,51 @@ def _book_sim(a, b, aa, ab) -> float:
     return r
 
 
+class _SimIndex:
+    """Tez o'xshash kitob qidirish: har kitob uning so'zlari (3+ harf) va to'liq kaliti bo'yicha indekslanadi —
+    faqat umumiy so'zi bor kitoblar book_sim bilan solishtiriladi (yuzlab kitobda ham bir zumda)."""
+    def __init__(self, rows):
+        self.rows = list(rows)
+        self.by_word: dict = {}
+        self._nw = []
+        for i, r in enumerate(self.rows):
+            ws = [w for w in set(_bkey(str(r["title"] or "")).split()) if len(w) >= 3]
+            self._nw.append(len(ws))
+            for w in ws:
+                self.by_word.setdefault(w, []).append(i)
+        self._pref: dict = {}
+        for w, L in self.by_word.items():
+            if len(w) >= 5:
+                self._pref.setdefault(w[:4], []).append((w, L))
+
+    def _cands(self, title):
+        """Nomzodlar: umumiy so'zlari (to'liq yoki 4 harfli boshi bo'yicha) yetarli bo'lganlar. 0.86 o'xshashlik uchun
+        so'zlarning kamida yarmi mos kelishi kerak — qolganlari og'ir solishtirishsiz tashlab yuboriladi."""
+        k = _bkey(str(title or ""))
+        words = [w for w in set(k.split()) if len(w) >= 3]
+        if not words:
+            return list(range(len(self.rows))) if k else []
+        hits: dict = {}
+        for w in words:
+            ids = set(self.by_word.get(w, ()))
+            if len(w) >= 5:                                       # imlo xatosi: so'z boshi bo'yicha ham
+                ids.update(i for ww, L in self._pref.get(w[:4], ()) if ww != w for i in L)
+            for i in ids:
+                hits[i] = hits.get(i, 0) + 1
+        need = max(1, -(-len(words) // 2))
+        return sorted(i for i, n in hits.items() if n >= need and self._nw[i] <= 2 * len(words) + 1)
+
+    def match(self, title, author=None, limit=0.86):
+        return [self.rows[i] for i in self._cands(title) if book_sim(title, self.rows[i]["title"], author, self.rows[i]["author"]) >= limit]
+
+    def first(self, title, author=None, limit=0.86):
+        for i in self._cands(title):
+            r = self.rows[i]
+            if book_sim(title, r["title"], author, r["author"]) >= limit:
+                return r
+        return None
+
+
 BOOK_ST = {"reading": "o‘qilmoqda", "want": "o‘qimoqchi", "done": "o‘qilgan"}
 
 
@@ -2336,24 +2381,17 @@ async def f_library(request, body):
     allr = await db.fetch("SELECT * FROM library ORDER BY pos, id")
     home_rows = [r for r in allr if r["list"] == "home"]
     ustoz_rows = [r for r in allr if r["list"] == "ustoz"]
-    def same(a, b_):                       # nomi (va muallifi) bo'yicha bir xil kitobmi — imlo farqlariga chidamli
-        # tez saralash: kalitlar uzunligi juda farq qilsa va biri ikkinchisida bo'lmasa — book_sim baribir < 0.86
-        ka, kb = _bkey(str(a["title"] or "")), _bkey(str(b_["title"] or ""))
-        la, lb = len(ka), len(kb)
-        if ka != kb and la and lb and 2 * min(la, lb) < 0.86 * (la + lb) and not (min(la, lb) >= 6 and (ka in kb or kb in ka)):
-            return False
-        return book_sim(a["title"], b_["title"], a["author"], b_["author"]) >= 0.86
+    bix, hix, uix = _SimIndex(books), _SimIndex(home_rows), _SimIndex(ustoz_rows)
     out = {}
     for lst in LIB_LISTS:
         rows = [r for r in allr if r["list"] == lst]
         items = []
         for r in rows:
             who = {}
-            for b in books:
-                if same(r, b):
-                    who[str(b["user_id"])] = b["status"]
-            hm = next((h for h in home_rows if same(r, h)), None) if lst != "home" else None
-            us = next((u for u in ustoz_rows if same(r, u)), None) if lst != "ustoz" else None
+            for b in bix.match(r["title"], r["author"]):
+                who[str(b["user_id"])] = b["status"]
+            hm = hix.first(r["title"], r["author"]) if lst != "home" else None
+            us = uix.first(r["title"], r["author"]) if lst != "ustoz" else None
             items.append({"id": r["id"], "title": r["title"], "author": r["author"] or "", "pages": r["pages"], "note": r["note"] or "",
                           "place": r["place"] or "", "who": who, "by": r["created_by"], "can_del": is_manager(uid) or r["created_by"] == uid,
                           "created": (r["created_at"] or "")[:10], "pos": r["pos"] or 0,
@@ -2564,15 +2602,15 @@ def _buy_line(line: str):
 async def _buy_flags(rows) -> dict:
     """Har bir kitob: uyda bormi (oila kutubxonasi), Ustoz tavsiyasidami, kim o'qigan/o'qiyapti."""
     lib = await db.fetch("SELECT id, list, title, author, place FROM library")
-    books = await db.fetch("SELECT user_id, title, author, status FROM books")
+    hix, uix = _SimIndex([x for x in lib if x["list"] == "home"]), _SimIndex([x for x in lib if x["list"] == "ustoz"])
+    bix = _SimIndex(await db.fetch("SELECT user_id, title, author, status FROM books"))
     out = {}
     for r in rows:
-        home = next((x for x in lib if x["list"] == "home" and book_sim(r["title"], x["title"], r["author"], x["author"]) >= 0.86), None)
-        ust = any(x["list"] == "ustoz" and book_sim(r["title"], x["title"], r["author"], x["author"]) >= 0.86 for x in lib)
+        home = hix.first(r["title"], r["author"])
+        ust = bool(uix.first(r["title"], r["author"]))
         who = {}
-        for b in books:
-            if book_sim(r["title"], b["title"], r["author"], b["author"]) >= 0.86:
-                who[str(b["user_id"])] = b["status"]
+        for b in bix.match(r["title"], r["author"]):
+            who[str(b["user_id"])] = b["status"]
         out[r["id"]] = {"home": bool(home), "home_place": (home["place"] or "") if home else "", "ustoz": ust, "who": who}
     return out
 
@@ -2590,15 +2628,12 @@ async def f_bookbuy(request, body):
     items = [item(r, fl.get(r["id"])) for r in rows]
     # Ustoz tavsiyasidan: uyda yo'q, ro'yxatda yo'q, hech kim o'qimagan — sotib olishga taklif
     lib = await db.fetch("SELECT * FROM library ORDER BY pos, id")
-    home = [x for x in lib if x["list"] == "home"]
-    done_t = [b for b in await db.fetch("SELECT title, author FROM books WHERE status IN ('done', 'reading')")]
+    hix = _SimIndex([x for x in lib if x["list"] == "home"])
+    dix = _SimIndex(await db.fetch("SELECT title, author FROM books WHERE status IN ('done', 'reading')"))
+    rix = _SimIndex(list(rows) + list(bought))
     sug = []
     for u in (x for x in lib if x["list"] == "ustoz"):
-        if any(book_sim(u["title"], h["title"], u["author"], h["author"]) >= 0.86 for h in home):
-            continue
-        if any(book_sim(u["title"], r["title"], u["author"], r["author"]) >= 0.86 for r in list(rows) + list(bought)):
-            continue
-        if any(book_sim(u["title"], b["title"], u["author"], b["author"]) >= 0.86 for b in done_t):
+        if hix.first(u["title"], u["author"]) or rix.first(u["title"], u["author"]) or dix.first(u["title"], u["author"]):
             continue
         sug.append({"lib_id": u["id"], "title": u["title"], "author": u["author"] or "", "pages": u["pages"]})
         if len(sug) >= 8:
@@ -4484,6 +4519,16 @@ async def tick(bot: Bot):
                     await send_backup(bot, uid, f"🗄 Haftalik zaxira nusxa — {uz_day(dd)} {dd.year}")
                 except Exception:
                     log.exception("Zaxira nusxa yuborilmadi")
+    # oila kuni yakuni — turmush o'rtog'iga ham (Menejer bo'lmagan a'zoga, o'z kun yakunidan keyin)
+    for uid in FAMILY_IDS:
+        if uid in MANAGER_IDS:
+            continue
+        ev_ = _plus((_members.get(uid) or {}).get("evening") or "23:55", 1)
+        for dd in due_days(d, ev_, hm):
+            k = f"f:{uid}:{d_iso(dd)}"
+            if k not in _sent:
+                await _mark(k)
+                await _notify(bot, uid, await manager_text(dd), app_kb())
     for uid in FAMILY_IDS:
         m = _members.get(uid) or {}
         mo, ev = m.get("morning") or "07:00", m.get("evening") or "23:55"

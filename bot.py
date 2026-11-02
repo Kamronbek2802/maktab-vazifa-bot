@@ -307,6 +307,10 @@ CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id INTEGER NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 CREATE TABLE IF NOT EXISTS coordinators (group_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, assigned_at TEXT, assigned_by INTEGER);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id INTEGER PRIMARY KEY, birthday TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS coord_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, note TEXT, due_at TEXT NOT NULL, scope TEXT, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS coord_task_users (task_id INTEGER NOT NULL, user_id INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', done_at TEXT, report TEXT, r30 INTEGER NOT NULL DEFAULT 0, warned_at TEXT, PRIMARY KEY (task_id, user_id));
+CREATE TABLE IF NOT EXISTS meetings (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, at TEXT NOT NULL, place TEXT, agenda TEXT, scope TEXT, created_by INTEGER, created_at TEXT, cancelled INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS meeting_users (meeting_id INTEGER NOT NULL, user_id INTEGER NOT NULL, answer TEXT, reason TEXT, attended TEXT, r30 INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (meeting_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS todo_focus (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS todo_notes (user_id INTEGER NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
@@ -366,6 +370,10 @@ CREATE TABLE IF NOT EXISTS announcements (id SERIAL PRIMARY KEY, group_id BIGINT
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id BIGINT NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 CREATE TABLE IF NOT EXISTS coordinators (group_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name TEXT, assigned_at TEXT, assigned_by BIGINT);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id BIGINT PRIMARY KEY, birthday TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS coord_tasks (id SERIAL PRIMARY KEY, title TEXT NOT NULL, note TEXT, due_at TEXT NOT NULL, scope TEXT, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS coord_task_users (task_id INTEGER NOT NULL, user_id BIGINT NOT NULL, status TEXT NOT NULL DEFAULT 'open', done_at TEXT, report TEXT, r30 INTEGER NOT NULL DEFAULT 0, warned_at TEXT, PRIMARY KEY (task_id, user_id));
+CREATE TABLE IF NOT EXISTS meetings (id SERIAL PRIMARY KEY, title TEXT NOT NULL, at TEXT NOT NULL, place TEXT, agenda TEXT, scope TEXT, created_by BIGINT, created_at TEXT, cancelled INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS meeting_users (meeting_id INTEGER NOT NULL, user_id BIGINT NOT NULL, answer TEXT, reason TEXT, attended TEXT, r30 INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (meeting_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS todo_focus (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS todo_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
@@ -437,6 +445,8 @@ class DB:
                     await con.execute(f"ALTER TABLE books ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS at TEXT")
+                for col, typ in (("repeat", "TEXT"), ("spawned", "INTEGER")):
+                    await con.execute(f"ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS {col} {typ}")
                 for col, typ in (("norms", "TEXT"), ("target", "INTEGER"), ("note", "TEXT"), ("stopped_at", "TEXT"), ("kind", "TEXT"), ("tasks", "TEXT")):
                     await con.execute(f"ALTER TABLE contests ADD COLUMN IF NOT EXISTS {col} {typ}")
                 for col, typ in (("note", "TEXT"), ("project", "TEXT"), ("quad", "INTEGER"), ("status", "TEXT"), ("checklist", "TEXT"), ("est", "INTEGER"), ("repeat", "TEXT"), ("waiting", "TEXT"), ("top", "TEXT"), ("done_at", "TEXT")):
@@ -464,6 +474,10 @@ class DB:
                     await self.lite.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
             if "at" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(book_log)")).fetchall()}:
                 await self.lite.execute("ALTER TABLE book_log ADD COLUMN at TEXT")
+            ck_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(coord_tasks)")).fetchall()}
+            for col, typ in (("repeat", "TEXT"), ("spawned", "INTEGER")):
+                if col not in ck_cols:
+                    await self.lite.execute(f"ALTER TABLE coord_tasks ADD COLUMN {col} {typ}")
             ct_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(contests)")).fetchall()}
             for col, typ in (("norms", "TEXT"), ("target", "INTEGER"), ("note", "TEXT"), ("stopped_at", "TEXT"), ("kind", "TEXT"), ("tasks", "TEXT")):
                 if col not in ct_cols:
@@ -620,7 +634,7 @@ class DB:
         return await self.fetch(
             "SELECT c.id, c.name, c.group_id, COALESCE(g.title, 'Guruh') AS group_title FROM child_parents cp "
             "JOIN children c ON c.id = cp.child_id LEFT JOIN groups g ON g.chat_id = c.group_id "
-            "WHERE cp.user_id=? ORDER BY c.name", parent_id)
+            "WHERE cp.user_id=? AND c.group_id != 0 ORDER BY c.name", parent_id)      # group_id=0 — koordinatorning o'z kitob javoni
 
     async def move_child(self, child_id: int, parent_id: int, group_id: int):
         child = await self.get_child(child_id, parent_id)
@@ -717,7 +731,7 @@ class DB:
 
     async def parents_with_children(self):
         return await self.fetch("SELECT c.id, c.name, cp.user_id AS parent_id, c.group_id FROM children c "
-                                "JOIN child_parents cp ON cp.child_id = c.id ORDER BY cp.user_id, c.name")
+                                "JOIN child_parents cp ON cp.child_id = c.id WHERE c.group_id != 0 ORDER BY cp.user_id, c.name")
 
 
 db = DB()
@@ -1534,6 +1548,10 @@ async def scheduler_loop(bot: Bot):
             await todo_tick(bot, now_local())
         except Exception:
             logging.exception("Reja eslatmasi xatosi")
+        try:
+            await coord_tick(bot, now_local())
+        except Exception:
+            logging.exception("Topshiriq/majlis eslatmasi xatosi")
         await asyncio.sleep(60)
 
 
@@ -1555,7 +1573,9 @@ def group_keyboard(gid: int) -> InlineKeyboardMarkup:
 
 async def request_group(bot: Bot, chat, user) -> str:
     """Guruhni ro'yxatga oladi. Direktor bor bo'lsa — yangi guruh tasdiqlashni kutadi va direktorga so'rov ketadi.
-    Natija: 'approved' yoki 'pending'."""
+    Natija: 'approved' yoki 'pending' ('coord' — koordinatorlar guruhi, sinf emas)."""
+    if chat.id == await coord_group_id():
+        return "coord"
     row = await db.get_group_any(chat.id)
     if row:
         await db.touch_group(chat.id, chat.title or row["title"] or "Guruh")
@@ -1683,17 +1703,19 @@ async def post_group_button(bot: Bot, chat_id: int, title: str):
 
 @router.my_chat_member(ChatMemberUpdatedFilter(JOIN_TRANSITION), F.chat.type.in_(GROUP_TYPES))
 async def bot_added(event: ChatMemberUpdated, bot: Bot):
-    if await request_group(bot, event.chat, event.from_user) == "approved":
+    st = await request_group(bot, event.chat, event.from_user)
+    if st == "approved":
         await post_group_button(bot, event.chat.id, event.chat.title or "Guruh")
-    else:
+    elif st != "coord":
         await bot.send_message(event.chat.id, GROUP_PENDING_TEXT)
 
 
 @router.message(Command("ulash", "start"), F.chat.type.in_(GROUP_TYPES))
 async def group_link(message: Message, bot: Bot):
-    if await request_group(bot, message.chat, message.from_user) == "approved":
+    st = await request_group(bot, message.chat, message.from_user)
+    if st == "approved":
         await post_group_button(bot, message.chat.id, message.chat.title or "Guruh")
-    else:
+    elif st != "coord":
         await message.reply(GROUP_PENDING_TEXT)
 
 
@@ -1972,6 +1994,7 @@ async def api_me(request: web.Request):
         "viewer_role": VIEWERS[user.id]["role"] if is_viewer(user.id) else "",
         "fb_admin": await feedback_unanswered("admin") if (is_director(user.id) or is_viewer(user.id)) else 0,
         # o'zi koordinator bo'lgan sinflar (direktor/kuzatuvchi bir vaqtda koordinator ham bo'lsa — rollarni ajratish uchun)
+        "reader": bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
         "coord_groups": [r["group_id"] for r in await db.fetch(
             "SELECT c.group_id FROM coordinators c JOIN groups g ON g.chat_id = c.group_id AND g.status = 'approved' "
             "WHERE c.user_id=?", user.id)],
@@ -4953,7 +4976,7 @@ def _streaks(days: set, today_d) -> tuple:
 #   vazifalarni vaqtida bajarish 30% — davomat soat 9:30 gacha belgilangani, ro'yxat so'rovlari 48 soatda,
 #       murojaatlarga 24 soatda javob;
 #   sinf o'rni 15% — maktab reytingidagi joyi (1-o'rin — 100).
-COORD_W = {"students": 30, "parents": 25, "duties": 30, "place": 15}
+COORD_W = {"tasks": 30, "reading": 5, "students": 20, "parents": 15, "duties": 20, "place": 10}   # topshiriqlar 30%, o'zi kitob o'qishi 5%
 ATT_DEADLINE = "09:30"       # koordinator davomatni shu vaqtgacha belgilashi kerak (reyting uchun)
 
 
@@ -4975,6 +4998,210 @@ def _school_days(gid: int, start, end) -> list:
         if not att_off(d):
             out.append(d.isoformat())
         d += timedelta(days=1)
+    return out
+
+
+def _gr_time(v):
+    """weekly_grades.updated_at: "dd.mm.YYYY HH:MM" → datetime (yoki None)."""
+    for f in ("%d.%m.%Y %H:%M", "%Y-%m-%d %H:%M"):
+        try:
+            return datetime.strptime(str(v or ""), f)
+        except ValueError:
+            continue
+    return None
+
+
+async def _ct_scores(start, end) -> dict:
+    """Koordinator topshiriqlari bo'yicha ball (0–100): muddati shu davrga tushgan topshiriqlar — vaqtida bajarilgan 1,
+    kech bajarilgan 0.5, muddati o'tib bajarilmagan 0; muddati hali kelmagan va bajarilmagani hisobga kirmaydi."""
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    a, b = start.isoformat(), (end + timedelta(days=1)).isoformat()
+    out: dict = {}
+    for r in await db.fetch("SELECT t.due_at, u.user_id, u.status, u.done_at FROM coord_tasks t JOIN coord_task_users u ON u.task_id = t.id "
+                            "WHERE t.due_at >= ? AND t.due_at < ?", a, b):
+        x = out.setdefault(r["user_id"], {"total": 0, "done": 0, "late": 0, "missed": 0, "open": 0, "credit": 0.0})
+        if r["status"] == "done":
+            x["total"] += 1
+            if (r["done_at"] or "") <= r["due_at"]:
+                x["done"] += 1; x["credit"] += 1
+            else:
+                x["late"] += 1; x["credit"] += 0.5
+        elif now_s > r["due_at"]:
+            x["total"] += 1; x["missed"] += 1
+        else:
+            x["open"] += 1
+    for x in out.values():
+        x["score"] = round(100 * x["credit"] / x["total"]) if x["total"] else 100
+    return out
+
+
+async def _duty_extra(gid: int, ids: list, start, end) -> tuple:
+    """Vaqtida bajarish — qo'shimcha qismlar (0..1): «Bu hafta so'rang» tekshiruvi, insho mavzusi, insho va xulq baholari
+    (vaqtida — dushanba 12:00 gacha — to'liq, kech — yarim). Natija: (parts, detail)."""
+    kind = gkind(gid)
+    today_d = now_local().date()
+    parts, det = [], {}
+    weeks = []
+    w = week_start(start)
+    while w <= end:
+        if start <= w + timedelta(days=6) <= end and w + timedelta(days=6) < today_d:
+            weeks.append(w)
+        w += timedelta(days=7)
+    # 1) «Bu hafta so'rang»: o'tgan hafta kitob o'qiganlardan 3 tasi — so'ralgan (bildi/bilmadi) bo'lsa hisob
+    need = got = 0
+    for w in weeks:
+        wp = w - timedelta(days=7)                  # tekshiruv shu hafta davomida o'tgan haftani so'raydi
+        mk = ",".join("?" * len(ids))
+        readers = await db.fetchrow(f"SELECT COUNT(DISTINCT child_id) AS n FROM book_log WHERE child_id IN ({mk}) AND day BETWEEN ? AND ? AND pages > 0",
+                                    *ids, wp.isoformat(), (wp + timedelta(days=6)).isoformat())
+        n = min(3, (readers or {}).get("n") or 0)
+        if not n:
+            continue
+        need += n
+        r = await db.fetchrow("SELECT COUNT(*) AS n FROM spot_checks WHERE group_id=? AND week=? AND result IN ('ok', 'bad')", gid, wp.isoformat())
+        got += min(n, (r or {}).get("n") or 0)
+    if need:
+        parts.append(got / need)
+    det.update({"spot_done": got, "spot_need": need})
+    W_ = weekly_items(kind)
+    # 2) insho mavzusi har hafta joylanganmi (sinfga yoki butun maktabga)
+    if "insho" in W_ and weeks:
+        have = {r["week"] for r in await db.fetch("SELECT week FROM essay_topics WHERE (group_id=? OR group_id IS NULL) AND week >= ? AND week <= ?",
+                                                    gid, weeks[0].isoformat(), weeks[-1].isoformat())}
+        e_ok = sum(1 for w in weeks if w.isoformat() in have)
+        parts.append(e_ok / len(weeks))
+        det.update({"essay_weeks": e_ok, "weeks": len(weeks)})
+    # 3) insho va xulq baholari: har bola uchun, vaqtida (keyingi dushanba 12:00 gacha)
+    for item in W_:
+        need_i, credit, late = 0, 0.0, 0
+        for w in weeks:
+            rows = {r["child_id"]: r for r in await db.fetch(
+                f"SELECT child_id, {item} AS v, updated_at FROM weekly_grades WHERE week=? AND child_id IN ({','.join('?' * len(ids))})",
+                w.isoformat(), *ids)}
+            dl = datetime.combine(w + timedelta(days=7), datetime.min.time()).replace(hour=12)
+            for cid in ids:
+                need_i += 1
+                r = rows.get(cid)
+                if not r or r["v"] is None:
+                    continue
+                t_ = _gr_time(r["updated_at"])
+                if t_ and t_ <= dl:
+                    credit += 1
+                else:
+                    credit += 0.5; late += 1
+        if need_i:
+            parts.append(credit / need_i)
+            det.update({f"{item}_ok": round(credit, 1), f"{item}_need": need_i, f"{item}_late": late})
+    return parts, det
+
+
+# ---------------------------- 📖 Koordinatorning o'z kitobxonligi: kuniga 20 bet (o'quvchilardagidek) ----------------------------
+# Har koordinatorga alohida "kitobxon" yozuvi: children (group_id=0) + child_parents — shuning uchun o'quvchilar uchun
+# qilingan hamma narsa (javon, «Qaysi betga yetdi», 10 daqiqa qulf, xulosa, iqtibos, test, sertifikat) unga ham ishlaydi.
+# group_id=0 sinf emas: maktab va sinf hisob-kitoblariga kirmaydi, ota-ona sifatida ko'rinmaydi.
+READER_GID = 0
+COORD_READ_NORM = 20
+
+
+async def reader_child(uid: int, create: bool = True):
+    r = await db.fetchrow("SELECT c.* FROM children c JOIN child_parents cp ON cp.child_id = c.id WHERE cp.user_id=? AND c.group_id=0", uid)
+    if r or not create:
+        return r
+    c = await db.fetchrow("SELECT name FROM coordinators WHERE user_id=? ORDER BY group_id LIMIT 1", uid)
+    row = await db.add_child(uid, READER_GID, NAMES.get(uid) or (c["name"] if c else None) or "Koordinator")
+    return await db.fetchrow("SELECT * FROM children WHERE id=?", row["id"])
+
+
+async def _read_since() -> "date":
+    """Koordinator kitobxonligi hisobi shu kundan (birinchi ishga tushgan kun) — oldingi kunlar ball tushirmaydi."""
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='coord_read_since'")
+    if r:
+        return datetime.strptime(json.loads(r["value"]), "%Y-%m-%d").date()
+    t = now_local().date()
+    await db.execute("INSERT INTO settings(key, value) VALUES('coord_read_since', ?) ON CONFLICT(key) DO NOTHING", json.dumps(t.isoformat()))
+    return t
+
+
+async def coord_reading(start, end) -> dict:
+    """{uid: {"score", "avg", "days", "full_days", "pages"}} — har kun min(1, bet/20) o'rtachasi (dam olish kunlarisiz)."""
+    since = await _read_since()
+    a, b = max(start, since), min(end, now_local().date())
+    out: dict = {}
+    for c in await db.fetch("SELECT DISTINCT user_id FROM coordinators"):
+        out[c["user_id"]] = {"score": 100, "avg": 0, "days": 0, "full_days": 0, "pages": 0}
+    if a > b:
+        return out
+    days = [(a + timedelta(days=i)).isoformat() for i in range((b - a).days + 1)]
+    days = [d for d in days if not holiday(d)]
+    rows = await db.fetch("SELECT cp.user_id, l.day, SUM(l.pages) AS p FROM book_log l JOIN children c ON c.id = l.child_id "
+                          "JOIN child_parents cp ON cp.child_id = c.id WHERE c.group_id=0 AND l.day BETWEEN ? AND ? GROUP BY cp.user_id, l.day",
+                          a.isoformat(), b.isoformat())
+    per: dict = {}
+    for r in rows:
+        per.setdefault(r["user_id"], {})[r["day"]] = int(r["p"] or 0)
+    for uid, x in out.items():
+        pm = per.get(uid, {})
+        n = len(days)
+        x["days"] = n
+        x["pages"] = sum(pm.get(d, 0) for d in days)
+        x["full_days"] = sum(1 for d in days if pm.get(d, 0) >= COORD_READ_NORM)
+        x["avg"] = round(x["pages"] / n, 1) if n else 0
+        x["score"] = round(100 * sum(min(1, pm.get(d, 0) / COORD_READ_NORM) for d in days) / n) if n else 100
+    return out
+
+
+async def api_my_reading(request: web.Request):
+    """Koordinator: o'z kitob javoni uchun child_id (birinchi marta — yaratiladi) va kunlik 20 bet holati."""
+    uid = request["user"].id
+    if not await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid):
+        raise ApiError("Bu bo‘lim koordinatorlar uchun.", 403)
+    ch = await reader_child(uid)
+    t = now_local().date()
+    since = await _read_since()
+    log = {r["day"]: int(r["p"] or 0) for r in await db.fetch("SELECT day, SUM(pages) AS p FROM book_log WHERE child_id=? AND day >= ? GROUP BY day",
+                                                               ch["id"], (t - timedelta(days=29)).isoformat())}
+    days = [{"day": (t - timedelta(days=i)).isoformat(), "pages": log.get((t - timedelta(days=i)).isoformat(), 0),
+             "holiday": bool(holiday((t - timedelta(days=i)).isoformat())), "before": (t - timedelta(days=i)) < since} for i in range(13, -1, -1)]
+    streak, d = 0, t if log.get(t.isoformat(), 0) >= COORD_READ_NORM else t - timedelta(days=1)
+    while log.get(d.isoformat(), 0) >= COORD_READ_NORM or (holiday(d.isoformat()) and d >= since):
+        if holiday(d.isoformat()) and log.get(d.isoformat(), 0) < COORD_READ_NORM:
+            d -= timedelta(days=1); continue
+        streak += 1
+        d -= timedelta(days=1)
+    m = (await coord_reading(t.replace(day=1), t)).get(uid, {})
+    return web.json_response({"child_id": ch["id"], "name": ch["name"], "norm": COORD_READ_NORM, "today": log.get(t.isoformat(), 0),
+                              "days": days, "streak": streak, "month": m, "weight": COORD_W.get("reading", 0)})
+
+
+async def contest_bonus(start, end) -> dict:
+    """Musobaqalarda o'quvchilari yutganlar: shu davrda yakunlangan har musobaqa — sinf 1-o'rin +5, 2-o'rin +3, 3-o'rin +2;
+    o'quvchisi maktab bo'yicha eng faol 3 talikda bo'lsa — har biri uchun +1. {uid: {"points", "items": [...]}}"""
+    coords: dict = {}
+    for c in await db.fetch("SELECT group_id, user_id FROM coordinators"):
+        coords.setdefault(c["group_id"], c["user_id"])
+    t = today()
+    out: dict = {}
+    for c in await db.fetch("SELECT * FROM contests WHERE end_day >= ? AND end_day <= ?", start.isoformat(), end.isoformat()):
+        if _contest_state(dict(c)) != "done" and c["end_day"] >= t:
+            continue
+        o = await contest_out(dict(c), 0)
+        best: dict = {}
+        for r in o["classes"]:
+            u = coords.get(r["group_id"])
+            if u and r["place"] <= 3 and r["pct"]:
+                best[u] = min(best.get(u, 9), r["place"])
+        for u, pl in best.items():
+            x = out.setdefault(u, {"points": 0, "items": []})
+            pts = {1: 5, 2: 3, 3: 2}[pl]
+            x["points"] += pts
+            x["items"].append({"contest": c["title"], "what": f"sinf {pl}-o‘rin", "points": pts})
+        kid_g = {k["id"]: k["group_id"] for k in await db.fetch("SELECT id, group_id FROM children WHERE group_id != 0")}
+        for i, p_ in enumerate(o["top"][:3]):
+            u = coords.get(kid_g.get(p_["id"]))
+            if u:
+                x = out.setdefault(u, {"points": 0, "items": []})
+                x["points"] += 1
+                x["items"].append({"contest": c["title"], "what": f"{p_['name']} — {i + 1}-o‘rin", "points": 1})
     return out
 
 
@@ -5061,18 +5288,29 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
         if fbs:
             parts.append(1 - fb_late / len(fbs))
         detail.update({"fb_total": len(fbs), "fb_late": fb_late})
+        xp, xd = await _duty_extra(gid, ids, start, end)
+        parts += xp
+        detail.update(xd)
         duties = round(100 * sum(parts) / len(parts)) if parts else 100
         c = coords.get(gid)
         items.append({"group_id": gid, "title": title, "coordinator": ({"id": c["user_id"], "name": c["name"]} if c else None),
                       "children": len(ids), "linked": len(lk), "students": students, "parents": parents, "duties": duties,
                       "detail": detail})
+    cts = await _ct_scores(start, end)
+    crd = await coord_reading(start, end)
+    bonus = await contest_bonus(start, end)
+    for x in items:
+        c_ = x["coordinator"]
+        x["tasks"] = cts[c_["id"]]["score"] if c_ and c_["id"] in cts else 100
+        x["reading"] = crd[c_["id"]]["score"] if c_ and c_["id"] in crd else 100
     ranked = sorted(items, key=lambda x: -x["students"])
     n = len(ranked)
     for i, x in enumerate(ranked):
         x["class_place"] = i + 1
         x["place"] = 100 if n == 1 else round(100 * (n - 1 - i) / (n - 1))
     for x in items:
-        x["score"] = round(sum(x[k] * w for k, w in COORD_W.items()) / 100)
+        c_ = x["coordinator"]
+        x["score"] = round(sum(x[k] * w for k, w in COORD_W.items()) / 100) + ((bonus.get(c_["id"]) or {}).get("points", 0) if c_ else 0)
     items.sort(key=lambda x: title_key(x["title"]))
     # Bir koordinatorda 1–3 sinf bo'lishi mumkin: reyting ODAM bo'yicha. Ko'rsatkichlar sinflarning o'quvchilar soniga
     # qarab tortilgan o'rtacha; "vaqtida" — barcha sinflardagi davomat kunlari, so'rov va murojaatlar birgalikda.
@@ -5088,15 +5326,23 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
         cl = p_["classes"]
         w = sum(x["children"] for x in cl) or 1
         avg = lambda k: round(sum(x[k] * x["children"] for x in cl) / w)
-        det = {k: sum(x["detail"].get(k, 0) for x in cl) for k in ("att_marked", "att_days", "req_total", "req_late", "fb_total", "fb_late")}
+        det = {k: sum(x["detail"].get(k, 0) for x in cl) for k in ("att_marked", "att_days", "req_total", "req_late", "fb_total", "fb_late",
+                                                                    "spot_done", "spot_need", "essay_weeks", "weeks", "insho_ok", "insho_need", "insho_late",
+                                                                    "xulq_ok", "xulq_need", "xulq_late")}
+        tk = cts.get(p_["coordinator"]["id"]) or {"total": 0, "done": 0, "late": 0, "missed": 0, "open": 0, "score": 100}
+        det.update({"t_total": tk["total"], "t_done": tk["done"], "t_late": tk["late"], "t_missed": tk["missed"], "t_open": tk["open"]})
+        rd = crd.get(p_["coordinator"]["id"]) or {"score": 100, "avg": 0, "days": 0, "full_days": 0, "pages": 0}
+        bn = bonus.get(p_["coordinator"]["id"]) or {"points": 0, "items": []}
+        det.update({"r_avg": rd["avg"], "r_days": rd["days"], "r_full": rd["full_days"], "r_pages": rd["pages"], "bonus": bn["points"], "bonus_items": bn["items"]})
         det["fb_kinds"] = {k: sum((x["detail"].get("fb_kinds") or {}).get(k, 0) for x in cl) for k in FB_KINDS}
         out.append({"coordinator": p_["coordinator"], "classes": [{k: x[k] for k in ("group_id", "title", "children", "score",
-                    "students", "parents", "duties", "place", "class_place")} for x in cl],
+                    "students", "parents", "duties", "place", "tasks", "reading", "class_place")} for x in cl],
                     "children": sum(x["children"] for x in cl), "linked": sum(x["linked"] for x in cl),
-                    "students": avg("students"), "parents": avg("parents"), "duties": avg("duties"), "place": avg("place"),
+                    "students": avg("students"), "parents": avg("parents"), "duties": avg("duties"), "place": avg("place"), "tasks": tk["score"],
+                    "reading": rd["score"], "bonus": bn["points"],
                     "best_place": min(x["class_place"] for x in cl), "detail": det})
     for x in out:
-        x["score"] = round(sum(x[k] * w_ for k, w_ in COORD_W.items()) / 100)
+        x["score"] = round(sum(x[k] * w_ for k, w_ in COORD_W.items()) / 100) + x.get("bonus", 0)
     out.sort(key=lambda x: (-x["score"], x["coordinator"]["name"] or ""))
     for i, x in enumerate(out):
         x["rank"] = i + 1
@@ -5104,7 +5350,7 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
             "unassigned": [{"group_id": x["group_id"], "title": x["title"]} for x in items if not x["coordinator"]]}
 
 
-COORD_PARTS = {"students": "O‘quvchilar faolligi", "parents": "Ota-onalar faolligi", "duties": "Vaqtida bajarish", "place": "Sinflarning o‘rni"}
+COORD_PARTS = {"tasks": "Topshiriqlar", "reading": "Kitobxonligi (o‘zi)", "students": "O‘quvchilar faolligi", "parents": "Ota-onalar faolligi", "duties": "Vaqtida bajarish", "place": "Sinflarning o‘rni"}
 COORD_BANDS = [("A’lo", 85, 100), ("Yaxshi", 70, 84), ("O‘rta", 50, 69), ("Past", 0, 49)]
 _rating_cache: dict = {}
 
@@ -7015,16 +7261,22 @@ async def build_report_excel(parts: list, period: str) -> bytes:
                         f"eng past {P_['min'] if P_['min'] is not None else '—'}"
                         + (f" · {P_['prev_label']}ga nisbatan {P_['delta']:+d}" if P_["delta"] is not None else "")))
         sheet("Koordinatorlar", "Koordinatorlar reytingi", r["label"] + " · reyting odam bo‘yicha (barcha sinflari birga)",
-              ["O‘rin", "Koordinator", "Sinflari", "O‘quvchi", "Ulangan oila", "Umumiy ball", "O‘quvchilar faolligi",
+              ["O‘rin", "Koordinator", "Sinflari", "O‘quvchi", "Ulangan oila", "Umumiy ball", "Topshiriqlar", "Kitobxonligi (o‘zi)", "Musobaqa bonusi", "O‘quvchilar faolligi",
                "Ota-onalar faolligi", "Vaqtida bajarish", "Sinf o‘rni (ball)", "Davomat: belgilangan kun", "Davomat: kerak kun",
                "So‘rovlar", "Kechikkan so‘rov", "Murojaatlar", "Kechikkan javob", "Taklif", "Shikoyat", "Savol",
-               f"Ball ({r['pro']['prev_label']})", "Ball o‘zgarishi", "O‘rin o‘zgarishi", "Kuchli tomon", "Zaif tomon"],
-              [[x["rank"], x["coordinator"]["name"], ", ".join(c["title"] for c in x["classes"]), x["children"], x["linked"], x["score"],
+               f"Ball ({r['pro']['prev_label']})", "Ball o‘zgarishi", "O‘rin o‘zgarishi", "Kuchli tomon", "Zaif tomon",
+               "Topshiriq: jami", "Vaqtida", "Kech", "Bajarilmagan", "Bolalardan so‘ralgan", "So‘rash kerak edi",
+               "Insho mavzusi (hafta)", "Haftalar", "Insho baholari", "Kerak edi", "Xulq baholari", "Kerak edi"],
+              [[x["rank"], x["coordinator"]["name"], ", ".join(c["title"] for c in x["classes"]), x["children"], x["linked"], x["score"], x["tasks"],
+                x.get("reading", 0), x.get("bonus", 0),
                 x["students"], x["parents"], x["duties"], x["place"], x["detail"]["att_marked"], x["detail"]["att_days"],
                 x["detail"]["req_total"], x["detail"]["req_late"], x["detail"]["fb_total"], x["detail"]["fb_late"],
                 *(x["detail"]["fb_kinds"].get(k, 0) for k in FB_KINDS), x["prev_score"], x["delta"], x["rank_change"],
-                x["strong"]["title"] if x["strong"] else "—", x["weak"]["title"] if x["weak"] else "—"] for x in r["items"]],
-              [7, 24, 34, 10, 11, 10, 12, 12, 12, 11, 12, 11, 10, 10, 11, 10, 8, 9, 8, 12, 11, 11, 20, 20], pct_cols=(6, 7, 8, 9), rate_col=5, wrap_cols=(2, 22, 23))
+                x["strong"]["title"] if x["strong"] else "—", x["weak"]["title"] if x["weak"] else "—",
+                *(x["detail"].get(k, 0) for k in ("t_total", "t_done", "t_late", "t_missed", "spot_done", "spot_need", "essay_weeks", "weeks",
+                                                   "insho_ok", "insho_need", "xulq_ok", "xulq_need"))] for x in r["items"]],
+              [7, 24, 34, 10, 11, 10, 12, 12, 10, 12, 12, 12, 11, 12, 11, 10, 10, 11, 10, 8, 9, 8, 12, 11, 11, 20, 20, 10, 9, 8, 11, 11, 11, 11, 9, 11, 9, 11, 9],
+              pct_cols=(6, 7, 9, 10, 11, 12), rate_col=5, wrap_cols=(2, 25, 26))
         sheet("Koord. sinflar", "Sinflar kesimida", r["label"],
               ["Sinf", "Koordinator", "O‘quvchi", "Ball", "O‘quvchilar faolligi", "Ota-onalar faolligi", "Vaqtida bajarish", "Maktabdagi o‘rni"],
               [[g["title"], (g["coordinator"] or {}).get("name") or "—", g["children"], g.get("score"), g["students"], g["parents"],
@@ -7148,7 +7400,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
 }
 
 
@@ -8648,7 +8900,8 @@ async def api_dates_get(request: web.Request):
             d = _next_on(b.month, b.day, t)
             items.append({"kind": "child", "id": r["id"], "title": r["name"], "date": d.isoformat(), "when": (d - t).days,
                           "age": d.year - b.year, "group": titles.get(r["group_id"], ""), "group_id": r["group_id"]})
-        coords = await db.fetch(f"SELECT group_id, user_id, name FROM coordinators WHERE group_id IN ({marks})", *all_g)
+        # koordinatorlarning tug'ilgan kuni — faqat bosh koordinatorga (sovg'a kutilmagan bo'lishi uchun)
+        coords = await db.fetch(f"SELECT group_id, user_id, name FROM coordinators WHERE group_id IN ({marks})", *all_g) if is_director(uid) else []
         staff_bd = {r["user_id"]: r["birthday"] for r in await db.fetch("SELECT user_id, birthday FROM staff_birthdays")}
         seen = set()
         for c in coords:
@@ -9444,6 +9697,493 @@ async def send_decline_signals(bot: Bot, today_d):
 async def api_signals(request: web.Request):
     _require_director(request)
     return web.json_response({"items": await decline_signals(), "drop": SIGNAL_DROP, "att_drop": ATTENDANCE_DROP})
+
+
+# ---------------------------- 💼 Koordinatorlar ishi: topshiriqlar va majlislar (bosh koordinator boshqaradi) ----------------------------
+# Topshiriq — bosh koordinator koordinator(lar) zimmasiga yuklaydi (alohida yoki hammaga). Faqat o'sha koordinator ko'radi va
+# «Bajardim» deydi. Koordinatorlar reytingida 30% — shu topshiriqlar (vaqtida — to'liq, kech — yarim, bajarilmasa — 0).
+# Xabarlar: koordinatorga shaxsan va koordinatorlar guruhiga (bot guruhga qo'shilib, bosh koordinator /koordinatorlar yozadi).
+COORD_MSG_ON = False         # topshiriq/majlis xabarlari — matnlar tasdiqlangach yoqiladi
+CT_FMT = "%Y-%m-%d %H:%M"
+
+
+async def coord_group_id():
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='coord_group'")
+    try:
+        return int(json.loads(r["value"])["id"]) if r else None
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
+async def coord_people() -> list:
+    """Hozirgi koordinatorlar (odam bo'yicha): [{"id", "name", "classes": [...]}]."""
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    out: dict = {}
+    for c in await db.fetch("SELECT group_id, user_id, name FROM coordinators"):
+        if c["group_id"] not in groups:
+            continue
+        p_ = out.setdefault(c["user_id"], {"id": c["user_id"], "name": NAMES.get(c["user_id"]) or c["name"] or "Koordinator", "classes": []})
+        p_["classes"].append(groups[c["group_id"]])
+    for p_ in out.values():
+        p_["classes"].sort(key=title_key)
+    return sorted(out.values(), key=lambda x: x["name"])
+
+
+def _ct_due(v_date, v_time) -> str:
+    try:
+        d = datetime.strptime(str(v_date or "").strip()[:10], "%Y-%m-%d")
+    except ValueError:
+        raise ApiError("Muddat sanasini tanlang.")
+    tm = str(v_time or "").strip()[:5] or "18:00"
+    if not re.match(r"^\d{2}:\d{2}$", tm):
+        raise ApiError("Muddat soatini to‘g‘ri tanlang.")
+    return f"{d.date().isoformat()} {tm}"
+
+
+def _ct_when(due_at: str) -> str:
+    try:
+        d = datetime.strptime(due_at, CT_FMT)
+    except (TypeError, ValueError):
+        return str(due_at or "")
+    return f"{_uz_day(d.date())}, soat {d.strftime('%H:%M')}"
+
+
+def ct_keyboard(tid: int, done: bool = False) -> InlineKeyboardMarkup:
+    rows = [[InlineKeyboardButton(text="✅ Bajarildi" if done else "✅ Bajardim", callback_data=f"ctd:{tid}")]]
+    if BASE_URL:
+        rows.append([app_button()])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+async def _coord_send(bot, uid, text, kb=None):
+    if not COORD_MSG_ON or not bot:
+        return False
+    try:
+        await bot.send_message(uid, signed(text), reply_markup=kb)
+        return True
+    except Exception as e:
+        logging.info("Koordinatorga xabar yetmadi %s: %s", uid, e)
+        return False
+
+
+async def _coord_group_send(bot, text):
+    gid = await coord_group_id()
+    if not COORD_MSG_ON or not bot or not gid:
+        return False
+    try:
+        await bot.send_message(gid, signed(text))
+        return True
+    except Exception as e:
+        logging.info("Koordinatorlar guruhiga yetmadi: %s", e)
+        return False
+
+
+def _mention(uid, name) -> str:
+    return f'<a href="tg://user?id={uid}">{esc(name)}</a>'
+
+
+CT_REPEAT = {"d": "Har kuni", "wd": "Ish kunlari (Du–Sh)", "w": "Har hafta", "w2": "Har 2 haftada", "m": "Har oy"}
+
+
+def _ct_rep(v):
+    """Takrorlanish: d | wd | w | w2 | m | n:X (har X kunda, 2–90) yoki None."""
+    v = str(v or "").strip()
+    if not v:
+        return None
+    if v in CT_REPEAT:
+        return v
+    m = re.match(r"^n:(\d{1,3})$", v)
+    if m and 2 <= int(m.group(1)) <= 90:
+        return v
+    raise ApiError("Takrorlanishni to‘g‘ri tanlang.")
+
+
+def ct_rep_label(v) -> str:
+    if not v:
+        return ""
+    return CT_REPEAT.get(v) or (f"Har {v[2:]} kunda" if v.startswith("n:") else "")
+
+
+def _ct_next(due: datetime, rep: str) -> datetime:
+    if rep == "d":
+        return due + timedelta(days=1)
+    if rep == "wd":
+        n = due + timedelta(days=1)
+        while n.weekday() == 6 or holiday(n.date().isoformat()):
+            n += timedelta(days=1)
+        return n
+    if rep == "w":
+        return due + timedelta(days=7)
+    if rep == "w2":
+        return due + timedelta(days=14)
+    if rep.startswith("n:"):
+        return due + timedelta(days=int(rep[2:]))
+    y, mo = (due.year + due.month // 12, due.month % 12 + 1)
+    return due.replace(year=y, month=mo, day=min(due.day, calendar.monthrange(y, mo)[1]))
+
+
+async def ct_spawn(bot, now: datetime) -> int:
+    """Takrorlanadigan topshiriq: muddati o'tishi bilan keyingi nusxasi yaratiladi (har biri alohida baholanadi).
+    «Hammaga» bo'lsa — o'sha paytdagi barcha koordinatorlarga."""
+    n_s = now.replace(tzinfo=None).strftime(CT_FMT)
+    made = 0
+    people = None
+    for t in await db.fetch("SELECT * FROM coord_tasks WHERE repeat IS NOT NULL AND repeat != '' AND (spawned IS NULL OR spawned = 0) AND due_at <= ?", n_s):
+        due = datetime.strptime(t["due_at"], CT_FMT)
+        nd = _ct_next(due, t["repeat"])
+        while nd.strftime(CT_FMT) <= n_s:
+            nd = _ct_next(nd, t["repeat"])
+        if people is None:
+            people = {p["id"]: p for p in await coord_people()}
+        users = list(people) if t["scope"] == "all" else [r["user_id"] for r in await db.fetch("SELECT user_id FROM coord_task_users WHERE task_id=?", t["id"]) if r["user_id"] in people]
+        await db.execute("UPDATE coord_tasks SET spawned=1 WHERE id=?", t["id"])
+        if not users:
+            continue
+        due_s = nd.strftime(CT_FMT)
+        tid = (await db.insert_returning("INSERT INTO coord_tasks(title, note, due_at, scope, created_by, created_at, repeat, spawned) VALUES(?, ?, ?, ?, ?, ?, ?, 0) RETURNING id",
+                                         t["title"], t["note"], due_s, t["scope"], t["created_by"], n_s, t["repeat"]))["id"]
+        left = nd - now.replace(tzinfo=None)
+        for u in users:
+            await db.execute("INSERT INTO coord_task_users(task_id, user_id, status, r30) VALUES(?, ?, 'open', ?)", tid, u, int(left <= timedelta(minutes=30)))
+            await _coord_send(bot, u, f"📌 <b>Yangi topshiriq</b> <i>({ct_rep_label(t['repeat']).lower()})</i>\n\n<b>{esc(t['title'])}</b>"
+                                      + (f"\n{esc(t['note'])}" if t["note"] else "") + f"\n\n⏰ Muddat: {_ct_when(due_s)}", ct_keyboard(tid))
+        made += 1
+    return made
+
+
+async def _ct_rows(tid=None, uid=None):
+    q = "SELECT t.*, u.user_id, u.status, u.done_at, u.report, u.warned_at FROM coord_tasks t JOIN coord_task_users u ON u.task_id = t.id"
+    cond, args = [], []
+    if tid is not None:
+        cond.append("t.id=?"); args.append(tid)
+    if uid is not None:
+        cond.append("u.user_id=?"); args.append(uid)
+    return await db.fetch(q + (" WHERE " + " AND ".join(cond) if cond else "") + " ORDER BY t.due_at, t.id", *args)
+
+
+def _ct_state(due_at, status, done_at, now_s) -> str:
+    if status == "done":
+        return "late" if (done_at or "") > (due_at or "") else "done"
+    return "overdue" if now_s > (due_at or "") else "open"
+
+
+async def api_ctasks_get(request: web.Request):
+    uid = request["user"].id
+    now_s = now_local().strftime(CT_FMT)
+    people = {p["id"]: p for p in await coord_people()}
+    if is_director(uid) or is_viewer(uid):
+        tasks = await db.fetch("SELECT * FROM coord_tasks ORDER BY CASE WHEN due_at >= ? THEN 0 ELSE 1 END, due_at, id", now_s)
+        rows = await _ct_rows()
+        by: dict = {}
+        for r in rows:
+            by.setdefault(r["id"], []).append(r)
+        items = []
+        for t in tasks:
+            U = by.get(t["id"], [])
+            us = [{"id": r["user_id"], "name": (people.get(r["user_id"]) or {}).get("name") or NAMES.get(r["user_id"]) or "Koordinator",
+                   "state": _ct_state(t["due_at"], r["status"], r["done_at"], now_s), "done_at": r["done_at"], "report": r["report"] or "",
+                   "warned_at": r["warned_at"]} for r in U]
+            items.append({"id": t["id"], "title": t["title"], "note": t["note"] or "", "due_at": t["due_at"], "scope": t["scope"],
+                          "repeat": t["repeat"], "repeat_label": ct_rep_label(t["repeat"]) if not t["spawned"] else "",
+                          "created": (t["created_at"] or "")[:10], "users": sorted(us, key=lambda x: (x["state"] in ("done", "late"), x["name"])),
+                          "done": sum(1 for x in us if x["state"] in ("done", "late")), "total": len(us),
+                          "overdue": sum(1 for x in us if x["state"] == "overdue"), "past": now_s > t["due_at"]})
+        g = await coord_group_id()
+        return web.json_response({"role": "dir", "items": items, "coordinators": list(people.values()), "can_edit": is_director(uid), "repeats": CT_REPEAT,
+                                  "group": {"id": g, "title": (json.loads((await db.fetchrow("SELECT value FROM settings WHERE key='coord_group'"))["value"]).get("title") if g else None)},
+                                  "msg_on": COORD_MSG_ON, "now": now_s})
+    if not await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid):
+        raise ApiError("Topshiriqlar bo‘limi koordinatorlar uchun.", 403)
+    items = []
+    for r in await _ct_rows(uid=uid):
+        st = _ct_state(r["due_at"], r["status"], r["done_at"], now_s)
+        items.append({"id": r["id"], "title": r["title"], "note": r["note"] or "", "due_at": r["due_at"], "state": st, "repeat_label": ct_rep_label(r["repeat"]),
+                      "done_at": r["done_at"], "report": r["report"] or "", "scope": r["scope"]})
+    order = {"overdue": 0, "open": 1, "late": 2, "done": 3}
+    items.sort(key=lambda x: (order[x["state"]], x["due_at"] if x["state"] in ("open", "overdue") else "~" + (x["done_at"] or "")))
+    return web.json_response({"role": "coord", "items": items, "now": now_s,
+                              "stats": {"open": sum(1 for x in items if x["state"] == "open"), "overdue": sum(1 for x in items if x["state"] == "overdue"),
+                                        "done": sum(1 for x in items if x["state"] == "done"), "late": sum(1 for x in items if x["state"] == "late")}})
+
+
+async def api_ctasks_save(request: web.Request):
+    """Bosh koordinator: {title, note, due, time, users: [id..] | "all"} | {id, title, note, due, time} | {id, delete} | {id, warn: true}."""
+    _require_director(request)
+    body = await request.json()
+    bot = request.app.get("bot")
+    uid = request["user"].id
+    now_s = now_local().strftime(CT_FMT)
+    people = {p["id"]: p for p in await coord_people()}
+    if body.get("id"):
+        t = await db.fetchrow("SELECT * FROM coord_tasks WHERE id=?", _int(body["id"], "topshiriq"))
+        if not t:
+            raise ApiError("Topshiriq topilmadi.", 404)
+        if body.get("delete"):
+            await audit(request, "ctask_delete", "ctask", t["id"], t["title"], None, {"before": dict(t)})
+            await db.execute("DELETE FROM coord_task_users WHERE task_id=?", t["id"])
+            await db.execute("DELETE FROM coord_tasks WHERE id=?", t["id"])
+            return web.json_response({"ok": True})
+        if body.get("warn"):
+            late = [r for r in await _ct_rows(tid=t["id"]) if r["status"] != "done"]
+            if not late:
+                raise ApiError("Hamma koordinator bajargan.")
+            sent = 0
+            for r in late:
+                text = (f"⚠️ <b>Topshiriq bajarilmagan</b>\n\n📌 {esc(t['title'])}\n⏰ Muddat: {_ct_when(t['due_at'])}"
+                        f"{' — o‘tib ketdi' if now_s > t['due_at'] else ''}.\n\nIltimos, tezroq bajaring va «✅ Bajardim» tugmasini bosing.")
+                sent += await _coord_send(bot, r["user_id"], text, ct_keyboard(t["id"]))
+                await db.execute("UPDATE coord_task_users SET warned_at=? WHERE task_id=? AND user_id=?", now_s, t["id"], r["user_id"])
+            names = ", ".join(_mention(r["user_id"], (people.get(r["user_id"]) or {}).get("name") or "Koordinator") for r in late)
+            grp = await _coord_group_send(bot, f"⚠️ <b>Bajarilmagan topshiriq</b>\n\n📌 {esc(t['title'])}\n⏰ Muddat: {_ct_when(t['due_at'])}\n\n"
+                                               f"Bajarmaganlar: {names}")
+            return web.json_response({"ok": True, "warned": len(late), "sent": sent, "group": grp, "msg_on": COORD_MSG_ON})
+        title = " ".join(str(body.get("title") or t["title"]).split())[:200]
+        if len(title) < 3:
+            raise ApiError("Topshiriqni yozing.")
+        due = _ct_due(body.get("due"), body.get("time")) if body.get("due") else t["due_at"]
+        rp = _ct_rep(body.get("repeat")) if "repeat" in body else t["repeat"]
+        await db.execute("UPDATE coord_tasks SET title=?, note=?, due_at=?, repeat=? WHERE id=?", title, str(body.get("note") or "").strip()[:1500] or None, due, rp, t["id"])
+        if due != t["due_at"]:
+            await db.execute("UPDATE coord_task_users SET r30=0 WHERE task_id=?", t["id"])
+        return web.json_response({"ok": True})
+    title = " ".join(str(body.get("title") or "").split())[:200]
+    if len(title) < 3:
+        raise ApiError("Topshiriqni yozing.")
+    due = _ct_due(body.get("due"), body.get("time"))
+    if due <= now_s:
+        raise ApiError("Muddat o‘tib ketgan — keyingi vaqtni tanlang.")
+    if body.get("users") == "all":
+        users, scope = list(people), "all"
+    else:
+        users = sorted({_int(x, "koordinator") for x in (body.get("users") or [])})
+        if not users:
+            raise ApiError("Kimga — koordinator(lar)ni tanlang yoki «Hammaga».")
+        bad = [u for u in users if u not in people]
+        if bad:
+            raise ApiError("Tanlanganlardan biri koordinator emas.")
+        scope = "some"
+    if not users:
+        raise ApiError("Hali koordinator tayinlanmagan.")
+    note = str(body.get("note") or "").strip()[:1500] or None
+    rp = _ct_rep(body.get("repeat"))
+    tid = (await db.insert_returning("INSERT INTO coord_tasks(title, note, due_at, scope, created_by, created_at, repeat, spawned) VALUES(?, ?, ?, ?, ?, ?, ?, 0) RETURNING id",
+                                     title, note, due, scope, uid, now_s, rp))["id"]
+    left = datetime.strptime(due, CT_FMT) - now_local().replace(tzinfo=None)
+    for u in users:
+        await db.execute("INSERT INTO coord_task_users(task_id, user_id, status, r30) VALUES(?, ?, 'open', ?)", tid, u, int(left <= timedelta(minutes=30)))
+    who = uname(request["user"])
+    sent = 0
+    for u in users:
+        text = (f"📌 <b>Yangi topshiriq</b>{f' <i>({ct_rep_label(rp).lower()})</i>' if rp else ''}\n\n<b>{esc(title)}</b>" + (f"\n{esc(note)}" if note else "") +
+                f"\n\n⏰ Muddat: {_ct_when(due)}\n👤 Bosh koordinator: {esc(who)}")
+        sent += await _coord_send(bot, u, text, ct_keyboard(tid))
+    whom = "barcha koordinatorlar" if scope == "all" else ", ".join(_mention(u, people[u]["name"]) for u in users)
+    grp = await _coord_group_send(bot, f"📌 <b>Koordinatorlarga yangi topshiriq</b>\n\n<b>{esc(title)}</b>\n⏰ Muddat: {_ct_when(due)}\n👥 {whom}")
+    return web.json_response({"ok": True, "id": tid, "users": len(users), "sent": sent, "group": grp, "msg_on": COORD_MSG_ON})
+
+
+async def _ct_mark(tid: int, uid: int, done: bool, report=None):
+    r = await db.fetchrow("SELECT * FROM coord_task_users WHERE task_id=? AND user_id=?", tid, uid)
+    if not r:
+        raise ApiError("Bu topshiriq sizga yuklanmagan.", 404)
+    now_s = now_local().strftime(CT_FMT)
+    if done:
+        await db.execute("UPDATE coord_task_users SET status='done', done_at=?, report=? WHERE task_id=? AND user_id=?",
+                         r["done_at"] if r["status"] == "done" and r["done_at"] else now_s,
+                         (str(report).strip()[:1000] or None) if report is not None else r["report"], tid, uid)
+    else:
+        await db.execute("UPDATE coord_task_users SET status='open', done_at=NULL WHERE task_id=? AND user_id=?", tid, uid)
+    return now_s
+
+
+async def api_ctask_done(request: web.Request):
+    """Koordinator: {done: bool, report?} — o'ziga yuklangan topshiriqni bajardim deb belgilaydi."""
+    uid = request["user"].id
+    tid = _int(request.match_info["task_id"], "topshiriq")
+    body = await request.json()
+    t = await db.fetchrow("SELECT * FROM coord_tasks WHERE id=?", tid)
+    if not t:
+        raise ApiError("Topshiriq topilmadi.", 404)
+    await _ct_mark(tid, uid, bool(body.get("done", True)), body.get("report"))
+    return web.json_response({"ok": True})
+
+
+@router.callback_query(F.data.startswith("ctd:"))
+async def cb_ctask_done(call: CallbackQuery):
+    try:
+        tid = int(call.data.split(":")[1])
+        await _ct_mark(tid, call.from_user.id, True)
+    except (ApiError, ValueError) as e:
+        await call.answer(str(e) if isinstance(e, ApiError) else "Xatolik", show_alert=True)
+        return
+    await call.answer("Bajarildi! 👍")
+    try:
+        await call.message.edit_reply_markup(reply_markup=ct_keyboard(tid, done=True))
+    except TelegramBadRequest:
+        pass
+
+
+# --- Majlislar ---
+async def api_meetings_get(request: web.Request):
+    uid = request["user"].id
+    now_s = now_local().strftime(CT_FMT)
+    people = {p["id"]: p for p in await coord_people()}
+    is_dir = is_director(uid) or is_viewer(uid)
+    if not is_dir and not await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid):
+        raise ApiError("Majlislar bo‘limi koordinatorlar uchun.", 403)
+    ms = await db.fetch("SELECT * FROM meetings ORDER BY at DESC LIMIT 60")
+    us = await db.fetch("SELECT * FROM meeting_users")
+    by: dict = {}
+    for r in us:
+        by.setdefault(r["meeting_id"], []).append(r)
+    items = []
+    for m in ms:
+        U = by.get(m["id"], [])
+        mine = next((r for r in U if r["user_id"] == uid), None)
+        if not is_dir and not mine:
+            continue
+        x = {"id": m["id"], "title": m["title"], "at": m["at"], "place": m["place"] or "", "agenda": m["agenda"] or "", "scope": m["scope"],
+             "cancelled": bool(m["cancelled"]), "past": now_s > m["at"], "my_answer": mine["answer"] if mine else None,
+             "my_reason": (mine["reason"] or "") if mine else "", "my_att": mine["attended"] if mine else None,
+             "yes": sum(1 for r in U if r["answer"] == "yes"), "no": sum(1 for r in U if r["answer"] == "no"), "total": len(U)}
+        if is_dir:
+            x["users"] = sorted([{"id": r["user_id"], "name": (people.get(r["user_id"]) or {}).get("name") or NAMES.get(r["user_id"]) or "Koordinator",
+                                  "answer": r["answer"], "reason": r["reason"] or "", "attended": r["attended"]} for r in U], key=lambda y: y["name"])
+        items.append(x)
+    up = sorted([x for x in items if not x["past"] and not x["cancelled"]], key=lambda x: x["at"])
+    old = [x for x in items if x["past"] or x["cancelled"]]
+    return web.json_response({"items": up + old, "coordinators": list(people.values()) if is_dir else [], "can_edit": is_director(uid),
+                              "role": "dir" if is_dir else "coord", "msg_on": COORD_MSG_ON, "now": now_s})
+
+
+async def api_meetings_save(request: web.Request):
+    """Bosh koordinator: {title, day, time, place, agenda, users: [..] | "all"} | {id, cancel} | {id, delete} | {id, attendance: {uid: present|absent|late}}."""
+    _require_director(request)
+    body = await request.json()
+    bot = request.app.get("bot")
+    now_s = now_local().strftime(CT_FMT)
+    people = {p["id"]: p for p in await coord_people()}
+    if body.get("id"):
+        m = await db.fetchrow("SELECT * FROM meetings WHERE id=?", _int(body["id"], "majlis"))
+        if not m:
+            raise ApiError("Majlis topilmadi.", 404)
+        if body.get("delete"):
+            await db.execute("DELETE FROM meeting_users WHERE meeting_id=?", m["id"])
+            await db.execute("DELETE FROM meetings WHERE id=?", m["id"])
+            return web.json_response({"ok": True})
+        if body.get("cancel"):
+            await db.execute("UPDATE meetings SET cancelled=1 WHERE id=?", m["id"])
+            text = f"❌ <b>Majlis bekor qilindi</b>\n\n{esc(m['title'])}\n📅 {_ct_when(m['at'])}"
+            for r in await db.fetch("SELECT user_id FROM meeting_users WHERE meeting_id=?", m["id"]):
+                await _coord_send(bot, r["user_id"], text)
+            await _coord_group_send(bot, text)
+            return web.json_response({"ok": True})
+        if isinstance(body.get("attendance"), dict):
+            for k, v in body["attendance"].items():
+                if v in ("present", "absent", "late", None, ""):
+                    await db.execute("UPDATE meeting_users SET attended=? WHERE meeting_id=? AND user_id=?", v or None, m["id"], _int(k))
+            return web.json_response({"ok": True})
+        raise ApiError("Noto‘g‘ri so‘rov.")
+    title = " ".join(str(body.get("title") or "").split())[:200]
+    if len(title) < 3:
+        raise ApiError("Majlis mavzusini yozing.")
+    at = _ct_due(body.get("day"), body.get("time"))
+    if at <= now_s:
+        raise ApiError("Majlis vaqti o‘tib ketgan — keyingi vaqtni tanlang.")
+    if body.get("users") == "all" or not body.get("users"):
+        users, scope = list(people), "all"
+    else:
+        users, scope = sorted({_int(x) for x in body["users"] if _int(x) in people}), "some"
+    if not users:
+        raise ApiError("Hali koordinator tayinlanmagan.")
+    place = " ".join(str(body.get("place") or "").split())[:120] or None
+    agenda = str(body.get("agenda") or "").strip()[:2000] or None
+    mid = (await db.insert_returning("INSERT INTO meetings(title, at, place, agenda, scope, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                                     title, at, place, agenda, scope, request["user"].id, now_s))["id"]
+    left = datetime.strptime(at, CT_FMT) - now_local().replace(tzinfo=None)
+    for u in users:
+        await db.execute("INSERT INTO meeting_users(meeting_id, user_id, r30) VALUES(?, ?, ?)", mid, u, int(left <= timedelta(minutes=30)))
+    text = (f"🗓 <b>Majlis</b>\n\n<b>{esc(title)}</b>\n📅 {_ct_when(at)}" + (f"\n📍 {esc(place)}" if place else "") +
+            (f"\n\n{esc(agenda)}" if agenda else ""))
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Boraman", callback_data=f"mt:{mid}:yes"),
+                                                InlineKeyboardButton(text="❌ Bora olmayman", callback_data=f"mt:{mid}:no")]])
+    sent = 0
+    for u in users:
+        sent += await _coord_send(bot, u, text + "\n\nIltimos, qatnashishingizni belgilang.", kb)
+    whom = "barcha koordinatorlar" if scope == "all" else ", ".join(_mention(u, people[u]["name"]) for u in users)
+    grp = await _coord_group_send(bot, text + f"\n\n👥 {whom}")
+    return web.json_response({"ok": True, "id": mid, "users": len(users), "sent": sent, "group": grp, "msg_on": COORD_MSG_ON})
+
+
+async def _mt_answer(mid, uid, ans, reason=None):
+    r = await db.fetchrow("SELECT * FROM meeting_users WHERE meeting_id=? AND user_id=?", mid, uid)
+    if not r:
+        raise ApiError("Bu majlisga taklif qilinmagansiz.", 404)
+    if ans not in ("yes", "no"):
+        raise ApiError("Javobni tanlang.")
+    await db.execute("UPDATE meeting_users SET answer=?, reason=? WHERE meeting_id=? AND user_id=?", ans,
+                     (str(reason or "").strip()[:300] or None) if ans == "no" else None, mid, uid)
+
+
+async def api_meeting_answer(request: web.Request):
+    body = await request.json()
+    mid = _int(request.match_info["meeting_id"], "majlis")
+    m = await db.fetchrow("SELECT * FROM meetings WHERE id=?", mid)
+    if not m or m["cancelled"]:
+        raise ApiError("Majlis topilmadi yoki bekor qilingan.", 404)
+    if body.get("answer") == "no" and len(str(body.get("reason") or "").strip()) < 3:
+        raise ApiError("Bora olmasangiz, sababini yozing.")
+    await _mt_answer(mid, request["user"].id, body.get("answer"), body.get("reason"))
+    return web.json_response({"ok": True})
+
+
+@router.callback_query(F.data.startswith("mt:"))
+async def cb_meeting(call: CallbackQuery):
+    try:
+        _, mid, ans = call.data.split(":")
+        await _mt_answer(int(mid), call.from_user.id, ans, "Telegram orqali" if ans == "no" else None)
+    except (ApiError, ValueError) as e:
+        await call.answer(str(e) if isinstance(e, ApiError) else "Xatolik", show_alert=True)
+        return
+    await call.answer("✅ Qayd etildi" if ans == "yes" else "Qayd etildi. Sababini ilovada yozib qo‘ying.")
+
+
+async def coord_tick(bot, now: datetime):
+    """Har daqiqa: takrorlanadigan topshiriqlarning keyingisi; muddatga va majlisga 30 daqiqa qolganda eslatma."""
+    await ct_spawn(bot, now)
+    if not COORD_MSG_ON:
+        return
+    n = now.replace(tzinfo=None)
+    lo, hi = n.strftime(CT_FMT), (n + timedelta(minutes=30)).strftime(CT_FMT)
+    for r in await db.fetch("SELECT t.id, t.title, t.due_at, u.user_id FROM coord_tasks t JOIN coord_task_users u ON u.task_id = t.id "
+                            "WHERE u.status != 'done' AND u.r30 = 0 AND t.due_at > ? AND t.due_at <= ?", lo, hi):
+        await db.execute("UPDATE coord_task_users SET r30=1 WHERE task_id=? AND user_id=?", r["id"], r["user_id"])
+        await _coord_send(bot, r["user_id"], f"⏰ <b>30 daqiqa qoldi</b>\n\n📌 {esc(r['title'])}\nMuddat: soat {r['due_at'][11:16]}.\n\n"
+                                             f"Bajargan bo‘lsangiz, «✅ Bajardim» tugmasini bosing.", ct_keyboard(r["id"]))
+    for m in await db.fetch("SELECT * FROM meetings WHERE cancelled=0 AND at > ? AND at <= ?", lo, hi):
+        us = await db.fetch("SELECT user_id FROM meeting_users WHERE meeting_id=? AND r30=0", m["id"])
+        if not us:
+            continue
+        await db.execute("UPDATE meeting_users SET r30=1 WHERE meeting_id=?", m["id"])
+        text = f"⏰ <b>30 daqiqadan keyin majlis</b>\n\n{esc(m['title'])}\n🕒 Soat {m['at'][11:16]}" + (f"\n📍 {esc(m['place'])}" if m["place"] else "")
+        for r in us:
+            await _coord_send(bot, r["user_id"], text)
+        await _coord_group_send(bot, text)
+
+
+@router.message(Command("koordinatorlar"), F.chat.type.in_(GROUP_TYPES))
+async def cmd_coord_group(message: Message, bot: Bot):
+    """Bosh koordinator guruhda /koordinatorlar yozadi — shu guruh koordinatorlar guruhi bo'ladi (sinf guruhi sifatida ro'yxatga olinmaydi)."""
+    if not is_director(message.from_user.id):
+        return
+    chat = message.chat
+    await db.execute("INSERT INTO settings(key, value) VALUES('coord_group', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     json.dumps({"id": chat.id, "title": chat.title or "Koordinatorlar"}, ensure_ascii=False))
+    g = await db.get_group_any(chat.id)
+    if g and (g["status"] in ("pending", "removed")) and not await db.fetchrow("SELECT 1 AS x FROM children WHERE group_id=?", chat.id):
+        await db.execute("DELETE FROM groups WHERE chat_id=?", chat.id)
+    await message.reply("✅ Bu guruh koordinatorlar guruhi sifatida ulandi. Topshiriqlar, majlislar va ogohlantirishlar shu yerga yuboriladi.")
+
 
 # ---------------------------- Rejalarim (koordinator va bosh koordinator) ----------------------------
 # Kelajakdagi ish: matn + sana va soat. Bot 1 kun qolganda va 1 soat qolganda shaxsan eslatadi.
@@ -10320,6 +11060,13 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/my/name", api_my_name)
     app.router.add_get("/api/signals", api_signals)
     app.router.add_post("/api/todos", api_todos_create)
+    app.router.add_get("/api/my/reading", api_my_reading)
+    app.router.add_get("/api/ctasks", api_ctasks_get)
+    app.router.add_post("/api/ctasks", api_ctasks_save)
+    app.router.add_post("/api/ctasks/{task_id}/done", api_ctask_done)
+    app.router.add_get("/api/meetings", api_meetings_get)
+    app.router.add_post("/api/meetings", api_meetings_save)
+    app.router.add_post("/api/meetings/{meeting_id}/answer", api_meeting_answer)
     app.router.add_post("/api/todos/focus", api_todos_focus)
     app.router.add_post("/api/todos/note", api_todos_note)
     app.router.add_post("/api/todos/review", api_todos_review)
