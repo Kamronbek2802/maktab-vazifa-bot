@@ -307,6 +307,10 @@ CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id INTEGER NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 CREATE TABLE IF NOT EXISTS coordinators (group_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, assigned_at TEXT, assigned_by INTEGER);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id INTEGER PRIMARY KEY, birthday TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
+CREATE TABLE IF NOT EXISTS todo_focus (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS todo_notes (user_id INTEGER NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
+CREATE TABLE IF NOT EXISTS todo_review (user_id INTEGER NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
 CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by INTEGER, created_at TEXT, PRIMARY KEY (kind, key));
 CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
@@ -362,6 +366,10 @@ CREATE TABLE IF NOT EXISTS announcements (id SERIAL PRIMARY KEY, group_id BIGINT
 CREATE TABLE IF NOT EXISTS ann_reads (ann_id INTEGER NOT NULL, user_id BIGINT NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (ann_id, user_id));
 CREATE TABLE IF NOT EXISTS coordinators (group_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name TEXT, assigned_at TEXT, assigned_by BIGINT);
 CREATE TABLE IF NOT EXISTS staff_birthdays (user_id BIGINT PRIMARY KEY, birthday TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
+CREATE TABLE IF NOT EXISTS todo_focus (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS todo_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
+CREATE TABLE IF NOT EXISTS todo_review (user_id BIGINT NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
 CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by BIGINT, created_at TEXT, PRIMARY KEY (kind, key));
 CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
@@ -429,8 +437,10 @@ class DB:
                     await con.execute(f"ALTER TABLE books ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS at TEXT")
-                for col, typ in (("norms", "TEXT"), ("target", "INTEGER"), ("note", "TEXT"), ("stopped_at", "TEXT")):
+                for col, typ in (("norms", "TEXT"), ("target", "INTEGER"), ("note", "TEXT"), ("stopped_at", "TEXT"), ("kind", "TEXT"), ("tasks", "TEXT")):
                     await con.execute(f"ALTER TABLE contests ADD COLUMN IF NOT EXISTS {col} {typ}")
+                for col, typ in (("note", "TEXT"), ("project", "TEXT"), ("quad", "INTEGER"), ("status", "TEXT"), ("checklist", "TEXT"), ("est", "INTEGER"), ("repeat", "TEXT"), ("waiting", "TEXT"), ("top", "TEXT"), ("done_at", "TEXT")):
+                    await con.execute(f"ALTER TABLE todos ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS topic_id BIGINT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS status TEXT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS requested_by BIGINT")
@@ -455,9 +465,13 @@ class DB:
             if "at" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(book_log)")).fetchall()}:
                 await self.lite.execute("ALTER TABLE book_log ADD COLUMN at TEXT")
             ct_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(contests)")).fetchall()}
-            for col, typ in (("norms", "TEXT"), ("target", "INTEGER"), ("note", "TEXT"), ("stopped_at", "TEXT")):
+            for col, typ in (("norms", "TEXT"), ("target", "INTEGER"), ("note", "TEXT"), ("stopped_at", "TEXT"), ("kind", "TEXT"), ("tasks", "TEXT")):
                 if col not in ct_cols:
                     await self.lite.execute(f"ALTER TABLE contests ADD COLUMN {col} {typ}")
+            td_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(todos)")).fetchall()}
+            for col, typ in (("note", "TEXT"), ("project", "TEXT"), ("quad", "INTEGER"), ("status", "TEXT"), ("checklist", "TEXT"), ("est", "INTEGER"), ("repeat", "TEXT"), ("waiting", "TEXT"), ("top", "TEXT"), ("done_at", "TEXT")):
+                if col not in td_cols:
+                    await self.lite.execute(f"ALTER TABLE todos ADD COLUMN {col} {typ}")
             b_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(books)")).fetchall()}
             for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'INTEGER')]:
                 if col not in b_cols:
@@ -2816,6 +2830,99 @@ async def api_school(request: web.Request):
     return web.json_response(await school_stats(period, ym, my_groups, {k["id"] for k in kids}))
 
 
+async def task_detail(i: int, period: str, ym=None, my_groups=(), my_children=()) -> dict:
+    """Bitta vazifaning to'liq statistikasi: bajarilish %, o'tgan davr bilan farq, kunlar dinamikasi, hafta kunlari,
+    sinflar kesimi, o'quvchilar ro'yxati (bajargan kun / topshirgan kun), hech bajarmaganlar."""
+    if not (0 <= i < len(TASKS)):
+        raise ApiError("Vazifa topilmadi.", 404)
+    start, end, days, label = await period_range(period, ym)
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups}
+    kids = {k: c for k, c in kids.items() if task_mask(gkind(c["group_id"]))[i]}
+
+    async def collect(a, b):
+        rows = await db.fetch("SELECT child_id, day, tasks, pages, wake_time FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
+                              a.isoformat(), b.isoformat())
+        out = []
+        for r in rows:
+            if r["child_id"] not in kids:
+                continue
+            raw = json.loads(r["tasks"])
+            out.append((r, bool(raw[i]) if i < len(raw) else False))
+        return out
+    cur = await collect(start, end)
+    span = (end - start).days + 1
+    prev = await collect(start - timedelta(days=span), start - timedelta(days=1)) if period != "all" else []
+    rate = lambda L: percent(sum(v for _, v in L), len(L)) if L else None
+    per = {k: {"done": 0, "of": 0, "pages": 0, "wakes": []} for k in kids}
+    by_day: dict = {}
+    by_wd = [[0, 0] for _ in range(7)]
+    for r, v in cur:
+        p_ = per[r["child_id"]]
+        p_["of"] += 1; p_["done"] += v
+        if v and i == BOOK_TASK_INDEX:
+            p_["pages"] += r["pages"] or 0
+        if v and i == WAKE_TASK_INDEX and r["wake_time"]:
+            h, m = r["wake_time"].split(":"); p_["wakes"].append(int(h) * 60 + int(m))
+        d_ = by_day.setdefault(r["day"], [0, 0]); d_[0] += v; d_[1] += 1
+        wd = datetime.strptime(r["day"], "%Y-%m-%d").weekday(); by_wd[wd][0] += v; by_wd[wd][1] += 1
+    pupils = []
+    for k, p_ in per.items():
+        c = kids[k]
+        x = {"id": k, "name": c["name"], "cls": groups[c["group_id"]], "group_id": c["group_id"], "done": p_["done"], "of": p_["of"],
+             "pct": percent(p_["done"], p_["of"]) if p_["of"] else None, "me": k in my_children}
+        if i == BOOK_TASK_INDEX:
+            x["pages"] = p_["pages"]
+        if i == WAKE_TASK_INDEX and p_["wakes"]:
+            x["wake"] = _hm(sum(p_["wakes"]) / len(p_["wakes"]))
+        pupils.append(x)
+    pupils.sort(key=lambda x: (x["pct"] is None, -(x["pct"] or 0), -x["done"], x["name"]))
+    classes = []
+    for gid, title in groups.items():
+        ps = [p for p in pupils if p["group_id"] == gid]
+        if not ps:
+            continue
+        of = sum(p["of"] for p in ps)
+        classes.append({"id": gid, "title": title, "pupils": len(ps), "did": sum(1 for p in ps if p["done"]),
+                        "pct": percent(sum(p["done"] for p in ps), of) if of else None, "me": gid in my_groups})
+    classes.sort(key=lambda c: (c["pct"] is None, -(c["pct"] or 0), c["title"]))
+    day_list = []
+    d = start
+    while d <= end:
+        x = by_day.get(d.isoformat())
+        day_list.append({"day": d.isoformat(), "label": f"{d.day}.{d.month:02d}", "wd": WD_SHORT[d.weekday()],
+                         "pct": percent(*x) if x and x[1] else None, "n": x[1] if x else 0})
+        d += timedelta(days=1)
+    r_now, r_prev = rate(cur), rate(prev)
+    out = {"i": i, "title": TASKS[i], "label": label, "days_n": days, "rate": r_now, "prev": r_prev,
+           "delta": (r_now - r_prev) if r_now is not None and r_prev is not None else None,
+           "done": sum(v for _, v in cur), "submitted": len(cur),
+           "did": sum(1 for p in pupils if p["done"]), "never": sum(1 for p in pupils if p["of"] and not p["done"]),
+           "silent": sum(1 for p in pupils if not p["of"]), "pupils_n": len(pupils),
+           "full": sum(1 for p in pupils if p["of"] and p["done"] == p["of"]),
+           "days": day_list[-62:], "weekdays": [{"wd": WD_SHORT[k], "pct": percent(*x) if x[1] else None} for k, x in enumerate(by_wd[:6])],
+           "classes": classes, "pupils": [p for p in pupils if p["of"]][:300], "kind": "book" if i == BOOK_TASK_INDEX else "wake" if i == WAKE_TASK_INDEX else "count"}
+    if i == BOOK_TASK_INDEX:
+        out["pages"] = sum(p.get("pages", 0) for p in pupils)
+    return out
+
+
+async def api_school_task(request: web.Request):
+    user = request["user"]
+    pg = [g["id"] for g in await db.parent_groups(user.id)]
+    kids = await db.children_of(user.id)
+    tg_ = [g["id"] for g in await teacher_groups(request.app["bot"], user.id)]
+    if not (pg or kids or tg_ or is_viewer(user.id)):
+        raise ApiError("Maktab bo‘limini ko‘rish uchun avval guruhdagi «Vazifalarni belgilash» tugmasini bosing.", 403)
+    my_groups = set(pg) | set(tg_) | {k["group_id"] for k in kids}
+    period = request.query.get("period", "week")
+    out = await task_detail(_int(request.query.get("i"), "vazifa"), period if period in ("day", "week", "month", "all") else "week", None,
+                            my_groups, {k["id"] for k in kids})
+    if not (tg_ or is_director(user.id) or is_viewer(user.id)):       # ota-ona: faqat yetakchilar va o'z farzandi
+        out["pupils"] = [p for k, p in enumerate(out["pupils"]) if k < 10 or p["me"]]
+    return web.json_response(out)
+
+
 async def api_rank(request: web.Request):
     """Ota-ona: child_id bilan (o'z farzandi belgilanadi). Admin: group_id bilan."""
     period = request.query.get("period", "month")
@@ -3841,16 +3948,23 @@ async def book_catalog(fresh: bool = False) -> dict:
     hit = _CAT_CACHE.get("c")
     if not fresh and hit and hit[0] == sig and time.time() - hit[1] < 300:
         return hit[2]
-    rec = await db.fetch("SELECT title, author FROM rec_books")
+    rec_all = await db.fetch("SELECT list, title, author FROM rec_books")
+    rec = [r for r in rec_all if r["list"] != "jamoa"]            # ustoz/maktab ro'yxati — to'g'ri shakl
     pairs: dict = {}
     for r in rows:
         k = (" ".join(str(r["title"]).split()), " ".join(str(r["author"] or "").split()))
         pairs[k] = pairs.get(k, 0) + int(r["n"])
+    jam: set = set()                                             # ota-onalar tavsiyasi (jamoa) — tuzatiladigan yozuv
+    for r in rec_all:
+        if r["list"] == "jamoa":
+            k = (" ".join(str(r["title"]).split()), " ".join(str(r["author"] or "").split()))
+            jam.add(k)
+            pairs.setdefault(k, 0)
     # 1) mualliflar
     au_cnt: dict = {}
     for (t_, a_), n in pairs.items():
         if a_:
-            au_cnt[a_] = au_cnt.get(a_, 0) + n
+            au_cnt[a_] = au_cnt.get(a_, 0) + (n or ((t_, a_) in jam))
     rec_au = {" ".join(str(r["author"] or "").split()) for r in rec if r["author"]}
     A: list = []
     for a_ in sorted(set(au_cnt) | rec_au, key=lambda x: (x not in rec_au, _has_initials(x), -au_cnt.get(x, 0), x)):
@@ -3906,7 +4020,7 @@ async def book_catalog(fresh: bool = False) -> dict:
         orig = []                                    # bazadagi asl yozuvlar (muallif to'g'rilanmagan holda)
         for v in c["variants"]:
             for t_, a_ in raw_of.get((v["title"], v["author"]), []):
-                orig.append({"title": t_, "author": a_, "n": pairs[(t_, a_)]})
+                orig.append({"title": t_, "author": a_, "n": pairs[(t_, a_)], "rec": (t_, a_) in jam})
         c["variants"] = sorted(orig, key=lambda v: -v["n"])
         c["n"] = sum(v["n"] for v in c["variants"])
         c["fix"] = any(v["title"] != c["title"] or (c["author"] and v["author"] != c["author"]) for v in c["variants"])
@@ -3933,6 +4047,28 @@ async def api_books_catalog(request: web.Request):
     authors = [{k: c[k] for k in ("author", "rec", "n", "variants")} for c in cat["authors"] if c["fix"]]
     return web.json_response({"books": books, "authors": authors, "can_edit": is_director(uid),
                               "total": len(cat["books"]), "aliases": len(await _alias_map())})
+
+
+async def _rec_dedupe():
+    """Jamoa tavsiyasida bir xil nomli kitoblar — eng eskisiga birlashtiriladi (ovozlar, fikrlar, baholar ko'chadi)."""
+    seen: dict = {}
+    for r in await db.fetch("SELECT id, title FROM rec_books WHERE list='jamoa' ORDER BY id"):
+        k = _rec_norm(r["title"])
+        if k not in seen:
+            seen[k] = r["id"]
+            continue
+        keep, drop = seen[k], r["id"]
+        for v in await db.fetch("SELECT * FROM rec_votes WHERE rec_id=?", drop):
+            if not await db.fetchrow("SELECT 1 AS x FROM rec_votes WHERE rec_id=? AND user_id=?", keep, v["user_id"]):
+                await db.execute("INSERT INTO rec_votes(rec_id, user_id, name, note, created_at) VALUES(?, ?, ?, ?, ?)",
+                                 keep, v["user_id"], v["name"], v["note"], v["created_at"])
+        for v in await db.fetch("SELECT * FROM rec_ratings WHERE rec_id=?", drop):
+            if not await db.fetchrow("SELECT 1 AS x FROM rec_ratings WHERE rec_id=? AND user_id=?", keep, v["user_id"]):
+                await db.execute("INSERT INTO rec_ratings(rec_id, user_id, stars, created_at) VALUES(?, ?, ?, ?)", keep, v["user_id"], v["stars"], v["created_at"])
+        await db.execute("UPDATE rec_comments SET rec_id=? WHERE rec_id=?", keep, drop)
+        await db.execute("DELETE FROM rec_votes WHERE rec_id=?", drop)
+        await db.execute("DELETE FROM rec_ratings WHERE rec_id=?", drop)
+        await db.execute("DELETE FROM rec_books WHERE id=?", drop)
 
 
 async def api_books_merge(request: web.Request):
@@ -3962,6 +4098,11 @@ async def api_books_merge(request: web.Request):
             if a_ != au and before:
                 await db.execute("UPDATE books SET author=? WHERE author=?", au, a_)
                 changed += len(before)
+            if a_ != au:
+                n_ = await db.fetch("SELECT id FROM rec_books WHERE list='jamoa' AND author=?", a_)
+                if n_:
+                    await db.execute("UPDATE rec_books SET author=? WHERE list='jamoa' AND author=?", au, a_)
+                    changed += len(n_)
             if _bk_key(a_) != _bk_key(au) or a_ != au:
                 await alias("a", _bk_key(a_), None, au)
         await audit(request, "books_merge", "author", None, au, None, {"authors": body.get("authors"), "changed": changed})
@@ -3986,6 +4127,14 @@ async def api_books_merge(request: web.Request):
                 await alias("t", _bk_key(vt), title, au or None)
             if va and au and va != au:
                 await alias("a", _bk_key(va), None, au)
+        # ota-onalar tavsiyasi (jamoa) ham to'g'ri nomga; bir xil bo'lib qolganlari bitta tavsiyaga birlashadi (ovoz, fikr, baho bilan)
+        for v in V:
+            vt, va = " ".join(str(v.get("title") or "").split()), " ".join(str(v.get("author") or "").split())
+            for rr in await db.fetch("SELECT id, title, author FROM rec_books WHERE list='jamoa' AND title=?", vt):
+                if " ".join(str(rr["author"] or "").split()) == va and (rr["title"] != title or (rr["author"] or "") != au):
+                    await db.execute("UPDATE rec_books SET title=?, author=? WHERE id=?", title, au or rr["author"], rr["id"])
+                    changed += 1
+        await _rec_dedupe()
         # quizzes: shu kitob testlari ham to'g'ri nom bilan
         for q in await db.fetch("SELECT id, book_title, book_author FROM quizzes"):
             if any(" ".join(str(q["book_title"]).split()) == " ".join(str(v.get("title") or "").split()) for v in V) and q["book_title"] != title:
@@ -5365,13 +5514,7 @@ async def api_recbooks_get(request: web.Request):
     child_id bilan (ota-ona): farzandining yoshi va javonida bor-yo'qligi."""
     uid = await _rec_reader(request)
     rows = await db.fetch("SELECT * FROM rec_books ORDER BY list, pos, id")
-    stat: dict = {}
-    for b in await db.fetch("SELECT child_id, title, finished FROM books"):
-        k = _rec_norm(b["title"])
-        x = stat.setdefault(k, {"readers": set(), "finished": set()})
-        x["readers"].add(b["child_id"])
-        if b["finished"]:
-            x["finished"].add(b["child_id"])
+    stat = await _rec_shelf_stat(rows)
     child = age = src = None
     shelf: dict = {}
     if request.query.get("child_id"):
@@ -5384,9 +5527,10 @@ async def api_recbooks_get(request: web.Request):
     await _rec_votes_migrate()
     votes = await _rec_voters()
     ccount = await _rec_comment_counts()
+    rates = await _rec_rates(uid)
     for r in rows:
         k = _rec_norm(r["title"])
-        st = stat.get(k)
+        st = stat.get(r["id"])
         V = votes.get(r["id"], [])
         voted = any(v["user_id"] == uid for v in V)
         items.append({"id": r["id"], "list": r["list"], "title": r["title"], "author": r["author"] or "",
@@ -5395,17 +5539,98 @@ async def api_recbooks_get(request: web.Request):
                       "vote_notes": [{"name": v["name"], "note": v["note"]} for v in V if v["note"]][:5],
                       "mine": voted, "can_del": is_director(uid) or voted,
                       "age_from": r["age_from"], "age_to": None, "note": r["note"] or "",
-                      "readers": len(st["readers"]) if st else 0, "finished": len(st["finished"]) if st else 0,
+                      "readers": len(st["readers"] | st["finished"]) if st else 0, "finished": len(st["finished"]) if st else 0,
+                      "reading": len(st["readers"]) if st else 0, "want": len(st["want"]) if st else 0,
+                      "rating": rates.get(r["id"], {}).get("avg"), "rated": rates.get(r["id"], {}).get("n", 0), "my_stars": rates.get(r["id"], {}).get("mine"),
                       "fits": (age is not None and (r["age_from"] is None or r["age_from"] <= age)) if child else None,
                       "shelf": shelf.get(k) if child else None})
     lists = [{"key": k, "title": t, "count": sum(1 for x in items if x["list"] == k),
-              "read_by": len({c for x in rows if x["list"] == k for c in (stat.get(_rec_norm(x["title"])) or {"readers": set()})["readers"]})}
+              "read_by": len({c for x in rows if x["list"] == k for c in ((stat.get(x["id"]) or {}).get("readers", set()) | (stat.get(x["id"]) or {}).get("finished", set()))})}
              for k, t in REC_LISTS.items()]
     top = sorted([x for x in items if x["votes"]], key=lambda x: (-x["votes"], x["title"]))[:10]
     my = await db.fetchrow("SELECT name FROM rec_votes WHERE user_id=? ORDER BY created_at DESC LIMIT 1", uid)
     return web.json_response({"lists": lists, "items": items, "can_edit": is_director(uid), "can_recommend": True,
                               "top": [x["id"] for x in top], "my_name": my["name"] if my else "",
                               "child": ({"id": child["id"], "name": child["name"], "age": age, "age_src": src} if child else None)})
+
+
+async def _rec_shelf_stat(rows) -> dict:
+    """Har bir tavsiya kitobi: maktabda kim o'qiyapti / o'qimoqchi / tugatgan. Imlo xatosi bilan yozilganlar ham
+    (kitob nomlari katalogi orqali) shu kitobga qo'shiladi. {rec_id: {"readers": set, "want": set, "finished": set, "ids": {..}}}"""
+    cat = await book_catalog()
+    by_key: dict = {}
+    for r in rows:
+        ct = canon_of(cat, r["title"], r["author"])[0]
+        by_key.setdefault(_bk_key(ct), []).append(r["id"])
+        by_key.setdefault(_bk_key(r["title"]), []).append(r["id"])
+    out: dict = {}
+    for b in await db.fetch("SELECT id, child_id, title, author, finished, status FROM books"):
+        ct = canon_of(cat, b["title"], b["author"])[0]
+        ids = set(by_key.get(_bk_key(ct), [])) | set(by_key.get(_bk_key(b["title"]), []))
+        for rid in ids:
+            x = out.setdefault(rid, {"readers": set(), "want": set(), "finished": set()})
+            if b["finished"]:
+                x["finished"].add(b["child_id"])
+            elif b["status"] == "want":
+                x["want"].add(b["child_id"])
+            else:
+                x["readers"].add(b["child_id"])
+    for x in out.values():
+        x["readers"] -= x["finished"]
+        x["want"] -= x["finished"] | x["readers"]
+    return out
+
+
+async def _rec_rates(uid) -> dict:
+    out: dict = {}
+    for r in await db.fetch("SELECT rec_id, user_id, stars FROM rec_ratings"):
+        x = out.setdefault(r["rec_id"], {"sum": 0, "n": 0, "mine": None})
+        x["sum"] += r["stars"]; x["n"] += 1
+        if r["user_id"] == uid:
+            x["mine"] = r["stars"]
+    for x in out.values():
+        x["avg"] = round(x["sum"] / x["n"], 1)
+    return out
+
+
+async def api_rec_people(request: web.Request):
+    """Tavsiya kitobini kim o'qiyapti, kim o'qimoqchi, kim tugatgan — maktabdagi hamma ko'radi."""
+    await _rec_reader(request)
+    rid = _int(request.match_info["rec_id"], "kitob")
+    r = await db.fetchrow("SELECT * FROM rec_books WHERE id=?", rid)
+    if not r:
+        raise ApiError("Kitob topilmadi.", 404)
+    st = (await _rec_shelf_stat([r])).get(rid) or {"readers": set(), "want": set(), "finished": set()}
+    ids = st["readers"] | st["want"] | st["finished"]
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kids = {}
+    if ids:
+        marks = ",".join("?" * len(ids))
+        kids = {k["id"]: k for k in await db.fetch(f"SELECT id, name, group_id FROM children WHERE id IN ({marks})", *ids)}
+    one = lambda S_: sorted(({"id": i, "name": kids[i]["name"], "cls": titles.get(kids[i]["group_id"], "")} for i in S_ if i in kids),
+                            key=lambda x: (title_key(x["cls"]), x["name"]))
+    return web.json_response({"title": r["title"], "author": r["author"] or "", "reading": one(st["readers"]), "want": one(st["want"]),
+                              "finished": one(st["finished"])})
+
+
+async def api_rec_rate(request: web.Request):
+    """{stars: 1..5} — tavsiya kitobiga baho (bir kishi — bitta baho, o'zgartirsa bo'ladi); {stars: 0} — bahoni olib tashlash."""
+    uid = await _rec_reader(request)
+    rid = _int(request.match_info["rec_id"], "kitob")
+    if not await db.fetchrow("SELECT id FROM rec_books WHERE id=?", rid):
+        raise ApiError("Kitob topilmadi.", 404)
+    body = await request.json()
+    try:
+        n = int(body.get("stars") or 0)
+    except (TypeError, ValueError):
+        n = -1
+    if not 0 <= n <= 5:
+        raise ApiError("Baho 1 dan 5 gacha.")
+    await db.execute("DELETE FROM rec_ratings WHERE rec_id=? AND user_id=?", rid, uid)
+    if n:
+        await db.execute("INSERT INTO rec_ratings(rec_id, user_id, stars, created_at) VALUES(?, ?, ?, ?)", rid, uid, n, now_local().strftime("%Y-%m-%d %H:%M"))
+    x = (await _rec_rates(uid)).get(rid, {})
+    return web.json_response({"ok": True, "rating": x.get("avg"), "rated": x.get("n", 0), "my_stars": x.get("mine")})
 
 
 _REC_VOTES_OK = False
@@ -5767,8 +5992,55 @@ def _norms(c: dict) -> dict:
         return {}
 
 
+def _ct_kind(c) -> str:
+    return "tasks" if (c.get("kind") or "pages") == "tasks" else "pages"
+
+
+def _ct_tasks(c) -> list:
+    try:
+        return [int(i) for i in json.loads(c.get("tasks") or "[]") if 0 <= int(i) < len(TASKS)]
+    except (ValueError, TypeError):
+        return []
+
+
+async def _contest_calc_tasks(c: dict) -> dict:
+    """Vazifalar musobaqasi: har bola — tanlangan vazifalarni necha foiz bajargani
+    (bajarilgan / (ish kunlari × shu bolaga tegishli tanlangan vazifalar)); yubormagan kun — 0. Maqsad — foiz."""
+    st = _contest_state(c)
+    sel = _ct_tasks(c)
+    d0 = datetime.strptime(c["start_day"], "%Y-%m-%d").date()
+    end = min(c["end_day"], today()) if st != "soon" else None
+    wd = work_days(d0, datetime.strptime(end, "%Y-%m-%d").date()) if end and end >= c["start_day"] else 0
+    done_n: dict = {}
+    if end:
+        for r in await db.fetch("SELECT child_id, day, tasks FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
+                                c["start_day"], end):
+            if holiday(r["day"]):
+                continue
+            raw = json.loads(r["tasks"])
+            done_n[r["child_id"]] = done_n.get(r["child_id"], 0) + sum(1 for i in sel if i < len(raw) and raw[i])
+    kids = {}
+    for g in await db.all_groups():
+        kind = gkind(g["chat_id"])
+        if kind == "zero":
+            continue
+        m = task_mask(kind)
+        mine = [i for i in sel if m[i]]
+        if not mine:
+            continue
+        for k in await db.group_children(g["chat_id"]):
+            poss = wd * len(mine)
+            dn = min(done_n.get(k["id"], 0), poss) if poss else 0
+            pct = round(100 * dn / poss) if poss else 0
+            kids[k["id"]] = {"id": k["id"], "name": k["name"], "gid": g["chat_id"], "cls": g["title"], "norm": c["target"], "own": dn,
+                             "possible": poss, "pct": pct, "got": 0, "gave": 0, "eff": pct, "surplus": 0, "done": poss > 0 and pct >= c["target"]}
+    return {"kids": kids, "helps": [], "norms": {}, "state": st, "work_days": wd}
+
+
 async def _contest_calc(c: dict) -> dict:
     """Har bola: o'z me'yori (sinf me'yori yoki umumiy), o'qigan bet, yordamdan olgan bet, bergan bet."""
+    if _ct_kind(c) == "tasks":
+        return await _contest_calc_tasks(c)
     st = _contest_state(c)
     end = min(c["end_day"], today()) if st != "soon" else c["start_day"]
     norms = _norms(c)
@@ -5801,6 +6073,7 @@ async def contest_out(c: dict, uid: int, child_id=None) -> dict:
     shuning uchun sinfdagi o'quvchilar soni farq qilsa ham adolatli; har bola o'qishi muhim. Eng faol kitobxonlar, yordamlar."""
     C = await _contest_calc(c)
     st, K = C["state"], C["kids"]
+    tk = _ct_kind(c) == "tasks"
     groups = {g["chat_id"]: g for g in await db.all_groups() if gkind(g["chat_id"]) != "zero"}
     mine = set(r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid))
     child_gid = K[child_id]["gid"] if child_id in K else None
@@ -5809,7 +6082,7 @@ async def contest_out(c: dict, uid: int, child_id=None) -> dict:
         ks = [k for k in K.values() if k["gid"] == gid]
         if not ks:
             continue
-        prog = [min(1, k["eff"] / k["norm"]) if k["norm"] else 0 for k in ks]
+        prog = [k["pct"] / 100 for k in ks] if tk else [min(1, k["eff"] / k["norm"]) if k["norm"] else 0 for k in ks]
         tot = sum(k["own"] for k in ks)
         n = C["norms"].get(gid, c["target"])
         rows.append({"group_id": gid, "title": g["title"], "children": len(ks), "pages": tot, "avg": round(tot / len(ks)),
@@ -5818,15 +6091,16 @@ async def contest_out(c: dict, uid: int, child_id=None) -> dict:
     rows.sort(key=lambda x: (-x["pct"], -x["avg"], title_key(x["title"])))
     for i, r in enumerate(rows):
         r["place"] = i + 1
-    pupils = sorted([k for k in K.values() if k["own"]], key=lambda x: -x["own"])
+    pupils = sorted([k for k in K.values() if k["own"]], key=lambda x: (-x["pct"], -x["own"]) if tk else -x["own"])
     me = None
     if child_id in K:
         k = K[child_id]
         lag = sorted([{"id": x["id"], "name": x["name"], "left": x["norm"] - x["eff"]} for x in K.values()
                       if x["gid"] == k["gid"] and x["id"] != child_id and not x["done"]], key=lambda x: -x["left"])
         me = {"id": child_id, "name": k["name"], "pages": k["own"], "got": k["got"], "gave": k["gave"], "eff": k["eff"], "norm": k["norm"],
-              "pct": min(100, round(k["eff"] * 100 / k["norm"])) if k["norm"] else 0, "left": max(0, k["norm"] - k["eff"]),
-              "surplus": k["surplus"], "can_help": st == "live" and k["surplus"] >= HELP_RATE and bool(lag), "lagging": lag[:30],
+              "pct": k["pct"] if tk else (min(100, round(k["eff"] * 100 / k["norm"])) if k["norm"] else 0), "left": max(0, k["norm"] - k["eff"]),
+              "surplus": k["surplus"], "can_help": not tk and st == "live" and k["surplus"] >= HELP_RATE and bool(lag), "lagging": lag[:30],
+              "possible": k.get("possible"),
               "place": next((i + 1 for i, p in enumerate(pupils) if p["id"] == child_id), None)}
     hl = [{"from": K[h["from_child"]]["name"] if h["from_child"] in K else "—", "to": K[h["to_child"]]["name"] if h["to_child"] in K else "—",
            "pages": h["pages"], "credit": h["credit"], "at": h["at"]} for h in C["helps"][:12]]
@@ -5834,10 +6108,11 @@ async def contest_out(c: dict, uid: int, child_id=None) -> dict:
     d1 = datetime.strptime(c["end_day"], "%Y-%m-%d").date()
     tday = now_local().date()
     return {"id": c["id"], "title": c["title"], "start": c["start_day"], "end": c["end_day"], "target": c["target"], "note": c["note"] or "",
+            "kind": _ct_kind(c), "tasks": [{"i": i, "title": TASKS[i]} for i in _ct_tasks(c)], "work_days": C.get("work_days"),
             "norms": {str(k): v for k, v in C["norms"].items()}, "help_rate": HELP_RATE,
             "state": st, "days_total": (d1 - d0).days + 1, "days_left": max(0, (d1 - tday).days + 1) if st == "live" else (0 if st == "done" else None),
             "starts_in": (d0 - tday).days if st == "soon" else None, "classes": rows,
-            "top": [{"id": p["id"], "name": p["name"], "cls": p["cls"], "pages": p["own"]} for p in pupils[:10]], "me": me, "helps": hl,
+            "top": [{"id": p["id"], "name": p["name"], "cls": p["cls"], "pages": p["own"], "pct": p.get("pct")} for p in pupils[:10]], "me": me, "helps": hl,
             "winner": rows[0] if st == "done" and rows and rows[0]["pct"] else None,
             "reached_total": sum(r["reached"] for r in rows), "pupils_total": sum(r["children"] for r in rows)}
 
@@ -5850,6 +6125,8 @@ async def api_contest_help(request: web.Request):
     c = next((x for x in await db.fetch("SELECT * FROM contests ORDER BY id DESC LIMIT 5") if _contest_state(x) == "live"), None)
     if not c:
         raise ApiError("Hozir musobaqa davom etmayapti.")
+    if _ct_kind(c) == "tasks":
+        raise ApiError("Vazifalar musobaqasida yordam berilmaydi — har kim o‘z vazifasini bajaradi.")
     C = await _contest_calc(c)
     K = C["kids"]
     a, to = K.get(me["id"]), K.get(_int(body.get("to_child_id"), "o‘quvchi"))
@@ -5934,12 +6211,21 @@ async def api_contest_save(request: web.Request):
         raise ApiError("Muddat 1 kundan 3 oygacha bo‘lsin.")
     if d1 < now_local().date():
         raise ApiError("Tugash sanasi o‘tib ketgan.")
+    kind = "tasks" if body.get("kind") == "tasks" else "pages"
     target = _int(body.get("target"), "maqsad")
-    if not 10 <= target <= 10000:
+    sel = []
+    if kind == "tasks":
+        sel = sorted({int(i) for i in (body.get("tasks") or []) if str(i).isdigit() and int(i) < len(TASKS) and TASK_ACTIVE[int(i)]})
+        if not sel:
+            raise ApiError("Musobaqa qaysi vazifalar bo‘yicha — kamida bittasini tanlang.")
+        if not 30 <= target <= 100:
+            raise ApiError("Maqsad 30% dan 100% gacha.")
+    elif not 10 <= target <= 10000:
         raise ApiError("Maqsad 10 dan 10 000 betgacha.")
-    await db.execute("INSERT INTO contests(title, start_day, end_day, target, note, created_by, created_at, norms) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+    await db.execute("INSERT INTO contests(title, start_day, end_day, target, note, created_by, created_at, norms, kind, tasks) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                      title, d0.isoformat(), d1.isoformat(), target, str(body.get("note") or "").strip()[:300] or None,
-                     request["user"].id, now_local().strftime("%Y-%m-%d %H:%M"), json.dumps(_clean_norms(body.get("norms"))))
+                     request["user"].id, now_local().strftime("%Y-%m-%d %H:%M"), json.dumps(_clean_norms(body.get("norms")) if kind == "pages" else {}),
+                     kind, json.dumps(sel))
     return await api_contest_get(request)
 
 
@@ -6143,6 +6429,50 @@ async def api_quiz_save(request: web.Request):
     return web.json_response({"ok": True, "id": qid})
 
 
+QUIZ_SEED_FILE = Path(__file__).with_name("quiz_seed.json")
+
+
+async def seed_quizzes() -> int:
+    """Tayyor kitob testlari (quiz_seed.json, konspektlar asosida, har biri 20 savol) — bir marta qo'shiladi.
+    Shu kitobga test allaqachon bo'lsa yoki bosh koordinator tayyor testni o'chirgan bo'lsa — qayta qo'shilmaydi."""
+    if not QUIZ_SEED_FILE.exists():
+        return 0
+    try:
+        items = json.loads(QUIZ_SEED_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        logging.exception("quiz_seed.json o'qilmadi")
+        return 0
+    row = await db.fetchrow("SELECT value FROM settings WHERE key='quiz_seed'")
+    done = set(json.loads(row["value"])) if row else set()
+    have = {_bk_key(r["book_title"]) for r in await db.fetch("SELECT book_title FROM quizzes")}
+    now_s, added = now_local().strftime("%Y-%m-%d %H:%M"), 0
+    for it in items:
+        k = _bk_key(it.get("book_title"))
+        if not k or k in done:
+            continue
+        done.add(k)
+        if k in have:
+            continue
+        try:
+            clean = [_quiz_q_clean(q) for q in it["questions"]][:QUIZ_MAX_Q]
+        except ApiError as e:
+            logging.warning("Tayyor test o'tkazib yuborildi (%s): %s", it.get("book_title"), e)
+            continue
+        qid = (await db.insert_returning(
+            "INSERT INTO quizzes(book_title, book_author, title, age_from, created_by, author_name, created_at, updated_at) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", it["book_title"], it.get("book_author"), it.get("title"),
+            it.get("age_from"), 0, "Tayyor test (konspekt asosida)", now_s, now_s))["id"]
+        for i, q in enumerate(clean):
+            await db.execute("INSERT INTO quiz_questions(quiz_id, pos, kind, prompt, data) VALUES(?, ?, ?, ?, ?)",
+                             qid, i, q["kind"], q["prompt"], json.dumps(q["data"], ensure_ascii=False))
+        added += 1
+    await db.execute("INSERT INTO settings(key, value) VALUES('quiz_seed', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     json.dumps(sorted(done), ensure_ascii=False))
+    if added:
+        logging.info("Tayyor kitob testlari qo'shildi: %d", added)
+    return added
+
+
 async def api_quiz_submit(request: web.Request):
     """{child_id?, answers: {savol_id: javob}} — natija; hammasi to'g'ri bo'lsa — sertifikat."""
     uid = await _rec_reader(request)
@@ -6340,6 +6670,7 @@ async def api_recbooks_save(request: web.Request):
     if body.get("delete"):
         await audit(request, "recbook_delete", "recbook", rid, r["title"], None, {"before": dict(r), "votes": await _rows("SELECT * FROM rec_votes WHERE rec_id=?", rid)})
         await db.execute("DELETE FROM rec_votes WHERE rec_id=?", rid)
+        await db.execute("DELETE FROM rec_ratings WHERE rec_id=?", rid)
         await db.execute("DELETE FROM rec_books WHERE id=?", rid)          # fikrlar qoladi — tiklansa qaytadi
         return web.json_response({"ok": True})
     title = " ".join(str(body.get("title") or "").split())[:150]
@@ -6817,7 +7148,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "todos": "Eslatmalar", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
+    "rec_ratings": "Tavsiya baholari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
 }
 
 
@@ -9129,7 +9460,7 @@ def _todo_flags(due: datetime, now: datetime) -> tuple:
 
 async def load_todos():
     _todos.clear()
-    for r in await db.fetch("SELECT id, user_id, text, due_at, r1d, r1h FROM todos WHERE done=0"):
+    for r in await db.fetch("SELECT id, user_id, text, due_at, r1d, r1h FROM todos WHERE done=0 AND due_at != ''"):
         _todos[r["id"]] = dict(r)
 
 
@@ -9138,6 +9469,13 @@ async def _todo_access(request):
     if is_director(uid) or await teacher_groups(request.app["bot"], uid):
         return uid
     raise ApiError("Rejalar bo‘limi koordinatorlar va bosh koordinator uchun.", 403)
+
+
+TODO_QUADS = {1: ["Muhim va shoshilinch", "#E5533D", "hozir qiling"], 2: ["Muhim, shoshilinch emas", "#2E9E5B", "rejalashtiring"],
+              3: ["Shoshilinch, muhim emas", "#F2B544", "topshiring"], 4: ["Keyinroq", "#9AA0A6", "kamaytiring"]}
+TODO_STATUS = {"todo": ["Rejada", "○"], "doing": ["Jarayonda", "◐"], "wait": ["Kutilmoqda", "⏸"], "done": ["Bajarildi", "●"]}
+TODO_REPEAT = {"daily": "Har kuni", "weekdays": "Ish kunlari", "weekly": "Har hafta", "monthly": "Har oy"}
+TODO_TOP_MAX = 3
 
 
 def _parse_due(v) -> datetime:
@@ -9152,65 +9490,323 @@ def _parse_due(v) -> datetime:
     return d
 
 
-def _todo_out(r: dict) -> dict:
-    return {"id": r["id"], "text": r["text"], "due_at": r["due_at"], "done": bool(r["done"])}
+def _due_dt(due_at):
+    """'' — muddatsiz; 'YYYY-MM-DD' — faqat sana (eslatma uchun 09:00); 'YYYY-MM-DD HH:MM'."""
+    s_ = str(due_at or "")
+    try:
+        return datetime.strptime(s_, TODO_FMT) if len(s_) > 10 else (datetime.strptime(s_, "%Y-%m-%d").replace(hour=9) if s_ else None)
+    except ValueError:
+        return None
+
+
+def _cl(v) -> list:
+    try:
+        x = json.loads(v or "[]")
+        return [{"t": str(i.get("t") or "")[:200], "d": bool(i.get("d"))} for i in x if isinstance(i, dict) and i.get("t")][:30]
+    except (ValueError, TypeError, AttributeError):
+        return []
+
+
+def _todo_next(due: date, rp: str) -> date:
+    if rp == "daily":
+        return due + timedelta(days=1)
+    if rp == "weekdays":
+        n = due + timedelta(days=1)
+        while n.weekday() >= 6:          # yakshanba — dam olish (maktabda shanba ish kuni)
+            n += timedelta(days=1)
+        return n
+    if rp == "weekly":
+        return due + timedelta(days=7)
+    y, m = (due.year + (due.month // 12), due.month % 12 + 1)
+    return due.replace(year=y, month=m, day=min(due.day, calendar.monthrange(y, m)[1]))
+
+
+def _todo_out(r: dict, spent=None) -> dict:
+    cl = _cl(r.get("checklist"))
+    st = r.get("status") if r.get("status") in TODO_STATUS else ("done" if r["done"] else "todo")
+    due_at = r["due_at"] or ""
+    t = today()
+    return {"id": r["id"], "text": r["text"], "title": r["text"], "due_at": due_at, "done": st == "done",
+            "due": due_at[:10] or None, "time": due_at[11:16] or None, "note": r.get("note") or "", "project": r.get("project") or "",
+            "quad": r.get("quad") or 2, "status": st, "done_at": r.get("done_at"), "created": (r.get("created_at") or "")[:10],
+            "overdue": st != "done" and bool(due_at) and due_at[:10] < t, "checklist": cl, "cl_done": sum(1 for c in cl if c["d"]),
+            "est": r.get("est"), "spent": (spent or {}).get(r["id"], 0), "repeat": r.get("repeat") if r.get("repeat") in TODO_REPEAT else None,
+            "top": r.get("top") == t and st != "done", "waiting": r.get("waiting") or ""}
+
+
+def _todo_mem(r: dict):
+    """Eslatma xotirasi: faqat bajarilmagan va muddati (sana) borlar."""
+    if r["done"] or not (r["due_at"] or ""):
+        _todos.pop(r["id"], None)
+    else:
+        _todos[r["id"]] = {"id": r["id"], "user_id": r["user_id"], "text": r["text"], "due_at": r["due_at"], "r1d": r["r1d"], "r1h": r["r1h"]}
 
 
 async def api_todos_get(request: web.Request):
+    """Rejalarim (2-botdagi «Ish» kabi): ishlar, muhimlik matritsasi, holatlar, loyihalar, fokus, kundalik va haftalik sharh."""
     uid = await _todo_access(request)
-    open_ = await db.fetch("SELECT * FROM todos WHERE user_id=? AND done=0 ORDER BY due_at", uid)
-    done = await db.fetch("SELECT * FROM todos WHERE user_id=? AND done=1 ORDER BY due_at DESC LIMIT 20", uid)
-    return web.json_response({"items": [_todo_out(r) for r in open_], "done": [_todo_out(r) for r in done],
-                              "now": now_local().strftime(TODO_FMT)})
+    t = now_local().date()
+    t_s = t.isoformat()
+    spent = {r["todo_id"]: r["m"] for r in await db.fetch("SELECT todo_id, SUM(minutes) AS m FROM todo_focus WHERE user_id=? AND todo_id IS NOT NULL GROUP BY todo_id", uid)}
+    open_ = [_todo_out(dict(r), spent) for r in await db.fetch("SELECT * FROM todos WHERE user_id=? AND done=0 ORDER BY CASE WHEN due_at='' THEN 1 ELSE 0 END, due_at, id", uid)]
+    done = [_todo_out(dict(r), spent) for r in await db.fetch("SELECT * FROM todos WHERE user_id=? AND done=1 ORDER BY COALESCE(done_at, due_at) DESC LIMIT 60", uid)]
+    allx = open_ + done
+    week0 = (t - timedelta(days=6)).isoformat()
+    fm = {r["day"]: r["m"] for r in await db.fetch("SELECT day, SUM(minutes) AS m FROM todo_focus WHERE user_id=? AND day >= ? GROUP BY day",
+                                                  uid, (t - timedelta(days=29)).isoformat())}
+    days7 = []
+    for k in range(7):
+        d_ = t - timedelta(days=6 - k)
+        days7.append({"day": d_.isoformat(), "wd": WD_SHORT[d_.weekday()], "min": fm.get(d_.isoformat(), 0),
+                      "done": sum(1 for x in done if (x["done_at"] or "")[:10] == d_.isoformat())})
+    streak, d_ = 0, t
+    if not fm.get(d_.isoformat()):
+        d_ -= timedelta(days=1)
+    while fm.get(d_.isoformat()):
+        streak += 1
+        d_ -= timedelta(days=1)
+    projects: dict = {}
+    for x in allx:
+        if x["project"]:
+            p_ = projects.setdefault(x["project"], {"name": x["project"], "total": 0, "done": 0, "overdue": 0})
+            p_["total"] += 1; p_["done"] += x["status"] == "done"; p_["overdue"] += x["overdue"]
+    note = await db.fetchrow("SELECT * FROM todo_notes WHERE user_id=? AND day=?", uid, t_s)
+    notes = [{"day": r["day"], "done": r["done"] or "", "learned": r["learned"] or "", "plan": r["plan"] or ""}
+             for r in await db.fetch("SELECT * FROM todo_notes WHERE user_id=? ORDER BY day DESC LIMIT 14", uid)]
+    ws = t - timedelta(days=t.weekday())
+    wk = f"{ws.isocalendar()[0]}-W{ws.isocalendar()[1]:02d}"
+    wf = await db.fetch("SELECT minutes, todo_id FROM todo_focus WHERE user_id=? AND day >= ?", uid, ws.isoformat())
+    pmin: dict = {}
+    for r in wf:
+        p_ = next((x["project"] for x in allx if x["id"] == r["todo_id"]), "") or "Loyihasiz"
+        pmin[p_] = pmin.get(p_, 0) + r["minutes"]
+    rv = await db.fetchrow("SELECT * FROM todo_review WHERE user_id=? AND week=?", uid, wk)
+    review = {"week": wk, "from": ws.isoformat(), "to": (ws + timedelta(days=6)).isoformat(),
+              "done": [x["title"] for x in done if (x["done_at"] or "")[:10] >= ws.isoformat()][:15],
+              "focus": sum(r["minutes"] for r in wf), "projects": sorted(([k, v] for k, v in pmin.items()), key=lambda x: -x[1]),
+              "overdue": [x["title"] for x in open_ if x["overdue"]][:10],
+              "wins": (rv or {}).get("wins") or "", "issues": (rv or {}).get("issues") or "", "next": (rv or {}).get("nxt") or ""}
+    return web.json_response({
+        "items": open_, "done": done, "now": now_local().strftime(TODO_FMT), "today": t_s,
+        "quads": TODO_QUADS, "statuses": TODO_STATUS, "repeats": TODO_REPEAT, "top_max": TODO_TOP_MAX, "review": review,
+        "stats": {"open": len(open_), "overdue": sum(1 for x in open_ if x["overdue"]), "today": sum(1 for x in open_ if x["due"] == t_s),
+                  "doing": sum(1 for x in open_ if x["status"] == "doing"), "wait": sum(1 for x in open_ if x["status"] == "wait"),
+                  "done_week": sum(1 for x in done if (x["done_at"] or "")[:10] >= week0), "top": sum(1 for x in open_ if x["top"]),
+                  "focus_today": fm.get(t_s, 0), "focus_week": sum(v for k, v in fm.items() if k >= week0), "focus_streak": streak,
+                  "focus_month": sum(fm.values())},
+        "days": days7, "projects": sorted(projects.values(), key=lambda p_: -p_["total"]),
+        "note": {"done": note["done"] or "", "learned": note["learned"] or "", "plan": note["plan"] or ""} if note else None, "notes": notes})
+
+
+def _todo_fields(body: dict, r=None) -> dict:
+    """Formadan: title|text, note, project, quad, due (sana) + time | due ('YYYY-MM-DD HH:MM'), status, checklist, est, repeat, waiting."""
+    text = " ".join(str(body.get("title") if body.get("title") is not None else body.get("text") if body.get("text") is not None else (r["text"] if r else "")).split())[:500]
+    if len(text) < 2:
+        raise ApiError("Nima qilmoqchi ekaningizni yozing.")
+    f = {"text": text}
+    if "due" in body or "time" in body or r is None:
+        raw, tm = str(body.get("due") or "").strip().replace("T", " "), str(body.get("time") or "").strip()[:5]
+        if len(raw) > 10:                                   # eski shakl: "YYYY-MM-DD HH:MM"
+            f["due_at"] = _parse_due(raw).strftime(TODO_FMT)
+        elif raw:
+            try:
+                dd = datetime.strptime(raw, "%Y-%m-%d").date()
+            except ValueError:
+                raise ApiError("Sanani to‘g‘ri tanlang.")
+            if tm:
+                if not re.match(r"^\d{2}:\d{2}$", tm):
+                    raise ApiError("Soatni to‘g‘ri tanlang.")
+                f["due_at"] = f"{dd.isoformat()} {tm}"
+            else:
+                f["due_at"] = dd.isoformat()
+            if dd > now_local().date() + timedelta(days=400):
+                raise ApiError("Juda uzoq sana.")
+        else:
+            f["due_at"] = ""
+    for k, n_ in (("note", 1000), ("project", 60), ("waiting", 80)):
+        if k in body:
+            v = str(body.get(k) or "").strip() if k == "note" else " ".join(str(body.get(k) or "").split())
+            f[k] = v[:n_] or None
+    if "quad" in body:
+        f["quad"] = int(body["quad"]) if str(body.get("quad")) in ("1", "2", "3", "4") else 2
+    if "status" in body:
+        f["status"] = body["status"] if body.get("status") in TODO_STATUS else "todo"
+    if "est" in body:
+        try:
+            f["est"] = max(0, min(6000, int(body.get("est") or 0))) or None
+        except (TypeError, ValueError):
+            f["est"] = None
+    if "repeat" in body:
+        f["repeat"] = body["repeat"] if body.get("repeat") in TODO_REPEAT else None
+        if f["repeat"] and not (f.get("due_at", r["due_at"] if r else "")):
+            raise ApiError("Takrorlanadigan ish uchun muddat (sana) qo‘ying.")
+    if "checklist" in body:
+        old = {c["t"]: c["d"] for c in _cl(r["checklist"])} if r else {}
+        raw = body.get("checklist")
+        if isinstance(raw, str):
+            raw = [{"t": ln.strip(" -•\t"), "d": old.get(ln.strip(" -•\t"), False)} for ln in raw.splitlines() if ln.strip(" -•\t")]
+        cl = _cl(json.dumps(raw if isinstance(raw, list) else []))
+        f["checklist"] = json.dumps(cl, ensure_ascii=False) if cl else None
+    return f
 
 
 async def api_todos_create(request: web.Request):
     uid = await _todo_access(request)
     body = await request.json()
-    text = " ".join(str(body.get("text") or "").split())[:500]
-    if len(text) < 2:
-        raise ApiError("Nima qilmoqchi ekaningizni yozing.")
-    due = _parse_due(body.get("due"))
+    f = _todo_fields(body)
     now = now_local().replace(tzinfo=None)
-    r1d, r1h = _todo_flags(due, now)
-    if sum(1 for t in _todos.values() if t["user_id"] == uid) >= 100:
-        raise ApiError("Bajarilmagan rejalar juda ko‘p (100 ta). Avval eskilarini belgilang.")
+    dt = _due_dt(f["due_at"])
+    if dt and len(f["due_at"]) > 10 and dt <= now:
+        raise ApiError("Vaqt o‘tib ketgan — keyingi sanani tanlang.")
+    r1d, r1h = _todo_flags(dt, now) if dt else (1, 1)
+    if len(f["due_at"]) == 10:
+        r1h = 1                                              # faqat sana — soatlik eslatma yo'q
+    n = await db.fetchrow("SELECT COUNT(*) AS n FROM todos WHERE user_id=? AND done=0", uid)
+    if n and n["n"] >= 300:
+        raise ApiError("Bajarilmagan rejalar juda ko‘p (300 ta). Avval eskilarini belgilang.")
+    st = f.get("status", "todo")
+    if body.get("top"):
+        k_ = await db.fetchrow("SELECT COUNT(*) AS n FROM todos WHERE user_id=? AND top=? AND done=0", uid, today())
+        if k_ and k_["n"] >= TODO_TOP_MAX:
+            raise ApiError(f"Kuniga eng ko‘pi {TODO_TOP_MAX} ta asosiy ish — avval bittasini olib tashlang.")
     row = await db.insert_returning(
-        "INSERT INTO todos(user_id, text, due_at, created_at, r1d, r1h) VALUES(?, ?, ?, ?, ?, ?) RETURNING id",
-        uid, text, due.strftime(TODO_FMT), now.strftime(TODO_FMT), r1d, r1h)
-    _todos[row["id"]] = {"id": row["id"], "user_id": uid, "text": text, "due_at": due.strftime(TODO_FMT), "r1d": r1d, "r1h": r1h}
+        "INSERT INTO todos(user_id, text, due_at, created_at, r1d, r1h, done, note, project, quad, status, checklist, est, repeat, waiting, top, done_at) "
+        "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+        uid, f["text"], f["due_at"], now.strftime(TODO_FMT), r1d, r1h, int(st == "done"), f.get("note"), f.get("project"), f.get("quad", 2), st,
+        f.get("checklist"), f.get("est"), f.get("repeat"), f.get("waiting") if st == "wait" else None, today() if body.get("top") else None,
+        now.strftime(TODO_FMT) if st == "done" else None)
+    _todo_mem(dict(await db.fetchrow("SELECT * FROM todos WHERE id=?", row["id"])))
     return web.json_response({"ok": True, "id": row["id"]})
 
 
+async def _todo_repeat(uid, r: dict):
+    """Takrorlanadigan ish bajarilganda — keyingisi o'zi yaratiladi (qadamlar belgisiz)."""
+    if r.get("repeat") not in TODO_REPEAT or not (r["due_at"] or ""):
+        return None
+    d0 = datetime.strptime(r["due_at"][:10], "%Y-%m-%d").date()
+    nd = _todo_next(d0, r["repeat"])
+    while nd < now_local().date():
+        nd = _todo_next(nd, r["repeat"])
+    due_at = nd.isoformat() + (r["due_at"][10:] if len(r["due_at"]) > 10 else "")
+    cl = [{"t": c["t"], "d": False} for c in _cl(r.get("checklist"))]
+    now = now_local().replace(tzinfo=None)
+    dt = _due_dt(due_at)
+    r1d, r1h = _todo_flags(dt, now) if dt else (1, 1)
+    if len(due_at) == 10:
+        r1h = 1
+    row = await db.insert_returning(
+        "INSERT INTO todos(user_id, text, due_at, created_at, r1d, r1h, done, note, project, quad, status, checklist, est, repeat) "
+        "VALUES(?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 'todo', ?, ?, ?) RETURNING id", uid, r["text"], due_at, now.strftime(TODO_FMT), r1d, r1h,
+        r.get("note"), r.get("project"), r.get("quad") or 2, json.dumps(cl, ensure_ascii=False) if cl else None, r.get("est"), r["repeat"])
+    await db.execute("UPDATE todos SET repeat=NULL WHERE id=?", r["id"])
+    _todo_mem(dict(await db.fetchrow("SELECT * FROM todos WHERE id=?", row["id"])))
+    return nd.isoformat()
+
+
+async def _todo_set_status(uid, r: dict, st: str):
+    now_s = now_local().strftime(TODO_FMT)
+    await db.execute("UPDATE todos SET status=?, done=?, done_at=? WHERE id=?", st, int(st == "done"), now_s if st == "done" else None, r["id"])
+    _todo_mem(dict(await db.fetchrow("SELECT * FROM todos WHERE id=?", r["id"])))
+    if st == "done" and not r["done"]:
+        return await _todo_repeat(uid, r)
+    return None
+
+
 async def api_todos_update(request: web.Request):
-    """{done: bool} | {text, due} | {delete: true}"""
+    """{done: bool} | {status} | {top} | {check: i} | {delete: true} | to'liq tahrir {title|text, due, time, ...}"""
     uid = await _todo_access(request)
     tid = _int(request.match_info["todo_id"])
     r = await db.fetchrow("SELECT * FROM todos WHERE id=? AND user_id=?", tid, uid)
     if not r:
         raise ApiError("Reja topilmadi.", 404)
+    r = dict(r)
     body = await request.json()
     if body.get("delete"):
         await db.execute("DELETE FROM todos WHERE id=?", tid)
         _todos.pop(tid, None)
         return web.json_response({"ok": True})
-    if "done" in body:
-        done = 1 if body.get("done") else 0
-        await db.execute("UPDATE todos SET done=? WHERE id=?", done, tid)
-        if done:
-            _todos.pop(tid, None)
-        else:
-            row = dict(await db.fetchrow("SELECT id, user_id, text, due_at, r1d, r1h FROM todos WHERE id=?", tid))
-            _todos[tid] = row
-    if "text" in body or "due" in body:
-        text = " ".join(str(body.get("text") if "text" in body else r["text"]).split())[:500]
-        if len(text) < 2:
-            raise ApiError("Nima qilmoqchi ekaningizni yozing.")
-        due = _parse_due(body["due"]) if "due" in body else datetime.strptime(r["due_at"], TODO_FMT)
-        r1d, r1h = _todo_flags(due, now_local().replace(tzinfo=None)) if "due" in body else (r["r1d"], r["r1h"])
-        await db.execute("UPDATE todos SET text=?, due_at=?, r1d=?, r1h=? WHERE id=?", text, due.strftime(TODO_FMT), r1d, r1h, tid)
-        if tid in _todos:
-            _todos[tid].update({"text": text, "due_at": due.strftime(TODO_FMT), "r1d": r1d, "r1h": r1h})
+    nxt = None
+    if "done" in body and set(body) <= {"done"}:
+        nxt = await _todo_set_status(uid, r, "done" if body.get("done") else "todo")
+        return web.json_response({"ok": True, "next": nxt})
+    if set(body) <= {"status"}:
+        st = body.get("status") if body.get("status") in TODO_STATUS else "todo"
+        nxt = await _todo_set_status(uid, r, st)
+        return web.json_response({"ok": True, "next": nxt})
+    if set(body) <= {"top"}:
+        if body.get("top"):
+            n = await db.fetchrow("SELECT COUNT(*) AS n FROM todos WHERE user_id=? AND top=? AND done=0 AND id != ?", uid, today(), tid)
+            if n and n["n"] >= TODO_TOP_MAX:
+                raise ApiError(f"Kuniga eng ko‘pi {TODO_TOP_MAX} ta asosiy ish — avval bittasini olib tashlang.")
+        await db.execute("UPDATE todos SET top=? WHERE id=?", today() if body.get("top") else None, tid)
+        return web.json_response({"ok": True})
+    if set(body) <= {"check"}:
+        cl = _cl(r.get("checklist"))
+        try:
+            i = int(body.get("check"))
+        except (TypeError, ValueError):
+            i = -1
+        if not 0 <= i < len(cl):
+            raise ApiError("Qadam topilmadi.", 404)
+        cl[i]["d"] = not cl[i]["d"]
+        await db.execute("UPDATE todos SET checklist=? WHERE id=?", json.dumps(cl, ensure_ascii=False), tid)
+        return web.json_response({"ok": True, "checklist": cl})
+    f = _todo_fields(body, r)
+    if "due_at" in f and f["due_at"] != r["due_at"]:
+        dt = _due_dt(f["due_at"])
+        f["r1d"], f["r1h"] = _todo_flags(dt, now_local().replace(tzinfo=None)) if dt else (1, 1)
+        if len(f["due_at"]) == 10:
+            f["r1h"] = 1
+    st = f.get("status", r.get("status") or ("done" if r["done"] else "todo"))
+    if "status" in f:
+        f["done"] = int(st == "done")
+        f["done_at"] = (r.get("done_at") or now_local().strftime(TODO_FMT)) if st == "done" else None
+    if st != "wait" and "status" in f:
+        f["waiting"] = None
+    cols = list(f)
+    await db.execute(f"UPDATE todos SET {', '.join(c + '=?' for c in cols)} WHERE id=?", *[f[c] for c in cols], tid)
+    new = dict(await db.fetchrow("SELECT * FROM todos WHERE id=?", tid))
+    _todo_mem(new)
+    if st == "done" and not r["done"]:
+        nxt = await _todo_repeat(uid, new)
+    return web.json_response({"ok": True, "next": nxt})
+
+
+async def api_todos_focus(request: web.Request):
+    uid = await _todo_access(request)
+    body = await request.json()
+    try:
+        m = int(body.get("minutes") or 0)
+    except (TypeError, ValueError):
+        m = 0
+    if not 1 <= m <= 600:
+        raise ApiError("Necha daqiqa ishlaganingizni yozing (1–600).")
+    tid = body.get("todo_id") or body.get("task_id")
+    if tid and not await db.fetchrow("SELECT id FROM todos WHERE id=? AND user_id=?", _int(tid), uid):
+        tid = None
+    await db.execute("INSERT INTO todo_focus(user_id, day, minutes, todo_id, created_at) VALUES(?, ?, ?, ?, ?)", uid, today(), m,
+                     _int(tid) if tid else None, now_local().strftime(TODO_FMT))
+    return web.json_response({"ok": True})
+
+
+async def api_todos_note(request: web.Request):
+    uid = await _todo_access(request)
+    body = await request.json()
+    f = {k: str(body.get(k) or "").strip()[:2000] or None for k in ("done", "learned", "plan")}
+    await db.execute("INSERT INTO todo_notes(user_id, day, done, learned, plan) VALUES(?, ?, ?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET "
+                     "done=excluded.done, learned=excluded.learned, plan=excluded.plan", uid, today(), f["done"], f["learned"], f["plan"])
+    return web.json_response({"ok": True})
+
+
+async def api_todos_review(request: web.Request):
+    uid = await _todo_access(request)
+    body = await request.json()
+    t = now_local().date()
+    ws = t - timedelta(days=t.weekday())
+    wk = f"{ws.isocalendar()[0]}-W{ws.isocalendar()[1]:02d}"
+    f = {k: str(body.get(k) or "").strip()[:2000] or None for k in ("wins", "issues", "next")}
+    await db.execute("INSERT INTO todo_review(user_id, week, wins, issues, nxt) VALUES(?, ?, ?, ?, ?) ON CONFLICT(user_id, week) DO UPDATE SET "
+                     "wins=excluded.wins, issues=excluded.issues, nxt=excluded.nxt", uid, wk, f["wins"], f["issues"], f["next"])
     return web.json_response({"ok": True})
 
 
@@ -9219,8 +9815,8 @@ def todo_keyboard(tid: int, done: bool = False) -> InlineKeyboardMarkup:
         text="✅ Bajarildi" if done else "☑️ Bajarildi deb belgilash", callback_data=f"td:{tid}")]])
 
 
-def _todo_when(due: datetime) -> str:
-    return f"{_uz_day(due.date())}, soat {due.strftime('%H:%M')}"
+def _todo_when(due: datetime, with_time: bool = True) -> str:
+    return f"{_uz_day(due.date())}, soat {due.strftime('%H:%M')}" if with_time else _uz_day(due.date())
 
 
 async def todo_tick(bot: Bot, now: datetime):
@@ -9229,9 +9825,8 @@ async def todo_tick(bot: Bot, now: datetime):
         return
     now = now.replace(tzinfo=None)
     for t in list(_todos.values()):
-        try:
-            due = datetime.strptime(t["due_at"], TODO_FMT)
-        except ValueError:
+        due = _due_dt(t["due_at"])
+        if not due:
             continue
         left = due - now
         kind = None
@@ -9245,7 +9840,7 @@ async def todo_tick(bot: Bot, now: datetime):
             text = f"⏰ <b>1 soat qoldi</b> — soat {due.strftime('%H:%M')}\n\n📝 {esc(t['text'])}"
             t["r1d"] = 1
         else:
-            text = f"📅 <b>Eslatma: 1 kun qoldi</b>\n\n📝 {esc(t['text'])}\n\n🗓 {_todo_when(due)}"
+            text = f"📅 <b>Eslatma: 1 kun qoldi</b>\n\n📝 {esc(t['text'])}\n\n🗓 {_todo_when(due, len(t['due_at']) > 10)}"
         t[kind] = 1
         await db.execute(f"UPDATE todos SET {kind}=1{', r1d=1' if kind == 'r1h' else ''} WHERE id=?", t["id"])
         try:
@@ -9263,7 +9858,8 @@ async def cb_todo_done(call: CallbackQuery):
         if not r:
             await call.answer("Reja topilmadi.", show_alert=True)
             return
-        await db.execute("UPDATE todos SET done=1 WHERE id=?", tid)
+        full = dict(await db.fetchrow("SELECT * FROM todos WHERE id=?", tid))
+        await _todo_set_status(call.from_user.id, full, "done")
         _todos.pop(tid, None)
         await call.answer("Bajarildi! 👍")
         try:
@@ -9653,6 +10249,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/grades", api_grades_get)
     app.router.add_post("/api/grades", api_grades_save)
     app.router.add_get("/api/school", api_school)
+    app.router.add_get("/api/school/task", api_school_task)
     app.router.add_get("/api/dynamics", api_dynamics)
     app.router.add_get("/api/attendance", api_attendance_get)
     app.router.add_get("/api/attendance/stats", api_attendance_stats)
@@ -9696,6 +10293,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/recbooks/recommend", api_recbooks_recommend)
     app.router.add_get("/api/reader", api_reader)
     app.router.add_get("/api/recbooks/{rec_id}/comments", api_rec_comments)
+    app.router.add_get("/api/recbooks/{rec_id}/people", api_rec_people)
+    app.router.add_post("/api/recbooks/{rec_id}/rate", api_rec_rate)
     app.router.add_post("/api/recbooks/{rec_id}/comments", api_rec_comments)
     app.router.add_post("/api/books/{book_id}/notes", api_book_notes)
     app.router.add_post("/api/books/{book_id}/reached", api_book_reached)
@@ -9721,6 +10320,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/my/name", api_my_name)
     app.router.add_get("/api/signals", api_signals)
     app.router.add_post("/api/todos", api_todos_create)
+    app.router.add_post("/api/todos/focus", api_todos_focus)
+    app.router.add_post("/api/todos/note", api_todos_note)
+    app.router.add_post("/api/todos/review", api_todos_review)
     app.router.add_post("/api/todos/{todo_id}", api_todos_update)
     app.router.add_get("/api/coordinators/candidates", api_coord_candidates)
     app.router.add_post("/api/coordinators", api_coord_set)
@@ -9743,6 +10345,10 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await load_viewers()
     await load_todos()
     await load_holidays()
+    try:
+        await seed_quizzes()
+    except Exception:
+        logging.exception("Tayyor testlarni qo'shib bo'lmadi")
     asyncio.create_task(scheduler_loop(bot))
     if BASE_URL:
         await bot.set_webhook(f"{BASE_URL}/webhook", secret_token=WEBHOOK_SECRET,

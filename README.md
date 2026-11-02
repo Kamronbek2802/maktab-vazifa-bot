@@ -948,3 +948,26 @@ Buning uchun bot guruhda **admin** bo‘lishi va **«Mavzularni boshqarish»** h
   2) bosh koordinator bir bosishda bazadagi yozuvlarni to‘g‘ri shaklga keltiradi (kitoblar va mualliflar alohida; boshqa kitob bo‘lsa belgini olib tashlaydi). Shu kitob testlari nomi ham to‘g‘rilanadi;
   3) to‘g‘rilangan shakl eslab qolinadi (`book_alias`) — keyin ota-ona shu xato bilan yozsa, bot o‘zi to‘g‘rilab saqlaydi.
 - **Yoqildi (matnlar tasdiqlangan):** «👋 turtki» xabari (1-bot va 2-bot, `NUDGE_ON = True`) va test sertifikatini botdan yuborish (`QUIZ_CERT_SEND = True`).
+
+## Yangilanish: musobaqa vazifalar bo‘yicha, Rejalarim, tayyor testlar, tavsiya baholari
+
+**Yangi fayl:** `quiz_seed.json` — `bot.py` yonida turishi kerak (GitHub’ga shu nom bilan yuklang).
+
+- **🏁 Musobaqa — ikki tur** (startni faqat bosh koordinator beradi): «📚 Kitobxonlik (bet)» — avvalgidek; «✅ Vazifalar» — bosh koordinator kiritilgan kunlik vazifalardan istalganlarini tanlaydi. Har bola: bajargan ÷ (ish kunlari × tanlangan vazifalar), yubormagan kun — 0, dam olish kunlari hisobga kirmaydi. Maqsad — foiz (30–100%). Sinf natijasi — o‘quvchilar foizining o‘rtachasi (sinf kattaligi farq qilmaydi), maqsadga yetganlar alohida.
+- **📝 Rejalarim** (koordinator va bosh koordinator) — 2-botdagi «Ish» kabi: Eyzenxauer matritsasi (4 chorak), holatlar (Rejada → Jarayonda → Kutilmoqda → Bajarildi), loyihalar, qadamlar (checklist), takrorlanish, «bugungi 3 ta asosiy ish», doska, qidiruv, ⏱ fokus taymeri, 📓 ish kundaligi va haftalik sharh, 📊 tahlil (rejalashtirish aniqligi). Eslatmalar avvalgidek: soat qo‘yilsa — 1 kun va 1 soat oldin, faqat sana — 1 kun oldin. Eski rejalar saqlanadi.
+- **🧩 39 ta tayyor kitob testi** (har biri 20 savol, 8 xil savol turi) — loyihadagi konspektlar asosida tuzilgan va qayta tekshirilgan. Bot ishga tushganda bir marta qo‘shiladi; shu kitobga test bo‘lsa yoki bosh koordinator tayyor testni o‘chirsa — qayta qo‘shilmaydi. Yosh chegarasi konspektdagi tavsiyaga ko‘ra (10+ dan 16+ gacha).
+- **⭐ Vazifalar bo‘yicha** — har vazifa alohida bo‘lim: bosilsa — bajarilish %, o‘tgan davr bilan farq, kunlar va hafta kunlari dinamikasi, sinflar kesimi, yetakchilar, o‘quvchilar ro‘yxati (har kuni bajarganlar / bajarmaganlar filtri). Ota-onaga — yetakchilar va o‘z farzandi.
+- **📚 Tavsiya kitoblar** — har kitobda: kim o‘qiyapti / o‘qimoqchi / tugatgan (bosilsa — ismlar ro‘yxati, hamma ko‘radi), fikrlar soni, ⭐ 5 yulduzli baho (bir kishi — bitta baho, o‘zgartirsa bo‘ladi), «⭐ Baho» bo‘yicha saralash. Xato yozilgan nomlar ham shu kitobga sanaladi.
+- **✏️ Kitob nomlarini tartiblash** endi ota-onalar tavsiyasidagi (jamoa) nomlarni ham tuzatadi; bir xil bo‘lib qolgan tavsiyalar ovozlari, fikrlari va baholari bilan birlashadi. Kitob bo‘limida ham kartochka (faqat bosh koordinator).
+- Sinf bo‘limi: «Bu haftaning inshosi» Kun hikmati ostida; «Bugun» va «Reytinglar» — alohida kartochkalar. Maktab bo‘limi: «Sizning holatingiz», «Sinflar o‘rni», «Sinflar reytingi», «Maktab a’lochilari», «Asosiy ko‘rsatkichlar» — alohida bo‘limlar. «Eng ko‘p kitob tugatganlar»da sanalar chetga chiqmaydi.
+- Jadvallar: `rec_ratings`, `todo_focus`, `todo_notes`, `todo_review`; `todos` va `contests`ga yangi ustunlar (avtomatik).
+
+## 2-bot: 🛒 Sotib olmoqchi bo‘lgan kitoblar
+
+«Kitob» bo‘limida yangi «🛒 Sotib olish» ro‘yxati — oilaning umumiy ro‘yxati (ikkalangiz ham qo‘shasiz, Menejer ko‘radi):
+- har kitob: nomi, muallif, taxminiy narx, muhimligi (🔴 albatta / 🟡 kerak / ⚪ keyinroq), kim uchun (oila yoki a’zo), qayerdan olish mumkin, izoh; ro‘yxat bilan bir yo‘la kiritish («Nomi — Muallif — 45 000 so‘m»);
+- yuqorida: nechta kitob, jami taxminiy summa, «albatta kerak»lar summasi, shu oy olinganlar va to‘langan pul; «📋 Ro‘yxatni nusxalash» — do‘konga borishda yoki Telegramga joylash uchun;
+- oila kutubxonasida bor kitob qo‘shilsa — ogohlantiradi (ro‘yxatdagisi ham belgilanadi); Ustoz tavsiyasidagi kitob belgisi, kim o‘qigani ko‘rinadi;
+- «Ustoz tavsiyasidan — uyda yo‘q» takliflari va Ustoz tavsiyasi ro‘yxatida uyda yo‘q kitoblar yonida 🛒 tugmasi;
+- «✅ Sotib oldim» — bir bosishda: oila kutubxonasiga (javoni bilan), xarajatlarga («📚 Kitoblar», Zarur/Ehtiyoj/Xohish, naqd/karta — byudjet ogohlantirishlari bilan) va «O‘qimoqchi» ro‘yxatingizga; «↩» bilan bekor qilinsa — kutubxona va xarajat yozuvi ham qaytadi;
+- o‘chirilgani «O‘zgarishlar tarixi»dan tiklanadi; zaxira Excelda alohida varaq. Jadval: `book_buy` (avtomatik yaratiladi).

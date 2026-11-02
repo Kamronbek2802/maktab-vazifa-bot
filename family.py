@@ -116,6 +116,9 @@ CREATE TABLE IF NOT EXISTS recipe_log (id {pk}, recipe_id INTEGER NOT NULL, day 
 CREATE TABLE IF NOT EXISTS meal_plan (day TEXT NOT NULL, slot TEXT NOT NULL, recipe_id INTEGER NOT NULL, note TEXT, by_id BIGINT, PRIMARY KEY (day, slot));
 CREATE TABLE IF NOT EXISTS library (id {pk}, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, note TEXT, place TEXT,
   pos INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS book_buy (id {pk}, title TEXT NOT NULL, author TEXT, price BIGINT, for_id BIGINT, prio INTEGER NOT NULL DEFAULT 2,
+  shop TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'want', created_by BIGINT, created_at TEXT, bought_by BIGINT, bought_at TEXT,
+  paid BIGINT, expense_id INTEGER, lib_id INTEGER);
 """
 
 
@@ -2527,6 +2530,192 @@ async def f_library_save(request, body):
     return {"ok": True, "added": added, "skipped": skipped}
 
 
+# ---------------------------- 🛒 Sotib olmoqchi bo'lgan kitoblar ----------------------------
+# Oilaning umumiy ro'yxati: narx (taxminiy), kim uchun, muhimligi, qayerdan. «Sotib oldim» — oila kutubxonasiga,
+# xarajatlarga («Kitoblar» sohasi) va xohlasa «O'qimoqchi» ro'yxatiga bir bosishda o'tadi.
+BUY_PRIO = {1: "Albatta kerak", 2: "Kerak", 3: "Keyinroq"}
+
+
+def _buy_price(v):
+    if v in (None, ""):
+        return None
+    try:
+        n = int(re.sub(r"[^\d]", "", str(v)) or 0)
+    except ValueError:
+        n = 0
+    if not 0 < n <= 100_000_000:
+        raise FamError("Narxni so‘mda yozing.")
+    return n
+
+
+def _buy_line(line: str):
+    """«Nomi — Muallif — 45 000 so‘m» → (nom, muallif, narx). Raqamli boshlanish, «(320 bet)» olib tashlanadi."""
+    price = None
+    m = re.search(r"[\s,;—–-]*(\d[\d\s]{2,})\s*(?:so[‘'’`ʻ]?m|sum|сўм|сум)\.?\s*$", line, re.I)
+    if m:
+        price = int(re.sub(r"\D", "", m.group(1)))
+        line = line[:m.start()]
+    p_ = _lib_parse(line)
+    if not p_:
+        return None
+    return p_[0], p_[1], price
+
+
+async def _buy_flags(rows) -> dict:
+    """Har bir kitob: uyda bormi (oila kutubxonasi), Ustoz tavsiyasidami, kim o'qigan/o'qiyapti."""
+    lib = await db.fetch("SELECT id, list, title, author, place FROM library")
+    books = await db.fetch("SELECT user_id, title, author, status FROM books")
+    out = {}
+    for r in rows:
+        home = next((x for x in lib if x["list"] == "home" and book_sim(r["title"], x["title"], r["author"], x["author"]) >= 0.86), None)
+        ust = any(x["list"] == "ustoz" and book_sim(r["title"], x["title"], r["author"], x["author"]) >= 0.86 for x in lib)
+        who = {}
+        for b in books:
+            if book_sim(r["title"], b["title"], r["author"], b["author"]) >= 0.86:
+                who[str(b["user_id"])] = b["status"]
+        out[r["id"]] = {"home": bool(home), "home_place": (home["place"] or "") if home else "", "ustoz": ust, "who": who}
+    return out
+
+
+@api
+async def f_bookbuy(request, body):
+    uid = request["uid"]
+    rows = await db.fetch("SELECT * FROM book_buy WHERE status='want' ORDER BY prio, id DESC")
+    bought = await db.fetch("SELECT * FROM book_buy WHERE status='bought' ORDER BY bought_at DESC, id DESC LIMIT 60")
+    fl = await _buy_flags(list(rows))
+    item = lambda r, f=None: {"id": r["id"], "title": r["title"], "author": r["author"] or "", "price": r["price"], "for_id": r["for_id"],
+                              "prio": r["prio"] or 2, "shop": r["shop"] or "", "note": r["note"] or "", "by": r["created_by"],
+                              "created": (r["created_at"] or "")[:10], "bought_at": (r["bought_at"] or "")[:10] or None, "bought_by": r["bought_by"],
+                              "paid": r["paid"], "lib_id": r["lib_id"], "expense_id": r["expense_id"], **(f or {})}
+    items = [item(r, fl.get(r["id"])) for r in rows]
+    # Ustoz tavsiyasidan: uyda yo'q, ro'yxatda yo'q, hech kim o'qimagan — sotib olishga taklif
+    lib = await db.fetch("SELECT * FROM library ORDER BY pos, id")
+    home = [x for x in lib if x["list"] == "home"]
+    done_t = [b for b in await db.fetch("SELECT title, author FROM books WHERE status IN ('done', 'reading')")]
+    sug = []
+    for u in (x for x in lib if x["list"] == "ustoz"):
+        if any(book_sim(u["title"], h["title"], u["author"], h["author"]) >= 0.86 for h in home):
+            continue
+        if any(book_sim(u["title"], r["title"], u["author"], r["author"]) >= 0.86 for r in list(rows) + list(bought)):
+            continue
+        if any(book_sim(u["title"], b["title"], u["author"], b["author"]) >= 0.86 for b in done_t):
+            continue
+        sug.append({"lib_id": u["id"], "title": u["title"], "author": u["author"] or "", "pages": u["pages"]})
+        if len(sug) >= 8:
+            break
+    month = d_iso(today().replace(day=1))
+    spent_m = sum(r["paid"] or 0 for r in bought if (r["bought_at"] or "") >= month)
+    return {"items": items, "bought": [item(r) for r in bought], "prio": BUY_PRIO, "suggest": sug, "can_edit": uid in ALL_IDS,
+            "stats": {"count": len(items), "sum": sum(x["price"] or 0 for x in items), "no_price": sum(1 for x in items if not x["price"]),
+                      "must": sum(1 for x in items if x["prio"] == 1), "must_sum": sum(x["price"] or 0 for x in items if x["prio"] == 1),
+                      "at_home": sum(1 for x in items if x["home"]), "bought_month": sum(1 for r in bought if (r["bought_at"] or "") >= month),
+                      "spent_month": spent_m}}
+
+
+@api
+async def f_bookbuy_save(request, body):
+    """{title, author, price, for_id, prio, shop, note, force} | {text} ro'yxat bilan | {from_lib: id} |
+    {id, edit...} | {id, delete} | {id, buy: true, paid, to_home, to_expense, method, category, want} | {id, unbuy: true}"""
+    uid = request["uid"]
+    if uid not in ALL_IDS:
+        raise FamError("Faqat oila a’zolari.", 403)
+    now_s = now().strftime("%Y-%m-%d %H:%M")
+    want_rows = list(await db.fetch("SELECT id, title, author FROM book_buy WHERE status='want'"))
+
+    def fields():
+        title = " ".join(str(body.get("title") or "").split())[:150]
+        if len(title) < 2:
+            raise FamError("Kitob nomini yozing.")
+        fid = body.get("for_id")
+        fid = int(fid) if str(fid or "").lstrip("-").isdigit() and int(fid) in FAMILY_IDS else None
+        prio = int(body.get("prio")) if str(body.get("prio")) in ("1", "2", "3") else 2
+        return (title, " ".join(str(body.get("author") or "").split())[:100] or None, _buy_price(body.get("price")), fid, prio,
+                " ".join(str(body.get("shop") or "").split())[:80] or None, str(body.get("note") or "").strip()[:300] or None)
+
+    async def dup_check(title, author, exclude=None):
+        if body.get("force"):
+            return
+        for r in want_rows:
+            if r["id"] != exclude and book_sim(title, r["title"], author, r["author"]) >= 0.86:
+                raise FamError(f"«{r['title']}» sotib olish ro‘yxatida bor.", 409, {"dupes": [{"id": r["id"], "title": r["title"]}]})
+        for h in await db.fetch("SELECT title, author, place FROM library WHERE list='home'"):
+            if book_sim(title, h["title"], author, h["author"]) >= 0.86:
+                raise FamError(f"«{h['title']}» oila kutubxonasida bor{' (📍 ' + h['place'] + ')' if h['place'] else ''}.", 409, {"home": True})
+
+    if body.get("id"):
+        r = await db.fetchrow("SELECT * FROM book_buy WHERE id=?", int(body["id"]))
+        if not r:
+            raise FamError("Kitob topilmadi.", 404)
+        if body.get("delete"):
+            await audit(uid, "delete", "bookbuy", r["id"], r["title"], {"row": r})
+            await db.execute("DELETE FROM book_buy WHERE id=?", r["id"])
+            return {"ok": True}
+        if body.get("buy"):
+            if r["status"] == "bought":
+                raise FamError("Bu kitob allaqachon sotib olingan.")
+            paid = _buy_price(body.get("paid")) if body.get("paid") not in (None, "") else r["price"]
+            lib_id = exp_id = None
+            if body.get("to_home", True):
+                ex = next((h for h in await db.fetch("SELECT id, title, author FROM library WHERE list='home'")
+                           if book_sim(r["title"], h["title"], r["author"], h["author"]) >= 0.86), None)
+                if not ex:
+                    pos = (await db.fetchrow("SELECT COALESCE(MAX(pos), 0) AS m FROM library WHERE list='home'"))["m"] or 0
+                    lib_id = await db.insert("INSERT INTO library(list, title, author, place, pos, created_by, created_at) VALUES('home', ?, ?, ?, ?, ?, ?) RETURNING id",
+                                             r["title"], r["author"], " ".join(str(body.get("place") or "").split())[:60] or None, pos + 1, uid, now_s)
+            if body.get("to_expense") and paid:
+                person = r["for_id"] if r["for_id"] in FAMILY_IDS else (uid if uid in FAMILY_IDS else None)
+                exp_id = await add_expense(uid, person, paid, f"Kitob: {r['title']}"[:120], body.get("category") or "ehtiyoj",
+                                           body.get("method") or "naqd", d_iso(today()), area="kitob")
+                await budget_alerts(request.app.get("fam_bot"), uid, body.get("category") or "ehtiyoj")
+            if body.get("want") and uid in FAMILY_IDS and not await book_dupes(uid, r["title"], r["author"]):
+                await db.execute("INSERT INTO books(user_id, title, author, current, start_page, status, created_at) VALUES(?, ?, ?, 0, 0, 'want', ?)",
+                                 uid, r["title"], r["author"], now_s)
+            await db.execute("UPDATE book_buy SET status='bought', bought_by=?, bought_at=?, paid=?, lib_id=?, expense_id=? WHERE id=?",
+                             uid, now_s, paid, lib_id, exp_id, r["id"])
+            return {"ok": True, "home": bool(lib_id), "expense": bool(exp_id)}
+        if body.get("unbuy"):
+            if r["lib_id"]:
+                await db.execute("DELETE FROM library WHERE id=? AND list='home'", r["lib_id"])
+            if r["expense_id"]:
+                await db.execute("DELETE FROM expenses WHERE id=?", r["expense_id"])
+            await db.execute("UPDATE book_buy SET status='want', bought_by=NULL, bought_at=NULL, paid=NULL, lib_id=NULL, expense_id=NULL WHERE id=?", r["id"])
+            return {"ok": True}
+        f = fields()
+        await dup_check(f[0], f[1], exclude=r["id"])
+        await db.execute("UPDATE book_buy SET title=?, author=?, price=?, for_id=?, prio=?, shop=?, note=? WHERE id=?", *f, r["id"])
+        await audit(uid, "edit", "bookbuy", r["id"], f[0], before=r, after=await db.fetchrow("SELECT * FROM book_buy WHERE id=?", r["id"]))
+        return {"ok": True}
+    if body.get("from_lib"):
+        x = await db.fetchrow("SELECT * FROM library WHERE id=?", int(body["from_lib"]))
+        if not x:
+            raise FamError("Kitob topilmadi.", 404)
+        body = {"title": x["title"], "author": x["author"], "prio": body.get("prio") or 2, "force": body.get("force")}
+    if body.get("text") is not None and body.get("title") is None:
+        added, skipped = 0, 0
+        for raw in str(body.get("text") or "").splitlines()[:300]:
+            p_ = _buy_line(raw)
+            if not p_:
+                continue
+            if any(book_sim(p_[0], r["title"], p_[1] or None, r["author"]) >= 0.86 for r in want_rows):
+                skipped += 1
+                continue
+            await db.insert("INSERT INTO book_buy(title, author, price, prio, status, created_by, created_at) VALUES(?, ?, ?, 2, 'want', ?, ?) RETURNING id",
+                            p_[0], p_[1] or None, p_[2], uid, now_s)
+            want_rows.append({"id": 0, "title": p_[0], "author": p_[1]})
+            added += 1
+        if not added and not skipped:
+            raise FamError("Kitoblarni yozing: har qatorda bitta.")
+        return {"ok": True, "added": added, "skipped": skipped}
+    f = fields()
+    await dup_check(f[0], f[1])
+    n = (await db.fetchrow("SELECT COUNT(*) AS n FROM book_buy WHERE status='want'"))["n"]
+    if n >= 500:
+        raise FamError("Ro‘yxatda 500 ta kitob — avval keraksizlarini o‘chiring.")
+    bid = await db.insert("INSERT INTO book_buy(title, author, price, for_id, prio, shop, note, status, created_by, created_at) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, 'want', ?, ?) RETURNING id", *f, uid, now_s)
+    return {"ok": True, "id": bid}
+
+
 async def fixed_stats(person, a: date, b: date) -> list:
     """Davr bo'yicha har bir o'zgarmas vazifa: bajarilgan, kerak (uzrli kunlarsiz), ziyoda, me'yor bajarilgan kunlar/haftalar."""
     out = []
@@ -3355,6 +3544,9 @@ async def build_backup(viewer) -> bytes:
          [(r["title"], r["page"], r["text"]) for r in await db.fetch("SELECT b.title, q.page, q.text FROM book_quotes q JOIN books b ON b.id = q.book_id ORDER BY q.id")]),
         ("Kutubxona", ["Ro‘yxat", "Kitob", "Muallif", "Bet", "Joyi", "Kiritdi"],
          [(LIB_LISTS.get(r["list"], r["list"]), r["title"], r["author"], r["pages"], r["place"], nm(r["created_by"])) for r in await db.fetch("SELECT * FROM library ORDER BY list, pos")]),
+        ("Sotib olinadigan kitoblar", ["Kitob", "Muallif", "Narx", "Muhimligi", "Kim uchun", "Qayerdan", "Holati", "Sotib olindi", "To‘landi"],
+         [(r["title"], r["author"], r["price"], BUY_PRIO.get(r["prio"], ""), nm(r["for_id"]) if r["for_id"] else "Oila", r["shop"],
+           "sotib olindi" if r["status"] == "bought" else "kerak", (r["bought_at"] or "")[:10], r["paid"]) for r in await db.fetch("SELECT * FROM book_buy ORDER BY status DESC, prio, id")]),
         ("Xarajatlar", ["Kun", "Summa", "Nima", "Soha", "Turi", "To‘lov", "Kim"],
          [(r["day"], r["amount"], r["title"], EXP_AREAS.get(r["area"] or "boshqa", ("", "Boshqa"))[1], EXP_CATS.get(r["category"]), EXP_METHODS.get(r["method"]), nm(r["user_id"]))
           for r in [dict(x) for x in await db.fetch("SELECT * FROM expenses ORDER BY day")] if vis(r)]),
@@ -5414,9 +5606,9 @@ async def f_contact_save(request, body):
 # ============================ 12-versiya ============================
 # ---------------------------- O'zgarishlar tarixi va tiklash ----------------------------
 AUDIT_ENT = {"task": "Vazifa", "expense": "Xarajat", "book": "Kitob", "goal": "Maqsad", "fdate": "Muhim sana", "contact": "Kontakt",
-             "work": "Ish", "library": "Kutubxona", "fast": "Ro‘za", "shop": "Xarid", "habit": "Odat", "recipe": "Retsept"}
+             "work": "Ish", "library": "Kutubxona", "fast": "Ro‘za", "shop": "Xarid", "habit": "Odat", "recipe": "Retsept", "bookbuy": "Sotib olinadigan kitob"}
 AUDIT_ICON = {"task": "✅", "expense": "💰", "book": "📚", "goal": "🎯", "fdate": "📅", "contact": "📇", "work": "💼", "library": "🏠", "fast": "🌙",
-              "shop": "🛒", "habit": "🔁", "recipe": "🍲"}
+              "shop": "🛒", "habit": "🔁", "recipe": "🍲", "bookbuy": "📚"}
 AUDIT_ACT = {"delete": "o‘chirildi", "edit": "o‘zgartirildi", "restore": "tiklandi"}
 AUDIT_DAYS = 30          # o'chirilganni shuncha kun ichida tiklash mumkin
 AUDIT_KEEP = 90          # tarix shuncha kun saqlanadi
@@ -5481,6 +5673,8 @@ async def _restore(entity, data: dict) -> int:
         return await db.insert(*_ins_sql("work_tasks", row))
     if entity == "library":
         return await db.insert(*_ins_sql("library", row))
+    if entity == "bookbuy":
+        return await db.insert(*_ins_sql("book_buy", row))
     if entity == "recipe":
         return await db.insert(*_ins_sql("recipes", row))
     if entity == "fast":
@@ -6517,14 +6711,14 @@ def add_routes(app: web.Application, bot):
     app.router.add_get("/oila", page)
     app.router.add_get("/oila-sw.js", sw_js)
     for path, fn in (("me", f_me), ("exptpl", f_exptpl), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
-                     ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library),
+                     ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library), ("bookbuy", f_bookbuy),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
                      ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
                      ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
-                     ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("exptpl", f_exptpl), ("nudge", f_nudge), ("library", f_library_save),
+                     ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("exptpl", f_exptpl), ("nudge", f_nudge), ("library", f_library_save), ("bookbuy", f_bookbuy_save),
                      ("reminders", f_reminders_save), ("qazo/mark", f_qazo_mark), ("fast", f_fast_save), ("fast/calc", f_fast_calc), ("hifz", f_hifz_save),
                      ("date", f_date_save), ("budget", f_budget_save), ("book/notes", f_book_notes_save), ("backup", f_backup),
                      ("notify", f_notify), ("prayer", f_prayer_save), ("qazo/done", f_qazo_done), ("work/task", f_work_save),
