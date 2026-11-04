@@ -1170,3 +1170,122 @@ Bosh koordinator bitta xabarni butun maktabga bir yo‘la yuboradi.
 - Ruxsat olgan koordinatorda «Vositalar» va «E’lonlar» sahifalarida «📢 Maktabga e’lon» chiqadi. U bosh koordinator kabi butun maktabga yoki tanlangan sinflarga e’lon yubora oladi.
 - Koordinator faqat o‘z e’lonlarini boshqaradi: bekor qilish, qayta yuborish, o‘chirish. Bosh koordinator hammasini boshqaradi.
 - Ruxsat berish va olib qo‘yish «O‘zgarishlar tarixi»ga yoziladi.
+
+## Yangilanish: 📝 Haftalik hisobot (Word) — bosh koordinator (1-bot)
+
+**Qayerda:** «Hisobot» bo‘limi → «📝 Haftalik».
+
+**Bo‘limlar** «MMIBDO‘ning haftalik hisoboti» namunasidagidek:
+- **Sarlavha qismi:** filial, MMIBDO‘, hisobot davri.
+- **1. Umumiy ko‘rsatkichlar:** jami o‘quvchilar, o‘rtacha davomat, yangi qabul qilinganlar va ketganlar (soni va ismlari).
+- **3. Tarbiya va maktab muhiti:** intizom; murojaatlar (jami, ta’lim, tarbiya, ovqat va xo‘jalikka oid); hal etilganlari; hal etilmaganlari va sababi.
+- **5. Qabul va ota-onalar bilan ishlash.**
+- **6. Haftaning 3 ta asosiy natijasi** va **hal etilishi zarur 3 ta muammo** (muammo + chora).
+- **7. Keyingi haftaning ustuvor vazifalari** (vazifa + kutilayotgan natija).
+- Bosh ofisdan zarur yordam, direktorning xulosasi, taqdim etilgan sana.
+
+**🤖 Botdan avtomatik**
+- Jami o‘quvchilar soni va haftalik davomat foizi maktab ma’lumotlaridan olinadi. Ikkalasini ham tahrirlash mumkin; «🤖» tugmasi bot qiymatini qayta qo‘yadi.
+- Ota-onalar murojaatlari soni va hal etilganlari ham taklif qilinadi.
+- **Haftaning asosiy natijalari** bo‘yicha bot takliflari tayyorlanadi: davomat, vazifalar bajarilishi va o‘tgan haftaga nisbatan o‘zgarishi, eng faol sinflar, o‘qilgan betlar va tugatilgan kitoblar, yakunlangan musobaqalar, javob berilgan murojaatlar.
+- **Hal etilishi zarur muammolar** bo‘yicha takliflar choralari bilan birga keladi: sababsiz dars qoldirish, pasaygan yoki past natijalar, vazifa yubormayotgan o‘quvchilar, javobsiz murojaatlar, botga ulanmagan ota-onalar.
+- Taklifni bossangiz, bo‘sh qatorga qo‘yiladi. Keyin uni o‘zgartirish mumkin.
+
+**Tahrirlash**
+- Hamma qismlarni tahrirlash mumkin. Sarlavha qatorlari va bo‘lim nomlari ham «Sarlavha va bo‘lim nomlari» ichida o‘zgartiriladi.
+- Filial, MMIBDO‘ va sarlavhalar keyingi haftaga o‘zi o‘tadi.
+- Murojaat turlarining yig‘indisi jami bilan mos kelmasa, ogohlantirish chiqadi.
+
+**💾 Saqlash va 📄 Word**
+- «💾 Saqlash» tugmasi hisobotni saqlaydi. Har hafta alohida saqlanadi; eski hisobotlarni «🗂 Saqlangan hisobotlar»dan ochish mumkin.
+- «📄 Word» tugmasi avval saqlaydi, keyin namuna shaklidagi Word (.docx) faylni bot chatiga yuboradi. Shriftlar, jadval va ro‘yxatlar namunadagidek qoladi; faylda faqat siz kiritgan ma’lumotlar bo‘ladi.
+- **Hujjat nomi** tahrirlanadi — Word fayl shu nom bilan keladi.
+- Kuzatuvchi hisobotni ko‘radi va Word yuklab oladi, lekin o‘zgartira olmaydi.
+
+**Texnik**
+- `requirements.txt`ga `python-docx` qo‘shildi. Render uni avtomatik o‘rnatadi.
+- Yangi jadval: `weekly_reports`.
+
+## Yangilanish: koordinatorlar reytingi — 16 mezon, topshiriqlarni tasdiqlash, ikki rol (1-bot)
+
+### 👔 Koordinatorlar reytingi — 16 mezon, jami 100 ball
+
+| № | Mezon | Ball |
+|---|---|---|
+| 1 | Bosh koordinator topshiriqlarini bajarish | 5 |
+| 2 | Topshiriqlarni vaqtida bajarish | 5 |
+| 3 | O‘quvchilar kunlik vazifani topshirishi | 15 |
+| 4 | O‘quvchilar kitob o‘qishi (kuniga 10 bet) | 10 |
+| 5 | Qolgan kunlik vazifalar to‘liq bajarilishi | 5 |
+| 6 | Insho baholarini qo‘yish | 5 |
+| 7 | Insho baholarini vaqtida qo‘yish (hafta tugagach 2 kun ichida) | 5 |
+| 8 | Xulq baholarini qo‘yish | 5 |
+| 9 | Xulq baholarini vaqtida qo‘yish (hafta tugagach 2 kun ichida) | 5 |
+| 10 | Davomatni to‘liq kiritish | 5 |
+| 11 | Davomatni vaqtida kiritish (09:30 gacha) | 5 |
+| 12 | Sinf maktab o‘rtachasidan yuqori | 5 |
+| 13 | O‘zi kunlik kitob o‘qishi | 10 |
+| 14 | Kechikkan o‘quvchi yo‘qligi | 5 |
+| 15 | Musobaqada maktab o‘rtachasidan yuqori | 5 |
+| 16 | Musobaqadagi o‘rni (1-o‘rin 5, 2-o‘rin 4, 3-o‘rin 3, qatnashgan 1) | 5 |
+
+**Ball qanday hisoblanadi**
+- To‘liq bajarilsa — to‘liq ball. Kam bajarilsa — ulushiga qarab kamroq.
+- Kechikish bo‘lsa, ball kechikish miqdoriga qarab kamayadi:
+  - topshiriq: 72 soatda 0 ga tushadi;
+  - insho va xulq bahosi: muddatdan keyin 7 kunda 0 ga tushadi;
+  - davomat: 09:30 dan keyin 120 daqiqada 0 ga tushadi.
+- Topshiriq faqat bosh koordinator tasdiqlagach ball oladi. «Vaqtida» koordinator javob yuborgan vaqtdan hisoblanadi.
+- Bir necha sinfi bor koordinatorda sinf mezonlari sinflar bo‘yicha o‘rtacha olinadi (har sinf teng). Musobaqa ballari ham o‘rtacha olinadi, shuning uchun ko‘p sinfli koordinator ustun bo‘lib qolmaydi.
+- Davrda qo‘llanmagan mezon hisobga kirmaydi va umumiy ball 100 ga keltiriladi. Masalan: musobaqa bo‘lmagan, 0-sinfda insho yo‘q.
+- Bugungi kun tugamaguncha hisobga kirmaydi (davomat 09:30 dan, kunlik vazifalar topshirish muddatidan keyin kiradi).
+
+**⚙️ Ball tizimi** — faqat bosh koordinator o‘zgartiradi.
+- Har mezon bali va musobaqa o‘rinlari ballarini o‘zgartirish mumkin.
+- Qoidalar ham sozlanadi: davomat muddati, baho muddati, kechikish chegaralari, o‘quvchilar kitob me’yori.
+- «Sukut bo‘yicha» tugmasi boshlang‘ich qiymatlarga qaytaradi.
+- O‘zgarish «O‘zgarishlar tarixi»ga yoziladi. Koordinatorlar ball tizimini faqat ko‘radi.
+
+**🕒 Kechikishlar cheklisti** — 14-mezon uchun, faqat bosh koordinator to‘ldiradi.
+- Har kuni har sinf uchun «✅ Yo‘q / ⏰ Bor» belgilanadi.
+- «Qolganlarida — yo‘q» tugmasi qolgan sinflarni bir bosishda belgilaydi.
+- Belgilanmagan kun reytingga ta’sir qilmaydi.
+
+**Ko‘rinishi:** har koordinator kartochkasida 16 mezon bo‘yicha ball, ulush va izoh bor. Koordinator o‘z kartochkasida eng ko‘p ball yo‘qotgan mezonini va maslahatni ko‘radi. Excel hisobotida har mezon alohida ustunda.
+
+### 📌 Topshiriqlar: javob va tasdiq
+- Koordinator topshiriqqa javob yozib yuboradi («✅ Bajardim / javob berish»). Ba’zi topshiriqlar shunchaki javob yozish bilan bajariladi.
+- Bosh koordinator javobni:
+  - ✅ tasdiqlaydi;
+  - ↩️ sababini yozib qaytaradi — koordinator tuzatib, qayta yuboradi;
+  - kerak bo‘lsa, «bajardi» deb o‘zi belgilaydi (sanasi bilan) yoki bajarilmagan deb qaytaradi.
+- Bosh koordinator topshiriqni keyin ham tahrirlaydi: matn, muddat, kimlarga berilgani. Har topshiriqda kim bajargani, javobi va holati ko‘rinadi.
+
+### 👤 Bir vaqtda bosh koordinator va koordinator bo‘lganda
+- «Koordinator» rejimida koordinator ko‘rinishi chiqadi. Topshiriqlar va majlislarda bosh koordinator vakolatlari yo‘q, o‘zingizga berilgan topshiriqni bajarib javob yuborasiz.
+- Ehson, kitob sotib olish va haftalik kitoblar shu rejimda faqat o‘z sinfingiz bo‘yicha ochiladi.
+- Koordinatorlarning tug‘ilgan kunlari faqat «Bosh koordinator» rejimida ko‘rinadi.
+
+### Boshqa o‘zgarishlar
+- **👩‍🏫 Ustozlar nima o‘qiyapti** («Kitob» bo‘limi):
+  - ota-ona va o‘quvchilar bosh koordinator va koordinatorlarning qaysi kitobni qanchadan o‘qiyotganini ko‘radi — joriy kitoblar, bet va foiz, bugun va shu oy necha bet o‘qilgani, tugatilgan kitoblar;
+  - bosh koordinatorda ham «Mening kitoblarim» bor.
+- **💬 Murojaatlar:** bosh koordinatorda «🌐 Umumiy — hamma sinflar» rejimi qo‘shildi. Sinf kesimidan tashqari barcha taklif, shikoyat va savollar ko‘rinadi, sinf, tur va holat bo‘yicha saralanadi.
+- **Kunlik vazifalar:** bosh koordinator o‘quvchining istalgan o‘tgan kunini o‘zgartira oladi. Koordinator — oxirgi 45 kunni.
+- **Insho va xulq baholari:**
+  - koordinator shu va o‘tgan hafta uchun qo‘yadi, oldingi haftalar 🔒 yopiq;
+  - bosh koordinator istalgan haftani qo‘yadi va o‘zgartiradi;
+  - har bahoning birinchi qo‘yilgan vaqti saqlanadi («vaqtida» mezoni uchun).
+- **📚 Kitob sotib olish:**
+  - «Hamma sinflarga ham qo‘shilsin» faqat bosh koordinatorda (o‘z rejimida);
+  - har sinfda bolalarga berilgan kitoblar soni ko‘rinadi;
+  - bosh koordinatorda yangi «📦 Sinflar bo‘yicha berilgan kitoblar» bo‘limi bor: har sinf (koordinatori bilan) — berilgan kitoblar soni, turlari, olgan bolalar, summa va qarz; «Kitoblar × sinflar» jadvali.
+- **Bot xabarlari:**
+  - topshiriq tasdiqlandi/qaytarildi (koordinatorga) va «tasdiqlash kutilmoqda» (bosh koordinatorga) — `COORD_MSG_ON` yoqilgach ishlaydi (matnlar tasdiqlanishi kerak);
+  - ungacha hammasi ilovada ko‘rinadi.
+
+**Texnik:**
+- Yangi jadval: `late_marks`.
+- `coord_task_users` jadvaliga yangi ustunlar: `approved_at`, `approved_by`, `review`, `rejected_at`.
+- `weekly_grades` jadvaliga yangi ustunlar: `insho_at`, `xulq_at`.
+- Avval «bajarildi» deb belgilangan topshiriqlar avtomatik tasdiqlangan hisoblanadi.
