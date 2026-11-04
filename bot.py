@@ -1593,6 +1593,10 @@ async def scheduler_loop(bot: Bot):
         except Exception:
             logging.exception("Reja eslatmasi xatosi")
         try:
+            await pending_tick(bot, now_local())
+        except Exception:
+            logging.exception("«Sizni kutmoqda» eslatmasi xatosi")
+        try:
             await coord_tick(bot, now_local())
         except Exception:
             logging.exception("Topshiriq/majlis eslatmasi xatosi")
@@ -2103,6 +2107,7 @@ async def api_me(request: web.Request):
         "viewer": is_viewer(user.id),
         "viewer_role": VIEWERS[user.id]["role"] if is_viewer(user.id) else "",
         "fb_admin": await feedback_unanswered("admin") if (is_director(user.id) or is_viewer(user.id)) else 0,
+        "pending": (await director_pending(counts_only=True)) if is_director(user.id) else None,
         # o'zi koordinator bo'lgan sinflar (direktor/kuzatuvchi bir vaqtda koordinator ham bo'lsa — rollarni ajratish uchun)
         "reader": is_director(user.id) or is_viewer(user.id) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
         "coord_groups": [r["group_id"] for r in await db.fetch(
@@ -3279,6 +3284,8 @@ async def send_attention(bot: Bot, today_d):
     lists = await attention_list(todo, today_d, acked=False)
     for gid in todo:
         items = lists.get(gid)
+        if items and DIGEST_ON and fam_mod(coords[gid]):        # umumiy ertalabki xulosada (oila botidan) boradi
+            items = None
         if items:
             try:
                 kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
@@ -3976,6 +3983,7 @@ async def api_books_add(request: web.Request):
 _BK_CYR = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюяўқғҳ",
                    ["a", "b", "v", "g", "d", "e", "yo", "j", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u", "f", "x", "ts", "ch", "sh",
                     "sh", "", "i", "", "e", "yu", "ya", "o", "q", "g", "h"]))
+_BK_CYR.update({"ö": "o", "ğ": "g", "ş": "sh", "ç": "ch"})        # yangi alifbo (2027): Ö, Ğ, Ş, Ç — hozirgi O‘, G‘, Sh, Ch bilan bir xil tanilsin
 
 
 def _bk_key(t) -> str:
@@ -9493,6 +9501,12 @@ async def class_rating(period: str = "month", rng=None) -> dict:
         if info:
             res[g]["info"][k] = info
 
+    def _avg_share(v, avg, high_good=True):
+        """Maktab o'rtachasiga nisbatan ulush (0..1): o'rtacha va undan yaxshi — 1; past bo'lsa — natijasiga qarab (v / o'rtacha)."""
+        if high_good:
+            return 1.0 if v >= avg or avg <= 0 else max(0.0, v / avg)
+        return 1.0 if v <= avg else (avg / v if v else 1.0)
+
     def places(vals, pl, avg_pts=None, high_good=True, key=None, unit="", fmt=lambda v: v):
         """O'rin ballari: pl[0..] — 1-, 2-, 3-o'rin; avg_pts — o'rtachadan yaxshi bo'lgan qolganlarga."""
         if not vals:
@@ -9502,9 +9516,8 @@ async def class_rating(period: str = "month", rng=None) -> dict:
         for g, v in vals.items():
             p = P[g]
             pts = pl[p - 1] if p <= len(pl) else 0
-            better = v > avg if high_good else v < avg
-            if p > len(pl) and avg_pts is not None and better:
-                pts = avg_pts
+            if p > len(pl) and avg_pts is not None:                    # o'rtachaga nisbatan ulush: o'rtacha va undan yaxshi — to'liq
+                pts = avg_pts * _avg_share(v, avg, high_good)
             put(g, key, pts, f"{fmt(v)}{unit} · {p}-o‘rin · maktab o‘rtachasi {fmt(round(avg, 1))}{unit}")
     # 1. kundalik vazifalar (+ o'rin) va 14. o'sish
     first = {r["group_id"]: r["d"] for r in await db.fetch(
@@ -9527,7 +9540,7 @@ async def class_rating(period: str = "month", rng=None) -> dict:
         P = _dense_places(cur)
         for g, v in cur.items():
             p = P[g]
-            b = C["daily_pl"][p - 1] if p <= 3 else (C["daily_pl"][3] if v > avg else 0)
+            b = C["daily_pl"][p - 1] if p <= 3 else round(C["daily_pl"][3] * _avg_share(v, avg), 2)
             res[g]["crit"]["daily"] = round(res[g]["crit"]["daily"] + b, 2)
             res[g]["info"]["daily"] += f" · {p}-o‘rin (+{b:g}) · maktab o‘rtachasi {round(avg)}%"
     ln = (end - start).days + 1
@@ -9567,7 +9580,7 @@ async def class_rating(period: str = "month", rng=None) -> dict:
             continue
         pl = [(C["c_pl"][r["place"] - 1] if r["place"] <= 3 else C["c_pl"][3]) if r["pct"] > 0 else 0 for _t, r, _a in cs]
         put(g, "c_pl", sum(pl) / len(pl), ", ".join(f"«{t_}»: {r['place']}-o‘rin" if r["pct"] > 0 else f"«{t_}»: qatnashmadi" for t_, r, _a in cs))
-        put(g, "c_avg", C["c_avg"] * sum(1 for _t, r, avg in cs if r["pct"] > avg) / len(cs),
+        put(g, "c_avg", C["c_avg"] * sum(_avg_share(r["pct"], avg) for _t, r, avg in cs) / len(cs),
             ", ".join(f"«{t_}»: {r['pct']}% (o‘rtacha {round(avg)}%)" for t_, r, avg in cs))
     # 5–6. insho va xulq — sinf o'rtacha bahosi
     gr = await db.fetch("SELECT g.child_id, g.insho, g.xulq, c.group_id FROM weekly_grades g JOIN children c ON c.id = g.child_id WHERE g.week BETWEEN ? AND ?",
@@ -9584,7 +9597,7 @@ async def class_rating(period: str = "month", rng=None) -> dict:
             pl = C[f"{it}_pl"]
             for g, v in av.items():
                 p = P[g]
-                pts = (pl[p - 1] if p <= 3 else 0) + (pl[3] if v > a_ else 0)
+                pts = (pl[p - 1] if p <= 3 else 0) + pl[3] * _avg_share(v, a_)
                 put(g, it, pts, f"o‘rtacha {round(v, 1)} ball · {p}-o‘rin · maktab o‘rtachasi {round(a_, 1)}")
     # 7–8. kechikish va davomat
     att_last = today_d if now.strftime("%H:%M") > (await rate_cfg())["rules"]["att_deadline"] else today_d - timedelta(days=1)
@@ -9606,7 +9619,7 @@ async def class_rating(period: str = "month", rng=None) -> dict:
         avg = sum(ar.values()) / len(ar)
         top = max(ar.values())
         for g, v in ar.items():
-            pts = C["att_pl"][0] if round(v, 4) == round(top, 4) else (C["att_pl"][1] if v > avg else 0)
+            pts = C["att_pl"][0] if round(v, 4) == round(top, 4) else C["att_pl"][1] * _avg_share(v, avg)
             put(g, "att", pts, f"{round(v, 1)}% · maktab o‘rtachasi {round(avg, 1)}%")
     # 9. shikoyatlar — 10 o'quvchiga nechta (kam — yaxshi)
     cm: dict = {}
@@ -9828,6 +9841,213 @@ async def api_class_bonus(request: web.Request):
     return web.json_response({"items": [{"id": r["id"], "group_id": r["group_id"], "title": titles.get(r["group_id"], "Sinf"), "day": r["day"],
                                          "points": float(r["points"]), "reason": r["reason"] or ""} for r in rows],
                               "groups": [{"id": g, "title": t} for g, t in sorted(titles.items(), key=lambda x: title_key(x[1]))], "can_edit": is_director(uid)})
+
+
+# ---------------------------- 📥 Bosh koordinatorni kutib turgan ishlar ----------------------------
+# Tasdiq kutayotgan topshiriqlar, olimpiadalar, bugungi kechikishlar cheklisti, javobsiz murojaatlar, yangi sinf so'rovlari.
+# Ilovada: bo'lim ustida raqam + Maktab sahifasida «📥 Sizni kutmoqda» kartasi; bot: kuniga bir marta (tanlangan soatda) eslatma.
+PENDING_DEF = {"on": True, "time": "16:00"}
+PEND_EXTRA_MSG = False      # bot xabaridagi yangi 3 qator (e'tibor, Word hisobot, haftalik kitob) — matnlar tasdiqlangach True
+
+
+async def pending_cfg() -> dict:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='pending_remind'")
+    try:
+        v = json.loads(r["value"]) if r else {}
+    except ValueError:
+        v = {}
+    return {**PENDING_DEF, **{k: v[k] for k in ("on", "time") if k in v}}
+
+
+def _hours_since(ts) -> int:
+    try:
+        return max(0, int((now_local().replace(tzinfo=None) - datetime.strptime(str(ts)[:16].replace("T", " "), "%Y-%m-%d %H:%M")).total_seconds() // 3600))
+    except (TypeError, ValueError):
+        return 0
+
+
+async def director_pending(counts_only: bool = False) -> dict:
+    t = now_local().date()
+    tasks = await db.fetch("SELECT t.id, t.title, u.user_id, u.done_at, u.report FROM coord_task_users u JOIN coord_tasks t ON t.id = u.task_id "
+                           "WHERE u.status='done' AND u.approved_at IS NULL ORDER BY u.done_at")
+    oly = await db.fetch("SELECT * FROM olympiads WHERE status='pending' ORDER BY created_at, id")
+    groups = await db.all_groups()
+    off = att_off(t)
+    marked = {r["group_id"] for r in await db.fetch("SELECT group_id FROM late_marks WHERE day=?", t.isoformat())}
+    late_left = 0 if off else sum(1 for g in groups if g["chat_id"] not in marked)
+    fb = await feedback_unanswered("admin")
+    pg = (await db.fetchrow("SELECT COUNT(*) AS n FROM groups WHERE status='pending'"))["n"]
+    old = [_hours_since(r["done_at"]) for r in tasks] + [_hours_since(r["created_at"]) for r in oly]
+    out = {"tasks": len(tasks), "oly": len(oly), "late": late_left, "late_total": 0 if off else len(groups), "fb": fb, "groups": pg,
+           "oldest_h": max(old) if old else 0}
+    # e'tibor kerak — koordinator 2+ ish kunidan beri «E'tibor berdim» demagan bolalar
+    att = await attention_list([g["chat_id"] for g in groups], acked=False)
+    out["attn"] = sum(1 for v in att.values() for x in v if x["days"] >= ATTENTION_DAYS + 2)
+    # juma–yakshanba: shu haftalik Word hisobot hali yuklab olinmagan
+    ws = week_start(t)
+    wr = await db.fetchrow("SELECT exported_at FROM weekly_reports WHERE week=?", ws.isoformat())
+    out["wreport"] = 1 if t.weekday() >= 4 and not (wr and wr["exported_at"]) else 0
+    # payshanbadan: keyingi haftaga butun maktab bo'yicha haftalik kitob belgilanmagan
+    nws = ws + timedelta(days=7)
+    has_next = any(datetime.strptime(r["week"], "%Y-%m-%d").date() <= nws < datetime.strptime(r["week"], "%Y-%m-%d").date() + timedelta(days=7 * (r["weeks"] or 1))
+                   for r in await db.fetch("SELECT week, weeks FROM week_books WHERE group_id=0"))
+    out["wbk"] = 1 if t.weekday() >= 3 and not has_next else 0
+    out["next_week"] = nws.isoformat()
+    out["total"] = out["tasks"] + out["oly"] + (1 if late_left else 0) + fb + pg + out["attn"] + out["wreport"] + out["wbk"]
+    if counts_only:
+        return out
+    people = {x["id"]: x for x in await coord_people()}
+    titles = {g["chat_id"]: g["title"] for g in groups}
+    names = {c["id"]: c["name"] for c in await db.fetch("SELECT id, name FROM children")}
+    out["task_items"] = [{"task_id": r["id"], "title": r["title"], "user": r["user_id"], "name": (people.get(r["user_id"]) or {}).get("name") or "Koordinator",
+                          "done_at": r["done_at"], "report": r["report"] or "", "hours": _hours_since(r["done_at"])} for r in tasks]
+    out["oly_items"] = [{"id": r["id"], "title": r["title"], "group": titles.get(r["group_id"], "Sinf"), "day": r["day"], "level": OLY_LEVELS.get(r["level"], ""),
+                         "result": OLY_RESULTS.get(r["result"], ""), "kids": [names.get(i, "O‘quvchi") for i in json.loads(r["child_ids"] or "[]")],
+                         "note": r["note"] or "", "hours": _hours_since(r["created_at"])} for r in oly]
+    out["cfg"] = await pending_cfg()
+    return out
+
+
+async def api_pending(request: web.Request):
+    """GET — bosh koordinatorni kutib turgan ishlar ro'yxati; POST {on, time} — kunlik eslatma sozlamasi."""
+    uid = request["user"].id
+    if not (is_director(uid) or is_viewer(uid)):
+        raise ApiError("Bu bo‘lim bosh koordinator uchun.", 403)
+    if request.method == "POST":
+        _require_director(request)
+        body = await request.json()
+        cfg = await pending_cfg()
+        if "on" in body:
+            cfg["on"] = bool(body["on"])
+        if "time" in body:
+            tm = str(body.get("time") or "")
+            if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", tm):
+                raise ApiError("Soatni tanlang.")
+            cfg["time"] = tm
+        await db.execute("INSERT INTO settings(key, value) VALUES('pending_remind', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(cfg))
+        return web.json_response({"ok": True, "cfg": cfg})
+    return web.json_response(await director_pending())
+
+
+async def coord_pending(uid: int, gids: list) -> dict:
+    """Koordinatorni kutib turgan ishlar (o'z sinflari bo'yicha): davomat, haftalik baholar, murojaatlar, topshiriqlar, qo'shilish so'rovlari, e'tibor kerak."""
+    t = now_local().date()
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    gids = [g for g in gids if g in titles]
+    out = {"groups": [], "tasks": 0, "tasks_overdue": 0, "fb": await feedback_unanswered("coord", gids) if gids else 0}
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    for r in await db.fetch("SELECT t.due_at FROM coord_task_users u JOIN coord_tasks t ON t.id = u.task_id WHERE u.user_id=? AND u.status='open'", uid):
+        out["tasks"] += 1
+        out["tasks_overdue"] += (r["due_at"] or "") < now_s
+    pws = week_start(t) - timedelta(days=7)
+    for gid in sorted(gids, key=lambda g: title_key(titles[g])):
+        kids = [c["id"] for c in await db.group_children(gid)]
+        x = {"id": gid, "title": titles[gid]}
+        if kids and not att_off(t) and not await db.fetchrow("SELECT 1 AS x FROM attendance WHERE group_id=? AND day=? LIMIT 1", gid, t.isoformat()):
+            x["att"] = True
+        items = weekly_items(gkind(gid))
+        if kids and items:
+            gr = {r["child_id"]: r for r in await db.fetch("SELECT child_id, insho, xulq FROM weekly_grades WHERE week=?", pws.isoformat())}
+            miss = sum(1 for k in kids if any((gr.get(k) or {}).get(it) is None for it in items))
+            if miss:
+                x["grades"] = miss
+                x["grades_week"] = pws.isoformat()
+        rq = (await db.fetchrow("SELECT COUNT(*) AS n FROM link_requests WHERE group_id=? AND status='pending'", gid))["n"]
+        if rq:
+            x["requests"] = rq
+        att = (await attention_list([gid], acked=False)).get(gid, [])
+        if att:
+            x["attn"] = len(att)
+        if len(x) > 2:
+            out["groups"].append(x)
+    out["total"] = out["tasks"] + (1 if out["fb"] else 0) + sum(sum(1 for k in ("att", "grades", "requests", "attn") if k in g) for g in out["groups"])
+    return out
+
+
+async def api_pending_coord(request: web.Request):
+    uid = request["user"].id
+    gids = [r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid)]
+    if not gids:
+        raise ApiError("Bu bo‘lim koordinatorlar uchun.", 403)
+    return web.json_response(await coord_pending(uid, gids))
+
+
+# ---------------------------- Ikki botdan bitta ertalabki xulosa ----------------------------
+# Ikkala botda ham bor odamga oila botining ertalabki xabari ichida «🏫 Maktab» qismi qo'shiladi; maktab botining alohida ertalabki
+# «E'tibor kerak» xabari unga yuborilmaydi. DIGEST_ON — xabar matni tasdiqlangach True qilinadi.
+DIGEST_ON = False
+
+
+async def school_morning_lines(uid, d) -> list:
+    if not DIGEST_ON or not fam_mod(uid):
+        return []
+    rows = []
+    if is_director(uid):
+        p = await director_pending(counts_only=True)
+        t = pending_text(p)
+        if t:
+            rows += t.split("\n\n", 1)[1].split("\n")
+    gids = [r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid)]
+    if gids:
+        c = await coord_pending(uid, gids)
+        if c["tasks"]:
+            rows.append(f"📌 {c['tasks']} ta topshiriq bajarilmagan" + (f" ({c['tasks_overdue']} tasining muddati o‘tgan)" if c["tasks_overdue"] else ""))
+        if c["fb"]:
+            rows.append(f"💬 {c['fb']} ta ota-ona murojaatiga javob berilmagan")
+        for g in c["groups"]:
+            bits = [x for x in (("davomat kiritilmagan" if g.get("att") else ""), (f"{g['grades']} o‘quvchiga haftalik baho qo‘yilmagan" if g.get("grades") else ""),
+                                (f"{g['requests']} ta qo‘shilish so‘rovi" if g.get("requests") else ""), (f"«E’tibor kerak»: {g['attn']} bola" if g.get("attn") else "")) if x]
+            if bits:
+                rows.append(f"🏫 {esc(g['title'])}: " + ", ".join(bits))
+    return (["🏫 <b>Maktab</b>"] + rows) if rows else []
+
+
+def pending_text(p: dict) -> str:
+    rows = []
+    if p["tasks"]:
+        rows.append(f"⏳ {p['tasks']} ta topshiriq tasdiq kutyapti" + (f" (eng eskisi {p['oldest_h'] // 24} kun)" if p["oldest_h"] >= 24 else ""))
+    if p["oly"]:
+        rows.append(f"🏅 {p['oly']} ta olimpiada tasdiqlanmagan")
+    if p["late"]:
+        rows.append("🕒 Bugungi kechikishlar belgilanmagan")
+    if p["fb"]:
+        rows.append(f"💬 {p['fb']} ta murojaatga javob berilmagan")
+    if p["groups"]:
+        rows.append(f"🏫 {p['groups']} ta yangi sinf tasdiq kutyapti")
+    if PEND_EXTRA_MSG:                                   # yangi qatorlar — matnlari tasdiqlangach yoqiladi
+        if p.get("attn"):
+            rows.append(f"⚠️ {p['attn']} nafar «E’tibor kerak» bolaga koordinator 2 kundan beri e’tibor bermagan")
+        if p.get("wreport"):
+            rows.append("📝 Shu haftalik Word hisobot hali tayyorlanmagan")
+        if p.get("wbk"):
+            rows.append("📅 Keyingi haftaga haftalik kitob belgilanmagan")
+    if not rows:
+        return ""
+    return "📥 <b>Sizni kutmoqda</b>\n\n" + "\n".join(rows)
+
+
+async def pending_tick(bot: Bot, n: datetime):
+    """Har daqiqa: tanlangan soatda (kuniga bir marta) bosh koordinatorga — faqat kutib turgan narsa bo'lsa."""
+    if not DIRECTOR_IDS:
+        return
+    cfg = await pending_cfg()
+    if not cfg["on"] or n.strftime("%H:%M") < cfg["time"]:
+        return
+    day = n.date().isoformat()
+    done = await db.jobs_done_set("pending", day)
+    todo = [u for u in DIRECTOR_IDS if u not in done]
+    if not todo:
+        return
+    p = await director_pending(counts_only=True)
+    for u in todo:
+        await db.mark_job("pending", u, day)
+        txt = pending_text(p) if p["total"] else ""
+        if txt:
+            try:
+                kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+                await bot.send_message(u, txt, reply_markup=kb)
+            except Exception as e:
+                logging.info("«Sizni kutmoqda» %s ga yetmadi: %s", u, e)
 
 
 async def api_olympiads(request: web.Request):
@@ -11328,7 +11548,8 @@ async def api_roster_get(request: web.Request):
 
 
 def _norm_name(s: str) -> str:
-    return " ".join(str(s or "").replace("ʻ", "‘").replace("'", "‘").replace("`", "‘").split()).lower()
+    t = " ".join(str(s or "").replace("ʻ", "‘").replace("'", "‘").replace("`", "‘").replace("’", "‘").split()).lower()
+    return t.replace("ö", "o‘").replace("ğ", "g‘").replace("ş", "sh").replace("ç", "ch")      # yangi alifbo — hozirgisi bilan bir xil
 
 
 async def api_roster_add(request: web.Request):
@@ -14443,6 +14664,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/topics/create", api_topics_create)
     app.router.add_get("/api/holidays", api_holidays_get)
     app.router.add_get("/api/attention", api_attention_get)
+    app.router.add_get("/api/pending", api_pending)
+    app.router.add_get("/api/pending/coord", api_pending_coord)
+    app.router.add_post("/api/pending", api_pending)
     app.router.add_post("/api/attention/ack", api_attention_ack)
     app.router.add_post("/api/holidays", api_holidays_set)
     app.router.add_get("/api/viewers", api_viewers_get)
@@ -14572,6 +14796,7 @@ def main():
         import family
         family.attach(app)
         family.SCHOOL_LINK = school_staff
+        family.SCHOOL_MORNING = school_morning_lines
     except Exception:
         logging.exception("Oilaviy botni ulab bo'lmadi — maktab boti ishlashda davom etadi")
 

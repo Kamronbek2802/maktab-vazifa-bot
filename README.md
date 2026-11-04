@@ -1387,3 +1387,68 @@ Ikkala botda ham bor odam uchun (oila botida `FAMILY_IDS` ro‘yxatida turgan va
 - «Kitob» bo‘limida: Haftalik kitoblar, Tavsiya etilgan kitoblar, Ustozlar nima o‘qiyapti, Kitob tavsiya qilish, Kitob testlari, Kitobxonlik statistikasi, Eng ko‘p kitob tugatganlar, Mening kitoblarim, Kitob sotib olish, Kitob nomlarini tartiblash.
 
 **Texnik:** API `POST /api/weekbooks` {…, to_kb, kb_price}; `POST /api/kb/books` {…, to_wb, wb_week, wb_weeks, pages}.
+
+## 📥 Bosh koordinatorni kutib turgan ishlar (2026-11-04)
+
+**Nimalar sanaladi:** koordinator «Bajardim» degan, lekin hali tasdiqlanmagan topshiriqlar; tasdiqlanmagan olimpiadalar; bugungi kechikishlar cheklistida belgilanmagan sinflar (dam olish kunlari hisobga olinmaydi); javobsiz murojaatlar; yangi sinf so‘rovlari.
+
+**1. Raqamlar.**
+- Pastki menyudagi «Maktab» tugmasida hammasining yig‘indisi qizil raqam bilan ko‘rinadi.
+- Bo‘limlar ustida ham raqam bor: «Topshiriqlar», «Sinflar reytingi» va «Olimpiadalar» (olimpiada uchun), «Murojaatlar», «Sinflar».
+- Faqat bosh koordinatorning o‘z rejimida ko‘rinadi.
+
+**2. «📥 Sizni kutmoqda» kartasi** (Maktab sahifasining tepasida).
+- Har bir topshiriq va olimpiada yonida **✅ Tasdiqlash** va **↩️ Rad etish** tugmalari bor.
+  - Tasdiqlashda izoh yozish ixtiyoriy.
+  - Rad etishda sabab majburiy; koordinator uni topshiriqda ko‘radi.
+- 2 kundan ko‘p kutgan narsa qizil bilan yoziladi.
+- Kechikishlar uchun «Belgilash» tugmasi cheklistni ochadi; murojaatlar va sinflar uchun «Ochish» tugmasi bor.
+- Hammasi bajarilsa, «✅ Sizni kutib turgan ish yo‘q» yoziladi.
+
+**3. Bot eslatmasi.**
+- Kuniga bir marta, tanlangan soatda (sukut bo‘yicha 16:00) keladi.
+- Faqat kutib turgan narsa bo‘lsa yuboriladi.
+- Kartadagi «o‘zgartirish» orqali yoqiladi yoki o‘chiriladi va soati o‘zgartiriladi.
+
+Xabar ko‘rinishi:
+
+> 📥 **Sizni kutmoqda**
+>
+> ⏳ 3 ta topshiriq tasdiq kutyapti (eng eskisi 2 kun)
+> 🏅 2 ta olimpiada tasdiqlanmagan
+> 🕒 Bugungi kechikishlar belgilanmagan
+> 💬 1 ta murojaatga javob berilmagan
+> 🏫 1 ta yangi sinf tasdiq kutyapti
+
+**Texnik:** `GET /api/pending`, `POST /api/pending` {on, time}; `/api/me` → `pending` (sonlar). Sozlama `settings` jadvalida (`pending_remind`).
+
+## Haftalik baholar — «Vositalar» bo‘limida (2026-11-04)
+- Koordinatorning «Haftalik baholar» (insho va xulq) tugmasi Sinf sahifasidan «🧰 Vositalar» bo‘limiga plitka sifatida ko‘chdi. Orqaga tugmasi Vositalarga qaytaradi.
+- Vositalar bo‘limi bo‘lmagan (pastki menyuda yo‘q) holatda tugma avvalgidek Sinf sahifasida qoladi.
+- Haftalik baholar sahifasida tepadagi sarlavha, izoh va hafta tanlagich endi qotib turmaydi — ro‘yxat bilan birga suriladi.
+- Istalgan joyda matn yoki raqam kiritilayotganda (klaviatura ochiq) pastki menyu vaqtincha yashiriladi — kiritish joyi kattaroq bo‘ladi.
+
+## 🔤 Ikki alifbo: hozirgi va yangi (2026-11-04)
+- Profil bo‘limida «🔤 Alifbo» tanlovi bor: **Hozirgi · O‘ G‘ Sh Ch** yoki **Yangi · Ö Ğ Ş Ç** (2027-yil 22-apreldan kuchga kiradigan O‘RQ-1184-son qonun bo‘yicha).
+- «Yangi» tanlansa, ilovadagi hamma yozuv — tugmalar, izohlar, ismlar, kitob nomlari, xabarnomalar — ekranda yangi alifboda ko‘rsatiladi: o‘→ö, g‘→ğ, sh→ş, ch→ç (bosh harflar ham).
+- Bazadagi ma’lumot o‘zgarmaydi; kiritilayotgan matn qanday yozilsa, shunday saqlanadi. Bot xabarlari va Excel/Word fayllar avvalgidek.
+- Tanlov shu telefonda saqlanadi; almashtirilganda ilova qayta yuklanadi. Logotip (YUKSΛLISH) o‘zgarmaydi.
+
+## Reyting: «o‘rtachadan yuqori» ballari ulushli (2026-11-04)
+- Sinflar reytingida maktab o‘rtachasiga bog‘liq ballar (kundalik vazifalar — 4-o‘rindan keyingilar, musobaqada o‘rtachadan yuqori, insho, xulq, davomat, shikoyat kamligi — 4-o‘rindan keyingilar) endi:
+  - o‘rtacha va undan yuqori — **to‘liq ball** (avvalgidek);
+  - o‘rtachadan past — **natijasiga qarab ulush**: ball × (sinf natijasi / maktab o‘rtachasi). Masalan, o‘rtacha 80%, sinf 60% — ballning 3/4 qismi;
+  - shikoyatlarda (kam — yaxshi): ball × (o‘rtacha / sinfdagi soni);
+  - hech qachon va’da qilingan to‘liq balldan oshmaydi.
+- Koordinatorlar reytingidagi shunday mezonlar («Sinf maktab o‘rtachasidan yuqori», «Musobaqada maktab o‘rtachasidan yuqori») avvaldan shu tartibda edi.
+
+## Yangi alifbo — ma’lumot tomoni (2026-11-04)
+- Kitob nomlarini solishtirishda (takrorni tekshirish, «Kitob nomlarini tartiblash», haftalik kitoblar, kitob sotuvi, statistika) Ö=O‘, Ğ=G‘, Ş=Sh, Ç=Ch bir xil tanilad. «Ötkan kunlar» va «O‘tkan kunlar» — bitta kitob. Ikkala botda ham.
+- O‘quvchilar ro‘yxatida takror ismni tekshirishda ham shunday.
+- Ilovadagi qidiruv maydonlari (o‘quvchilar, kitoblar, rejalar, oila botidagi kontaktlar, retseptlar) ham ikkala yozuvni bir xil topadi.
+- Oila boti ilovasida ham alifbo tanlovi: ⚙️ Sozlamalar → 🔤 Alifbo.
+
+## 📥 «Sizni kutmoqda» — kengaytirildi (2026-11-04)
+- **Bosh koordinator kartasiga 3 band qo‘shildi:** ⚠️ koordinator 2+ ish kunidan beri «E’tibor berdim» demagan bolalar; 📝 juma–yakshanba kunlari shu haftalik Word hisobot hali yuklab olinmagan bo‘lsa; 📅 payshanbadan keyingi haftaga butun maktab bo‘yicha haftalik kitob belgilanmagan bo‘lsa.
+- **Koordinator kartasi (Sinf sahifasi tepasida):** bajarilmagan topshiriqlar (muddati o‘tganlari qizil), javobsiz murojaatlar, har sinf bo‘yicha: bugungi davomat kiritilmagan, o‘tgan haftaning baholari qo‘yilmagan, qo‘shilish so‘rovlari, «E’tibor kerak» belgilanmagan. Har birida to‘g‘ri o‘sha joyga olib boradigan tugma.
+- Bot eslatmasidagi yangi 3 qator (`PEND_EXTRA_MSG`) va ikki botdan bitta ertalabki xulosa (`DIGEST_ON`) — matnlar tasdiqlangach yoqiladi.

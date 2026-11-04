@@ -2215,6 +2215,7 @@ LIB_LISTS = {"ustoz": "Ustoz Muhammadali Eshonqulov tavsiyasi", "home": "Oila ku
 _CYR = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюяўқғҳ",
                 ["a", "b", "v", "g", "d", "e", "yo", "j", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u", "f", "x", "ts", "ch", "sh",
                  "sh", "", "i", "", "e", "yu", "ya", "o", "q", "g", "h"]))
+_CYR.update({"ö": "o", "ğ": "g", "ş": "sh", "ç": "ch"})        # yangi alifbo (2027): Ö, Ğ, Ş, Ç — hozirgi O‘, G‘, Sh, Ch bilan bir xil tanilsin
 
 
 def book_key(t) -> str:
@@ -4041,6 +4042,7 @@ WORK_QUADS = {1: "Muhim va shoshilinch", 2: "Muhim, shoshilinch emas", 3: "Shosh
 WORK_STATUS = {"todo": "Rejada", "doing": "Jarayonda", "wait": "Kutilmoqda", "done": "Bajarildi"}
 WORK_REPEAT = {"daily": "Har kuni", "weekdays": "Ish kunlari", "weekly": "Har hafta", "monthly": "Har oy"}
 WORK_TOP_MAX = 3
+SCHOOL_MORNING = None       # maktab boti o'rnatadi: async (uid, kun) -> ertalabki xabarga «🏫 Maktab» qatorlari (bo'sh — qo'shilmaydi)
 SCHOOL_LINK = None          # maktab boti (bot.py) o'rnatadi: async (uid) -> shu odam maktab botida xodimmi (umumiy javon va ish ro'yxati)
 
 
@@ -4441,6 +4443,14 @@ async def morning_text(uid, d: date, greet=True) -> str:
         wl_ = await work_line(uid, d)
         if wl_:
             ex.append(wl_)
+    if SCHOOL_MORNING:                                   # maktab botidan (ikkala botda ham bor odam uchun) — «🏫 Maktab» qismi
+        try:
+            sm = await SCHOOL_MORNING(uid, d)
+        except Exception:
+            log.exception("Maktab xulosasini olib bo'lmadi")
+            sm = []
+        if sm:
+            ex.append("\n".join(sm))
     if (await notify_cfg()).get("hadith"):
         y_ = d - timedelta(days=1)
         ms = [r["prayer"] for r in await db.fetch("SELECT prayer FROM prayer_log WHERE user_id=? AND day=? AND status='missed'", uid, d_iso(y_))]
