@@ -2974,13 +2974,14 @@ async function renderProfil(){
   const head = sub => `<section class="tcard"><div class="pfh"><span class="pfa">${ini}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${ulink(S.me.user.id, nm)}</h2>
       <div class="tnote">${sub}</div>${d.custom ? `<div class="tnote">Telegramdagi ismi: ${esc(d.tg_name)}</div>` : ""}</div>
       <button class="minibtn" id="pfName" aria-label="Ismni tahrirlash">✏️ Ism</button></div>
-      <button class="linkbtn" id="pfGuide" style="margin-top:8px">📖 Ilovadan foydalanish yo‘riqnomasi</button>
+      <button class="linkbtn" id="pfGuide" style="margin-top:8px">📖 Ilovadan foydalanish yo‘riqnomasi</button> · <button class="linkbtn" id="pfNews" style="margin-top:8px">🆕 Nima yangi?</button>
       <div class="pfalpha"><span class="tnote">🔤 Alifbo</span><div class="seg full" role="group" aria-label="Alifbo" data-nolat>
         <button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
         <p class="tnote" style="margin:4px 0 0">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p></div></section>`;
   const bindName = () => { document.querySelectorAll("[data-alpha]").forEach(b => b.onclick = () => { if (b.dataset.alpha === ALPHA) return;
       try { localStorage.setItem("ym_alpha", b.dataset.alpha); } catch(e){} haptic("medium"); location.reload(); });
-    const gb = $("#pfGuide"); if (gb) gb.onclick = () => { haptic(); onbShow(true); }; $("#pfName").onclick = () => {
+    const gb = $("#pfGuide"); if (gb) gb.onclick = () => { haptic(); onbShow(true); };
+    const nb = $("#pfNews"); if (nb) nb.onclick = () => { haptic(); newsShow(true); }; $("#pfName").onclick = () => {
     sheetOpen("✏️ Ismingiz", `<p class="tnote" style="margin:0 0 8px">Ilovada hamma shu ismni ko‘radi (koordinator, ota-onalar, tavsiyalar). Ismingiz ustiga bosilganda baribir Telegram lichkangiz ochiladi.</p>
       <label>Ism va familiya</label><input id="pnIn" maxlength="60" value="${esc(nm)}" placeholder="${esc(d.tg_name)}" autocomplete="name">
       <div class="acts">${d.custom ? `<button class="pnr" id="pnReset">Telegram ismiga qaytarish</button>` : ""}<button class="pri" id="pnSave">Saqlash</button></div>`);
@@ -4331,8 +4332,13 @@ async function renderSet(){
     <button class="btn2" id="openTasks" style="margin:0 0 18px">⚙️ Kunlik vazifalar ro‘yxati</button>
     <h2>🌴 Dam olish kunlari</h2>
     <p class="note" style="margin:-6px 0 10px">Bayram va ta’til kunlari: bot eslatma va kunlik natija yubormaydi, jonli dars xabari chiqmaydi, yubormagan bolalar foizi tushmaydi.</p>
-    <div id="hbox"><p class="note">Yuklanmoqda…</p></div>`;
+    <div id="hbox"><p class="note">Yuklanmoqda…</p></div>
+    ${S.me.director || S.me.viewer ? `<h2>🛠 Xatolar jurnali</h2><p class="note" style="margin:-6px 0 10px">Botda yuz bergan texnik xatolar (oxirgi 7 kun). Bir xil xatolar birlashtirilgan. Ko‘p takrorlanayotgan bo‘lsa — dasturchiga ko‘rsating.</p><div id="errbox"><p class="note">Yuklanmoqda…</p></div>` : ""}`;
   $("#sBack").onclick = () => { S.tab = "school"; render(); };
+  if ($("#errbox")) api("/api/errors").then(e => { if (!$("#errbox")) return;
+    $("#errbox").innerHTML = e.days.length ? e.days.map(dd => `<details class="tcard"${dd === e.days[0] ? " open" : ""}><summary><b>${fmtD(dd.day)}</b> <span class="tnote">· ${dd.count} ta xato</span></summary>
+      ${dd.groups.map(g => `<div class="arow2"><span><b>${g.n}×</b> ${esc(g.msg)}${g.exc ? `<br><small class="tnote" data-nolat>${esc(g.exc)}${g.where ? ` · ${esc(g.where)}` : ""}</small>` : ""}</span><span class="tnote">${g.src === "oila" ? "🏠 " : ""}${esc(g.last.slice(11, 16))}</span></div>`).join("")}</details>`).join("")
+      : `<div class="status ok"><i>✓</i><div>Oxirgi 7 kunda xato qayd etilmagan.</div></div>`; }).catch(err => { if ($("#errbox")) $("#errbox").innerHTML = `<p class="note">${esc(err.message)}</p>`; });
   $("#openTasks").onclick = () => { S.tab = "tasks"; haptic(); render(); };
   let d; try { d = await api("/api/holidays"); } catch(e){ $("#hbox").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const draw = items => {
@@ -6401,6 +6407,7 @@ async function boot(){
     setTimeout(() => { S.me.locked = true; if (S.tab === "today") renderToday(); toast(`Muddat tugadi (${S.me.deadline})`); }, S.me.seconds_left * 1000);
   render()
   setTimeout(onbMaybe, 600);
+  setTimeout(newsMaybe, 1500);
 }
 
 /* ---------------- Birinchi kirish: 3 qadamli yo'riqnoma (har rol uchun bir marta) ---------------- */
@@ -6432,6 +6439,34 @@ function onbShow(force){
   $("#onb-next").onclick = () => { haptic(); if (i < steps.length - 1) { i++; draw(); } else done(); };
   $("#onb-skip").onclick = done;
   draw(); box.hidden = false;
+}
+/* ---------------- 🆕 Nima yangi? — yangilanishdan keyin bir marta (rolga mos qatorlar) ---------------- */
+const NEWS = [
+  { v:"2026-11-04", t:"4-noyabr yangiliklari", items:[
+    ["coord", "📝", "Haftalik insho va xulq baholari endi «Vositalar» bo‘limida."],
+    ["coord", "📥", "Sinf sahifasining tepasida «Sizni kutmoqda»: davomat, baholar, murojaatlar, topshiriqlar — bajarilishi kerak ishlar bir joyda."],
+    ["coord", "✅", "«E’tibor kerak» bolalar yonida «E’tibor berdim» tugmasi — ota-ona bilan gaplashgach, nima qilinganini yozib qo‘ying."],
+    ["coord", "📚", "Kitobga oid hamma narsa «Kitob» bo‘limida. «Haftalik kitoblar» va «Kitob sotib olish» bir-birini avtomatik to‘ldira oladi."],
+    ["coord", "⌨️", "Raqam yoki matn yozayotganda pastki menyu yashirinadi — baho kiritish qulayroq."],
+    ["dir", "📥", "Maktab sahifasida «Sizni kutmoqda»: topshiriq va olimpiadalarni shu yerning o‘zida tasdiqlash yoki izoh bilan rad etish."],
+    ["dir", "🏆", "Sinflar reytingi: maktab o‘rtachasidan past natijaga ham ulushiga qarab ball beriladi."],
+    ["dir", "🛠", "Maktab → Sozlamalar → «Xatolar jurnali»: botdagi texnik xatolar."],
+    ["staff", "👩‍🏫", "«Ustozlar nima o‘qiyapti»: rahbariyat ham «Mening kitoblarim»ga kitob qo‘sha oladi."],
+    ["parent", "👩‍🏫", "«Ustozlar nima o‘qiyapti» bo‘limida endi maktab rahbariyati ham bor."],
+    ["all", "🔤", "Profil → Alifbo: ilovani yangi alifboda (Ö, Ğ, Ş, Ç) ko‘rish mumkin."]] }];
+function newsFor(r){ return NEWS.map(n => ({ ...n, items:n.items.filter(([who]) => who === "all" || who === r || (who === "staff" && r !== "parent")) })).filter(n => n.items.length); }
+function newsShow(all){
+  const r = onbRole(), seen = LS.get("ym_news", ""), L = newsFor(r).filter(n => all || n.v > seen);
+  LS.set("ym_news", NEWS[0].v);
+  if (!L.length) { if (all) toast("Hozircha yangilik yo‘q"); return; }
+  sheetOpen("🆕 Nima yangi?", `${(all ? L : L.slice(0, 1)).map(n => `<p class="pdh" style="margin-top:0">${esc(n.t)}</p>${n.items.map(([, ic, t]) => `<div class="pdi" style="display:flex;gap:10px"><span style="font-size:20px">${ic}</span><span>${esc(t)}</span></div>`).join("")}`).join("")}
+    <div class="hwrow" style="margin-top:12px"><button class="hwsave" data-close>Tushunarli</button></div>`);
+}
+function newsMaybe(){
+  const r = onbRole();
+  if (!LS.get("ym_onb_" + r, 0)) { LS.set("ym_news", NEWS[0].v); return; }      // birinchi kirish — yo'riqnoma yetarli
+  if (!$("#onb").hidden || $("#gsheet")) return;
+  if (LS.get("ym_news", "") < NEWS[0].v) newsShow(false);
 }
 function onbMaybe(){
   const key = "ym_onb_" + onbRole();
@@ -6892,6 +6927,8 @@ function demoApi(path, opts){
       review:{ week:"", from:add(-((new Date(T + "T00:00:00").getDay() + 6) % 7)), to:add(6 - ((new Date(T + "T00:00:00").getDay() + 6) % 7)), done:done.map(x => x.title), focus:120, projects:[["Ota-onalar majlisi", 70], ["Chorak yakuni", 50]], overdue:open.filter(x => x.overdue).map(x => x.title),
         wins:(D.tdr || {}).wins || "", issues:(D.tdr || {}).issues || "", next:(D.tdr || {}).next || "" } });
   }
+  if (p === "/api/errors") return wait({ report_on:false, days:[{ day:D.today, count:3, groups:[{ msg:"Reja eslatmasi xatosi", exc:"TimeoutError: ", where:"todo_tick:13702", src:"maktab", n:2, last:D.today + " 14:05" },
+    { msg:"Oila API xatosi: /fapi/work", exc:"KeyError: 'scope'", where:"f_work:4110", src:"oila", n:1, last:D.today + " 18:22" }] }] });
   if (p === "/api/pending/coord") return wait({ tasks:2, tasks_overdue:1, fb:1, groups:[{ id:-1, title:"5-A sinf", att:true, grades:3, grades_week:"2026-10-26", requests:1, attn:1 }], total:6 });
   if (p === "/api/pending") { if ((opts.method || "GET") === "POST") { D.pcfg = { ...(D.pcfg || { on:true, time:"16:00" }), ...opts.body }; return wait({ ok:true, cfg:D.pcfg }); } return wait(demoPend(false)); }
   if (p === "/api/attention/ack") { const b = opts.body; D.attAck = D.attAck || { 107:{ day:"", note:"Ota-onasi bilan gaplashdim — bola kasal", by:"Nazarova Zebo", at:"2026-10-29 09:12" } };
