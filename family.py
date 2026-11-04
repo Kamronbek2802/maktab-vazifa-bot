@@ -57,7 +57,7 @@ log = logging.getLogger("oila")
 MIGRATE = (("expenses", "area TEXT"), ("expenses", "private INTEGER"), ("tasks", "private INTEGER"), ("books", "rating INTEGER"),
            ("books", "summary TEXT"), ("goals", "kind TEXT"), ("fdates", "private INTEGER"),
            ("work_tasks", "checklist TEXT"), ("work_tasks", "est INTEGER"), ("work_tasks", "repeat TEXT"), ("work_tasks", "top TEXT"),
-           ("work_tasks", "waiting TEXT"))
+           ("work_tasks", "waiting TEXT"), ("work_tasks", "scope TEXT"), ("books", "private INTEGER"))
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS members (user_id BIGINT PRIMARY KEY, name TEXT, emoji TEXT, morning TEXT, evening TEXT, remind_before INTEGER);
 CREATE TABLE IF NOT EXISTS tasks (id {pk}, title TEXT NOT NULL, note TEXT, owner_id BIGINT, start_date TEXT NOT NULL, end_date TEXT,
@@ -583,6 +583,7 @@ def api(fn):
         except Exception:
             log.exception("Oila API xatosi: %s", request.path)
             return web.json_response({"error": "Serverda xatolik. Birozdan keyin qayta urinib ko‘ring."}, status=500)
+    wrapper.inner = fn          # maktab boti umumiy kitob javoni uchun to'g'ridan-to'g'ri chaqiradi
     return wrapper
 
 
@@ -640,7 +641,7 @@ async def f_me(request, body):
     uid = request["uid"]
     m = _members.get(uid) or {}
     return {"me": {"id": uid, "name": member_name(uid), "emoji": m.get("emoji") or "", "morning": m.get("morning") or "07:00",
-                   "evening": m.get("evening") or "23:55", "before": m.get("remind_before") or 0},
+                   "evening": m.get("evening") or "23:55", "before": m.get("remind_before") or 0, "school": await school_linked(uid)},
             "role": "manager" if is_manager(uid) else "member", "spouse": spouse_of(uid), "members": _members_out(),
             "managers": _managers_out(), "norms_by_manager": bool(MANAGER_IDS), "today": d_iso(today()),
             "hijri": hijri_str(today()), "event": (lambda e: {"icon": e[0], "title": e[1]} if e else None)(islamic_event(today())),
@@ -1265,6 +1266,7 @@ async def books_of(person) -> dict:
     out = {"reading": [], "want": [], "done": []}
     for b in rows:
         x = {k: b[k] for k in ("id", "title", "author", "pages", "current", "status", "started", "due", "finished", "rating")}
+        x["private"] = bool(b["private"])
         x["created"] = (b["created_at"] or "")[:10]
         x["has_notes"] = bool(b["summary"])
         x["author"] = x["author"] or ""
@@ -1451,6 +1453,9 @@ async def f_book(request, body):
             await db.execute("DELETE FROM book_log WHERE book_id=?", b["id"])
             await db.execute("DELETE FROM book_quotes WHERE book_id=?", b["id"])
             return {"ok": True}
+        if set(body) <= {"id", "private"}:          # 🔒 shaxsiy: maktabdagi «Ustozlar nima o'qiyapti»da nomi ko'rinmaydi (betlari hisobga kiradi)
+            await db.execute("UPDATE books SET private=? WHERE id=?", 1 if body.get("private") else None, b["id"])
+            return {"ok": True}
         if "page" in body:
             page = _pint(body.get("page"), "Bet", 0, 20000, 0)
             if b["pages"] and page > b["pages"]:
@@ -1496,6 +1501,8 @@ async def f_book(request, body):
             if d_:
                 raise _dupe_error(d_)
         await db.execute("UPDATE books SET title=?, author=?, pages=?, due=?, finished=? WHERE id=?", title, author or None, pages, due, fin, b["id"])
+        if "private" in body:
+            await db.execute("UPDATE books SET private=? WHERE id=?", 1 if body.get("private") else None, b["id"])
         await audit(uid, "edit", "book", b["id"], title, before=b, after=await db.fetchrow("SELECT * FROM books WHERE id=?", b["id"]))
         return {"ok": True}
     person = _person(uid, body.get("user"))
@@ -1519,9 +1526,10 @@ async def f_book(request, body):
         d_ = await book_dupes(person, title, author or None)
         if d_:
             raise _dupe_error(d_)
-    bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at) "
-                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", person, title, author or None, pages, cur, cur, status,
-                          t if status == "reading" else None, due, t if status == "done" else None, now().strftime("%Y-%m-%d %H:%M"))
+    bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at, private) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", person, title, author or None, pages, cur, cur, status,
+                          t if status == "reading" else None, due, t if status == "done" else None, now().strftime("%Y-%m-%d %H:%M"),
+                          1 if body.get("private") else None)
     if status == "reading":
         await _log_page(bid, cur)
     return {"ok": True, "id": bid}
@@ -4033,6 +4041,17 @@ WORK_QUADS = {1: "Muhim va shoshilinch", 2: "Muhim, shoshilinch emas", 3: "Shosh
 WORK_STATUS = {"todo": "Rejada", "doing": "Jarayonda", "wait": "Kutilmoqda", "done": "Bajarildi"}
 WORK_REPEAT = {"daily": "Har kuni", "weekdays": "Ish kunlari", "weekly": "Har hafta", "monthly": "Har oy"}
 WORK_TOP_MAX = 3
+SCHOOL_LINK = None          # maktab boti (bot.py) o'rnatadi: async (uid) -> shu odam maktab botida xodimmi (umumiy javon va ish ro'yxati)
+
+
+async def school_linked(uid) -> bool:
+    try:
+        return bool(SCHOOL_LINK and await SCHOOL_LINK(uid))
+    except Exception:
+        return False
+
+
+WORK_SCOPE = {"home": "🏠 Oila", "school": "🏫 Maktab"}     # maktab botidan qo'shilgan ishlar — 🏫 (umumiy ro'yxat)
 
 
 def _wjson(v) -> list:
@@ -4078,7 +4097,7 @@ async def f_work(request, body):
                       "created": (r["created_at"] or "")[:10], "overdue": r["status"] != "done" and bool(r["due"]) and r["due"] < d_iso(t),
                       "checklist": cl, "cl_done": sum(1 for c in cl if c["d"]), "est": r["est"], "spent": spent.get(r["id"], 0),
                       "repeat": r["repeat"] if r["repeat"] in WORK_REPEAT else None, "top": r["top"] == d_iso(t) and r["status"] != "done",
-                      "waiting": r["waiting"] or ""})
+                      "waiting": r["waiting"] or "", "scope": r["scope"] if r["scope"] in WORK_SCOPE else "home"})
     open_ = [x for x in items if x["status"] != "done"]
     week0 = t - timedelta(days=6)
     focus = await db.fetch("SELECT day, SUM(minutes) AS m FROM work_focus WHERE user_id=? AND day >= ? GROUP BY day", uid, d_iso(t - timedelta(days=29)))
@@ -4116,6 +4135,7 @@ async def f_work(request, body):
               "focus": sum(r["minutes"] for r in wf), "projects": sorted(([k, v] for k, v in pmin.items()), key=lambda x: -x[1]),
               "overdue": [x["title"] for x in open_ if x["overdue"]][:10], "wins": rv.get("wins", ""), "issues": rv.get("issues", ""), "next": rv.get("next", "")}
     return {"items": items, "quads": WORK_QUADS, "status": WORK_STATUS, "repeats": WORK_REPEAT, "review": review, "top_max": WORK_TOP_MAX,
+            "scopes": WORK_SCOPE, "shared": await school_linked(uid) or any(x["scope"] == "school" for x in items),
             "stats": {"open": len(open_), "overdue": sum(1 for x in open_ if x["overdue"]), "today": sum(1 for x in open_ if x["due"] == d_iso(t)),
                       "doing": sum(1 for x in open_ if x["status"] == "doing"), "done_week": sum(1 for x in items if (x["done_at"] or "")[:10] >= d_iso(week0)),
                       "focus_today": fm.get(d_iso(t), 0), "focus_week": sum(v for k, v in fm.items() if k >= d_iso(week0)), "focus_streak": streak,
@@ -4177,17 +4197,20 @@ async def f_work_save(request, body):
         raise FamError("Takrorlanadigan ish uchun muddat (sana) qo‘ying.")
     waiting = " ".join(str(body.get("waiting") or "").split())[:80] or None if st == "wait" else None
     ext = (json.dumps(cl, ensure_ascii=False) if cl else None, est, rp, waiting)
+    sc = body.get("scope") if body.get("scope") in WORK_SCOPE else None
     if r:
         await db.execute("UPDATE work_tasks SET title=?, note=?, project=?, quad=?, due=?, due_time=?, status=?, done_at=?, checklist=?, est=?, repeat=?, waiting=? "
                          "WHERE id=?", *vals, (r["done_at"] or now().strftime("%Y-%m-%d %H:%M")) if st == "done" else None, *ext, r["id"])
+        if sc:
+            await db.execute("UPDATE work_tasks SET scope=? WHERE id=?", sc, r["id"])
         await audit(uid, "edit", "work", r["id"], title, private=1, before=r, after=await db.fetchrow("SELECT * FROM work_tasks WHERE id=?", r["id"]))
         nxt = None
         if st == "done" and r["status"] != "done":
             nxt = await _work_repeat(uid, await db.fetchrow("SELECT * FROM work_tasks WHERE id=?", r["id"]))
         return {"ok": True, "next": nxt}
-    wid = await db.insert("INSERT INTO work_tasks(user_id, title, note, project, quad, due, due_time, status, created_at, done_at, checklist, est, repeat, waiting, top) "
-                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", uid, *vals, now().strftime("%Y-%m-%d %H:%M"),
-                          now().strftime("%Y-%m-%d %H:%M") if st == "done" else None, *ext, d_iso(today()) if body.get("top") else None)
+    wid = await db.insert("INSERT INTO work_tasks(user_id, title, note, project, quad, due, due_time, status, created_at, done_at, checklist, est, repeat, waiting, top, scope) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", uid, *vals, now().strftime("%Y-%m-%d %H:%M"),
+                          now().strftime("%Y-%m-%d %H:%M") if st == "done" else None, *ext, d_iso(today()) if body.get("top") else None, sc)
     return {"ok": True, "id": wid}
 
 
@@ -4199,9 +4222,9 @@ async def _work_repeat(uid, r):
     while nd < today():
         nd = _wnext(nd, r["repeat"])
     cl = [{"t": c["t"], "d": False} for c in _wjson(r["checklist"])]
-    await db.insert("INSERT INTO work_tasks(user_id, title, note, project, quad, due, due_time, status, created_at, checklist, est, repeat) "
-                    "VALUES(?, ?, ?, ?, ?, ?, ?, 'todo', ?, ?, ?, ?) RETURNING id", uid, r["title"], r["note"], r["project"], r["quad"], d_iso(nd),
-                    r["due_time"], now().strftime("%Y-%m-%d %H:%M"), json.dumps(cl, ensure_ascii=False) if cl else None, r["est"], r["repeat"])
+    await db.insert("INSERT INTO work_tasks(user_id, title, note, project, quad, due, due_time, status, created_at, checklist, est, repeat, scope) "
+                    "VALUES(?, ?, ?, ?, ?, ?, ?, 'todo', ?, ?, ?, ?, ?) RETURNING id", uid, r["title"], r["note"], r["project"], r["quad"], d_iso(nd),
+                    r["due_time"], now().strftime("%Y-%m-%d %H:%M"), json.dumps(cl, ensure_ascii=False) if cl else None, r["est"], r["repeat"], r["scope"])
     await db.execute("UPDATE work_tasks SET repeat=NULL WHERE id=?", r["id"])
     return d_iso(nd)
 

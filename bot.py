@@ -318,6 +318,7 @@ CREATE TABLE IF NOT EXISTS weekly_reports (week TEXT PRIMARY KEY, data TEXT NOT 
 CREATE TABLE IF NOT EXISTS class_incidents (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'fight', note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS class_bonus (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, points REAL NOT NULL, reason TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS olympiads (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, level TEXT, result TEXT, child_ids TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_by INTEGER, created_at TEXT, decided_by INTEGER, decided_at TEXT, review TEXT);
+CREATE TABLE IF NOT EXISTS attention_acks (child_id INTEGER PRIMARY KEY, day TEXT NOT NULL, note TEXT, by_user INTEGER, by_name TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS late_marks (group_id INTEGER NOT NULL, day TEXT NOT NULL, late INTEGER NOT NULL, note TEXT, marked_by INTEGER, at TEXT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS broadcasts (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, author TEXT, author_id INTEGER, created_at TEXT NOT NULL, send_at TEXT, status TEXT NOT NULL DEFAULT 'scheduled', to_groups INTEGER NOT NULL DEFAULT 1, to_parents INTEGER NOT NULL DEFAULT 1, to_coords INTEGER NOT NULL DEFAULT 0, scope TEXT, pin INTEGER NOT NULL DEFAULT 0, started_at TEXT, finished_at TEXT, reminded_at TEXT, recalled_at TEXT);
 CREATE TABLE IF NOT EXISTS bc_msgs (bc_id INTEGER NOT NULL, chat_id INTEGER NOT NULL, kind TEXT NOT NULL, message_id INTEGER, ok INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (bc_id, chat_id));
@@ -395,6 +396,7 @@ CREATE TABLE IF NOT EXISTS weekly_reports (week TEXT PRIMARY KEY, data TEXT NOT 
 CREATE TABLE IF NOT EXISTS class_incidents (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'fight', note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS class_bonus (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, points REAL NOT NULL, reason TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS olympiads (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, level TEXT, result TEXT, child_ids TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_by BIGINT, created_at TEXT, decided_by BIGINT, decided_at TEXT, review TEXT);
+CREATE TABLE IF NOT EXISTS attention_acks (child_id BIGINT PRIMARY KEY, day TEXT NOT NULL, note TEXT, by_user BIGINT, by_name TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS late_marks (group_id BIGINT NOT NULL, day TEXT NOT NULL, late INTEGER NOT NULL, note TEXT, marked_by BIGINT, at TEXT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS broadcasts (id SERIAL PRIMARY KEY, text TEXT NOT NULL, author TEXT, author_id BIGINT, created_at TEXT NOT NULL, send_at TEXT, status TEXT NOT NULL DEFAULT 'scheduled', to_groups INTEGER NOT NULL DEFAULT 1, to_parents INTEGER NOT NULL DEFAULT 1, to_coords INTEGER NOT NULL DEFAULT 0, scope TEXT, pin INTEGER NOT NULL DEFAULT 0, started_at TEXT, finished_at TEXT, reminded_at TEXT, recalled_at TEXT);
 CREATE TABLE IF NOT EXISTS bc_msgs (bc_id INTEGER NOT NULL, chat_id BIGINT NOT NULL, kind TEXT NOT NULL, message_id BIGINT, ok INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (bc_id, chat_id));
@@ -712,6 +714,7 @@ class DB:
             await self.execute("DELETE FROM weekly_grades WHERE child_id=?", child_id)
             await self.execute("DELETE FROM books WHERE child_id=?", child_id)
             await self.execute("DELETE FROM book_log WHERE child_id=?", child_id)
+            await self.execute("DELETE FROM attention_acks WHERE child_id=?", child_id)
             await self.execute("DELETE FROM children WHERE id=?", child_id)
 
     # --- kunlik hisobotlar ---
@@ -1586,6 +1589,7 @@ async def scheduler_loop(bot: Bot):
             logging.exception("Jonli holat xatosi")
         try:
             await todo_tick(bot, now_local())
+            await fam_todo_tick(bot, now_local())
         except Exception:
             logging.exception("Reja eslatmasi xatosi")
         try:
@@ -2100,7 +2104,7 @@ async def api_me(request: web.Request):
         "viewer_role": VIEWERS[user.id]["role"] if is_viewer(user.id) else "",
         "fb_admin": await feedback_unanswered("admin") if (is_director(user.id) or is_viewer(user.id)) else 0,
         # o'zi koordinator bo'lgan sinflar (direktor/kuzatuvchi bir vaqtda koordinator ham bo'lsa — rollarni ajratish uchun)
-        "reader": is_director(user.id) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
+        "reader": is_director(user.id) or is_viewer(user.id) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
         "coord_groups": [r["group_id"] for r in await db.fetch(
             "SELECT c.group_id FROM coordinators c JOIN groups g ON g.chat_id = c.group_id AND g.status = 'approved' "
             "WHERE c.user_id=?", user.id)],
@@ -3194,8 +3198,10 @@ async def view_groups(bot, user_id: int) -> list:
 # ---------------------------- E'tibor kerak bo'lgan bolalar ----------------------------
 # Kechagi kundan orqaga qarab: dam olish kunlarini o'tkazib, necha ish kuni ketma-ket yubormagani sanaladi.
 # Ota-onasi ulanmagan bola hisobga kirmaydi; ota-ona ulangan kundan oldingi kunlar sanalmaydi.
-async def attention_list(group_ids: list, today_d=None) -> dict:
-    """{guruh: [{"id", "name", "days", "last", "parents": [{"id", "name"}]}]} — kamida ATTENTION_DAYS kun."""
+async def attention_list(group_ids: list, today_d=None, acked: bool = True) -> dict:
+    """{guruh: [{"id", "name", "days", "last", "parents": [{"id", "name"}], "ack"}]} — kamida ATTENTION_DAYS kun.
+    "ack" — koordinator "e'tibor berdim" degan bo'lsa: {"day", "note", "by", "at"}. Belgidan keyin yana ATTENTION_DAYS
+    ish kuni yubormasa — belgi eskiradi va bola yana ro'yxatga tushadi; yuborsa — o'zi chiqib ketadi. acked=False — belgilanganlarsiz."""
     today_d = today_d or now_local().date()
     if not group_ids:
         return {}
@@ -3220,6 +3226,7 @@ async def attention_list(group_ids: list, today_d=None) -> dict:
     for r in await db.fetch(f"SELECT cp.child_id, cp.user_id, u.name FROM child_parents cp LEFT JOIN users u "
                             f"ON u.user_id = cp.user_id WHERE cp.child_id IN ({km})", *ids):
         parents.setdefault(r["child_id"], []).append({"id": r["user_id"], "name": r["name"] or "Ota-ona"})
+    acks = {r["child_id"]: r for r in await db.fetch(f"SELECT * FROM attention_acks WHERE child_id IN ({km})", *ids)}
     out: dict = {}
     for k in kids:
         since = window
@@ -3228,19 +3235,25 @@ async def attention_list(group_ids: list, today_d=None) -> dict:
         except ValueError:
             pass
         got = subs.get(k["id"], set())
-        n, d = 0, today_d - timedelta(days=1)
+        n, d, miss = 0, today_d - timedelta(days=1), []
         while d >= since:
             iso = d.isoformat()
             if iso in got:
                 break
             if not holiday(iso):
                 n += 1
+                miss.append(iso)
             d -= timedelta(days=1)
         if n >= ATTENTION_DAYS:
-            out.setdefault(k["group_id"], []).append({"id": k["id"], "name": k["name"], "days": n,
+            ack, a = None, acks.get(k["id"])
+            if a and miss and miss[-1] <= a["day"] and sum(1 for x in miss if x > a["day"]) < ATTENTION_DAYS:
+                ack = {"day": a["day"], "note": a["note"] or "", "by": a["by_name"] or "", "at": a["at"] or ""}
+            if ack and not acked:
+                continue
+            out.setdefault(k["group_id"], []).append({"id": k["id"], "name": k["name"], "days": n, "ack": ack,
                                                       "last": last_any.get(k["id"]), "parents": parents.get(k["id"], [])})
     for v in out.values():
-        v.sort(key=lambda x: (-x["days"], x["name"]))
+        v.sort(key=lambda x: (bool(x["ack"]), -x["days"], x["name"]))
     return out
 
 
@@ -3263,7 +3276,7 @@ async def send_attention(bot: Bot, today_d):
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     coords = {r["group_id"]: r["user_id"] for r in await db.fetch("SELECT group_id, user_id FROM coordinators")}
     todo = [gid for gid in groups if gid in coords and gid not in already]
-    lists = await attention_list(todo, today_d)
+    lists = await attention_list(todo, today_d, acked=False)
     for gid in todo:
         items = lists.get(gid)
         if items:
@@ -3283,8 +3296,36 @@ async def api_attention_get(request: web.Request):
     lists = await attention_list([g["chat_id"] for g in groups])
     out = [{"id": g["chat_id"], "title": g["title"], "items": lists[g["chat_id"]]}
            for g in sorted(groups, key=lambda g: title_key(g["title"])) if lists.get(g["chat_id"])]
-    return web.json_response({"groups": out, "days": ATTENTION_DAYS, "total": sum(len(g["items"]) for g in out),
-                              "holiday": holiday(today())})
+    return web.json_response({"groups": out, "days": ATTENTION_DAYS, "total": sum(1 for g in out for x in g["items"] if not x["ack"]),
+                              "acked": sum(1 for g in out for x in g["items"] if x["ack"]), "holiday": holiday(today())})
+
+
+async def api_attention_ack(request: web.Request):
+    """Koordinator (yoki bosh koordinator): "✅ E'tibor berdim" — nima qilinganini yozib qo'yadi. {"child_id", "note"} | {"child_id", "undo": true}"""
+    body = await request.json()
+    cid = _int(body.get("child_id"), "o‘quvchi")
+    ch = await db.fetchrow("SELECT id, name, group_id FROM children WHERE id=?", cid)
+    if not ch or not ch["group_id"]:
+        raise ApiError("O‘quvchi topilmadi.", 404)
+    gid = await _teacher_group(request, ch["group_id"])
+    uid = request["user"].id
+    if body.get("undo"):
+        await db.execute("DELETE FROM attention_acks WHERE child_id=?", cid)
+        await audit(request, "attn_unack", "child", cid, ch["name"], gid)
+        return web.json_response({"ok": True})
+    note = str(body.get("note") or "").strip()[:300]
+    if not note:
+        raise ApiError("Nima qilinganini qisqacha yozing (masalan: ota-onasi bilan gaplashdim).")
+    if not any(x["id"] == cid for x in (await attention_list([gid])).get(gid, [])):
+        raise ApiError("Bu o‘quvchi hozir «E’tibor kerak» ro‘yxatida emas.")
+    yday = (now_local().date() - timedelta(days=1)).isoformat()
+    cn = await db.fetchrow("SELECT name FROM coordinators WHERE user_id=? AND group_id=?", uid, gid)
+    who = NAMES.get(uid) or (cn["name"] if cn and cn["name"] else None) or ("Bosh koordinator" if is_director(uid) else "Koordinator")
+    await db.execute("INSERT INTO attention_acks(child_id, day, note, by_user, by_name, at) VALUES(?, ?, ?, ?, ?, ?) "
+                     "ON CONFLICT(child_id) DO UPDATE SET day=excluded.day, note=excluded.note, by_user=excluded.by_user, "
+                     "by_name=excluded.by_name, at=excluded.at", cid, yday, note, uid, who, now_local().strftime("%Y-%m-%d %H:%M"))
+    await audit(request, "attn_ack", "child", cid, ch["name"], gid, {"note": note})
+    return web.json_response({"ok": True})
 
 
 # ---------------------------- Dam olish kunlari (API) ----------------------------
@@ -5609,12 +5650,111 @@ READER_GID = 0
 COORD_READ_NORM = 20
 
 
+# ---------------------------- Oila boti bilan umumiy kitob javoni ----------------------------
+# Ikkala botda ham bor odam (oila botining FAMILY_IDS ro'yxatida) uchun kitob javoni bitta —
+# oila botidagisi. Maktabdagi «Mening kitoblarim», «Ustozlar nima o'qiyapti» va kitobxonlik bali shu javondan hisoblanadi.
+# Oila boti ulanmagan bo'lsa (token yo'q) — hammasi avvalgidek maktab bazasida.
+def fam_mod(uid=None):
+    import sys
+    m = sys.modules.get("family")
+    try:
+        if not m or not getattr(m, "TOKEN", "") or not (m.db.pg or m.db.lite):
+            return None
+        if uid is not None and int(uid) not in m.FAMILY_IDS:      # o'z javoni/ish ro'yxati bor — er-xotin (Menejer emas)
+            return None
+    except Exception:
+        return None
+    return m
+
+
+class _FamReq(dict):
+    """Oila boti API funksiyalarini maktab ilovasidan chaqirish uchun soddalashtirilgan so'rov."""
+    def __init__(self, app, uid, query=None, method="POST"):
+        super().__init__(uid=uid)
+        self.app, self.query, self.method, self.path, self.path_qs = app, query or {}, method, "", ""
+
+
+async def fam_call(request, fn_name: str, body=None, query=None):
+    m = fam_mod(request["user"].id)
+    if not m:
+        raise ApiError("Oila boti ulanmagan.", 404)
+    fn = getattr(getattr(m, fn_name), "inner")
+    try:
+        return await fn(_FamReq(request.app, request["user"].id, query, "POST" if body is not None else "GET"), body or {})
+    except m.FamError as e:
+        raise ApiError(str(e), e.status, e.data)
+
+
+async def fam_daily(m, uid, a=None, b=None) -> dict:
+    """{kun: o'qilgan betlar} — oila botidagi javondan."""
+    d = await m.book_daily(uid)
+    return {k: v for k, v in d.items() if (a is None or k >= a.isoformat()) and (b is None or k <= b.isoformat())}
+
+
+async def fam_merge(m, uid):
+    """Bir marta: maktabdagi «Mening kitoblarim» javonini oila botidagi javonga ko'chiradi (bor kitoblar takrorlanmaydi).
+    Maktabdagi yozuvlar o'chirilmaydi — zaxira sifatida qoladi."""
+    key = f"fam_merged:{uid}"
+    if await db.fetchrow("SELECT 1 AS x FROM settings WHERE key=?", key):
+        return 0
+    ch = await reader_child(uid, create=False)
+    n = 0
+    if ch:
+        now_s = now_local().strftime("%Y-%m-%d %H:%M")
+        for b in await db.fetch("SELECT * FROM books WHERE child_id=? ORDER BY id", ch["id"]):
+            if await m.book_dupes(uid, b["title"], b["author"] or None):
+                continue
+            logs = await db.fetch("SELECT day, SUM(pages) AS p FROM book_log WHERE child_id=? AND book_id=? GROUP BY day ORDER BY day", ch["id"], b["id"])
+            cur = int(b["current"] or 0)
+            pages = int(b["pages"] or 0) or None
+            st = "done" if b["finished"] else ("want" if b["status"] == "want" else "reading")
+            if st == "done" and pages:
+                cur = max(cur, pages)
+            start = max(0, cur - sum(int(r["p"] or 0) for r in logs))
+            if st == "reading" and not pages:
+                pages = max(cur, 1) if cur else None
+                if not pages:
+                    st = "want"
+            bid = await m.db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at, rating, summary) "
+                                    "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", uid, b["title"], b["author"], pages, cur if st != "want" else 0,
+                                    start if st != "want" else 0, st, (b["started"] or "")[:10] or None if st != "want" else None, b["due"] if st == "reading" else None,
+                                    (b["finished"] or "")[:10] or None, now_s, b["rating"],
+                                    ((await db.fetchrow("SELECT text FROM book_summary WHERE book_id=?", b["id"])) or {}).get("text"))
+            pg = start
+            for r in logs:
+                pg += int(r["p"] or 0)
+                await m.db.execute("INSERT INTO book_log(book_id, day, page) VALUES(?, ?, ?) ON CONFLICT(book_id, day) DO UPDATE SET page=excluded.page",
+                                   bid, r["day"], pg)
+            for q in await db.fetch("SELECT text, page, created_at FROM book_quotes WHERE book_id=? ORDER BY id", b["id"]):
+                await m.db.execute("INSERT INTO book_quotes(book_id, text, page, created_at) VALUES(?, ?, ?, ?)", bid, q["text"], q["page"], q["created_at"])
+            n += 1
+    await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO NOTHING", key, json.dumps({"at": now_local().isoformat(timespec="seconds"), "books": n}))
+    if n:
+        logging.info("Umumiy javon: %s ning %s ta kitobi oila botiga ko'chirildi", uid, n)
+    return n
+
+
+async def api_my_fbook(request: web.Request):
+    """Umumiy javon amallari (oila botidagi kitob funksiyalari): POST {..} — kitob; POST {notes: {...}} — xulosa/iqtibos; GET ?notes=id."""
+    if request.method == "GET":
+        return web.json_response(await fam_call(request, "f_book_notes", None, {"id": request.query.get("notes") or "0"}))
+    body = await request.json()
+    if isinstance(body.get("notes"), dict):
+        return web.json_response(await fam_call(request, "f_book_notes_save", body["notes"]))
+    body.pop("user", None)
+    res = await fam_call(request, "f_book", body)
+    _rating_cache.clear()
+    return web.json_response(res)
+
+
 async def reader_child(uid: int, create: bool = True):
     r = await db.fetchrow("SELECT c.* FROM children c JOIN child_parents cp ON cp.child_id = c.id WHERE cp.user_id=? AND c.group_id=0", uid)
     if r or not create:
         return r
     c = await db.fetchrow("SELECT name FROM coordinators WHERE user_id=? ORDER BY group_id LIMIT 1", uid)
-    row = await db.add_child(uid, READER_GID, NAMES.get(uid) or (c["name"] if c else None) or ("Bosh koordinator" if is_director(uid) else "Koordinator"))
+    vw = VIEWERS.get(uid) if is_viewer(uid) else None
+    row = await db.add_child(uid, READER_GID, NAMES.get(uid) or (c["name"] if c else None) or (vw["name"] if vw and vw["name"] else None)
+                             or ("Bosh koordinator" if is_director(uid) else (vw["role"] or "Rahbariyat") if vw else "Koordinator"))
     return await db.fetchrow("SELECT * FROM children WHERE id=?", row["id"])
 
 
@@ -5628,13 +5768,15 @@ async def _read_since() -> "date":
     return t
 
 
-async def coord_reading(start, end) -> dict:
+async def coord_reading(start, end, extra=()) -> dict:
     """{uid: {"score", "avg", "days", "full_days", "pages"}} — har kun min(1, bet/20) o'rtachasi (dam olish kunlarisiz)."""
     since = await _read_since()
     a, b = max(start, since), min(end, now_local().date())
     out: dict = {}
     for c in await db.fetch("SELECT DISTINCT user_id FROM coordinators"):
         out[c["user_id"]] = {"score": 100, "avg": 0, "days": 0, "full_days": 0, "pages": 0}
+    for u in extra:                     # direktor/kuzatuvchi — o'z sahifasi uchun (reytingga kirmaydi)
+        out.setdefault(u, {"score": 100, "avg": 0, "days": 0, "full_days": 0, "pages": 0})
     if a > b:
         return out
     days_all = [(a + timedelta(days=i)).isoformat() for i in range((b - a).days + 1)]
@@ -5646,6 +5788,10 @@ async def coord_reading(start, end) -> dict:
     per: dict = {}
     for r in rows:
         per.setdefault(r["user_id"], {})[r["day"]] = int(r["p"] or 0)
+    for uid in out:
+        fm = fam_mod(uid)
+        if fm:
+            per[uid] = await fam_daily(fm, uid, a, b)
     t_iso = now_local().date().isoformat()
     for uid, x in out.items():
         pm = per.get(uid, {})
@@ -5662,13 +5808,20 @@ async def coord_reading(start, end) -> dict:
 async def api_my_reading(request: web.Request):
     """Koordinator: o'z kitob javoni uchun child_id (birinchi marta — yaratiladi) va kunlik 20 bet holati."""
     uid = request["user"].id
-    if not (is_director(uid) or await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid)):
+    if not (is_director(uid) or is_viewer(uid) or await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid)):
         raise ApiError("Bu bo‘lim koordinatorlar uchun.", 403)
-    ch = await reader_child(uid)
     t = now_local().date()
     since = await _read_since()
-    log = {r["day"]: int(r["p"] or 0) for r in await db.fetch("SELECT day, SUM(pages) AS p FROM book_log WHERE child_id=? AND day >= ? GROUP BY day",
-                                                               ch["id"], (t - timedelta(days=29)).isoformat())}
+    fm = fam_mod(uid)
+    if fm:                                  # umumiy javon — oila botidagi
+        await fam_merge(fm, uid)
+        ch = {"id": None, "name": NAMES.get(uid) or fm.member_name(uid)}
+        log = await fam_daily(fm, uid, t - timedelta(days=29))
+        log = {k: v for k, v in log.items() if k <= t.isoformat()}
+    else:
+        ch = await reader_child(uid)
+        log = {r["day"]: int(r["p"] or 0) for r in await db.fetch("SELECT day, SUM(pages) AS p FROM book_log WHERE child_id=? AND day >= ? GROUP BY day",
+                                                                   ch["id"], (t - timedelta(days=29)).isoformat())}
     days = [{"day": (t - timedelta(days=i)).isoformat(), "pages": log.get((t - timedelta(days=i)).isoformat(), 0),
              "holiday": bool(holiday((t - timedelta(days=i)).isoformat())), "before": (t - timedelta(days=i)) < since} for i in range(13, -1, -1)]
     streak, d = 0, t if log.get(t.isoformat(), 0) >= COORD_READ_NORM else t - timedelta(days=1)
@@ -5677,9 +5830,22 @@ async def api_my_reading(request: web.Request):
             d -= timedelta(days=1); continue
         streak += 1
         d -= timedelta(days=1)
-    m = (await coord_reading(t.replace(day=1), t)).get(uid, {})
-    return web.json_response({"child_id": ch["id"], "name": ch["name"], "norm": COORD_READ_NORM, "today": log.get(t.isoformat(), 0),
+    m = (await coord_reading(t.replace(day=1), t, extra=(uid,))).get(uid, {})
+    rated = bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
+    extra = {"family": True, "shelf": await fm.books_of(uid)} if fm else {}
+    return web.json_response({**extra, "rated": rated, "child_id": ch["id"], "name": ch["name"], "norm": COORD_READ_NORM, "today": log.get(t.isoformat(), 0),
                               "days": days, "streak": streak, "month": m, "weight": (await rate_cfg())["points"]["self_read"]})
+
+
+async def _staff_shelf(cid, t, m0, ys):
+    """Maktabdagi «kitobxon» javoni: (o'qilayotganlar, shu o'quv yilida tugatilganlar, bugungi bet, oylik bet/kun)."""
+    reading = [{"title": b["title"], "author": b["author"] or "", "pages": b["pages"], "current": b["current"] or 0,
+                "pct": round(100 * (b["current"] or 0) / b["pages"]) if b["pages"] else None}
+               for b in await db.fetch(f"SELECT title, author, pages, current FROM books WHERE child_id=? AND finished IS NULL AND {BK_READING} ORDER BY id", cid)]
+    fin = await db.fetch("SELECT title, author, finished FROM books WHERE child_id=? AND finished >= ? ORDER BY finished DESC", cid, ys)
+    pt = await db.fetchrow("SELECT COALESCE(SUM(pages), 0) AS s FROM book_log WHERE child_id=? AND day=?", cid, t.isoformat())
+    pm = await db.fetchrow("SELECT COALESCE(SUM(pages), 0) AS s, COUNT(DISTINCT day) AS d FROM book_log WHERE child_id=? AND day >= ?", cid, m0)
+    return reading, fin, pt, pm
 
 
 async def api_staff_reading(request: web.Request):
@@ -5695,23 +5861,34 @@ async def api_staff_reading(request: web.Request):
     t = now_local().date()
     m0, ys = t.replace(day=1).isoformat(), school_year_start(t).isoformat()
     out = []
-    for ch in await db.fetch("SELECT c.id, c.name, cp.user_id FROM children c JOIN child_parents cp ON cp.child_id = c.id WHERE c.group_id=0"):
+    readers = [dict(r) for r in await db.fetch("SELECT c.id, c.name, cp.user_id FROM children c JOIN child_parents cp ON cp.child_id = c.id WHERE c.group_id=0")]
+    seen = {r["user_id"] for r in readers}
+    for u in [*DIRECTOR_IDS, *cls, *VIEWERS]:                 # umumiy javondagilar maktabda «kitobxon» yozuvi ochmagan bo'lishi mumkin
+        if u not in seen and fam_mod(u):
+            readers.append({"id": None, "name": NAMES.get(u) or fam_mod(u).member_name(u), "user_id": u}); seen.add(u)
+    for ch in readers:
         u = ch["user_id"]
-        if not (is_director(u) or u in cls):
+        if not (is_director(u) or u in cls or is_viewer(u)):
             continue
-        reading = [{"title": b["title"], "author": b["author"] or "", "pages": b["pages"], "current": b["current"] or 0,
-                    "pct": round(100 * (b["current"] or 0) / b["pages"]) if b["pages"] else None}
-                   for b in await db.fetch(f"SELECT title, author, pages, current FROM books WHERE child_id=? AND finished IS NULL AND {BK_READING} ORDER BY id", ch["id"])]
-        fin = await db.fetch("SELECT title, author, finished FROM books WHERE child_id=? AND finished >= ? ORDER BY finished DESC", ch["id"], ys)
-        pt = await db.fetchrow("SELECT COALESCE(SUM(pages), 0) AS s FROM book_log WHERE child_id=? AND day=?", ch["id"], t.isoformat())
-        pm = await db.fetchrow("SELECT COALESCE(SUM(pages), 0) AS s, COUNT(DISTINCT day) AS d FROM book_log WHERE child_id=? AND day >= ?", ch["id"], m0)
+        fm = fam_mod(u)
+        if fm:                                                  # umumiy javon (oila botida); 🔒 shaxsiy kitob nomi ko'rinmaydi
+            sh = await fm.books_of(u)
+            hide = lambda b: {"title": "🔒 Shaxsiy kitob", "author": ""} if b.get("private") else {"title": b["title"], "author": b["author"] or ""}
+            reading = [{**hide(b), "pages": b["pages"], "current": b["current"] or 0, "pct": round(100 * (b["current"] or 0) / b["pages"]) if b["pages"] else None}
+                       for b in sh["reading"]]
+            fin = [{**hide(b), "finished": b["finished"]} for b in sh["done"] if (b["finished"] or "") >= ys]
+            dl = await fam_daily(fm, u, t.replace(day=1), t)
+            pt, pm = {"s": dl.get(t.isoformat(), 0)}, {"s": sum(dl.values()), "d": sum(1 for v in dl.values() if v)}
+        else:
+            reading, fin, pt, pm = await _staff_shelf(ch["id"], t, m0, ys)
         if not reading and not fin and not int(pm["s"] or 0):
             continue
-        role = "Bosh koordinator" if is_director(u) else "Koordinator"
+        role = "Bosh koordinator" if is_director(u) else "Koordinator" if u in cls else (VIEWERS[u]["role"] or "Rahbariyat")
         out.append({"name": NAMES.get(u) or ch["name"], "role": role, "classes": sorted(cls.get(u, []), key=title_key), "reading": reading,
                     "today": int(pt["s"] or 0), "month_pages": int(pm["s"] or 0), "month_days": int(pm["d"] or 0),
-                    "finished": len(fin), "last": [{"title": f["title"], "author": f["author"] or ""} for f in fin[:3]], "director": is_director(u)})
-    out.sort(key=lambda x: (not x["director"], -x["month_pages"], x["name"]))
+                    "finished": len(fin), "last": [{"title": f["title"], "author": f["author"] or ""} for f in fin[:3]], "director": is_director(u),
+                    "lead": is_viewer(u) and u not in cls})
+    out.sort(key=lambda x: (not x["director"], not x["lead"], -x["month_pages"], x["name"]))
     return web.json_response({"items": out, "norm": COORD_READ_NORM, "month": UZ_MONTHS_GEN[t.month]})
 
 
@@ -7572,7 +7749,7 @@ async def _wr_suggest(f: str, t: str) -> dict:
             prob.append(((len(fb) - ans) * 5 + 25, f"{len(fb) - ans} ta murojaatga hali javob berilmagan.", "Murojaatlarga 48 soat ichida javob berish tartibi joriy etilsin; mas’ul belgilansin."))
     # e'tibor kerak bolalar va bog'lanmaganlar
     try:
-        att = await attention_list(list(groups))
+        att = await attention_list(list(groups), acked=False)
         n_att = sum(len(v) for v in att.values())
     except Exception:
         n_att = 0
@@ -10209,7 +10386,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
 }
 
 
@@ -12144,7 +12321,7 @@ AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "report_edit": "Kunlik
                "kb_book_add": "Sotiladigan kitob qo‘shildi", "kb_book_edit": "Sotiladigan kitob o‘zgardi", "kb_book_delete": "Sotiladigan kitob o‘chirildi", "kb_edit": "Kitob olganlar / to‘lovlar o‘zgardi",
                "ehson_in_edit": "Ehson tushumi o‘zgardi", "ehson_out_add": "Ehson yozildi", "ehson_out_edit": "Ehson o‘zgardi", "ehson_out_delete": "Ehson o‘chirildi",
                "weekbook_add": "Haftalik kitob qo‘shildi", "weekbook_edit": "Haftalik kitob o‘zgardi", "weekbook_delete": "Haftalik kitob o‘chirildi",
-               "hikmat_edit": "Kun hikmati o‘zgardi", "restore": "Tiklandi"}
+               "hikmat_edit": "Kun hikmati o‘zgardi", "attn_ack": "E’tibor berildi deb belgilandi", "attn_unack": "E’tibor belgisi olib tashlandi", "restore": "Tiklandi"}
 AUDIT_RESTORABLE = {"child_delete", "report_edit", "grade_edit", "recbook_delete", "recbook_edit", "recbook_clear", "hikmat_edit", "weekbook_delete", "weekbook_edit", "ehson_in_edit", "ehson_out_delete", "ehson_out_edit", "kb_book_delete", "kb_book_edit", "kb_edit"}
 
 
@@ -13258,6 +13435,8 @@ def _todo_mem(r: dict):
 async def api_todos_get(request: web.Request):
     """Rejalarim (2-botdagi «Ish» kabi): ishlar, muhimlik matritsasi, holatlar, loyihalar, fokus, kundalik va haftalik sharh."""
     uid = await _todo_access(request)
+    if fam_work(uid):
+        return await fw_get(request)
     t = now_local().date()
     t_s = t.isoformat()
     spent = {r["todo_id"]: r["m"] for r in await db.fetch("SELECT todo_id, SUM(minutes) AS m FROM todo_focus WHERE user_id=? AND todo_id IS NOT NULL GROUP BY todo_id", uid)}
@@ -13366,6 +13545,8 @@ def _todo_fields(body: dict, r=None) -> dict:
 async def api_todos_create(request: web.Request):
     uid = await _todo_access(request)
     body = await request.json()
+    if fam_work(uid):
+        return await fw_create(request, body)
     f = _todo_fields(body)
     now = now_local().replace(tzinfo=None)
     dt = _due_dt(f["due_at"])
@@ -13429,6 +13610,8 @@ async def api_todos_update(request: web.Request):
     """{done: bool} | {status} | {top} | {check: i} | {delete: true} | to'liq tahrir {title|text, due, time, ...}"""
     uid = await _todo_access(request)
     tid = _int(request.match_info["todo_id"])
+    if fam_work(uid):
+        return await fw_update(request, tid, await request.json())
     r = await db.fetchrow("SELECT * FROM todos WHERE id=? AND user_id=?", tid, uid)
     if not r:
         raise ApiError("Reja topilmadi.", 404)
@@ -13488,6 +13671,9 @@ async def api_todos_update(request: web.Request):
 async def api_todos_focus(request: web.Request):
     uid = await _todo_access(request)
     body = await request.json()
+    if fam_work(uid):
+        await fam_merge_todos(fam_work(uid), uid)
+        return web.json_response(await fam_call(request, "f_work_focus", {"minutes": body.get("minutes"), "task_id": body.get("todo_id") or body.get("task_id")}))
     try:
         m = int(body.get("minutes") or 0)
     except (TypeError, ValueError):
@@ -13505,6 +13691,9 @@ async def api_todos_focus(request: web.Request):
 async def api_todos_note(request: web.Request):
     uid = await _todo_access(request)
     body = await request.json()
+    if fam_work(uid):
+        await fam_merge_todos(fam_work(uid), uid)
+        return web.json_response(await fam_call(request, "f_work_note", {"day": today(), **{k: body.get(k) for k in ("done", "learned", "plan")}}))
     f = {k: str(body.get(k) or "").strip()[:2000] or None for k in ("done", "learned", "plan")}
     await db.execute("INSERT INTO todo_notes(user_id, day, done, learned, plan) VALUES(?, ?, ?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET "
                      "done=excluded.done, learned=excluded.learned, plan=excluded.plan", uid, today(), f["done"], f["learned"], f["plan"])
@@ -13514,6 +13703,9 @@ async def api_todos_note(request: web.Request):
 async def api_todos_review(request: web.Request):
     uid = await _todo_access(request)
     body = await request.json()
+    if fam_work(uid):
+        await fam_merge_todos(fam_work(uid), uid)
+        return web.json_response(await fam_call(request, "f_work_review", {k: body.get(k) for k in ("wins", "issues", "next")}))
     t = now_local().date()
     ws = t - timedelta(days=t.weekday())
     wk = f"{ws.isocalendar()[0]}-W{ws.isocalendar()[1]:02d}"
@@ -13521,6 +13713,183 @@ async def api_todos_review(request: web.Request):
     await db.execute("INSERT INTO todo_review(user_id, week, wins, issues, nxt) VALUES(?, ?, ?, ?, ?) ON CONFLICT(user_id, week) DO UPDATE SET "
                      "wins=excluded.wins, issues=excluded.issues, nxt=excluded.nxt", uid, wk, f["wins"], f["issues"], f["next"])
     return web.json_response({"ok": True})
+
+
+# ---------------------------- Oila boti bilan umumiy ish ro'yxati ----------------------------
+# Ikkala botda ham bor odam (oila botida er-xotin ro'yxatida — FAMILY_IDS) uchun «Rejalarim» va oila botidagi «Ish» — bitta ro'yxat
+# (oila bazasidagi work_tasks). Har ishning belgisi: 🏫 maktab (scope='school') yoki 🏠 oila. Maktab ilovasidan qo'shilgani — 🏫.
+# Maktabdagi eski rejalar birinchi ochilganda bir marta ko'chiriladi (maktab bazasida zaxira bo'lib qoladi).
+async def school_staff(uid) -> bool:
+    """Oila boti uchun: bu odam maktab botida xodimmi (bosh koordinator, kuzatuvchi yoki koordinator)."""
+    return is_director(uid) or is_viewer(uid) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
+
+
+def fam_work(uid):
+    m = fam_mod(uid)
+    try:
+        return m if m and int(uid) in m.FAMILY_IDS else None
+    except Exception:
+        return None
+
+
+def _fw_due(body: dict):
+    """Maktab shakli: due ('YYYY-MM-DD' yoki eski 'YYYY-MM-DD HH:MM') + time → (sana, soat)."""
+    raw, tm = str(body.get("due") or "").strip().replace("T", " "), str(body.get("time") or "").strip()[:5]
+    if len(raw) > 10:
+        raw, tm = raw[:10], raw[11:16]
+    return raw or None, tm or None
+
+
+def _fw_out(x: dict) -> dict:
+    due_at = (x.get("due") or "") + (f" {x['time']}" if x.get("due") and x.get("time") else "")
+    return {**x, "text": x["title"], "due_at": due_at, "done": x["status"] == "done", "scope": x.get("scope") or "home"}
+
+
+async def fam_merge_todos(m, uid):
+    """Bir marta: maktabdagi «Rejalarim» (ishlar, fokus, kundalik, haftalik sharh) oila botidagi umumiy ro'yxatga 🏫 belgisi bilan ko'chadi."""
+    key = f"fam_todos:{uid}"
+    if await db.fetchrow("SELECT 1 AS x FROM settings WHERE key=?", key):
+        return 0
+    ids: dict = {}
+    for r in await db.fetch("SELECT * FROM todos WHERE user_id=? ORDER BY id", uid):
+        r = dict(r)
+        due, tm = (r["due_at"] or "")[:10] or None, (r["due_at"] or "")[11:16] or None
+        st = r.get("status") if r.get("status") in TODO_STATUS else ("done" if r["done"] else "todo")
+        ids[r["id"]] = await m.db.insert(
+            "INSERT INTO work_tasks(user_id, title, note, project, quad, due, due_time, status, created_at, done_at, checklist, est, repeat, waiting, top, scope) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'school') RETURNING id", uid, r["text"], r.get("note"), r.get("project"), r.get("quad") or 2,
+            due, tm, st, r["created_at"], r.get("done_at") or (r["created_at"] if st == "done" else None), r.get("checklist"), r.get("est"),
+            r.get("repeat") if st != "done" else None, r.get("waiting"), r.get("top"))
+    for f in await db.fetch("SELECT * FROM todo_focus WHERE user_id=? ORDER BY id", uid):
+        await m.db.execute("INSERT INTO work_focus(user_id, day, minutes, task_id, created_at) VALUES(?, ?, ?, ?, ?)", uid, f["day"], f["minutes"],
+                           ids.get(f["todo_id"]), f["created_at"])
+    for n in await db.fetch("SELECT * FROM todo_notes WHERE user_id=?", uid):
+        old = await m.db.fetchrow("SELECT * FROM work_notes WHERE user_id=? AND day=?", uid, n["day"])
+        j = lambda k: "\n".join(x for x in ((old or {}).get(k), n[k]) if x) or None
+        await m.db.execute("INSERT INTO work_notes(user_id, day, done, learned, plan) VALUES(?, ?, ?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET "
+                           "done=excluded.done, learned=excluded.learned, plan=excluded.plan", uid, n["day"], j("done"), j("learned"), j("plan"))
+    for rv in await db.fetch("SELECT * FROM todo_review WHERE user_id=?", uid):
+        k_ = f"wreview:{uid}:{rv['week']}"
+        if not await m.kv_get(k_):
+            await m.kv_set(k_, json.dumps({"wins": rv["wins"] or "", "issues": rv["issues"] or "", "next": rv["nxt"] or ""}, ensure_ascii=False))
+    await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO NOTHING", key,
+                     json.dumps({"at": now_local().isoformat(timespec="seconds"), "todos": len(ids)}))
+    if ids:
+        logging.info("Umumiy ish ro'yxati: %s ning %s ta rejasi oila botiga ko'chirildi", uid, len(ids))
+    return len(ids)
+
+
+async def fw_get(request):
+    uid = request["user"].id
+    await fam_merge_todos(fam_work(uid), uid)
+    r = await fam_call(request, "f_work", None)
+    items = [_fw_out(x) for x in r["items"]]
+    open_ = sorted([x for x in items if not x["done"]], key=lambda x: (not x["due_at"], x["due_at"], x["id"]))
+    done = sorted([x for x in items if x["done"]], key=lambda x: x.get("done_at") or x["due_at"], reverse=True)[:60]
+    return web.json_response({"items": open_, "done": done, "now": now_local().strftime(TODO_FMT), "today": today(), "shared": True,
+                              "quads": TODO_QUADS, "statuses": TODO_STATUS, "repeats": TODO_REPEAT, "top_max": TODO_TOP_MAX,
+                              **{k: r[k] for k in ("review", "stats", "days", "projects", "note", "notes")}})
+
+
+_FW_KEYS = ("note", "project", "quad", "status", "checklist", "est", "repeat", "waiting")
+
+
+async def fw_create(request, body):
+    uid = request["user"].id
+    await fam_merge_todos(fam_work(uid), uid)
+    due, tm = _fw_due(body)
+    fb = {"title": body.get("title") if body.get("title") is not None else body.get("text"), "due": due, "time": tm,
+          "scope": body.get("scope") if body.get("scope") in ("school", "home") else "school",
+          **{k: body[k] for k in _FW_KEYS if k in body}}
+    if body.get("top"):
+        fb["top"] = True
+    return web.json_response(await fam_call(request, "f_work_save", fb))
+
+
+async def fw_update(request, tid, body):
+    uid = request["user"].id
+    m = fam_work(uid)
+    await fam_merge_todos(m, uid)
+    if body.get("delete"):
+        return web.json_response(await fam_call(request, "f_work_save", {"id": tid, "delete": True}))
+    if "done" in body and set(body) <= {"done"}:
+        return web.json_response(await fam_call(request, "f_work_save", {"id": tid, "status": "done" if body.get("done") else "todo"}))
+    for one in ("status", "top", "check"):
+        if one in body and set(body) <= {one}:
+            return web.json_response(await fam_call(request, "f_work_save", {"id": tid, one: body[one]}))
+    r = await m.db.fetchrow("SELECT * FROM work_tasks WHERE id=? AND user_id=?", tid, uid)
+    if not r:
+        raise ApiError("Reja topilmadi.", 404)
+    fb = {"id": tid, "title": r["title"], "note": r["note"], "project": r["project"], "quad": r["quad"] or 2, "due": r["due"], "time": r["due_time"],
+          "status": r["status"], "checklist": m._wjson(r["checklist"]), "est": r["est"], "repeat": r["repeat"], "waiting": r["waiting"]}
+    if "title" in body or "text" in body:
+        fb["title"] = body.get("title") if body.get("title") is not None else body.get("text")
+    if "due" in body or "time" in body:
+        fb["due"], fb["time"] = _fw_due(body)
+    fb.update({k: body[k] for k in _FW_KEYS if k in body})
+    if body.get("scope") in ("school", "home"):
+        fb["scope"] = body["scope"]
+    return web.json_response(await fam_call(request, "f_work_save", fb))
+
+
+async def fam_todo_tick(bot: Bot, now: datetime):
+    """🏫 belgili umumiy ishlar uchun maktab botidagidek eslatma: 1 kun va 1 soat qolganda (oila botidagi «sent» jadvalida belgilanadi)."""
+    m = fam_mod()
+    if not m:
+        return
+    users = [u for u in m.FAMILY_IDS if fam_work(u)]
+    if not users:
+        return
+    now = now.replace(tzinfo=None)
+    d0 = now.date()
+    marks = ",".join("?" * len(users))
+    rows = await m.db.fetch(f"SELECT id, user_id, title, due, due_time FROM work_tasks WHERE scope='school' AND status != 'done' AND due IS NOT NULL "
+                            f"AND due BETWEEN ? AND ? AND user_id IN ({marks})", d0.isoformat(), (d0 + timedelta(days=2)).isoformat(), *users)
+    for r in rows:
+        due_at = r["due"] + (f" {r['due_time']}" if r["due_time"] else "")
+        due = _due_dt(due_at)
+        if not due:
+            continue
+        left = due - now
+        kind = "r1h" if timedelta(0) < left <= timedelta(hours=1) else "r1d" if timedelta(hours=1) < left <= timedelta(days=1) else None
+        if not kind:
+            continue
+        k1, kd = f"sch_r1h:{r['id']}:{due_at}", f"sch_r1d:{r['id']}:{due_at}"
+        if await m.db.fetchrow("SELECT key FROM sent WHERE key=?", k1) or (kind == "r1d" and await m.db.fetchrow("SELECT key FROM sent WHERE key=?", kd)):
+            continue
+        for k_ in ((k1, kd) if kind == "r1h" else (kd,)):
+            await m.db.execute("INSERT INTO sent(key, day) VALUES(?, ?) ON CONFLICT DO NOTHING", k_, d0.isoformat())
+        if kind == "r1h":
+            text = f"⏰ <b>1 soat qoldi</b> — soat {due.strftime('%H:%M')}\n\n📝 {esc(r['title'])}"
+        else:
+            text = f"📅 <b>Eslatma: 1 kun qoldi</b>\n\n📝 {esc(r['title'])}\n\n🗓 {_todo_when(due, bool(r['due_time']))}"
+        if kind == "r1d" and not r["due_time"] and left <= timedelta(0):
+            continue
+        try:
+            await bot.send_message(r["user_id"], text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+                text="☑️ Bajarildi deb belgilash", callback_data=f"ftd:{r['id']}")]]))
+        except Exception as e:
+            logging.info("Umumiy ish eslatmasi %s ga yetmadi: %s", r["user_id"], e)
+        await asyncio.sleep(0.05)
+
+
+@router.callback_query(F.data.startswith("ftd:"))
+async def cb_fam_todo_done(call: CallbackQuery):
+    try:
+        m = fam_work(call.from_user.id)
+        tid = int(call.data.split(":")[1])
+        if not m or not await m.db.fetchrow("SELECT id FROM work_tasks WHERE id=? AND user_id=?", tid, call.from_user.id):
+            await call.answer("Reja topilmadi.", show_alert=True)
+            return
+        await m.f_work_save.inner(_FamReq(None, call.from_user.id), {"id": tid, "status": "done"})
+        await call.answer("Bajarildi! 👍")
+        try:
+            await call.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+                text="✅ Bajarildi", callback_data=f"ftd:{tid}")]]))
+        except TelegramBadRequest:
+            pass
+    except Exception:
+        logging.exception("Umumiy rejani belgilab bo'lmadi")
 
 
 def todo_keyboard(tid: int, done: bool = False) -> InlineKeyboardMarkup:
@@ -13539,7 +13908,7 @@ async def todo_tick(bot: Bot, now: datetime):
     now = now.replace(tzinfo=None)
     for t in list(_todos.values()):
         due = _due_dt(t["due_at"])
-        if not due:
+        if not due or fam_work(t["user_id"]):           # umumiy ish ro'yxatiga o'tgan — eslatma u yerdan (fam_todo_tick)
             continue
         left = due - now
         kind = None
@@ -14014,6 +14383,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/topics/create", api_topics_create)
     app.router.add_get("/api/holidays", api_holidays_get)
     app.router.add_get("/api/attention", api_attention_get)
+    app.router.add_post("/api/attention/ack", api_attention_ack)
     app.router.add_post("/api/holidays", api_holidays_set)
     app.router.add_get("/api/viewers", api_viewers_get)
     app.router.add_post("/api/viewers", api_viewers_set)
@@ -14071,6 +14441,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/signals", api_signals)
     app.router.add_post("/api/todos", api_todos_create)
     app.router.add_get("/api/my/reading", api_my_reading)
+    app.router.add_get("/api/my/fbook", api_my_fbook)
+    app.router.add_post("/api/my/fbook", api_my_fbook)
     app.router.add_get("/api/ctasks", api_ctasks_get)
     app.router.add_post("/api/ctasks", api_ctasks_save)
     app.router.add_post("/api/ctasks/{task_id}/done", api_ctask_done)
@@ -14139,6 +14511,7 @@ def main():
     try:
         import family
         family.attach(app)
+        family.SCHOOL_LINK = school_staff
     except Exception:
         logging.exception("Oilaviy botni ulab bo'lmadi — maktab boti ishlashda davom etadi")
 

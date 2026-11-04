@@ -1332,3 +1332,43 @@ Bosh koordinator bitta xabarni butun maktabga bir yo‘la yuboradi.
 **Ko‘rinish:** xodimlar har sinfda 14 mezon bo‘yicha ball va izohni ko‘radi. Ota-onalar faqat o‘rin va umumiy ballni ko‘radi; o‘z sinfi belgilanadi.
 
 **Texnik:** yangi jadvallar `class_incidents`, `class_bonus`, `olympiads` avtomatik yaratiladi.
+
+## «✅ E’tibor berdim» va rahbariyat kitoblari (2026-11-04)
+
+**⚠️ E’tibor kerak — «✅ E’tibor berdim»**
+- Koordinator sahifasidagi (Sinf) «E’tibor kerak» ro‘yxatida har bola yonida **✅ E’tibor berdim** tugmasi bor. Bosilganda nima qilingani qisqacha yoziladi (tayyor variantlar: «Ota-onasi bilan gaplashdim», «Bola kasal», «Safarda» va boshqalar).
+- Belgilangan bola ro‘yxatda xira ko‘rinadi, izoh, kim belgilagani va vaqti yoziladi. **↩ bekor** bilan belgini olib tashlash mumkin.
+- Belgilangan bola ertalabki eslatmaga va hisobotdagi «muammolar» soniga kirmaydi.
+- Belgidan keyin bola yana 3 ish kuni yubormasa, belgi eskiradi va bola qaytadan ro‘yxatga tushadi. Yuborsa, ro‘yxatdan o‘zi chiqib ketadi.
+- Bosh koordinator ham Hisobot → «E’tibor kerak bolalar» bo‘limida belgilay oladi; har sinfda nechtasiga e’tibor berilgani ko‘rinadi. Kuzatuvchilar faqat ko‘radi.
+- Har belgilash va bekor qilish «Amallar tarixi»ga yoziladi.
+
+**👩‍🏫 Ustozlar nima o‘qiyapti — rahbariyat ham**
+- Kuzatuvchilar (masalan, direktor va direktor o‘rinbosari) uchun ham Kitob bo‘limida **📖 Mening kitoblarim** ochildi: javonga kitob qo‘shadi, betini yozadi.
+- «Ustozlar nima o‘qiyapti» sahifasida ular kuzatuvchilar ro‘yxatida yozilgan lavozimi bilan ko‘rinadi (masalan, «Direktor», «Direktor o‘rinbosari»), bosh koordinatordan keyin.
+- Rahbariyat kitobxonligi koordinatorlar reytingiga ta’sir qilmaydi.
+
+**Texnik:** yangi jadval `attention_acks` avtomatik yaratiladi; yangi API `POST /api/attention/ack`.
+
+## Ikki bot — bitta kitob javoni va bitta ish ro‘yxati (2026-11-04)
+
+Ikkala botda ham bor odam uchun (oila botida `FAMILY_IDS` ro‘yxatida turgan va maktab botida bosh koordinator, kuzatuvchi yoki koordinator bo‘lgan) ma’lumot bir joyda — oila botining bazasida — saqlanadi. Ikkala bot ham shu bitta manbani ko‘rsatadi va yozadi. Oila boti ulanmagan bo‘lsa (`FAMILY_BOT_TOKEN` yo‘q) hammasi avvalgidek ishlaydi.
+
+**📝 Ish rejalari**
+- Maktabdagi «Rejalarim» va oila botidagi «Ish» endi bitta ro‘yxat.
+- Har ishda belgi bor: 🏫 maktab yoki 🏠 oila. Maktab ilovasidan qo‘shilgani sukut bo‘yicha 🏫, oila ilovasidan qo‘shilgani 🏠. Belgini ish formasida o‘zgartirish mumkin.
+- Ikkala ilovada ham tepada «Hammasi · 🏫 Maktab · 🏠 Oila» filtri bor.
+- Fokus vaqti, kundalik va haftalik sharh ham umumiy.
+- 🏫 ishlar uchun maktab boti avvalgidek 1 kun va 1 soat qolganda eslatadi, «☑️ Bajarildi deb belgilash» tugmasi bilan.
+- Maktabdagi eski rejalar (fokus, kundalik va sharhlari bilan) birinchi ochilganda bir marta 🏫 belgisi bilan ko‘chiriladi. Maktab bazasidagi asli zaxira bo‘lib qoladi.
+
+**📖 Kitob javoni**
+- Maktabdagi «Mening kitoblarim» oila botidagi javonning o‘zini ko‘rsatadi. «Qaysi betga yetdim», boshlash, tugatish, xulosa, baho va iqtiboslar ikkala botda bir xil.
+- Kuniga 20 bet, «Ustozlar nima o‘qiyapti» va kitobxonlik bali shu javondan hisoblanadi.
+- **🔒 Shaxsiy** belgisi: kitob nomi «Ustozlar nima o‘qiyapti»da «🔒 Shaxsiy kitob» bo‘lib ko‘rinadi, betlari esa me’yor va reytingga kiradi. Belgi ikkala ilovadagi kitob formasida bor.
+- Maktabdagi eski javon birinchi ochilganda bir marta ko‘chiriladi; oila javonida bor kitoblar takrorlanmaydi.
+
+**Texnik**
+- Oila bazasiga yangi ustunlar avtomatik qo‘shiladi: `work_tasks.scope`, `books.private`.
+- Maktab API: `/api/todos*` (bog‘langan odam uchun oila bazasiga yo‘naltiriladi), `GET|POST /api/my/fbook`.
+- Ko‘chirish belgilari maktab `settings` jadvalida turadi: `fam_todos:<id>`, `fam_merged:<id>`.
