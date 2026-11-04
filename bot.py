@@ -7167,7 +7167,8 @@ async def _kb_class(gid: int, per: dict, plan: bool = False) -> dict:
 
 
 def _kb_base(per, uid, gs) -> dict:
-    return {"period": {k: per[k] for k in ("m0", "m1", "label", "full")}, "year": per["y"], "this_year": school_year_start(now_local().date()).year,
+    return {"wb_weeks": _wb_weeks(), "this_week": week_start(now_local().date()).isoformat(), "wb_max": WB_MAX_WEEKS,
+            "period": {k: per[k] for k in ("m0", "m1", "label", "full")}, "year": per["y"], "this_year": school_year_start(now_local().date()).year,
             "this_month": now_local().strftime("%Y-%m"), "director": is_director(uid),
             "groups": [{"id": g["id"], "title": g["title"]} for g in sorted(gs, key=lambda g: title_key(g["title"]))]}
 
@@ -7249,6 +7250,19 @@ async def api_kb_books(request: web.Request):
     price = _eh_amount(body.get("price"))
     if price <= 0:
         raise ApiError("Kitob narxini yozing.")
+    wb = None
+    if body.get("to_wb") and not body.get("id"):              # 📅 «Haftalik kitoblar»ga ham (avtomatik)
+        wb_week = str(body.get("wb_week") or "")
+        if wb_week not in {w["week"] for w in _wb_weeks()}:
+            raise ApiError("«Haftalik kitoblar» uchun boshlanadigan haftani tanlang.")
+        try:
+            wb_n = int(body.get("wb_weeks") or 1)
+            wb_pages = int(str(body.get("pages") or "0").strip() or 0)
+        except (TypeError, ValueError):
+            raise ApiError("Betlar sonini raqam bilan yozing.")
+        if not 1 <= wb_n <= WB_MAX_WEEKS or not 0 <= wb_pages <= 5000:
+            raise ApiError(f"Necha hafta o‘qilishini 1 dan {WB_MAX_WEEKS} gacha tanlang.")
+        wb = {"week": wb_week, "weeks": wb_n, "pages": wb_pages}
     for gid in gids:
         rows = await db.fetch("SELECT id, title FROM kb_books WHERE group_id=? AND month=?", gid, month)
         if any(_bk_key(x["title"]) == _bk_key(title) and x["id"] != body.get("id") for x in rows):
@@ -7266,7 +7280,26 @@ async def api_kb_books(request: web.Request):
         ids.append((await db.insert_returning("INSERT INTO kb_books(group_id, month, title, author, price, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?) RETURNING id",
                                               gid, month, title, author, price, uid, now_s))["id"])
     await audit(request, "kb_book_add", "kb", ids[0], f"{title} · {_eh_mtitle(month)}" + (f" ({len(ids)} ta sinf)" if len(ids) > 1 else ""), gids[0] if len(gids) == 1 else None)
-    return web.json_response({"ok": True, "ids": ids, "title": title, "author": author})
+    wbr = await _kb_to_wb(request, [0] if raw == "all" else gids, title, author, wb) if wb else None
+    return web.json_response({"ok": True, "ids": ids, "title": title, "author": author, "wb": wbr})
+
+
+async def _kb_to_wb(request, gids, title, author, wb) -> dict:
+    """«Kitob sotib olish» → «Haftalik kitoblar»: hamma sinfga qo'shilgan bo'lsa — butun maktab rejasiga, aks holda har sinf rejasiga.
+    O'sha haftalarda boshqa kitob turgan reja o'tkazib yuboriladi (ustiga yozilmaydi)."""
+    uid = request["user"].id
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    added, busy = [], []
+    for gid in gids:
+        ex = await db.fetch("SELECT id, title, week, weeks FROM week_books WHERE group_id=?", gid)
+        if any(_wb_overlap(wb, o) for o in ex):
+            busy.append(next(o["title"] for o in ex if _wb_overlap(wb, o))); continue
+        added.append((await db.insert_returning("INSERT INTO week_books(group_id, title, author, pages, week, weeks, note, created_by, created_at) "
+                                                "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", gid, title, author, wb["pages"] or None, wb["week"],
+                                                wb["weeks"], "", uid, now_s))["id"])
+        await audit(request, "weekbook_add", "weekbook", added[-1], title, gid or None)
+    return {"added": len(added), "skipped": len(busy), "busy": busy[:3],
+            "label": _wb_label(datetime.strptime(wb["week"], "%Y-%m-%d").date(), wb["weeks"])}
 
 
 async def api_kb_marks(request: web.Request):
@@ -8139,6 +8172,11 @@ async def api_weekbooks_post(request: web.Request):
     if wk not in {w["week"] for w in _wb_weeks()}:
         raise ApiError("Haftani tanlang.")
     note = str(body.get("note") or "").strip()[:300]
+    kb_price = 0
+    if body.get("to_kb") and not body.get("id"):              # 🛒 «Kitob sotib olish»ga ham (avtomatik)
+        kb_price = _eh_amount(body.get("kb_price"))
+        if kb_price <= 0:
+            raise ApiError("«Kitob sotib olish» uchun kitob narxini yozing.")
     new = {"week": wk, "weeks": n}
     for gid in gids:
         for o in await db.fetch("SELECT id, title, week, weeks FROM week_books WHERE group_id=?", gid):
@@ -8157,7 +8195,29 @@ async def api_weekbooks_post(request: web.Request):
         ids.append((await db.insert_returning("INSERT INTO week_books(group_id, title, author, pages, week, weeks, note, created_by, created_at) "
                                               "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", gid, title, author, pages or None, wk, n, note, uid, now_s))["id"])
         await audit(request, "weekbook_add", "weekbook", ids[-1], title, gid or None)
-    return web.json_response({"ok": True, "ids": ids, "title": title, "author": author})
+    kb = await _wb_to_kb(request, gids, title, author, wk, kb_price) if kb_price else None
+    return web.json_response({"ok": True, "ids": ids, "title": title, "author": author, "kb": kb})
+
+
+async def _wb_to_kb(request, gids, title, author, week, price) -> dict:
+    """Haftalik kitob → «Kitob sotib olish»: boshlanadigan haftaning oyi uchun, har sinfga (butun maktab — barcha sinflarga).
+    O'sha oyda shu kitob bor yoki oylik chegara to'lgan sinf o'tkazib yuboriladi."""
+    uid = request["user"].id
+    own = {g["id"] for g in await teacher_groups(request.app["bot"], uid)}
+    targets = sorted(own) if 0 in gids else [g for g in gids if g in own]
+    month = week[:7]
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    added, skipped = [], []
+    for gid in targets:
+        rows = await db.fetch("SELECT id, title FROM kb_books WHERE group_id=? AND month=?", gid, month)
+        if any(_bk_key(x["title"]) == _bk_key(title) for x in rows) or len(rows) >= KB_MAX_BOOKS:
+            skipped.append(gid); continue
+        added.append((await db.insert_returning("INSERT INTO kb_books(group_id, month, title, author, price, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                                                gid, month, title, author, price, uid, now_s))["id"])
+    if added:
+        await audit(request, "kb_book_add", "kb", added[0], f"{title} · {_eh_mtitle(month)}" + (f" ({len(added)} ta sinf)" if len(added) > 1 else ""),
+                    targets[0] if len(targets) == 1 else None)
+    return {"added": len(added), "skipped": len(skipped), "month": month, "month_title": _eh_mtitle(month)}
 
 
 async def api_recbooks_get(request: web.Request):

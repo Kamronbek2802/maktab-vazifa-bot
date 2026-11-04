@@ -1372,3 +1372,18 @@ Ikkala botda ham bor odam uchun (oila botida `FAMILY_IDS` ro‘yxatida turgan va
 - Oila bazasiga yangi ustunlar avtomatik qo‘shiladi: `work_tasks.scope`, `books.private`.
 - Maktab API: `/api/todos*` (bog‘langan odam uchun oila bazasiga yo‘naltiriladi), `GET|POST /api/my/fbook`.
 - Ko‘chirish belgilari maktab `settings` jadvalida turadi: `fam_todos:<id>`, `fam_merged:<id>`.
+
+## Haftalik kitoblar ↔ Kitob sotib olish, hammasi «Kitob» bo‘limida (2026-11-04)
+
+**Avtomatik hosil bo‘lishi**
+- «📅 Haftalik kitoblar» formasida **«🛒 Kitob sotib olish»da ham avtomatik hosil bo‘lsin** belgisi bor. Belgilansa, kitob narxi so‘raladi. Kitob boshlanadigan haftaning oyi uchun shu sinf(lar)ning sotuv ro‘yxatiga qo‘shiladi; «Butun maktab» tanlansa — hamma sinflarga. O‘sha oyda bu kitob bor sinf o‘tkazib yuboriladi.
+- «🛒 Kitob sotib olish» formasida **«📅 Haftalik kitoblar»da ham avtomatik hosil bo‘lsin** belgisi bor. Belgilansa, boshlanadigan hafta, necha hafta va betlar soni so‘raladi. Hamma sinfga qo‘shilgan kitob butun maktab rejasiga tushadi. O‘sha haftalarda rejada boshqa kitob bo‘lsa, ustiga yozilmaydi va bu haqda xabar chiqadi.
+- Belgi bir marta qo‘yilsa, keyingi safar ham qo‘yilgan holda ochiladi.
+
+**Hammasi «Kitob» bo‘limida**
+- «🛒 Kitob sotib olish» Maktab va Vositalar bo‘limlaridan «Kitob» bo‘limiga ko‘chdi (koordinator va bosh koordinatorga ko‘rinadi, ota-onalarga ko‘rinmaydi).
+- «📖 Mening kitoblarim» endi faqat «Kitob» bo‘limida (Ish bo‘limidan olindi).
+- «📚 Kitobxonlik» statistikasi Maktab bo‘limidan olindi — «Kitob» bo‘limidagi «Kitobxonlik statistikasi»da.
+- «Kitob» bo‘limida: Haftalik kitoblar, Tavsiya etilgan kitoblar, Ustozlar nima o‘qiyapti, Kitob tavsiya qilish, Kitob testlari, Kitobxonlik statistikasi, Eng ko‘p kitob tugatganlar, Mening kitoblarim, Kitob sotib olish, Kitob nomlarini tartiblash.
+
+**Texnik:** API `POST /api/weekbooks` {…, to_kb, kb_price}; `POST /api/kb/books` {…, to_wb, wb_week, wb_weeks, pages}.
