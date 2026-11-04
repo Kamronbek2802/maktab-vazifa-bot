@@ -356,6 +356,37 @@ label.tg input:checked{background:var(--ok)}label.tg input:checked::after{left:2
 <div id="app"></div>
 <nav id="nav"></nav>
 <script>
+/* 🔤 Alifbo: «Hozirgi» (O‘, G‘, Sh, Ch) yoki «Yangi» (Ö, Ğ, Ş, Ç — 2027-yil 22-apreldan kuchga kiradigan qonun bo'yicha).
+   Yangi tanlansa — ekrandagi barcha yozuvlar ko'rsatilayotganda o'giriladi (bazadagi ma'lumot o'zgarmaydi). Tanlov shu qurilmada saqlanadi. */
+const ALPHA = (() => { try { return localStorage.getItem("oila_alpha") === "new" ? "new" : "old"; } catch(e){ return "old"; } })();
+const AP = "[‘’'ʻ`ʼ]";
+const LAT_RE = [[new RegExp("O" + AP, "g"), "Ö"], [new RegExp("o" + AP, "g"), "ö"], [new RegExp("G" + AP, "g"), "Ğ"], [new RegExp("g" + AP, "g"), "ğ"],
+  [/SH(?=[A-ZА-ЯÖĞŞÇ]|[^A-Za-z]|$)/g, "Ş"], [/CH(?=[A-ZА-ЯÖĞŞÇ]|[^A-Za-z]|$)/g, "Ç"], [/S[hH]/g, "Ş"], [/C[hH]/g, "Ç"], [/sh/g, "ş"], [/ch/g, "ç"]];
+const latNew = t => { if (!t || !/[OoGgSsCc]/.test(t)) return t; for (const [re, to] of LAT_RE) t = t.replace(re, to); return t; };
+const lat = t => ALPHA === "new" ? latNew(String(t ?? "")) : t;
+(() => {
+  if (ALPHA !== "new") return;
+  const SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|CODE|PRE)$/;
+  const fixEl = el => { for (const a of ["placeholder", "title", "aria-label"]) { const v = el.getAttribute && el.getAttribute(a); if (v) { const n = latNew(v); if (n !== v) el.setAttribute(a, n); } } };
+  const walk = root => {
+    if (!root) return;
+    if (root.nodeType === 3) { if (!(root.parentNode && SKIP.test(root.parentNode.nodeName)) && !(root.parentElement && root.parentElement.closest("[data-nolat]"))) { const n = latNew(root.nodeValue); if (n !== root.nodeValue) root.nodeValue = n; } return; }
+    if (root.nodeType !== 1 || SKIP.test(root.nodeName) || root.hasAttribute("data-nolat")) return;
+    fixEl(root);
+    root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(fixEl);
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: x => (x.parentNode && SKIP.test(x.parentNode.nodeName)) || (x.parentElement && x.parentElement.closest("[data-nolat]")) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    for (let x = tw.nextNode(); x; x = tw.nextNode()) { const n = latNew(x.nodeValue); if (n !== x.nodeValue) x.nodeValue = n; }
+  };
+  const start = () => {
+    document.title = latNew(document.title);
+    walk(document.body);
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData") walk(m.target); else if (m.type === "attributes") fixEl(m.target); else m.addedNodes.forEach(walk); } })
+      .observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["placeholder", "title", "aria-label"] });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>
+<script>
 const tg = window.Telegram && window.Telegram.WebApp;
 const DEMO = !(tg && tg.initData);
 if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
@@ -374,6 +405,8 @@ if (TGV8) {
     fsSync();
   } catch(e){}
 }
+/* Qidiruvda hozirgi va yangi alifbo bir xil tanilsin: Ö=O‘, Ğ=G‘, Ş=Sh, Ç=Ch (tutuq belgilari e'tiborga olinmaydi) */
+const fold = t => String(t ?? "").toLowerCase().replace(/ö/g, "o").replace(/ğ/g, "g").replace(/ş/g, "sh").replace(/ç/g, "ch").replace(/[‘’'ʻʼ`´]/g, "");
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const haptic = (k = "light") => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(k); } catch(e){} };
@@ -509,7 +542,7 @@ function undoToast(t, undo, ms = 5000){
   if (undo) el.querySelector("button").onclick = async () => { clearTimeout(tm); el.remove(); try { await undo(); toast("Bekor qilindi"); } catch(e){ toast(e.message); } };
 }
 function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2400); }
-function confirmBox(msg){ return new Promise(res => { if (tg && tg.showConfirm && !DEMO) tg.showConfirm(msg, res); else res(confirm(msg)); }); }
+function confirmBox(msg){ msg = lat(msg); return new Promise(res => { if (tg && tg.showConfirm && !DEMO) tg.showConfirm(msg, res); else res(confirm(msg)); }); }
 
 /* kim? Er-xotin teng; Menejer ikkalasini ko'radi va tahrirlaydi */
 /* Er-xotindan biri Menejer ham bo'lsa — qaysi sifatda kirishni o'zi tanlaydi */
@@ -1682,6 +1715,8 @@ function openSettings(){
       <div class="rowx"><span>🌙 ${couple().includes(S.me.id) ? "Kun yakuni" : "Oila kuni yakuni"}</span><b>${S.me.evening}</b></div>
       ${couple().includes(S.me.id) ? `<div class="rowx"><span>⏰ Vazifa eslatmasi</span><b>${BEF(S.me.before)}</b></div>` : ""}</div>
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
+    <span class="lbl">🔤 Alifbo</span><div class="seg" style="margin:0" data-nolat><button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
+    <p class="note" style="margin-top:4px">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p>
     <button class="btn ghost" id="xNav" style="width:100%;margin-top:10px">🧭 Pastki menyuni sozlash</button>
     ${TGV8 ? `<div class="setrow"><div><b>📲 Telefon ekraniga belgi</b><small id="hsS">Ilova bosh ekranda alohida ikonka bo‘lib turadi</small></div><button class="btn ghost sm" id="xHome">Qo‘shish</button></div>
       ${MOBILE ? `<div class="setrow"><div><b>⛶ To‘liq ekran</b><small>Telegram paneli yashirinadi, ilova butun ekranni egallaydi</small></div><label class="sw"><input type="checkbox" id="xFs" ${fsWanted() ? "checked" : ""}><span></span></label></div>` : ""}` : ""}
@@ -1691,6 +1726,8 @@ function openSettings(){
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xAud").onclick = openAudit;
   $("#xNav").onclick = openNavEdit;
+  el.querySelectorAll("[data-alpha]").forEach(b => b.onclick = () => { if (b.dataset.alpha === ALPHA) return;
+    try { localStorage.setItem("oila_alpha", b.dataset.alpha); } catch(e){} haptic("medium"); location.reload(); });
   if ($("#xHome")) {
     const hb = $("#xHome"), hs = $("#hsS");
     const show = st => { if (st === "added") { hb.textContent = "✓ Bor"; hb.disabled = true; hs.textContent = "Belgi telefoningiz ekranida bor"; }
@@ -1957,7 +1994,7 @@ async function renderContacts(){
   S.ctG = S.ctG || "all"; S.ctQ = S.ctQ || "";
   const q = S.ctQ.trim().toLowerCase(), qd = q.replace(/\D/g, "");
   const list = d.items.filter(x => (S.ctG === "all" || (S.ctG === "fav" ? x.fav : x.group === S.ctG))
-    && (!q || [x.name, x.soha_name, x.spec, x.note, x.place].join(" ").toLowerCase().includes(q) || (qd.length >= 3 && (x.phone + (x.phone2 || "")).includes(qd))))
+    && (!q || fold([x.name, x.soha_name, x.spec, x.note, x.place].join(" ")).includes(fold(q)) || (qd.length >= 3 && (x.phone + (x.phone2 || "")).includes(qd))))
     .sort((u, v) => (v.fav - u.fav) || (v.uses - u.uses) || u.name.localeCompare(v.name));
   const groups = d.groups.filter(g => d.counts[g.key]);
   const stars = r => r ? `<span class="strs">${"★".repeat(r)}${"☆".repeat(5 - r)}</span>` : "";
@@ -2259,7 +2296,7 @@ async function renderRecipes(){
       <p class="note">Taklif: uzoq pishirilmagan, masalliqlari uyda bor, sevimli va yuqori baholi taomlar oldinga chiqadi. Retseptni oching — porsiyani o‘zgartirsangiz, miqdorlar o‘zi qayta hisoblanadi.</p>`;
   } else if (S.rcSub === "list") {
     const q = S.rcQ.trim().toLowerCase();
-    const L = d.items.filter(r => (S.rcCat === "all" || (S.rcCat === "fav" ? r.fav : r.cat === S.rcCat)) && (!q || [r.title, r.source, r.note, ...r.ingredients.map(i => i.n), ...r.tags.map(t => d.tags[t] || t)].join(" ").toLowerCase().includes(q)))
+    const L = d.items.filter(r => (S.rcCat === "all" || (S.rcCat === "fav" ? r.fav : r.cat === S.rcCat)) && (!q || fold([r.title, r.source, r.note, ...r.ingredients.map(i => i.n), ...r.tags.map(t => d.tags[t] || t)].join(" ")).includes(fold(q))))
       .sort((a, b) => (b.fav - a.fav) || a.title.localeCompare(b.title));
     body = `<input id="rcQ" class="srch" type="search" placeholder="🔎 Taom, masalliq yoki teg bo‘yicha" value="${esc(S.rcQ)}">
       <div class="chips">${[["all",`Hammasi ${d.items.length}`], ["fav", `⭐ ${d.items.filter(r => r.fav).length}`], ...Object.entries(d.cats).map(([k, [i, n]]) => [k, `${i} ${n.split(" ")[0]} ${d.items.filter(r => r.cat === k).length}`])].map(([k, l]) => `<button data-rc="${k}" aria-pressed="${S.rcCat === k}">${l}</button>`).join("")}</div>
@@ -2301,7 +2338,7 @@ function pickMeal(day, slot){
     ${cur ? `<button class="btn ghost" id="pmClear" style="width:100%;margin-bottom:8px">✕ Menyudan olib tashlash</button>` : ""}
     <div class="list" id="pmL"></div>`);
   const draw = () => { const q = $("#pmQ").value.trim().toLowerCase();
-    $("#pmL").innerHTML = d.items.filter(r => !q || r.title.toLowerCase().includes(q)).slice(0, 40).map(r => `<button class="item" data-pm="${r.id}" style="width:100%;text-align:left"><span class="eic" style="background:var(--paper)">${r.icon}</span><div class="body"><div class="t">${esc(r.title)}</div><div class="meta"><span>⏱ ${rTime(r)}</span>${r.last ? `<span>oxirgi: ${fmtD(r.last)}</span>` : ""}</div></div></button>`).join("");
+    $("#pmL").innerHTML = d.items.filter(r => !q || fold(r.title).includes(fold(q))).slice(0, 40).map(r => `<button class="item" data-pm="${r.id}" style="width:100%;text-align:left"><span class="eic" style="background:var(--paper)">${r.icon}</span><div class="body"><div class="t">${esc(r.title)}</div><div class="meta"><span>⏱ ${rTime(r)}</span>${r.last ? `<span>oxirgi: ${fmtD(r.last)}</span>` : ""}</div></div></button>`).join("");
     el.querySelectorAll("[data-pm]").forEach(b => b.onclick = async () => { try { await api("/fapi/recipe", { meal:{ day, slot, recipe_id:+b.dataset.pm } }); closeSheet(); haptic("medium"); render(); } catch(e){ toast(e.message); } }); };
   $("#pmQ").oninput = draw; draw();
   const c = $("#pmClear"); if (c) c.onclick = async () => { await api("/fapi/recipe", { meal:{ day, slot, recipe_id:null } }); closeSheet(); render(); };
@@ -2542,7 +2579,7 @@ async function renderWork(){
   if (S.wSub === "tasks") {
     const q = S.wQ.trim().toLowerCase();
     const open = d.items.filter(x => x.status !== "done");
-    const match = x => !q || [x.title, x.note, x.project, x.waiting, ...x.checklist.map(c => c.t)].join(" ").toLowerCase().includes(q);
+    const match = x => !q || fold([x.title, x.note, x.project, x.waiting, ...x.checklist.map(c => c.t)].join(" ")).includes(fold(q));
     let view = "";
     if (q) {
       const L = d.items.filter(match);
