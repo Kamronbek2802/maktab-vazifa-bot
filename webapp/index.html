@@ -557,7 +557,7 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 .sec{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 12px 13px;border-radius:var(--radius-m);border:1px solid var(--mist);background:var(--sheet)}
 .sec i{font-style:normal;font-size:22px;line-height:1.2}.sec b{font-size:15.5px}.sec span{font-size:12.5px;color:var(--ink-2);line-height:1.35}
 .attn{background:var(--saffron-soft);border-color:#FFD2A8}
-.arow2{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06);font-size:14.5px}
+.arow2.attack{opacity:.72}.arow2{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06);font-size:14.5px}
 .arow2>*{min-width:0;overflow-wrap:anywhere}.arow2>span:first-child{flex:1 1 auto}.arow2>:last-child:not(:first-child){flex:0 1 auto;max-width:52%}.arow2 .tnote{text-align:right}.arow2 a{color:#B35800;text-decoration:none;font-weight:600}
 .pbar{height:8px;border-radius:99px;background:var(--mist);overflow:hidden;margin:4px 0 2px}.pbar i{display:block;height:100%;background:var(--saffron);border-radius:99px}
 .popt{margin:8px 0}.popt .toprow{font-size:14.5px}
@@ -1612,9 +1612,9 @@ async function renderClass(){
     <div class="top">${groupChips(groups)}</div>
     <div class="sum"><div><b>${t.total}</b><span>o‘quvchi</span></div><div><b>${t.submitted}</b><span>bugun yubordi</span></div><div><b>${t.total-t.submitted}</b><span>yubormadi</span></div><div><b>${pct}%</b><span>faollik</span></div></div>
     ${t.holiday ? `<div class="status ok"><i>🌴</i><div>Bugun dam olish kuni: <b>${esc(t.holiday)}</b>. Eslatmalar yuborilmaydi, yubormagan bolalar foizi tushmaydi.</div></div>` : ""}
-    ${(c.attention || []).length ? `<section class="tcard attn"><b>⚠️ E’tibor kerak — ${c.attention.length} bola</b>
-      <p class="tnote" style="margin:3px 0 8px">${c.attention_days} va undan ko‘p ish kuni ketma-ket yubormadi. Ota-onasi bilan gaplashib ko‘ring.</p>
-      ${c.attention.map(x => `<div class="arow2"><span>${esc(x.name)}</span><span class="tnote">${x.days} kun${x.parents.length ? ` · ${x.parents.map(p => `<a href="tg://user?id=${p.id}">${esc(p.name)}</a>`).join(", ")}` : ""}</span></div>`).join("")}</section>` : ""}
+    ${(c.attention || []).length ? `<section class="tcard attn">${(ATTN_D = c.attention_days || 3, "")}<b>${attnOpen(c.attention) ? `⚠️ E’tibor kerak — ${attnOpen(c.attention)} bola` : "✅ E’tibor kerak bolalar — hammasiga e’tibor berildi"}</b>
+      <p class="tnote" style="margin:3px 0 8px">${c.attention_days} va undan ko‘p ish kuni ketma-ket yubormadi. Ota-onasi bilan gaplashib ko‘ring, keyin «✅ E’tibor berdim» ni bosib nima qilinganini yozing.</p>
+      ${c.attention.map(x => attnRow(x, true)).join("")}</section>` : ""}
     ${(c.suspicious || []).length ? `<details class="tcard susp"><summary><b>🔍 E’tibor bering — ${c.suspicious.length} bola</b></summary>
       <p class="tnote" style="margin:4px 0 8px">So‘nggi 14 kunda shubhali ko‘rinadigan holatlar. Bu ayblov emas — ota-ona yoki bola bilan muloyim gaplashib ko‘ring.</p>
       ${c.suspicious.map(x => `<div class="arow2"><span><button class="linkbtn" data-sprof="${x.child_id}" style="padding:0;font-weight:600">${esc(x.name)}</button><ul>${x.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul></span></div>`).join("")}</details>` : ""}
@@ -2917,7 +2917,7 @@ async function renderKitob(){
     ${par ? `<div id="wbNow"></div>` : ""}
     ${hubTiles([{ go:"wbk", ic:"📅", bg:"#E6F1FB", t:"Haftalik kitoblar", sub:"har hafta bitta kitob — reja" },
       { go:"recb", ic:"⭐", bg:"#FAEEDA", t:"Tavsiya etilgan kitoblar", sub:"Ustoz, maktab va jamoa" },
-      { go:"staffrd", ic:"👩‍🏫", bg:"#EEEDFE", t:"Ustozlar nima o‘qiyapti", sub:"bosh koordinator va koordinatorlar" },
+      { go:"staffrd", ic:"👩‍🏫", bg:"#EEEDFE", t:"Ustozlar nima o‘qiyapti", sub:"rahbariyat va koordinatorlar" },
       { go:"recommend", ic:"✍️", bg:"#EEEDFE", t:"Kitob tavsiya qilish", sub:"eng ko‘p tavsiya qilinganlar" },
       { go:"quiz", ic:"🧩", bg:"#E6F1FB", t:"Kitob testlari", sub:"savollar va sertifikat" },
       { go:par ? "pread" : "sch_read", ic:"📊", bg:"#E1F5EE", t:"Kitobxonlik statistikasi", sub:par ? "sinf va maktab, o‘rni" : "sinflar, kitobxonlar" },
@@ -3435,12 +3435,42 @@ async function renderRep(){
   bindRng(box, "xl", S.xlPeriod, v => { S.xlPeriod = v; renderRep(); }, "month");
   $("#fullXls").onclick = () => reportXls(["all"], S.xlPeriod || "month", $("#fullXls"));
   let d; try { d = await api("/api/attention"); } catch(e){ $("#attbox").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
-  $("#attbox").innerHTML = `<h2>⚠️ E’tibor kerak bolalar <small class="h2s">${d.total}</small></h2>
+  ATTN_D = d.days || 3;
+  $("#attbox").innerHTML = `<h2>⚠️ E’tibor kerak bolalar <small class="h2s">${d.total}</small></h2>${d.acked ? `<p class="tnote" style="margin:-8px 0 8px">✅ ${d.acked} nafariga koordinator e’tibor berdi</p>` : ""}
     <p class="note" style="margin:-6px 0 10px">${d.days} va undan ko‘p ish kuni ketma-ket vazifalarni yubormaganlar (dam olish kunlari hisobga olinmaydi). Ro‘yxat har ish kuni ertalab sinf koordinatoriga ham boradi.</p>
-    ${d.groups.map(g => `<section class="tcard"><div class="toprow"><b>${esc(g.title)}</b><span class="tnote">${g.items.length} bola</span></div>
-      ${g.items.map(x => `<div class="arow2"><span>${esc(x.name)}</span><span class="tnote">${x.days} kun${x.last ? "" : " · hech yubormagan"}</span></div>`).join("")}</section>`).join("")
+    ${d.groups.map(g => `<section class="tcard"><div class="toprow"><b>${esc(g.title)}</b><span class="tnote">${attnOpen(g.items) ? `${attnOpen(g.items)} bola` : ""}${attnOpen(g.items) < g.items.length ? `${attnOpen(g.items) ? " · " : ""}✅ ${g.items.length - attnOpen(g.items)} tasiga e’tibor berildi` : ""}</span></div>
+      ${g.items.map(x => attnRow(x, false)).join("")}</section>`).join("")
       || `<div class="status ok"><i>✓</i><div>Hozircha ${d.days} kundan ko‘p uzilib qolgan bola yo‘q.</div></div>`}`;
 }
+
+/* ⚠️ E'tibor kerak: «✅ E'tibor berdim» — koordinator nima qilinganini yozadi; yana uzilsa bola qaytadan ro'yxatga tushadi */
+let ATTN_D = 3;
+const attnOpen = a => (a || []).filter(x => !x.ack).length;
+function attnRow(x, parents){
+  const pl = parents && x.parents && x.parents.length ? ` · ${x.parents.map(p => `<a href="tg://user?id=${p.id}">${esc(p.name)}</a>`).join(", ")}` : "";
+  if (x.ack) return `<div class="arow2 attack"><span>${esc(x.name)}<br><small class="tnote">✅ ${esc(x.ack.note)}${x.ack.by ? ` — ${esc(x.ack.by)}` : ""}${x.ack.at ? `, ${esc(x.ack.at.slice(8, 10))}.${esc(x.ack.at.slice(5, 7))} ${esc(x.ack.at.slice(11, 16))}` : ""}</small></span>
+    <span class="tnote" style="text-align:right;flex:none;max-width:42%">${x.days} kun${pl}<br><button class="linkbtn" data-attundo="${x.id}" style="padding:0;white-space:nowrap">↩ bekor</button></span></div>`;
+  return `<div class="arow2"><span>${esc(x.name)}<br><button class="minibtn" data-attack="${x.id}" data-attn="${esc(x.name)}" style="margin-top:4px">✅ E’tibor berdim</button></span>
+    <span class="tnote">${x.days} kun${x.last ? "" : " · hech yubormagan"}${pl}</span></div>`;
+}
+document.addEventListener("click", async e => {
+  const u = e.target.closest && e.target.closest("[data-attundo]");
+  if (u) {
+    if (!await confirmBox("«E’tibor berildi» belgisini olib tashlaysizmi? Bola yana «E’tibor kerak» ro‘yxatida ko‘rinadi.")) return;
+    try { await api("/api/attention/ack", { method:"POST", body:{ child_id:+u.dataset.attundo, undo:true } }); haptic(); toast("Belgi olib tashlandi"); render(); } catch(err){ toast(err.message); }
+    return;
+  }
+  const b = e.target.closest && e.target.closest("[data-attack]"); if (!b) return;
+  const el = sheetOpen("✅ E’tibor berdim", `<p class="tnote" style="margin:0 0 8px"><b>${esc(b.dataset.attn)}</b> — nima qilindi? Qisqacha yozing.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px">${["Ota-onasi bilan gaplashdim", "Ota-onasiga yozdim", "Bola kasal", "Safarda", "Bola bilan gaplashdim"].map(t => `<button class="chip" data-attq="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <textarea id="attNote" rows="3" maxlength="300" placeholder="Masalan: ota-onasi bilan gaplashdim, ertadan yuboradi"></textarea>
+    <p class="tnote" style="margin:6px 0 10px">Belgidan keyin yana ${ATTN_D} ish kuni yubormasa — bola qaytadan ro‘yxatga tushadi. Yuborsa — o‘zi chiqib ketadi.</p>
+    <button class="hwsave" id="attSave">Saqlash</button>`);
+  el.querySelectorAll("[data-attq]").forEach(c => c.onclick = () => { const t = $("#attNote"); t.value = t.value.trim() ? `${t.value.trim()}; ${c.dataset.attq.toLowerCase()}` : c.dataset.attq; t.focus(); });
+  $("#attSave").onclick = async () => { const s = $("#attSave"); s.disabled = true;
+    try { await api("/api/attention/ack", { method:"POST", body:{ child_id:+b.dataset.attack, note:$("#attNote").value } }); closeSheet(); haptic("medium"); toast("Belgilandi — e’tibor berildi"); render(); }
+    catch(err){ toast(err.message); s.disabled = false; } };
+});
 
 /* Hisobot bo'limlarini Excel qilib bot chatiga yuborish */
 function xlBtn(part){ if (!isAdm()) return ""; return `<button class="xlbtn" data-xl="${part}" aria-label="Excel qilib yuklab olish">📥 Excel</button>`; }
@@ -5257,7 +5287,7 @@ async function renderWeekBooks(){
 async function renderStaffRead(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   v.innerHTML = `<div class="top"><button class="back" id="srBack">‹ Kitob</button><h2 style="margin:0 0 2px">👩‍🏫 Ustozlar nima o‘qiyapti</h2></div>
-    <p class="note" style="margin:0 0 10px">Bosh koordinator va koordinatorlar ham har kuni kitob o‘qiydi — qaysi kitobni, qanchadan o‘qiyotgani shu yerda. Farzandlaringizga o‘rnak!</p><div id="srb"><p class="note">Yuklanmoqda…</p></div>`;
+    <p class="note" style="margin:0 0 10px">Rahbariyat, bosh koordinator va koordinatorlar ham har kuni kitob o‘qiydi — qaysi kitobni, qanchadan o‘qiyotgani shu yerda. Farzandlaringizga o‘rnak!</p><div id="srb"><p class="note">Yuklanmoqda…</p></div>`;
   $("#srBack").onclick = () => { S.tab = "kitob"; render(); };
   let d; try { d = await api("/api/staff/reading"); } catch(e){ $("#srb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (S.tab !== "staffrd") return;
@@ -5284,10 +5314,87 @@ async function renderMyBooks(){
       <div class="meter" style="margin:8px 0"><i style="width:${pct}%"></i></div>
       <div class="rjbars" style="height:80px">${d.days.map(x => `<div title="${x.day}: ${x.pages} bet"><em><i class="${x.pages >= d.norm ? "ok" : ""}" style="height:${Math.max(3, x.pages * 100 / mx)}%;${x.before || x.holiday ? "opacity:.35" : ""}"></i></em><span>${+x.day.slice(8)}</span></div>`).join("")}</div>
       <div class="kpi4 rjk" style="margin-top:8px"><div><span>Ketma-ket</span><b>${d.streak}</b><small>kun 20+ bet</small></div><div><span>Shu oy</span><b>${M.avg ?? 0}</b><small>bet/kun o‘rtacha</small></div>
-        <div><span>Me’yor kunlari</span><b>${M.full_days ?? 0}<small class="of">/${M.days ?? 0}</small></b></div><div><span>Reyting ulushi</span><b>${M.score ?? 0}%</b><small>umumiy ballning ${d.weight}%</small></div></div>
-      <p class="tnote" style="margin:6px 0 0">Kuniga ${d.norm} bet majburiy — o‘quvchilardagidek: «Qaysi betga yetdingiz?» orqali yozing (10 daqiqadan keyin qulflanadi), kitob tugaganda xulosa yozasiz. Har kun: ${d.norm} va undan ko‘p bet — to‘liq, kamroq — ulushiga qarab. Bu javon faqat sizniki; o‘quvchilar ro‘yxatiga qo‘shilmaydi.</p></section>
+        <div><span>Me’yor kunlari</span><b>${M.full_days ?? 0}<small class="of">/${M.days ?? 0}</small></b></div>${d.rated === false ? "" : `<div><span>Reyting ulushi</span><b>${M.score ?? 0}%</b><small>umumiy ballning ${d.weight}%</small></div>`}</div>
+      <p class="tnote" style="margin:6px 0 0">${d.family ? `🏠 Javon oila boti bilan umumiy: bir joyda «qaysi betga yetdim» desangiz, ikkinchisida ham ko‘rinadi. 🔒 belgili kitob nomi «Ustozlar nima o‘qiyapti»da ko‘rinmaydi, betlari esa hisobga kiradi. Kuniga ${d.norm} bet.` : `Kuniga ${d.norm} bet majburiy — o‘quvchilardagidek: «Qaysi betga yetdingiz?» orqali yozing (10 daqiqadan keyin qulflanadi), kitob tugaganda xulosa yozasiz.`} Har kun: ${d.norm} va undan ko‘p bet — to‘liq, kamroq — ulushiga qarab. Bu javon faqat sizniki; o‘quvchilar ro‘yxatiga qo‘shilmaydi.</p></section>
     <h2>Kitoblar javoni</h2>`;
+  if (d.family) return renderFamShelf(d.shelf);
   await loadBooks();
+}
+/* Oila boti bilan umumiy javon (ikkala botda ham bor odam): amallar /api/my/fbook orqali oila botidagi javonga yoziladi */
+const fbApi = body => api("/api/my/fbook", { method:"POST", body });
+function renderFamShelf(sh){
+  const box = $("#booksbox"); if (!box) return;
+  S.fshelf = S.fshelf || "reading";
+  const all = [...sh.reading, ...sh.want, ...sh.done], find = id => all.find(b => b.id === +id);
+  const lock = b => b.private ? `<span class="tnote" title="Shaxsiy">🔒</span> ` : "";
+  const card = b => {
+    if (b.status === "reading") return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b>${b.author ? `<div class="tnote">${esc(b.author)}</div>` : ""}</div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
+      ${b.pages ? `<div class="meter" style="margin:8px 0 4px"><i style="width:${Math.min(100, b.pct || 0)}%"></i></div><div class="tnote">${b.current} / ${b.pages} bet · ${b.pct || 0}%${b.today_read ? ` · bugun +${b.today_read}` : ""}${b.need_per_day ? ` · muddatgacha kuniga ${b.need_per_day} bet` : ""}${b.overdue ? ` · <span class="rt">muddat o‘tdi</span>` : ""}</div>` : ""}
+      <div class="wbact"><button class="chip" data-fbp="${b.id}">📖 Qaysi betga yetdim?</button><button class="chip" data-fbf="${b.id}">✓ Tugatdim</button></div></section>`;
+    if (b.status === "want") return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b>${b.author ? `<div class="tnote">${esc(b.author)}</div>` : ""}</div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
+      <div class="wbact"><button class="chip" data-fbs="${b.id}">▶ O‘qishni boshlash</button></div></section>`;
+    return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b><div class="tnote">${b.author ? `${esc(b.author)} · ` : ""}${b.finished ? `tugatildi ${fmtD(b.finished)}` : ""}${b.rating ? ` · ${"★".repeat(b.rating)}` : ""}</div></div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
+      <div class="wbact"><button class="chip" data-fbn="${b.id}">📝 ${b.has_notes ? "Xulosa va iqtiboslar" : "Xulosa yozish"}</button></div></section>`;
+  };
+  const L = sh[S.fshelf] || [];
+  box.innerHTML = `<div class="kchips" style="margin:0 0 8px">${[["reading","📖 O‘qiyapman"],["want","🔖 O‘qimoqchiman"],["done","✅ O‘qilgan"]].map(([k, l]) => `<button data-fsh="${k}" aria-pressed="${S.fshelf === k}">${l} ${sh[k].length}</button>`).join("")}</div>
+    <button class="btn2" id="fbAdd" style="margin:0 0 8px">＋ Kitob qo‘shish</button>
+    ${L.map(card).join("") || `<div class="empty"><b>Bu ro‘yxat bo‘sh</b>«＋ Kitob qo‘shish» bilan qo‘shing.</div>`}`;
+  const again = () => { renderMyBooks(); };
+  box.querySelectorAll("[data-fsh]").forEach(b => b.onclick = () => { S.fshelf = b.dataset.fsh; haptic(); renderFamShelf(sh); });
+  $("#fbAdd").onclick = () => fbForm(null, again);
+  box.querySelectorAll("[data-fbe]").forEach(b => b.onclick = () => fbForm(find(b.dataset.fbe), again));
+  box.querySelectorAll("[data-fbp]").forEach(x => x.onclick = () => { const b = find(x.dataset.fbp);
+    const el = sheetOpen(`📖 ${esc(b.title)}`, `<p class="tnote" style="margin:0 0 8px">Hozir <b>${b.current}-betda</b>${b.pages ? `, kitob ${b.pages} bet` : ""}. Bugun qaysi betga yetdingiz?</p>
+      <input id="fbPg" class="tin" inputmode="numeric" maxlength="5" placeholder="${(b.current || 0) + 1}+" style="font-size:22px;font-weight:600"><div class="hwrow" style="margin-top:10px"><button class="hwsave" id="fbPs">Saqlash</button></div>`);
+    setTimeout(() => { const i = $("#fbPg"); if (i) i.focus(); }, 250);
+    $("#fbPs").onclick = async () => { try { const r = await fbApi({ id:b.id, page:$("#fbPg").value }); closeSheet(); haptic("medium"); toast(r.done ? "🎉 Barakalla! Kitob tugadi" : "Yozildi"); again(); } catch(e){ toast(e.message); } }; });
+  box.querySelectorAll("[data-fbf]").forEach(x => x.onclick = async () => { if (!await confirmBox("Kitob o‘qib tugatildimi?")) return;
+    try { await fbApi({ id:+x.dataset.fbf, finish:true }); haptic("medium"); toast("🎉 Barakalla! Kitob o‘qilganlar ro‘yxatiga qo‘shildi"); again(); } catch(e){ toast(e.message); } });
+  box.querySelectorAll("[data-fbs]").forEach(x => x.onclick = () => { const b = find(x.dataset.fbs);
+    sheetOpen(`▶ ${esc(b.title)}`, `<label class="tnote rjlbl">Kitob necha bet?</label><input id="fbSp" class="tin" inputmode="numeric" maxlength="5" value="${b.pages || ""}">
+      <label class="tnote rjlbl">Qachongacha o‘qib tugatmoqchisiz? (ixtiyoriy)</label><input id="fbSd" class="tin" type="date"><div class="hwrow" style="margin-top:10px"><button class="hwsave" id="fbSs">Boshlash</button></div>`);
+    $("#fbSs").onclick = async () => { try { await fbApi({ id:b.id, start:true, pages:$("#fbSp").value, due:$("#fbSd").value }); closeSheet(); haptic("medium"); S.fshelf = "reading"; again(); } catch(e){ toast(e.message); } }; });
+  box.querySelectorAll("[data-fbn]").forEach(x => x.onclick = () => fbNotes(+x.dataset.fbn, again));
+}
+function fbForm(b, done){
+  const isNew = !b, stt = { status:b ? b.status : (S.fshelf === "want" ? "want" : "reading"), priv:!!(b && b.private) };
+  const el = sheetOpen(isNew ? "＋ Kitob qo‘shish" : "✏️ Kitob", `<input class="tin" id="fbT" maxlength="150" placeholder="Kitob nomi" value="${esc(b ? b.title : "")}">
+    <input class="tin" id="fbA" maxlength="100" placeholder="Muallif" value="${esc(b ? b.author : "")}" style="margin-top:6px">
+    ${isNew ? `<div class="seg full" style="margin-top:8px">${[["reading","📖 O‘qiyapman"],["want","🔖 O‘qimoqchiman"]].map(([k, l]) => `<button data-fbst="${k}" aria-pressed="${stt.status === k}">${l}</button>`).join("")}</div>` : ""}
+    <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1">Necha bet<input class="tin" id="fbN" inputmode="numeric" maxlength="5" value="${b && b.pages ? b.pages : ""}"></label>
+      ${isNew ? `<label class="tnote" style="flex:1" id="fbCw">Hozirgi bet<input class="tin" id="fbC" inputmode="numeric" maxlength="5" placeholder="0"></label>` : ""}</div>
+    <label class="tnote rjlbl" id="fbDw" style="${stt.status === "reading" ? "" : "display:none"}">Qachongacha tugatmoqchisiz? (ixtiyoriy)<input class="tin" id="fbD" type="date" value="${b && b.due ? b.due : ""}"></label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="fbPv" ${stt.priv ? "checked" : ""} style="width:20px;height:20px;flex:none"><span>🔒 Shaxsiy — nomi «Ustozlar nima o‘qiyapti»da ko‘rinmasin</span></label>
+    <div class="hwrow" style="margin-top:10px">${isNew ? "" : `<button class="hwdel" id="fbX">O‘chirish</button>`}<button class="hwsave" id="fbSv">Saqlash</button></div>`);
+  el.querySelectorAll("[data-fbst]").forEach(x => x.onclick = () => { stt.status = x.dataset.fbst; el.querySelectorAll("[data-fbst]").forEach(y => y.setAttribute("aria-pressed", y === x));
+    $("#fbDw").style.display = $("#fbCw").style.display = stt.status === "reading" ? "" : "none"; });
+  if (isNew) setTimeout(() => { const t = $("#fbT"); if (t) t.focus(); }, 250);
+  $("#fbSv").onclick = async () => {
+    const body = { title:$("#fbT").value, author:$("#fbA").value, pages:$("#fbN").value, due:$("#fbD").value, private:$("#fbPv").checked };
+    try {
+      if (isNew) { const r = await withDupes(force => fbApi({ ...body, status:stt.status, current:$("#fbC").value, force })); if (!r) return; S.fshelf = stt.status; }
+      else await withDupes(force => fbApi({ id:b.id, ...body, force }));
+      closeSheet(); haptic("medium"); toast("Saqlandi"); done();
+    } catch(e){ toast(e.message); }
+  };
+  if (!isNew) $("#fbX").onclick = async () => { if (!await confirmBox(`«${b.title}» javondan o‘chirilsinmi?`)) return;
+    try { await fbApi({ id:b.id, delete:true }); closeSheet(); toast("O‘chirildi"); done(); } catch(e){ toast(e.message); } };
+}
+async function fbNotes(id, done){
+  let n; try { n = await api(`/api/my/fbook?notes=${id}`); } catch(e){ toast(e.message); return; }
+  let rating = n.rating || 0;
+  const el = sheetOpen(`📝 ${esc(n.title)}`, `<label class="tnote rjlbl">Baho</label><div id="fnR" style="font-size:26px;letter-spacing:4px">${[1, 2, 3, 4, 5].map(i => `<button class="linkbtn" data-fnr="${i}" style="padding:0;font-size:26px">${i <= rating ? "★" : "☆"}</button>`).join("")}</div>
+    <label class="tnote rjlbl">Xulosa</label><textarea class="anntext" id="fnS" rows="4" placeholder="Kitobdan nimani oldingiz?">${esc(n.summary)}</textarea>
+    <div class="hwrow" style="margin:8px 0 12px"><button class="hwsave" id="fnSv">Saqlash</button></div>
+    <label class="tnote rjlbl">Iqtiboslar</label>${n.quotes.map(q => `<div class="arow2"><span>«${esc(q.text)}»${q.page ? `<small class="tnote"> — ${q.page}-bet</small>` : ""}</span><button class="linkbtn" data-fnq="${q.id}" aria-label="O‘chirish">✕</button></div>`).join("") || `<p class="tnote">Hali iqtibos yo‘q.</p>`}
+    <textarea class="anntext" id="fnQ" rows="2" placeholder="Yoqqan jumla (aynan kitobdagidek)" style="margin-top:6px"></textarea>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input class="tin" id="fnQp" inputmode="numeric" maxlength="5" placeholder="Bet" style="width:80px;flex:none;margin:0"><button class="btn2" id="fnQs" style="flex:1;margin:0">＋ Iqtibos qo‘shish</button></div>`);
+  el.querySelectorAll("[data-fnr]").forEach(b => b.onclick = () => { rating = +b.dataset.fnr; el.querySelectorAll("[data-fnr]").forEach(y => y.textContent = +y.dataset.fnr <= rating ? "★" : "☆"); });
+  $("#fnSv").onclick = async () => { try { await fbApi({ notes:{ id, rating, summary:$("#fnS").value } }); closeSheet(); toast("Saqlandi"); done(); } catch(e){ toast(e.message); } };
+  $("#fnQs").onclick = async () => { try { await fbApi({ notes:{ id, quote:$("#fnQ").value, page:$("#fnQp").value } }); toast("Iqtibos qo‘shildi"); fbNotes(id, done); } catch(e){ toast(e.message); } };
+  el.querySelectorAll("[data-fnq]").forEach(b => b.onclick = async () => { if (!await confirmBox("Iqtibos o‘chirilsinmi?")) return;
+    try { await fbApi({ notes:{ quote_id:+b.dataset.fnq, delete:true } }); fbNotes(id, done); } catch(e){ toast(e.message); } });
 }
 /* ---------------- 📝 Rejalarim (2-botdagi «Ish» kabi): muhimlik matritsasi, holatlar, loyihalar, qadamlar, fokus, kundalik ---------------- */
 const RJ_SUB = [["tasks","📋 Ishlar"],["focus","⏱ Fokus"],["notes","📓 Kundalik"],["stats","📊 Tahlil"]];
@@ -5306,10 +5413,17 @@ async function renderTodo(){
   v.querySelectorAll("[data-rjs]").forEach(b => b.onclick = () => { S.rjSub = b.dataset.rjs; haptic(); renderTodo(); });
   let d; try { d = await api("/api/todos"); } catch(e){ $("#rjb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (S.tab !== "todo") return;
+  if (d.shared) {          // oila botidagi «Ish» bilan umumiy ro'yxat: 🏫 maktab / 🏠 oila filtri
+    S.rjScope = S.rjScope || "all";
+    if (S.rjScope !== "all") d = { ...d, items:d.items.filter(x => x.scope === S.rjScope), done:d.done.filter(x => x.scope === S.rjScope) };
+    $("#rjb").insertAdjacentHTML("beforebegin", `<div class="kchips" id="rjScope" style="margin:0 0 8px">${[["all","Hammasi"],["school","🏫 Maktab"],["home","🏠 Oila"]].map(([k, l]) => `<button data-rjsc="${k}" aria-pressed="${S.rjScope === k}">${l}</button>`).join("")}</div>`);
+    v.querySelectorAll("[data-rjsc]").forEach(b => b.onclick = () => { S.rjScope = b.dataset.rjsc; haptic(); renderTodo(); });
+    const nt = v.querySelector(".top .note"); if (nt) nt.textContent = "🔒 Faqat siz ko‘rasiz. Oila botidagi «Ish» bilan bitta ro‘yxat: 🏫 — maktab, 🏠 — oila ishlari. Muddati bor 🏫 ishni bot 1 kun va 1 soat qolganda eslatadi.";
+  }
   const Q = d.quads, ST = d.statuses, st = d.stats, all = [...d.items, ...d.done], T = d.today;
   const due = x => x.due ? (x.overdue ? `<span class="rt">⏰ ${fmtD(x.due)}${x.time ? " " + x.time : ""}</span>` : x.due === T ? `<span class="gt">bugun${x.time ? " " + x.time : ""}</span>` : `<span>🗓 ${fmtD(x.due)}${x.time ? " " + x.time : ""}</span>`) : "";
   const row = x => `<div class="rjr${x.status === "done" ? " done" : ""}" style="--q:${Q[x.quad][1]}"><button class="rjst ${x.status}" data-rjx="${x.id}" aria-label="Holat: ${ST[x.status][0]}">${ST[x.status][1]}</button>
-      <button class="rjbody" data-rje="${x.id}"><b>${x.top ? "⭐ " : ""}${esc(x.title)}</b><span class="rjm">${x.project ? `<i class="rjtag">${esc(x.project)}</i>` : ""}${due(x)}
+      <button class="rjbody" data-rje="${x.id}"><b>${x.top ? "⭐ " : ""}${d.shared ? (x.scope === "school" ? "🏫 " : "🏠 ") : ""}${esc(x.title)}</b><span class="rjm">${x.project ? `<i class="rjtag">${esc(x.project)}</i>` : ""}${due(x)}
         ${x.checklist.length ? `<span>☑ ${x.cl_done}/${x.checklist.length}</span>` : ""}${x.est || x.spent ? `<span>⏱ ${x.spent ? rjHm(x.spent) : "0"}${x.est ? ` / ${rjHm(x.est)}` : ""}</span>` : ""}
         ${x.repeat ? `<span>🔁 ${esc(d.repeats[x.repeat])}</span>` : ""}${x.status === "wait" ? `<span class="yt">⏸ ${x.waiting ? esc(x.waiting) : "kutilmoqda"}</span>` : ""}</span></button></div>`;
   const sec = (t, xs) => xs.length ? `<p class="rjsec">${t} <small>${xs.length}</small></p><section class="tcard rjl">${xs.map(row).join("")}</section>` : "";
@@ -5442,7 +5556,7 @@ function rjOpen(x, d){
   $("#rjEd").onclick = () => rjForm(x, d);
 }
 function rjForm(x, d){
-  const Q = d.quads, ST = d.statuses, st = { quad:x ? x.quad : 2, status:x ? x.status : "todo" };
+  const Q = d.quads, ST = d.statuses, st = { quad:x ? x.quad : 2, status:x ? x.status : "todo", scope:x && x.scope ? x.scope : (S.rjScope === "home" ? "home" : "school") };
   const projs = [...new Set([...d.items, ...d.done].map(y => y.project).filter(Boolean))];
   const el = sheetOpen(x && x.id ? "Ishni o‘zgartirish" : "Yangi ish", `<input class="tin" id="rfT" maxlength="300" placeholder="Masalan: Ota-onalar majlisiga hisobot tayyorlash" value="${esc(x ? x.title : "")}">
     <label class="tnote rjlbl">Muhimligi</label><div class="rjqs">${[1, 2, 3, 4].map(q => `<button data-rfq="${q}" aria-pressed="${st.quad === q}" style="--q:${Q[q][1]}"><b>${Q[q][0]}</b><small>${Q[q][2]}</small></button>`).join("")}</div>
@@ -5454,15 +5568,17 @@ function rjForm(x, d){
     <label class="tnote rjlbl">Izoh</label><textarea class="anntext" id="rfN" rows="2">${esc(x ? x.note : "")}</textarea>
     <label class="tnote rjlbl">Holati</label><div class="seg full">${Object.entries(ST).map(([k, [l]]) => `<button data-rfs="${k}" aria-pressed="${st.status === k}">${l}</button>`).join("")}</div>
     <div id="rfWw" style="${st.status === "wait" ? "" : "display:none"}"><label class="tnote rjlbl">Kimdan / nimani kutyapsiz?</label><input class="tin" id="rfW" maxlength="80" placeholder="Masalan: 5-A koordinatori — davomat hisoboti" value="${esc(x ? x.waiting : "")}"></div>
+    ${d.shared ? `<label class="tnote rjlbl">Qaysi ish</label><div class="seg full">${[["school","🏫 Maktab"],["home","🏠 Oila"]].map(([k, l]) => `<button data-rfsc="${k}" aria-pressed="${st.scope === k}">${l}</button>`).join("")}</div>` : ""}
     ${!x || !x.id ? `<label class="bkv" style="margin-top:8px"><input type="checkbox" id="rfTp"><span>⭐ Bugungi asosiy ishlarimga qo‘shilsin</span></label>` : ""}
     <p class="tnote" style="margin:8px 0 0">Soat qo‘yilsa — bot 1 kun va 1 soat qolganda eslatadi; faqat sana bo‘lsa — 1 kun oldin.</p>
     <div class="hwrow" style="margin-top:10px">${x && x.id ? `<button class="hwdel" id="rfDel">O‘chirish</button>` : ""}<button class="hwsave" id="rfS">Saqlash</button></div>`);
   el.querySelectorAll("[data-rfq]").forEach(b => b.onclick = () => { st.quad = +b.dataset.rfq; el.querySelectorAll("[data-rfq]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
+  el.querySelectorAll("[data-rfsc]").forEach(b => b.onclick = () => { st.scope = b.dataset.rfsc; el.querySelectorAll("[data-rfsc]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
   el.querySelectorAll("[data-rfs]").forEach(b => b.onclick = () => { st.status = b.dataset.rfs; el.querySelectorAll("[data-rfs]").forEach(y => y.setAttribute("aria-pressed", y === b)); $("#rfWw").style.display = st.status === "wait" ? "" : "none"; });
   if (!x) setTimeout(() => { const t = $("#rfT"); if (t) t.focus(); }, 250);
   $("#rfS").onclick = async () => {
     const body = { title:$("#rfT").value, quad:st.quad, due:$("#rfD").value, time:$("#rfH").value, project:$("#rfP").value, note:$("#rfN").value, status:st.status,
-      repeat:$("#rfR").value, est:+$("#rfE").value, checklist:$("#rfC").value, waiting:$("#rfW").value };
+      repeat:$("#rfR").value, est:+$("#rfE").value, checklist:$("#rfC").value, waiting:$("#rfW").value, ...(d.shared ? { scope:st.scope } : {}) };
     if (!x || !x.id) body.top = !!($("#rfTp") && $("#rfTp").checked);
     try { await api(x && x.id ? `/api/todos/${x.id}` : "/api/todos", { method:"POST", body }); closeSheet(); haptic("medium"); toast("Saqlandi"); renderTodo(); } catch(e){ toast(e.message); }
   };
@@ -5597,7 +5713,7 @@ async function renderViewers(){
 }
 
 /* Faqat ko'rish rejimi: kuzatuvchi uchun tahrirlash tugmalari yashiriladi, maydonlar o'chiriladi (server ham baribir rad etadi) */
-const RO_HIDE = "#cta,#sendMonth,#aall,#rAdd,#rNames,[data-ok],[data-no],[data-ed],[data-unl],#annSend,#annText,[data-pick],[data-grm],[data-gok],[data-gno],#tAdd,.hwbtn,.hwedit,#ttEdit,#openTopics,#copyPrev,#addL,.cbox,[data-free],#pForm,[data-pclose],#hForm,[data-hdel],.fbans,#toAdmin,#openTodo,[data-bd],[data-chg],#pfEdit,[data-pday]";
+const RO_HIDE = "[data-attack],[data-attundo],#cta,#sendMonth,#aall,#rAdd,#rNames,[data-ok],[data-no],[data-ed],[data-unl],#annSend,#annText,[data-pick],[data-grm],[data-gok],[data-gno],#tAdd,.hwbtn,.hwedit,#ttEdit,#openTopics,#copyPrev,#addL,.cbox,[data-free],#pForm,[data-pclose],#hForm,[data-hdel],.fbans,#toAdmin,#openTodo,[data-bd],[data-chg],#pfEdit,[data-pday]";
 const RO_KEEP = "#aday,#kfind,#eday";
 function roNow(){
   if (!S.me || !S.me.viewer) return false;
@@ -6322,7 +6438,7 @@ function demoApi(path, opts){
         { child_id:103, name:"Karimov Sardor", reasons:["Maktabga kelmagan kuni 100%: 28-oktabr, 30-oktabr", "Yuborilgandan keyin 4 marta o‘zgartirilgan"] }],
       today:{ total:names.length, submitted:list.filter(x=>x.submitted).length, list },
       month:{ days:27, avg:62, pages:3302, ranking }, roster:{ pending:(D.ros ? D.ros.requests.length : 2), unlinked:3 },
-      attention:[{ id:103, name:"Karimov Sardor", days:4, last:"2026-10-24", parents:[{ id:11, name:"Karimova Dilnoza" }] },{ id:107, name:"Umarov Jasur", days:3, last:"2026-10-26", parents:[{ id:12, name:"Umarov Bobur" }] }], attention_days:3, fb_unanswered:1, birthdays:[{ id:102, name:"Joxongirov Shohinur", age:11, when:0 },{ id:105, name:"Rahimov Bekzod", age:12, when:3 }] });
+      attention:[{ id:103, name:"Karimov Sardor", days:4, last:"2026-10-24", parents:[{ id:11, name:"Karimova Dilnoza" }], ack:(D.attAck || {})[103] || null },{ id:107, name:"Umarov Jasur", days:3, last:"2026-10-26", parents:[{ id:12, name:"Umarov Bobur" }], ack:(D.attAck || { 107:{ day:"", note:"Ota-onasi bilan gaplashdim — bola kasal", by:"Nazarova Zebo", at:"2026-10-29 09:12" } })[107] || null }], attention_days:3, fb_unanswered:1, birthdays:[{ id:102, name:"Joxongirov Shohinur", age:11, when:0 },{ id:105, name:"Rahimov Bekzod", age:12, when:3 }] });
   }
   if (p.startsWith("/api/attendance/stats")) {
     const P = q.get("period") || "week", days = [];
@@ -6597,9 +6713,15 @@ function demoApi(path, opts){
       review:{ week:"", from:add(-((new Date(T + "T00:00:00").getDay() + 6) % 7)), to:add(6 - ((new Date(T + "T00:00:00").getDay() + 6) % 7)), done:done.map(x => x.title), focus:120, projects:[["Ota-onalar majlisi", 70], ["Chorak yakuni", 50]], overdue:open.filter(x => x.overdue).map(x => x.title),
         wins:(D.tdr || {}).wins || "", issues:(D.tdr || {}).issues || "", next:(D.tdr || {}).next || "" } });
   }
-  if (p === "/api/attention") return wait({ days:3, total:5, holiday:null, groups:[
-    { id:-1, title:"5-A sinf", items:[{ name:"Karimov Sardor", days:4, last:"2026-10-24" },{ name:"Umarov Jasur", days:3, last:"2026-10-26" }] },
-    { id:-2, title:"3-B sinf", items:[{ name:"Saidova Mohira", days:6, last:null },{ name:"Yo‘ldoshev Aziz", days:3, last:"2026-10-26" },{ name:"Hakimov Sher", days:3, last:"2026-10-26" }] }] });
+  if (p === "/api/attention/ack") { const b = opts.body; D.attAck = D.attAck || { 107:{ day:"", note:"Ota-onasi bilan gaplashdim — bola kasal", by:"Nazarova Zebo", at:"2026-10-29 09:12" } };
+    if (b.undo) delete D.attAck[b.child_id]; else { if (!String(b.note || "").trim()) return Promise.reject(new Error("Nima qilinganini qisqacha yozing (masalan: ota-onasi bilan gaplashdim).")); D.attAck[b.child_id] = { day:"", note:b.note.trim(), by:"Bosh koordinator", at:"2026-10-29 10:00" }; }
+    return wait({ ok:true }); }
+  if (p === "/api/attention") { const A = D.attAck || { 107:{ day:"", note:"Ota-onasi bilan gaplashdim — bola kasal", by:"Nazarova Zebo", at:"2026-10-29 09:12" } };
+    const gs = [{ id:-1, title:"5-A sinf", items:[{ id:103, name:"Karimov Sardor", days:4, last:"2026-10-24" },{ id:107, name:"Umarov Jasur", days:3, last:"2026-10-26" }] },
+      { id:-2, title:"3-B sinf", items:[{ id:201, name:"Saidova Mohira", days:6, last:null },{ id:202, name:"Yo‘ldoshev Aziz", days:3, last:"2026-10-26" },{ id:203, name:"Hakimov Sher", days:3, last:"2026-10-26" }] }];
+    gs.forEach(g => { g.items.forEach(x => x.ack = A[x.id] || null); g.items.sort((a, b) => !!a.ack - !!b.ack); });
+    const all = gs.flatMap(g => g.items);
+    return wait({ days:3, total:all.filter(x => !x.ack).length, acked:all.filter(x => x.ack).length, holiday:null, groups:gs }); }
   if (p === "/api/books/catalog") { D.cat = D.cat || { books:[{ title:"O‘tkan kunlar", author:"Abdulla Qodiriy", rec:true, n:7, variants:[{ title:"O‘tkan kunlar", author:"Abdulla Qodiriy", n:4 },{ title:"Otkan kunlar", author:"A. Qodiriy", n:2 },{ title:"Ўтган кунлар", author:"", n:1 }] },
       { title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", rec:false, n:5, variants:[{ title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", n:3 },{ title:"Kichik shaxzoda", author:"Sent-Ekzuperi", n:2 }] }],
       authors:[{ author:"Xudoyberdi To‘xtaboyev", rec:true, n:9, variants:[{ author:"Xudoyberdi To‘xtaboyev", n:6 },{ author:"X. To‘xtaboyev", n:2 },{ author:"Xudoyberdi Toxtaboev", n:1 }] }], aliases:3 };

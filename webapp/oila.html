@@ -1019,7 +1019,7 @@ async function renderBooks(){
   const sortBar = key => { const cur = S.bkSort[key] || sortKeys[key][0]; return `<div class="chips srt"><span class="note" style="margin:0 2px 0 0;align-self:center">Tartib:</span>${sortKeys[key].map(k => `<button data-srt="${key}|${k}" aria-pressed="${cur === k}">${SORTS[k]}</button>`).join("")}</div>`; };
   const sorted = (key, L) => sortBy(L, S.bkSort[key] || sortKeys[key][0]);
   const reading = sorted("reading", B.reading).map(b => `<div class="card book">
-      <div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div class="t">📖 ${esc(b.title)}</div>${b.author ? `<div class="au">${esc(b.author)}</div>` : ""}</div>
+      <div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div class="t">📖 ${b.private ? "🔒 " : ""}${esc(b.title)}</div>${b.author ? `<div class="au">${esc(b.author)}</div>` : ""}</div>
         ${ed ? `<button class="ico" data-bedit="${b.id}" aria-label="O‘zgartirish" style="width:34px;height:34px;font-size:15px">✏️</button>` : ""}</div>
       <div class="bar"><i style="width:${b.pct || 0}%"></i></div>
       <div style="display:flex;justify-content:space-between;font-size:13.5px"><span><b>${b.current}</b> / ${b.pages} bet · ${b.pct}%</span>
@@ -1050,7 +1050,7 @@ async function renderBooks(){
         <div class="acts"><button class="btn" id="lAdd" data-list="${lst}">Qo‘shish</button></div></details>`;
   };
   const body = S.bkTab === "reading" ? ((reading && B.reading.length > 1 ? sortBar("reading") : "") + reading || `<div class="empty"><b>Hozir o‘qilayotgan kitob yo‘q</b>${ed ? "«＋ Kitob» bilan qo‘shing yoki «O‘qimoqchi»dan boshlang." : ""}</div>`)
-    : S.bkTab === "want" ? (B.want.length ? sortBar("want") + `<div class="list">${sorted("want", B.want).map(b => `<div class="item"><div class="body"><div class="t">${esc(b.title)}</div>
+    : S.bkTab === "want" ? (B.want.length ? sortBar("want") + `<div class="list">${sorted("want", B.want).map(b => `<div class="item"><div class="body"><div class="t">${b.private ? "🔒 " : ""}${esc(b.title)}</div>
         <div class="meta">${b.author ? esc(b.author) : ""}${b.pages ? `<span>${b.pages} bet</span>` : ""}</div></div>
         ${ed ? `<button class="btn ghost sm" data-bstart="${b.id}">Boshlash</button><button data-bedw="${b.id}" aria-label="Tahrirlash" style="padding:6px">✏️</button><button data-bdel="${b.id}" aria-label="O‘chirish" style="color:var(--ink-3);padding:6px">✕</button>` : ""}</div>`).join("")}</div>` : `<div class="empty"><b>Ro‘yxat bo‘sh</b>«Ustoz tavsiyasi» yoki «Oila kutubxonasi»dan qo‘shing.</div>`)
     : S.bkTab === "done" ? (B.done.length ? sortBar("done") + `<div class="list">${sorted("done", B.done).map(b => `<button class="item done" data-bn="${b.id}" style="width:100%;text-align:left"><div class="chk">✓</div><div class="body"><div class="t" style="text-decoration:none">${esc(b.title)}${b.rating ? ` <span class="strs">${"★".repeat(b.rating)}</span>` : ""}${b.has_notes ? " 📝" : ""}</div>
@@ -1265,6 +1265,7 @@ function openBook(b, mode){
     <div id="bDw" ${mode === "edit" && b.status && b.status !== "reading" ? 'style="display:none"' : ""}><span class="lbl">Qachongacha tugatish kerak</span><input id="bD" type="date" min="${S.today}" value="${b && b.due ? b.due : ""}">
       <div class="mini">${quick.map(([n, l]) => `<button data-q="${n}">${l}</button>`).join("")}</div>
       <div class="hint" id="bH"></div></div>
+    ${mode !== "start" && S.me && S.me.school ? `<label class="both"><input type="checkbox" id="bPv" ${b && b.private ? "checked" : ""}> 🔒 Shaxsiy — maktab botidagi «Ustozlar nima o‘qiyapti»da nomi ko‘rinmasin</label>` : ""}
     <div class="acts">${mode === "edit" ? `<button class="btn danger" id="bX">O‘chirish</button>` : ""}<button class="btn" id="bS">Saqlash</button></div>`);
   const upd = () => { $("#bH").textContent = status === "reading" ? dueHint(+$("#bN").value, mode === "new" ? +$("#bC").value : (b ? b.current : 0), $("#bD").value) : ""; };
   el.querySelectorAll("[data-bs]").forEach(x => x.onclick = () => { status = x.dataset.bs; el.querySelectorAll("[data-bs]").forEach(y => y.setAttribute("aria-pressed", y === x));
@@ -1276,6 +1277,7 @@ function openBook(b, mode){
     const body = mode === "start" ? { id:b.id, start:true, pages:$("#bN").value, due:$("#bD").value }
       : mode === "edit" ? { id:b.id, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, due:$("#bD").value, finished:$("#bF") ? $("#bF").value : undefined }
       : { user:S.spUser, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, status, current:$("#bC").value, due:status === "reading" ? $("#bD").value : "" };
+    if ($("#bPv")) body.private = $("#bPv").checked;
     if (mode === "start") { try { await api("/fapi/book", body); } catch(e){ toast(e.message); return; } }
     else if (!await bookSave(body)) return;
     closeSheet(); haptic("medium"); toast("Saqlandi"); render();
@@ -2524,10 +2526,15 @@ const hm_ = m => m >= 60 ? `${Math.floor(m / 60)} s${m % 60 ? ` ${m % 60} daq` :
 let TIMER = null;
 async function renderWork(){
   S.wSub = S.wSub || "tasks"; S.wF = S.wF || "today"; S.wQ = S.wQ || "";
-  const d = await api("/fapi/work"), st = d.stats;
+  let d = await api("/fapi/work");
+  const st = d.stats;
+  if (d.shared) {          // maktab botidagi «Rejalarim» bilan umumiy ro'yxat: 🏫 maktab / 🏠 oila
+    S.wScope = S.wScope || "all";
+    if (S.wScope !== "all") d = { ...d, items:d.items.filter(x => x.scope === S.wScope) };
+  }
   const due = x => x.due ? (x.overdue ? `<span style="color:var(--bad)">⏰ ${fmtD(x.due)}</span>` : x.due === S.today ? `<span style="color:var(--ok)">bugun${x.time ? " " + x.time : ""}</span>` : `<span>${fmtD(x.due)}${x.time ? " " + x.time : ""}</span>`) : "";
   const row = x => `<div class="item wkr ${x.status === "done" ? "done" : ""}" style="--q:${WQ[x.quad][1]}"><button class="wst ${x.status}" data-ws="${x.id}" aria-label="Holat">${WST[x.status][1]}</button>
-      <button class="body" data-we="${x.id}"><div class="t">${x.top ? "⭐ " : ""}${esc(x.title)}</div><div class="meta">${x.project ? `<span class="tag both">${esc(x.project)}</span>` : ""}${due(x)}
+      <button class="body" data-we="${x.id}"><div class="t">${x.top ? "⭐ " : ""}${d.shared ? (x.scope === "school" ? "🏫 " : "🏠 ") : ""}${esc(x.title)}</div><div class="meta">${x.project ? `<span class="tag both">${esc(x.project)}</span>` : ""}${due(x)}
         ${x.checklist.length ? `<span>☑ ${x.cl_done}/${x.checklist.length}</span>` : ""}${x.est || x.spent ? `<span>⏱ ${x.spent ? hm_(x.spent) : "0"}${x.est ? ` / ${hm_(x.est)}` : ""}</span>` : ""}
         ${x.repeat ? `<span>🔁 ${esc(d.repeats[x.repeat])}</span>` : ""}${x.status === "wait" ? `<span style="color:#C98419">⏸ ${x.waiting ? esc(x.waiting) : "kutilmoqda"}</span>` : ""}</div></button></div>`;
   const sec = (t, xs, empty) => xs.length ? `<div class="wsec">${t} <small>${xs.length}</small></div><div class="list">${xs.map(row).join("")}</div>` : (empty || "");
@@ -2615,7 +2622,9 @@ async function renderWork(){
       ${d.review.projects.length ? `<div class="card"><b>Bu hafta fokus — loyihalar bo‘yicha</b>${d.review.projects.map(([p, m]) => `<div class="ixr"><span>${esc(p)}</span><span class="fbar"><i style="width:${m * 100 / Math.max(...d.review.projects.map(y => y[1]))}%"></i></span><b>${hmS(m)}</b></div>`).join("")}</div>` : ""}
       ${d.projects.length ? `<div class="card"><b>Loyihalar</b>${d.projects.map(p => `<div class="ixr"><span>${esc(p.name)}</span><span class="fbar"><i style="width:${p.done * 100 / p.total}%"></i></span><b>${p.done}/${p.total}</b></div>`).join("")}</div>` : ""}`;
   }
-  $("#app").innerHTML = header("Ish", "🔒 Faqat siz ko‘rasiz") + subSeg(W_SUB, S.wSub, "wsb") + body;
+  $("#app").innerHTML = header("Ish", d.shared ? "🔒 Faqat siz ko‘rasiz · maktab boti bilan umumiy" : "🔒 Faqat siz ko‘rasiz") + subSeg(W_SUB, S.wSub, "wsb")
+    + (d.shared && S.wSub === "tasks" ? `<div class="chips" style="margin:0 0 8px">${[["all","Hammasi"],["school","🏫 Maktab"],["home","🏠 Oila"]].map(([k, l]) => `<button data-wsc="${k}" aria-pressed="${S.wScope === k}">${l}</button>`).join("")}</div>` : "") + body;
+  document.querySelectorAll("[data-wsc]").forEach(b => b.onclick = () => { S.wScope = b.dataset.wsc; haptic(); render(); });
   bindHeader(); bindSub("wsb", "wSub");
   const wq = $("#wQ"); if (wq) wq.oninput = () => { S.wQ = wq.value; clearTimeout(wq._t); wq._t = setTimeout(async () => { const pos = wq.selectionStart; await render(); const n = $("#wQ"); n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} }, 250); };
   document.querySelectorAll("[data-wf]").forEach(b => b.onclick = () => { S.wF = b.dataset.wf; haptic(); render(); });
@@ -2657,7 +2666,7 @@ function openWork(x, d){
   $("#wEd").onclick = () => workForm(x, d);
 }
 function workForm(x, d){
-  const st = { quad:x ? x.quad : 2, status:x ? x.status : "todo" };
+  const st = { quad:x ? x.quad : 2, status:x ? x.status : "todo", scope:x && x.scope ? x.scope : (S.wScope === "school" ? "school" : "home") };
   const projs = [...new Set(d.items.map(y => y.project).filter(Boolean))];
   const el = sheet(`<h3>${x && x.id ? "Ishni o‘zgartirish" : "Yangi ish"}<button data-close aria-label="Yopish">✕</button></h3>
     <input id="wT" maxlength="200" placeholder="Masalan: Oylik hisobotni tayyorlash" value="${esc(x ? x.title : "")}">
@@ -2670,14 +2679,16 @@ function workForm(x, d){
     <span class="lbl">Izoh</span><textarea id="wN" rows="2">${esc(x ? x.note : "")}</textarea>
     <span class="lbl">Holati</span><div class="seg" style="margin:0">${Object.entries(WST).map(([k, [l]]) => `<button data-wsx="${k}" aria-pressed="${st.status === k}">${l}</button>`).join("")}</div>
     <div id="wWw" style="${st.status === "wait" ? "" : "display:none"}"><span class="lbl">Kimdan / nimani kutyapsiz?</span><input id="wW" maxlength="80" placeholder="Masalan: Akmal aka — hisob raqami" value="${esc(x ? x.waiting : "")}"></div>
+    ${d.shared ? `<span class="lbl">Qaysi ish</span><div class="seg" style="margin:0">${[["home","🏠 Oila"],["school","🏫 Maktab"]].map(([k, l]) => `<button data-wsco="${k}" aria-pressed="${st.scope === k}">${l}</button>`).join("")}</div>` : ""}
     ${!x || !x.id ? `<label class="both"><input type="checkbox" id="wTp"> ⭐ Bugungi asosiy ishlarimga qo‘shilsin</label>` : ""}
     <div class="acts">${x && x.id ? `<button class="btn danger" id="wDel">O‘chirish</button>` : ""}<button class="btn" id="wS">Saqlash</button></div>`);
   el.querySelectorAll("[data-wq]").forEach(b => b.onclick = () => { st.quad = +b.dataset.wq; el.querySelectorAll("[data-wq]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
+  el.querySelectorAll("[data-wsco]").forEach(b => b.onclick = () => { st.scope = b.dataset.wsco; el.querySelectorAll("[data-wsco]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
   el.querySelectorAll("[data-wsx]").forEach(b => b.onclick = () => { st.status = b.dataset.wsx; el.querySelectorAll("[data-wsx]").forEach(y => y.setAttribute("aria-pressed", y === b)); $("#wWw").style.display = st.status === "wait" ? "" : "none"; });
   if (!x) setTimeout(() => $("#wT").focus(), 250);
   if (x && x.status === "wait" && !x.waiting) setTimeout(() => $("#wW").focus(), 250);
   $("#wS").onclick = async () => { try { await api("/fapi/work/task", { id:x && x.id ? x.id : null, title:$("#wT").value, quad:st.quad, due:$("#wD").value, time:$("#wH").value, project:$("#wP").value,
-      note:$("#wN").value, status:st.status, repeat:$("#wR").value, est:+$("#wE").value, checklist:$("#wC").value, waiting:$("#wW").value, top:!!($("#wTp") && $("#wTp").checked) });
+      note:$("#wN").value, status:st.status, repeat:$("#wR").value, est:+$("#wE").value, checklist:$("#wC").value, waiting:$("#wW").value, top:!!($("#wTp") && $("#wTp").checked), ...(d.shared ? { scope:st.scope } : {}) });
     closeSheet(); haptic("medium"); toast("Saqlandi"); render(); } catch(e){ toast(e.message); } };
   if (x && x.id) $("#wDel").onclick = async () => { if (await confirmBox("Ish o‘chirilsinmi?")) { await api("/fapi/work/task", { id:x.id, delete:true }); closeSheet(); render(); } };
 }
