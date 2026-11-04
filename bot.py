@@ -315,6 +315,9 @@ CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id INTEGER
 CREATE TABLE IF NOT EXISTS ehson_in (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS ehson_out (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount INTEGER NOT NULL DEFAULT 0, note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS weekly_reports (week TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by INTEGER, exported_at TEXT);
+CREATE TABLE IF NOT EXISTS class_incidents (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'fight', note TEXT, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS class_bonus (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, points REAL NOT NULL, reason TEXT, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS olympiads (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, level TEXT, result TEXT, child_ids TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_by INTEGER, created_at TEXT, decided_by INTEGER, decided_at TEXT, review TEXT);
 CREATE TABLE IF NOT EXISTS late_marks (group_id INTEGER NOT NULL, day TEXT NOT NULL, late INTEGER NOT NULL, note TEXT, marked_by INTEGER, at TEXT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS broadcasts (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, author TEXT, author_id INTEGER, created_at TEXT NOT NULL, send_at TEXT, status TEXT NOT NULL DEFAULT 'scheduled', to_groups INTEGER NOT NULL DEFAULT 1, to_parents INTEGER NOT NULL DEFAULT 1, to_coords INTEGER NOT NULL DEFAULT 0, scope TEXT, pin INTEGER NOT NULL DEFAULT 0, started_at TEXT, finished_at TEXT, reminded_at TEXT, recalled_at TEXT);
 CREATE TABLE IF NOT EXISTS bc_msgs (bc_id INTEGER NOT NULL, chat_id INTEGER NOT NULL, kind TEXT NOT NULL, message_id INTEGER, ok INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (bc_id, chat_id));
@@ -389,6 +392,9 @@ CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id BIGINT 
 CREATE TABLE IF NOT EXISTS ehson_in (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS ehson_out (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount BIGINT NOT NULL DEFAULT 0, note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS weekly_reports (week TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by BIGINT, exported_at TEXT);
+CREATE TABLE IF NOT EXISTS class_incidents (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'fight', note TEXT, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS class_bonus (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, points REAL NOT NULL, reason TEXT, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS olympiads (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, level TEXT, result TEXT, child_ids TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_by BIGINT, created_at TEXT, decided_by BIGINT, decided_at TEXT, review TEXT);
 CREATE TABLE IF NOT EXISTS late_marks (group_id BIGINT NOT NULL, day TEXT NOT NULL, late INTEGER NOT NULL, note TEXT, marked_by BIGINT, at TEXT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS broadcasts (id SERIAL PRIMARY KEY, text TEXT NOT NULL, author TEXT, author_id BIGINT, created_at TEXT NOT NULL, send_at TEXT, status TEXT NOT NULL DEFAULT 'scheduled', to_groups INTEGER NOT NULL DEFAULT 1, to_parents INTEGER NOT NULL DEFAULT 1, to_coords INTEGER NOT NULL DEFAULT 0, scope TEXT, pin INTEGER NOT NULL DEFAULT 0, started_at TEXT, finished_at TEXT, reminded_at TEXT, recalled_at TEXT);
 CREATE TABLE IF NOT EXISTS bc_msgs (bc_id INTEGER NOT NULL, chat_id BIGINT NOT NULL, kind TEXT NOT NULL, message_id BIGINT, ok INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (bc_id, chat_id));
@@ -9175,6 +9181,499 @@ async def api_coord_rating(request: web.Request):
     return web.json_response(_rating_for(d, uid, full))
 
 
+# ---------------------------- 🏆 Eng yaxshi sinf reytingi: 14 mezon (ballarni bosh koordinator o'zgartiradi) ----------------------------
+# Hamma ko'rsatkich o'quvchi soniga nisbatan (foiz, bola boshiga) olinadi — kichik va katta sinflar teng solishtiriladi.
+# O'rin ballari: teng natijali sinflar bir xil o'rinni oladi.
+CLS_DEF = {"daily": 20, "daily_pl": [5, 4, 3, 1], "read_avg": 5, "read_pl": [10, 8, 6], "c_pl": [10, 8, 6, 3], "c_avg": 3,
+           "insho_pl": [3, 2, 1, 1], "xulq_pl": [3, 2, 1, 1], "nolate": 5, "att_pl": [3, 2], "compl_pl": [5, 4, 3, 1],
+           "nofight": 10, "olymp": 10, "resolve": 5, "resolve_h": [24, 96], "progress": 10}
+CLS_CRIT = [  # (kalit, nomi)
+    ("daily", "Kundalik vazifalar bajarilishi"), ("read", "Kitobxonlik"), ("c_pl", "Musobaqadagi o‘rni"), ("c_avg", "Musobaqada maktab o‘rtachasidan yuqori"),
+    ("insho", "Insho baholari"), ("xulq", "Xulq baholari"), ("nolate", "Kechikkan o‘quvchi yo‘qligi"), ("att", "Davomat"),
+    ("compl", "Ota-onalar shikoyati kamligi"), ("nofight", "Urush (janjal) bo‘lmagani"), ("olymp", "Olimpiadalarda qatnashish"),
+    ("resolve", "Koordinator masalalarni tez hal qilishi"), ("extra", "Qo‘shimcha ball"), ("progress", "O‘sish (progress)")]
+OLY_LEVELS = {"school": "Maktab", "district": "Tuman", "region": "Viloyat", "republic": "Respublika", "intl": "Xalqaro"}
+OLY_RESULTS = {"took": "Qatnashdi", "prize": "Sovrindor", "winner": "G‘olib"}
+_cls_cfg: dict = {}
+
+
+async def cls_cfg(fresh: bool = False) -> dict:
+    if _cls_cfg and not fresh:
+        return _cls_cfg
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='class_rate_cfg'")
+    raw = json.loads(r["value"]) if r else {}
+    out = json.loads(json.dumps(CLS_DEF))
+    for k, v in raw.items():
+        if k not in out:
+            continue
+        try:
+            if isinstance(out[k], list):
+                vv = [max(0.0, min(100.0, float(x))) for x in v][:len(out[k])]
+                out[k] = vv + out[k][len(vv):]
+            else:
+                out[k] = max(0.0, min(100.0, float(v)))
+        except (TypeError, ValueError):
+            pass
+    _cls_cfg.clear(); _cls_cfg.update(out)
+    return _cls_cfg
+
+
+def cls_max(c: dict) -> float:
+    return round(c["daily"] + c["daily_pl"][0] + max(c["read_pl"][0], c["read_avg"]) + c["c_pl"][0] + c["c_avg"] + c["insho_pl"][0] + c["insho_pl"][3]
+                 + c["xulq_pl"][0] + c["xulq_pl"][3] + c["nolate"] + c["att_pl"][0] + c["compl_pl"][0] + c["nofight"] + c["olymp"] + c["resolve"] + c["progress"], 1)
+
+
+def _dense_places(vals: dict, high_good: bool = True) -> dict:
+    """{gid: qiymat} → {gid: o'rin}; teng qiymat — bir xil o'rin (1, 1, 2 ...)."""
+    uniq = sorted({round(v, 4) for v in vals.values()}, reverse=high_good)
+    return {g: uniq.index(round(v, 4)) + 1 for g, v in vals.items()}
+
+
+async def _cls_period(period: str):
+    t = now_local().date()
+    if period == "year":
+        a = school_year_start(t)
+        return a, t, f"{a.year}–{a.year + 1} o‘quv yili"
+    s_, e_, _w, label = await period_range(period if period in ("week", "month") else "month")
+    return s_, e_, label
+
+
+async def class_rating(period: str = "month", rng=None) -> dict:
+    C = await cls_cfg()
+    start, end, label = rng or await _cls_period(period)
+    now = now_local(); today_d = now.date()
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    coords = {r["group_id"]: r["name"] for r in await db.fetch("SELECT group_id, name FROM coordinators")}
+    kids = [dict(c) for c in await db.fetch("SELECT id, group_id FROM children") if c["group_id"] in groups]
+    by_g: dict = {}
+    for k in kids:
+        by_g.setdefault(k["group_id"], []).append(k["id"])
+    G = [g for g in groups if by_g.get(g)]
+    res = {g: {"crit": {}, "info": {}} for g in G}
+
+    def put(g, k, pts, info=""):
+        res[g]["crit"][k] = round(pts, 2)
+        if info:
+            res[g]["info"][k] = info
+
+    def places(vals, pl, avg_pts=None, high_good=True, key=None, unit="", fmt=lambda v: v):
+        """O'rin ballari: pl[0..] — 1-, 2-, 3-o'rin; avg_pts — o'rtachadan yaxshi bo'lgan qolganlarga."""
+        if not vals:
+            return
+        avg = sum(vals.values()) / len(vals)
+        P = _dense_places(vals, high_good)
+        for g, v in vals.items():
+            p = P[g]
+            pts = pl[p - 1] if p <= len(pl) else 0
+            better = v > avg if high_good else v < avg
+            if p > len(pl) and avg_pts is not None and better:
+                pts = avg_pts
+            put(g, key, pts, f"{fmt(v)}{unit} · {p}-o‘rin · maktab o‘rtachasi {fmt(round(avg, 1))}{unit}")
+    # 1. kundalik vazifalar (+ o'rin) va 14. o'sish
+    first = {r["group_id"]: r["d"] for r in await db.fetch(
+        "SELECT c.group_id, MIN(r.day) AS d FROM reports r JOIN children c ON c.id = r.child_id WHERE r.submitted_at IS NOT NULL GROUP BY c.group_id")}
+
+    async def avg_pct(a, b):
+        out = {}
+        for g in G:
+            st = max(a, datetime.strptime(first[g], "%Y-%m-%d").date()) if first.get(g) else a
+            if st > b:
+                continue
+            sc = await period_scores([{"id": i, "group_id": g} for i in by_g[g]], st, b)
+            out[g] = sum(x["pct"] for x in sc.values()) / len(sc) if sc else 0
+        return out
+    cur = await avg_pct(start, end)
+    for g, v in cur.items():
+        put(g, "daily", C["daily"] * v / 100, f"o‘rtacha {round(v)}%")
+    if cur:
+        avg = sum(cur.values()) / len(cur)
+        P = _dense_places(cur)
+        for g, v in cur.items():
+            p = P[g]
+            b = C["daily_pl"][p - 1] if p <= 3 else (C["daily_pl"][3] if v > avg else 0)
+            res[g]["crit"]["daily"] = round(res[g]["crit"]["daily"] + b, 2)
+            res[g]["info"]["daily"] += f" · {p}-o‘rin (+{b:g}) · maktab o‘rtachasi {round(avg)}%"
+    ln = (end - start).days + 1
+    pe, ps = start - timedelta(days=1), start - timedelta(days=ln)
+    prev = await avg_pct(ps, pe)
+    gain = {}
+    for g in G:
+        if g in cur and g in prev:
+            c_, p_ = cur[g], prev[g]
+            gain[g] = (c_ - p_) / max(1.0, 100 - p_) if c_ >= p_ else (c_ - p_) / max(1.0, p_)
+    gmax = max([v for v in gain.values() if v > 0] or [0])
+    for g in G:
+        if g in gain:
+            put(g, "progress", C["progress"] * gain[g] / gmax if gmax and gain[g] > 0 else 0,
+                f"{round(prev[g])}% → {round(cur[g])}% ({'+' if cur[g] >= prev[g] else ''}{round(cur[g] - prev[g])}%)")
+        else:
+            put(g, "progress", 0, "o‘tgan davr ma’lumoti yo‘q")
+    # 2. kitobxonlik — bola boshiga kunlik bet
+    rep_last = today_d if now.hour >= DEADLINE_HOUR else today_d - timedelta(days=1)
+    days = [d for d in ((start + timedelta(days=i)) for i in range((min(end, rep_last) - start).days + 1)) if not holiday(d.isoformat())]
+    if days:
+        rows = await db.fetch("SELECT c.group_id, SUM(r.pages) AS p FROM reports r JOIN children c ON c.id = r.child_id "
+                              "WHERE r.day BETWEEN ? AND ? AND r.submitted_at IS NOT NULL GROUP BY c.group_id", days[0].isoformat(), days[-1].isoformat())
+        pg = {r["group_id"]: int(r["p"] or 0) for r in rows}
+        rd = {g: pg.get(g, 0) / (len(by_g[g]) * len(days)) for g in G}
+        avg = sum(rd.values()) / len(rd)
+        P = _dense_places(rd)
+        for g, v in rd.items():
+            p = P[g]
+            pts = C["read_pl"][p - 1] if p <= 3 and v > 0 else (C["read_avg"] if v >= avg else (C["read_avg"] * v / avg if avg else 0))
+            put(g, "read", pts, f"bola boshiga {round(v, 1)} bet/kun · {p}-o‘rin · maktab o‘rtachasi {round(avg, 1)}")
+    # 3–4. musobaqalar
+    contests = await _contest_rows(start, end)
+    for g in G:
+        cs = [(t_, rows[g], avg) for t_, rows, avg in contests if g in rows]
+        if not cs:
+            continue
+        pl = [(C["c_pl"][r["place"] - 1] if r["place"] <= 3 else C["c_pl"][3]) if r["pct"] > 0 else 0 for _t, r, _a in cs]
+        put(g, "c_pl", sum(pl) / len(pl), ", ".join(f"«{t_}»: {r['place']}-o‘rin" if r["pct"] > 0 else f"«{t_}»: qatnashmadi" for t_, r, _a in cs))
+        put(g, "c_avg", C["c_avg"] * sum(1 for _t, r, avg in cs if r["pct"] > avg) / len(cs),
+            ", ".join(f"«{t_}»: {r['pct']}% (o‘rtacha {round(avg)}%)" for t_, r, avg in cs))
+    # 5–6. insho va xulq — sinf o'rtacha bahosi
+    gr = await db.fetch("SELECT g.child_id, g.insho, g.xulq, c.group_id FROM weekly_grades g JOIN children c ON c.id = g.child_id WHERE g.week BETWEEN ? AND ?",
+                        (week_start(start)).isoformat(), end.isoformat())
+    for it in ("insho", "xulq"):
+        vals: dict = {}
+        for r in gr:
+            if r[it] is not None and r["group_id"] in res:
+                vals.setdefault(r["group_id"], []).append(r[it])
+        av = {g: sum(v) / len(v) for g, v in vals.items()}
+        if av:
+            a_ = sum(av.values()) / len(av)
+            P = _dense_places(av)
+            pl = C[f"{it}_pl"]
+            for g, v in av.items():
+                p = P[g]
+                pts = (pl[p - 1] if p <= 3 else 0) + (pl[3] if v > a_ else 0)
+                put(g, it, pts, f"o‘rtacha {round(v, 1)} ball · {p}-o‘rin · maktab o‘rtachasi {round(a_, 1)}")
+    # 7–8. kechikish va davomat
+    att_last = today_d if now.strftime("%H:%M") > (await rate_cfg())["rules"]["att_deadline"] else today_d - timedelta(days=1)
+    adays = [d.isoformat() for d in ((start + timedelta(days=i)) for i in range((min(end, att_last) - start).days + 1)) if not att_off(d)]
+    lates: dict = {}
+    for r in await db.fetch("SELECT group_id, day FROM late_marks WHERE late=1 AND day BETWEEN ? AND ?", start.isoformat(), end.isoformat()):
+        lates[r["group_id"]] = lates.get(r["group_id"], 0) + 1
+    for g in G:
+        if adays:
+            put(g, "nolate", C["nolate"] * max(0.0, 1 - lates.get(g, 0) / len(adays)), f"{lates.get(g, 0)} kun kechikkan bor" if lates.get(g) else "kechikish qayd etilmagan")
+    att: dict = {}
+    for r in await db.fetch("SELECT group_id, status, day FROM attendance WHERE day BETWEEN ? AND ?", start.isoformat(), end.isoformat()):
+        if r["group_id"] in res and not att_off(r["day"]):
+            a = att.setdefault(r["group_id"], [0, 0]); a[1] += 1
+            if r["status"] == "present":
+                a[0] += 1
+    ar = {g: 100 * a[0] / a[1] for g, a in att.items() if a[1]}
+    if ar:
+        avg = sum(ar.values()) / len(ar)
+        top = max(ar.values())
+        for g, v in ar.items():
+            pts = C["att_pl"][0] if round(v, 4) == round(top, 4) else (C["att_pl"][1] if v > avg else 0)
+            put(g, "att", pts, f"{round(v, 1)}% · maktab o‘rtachasi {round(avg, 1)}%")
+    # 9. shikoyatlar — 10 o'quvchiga nechta (kam — yaxshi)
+    cm: dict = {}
+    for r in await db.fetch("SELECT group_id FROM feedback WHERE kind='shikoyat' AND from_role='parent' AND created_at >= ? AND created_at <= ?",
+                            start.isoformat(), end.isoformat() + " 23:59"):
+        if r["group_id"] in res:
+            cm[r["group_id"]] = cm.get(r["group_id"], 0) + 1
+    rate = {g: 10 * cm.get(g, 0) / len(by_g[g]) for g in G}
+    places(rate, C["compl_pl"][:3], C["compl_pl"][3], high_good=False, key="compl", unit=" ta / 10 o‘quvchi", fmt=lambda v: round(v, 2))
+    for g in G:
+        if g in res and "compl" in res[g]["info"]:
+            res[g]["info"]["compl"] = f"{cm.get(g, 0)} ta shikoyat · " + res[g]["info"]["compl"]
+    # 10. urush (janjal) holatlari
+    inc: dict = {}
+    for r in await db.fetch("SELECT group_id FROM class_incidents WHERE kind='fight' AND day BETWEEN ? AND ?", start.isoformat(), end.isoformat()):
+        inc[r["group_id"]] = inc.get(r["group_id"], 0) + 1
+    for g in G:
+        put(g, "nofight", 0 if inc.get(g) else C["nofight"], f"{inc[g]} ta holat qayd etilgan" if inc.get(g) else "urush (janjal) qayd etilmagan")
+    # 11. olimpiadalar — tasdiqlangan qatnashishlar, bola boshiga
+    ol: dict = {}
+    for r in await db.fetch("SELECT group_id, child_ids FROM olympiads WHERE status='approved' AND day BETWEEN ? AND ?", start.isoformat(), end.isoformat()):
+        try:
+            n_ = len(json.loads(r["child_ids"] or "[]")) or 1
+        except Exception:
+            n_ = 1
+        ol[r["group_id"]] = ol.get(r["group_id"], 0) + n_
+    orate = {g: ol.get(g, 0) / len(by_g[g]) for g in G}
+    omax = max(orate.values() or [0])
+    for g in G:
+        put(g, "olymp", C["olymp"] * orate[g] / omax if omax else 0, f"{ol.get(g, 0)} ta qatnashish" + (f" · bola boshiga {round(orate[g], 2)}" if ol.get(g) else ""))
+    # 12. koordinator masalalarni tez hal qilishi — murojaatlar va ro'yxat so'rovlari, o'rtacha soat
+    h0, h1 = C["resolve_h"]
+    sp: dict = {}
+    nowx = now.replace(tzinfo=None)
+
+    def hrs(a, b):
+        try:
+            a_ = datetime.strptime(str(a)[:16].replace("T", " "), "%Y-%m-%d %H:%M")
+            b_ = datetime.strptime(str(b)[:16].replace("T", " "), "%Y-%m-%d %H:%M") if b else nowx
+            return max(0.0, (b_ - a_).total_seconds() / 3600)
+        except (TypeError, ValueError):
+            return None
+    for r in await db.fetch("SELECT group_id, created_at, answered_at FROM feedback WHERE to_role='coord' AND created_at >= ? AND created_at <= ?",
+                            start.isoformat(), end.isoformat() + " 23:59"):
+        h = hrs(r["created_at"], r["answered_at"])
+        if h is not None and r["group_id"] in res:
+            sp.setdefault(r["group_id"], []).append(h)
+    for r in await db.fetch("SELECT group_id, created_at, decided_at FROM link_requests WHERE created_at >= ? AND created_at <= ?",
+                            start.isoformat(), end.isoformat() + " 23:59"):
+        h = hrs(r["created_at"], r["decided_at"])
+        if h is not None and r["group_id"] in res:
+            sp.setdefault(r["group_id"], []).append(h)
+    for g in G:
+        hs = sp.get(g)
+        if not hs:
+            put(g, "resolve", C["resolve"], "bu davrda masala bo‘lmagan")
+            continue
+        avg_h = sum(hs) / len(hs)
+        f = 1.0 if avg_h <= h0 else max(0.0, 1 - (avg_h - h0) / max(1, h1 - h0))
+        put(g, "resolve", C["resolve"] * f, f"{len(hs)} ta masala · o‘rtacha {round(avg_h, 1)} soatda hal qilingan")
+    # 13. qo'shimcha ball
+    bon: dict = {}
+    for r in await db.fetch("SELECT group_id, points, reason FROM class_bonus WHERE day BETWEEN ? AND ?", start.isoformat(), end.isoformat()):
+        b = bon.setdefault(r["group_id"], [0.0, []]); b[0] += float(r["points"]); b[1].append(f"{float(r['points']):+g} {r['reason'] or ''}".strip())
+    for g in G:
+        if g in bon:
+            put(g, "extra", bon[g][0], "; ".join(bon[g][1]))
+    items = []
+    for g in G:
+        cr = res[g]["crit"]
+        total = round(sum(cr.values()), 1)
+        items.append({"group_id": g, "title": groups[g], "coordinator": coords.get(g) or "", "children": len(by_g[g]), "total": total,
+                      "crit": {k: {"pts": cr.get(k), "info": res[g]["info"].get(k, "")} for k, _t in CLS_CRIT}})
+    items.sort(key=lambda x: (-x["total"], title_key(x["title"])))
+    P = _dense_places({x["group_id"]: x["total"] for x in items})
+    for x in items:
+        x["rank"] = P[x["group_id"]]
+    mx = {"daily": C["daily"] + C["daily_pl"][0], "read": max(C["read_pl"][0], C["read_avg"]), "c_pl": C["c_pl"][0], "c_avg": C["c_avg"],
+          "insho": C["insho_pl"][0] + C["insho_pl"][3], "xulq": C["xulq_pl"][0] + C["xulq_pl"][3], "nolate": C["nolate"], "att": C["att_pl"][0],
+          "compl": C["compl_pl"][0], "nofight": C["nofight"], "olymp": C["olymp"], "resolve": C["resolve"], "extra": None, "progress": C["progress"]}
+    return {"label": label, "period": period, "start": start.isoformat(), "end": end.isoformat(), "items": items, "max_total": cls_max(C),
+            "crit": [{"key": k, "title": t, "max": mx[k]} for k, t in CLS_CRIT]}
+
+
+async def api_class_rating(request: web.Request):
+    uid = request["user"].id
+    staff = bool(await teacher_groups(request.app["bot"], uid)) or is_viewer(uid)
+    if not staff and not await db.children_of(uid):
+        raise ApiError("Reyting maktab ota-onalari va xodimlari uchun.", 403)
+    p = request.query.get("period") or "month"
+    d = await class_rating(p if p in ("week", "month", "year") else "month")
+    mine = {c["group_id"] for c in await db.children_of(uid)} | {g["id"] for g in await teacher_groups(request.app["bot"], uid)} if not is_director(uid) else set()
+    for x in d["items"]:
+        x["me"] = x["group_id"] in mine
+        if not staff:
+            x.pop("crit", None)                       # ota-onaga — faqat o'rin va ball
+    d.update({"staff": staff, "can_edit": is_director(uid)})
+    return web.json_response(d)
+
+
+CLS_CFG_LABELS = {"daily": "1. Kundalik vazifalar bajarilishi (to‘liq bo‘lsa)", "daily_pl": "1. Kundalik vazifalar o‘rni: 1, 2, 3-o‘rin, o‘rtachadan yuqori",
+                  "read_avg": "2. Kitobxonlik — maktab o‘rtachasidan yuqori", "read_pl": "2. Kitobxonlik o‘rni: 1, 2, 3-o‘rin",
+                  "c_pl": "3. Musobaqa: 1, 2, 3-o‘rin, qatnashgan", "c_avg": "4. Musobaqada maktab o‘rtachasidan yuqori",
+                  "insho_pl": "5. Insho: 1, 2, 3-o‘rin, o‘rtachadan yuqori", "xulq_pl": "6. Xulq: 1, 2, 3-o‘rin, o‘rtachadan yuqori",
+                  "nolate": "7. Kechikkan o‘quvchi yo‘qligi", "att_pl": "8. Davomat: eng yaxshi, o‘rtachadan yuqori",
+                  "compl_pl": "9. Shikoyat eng kam: 1, 2, 3-o‘rin, o‘rtachadan kam", "nofight": "10. Urush (janjal) bo‘lmagani",
+                  "olymp": "11. Olimpiadalarda eng ko‘p qatnashgan", "resolve": "12. Masalalarni tez hal qilish",
+                  "resolve_h": "12. To‘liq ball — necha soatgacha, 0 ball — necha soatda", "progress": "14. Eng ko‘p o‘sgan sinf"}
+
+
+async def api_class_rate_cfg(request: web.Request):
+    uid = request["user"].id
+    if request.method == "POST":
+        _require_director(request)
+        body = await request.json()
+        if body.get("reset"):
+            await db.execute("DELETE FROM settings WHERE key='class_rate_cfg'")
+        else:
+            cur = dict(await cls_cfg(fresh=True))
+            for k, v in (body.get("cfg") or {}).items():
+                if k not in CLS_DEF:
+                    continue
+                try:
+                    if isinstance(CLS_DEF[k], list):
+                        vv = [round(float(x), 1) for x in v]
+                        if len(vv) != len(CLS_DEF[k]) or any(x < 0 or x > 100 for x in vv):
+                            raise ValueError
+                        cur[k] = vv
+                    else:
+                        x = round(float(v), 1)
+                        if not 0 <= x <= 100:
+                            raise ValueError
+                        cur[k] = x
+                except (TypeError, ValueError):
+                    raise ApiError(f"«{CLS_CFG_LABELS.get(k, k)}» — raqamlarni to‘g‘ri yozing (0–100).")
+            if cur["resolve_h"][1] <= cur["resolve_h"][0]:
+                raise ApiError("12-mezon: 0 ball soati to‘liq ball soatidan katta bo‘lsin.")
+            await db.execute("INSERT INTO settings(key, value) VALUES('class_rate_cfg', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(cur))
+        await cls_cfg(fresh=True)
+        await audit(request, "cls_cfg", "rating", None, "Sinflar reytingi ball tizimi o‘zgardi", None)
+    elif not (await teacher_groups(request.app["bot"], uid) or is_viewer(uid)):
+        raise ApiError("Ball tizimini xodimlar ko‘radi.", 403)
+    c = await cls_cfg()
+    return web.json_response({"cfg": c, "default": CLS_DEF, "labels": CLS_CFG_LABELS, "max_total": cls_max(c), "can_edit": is_director(uid)})
+
+
+async def api_incidents(request: web.Request):
+    """Urush (janjal) holatlari — faqat bosh koordinator yozadi (sinflar reytingi, 10-mezon)."""
+    uid = request["user"].id
+    if not (is_director(uid) or is_viewer(uid)):
+        raise ApiError("Urush holatlarini bosh koordinator yuritadi.", 403)
+    if request.method == "POST":
+        _require_director(request)
+        body = await request.json()
+        if body.get("delete"):
+            r = await db.fetchrow("SELECT * FROM class_incidents WHERE id=?", _int(body["delete"]))
+            if r:
+                await db.execute("DELETE FROM class_incidents WHERE id=?", r["id"])
+                await audit(request, "incident_delete", "rating", r["id"], f"{r['day']} — {r['note'] or ''}", r["group_id"], {"before": dict(r)})
+            return web.json_response({"ok": True})
+        gid = _int(body.get("group_id"), "sinf")
+        if not await db.get_group(gid):
+            raise ApiError("Sinf topilmadi.", 404)
+        day = str(body.get("day") or "")
+        try:
+            d = datetime.strptime(day, "%Y-%m-%d").date()
+        except ValueError:
+            raise ApiError("Sanani tanlang.")
+        if d > now_local().date():
+            raise ApiError("Kelajak sana bo‘lmaydi.")
+        note = str(body.get("note") or "").strip()[:300]
+        iid = (await db.insert_returning("INSERT INTO class_incidents(group_id, day, kind, note, created_by, created_at) VALUES(?, ?, 'fight', ?, ?, ?) RETURNING id",
+                                         gid, day, note, uid, now_local().strftime("%Y-%m-%d %H:%M")))["id"]
+        await audit(request, "incident_add", "rating", iid, f"{day} — {note}", gid)
+        return web.json_response({"ok": True, "id": iid})
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    rows = await db.fetch("SELECT * FROM class_incidents ORDER BY day DESC, id DESC LIMIT 200")
+    return web.json_response({"items": [{"id": r["id"], "group_id": r["group_id"], "title": titles.get(r["group_id"], "Sinf"), "day": r["day"], "note": r["note"] or ""} for r in rows],
+                              "groups": [{"id": g, "title": t} for g, t in sorted(titles.items(), key=lambda x: title_key(x[1]))], "can_edit": is_director(uid)})
+
+
+async def api_class_bonus(request: web.Request):
+    """Sinflarga qo'shimcha ball (13-mezon) — bosh koordinator."""
+    uid = request["user"].id
+    if not (is_director(uid) or is_viewer(uid)):
+        raise ApiError("Qo‘shimcha ballni bosh koordinator beradi.", 403)
+    if request.method == "POST":
+        _require_director(request)
+        body = await request.json()
+        if body.get("delete"):
+            r = await db.fetchrow("SELECT * FROM class_bonus WHERE id=?", _int(body["delete"]))
+            if r:
+                await db.execute("DELETE FROM class_bonus WHERE id=?", r["id"])
+                await audit(request, "cbonus_delete", "rating", r["id"], f"{float(r['points']):+g} — {r['reason'] or ''}", r["group_id"], {"before": dict(r)})
+            return web.json_response({"ok": True})
+        gid = _int(body.get("group_id"), "sinf")
+        if not await db.get_group(gid):
+            raise ApiError("Sinf topilmadi.", 404)
+        try:
+            pts = round(float(str(body.get("points")).replace(",", ".")), 1)
+        except (TypeError, ValueError):
+            raise ApiError("Ballni raqam bilan yozing (masalan 3 yoki -2).")
+        if not pts or abs(pts) > 50:
+            raise ApiError("Ball −50 dan 50 gacha bo‘lsin (0 emas).")
+        reason = str(body.get("reason") or "").strip()[:200]
+        if len(reason) < 3:
+            raise ApiError("Sababini yozing.")
+        day = str(body.get("day") or now_local().date().isoformat())
+        try:
+            datetime.strptime(day, "%Y-%m-%d")
+        except ValueError:
+            raise ApiError("Sanani tanlang.")
+        bid = (await db.insert_returning("INSERT INTO class_bonus(group_id, day, points, reason, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?) RETURNING id",
+                                         gid, day, pts, reason, uid, now_local().strftime("%Y-%m-%d %H:%M")))["id"]
+        await audit(request, "cbonus_add", "rating", bid, f"{pts:+g} — {reason}", gid)
+        return web.json_response({"ok": True, "id": bid})
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    rows = await db.fetch("SELECT * FROM class_bonus ORDER BY day DESC, id DESC LIMIT 200")
+    return web.json_response({"items": [{"id": r["id"], "group_id": r["group_id"], "title": titles.get(r["group_id"], "Sinf"), "day": r["day"],
+                                         "points": float(r["points"]), "reason": r["reason"] or ""} for r in rows],
+                              "groups": [{"id": g, "title": t} for g, t in sorted(titles.items(), key=lambda x: title_key(x[1]))], "can_edit": is_director(uid)})
+
+
+async def api_olympiads(request: web.Request):
+    """Olimpiadalarda qatnashish: koordinator o'z sinfi uchun kiritadi, bosh koordinator tasdiqlaydi (11-mezon)."""
+    uid = request["user"].id
+    own = {g["id"]: g["title"] for g in await teacher_groups(request.app["bot"], uid)}
+    director = is_director(uid) and not _as_coord(request)
+    if not own and not is_viewer(uid):
+        raise ApiError("Olimpiadalarni koordinator kiritadi.", 403)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    if request.method == "POST":
+        body = await request.json()
+        now_s = now_local().strftime("%Y-%m-%d %H:%M")
+        if body.get("id"):
+            r = await db.fetchrow("SELECT * FROM olympiads WHERE id=?", _int(body["id"]))
+            if not r:
+                raise ApiError("Topilmadi.", 404)
+            if body.get("decide"):
+                if not is_director(uid):
+                    raise ApiError("Olimpiadani bosh koordinator tasdiqlaydi.", 403)
+                act = body["decide"]
+                if act not in ("approve", "reject", "reopen"):
+                    raise ApiError("Noma’lum amal.")
+                note = str(body.get("note") or "").strip()[:300]
+                if act == "reject" and len(note) < 3:
+                    raise ApiError("Rad etish sababini yozing.")
+                st = {"approve": "approved", "reject": "rejected", "reopen": "pending"}[act]
+                await db.execute("UPDATE olympiads SET status=?, decided_by=?, decided_at=?, review=? WHERE id=?", st, uid, now_s, note or None, r["id"])
+                await audit(request, f"oly_{act}", "rating", r["id"], r["title"], r["group_id"])
+                return web.json_response({"ok": True})
+            if body.get("delete"):
+                if not (is_director(uid) or (r["group_id"] in own and r["status"] != "approved")):
+                    raise ApiError("Tasdiqlangan yozuvni faqat bosh koordinator o‘chiradi.", 403)
+                await db.execute("DELETE FROM olympiads WHERE id=?", r["id"])
+                await audit(request, "oly_delete", "rating", r["id"], r["title"], r["group_id"], {"before": dict(r)})
+                return web.json_response({"ok": True})
+            raise ApiError("Noma’lum amal.")
+        gid = _int(body.get("group_id"), "sinf")
+        if gid not in own:
+            raise ApiError("Bu sinf sizga biriktirilmagan.", 403)
+        title = " ".join(str(body.get("title") or "").split())[:150]
+        if len(title) < 3:
+            raise ApiError("Olimpiada nomini yozing (fan, bosqich).")
+        day = str(body.get("day") or "")
+        try:
+            d = datetime.strptime(day, "%Y-%m-%d").date()
+        except ValueError:
+            raise ApiError("Sanani tanlang.")
+        if d > now_local().date() + timedelta(days=1):
+            raise ApiError("Olimpiada bo‘lib o‘tgach kiriting.")
+        lvl = body.get("level") if body.get("level") in OLY_LEVELS else "school"
+        rs = body.get("result") if body.get("result") in OLY_RESULTS else "took"
+        kids = {c["id"]: c["name"] for c in await db.group_children(gid)}
+        ids = sorted({_int(x, "o‘quvchi") for x in (body.get("child_ids") or [])})
+        if not ids:
+            raise ApiError("Qatnashgan o‘quvchilarni tanlang.")
+        if any(i not in kids for i in ids):
+            raise ApiError("O‘quvchi bu sinfda emas.", 403)
+        oid = (await db.insert_returning("INSERT INTO olympiads(group_id, title, day, level, result, child_ids, note, status, created_by, created_at) "
+                                         "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", gid, title, day, lvl, rs, json.dumps(ids),
+                                         str(body.get("note") or "").strip()[:300], "approved" if is_director(uid) and not _as_coord(request) else "pending", uid, now_s))["id"]
+        await audit(request, "oly_add", "rating", oid, f"{title} — {len(ids)} o‘quvchi", gid)
+        return web.json_response({"ok": True, "id": oid})
+    q = "SELECT * FROM olympiads"
+    rows = await db.fetch(q + " ORDER BY (status='pending') DESC, day DESC, id DESC LIMIT 300")
+    names = {c["id"]: c["name"] for c in await db.fetch("SELECT id, name FROM children")}
+    vis = (lambda r: True) if (director or is_viewer(uid)) else (lambda r: r["group_id"] in own)
+    gq = request.query.get("group_id")
+    items = []
+    for r in rows:
+        if not vis(r) or (gq and str(r["group_id"]) != gq):
+            continue
+        ids = json.loads(r["child_ids"] or "[]")
+        items.append({"id": r["id"], "group_id": r["group_id"], "title_g": titles.get(r["group_id"], "Sinf"), "title": r["title"], "day": r["day"],
+                      "level": r["level"], "level_title": OLY_LEVELS.get(r["level"], ""), "result": r["result"], "result_title": OLY_RESULTS.get(r["result"], ""),
+                      "kids": [names.get(i, "O‘quvchi") for i in ids], "count": len(ids), "note": r["note"] or "", "status": r["status"], "review": r["review"] or "",
+                      "can_delete": is_director(uid) or (r["group_id"] in own and r["status"] != "approved")})
+    groups = [{"id": g, "title": t, "kids": [{"id": c["id"], "name": c["name"]} for c in await db.group_children(g)]} for g, t in sorted(own.items(), key=lambda x: title_key(x[1]))] \
+        if not director else []
+    return web.json_response({"items": items, "groups": groups, "levels": OLY_LEVELS, "results": OLY_RESULTS, "director": director,
+                              "pending": sum(1 for x in items if x["status"] == "pending")})
+
+
 async def api_rate_cfg(request: web.Request):
     """Reyting ball tizimi: GET — hamma xodimlar ko'radi; POST — faqat bosh koordinator ({points, rules} yoki {reset: true})."""
     uid = request["user"].id
@@ -9710,7 +10209,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
 }
 
 
@@ -11638,7 +12137,9 @@ AUDIT_RESTORE_DAYS = 30
 AUDIT_KEEP_DAYS = 120
 AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "report_edit": "Kunlik natija tuzatildi", "grade_edit": "Haftalik baho o‘zgardi",
                "contest_delete": "Musobaqa o‘chirildi", "quiz_delete": "Kitob testi o‘chirildi", "recbook_delete": "Tavsiya kitobi o‘chirildi", "recbook_edit": "Tavsiya kitobi tahrirlandi", "recbook_clear": "Tavsiya ro‘yxati tozalandi",
-               "rate_cfg": "Reyting ball tizimi o‘zgardi", "ctask_approve": "Topshiriq tasdiqlandi", "ctask_reject": "Topshiriq qaytarildi", "ctask_mark": "Topshiriq bajarildi deb belgilandi", "ctask_unmark": "Topshiriq bajarilmagan deb qaytarildi", "ctask_edit": "Topshiriq tahrirlandi",
+               "rate_cfg": "Reyting ball tizimi o‘zgardi", "cls_cfg": "Sinflar reytingi ball tizimi o‘zgardi", "incident_add": "Urush holati yozildi", "incident_delete": "Urush holati o‘chirildi",
+               "cbonus_add": "Sinfga qo‘shimcha ball", "cbonus_delete": "Qo‘shimcha ball o‘chirildi", "oly_add": "Olimpiada kiritildi", "oly_approve": "Olimpiada tasdiqlandi",
+               "oly_reject": "Olimpiada rad etildi", "oly_reopen": "Olimpiada qayta ko‘rib chiqishga", "oly_delete": "Olimpiada o‘chirildi", "ctask_approve": "Topshiriq tasdiqlandi", "ctask_reject": "Topshiriq qaytarildi", "ctask_mark": "Topshiriq bajarildi deb belgilandi", "ctask_unmark": "Topshiriq bajarilmagan deb qaytarildi", "ctask_edit": "Topshiriq tahrirlandi",
                "bc_add": "Maktabga e’lon", "bc_perm": "E’lon berish huquqi o‘zgardi", "cgroup_unlink": "Koordinatorlar guruhi uzildi", "bc_cancel": "Maktab e’loni bekor qilindi", "bc_remind": "E’lon o‘qimaganlarga qayta yuborildi", "bc_recall": "Maktab e’loni hammadan o‘chirildi",
                "kb_book_add": "Sotiladigan kitob qo‘shildi", "kb_book_edit": "Sotiladigan kitob o‘zgardi", "kb_book_delete": "Sotiladigan kitob o‘chirildi", "kb_edit": "Kitob olganlar / to‘lovlar o‘zgardi",
                "ehson_in_edit": "Ehson tushumi o‘zgardi", "ehson_out_add": "Ehson yozildi", "ehson_out_edit": "Ehson o‘zgardi", "ehson_out_delete": "Ehson o‘chirildi",
@@ -13466,6 +13967,15 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/feedback/{fb_id}/answer", api_feedback_answer)
     app.router.add_get("/api/coordinators/rating", api_coord_rating)
     app.router.add_get("/api/rating/config", api_rate_cfg)
+    app.router.add_get("/api/classrate", api_class_rating)
+    app.router.add_get("/api/classrate/config", api_class_rate_cfg)
+    app.router.add_post("/api/classrate/config", api_class_rate_cfg)
+    app.router.add_get("/api/incidents", api_incidents)
+    app.router.add_post("/api/incidents", api_incidents)
+    app.router.add_get("/api/classbonus", api_class_bonus)
+    app.router.add_post("/api/classbonus", api_class_bonus)
+    app.router.add_get("/api/olympiads", api_olympiads)
+    app.router.add_post("/api/olympiads", api_olympiads)
     app.router.add_post("/api/rating/config", api_rate_cfg)
     app.router.add_get("/api/late", api_late)
     app.router.add_post("/api/late", api_late)

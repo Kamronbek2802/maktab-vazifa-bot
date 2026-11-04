@@ -1289,3 +1289,46 @@ Bosh koordinator bitta xabarni butun maktabga bir yo‘la yuboradi.
 - `coord_task_users` jadvaliga yangi ustunlar: `approved_at`, `approved_by`, `review`, `rejected_at`.
 - `weekly_grades` jadvaliga yangi ustunlar: `insho_at`, `xulq_at`.
 - Avval «bajarildi» deb belgilangan topshiriqlar avtomatik tasdiqlangan hisoblanadi.
+
+## Yangilanish: 🏆 Eng yaxshi sinf — 14 mezonli ball reytingi (1-bot)
+
+**Qayerda:** «Maktab» → «Sinflar reytingi». Endi sukut bo‘yicha «🏅 Ball reytingi» ochiladi. Eski «📊 Foiz natijalari» ko‘rinishi ham saqlangan. Davrni tanlash mumkin: shu hafta, shu oy yoki o‘quv yili.
+
+**Teng solishtirish:** hamma ko‘rsatkich o‘quvchilar soniga nisbatan olinadi — foiz, bola boshiga bet, 10 o‘quvchiga shikoyat, bola boshiga olimpiada. Shuning uchun kichik va katta sinflar teng solishtiriladi. Teng natijali sinflar bir xil o‘rinni oladi.
+
+| № | Mezon | Ball |
+|---|---|---|
+| 1 | Kundalik vazifalar bajarilishi | 20 × foiz; + o‘rni uchun 5/4/3, o‘rtachadan yuqori qolganlarga 1 |
+| 2 | Kitobxonlik (bola boshiga kunlik bet) | 1-, 2-, 3-o‘rin: 10/8/6; o‘rtachadan yuqori: 5; past bo‘lsa — nisbatan kamroq |
+| 3 | Musobaqadagi o‘rni | 10/8/6, qatnashgan 3 |
+| 4 | Musobaqada maktab o‘rtachasidan yuqori | 3 |
+| 5 | Insho baholari | 1-, 2-, 3-o‘rin: 3/2/1; o‘rtachadan yuqori: +1 |
+| 6 | Xulq baholari | 1-, 2-, 3-o‘rin: 3/2/1; o‘rtachadan yuqori: +1 |
+| 7 | Kechikkan o‘quvchi yo‘qligi | 5 (kechikish bo‘lgan kunlar ulushiga qarab kamayadi) |
+| 8 | Davomat | eng yaxshisi: 3; o‘rtachadan yuqori: 2 |
+| 9 | Ota-onalar shikoyati kamligi (10 o‘quvchiga) | 5/4/3; o‘rtachadan kam bo‘lsa: 1 |
+| 10 | Urush (janjal) bo‘lmagani | 10 |
+| 11 | Olimpiadalarda qatnashish | eng ko‘p qatnashgan sinf: 10; qolganlari nisbatan |
+| 12 | Koordinator masalalarni tez hal qilishi | 5 (24 soatgacha — to‘liq, 96 soatda — 0) |
+| 13 | Qo‘shimcha ball | bosh koordinator beradi (minus ham bo‘lishi mumkin) |
+| 14 | O‘sish (progress) — o‘tgan teng davrga nisbatan | eng ko‘p o‘sgan sinf: 10; qolganlari nisbatan |
+
+12-mezonda murojaatlarga javob va ro‘yxat so‘rovlarini hal qilish vaqti hisoblanadi.
+
+**Eng yuqori ball:** 104 + qo‘shimcha ball (sukut bo‘yicha qiymatlar bilan).
+
+**Bosh koordinator vositalari** (reyting sahifasida)
+- **⚙️ Ball tizimi:** har mezon ballari va o‘rin ballari, 12-mezon uchun soatlar o‘zgartiriladi. «Sukut bo‘yicha» tugmasi boshlang‘ich qiymatlarga qaytaradi.
+- **🕒 Kechikishlar:** koordinatorlar reytingidagi o‘sha cheklistning o‘zi. Bir marta belgilanadi, ikkala reytingga ham ta’sir qiladi.
+- **🥊 Urush holatlari:** sinf, sana va izoh yoziladi. Holat yozilgan sinf shu davrda 10-mezondan ball olmaydi.
+- **➕ Qo‘shimcha ball:** sinf, ball va sababi yoziladi. Ball reytingda ko‘rinadi.
+- **🏅 Olimpiadalar:** koordinatorlar yuborgan yozuvlarni tasdiqlash yoki sababi bilan rad etish.
+
+**🏅 Olimpiadalar — koordinator uchun** («Vositalar» bo‘limida)
+- Kiritiladi: olimpiada nomi, sana, bosqich (maktab, tuman, viloyat, respublika, xalqaro), natija va qatnashgan o‘quvchilar.
+- Yozuv bosh koordinator tasdig‘iga boradi va faqat tasdiqlangani reytingga kiradi.
+- Koordinator tasdiqlanmagan yozuvini o‘chira oladi.
+
+**Ko‘rinish:** xodimlar har sinfda 14 mezon bo‘yicha ball va izohni ko‘radi. Ota-onalar faqat o‘rin va umumiy ballni ko‘radi; o‘z sinfi belgilanadi.
+
+**Texnik:** yangi jadvallar `class_incidents`, `class_bonus`, `olympiads` avtomatik yaratiladi.
