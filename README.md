@@ -1452,3 +1452,17 @@ Xabar ko‘rinishi:
 - **Bosh koordinator kartasiga 3 band qo‘shildi:** ⚠️ koordinator 2+ ish kunidan beri «E’tibor berdim» demagan bolalar; 📝 juma–yakshanba kunlari shu haftalik Word hisobot hali yuklab olinmagan bo‘lsa; 📅 payshanbadan keyingi haftaga butun maktab bo‘yicha haftalik kitob belgilanmagan bo‘lsa.
 - **Koordinator kartasi (Sinf sahifasi tepasida):** bajarilmagan topshiriqlar (muddati o‘tganlari qizil), javobsiz murojaatlar, har sinf bo‘yicha: bugungi davomat kiritilmagan, o‘tgan haftaning baholari qo‘yilmagan, qo‘shilish so‘rovlari, «E’tibor kerak» belgilanmagan. Har birida to‘g‘ri o‘sha joyga olib boradigan tugma.
 - Bot eslatmasidagi yangi 3 qator (`PEND_EXTRA_MSG`) va ikki botdan bitta ertalabki xulosa (`DIGEST_ON`) — matnlar tasdiqlangach yoqiladi.
+
+## 🆕 «Nima yangi?» va 🛠 Xatolar jurnali (2026-11-04)
+**🆕 Nima yangi?**
+- Yangilanishdan keyin ilova birinchi ochilganda qisqa oyna chiqadi: shu rolga tegishli yangiliklar (koordinator, bosh koordinator, ota-ona — har biriga o‘zinikilar). Bir marta ko‘rsatiladi.
+- Profil → «🆕 Nima yangi?» orqali istalgan payt qayta ko‘rish mumkin.
+- Yangi foydalanuvchiga (birinchi kirish yo‘riqnomasi ko‘rsatilayotganda) chiqmaydi.
+- Yangi yangilik qo‘shish: index.html dagi `NEWS` ro‘yxatining boshiga yangi sana bilan yozuv qo‘shiladi.
+
+**🛠 Xatolar jurnali**
+- Botdagi har bir texnik xato (maktab va oila boti) yozib boriladi va bazada 14 kun saqlanadi (server qayta ishga tushsa ham yo‘qolmaydi).
+- Maktab → Sozlamalar → «🛠 Xatolar jurnali»: oxirgi 7 kun, kunlar bo‘yicha, bir xil xatolar birlashtirilgan (necha marta, oxirgi vaqti, qaysi botda).
+- Har kuni 08:00 da kechagi xatolar haqida botga qisqa xabar — matni tasdiqlangach yoqiladi (`ERR_REPORT_ON`). Xato bo‘lmagan kunlari xabar kelmaydi.
+
+**Ilovani siqish (minify) — qilinmadi:** server ilovani allaqachon gzip bilan siqib yuboradi; qo‘shimcha siqish telefonga yuklanadigan hajmni atigi ~6% (242 KB → 227 KB) kamaytiradi, ilova esa keyingi safarlardan telefon xotirasidan ochiladi. Foydasi kichik, xato chiqarish xavfi bor — shuning uchun qoldirildi.

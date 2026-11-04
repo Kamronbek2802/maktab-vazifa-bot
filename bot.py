@@ -160,6 +160,36 @@ WEBAPP_DIR = Path(__file__).parent / "webapp"
 WEBHOOK_SECRET = hashlib.sha256(BOT_TOKEN.encode()).hexdigest()[:32]
 
 logging.basicConfig(level=logging.INFO)
+
+
+# ---------------------------- 🛠 Xatolar jurnali ----------------------------
+# Har bir ERROR (logging.exception) xotiraga yoziladi; har daqiqa bazaga (settings: errlog) qo'shiladi — server qayta ishga tushsa ham saqlanadi.
+# Bosh koordinator ilovada ko'radi (Maktab → Sozlamalar); ERR_REPORT_ON bo'lsa — har kuni 08:00 da kechagi xatolar qisqa xabar bo'lib keladi.
+_err_new: list = []
+ERR_REPORT_ON = False       # botga kunlik xabar — matni tasdiqlangach True
+
+
+class _ErrCollector(logging.Handler):
+    def emit(self, rec):
+        try:
+            if rec.levelno < logging.ERROR or len(_err_new) > 500:
+                return
+            exc = rec.exc_info[1] if rec.exc_info else None
+            where = ""
+            if rec.exc_info and rec.exc_info[2]:
+                tb = rec.exc_info[2]
+                while tb.tb_next:
+                    tb = tb.tb_next
+                where = f"{tb.tb_frame.f_code.co_name}:{tb.tb_lineno}"
+            msg = rec.getMessage().splitlines()[0][:160]
+            _err_new.append({"at": datetime.now(TIMEZONE).strftime("%Y-%m-%d %H:%M"),
+                             "src": "oila" if rec.name.startswith("oila") else "maktab", "msg": msg,
+                             "exc": f"{type(exc).__name__}: {str(exc)[:160]}" if exc else "", "where": where})
+        except Exception:
+            pass
+
+
+logging.getLogger().addHandler(_ErrCollector())
 router = Router()
 GROUP_TYPES = {ChatType.GROUP, ChatType.SUPERGROUP}
 ANON_ADMIN_ID = 1087968824  # Telegram'ning "Group Anonymous Bot" id'si
@@ -1594,6 +1624,7 @@ async def scheduler_loop(bot: Bot):
             logging.exception("Reja eslatmasi xatosi")
         try:
             await pending_tick(bot, now_local())
+            await errors_tick(bot, now_local())
         except Exception:
             logging.exception("«Sizni kutmoqda» eslatmasi xatosi")
         try:
@@ -10002,6 +10033,85 @@ async def school_morning_lines(uid, d) -> list:
     return (["🏫 <b>Maktab</b>"] + rows) if rows else []
 
 
+async def errlog_flush():
+    """Yangi xatolarni bazaga qo'shadi (oxirgi 300 tasi, 14 kungacha saqlanadi)."""
+    if not _err_new:
+        return
+    new = _err_new[:]
+    del _err_new[:len(new)]
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='errlog'")
+    try:
+        old = json.loads(r["value"]) if r else []
+    except ValueError:
+        old = []
+    lim = (now_local() - timedelta(days=14)).strftime("%Y-%m-%d")
+    items = [x for x in old + new if x.get("at", "") >= lim][-300:]
+    await db.execute("INSERT INTO settings(key, value) VALUES('errlog', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(items, ensure_ascii=False))
+
+
+async def errlog_items() -> list:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='errlog'")
+    try:
+        return (json.loads(r["value"]) if r else []) + _err_new
+    except ValueError:
+        return list(_err_new)
+
+
+def _err_groups(items: list) -> list:
+    """Bir xil xatolar birlashtiriladi: [{"msg", "exc", "where", "src", "n", "last"}], ko'pi oldinda."""
+    g: dict = {}
+    for x in items:
+        k = (x.get("msg"), x.get("exc", "").split(":")[0], x.get("where"))
+        y = g.setdefault(k, {**x, "n": 0, "last": x.get("at", "")})
+        y["n"] += 1
+        y["last"] = max(y["last"], x.get("at", ""))
+    return sorted(g.values(), key=lambda y: (-y["n"], y["last"]))
+
+
+async def api_errors(request: web.Request):
+    uid = request["user"].id
+    if not (is_director(uid) or is_viewer(uid)):
+        raise ApiError("Bu bo‘lim bosh koordinator uchun.", 403)
+    await errlog_flush()
+    items = await errlog_items()
+    days: dict = {}
+    for x in items:
+        days.setdefault(x["at"][:10], []).append(x)
+    return web.json_response({"days": [{"day": d, "count": len(v), "groups": _err_groups(v)[:20]} for d, v in sorted(days.items(), reverse=True)][:7],
+                              "report_on": ERR_REPORT_ON})
+
+
+def errors_text(day: str, items: list) -> str:
+    gr = _err_groups(items)
+    lines = [f"🛠 <b>Kecha ({pretty_date(day)}) botda {len(items)} ta xatolik qayd etildi</b>", ""]
+    for y in gr[:5]:
+        lines.append(f"• {y['n']}× {esc(y['msg'])}" + (f" — {esc(y['exc'].split(':')[0])}" if y.get("exc") else "") + f" ({y['last'][11:16]})")
+    if len(gr) > 5:
+        lines.append(f"• … yana {len(gr) - 5} xil")
+    lines += ["", "Batafsil: ilova → Maktab → Sozlamalar → 🛠 Xatolar jurnali."]
+    return "\n".join(lines)
+
+
+async def errors_tick(bot: Bot, n: datetime):
+    await errlog_flush()
+    if not ERR_REPORT_ON or not DIRECTOR_IDS or n.hour < 8:
+        return
+    day = n.date().isoformat()
+    done = await db.jobs_done_set("errrep", day)
+    todo = [u for u in DIRECTOR_IDS if u not in done]
+    if not todo:
+        return
+    y = (n.date() - timedelta(days=1)).isoformat()
+    items = [x for x in await errlog_items() if x.get("at", "")[:10] == y]
+    for u in todo:
+        await db.mark_job("errrep", u, day)
+        if items:
+            try:
+                await bot.send_message(u, errors_text(y, items))
+            except Exception as e:
+                logging.info("Xatolar hisoboti %s ga yetmadi: %s", u, e)
+
+
 def pending_text(p: dict) -> str:
     rows = []
     if p["tasks"]:
@@ -14666,6 +14776,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/attention", api_attention_get)
     app.router.add_get("/api/pending", api_pending)
     app.router.add_get("/api/pending/coord", api_pending_coord)
+    app.router.add_get("/api/errors", api_errors)
     app.router.add_post("/api/pending", api_pending)
     app.router.add_post("/api/attention/ack", api_attention_ack)
     app.router.add_post("/api/holidays", api_holidays_set)
