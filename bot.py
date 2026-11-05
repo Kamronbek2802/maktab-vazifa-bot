@@ -10570,7 +10570,10 @@ async def director_pending(counts_only: bool = False) -> dict:
     out["qnag"] = quarter_nag()
     out["wbk_months"] = [f"{MONTHS[int(ym[5:7])]}" for ym in wb_target_months(t)]
     out["late"] = 0          # belgilanmagan kun — «kechikkan yo'q» deb hisoblanadi, kutib turgan ish emas
-    out["total"] = out["tasks"] + out["oly"] + fb + pg + out["attn"] + out["wreport"] + out["wbk"] + (1 if out["qnag"] else 0)
+    # Ma'lumot qatorlari (ishni koordinatorlar qiladi): har biri raqamda 1 ta; «Ko'rish» bosilsa — shu kun raqamdan chiqadi, ertaga qaytadi
+    seen = await pend_seen()
+    out["seen"] = [k for k in PEND_INFO if out.get(k) and seen.get(k) == t.isoformat()]
+    out["total"] = out["tasks"] + out["oly"] + fb + pg + out["wreport"] + sum(1 for k in PEND_INFO if out.get(k) and k not in out["seen"])
     if counts_only:
         return out
     people = {x["id"]: x for x in await coord_people()}
@@ -10585,6 +10588,17 @@ async def director_pending(counts_only: bool = False) -> dict:
     return out
 
 
+PEND_INFO = ("wbk", "attn", "qnag")
+
+
+async def pend_seen() -> dict:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='pend_seen'")
+    try:
+        return json.loads(r["value"]) if r else {}
+    except ValueError:
+        return {}
+
+
 async def api_pending(request: web.Request):
     """GET — bosh koordinatorni kutib turgan ishlar ro'yxati; POST {on, time} — kunlik eslatma sozlamasi."""
     uid = request["user"].id
@@ -10593,6 +10607,11 @@ async def api_pending(request: web.Request):
     if request.method == "POST":
         _require_director(request)
         body = await request.json()
+        if body.get("seen") in PEND_INFO:                 # «Ko'rish» — shu kun raqamdan chiqadi
+            sv = await pend_seen()
+            sv[body["seen"]] = now_local().date().isoformat()
+            await db.execute("INSERT INTO settings(key, value) VALUES('pend_seen', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(sv))
+            return web.json_response(await director_pending(counts_only=True))
         cfg = await pending_cfg()
         if "on" in body:
             cfg["on"] = bool(body["on"])
@@ -10773,11 +10792,11 @@ def pending_text(p: dict) -> str:
     if p["groups"]:
         rows.append(f"🏫 {p['groups']} ta yangi sinf tasdiq kutyapti")
     if PEND_EXTRA_MSG:                                   # yangi qatorlar — matnlari tasdiqlangach yoqiladi
-        if p.get("attn"):
+        if p.get("attn") and "attn" not in p.get("seen", []):
             rows.append(f"⚠️ {p['attn']} nafar «E’tibor kerak» bolaga koordinator 2 kundan beri e’tibor bermagan")
         if p.get("wreport"):
             rows.append("📝 Shu haftalik Word hisobot hali tayyorlanmagan")
-        if p.get("wbk"):
+        if p.get("wbk") and "wbk" not in p.get("seen", []):
             rows.append(f"📅 {p['wbk']} ta sinf oylik kitob rejasini to‘liq kiritmagan")
     if not rows:
         return ""

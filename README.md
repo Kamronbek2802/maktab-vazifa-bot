@@ -1545,3 +1545,17 @@ Bosh koordinator 15 ta xabar matnini tasdiqladi — endi hammasi yuboriladi:
 **☀️ Uyg‘onish bali:** ota-ona uyg‘onish vaqtini yozadi — vaqt yozilmaguncha vazifa bajarilmagan (kitob vazifasi kabi). Quyosh chiqishi maktab shahri bo‘yicha har kuni o‘zi hisoblanadi (NOAA formulasi, ±2 daqiqa; Sozlamalar → «☀️ Quyosh chiqishi» — 21 shahar, sukut bo‘yicha Toshkent). Quyoshdan oldin — to‘liq ball; keyin har 30 daqiqa — chorak ball kam: 0–30 daqiqa — ¾, 30–60 — ½, 60–90 — ¼, undan kech — 0. Ilovada vaqt yozilganda izoh chiqadi: «☀️ Bugun quyosh 6:59 da chiqadi (Toshkent) · quyoshdan 31 daqiqa keyin — yarim ball».
 - Bal hamma hisobda ishlaydi: kunlik natija xabari («Natija: 7.5/8»), sinf va maktab reytinglari, o‘quvchi kartasi, oylik kalendar («to‘liq kun» — uyg‘onish ham to‘liq bo‘lsa), vazifa statistikasi. Eski yozuvlar (vaqtsiz belgilangan) avvalgidek to‘liq ball.
 - Kodda: `UZ_GEO`, `sunrise_minutes`, `wake_credit`, `tasks_scored` (hisob uchun ro‘yxat; bazadagi yozuv o‘zgarmaydi), `WAKE_STEP_MIN = 30`; API `/api/sunrise` (GET hamma, POST bosh koordinator), `/api/me` → `sunrise`, `sunrise_city`, `wake_step`. Audit: `geo_edit`.
+
+## 🌸 Oila boti: uzrli kunlarni har kim o‘ziga kiritadi (2026-11-05)
+- Ruhiyat → «🌸 Uzrli kunlar» tugmasi endi har bir a’zoda bor (o‘z sahifasida). Oddiy a’zo faqat **o‘ziga** kiritadi va o‘zinikini o‘chiradi; Menejer avvalgidek hammaga kiritadi va hammasini ko‘radi.
+- Boshqaga kiritish yoki boshqaning yozuvini o‘chirish — rad etiladi (403). Ko‘rinish o‘zgarmadi: uzrli kunlarni faqat egasi va Menejer ko‘radi.
+
+## 📦 requirements.txt: reportlab qo‘shildi (2026-11-05)
+- Oila botidagi «📕 Yil yakuni» PDF hisoboti `reportlab` kutubxonasini ishlatadi, lekin u `requirements.txt` da yo‘q edi — Render’da bu hisobot xato berardi. Qo‘shildi: `reportlab>=4.0`.
+- `oila_main.py` — oila botini maktab botisiz, alohida servisda ishga tushirish uchun (boshqa oilaga nusxa berishda). Sizning servisingiz uchun kerak emas: u `bot.py` orqali ishlaydi.
+
+## 📥 «Sizni kutmoqda» raqami va amaldan keyin joyda qolish (2026-11-05)
+- **Raqam:** ma’lumot qatorlari — «📅 Oylik kitob rejalari», «⚠️ E’tibor kerak bolalar», «🏁 Chorak» — endi raqamda **1 tadan** sanaladi (avval 23 ta sinf = 23 edi). Bu ishlarni koordinatorlar qiladi, bosh koordinator faqat kuzatadi.
+- **«Ko‘rish» / «Ochish» bosilsa** — o‘sha qator shu kun raqamdan chiqadi (kartada xira bo‘lib, «👁 Ko‘rildi» yozuvi bilan qoladi) va 16:00 eslatmasiga ham kirmaydi. Ertaga hali bajarilmagan bo‘lsa — yana sanaladi. API: `POST /api/pending {seen: "wbk"|"attn"|"qnag"}`, javobda `seen`.
+- Tasdiqlash kutayotgan topshiriq, olimpiada, murojaat va yangi sinflar avvalgidek har biri alohida sanaladi — ular bosh koordinatorning o‘z ishi.
+- **Joyda qolish:** biror amal (tasdiqlash, belgilash, «bajarildi», saqlash, o‘chirish) dan keyin sahifa yangilansa, ekran tepaga sakramaydi va ochiq bo‘limlar yopilmaydi — o‘sha joyda qolasiz. Boshqa bo‘limga o‘tilsa yoki o‘zingiz aylantirsangiz — darhol odatdagidek. Hamma bo‘limlarga birdaniga ishlaydi (`holdView`/`keepView` — `api()` ichida).
