@@ -1580,3 +1580,12 @@ Bosh koordinator 15 ta xabar matnini tasdiqladi — endi hammasi yuboriladi:
 ## ✂️ Oylik ro‘yxat soddalashtirildi va xabarcha ko‘rinadigan bo‘ldi (2026-11-05)
 - «Taxminan necha hafta o‘qiladi» tanlovi olib tashlandi (Haftalik kitoblar va «Kitob sotib olish» formalarida). Kitob uchun faqat: nomi, muallifi, betlari, **qaysi oy**. Ro‘yxatda «~N hafta», «kuniga ~N bet» ham ko‘rsatilmaydi.
 - Tepada chiqadigan qora xabarcha («So‘rov yuborildi», «Bajarildi», «Saqlandi»…) endi ilova sarlavhasi ostida chiqadi va hamma narsaning ustida turadi — Telegram tepasi yoki to‘q sariq sarlavha ostida yashirinib qolmaydi. Uzun xabar ikki qatorga o‘raladi va matn uzunligiga qarab ko‘proq turadi (2–6 soniya).
+
+## 🔍 Dizayn tekshiruvi: ikkala ilova (2026-11-05)
+Avtomatik tekshiruv — Telegram to‘liq ekran rejimi («✕ Yopish» paneli) va klaviatura taqlidi bilan, 390px va 320px (tor telefon) ekranlarda; maktab ilovasida 3 rol × 64 sahifa, oila ilovasida 17 sahifa va «＋» tugmalari ochadigan oynalar.
+**Topilgan va tuzatilgan:**
+1. **Maktab — qora xabarcha (toast)** Telegram to‘liq ekranida ilova sarlavhasi ostida qolardi (eski `html.fs .toast` qoidasi oldingi tuzatishni bekor qilib qo‘ygan edi), oyna ochiq bo‘lsa — oyna orqasida. Endi: `html #toast` — sarlavha ostida, eng ustki qatlamda, uzun matn o‘raladi, matn uzunligiga qarab 2–6 soniya turadi, `aria-live`.
+2. **Oila — xabarcha** pastda chiqib, klaviatura ostida qolardi («Yangi xarajat» → «sohasini tanlang»). Endi: tepada (Telegram paneli ostida), eng ustki qatlamda, bir vaqtda ko‘pi bilan 2 ta, «Bekor qilish» tugmali xabarchalar ham shu joyda.
+3. **Oila — maydon xatosi:** «Yangi xarajat»da soha tanlanmasa — «soha» bloki qizil chiziq bilan belgilanadi, ekranga olib kelinadi, telefon titraydi (`fieldErr`).
+4. **Tor ekran (320px):** maktabda bo‘lim kartochkalari, davr tanlash («Boshqa»), sana maydonlari; oilada bo‘limlar qatori («🍲 Oshxona»), «🧮 Hisoblagich» — ekrandan chiqib, butun sahifa yonga chayqalardi. Endi hammasi sig‘adi: kartochkalar `minmax(0,1fr)`, tugmalar kerak bo‘lsa 2 qatorga o‘tadi, bo‘limlar qatori o‘z joyida suriladi, maydonlar `min-width:0`, sahifa `overflow-x:clip` bilan himoyalangan.
+Tuzatishdan keyin xuddi shu tekshiruv: **topilma yo‘q**. Tekshiruv skripti: `audit_ui.py` (test papkasida).
