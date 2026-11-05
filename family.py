@@ -641,7 +641,8 @@ async def f_me(request, body):
     uid = request["uid"]
     m = _members.get(uid) or {}
     return {"me": {"id": uid, "name": member_name(uid), "emoji": m.get("emoji") or "", "morning": m.get("morning") or "07:00",
-                   "evening": m.get("evening") or "23:55", "before": m.get("remind_before") or 0, "school": await school_linked(uid)},
+                   "evening": m.get("evening") or "23:55", "before": m.get("remind_before") or 0, "school": await school_linked(uid),
+                   "school_bot": (SCHOOL_BOT_URL() if SCHOOL_BOT_URL and await school_linked(uid) else None)},
             "role": "manager" if is_manager(uid) else "member", "spouse": spouse_of(uid), "members": _members_out(),
             "managers": _managers_out(), "norms_by_manager": bool(MANAGER_IDS), "today": d_iso(today()),
             "hijri": hijri_str(today()), "event": (lambda e: {"icon": e[0], "title": e[1]} if e else None)(islamic_event(today())),
@@ -4050,6 +4051,8 @@ WORK_QUADS = {1: "Muhim va shoshilinch", 2: "Muhim, shoshilinch emas", 3: "Shosh
 WORK_STATUS = {"todo": "Rejada", "doing": "Jarayonda", "wait": "Kutilmoqda", "done": "Bajarildi"}
 WORK_REPEAT = {"daily": "Har kuni", "weekdays": "Ish kunlari", "weekly": "Har hafta", "monthly": "Har oy"}
 WORK_TOP_MAX = 3
+BOT_USERNAME = ""           # ishga tushganda get_me() dan; maktab ilovasidagi «🏠 Oila» tugmasi uchun
+SCHOOL_BOT_URL = None       # maktab boti o'rnatadi: lambda -> "https://t.me/<maktab boti>?startapp" (ilovadagi «🏫 Maktab» tugmasi)
 SCHOOL_MORNING = None       # maktab boti o'rnatadi: async (uid, kun) -> ertalabki xabarga «🏫 Maktab» qatorlari (bo'sh — qo'shilmaydi)
 SCHOOL_LINK = None          # maktab boti (bot.py) o'rnatadi: async (uid) -> shu odam maktab botida xodimmi (umumiy javon va ish ro'yxati)
 
@@ -6824,7 +6827,12 @@ def attach(app: web.Application):
         SimpleRequestHandler(dispatcher=dp, bot=bot, secret_token=SECRET).register(app, path="/oila/webhook")
 
     async def on_start(_app):
+        global BOT_USERNAME
         try:
+            try:
+                BOT_USERNAME = (await bot.get_me()).username or ""
+            except Exception:
+                log.exception("Oila boti username olinmadi")
             await db.connect()
             await load_cache()
             asyncio.create_task(loop(bot))

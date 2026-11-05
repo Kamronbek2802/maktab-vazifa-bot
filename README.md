@@ -1493,3 +1493,55 @@ Xabar ko‘rinishi:
 - **Eslatish:**
   - Ilovada: koordinatorning «📥 Sizni kutmoqda» kartasida «📅 Haftalik kitoblar: Dekabr 0/4 hafta kiritilgan»; bosh koordinatorda — «📅 N ta sinf oylik kitob rejasini to‘liq kiritmagan». Oyning 20-sanasidan keyingi oy rejasi ham so‘raladi.
   - Bot xabari (koordinatorga): 20 va 25-sanalarda — keyingi oy rejasi to‘liq bo‘lmasa; oy boshlangach ham kiritilmagan bo‘lsa — 1, 3, 5 … 15-sanalarda qayta. Soat 10:00 dan. Matni tasdiqlangach yoqiladi (`WB_REMIND_ON`).
+
+## Kechikishlar va topshiriqlar guruhda (2026-11-05)
+- **Kechikishlar:** belgilanmagan sinf — «kechikkan o‘quvchi yo‘q» deb hisoblanadi (reytinglarda avvaldan shunday edi). Endi «📥 Sizni kutmoqda»da va bot eslatmasida «Bugungi kechikishlar belgilanmagan» chiqmaydi. Cheklistda faqat kechikkan bo‘lgan sinfni «Bor» deb belgilash kifoya.
+- **Topshiriq yuklashda:** «📣 Koordinatorlar guruhida ham e’lon qilinsin» belgisi (sukut bo‘yicha belgilangan). Olib tashlansa — faqat koordinatorlarga shaxsan boradi.
+- **Mavjud topshiriqda:** «📣 Guruhda eslatish» tugmasi — koordinatorlar guruhida hali bajarmaganlarni belgilab (ism-havola bilan) eslatma: «🔔 Eslatma: topshiriq … Hali bajarmaganlar: …». Shaxsiy xabar yubormaydi («⚠️ Ogohlantirish» — shaxsan va guruhga).
+- Guruh xabarlari ham boshqa koordinator xabarlari kabi matnlar tasdiqlangach yuboriladi (`COORD_MSG_ON`).
+
+## Infratuzilma: indekslar va zaxira sinovi (2026-11-05)
+- Bazaga 21 ta indeks qo‘shildi (sinf, kun, ota-ona, kitob, davomat, baho, murojaat, audit va boshqalar bo‘yicha). Bot ishga tushganda o‘zi yaratadi (`DB_INDEXES`), ikkala bazada ham; ma’lumotga tegmaydi.
+- Zaxiradan tiklash sinovdan o‘tkazildi (`test_restore_school`): to‘liq baza zaxiraga olinib, hamma jadval o‘chirilib, `python bot.py restore zaxira.json.gz` bilan tiklandi — barcha 71 jadvalda yozuvlar soni teng, tiklangandan keyin yangi yozuvlar (id ketma-ketligi) ishlaydi. SQLite va Postgres ikkalasida.
+
+## Bot xabarlari yoqildi (2026-11-05)
+Bosh koordinator 15 ta xabar matnini tasdiqladi — endi hammasi yuboriladi:
+- **Koordinatorga shaxsan:** yangi topshiriq (+ takrorlanadigani), muddatga 30 daqiqa qolganda, ogohlantirish, tasdiqlandi, qaytarildi (sababi bilan), majlis (+ 30 daqiqa oldin, bekor qilinsa), oylik kitob rejasi eslatmasi (20, 25-sanalar; kiritilmasa 1, 3, 5…15).
+- **Koordinatorlar guruhiga:** yangi topshiriq e’loni, «Guruhda eslatish», ogohlantirish, majlis e’loni.
+- **Bosh koordinatorga:** «Tasdiqlash kutilmoqda» (koordinator «Bajardim» deganda), 16:00 «Sizni kutmoqda» (e’tibor, Word hisobot, kitob rejalari qatorlari bilan), ertalabki umumiy xulosa (oila botida, «🏫 Maktab» qismi), 08:00 xatolar hisoboti.
+- Kodda: `COORD_MSG_ON`, `PEND_EXTRA_MSG`, `DIGEST_ON`, `ERR_REPORT_ON`, `WB_REMIND_ON` = True. Birortasini vaqtincha o‘chirish kerak bo‘lsa — False.
+
+## 🏠 ↔ 🏫 Ikki ilova orasida tez o‘tish (2026-11-05)
+- Ikkala botda ham bor odamga (oila botida `FAMILY_IDS`da, maktab botida xodim): maktab ilovasining tepasida «🏠 Oila ›» tugmasi (Profilda ham), oila ilovasining tepasida «🏫» tugmasi. Bosilganda ikkinchi ilova ochiladi; Telegramning «orqaga» tugmasi avvalgisiga qaytaradi.
+- Ikkala ilovada «📲 Telefon ekraniga belgi» bor (maktab: Sinf/Maktab sahifasi pastida; oila: ⚙️ Sozlamalar) — ikkita alohida ikonka qilib qo‘yish mumkin.
+- Bot username’lari ishga tushganda o‘zi aniqlanadi (`get_me`), sozlama kerak emas.
+
+## 💬 Koordinatorlar guruhi — mavzular (2026-11-05)
+**Sozlash (bir marta, bosh koordinator):** koordinatorlar guruhi sozlamalarida «Mavzular» (Topics) ni yoqing; botga admin huquqlarida «Mavzularni boshqarish» bering. Keyin ilovada Maktab → Topshiriqlar → «Doimiy mavzularni yaratish» (yoki «Tekshirish»). Bot 4 ta doimiy mavzu ochadi: 🗓 Majlislar, 📣 E’lonlar, 💬 Umumiy, 📚 Kitoblar.
+
+**Keyin o‘zi ishlaydi:**
+- Har yangi topshiriq uchun bot guruhda **«📌 {topshiriq nomi}»** mavzusini yaratadi va e’lonni o‘sha yerga yozadi. Ogohlantirish va «Guruhda eslatish» ham o‘sha mavzuga boradi. Takrorlanadigan topshiriqning har keyingisi — yangi mavzu.
+- Majlis e’loni, 30 daqiqa oldin eslatma va bekor qilish — «🗓 Majlislar» mavzusiga.
+- Ilovada har topshiriq kartasida **«💬 Muhokama (N) ›»** tugmasi — bosilsa Telegramda aynan shu mavzu ochiladi (bosh koordinator va koordinatorda ham). Majlislar sahifasida — «Majlislar muhokamasi».
+- Guruhdagi odamlar yozgan xabarlar (matn; rasm/ovoz/fayl — belgisi bilan) ilovada topshiriq kartasida ko‘rinadi: oxirgi 3 xabar va jami soni. Oxirgi 2000 xabar saqlanadi (`coord_chat`).
+- Mavzular yoqilmagan yoki botda huquq bo‘lmasa — hammasi avvalgidek guruhning umumiy qismiga boradi; ilovada «Guruhda mavzular yoqilmagan» ko‘rsatmasi chiqadi.
+- Havola t.me/c/… ko‘rinishida — faqat superguruh (Telegram’da mavzular yoqilgan guruh baribir superguruh bo‘ladi).
+
+## 🏁 Choraklar (2026-11-05)
+**Chegaralar o‘zi hisoblanadi — sana oldindan kiritish shart emas.** O‘quv yili (1-sentabr – 30-iyun) ichidagi **5 kun va undan uzun** dam olish davri (Sozlamalar → Dam olish kunlari) — chorak oralig‘i:
+1-chorak — 1-sentabrdan birinchi ta’tilgacha; 2-chorak — ta’tildan keyingi ta’tilgacha; … 4-chorak — oxirgi ta’tildan 30-iyungacha. 1 kunlik bayramlar chorakni bo‘lmaydi.
+- Ta’til kiritilmagan bo‘lsa — joriy chorak «ochiq» (tugash sanasi yo‘q), reytinglar bugungacha hisoblanadi. Chorak 7 haftadan oshsa — «📥 Sizni kutmoqda»da «🏁 Chorak: tugash sanasi kiritilmagan — Sozlamalar → Dam olish kunlariga ta’tilni yozing» qatori (16:00 eslatmasiga ham kiradi).
+- **Sozlamalar → 🏁 Choraklar:** 4 chorak, har birining oralig‘i, holati (davom etmoqda / yakunlandi / hali boshlanmagan), qaysi ta’tildan hisoblangani. Bosh koordinator «O‘zgartirish» bilan sanani qo‘lda belgilaydi (bo‘sh qoldirilgan sana ta’tildan olinadi), «Ta’tildan hisoblash» — qo‘lda kiritilganini bekor qiladi. Audit: `quarters_edit`.
+- **Davr sifatida hamma joyda:** Maktab (Kunlik · Haftalik · Oylik · Umumiy) ostida, Sinflar reytingi, Koordinatorlar reytingi, Hisobot (Umumiy Excel, Davomat, Kitobxonlik, Murojaatlar), ota-onaning Kitobxonlik hisobotida — boshlangan choraklar chip bo‘lib chiqadi: «⏳ 1-chorak» (davom etmoqda) / «🏁 1-chorak» (yakunlangan). «📅 Istalgan davr…» oynasida ham chorak tezkor tanlovi bor. API: `period=q1..q4` yoki `q` (joriy).
+- Koordinatorlar reytingida chorak uchun o‘sish — oldingi chorakka nisbatan.
+- **Maktab → 🏁 Chorak yakuni** (xodimlar va ota-onalar): chorak tanlovi; 🏆 eng yaxshi 5 sinf (ball), 🥇 maktabning eng yaxshi o‘ntaligi (o‘z farzandi ajratilgan), 📚 eng ko‘p o‘qigan 5 nafar, 👔 eng yaxshi 3 koordinator (faqat xodimlarga), 🏅 har sinfning eng yaxshi uchtasi. Bosh koordinatorda «📥 Excel» — maktab reytinglari + koordinatorlar + kitobxonlik, chorak davri uchun, bot chatiga.
+- Excel «Maktab reytinglari» varag‘i endi istalgan davr oralig‘i va chorak uchun ham tuziladi.
+- **Chorak yakuni bot xabarlari** (`QEND_MSG_ON = False` — matnlar tasdiqlangach yoqiladi): chorak tugagan kundan keyingi kun 10:00 dan keyin bir marta — bosh koordinatorga yakun (eng yaxshi sinflar, koordinator, o‘quvchi, kitobxon), har sinf guruhiga tabrik (sinf o‘rni, bali, eng yaxshi 3 o‘quvchi).
+- Ilova dizayni: `--line` rangi aniqlanmagan ekan (11 joyda chegaralar ko‘rinmas edi) — tuzatildi.
+
+## ⏱ Topshiriq «pleyeri» va ☀️ uyg‘onish bali (2026-11-05)
+**Topshiriq pleyeri (ilovada):** Topshiriqlar bo‘limida har ochiq topshiriq kartasida jadvaldagi dars chizig‘i kabi vaqt chizig‘i — yaratilgandan muddatgacha o‘tgan vaqt («vaqtning 71% o‘tdi · 1 kun 6 soat qoldi»), har 30 soniyada yangilanadi. Rangi: yashil → 60% dan sariq → 85% dan qizil; muddat o‘tsa — «⏰ Muddat o‘tdi». Koordinatorda ham, bosh koordinatorda ham (bosh koordinatorda ostida «✅ 1/3 bajardi» bajarilish chizig‘i).
+**Guruhda (koordinatorlar guruhi):** topshiriq e’loni xabari endi saqlanadi (`coord_tasks.live_msg`) va `CT_LIVE_ON = True` bo‘lsa bot o‘sha xabarni tahrirlab turadi: `▰▰▰▰▱▱▱▱▱▱ 40% · 2 kun 3 soat qoldi`, `✅ Bajardi 3/7: …`, `⏳ Kutilmoqda: …`; muddat tugasa — «⏰ Muddat tugadi · ✅ 5/7 bajardi, ❌ Bajarmagan: …»; hamma bajarsa — «🎉 Hammasi bajardi». Tahrir faqat holat o‘zgarganda: 2 kundan ko‘p qolganda kuniga bir, 48 soatdan kam qolganda soatiga bir, oxirgi soatda har 5 daqiqada, kimdir «Bajardim» deganda darhol. Hozircha `CT_LIVE_ON = False` — matn tasdiqlangach yoqiladi (bayroq o‘chiq bo‘lsa guruhga avvalgi tasdiqlangan e’lon matni boradi).
+**☀️ Uyg‘onish bali:** ota-ona uyg‘onish vaqtini yozadi — vaqt yozilmaguncha vazifa bajarilmagan (kitob vazifasi kabi). Quyosh chiqishi maktab shahri bo‘yicha har kuni o‘zi hisoblanadi (NOAA formulasi, ±2 daqiqa; Sozlamalar → «☀️ Quyosh chiqishi» — 21 shahar, sukut bo‘yicha Toshkent). Quyoshdan oldin — to‘liq ball; keyin har 30 daqiqa — chorak ball kam: 0–30 daqiqa — ¾, 30–60 — ½, 60–90 — ¼, undan kech — 0. Ilovada vaqt yozilganda izoh chiqadi: «☀️ Bugun quyosh 6:59 da chiqadi (Toshkent) · quyoshdan 31 daqiqa keyin — yarim ball».
+- Bal hamma hisobda ishlaydi: kunlik natija xabari («Natija: 7.5/8»), sinf va maktab reytinglari, o‘quvchi kartasi, oylik kalendar («to‘liq kun» — uyg‘onish ham to‘liq bo‘lsa), vazifa statistikasi. Eski yozuvlar (vaqtsiz belgilangan) avvalgidek to‘liq ball.
+- Kodda: `UZ_GEO`, `sunrise_minutes`, `wake_credit`, `tasks_scored` (hisob uchun ro‘yxat; bazadagi yozuv o‘zgarmaydi), `WAKE_STEP_MIN = 30`; API `/api/sunrise` (GET hamma, POST bosh koordinator), `/api/me` → `sunrise`, `sunrise_city`, `wake_step`. Audit: `geo_edit`.
