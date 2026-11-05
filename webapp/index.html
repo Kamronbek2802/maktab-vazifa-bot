@@ -37,7 +37,7 @@ button{cursor:pointer;border:0;background:none}
 .wrap{max-width:520px;margin:0 auto;padding:0 16px}
 
 /* top bar */
-.top{position:sticky;top:var(--hdrh,0px);z-index:5;background:var(--paper);padding:14px 0 10px}.top.nostick{position:static}.pfalpha{margin-top:10px;padding-top:10px;border-top:1px solid var(--mist)}.pfalpha .seg{margin-top:6px}
+.top{position:sticky;top:var(--hdrh,0px);z-index:5;background:var(--paper);padding:14px 0 10px}.top.nostick{position:static}.wbplan.need{border-left:4px solid var(--saffron)}.wbwk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--mist);font-size:14px}.wbwk.past{opacity:.55}.wbwk b{text-align:right}.gsp>*{flex-shrink:0}.apo{color:#E5533D;font-weight:700;padding:0 1px}.bfren{padding:0 4px!important;font-size:14px;vertical-align:1px}.pfalpha{margin-top:10px;padding-top:10px;border-top:1px solid var(--mist)}.pfalpha .seg{margin-top:6px}
 body.kbon #nav{display:none}
 .kids{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
 .kids::-webkit-scrollbar{display:none}
@@ -899,7 +899,9 @@ const lat = t => ALPHA === "new" ? latNew(String(t ?? "")) : t;
 <script>
 /* Klaviatura ochiq (matn/raqam kiritilmoqda) — pastki menyu yashiriladi: kiritish joyi kattaroq bo'ladi */
 (() => { const isTxt = el => el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(checkbox|radio|date|time|month|file|range|button|submit|color)$/i.test(el.type || "")));
-  document.addEventListener("focusin", e => { if (isTxt(e.target)) document.body.classList.add("kbon"); });
+  document.addEventListener("focusin", e => { if (!isTxt(e.target)) return; document.body.classList.add("kbon");
+    const sh = e.target.closest && e.target.closest(".gsp");      // pastdan chiqqan oynada — yozilayotgan joy klaviatura ostida qolmasin
+    if (sh) setTimeout(() => { try { e.target.scrollIntoView({ block:"center", behavior:"smooth" }); } catch(_){} }, 320); });
   document.addEventListener("focusout", () => setTimeout(() => { if (!isTxt(document.activeElement)) document.body.classList.remove("kbon"); }, 60)); })();
 </script>
 <div class="thanks" id="onb" hidden role="dialog" aria-modal="true" aria-labelledby="onb-t">
@@ -1189,7 +1191,7 @@ function renderNav(){
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").classList.toggle("eight", t.length >= 8);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:hubBack("tools"), ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", ehpub:"school", staffrd:"kitob", olymp:S.olyFrom === "sch_cls" ? "school" : (inNav("tools") ? "tools" : "klass"), bcast:S.bcFrom === "ann" ? hubBack("par") : S.bcFrom === "tools" ? hubBack("tools") : "school", kbuy:S.kbFrom === "kitob" ? "kitob" : S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}${k === "school" && pendN() ? `<span class="navb">${pendN()}</span>` : ""}</button>`).join("") : "";
+    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass", sch_pup:"school", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:hubBack("tools"), ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", ehpub:"school", staffrd:"kitob", olymp:S.olyFrom === "sch_cls" ? "school" : (inNav("tools") ? "tools" : "klass"), bcast:S.bcFrom === "ann" ? hubBack("par") : S.bcFrom === "tools" ? hubBack("tools") : "school", kbuy:S.kbFrom === "kitob" ? "kitob" : S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}${k === "school" && pendN() ? `<span class="navb">${pendN()}</span>` : ""}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.klView = null; S.schView = null; haptic(); render(); });
 }
 
@@ -2100,7 +2102,8 @@ async function cpendBox(){
       ${g.att ? row("📋", "Davomat", "bugun hali kiritilmagan", "Kiritish", `data-cpg="att" data-g="${g.id}"`) : ""}
       ${g.grades ? row("📝", "Haftalik baholar", `o‘tgan hafta: ${g.grades} o‘quvchiga qo‘yilmagan`, "Qo‘yish", `data-cpg="grades" data-g="${g.id}" data-w="${g.grades_week}"`) : ""}
       ${g.requests ? row("👥", "Qo‘shilish so‘rovlari", `${g.requests} ta ota-ona kutmoqda`, "Ko‘rish", `data-cpg="roster" data-g="${g.id}"`) : ""}
-      ${g.attn ? row("⚠️", "E’tibor kerak", `${g.attn} bola — «✅ E’tibor berdim» belgilanmagan`, "Ko‘rish", `data-cpg="attn" data-g="${g.id}"`) : ""}`).join("")}
+      ${g.attn ? row("⚠️", "E’tibor kerak", `${g.attn} bola — «✅ E’tibor berdim» belgilanmagan`, "Ko‘rish", `data-cpg="attn" data-g="${g.id}"`) : ""}
+      ${g.wbk ? row("📅", "Haftalik kitoblar", g.wbk.map(w => `${esc(w.title)}: ${w.covered}/${w.total} hafta kiritilgan`).join(" · "), "Kiritish", `data-cpg="wbk" data-g="${g.id}"`) : ""}`).join("")}
     <p class="tnote" style="margin:8px 0 0">Bularning ko‘pi koordinator reytingiga ta’sir qiladi — vaqtida bajaring.</p></section>`;
   box.querySelectorAll("[data-cpg]").forEach(b => b.onclick = () => {
     const go = b.dataset.cpg; haptic();
@@ -2108,6 +2111,7 @@ async function cpendBox(){
     if (go === "attn") { const a = document.querySelector("section.attn"); if (a) a.scrollIntoView({ behavior:"smooth", block:"start" }); else renderClass(); return; }
     if (go === "inbox") S.inboxScope = "coord";
     if (go === "grades") S.gradeWeek = b.dataset.w;
+    if (go === "wbk") S.wbGroup = +b.dataset.g;
     S.tab = go; render(); window.scrollTo(0, 0);
   });
 }
@@ -2132,7 +2136,7 @@ async function pendBox(){
     ${d.groups ? `<div class="pdi in"><div><b>🏫 Yangi sinflar</b><div class="tnote">${d.groups} tasi tasdiq kutmoqda</div></div><div class="wbact"><button class="chip" data-pgo="grp">Ochish</button></div></div>` : ""}
     ${d.attn ? `<div class="pdi in"><div><b>⚠️ E’tibor kerak bolalar</b><div class="tnote">${d.attn} nafariga koordinator 2 kundan beri e’tibor bermagan</div></div><div class="wbact"><button class="chip" data-prep="main">Ochish</button></div></div>` : ""}
     ${d.wreport ? `<div class="pdi in"><div><b>📝 Haftalik hisobot (Word)</b><div class="tnote">shu hafta uchun hali tayyorlanmagan</div></div><div class="wbact"><button class="chip" data-prep="wrep">Tayyorlash</button></div></div>` : ""}
-    ${d.wbk ? `<div class="pdi in"><div><b>📅 Keyingi hafta kitobi</b><div class="tnote">${fmtD(d.next_week)}dan boshlanadigan haftaga butun maktab bo‘yicha kitob belgilanmagan</div></div><div class="wbact"><button class="chip" id="pdWbk">Belgilash</button></div></div>` : ""}
+    ${d.wbk ? `<div class="pdi in"><div><b>📅 Oylik kitob rejalari</b><div class="tnote">${d.wbk} ta sinf ${esc((d.wbk_months || []).join(" va "))} rejasini to‘liq kiritmagan</div></div><div class="wbact"><button class="chip" id="pdWbk">Ko‘rish</button></div></div>` : ""}
     ${rem}</section>`;
   bindPendCfg(cfg);
   box.querySelectorAll("[data-pgo]").forEach(b => b.onclick = () => goSec(b.dataset.pgo));
@@ -2329,9 +2333,11 @@ function renderSchPupils(){
       all.sort(SRT[sk] || SRT.place);
       $("#pupSort").innerHTML = all.length > 1 ? sortChips("pup", [["place","O‘rin"],["name","A–Ya"],["cls","Sinf"],["grow","O‘sish"],["pages","Kitob beti"]], sk) : "";
       bindSort($("#pupSort"), list);
-      $("#pupList").innerHTML = pgSlice("pup", all).map(p => `<div class="row${p.me ? " me" : ""}"><span class="place medal">${p.place <= 3 ? MEDAL[p.place - 1] : p.place}</span>
+      const stf = isStaff() && !(multiRole() && S.role === "parent");
+      $("#pupList").innerHTML = pgSlice("pup", all).map(p => `<div class="row${p.me ? " me" : ""}${stf && p.id ? " click" : ""}"${stf && p.id ? ` data-pupc="${p.id}" role="button" tabindex="0"` : ""}><span class="place medal">${p.place <= 3 ? MEDAL[p.place - 1] : p.place}</span>
         <div style="flex:1;min-width:0"><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.cls)} · ${p.submitted} kun topshirgan${p.full ? `, ${p.full} kun to‘liq` : ""}${p.pages ? ` · ${p.pages} bet` : ""}</div></div>
         <span class="pctv">${p.pct}%${dlt(p.delta)}</span></div>`).join("") || `<div class="row"><span class="meta">Hech kim topilmadi.</span></div>`;
+      $("#pupList").querySelectorAll("[data-pupc]").forEach(b => b.onclick = () => { S.profId = +b.dataset.pupc; S.profFrom = "sch_pup"; S.tab = "prof"; haptic(); render(); window.scrollTo(0, 0); });
       $("#pupMore").innerHTML = pagerHtml("pup", all.length, "o‘quvchi");
       bindPager($("#pupMore"), list, "#pupSort");
     };
@@ -3627,28 +3633,58 @@ document.addEventListener("click", e => {
 async function renderBkFix(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const backT = { rep:"Hisobot", kitob:"Kitob", sch_read:"Kitobxonlik" }[S.bkfixFrom] || "Orqaga";
-  v.innerHTML = `<div class="top"><button class="back" id="bfBack">‹ ${backT}</button><h2 style="margin:0 0 2px">✏️ Kitob nomlari</h2>
+  v.innerHTML = `<div class="top nostick"><button class="back" id="bfBack">‹ ${backT}</button><h2 style="margin:0 0 2px">✏️ Kitob nomlari</h2>
       <p class="note" style="margin:4px 0 10px">Ota-onalar bir kitobni turlicha yozgan bo‘lsa, bot ularni o‘zi topib, bitta kitob deb hisoblaydi. Bu yerda bazadagi yozuvlarni ham bitta to‘g‘ri shaklga keltirasiz — keyin shu xato bilan yozilsa, bot o‘zi to‘g‘rilaydi.</p></div>
-    <div id="bfb"><p class="note">Yuklanmoqda…</p></div>`;
+    ${ALPHA === "new" ? `<div class="status lock" style="margin:0 0 10px"><i>🔤</i><div>Bu sahifada yozuvlar bazadagidek (hozirgi alifboda) ko‘rsatiladi — farqlar aniq ko‘rinsin. Yangi alifboda yozsangiz ham, hozirgi alifboda saqlanadi.</div></div>` : ""}
+    <div id="bfb" data-nolat><p class="note">Yuklanmoqda…</p></div>`;
   $("#bfBack").onclick = () => { S.tab = S.bkfixFrom || "rep"; render(); };
   let d; try { d = await api("/api/books/catalog"); } catch(e){ $("#bfb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (S.tab !== "bkfix") return;
   S.bfN = S.bfN || 20;
-  const ed = d.can_edit, vt = x => `«${esc(x.title)}»${x.author ? ` — ${esc(x.author)}` : ` <small class="tnote">muallifsiz</small>`}`;
-  const bookCard = (c, i) => `<section class="tcard" data-bk="${i}"><div class="tnote" style="margin-bottom:6px">${c.n} ta yozuv${c.rec ? `<span class="bkrec">⭐ tavsiya ro‘yxatidagi shakl</span>` : ""}</div>
+  const apo = t => esc(t).replace(/(&#39;|[ʻʼ`´])/g, m => `<b class="apo" title="nostandart belgi">${m}</b>`);   // nostandart tutuq belgilari (' ʻ ` ´) ajralib ko'rinsin
+  const ed = d.can_edit, vt = x => `«${apo(x.title)}»${x.author ? ` — ${apo(x.author)}` : ` <small class="tnote">muallifsiz</small>`}`;
+  const bookCard = (c, i) => `<section class="tcard" data-bk="${i}"><div class="tnote" style="margin-bottom:6px">${c.n} ta yozuv${c.rec ? `<span class="bkrec">⭐ tavsiya ro‘yxatidagi shakl — o‘zgartirsangiz, u yerda ham o‘zgaradi</span>` : ""}</div>
       ${ed ? `<input class="tin bf-t" value="${esc(c.title)}" maxlength="120" aria-label="To‘g‘ri nomi"><input class="tin bf-a" value="${esc(c.author || "")}" maxlength="80" placeholder="Muallif" aria-label="Muallif" style="margin-top:6px">` : `<b>${esc(c.title)}</b> <span class="tnote">${esc(c.author || "")}</span>`}
-      <div style="margin-top:6px">${c.variants.map((x, k) => `<label class="bkv">${ed ? `<input type="checkbox" checked data-v="${k}">` : ""}<span>${vt(x)}${x.rec ? ` <i class="rjtag">⭐ ota-ona tavsiyasida</i>` : ""}</span><small class="tnote">${x.n || ""}</small></label>`).join("")}</div>
-      ${ed ? `<div class="hwrow" style="margin-top:8px"><button class="hwsave bf-go">✓ Birlashtirish</button></div>` : ""}</section>`;
+      <div style="margin-top:6px">${c.variants.map((x, k) => `<label class="bkv">${ed ? `<input type="checkbox" checked data-v="${k}">` : ""}<span>${vt(x)}${x.rec ? ` <i class="rjtag">⭐ ota-ona tavsiyasida</i>` : ""}${ed ? ` <button class="linkbtn bfren" data-bfr="${esc(x.title)}" aria-label="Nomini tahrirlash">✏️</button>` : ""}</span><small class="tnote">${x.n || ""}</small></label>`).join("")}</div>
+      ${ed ? `<div class="hwrow" style="margin-top:8px"><button class="hwdel bf-no">✖ Har xil kitoblar</button><button class="hwsave bf-go">✓ Birlashtirish</button></div>` : ""}</section>`;
   const auCard = (c, i) => `<section class="tcard" data-au="${i}"><div class="tnote" style="margin-bottom:6px">${c.n} ta kitobda${c.rec ? `<span class="bkrec">⭐ tavsiya ro‘yxatidagi shakl</span>` : ""}</div>
       ${ed ? `<input class="tin bf-a" value="${esc(c.author)}" maxlength="80" aria-label="Muallifning to‘g‘ri ismi">` : `<b>${esc(c.author)}</b>`}
       <div style="margin-top:6px">${c.variants.map((x, k) => `<label class="bkv">${ed ? `<input type="checkbox" checked data-v="${k}">` : ""}<span>${esc(x.author)}</span><small class="tnote">${x.n}</small></label>`).join("")}</div>
       ${ed ? `<div class="hwrow" style="margin-top:8px"><button class="hwsave bf-go">✓ Birlashtirish</button></div>` : ""}</section>`;
   const B = d.books, A = d.authors;
   $("#bfb").innerHTML = !B.length && !A.length ? `<div class="empty"><b>✓ Hammasi tartibda</b>Turlicha yozilgan kitob yoki muallif topilmadi.${d.aliases ? ` Bot ${d.aliases} ta xato shaklni eslab qolgan va o‘zi to‘g‘rilaydi.` : ""}</div>` : `
-    ${B.length ? `<h2>📚 Kitoblar <small class="h2s">${B.length}</small></h2><p class="note" style="margin:-6px 0 10px">Tepada — to‘g‘ri shakl (tahrirlash mumkin). Pastda — bazada qanday yozilgani. Boshqa kitob bo‘lsa, belgini olib tashlang.</p>
+    ${B.length ? `<h2>📚 Kitoblar <small class="h2s">${B.length}</small></h2><p class="note" style="margin:-6px 0 10px">Tepada — to‘g‘ri shakl (tahrirlash mumkin). Pastda — bazada qanday yozilgani. Boshqa kitob bo‘lsa, belgini olib tashlang. Hammasi har xil kitob bo‘lsa — «✖ Har xil kitoblar».</p>
       ${B.slice(0, S.bfN).map(bookCard).join("")}${B.length > S.bfN ? `<button class="btn2 ghost" id="bfMore">Yana ${Math.min(20, B.length - S.bfN)} ta</button>` : ""}` : ""}
     ${A.length ? `<h2>✍️ Mualliflar <small class="h2s">${A.length}</small></h2><p class="note" style="margin:-6px 0 10px">Bir muallif turlicha yozilgan (qisqartma, imlo xatosi, kirill). Birlashtirilsa — barcha kitoblarda to‘g‘rilanadi.</p>
       ${A.slice(0, 30).map(auCard).join("")}` : ""}`;
+  if ((d.distinct || []).length) $("#bfb").insertAdjacentHTML("beforeend", `<h2>✖ Har xil deb belgilanganlar <small class="h2s">${d.distinct.length}</small></h2>
+    <p class="note" style="margin:-6px 0 10px">Bu nomlar bir-biriga o‘xshasa ham, bot ularni alohida kitob deb hisoblaydi.</p>
+    ${d.distinct.map((g, i) => `<section class="tcard"><div class="arow2" style="border:0;padding:0"><span>${g.titles.map(t => `«${esc(t)}»${ed ? ` <button class="linkbtn bfren" data-bfr="${esc(t)}" aria-label="Nomini tahrirlash">✏️</button>` : ""}`).join("<br>")}</span>${ed ? `<button class="linkbtn" data-bfun="${i}" style="padding:0;white-space:nowrap">↩ Qaytarish</button>` : ""}</div></section>`).join("")}`);
+  $("#bfb").querySelectorAll("[data-bfr]").forEach(b => b.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    const fr = b.dataset.bfr;
+    sheetOpen("✏️ Kitob nomini tahrirlash", `<p class="tnote" style="margin:0 0 8px">Faqat shu nom o‘zgaradi — boshqa kitoblar bilan birlashtirilmaydi. Bazadagi barcha shu nomli yozuvlar (javonlar, ota-onalar tavsiyasi, testlar) yangilanadi; eski shakl eslab qolinadi.</p>
+      <div data-nolat><p class="tnote" style="margin:0 0 4px">Hozir: «${apo(fr)}»</p></div>
+      <input class="tin" id="bfrT" maxlength="150" value="${esc(fr)}">
+      <div class="hwrow" style="margin-top:10px"><button class="hwsave" id="bfrS">Saqlash</button></div>`);
+    setTimeout(() => { const i = $("#bfrT"); if (i) i.focus(); }, 250);
+    $("#bfrS").onclick = async () => { const to = $("#bfrT").value.trim();
+      if (to.length < 2) return toast("Kitob nomini yozing");
+      try { const r = await api("/api/books/merge", { method:"POST", body:{ rename:{ from:fr, to } } }); closeSheet(); haptic("medium"); toast(r.changed ? `${r.changed} ta yozuvda o‘zgartirildi` : "O‘zgarish yo‘q"); renderBkFix(); }
+      catch(err){ toast(err.message); } };
+  });
+  $("#bfb").querySelectorAll("[data-bfun]").forEach(b => b.onclick = async () => {
+    if (!await confirmBox("Bu belgi olib tashlansinmi? Nomlar o‘xshash bo‘lsa, bot ularni yana bitta kitob deb hisoblashi mumkin.")) return;
+    try { await api("/api/books/merge", { method:"POST", body:{ undistinct:+b.dataset.bfun } }); toast("Qaytarildi"); renderBkFix(); } catch(e){ toast(e.message); } });
+  $("#bfb").querySelectorAll("[data-bk] .bf-no").forEach(btn => btn.onclick = async () => {
+    const card = btn.closest("[data-bk]"), c = B[+card.dataset.bk];
+    const T = [...new Set([...card.querySelectorAll("[data-v]")].filter(x => x.checked).map(x => c.variants[+x.dataset.v].title))];
+    if (T.length < 2) return toast("Kamida ikkita har xil nomni belgilang");
+    if (!await confirmBox(`Belgilangan ${T.length} ta nom — har xil kitoblar. Bot ularni boshqa birlashtirmaydi va bu yerda taklif qilmaydi. Davom etamizmi?`)) return;
+    btn.disabled = true;
+    try { await api("/api/books/merge", { method:"POST", body:{ distinct:T } }); haptic("medium"); toast("Belgilandi — har xil kitoblar"); renderBkFix(); }
+    catch(e){ toast(e.message); btn.disabled = false; }
+  });
   if ($("#bfMore")) $("#bfMore").onclick = () => { S.bfN += 20; renderBkFix(); };
   $("#bfb").querySelectorAll("[data-bk] .bf-go").forEach(btn => btn.onclick = async () => {
     const card = btn.closest("[data-bk]"), c = B[+card.dataset.bk];
@@ -3656,7 +3692,7 @@ async function renderBkFix(){
     const title = card.querySelector(".bf-t").value.trim(), author = card.querySelector(".bf-a").value.trim();
     if (title.length < 2) return toast("Kitobning to‘g‘ri nomini yozing"); if (!V.length) return toast("Kamida bitta yozuvni belgilang");
     btn.disabled = true;
-    try { const r = await api("/api/books/merge", { method:"POST", body:{ title, author, variants:V.map(x => ({ title:x.title, author:x.author })) } });
+    try { const r = await api("/api/books/merge", { method:"POST", body:{ title, author, variants:V.map(x => ({ title:x.title, author:x.author })), ...(c.rec ? { rec_from:{ title:c.title, author:c.author || "" } } : {}) } });
       haptic("medium"); toast(`${r.changed} ta yozuv to‘g‘rilandi`); renderBkFix(); } catch(e){ toast(e.message); btn.disabled = false; }
   });
   $("#bfb").querySelectorAll("[data-au] .bf-go").forEach(btn => btn.onclick = async () => {
@@ -4110,12 +4146,13 @@ async function renderEssays(){
 async function renderProfile(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const from = S.profFrom || "klass", parentView = from === "stats" || from === "kids";
-  v.innerHTML = `<div class="top"><button class="back" id="pfBack">‹ ${{ klass:"Sinf", roster:"Ro‘yxat", stats:"Natija", kids:"Farzandlar" }[from] || "Orqaga"}</button></div><div id="pfb"><p class="note">Yuklanmoqda…</p></div>`;
+  v.innerHTML = `<div class="top"><button class="back" id="pfBack">‹ ${{ klass:"Sinf", roster:"Ro‘yxat", stats:"Natija", kids:"Farzandlar", sch_pup:"Reyting", sch_tdet:"Vazifalar" }[from] || "Orqaga"}</button></div><div id="pfb"><p class="note">Yuklanmoqda…</p></div>`;
   $("#pfBack").onclick = () => { S.tab = from; render(); };
   await profileInto($("#pfb"), S.profId, parentView);
 }
 async function profileInto(box, childId, parentView){
   let d; try { d = await api(`/api/child/profile?child_id=${childId}${parentView ? "&as=parent" : ""}`); } catch(e){ box.innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  const roC = !!d.ro && !parentView;            // boshqa sinf o'quvchisi — koordinator faqat ko'radi
   if (!box.isConnected) return;
   const C = d.child, M = d.month, A = d.attendance, ini = esc(C.name.split(/\s+/).map(x => x[0]).slice(0, 2).join("").toUpperCase());
   const kpi = (val, l, cls = "") => `<div class="ak ${cls}"><b>${val}</b><span>${l}</span></div>`;
@@ -4124,11 +4161,11 @@ async function profileInto(box, childId, parentView){
   box.innerHTML = `<section class="tcard"><div class="pfh"><span class="pfa">${ini}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(C.name)}</h2>
       <div class="tnote">${esc(C.group_title)}${C.age != null ? ` · ${C.age} yosh (🎂 ${fmtD(C.birthday)})` : ""}${d.streak >= 2 ? ` · 🔥 ${d.streak} kun` : ""}</div></div></div>
       ${d.attention ? `<div class="status lock" style="margin:10px 0 0"><i>⚠️</i><div>${d.attention.days} ish kuni ketma-ket vazifa yubormadi.</div></div>` : ""}
-      ${parentView ? "" : `<div class="hwrow" style="margin-top:10px"><button class="hwsave" id="pfEdit">✎ Bugungi kunni tuzatish</button></div>`}</section>
+      ${parentView || roC ? (roC ? `<div class="status ok" style="margin:10px 0 0"><i>👁</i><div>Boshqa sinf o‘quvchisi — faqat ko‘rish. Tahrirlash shu sinf koordinatorida.</div></div>` : "") : `<div class="hwrow" style="margin-top:10px"><button class="hwsave" id="pfEdit">✎ Bugungi kunni tuzatish</button></div>`}</section>
     <h2>${esc(M.label)}</h2>
     <div class="akpi">${kpi(`${M.pct}%${delta}`, "vazifalar natijasi", rateCls(M.pct + 10))}${kpi(M.place ? `${M.place}/${M.class_size}` : "—", "sinfda o‘rni", M.place && M.place <= 3 ? "g" : "")}${kpi(`${M.submitted}/${M.days}`, "kun yuborildi")}
       ${kpi(M.pages, "bet o‘qidi")}${kpi(M.insho ?? "—", "insho (o‘rtacha)")}${kpi(M.xulq ?? "—", "xulq (o‘rtacha)")}</div>
-    <section class="tcard"><b>So‘nggi 14 kun</b>${parentView ? "" : `<span class="tnote"> — kunni bossangiz, tuzatish ochiladi</span>`}
+    <section class="tcard"><b>So‘nggi 14 kun</b>${parentView || roC ? "" : `<span class="tnote"> — kunni bossangiz, tuzatish ochiladi</span>`}
       <div class="d14">${d.days.map(x => `<button class="${x.state}${x.changed && !parentView ? " chg" : ""}" data-pday="${x.day}" title="${x.day}: ${x.state === "none" ? "yuborilmagan" : `${x.done}/${x.total}`}${x.pages ? `, ${x.pages} bet` : ""}${x.changed ? `, yuborilgandan keyin ${x.changed} marta o‘zgartirilgan` : ""}"><i></i>${x.label}</button>`).join("")}</div>
       <div class="legend" style="margin-top:6px"><span style="--c:var(--leaf)">hammasi</span><span style="--c:var(--saffron)">qisman</span><span style="--c:var(--mist)">yuborilmagan</span></div></section>
     ${achCard(d.achievements, C.name)}
@@ -4151,7 +4188,7 @@ async function profileInto(box, childId, parentView){
   const ed = $("#pfEdit"); if (ed) ed.onclick = () => { S.edit = { childId:C.id, day:S.me.today }; S.tab = "edit"; haptic(); render(); };
   const aa = $("#achAll"); if (aa) aa.onclick = () => openAch(d.achievements, C.name);
   box.querySelectorAll("[data-bver]").forEach(x => x.onclick = async () => { try { await api(`/api/books/${x.dataset.bver}/verify`, { method:"POST", body:{ ok:x.dataset.ok === "1" } }); haptic("medium"); toast(x.dataset.ok === "1" ? "✓ Tasdiqlandi" : "Tasdiq olib tashlandi"); profileInto(box, childId, parentView); } catch(e){ toast(e.message); } });
-  if (!parentView) box.querySelectorAll("[data-pday]").forEach(b => b.onclick = () => { S.edit = { childId:C.id, day:b.dataset.pday }; S.tab = "edit"; haptic(); render(); });
+  if (!parentView && !roC) box.querySelectorAll("[data-pday]").forEach(b => b.onclick = () => { S.edit = { childId:C.id, day:b.dataset.pday }; S.tab = "edit"; haptic(); render(); });
 }
 
 /* ---------- 🏅 Yutuqlar va 📈 prognoz (o'quvchi kartasida) ---------- */
@@ -5348,9 +5385,9 @@ async function wbBanner(){
 }
 function wbForm(d, x){
   const W = d.weeks_list, free = w => !d.items.some(i => !i.replaced && i.id !== (x || {}).id && (x ? i.group_id === x.group_id : true) && w >= i.week && w <= i.end);
-  const def = x ? x.week : ((W.find(w => w.week >= d.this_week && free(w.week)) || W.find(w => w.week >= d.this_week) || W[0]).week);
+  const def = x ? x.week : (d._preset || (W.find(w => w.week >= d.this_week && free(w.week)) || W.find(w => w.week >= d.this_week) || W[0]).week);
   const n = x ? x.weeks : 1;
-  const tgt = x ? "" : d.mode === "school" || d.can_school
+  const tgt = x ? "" : d.can_school
     ? `<label class="tnote rjlbl">Kim uchun</label><div class="seg full"><button data-wbw="all" aria-pressed="${d.mode === "school"}">🏫 Butun maktab</button><button data-wbw="some" aria-pressed="${d.mode !== "school"}">Sinflar</button></div>
        <div id="wbU" style="${d.mode === "school" ? "display:none;" : ""}margin-top:6px">${d.groups.filter(g => !g.ro).map(g => `<label class="bkv"><input type="checkbox" data-wbg="${g.id}" ${g.id === d.group_id ? "checked" : ""}><span>${esc(g.title)}</span></label>`).join("")}</div>
        <p class="tnote" style="margin:4px 0 0">Sinf uchun kiritilgan kitob shu haftalarda maktab rejasining o‘rnini bosadi.</p>`
@@ -5359,7 +5396,7 @@ function wbForm(d, x){
   return `<input class="tin" id="wbT" maxlength="150" placeholder="Kitob nomi" value="${x ? esc(x.title) : ""}" style="margin-top:8px">
     <div class="trow" style="margin-top:6px"><input class="tin" id="wbA" maxlength="80" placeholder="Muallif" value="${x ? esc(x.author) : ""}" style="flex:1.6"><input class="tin" id="wbP" inputmode="numeric" maxlength="4" placeholder="Betlar soni" value="${x && x.pages ? x.pages : ""}" style="flex:1"></div>
     <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1.6">Boshlanadigan hafta<select class="tin" id="wbW">${W.map(w => `<option value="${w.week}" ${w.week === def ? "selected" : ""}>${w.n}-hafta · ${w.label}${w.week === d.this_week ? " (shu hafta)" : ""}${free(w.week) || w.week === def ? "" : " — band"}</option>`).join("")}</select></label></div>
-    <label class="tnote rjlbl">Necha hafta o‘qiladi</label><div class="seg full" id="wbN">${[1, 2, 3, 4].slice(0, d.max_weeks).map(k => `<button data-wbn="${k}" aria-pressed="${k === n}">${k} hafta</button>`).join("")}</div>
+    <label class="tnote rjlbl">Necha hafta o‘qiladi</label><div class="seg full" id="wbN">${[1, 2, 3, 4].slice(0, Math.max(d.max_weeks, n)).map(k => `<button data-wbn="${k}" aria-pressed="${k === n}">${k} hafta</button>`).join("")}</div>
     <p class="tnote" id="wbCalc" style="margin:6px 0 0"></p>
     ${tgt}
     <input class="tin" id="wbNote" maxlength="300" placeholder="Izoh (ixtiyoriy): masalan, 1–5-boblar" value="${x ? esc(x.note) : ""}" style="margin-top:8px">
@@ -5396,7 +5433,7 @@ async function renderWeekBooks(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const par = !!(S.me.children && S.me.children.length) && !(multiRole() && S.role !== "parent");
   v.innerHTML = `<div class="top"><button class="back" id="wbBack">‹ Kitob</button><h2 style="margin:0 0 2px">📅 Haftalik kitoblar</h2></div>
-    <p class="note" style="margin:0 0 10px">Har hafta bitta kitob o‘qiladi; katta kitoblar 2–4 haftaga mo‘ljallanadi. Rejani koordinator (o‘z sinfi uchun) va bosh koordinator (butun maktab yoki sinflar uchun) kiritadi.</p>
+    <p class="note" style="margin:0 0 10px">Har hafta bitta kitob o‘qiladi — oyiga odatda 4 ta kitob. Katta kitob 2 hafta o‘qilsa, oyda 3 yoki 2 ta kitob bo‘ladi. Rejani har sinf koordinatori oyda bir marta o‘zi kiritadi (keyingi oy rejasi — oyning 20-sanasidan).</p>
     ${par ? kidsBar() : ""}<div id="wbb"><p class="note">Yuklanmoqda…</p></div>`;
   $("#wbBack").onclick = () => { S.tab = "kitob"; render(); };
   if (par) bindKids();
@@ -5426,13 +5463,25 @@ async function renderWeekBooks(){
   const gsel = d.mode !== "parent" && (d.groups.length > 1 || d.can_school)
     ? `<label class="tnote">Ko‘rinish<select class="tin" id="wbG">${d.can_school ? `<option value="0" ${d.mode === "school" ? "selected" : ""}>🏫 Butun maktab (hamma reja)</option>` : ""}${d.groups.map(g => `<option value="${g.id}" ${d.mode === "class" && g.id === d.group_id ? "selected" : ""}>${esc(g.title)}</option>`).join("")}</select></label>` : "";
   const nowX = cur.find(x => x.state === "now" && !x.replaced);
-  $("#wbb").innerHTML = `${gsel}
+  const planHtml = (d.plan || []).map((m, i) => `<section class="tcard wbplan${m.need ? " need" : ""}"><div class="toprow"><b>🗓 ${esc(m.title)}</b><span class="tnote">${m.need ? `<span class="rt">${m.covered}/${m.total} hafta</span>` : `✅ ${m.books} ta kitob · ${m.total} hafta`}</span></div>
+      ${m.weeks.map(w => `<div class="wbwk${w.past ? " past" : ""}"><span class="tnote">${w.n}-hafta · ${esc(w.label)}</span>${w.book ? `<b>«${esc(w.book.title)}»${w.book.school ? ` <small class="tnote">🏫</small>` : ""}</b>`
+        : w.past ? `<span class="tnote">—</span>` : (d.can_edit ? `<button class="chip" data-wbslot="${w.week}">＋ Kitob</button>` : `<span class="tnote rt">bo‘sh</span>`)}</div>`).join("")}
+      ${i === 1 && m.need && d.can_edit ? `<p class="tnote" style="margin:6px 0 0">Keyingi oy rejasini oldindan kiriting — ${d.plan_day}-sanadan eslatib turiladi.</p>` : ""}</section>`).join("");
+  const statusHtml = d.mode === "school" && d.status ? (() => { const L = d.status.filter(g => g.need.length);
+    return `<section class="tcard"><b>🗓 Oylik rejalar</b>${L.length ? `<p class="tnote" style="margin:4px 0 6px">To‘liq kiritmagan sinflar:</p>${L.map(g => `<div class="arow2"><button class="linkbtn" data-wbgo="${g.id}" style="padding:0;font-weight:600">${esc(g.title)}</button><span class="tnote">${g.need.map(n => `${esc(n.title)}: ${n.covered}/${n.total}`).join(" · ")}</span></div>`).join("")}`
+      : `<p class="tnote" style="margin:4px 0 0">✅ Hamma sinflar rejani to‘liq kiritgan.</p>`}</section>`; })() : "";
+  $("#wbb").innerHTML = `${gsel}${planHtml}${statusHtml}
     ${d.mode === "parent" ? `<p class="tnote" style="margin:0 0 6px">${esc(d.child.name)} · ${esc(d.child.group_title)}</p>` : ""}
     ${!nowX && d.mode !== "school" ? `<div class="tcard"><span class="tnote">Shu hafta uchun kitob belgilanmagan.</span></div>` : ""}
-    ${d.can_edit && d.mode !== "parent" ? `<details class="tcard" id="wbF" ${vis.length ? "" : "open"}><summary><b>＋ Kitob qo‘shish</b></summary>${wbForm(d, null)}</details>` : ""}
+    ${d.can_edit && d.mode === "class" ? `<details class="tcard" id="wbF" ${vis.length ? "" : "open"}><summary><b>＋ Kitob qo‘shish</b></summary>${wbForm(d, null)}</details>` : ""}
     ${cur.length ? byMonth(cur) : `<div class="empty"><b>Reja hali yo‘q</b>${d.can_edit ? "Yuqorida kitob qo‘shing: nomi, betlari, qaysi haftadan boshlanishi va necha hafta o‘qilishi." : "Koordinator haftalik kitoblarni kiritgach, shu yerda ko‘rinadi."}</div>`}
     ${past.length ? `<details class="wbpast"><summary class="tnote">O‘qilganlar (${past.filter(x => !x.replaced).length})</summary>${byMonth(past.slice().reverse())}</details>` : ""}`;
   if ($("#wbG")) $("#wbG").onchange = () => { S.wbGroup = +$("#wbG").value; reload(); };
+  $("#wbb").querySelectorAll("[data-wbgo]").forEach(b => b.onclick = () => { S.wbGroup = +b.dataset.wbgo; haptic(); reload(); });
+  $("#wbb").querySelectorAll("[data-wbslot]").forEach(b => b.onclick = () => {
+    const el = sheetOpen("＋ Haftaga kitob", wbForm({ ...d, _preset:b.dataset.wbslot }, null));
+    wbBind(el, d, null, () => { closeSheet(); reload(); });
+  });
   if ($("#wbF")) wbBind($("#wbF"), d, null, reload);
   $("#wbb").querySelectorAll("[data-wbed]").forEach(b => b.onclick = () => {
     const x = vis.find(i => i.id === +b.dataset.wbed), el = sheetOpen(`✏️ ${esc(x.title)}`, wbForm(d, x));
@@ -6486,7 +6535,7 @@ function demoPend(counts){                  // namuna: bosh koordinatorni kutib 
     oly:[{ id:2, title:"Matematika olimpiadasi (tuman)", group:"7-B sinf", day:"2026-10-27", level:"Tuman", result:"Qatnashdi", kids:["Aliyev Sardor","Karimov Sardor","Umarov Jasur"], note:"", hours:20 }] };
   const late = D.lateDone ? 0 : 3, c = { tasks:D.pend.tasks.length, oly:D.pend.oly.length, late, late_total:5, fb:1, groups:(D.pg ? D.pg.length : 1),
     oldest_h:Math.max(0, ...D.pend.tasks.map(x => x.hours), ...D.pend.oly.map(x => x.hours)) };
-  Object.assign(c, { attn:1, wreport:new Date(D.today + "T00:00:00").getDay() >= 5 || new Date(D.today + "T00:00:00").getDay() === 0 ? 1 : 0, wbk:D.wbkDone ? 0 : 1, next_week:"2026-11-09" });
+  Object.assign(c, { attn:1, wreport:new Date(D.today + "T00:00:00").getDay() >= 5 || new Date(D.today + "T00:00:00").getDay() === 0 ? 1 : 0, wbk:D.wbkDone ? 0 : 2, wbk_months:["Noyabr", "Dekabr"] });
   c.total = c.tasks + c.oly + (late ? 1 : 0) + c.fb + c.groups + c.attn + c.wreport + c.wbk;
   return counts ? c : { ...c, task_items:D.pend.tasks, oly_items:D.pend.oly, cfg:D.pcfg || { on:true, time:"16:00" } };
 }
@@ -6929,7 +6978,7 @@ function demoApi(path, opts){
   }
   if (p === "/api/errors") return wait({ report_on:false, days:[{ day:D.today, count:3, groups:[{ msg:"Reja eslatmasi xatosi", exc:"TimeoutError: ", where:"todo_tick:13702", src:"maktab", n:2, last:D.today + " 14:05" },
     { msg:"Oila API xatosi: /fapi/work", exc:"KeyError: 'scope'", where:"f_work:4110", src:"oila", n:1, last:D.today + " 18:22" }] }] });
-  if (p === "/api/pending/coord") return wait({ tasks:2, tasks_overdue:1, fb:1, groups:[{ id:-1, title:"5-A sinf", att:true, grades:3, grades_week:"2026-10-26", requests:1, attn:1 }], total:6 });
+  if (p === "/api/pending/coord") return wait({ tasks:2, tasks_overdue:1, fb:1, groups:[{ id:-1, title:"5-A sinf", att:true, grades:3, grades_week:"2026-10-26", requests:1, attn:1, wbk:[{ ym:"2026-12", title:"Dekabr 2026", need:4, covered:0, total:4 }] }], total:7 });
   if (p === "/api/pending") { if ((opts.method || "GET") === "POST") { D.pcfg = { ...(D.pcfg || { on:true, time:"16:00" }), ...opts.body }; return wait({ ok:true, cfg:D.pcfg }); } return wait(demoPend(false)); }
   if (p === "/api/attention/ack") { const b = opts.body; D.attAck = D.attAck || { 107:{ day:"", note:"Ota-onasi bilan gaplashdim — bola kasal", by:"Nazarova Zebo", at:"2026-10-29 09:12" } };
     if (b.undo) delete D.attAck[b.child_id]; else { if (!String(b.note || "").trim()) return Promise.reject(new Error("Nima qilinganini qisqacha yozing (masalan: ota-onasi bilan gaplashdim).")); D.attAck[b.child_id] = { day:"", note:b.note.trim(), by:"Bosh koordinator", at:"2026-10-29 10:00" }; }
@@ -6943,7 +6992,13 @@ function demoApi(path, opts){
   if (p === "/api/books/catalog") { D.cat = D.cat || { books:[{ title:"O‘tkan kunlar", author:"Abdulla Qodiriy", rec:true, n:7, variants:[{ title:"O‘tkan kunlar", author:"Abdulla Qodiriy", n:4 },{ title:"Otkan kunlar", author:"A. Qodiriy", n:2 },{ title:"Ўтган кунлар", author:"", n:1 }] },
       { title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", rec:false, n:5, variants:[{ title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", n:3 },{ title:"Kichik shaxzoda", author:"Sent-Ekzuperi", n:2 }] }],
       authors:[{ author:"Xudoyberdi To‘xtaboyev", rec:true, n:9, variants:[{ author:"Xudoyberdi To‘xtaboyev", n:6 },{ author:"X. To‘xtaboyev", n:2 },{ author:"Xudoyberdi Toxtaboev", n:1 }] }], aliases:3 };
-    return wait({ ...D.cat, can_edit:!DEMO_VIEWER, total:42 }); }
+    return wait({ ...D.cat, can_edit:!DEMO_VIEWER, total:42, distinct:D.dist || [] }); }
+  if (p === "/api/books/merge" && opts.body.rename) { const { from, to } = opts.body.rename; let n = 0;
+    (D.cat.books || []).forEach(c => c.variants.forEach(v => { if (v.title === from) { v.title = to; n += v.n || 1; } }));
+    (D.dist || []).forEach(g => g.titles = g.titles.map(t => t === from ? to : t)); return wait({ ok:true, changed:n || 1 }); }
+  if (p === "/api/books/merge" && (opts.body.distinct || opts.body.undistinct != null)) { const b = opts.body; D.dist = D.dist || [];
+    if (b.distinct) { D.dist.push({ titles:b.distinct }); D.cat.books = D.cat.books.filter(x => !x.variants.some(v => b.distinct.includes(v.title))); } else D.dist.splice(b.undistinct, 1);
+    return wait({ ok:true }); }
   if (p === "/api/books/merge") { const b = opts.body; if (b.authors) D.cat.authors = D.cat.authors.filter(x => x.author !== b.author && !b.authors.includes(x.author)); else D.cat.books = D.cat.books.filter(x => !x.variants.some(v => b.variants.some(w => w.title === v.title))); return wait({ ok:true, changed:3 }); }
   if (p === "/api/school/task") { const i = +q.get("i"), names = ["Nazarova Zebo","Aliyev Sardor","Toshpo‘latova Malika","Joxongirov Shohinur","Rahimov Bekzod","Karimov Sardor","Umarov Jasur","Saidova Mohira","Hakimov Sher","Qodirov Islom","Ergasheva Laylo","Yo‘ldoshev Aziz"];
     const pupils = names.map((n, k) => { const of = 6 - (k % 2), done = Math.max(0, of - Math.floor(k / 2)); return { id:100 + k, name:n, cls:["5-A sinf","7-B sinf","3-B sinf"][k % 3], group_id:-1 - (k % 3), done, of, pct:Math.round(done * 100 / of), me:n === "Joxongirov Shohinur", ...(i === S.me.book_idx ? { pages:done * 18 } : {}), ...(i === S.me.wake_idx && done ? { wake:"05:4" + (k % 10) } : {}) }; });
@@ -7128,10 +7183,19 @@ function demoApi(path, opts){
     if (q.get("child_id")) { const items = plan(-1001).filter(x => !x.replaced).map((x, i) => ({ ...x, shelf:{ "Shum bola":"finished", "O‘tkan kunlar":"reading", "Kichik shahzoda":"finished" }[x.title] || null, current:x.title === "O‘tkan kunlar" ? 112 : undefined }));
       return wait({ ...base, mode:"parent", child:{ id:+q.get("child_id"), name:(D.kids.find(k => k.id === +q.get("child_id")) || D.kids[0]).name, group_title:"5-A sinf" }, items, can_edit:false }); }
     const dir = S.role === "dir", g = q.get("group_id");
-    if (dir && (g == null || g === "0")) return wait({ ...base, mode:"school", group_id:0, groups:GR, items:D.wb.map(r => ({ ...out(r), can_edit:!DEMO_VIEWER })), can_edit:!DEMO_VIEWER, can_school:true });
+    const MN = ["","Yanvar","Fevral","Mart","Aprel","May","Iyun","Iyul","Avgust","Sentabr","Oktabr","Noyabr","Dekabr"];
+    const monthPlan = (gid, y, m) => { const rows = D.wb.filter(x => x.group_id === 0 || x.group_id === gid), ws = [];
+      let d = new Date(y, m - 1, 1); d.setDate(d.getDate() + (8 - d.getDay()) % 7);
+      for (let n = 1; d.getMonth() === m - 1; d = add(d, 7), n++) { const wi = iso(d), hit = rows.filter(r => { const a = new Date(r.week + "T00:00:00"); return a <= d && d < add(a, 7 * r.weeks); }).sort((a, b) => (b.group_id !== 0) - (a.group_id !== 0))[0];
+        const e = add(d, 6); ws.push({ week:wi, n, label:`${d.getDate()}-${MONTHS_GEN[d.getMonth()+1]} – ${e.getDate()}-${MONTHS_GEN[e.getMonth()+1]}`, past:d < cw, book:hit ? { id:hit.id, title:hit.title, school:hit.group_id === 0 } : null }); }
+      return { ym:`${y}-${String(m).padStart(2, "0")}`, title:`${MN[m]} ${y}`, weeks:ws, total:ws.length, covered:ws.filter(w => w.book).length, need:ws.filter(w => !w.book && !w.past).length, books:new Set(ws.filter(w => w.book).map(w => w.book.id)).size }; };
+    const plans = gid => { const y = T.getFullYear(), m = T.getMonth() + 1; return [monthPlan(gid, y, m), monthPlan(gid, m === 12 ? y + 1 : y, m % 12 + 1)]; };
+    Object.assign(base, { max_weeks:2, plan_day:20 });
+    if (dir && (g == null || g === "0")) return wait({ ...base, mode:"school", group_id:0, groups:GR, items:D.wb.map(r => ({ ...out(r), can_edit:!DEMO_VIEWER })), can_edit:!DEMO_VIEWER, can_school:false,
+      status:GR.map(x => ({ id:x.id, title:x.title, need:plans(x.id).filter(p_ => p_.need).map(p_ => ({ ym:p_.ym, title:p_.title, need:p_.need, covered:p_.covered, total:p_.total })) })) });
     const gid = g ? +g : GR[0].id, items = plan(gid).map((x, i) => ({ ...x, can_edit:!DEMO_VIEWER && (x.scope === "class" || dir),
       stats:x.state === "soon" || x.replaced ? undefined : { total:28, finished:x.state === "done" ? [24, 21, 26][i % 3] : 3, reading:x.state === "done" ? 2 : 19, none:x.state === "done" ? 28 - 2 - [24, 21, 26][i % 3] : 6 } }));
-    return wait({ ...base, mode:"class", group_id:gid, group_title:(GR.find(x => x.id === gid) || {}).title, groups:GR, items, can_edit:!DEMO_VIEWER, can_school:dir });
+    return wait({ ...base, mode:"class", group_id:gid, group_title:(GR.find(x => x.id === gid) || {}).title, groups:GR, items, can_edit:!DEMO_VIEWER, can_school:false, plan:plans(gid) });
   }
   if (p === "/api/staff/reading") return wait({ norm:20, month:"noyabr", items:[
     { name:"Miyassarov Kamronbek", role:"Bosh koordinator", classes:[], director:true, today:24, month_pages:96, month_days:4, finished:5, last:[{ title:"Saodat asri qissalari", author:"Ahmad Lutfiy" }],
@@ -7408,7 +7472,7 @@ function demoApi(path, opts){
       return { ...base, note:"eng ko‘p kun bajarganlar", leaders:L([days,days,days-1], x=>`${x} kun`), more: i===2 ? 4 : 0 };
     });
     const NM = ["Karimov Sardor","Rahimova Zebo","Umarov Jasur","Nazarov Bobur","Saidova Mohira","Valiyev Sanjar","Xolmatova Dildora","Olimov Behruz","Yusupova Sevara","Ismoilov Doniyor","Azimova Kamola","Berdiyev Otabek","Hamidova Nilufar","Rustamov Jahongir","Sobirova Shahzoda"];
-    const top = [...ppl, ...NM.map((n,j) => [n, cls[j%6].title])].map(([n,c],j) => ({ place:j+1, name:n, cls:c, pct:Math.max(8,[100,96,93,89,86][j] ?? 86-(j-4)*4), pages:Math.max(0,(60-j*4))*days, submitted:Math.max(1,days-(j%3)), full:Math.max(0,days-j%5-1), delta: per==="week"||per==="month" ? [6,-3,0,9,2,-1,4][j%7] : null, me:n==="Joxongirov Shohinur" }));
+    const top = [...ppl, ...NM.map((n,j) => [n, cls[j%6].title])].map(([n,c],j) => ({ id:100 + j, place:j+1, name:n, cls:c, pct:Math.max(8,[100,96,93,89,86][j] ?? 86-(j-4)*4), pages:Math.max(0,(60-j*4))*days, submitted:Math.max(1,days-(j%3)), full:Math.max(0,days-j%5-1), delta: per==="week"||per==="month" ? [6,-3,0,9,2,-1,4][j%7] : null, me:n==="Joxongirov Shohinur" }));
     tasks.forEach((t,i) => { if (isDay && i > 0 && i !== 4) return; t.rate = [72,88,64,91,58,79][i] ?? 70; t.classes = cls.map((c,j) => ({ title:c.title, pct:Math.max(10, t.rate + 14 - j*6 - (i*j)%7), me:c.me })).sort((a,b)=>b.pct-a.pct); });
     const pro = { median:68, dist:[38,52,31,27,17], bands:["a’lo","yaxshi","o‘rta","past","0%"], excellent:38, low:44, perfect:11, full_pct:61, active_pct:72,
       prev_label: per==="week" ? "o‘tgan hafta" : per==="month" ? "o‘tgan oy" : null, prev_avg: 62, delta: per==="week"||per==="month" ? 3 : null, up:64, down:39, class_avg_spread:[44,82] };
