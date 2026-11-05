@@ -1480,10 +1480,10 @@ async def f_book(request, body):
                 raise FamError("Tugatish sanasi bugundan oldin bo‘lmasin.")
             await db.execute("UPDATE books SET status='reading', started=?, due=?, pages=?, current=0, start_page=0 WHERE id=?", t, due, pages, b["id"])
             return {"ok": True}
-        title = " ".join(str(body.get("title") or "").split())[:150]
+        title = cur_alpha(" ".join(str(body.get("title") or "").split()))[:150]
         if len(title) < 2:
             raise FamError("Kitob nomini yozing.")
-        author = " ".join(str(body.get("author") or "").split())[:100]
+        author = cur_alpha(" ".join(str(body.get("author") or "").split()))[:100]
         pages = _pint(body.get("pages"), "Kitob necha bet", 1, 20000, None)
         if b["status"] == "reading" and not pages:
             raise FamError("O‘qilayotgan kitobning necha betligini yozing.")
@@ -1508,10 +1508,10 @@ async def f_book(request, body):
     person = _person(uid, body.get("user"))
     if not can_edit_person(uid, person):
         raise FamError("Faqat o‘zingizga kitob qo‘shasiz.", 403)
-    title = " ".join(str(body.get("title") or "").split())[:150]
+    title = cur_alpha(" ".join(str(body.get("title") or "").split()))[:150]
     if len(title) < 2:
         raise FamError("Kitob nomini yozing.")
-    author = " ".join(str(body.get("author") or "").split())[:100]
+    author = cur_alpha(" ".join(str(body.get("author") or "").split()))[:100]
     status = body.get("status") if body.get("status") in ("reading", "want", "done") else "reading"
     pages = _pint(body.get("pages"), "Kitob necha bet", 1, 20000, None)
     if status == "reading" and not pages:
@@ -2218,6 +2218,14 @@ _CYR = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэ�
 _CYR.update({"ö": "o", "ğ": "g", "ş": "sh", "ç": "ch"})        # yangi alifbo (2027): Ö, Ğ, Ş, Ç — hozirgi O‘, G‘, Sh, Ch bilan bir xil tanilsin
 
 
+def cur_alpha(t) -> str:
+    """Yangi alifboda (Ö, Ğ, Ş, Ç) yozilgan kitob nomi/muallif — bazada hozirgi alifboda saqlanadi."""
+    t = str(t or "")
+    for a_, b_ in (("Ö", "O‘"), ("ö", "o‘"), ("Ğ", "G‘"), ("ğ", "g‘"), ("Ş", "Sh"), ("ş", "sh"), ("Ç", "Ch"), ("ç", "ch")):
+        t = t.replace(a_, b_)
+    return t
+
+
 def book_key(t) -> str:
     """Kitob nomini solishtirish uchun: kirill → lotin, tutuq belgilari, tinish belgilari, raqamli boshlanish, katta-kichik harf farqi yo'qoladi."""
     t = "".join(_CYR.get(ch, ch) for ch in str(t or "").lower())
@@ -2513,7 +2521,7 @@ async def f_library_save(request, body):
         if body.get("edit"):
             if uid not in ALL_IDS:
                 raise FamError("Faqat oila a’zolari o‘zgartiradi.", 403)
-            title = " ".join(str(body.get("title") or "").split())[:150]
+            title = cur_alpha(" ".join(str(body.get("title") or "").split()))[:150]
             if len(title) < 2:
                 raise FamError("Kitob nomini yozing.")
             for x in await db.fetch("SELECT id, title, author FROM library WHERE list=? AND id != ?", r["list"], r["id"]):
@@ -2536,7 +2544,7 @@ async def f_library_save(request, body):
                              "VALUES(?, ?, ?, ?, ?, 0, ?, ?, ?)", person, r["title"], r["author"], r["pages"], r["pages"] or 0 if st == "done" else 0,
                              st, d_iso(today()) if st == "done" else None, now().strftime("%Y-%m-%d %H:%M"))
             return {"ok": True}
-        title = " ".join(str(body.get("title") or "").split())[:150]
+        title = cur_alpha(" ".join(str(body.get("title") or "").split()))[:150]
         if len(title) < 2:
             raise FamError("Kitob nomini yozing.")
         if not (is_manager(uid) or r["created_by"] == uid):
@@ -2551,7 +2559,7 @@ async def f_library_save(request, body):
     have = {_norm_t(r["title"]) for r in await db.fetch("SELECT title FROM library WHERE list=?", lst)}
     pos = (await db.fetchrow("SELECT COALESCE(MAX(pos), 0) AS m FROM library WHERE list=?", lst))["m"] or 0
     if body.get("title") is not None and not body.get("text"):          # bitta kitob — forma orqali
-        title = " ".join(str(body.get("title") or "").split())[:150]
+        title = cur_alpha(" ".join(str(body.get("title") or "").split()))[:150]
         if len(title) < 2:
             raise FamError("Kitob nomini yozing.")
         if _norm_t(title) in have:
@@ -2667,7 +2675,7 @@ async def f_bookbuy_save(request, body):
     want_rows = list(await db.fetch("SELECT id, title, author FROM book_buy WHERE status='want'"))
 
     def fields():
-        title = " ".join(str(body.get("title") or "").split())[:150]
+        title = cur_alpha(" ".join(str(body.get("title") or "").split()))[:150]
         if len(title) < 2:
             raise FamError("Kitob nomini yozing.")
         fid = body.get("for_id")

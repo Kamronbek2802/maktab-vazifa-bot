@@ -1466,3 +1466,30 @@ Xabar ko‘rinishi:
 - Har kuni 08:00 da kechagi xatolar haqida botga qisqa xabar — matni tasdiqlangach yoqiladi (`ERR_REPORT_ON`). Xato bo‘lmagan kunlari xabar kelmaydi.
 
 **Ilovani siqish (minify) — qilinmadi:** server ilovani allaqachon gzip bilan siqib yuboradi; qo‘shimcha siqish telefonga yuklanadigan hajmni atigi ~6% (242 KB → 227 KB) kamaytiradi, ilova esa keyingi safarlardan telefon xotirasidan ochiladi. Foydasi kichik, xato chiqarish xavfi bor — shuning uchun qoldirildi.
+
+## ✏️ Kitob nomlarini tartiblash — tuzatishlar (2026-11-04)
+- Sahifaning tepa qismi endi qotib turmaydi — ro‘yxat bilan birga suriladi (telefonda tahrirlash qulay).
+- **Tavsiya ro‘yxatidagi kitob nomini ham o‘zgartirish mumkin:** «⭐ tavsiya ro‘yxatidagi shakl» belgili kartada to‘g‘ri nomni o‘zgartirib «Birlashtirish» bosilsa — o‘quvchilar javonidagi yozuvlar bilan birga tavsiya ro‘yxatidagi (Ustoz, maktab, jamoa) nom ham yangilanadi, eski shakl eslab qolinadi.
+- Ilova yangi alifboda ochilgan bo‘lsa ham, bu sahifada yozuvlar bazadagidek ko‘rsatiladi — qaysi yozuv nimasi bilan farq qilishi aniq ko‘rinadi. Nostandart tutuq belgilari (' ʻ ` ´) qizil bilan ajratiladi.
+- Kitob nomi yoki muallif yangi alifboda (Ö, Ğ, Ş, Ç) yozilsa — bazada hozirgi alifboda (O‘, G‘, Sh, Ch) saqlanadi; ilovada har kim o‘zi tanlagan alifboda ko‘radi. Ikkala botda ham.
+- **«✖ Har xil kitoblar»:** bot o‘xshash deb taklif qilgan nomlar aslida boshqa-boshqa kitob bo‘lsa (masalan, bir turkumning «… FOROBIY», «… TOMARIS» jildlari), bosh koordinator kartadagi belgilangan nomlarni «har xil» deb belgilaydi. Shundan keyin bot ularni hech qayerda (katalog, statistika, takror tekshiruvi) bitta kitob deb hisoblamaydi va bu sahifada taklif qilmaydi. Sahifa pastida «Har xil deb belgilanganlar» ro‘yxati va «↩ Qaytarish» tugmasi bor.
+
+## Pastdan chiqadigan oynalar — suriladi (2026-11-04)
+- Barcha pastdan chiqadigan oynalarda (kitob tavsiya qilish, «Men ham tavsiya qilaman» va boshqalar) matn ko‘p bo‘lsa yoki klaviatura ochilsa, maydonlar endi bir-birining ustiga chiqmaydi — oyna suriladi.
+- Yozish uchun maydon bosilganda, u avtomatik ko‘rinadigan joyga suriladi (klaviatura ostida qolmaydi).
+- **✏️ Nomni alohida tahrirlash (2026-11-05):** «Kitob nomlarini tartiblash» sahifasida har bir yozuv yonida va «Har xil deb belgilanganlar» ro‘yxatida ✏️ tugmasi bor. Bosilsa — faqat shu nom o‘zgaradi, boshqa kitoblar bilan birlashtirilmaydi: bazadagi shu nomli barcha yozuvlar (o‘quvchilar javoni, ota-onalar tavsiyasi, kitob testlari) yangilanadi, eski shakl eslab qolinadi (keyin kim shunday yozsa — bot o‘zi to‘g‘rilaydi), «har xil» belgisi yangi nom bilan saqlanadi.
+
+## 👁 Boshqa sinf o‘quvchisi kartasi — faqat ko‘rish (2026-11-05)
+- Koordinator endi boshqa sinf o‘quvchisining kartasini ham ochadi: Maktab → «O‘quvchilar reytingi» (ro‘yxatdagi ismni bosish) va «Vazifalar bo‘yicha» → o‘quvchilar.
+- Kartada: natijalar, so‘nggi 14 kun, davomat, kitoblar, yutuqlar, baholar. Tepasida «👁 Boshqa sinf o‘quvchisi — faqat ko‘rish» yozuvi.
+- Tahrirlab bo‘lmaydi: «Bugungi kunni tuzatish» tugmasi yo‘q, kunlarni bosib tuzatish ochilmaydi, kitobni tasdiqlash yo‘q (server ham ruxsat bermaydi).
+- Ota-onaning shu sinf koordinatoriga yozgan murojaatlari va tuzatishlar tarixi boshqa sinf koordinatoriga ko‘rsatilmaydi.
+
+## 🗓 Haftalik kitoblar — oylik reja, har sinf koordinatori (2026-11-05)
+- Haftalik kitoblarni endi **bosh koordinator belgilamaydi** — har sinf koordinatori o‘z sinfi uchun kiritadi. «Butun maktab» rejasi yangi kiritilmaydi (avval kiritilganlari ko‘rinishda qoladi).
+- **Oy haftalari:** dushanbasi shu oyga tushadigan haftalar (oyda 4 yoki 5 hafta). Har haftaga bitta kitob. Bitta kitob **1 yoki 2 hafta** o‘qiladi — shuning uchun oyda 4 ta, 3 ta yoki 2 ta kitob bo‘lishi mumkin.
+- **Koordinator sahifasi** (Kitob → Haftalik kitoblar): tepada shu oy va keyingi oyning «🗓 Oylik reja» kartalari — har hafta qaysi kitob, bo‘sh haftada «＋ Kitob» tugmasi (hafta o‘zi tanlanadi). To‘liq bo‘lsa — «✅ N ta kitob · N hafta», bo‘lmasa — «3/4 hafta» (qizil).
+- **Bosh koordinator sahifasi:** «🗓 Oylik rejalar» — rejani to‘liq kiritmagan sinflar ro‘yxati (bosilsa — o‘sha sinf rejasi ochiladi).
+- **Eslatish:**
+  - Ilovada: koordinatorning «📥 Sizni kutmoqda» kartasida «📅 Haftalik kitoblar: Dekabr 0/4 hafta kiritilgan»; bosh koordinatorda — «📅 N ta sinf oylik kitob rejasini to‘liq kiritmagan». Oyning 20-sanasidan keyingi oy rejasi ham so‘raladi.
+  - Bot xabari (koordinatorga): 20 va 25-sanalarda — keyingi oy rejasi to‘liq bo‘lmasa; oy boshlangach ham kiritilmagan bo‘lsa — 1, 3, 5 … 15-sanalarda qayta. Soat 10:00 dan. Matni tasdiqlangach yoqiladi (`WB_REMIND_ON`).

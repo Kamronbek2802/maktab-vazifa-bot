@@ -1625,6 +1625,7 @@ async def scheduler_loop(bot: Bot):
         try:
             await pending_tick(bot, now_local())
             await errors_tick(bot, now_local())
+            await wb_remind_tick(bot, now_local())
         except Exception:
             logging.exception("«Sizni kutmoqda» eslatmasi xatosi")
         try:
@@ -2784,7 +2785,7 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=(), _full
     for j, p in enumerate(ranked, 1):
         if (p["pct"], p["pages"]) != prev:
             place, prev = j, (p["pct"], p["pages"])
-        top_out.append({"place": place, "name": p["name"], "cls": p["cls"], "pct": p["pct"], "pages": p["pages"],
+        top_out.append({"id": p["id"], "place": place, "name": p["name"], "cls": p["cls"], "pct": p["pct"], "pages": p["pages"],
                         "full": p["full"], "submitted": p["submitted"], "delta": p["delta"], "me": p["me"]})
     improved = sorted((p for p in pupils if p["delta"] and p["delta"] > 0), key=lambda x: (-x["delta"], -x["pct"], x["name"]))[:10]
     class_best = []
@@ -4048,11 +4049,33 @@ def _bk_key_c(t: str) -> str:
     return _bk_key(t)
 
 
+_BK_DISTINCT: set = set()      # bosh koordinator «Bular har xil kitoblar» degan nom juftliklari: {frozenset({kalit1, kalit2})}
+
+
+async def load_bk_distinct():
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='book_distinct'")
+    try:
+        groups = json.loads(r["value"]) if r else []
+    except ValueError:
+        groups = []
+    _BK_DISTINCT.clear()
+    for g in groups:
+        ks = sorted({_bk_key(t) for t in g.get("titles", []) if _bk_key(t)})
+        for i in range(len(ks)):
+            for j in range(i + 1, len(ks)):
+                _BK_DISTINCT.add(frozenset((ks[i], ks[j])))
+    _bk_sim.cache_clear()
+    _CAT_CACHE.clear()
+    return groups
+
+
 @functools.lru_cache(maxsize=100000)
 def _bk_sim(a: str, b: str, aa: str = "", ab: str = "") -> float:
     from difflib import SequenceMatcher
     ka, kb = _bk_key_c(a or ""), _bk_key_c(b or "")
     if not ka or not kb or set(re.findall(r"\d+", ka)) != set(re.findall(r"\d+", kb)):
+        return 0.0
+    if ka != kb and frozenset((ka, kb)) in _BK_DISTINCT:
         return 0.0
     if ka == kb:
         r = 1.0
@@ -4113,8 +4136,20 @@ async def _alias_map() -> dict:
     return _ALIAS
 
 
+_CUR_ALPHA = (("Ö", "O‘"), ("ö", "o‘"), ("Ğ", "G‘"), ("ğ", "g‘"), ("Ş", "Sh"), ("ş", "sh"), ("Ç", "Ch"), ("ç", "ch"))
+
+
+def cur_alpha(t):
+    """Yangi alifboda (Ö, Ğ, Ş, Ç) yozilgan kitob nomi/muallif — bazada hozirgi alifboda saqlanadi (ilovada istalgan alifboda ko'rinadi)."""
+    t = str(t or "")
+    for a, b in _CUR_ALPHA:
+        t = t.replace(a, b)
+    return t
+
+
 async def canon_book(title: str, author: str):
     """Saqlashdan oldin: eslab qolingan xato shakl bo'lsa — to'g'risiga almashtiriladi."""
+    title, author = cur_alpha(title), cur_alpha(author) if author else author
     m = await _alias_map()
     t_ = m.get(("t", _bk_key(title)))
     if t_:
@@ -4221,7 +4256,8 @@ async def book_catalog(fresh: bool = False) -> dict:
     of = {}
     for t_, a_, n, is_rec in items:
         for c in Bk:
-            if _bk_sim(t_, c["title"], a_, c["author"]) >= BK_SAME:
+            if _bk_sim(t_, c["title"], a_, c["author"]) >= BK_SAME and not (_BK_DISTINCT and any(
+                    frozenset((_bk_key(t_), _bk_key(v["title"]))) in _BK_DISTINCT for v in c["variants"])):
                 break
         else:
             c = {"title": t_, "author": a_, "rec": is_rec, "variants": []}
@@ -4273,7 +4309,7 @@ async def api_books_catalog(request: web.Request):
     cat = await book_catalog(fresh=True)
     books = [{k: c[k] for k in ("title", "author", "rec", "n", "variants")} for c in cat["books"] if c["fix"]]
     authors = [{k: c[k] for k in ("author", "rec", "n", "variants")} for c in cat["authors"] if c["fix"]]
-    return web.json_response({"books": books, "authors": authors, "can_edit": is_director(uid),
+    return web.json_response({"books": books, "authors": authors, "can_edit": is_director(uid), "distinct": await load_bk_distinct(),
                               "total": len(cat["books"]), "aliases": len(await _alias_map())})
 
 
@@ -4307,6 +4343,55 @@ async def api_books_merge(request: web.Request):
     body = await request.json()
     uid, now_s = request["user"].id, now_local().strftime("%Y-%m-%d %H:%M")
     changed = 0
+    if isinstance(body.get("rename"), dict):        # bitta nomni tahrirlash (boshqa nomlar bilan birlashtirmasdan): {rename: {from, to}}
+        fr = " ".join(str(body["rename"].get("from") or "").split())
+        to = cur_alpha(" ".join(str(body["rename"].get("to") or "").split()))[:150]
+        if len(to) < 2:
+            raise ApiError("Kitobning to‘g‘ri nomini yozing.")
+        if not fr:
+            raise ApiError("Qaysi nomni o‘zgartirish kerakligi ko‘rsatilmagan.")
+        if fr == to:
+            return web.json_response({"ok": True, "changed": 0})
+        rows = [dict(r) for r in await db.fetch("SELECT id, title, author FROM books WHERE title=?", fr)]
+        if rows:
+            await db.execute("UPDATE books SET title=? WHERE title=?", to, fr)
+        rj = await db.fetch("SELECT id FROM rec_books WHERE list='jamoa' AND title=?", fr)
+        if rj:
+            await db.execute("UPDATE rec_books SET title=? WHERE list='jamoa' AND title=?", to, fr)
+        await db.execute("UPDATE quizzes SET book_title=? WHERE book_title=?", to, fr)
+        if _bk_key(fr) != _bk_key(to):
+            await db.execute("DELETE FROM book_alias WHERE kind='t' AND key=?", _bk_key(fr))
+            await db.execute("INSERT INTO book_alias(kind, key, title, author, created_by, created_at) VALUES('t', ?, ?, NULL, ?, ?)", _bk_key(fr), to, uid, now_s)
+        groups = await load_bk_distinct()                 # «har xil» belgisi yangi nom bilan saqlanadi
+        if any(fr in g["titles"] for g in groups):
+            for g in groups:
+                g["titles"] = sorted({to if t == fr else t for t in g["titles"]})
+            await db.execute("INSERT INTO settings(key, value) VALUES('book_distinct', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                             json.dumps(groups, ensure_ascii=False))
+            await load_bk_distinct()
+        await audit(request, "books_rename", "book", None, f"{fr} → {to}"[:200], None, {"before": rows[:500]})
+        global _ALIAS
+        _ALIAS = None
+        _CAT_CACHE.clear()
+        return web.json_response({"ok": True, "changed": len(rows) + len(rj)})
+    if body.get("distinct") is not None or body.get("undistinct") is not None:      # «Bular har xil kitoblar» — birlashtirilmaydi
+        groups = await load_bk_distinct()
+        if body.get("undistinct") is not None:
+            i = _int(body.get("undistinct"), "yozuv")
+            if not 0 <= i < len(groups):
+                raise ApiError("Topilmadi.", 404)
+            g = groups.pop(i)
+            await audit(request, "books_distinct_undo", "book", None, " / ".join(g["titles"])[:200], None, {"group": g})
+        else:
+            ts = sorted({" ".join(str(x or "").split())[:150] for x in body.get("distinct") or [] if str(x or "").strip()})
+            if len({_bk_key(t) for t in ts}) < 2:
+                raise ApiError("Kamida ikkita har xil nomni belgilang.")
+            groups.append({"titles": ts, "by": uid, "at": now_s})
+            await audit(request, "books_distinct", "book", None, " / ".join(ts)[:200], None, {"titles": ts})
+        await db.execute("INSERT INTO settings(key, value) VALUES('book_distinct', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                         json.dumps(groups, ensure_ascii=False))
+        await load_bk_distinct()
+        return web.json_response({"ok": True, "groups": len(groups)})
 
     async def alias(kind, key, title, author):
         if not key:
@@ -4315,7 +4400,7 @@ async def api_books_merge(request: web.Request):
         await db.execute("INSERT INTO book_alias(kind, key, title, author, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?)",
                          kind, key, title, author, uid, now_s)
     if body.get("authors") is not None:
-        au = " ".join(str(body.get("author") or "").split())[:80]
+        au = cur_alpha(" ".join(str(body.get("author") or "").split()))[:80]
         if len(au) < 2:
             raise ApiError("Muallifning to‘g‘ri ismini yozing.")
         for a_ in body.get("authors") or []:
@@ -4335,8 +4420,8 @@ async def api_books_merge(request: web.Request):
                 await alias("a", _bk_key(a_), None, au)
         await audit(request, "books_merge", "author", None, au, None, {"authors": body.get("authors"), "changed": changed})
     else:
-        title = " ".join(str(body.get("title") or "").split())[:120]
-        au = " ".join(str(body.get("author") or "").split())[:80]
+        title = cur_alpha(" ".join(str(body.get("title") or "").split()))[:120]
+        au = cur_alpha(" ".join(str(body.get("author") or "").split()))[:80]
         if len(title) < 2:
             raise ApiError("Kitobning to‘g‘ri nomini yozing.")
         V = [v for v in (body.get("variants") or []) if isinstance(v, dict)]
@@ -4362,6 +4447,17 @@ async def api_books_merge(request: web.Request):
                 if " ".join(str(rr["author"] or "").split()) == va and (rr["title"] != title or (rr["author"] or "") != au):
                     await db.execute("UPDATE rec_books SET title=?, author=? WHERE id=?", title, au or rr["author"], rr["id"])
                     changed += 1
+        # tavsiya ro'yxatidagi (Ustoz, maktab, jamoa) shakl o'zgartirilgan bo'lsa — u yerda ham yangi nom
+        rf = body.get("rec_from") if isinstance(body.get("rec_from"), dict) else None
+        if rf:
+            ft, fa = " ".join(str(rf.get("title") or "").split()), " ".join(str(rf.get("author") or "").split())
+            if ft and (ft != title or (au and fa != au)):
+                for rr in await db.fetch("SELECT id, title, author FROM rec_books WHERE title=?", ft):
+                    if " ".join(str(rr["author"] or "").split()) == fa:
+                        await db.execute("UPDATE rec_books SET title=?, author=? WHERE id=?", title, au or rr["author"], rr["id"])
+                        changed += 1
+                if ft != title:
+                    await alias("t", _bk_key(ft), title, au or None)
         await _rec_dedupe()
         # quizzes: shu kitob testlari ham to'g'ri nom bilan
         for q in await db.fetch("SELECT id, book_title, book_author FROM quizzes"):
@@ -7206,7 +7302,7 @@ async def _kb_class(gid: int, per: dict, plan: bool = False) -> dict:
 
 
 def _kb_base(per, uid, gs) -> dict:
-    return {"wb_weeks": _wb_weeks(), "this_week": week_start(now_local().date()).isoformat(), "wb_max": WB_MAX_WEEKS,
+    return {"wb_weeks": _wb_weeks(), "this_week": week_start(now_local().date()).isoformat(), "wb_max": WB_UI_WEEKS,
             "period": {k: per[k] for k in ("m0", "m1", "label", "full")}, "year": per["y"], "this_year": school_year_start(now_local().date()).year,
             "this_month": now_local().strftime("%Y-%m"), "director": is_director(uid),
             "groups": [{"id": g["id"], "title": g["title"]} for g in sorted(gs, key=lambda g: title_key(g["title"]))]}
@@ -7319,7 +7415,7 @@ async def api_kb_books(request: web.Request):
         ids.append((await db.insert_returning("INSERT INTO kb_books(group_id, month, title, author, price, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?) RETURNING id",
                                               gid, month, title, author, price, uid, now_s))["id"])
     await audit(request, "kb_book_add", "kb", ids[0], f"{title} · {_eh_mtitle(month)}" + (f" ({len(ids)} ta sinf)" if len(ids) > 1 else ""), gids[0] if len(gids) == 1 else None)
-    wbr = await _kb_to_wb(request, [0] if raw == "all" else gids, title, author, wb) if wb else None
+    wbr = await _kb_to_wb(request, gids, title, author, wb) if wb else None      # har sinf rejasiga (butun maktab rejasi endi yo'q)
     return web.json_response({"ok": True, "ids": ids, "title": title, "author": author, "wb": wbr})
 
 
@@ -8111,11 +8207,107 @@ async def _wb_stats(gid: int, items: list) -> None:
         x["stats"] = {"total": len(kids), "reading": len(rd), "finished": len(fin), "none": len(kids) - len(rd | fin)}
 
 
+# ---------------------------- 🗓 Oylik kitob rejasi (har sinf koordinatori) ----------------------------
+# Oyning haftalari — dushanbasi shu oyga tushadigan haftalar (4 yoki 5). Har haftaga bitta kitob; katta kitob 2 hafta o'qilsa —
+# oyda 3 yoki 2 ta kitob. Koordinator oyda bir marta kiritadi: 20-sanadan keyingi oy rejasi so'raladi; kiritilmasa — qayta eslatiladi.
+WB_UI_WEEKS = 2             # ilovada: bitta kitob 1 yoki 2 hafta (eski yozuvlar 4 haftagacha qolaveradi)
+WB_PLAN_DAY = 20            # shu sanadan keyingi oy rejasi kutiladi
+WB_REMIND_ON = False        # koordinatorga bot eslatmasi — matni tasdiqlangach True
+WB_REMIND_DAYS = (20, 25)   # keyingi oy uchun eslatma kunlari; oy boshlangach kiritilmasa — har 2 kunda (1, 3, 5 … 15)
+
+
+def month_weeks(ym: str) -> list:
+    y, m = int(ym[:4]), int(ym[5:7])
+    d = datetime(y, m, 1).date()
+    d += timedelta(days=(7 - d.weekday()) % 7)
+    out = []
+    while d.month == m:
+        out.append(d)
+        d += timedelta(days=7)
+    return out
+
+
+def _ym_next(ym: str) -> str:
+    y, m = int(ym[:4]), int(ym[5:7])
+    return f"{y + (m == 12)}-{m % 12 + 1:02d}"
+
+
+async def wb_month(gid: int, ym: str, rows=None) -> dict:
+    """Sinfning shu oydagi rejasi: har hafta — qaysi kitob (yoki bo'sh). need — hali kelmagan bo'sh haftalar soni."""
+    cur_ws = week_start(now_local().date())
+    rows = rows if rows is not None else [dict(r) for r in await db.fetch("SELECT id, group_id, title, week, weeks FROM week_books WHERE group_id IN (0, ?)", gid)]
+    weeks = []
+    for i, w in enumerate(month_weeks(ym), 1):
+        hit = None
+        for r in rows:
+            a = datetime.strptime(r["week"], "%Y-%m-%d").date()
+            if a <= w < a + timedelta(days=7 * int(r["weeks"] or 1)) and (hit is None or r["group_id"] != 0):
+                hit = r
+        weeks.append({"week": w.isoformat(), "n": i, "label": _wb_label(w), "past": w < cur_ws,
+                      "book": {"id": hit["id"], "title": hit["title"], "school": hit["group_id"] == 0} if hit else None})
+    return {"ym": ym, "title": f"{MONTHS[int(ym[5:7])]} {ym[:4]}", "weeks": weeks, "total": len(weeks),
+            "covered": sum(1 for w in weeks if w["book"]), "need": sum(1 for w in weeks if not w["book"] and not w["past"]),
+            "books": len({w["book"]["id"] for w in weeks if w["book"]})}
+
+
+def wb_target_months(t=None) -> list:
+    """Hozir kutilayotgan rejalar: shu oy (qolgan haftalari) va 20-sanadan keyin — keyingi oy ham."""
+    t = t or now_local().date()
+    ym = f"{t.year}-{t.month:02d}"
+    return [ym, _ym_next(ym)] if t.day >= WB_PLAN_DAY else [ym]
+
+
+async def wb_need(gid: int) -> list:
+    """[{ym, title, need, covered, total}] — to'liq kiritilmagan oylar (maktab dam olishida ham so'raladi)."""
+    rows = [dict(r) for r in await db.fetch("SELECT id, group_id, title, week, weeks FROM week_books WHERE group_id IN (0, ?)", gid)]
+    out = []
+    for ym in wb_target_months():
+        m = await wb_month(gid, ym, rows)
+        if m["need"]:
+            out.append({k: m[k] for k in ("ym", "title", "need", "covered", "total")})
+    return out
+
+
+def wb_remind_text(title: str, needs: list) -> str:
+    lines = [f"📅 <b>Haftalik kitoblar — {esc(title)}</b>", ""]
+    for n in needs:
+        lines.append(f"🗓 {n['title']}: {n['covered']}/{n['total']} hafta kiritilgan — yana {n['need']} hafta bo‘sh.")
+    lines += ["", "Oyning har haftasiga bitta kitob belgilang (katta kitob 2 hafta o‘qilishi mumkin).", "Ilova → Kitob → Haftalik kitoblar."]
+    return "\n".join(lines)
+
+
+async def wb_remind_tick(bot: Bot, n: datetime):
+    """Har kuni 10:00 dan: eslatma kunlarida reja to'liq bo'lmagan sinf koordinatoriga (WB_REMIND_ON bo'lsa)."""
+    if not WB_REMIND_ON or n.hour < 10:
+        return
+    d = n.date()
+    if not (d.day in WB_REMIND_DAYS or (d.day <= 15 and d.day % 2 == 1)):
+        return
+    day = d.isoformat()
+    done = await db.jobs_done_set("wbrem", day)
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    for r in await db.fetch("SELECT group_id, user_id FROM coordinators"):
+        gid = r["group_id"]
+        if gid in done or gid not in groups:
+            continue
+        await db.mark_job("wbrem", gid, day)
+        needs = await wb_need(gid)
+        ym0 = f"{d.year}-{d.month:02d}"
+        needs = [x for x in needs if (x["ym"] == ym0) == (d.day < WB_PLAN_DAY)]     # 20-sanadan — keyingi oy; oy boshida — shu oy
+        if needs:
+            try:
+                kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+                await bot.send_message(r["user_id"], wb_remind_text(groups[gid], needs), reply_markup=kb)
+            except Exception as e:
+                logging.info("Haftalik kitob eslatmasi %s ga yetmadi: %s", r["user_id"], e)
+            await asyncio.sleep(0.05)
+
+
 async def api_weekbooks_get(request: web.Request):
     uid = request["user"].id
     cur_ws = week_start(now_local().date())
     q = request.query
-    base = {"weeks_list": _wb_weeks(), "this_week": cur_ws.isoformat(), "max_weeks": WB_MAX_WEEKS}
+    base = {"weeks_list": _wb_weeks(), "this_week": cur_ws.isoformat(), "max_weeks": WB_UI_WEEKS, "plan_day": WB_PLAN_DAY}
     if q.get("child_id"):
         child = await _own_child(request, q.get("child_id"))
         items = [x for x in await _wb_plan(child["group_id"], cur_ws) if not x.get("replaced")]
@@ -8142,8 +8334,12 @@ async def api_weekbooks_get(request: web.Request):
         items = [_wb_out(r, cur_ws, "Butun maktab" if r["group_id"] == 0 else titles.get(r["group_id"], "Sinf")) for r in rows]
         for x in items:
             x["can_edit"] = True
+        status = []
+        for g in groups:
+            nd = await wb_need(g["id"])
+            status.append({"id": g["id"], "title": g["title"], "need": nd})
         return web.json_response({**base, "mode": "school", "group_id": 0, "groups": [{"id": g["id"], "title": g["title"], "ro": g["ro"]} for g in groups],
-                                  "items": items, "can_edit": True, "can_school": True})
+                                  "items": items, "can_edit": True, "can_school": False, "status": status})
     g_id = _int(gid, "sinf") if gid not in (None, "") else groups[0]["id"]
     g = next((x for x in groups if x["id"] == g_id), None)
     if not g:
@@ -8153,9 +8349,12 @@ async def api_weekbooks_get(request: web.Request):
         x["scope_title"] = "Butun maktab" if x["scope"] == "school" else g["title"]
         x["can_edit"] = (not g["ro"]) and (x["scope"] == "class" or director)
     await _wb_stats(g_id, items)
+    t_ = now_local().date()
+    ym0 = f"{t_.year}-{t_.month:02d}"
+    plan = [await wb_month(g_id, ym0), await wb_month(g_id, _ym_next(ym0))]
     return web.json_response({**base, "mode": "class", "group_id": g_id, "group_title": g["title"],
                               "groups": [{"id": x["id"], "title": x["title"], "ro": x["ro"]} for x in groups],
-                              "items": items, "can_edit": not g["ro"], "can_school": director})
+                              "items": items, "can_edit": not g["ro"], "can_school": False, "plan": plan})
 
 
 async def api_weekbooks_post(request: web.Request):
@@ -8185,8 +8384,8 @@ async def api_weekbooks_post(request: web.Request):
         gids = sorted({_int(x, "sinf") for x in (raw if isinstance(raw, list) else [raw])}) if raw not in (None, []) else []
         if not gids:
             raise ApiError("Qaysi sinf(lar) uchun ekanini tanlang.")
-        if 0 in gids and len(gids) > 1:
-            gids = [0]
+        if 0 in gids:
+            raise ApiError("Haftalik kitoblarni har sinf koordinatori o‘z sinfi uchun kiritadi.")
         bad = [x for x in gids if not may(x)]
         if bad:
             raise ApiError("Butun maktab rejasini faqat bosh koordinator kiritadi." if 0 in bad else "Bu sinf sizga biriktirilmagan.", 403)
@@ -9918,12 +10117,12 @@ async def director_pending(counts_only: bool = False) -> dict:
     ws = week_start(t)
     wr = await db.fetchrow("SELECT exported_at FROM weekly_reports WHERE week=?", ws.isoformat())
     out["wreport"] = 1 if t.weekday() >= 4 and not (wr and wr["exported_at"]) else 0
-    # payshanbadan: keyingi haftaga butun maktab bo'yicha haftalik kitob belgilanmagan
-    nws = ws + timedelta(days=7)
-    has_next = any(datetime.strptime(r["week"], "%Y-%m-%d").date() <= nws < datetime.strptime(r["week"], "%Y-%m-%d").date() + timedelta(days=7 * (r["weeks"] or 1))
-                   for r in await db.fetch("SELECT week, weeks FROM week_books WHERE group_id=0"))
-    out["wbk"] = 1 if t.weekday() >= 3 and not has_next else 0
-    out["next_week"] = nws.isoformat()
+    # oylik kitob rejasi to'liq kiritilmagan sinflar (shu oy qolgan haftalari; 20-sanadan — keyingi oy ham)
+    nw = 0
+    for g in groups:
+        nw += bool(await wb_need(g["chat_id"]))
+    out["wbk"] = nw
+    out["wbk_months"] = [f"{MONTHS[int(ym[5:7])]}" for ym in wb_target_months(t)]
     out["total"] = out["tasks"] + out["oly"] + (1 if late_left else 0) + fb + pg + out["attn"] + out["wreport"] + out["wbk"]
     if counts_only:
         return out
@@ -9989,9 +10188,12 @@ async def coord_pending(uid: int, gids: list) -> dict:
         att = (await attention_list([gid], acked=False)).get(gid, [])
         if att:
             x["attn"] = len(att)
+        wn = await wb_need(gid)
+        if wn:
+            x["wbk"] = wn
         if len(x) > 2:
             out["groups"].append(x)
-    out["total"] = out["tasks"] + (1 if out["fb"] else 0) + sum(sum(1 for k in ("att", "grades", "requests", "attn") if k in g) for g in out["groups"])
+    out["total"] = out["tasks"] + (1 if out["fb"] else 0) + sum(sum(1 for k in ("att", "grades", "requests", "attn", "wbk") if k in g) for g in out["groups"])
     return out
 
 
@@ -10027,7 +10229,8 @@ async def school_morning_lines(uid, d) -> list:
             rows.append(f"💬 {c['fb']} ta ota-ona murojaatiga javob berilmagan")
         for g in c["groups"]:
             bits = [x for x in (("davomat kiritilmagan" if g.get("att") else ""), (f"{g['grades']} o‘quvchiga haftalik baho qo‘yilmagan" if g.get("grades") else ""),
-                                (f"{g['requests']} ta qo‘shilish so‘rovi" if g.get("requests") else ""), (f"«E’tibor kerak»: {g['attn']} bola" if g.get("attn") else "")) if x]
+                                (f"{g['requests']} ta qo‘shilish so‘rovi" if g.get("requests") else ""), (f"«E’tibor kerak»: {g['attn']} bola" if g.get("attn") else ""),
+                                ("; ".join(f"{w['title']} kitoblari: {w['covered']}/{w['total']} hafta" for w in g["wbk"]) if g.get("wbk") else "")) if x]
             if bits:
                 rows.append(f"🏫 {esc(g['title'])}: " + ", ".join(bits))
     return (["🏫 <b>Maktab</b>"] + rows) if rows else []
@@ -10130,7 +10333,7 @@ def pending_text(p: dict) -> str:
         if p.get("wreport"):
             rows.append("📝 Shu haftalik Word hisobot hali tayyorlanmagan")
         if p.get("wbk"):
-            rows.append("📅 Keyingi haftaga haftalik kitob belgilanmagan")
+            rows.append(f"📅 {p['wbk']} ta sinf oylik kitob rejasini to‘liq kiritmagan")
     if not rows:
         return ""
     return "📥 <b>Sizni kutmoqda</b>\n\n" + "\n".join(rows)
@@ -12712,7 +12915,7 @@ AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "report_edit": "Kunlik
                "kb_book_add": "Sotiladigan kitob qo‘shildi", "kb_book_edit": "Sotiladigan kitob o‘zgardi", "kb_book_delete": "Sotiladigan kitob o‘chirildi", "kb_edit": "Kitob olganlar / to‘lovlar o‘zgardi",
                "ehson_in_edit": "Ehson tushumi o‘zgardi", "ehson_out_add": "Ehson yozildi", "ehson_out_edit": "Ehson o‘zgardi", "ehson_out_delete": "Ehson o‘chirildi",
                "weekbook_add": "Haftalik kitob qo‘shildi", "weekbook_edit": "Haftalik kitob o‘zgardi", "weekbook_delete": "Haftalik kitob o‘chirildi",
-               "hikmat_edit": "Kun hikmati o‘zgardi", "attn_ack": "E’tibor berildi deb belgilandi", "attn_unack": "E’tibor belgisi olib tashlandi", "restore": "Tiklandi"}
+               "hikmat_edit": "Kun hikmati o‘zgardi", "books_distinct": "Kitoblar «har xil» deb belgilandi", "books_rename": "Kitob nomi tahrirlandi", "books_distinct_undo": "«Har xil kitoblar» belgisi olib tashlandi", "attn_ack": "E’tibor berildi deb belgilandi", "attn_unack": "E’tibor belgisi olib tashlandi", "restore": "Tiklandi"}
 AUDIT_RESTORABLE = {"child_delete", "report_edit", "grade_edit", "recbook_delete", "recbook_edit", "recbook_clear", "hikmat_edit", "weekbook_delete", "weekbook_edit", "ehson_in_edit", "ehson_out_delete", "ehson_out_edit", "kb_book_delete", "kb_book_edit", "kb_edit"}
 
 
@@ -12991,11 +13194,18 @@ async def api_child_profile(request: web.Request):
     child = await db.get_child_any(cid)
     if not child:
         raise ApiError("O‘quvchi topilmadi.", 404)
-    # ota-ona — faqat o'z farzandini; koordinator / bosh koordinator / faqat ko'radigan — sinf huquqi bo'yicha
+    # ota-ona — faqat o'z farzandini; koordinator / bosh koordinator / faqat ko'radigan — sinf huquqi bo'yicha;
+    # boshqa sinf koordinatori — faqat ko'radi (ro): tahrirlash, kitob tasdiqlash va ota-ona murojaatlari yo'q
+    ro = False
     if await db.get_child(cid, request["user"].id):
         gid = child["group_id"]
     else:
-        gid = await _teacher_group(request, child["group_id"])
+        try:
+            gid = await _teacher_group(request, child["group_id"])
+        except ApiError:
+            if not await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", request["user"].id):
+                raise
+            gid, ro = child["group_id"], True
     t = now_local().date()
     sy, m1 = school_year_start(t), t.replace(day=1)
     kind = gkind(gid)
@@ -13067,8 +13277,8 @@ async def api_child_profile(request: web.Request):
         "streak": streak, "days": days,
         "attendance": {**att, "month_rate": pct(att["month"]["present"], sum(att["month"].values())),
                        "year_rate": pct(att["year"]["present"], sum(att["year"].values())), "absences": absences},
-        "books": books, "grades": grades, "parents": parents, "feedback": fbs, "changes": changes,
-        "can_verify": not await db.get_child(cid, request["user"].id),
+        "books": books, "grades": grades, "parents": parents, "feedback": [] if ro else fbs, "changes": [] if ro else changes, "ro": ro,
+        "can_verify": not ro and not await db.get_child(cid, request["user"].id),
         "attention": {"days": flag["days"]} if flag else None,
         "achievements": await child_achievements(cid, kind), "forecast": await child_forecast(cid, gid)})
 
@@ -14867,6 +15077,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await load_names()
     await load_group_kinds()
     await load_viewers()
+    await load_bk_distinct()
     await load_bc_perm()
     if not await db.fetchrow("SELECT 1 AS x FROM settings WHERE key='ct_appr_mig'"):      # eski «bajarildi»lar — tasdiqlangan deb
         await db.execute("UPDATE coord_task_users SET approved_at=done_at WHERE status='done' AND approved_at IS NULL")
