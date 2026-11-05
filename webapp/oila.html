@@ -586,10 +586,11 @@ function drawNav(){
 function header(title, sub){
   return `${DEMO ? `<p class="demo">Namuna rejimi — haqiqiy ma’lumotlar Telegram ichida</p>` : ""}
     <div class="hdr"><div><h1>${title}</h1>${sub || isMgr() ? `<small>${isMgr() ? `<span class="role">Menejer</span> ` : ""}${sub || ""}</small>` : ""}</div>
-      <div style="display:flex;gap:6px">${dual() ? `<button class="ico rolesw" id="roleSw" aria-label="Rolni almashtirish">${isMgr() ? "⭐" : "👤"}</button>` : ""}<button class="ico" id="setBtn" aria-label="Sozlamalar">⚙️</button></div></div>`;
+      <div style="display:flex;gap:6px">${S.me && S.me.school_bot ? `<button class="ico" id="schBot" aria-label="Maktab ilovasiga o‘tish" title="Maktab">🏫</button>` : ""}${dual() ? `<button class="ico rolesw" id="roleSw" aria-label="Rolni almashtirish">${isMgr() ? "⭐" : "👤"}</button>` : ""}<button class="ico" id="setBtn" aria-label="Sozlamalar">⚙️</button></div></div>`;
 }
 function bindHeader(){
   $("#setBtn").onclick = openSettings;
+  const sb = $("#schBot"); if (sb) sb.onclick = () => { haptic(); const u = S.me.school_bot; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank"); };
   const rs = $("#roleSw"); if (rs) rs.onclick = () => {
     sheet(`<h3>Qaysi sifatda kirasiz?<button data-close aria-label="Yopish">✕</button></h3>
       <div class="list"><button class="item" data-rv="member" style="width:100%;text-align:left"><span style="font-size:22px">👤</span><div class="body"><div class="t">${S.view === "member" ? "✓ " : ""}A’zo</div><div class="meta">O‘z vazifalarim; ${esc(spouseName())}nikini ko‘raman</div></div></button>
@@ -2902,7 +2903,7 @@ function demo(path, b){
     else if (b.want || b.read) { const x = [...D.lib.ustoz, ...D.lib.home].find(y => y.id === b.id); x.who[b.user] = b.read ? "done" : "want"; D.sp_[b.user].books.push({ id:D.next++, title:x.title, author:x.author, pages:x.pages, current:0, status:b.read ? "done" : "want", finished:D.today }); }
     else { const L = b.text.split("\n").map(t => t.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(t => t.length > 1); L.forEach(t => { const [ti, au] = t.split(/\s+[—–-]\s+/); D.lib[b.list].push({ id:D.next++, title:ti, author:au || "", pages:null, who:{} }); }); return w({ ok:true, added:L.length, skipped:0 }); }
     return w({ ok:true }); }
-  if (p === "/fapi/me" && DUAL) return w({ me:{ id:D.me, name:D.members[0].name, emoji:D.members[0].emoji, ...D.set }, role:"manager", spouse:D.sp, members:D.members, managers:[{ id:D.me, name:"Shaxboz" }], norms_by_manager:true, today:D.today, hijri:"19 Jumodul-avval 1448", event:null, next_event:null });
+  if (p === "/fapi/me" && DUAL) return w({ me:{ id:D.me, name:D.members[0].name, emoji:D.members[0].emoji, ...D.set, school:true, school_bot:"https://t.me/maktab_bot?startapp" }, role:"manager", spouse:D.sp, members:D.members, managers:[{ id:D.me, name:"Shaxboz" }], norms_by_manager:true, today:D.today, hijri:"19 Jumodul-avval 1448", event:null, next_event:null });
   if (p === "/fapi/me") return w(MGR ? { me:{ id:9, name:"Ota", emoji:"", ...D.set, evening:"21:30" }, role:"manager", spouse:null, members:D.members, managers:[{ id:9, name:"Ota" }], norms_by_manager:true, today:D.today }
     : { me:{ id:D.me, name:D.members[0].name, emoji:D.members[0].emoji, ...D.set }, role:"member", spouse:D.sp, members:D.members, managers:[{ id:9, name:"Ota" }], norms_by_manager:true, today:D.today,
       hijri:"19 Jumodul-avval 1448", event:null, next_event:{ day:addDays(D.today, 2), in:1, icon:"🕌", title:"Juma" }, nav:D.nav || null, nudge:true });
