@@ -521,7 +521,7 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 
 .rngrow{display:flex;gap:6px;margin:-2px 0 10px}.rngchip{flex:1;min-width:0;border:1px dashed var(--line);background:none;border-radius:12px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink-2);cursor:pointer;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rngchip.on{border:1.5px solid var(--saffron);background:var(--saffron-soft);color:var(--ink);font-weight:600}.rngx{flex:none;width:40px;border:1px solid var(--line);background:none;border-radius:12px;font:inherit;cursor:pointer;color:var(--ink-2)}
-.rngpre{display:flex;flex-wrap:wrap;gap:6px}.wakenote{flex-basis:100%;font-size:13px;color:var(--ink-2);margin-top:-2px}.wakenote b.gt{color:var(--leaf)}.wakenote b.yt{color:#B35800}.wakenote b.rt{color:var(--pom)}
+.rngpre{display:flex;flex-wrap:wrap;gap:6px}.pdi.seen>div:first-child{opacity:.6}.wakenote{flex-basis:100%;font-size:13px;color:var(--ink-2);margin-top:-2px}.wakenote b.gt{color:var(--leaf)}.wakenote b.yt{color:#B35800}.wakenote b.rt{color:var(--pom)}
 .ctprog{margin:8px 0 2px}.ctprog .ctbar{position:relative;height:6px;border-radius:4px;background:var(--mist);overflow:hidden}.ctprog .ctbar i{position:absolute;left:0;top:0;bottom:0;background:var(--leaf);border-radius:4px;transition:width 1s}.ctprog.warn .ctbar i{background:#F2B544}.ctprog.hot .ctbar i{background:var(--pom)}.ctprog.over .ctbar i{background:var(--pom);opacity:.6}.ctprog small{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink-2);margin-top:3px}.ctprog.hot small b{color:var(--pom)}.rngrow.wrap{flex-wrap:wrap}.rngrow.wrap .rngchip{flex:1 1 30%}.rngchip.qc{border-style:solid}
 
 .dtrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.dtrow:first-child{border-top:0}
@@ -1021,7 +1021,36 @@ function memRefresh(path){
     }
   }).catch(() => {}).finally(() => { const m2 = MEM.get(path); if (m2) m2.busy = false; });
 }
+/* ↩️ Amaldan keyin (saqlash, belgilash, tasdiqlash…) sahifa qayta chizilsa — o'sha joyda qolinadi:
+   aylantirish holati va ochiq bo'limlar (details) saqlanadi; sahifa «Yuklanmoqda…» bo'lib qisqarib, tepaga sakramaydi.
+   Boshqa bo'limga o'tilsa yoki foydalanuvchi o'zi aylantirsa — darhol qo'yib yuboriladi. */
+const VH = { on:false };
+const dKey = el => el.id || ((el.querySelector("summary") || {}).textContent || "").replace(/\d+/g, "#").trim().slice(0, 60);
+const dKeys = v => { const n = {}; return [...v.querySelectorAll("details")].map(d => { const k = dKey(d); n[k] = (n[k] || 0) + 1; return [d, k + "§" + n[k]]; }); };
+function holdView(){
+  const v = document.getElementById("view"); if (!v || !S.tab) return;
+  Object.assign(VH, { on:true, tab:S.tab, y:window.scrollY, open:new Set(dKeys(v).filter(([d]) => d.open).map(([, k]) => k)) });
+  v.style.minHeight = v.offsetHeight + "px";
+  clearTimeout(VH.tm); VH.tm = setTimeout(releaseView, 5000);
+}
+function releaseView(){ if (!VH.on) return; VH.on = false; clearTimeout(VH.tm); const v = document.getElementById("view"); if (v) v.style.minHeight = ""; }
+function keepView(){
+  if (!VH.on) return;
+  if (S.tab !== VH.tab) return releaseView();
+  const v = document.getElementById("view"); if (!v) return;
+  dKeys(v).forEach(([d, k]) => { if (!d.open && VH.open.has(k)) d.open = true; });
+  if (Math.abs(window.scrollY - VH.y) > 4) window.scrollTo(0, VH.y);
+}
+(function(){
+  const go = () => { const v = document.getElementById("view"); if (!v) return;
+    new MutationObserver(() => { if (!VH.on) return; requestAnimationFrame(keepView);
+      clearTimeout(VH.st); VH.st = setTimeout(() => { if (VH.on && !/Yuklanmoqda…/.test(v.textContent)) { keepView(); releaseView(); } }, 700); }).observe(v, { childList:true, subtree:true });
+    ["touchmove", "wheel"].forEach(ev => window.addEventListener(ev, () => { if (VH.on) releaseView(); }, { passive:true })); };
+  if (document.getElementById("view")) go(); else document.addEventListener("DOMContentLoaded", go);
+})();
+const NO_HOLD = /^\/api\/(report\/export|export|qr|pending)$/;
 async function api(path, opts = {}) {
+  if (opts.method && opts.method !== "GET" && !NO_HOLD.test(path.split("?")[0])) holdView();
   if (DEMO) return demoApi(path, opts);
   const isGet = !opts.method || opts.method === "GET";
   if (isGet && !MEM_SKIP.test(path)) {
@@ -2145,7 +2174,8 @@ async function pendBox(){
   let d; try { d = await api("/api/pending"); } catch(e){ return; }
   if (S.tab !== "school" || !$("#pendBox")) return;
   const was = S.me.pending && S.me.pending.total;
-  S.me.pending = { tasks:d.tasks, oly:d.oly, late:d.late, late_total:d.late_total, fb:d.fb, groups:d.groups, attn:d.attn, wreport:d.wreport, wbk:d.wbk, oldest_h:d.oldest_h, total:d.total };
+  S.me.pending = { tasks:d.tasks, oly:d.oly, late:d.late, late_total:d.late_total, fb:d.fb, groups:d.groups, attn:d.attn, wreport:d.wreport, wbk:d.wbk, qnag:d.qnag, seen:d.seen || [], oldest_h:d.oldest_h, total:d.total };
+  const SEEN = new Set(d.seen || []), sn = k => SEEN.has(k) ? " seen" : "", snote = k => SEEN.has(k) ? `<div class="tnote">👁 Ko‘rildi — raqamdan chiqdi, ertaga hali bo‘lsa yana eslatiladi</div>` : "";
   if (was !== d.total) { renderNav(); const g = $("#secwrap"); if (g) { g.querySelectorAll(".secgrid")[0].innerHTML = SECS().map(secTile).join(""); g.querySelectorAll(".secgrid")[1].innerHTML = STATS().map(secTile).join(""); g.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goSec(b.dataset.go)); } drawSecBar(); }
   const age = h => h >= 48 ? `<span class="rt">${Math.floor(h / 24)} kundan beri</span>` : h >= 24 ? "1 kundan beri" : h ? `${h} soat oldin` : "hozirgina";
   const cfg = d.cfg || {};
@@ -2159,12 +2189,15 @@ async function pendBox(){
 
     ${d.fb ? `<div class="pdi in"><div><b>💬 Murojaatlar</b><div class="tnote">${d.fb} tasiga javob berilmagan</div></div><div class="wbact"><button class="chip" data-pgo="inbox">Ochish</button></div></div>` : ""}
     ${d.groups ? `<div class="pdi in"><div><b>🏫 Yangi sinflar</b><div class="tnote">${d.groups} tasi tasdiq kutmoqda</div></div><div class="wbact"><button class="chip" data-pgo="grp">Ochish</button></div></div>` : ""}
-    ${d.attn ? `<div class="pdi in"><div><b>⚠️ E’tibor kerak bolalar</b><div class="tnote">${d.attn} nafariga koordinator 2 kundan beri e’tibor bermagan</div></div><div class="wbact"><button class="chip" data-prep="main">Ochish</button></div></div>` : ""}
+    ${d.attn ? `<div class="pdi in${sn("attn")}"><div><b>⚠️ E’tibor kerak bolalar</b><div class="tnote">${d.attn} nafariga koordinator 2 kundan beri e’tibor bermagan</div>${snote("attn")}</div><div class="wbact"><button class="chip" data-prep="main" data-pseen="attn">Ochish</button></div></div>` : ""}
     ${d.wreport ? `<div class="pdi in"><div><b>📝 Haftalik hisobot (Word)</b><div class="tnote">shu hafta uchun hali tayyorlanmagan</div></div><div class="wbact"><button class="chip" data-prep="wrep">Tayyorlash</button></div></div>` : ""}
-    ${d.qnag ? `<div class="pdi in"><div><b>🏁 Chorak</b><div class="tnote">${esc(d.qnag)}</div></div><div class="wbact"><button class="chip" data-pgo="set">Sozlamalar</button></div></div>` : ""}
-    ${d.wbk ? `<div class="pdi in"><div><b>📅 Oylik kitob rejalari</b><div class="tnote">${d.wbk} ta sinf ${esc((d.wbk_months || []).join(" va "))} rejasini to‘liq kiritmagan</div></div><div class="wbact"><button class="chip" id="pdWbk">Ko‘rish</button></div></div>` : ""}
+    ${d.qnag ? `<div class="pdi in${sn("qnag")}"><div><b>🏁 Chorak</b><div class="tnote">${esc(d.qnag)}</div>${snote("qnag")}</div><div class="wbact"><button class="chip" data-pgo="set" data-pseen="qnag">Sozlamalar</button></div></div>` : ""}
+    ${d.wbk ? `<div class="pdi in${sn("wbk")}"><div><b>📅 Oylik kitob rejalari</b><div class="tnote">${d.wbk} ta sinf ${esc((d.wbk_months || []).join(" va "))} rejasini to‘liq kiritmagan · koordinatorlarga bot o‘zi eslatib turadi</div>${snote("wbk")}</div><div class="wbact"><button class="chip" id="pdWbk" data-pseen="wbk">Ko‘rish</button></div></div>` : ""}
     ${rem}</section>`;
   bindPendCfg(cfg);
+  /* ma'lumot qatorlari: «Ko'rish/Ochish» bosilsa — shu kun raqamdan chiqadi (pastdagi navigatsiyadan oldin, fonda) */
+  box.querySelectorAll("[data-pseen]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.pseen; if (SEEN.has(k) || !dirMode()) return;
+    api("/api/pending", { method:"POST", body:{ seen:k } }).then(r => { S.me.pending = { ...S.me.pending, total:r.total, seen:r.seen }; renderNav(); drawSecBar(); }).catch(() => {}); }, true));
   box.querySelectorAll("[data-pgo]").forEach(b => b.onclick = () => goSec(b.dataset.pgo));
   box.querySelectorAll("[data-prep]").forEach(b => b.onclick = () => { S.repView = b.dataset.prep; S.tab = "rep"; haptic(); render(); window.scrollTo(0, 0); });
   if ($("#pdWbk")) $("#pdWbk").onclick = () => { S.wbGroup = 0; S.tab = "wbk"; haptic(); render(); window.scrollTo(0, 0); };
@@ -6680,7 +6713,8 @@ function demoPend(counts){                  // namuna: bosh koordinatorni kutib 
   const late = 0, c = { tasks:D.pend.tasks.length, oly:D.pend.oly.length, late, late_total:5, fb:1, groups:(D.pg ? D.pg.length : 1),
     oldest_h:Math.max(0, ...D.pend.tasks.map(x => x.hours), ...D.pend.oly.map(x => x.hours)) };
   Object.assign(c, { attn:1, wreport:new Date(D.today + "T00:00:00").getDay() >= 5 || new Date(D.today + "T00:00:00").getDay() === 0 ? 1 : 0, wbk:D.wbkDone ? 0 : 2, wbk_months:["Noyabr", "Dekabr"] });
-  c.total = c.tasks + c.oly + c.fb + c.groups + c.attn + c.wreport + c.wbk;
+  c.wbk = D.wbkDone ? 0 : 23; c.seen = (D.pseen || []).filter(k => c[k]);
+  c.total = c.tasks + c.oly + c.fb + c.groups + c.wreport + ["wbk", "attn", "qnag"].filter(k => c[k] && !c.seen.includes(k)).length;
   return counts ? c : { ...c, task_items:D.pend.tasks, oly_items:D.pend.oly, cfg:D.pcfg || { on:true, time:"16:00" } };
 }
 /* namuna: choraklar — D.hol dagi 5+ kunlik ta'tillardan, bot bilan bir xil qoida */
@@ -7140,7 +7174,7 @@ function demoApi(path, opts){
   if (p === "/api/errors") return wait({ report_on:false, days:[{ day:D.today, count:3, groups:[{ msg:"Reja eslatmasi xatosi", exc:"TimeoutError: ", where:"todo_tick:13702", src:"maktab", n:2, last:D.today + " 14:05" },
     { msg:"Oila API xatosi: /fapi/work", exc:"KeyError: 'scope'", where:"f_work:4110", src:"oila", n:1, last:D.today + " 18:22" }] }] });
   if (p === "/api/pending/coord") return wait({ tasks:2, tasks_overdue:1, fb:1, groups:[{ id:-1, title:"5-A sinf", att:true, grades:3, grades_week:"2026-10-26", requests:1, attn:1, wbk:[{ ym:"2026-12", title:"Dekabr 2026", need:4, covered:0, total:4 }] }], total:7 });
-  if (p === "/api/pending") { if ((opts.method || "GET") === "POST") { D.pcfg = { ...(D.pcfg || { on:true, time:"16:00" }), ...opts.body }; return wait({ ok:true, cfg:D.pcfg }); } return wait(demoPend(false)); }
+  if (p === "/api/pending") { if ((opts.method || "GET") === "POST" && opts.body.seen) { D.pseen = [...new Set([...(D.pseen || []), opts.body.seen])]; return wait(demoPend(true)); } if ((opts.method || "GET") === "POST") { D.pcfg = { ...(D.pcfg || { on:true, time:"16:00" }), ...opts.body }; return wait({ ok:true, cfg:D.pcfg }); } return wait(demoPend(false)); }
   if (p === "/api/attention/ack") { const b = opts.body; D.attAck = D.attAck || { 107:{ day:"", note:"Ota-onasi bilan gaplashdim — bola kasal", by:"Nazarova Zebo", at:"2026-10-29 09:12" } };
     if (b.undo) delete D.attAck[b.child_id]; else { if (!String(b.note || "").trim()) return Promise.reject(new Error("Nima qilinganini qisqacha yozing (masalan: ota-onasi bilan gaplashdim).")); D.attAck[b.child_id] = { day:"", note:b.note.trim(), by:"Bosh koordinator", at:"2026-10-29 10:00" }; }
     return wait({ ok:true }); }
