@@ -337,6 +337,22 @@ label.tg input:checked{background:var(--ok)}label.tg input:checked::after{left:2
 @keyframes spUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){ #splash *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important} #splash .glow{opacity:.55!important} }
 .buyi{border-left:3px solid var(--bp)}.tag.over{background:color-mix(in srgb,var(--bad) 12%,var(--card));color:var(--bad)}.buyh .big2{margin:2px 0}.tag.buyt{background:none;font-size:15px;padding:6px}
+/* 💬 xabarchalar — tepada, Telegram paneli ostida, eng ustki qatlamda */
+#toasts{position:fixed;left:0;right:0;top:calc(10px + max(env(safe-area-inset-top), calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))));z-index:2147483000;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 16px;pointer-events:none}
+#toasts .toast{position:static;transform:none;left:auto;bottom:auto;max-width:min(100%,440px);box-shadow:0 8px 24px rgba(0,0,0,.22);line-height:1.35;animation:tdrop .22s ease;pointer-events:none}
+#toasts .toast.ut{pointer-events:auto}
+#toasts .toast.out{opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s}
+@keyframes tdrop{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+/* 🧱 tor ekran (320–360px): hech narsa sahifani ekrandan kengaytirmasin */
+#app{overflow-x:clip}
+input,select,textarea{min-width:0;max-width:100%}
+.seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
+.seg.sub button{flex:1 0 auto}
+.acts{flex-wrap:wrap}.acts .btn{min-width:0}
+.two>*{min-width:0}
+/* ⚠️ maydon xatosi: qaysi joyni to'ldirish kerakligi ko'rinsin */
+.ferr{outline:2px solid var(--red, #D9534F);outline-offset:3px;border-radius:12px;animation:fshake .35s}
+@keyframes fshake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 </style>
 </head>
 <body>
@@ -535,13 +551,23 @@ async function api(path, body){
   return j;
 }
 if (!DEMO && "serviceWorker" in navigator) { try { navigator.serviceWorker.register("/oila-sw.js", { scope:"/oila" }).catch(() => {}); } catch(e){} }
+/* 💬 Xabarchalar: ekranning TEPASIDA (Telegram paneli ostida), hamma narsaning ustida — klaviatura, ochiq oyna yoki pastki menyu ostida qolmaydi.
+   Bitta joyda navbat: ko'pi bilan 2 tasi ko'rinadi, yangisi pastga qo'shiladi. */
+function toastBox(){ let b = document.getElementById("toasts"); if (!b) { b = document.createElement("div"); b.id = "toasts"; b.setAttribute("role", "status"); b.setAttribute("aria-live", "polite"); document.body.appendChild(b); } return b; }
+function toastPut(el, ms){ const b = toastBox(); b.appendChild(el); while (b.children.length > 2) b.firstElementChild.remove();
+  const tm = setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 220); }, ms); return tm; }
 function undoToast(t, undo, ms = 5000){
   document.querySelectorAll(".toast.ut").forEach(x => x.remove());
   const el = document.createElement("div"); el.className = "toast ut"; el.innerHTML = `<span>${esc(t)}</span>${undo ? `<button>Bekor qilish</button>` : ""}`;
-  document.body.appendChild(el); const tm = setTimeout(() => el.remove(), ms);
+  const tm = toastPut(el, ms);
   if (undo) el.querySelector("button").onclick = async () => { clearTimeout(tm); el.remove(); try { await undo(); toast("Bekor qilindi"); } catch(e){ toast(e.message); } };
 }
-function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2400); }
+function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; toastPut(el, Math.min(6000, 2400 + 35 * String(t || "").length)); }
+/* maydon xatosi: o'sha joyga aylantiradi, qizil chiziq bilan belgilaydi, xabarcha chiqaradi */
+function fieldErr(el, msg){ if (el) { el.scrollIntoView({ block:"center", behavior:"smooth" }); el.classList.remove("ferr"); void el.offsetWidth; el.classList.add("ferr"); setTimeout(() => el.classList.remove("ferr"), 2500); }
+  if (navigator.vibrate) try { navigator.vibrate(60); } catch(e){}
+  if (typeof tg !== "undefined" && tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred("error"); } catch(e){}
+  toast(msg); }
 function confirmBox(msg){ msg = lat(msg); return new Promise(res => { if (tg && tg.showConfirm && !DEMO) tg.showConfirm(msg, res); else res(confirm(msg)); }); }
 
 /* kim? Er-xotin teng; Menejer ikkalasini ko'radi va tahrirlaydi */
@@ -891,7 +917,7 @@ async function renderSpirit(){
     <div class="tools">
       ${d.can_norms ? `<button class="btn ghost" id="normBtn">⚙️ Me’yorlar</button>` : ""}
       <button class="btn ghost" id="calcBtn">🧮 Qazo hisoblagich</button>
-      ${isMgr() ? `<button class="btn ghost" id="excBtn">🌸 Uzrli kunlar</button><button class="btn ghost" id="habBtn">🔁 O‘zgarmas vazifalar</button>` : ""}
+      ${isMgr() || isMe ? `<button class="btn ghost" id="excBtn">🌸 Uzrli kunlar</button>` : ""}${isMgr() ? `<button class="btn ghost" id="habBtn">🔁 O‘zgarmas vazifalar</button>` : ""}
     </div>
     <p class="note">Me’yordan ortiq bajarilgani «ziyoda» bo‘lib yoziladi va Natijada alohida ko‘rinadi.</p>`;
   bindHeader(); fx.bind(render); bindSub("sps", "spSub"); bindPrayerCard(S.spUser); bindQazoCard(S.spUser); bindStreak(SK);
@@ -1002,16 +1028,17 @@ async function openQazoBook(user, month){
 /* ---------------- Uzrli kunlar (Menejer) ---------------- */
 async function openExcused(){
   const d = await api("/fapi/excused");
+  const who = d.all ? S.members : S.members.filter(m => m.id === S.me.id);
+  let u = d.all ? (who.find(m => m.id === S.spUser) || who[who.length - 1]).id : S.me.id;
   const el = sheet(`<h3>🌸 Uzrli kunlar<button data-close aria-label="Yopish">✕</button></h3>
-    <p class="note" style="margin:0 0 8px">Shu kunlarda namoz, Qur’on va «uzrli kunda talab qilinmaydi» deb belgilangan vazifalar so‘ralmaydi, eslatilmaydi va statistikani buzmaydi. Faqat Menejer va egasi ko‘radi.</p>
-    <div class="seg" style="margin:0">${S.members.map((m, i) => `<button data-xu="${m.id}" aria-pressed="${i === S.members.length - 1}">${esc(label(m.id))}</button>`).join("")}</div>
+    <p class="note" style="margin:0 0 8px">Shu kunlarda namoz, Qur’on va «uzrli kunda talab qilinmaydi» deb belgilangan vazifalar so‘ralmaydi, eslatilmaydi va statistikani buzmaydi. ${d.all ? "Faqat Menejer va egasi ko‘radi." : "O‘zingizga kiritasiz; faqat siz va Menejer ko‘radi."}</p>
+    ${d.all && who.length > 1 ? `<div class="seg" style="margin:0">${who.map(m => `<button data-xu="${m.id}" aria-pressed="${m.id === u}">${esc(label(m.id))}</button>`).join("")}</div>` : ""}
     <div class="two"><div><span class="lbl">Boshlanishi</span><input id="xF" type="date" value="${S.today}"></div><div><span class="lbl">Tugashi</span><input id="xT" type="date" value="${addDays(S.today, 6)}"></div></div>
     <div class="acts"><button class="btn" id="xAdd">Qo‘shish</button></div>
-    ${d.items.length ? `<h2>Kiritilganlar</h2><div class="list">${d.items.map(x => `<div class="item"><div class="body"><div class="t">${esc(label(x.user))}</div><div class="meta">${fmtD(x.from)} – ${fmtD(x.to)}</div></div><button data-xd="${x.id}" style="color:var(--ink-3);padding:6px" aria-label="O‘chirish">✕</button></div>`).join("")}</div>` : ""}`);
-  let u = S.members[S.members.length - 1].id;
+    ${d.items.length ? `<h2>Kiritilganlar</h2><div class="list">${d.items.map(x => `<div class="item"><div class="body"><div class="t">${esc(label(x.user))}</div><div class="meta">${fmtD(x.from)} – ${fmtD(x.to)}</div></div>${x.can_delete ? `<button data-xd="${x.id}" style="color:var(--ink-3);padding:6px" aria-label="O‘chirish">✕</button>` : ""}</div>`).join("")}</div>` : ""}`);
   el.querySelectorAll("[data-xu]").forEach(b => b.onclick = () => { u = +b.dataset.xu; el.querySelectorAll("[data-xu]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   $("#xAdd").onclick = async () => { try { await api("/fapi/excused", { user:u, from:$("#xF").value, to:$("#xT").value }); toast("Saqlandi"); openExcused(); render(); } catch(e){ toast(e.message); } };
-  el.querySelectorAll("[data-xd]").forEach(b => b.onclick = async () => { await api("/fapi/excused", { id:+b.dataset.xd, delete:true }); openExcused(); render(); });
+  el.querySelectorAll("[data-xd]").forEach(b => b.onclick = async () => { try { await api("/fapi/excused", { id:+b.dataset.xd, delete:true }); openExcused(); render(); } catch(e){ toast(e.message); } });
 }
 /* ---------------- Kitobxonlik ---------------- */
 /* ---- Kutubxona ro'yxatlari: 10 tadan sahifa, ostida Google'dagidek raqamlar ---- */
@@ -1573,7 +1600,7 @@ function openExpense(x){
   el.querySelectorAll("[data-ec]").forEach(b => b.onclick = () => { st.cat = b.dataset.ec; el.querySelectorAll("[data-ec]").forEach(y => y.setAttribute("aria-pressed", y === b)); bh(); });
   el.querySelectorAll("[data-em]").forEach(b => b.onclick = () => { st.met = b.dataset.em; el.querySelectorAll("[data-em]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
   $("#eS").onclick = async () => {
-    if (!st.area) { toast("Nimaga sarflanganini (sohasini) tanlang"); return; }
+    if (!st.area) { fieldErr(el.querySelector(".areas"), "Nimaga sarflanganini (sohasini) tanlang"); return; }
     try { await api("/fapi/expense", { id:x ? x.id : null, amount:a.value, title:$("#eT").value, category:st.cat, method:st.met, area:st.area, day:$("#eD").value, user:$("#eU") ? +$("#eU").value : null, private:$("#eP") ? $("#eP").checked : false })
         .then(r => { const bx = r && r.budget && (r.budget.week[st.cat] || r.budget.month[st.cat]); if (bx && bx.state !== "ok") toast(`⚠️ «${CAT[st.cat][0]}»: ${bx.pct}% — ${BST[bx.state][1]}`); else toast("Saqlandi"); });
       if ($("#eQ") && $("#eQ").checked) { try { await api("/fapi/exptpl", { title:$("#eT").value || (AREA[st.area] || AREA.boshqa)[1], amount:a.value, category:st.cat, method:st.met, area:st.area, private:$("#eP") ? $("#eP").checked : false }); } catch(e){ toast("Tugma: " + e.message); } }
@@ -2817,7 +2844,7 @@ function demo(path, b){
     const h = D.hab.find(x => `h:${x.id}` === b.key), k = `${h.id}:${h.scope === "common" ? 0 : u}`; D.hlog[k] = b.value != null ? +b.value : Math.max(0, (D.hlog[k] || 0) + b.delta); return w({ ok:true }); }
   if (p === "/fapi/habits") return w({ items:D.hab, can_manage:true });
   if (p === "/fapi/habit") { if (b.delete) D.hab = D.hab.filter(x => x.id !== b.id); else { const x = { title:b.title, icon:b.icon, period:b.period, target:+b.target, unit:b.unit, scope:b.scope, excusable:b.excusable }; const h = D.hab.find(y => y.id === b.id); if (h) Object.assign(h, x); else D.hab.push({ id:D.next++, ...x }); } return w({ ok:true }); }
-  if (p === "/fapi/excused" && !b) return w({ items:D.exc, can_edit:true });
+  if (p === "/fapi/excused" && !b) { const all = typeof isMgr === "function" ? isMgr() : true; return w({ items:D.exc.filter(x => all || x.user === S.me.id).map(x => ({ ...x, can_delete:all || x.user === S.me.id })), can_edit:true, all, me:S.me.id }); }
   if (p === "/fapi/excused") { if (b.delete) D.exc = D.exc.filter(x => x.id !== b.id); else D.exc.unshift({ id:D.next++, user:b.user, from:b.from, to:b.to }); return w({ ok:true }); }
   if (p === "/fapi/qazo/calc") { if (!b.birth) return w({ params:null }); const bd = parse(b.birth), bl = new Date(bd.getFullYear() + +b.baligh_age, bd.getMonth(), bd.getDate());
     const days = Math.max(0, Math.round((parse(b.start) - bl) / 864e5)), hz = b.female ? Math.round(days / 30.44 * +b.hayz) : 0, nf_ = b.female ? +b.nifos : 0, per = Math.round(Math.max(0, days - hz - nf_) * (100 - +b.prayed_pct) / 100);
