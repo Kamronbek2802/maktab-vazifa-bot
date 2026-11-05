@@ -1559,3 +1559,24 @@ Bosh koordinator 15 ta xabar matnini tasdiqladi — endi hammasi yuboriladi:
 - **«Ko‘rish» / «Ochish» bosilsa** — o‘sha qator shu kun raqamdan chiqadi (kartada xira bo‘lib, «👁 Ko‘rildi» yozuvi bilan qoladi) va 16:00 eslatmasiga ham kirmaydi. Ertaga hali bajarilmagan bo‘lsa — yana sanaladi. API: `POST /api/pending {seen: "wbk"|"attn"|"qnag"}`, javobda `seen`.
 - Tasdiqlash kutayotgan topshiriq, olimpiada, murojaat va yangi sinflar avvalgidek har biri alohida sanaladi — ular bosh koordinatorning o‘z ishi.
 - **Joyda qolish:** biror amal (tasdiqlash, belgilash, «bajarildi», saqlash, o‘chirish) dan keyin sahifa yangilansa, ekran tepaga sakramaydi va ochiq bo‘limlar yopilmaydi — o‘sha joyda qolasiz. Boshqa bo‘limga o‘tilsa yoki o‘zingiz aylantirsangiz — darhol odatdagidek. Hamma bo‘limlarga birdaniga ishlaydi (`holdView`/`keepView` — `api()` ichida).
+
+## 📅 Haftalik kitoblar → oylik ro‘yxat (2026-11-05)
+- Endi **hafta tartibi yo‘q**: koordinator har oy uchun shu oyda o‘qiladigan kitoblarni kiritadi — **4 ta yoki undan kam**. «1-hafta aynan shu kitob» degan joy olib tashlandi.
+- Har kitobga «taxminan necha hafta o‘qiladi» (1–4, ixtiyoriy) — faqat «kuniga ~N bet» hisoblash uchun. 3–4 haftalik katta kitoblar ham bemalol.
+- Bir oyda 4 tadan ortiq yoki bir kitobni ikki marta kiritib bo‘lmaydi (aniq xabar chiqadi). Tahrirlashda oyni o‘zgartirsa — yangi oyning chegarasi tekshiriladi.
+- Oy kartasida: «🗓 Noyabr 2026 ✅ 3 ta kitob» — ro‘yxat, «yana 1 tagacha ＋ Kitob». Kiritilmagan oy — «kitob kiritilmagan» (qizil).
+- Reja «to‘liq» hisoblanishi: oyga **kamida bitta kitob** kiritilgan bo‘lsa. «Sizni kutmoqda», bosh koordinator sahifasidagi «Kitoblarni kiritmagan sinflar» shunga moslandi.
+- Ota-ona «Kitob» sahifasida: «📅 Noyabr 2026 kitoblari · 3 ta · ✅ 1 tasi o‘qilgan» va ro‘yxat (javonida borlari belgilangan).
+- «Kitob sotib olish» ↔ «Haftalik kitoblar» avtomatik bog‘lanishi: endi hafta so‘ralmaydi — o‘sha oyning ro‘yxatiga qo‘shiladi; ro‘yxatda bor yoki 4 ta to‘lgan bo‘lsa — qo‘shilmaydi (sababi aytiladi).
+- Bazada: `week_books.month` ustuni qo‘shildi (eski yozuvlar o‘zi to‘ldiriladi: `week` sanasining oyi). Eski ilova «week» yuborsa ham ishlaydi — o‘sha oyga tushadi.
+- Koordinatorga oylik eslatma (`WB_REMIND_ON`) yangi matn tasdiqlanguncha o‘chirib turilgan.
+
+## 🔍 «E’tibor bering»da «✅ E’tibor berdim» (2026-11-05)
+- Sinf sahifasidagi «🔍 E’tibor bering» (shubhali holatlar) ro‘yxatida har bola yonida «✅ E’tibor berdim» tugmasi — nima qilinganini yozadi (tayyor tugmalar: «Ota-onasi bilan gaplashdim» va h.k.).
+- Belgilangan bola «E’tibor berilganlar» qismiga tushadi (izoh, kim, qachon; «↩ bekor»). Sarlavhadagi son faqat ochiqlarni sanaydi; hammasi belgilansa — «✅ hammasiga e’tibor berildi».
+- Belgi **14 kun** amal qiladi; shu orada **yangi turdagi** shubha chiqsa (masalan, avval «bir xil bet», endi «kelmagan kuni 100%») — bola yana ochiq ro‘yxatga tushadi.
+- Jadval `susp_acks`, API `POST /api/suspicious/ack {child_id, note}` / `{child_id, undo:true}`, audit: `susp_ack`, `susp_unack`. Koordinator — o‘z sinfi, bosh koordinator — hammasi.
+
+## ✂️ Oylik ro‘yxat soddalashtirildi va xabarcha ko‘rinadigan bo‘ldi (2026-11-05)
+- «Taxminan necha hafta o‘qiladi» tanlovi olib tashlandi (Haftalik kitoblar va «Kitob sotib olish» formalarida). Kitob uchun faqat: nomi, muallifi, betlari, **qaysi oy**. Ro‘yxatda «~N hafta», «kuniga ~N bet» ham ko‘rsatilmaydi.
+- Tepada chiqadigan qora xabarcha («So‘rov yuborildi», «Bajarildi», «Saqlandi»…) endi ilova sarlavhasi ostida chiqadi va hamma narsaning ustida turadi — Telegram tepasi yoki to‘q sariq sarlavha ostida yashirinib qolmaydi. Uzun xabar ikki qatorga o‘raladi va matn uzunligiga qarab ko‘proq turadi (2–6 soniya).

@@ -452,6 +452,7 @@ CREATE TABLE IF NOT EXISTS class_incidents (id INTEGER PRIMARY KEY AUTOINCREMENT
 CREATE TABLE IF NOT EXISTS class_bonus (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, points REAL NOT NULL, reason TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS olympiads (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, level TEXT, result TEXT, child_ids TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_by INTEGER, created_at TEXT, decided_by INTEGER, decided_at TEXT, review TEXT);
 CREATE TABLE IF NOT EXISTS attention_acks (child_id INTEGER PRIMARY KEY, day TEXT NOT NULL, note TEXT, by_user INTEGER, by_name TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS susp_acks (child_id INTEGER PRIMARY KEY, kinds TEXT NOT NULL, note TEXT, by_user INTEGER, by_name TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS coord_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, thread_id INTEGER, msg_id INTEGER, user_id INTEGER, name TEXT, text TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS late_marks (group_id INTEGER NOT NULL, day TEXT NOT NULL, late INTEGER NOT NULL, note TEXT, marked_by INTEGER, at TEXT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS broadcasts (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, author TEXT, author_id INTEGER, created_at TEXT NOT NULL, send_at TEXT, status TEXT NOT NULL DEFAULT 'scheduled', to_groups INTEGER NOT NULL DEFAULT 1, to_parents INTEGER NOT NULL DEFAULT 1, to_coords INTEGER NOT NULL DEFAULT 0, scope TEXT, pin INTEGER NOT NULL DEFAULT 0, started_at TEXT, finished_at TEXT, reminded_at TEXT, recalled_at TEXT);
@@ -460,7 +461,7 @@ CREATE TABLE IF NOT EXISTS bc_reads (bc_id INTEGER NOT NULL, user_id INTEGER NOT
 CREATE TABLE IF NOT EXISTS kb_books (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, month TEXT NOT NULL, title TEXT NOT NULL, author TEXT, price INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS kb_sales (book_id INTEGER NOT NULL, child_id INTEGER NOT NULL, created_at TEXT, PRIMARY KEY (book_id, child_id));
 CREATE TABLE IF NOT EXISTS kb_pay (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
-CREATE TABLE IF NOT EXISTS week_books (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, week TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 1, note TEXT, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS week_books (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, week TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 1, note TEXT, created_by INTEGER, created_at TEXT, month TEXT);
 CREATE TABLE IF NOT EXISTS todo_focus (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS todo_notes (user_id INTEGER NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS todo_review (user_id INTEGER NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
@@ -556,6 +557,7 @@ CREATE TABLE IF NOT EXISTS class_incidents (id SERIAL PRIMARY KEY, group_id BIGI
 CREATE TABLE IF NOT EXISTS class_bonus (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, points REAL NOT NULL, reason TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS olympiads (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, level TEXT, result TEXT, child_ids TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_by BIGINT, created_at TEXT, decided_by BIGINT, decided_at TEXT, review TEXT);
 CREATE TABLE IF NOT EXISTS attention_acks (child_id BIGINT PRIMARY KEY, day TEXT NOT NULL, note TEXT, by_user BIGINT, by_name TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS susp_acks (child_id BIGINT PRIMARY KEY, kinds TEXT NOT NULL, note TEXT, by_user BIGINT, by_name TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS coord_chat (id SERIAL PRIMARY KEY, thread_id BIGINT, msg_id BIGINT, user_id BIGINT, name TEXT, text TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS late_marks (group_id BIGINT NOT NULL, day TEXT NOT NULL, late INTEGER NOT NULL, note TEXT, marked_by BIGINT, at TEXT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS broadcasts (id SERIAL PRIMARY KEY, text TEXT NOT NULL, author TEXT, author_id BIGINT, created_at TEXT NOT NULL, send_at TEXT, status TEXT NOT NULL DEFAULT 'scheduled', to_groups INTEGER NOT NULL DEFAULT 1, to_parents INTEGER NOT NULL DEFAULT 1, to_coords INTEGER NOT NULL DEFAULT 0, scope TEXT, pin INTEGER NOT NULL DEFAULT 0, started_at TEXT, finished_at TEXT, reminded_at TEXT, recalled_at TEXT);
@@ -564,7 +566,7 @@ CREATE TABLE IF NOT EXISTS bc_reads (bc_id INTEGER NOT NULL, user_id BIGINT NOT 
 CREATE TABLE IF NOT EXISTS kb_books (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, month TEXT NOT NULL, title TEXT NOT NULL, author TEXT, price BIGINT NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS kb_sales (book_id INTEGER NOT NULL, child_id INTEGER NOT NULL, created_at TEXT, PRIMARY KEY (book_id, child_id));
 CREATE TABLE IF NOT EXISTS kb_pay (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
-CREATE TABLE IF NOT EXISTS week_books (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, week TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 1, note TEXT, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS week_books (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, week TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 1, note TEXT, created_by BIGINT, created_at TEXT, month TEXT);
 CREATE TABLE IF NOT EXISTS todo_focus (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS todo_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS todo_review (user_id BIGINT NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
@@ -641,6 +643,8 @@ class DB:
                     await con.execute(f"ALTER TABLE coord_task_users ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS topic_id BIGINT")
                 await con.execute("ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS live_msg BIGINT")
+                await con.execute("ALTER TABLE week_books ADD COLUMN IF NOT EXISTS month TEXT")
+                await con.execute("UPDATE week_books SET month = substr(week, 1, 7) WHERE month IS NULL")
                 for col in ("insho_at", "xulq_at"):
                     await con.execute(f"ALTER TABLE weekly_grades ADD COLUMN IF NOT EXISTS {col} TEXT")
                 for col, typ in (("norms", "TEXT"), ("target", "INTEGER"), ("note", "TEXT"), ("stopped_at", "TEXT"), ("kind", "TEXT"), ("tasks", "TEXT")):
@@ -670,6 +674,10 @@ class DB:
                     await self.lite.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
             if "at" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(book_log)")).fetchall()}:
                 await self.lite.execute("ALTER TABLE book_log ADD COLUMN at TEXT")
+            wb_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(week_books)")).fetchall()}
+            if "month" not in wb_cols:
+                await self.lite.execute("ALTER TABLE week_books ADD COLUMN month TEXT")
+            await self.lite.execute("UPDATE week_books SET month = substr(week, 1, 7) WHERE month IS NULL")
             ck_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(coord_tasks)")).fetchall()}
             for col, typ in (("repeat", "TEXT"), ("spawned", "INTEGER"), ("topic_id", "INTEGER"), ("live_msg", "INTEGER")):
                 if col not in ck_cols:
@@ -883,6 +891,7 @@ class DB:
             await self.execute("DELETE FROM books WHERE child_id=?", child_id)
             await self.execute("DELETE FROM book_log WHERE child_id=?", child_id)
             await self.execute("DELETE FROM attention_acks WHERE child_id=?", child_id)
+            await self.execute("DELETE FROM susp_acks WHERE child_id=?", child_id)
             await self.execute("DELETE FROM children WHERE id=?", child_id)
 
     # --- kunlik hisobotlar ---
@@ -7727,23 +7736,19 @@ async def _kb_class(gid: int, per: dict, plan: bool = False) -> dict:
     tot["debt"] = tot["sum"] - tot["paid"]
     out = {"months": months, "books": books, "pupils": pupils, "rows": rows, "by_book": sorted(by.values(), key=lambda x: (-x["sold"], x["title"])), "totals": tot}
     if plan:
-        cur_ws = week_start(now_local().date())
         wp: dict = {}
-        for x in await _wb_plan(gid, cur_ws):
+        for x in await _wb_plan(gid):
             if x.get("replaced"):
                 continue
-            ws_ = datetime.strptime(x["week"], "%Y-%m-%d").date()
-            for i in range(x["weeks"] * 7):
-                m = (ws_ + timedelta(days=i)).strftime("%Y-%m")
-                lst = wp.setdefault(m, [])
-                if not any(_bk_key(y_["title"]) == _bk_key(x["title"]) for y_ in lst):
-                    lst.append({"title": x["title"], "author": x["author"], "pages": x["pages"]})
+            lst = wp.setdefault(x["month"], [])
+            if not any(_bk_key(y_["title"]) == _bk_key(x["title"]) for y_ in lst):
+                lst.append({"title": x["title"], "author": x["author"], "pages": x["pages"]})
         out["plan"] = wp
     return out
 
 
 def _kb_base(per, uid, gs) -> dict:
-    return {"wb_weeks": _wb_weeks(), "this_week": week_start(now_local().date()).isoformat(), "wb_max": WB_UI_WEEKS,
+    return {"wb_on": True, "wb_max": WB_MAX_WEEKS, "wb_month_max": WB_MONTH_MAX,
             "period": {k: per[k] for k in ("m0", "m1", "label", "full")}, "year": per["y"], "this_year": school_year_start(now_local().date()).year,
             "this_month": now_local().strftime("%Y-%m"), "director": is_director(uid),
             "groups": [{"id": g["id"], "title": g["title"]} for g in sorted(gs, key=lambda g: title_key(g["title"]))]}
@@ -7827,18 +7832,15 @@ async def api_kb_books(request: web.Request):
     if price <= 0:
         raise ApiError("Kitob narxini yozing.")
     wb = None
-    if body.get("to_wb") and not body.get("id"):              # 📅 «Haftalik kitoblar»ga ham (avtomatik)
-        wb_week = str(body.get("wb_week") or "")
-        if wb_week not in {w["week"] for w in _wb_weeks()}:
-            raise ApiError("«Haftalik kitoblar» uchun boshlanadigan haftani tanlang.")
+    if body.get("to_wb") and not body.get("id"):              # 📅 «Haftalik kitoblar»ga ham (avtomatik) — o'sha oyning ro'yxatiga
         try:
             wb_n = int(body.get("wb_weeks") or 1)
             wb_pages = int(str(body.get("pages") or "0").strip() or 0)
         except (TypeError, ValueError):
             raise ApiError("Betlar sonini raqam bilan yozing.")
         if not 1 <= wb_n <= WB_MAX_WEEKS or not 0 <= wb_pages <= 5000:
-            raise ApiError(f"Necha hafta o‘qilishini 1 dan {WB_MAX_WEEKS} gacha tanlang.")
-        wb = {"week": wb_week, "weeks": wb_n, "pages": wb_pages}
+            raise ApiError(f"Taxminan necha hafta o‘qilishini 1 dan {WB_MAX_WEEKS} gacha tanlang.")
+        wb = {"month": month, "weeks": wb_n, "pages": wb_pages}
     for gid in gids:
         rows = await db.fetch("SELECT id, title FROM kb_books WHERE group_id=? AND month=?", gid, month)
         if any(_bk_key(x["title"]) == _bk_key(title) and x["id"] != body.get("id") for x in rows):
@@ -7861,21 +7863,21 @@ async def api_kb_books(request: web.Request):
 
 
 async def _kb_to_wb(request, gids, title, author, wb) -> dict:
-    """«Kitob sotib olish» → «Haftalik kitoblar»: hamma sinfga qo'shilgan bo'lsa — butun maktab rejasiga, aks holda har sinf rejasiga.
-    O'sha haftalarda boshqa kitob turgan reja o'tkazib yuboriladi (ustiga yozilmaydi)."""
+    """«Kitob sotib olish» → «Haftalik kitoblar»: har sinfning o'sha oydagi ro'yxatiga.
+    Ro'yxatda bu kitob bor yoki oyda 4 ta kitob to'lgan sinf o'tkazib yuboriladi."""
     uid = request["user"].id
     now_s = now_local().strftime("%Y-%m-%d %H:%M")
     added, busy = [], []
     for gid in gids:
-        ex = await db.fetch("SELECT id, title, week, weeks FROM week_books WHERE group_id=?", gid)
-        if any(_wb_overlap(wb, o) for o in ex):
-            busy.append(next(o["title"] for o in ex if _wb_overlap(wb, o))); continue
-        added.append((await db.insert_returning("INSERT INTO week_books(group_id, title, author, pages, week, weeks, note, created_by, created_at) "
-                                                "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", gid, title, author, wb["pages"] or None, wb["week"],
-                                                wb["weeks"], "", uid, now_s))["id"])
+        try:
+            await _wb_check_month(gid, wb["month"], title)
+        except ApiError as e:
+            busy.append(str(e)); continue
+        added.append((await db.insert_returning("INSERT INTO week_books(group_id, title, author, pages, week, weeks, note, created_by, created_at, month) "
+                                                "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", gid, title, author, wb["pages"] or None, f"{wb['month']}-01",
+                                                wb["weeks"], "", uid, now_s, wb["month"]))["id"])
         await audit(request, "weekbook_add", "weekbook", added[-1], title, gid or None)
-    return {"added": len(added), "skipped": len(busy), "busy": busy[:3],
-            "label": _wb_label(datetime.strptime(wb["week"], "%Y-%m-%d").date(), wb["weeks"])}
+    return {"added": len(added), "skipped": len(busy), "busy": busy[:3], "label": _ym_title(wb["month"])}
 
 
 async def api_kb_marks(request: web.Request):
@@ -8570,58 +8572,67 @@ async def api_wreport_export(request: web.Request):
     return web.json_response({"ok": True, "file": fname})
 
 
-# ---------------------------- 📅 Haftalik kitoblar ro'yxati ----------------------------
-# Har hafta bitta kitob; katta kitob 2–4 hafta o'qiladi. group_id=0 — butun maktab uchun (bosh koordinator),
-# sinf uchun kiritilgani shu haftalarda maktab rejasining o'rnini bosadi. Koordinator — o'z sinf(lar)i uchun.
-WB_MAX_WEEKS = 4
+# ---------------------------- 📅 Haftalik kitoblar — oylik ro'yxat ----------------------------
+# Har sinf koordinatori oyda bir marta shu oyda o'qiladigan kitoblarni kiritadi: 4 ta yoki undan kam.
+# Haftalar ketma-ketligi yo'q — «1-hafta aynan shu kitob» degan joy yo'q; kitob 1–4 hafta o'qilishi mumkin (taxminiy, ixtiyoriy).
+# group_id=0 — eski «butun maktab» yozuvlari (yangisi kiritilmaydi): sinfning shu oyida o'z kitobi bo'lsa, maktabnikini almashtiradi.
+WB_MAX_WEEKS = 4            # bitta kitob taxminan necha hafta o'qiladi (1–4)
+WB_MONTH_MAX = 4            # bir oyda ko'pi bilan shuncha kitob
 
 
-def _wb_label(ws, n=1) -> str:
-    we = ws + timedelta(days=7 * n - 1)
-    if ws.month == we.month:
-        return f"{ws.day}–{we.day}-{UZ_MONTHS_GEN[we.month]}"
-    return f"{ws.day}-{UZ_MONTHS_GEN[ws.month]} – {we.day}-{UZ_MONTHS_GEN[we.month]}"
+def _wb_ym(r) -> str:
+    return (r.get("month") if isinstance(r, dict) else r["month"]) or str(r["week"])[:7]
 
 
-def _wb_weeks() -> list:
-    """O'quv yili haftalari (1-sentabr haftasidan 30-iyungacha)."""
+def _ym_title(ym: str) -> str:
+    return f"{MONTHS[int(ym[5:7])]} {ym[:4]}"
+
+
+def _ym_end(ym: str):
+    y, m = int(ym[:4]), int(ym[5:7])
+    return datetime(y, m, calendar.monthrange(y, m)[1]).date()
+
+
+def _wb_months() -> list:
+    """Kiritish mumkin bo'lgan oylar: o'quv yili ichida, o'tgan oydan boshlab (sentabr–iyun)."""
     t = now_local().date()
     ys = school_year_start(t)
-    w, end = week_start(ys), datetime(ys.year + 1, 6, 30).date()
-    out, i = [], 1
-    while w <= end:
-        out.append({"week": w.isoformat(), "n": i, "label": _wb_label(w)})
-        w += timedelta(days=7); i += 1
+    out, y, m = [], ys.year, 9
+    cur = f"{t.year}-{t.month:02d}"
+    while (y, m) <= (ys.year + 1, 6):
+        ym = f"{y}-{m:02d}"
+        if ym >= _ym_prev(cur):
+            out.append({"ym": ym, "title": _ym_title(ym), "cur": ym == cur})
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
     return out
 
 
-def _wb_out(r, cur_ws, scope_title="") -> dict:
-    ws = datetime.strptime(r["week"], "%Y-%m-%d").date()
+def _ym_prev(ym: str) -> str:
+    y, m = int(ym[:4]), int(ym[5:7])
+    return f"{y - (m == 1)}-{(m - 2) % 12 + 1:02d}"
+
+
+def _wb_out(r, cur_ym, scope_title="") -> dict:
+    ym = _wb_ym(r)
     n = int(r["weeks"] or 1)
-    we = ws + timedelta(days=7 * n - 1)
-    state = "done" if we < cur_ws else ("now" if ws <= cur_ws else ("next" if ws == cur_ws + timedelta(days=7) else "soon"))
+    state = "done" if ym < cur_ym else ("now" if ym == cur_ym else ("next" if ym == _ym_next(cur_ym) else "soon"))
     pages = r["pages"]
-    done_w = max(0, min(n, (cur_ws - ws).days // 7 + 1)) if state == "now" else (n if state == "done" else 0)
+    end = _ym_end(ym)
     return {"id": r["id"], "group_id": r["group_id"], "scope": "school" if r["group_id"] == 0 else "class", "scope_title": scope_title,
-            "title": r["title"], "author": r["author"] or "", "pages": pages, "week": r["week"], "weeks": n, "end": we.isoformat(),
-            "label": _wb_label(ws, n), "month": f"{ws.year}-{ws.month:02d}", "state": state, "week_no": done_w,
+            "title": r["title"], "author": r["author"] or "", "pages": pages, "week": r["week"], "weeks": n, "end": end.isoformat(),
+            "label": _ym_title(ym), "month": ym, "state": state,
             "daily": -(-pages // (7 * n)) if pages else None, "weekly": -(-pages // n) if pages else None, "note": r["note"] or ""}
 
 
-def _wb_overlap(a, b) -> bool:
-    a0 = datetime.strptime(a["week"], "%Y-%m-%d").date(); a1 = a0 + timedelta(days=7 * int(a["weeks"] or 1))
-    b0 = datetime.strptime(b["week"], "%Y-%m-%d").date(); b1 = b0 + timedelta(days=7 * int(b["weeks"] or 1))
-    return a0 < b1 and b0 < a1
-
-
-async def _wb_plan(gid: int, cur_ws) -> list:
-    """Sinfning amaldagi rejasi: maktab rejasi + sinf rejasi (sinfniki ustma-ust tushgan haftalarda maktabnikini almashtiradi)."""
+async def _wb_plan(gid: int, cur_ym=None) -> list:
+    """Sinfning amaldagi ro'yxati: sinf kitoblari + eski maktab yozuvlari (sinfning shu oyida o'z kitobi bo'lsa — almashtiriladi)."""
+    cur_ym = cur_ym if isinstance(cur_ym, str) else now_local().strftime("%Y-%m")
     rows = [dict(r) for r in await db.fetch("SELECT * FROM week_books WHERE group_id IN (0, ?) ORDER BY week, id", gid)]
-    cls = [r for r in rows if r["group_id"] != 0]
+    cls_m = {_wb_ym(r) for r in rows if r["group_id"] != 0}
     out = []
     for r in rows:
-        x = _wb_out(r, cur_ws)
-        if r["group_id"] == 0 and any(_wb_overlap(r, c) for c in cls):
+        x = _wb_out(r, cur_ym)
+        if r["group_id"] == 0 and _wb_ym(r) in cls_m:
             x["replaced"] = True
         out.append(x)
     return out
@@ -8649,11 +8660,9 @@ async def _wb_stats(gid: int, items: list) -> None:
 
 
 # ---------------------------- 🗓 Oylik kitob rejasi (har sinf koordinatori) ----------------------------
-# Oyning haftalari — dushanbasi shu oyga tushadigan haftalar (4 yoki 5). Har haftaga bitta kitob; katta kitob 2 hafta o'qilsa —
-# oyda 3 yoki 2 ta kitob. Koordinator oyda bir marta kiritadi: 20-sanadan keyingi oy rejasi so'raladi; kiritilmasa — qayta eslatiladi.
-WB_UI_WEEKS = 2             # ilovada: bitta kitob 1 yoki 2 hafta (eski yozuvlar 4 haftagacha qolaveradi)
-WB_PLAN_DAY = 20            # shu sanadan keyingi oy rejasi kutiladi
-WB_REMIND_ON = True         # koordinatorga bot eslatmasi — matni tasdiqlangan (2026-11-05)
+# Koordinator oyda bir marta shu oyning kitoblarini (4 tagacha) kiritadi: 20-sanadan keyingi oy ro'yxati so'raladi; kiritilmasa — qayta eslatiladi.
+WB_PLAN_DAY = 20            # shu sanadan keyingi oy ro'yxati kutiladi
+WB_REMIND_ON = False        # koordinatorga bot eslatmasi — oylik ro'yxat uchun yangi matn tasdiqlanishi kutilmoqda (2026-11-05)
 WB_REMIND_DAYS = (20, 25)   # keyingi oy uchun eslatma kunlari; oy boshlangach kiritilmasa — har 2 kunda (1, 3, 5 … 15)
 
 
@@ -8674,33 +8683,27 @@ def _ym_next(ym: str) -> str:
 
 
 async def wb_month(gid: int, ym: str, rows=None) -> dict:
-    """Sinfning shu oydagi rejasi: har hafta — qaysi kitob (yoki bo'sh). need — hali kelmagan bo'sh haftalar soni."""
-    cur_ws = week_start(now_local().date())
-    rows = rows if rows is not None else [dict(r) for r in await db.fetch("SELECT id, group_id, title, week, weeks FROM week_books WHERE group_id IN (0, ?)", gid)]
-    weeks = []
-    for i, w in enumerate(month_weeks(ym), 1):
-        hit = None
-        for r in rows:
-            a = datetime.strptime(r["week"], "%Y-%m-%d").date()
-            if a <= w < a + timedelta(days=7 * int(r["weeks"] or 1)) and (hit is None or r["group_id"] != 0):
-                hit = r
-        weeks.append({"week": w.isoformat(), "n": i, "label": _wb_label(w), "past": w < cur_ws,
-                      "book": {"id": hit["id"], "title": hit["title"], "school": hit["group_id"] == 0} if hit else None})
-    return {"ym": ym, "title": f"{MONTHS[int(ym[5:7])]} {ym[:4]}", "weeks": weeks, "total": len(weeks),
-            "covered": sum(1 for w in weeks if w["book"]), "need": sum(1 for w in weeks if not w["book"] and not w["past"]),
-            "books": len({w["book"]["id"] for w in weeks if w["book"]})}
+    """Sinfning shu oydagi kitoblari (sinfniki bo'lmasa — eski maktab yozuvlari). need — 1, agar oyga hali kitob kiritilmagan bo'lsa."""
+    rows = rows if rows is not None else [dict(r) for r in await db.fetch("SELECT id, group_id, title, author, pages, week, weeks, month FROM week_books WHERE group_id IN (0, ?)", gid)]
+    mine = [r for r in rows if _wb_ym(r) == ym and r["group_id"] != 0]
+    use = mine or [r for r in rows if _wb_ym(r) == ym and r["group_id"] == 0]
+    books = [{"id": r["id"], "title": r["title"], "author": r.get("author") or "", "pages": r.get("pages"), "weeks": int(r.get("weeks") or 1),
+              "school": r["group_id"] == 0} for r in sorted(use, key=lambda r: r["id"])]
+    past = ym < now_local().strftime("%Y-%m")
+    return {"ym": ym, "title": _ym_title(ym), "books": books, "count": len(books), "max": WB_MONTH_MAX,
+            "need": 0 if books or past else 1, "covered": len(books), "total": WB_MONTH_MAX, "past": past}
 
 
 def wb_target_months(t=None) -> list:
-    """Hozir kutilayotgan rejalar: shu oy (qolgan haftalari) va 20-sanadan keyin — keyingi oy ham."""
+    """Hozir kutilayotgan ro'yxatlar: shu oy va 20-sanadan keyin — keyingi oy ham."""
     t = t or now_local().date()
     ym = f"{t.year}-{t.month:02d}"
     return [ym, _ym_next(ym)] if t.day >= WB_PLAN_DAY else [ym]
 
 
 async def wb_need(gid: int) -> list:
-    """[{ym, title, need, covered, total}] — to'liq kiritilmagan oylar (maktab dam olishida ham so'raladi)."""
-    rows = [dict(r) for r in await db.fetch("SELECT id, group_id, title, week, weeks FROM week_books WHERE group_id IN (0, ?)", gid)]
+    """[{ym, title, need, covered, total}] — hali kitob kiritilmagan oylar (maktab dam olishida ham so'raladi)."""
+    rows = [dict(r) for r in await db.fetch("SELECT id, group_id, title, author, pages, week, weeks, month FROM week_books WHERE group_id IN (0, ?)", gid)]
     out = []
     for ym in wb_target_months():
         m = await wb_month(gid, ym, rows)
@@ -8710,15 +8713,15 @@ async def wb_need(gid: int) -> list:
 
 
 def wb_remind_text(title: str, needs: list) -> str:
-    lines = [f"📅 <b>Haftalik kitoblar — {esc(title)}</b>", ""]
+    lines = [f"📅 <b>Oylik kitoblar — {esc(title)}</b>", ""]
     for n in needs:
-        lines.append(f"🗓 {n['title']}: {n['covered']}/{n['total']} hafta kiritilgan — yana {n['need']} hafta bo‘sh.")
-    lines += ["", "Oyning har haftasiga bitta kitob belgilang (katta kitob 2 hafta o‘qilishi mumkin).", "Ilova → Kitob → Haftalik kitoblar."]
+        lines.append(f"🗓 {n['title']} uchun kitoblar hali kiritilmagan.")
+    lines += ["", f"Shu oyda o‘qiladigan kitoblarni kiriting — {WB_MONTH_MAX} ta yoki undan kam.", "Ilova → Kitob → Haftalik kitoblar."]
     return "\n".join(lines)
 
 
 async def wb_remind_tick(bot: Bot, n: datetime):
-    """Har kuni 10:00 dan: eslatma kunlarida reja to'liq bo'lmagan sinf koordinatoriga (WB_REMIND_ON bo'lsa)."""
+    """Har kuni 10:00 dan: eslatma kunlarida ro'yxat kiritilmagan sinf koordinatoriga (WB_REMIND_ON bo'lsa)."""
     if not WB_REMIND_ON or n.hour < 10:
         return
     d = n.date()
@@ -8744,14 +8747,24 @@ async def wb_remind_tick(bot: Bot, n: datetime):
             await asyncio.sleep(0.05)
 
 
+async def _wb_check_month(gid: int, ym: str, title: str, skip_id=None):
+    """Oyda 4 tadan oshmasin va bir kitob ikki marta kiritilmasin."""
+    rows = [r for r in await db.fetch("SELECT id, title, week, month FROM week_books WHERE group_id=?", gid) if _wb_ym(r) == ym and r["id"] != skip_id]
+    gt = (await db.get_group_any(gid) or {"title": "sinf"})["title"]
+    if any(_bk_key(r["title"]) == _bk_key(title) for r in rows):
+        raise ApiError(f"«{title}» {gt}ning {_ym_title(ym)} ro‘yxatida allaqachon bor.", 409)
+    if len(rows) >= WB_MONTH_MAX:
+        raise ApiError(f"{gt}: {_ym_title(ym)} uchun {WB_MONTH_MAX} ta kitob kiritilgan — ko‘pi bilan {WB_MONTH_MAX} ta. Birortasini o‘zgartiring yoki o‘chiring.", 409)
+
+
 async def api_weekbooks_get(request: web.Request):
     uid = request["user"].id
-    cur_ws = week_start(now_local().date())
+    cur_ym = now_local().strftime("%Y-%m")
     q = request.query
-    base = {"weeks_list": _wb_weeks(), "this_week": cur_ws.isoformat(), "max_weeks": WB_UI_WEEKS, "plan_day": WB_PLAN_DAY}
+    base = {"months": _wb_months(), "this_month": cur_ym, "max_weeks": WB_MAX_WEEKS, "month_max": WB_MONTH_MAX, "plan_day": WB_PLAN_DAY}
     if q.get("child_id"):
         child = await _own_child(request, q.get("child_id"))
-        items = [x for x in await _wb_plan(child["group_id"], cur_ws) if not x.get("replaced")]
+        items = [x for x in await _wb_plan(child["group_id"], cur_ym) if not x.get("replaced")]
         cat = await book_catalog()
         mine = {}
         for b in await db.fetch("SELECT id, title, author, status, finished, current, pages FROM books WHERE child_id=?", child["id"]):
@@ -8772,7 +8785,7 @@ async def api_weekbooks_get(request: web.Request):
     if director and gid in (None, "", "0"):
         rows = await db.fetch("SELECT * FROM week_books ORDER BY week, id")
         titles = {g["id"]: g["title"] for g in groups}
-        items = [_wb_out(r, cur_ws, "Butun maktab" if r["group_id"] == 0 else titles.get(r["group_id"], "Sinf")) for r in rows]
+        items = [_wb_out(dict(r), cur_ym, "Butun maktab" if r["group_id"] == 0 else titles.get(r["group_id"], "Sinf")) for r in rows]
         for x in items:
             x["can_edit"] = True
         status = []
@@ -8785,14 +8798,12 @@ async def api_weekbooks_get(request: web.Request):
     g = next((x for x in groups if x["id"] == g_id), None)
     if not g:
         raise ApiError("Bu sinf sizga biriktirilmagan.", 403)
-    items = await _wb_plan(g_id, cur_ws)
+    items = await _wb_plan(g_id, cur_ym)
     for x in items:
         x["scope_title"] = "Butun maktab" if x["scope"] == "school" else g["title"]
         x["can_edit"] = (not g["ro"]) and (x["scope"] == "class" or director)
     await _wb_stats(g_id, items)
-    t_ = now_local().date()
-    ym0 = f"{t_.year}-{t_.month:02d}"
-    plan = [await wb_month(g_id, ym0), await wb_month(g_id, _ym_next(ym0))]
+    plan = [await wb_month(g_id, cur_ym), await wb_month(g_id, _ym_next(cur_ym))]
     return web.json_response({**base, "mode": "class", "group_id": g_id, "group_title": g["title"],
                               "groups": [{"id": x["id"], "title": x["title"], "ro": x["ro"]} for x in groups],
                               "items": items, "can_edit": not g["ro"], "can_school": False, "plan": plan})
@@ -8846,45 +8857,45 @@ async def api_weekbooks_post(request: web.Request):
     except (TypeError, ValueError):
         n = 0
     if not 1 <= n <= WB_MAX_WEEKS:
-        raise ApiError(f"Necha hafta o‘qilishini 1 dan {WB_MAX_WEEKS} gacha tanlang.")
-    wk = str(body.get("week") or "")
-    if wk not in {w["week"] for w in _wb_weeks()}:
-        raise ApiError("Haftani tanlang.")
+        raise ApiError(f"Taxminan necha hafta o‘qilishini 1 dan {WB_MAX_WEEKS} gacha tanlang.")
+    ym = str(body.get("month") or "")
+    if not ym and body.get("week"):                          # eski ilova: hafta yuborsa — o'sha oy
+        ym = str(body["week"])[:7]
+    if body.get("id") and not ym:
+        ym = _wb_ym(dict(r))
+    if ym not in {m["ym"] for m in _wb_months()} and not (body.get("id") and ym == _wb_ym(dict(r))):
+        raise ApiError("Oyni tanlang.")
+    wk = f"{ym}-01"
     note = str(body.get("note") or "").strip()[:300]
     kb_price = 0
     if body.get("to_kb") and not body.get("id"):              # 🛒 «Kitob sotib olish»ga ham (avtomatik)
         kb_price = _eh_amount(body.get("kb_price"))
         if kb_price <= 0:
             raise ApiError("«Kitob sotib olish» uchun kitob narxini yozing.")
-    new = {"week": wk, "weeks": n}
     for gid in gids:
-        for o in await db.fetch("SELECT id, title, week, weeks FROM week_books WHERE group_id=?", gid):
-            if o["id"] != body.get("id") and _wb_overlap(new, o):
-                where = "butun maktab rejasida" if gid == 0 else f"{(await db.get_group_any(gid) or {'title': 'sinf'})['title']} rejasida"
-                raise ApiError(f"Bu haftalarda {where} «{o['title']}» ({_wb_label(datetime.strptime(o['week'], '%Y-%m-%d').date(), o['weeks'])}) bor. "
-                               "Boshqa haftani tanlang yoki o‘sha kitobni o‘zgartiring.", 409)
+        await _wb_check_month(gid, ym, title, body.get("id"))
     now_s = now_local().strftime("%Y-%m-%d %H:%M")
     if body.get("id"):
-        await db.execute("UPDATE week_books SET title=?, author=?, pages=?, week=?, weeks=?, note=? WHERE id=?",
-                         title, author, pages or None, wk, n, note, r["id"])
+        await db.execute("UPDATE week_books SET title=?, author=?, pages=?, week=?, weeks=?, note=?, month=? WHERE id=?",
+                         title, author, pages or None, wk, n, note, ym, r["id"])
         await audit(request, "weekbook_edit", "weekbook", r["id"], title, r["group_id"] or None, {"before": dict(r)})
         return web.json_response({"ok": True, "id": r["id"]})
     ids = []
     for gid in gids:
-        ids.append((await db.insert_returning("INSERT INTO week_books(group_id, title, author, pages, week, weeks, note, created_by, created_at) "
-                                              "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", gid, title, author, pages or None, wk, n, note, uid, now_s))["id"])
+        ids.append((await db.insert_returning("INSERT INTO week_books(group_id, title, author, pages, week, weeks, note, created_by, created_at, month) "
+                                              "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", gid, title, author, pages or None, wk, n, note, uid, now_s, ym))["id"])
         await audit(request, "weekbook_add", "weekbook", ids[-1], title, gid or None)
-    kb = await _wb_to_kb(request, gids, title, author, wk, kb_price) if kb_price else None
+    kb = await _wb_to_kb(request, gids, title, author, ym, kb_price) if kb_price else None
     return web.json_response({"ok": True, "ids": ids, "title": title, "author": author, "kb": kb})
 
 
-async def _wb_to_kb(request, gids, title, author, week, price) -> dict:
-    """Haftalik kitob → «Kitob sotib olish»: boshlanadigan haftaning oyi uchun, har sinfga (butun maktab — barcha sinflarga).
+async def _wb_to_kb(request, gids, title, author, month, price) -> dict:
+    """Haftalik kitob → «Kitob sotib olish»: o'sha oy uchun, har sinfga (butun maktab — barcha sinflarga).
     O'sha oyda shu kitob bor yoki oylik chegara to'lgan sinf o'tkazib yuboriladi."""
     uid = request["user"].id
     own = {g["id"] for g in await teacher_groups(request.app["bot"], uid)}
     targets = sorted(own) if 0 in gids else [g for g in gids if g in own]
-    month = week[:7]
+    month = month[:7]
     now_s = now_local().strftime("%Y-%m-%d %H:%M")
     added, skipped = [], []
     for gid in targets:
@@ -9330,6 +9341,7 @@ async def suspicious(gid: int) -> list:
         absent.setdefault(r["child_id"], set()).add(r["day"])
     changes = {r["child_id"]: r["n"] for r in await db.fetch(
         f"SELECT child_id, COUNT(*) AS n FROM report_changes WHERE child_id IN ({mk}) AND day >= ? GROUP BY child_id", *[k["id"] for k in kids], d0)}
+    acks = {r["child_id"]: r for r in await db.fetch(f"SELECT * FROM susp_acks WHERE child_id IN ({mk})", *[k["id"] for k in kids])}
     avgs = sorted(sum(x["pages"] for x in v) / len(v) for v in reps.values() if v)
     med = avgs[len(avgs) // 2] if avgs else 0
     mid = (t - timedelta(days=6)).isoformat()
@@ -9338,29 +9350,66 @@ async def suspicious(gid: int) -> list:
         R = sorted(reps.get(k["id"], []), key=lambda x: x["day"])
         why = []
         if len(R) >= 8 and all(x["full"] for x in R):
-            why.append(f"14 kunda {len(R)} kun yuborilgan — hammasi 100%")
+            why.append(("full", f"14 kunda {len(R)} kun yuborilgan — hammasi 100%"))
         pg = [x["pages"] for x in R if x["pages"]]
         if len(pg) >= 5:
             top = max(set(pg), key=pg.count)
             if pg.count(top) >= 5 and pg.count(top) >= len(pg) * 0.8:
-                why.append(f"Har kuni bir xil bet: {top} bet ({pg.count(top)} kun)")
+                why.append(("same", f"Har kuni bir xil bet: {top} bet ({pg.count(top)} kun)"))
         if R:
             a = sum(x["pages"] for x in R) / len(R)
             if a >= 40 and med and a >= 2.5 * med:
-                why.append(f"Kuniga o‘rtacha {round(a)} bet — sinfda odatda {round(med)} bet")
+                why.append(("pages", f"Kuniga o‘rtacha {round(a)} bet — sinfda odatda {round(med)} bet"))
         ab = sorted(x["day"] for x in R if x["full"] and x["day"] in absent.get(k["id"], set()))
         if ab:
-            why.append("Maktabga kelmagan kuni 100%: " + ", ".join(f"{int(d[8:])}-{UZ_MONTHS_GEN[int(d[5:7])]}" for d in ab[:3]))
+            why.append(("absent", "Maktabga kelmagan kuni 100%: " + ", ".join(f"{int(d[8:])}-{UZ_MONTHS_GEN[int(d[5:7])]}" for d in ab[:3])))
         old_, new_ = [x["pct"] for x in R if x["day"] < mid], [x["pct"] for x in R if x["day"] >= mid]
         if len(old_) >= 3 and len(new_) >= 3:
             a1, a2 = sum(old_) / len(old_), sum(new_) / len(new_)
             if a2 - a1 >= 40:
-                why.append(f"Natija birdan oshdi: {round(a1)}% → {round(a2)}%")
+                why.append(("jump", f"Natija birdan oshdi: {round(a1)}% → {round(a2)}%"))
         if changes.get(k["id"], 0) >= 3:
-            why.append(f"Yuborilgandan keyin {changes[k['id']]} marta o‘zgartirilgan")
+            why.append(("edits", f"Yuborilgandan keyin {changes[k['id']]} marta o‘zgartirilgan"))
         if why:
-            out.append({"child_id": k["id"], "name": k["name"], "reasons": why})
+            kinds = sorted({w[0] for w in why})
+            a_ = acks.get(k["id"])
+            ok = None
+            if a_ and set(kinds) <= set(json.loads(a_["kinds"] or "[]")) and (a_["at"] or "") >= (t - timedelta(days=SUSP_ACK_DAYS)).isoformat():
+                ok = {"note": a_["note"] or "", "by": a_["by_name"] or "", "at": a_["at"] or ""}
+            out.append({"child_id": k["id"], "name": k["name"], "reasons": [w[1] for w in why], "kinds": kinds, "ack": ok})
+    out.sort(key=lambda x: (x["ack"] is not None, x["name"]))
     return out
+
+
+SUSP_ACK_DAYS = 14          # «E'tibor berdim» shuncha kun amal qiladi; yangi turdagi shubha chiqsa — bola yana ochiq ro'yxatga tushadi
+
+
+async def api_susp_ack(request: web.Request):
+    """🔍 E'tibor bering: koordinator «✅ E'tibor berdim» — nima qilinganini yozadi. {"child_id", "note"} | {"child_id", "undo": true}"""
+    body = await request.json()
+    cid = _int(body.get("child_id"), "o‘quvchi")
+    ch = await db.fetchrow("SELECT id, name, group_id FROM children WHERE id=?", cid)
+    if not ch or not ch["group_id"]:
+        raise ApiError("O‘quvchi topilmadi.", 404)
+    gid = await _teacher_group(request, ch["group_id"])
+    uid = request["user"].id
+    if body.get("undo"):
+        await db.execute("DELETE FROM susp_acks WHERE child_id=?", cid)
+        await audit(request, "susp_unack", "child", cid, ch["name"], gid)
+        return web.json_response({"ok": True})
+    note = str(body.get("note") or "").strip()[:300]
+    if not note:
+        raise ApiError("Nima qilinganini qisqacha yozing (masalan: ota-onasi bilan gaplashdim).")
+    x = next((x for x in await suspicious(gid) if x["child_id"] == cid), None)
+    if not x:
+        raise ApiError("Bu o‘quvchi hozir «E’tibor bering» ro‘yxatida emas.")
+    cn = await db.fetchrow("SELECT name FROM coordinators WHERE user_id=? AND group_id=?", uid, gid)
+    who = NAMES.get(uid) or (cn["name"] if cn and cn["name"] else None) or ("Bosh koordinator" if is_director(uid) else "Koordinator")
+    await db.execute("INSERT INTO susp_acks(child_id, kinds, note, by_user, by_name, at) VALUES(?, ?, ?, ?, ?, ?) "
+                     "ON CONFLICT(child_id) DO UPDATE SET kinds=excluded.kinds, note=excluded.note, by_user=excluded.by_user, "
+                     "by_name=excluded.by_name, at=excluded.at", cid, json.dumps(x["kinds"]), note, uid, who, now_local().strftime("%Y-%m-%d %H:%M"))
+    await audit(request, "susp_ack", "child", cid, ch["name"], gid, {"note": note, "kinds": x["kinds"]})
+    return web.json_response({"ok": True})
 
 
 # ---------------------------- 🏆 Kitobxonlik musobaqasi (startni faqat bosh koordinator beradi) ----------------------------
@@ -13379,7 +13428,7 @@ AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "report_edit": "Kunlik
                "kb_book_add": "Sotiladigan kitob qo‘shildi", "kb_book_edit": "Sotiladigan kitob o‘zgardi", "kb_book_delete": "Sotiladigan kitob o‘chirildi", "kb_edit": "Kitob olganlar / to‘lovlar o‘zgardi",
                "ehson_in_edit": "Ehson tushumi o‘zgardi", "ehson_out_add": "Ehson yozildi", "ehson_out_edit": "Ehson o‘zgardi", "ehson_out_delete": "Ehson o‘chirildi",
                "weekbook_add": "Haftalik kitob qo‘shildi", "weekbook_edit": "Haftalik kitob o‘zgardi", "weekbook_delete": "Haftalik kitob o‘chirildi",
-               "hikmat_edit": "Kun hikmati o‘zgardi", "books_distinct": "Kitoblar «har xil» deb belgilandi", "books_rename": "Kitob nomi tahrirlandi", "books_distinct_undo": "«Har xil kitoblar» belgisi olib tashlandi", "attn_ack": "E’tibor berildi deb belgilandi", "attn_unack": "E’tibor belgisi olib tashlandi", "restore": "Tiklandi"}
+               "hikmat_edit": "Kun hikmati o‘zgardi", "books_distinct": "Kitoblar «har xil» deb belgilandi", "books_rename": "Kitob nomi tahrirlandi", "books_distinct_undo": "«Har xil kitoblar» belgisi olib tashlandi", "susp_ack": "«E’tibor bering» — e’tibor berildi", "susp_unack": "«E’tibor bering» belgisi olib tashlandi", "attn_ack": "E’tibor berildi deb belgilandi", "attn_unack": "E’tibor belgisi olib tashlandi", "restore": "Tiklandi"}
 AUDIT_RESTORABLE = {"child_delete", "report_edit", "grade_edit", "recbook_delete", "recbook_edit", "recbook_clear", "hikmat_edit", "weekbook_delete", "weekbook_edit", "ehson_in_edit", "ehson_out_delete", "ehson_out_edit", "kb_book_delete", "kb_book_edit", "kb_edit"}
 
 
@@ -13533,9 +13582,8 @@ async def api_audit_restore(request: web.Request):
         await _put_rows("ehson_out", [b])
     elif a in ("weekbook_delete", "weekbook_edit"):
         b = d["before"]
-        for o in await db.fetch("SELECT id, title, week, weeks FROM week_books WHERE group_id=? AND id != ?", b["group_id"], b["id"]):
-            if _wb_overlap(b, o):
-                raise ApiError(f"Bu haftalarda endi «{o['title']}» turibdi — avval uni o‘zgartiring.", 409)
+        if b["group_id"]:
+            await _wb_check_month(b["group_id"], _wb_ym(b), b["title"], b["id"])
         await db.execute("DELETE FROM week_books WHERE id=?", b["id"])
         await _put_rows("week_books", [b])
     elif a == "hikmat_edit":
@@ -15736,6 +15784,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/errors", api_errors)
     app.router.add_post("/api/pending", api_pending)
     app.router.add_post("/api/attention/ack", api_attention_ack)
+    app.router.add_post("/api/suspicious/ack", api_susp_ack)
     app.router.add_post("/api/holidays", api_holidays_set)
     app.router.add_get("/api/viewers", api_viewers_get)
     app.router.add_post("/api/viewers", api_viewers_set)
