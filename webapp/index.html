@@ -864,6 +864,17 @@ label{min-width:0}
 /* ⚠️ maydon xatosi */
 .ferr{outline:2px solid var(--pom);outline-offset:3px;border-radius:12px;animation:fshake .35s}
 @keyframes fshake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+button.busy,[role=button].busy{opacity:.6;cursor:progress;pointer-events:none}
+/* 👆 Bosish maydoni: ko'rinish o'zgarmaydi — ko'rinmas kengaytma barmoq uchun maydonni ~40px gacha oshiradi */
+:is(.linkbtn, .ulink, .back, .swb, .rolebtn, .mpk, .rjst, .chip, .grm, button[data-rst], button[data-unl], button[data-srt], button[data-auf], button[data-kind], .name[data-rcard], button[aria-label="Oldingi hikmat"], button[aria-label="Keyingi hikmat"]){position:relative}
+:is(.linkbtn, .ulink, .back, .swb, .rolebtn, .mpk, .rjst, .chip, .grm, button[data-srt], button[data-auf], button[data-kind], .name[data-rcard], button[aria-label="Oldingi hikmat"], button[aria-label="Keyingi hikmat"])::after{content:"";position:absolute;inset:-8px -4px}
+button[data-rst]::after{content:"";position:absolute;inset:-9px 0}
+button[data-unl]{padding:6px 8px}button[data-unl]::after{content:"";position:absolute;inset:-6px}
+.rjst::after{inset:-6px}
+details > summary{padding-block:6px}
+button[data-tg]{min-height:36px}
+:is(a[href^="tg:"], .he){position:relative}:is(a[href^="tg:"], .he)::after{content:"";position:absolute;inset:-10px -4px}
+details > summary.tnote, details > summary.note{padding-block:8px}
 </style>
 </head>
 <body>
@@ -1066,7 +1077,26 @@ function keepView(){
   if (document.getElementById("view")) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 const NO_HOLD = /^\/api\/(report\/export|export|qr|pending)$/;
-async function api(path, opts = {}) {
+
+/* 🛡 Ikki marta bosishdan himoya: tugma saqlash so'rovini yuborgan bo'lsa — javob kelguncha qayta bosilmaydi (sekin internetda yozuv takrorlanmaydi).
+   Sanagich («+1», «−1») so'rovlari mustasno — ularni ketma-ket bosish mumkin. 250 ms dan uzoq cho'zilsa tugma xiralashadi. */
+let LASTBTN = null, LASTT = 0;
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("button, [role=button]"); if (!b) return;
+  if (b.dataset.busy === "1") { e.stopImmediatePropagation(); e.preventDefault(); return; }
+  LASTBTN = b; LASTT = performance.now();
+}, true);
+function busyFor(pr){
+  const b = LASTBTN; if (!b || performance.now() - LASTT > 1500 || b.dataset.busy === "1" || !b.isConnected) return pr;
+  b.dataset.busy = "1"; b.setAttribute("aria-busy", "true"); const t = setTimeout(() => b.classList.add("busy"), 250);
+  const done = () => { clearTimeout(t); delete b.dataset.busy; b.removeAttribute("aria-busy"); b.classList.remove("busy"); };
+  pr.then(done, done); return pr;
+}
+function api(path, opts = {}){
+  const pr = apiCore(path, opts);
+  return opts.method && opts.method !== "GET" && !NO_HOLD.test(path.split("?")[0]) ? busyFor(pr) : pr;
+}
+async function apiCore(path, opts = {}) {
   if (opts.method && opts.method !== "GET" && !NO_HOLD.test(path.split("?")[0])) holdView();
   if (DEMO) return demoApi(path, opts);
   const isGet = !opts.method || opts.method === "GET";
@@ -6542,6 +6572,7 @@ async function renderAudit(){
   draw();
 }
 async function render(){
+  const rid = S._rid = (S._rid || 0) + 1, tab0 = S.tab;      // tez almashtirilsa — eskirgan chizish yangisining ustiga yozmasin
   if (S.tab !== "mybk" && S._pchild !== undefined) { S.childId = S._pchild; delete S._pchild; }   // «Mening kitoblarim»dan chiqildi
   renderNav();
   S.picker = null; closeSheet();
@@ -6602,7 +6633,8 @@ async function render(){
     else if (S.tab === "topics") await renderTopics();
     else if (S.tab === "audit") await renderAudit();
     else renderKids();
-  } catch(e) { $("#view").innerHTML = `<div class="empty"><b>Yuklab bo‘lmadi</b>${esc(e.message)}</div>`; }
+  } catch(e) { if (rid !== S._rid || S.tab !== tab0) return; $("#view").innerHTML = `<div class="empty"><b>Yuklab bo‘lmadi</b>${esc(e.message)}</div>`; }
+  if (rid !== S._rid) return;
   drawBrand();
   window.scrollTo(0,0);
   drawSecBar(); onScroll();
