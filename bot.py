@@ -1779,6 +1779,7 @@ async def scheduler_loop(bot: Bot):
         try:
             await coord_tick(bot, now_local())
             await ct_live_tick(bot, now_local())
+            await ct_board_tick(bot, now_local())
         except Exception:
             logging.exception("Topshiriq/majlis eslatmasi xatosi")
         try:
@@ -14209,6 +14210,164 @@ async def ct_live_tick(bot, now: datetime):
             _ct_live_keys[t["id"]] = key.split("|")[0] + "|done"
 
 
+# ---------------------------- 📌 Topshiriqlar — guruhda «dars jadvali» kabi jonli ro'yxat ----------------------------
+# Koordinatorlar guruhida BITTA mahkamlangan xabar: eng yaqin topshiriq vaqt chizig'i bilan, ostida hamma joriy topshiriqlar
+# (✅ hammasi bajardi · ▶️ eng yaqini · ▫️ navbatda · ⏰ muddati o'tdi). Holat o'zgarganda o'sha xabar tahrirlanadi;
+# yangi topshiriq qo'shilsa — ro'yxat qaytadan pastga yuboriladi va mahkamlanadi (eskisi o'chiriladi).
+CT_BOARD_ON = False          # matn tasdiqlanishi kutilmoqda
+CT_BOARD_DAYS = 2            # muddati o'tganlar ro'yxatda shuncha kun turadi
+CT_BOARD_MAX = 10
+
+
+def _short(name: str) -> str:
+    """«Tursunov Azizbek» -> «Tursunov A.»"""
+    p_ = (name or "").split()
+    return f"{p_[0]} {p_[1][0]}." if len(p_) >= 2 and p_[1] else (name or "")
+
+
+def ct_board_text(tasks: list, now: datetime) -> "tuple[str, str]":
+    """(matn, holat kaliti). tasks: [{id, title, due_at, created_at, users: [{name, done}]}]."""
+    n = now.replace(tzinfo=None)
+    head = f"📌 <b>Koordinatorlar topshiriqlari — hozir</b> ({_uz_day(n.date())}, {WEEKDAYS_GEN[n.weekday()]})"
+    rows = []
+    for t in tasks:
+        try:
+            due = datetime.strptime(t["due_at"], CT_FMT)
+        except (TypeError, ValueError):
+            continue
+        tot = len(t["users"]); dn = sum(1 for u in t["users"] if u["done"])
+        st = "done" if tot and dn == tot else ("over" if due <= n else "open")
+        rows.append({**t, "due": due, "tot": tot, "dn": dn, "st": st})
+    rows.sort(key=lambda r: (r["due"], r["id"]))               # dars jadvalidagidek — vaqt tartibida
+    if len(rows) > CT_BOARD_MAX:                               # ko'p bo'lsa — eng eski yakunlanganlar tushib qoladi
+        drop = [r for r in rows if r["st"] == "done"][:len(rows) - CT_BOARD_MAX]
+        rows = [r for r in rows if r not in drop][-CT_BOARD_MAX:]
+    if not rows:
+        return f"{head}\n\n✅ Hozircha ochiq topshiriq yo‘q.", "empty"
+    cur = next((r for r in rows if r["st"] == "open"), None)
+    lines = [head, ""]
+    key = []
+    if cur:
+        try:
+            a = datetime.strptime(cur.get("created_at") or "", CT_FMT)
+        except (TypeError, ValueError):
+            a = cur["due"] - timedelta(days=1)
+        total = max(1, int((cur["due"] - a).total_seconds() // 60)); left = int((cur["due"] - n).total_seconds() // 60)
+        pct = max(0, min(100, 100 * (total - left) / total))
+        wait = [_short(u["name"]) for u in cur["users"] if not u["done"]]
+        lines += [f"⏳ <b>{esc(cur['title'])}</b>",
+                  f"   Muddat: {_ct_when(cur['due_at'])}",
+                  f"   {ct_bar(pct)} {round(pct)}% · {_ct_left_text(left)}",
+                  f"   ✅ {cur['dn']}/{cur['tot']} bajardi" + (f" · kutilmoqda: {esc(', '.join(wait[:3]))}{f' +{len(wait) - 3}' if len(wait) > 3 else ''}" if wait else "")]
+        nxt = next((r for r in rows if r["st"] == "open" and r is not cur), None)
+        if nxt:
+            lines += ["", f"Keyingisi: {esc(nxt['title'])} — {_ct_when(nxt['due_at'])}"]
+        key.append(_ct_live_key(cur, cur["users"], n))
+    else:
+        lines.append("Ochiq topshiriq qolmadi.")
+    lines.append("")
+    for i, r in enumerate(rows, 1):
+        mark = {"done": "✅", "over": "⏰"}.get(r["st"], "▶️" if r is cur else "▫️")
+        tail = "hammasi bajardi" if r["st"] == "done" else ("muddati o‘tdi" if r["st"] == "over" else _ct_when(r["due_at"]).replace(", soat ", " "))
+        lines.append(f"{mark} {i}. {esc(r['title'])} — {tail} · {r['dn']}/{r['tot']}")
+        key.append(f"{r['id']}:{r['st']}:{r['dn']}/{r['tot']}")
+    lines += ["", "<i>Ilova → Ish → Topshiriqlar</i>"]
+    return "\n".join(lines), "|".join(key)
+
+
+async def ct_board_data(now=None) -> list:
+    n = (now or now_local()).replace(tzinfo=None)
+    lo = (n - timedelta(days=CT_BOARD_DAYS)).strftime(CT_FMT)
+    tasks = await db.fetch("SELECT id, title, due_at, created_at FROM coord_tasks WHERE due_at >= ? ORDER BY due_at", lo)
+    if not tasks:
+        return []
+    people = {p_["id"]: p_["name"] for p_ in await coord_people()}
+    out = []
+    for t in tasks:
+        us = await db.fetch("SELECT user_id, status FROM coord_task_users WHERE task_id=?", t["id"])
+        if not us:
+            continue
+        out.append({**dict(t), "users": sorted(({"name": people.get(u["user_id"]) or NAMES.get(u["user_id"]) or "Koordinator", "done": u["status"] == "done"} for u in us),
+                                                 key=lambda u: u["name"])})
+    return out
+
+
+async def _board_state() -> dict:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='ct_board'")
+    try:
+        return json.loads(r["value"]) if r else {}
+    except ValueError:
+        return {}
+
+
+async def _board_save(st: dict):
+    await db.execute("INSERT INTO settings(key, value) VALUES('ct_board', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(st))
+
+
+async def ct_board_bump():
+    """Yangi topshiriq qo'shildi — keyingi daqiqada ro'yxat qaytadan pastga yuboriladi."""
+    st = await _board_state()
+    st["resend"] = True
+    await _board_save(st)
+
+
+async def ct_board_tick(bot, now: datetime):
+    """Har daqiqa: guruhdagi mahkamlangan ro'yxatni holatga moslash (o'zgarmagan bo'lsa — tegilmaydi)."""
+    if not CT_BOARD_ON or not COORD_MSG_ON or not bot:
+        return
+    gid = await coord_group_id()
+    if not gid:
+        return
+    st = await _board_state()
+    text, key = ct_board_text(await ct_board_data(now), now)
+    mid = st.get("msg_id")
+    if key == "empty" and not mid:
+        return
+    if mid and st.get("key") == key and not st.get("resend"):
+        return
+    body = signed(text)
+    if mid and not st.get("resend"):
+        try:
+            await bot.edit_message_text(body, chat_id=gid, message_id=mid)
+            st["key"] = key
+            if key == "empty":                         # hammasi yopildi — mahkamlashdan olinadi
+                try:
+                    await bot.unpin_chat_message(gid, message_id=mid)
+                except Exception:
+                    pass
+                st["msg_id"] = None
+            await _board_save(st)
+            return
+        except TelegramBadRequest as e:
+            if "not modified" in str(e):
+                st["key"] = key; await _board_save(st); return
+            logging.info("Topshiriqlar ro'yxatini tahrirlab bo'lmadi: %s — yangisi yuboriladi", e)
+        except TelegramRetryAfter as e:
+            logging.info("Topshiriqlar ro'yxati: Telegram kuting dedi (%s s)", e.retry_after)
+            return
+    if key == "empty":
+        st.update({"msg_id": None, "key": key, "resend": False}); await _board_save(st); return
+    try:
+        m = await bot.send_message(gid, body, disable_notification=True)
+    except Exception as e:
+        logging.info("Topshiriqlar ro'yxatini yuborib bo'lmadi: %s", e)
+        return
+    try:
+        await bot.pin_chat_message(gid, m.message_id, disable_notification=True)
+    except Exception as e:
+        logging.info("Topshiriqlar ro'yxatini mahkamlab bo'lmadi: %s", e)
+    if mid:                                            # eski ro'yxat — o'chiriladi (huquq bo'lmasa — mahkamlashdan olinadi)
+        try:
+            await bot.delete_message(gid, mid)
+        except Exception:
+            try:
+                await bot.unpin_chat_message(gid, message_id=mid)
+            except Exception:
+                pass
+    st.update({"msg_id": m.message_id, "key": key, "resend": False})
+    await _board_save(st)
+
+
 def ct_rep_label(v) -> str:
     if not v:
         return ""
@@ -14263,6 +14422,7 @@ async def ct_spawn(bot, now: datetime) -> int:
                                                            "barcha koordinatorlar" if t["scope"] == "all" else f"{len(users)} koordinator", [], now_local()), th)
         if isinstance(mid, int):
             await db.execute("UPDATE coord_tasks SET live_msg=? WHERE id=?", mid, tid)
+        await ct_board_bump()
         made += 1
     return made
 
@@ -14498,6 +14658,7 @@ async def api_ctasks_save(request: web.Request):
     grp = await _coord_group_send_id(bot, ct_live_text({"title": title, "note": note, "due_at": due, "created_at": now_s, "scope": scope, "repeat": rp}, whom, [], now_local()), th) if body.get("to_group", True) else None
     if isinstance(grp, int):
         await db.execute("UPDATE coord_tasks SET live_msg=? WHERE id=?", grp, tid)
+    await ct_board_bump()
     return web.json_response({"ok": True, "id": tid, "users": len(users), "sent": sent, "group": bool(grp), "msg_on": COORD_MSG_ON})
 
 
@@ -14691,11 +14852,50 @@ async def cb_meeting(call: CallbackQuery):
     await call.answer("✅ Qayd etildi" if ans == "yes" else "Qayd etildi. Sababini ilovada yozib qo‘ying.")
 
 
+CT_GROUP_BEFORE_ON = False   # muddatga 1 soat qolganda guruhda bajarmaganlarni belgilash — matn tasdiqlanishi kutilmoqda
+CT_GROUP_BEFORE_MIN = 60     # necha daqiqa qolganda
+
+
+def ct_group_before_text(t: dict, late: list, total: int) -> str:
+    """late: [(user_id, ism)]. Ota-onalar guruhidagi kabi — bajarmaganlar ismi havola bilan belgilanadi (ularga bildirishnoma boradi)."""
+    left = CT_GROUP_BEFORE_MIN
+    head = f"{left // 60} soat qoldi" if left % 60 == 0 else f"{left} daqiqa qoldi"
+    return (f"⏰ <b>{head} — topshiriq</b>\n\n📌 {esc(t['title'])}\n⏰ Muddat: {_ct_when(t['due_at'])}\n✅ Bajardi: {total - len(late)}/{total}\n\n"
+            f"Hali bajarmaganlar: {', '.join(_mention(u, nm) for u, nm in late)}\n\nBajargan bo‘lsangiz, ilovada yoki bot xabaridagi «✅ Bajardim» tugmasini bosing.")
+
+
+async def ct_group_before_tick(bot, now: datetime):
+    """Har daqiqa: muddatga CT_GROUP_BEFORE_MIN qolgan topshiriq — koordinatorlar guruhida (topshiriq mavzusida) bir marta, bajarmaganlar belgilanadi."""
+    if not CT_GROUP_BEFORE_ON or not COORD_MSG_ON or not await coord_group_id():
+        return
+    n = now.replace(tzinfo=None)
+    lo, hi = n.strftime(CT_FMT), (n + timedelta(minutes=CT_GROUP_BEFORE_MIN)).strftime(CT_FMT)
+    tasks = await db.fetch("SELECT * FROM coord_tasks WHERE due_at > ? AND due_at <= ?", lo, hi)
+    if not tasks:
+        return
+    people = {p_["id"]: p_["name"] for p_ in await coord_people()}
+    for t in tasks:
+        if t["id"] in await db.jobs_done_set("ct_gbefore", t["due_at"]):
+            continue
+        await db.mark_job("ct_gbefore", t["id"], t["due_at"])
+        try:                                           # muddatga 1 soatdan kam qolib yaratilgan — e'lonning o'zi yetarli
+            if datetime.strptime(t["created_at"] or "", CT_FMT) > datetime.strptime(t["due_at"], CT_FMT) - timedelta(minutes=CT_GROUP_BEFORE_MIN + 10):
+                continue
+        except ValueError:
+            pass
+        us = await db.fetch("SELECT user_id, status FROM coord_task_users WHERE task_id=?", t["id"])
+        late = sorted(((u["user_id"], people.get(u["user_id"]) or NAMES.get(u["user_id"]) or "Koordinator") for u in us if u["status"] != "done"), key=lambda x: x[1])
+        if not late:
+            continue
+        await _coord_group_send(bot, ct_group_before_text(dict(t), late, len(us)), await ct_topic(bot, dict(t)))
+
+
 async def coord_tick(bot, now: datetime):
     """Har daqiqa: takrorlanadigan topshiriqlarning keyingisi; muddatga va majlisga 30 daqiqa qolganda eslatma."""
     await ct_spawn(bot, now)
     if not COORD_MSG_ON:
         return
+    await ct_group_before_tick(bot, now)
     n = now.replace(tzinfo=None)
     lo, hi = n.strftime(CT_FMT), (n + timedelta(minutes=30)).strftime(CT_FMT)
     for r in await db.fetch("SELECT t.id, t.title, t.due_at, u.user_id FROM coord_tasks t JOIN coord_task_users u ON u.task_id = t.id "

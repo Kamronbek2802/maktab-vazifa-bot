@@ -1589,3 +1589,21 @@ Avtomatik tekshiruv — Telegram to‘liq ekran rejimi («✕ Yopish» paneli) v
 3. **Oila — maydon xatosi:** «Yangi xarajat»da soha tanlanmasa — «soha» bloki qizil chiziq bilan belgilanadi, ekranga olib kelinadi, telefon titraydi (`fieldErr`).
 4. **Tor ekran (320px):** maktabda bo‘lim kartochkalari, davr tanlash («Boshqa»), sana maydonlari; oilada bo‘limlar qatori («🍲 Oshxona»), «🧮 Hisoblagich» — ekrandan chiqib, butun sahifa yonga chayqalardi. Endi hammasi sig‘adi: kartochkalar `minmax(0,1fr)`, tugmalar kerak bo‘lsa 2 qatorga o‘tadi, bo‘limlar qatori o‘z joyida suriladi, maydonlar `min-width:0`, sahifa `overflow-x:clip` bilan himoyalangan.
 Tuzatishdan keyin xuddi shu tekshiruv: **topilma yo‘q**. Tekshiruv skripti: `audit_ui.py` (test papkasida).
+
+## 📌 Topshiriqlar guruhda — dars jadvali uslubida (2026-11-05)
+- Koordinatorlar guruhida **bitta mahkamlangan xabar** — «📍 5-A sinf — hozir» dars xabari kabi: tepada eng yaqin topshiriq (⏳ nomi, muddati, vaqt chizig‘i `▰▰▰▱▱`, qolgan vaqt, «✅ 3/7 bajardi · kutilmoqda: …»), «Keyingisi: …», ostida hamma joriy topshiriqlar vaqt tartibida: ✅ hammasi bajardi · ⏰ muddati o‘tdi · ▶️ joriy · ▫️ navbatda.
+- Holat o‘zgarganda o‘sha xabar tahrirlanadi (yangi xabar yuborilmaydi, telefon jiringlamaydi). Yangi topshiriq qo‘shilsa — ro‘yxat pastga qayta yuboriladi, mahkamlanadi, eskisi o‘chiriladi. Hammasi yopilib, muddatlari 2 kundan o‘tsa — «✅ Hozircha ochiq topshiriq yo‘q» va mahkamlashdan olinadi.
+- Kodda: `ct_board_text`, `ct_board_tick` (har daqiqa), `settings.ct_board`. Bayroq `CT_BOARD_ON = False` — matn tasdiqlangach yoqiladi. (Har topshiriq e’lonini alohida tahrirlash — `CT_LIVE_ON` — endi kerak emas, o‘chiq qoladi.)
+- Botga guruhda «Xabarlarni mahkamlash» (Pin) huquqi kerak; bo‘lmasa ro‘yxat baribir yuboriladi va tahrirlanadi, faqat mahkamlanmaydi.
+
+## 🔍 Ikkinchi tekshiruv: oynalar, tungi mavzu, bosish maydoni, ikki marta bosish (2026-11-05)
+1. **Maktab ilovasidagi oynalar:** har sahifadagi har turdagi tugma bosilib, 50 ta oyna ochildi — Telegram paneli ostida qolish, yopilgan tugma, ichida toshish — **topilmadi**.
+2. **Oila — tungi mavzu va kontrast:** qattiq yozilgan och fonlar (ikonka kvadratlari, holat yorliqlari, yashil kataklar) tungi rejimda yorqin dog‘ bo‘lib qolardi — mavzuga mos o‘zgaruvchilarga o‘tkazildi. Yorug‘ mavzuda ikkinchi darajali kulrang matn kontrasti 2.7 edi → 4.5+ (WCAG); yorliqlar, «Ehtiyoj», yulduzlar, yashil kataklardagi oq yozuv — kuchaytirildi. Natija: ikkala mavzuda 17 sahifada past kontrast **yo‘q**.
+3. **Bosish maydoni:** ko‘rinish o‘zgarmagan holda ko‘rinmas kengaytma (`::after`) bilan ~40 px. Kichik elementlar: maktab 494 → 154, oila 78 → 12 (qolganlari — zich yulduzlar va kalendar kunlari, bo‘yiga kattalashtirilgan).
+4. **Ikki marta bosish:** oila ilovasida sekin internetda «Saqlash/Qo‘shish» ikki marta bosilsa yozuv ikki marta tushardi (xarajat ham). Endi ikkala ilovada umumiy himoya: tugma so‘rov yuborgan bo‘lsa, javob kelguncha qayta bosilmaydi (250 ms dan cho‘zilsa xiralashadi). Sanagichlar (+1/−1) mustasno.
+5. **Qo‘shimcha topilgan xato:** bo‘limlar tez almashtirilsa, oldingi sahifaning kechikkan yuklanishi yangisining ustiga «Yuklab bo‘lmadi» deb yozardi — ikkala ilovada tuzatildi (`render` navbat raqami).
+
+## ⏰ Muddatga 1 soat qolganda — bajarmaganlar guruhda belgilanadi (2026-11-05)
+- Ota-onalar guruhidagi kabi: topshiriq muddatiga **1 soat** qolganda koordinatorlar guruhiga (topshiriq mavzusiga) bir marta xabar: nomi, muddati, «✅ Bajardi: 4/7» va **«Hali bajarmaganlar: …» — ismlar havola bilan** (Telegram ularga bildirishnoma yuboradi).
+- Hamma bajargan bo‘lsa — yuborilmaydi. Topshiriq muddatga 1 soatdan kam qolib yaratilgan bo‘lsa — yuborilmaydi (e’lonning o‘zi yetarli). Shaxsiy «30 daqiqa qoldi» eslatmasi avvalgidek qoladi.
+- Kodda: `CT_GROUP_BEFORE_ON = False` (matn tasdiqlangach yoqiladi), `CT_GROUP_BEFORE_MIN = 60` — necha daqiqa oldin (masalan, 120 qilinsa — 2 soat).
