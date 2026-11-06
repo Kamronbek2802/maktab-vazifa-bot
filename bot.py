@@ -490,6 +490,7 @@ CREATE TABLE IF NOT EXISTS link_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 CREATE TABLE IF NOT EXISTS users (user_id INTEGER PRIMARY KEY, name TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id INTEGER NOT NULL, status TEXT NOT NULL, note TEXT, marked_by INTEGER, updated_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id INTEGER NOT NULL, day TEXT NOT NULL, message_id INTEGER, PRIMARY KEY (group_id, day));
+CREATE TABLE IF NOT EXISTS att_ext (child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS group_topics (group_id INTEGER NOT NULL, kind TEXT NOT NULL, thread_id INTEGER NOT NULL, PRIMARY KEY (group_id, kind));
 CREATE TABLE IF NOT EXISTS topics_seen (group_id INTEGER NOT NULL, thread_id INTEGER NOT NULL, name TEXT, PRIMARY KEY (group_id, thread_id));
 CREATE TABLE IF NOT EXISTS holidays (day TEXT PRIMARY KEY, title TEXT);
@@ -596,6 +597,7 @@ CREATE TABLE IF NOT EXISTS link_requests (id SERIAL PRIMARY KEY, group_id BIGINT
 CREATE TABLE IF NOT EXISTS users (user_id BIGINT PRIMARY KEY, name TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id BIGINT NOT NULL, status TEXT NOT NULL, note TEXT, marked_by BIGINT, updated_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id BIGINT NOT NULL, day TEXT NOT NULL, message_id BIGINT, PRIMARY KEY (group_id, day));
+CREATE TABLE IF NOT EXISTS att_ext (child_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS group_topics (group_id BIGINT NOT NULL, kind TEXT NOT NULL, thread_id BIGINT NOT NULL, PRIMARY KEY (group_id, kind));
 CREATE TABLE IF NOT EXISTS topics_seen (group_id BIGINT NOT NULL, thread_id BIGINT NOT NULL, name TEXT, PRIMARY KEY (group_id, thread_id));
 CREATE TABLE IF NOT EXISTS holidays (day TEXT PRIMARY KEY, title TEXT);
@@ -910,7 +912,7 @@ class DB:
             "LEFT JOIN groups g ON g.chat_id = c.group_id WHERE c.id=?", child_id)
 
     async def delete_child_full(self, child_id: int):
-        for t in ("reports", "weekly_grades", "books", "book_log", "child_parents", "attendance"):
+        for t in ("reports", "weekly_grades", "books", "book_log", "child_parents", "attendance", "att_ext"):
             await self.execute(f"DELETE FROM {t} WHERE child_id=?", child_id)
         await self.execute("DELETE FROM link_requests WHERE child_id=?", child_id)
         await self.execute("DELETE FROM children WHERE id=?", child_id)
@@ -13830,7 +13832,9 @@ async def api_attendance_get(request: web.Request):
     gid = await _teacher_group(request, request.query.get("group_id"))
     day = _admin_day(request.query.get("day") or today())
     rows = {r["child_id"]: r for r in await db.fetch("SELECT * FROM attendance WHERE group_id=? AND day=?", gid, day)}
+    sick = {r["child_id"] for r in await db.fetch("SELECT child_id FROM att_ext WHERE day=? AND kind='kasal'", day)}
     kids = [{"id": c["id"], "name": c["name"], "status": (rows.get(c["id"]) or {}).get("status"),
+             "sick": (rows.get(c["id"]) or {}).get("status") == "excused" and c["id"] in sick,
              "note": (rows.get(c["id"]) or {}).get("note") or ""} for c in await db.group_children(gid)]
     sent = bool(await db.fetchrow("SELECT 1 AS x FROM attendance_msgs WHERE group_id=? AND day=?", gid, day))
     d = datetime.strptime(day, "%Y-%m-%d").date()
@@ -13850,6 +13854,81 @@ async def api_attendance_get(request: web.Request):
                               "last_school_day": _last_school_day(day),
                               "month": {"label": f"{MONTHS[d.month]} {d.year}", "days": marked_days, "absent": summary},
                               "min_day": (now_local().date() - timedelta(days=ADMIN_EDIT_DAYS)).isoformat()})
+
+
+# ---- Davomat → «Tashqi hisobot»: boshqa tizimga (masalan, «Yuksalish Boshqaruv») kiritish uchun tayyor ko'rinish.
+# Faqat o'qiydi: sinf davomatini o'zgartirmaydi. Sabab toifasi (kasal/uzrli/uzrsiz) alohida jadvalda saqlanadi.
+EXT_KINDS = {"kasal": "Kasal", "uzrli": "Uzrli", "uzrsiz": "Uzrsiz"}
+_SICK_WORDS = ("kasal", "bemor", "shamol", "isitma", "harorat", "gripp", "shifoxona", "kasalxona", "tish", "ich ", "qorni", "boshi og", "kasallik",
+               "касал", "бемор", "болнис", "temperatura", "tumov", "yo‘tal", "yo'tal", "operatsiya", "davolan")
+
+
+def ext_kind(status: str, note: str) -> str:
+    if status == "unexcused":
+        return "uzrsiz"
+    n = (note or "").lower()
+    return "kasal" if any(w in n for w in _SICK_WORDS) else "uzrli"
+
+
+async def api_att_ext(request: web.Request):
+    if not is_director(request["user"].id):   # faqat bosh koordinator (Direktor/ko'ruvchi ham emas)
+        raise ApiError("Bu bo‘lim faqat bosh koordinator uchun.", 403)
+    if request.method == "POST":
+        body = await request.json()
+        if "order" in body:
+            ids = [_int(x, "sinf") for x in body.get("order") or []]
+            await db.execute("INSERT INTO settings(key, value) VALUES('att_ext_order', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(ids))
+            return web.json_response({"ok": True})
+        k = body.get("kind") or {}
+        if k.get("kind") not in EXT_KINDS:
+            raise ApiError("Sababni tanlang.")
+        await db.execute("INSERT INTO att_ext(child_id, day, kind) VALUES(?, ?, ?) ON CONFLICT(child_id, day) DO UPDATE SET kind=excluded.kind",
+                         _int(k.get("child_id"), "o‘quvchi"), str(k.get("day") or today())[:10], k["kind"])
+        return web.json_response({"ok": True})
+    day = str(request.query.get("day") or today())[:10]
+    groups = await db.all_groups()
+    try:
+        order = json.loads(((await db.fetchrow("SELECT value FROM settings WHERE key='att_ext_order'")) or {}).get("value") or "[]")
+    except (TypeError, ValueError):
+        order = []
+    pos = {gid: i for i, gid in enumerate(order)}
+    groups.sort(key=lambda g: (pos.get(g["chat_id"], 10 ** 6), _natural(g["title"] or "")))
+    coords = {}
+    for r in await db.fetch("SELECT group_id, name FROM coordinators"):
+        coords.setdefault(r["group_id"], r["name"])
+    kids = {}
+    for c in await db.fetch("SELECT id, name, group_id FROM children"):
+        kids.setdefault(c["group_id"], []).append(c)
+    att = {}
+    for r in await db.fetch("SELECT child_id, group_id, status, note FROM attendance WHERE day=?", day):
+        att.setdefault(r["group_id"], {})[r["child_id"]] = r
+    over = {r["child_id"]: r["kind"] for r in await db.fetch("SELECT child_id, kind FROM att_ext WHERE day=?", day)}
+    out, tot = [], {"total": 0, "present": 0, "absent": 0, "marked": 0}
+    for g in groups:
+        K = kids.get(g["chat_id"], [])
+        A = att.get(g["chat_id"], {})
+        absent = []
+        for c in sorted(K, key=lambda c: c["name"] or ""):
+            r = A.get(c["id"])
+            if r and r["status"] != "present":
+                absent.append({"child_id": c["id"], "name": c["name"], "status": r["status"], "note": r["note"] or "",
+                               "kind": over.get(c["id"]) or ext_kind(r["status"], r["note"]), "auto": c["id"] not in over})
+        marked = bool(A)
+        item = {"id": g["chat_id"], "title": g["title"], "coord": coords.get(g["chat_id"], ""), "total": len(K), "marked": marked,
+                "present": len(K) - len(absent) if marked else None, "absent": absent}
+        out.append(item)
+        tot["total"] += len(K)
+        if marked:
+            tot["marked"] += 1
+            tot["present"] += item["present"]
+            tot["absent"] += len(absent)
+    off = att_off(day)
+    return web.json_response({"day": day, "today": today(), "off": off or None, "classes": out, "total": tot, "kinds": EXT_KINDS,
+                              "min_day": (now_local().date() - timedelta(days=60)).isoformat()})
+
+
+def _natural(s: str):
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", s)]
 
 
 def _last_school_day(day: str) -> str:
@@ -13878,17 +13957,27 @@ async def api_attendance_save(request: web.Request):
         if cid not in kids:
             raise ApiError("O‘quvchi bu sinfda topilmadi.", 404)
         st = it.get("status")
+        sick = st == "sick"          # «Kasal» — bazada «sababli» sifatida hisoblanadi (statistika o'zgarmaydi), Tashqi hisobotda «Kasal»
+        if sick:
+            st = "excused"
         if st not in ATT_STATUS:
-            raise ApiError(f"{kids[cid]['name']}: kelmagan bo‘lsa — «sababli» yoki «sababsiz»ni tanlang.")
+            raise ApiError(f"{kids[cid]['name']}: kelmagan bo‘lsa — «Kasal», «Sababli» yoki «Sababsiz»ni tanlang.")
         note = " ".join(str(it.get("note") or "").split())[:200] if st != "present" else ""
-        clean.append((cid, st, note))
+        clean.append((cid, st, note, sick))
     stamp = now_local().isoformat(timespec="seconds")
     uid = request["user"].id
-    for cid, st, note in clean:
+    for cid, st, note, sick in clean:
         await db.execute(
             "INSERT INTO attendance(child_id, day, group_id, status, note, marked_by, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(child_id, day) DO UPDATE SET group_id=excluded.group_id, status=excluded.status, note=excluded.note, "
             "marked_by=excluded.marked_by, updated_at=excluded.updated_at", cid, day, gid, st, note or None, uid, stamp)
+        if sick:
+            await db.execute("INSERT INTO att_ext(child_id, day, kind) VALUES(?, ?, 'kasal') "
+                             "ON CONFLICT(child_id, day) DO UPDATE SET kind=excluded.kind", cid, day)
+        elif st == "present":
+            await db.execute("DELETE FROM att_ext WHERE child_id=? AND day=?", cid, day)
+        else:
+            await db.execute("DELETE FROM att_ext WHERE child_id=? AND day=? AND kind='kasal'", cid, day)
     sent = False
     if body.get("send", True):
         try:
@@ -13896,7 +13985,7 @@ async def api_attendance_save(request: web.Request):
         except Exception:
             logging.exception("Davomatni %s guruhga yuborib bo'lmadi", gid)
             raise ApiError("Saqlandi, lekin guruhga yuborib bo‘lmadi. Bot guruhda admin ekanini tekshiring.", 502)
-    absent = sum(1 for _, st, _ in clean if st != "present")
+    absent = sum(1 for _, st, _, _ in clean if st != "present")
     return web.json_response({"ok": True, "sent": sent, "present": len(clean) - absent, "absent": absent})
 
 
@@ -17438,6 +17527,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/reading/stats", api_reading_stats)
     app.router.add_get("/api/reading/child", api_reading_child)
     app.router.add_post("/api/attendance", api_attendance_save)
+    app.router.add_get("/api/attendance/ext", api_att_ext)
+    app.router.add_post("/api/attendance/ext", api_att_ext)
     app.router.add_get("/api/roster", api_roster_for_parent)
     app.router.add_post("/api/link", api_link_request)
     app.router.add_delete("/api/link/{req_id}", api_link_cancel)
