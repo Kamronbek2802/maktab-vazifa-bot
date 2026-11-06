@@ -180,6 +180,27 @@ nav.seven button{font-size:10px;letter-spacing:-.01em}
 nav.seven button svg{width:21px;height:21px}
 nav.eight button{font-size:9.4px;letter-spacing:-.02em;padding:8px 0 10px}nav.eight button svg{width:20px;height:20px}
 .attsum{display:flex;gap:8px;margin:0 0 12px}
+.xcls{background:var(--card,#fff);border-radius:14px;padding:12px;margin:0 0 10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.xcls.xdone{opacity:.55}
+.xh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.xh b{font-size:15px}
+.xchk{font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.xchk input{width:18px;height:18px}
+.xord{display:flex;gap:4px;align-items:center}
+.xpos{width:52px;padding:4px 6px;border-radius:8px;border:1px solid rgba(0,0,0,.15);font:inherit;text-align:center}
+.xnums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 6px}
+.xnums>div{background:var(--bg,#f5f5f5);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;position:relative}
+.xnums small{font-size:11px;opacity:.7}
+.xnums b{font-size:18px}
+.xnums .minibtn{position:absolute;right:6px;top:8px;padding:2px 6px}
+.xwarn{font-size:12px!important;color:var(--pom,#c0392b)}
+.xab{border-top:1px solid rgba(0,0,0,.07);padding:8px 0 4px}
+.xabn{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:14px}
+.seg.xk{margin-top:6px}
+.seg.xk button{font-size:12.5px}
+.xnote{font-size:12px;opacity:.7;margin-top:4px}
+.banner.warnb2{background:#FFF4E0;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:0 0 10px;display:flex;gap:8px}
+.banner.okb2{background:#E6F4EA;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:0 0 10px}
 .attsum div{flex:1;background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-m);padding:9px 10px}
 .attsum b{display:block;font-family:var(--display);font-weight:500;font-size:20px}
 .attsum span{font-size:12px;color:var(--ink-3)}
@@ -3458,7 +3479,12 @@ async function renderRoster(){
 }
 
 /* ---------------- Davomat (faqat koordinator) ---------------- */
+/* Davomat → «Tashqi hisobot» (faqat bosh koordinator): boshqa tizimga kiritish uchun tayyor ko'rinish. Sinf davomatiga tegmaydi. */
+const attExtOk = () => !!S.me.director && !(multiRole() && S.role !== "dir");   // faqat bosh koordinator
+const attModeBar = () => attExtOk() ? `<div class="seg attmode" role="group" aria-label="Davomat ko‘rinishi" style="margin:0 0 10px"><button data-amode="cls" aria-pressed="${S.attMode !== "ext"}">Sinf bo‘yicha</button><button data-amode="ext" aria-pressed="${S.attMode === "ext"}">🏛 Tashqi hisobot</button></div>` : "";
+function bindAttMode(){ document.querySelectorAll("[data-amode]").forEach(b => b.onclick = () => { S.attMode = b.dataset.amode; haptic(); renderAtt(); }); }
 async function renderAtt(){
+  if (attExtOk() && S.attMode === "ext") return renderAttExt();
   const v = $("#view"), cta = $("#cta");
   const groups = myGroups();
   if (!S.groupId || !groups.some(g => g.id === S.groupId)) S.groupId = groups[0].id;
@@ -3467,31 +3493,32 @@ async function renderAtt(){
   try { d = await api(`/api/attendance?group_id=${S.groupId}&day=${S.attDay}`); }
   catch(e){ v.innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; cta.classList.add("hidden"); return; }
   if (d.off) {   // shanba, yakshanba yoki dam olish kuni — davomat olinmaydi
-    v.innerHTML = `<div class="top">${groupChips(groups)}
+    v.innerHTML = `${attModeBar()}<div class="top">${groupChips(groups)}
         <div class="attbar"><input type="date" id="aday" value="${d.day}" min="${d.min_day}" max="${d.today}" aria-label="Sana"></div></div>
       <div class="empty"><b>🌿 ${esc(d.off)}</b>Bu kuni davomat olinmaydi. Davomat dushanbadan jumagacha belgilanadi.
         ${d.last_school_day !== d.day && d.last_school_day >= d.min_day ? `<button class="btn2 ghost" id="aLast" style="margin-top:12px">Oxirgi o‘quv kuni: ${esc(fmtDay(d.last_school_day))}</button>` : ""}</div>`;
-    bindGroupChips(renderAtt);
+    bindGroupChips(renderAtt); bindAttMode();
     $("#aday").onchange = e => { if (e.target.value) { S.attDay = e.target.value; renderAtt(); } };
     const al = $("#aLast"); if (al) al.onclick = () => { S.attDay = d.last_school_day; haptic(); renderAtt(); };
     cta.classList.add("hidden");
     return;
   }
   // belgilanmagan kun: hamma "keldi" deb boshlanadi — faqat kelmaganlarning belgisini olib tashlaysiz
-  const A = d.children.map(k => ({ id:k.id, name:k.name, status:k.status || "present", note:k.note || "" }));
+  const A = d.children.map(k => ({ id:k.id, name:k.name, status:k.status === "excused" && k.sick ? "sick" : (k.status || "present"), note:k.note || "" }));
   const g = groups.find(x => x.id === S.groupId);
   const draw = () => {
-    const absent = A.filter(x => x.status !== "present"), exc = absent.filter(x => x.status === "excused").length;
+    const absent = A.filter(x => x.status !== "present"), exc = absent.filter(x => x.status === "excused" || x.status === "sick").length;
     const unx = absent.filter(x => x.status === "unexcused").length;
-    v.innerHTML = `<div class="top">${groupChips(groups)}
+    v.innerHTML = `${attModeBar()}<div class="top">${groupChips(groups)}
         <div class="attbar"><input type="date" id="aday" value="${d.day}" min="${d.min_day}" max="${d.today}" aria-label="Sana"><button class="minibtn" id="aall">Hammasi keldi</button></div></div>
       <div class="attsum"><div class="ok"><b>${A.length - absent.length}</b><span>keldi</span></div><div class="no"><b>${absent.length}</b><span>kelmadi</span></div>
         <div><b>${exc}<small style="font-size:13px;color:var(--ink-3)"> / ${unx}</small></b><span>sababli / sababsiz</span></div></div>
       <p class="note" style="margin:-4px 0 10px">${d.marked ? (d.sent ? "Bu kun belgilangan va guruhga yuborilgan. O‘zgartirsangiz, guruhdagi xabar ham yangilanadi." : "Bu kun belgilangan.") : "Bu kun hali belgilanmagan. Kelmagan bolalarning belgisini olib tashlang."}</p>
       <div class="rows">${A.map(x => `<div class="arow ${x.err ? "bad" : ""}" data-a="${x.id}">
           <button class="ahead" data-tg="${x.id}" aria-pressed="${x.status === "present"}"><span class="achk ${x.status === "present" ? "on" : "off"}"></span>
-            <span class="nm">${esc(x.name)}</span><span class="st">${x.status === "present" ? "keldi" : x.status === "excused" ? "sababli" : x.status === "unexcused" ? "sababsiz" : ""}</span></button>
+            <span class="nm">${esc(x.name)}</span><span class="st">${x.status === "present" ? "keldi" : x.status === "sick" ? "kasal" : x.status === "excused" ? "sababli" : x.status === "unexcused" ? "sababsiz" : ""}</span></button>
           ${x.status !== "present" ? `<div class="awhy"><div class="seg" role="group" aria-label="Sababi">
+              <button class="exc" data-why="${x.id}:sick" aria-pressed="${x.status === "sick"}">Kasal</button>
               <button class="exc" data-why="${x.id}:excused" aria-pressed="${x.status === "excused"}">Sababli</button>
               <button class="unx" data-why="${x.id}:unexcused" aria-pressed="${x.status === "unexcused"}">Sababsiz</button></div>
             <input data-note="${x.id}" value="${esc(x.note)}" maxlength="200" placeholder="Izoh (masalan: kasal, oilaviy sabab)"></div>` : ""}</div>`).join("")
@@ -3499,7 +3526,7 @@ async function renderAtt(){
       ${d.month.absent.length ? `<h2>${esc(d.month.label)}: kelmaganlar <small class="h2s">${d.month.days} kun belgilangan</small></h2>
         <div class="rows">${d.month.absent.map(m => `<div class="row"><span class="name" style="flex:1">${esc(m.name)}</span>
           <span class="meta">${m.excused ? `sababli ${m.excused}` : ""}${m.excused && m.unexcused ? " · " : ""}${m.unexcused ? `<b style="color:var(--pom)">sababsiz ${m.unexcused}</b>` : ""}</span></div>`).join("")}</div>` : ""}`;
-    bindGroupChips(renderAtt);
+    bindGroupChips(renderAtt); bindAttMode();
     $("#aday").onchange = e => { if (e.target.value) { S.attDay = e.target.value; renderAtt(); } };
     $("#aall").onclick = () => { A.forEach(x => { x.status = "present"; x.note = ""; }); haptic(); draw(); };
     v.querySelectorAll("[data-tg]").forEach(b => b.onclick = () => {
@@ -3517,13 +3544,59 @@ async function renderAtt(){
   cta.textContent = d.sent ? "Saqlash va guruhdagi xabarni yangilash" : "Saqlash va guruhga yuborish";
   cta.onclick = async () => {
     const bad = A.filter(x => x.status === "absent");
-    if (bad.length) { bad.forEach(x => x.err = true); draw(); toast(`${bad.length} ta bola uchun «sababli» yoki «sababsiz»ni tanlang`);
+    if (bad.length) { bad.forEach(x => x.err = true); draw(); toast(`${bad.length} ta bola uchun «Kasal», «Sababli» yoki «Sababsiz»ni tanlang`);
       v.querySelector(`[data-a="${bad[0].id}"]`).scrollIntoView({ block:"center", behavior:"smooth" }); return; }
     cta.disabled = true;
     try { const r = await api("/api/attendance", { method:"POST", body:{ group_id:S.groupId, day:d.day, items:A.map(x => ({ child_id:x.id, status:x.status, note:x.note })), send:true } });
       haptic("medium"); toast(`Guruhga yuborildi: keldi ${r.present}, kelmadi ${r.absent}`); renderAtt(); }
     catch(e){ toast(e.message); cta.disabled = false; }
   };
+}
+
+async function renderAttExt(){
+  const v = $("#view"), cta = $("#cta"); cta.classList.add("hidden");
+  S.attDay = S.attDay || S.me.today;
+  let d;
+  try { d = await api(`/api/attendance/ext?day=${S.attDay}`); }
+  catch(e){ v.innerHTML = `${attModeBar()}<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; bindAttMode(); return; }
+  const KEY = "attext_done_" + d.day; let done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e){}
+  const saveDone = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch(e){} };
+  const KC = { kasal:"🤒", uzrli:"📄", uzrsiz:"❌" };
+  const draw = () => {
+    const T = d.total, unm = d.classes.filter(c => !c.marked && c.total), nd = d.classes.filter(c => done[c.id]).length;
+    v.innerHTML = `${attModeBar()}
+      <div class="attbar" style="margin:0 0 10px"><input type="date" id="xday" value="${d.day}" min="${d.min_day}" max="${d.today}" aria-label="Sana"><button class="minibtn" id="xord">${S.attOrd ? "✓ Tartib tayyor" : "↕ Tartib"}</button></div>
+      ${d.off ? `<div class="empty"><b>🌿 ${esc(d.off)}</b>Bu kuni davomat olinmaydi.</div>` : `
+      <div class="attsum"><div><b>${T.total}</b><span>jami</span></div><div class="ok"><b>${T.present}</b><span>keldi</span></div><div class="no"><b>${T.absent}</b><span>kelmadi</span></div></div>
+      ${S.attOrd ? `<div class="banner okb2" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span>↕ Tartibni o‘zgartiring: ↑↓ yoki raqamni yozing — sinf o‘sha o‘ringa o‘tadi. Tugagach «✓ Tartib tayyor».</span><button class="minibtn" id="xabc">🔤 Alifbo</button></div>` : ""}
+      <p class="note" style="margin:-4px 0 10px">Sinflar boshqa tizimdagi tartibda (↕ bilan moslang). Raqam va ismni 📋 bilan nusxa oling, kiritib bo‘lgan sinfni ✓ bilan belgilang — <b>${nd}/${d.classes.length}</b> tayyor. Sabab toifasi izohdan avtomatik aniqlanadi, kerak bo‘lsa bosib o‘zgartiring.</p>
+      ${unm.length ? `<div class="banner warnb2">⚠️ <span><b>${unm.length} ta sinf hali belgilamagan:</b> ${unm.map(c => esc(c.title) + (c.coord ? ` (${esc(c.coord)})` : "")).join(", ")}</span></div>` : `<div class="banner okb2">✅ Barcha sinflar davomatni belgilagan</div>`}
+      ${d.classes.map((c, i) => `<section class="xcls ${done[c.id] ? "xdone" : ""}">
+        <div class="xh"><b>${i + 1}. ${esc(c.title)}</b>${S.attOrd ? `<span class="xord"><input type="number" inputmode="numeric" class="xpos" data-pos="${i}" min="1" max="${d.classes.length}" value="${i + 1}" aria-label="O‘rni"><button class="minibtn" data-up="${i}" ${i ? "" : "disabled"} aria-label="Yuqoriga">↑</button><button class="minibtn" data-dn="${i}" ${i < d.classes.length - 1 ? "" : "disabled"} aria-label="Pastga">↓</button></span>`
+          : `<label class="xchk"><input type="checkbox" data-done="${c.id}" ${done[c.id] ? "checked" : ""}> kiritildi</label>`}</div>
+        <div class="xnums"><div><small>Jami</small><b>${c.total}</b></div><div><small>Keldi</small>${c.marked ? `<b>${c.present}</b><button class="minibtn" data-cp="${c.present}" aria-label="Nusxa">📋</button>` : `<b class="xwarn">belgilanmagan</b>`}</div><div><small>Kelmadi</small><b>${c.marked ? c.absent.length : "—"}</b></div></div>
+        ${c.absent.map(a => `<div class="xab"><div class="xabn"><span>${esc(a.name)}</span><button class="minibtn" data-cp="${esc(a.name)}" aria-label="Ismni nusxa olish">📋</button></div>
+          <div class="seg xk" role="group" aria-label="Sababi">${Object.entries(d.kinds).map(([k, l]) => `<button data-kind="${a.child_id}:${k}" aria-pressed="${a.kind === k}">${KC[k]} ${l}</button>`).join("")}</div>
+          ${a.note ? `<div class="xnote">${esc(a.note)}</div>` : ""}</div>`).join("")}</section>`).join("")}`}`;
+    bindAttMode();
+    $("#xday").onchange = e => { if (e.target.value) { S.attDay = e.target.value; renderAttExt(); } };
+    $("#xord").onclick = async () => { if (S.attOrd) { try { await api("/api/attendance/ext", { method:"POST", body:{ order:d.classes.map(c => c.id) } }); toast("Tartib saqlandi"); } catch(e){ toast(e.message); } }
+      S.attOrd = !S.attOrd; draw(); };
+    v.querySelectorAll("[data-up],[data-dn]").forEach(b => b.onclick = () => { const i = +(b.dataset.up ?? b.dataset.dn), j = b.dataset.up != null ? i - 1 : i + 1;
+      [d.classes[i], d.classes[j]] = [d.classes[j], d.classes[i]]; haptic(); draw(); });
+    v.querySelectorAll("[data-pos]").forEach(inp => inp.onchange = () => { const i = +inp.dataset.pos, j = Math.max(0, Math.min(d.classes.length - 1, (parseInt(inp.value, 10) || i + 1) - 1));
+      if (i !== j) { const [c] = d.classes.splice(i, 1); d.classes.splice(j, 0, c); haptic(); } draw(); });
+    const abc = $("#xabc"); if (abc) abc.onclick = () => { const nat = t => t.split(/(\d+)/).map(x => /^\d+$/.test(x) ? x.padStart(4, "0") : x.toLowerCase()).join("");
+      d.classes.sort((a, b) => nat(a.title) < nat(b.title) ? -1 : 1); haptic(); draw(); };
+    v.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { copyTxt(b.dataset.cp); haptic(); });
+    v.querySelectorAll("[data-done]").forEach(c => c.onchange = () => { done[c.dataset.done] = c.checked; if (!c.checked) delete done[c.dataset.done]; saveDone(); draw(); });
+    v.querySelectorAll("[data-kind]").forEach(b => b.onclick = async () => { const [cid, k] = b.dataset.kind.split(":");
+      try { await api("/api/attendance/ext", { method:"POST", body:{ kind:{ child_id:+cid, day:d.day, kind:k } } }); }
+      catch(e){ return toast(e.message); }
+      d.classes.forEach(c => c.absent.forEach(a => { if (a.child_id === +cid) { a.kind = k; a.auto = false; } })); haptic(); draw(); });
+  };
+  draw();
 }
 
 /* ---------------- Koordinator: bot xabarlari qaysi mavzuga ---------------- */
@@ -8078,12 +8151,26 @@ function demoApi(path, opts){
     { id:900, name:"Tursunov Azizbek", role:"Guruh admini" }, { id:902, name:"Rahimov Botir", role:"Guruh admini" },
     { id:1, name:"Joxongirov Shoxinur", role:"Ota-ona: Joxongirov Shohinur" }, { id:3, name:"Aliyeva Malika", role:"Ota-ona: Aliyeva Nodira" }] });
   if (p === "/api/coordinators") { const b = opts.body; if (b.user_id) D.coord[String(b.group_id)] = { id:b.user_id, name:b.name }; else delete D.coord[String(b.group_id)]; return wait({ ok:true }); }
+  if (p.startsWith("/api/attendance/ext")) {
+    if ((opts.method||"GET") === "POST") { D.xk = D.xk || {}; if (opts.body.kind) D.xk[opts.body.kind.child_id] = opts.body.kind.kind; if (opts.body.order) D.xo = opts.body.order; return wait({ ok:true }); }
+    const day = q.get("day") || D.today, wd = new Date(day + "T12:00").getDay();
+    const T = ["1 Ali Qushchi","1 Abduxoliq G‘ijduvoniy","1 Imom Moturidiy","2 Al-Xorazmiy","2 Ibn Sino","3 Beruniy","3 Farobiy","4 Navoiy","4 Bobur","5 Boborahim Mashrab","5 Jaloliddin Rumiy","5 Burhoniddin Marg‘inoniy"];
+    const N = ["Aliyev Sardor","Ergasheva Laylo","Karimova Zebo","Rahimov Bekzod","Sobirov Jasur","Umarov Jasur","Nazarova Dilnoza","Yusupov Temur"];
+    const R0 = [["Shamollagan, isitmasi bor","excused"],["Oilaviy sabab — to‘yga ketgan","excused"],["","unexcused"],["Kasal (tish og‘rig‘i)","excused"]];
+    let cls = T.map((t, i) => { const tot = 16 + (i * 5) % 9, ab = i === 6 ? null : (i * 7) % 3 === 0 ? [] : [0, 1].slice(0, 1 + i % 2).map(k => { const r = R0[(i + k) % 4], cid = 900 + i * 10 + k;
+      return { child_id:cid, name:N[(i + k * 3) % 8], status:r[1], note:r[0], kind:(D.xk || {})[cid] || (r[1] === "unexcused" ? "uzrsiz" : /kasal|isitma|shamol|tish/i.test(r[0]) ? "kasal" : "uzrli"), auto:!(D.xk || {})[cid] }; });
+      return { id:100 + i, title:t, coord:["Aziza K.","Javohir T.","Malika Y."][i % 3], total:tot, marked:ab !== null, present:ab ? tot - ab.length : null, absent:ab || [] }; });
+    if (D.xo) cls.sort((a, b) => D.xo.indexOf(a.id) - D.xo.indexOf(b.id));
+    const mk = cls.filter(c => c.marked);
+    return wait({ day, today:D.today, off: wd === 6 ? "Shanba — dam olish kuni" : wd === 0 ? "Yakshanba — dam olish kuni" : null, min_day:"2026-09-15", classes:cls,
+      kinds:{ kasal:"Kasal", uzrli:"Uzrli", uzrsiz:"Uzrsiz" }, total:{ total:cls.reduce((x, c) => x + c.total, 0), present:mk.reduce((x, c) => x + c.present, 0), absent:mk.reduce((x, c) => x + c.absent.length, 0), marked:mk.length } });
+  }
   if (p.startsWith("/api/attendance") && (opts.method||"GET") === "GET") {
     D.att = D.att || {}; const day = q.get("day") || D.today; const rec = D.att[day] || {};
     const names = ["Aliyev Sardor","Ergasheva Laylo","Joxongirov Shohinur","Karimova Zebo","Nazarova Zebo","Rahimov Bekzod","Sobirov Jasur","Umarov Jasur"];
     const wd = new Date(day + "T12:00").getDay(), last = (() => { const x = new Date(day + "T12:00"); while ([0,6].includes(x.getDay())) x.setDate(x.getDate()-1); return x.toISOString().slice(0,10); })();
     return wait({ day, today:D.today, min_day:"2026-09-15", marked:!!D.att[day], sent:!!D.att[day], off: wd === 6 ? "Shanba — dam olish kuni" : wd === 0 ? "Yakshanba — dam olish kuni" : null, last_school_day:last,
-      children:names.map((n,i) => ({ id:400+i, name:n, status:(rec[400+i]||{}).status || null, note:(rec[400+i]||{}).note || "" })),
+      children:names.map((n,i) => ({ id:400+i, name:n, status:((rec[400+i]||{}).status === "sick" ? "excused" : (rec[400+i]||{}).status) || null, sick:(rec[400+i]||{}).status === "sick", note:(rec[400+i]||{}).note || "" })),
       month:{ label:"Oktabr 2026", days:19, absent:[{name:"Karimova Zebo",excused:3,unexcused:1},{name:"Umarov Jasur",excused:0,unexcused:2},{name:"Aliyev Sardor",excused:1,unexcused:0}] } });
   }
   if (p === "/api/attendance") { D.att = D.att || {}; const r = {}; opts.body.items.forEach(x => r[x.child_id] = x); D.att[opts.body.day] = r;
