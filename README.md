@@ -1607,3 +1607,59 @@ Tuzatishdan keyin xuddi shu tekshiruv: **topilma yo‘q**. Tekshiruv skripti: `a
 - Ota-onalar guruhidagi kabi: topshiriq muddatiga **1 soat** qolganda koordinatorlar guruhiga (topshiriq mavzusiga) bir marta xabar: nomi, muddati, «✅ Bajardi: 4/7» va **«Hali bajarmaganlar: …» — ismlar havola bilan** (Telegram ularga bildirishnoma yuboradi).
 - Hamma bajargan bo‘lsa — yuborilmaydi. Topshiriq muddatga 1 soatdan kam qolib yaratilgan bo‘lsa — yuborilmaydi (e’lonning o‘zi yetarli). Shaxsiy «30 daqiqa qoldi» eslatmasi avvalgidek qoladi.
 - Kodda: `CT_GROUP_BEFORE_ON = False` (matn tasdiqlangach yoqiladi), `CT_GROUP_BEFORE_MIN = 60` — necha daqiqa oldin (masalan, 120 qilinsa — 2 soat).
+
+## 2026-11-05 — 🧭 Topshiriqlar qaysi mavzuga borishi
+
+**Topshiriqlar** sahifasida (bosh koordinator) yangi bo‘lim: **«🧭 Mavzular: qaysi topshiriq qayerga»**. Har bir tur uchun alohida tanlanadi:
+
+| Tur | Boshlang‘ich qoida |
+|---|---|
+| 📌 Bir martalik topshiriqlar | Har biriga alohida mavzu |
+| 🔁 Har kuni / Ish kunlari / Har hafta / Har 2 haftada / Har oy / Har N kunda | Takrorlanganda bitta mavzu |
+| 🗓 Majlislar | Doimiy «🗓 Majlislar» mavzusi |
+| 📋 Mahkamlangan topshiriqlar ro‘yxati | Umumiy qism |
+
+Tanlovlar: *Har biriga alohida mavzu*, *Takrorlanganda bitta mavzu*, *Umumiy qism (mavzusiz)*, *Shu tur uchun doimiy mavzu*, guruhdagi mavjud mavzulardan biri yoki **🔗 havola orqali** istalgan mavzu (Telegram’da mavzu nomini bosib turib «Havolani nusxalash»).
+
+- Yangi topshiriq formasida **«Qaysi mavzuga»** — bitta topshiriq uchun qoidadan boshqacha joy tanlash mumkin.
+- 1 soat oldingi eslatma va topshiriq xabarlari ham shu qoidaga bo‘ysunadi.
+- **Tuzatildi:** takrorlanuvchi topshiriq har safar (masalan, har kuni) yangi mavzu ochib yuborardi — endi hamma nusxasi bitta mavzuda.
+- Guruhda mavzular yoqilmagan bo‘lsa, hammasi umumiy qismga boradi (sahifada ogohlantirish chiqadi).
+- Bazaga `coord_tasks.route` ustuni o‘zi qo‘shiladi.
+
+O‘zgargan fayllar: `bot.py`, `webapp/index.html`.
+
+## 2026-11-06 — 🏁 Musobaqa guruhlarga e’lon qilinadi
+
+- **Boshlanish e’loni:** start kuni ertalab har bir sinf guruhiga — nomi, muddati, maqsad (sinf me’yori), sovrin va «🏁 Musobaqani kuzatish» tugmasi (ilovaning Musobaqa sahifasini ochadi).
+- **Oraliq holat:** muddatning **1/3** va **2/3** qismi o‘tganda — sinf o‘rni, maqsadga necha foiz, maqsadga yetganlar, 1-o‘rindagi sinf, sinfning eng faol 3 o‘quvchisi.
+- **Eslatma:** muddatning **90%** o‘tganda — o‘rin, oldingi o‘ringa necha foiz yetmayotgani, maqsadga yetmaganlar soni.
+- **Yakun:** g‘oliblar (🥇🥈🥉), sinf natijasi, eng faollar — sinf guruhlarida **mahkamlanadi**.
+- **Koordinatorlar guruhi:** «🏁 Musobaqa» mavzusida mahkamlangan, o‘zi yangilanadigan sinflar reytingi + yakuniy xabar.
+- Xabarlar faqat 08:00–21:00 da. Qisqa musobaqada: 1/3 va 2/3 — kamida 3 kunlikda, 90% — kamida 2 kunlikda. Muddatidan kechikib qolgan bosqich yuborilmaydi; erta yakunlansa — darhol g‘oliblar.
+- **Qaysi mavzuga:** Lavozim → Musobaqa → «🧵 Sinf guruhlarida qaysi mavzuga» — har sinf uchun tanlash yoki bir tugma bilan hamma guruhda «🏁 Musobaqa» mavzusini ochish. Sinf koordinatori Sinf → Mavzular’da yoki guruhda `/musobaqa` buyrug‘i bilan ham tanlaydi.
+- Musobaqa sahifasida (bosh koordinator) «📣 Guruhlarga xabarlar»: yoqish/o‘chirish va bosqichlar rejasi (qachon, yuborildimi). Yangi musobaqa formasida «Sinf guruhlariga e’lon qilinsin» katagi.
+- Koordinatorlar guruhi yo‘nalishlarida yangi tur: «🏁 Musobaqa».
+- Xabar matnlari tasdiqlangach yoqiladi (`CONTEST_MSG_ON`).
+- Bazaga `contests.announce`, `contests.stages` ustunlari o‘zi qo‘shiladi.
+
+O‘zgargan fayllar: `bot.py`, `webapp/index.html`.
+
+## 2026-11-06 — 📊 Hisobotlar markazi va muallif xatosi tuzatildi
+
+**Hisobotlar markazi** (Vositalar → 📊 Hisobotlar; bosh koordinator: Hisobot → «📊 Hisobotlar markazi»):
+- Davr: bugun / hafta / oy / chorak / o‘quv yili / istalgan oraliq.
+- Kim bo‘yicha: koordinator — o‘z sinfi; bosh koordinator va faqat ko‘radiganlar — butun maktab yoki tanlangan sinflar (bir faylda, «Sinf» ustuni bilan).
+- Bo‘limlar (17 + maktab uchun 2): kunlik vazifalar (har bola, kunlar, vazifalar kesimi, o‘rtacha turish vaqti), kitobxonlik (betlar, kitoblar, oy kitoblari), davomat (har bola, kunlar, kelmaganlar, kechikishlar), haftalik baholar, olimpiadalar, kitob testlari, musobaqalar, insho mavzulari, murojaatlar, so‘rovnomalar, e’lonlar, uy vazifalari, ehson, kitob sotuvi, sinf hayoti (tekshiruvlar, e’tibor belgilari, holatlar, ballar), o‘quvchilar va ota-onalar, o‘zgarishlar tarixi; maktab uchun — maktab reytinglari va koordinatorlar.
+- Fayl: «Xulosa» varag‘i (har bo‘lim qisqacha + varaqlarga havolalar), keyin har bo‘lim alohida varaqlarda; filtrlar, rangli foizlar. Fayl bot chatiga keladi.
+- **Har bir bo‘lim sahifasi** sarlavhasida «📥 Excel» tugmasi — faqat o‘sha bo‘lim, davr tanlanadi.
+
+**Tuzatildi — mualliflar:** mualliflarni solishtirish faqat familiyaga qarardi («Tohir Malik» = «Erkin Malik», «Abdulla Oripov» = «Abdulla Qodiriy»). Endi ism ham, familiya ham mos kelishi kerak (bosh harf «A. Qodiriy», kirill, imlo xatosi, teskari tartib baribir taniladi). Shu xato sabab saqlab qolingan noto‘g‘ri moslashuvlar bot ishga tushganda o‘zi o‘chiriladi.
+
+O‘zgargan fayllar: `bot.py`, `webapp/index.html`.
+
+**✏️ Kitob nomlari sahifasi qayta qurildi:**
+- **Qoralama:** birlashtirish, «har xil kitoblar», tahrirlash — darhol saqlanmaydi, sahifa qayta yuklanmaydi, ekran joyida qoladi. Karta «✓ Birlashtiriladi…» bo‘lib turadi (↩ qaytarish mumkin). Pastda: «N ta o‘zgarish · Bekor qilish · 💾 Saqlash» — hammasi bir yo‘la saqlanadi. Saqlamay chiqilsa — so‘raydi (Saqlash / Saqlamasdan chiqish / Qolish). Ilova yopilib qolsa ham qoralama telefonda saqlanadi.
+- **Bo‘limlar:** ⚠️ Tekshirish · 📚 Nomlar · ✍️ Mualliflar · 🔎 Barcha kitoblar · ✖ Har xil.
+- **🔎 Barcha kitoblar:** bazadagi har bir kitob (o‘xshashi topilmaganlari ham) — qidirish va ✏️ bilan nomini va muallifini tahrirlash.
+- **⚠️ Tekshirish:** avval faqat familiya bo‘yicha noto‘g‘ri birlashtirilgan mualliflar (masalan «Tohir Malik» → «Erkin Malik»): qaysi kitoblar aslida kimniki ekanini belgilab, bir bosishda qaytarish (avval qaysi muallif bilan yozilgani ma’lum bo‘lsa — o‘zi belgilab qo‘yiladi) yoki «Hammasi to‘g‘ri».
