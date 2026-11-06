@@ -455,3 +455,13 @@ Boshqa tizimga (masalan «Yuksalish Boshqaruv» botiga) davomatni qo‘lda kirit
 - **📚 Kitob:** o‘qilmoqda, o‘qimoqchi, o‘qilgan, **Ustoz Muhammadali Eshonqulov tavsiyasi** va **uy kutubxonasi** (ro‘yxat bilan kiritish; «＋ O‘qimoqchi», «📗 O‘qigan»).
 - **Rol tanlash:** er-xotindan biri Menejer ham bo‘lsa, tepadagi 👤/⭐ tugmasi bilan «A’zo» yoki «Menejer» sifatida kiradi.
 - **📊 Natija:** Vazifalar · O‘zgarmaslar (kerak / bajarildi / ziyoda / necha kun me’yor bajarildi) · Kitob · Xarajat.
+
+### Oilaviy bot — qazo me’yori rakatda, o‘tgan kunlarni tuzatish (2026-11-06)
+- **Qazo namoz me’yori endi rakatda:** masalan, kuniga 15 rakat. Har bir o‘qilgan qazo o‘z rakati bilan hisoblanadi: Bomdod 2, Peshin 4, Asr 4, Shom 3, Xufton 4, Vitr 3.
+  - Bugun, Ruhiyat, Natija, kalendar, ketma-ket kunlar, ertalabki va kechki xabarlar — hammasida «… / 15 rakat».
+  - Qolgan qarz avvalgidek **namoz soni** bilan ko‘rsatiladi. Taxminiy tugash sanasi qolgan rakatlar va kunlik rakat me’yori bo‘yicha hisoblanadi.
+  - Eski me’yorlar bir marta avtomatik rakatga aylantirildi: «5 ta» → 17 rakat (o‘rtacha 20/6). Ruhiyat → ⚙️ Me’yorlarda o‘zingizga keragini qo‘ying, masalan 15.
+  - Me’yor o‘zgarganda boradigan xabarda «kuniga N rakat» deb yoziladi.
+- **O‘tgan kunlarni tuzatish:**
+  - Bugun sahifasida oldingi kunga o‘tib o‘zgarmas vazifa, Qur’on yoki qazo belgilansa, endi **o‘sha kunga** yoziladi. Avval bugungi kunga yozilib ketardi.
+  - Kitob betlari avvalgidek bugungi kunga yoziladi.

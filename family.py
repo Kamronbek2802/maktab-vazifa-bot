@@ -57,7 +57,7 @@ log = logging.getLogger("oila")
 MIGRATE = (("expenses", "area TEXT"), ("expenses", "private INTEGER"), ("tasks", "private INTEGER"), ("books", "rating INTEGER"),
            ("books", "summary TEXT"), ("goals", "kind TEXT"), ("fdates", "private INTEGER"),
            ("work_tasks", "checklist TEXT"), ("work_tasks", "est INTEGER"), ("work_tasks", "repeat TEXT"), ("work_tasks", "top TEXT"),
-           ("work_tasks", "waiting TEXT"), ("work_tasks", "scope TEXT"), ("books", "private INTEGER"))
+           ("work_tasks", "waiting TEXT"), ("work_tasks", "scope TEXT"), ("books", "private INTEGER"), ("spirit_log", "qazo_rak INTEGER"))
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS members (user_id BIGINT PRIMARY KEY, name TEXT, emoji TEXT, morning TEXT, evening TEXT, remind_before INTEGER);
 CREATE TABLE IF NOT EXISTS tasks (id {pk}, title TEXT NOT NULL, note TEXT, owner_id BIGINT, start_date TEXT NOT NULL, end_date TEXT,
@@ -285,7 +285,7 @@ _habits: dict = {}       # id -> dict
 DEFAULT_HABITS = (("Tahajjud namozi", "🌙", "day", 1, "marta", "each", 1), ("Zikr", "📿", "day", 1000, "ta", "each", 0),
                   ("Birga sayr", "🚶", "week", 1, "marta", "common", 0), ("Birga kino", "🎬", "week", 1, "marta", "common", 0),
                   ("Ota-onam bilan suhbat", "☎️", "day", 1, "marta", "each", 0))
-DEFAULT_NORMS = {"quran_pages": 10, "book_pages": 20, "qazo_per_day": 5}
+DEFAULT_NORMS = {"quran_pages": 10, "book_pages": 20, "qazo_per_day": 15}     # qazo — kuniga rakat
 
 
 async def load_cache():
@@ -304,6 +304,7 @@ async def load_cache():
             _members[r["user_id"]] = r
     for r in await db.fetch("SELECT * FROM tasks"):
         _tasks[r["id"]] = r
+    await migrate_qazo_rak()          # seed'dan oldin: yangi bazada yangi me'yor (rakat) aylantirilmasin
     await seed_defaults()
     _cfg["weekly_time"] = await kv_get("weekly_time") or "14:00"
     _hcfg["offset"] = int(await kv_get("hijri_offset") or 0)
@@ -317,6 +318,25 @@ async def load_cache():
         _sent.add(r["key"])
     await db.execute("DELETE FROM sent WHERE day < ?", d_iso(today() - timedelta(days=3)))
     log.info("Oila: %s a'zo, %s vazifa (%s)", len(_members), len(_tasks), t)
+
+
+async def migrate_qazo_rak():
+    """Bir marta: qazo me'yori «soni»dan «rakat»ga o'tdi. Eski kunlik yozuvlarga rakat hisoblanadi
+    (qaysi namoz o'qilgani ma'lum bo'lsa — aniq, bo'lmasa o'rtacha 20/6), me'yor ham rakatga aylantiriladi."""
+    if await kv_get("qazo_rak_v1"):
+        return
+    rak = {}
+    for r in await db.fetch("SELECT user_id, day, prayer, cnt FROM qazo_done"):
+        k = (r["user_id"], r["day"]); c = rak.setdefault(k, [0, 0]); c[0] += r["cnt"] * RAK.get(r["prayer"], 3); c[1] += r["cnt"]
+    for r in await db.fetch("SELECT user_id, prayer, marked_on FROM qazo_mark"):
+        k = (r["user_id"], r["marked_on"]); c = rak.setdefault(k, [0, 0]); c[0] += RAK.get(r["prayer"], 3); c[1] += 1
+    for r in await db.fetch("SELECT user_id, day, qazo FROM spirit_log WHERE qazo > 0 AND qazo_rak IS NULL"):
+        exact, n = rak.get((r["user_id"], r["day"]), [0, 0])
+        await db.execute("UPDATE spirit_log SET qazo_rak=? WHERE user_id=? AND day=?",
+                         exact + round(max(0, r["qazo"] - n) * 20 / 6), r["user_id"], r["day"])
+    for r in await db.fetch("SELECT user_id, qazo_per_day FROM norms WHERE qazo_per_day > 0"):
+        await db.execute("UPDATE norms SET qazo_per_day=? WHERE user_id=?", round(r["qazo_per_day"] * 20 / 6), r["user_id"])
+    await kv_set("qazo_rak_v1", "1")
 
 
 async def kv_get(key):
@@ -334,7 +354,7 @@ def _rng(rows, key, a, b):
 
 
 async def _slog(uid, a=None, b=None) -> list:
-    return _rng(await db.fetch("SELECT day, quran, qazo FROM spirit_log WHERE user_id=?", uid), "day", a, b)
+    return [{**r, "qazo_rak": r["qazo_rak"] or 0} for r in _rng(await db.fetch("SELECT day, quran, qazo, qazo_rak FROM spirit_log WHERE user_id=?", uid), "day", a, b)]
 
 
 async def _hlog(uid, a=None, b=None) -> list:
@@ -665,7 +685,7 @@ async def f_day(request, body):
         n = await norms_of(uid)
         if n["quran_pages"] or n["qazo_per_day"] or n["book_pages"]:
             day = await spirit_day(uid, d)
-            sp = {"quran": day["quran"], "quran_need": n["quran_pages"], "qazo": day["qazo"], "qazo_need": n["qazo_per_day"],
+            sp = {"quran": day["quran"], "quran_need": n["quran_pages"], "qazo": day["qazo_rak"], "qazo_need": n["qazo_per_day"],
                   "books": await book_pages_between(uid, d, d), "books_need": n["book_pages"]}
     return {"day": d_iso(d), "label": f"{WD[d.weekday()]}, {uz_day(d)}", "items": items,
             "is_today": d == today(), "members": _members_out(), "spirit": sp}
@@ -968,13 +988,13 @@ async def f_stats(request, body):
         lg = await _slog(u, d_iso(start), d_iso(last))
         pages = sum(v for k, v in (await book_daily(u)).items() if d_iso(start) <= k <= d_iso(last))
         fin = (await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE user_id=? AND finished BETWEEN ? AND ?", u, d_iso(start), d_iso(last)))["n"]
-        q, z = sum(x["quran"] for x in lg), sum(x["qazo"] for x in lg)
+        q, z = sum(x["quran"] for x in lg), sum(x["qazo_rak"] for x in lg)
         p["fixed"] = await fixed_stats(u, start, last) if start <= last else []
         p["excused_days"] = sum(1 for i in range(nd) if is_excused(u, start + timedelta(days=i))) if (u == request["uid"] or is_manager(request["uid"])) else 0
         p["spirit"] = {"quran": q, "quran_need": n["quran_pages"] * nd, "qazo": z, "qazo_need": n["qazo_per_day"] * nd,
                        "book_need": n["book_pages"] * nd,
                        "quran_days": sum(1 for x in lg if n["quran_pages"] and x["quran"] >= n["quran_pages"]),
-                       "qazo_days": sum(1 for x in lg if n["qazo_per_day"] and x["qazo"] >= n["qazo_per_day"]),
+                       "qazo_days": sum(1 for x in lg if n["qazo_per_day"] and x["qazo_rak"] >= n["qazo_per_day"]),
                        "days": nd, "book_pages": pages, "books_done": fin}
     tot = sum(x["total"] for x in days)
     dn = sum(x["done"] for x in days)
@@ -1222,8 +1242,8 @@ async def book_pages_between(person, a: date, b: date) -> int:
 
 
 async def spirit_day(person, d: date) -> dict:
-    r = await db.fetchrow("SELECT quran, qazo FROM spirit_log WHERE user_id=? AND day=?", person, d_iso(d)) or {}
-    return {"quran": r.get("quran") or 0, "qazo": r.get("qazo") or 0}
+    r = await db.fetchrow("SELECT quran, qazo, qazo_rak FROM spirit_log WHERE user_id=? AND day=?", person, d_iso(d)) or {}
+    return {"quran": r.get("quran") or 0, "qazo": r.get("qazo") or 0, "qazo_rak": r.get("qazo_rak") or 0}
 
 
 def _book_calc(b: dict, base_today: int) -> dict:
@@ -1329,7 +1349,8 @@ async def qazo_state(person, n: dict) -> dict:
     missed = (await db.fetchrow("SELECT COUNT(*) AS c FROM prayer_log WHERE user_id=? AND status='missed'", person))["c"] or 0
     owed = (n["qazo_total"] or 0) + missed
     left = max(0, owed - done) if owed else None
-    eta = d_iso(today() + timedelta(days=-(-left // n["qazo_per_day"]) - 1)) if left and n["qazo_per_day"] else None
+    left_rak = (await qazo_rows(person))["left_rak"] if left and n["qazo_per_day"] else 0
+    eta = d_iso(today() + timedelta(days=-(-left_rak // n["qazo_per_day"]) - 1)) if left_rak and n["qazo_per_day"] else None
     return {"done_total": done, "left": left, "eta": eta}
 
 
@@ -1344,8 +1365,9 @@ async def f_spirit(request, body):
     for i in range(6, -1, -1):
         d = t - timedelta(days=i)
         r = rows.get(d_iso(d)) or {}
-        week.append({"day": d_iso(d), "wd": WD_SHORT[d.weekday()], "quran": r.get("quran") or 0, "qazo": r.get("qazo") or 0})
+        week.append({"day": d_iso(d), "wd": WD_SHORT[d.weekday()], "quran": r.get("quran") or 0, "qazo": r.get("qazo_rak") or 0})
     td = await spirit_day(person, t)
+    td["qazo_cnt"], td["qazo"] = td["qazo"], td["qazo_rak"]          # me'yor rakatda: «bugun» ham rakatda
     td["books"] = await book_pages_between(person, t, t)
     td["ranges"] = await quran_ranges(person, t)
     return {"user": person, "name": member_name(person), "norms": n, "today": td,
@@ -1367,13 +1389,15 @@ async def f_spirit_log(request, body):
         raise FamError("Kelajakdagi kunni belgilab bo‘lmaydi.")
     if kind == "quran":
         return await quran_add(uid, person, d, body)
-    cur = (await spirit_day(person, d))[kind]
+    sd = await spirit_day(person, d)
+    cur = sd[kind]
     if "value" in body:
         val = _pint(body.get("value"), "Soni", 0, 2000, 0)
     else:
         val = max(0, min(2000, cur + _pint(body.get("delta"), "Soni", -2000, 2000, 0)))
     await db.execute(f"INSERT INTO spirit_log(user_id, day, {kind}) VALUES(?, ?, ?) "
                      f"ON CONFLICT(user_id, day) DO UPDATE SET {kind}=excluded.{kind}", person, d_iso(d), val)
+    await _qazo_rak_follow(person, d, cur, val, sd)
     return {"ok": True, "value": val}
 
 
@@ -1384,7 +1408,7 @@ async def f_norms(request, body):
     if not can_set_norms(uid, person):
         raise FamError("Majburiy me’yorlarni Menejer belgilaydi.", 403)
     q = _pint(body.get("quran_pages"), "Qur’on, kuniga bet", 0, 604, 0)
-    z = _pint(body.get("qazo_per_day"), "Qazo, kuniga", 0, 100, 0)
+    z = _pint(body.get("qazo_per_day"), "Qazo, kuniga rakat", 0, 300, 0)
     total = _pint(body.get("qazo_total"), "Qazo, jami", 0, 200000, 0)
     start = _pint(body.get("quran_start"), "Qur’on, qaysi betdan", 1, QURAN_PAGES, 1)
     bp = _pint(body.get("book_pages"), "Kitob, kuniga bet", 0, 2000, 0)
@@ -1408,7 +1432,7 @@ async def f_norms(request, body):
             targets.append(other)
     if request.app.get("fam_bot"):
         parts = [f"📖 Qur’on — kuniga {q} bet" if q else "", f"📚 Kitob — kuniga {bp} bet" if bp else "",
-                 f"🕋 Qazo namoz — kuniga {z} ta" if z else ""]
+                 f"🕋 Qazo namoz — kuniga {z} rakat" if z else ""]
         txt = ", ".join(x for x in parts if x) or "me’yorlar olib tashlandi"
         for t_ in targets:
             if t_ != uid:
@@ -1568,8 +1592,19 @@ async def weekly_left(person, d: date) -> list:
 
 
 # ---------------------------- O'zgarmas vazifalar (kunlik/haftalik me'yorlar) ----------------------------
+QAZO_AVG_RAK = 20 / 6        # bitta qazo namoz o'rtacha (Bomdod 2, Peshin 4, Asr 4, Shom 3, Xufton 4, Vitr 3) — qaysi namozligi noma'lum bo'lsa
+
+
+async def _qazo_rak_follow(person, d: date, cur: int, val: int, sd: dict):
+    """Qazo soni namozi ko'rsatilmasdan o'zgartirilsa — rakat hisobi ham o'rtacha qiymat bilan moslanadi."""
+    if val == cur:
+        return
+    rak = max(0, (sd.get("qazo_rak") or 0) + round((val - cur) * QAZO_AVG_RAK)) if val else 0
+    await db.execute("UPDATE spirit_log SET qazo_rak=? WHERE user_id=? AND day=?", rak, person, d_iso(d))
+
+
 NORM_ITEMS = (("quran", "📖", "Qur’on", "bet", "quran_pages", True), ("book", "📚", "Kitob", "bet", "book_pages", False),
-              ("qazo", "🕋", "Qazo namoz", "ta", "qazo_per_day", True))
+              ("qazo", "🕋", "Qazo namoz", "rakat", "qazo_per_day", True))
 
 
 def week_key(d: date) -> str:
@@ -1603,7 +1638,7 @@ async def fixed_state(person, d: date) -> list:
         target = n[nk]
         if not target:
             continue
-        cnt = await book_pages_between(person, d, d) if key == "book" else day[key]
+        cnt = await book_pages_between(person, d, d) if key == "book" else day["qazo_rak" if key == "qazo" else key]
         ex_now = excusable and exc
         out.append({"key": key, "icon": icon, "title": title, "unit": unit, "period": "day", "target": target, "count": cnt,
                     "need": 0 if ex_now else target, "extra": max(0, cnt - target), "excused": ex_now, "common": False,
@@ -1662,10 +1697,13 @@ async def f_fixed_log(request, body):
             return await _qazo_add(uid, person, body)
         if key == "quran":
             return await quran_add(uid, person, d, body)
-        cur = (await spirit_day(person, d))[key]
+        sd = await spirit_day(person, d)
+        cur = sd[key]
         val = _pint(body.get("value"), "Soni", 0, 100000, 0) if "value" in body else max(0, cur + _pint(body.get("delta"), "Soni", -100000, 100000, 0))
         await db.execute(f"INSERT INTO spirit_log(user_id, day, {key}) VALUES(?, ?, ?) "
                          f"ON CONFLICT(user_id, day) DO UPDATE SET {key}=excluded.{key}", person, d_iso(d), val)
+        if key == "qazo":
+            await _qazo_rak_follow(person, d, cur, val, sd)
         return {"ok": True, "value": val}
     if key == "book":
         if not can_edit_person(uid, person):
@@ -1761,22 +1799,33 @@ async def f_habit_save(request, body):
 # ---------------------------- Uzrli kunlar ----------------------------
 @api
 async def f_excused(request, body):
+    """Uzrli kunlar: har kim o'ziniki; Menejer — hammaniki."""
     uid = request["uid"]
     rows = [r for r in await db.fetch("SELECT * FROM excused ORDER BY d_from DESC") if is_manager(uid) or r["user_id"] == uid]
-    return {"items": [{"id": r["id"], "user": r["user_id"], "from": r["d_from"], "to": r["d_to"], "note": r["note"] or ""} for r in rows[:60]],
-            "can_edit": can_manage(uid)}
+    return {"items": [{"id": r["id"], "user": r["user_id"], "from": r["d_from"], "to": r["d_to"], "note": r["note"] or "",
+                       "can_delete": can_manage(uid) or r["user_id"] == uid} for r in rows[:60]],
+            "can_edit": True, "all": can_manage(uid), "me": uid}
 
 
 @api
 async def f_excused_save(request, body):
+    """Har kim o'ziga uzrli kun kiritadi va o'chiradi; boshqaga — faqat Menejer."""
     uid = request["uid"]
-    if not can_manage(uid):
-        raise FamError("Uzrli kunlarni Menejer kiritadi.", 403)
+    mgr = can_manage(uid)
     if body.get("id") and body.get("delete"):
+        r = await db.fetchrow("SELECT user_id FROM excused WHERE id=?", int(body["id"]))
+        if not r:
+            raise FamError("Topilmadi.", 404)
+        if r["user_id"] != uid and not mgr:
+            raise FamError("Faqat o‘zingizning uzrli kunlaringizni o‘chira olasiz.", 403)
         await db.execute("DELETE FROM excused WHERE id=?", int(body["id"]))
         await load_excused()
         return {"ok": True}
-    person = _person(uid, body.get("user"))
+    person = _person(uid, body.get("user")) if mgr else uid
+    if not mgr and body.get("user") not in (None, "", "me") and str(body.get("user")) != str(uid):
+        raise FamError("Uzrli kunni faqat o‘zingizga kirita olasiz.", 403)
+    if person not in FAMILY_IDS:
+        raise FamError("Bu bo‘lim oila a’zolari uchun.", 403)
     a, b = _date(body.get("from")), _date(body.get("to") or body.get("from"))
     if b < a:
         raise FamError("Tugash sanasi boshlanishidan oldin bo‘lmasin.")
@@ -1826,7 +1875,7 @@ async def f_qazo_calc(request, body):
     done = (await qazo_state(person, n))["done_total"]
     r["done"] = done
     r["left"] = max(0, r["total"] - done)
-    r["eta"] = d_iso(today() + timedelta(days=-(-r["left"] // n["qazo_per_day"]) - 1)) if r["left"] and n["qazo_per_day"] else None
+    r["eta"] = d_iso(today() + timedelta(days=-(-round(r["left"] * QAZO_AVG_RAK) // n["qazo_per_day"]) - 1)) if r["left"] and n["qazo_per_day"] else None
     if body.get("apply"):
         if not can_set_norms(uid, person):
             raise FamError("Qazo qarzini Menejer belgilaydi.", 403)
@@ -1936,12 +1985,13 @@ async def f_qazo_mark(request, body):
         if done and k not in have:
             await db.execute("INSERT INTO qazo_mark(user_id, day, prayer, marked_on, marked_by) VALUES(?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
                              person, d_iso(d), k, t, uid)
-            await db.execute("INSERT INTO spirit_log(user_id, day, qazo) VALUES(?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET qazo=spirit_log.qazo + 1",
-                             person, t)
+            await db.execute("INSERT INTO spirit_log(user_id, day, qazo, qazo_rak) VALUES(?, ?, 1, ?) ON CONFLICT(user_id, day) DO UPDATE SET "
+                             "qazo=spirit_log.qazo + 1, qazo_rak=COALESCE(spirit_log.qazo_rak, 0) + excluded.qazo_rak", person, t, RAK[k])
             changed += 1
         elif not done and k in have:
             await db.execute("DELETE FROM qazo_mark WHERE user_id=? AND day=? AND prayer=?", person, d_iso(d), k)
-            await db.execute("UPDATE spirit_log SET qazo=CASE WHEN qazo > 0 THEN qazo - 1 ELSE 0 END WHERE user_id=? AND day=?", person, have[k])
+            await db.execute("UPDATE spirit_log SET qazo=CASE WHEN qazo > 0 THEN qazo - 1 ELSE 0 END, "
+                             "qazo_rak=CASE WHEN COALESCE(qazo_rak, 0) > ? THEN qazo_rak - ? ELSE 0 END WHERE user_id=? AND day=?", RAK[k], RAK[k], person, have[k])
             changed -= 1
     n = await norms_of(person)
     q = await qazo_state(person, n)
@@ -2795,7 +2845,7 @@ async def fixed_stats(person, a: date, b: date) -> list:
             continue
         cnt = need = extra = met = slots = 0
         for d in days:
-            c = bmap.get(d_iso(d), 0) if key == "book" else ((lg.get(d_iso(d)) or {}).get(key) or 0)
+            c = bmap.get(d_iso(d), 0) if key == "book" else ((lg.get(d_iso(d)) or {}).get("qazo_rak" if key == "qazo" else key) or 0)
             cnt += c
             if excusable and is_excused(person, d):
                 extra += c
@@ -4031,17 +4081,20 @@ async def _qazo_add(uid, person, body):
     if pr not in RAK:
         raise FamError("Qaysi namoz ekanini tanlang.")
     delta = _pint(body.get("delta"), "Soni", -50, 50, 1)
-    t = d_iso(today())
+    dd = _date(body.get("day"))                    # o'tgan kunga ham yozish mumkin (ilovada ko'rilayotgan kun)
+    if dd > today():
+        raise FamError("Kelajakdagi kunni belgilab bo‘lmaydi.")
+    t = d_iso(dd)
     cur = (await db.fetchrow("SELECT cnt FROM qazo_done WHERE user_id=? AND day=? AND prayer=?", person, t, pr) or {"cnt": 0})["cnt"]
     delta = max(-cur, delta)
     if not delta:
         return {"ok": True}
     await db.execute("INSERT INTO qazo_done(user_id, day, prayer, cnt) VALUES(?, ?, ?, ?) ON CONFLICT(user_id, day, prayer) DO UPDATE SET cnt=qazo_done.cnt + excluded.cnt",
                      person, t, pr, delta)
-    await db.execute("INSERT INTO spirit_log(user_id, day, qazo) VALUES(?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET qazo=MAX(0, spirit_log.qazo + excluded.qazo)"
-                     if not db.pg else
-                     "INSERT INTO spirit_log(user_id, day, qazo) VALUES(?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET qazo=GREATEST(0, spirit_log.qazo + excluded.qazo)",
-                     person, t, delta)
+    mx = "MAX" if not db.pg else "GREATEST"
+    await db.execute(f"INSERT INTO spirit_log(user_id, day, qazo, qazo_rak) VALUES(?, ?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET "
+                     f"qazo={mx}(0, spirit_log.qazo + excluded.qazo), qazo_rak={mx}(0, COALESCE(spirit_log.qazo_rak, 0) + excluded.qazo_rak)",
+                     person, t, delta, delta * RAK[pr])
     q = await qazo_rows(person)
     return {"ok": True, "left": q["left"], "left_rak": q["left_rak"]}
 
@@ -4740,7 +4793,7 @@ async def heat_data(uid, person, metric, y) -> dict:
         if metric == "quran":
             v, need = r.get("quran") or 0, 0 if exc else n["quran_pages"]
         elif metric == "qazo":
-            v, need = r.get("qazo") or 0, 0 if exc else n["qazo_per_day"]
+            v, need = r.get("qazo_rak") or 0, 0 if exc else n["qazo_per_day"]
         elif metric == "book":
             v, need = bmap.get(iso, 0), n["book_pages"]
         elif metric == "tasks":
@@ -4751,7 +4804,7 @@ async def heat_data(uid, person, metric, y) -> dict:
             if n["quran_pages"] and not exc:
                 parts.append(min(1.5, (r.get("quran") or 0) / n["quran_pages"]))
             if n["qazo_per_day"] and not exc:
-                parts.append(min(1.5, (r.get("qazo") or 0) / n["qazo_per_day"]))
+                parts.append(min(1.5, (r.get("qazo_rak") or 0) / n["qazo_per_day"]))
             if n["book_pages"]:
                 parts.append(min(1.5, bmap.get(iso, 0) / n["book_pages"]))
             for hid, rows in hl.items():
@@ -5959,7 +6012,7 @@ async def streaks_of(viewer, person) -> dict:
         m = {}
         d = a
         while d <= t:
-            v = (sl.get(d_iso(d)) or {}).get(key) or 0
+            v = (sl.get(d_iso(d)) or {}).get("qazo_rak" if key == "qazo" else key) or 0
             m[d_iso(d)] = None if exc(d) else (v >= n[nk] if d < t else (True if v >= n[nk] else None))
             d += timedelta(days=1)
         out[key] = _streak_from(m)
@@ -6265,7 +6318,7 @@ async def forecast_of(viewer, person) -> dict:
     if qz["left"] or qz["base_total"]:
         d30 = (await db.fetchrow("SELECT COALESCE(SUM(qazo), 0) AS s FROM spirit_log WHERE user_id=? AND day > ? AND day <= ?", person, d_iso(a30), d_iso(t)))["s"] or 0
         out.append({"key": "qazo", "icon": "🕋", "title": "Qazo namozlar", "unit": "ta", "left": qz["left"], "progress": max(0, qz["base_total"] + qz["missed_total"] - qz["left"]),
-                    "total": qz["base_total"] + qz["missed_total"], "norm": _eta(qz["left"], n["qazo_per_day"], t) if n["qazo_per_day"] else None,
+                    "total": qz["base_total"] + qz["missed_total"], "norm": {**_eta(qz["left_rak"], n["qazo_per_day"], t), "left": qz["left"]} if n["qazo_per_day"] else None,
                     "pace": _eta(qz["left"], d30 / 30, t), "pace_val": round(d30 / 30, 1), "pace_unit": "ta/kun", "rak": qz["left_rak"]})
     # Qazo ro'za
     fs = await fast_state(person)
