@@ -521,7 +521,7 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 
 .rngrow{display:flex;gap:6px;margin:-2px 0 10px}.rngchip{flex:1;min-width:0;border:1px dashed var(--line);background:none;border-radius:12px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink-2);cursor:pointer;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rngchip.on{border:1.5px solid var(--saffron);background:var(--saffron-soft);color:var(--ink);font-weight:600}.rngx{flex:none;width:40px;border:1px solid var(--line);background:none;border-radius:12px;font:inherit;cursor:pointer;color:var(--ink-2)}
-.rngpre{display:flex;flex-wrap:wrap;gap:6px}:root{--kb-ord:#2F6FD6;--kb-ordb:#E8F0FD;--kb-got:#2E7D32;--kb-gotb:#E7F4E8;--kb-miss:#C62828;--kb-missb:#FDECEA;--kb-has:#7B5BB6;--kb-hasb:#F1ECFA}
+.rngpre{display:flex;flex-wrap:wrap;gap:6px}.lostc{background:var(--kb-missb,#FDECEA);border-color:color-mix(in srgb,var(--kb-miss,#C62828) 30%,transparent);margin:0 0 10px}.lostc b{color:var(--kb-miss,#C62828)}:root{--kb-ord:#2F6FD6;--kb-ordb:#E8F0FD;--kb-got:#2E7D32;--kb-gotb:#E7F4E8;--kb-miss:#C62828;--kb-missb:#FDECEA;--kb-has:#7B5BB6;--kb-hasb:#F1ECFA}
 :root[data-theme="dark"]{--kb-ord:#8DB4F5;--kb-ordb:#1D2B44;--kb-got:#8FD694;--kb-gotb:#1C3320;--kb-miss:#F39A92;--kb-missb:#3D1E1C;--kb-has:#C4AEEC;--kb-hasb:#2C2440}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--kb-ord:#8DB4F5;--kb-ordb:#1D2B44;--kb-got:#8FD694;--kb-gotb:#1C3320;--kb-miss:#F39A92;--kb-missb:#3D1E1C;--kb-has:#C4AEEC;--kb-hasb:#2C2440}}
 .kbst{margin-top:8px}.kbsr{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,34px);gap:4px;align-items:center;padding:8px 0;border-top:1px solid var(--mist)}.kbsr>.kbbtn{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end;margin-top:-2px}
@@ -1639,6 +1639,7 @@ async function save(submit){
     const res = await api("/api/report", { method:"POST", body:{ child_id:S.childId, day:S.me.today, tasks:r.tasks.slice(), wake_time:r.wake_time, pages:r.pages, submit, ...(br ? { book_reached:br } : {}), ...(r.book_totals ? { book_totals:r.book_totals } : {}) } });
     if (res.finished_books && res.finished_books.length) setTimeout(() => toast(`🎉 «${res.finished_books.join("», «")}» kitobi o‘qib tugatildi!`), 1800);
     else if (submit && res.need_summary && res.need_summary.length) setTimeout(() => toast(`📝 «${res.need_summary[0]}» oxiriga yetdi — «Kitob» bo‘limida qisqa xulosa yozing, keyin «O‘qigan» bo‘ladi`), 1800);
+    S._grpFail = !!res.group_failed;
     if (res.queued) { r.queued = r.queued || submit; const s = $("#saved"); if (s) s.textContent = "📴 telefonda saqlandi"; return "queued"; }
     // ob'ektni almashtirmaymiz: so'rov ketayotganda kiritilgan o'zgarishlar yo'qolmasin
     r.submitted_at = res.submitted_at; r.queued = false;
@@ -1660,7 +1661,8 @@ async function submit(){
   if (ok === "queued") { haptic("medium"); renderToday(); toast("📴 Internet yo‘q — natija telefonda saqlandi va aloqa tiklanishi bilan guruhga yuboriladi"); return; }
   if (ok) {
     haptic("medium"); renderToday();
-    if (wasSent) toast("Guruhdagi xabar yangilandi");
+    if (S._grpFail) toast("✅ Natija saqlandi. Lekin bot sinf guruhiga yoza olmadi — sinf koordinatoriga ilovada ko‘rinadi.");
+    else if (wasSent) toast("Guruhdagi xabar yangilandi");
     else showThanks();
   }
 }
@@ -1732,6 +1734,9 @@ async function loadRank(q){
 }
 
 /* ---------------- Sinf (o'qituvchi) ---------------- */
+// ⚠️ Bot sinf guruhiga yoza olmayapti (chiqarilgan / huquq yo'q): ota-onalar belgilari saqlanadi, lekin guruhga chiqmaydi
+const lostCard = (x, title) => `<section class="tcard lostc"><b>⚠️ Bot ${title ? `«${esc(title)}» ` : ""}guruhga yoza olmayapti</b>
+  <p class="tnote" style="margin:4px 0 0">${esc(x.why)} ${fmtDT(x.since)} dan beri · ${x.n} marta urinildi. Ota-onalarning belgilari ilovada saqlanmoqda va reytingga kiradi — faqat guruhga chiqmayapti. Bot guruhga qayta yoza olgach, bu ogohlantirish o‘zi yo‘qoladi.</p></section>`;
 async function renderClass(){
   fixGroup();
   S.curKind = groupKind();
@@ -1777,6 +1782,7 @@ async function renderClass(){
     <div class="top">${groupChips(groups)}</div>${!dirMode() && (S.me.coord_groups || []).length ? `<div id="cpendBox"></div>` : ""}
     <div class="sum"><div><b>${t.total}</b><span>o‘quvchi</span></div><div><b>${t.submitted}</b><span>bugun yubordi</span></div><div><b>${t.total-t.submitted}</b><span>yubormadi</span></div><div><b>${pct}%</b><span>faollik</span></div></div>
     ${t.holiday ? `<div class="status ok"><i>🌴</i><div>Bugun dam olish kuni: <b>${esc(t.holiday)}</b>. Eslatmalar yuborilmaydi, yubormagan bolalar foizi tushmaydi.</div></div>` : ""}
+    ${c.bot_lost ? lostCard(c.bot_lost) : ""}
     ${(c.attention || []).length ? `<section class="tcard attn">${(ATTN_D = c.attention_days || 3, "")}<b>${attnOpen(c.attention) ? `⚠️ E’tibor kerak — ${attnOpen(c.attention)} bola` : "✅ E’tibor kerak bolalar — hammasiga e’tibor berildi"}</b>
       <p class="tnote" style="margin:3px 0 8px">${c.attention_days} va undan ko‘p ish kuni ketma-ket yubormadi. Ota-onasi bilan gaplashib ko‘ring, keyin «✅ E’tibor berdim» ni bosib nima qilinganini yozing.</p>
       ${c.attention.map(x => attnRow(x, true)).join("")}</section>` : ""}
@@ -2341,7 +2347,7 @@ function bindPendCfg(cfg){
 async function renderSchool(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.schoolPeriod = S.schoolPeriod || "week";
-  v.innerHTML = `<h2 style="margin:14px 0 10px">Maktab bo‘yicha</h2>${dirMode() ? `<div id="pendBox"></div>` : ""}<div id="ctBanner"></div>
+  v.innerHTML = `<h2 style="margin:14px 0 10px">Maktab bo‘yicha</h2>${dirMode() ? `<div id="pendBox"></div>` : ""}${isAdm() && (S.me.grp_lost || []).length ? S.me.grp_lost.map(x => lostCard(x, x.title)).join("") : ""}<div id="ctBanner"></div>
     <div id="secwrap">
       ${isAdm() ? `<p class="seclab">Boshqaruv</p><div class="secgrid">${SECS().map(secTile).join("")}</div>` : ""}
       <p class="seclab">Reyting va statistika</p><div class="secgrid">${STATS().map(secTile).join("")}</div>
