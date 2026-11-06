@@ -36,7 +36,7 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ChatType, ParseMode
-from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import JOIN_TRANSITION, LEAVE_TRANSITION, ChatMemberUpdatedFilter, Command, CommandObject, CommandStart
 from aiogram.types import (
     CallbackQuery,
@@ -768,7 +768,12 @@ class DB:
     async def fetch(self, sql: str, *args) -> list:
         if self.pg:
             async with self.pg.acquire() as con:
-                return [dict(r) for r in await con.fetch(self._pg_sql(sql), *args)]
+                try:
+                    return [dict(r) for r in await con.fetch(self._pg_sql(sql), *args)]
+                except Exception as e:                  # INSERT … RETURNING ham shu yerdan o'tadi
+                    if type(e).__name__ != "UniqueViolationError" or not await self._seq_heal(con, sql, e):
+                        raise
+                    return [dict(r) for r in await con.fetch(self._pg_sql(sql), *args)]
         cur = await self.lite.execute(sql, args)
         return [dict(r) for r in await cur.fetchall()]
 
@@ -776,10 +781,29 @@ class DB:
         rows = await self.fetch(sql, *args)
         return rows[0] if rows else None
 
+    async def _seq_heal(self, con, sql: str, e) -> bool:
+        """PostgreSQL: zaxiradan tiklash/qo'lda ko'chirishdan keyin «id» hisoblagichi orqada qolsa, yangi yozuv eski id bilan
+        to'qnashadi (UniqueViolation … _pkey). Hisoblagich eng katta id ga suriladi — so'rov bir marta qayta bajariladi."""
+        m = re.match(r"\s*INSERT\s+INTO\s+(\w+)\s*\(([^)]*)\)", sql, re.I)
+        if not m or getattr(e, "constraint_name", "") != f"{m.group(1)}_pkey" or "id" in [c.strip().lower() for c in m.group(2).split(",")]:
+            return False
+        t = m.group(1)
+        try:
+            await con.execute(f"SELECT setval(pg_get_serial_sequence('{t}', 'id'), COALESCE((SELECT MAX(id) FROM {t}), 0) + 1, false)")
+        except Exception:
+            return False
+        logging.warning("%s jadvalida id hisoblagichi orqada qolgan edi — to'g'rilandi", t)
+        return True
+
     async def execute(self, sql: str, *args):
         if self.pg:
             async with self.pg.acquire() as con:
-                await con.execute(self._pg_sql(sql), *args)
+                try:
+                    await con.execute(self._pg_sql(sql), *args)
+                except Exception as e:
+                    if type(e).__name__ != "UniqueViolationError" or not await self._seq_heal(con, sql, e):
+                        raise
+                    await con.execute(self._pg_sql(sql), *args)
             return
         await self.lite.execute(sql, args)
         await self.lite.commit()
@@ -1267,6 +1291,65 @@ def queue_publish(bot: Bot, child_id: int, day: str, wait: float = 0):
     t = asyncio.create_task(_publish_later(bot, child_id, day, wait))
     _bg_tasks.add(t)
     t.add_done_callback(_bg_tasks.discard)
+
+
+def _bot_cant_post(e) -> bool:
+    """Bot guruhga umuman yoza olmaydigan holat (qayta urinish foyda bermaydi): chiqarilgan, guruh o'chgan, yozish huquqi yo'q."""
+    if isinstance(e, TelegramForbiddenError):
+        return True
+    t = str(e).lower()
+    return isinstance(e, TelegramBadRequest) and any(x in t for x in ("chat not found", "not enough rights", "have no rights", "need administrator rights",
+                                                                      "chat_write_forbidden", "topic_closed", "group chat was deactivated"))
+
+
+async def _grp_lost() -> dict:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='grp_lost'")
+    try:
+        return json.loads(r["value"]) if r else {}
+    except ValueError:
+        return {}
+
+
+async def grp_lost_mark(gid: int, e) -> bool:
+    """Guruhga yozib bo'lmagani qayd etiladi. True — yangi holat (jurnalga yozish kerak)."""
+    m = await _grp_lost()
+    k = str(gid)
+    new = k not in m
+    x = m.get(k) or {"since": now_local().strftime("%Y-%m-%d %H:%M"), "n": 0}
+    x.update(last=now_local().strftime("%Y-%m-%d %H:%M"), n=int(x.get("n") or 0) + 1, err=f"{type(e).__name__}: {str(e)[:200]}")
+    m[k] = x
+    await db.execute("INSERT INTO settings(key, value) VALUES('grp_lost', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(m))
+    return new
+
+
+async def _grp_lost_list(uid: int) -> list:
+    """Bot yoza olmayotgan sinf guruhlari: bosh koordinatorga — hammasi, koordinatorga — o'z sinflari."""
+    m = await _grp_lost()
+    if not m:
+        return []
+    mine = None if (is_director(uid) or is_viewer(uid)) else {r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid)}
+    gt = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    return [{"id": int(k), "title": gt[int(k)], **_lost_out(x)} for k, x in m.items() if int(k) in gt and (mine is None or int(k) in mine)]
+
+
+def _lost_out(x):
+    return {"since": x["since"], "last": x.get("last"), "n": x.get("n", 0), "why": grp_lost_why(x.get("err", ""))} if x else None
+
+
+async def grp_lost_clear(gid: int):
+    m = await _grp_lost()
+    if str(gid) in m:
+        m.pop(str(gid))
+        await db.execute("INSERT INTO settings(key, value) VALUES('grp_lost', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(m))
+
+
+def grp_lost_why(err: str) -> str:
+    t = (err or "").lower()
+    if "kicked" in t or "not a member" in t or "chat not found" in t or "deactivated" in t:
+        return "Bot guruhdan chiqarib yuborilgan (yoki guruh o‘chirilgan). Botni guruhga qayta qo‘shing."
+    if "topic_closed" in t:
+        return "Bot yozadigan mavzu yopilgan. Mavzuni oching yoki Sinf → 🧵 Mavzular’da boshqa mavzu tanlang."
+    return "Botda guruhga yozish huquqi yo‘q. Guruh sozlamalarida botga xabar yozishga ruxsat bering (yoki admin qiling)."
 
 
 async def publish_or_queue(bot: Bot, child: dict, day: str, rep: dict) -> dict:
@@ -2003,6 +2086,7 @@ async def post_group_button(bot: Bot, chat_id: int, title: str):
 
 @router.my_chat_member(ChatMemberUpdatedFilter(JOIN_TRANSITION), F.chat.type.in_(GROUP_TYPES))
 async def bot_added(event: ChatMemberUpdated, bot: Bot):
+    await grp_lost_clear(event.chat.id)
     st = await request_group(bot, event.chat, event.from_user)
     if st == "approved":
         await post_group_button(bot, event.chat.id, event.chat.title or "Guruh")
@@ -2286,6 +2370,7 @@ async def api_me(request: web.Request):
         "today": today(),
         "deadline": f"{DEADLINE_HOUR}:00", "locked": deadline_passed(), "seconds_left": seconds_to_deadline(),
         "admin_edit_days": 3650 if is_director(user.id) else ADMIN_EDIT_DAYS,
+        "grp_lost": await _grp_lost_list(user.id),
         "tasks": TASKS, "active": TASK_ACTIVE, "task_zero": TASK_ZERO, "wake_idx": WAKE_TASK_INDEX, "book_idx": BOOK_TASK_INDEX,
         "director": is_director(user.id), "nudge": NUDGE_ON, "can_broadcast": can_broadcast(user.id),
         "pending_groups": (await db.fetchrow("SELECT COUNT(*) AS n FROM groups WHERE status='pending'"))["n"]
@@ -2509,16 +2594,24 @@ async def api_post_report(request: web.Request):
     user = request["user"]
     rep["parent_name"] = uname(user)
     first_submit = False
+    group_failed = False
     if body.get("submit"):
         first_submit = not rep["submitted_at"]
         rep["submitted_at"] = now_local().strftime("%H:%M")
         try:
             rep = await publish_or_queue(request.app["bot"], child, day, rep)
-        except Exception:
-            logging.exception("Guruhga yuborib bo'lmadi")
-            rep["submitted_at"] = None if first_submit else rep["submitted_at"]
-            await db.save_report(child["id"], day, rep)
-            raise ApiError("Guruhga yuborib bo‘lmadi. Bot guruhda borligini tekshiring.", 502)
+            await grp_lost_clear(child["group_id"])
+        except Exception as e:
+            if not _bot_cant_post(e):
+                logging.exception("Guruhga yuborib bo'lmadi")
+                rep["submitted_at"] = None if first_submit else rep["submitted_at"]
+                await db.save_report(child["id"], day, rep)
+                raise ApiError("Guruhga yuborib bo‘lmadi. Bot guruhda borligini tekshiring.", 502)
+            # bot guruhdan chiqarilgan / yozish huquqi yo'q: ota-onaning belgisi baribir saqlanadi (reytingga kiradi),
+            # koordinator va bosh koordinatorga ilovada ogohlantirish chiqadi; xato jurnaliga faqat birinchi marta yoziladi
+            if await grp_lost_mark(child["group_id"], e):
+                logging.exception("Guruhga yuborib bo'lmadi")
+            group_failed = True
     await db.save_report(child["id"], day, rep)
     if first_submit:
         # kunning birinchi yuborishida — botdan shaxsiy minnatdorchilik
@@ -2537,7 +2630,7 @@ async def api_post_report(request: web.Request):
                              child["id"], day, now_s, user.id, json.dumps(before), json.dumps(snap(rep)))
     need = [b["title"] for b in await db.fetch(f"SELECT title FROM books WHERE child_id=? AND finished IS NULL AND {BK_READING} "
                                                 "AND pages IS NOT NULL AND current >= pages", child["id"])]
-    return web.json_response({**_public(rep), "finished_books": finished_books, "need_summary": need})
+    return web.json_response({**_public(rep), "finished_books": finished_books, "need_summary": need, **({"group_failed": True} if group_failed else {})})
 
 
 # --- Admin (sinf rahbari): istalgan kunni tuzatish ---
@@ -3621,6 +3714,7 @@ async def api_class(request: web.Request):
                   "holiday": holiday(day)},
         "month": await class_month(gid, *ym),
         "roster": {"pending": pending, "unlinked": unlinked},
+        "bot_lost": _lost_out((await _grp_lost()).get(str(gid))),
         "attention": (await attention_list([gid])).get(gid, []),
         "birthdays": [{"id": k["id"], "name": k["name"], "age": k["age"], "when": k["when"]}
                       for k in await birthdays_in([gid], now_local().date(), 7)],
@@ -9389,9 +9483,11 @@ async def api_book_notes(request: web.Request):
             raise ApiError(f"Xulosa kamida {SUMMARY_MIN_SENT} gapdan iborat bo‘lsin (har gapda 3 so‘zdan ko‘p).")
         if not txt and bk_status(b) == "done" and b["finished"]:
             raise ApiError("O‘qilgan kitob xulosasini o‘chirib bo‘lmaydi — tahrirlang.")
-        await db.execute("DELETE FROM book_summary WHERE book_id=?", b["id"])
-        if txt:
-            await db.execute("INSERT INTO book_summary(book_id, text, updated_at) VALUES(?, ?, ?)", b["id"], txt, at)
+        if txt:   # bir vaqtda ikki so'rov kelsa ham (ikki marta bosish) to'qnashmaydi
+            await db.execute("INSERT INTO book_summary(book_id, text, updated_at) VALUES(?, ?, ?) "
+                             "ON CONFLICT(book_id) DO UPDATE SET text=excluded.text, updated_at=excluded.updated_at", b["id"], txt, at)
+        else:
+            await db.execute("DELETE FROM book_summary WHERE book_id=?", b["id"])
     if body.get("quote"):
         q = body["quote"] if isinstance(body["quote"], dict) else {}
         txt = str(q.get("text") or "").strip()[:600]
@@ -9402,7 +9498,8 @@ async def api_book_notes(request: web.Request):
             raise ApiError("Bet raqami noto‘g‘ri.")
         if (await db.fetchrow("SELECT COUNT(*) AS n FROM book_quotes WHERE book_id=?", b["id"]))["n"] >= 30:
             raise ApiError("Bitta kitobga ko‘pi bilan 30 ta iqtibos.")
-        await db.execute("INSERT INTO book_quotes(book_id, text, page, created_at) VALUES(?, ?, ?, ?)", b["id"], txt, page, at)
+        if not await db.fetchrow("SELECT 1 AS x FROM book_quotes WHERE book_id=? AND text=?", b["id"], txt):     # ikki marta bosilsa — bitta
+            await db.execute("INSERT INTO book_quotes(book_id, text, page, created_at) VALUES(?, ?, ?, ?)", b["id"], txt, page, at)
     if body.get("delete_quote"):
         await db.execute("DELETE FROM book_quotes WHERE id=? AND book_id=?", _int(body["delete_quote"], "iqtibos"), b["id"])
     finished_now = False

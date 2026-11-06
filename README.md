@@ -1686,3 +1686,13 @@ O‘zgargan fayllar: `bot.py`, `webapp/index.html`.
 - **«📦 Buyurtma berildi»** — shu belgilar «🚚 kutilmoqda» bo‘ladi; bundan keyin kiritilgan buyurtmalar va «⏳ yetmadi»lar keyingi (qo‘shimcha) buyurtmaga yig‘iladi. «🧾 Berilgan buyurtmalar» — tarix. Xato bosilsa — «O‘zgarishlar tarixi»dan bekor qilinadi.
 - Excel va Hisobotlar markazida ham holatlar ustunlari bor.
 - Bazaga `kb_sales.status/round/updated_at` ustunlari va `kb_orders` jadvali o‘zi qo‘shiladi.
+
+## 2026-11-06 — Xatolar jurnalidagi xatolar tuzatildi
+
+- **`/api/books/…/notes — UniqueViolationError`** (kitob xulosasi/iqtibosi saqlanmasdi):
+  - Bazadagi yozuvlar raqamlagichi (id) orqada qolib ketgan bo‘lsa (zaxiradan tiklash yoki qo‘lda ko‘chirishdan keyin) — bot buni o‘zi aniqlaydi, raqamlagichni to‘g‘rilaydi va yozuvni qayta saqlaydi. Bu barcha jadvallar uchun ishlaydi.
+  - Xulosa bir vaqtda ikki marta yuborilsa (tugmani ikki marta bosish) — endi to‘qnashmaydi. Bir xil iqtibos ikki marta qo‘shilmaydi.
+- **«Guruhga yuborib bo‘lmadi — TelegramForbiddenError»** (bot guruhdan chiqarilgan yoki yozish huquqi yo‘q):
+  - Ota-onaning belgisi endi **yo‘qolmaydi** — saqlanadi va reytingga kiradi; ota-onaga: «Natija saqlandi. Lekin bot sinf guruhiga yoza olmadi…».
+  - Sinf koordinatori (Sinf sahifasi) va bosh koordinatorga (Maktab sahifasi) qizil ogohlantirish: qaysi guruh, sababi va nima qilish kerak. Bot guruhga qayta yoza olgach — o‘zi yo‘qoladi.
+  - Xatolar jurnaliga har urinishda emas, faqat birinchi marta yoziladi.
