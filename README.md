@@ -1663,3 +1663,26 @@ O‘zgargan fayllar: `bot.py`, `webapp/index.html`.
 - **Bo‘limlar:** ⚠️ Tekshirish · 📚 Nomlar · ✍️ Mualliflar · 🔎 Barcha kitoblar · ✖ Har xil.
 - **🔎 Barcha kitoblar:** bazadagi har bir kitob (o‘xshashi topilmaganlari ham) — qidirish va ✏️ bilan nomini va muallifini tahrirlash.
 - **⚠️ Tekshirish:** avval faqat familiya bo‘yicha noto‘g‘ri birlashtirilgan mualliflar (masalan «Tohir Malik» → «Erkin Malik»): qaysi kitoblar aslida kimniki ekanini belgilab, bir bosishda qaytarish (avval qaysi muallif bilan yozilgani ma’lum bo‘lsa — o‘zi belgilab qo‘yiladi) yoki «Hammasi to‘g‘ri».
+
+## 2026-11-06 (ertalab) — «Internet yo‘q» xatosi va sekinlashish
+
+- **Sabab:** ilova serverdan 15 soniyada javob kutardi; kelmasa — «Internet yo‘q» deb oflayn rejimga o‘tardi. Butun maktab bo‘yicha katta Excel 15 soniyadan uzoq tayyorlanardi, shu paytda server boshqa so‘rovlarga ham sekin javob berardi.
+- **Hisobotlar endi orqa fonda tayyorlanadi:** «Excel'ni olish» bosilganda so‘rov darhol qaytadi («⏳ Tayyorlanmoqda… 12 s»), fayl tayyor bo‘lgach bot chatiga keladi va ilovada «📊 Tayyor» chiqadi. Sahifadan chiqib ketsa ham bo‘ladi. Bir vaqtda bitta hisobot.
+- Excel faylni yozish alohida oqimda — shu paytda bot boshqalarga odatdagidek javob beradi. Eski «To‘liq hisobot» ham shunday.
+- **«Internet yo‘q» faqat haqiqatan internet bo‘lmasa chiqadi.** Server kech javob bersa: «Server javobi kechikdi — birozdan keyin qayta urinib ko‘ring»; ochilgan sahifalar oxirgi saqlangan ma’lumot bilan ko‘rinadi, kunlik belgilar yo‘qolmaydi (navbatga tushib, keyin o‘zi yuboriladi). Kutish vaqti 20 soniya, Excel yuklashlarda 90 soniya.
+
+## 2026-11-06 — 📚 Kitob sotib olish: 4 ta holat va buyurtma
+
+**Sinf koordinatori** (Vositalar → Kitob sotib olish → oy):
+- Har bola × kitob uchun holat: **📝 Buyurtma berdi · ✅ Oldi · ⏳ Yetmadi · 🏠 O‘zida bor**. Kitob nomini bossangiz — 4 ta katta tugma.
+- Oy kitoblari **jadvalda**: har kitob uchun 📝 ✅ ⏳ 🏠 soni va jami — o‘zi hisoblanadi.
+- Kitobni bosing (⚙) — hammasiga birdan: **«📦 Keldi — N tasi ✅ oldi»** (buyurtma berganlar va yetmaganlar), «Belgilanmaganlar → 📝 Buyurtma / ✅ Oldi», «📝 → ⏳ Yetmadi»; pastda har bola qatorida 4 ta tugma.
+- **«⏳ Yetmadi / 📝 Kutilmoqda»** kartasi — kimlarga yetmagani, «📋 Nusxa olish».
+- **Qarz faqat «✅ Oldi»** bo‘lganda yoziladi (🏠, ⏳, 📝 — 0 so‘m). Avvalgi «oldi» belgilari o‘zgarmaydi.
+
+**Bosh koordinator** (Kitob sotib olish → 🏫 Butun maktab → **🛒 Buyurtma**):
+- Har kitob bo‘yicha sinflardan yig‘ilgan son: **🛒 buyurtma qilish kerak · 🚚 kutilmoqda · ✅ oldi · 🏠 o‘zida bor**; qatorni bossangiz — sinflar bo‘yicha (masalan «Bolalik — 7: 5-A 3, 5-B 4»).
+- **«📋 Buyurtmachiga nusxa»** — tayyor ro‘yxat matni.
+- **«📦 Buyurtma berildi»** — shu belgilar «🚚 kutilmoqda» bo‘ladi; bundan keyin kiritilgan buyurtmalar va «⏳ yetmadi»lar keyingi (qo‘shimcha) buyurtmaga yig‘iladi. «🧾 Berilgan buyurtmalar» — tarix. Xato bosilsa — «O‘zgarishlar tarixi»dan bekor qilinadi.
+- Excel va Hisobotlar markazida ham holatlar ustunlari bor.
+- Bazaga `kb_sales.status/round/updated_at` ustunlari va `kb_orders` jadvali o‘zi qo‘shiladi.
