@@ -521,7 +521,24 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 
 .rngrow{display:flex;gap:6px;margin:-2px 0 10px}.rngchip{flex:1;min-width:0;border:1px dashed var(--line);background:none;border-radius:12px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink-2);cursor:pointer;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rngchip.on{border:1.5px solid var(--saffron);background:var(--saffron-soft);color:var(--ink);font-weight:600}.rngx{flex:none;width:40px;border:1px solid var(--line);background:none;border-radius:12px;font:inherit;cursor:pointer;color:var(--ink-2)}
-.rngpre{display:flex;flex-wrap:wrap;gap:6px}.bfbar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 12px;border-radius:16px;background:var(--ink,#1E1E22);color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.18)}.bfbar b{flex:1;font-size:14.5px}.bfbar .linkbtn{color:#fff;opacity:.8}#bfBar .hwsave{background:var(--saffron);color:#1E1E22;margin:0;padding:9px 16px;border-radius:12px;font-weight:700;white-space:nowrap;border:0}#bfBar .linkbtn{white-space:nowrap;align-self:center;margin:0;padding:6px 2px}.bfbar[hidden]{display:none}.bfpend{position:relative;opacity:.92;border-style:dashed}.bfpend>*:not(.bftag){opacity:.5}.bftag{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--leaf,#2E7D32) 12%,transparent);font-size:13.5px;font-weight:600}.bftag .linkbtn{padding:0;white-space:nowrap}.bfall{align-items:center}.bfall .bfr{flex:none;display:flex;align-items:center;gap:4px}.bfall.bfpend{opacity:1;border:0}.bfall.bfpend .bftag{width:100%}.bfall.bfpend{flex-wrap:wrap}.bfseg{margin:0 0 12px;flex-wrap:wrap}.bfseg button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:13px;line-height:1.2;padding:6px 4px}.bfseg small{font-size:11.5px;color:var(--ink-2);font-weight:500}.hbgr{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hbgr .rngchip,.hqp .rngchip{flex:0 0 auto;max-width:100%;width:auto;min-width:0;white-space:nowrap;overflow:visible}.hbsec{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}.hbs{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--mist);border-radius:12px;cursor:pointer}.hbs.on{border-color:var(--sun,#E8A33B);background:color-mix(in srgb,var(--sun,#E8A33B) 8%,transparent)}.hbs input{width:18px;height:18px;margin:2px 0 0;flex:none}.hbs .hbi{font-size:18px;line-height:1;flex:none;margin-top:1px}.hbs b{display:block;font-size:14px}.hbs small{display:block;color:var(--ink-3,#6B7578);font-size:12.5px;margin-top:1px}#view h2 .hubx{float:right;margin:2px 0 0 8px;font-size:13px}@media (min-width:560px){.hbsec{grid-template-columns:1fr 1fr}}.ctann{margin:10px 0 8px;align-items:flex-start}.ctann small{display:block;margin-top:2px;line-height:1.35}.ctstg{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--mist)}.ctstg>span{width:22px;flex:none;text-align:center}.ctstg b{display:block;font-size:14px;font-weight:600}.ctstg small{display:block}.ctstg.skip{opacity:.6}.swl{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer}.swl input{width:18px;height:18px;margin:0}.rtrow{display:block;padding:8px 0;border-top:1px solid var(--mist)}.rtrow span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}.rtrow select{margin:0;width:100%;font-size:14px}.pdi.seen>div:first-child{opacity:.6}.wakenote{flex-basis:100%;font-size:13px;color:var(--ink-2);margin-top:-2px}.wakenote b.gt{color:var(--leaf)}.wakenote b.yt{color:#B35800}.wakenote b.rt{color:var(--pom)}
+.rngpre{display:flex;flex-wrap:wrap;gap:6px}:root{--kb-ord:#2F6FD6;--kb-ordb:#E8F0FD;--kb-got:#2E7D32;--kb-gotb:#E7F4E8;--kb-miss:#C62828;--kb-missb:#FDECEA;--kb-has:#7B5BB6;--kb-hasb:#F1ECFA}
+:root[data-theme="dark"]{--kb-ord:#8DB4F5;--kb-ordb:#1D2B44;--kb-got:#8FD694;--kb-gotb:#1C3320;--kb-miss:#F39A92;--kb-missb:#3D1E1C;--kb-has:#C4AEEC;--kb-hasb:#2C2440}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--kb-ord:#8DB4F5;--kb-ordb:#1D2B44;--kb-got:#8FD694;--kb-gotb:#1C3320;--kb-miss:#F39A92;--kb-missb:#3D1E1C;--kb-has:#C4AEEC;--kb-hasb:#2C2440}}
+.kbst{margin-top:8px}.kbsr{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,34px);gap:4px;align-items:center;padding:8px 0;border-top:1px solid var(--mist)}.kbsr>.kbbtn{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end;margin-top:-2px}
+.kbsh{border-top:0;padding-top:2px;font-size:15px;text-align:center}.kbsh span:first-child{text-align:left;font-size:13px;color:var(--ink-2)}.kbsr>span{text-align:center;font-weight:700;font-size:15px}.kbsr>span.z{color:var(--ink-3,#999);font-weight:400}
+.kbsb{all:unset;cursor:pointer;min-width:0}.kbsb b{display:block;font-size:14.5px}.kbsb small{display:block}.kbstot{font-weight:800}.kbstot span:first-child{text-align:left}
+.k-ord{color:var(--kb-ord)}.k-got{color:var(--kb-got)}.k-miss{color:var(--kb-miss)}.k-has{color:var(--kb-has)}.kbleg{margin:8px 0 0;font-size:12.5px}
+.kbtg[data-st="ord"]{background:var(--kb-ordb);color:var(--kb-ord);border-color:color-mix(in srgb,var(--kb-ord) 35%,transparent)}.kbtg[data-st="got"]{background:var(--kb-gotb);color:var(--kb-got);border-color:color-mix(in srgb,var(--kb-got) 35%,transparent)}
+.kbtg[data-st="miss"]{background:var(--kb-missb);color:var(--kb-miss);border-color:color-mix(in srgb,var(--kb-miss) 35%,transparent)}.kbtg[data-st="has"]{background:var(--kb-hasb);color:var(--kb-has);border-color:color-mix(in srgb,var(--kb-has) 35%,transparent)}
+.kbtg[data-st]:not([data-st=""]){font-weight:600}.kbtg.kbch{box-shadow:0 0 0 2px var(--saffron,#F28A1A)}.kbi{font-style:normal}
+.kbbig{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kbbig button{text-align:left;border-radius:14px;padding:12px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer;font-family:inherit}.kbbig small{display:block;font-weight:500;font-size:12px;margin-top:3px;opacity:.85}
+.kbbig .on{outline:2.5px solid currentColor;outline-offset:-1px}
+.kb-ord{background:var(--kb-ordb);color:var(--kb-ord)}.kb-got{background:var(--kb-gotb);color:var(--kb-got)}.kb-miss{background:var(--kb-missb);color:var(--kb-miss)}.kb-has{background:var(--kb-hasb);color:var(--kb-has)}
+.kbsum2{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.kbsum2 i{font-style:normal;font-weight:700;font-size:13px;padding:4px 9px;border-radius:10px;background:var(--mist)}
+.kbbulk{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.kbbulk .hwsave{margin:0}
+.kbrows{max-height:46vh;overflow:auto}.kbr2{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--mist)}.kbr2>span{font-size:14px;min-width:0}
+.kbseg{display:flex;gap:4px;flex:none}.kbseg button{width:38px;height:34px;border-radius:10px;border:1.5px solid var(--mist);background:var(--card,#fff);font-size:15px;cursor:pointer;opacity:.55}.kbseg button.on{opacity:1;border-color:currentColor}
+.kbord{padding:4px 12px}.kbor{display:grid;grid-template-columns:minmax(0,1fr) 54px 50px 36px 36px;gap:4px;align-items:center;padding:8px 0;border-top:1px solid var(--mist);text-align:center;font-weight:700;list-style:none;cursor:pointer}.kbor::-webkit-details-marker{display:none}.kbor>span:first-child{text-align:left;font-weight:400}.kbor small{display:block}.kbor.kbth{border-top:0;font-size:12.5px;color:var(--ink-2);cursor:default}.kbor .kbneed{color:var(--kb-ord);font-size:17px}.kbor .z{color:var(--ink-3,#999);font-weight:400}.kbor.kbtot{cursor:default}.kbcls{font-size:13px;padding:0 0 8px}.kbcls p{margin:3px 0}.kbact{background:var(--kb-got);color:#fff;border:0;border-radius:12px;padding:9px 14px;font-weight:700;font-family:inherit;font-size:14.5px;cursor:pointer;min-height:40px}.kbact.ord{background:var(--kb-ord)}.kbact:disabled{opacity:.45}:root[data-theme="dark"] .kbact{color:#10140f}.kbobtn{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.kbobtn .hwsave{margin:0}.kbseg3 button{font-size:13px}.kbwait{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:var(--kb-missb);font-size:13.5px}.kbwait p{margin:3px 0}.kbwait b{display:block;margin-top:4px}.kbwait p b{display:inline;margin:0}.kbwait .chip{margin-top:8px}.bfbar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 12px;border-radius:16px;background:var(--ink,#1E1E22);color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.18)}.bfbar b{flex:1;font-size:14.5px}.bfbar .linkbtn{color:#fff;opacity:.8}#bfBar .hwsave{background:var(--saffron);color:#1E1E22;margin:0;padding:9px 16px;border-radius:12px;font-weight:700;white-space:nowrap;border:0}#bfBar .linkbtn{white-space:nowrap;align-self:center;margin:0;padding:6px 2px}.bfbar[hidden]{display:none}.bfpend{position:relative;opacity:.92;border-style:dashed}.bfpend>*:not(.bftag){opacity:.5}.bftag{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--leaf,#2E7D32) 12%,transparent);font-size:13.5px;font-weight:600}.bftag .linkbtn{padding:0;white-space:nowrap}.bfall{align-items:center}.bfall .bfr{flex:none;display:flex;align-items:center;gap:4px}.bfall.bfpend{opacity:1;border:0}.bfall.bfpend .bftag{width:100%}.bfall.bfpend{flex-wrap:wrap}.bfseg{margin:0 0 12px;flex-wrap:wrap}.bfseg button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:13px;line-height:1.2;padding:6px 4px}.bfseg small{font-size:11.5px;color:var(--ink-2);font-weight:500}.hbgr{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hbgr .rngchip,.hqp .rngchip{flex:0 0 auto;max-width:100%;width:auto;min-width:0;white-space:nowrap;overflow:visible}.hbsec{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}.hbs{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--mist);border-radius:12px;cursor:pointer}.hbs.on{border-color:var(--sun,#E8A33B);background:color-mix(in srgb,var(--sun,#E8A33B) 8%,transparent)}.hbs input{width:18px;height:18px;margin:2px 0 0;flex:none}.hbs .hbi{font-size:18px;line-height:1;flex:none;margin-top:1px}.hbs b{display:block;font-size:14px}.hbs small{display:block;color:var(--ink-3,#6B7578);font-size:12.5px;margin-top:1px}#view h2 .hubx{float:right;margin:2px 0 0 8px;font-size:13px}@media (min-width:560px){.hbsec{grid-template-columns:1fr 1fr}}.ctann{margin:10px 0 8px;align-items:flex-start}.ctann small{display:block;margin-top:2px;line-height:1.35}.ctstg{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--mist)}.ctstg>span{width:22px;flex:none;text-align:center}.ctstg b{display:block;font-size:14px;font-weight:600}.ctstg small{display:block}.ctstg.skip{opacity:.6}.swl{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer}.swl input{width:18px;height:18px;margin:0}.rtrow{display:block;padding:8px 0;border-top:1px solid var(--mist)}.rtrow span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}.rtrow select{margin:0;width:100%;font-size:14px}.pdi.seen>div:first-child{opacity:.6}.wakenote{flex-basis:100%;font-size:13px;color:var(--ink-2);margin-top:-2px}.wakenote b.gt{color:var(--leaf)}.wakenote b.yt{color:#B35800}.wakenote b.rt{color:var(--pom)}
 .ctprog{margin:8px 0 2px}.ctprog .ctbar{position:relative;height:6px;border-radius:4px;background:var(--mist);overflow:hidden}.ctprog .ctbar i{position:absolute;left:0;top:0;bottom:0;background:var(--leaf);border-radius:4px;transition:width 1s}.ctprog.warn .ctbar i{background:#F2B544}.ctprog.hot .ctbar i{background:var(--pom)}.ctprog.over .ctbar i{background:var(--pom);opacity:.6}.ctprog small{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink-2);margin-top:3px}.ctprog.hot small b{color:var(--pom)}.rngrow.wrap{flex-wrap:wrap}.rngrow.wrap .rngchip{flex:1 1 30%}.rngchip.qc{border-style:solid}
 
 .dtrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.dtrow:first-child{border-top:0}
@@ -986,7 +1003,7 @@ NET.q = LS.get("ym_q", []);
 const CACHE_GET = /^\/api\/(me|report|hikmat|books|month|class)(\?|$)/;
 const netErr = e => e && (e.offline || e.name === "TypeError" || e.name === "AbortError");
 async function rawFetch(path, opts = {}){
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), opts.timeout || (/\/export$/.test(path) ? 90000 : 20000));
   try {
     const res = await fetch(path, { method: opts.method || "GET", headers: { "Content-Type": "application/json", "X-Init-Data": INIT },
       body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ac.signal });
@@ -1109,6 +1126,12 @@ async function apiCore(path, opts = {}) {
   try { res = await rawFetch(path, opts); }
   catch(e){
     if (!netErr(e)) throw e;
+    if (e.name === "AbortError" && navigator.onLine !== false) {
+      // internet bor, lekin server kech javob berdi (band yoki uyg'onyapti) — «internet yo'q» demaymiz, oflayn rejimga o'tmaymiz
+      if (isGet && CACHE_GET.test(path)) { const c = LS.get("ymc:" + path, null); if (c) return c; }
+      if (!isGet && path === "/api/report" && opts.body) { qPut(opts.body); return { queued:true, submitted_at:null }; }   // kunlik belgi yo'qolmasin — keyin o'zi yuboriladi
+      const se = new Error("Server javobi kechikdi — birozdan keyin qayta urinib ko‘ring"); se.slow = true; throw se;
+    }
     NET.off = true; netBar();
     if (!isGet && path === "/api/report" && opts.body) { qPut(opts.body); return { queued:true, submitted_at:null }; }
     if (isGet && CACHE_GET.test(path)) { const c = LS.get("ymc:" + path, null); if (c) return c; }
@@ -3781,11 +3804,33 @@ const HUBX = { klass:"tasks", kitob:"reading", att:"att", grades:"grades", olymp
   poll:"polls", ann:"ann", tt:"hw", ehson:"ehson", kbuy:"kb", roster:"roster", audit:"audit" };
 async function hubMeta(){ if (!S.hubMeta) S.hubMeta = await api("/api/hub"); return S.hubMeta; }
 const hubPerLabel = p => isRng(p) ? rngLabel(p) : isQ(p) ? `${p.slice(1)}-chorak` : (HUB_PER.find(x => x[0] === p) || [, "Oy"])[1];
+// Hisobot orqa fonda tayyorlanadi: so'rov darhol qaytadi, holati har 2 soniyada so'raladi (sahifadan chiqib ketsa ham davom etadi)
+async function hubWatch(){
+  if (S._hubW) return; S._hubW = true;
+  const t0 = Date.now();
+  try {
+    while (Date.now() - t0 < 300e3) {
+      await new Promise(r => setTimeout(r, 2000));
+      let j; try { j = (await api("/api/hub/job")).job; } catch(e){ continue; }
+      const b = $("#hbGo") || $("#hqGo");
+      if (!j || j.state !== "running") {
+        S._hubBusy = false; if (b) { b.disabled = false; b.innerHTML = b.dataset.lbl || b.innerHTML; }
+        if (j && j.state === "done") { haptic("medium"); toast(`📊 Tayyor — Excel bot chatiga yuborildi (${j.sheets} varaq)`); }
+        else if (j && j.state === "error") toast(j.error);
+        return;
+      }
+      if (b) b.textContent = `⏳ Tayyorlanmoqda… ${j.secs} s`;
+    }
+  } finally { S._hubW = false; }
+}
 async function hubSend(body, btn){
-  const old = btn ? btn.innerHTML : ""; if (btn) { btn.disabled = true; btn.textContent = "⏳ Tayyorlanmoqda…"; }
-  try { const r = await api("/api/hub", { method:"POST", body }); haptic("medium"); toast(`📊 Excel bot chatiga yuborildi — ${r.sheets} varaq`); return true; }
-  catch(e){ toast(e.message); return false; }
-  finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
+  if (S._hubBusy) { toast("⏳ Oldingi hisobot hali tayyorlanmoqda"); return false; }
+  if (btn) { btn.dataset.lbl = btn.innerHTML; btn.disabled = true; btn.textContent = "⏳ Tayyorlanmoqda…"; }
+  try {
+    const r = await api("/api/hub", { method:"POST", body });
+    if (r.queued) { S._hubBusy = true; toast(r.already ? "⏳ Oldingi hisobot hali tayyorlanmoqda" : "⏳ Hisobot tayyorlanmoqda — tayyor bo‘lgach bot chatiga keladi. Bu sahifadan chiqib ketsangiz ham bo‘ladi."); hubWatch(); return true; }
+    haptic("medium"); toast(`📊 Excel bot chatiga yuborildi — ${r.sheets} varaq`); if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.lbl; } return true;
+  } catch(e){ toast(e.message); if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.lbl; } return false; }
 }
 function hubInject(){
   const key = HUBX[S.tab]; if (!key || !isStaff() || (multiRole() && S.role === "parent")) return;
@@ -3848,7 +3893,7 @@ async function renderHub(){
       ${rngBtn("hb", S.hubPer)}</section>
     <section class="tcard"><div class="toprow"><b>Bo‘limlar <small class="h2s">${sel.size}/${avail.length}</small></b><button class="linkbtn" id="hbAll">${sel.size === avail.length ? "hammasini olib tashlash" : "hammasini belgilash"}</button></div>
       <div class="hbsec">${avail.map(x => `<label class="hbs${sel.has(x.key) ? " on" : ""}"><input type="checkbox" data-hbs="${x.key}" ${sel.has(x.key) ? "checked" : ""}><span class="hbi">${x.icon}</span><span><b>${esc(x.title)}</b><small>${esc(x.desc)}</small></span></label>`).join("")}</div></section>
-    <button class="btn2" id="hbGo" style="margin:4px 0 0" ${sel.size ? "" : "disabled"}>📥 Excel'ni olish — ${sel.size} bo‘lim · ${esc(hubPerLabel(S.hubPer))}</button>
+    <button class="btn2" id="hbGo" style="margin:4px 0 0" ${sel.size && !S._hubBusy ? "" : "disabled"}>📥 Excel'ni olish — ${sel.size} bo‘lim · ${esc(hubPerLabel(S.hubPer))}</button>
     <p class="tnote" style="margin:8px 0 16px">Har bir bo‘lim sahifasining sarlavhasida ham <b>📥 Excel</b> tugmasi bor — faqat o‘sha bo‘lim hisoboti.</p>`;
   box.querySelectorAll("[data-hsc]").forEach(b => b.onclick = () => { S.hubScope = b.dataset.hsc; S.hubSel = null; haptic(); renderHub(); });
   box.querySelectorAll("[data-hbg]").forEach(b => b.onclick = () => { const id = +b.dataset.hbg;
@@ -5585,6 +5630,17 @@ async function exportEh(body, btn){
   catch(e){ toast(e.message); } finally { btn.disabled = false; btn.textContent = old; }
 }
 /* ---------------- 📚 Kitob sotib olish: oyma-oy kitoblar (narxi), kim oldi (+), to'lov va qarz — faqat koordinator va bosh koordinator ---------------- */
+const KBS = ["ord", "got", "miss", "has"];
+const KBT = { ord:"📝 Buyurtma berdi", got:"✅ Oldi", miss:"⏳ Yetmadi", has:"🏠 O‘zida bor" };
+const KBD = (k, b) => ({ ord:"kitob kelishi kutilmoqda", got:`qo‘liga berildi · ${som(b.price)} so‘m`, miss:"keyingi buyurtmada", has:"sotib olmaydi · 0 so‘m" })[k];
+const kbChip = (st, t) => st ? `<i class="kbi">${KBT[st].split(" ")[0]}</i> ${esc(t)}` : esc(t);
+function copyTxt(t){
+  const ok = () => { haptic("medium"); toast("📋 Nusxa olindi — buyurtmachiga yuboring"); };
+  try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(ok, () => copyShow(t)); } catch(e){}
+  copyShow(t);
+}
+function copyShow(t){ const el = sheetOpen("📋 Matn", `<textarea class="tin" id="cpT" rows="10" style="width:100%;font-size:14px">${esc(t)}</textarea><p class="tnote" style="margin:6px 0 0">Bosib turib «Nusxalash»ni tanlang.</p>`);
+  setTimeout(() => { const a = $("#cpT"); if (a) { a.focus(); a.select(); try { if (document.execCommand("copy")) toast("📋 Nusxa olindi"); } catch(e){} } }, 200); }
 async function renderKb(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const fromSchool = S.kbFrom === "school", back = S.kbFrom === "kitob" ? ["kitob", "Kitob"] : fromSchool ? ["school", "Maktab"] : [hubBack("tools"), hubLabel("tools")];
@@ -5614,13 +5670,35 @@ async function renderKb(){
         <div class="kbcr kbtot"><span><b>Jami</b></span><span><b>${T.sold}</b></span><span>${d.by_book.length}</span><span>${T.buyers}/${T.pupils}</span><span>${som(T.sum)}</span></div></div>
       ${d.by_book.length ? `<h2>Kitoblar × sinflar</h2><div class="kbmx"><table><thead><tr><th>Kitob</th>${C.map(c => `<th>${esc(c.title)}</th>`).join("")}<th>Jami</th></tr></thead>
         <tbody>${d.by_book.map(b => `<tr><td>${esc(b.title)}</td>${C.map(c => `<td class="${(c.books_by || {})[b.key] ? "" : "z"}">${(c.books_by || {})[b.key] || "—"}</td>`).join("")}<td><b>${b.sold}</b></td></tr>`).join("")}</tbody></table></div>` : ""}`;
+    // 🛒 Buyurtma: sinflardagi 📝/⏳ belgilari kitob bo'yicha yig'iladi — bosh koordinator buyurtmachiga beradi
+    const months = []; for (let m = d.period.m0; m <= d.period.m1; ) { months.push(m); const [y, mo] = m.split("-").map(Number); m = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, "0")}`; }
+    const BB = d.by_book.filter(b => b.need || b.wait || b.got || b.has || b.ord || b.miss).sort((a, b) => b.need - a.need || b.wait - a.wait || a.title.localeCompare(b.title));
+    const clsOf = (b, k) => C.map(c => [c.title, ((c.st_by || {})[b.key] || {})[k] || 0]).filter(x => x[1]);
+    const ordText = () => `${ehM(d.period.m0)}${d.period.m0 !== d.period.m1 ? "–" + ehM(d.period.m1) : ""} buyurtmasi:\n` + BB.filter(b => b.need).map((b, i) => `${i + 1}. ${b.title}${b.author ? ` (${b.author})` : ""} — ${b.need} ta`).join("\n") + `\nJami: ${T.need} ta kitob`;
+    const ordView = () => `<p class="tnote" style="margin:0 0 8px">Sinf koordinatorlari belgilagan 📝 buyurtma va ⏳ yetmaganlar kitob bo‘yicha qo‘shib boriladi. Buyurtmachiga berganingizdan keyin «📦 Buyurtma berildi»ni bosing — undan keyin kiritilganlar keyingi (qo‘shimcha) buyurtmaga yig‘iladi.</p>
+      <div class="kbsum2"><i class="kb-ord">🛒 Buyurtma qilish kerak: ${T.need}</i><i>🚚 Kutilmoqda: ${T.wait}</i><i class="kb-got">✅ Oldi: ${T.got}</i><i class="kb-has">🏠 O‘zida bor: ${T.has}</i></div>
+      ${BB.length ? `<div class="tcard kbord"><div class="kbor kbth"><span>Kitob</span><span>🛒 Kerak</span><span>🚚 Kutil.</span><span>✅</span><span>🏠</span></div>
+        ${BB.map(b => `<details class="kbor-d"><summary class="kbor"><span><b>${esc(b.title)}</b>${b.author ? `<small class="tnote">${esc(b.author)}</small>` : ""}</span><span class="${b.need ? "kbneed" : "z"}">${b.need || "—"}</span><span>${b.wait || "—"}</span><span>${b.got || "—"}</span><span>${b.has || "—"}</span></summary>
+          <div class="kbcls">${clsOf(b, "need").length ? `<p><b>🛒 Kerak:</b> ${clsOf(b, "need").map(([t, n]) => `${esc(t)} — ${n}`).join(" · ")}</p>` : ""}${clsOf(b, "wait").length ? `<p><b>🚚 Kutilmoqda:</b> ${clsOf(b, "wait").map(([t, n]) => `${esc(t)} — ${n}`).join(" · ")}</p>` : ""}
+            ${clsOf(b, "miss").length ? `<p><b>⏳ Yetmagan:</b> ${clsOf(b, "miss").map(([t, n]) => `${esc(t)} — ${n}`).join(" · ")}</p>` : ""}${clsOf(b, "got").length ? `<p><b>✅ Oldi:</b> ${clsOf(b, "got").map(([t, n]) => `${esc(t)} — ${n}`).join(" · ")}</p>` : ""}</div></details>`).join("")}
+        <div class="kbor kbtot"><span><b>Jami</b></span><span>${T.need}</span><span>${T.wait}</span><span>${T.got}</span><span>${T.has}</span></div></div>
+        <div class="kbobtn"><button class="chip" id="kbOCopy" ${T.need ? "" : "disabled"}>📋 Buyurtmachiga nusxa</button>${d.director ? `<button class="kbact ord" id="kbOGo" ${T.need ? "" : "disabled"}>📦 Buyurtma berildi — ${T.need} ta</button>` : ""}</div>`
+        : `<div class="empty"><b>Hozircha buyurtma yo‘q</b>Sinf koordinatorlari kitob sahifasida bolalarga «📝 Buyurtma berdi» deb belgilasa, shu yerda yig‘iladi.</div>`}
+      <details class="tcard" id="kbOH"><summary><b>🧾 Berilgan buyurtmalar</b></summary><div id="kbOHb"><p class="tnote">Yuklanmoqda…</p></div></details>${xls}`;
     $("#kbb").innerHTML = `${top}<h2 style="margin-top:6px">${esc(d.period.label)} — butun maktab</h2>${kpi}
-      <div class="seg full" style="margin:0 0 10px"><button data-kbsv="sum" aria-pressed="${S.kbSv === "sum"}">📊 Umumiy</button><button data-kbsv="cls" aria-pressed="${S.kbSv === "cls"}">📦 Sinflar bo‘yicha berilgan kitoblar</button></div>
-      ${S.kbSv === "cls" ? byCls + xls : `<details class="tcard" id="kbF"><summary><b>＋ Hamma sinflarga kitob qo‘shish</b></summary>${kbBookForm(d, null, true)}</details>
+      <div class="seg full kbseg3" style="margin:0 0 10px"><button data-kbsv="sum" aria-pressed="${S.kbSv === "sum"}">📊 Umumiy</button><button data-kbsv="ord" aria-pressed="${S.kbSv === "ord"}">🛒 Buyurtma${T.need ? ` · ${T.need}` : ""}</button><button data-kbsv="cls" aria-pressed="${S.kbSv === "cls"}">📦 Sinflar</button></div>
+      ${S.kbSv === "ord" ? ordView() : S.kbSv === "cls" ? byCls + xls : `<details class="tcard" id="kbF"><summary><b>＋ Hamma sinflarga kitob qo‘shish</b></summary>${kbBookForm(d, null, true)}</details>
       <h2>Sinflar</h2><div class="ehcls">${C.map(c => `<button class="tcard ehc" data-kbc="${c.id}"><div class="toprow"><b>${esc(c.title)}</b><b class="${c.debt > 0 ? "rt" : ""}">${c.debt > 0 ? `qarz ${som(c.debt)}` : "qarz yo‘q"}</b></div>
         <span class="tnote">${c.sold} kitob · ${som(c.sum)} so‘m · to‘landi ${som(c.paid)} · 📚 ${c.buyers}/${c.pupils} bola${c.debtors ? ` · ${c.debtors} qarzdor` : ""}</span></button>`).join("") || `<p class="tnote">Sinflar yo‘q.</p>`}</div>
       <h2>Oylar bo‘yicha</h2>${monRows(d.rows)}<h2>Kitoblar</h2>${books(d.by_book)}${xls}`}`;
     $("#kbb").querySelectorAll("[data-kbsv]").forEach(b => b.onclick = () => { S.kbSv = b.dataset.kbsv; haptic(); renderKb(); });
+    if ($("#kbOCopy")) $("#kbOCopy").onclick = () => copyTxt(ordText());
+    if ($("#kbOGo")) $("#kbOGo").onclick = async () => {
+      if (!(await confirmBox(`Buyurtmachiga ${T.need} ta kitob buyurtma qilindimi? Sinflardagi shu belgilar «🚚 kutilmoqda» bo‘ladi, bundan keyin kiritilganlar keyingi buyurtmaga yig‘iladi.`))) return;
+      try { const r = await api("/api/kb/order", { method:"POST", body:{ months } }); haptic("medium"); toast(`📦 Buyurtma qayd etildi — ${r.total} ta kitob`); reload(); } catch(e){ toast(e.message); } };
+    if ($("#kbOH")) $("#kbOH").addEventListener("toggle", async () => { if (!$("#kbOH").open) return;
+      try { const r = await api("/api/kb/order"); $("#kbOHb").innerHTML = r.orders.length ? r.orders.map(o => `<div class="kbcls" style="border-top:1px solid var(--mist);padding-top:6px"><p><b>${esc(fmtDT(o.at))}</b> · ${o.total} ta${o.by_name ? ` · ${esc(o.by_name)}` : ""}</p><p class="tnote">${o.items.map(x => `${esc(x.title)} — ${x.qty}`).join(" · ")}</p></div>`).join("") : `<p class="tnote">Hali buyurtma berilmagan.</p>`; }
+      catch(e){ $("#kbOHb").innerHTML = `<p class="tnote">${esc(e.message)}</p>`; } });
     $("#kbb").querySelectorAll("[data-kbc]").forEach(b => b.onclick = () => { S.kbG = +b.dataset.kbc; haptic(); renderKb(); window.scrollTo(0, 0); });
     kbBookBind($("#kbF"), d, null, true, reload);
   } else {
@@ -5631,15 +5709,20 @@ async function renderKb(){
     const R = d.rows.find(r => r.month === M) || { sold:0, sum:0, paid:0, debt:0 };
     const plan = (d.plan || {})[M] || [], planNew = plan.filter(x => !mb.some(b => b.title.toLowerCase() === x.title.toLowerCase()));
     const monView = `<div class="ehmonths">${ms.map(m => `<button class="chip ${m === M ? "on" : ""}" data-kbm="${m}">${ehM(m)}</button>`).join("")}</div>
-      <div class="tcard"><div class="toprow"><b>${ehM(M)}: ${mb.length} ta kitob</b><span class="tnote">${R.sold} ta bolalarga berildi · ${som(R.sum)} so‘m</span></div>
-        ${mb.map(b => `<div class="kbbk"><div><b>${esc(b.title)}</b><small class="tnote">${b.author ? esc(b.author) + " · " : ""}${som(b.price)} so‘m · ${b.sold} ta oldi</small></div>
-          <div class="kbbtn"><button class="chip" data-kball="${b.id}" title="Hammasi oldi">✓ hammaga</button><button class="chip" data-kbe="${b.id}" aria-label="O‘zgartirish">✏️</button><button class="chip" data-kbd="${b.id}" aria-label="O‘chirish">🗑</button></div></div>`).join("") || `<p class="tnote" style="margin:6px 0 0">Bu oy uchun kitob hali qo‘shilmagan.</p>`}
+      <div class="tcard"><div class="toprow"><b>${ehM(M)}: ${mb.length} ta kitob</b><span class="tnote">${R.sold} ta berildi · ${som(R.sum)} so‘m</span></div>
+        ${mb.length ? `<div class="kbst"><div class="kbsr kbsh"><span>Kitob</span><span class="k-ord" title="Buyurtma berdi">📝</span><span class="k-got" title="Oldi">✅</span><span class="k-miss" title="Yetmadi">⏳</span><span class="k-has" title="O‘zida bor">🏠</span></div>
+          ${mb.map(b => `<div class="kbsr"><button class="kbsb" data-kbbk="${b.id}"><b>${esc(b.title)}</b><small class="tnote">${b.author ? esc(b.author) + " · " : ""}${som(b.price)} so‘m</small></button>
+            ${KBS.map(k => `<span class="k-${k}" data-kbn="${b.id}:${k}">0</span>`).join("")}
+            <span class="kbbtn"><button class="chip" data-kbbk="${b.id}" aria-label="Holatlar">⚙</button><button class="chip" data-kbe="${b.id}" aria-label="O‘zgartirish">✏️</button><button class="chip" data-kbd="${b.id}" aria-label="O‘chirish">🗑</button></span></div>`).join("")}
+          <div class="kbsr kbstot"><span>Jami</span>${KBS.map(k => `<span class="k-${k}" data-kbn="all:${k}">0</span>`).join("")}</div></div>
+          <p class="tnote kbleg">📝 buyurtma berdi · ✅ oldi (pul shundan hisoblanadi) · ⏳ yetmadi · 🏠 o‘zida bor. Kitobni bosing — hammasiga birdan holat qo‘yish.</p>
+          <div id="kbWait"></div>` : `<p class="tnote" style="margin:6px 0 0">Bu oy uchun kitob hali qo‘shilmagan.</p>`}
         <details id="kbF" ${mb.length ? "" : "open"} style="margin-top:8px"><summary class="tnote"><b>＋ Kitob qo‘shish</b></summary>
           ${planNew.length ? `<p class="tnote" style="margin:6px 0 4px">📅 Haftalik rejada shu oy:</p><div class="kbplan">${planNew.map((x, i) => `<button class="chip" data-kbpl="${i}">＋ ${esc(x.title)}</button>`).join("")}</div>` : ""}
           ${kbBookForm(d, null, false)}</details></div>
       ${mb.length ? `<div class="tcard ehin kbgrid">${rows.map((p, i) => { const due = mb.reduce((a, b) => a + (p.took.includes(b.id) ? +b.price : 0), 0), pd = p.paid[M] || 0;
           return `<div class="kbrow" data-kbr="${p.id}"><div class="kbnm"><span>${i + 1}. ${esc(p.name)}${p.left ? ` <small class="tnote">(sinfdan chiqqan)</small>` : ""}</span><small class="tnote" data-kbsum="${p.id}"></small></div>
-            <div class="kbbooks">${mb.map(b => `<button class="kbtg" data-kbt="${b.id}:${p.id}" aria-pressed="${p.took.includes(b.id)}" data-was="${p.took.includes(b.id) ? 1 : 0}">${esc(b.title)}</button>`).join("")}</div>
+            <div class="kbbooks">${mb.map(b => { const st = (p.st || {})[b.id] || ""; return `<button class="kbtg" data-kbt="${b.id}:${p.id}" data-st="${st}" data-was="${st}" data-ttl="${esc(b.title)}">${kbChip(st, b.title)}</button>`; }).join("")}</div>
             <div class="kbpay"><span class="tnote">To‘ladi</span><input class="tin" data-kbp="${p.id}" inputmode="numeric" maxlength="12" value="${pd ? som(pd) : ""}" placeholder="0" data-was="${pd}"><button class="chip" data-kbfull="${p.id}">to‘liq</button></div></div>`; }).join("") || `<p class="tnote">Sinfda o‘quvchi yo‘q.</p>`}</div>
         <button class="cta ehsave" id="kbSave" disabled>Saqlash</button>` : ""}`;
     const debtors = d.pupils.filter(p => p.debt > 0).sort((a, b) => b.debt - a.debt);
@@ -5650,25 +5733,60 @@ async function renderKb(){
       <div style="margin-top:10px">${S.kbView === "mon" ? monView : repView}</div>${xls}`;
     const tg = [...$("#kbb").querySelectorAll("[data-kbt]")], pin = [...$("#kbb").querySelectorAll("[data-kbp]")];
     const price = Object.fromEntries(mb.map(b => [b.id, +b.price]));
-    const dirty = () => tg.some(x => (x.getAttribute("aria-pressed") === "true") !== (x.dataset.was === "1")) || pin.some(x => ehNum(x.value) !== +x.dataset.was);
+    const isGot = x => x.dataset.st === "got";
+    const chOf = x => x.dataset.st !== x.dataset.was;
+    const setSt = (x, st) => { x.dataset.st = st; x.innerHTML = kbChip(st, x.dataset.ttl); x.classList.toggle("kbch", chOf(x)); };
+    const dirty = () => tg.some(chOf) || pin.some(x => ehNum(x.value) !== +x.dataset.was);
+    const counts = () => { const tot = {}; mb.forEach(b => KBS.forEach(k => { const n = tg.filter(x => x.dataset.kbt.startsWith(b.id + ":") && x.dataset.st === k).length; tot[k] = (tot[k] || 0) + n;
+        const el = $(`[data-kbn="${b.id}:${k}"]`); if (el) { el.textContent = n || "·"; el.classList.toggle("z", !n); } }));
+      KBS.forEach(k => { const el = $(`[data-kbn="all:${k}"]`); if (el) el.textContent = tot[k] || 0; });
+      const w = $("#kbWait"); if (!w) return;
+      const nm = id => (rows.find(p => p.id === +id) || {}).name || "";
+      const lines = st => mb.map(b => { const xs = tg.filter(x => x.dataset.kbt.startsWith(b.id + ":") && x.dataset.st === st); return xs.length ? { b, xs } : null; }).filter(Boolean);
+      const miss = lines("miss"), ord = lines("ord");
+      w.innerHTML = miss.length || ord.length ? `<div class="kbwait">${miss.length ? `<b class="rt">⏳ Yetmadi</b>${miss.map(({ b, xs }) => `<p><b>${esc(b.title)}</b> — ${xs.length} ta: ${xs.map(x => esc(nm(x.dataset.kbt.split(":")[1]))).join(", ")}</p>`).join("")}` : ""}
+        ${ord.length ? `<b style="color:var(--kb-ord)">📝 Buyurtma berganlar (kitob kutilmoqda)</b>${ord.map(({ b, xs }) => `<p><b>${esc(b.title)}</b> — ${xs.length} ta</p>`).join("")}` : ""}
+        <button class="chip" id="kbCopy">📋 Nusxa olish</button></div>` : "";
+      if ($("#kbCopy")) $("#kbCopy").onclick = () => copyTxt(`${d.group_title} — ${ehM(M)}\n` + [...miss.map(({ b, xs }) => `⏳ ${b.title}${b.author ? ` (${b.author})` : ""} — ${xs.length} ta yetmadi`), ...ord.map(({ b, xs }) => `📝 ${b.title}${b.author ? ` (${b.author})` : ""} — ${xs.length} ta buyurtma`)].join("\n"));
+    };
     const sums = () => rows.forEach(p => { const el = $(`[data-kbsum="${p.id}"]`); if (!el) return;
-      const due = tg.filter(x => x.dataset.kbt.endsWith(":" + p.id) && x.getAttribute("aria-pressed") === "true").reduce((a, x) => a + price[+x.dataset.kbt.split(":")[0]], 0);
+      const due = tg.filter(x => x.dataset.kbt.endsWith(":" + p.id) && isGot(x)).reduce((a, x) => a + price[+x.dataset.kbt.split(":")[0]], 0);
       const pd = ehNum(($(`[data-kbp="${p.id}"]`) || {}).value), debt = due - pd;
       el.innerHTML = due || pd ? `${som(due)} so‘m${debt > 0 ? ` · <b class="rt">qarz ${som(debt)}</b>` : debt < 0 ? ` · ortiqcha ${som(-debt)}` : " · ✅ to‘langan"}` : ""; });
-    const upd = () => { sums(); const sb = $("#kbSave"); if (!sb) return; const n = tg.filter(x => (x.getAttribute("aria-pressed") === "true") !== (x.dataset.was === "1")).length + pin.filter(x => ehNum(x.value) !== +x.dataset.was).length;
+    const upd = () => { sums(); counts(); const sb = $("#kbSave"); if (!sb) return; const n = tg.filter(chOf).length + pin.filter(x => ehNum(x.value) !== +x.dataset.was).length;
       sb.disabled = !n; sb.textContent = n ? `Saqlash (${n} ta o‘zgarish)` : "Saqlash"; };
-    tg.forEach(x => x.onclick = () => { x.setAttribute("aria-pressed", x.getAttribute("aria-pressed") !== "true"); haptic(); upd(); });
+    // bitta bola × kitob: 4 ta katta tugma
+    tg.forEach(x => x.onclick = () => { const [bid, cid] = x.dataset.kbt.split(":"), p = rows.find(r => r.id === +cid), b = mb.find(y => y.id === +bid);
+      const el = sheetOpen(`${esc(p.name)} · «${esc(b.title)}»`, `<p class="tnote" style="margin:0 0 10px">Holatni tanlang:</p><div class="kbbig">${KBS.map(k => `<button class="kb-${k}${x.dataset.st === k ? " on" : ""}" data-kbpick="${k}">${KBT[k]}<small>${KBD(k, b)}</small></button>`).join("")}</div>
+        <button class="linkbtn" data-kbpick="" style="display:block;margin:12px auto 0">↩ Belgini olib tashlash</button>`);
+      el.querySelectorAll("[data-kbpick]").forEach(bt => bt.onclick = () => { setSt(x, bt.dataset.kbpick); haptic(); closeSheet(); upd(); }); });
+    // kitob bo'yicha: hammasiga birdan + har bola qatori
+    $("#kbb").querySelectorAll("[data-kbbk]").forEach(btn => btn.onclick = () => { const b = mb.find(y => y.id === +btn.dataset.kbbk), xs = tg.filter(x => x.dataset.kbt.startsWith(b.id + ":"));
+      const draw = () => { const cnt = k => xs.filter(x => x.dataset.st === k).length, wait = xs.filter(x => x.dataset.st === "ord" || x.dataset.st === "miss").length, none = xs.filter(x => !x.dataset.st).length;
+        const el = sheetOpen(`«${esc(b.title)}»`, `<div class="kbsum2">${KBS.map(k => `<i class="kb-${k}">${KBT[k].split(" ")[0]} ${cnt(k)}</i>`).join("")}${none ? `<i>— ${none}</i>` : ""}</div>
+          <div class="kbbulk">${wait ? `<button class="kbact" data-kbb="arrive">📦 Keldi — ${wait} tasi ✅ oldi</button>` : ""}
+            ${none ? `<button class="chip" data-kbb="none-ord">Belgilanmagan ${none} ta → 📝 Buyurtma</button><button class="chip" data-kbb="none-got">Belgilanmagan ${none} ta → ✅ Oldi</button>` : ""}
+            ${cnt("ord") ? `<button class="chip" data-kbb="ord-miss">📝 ${cnt("ord")} ta → ⏳ Yetmadi</button>` : ""}</div>
+          <div class="kbrows">${xs.map(x => { const p = rows.find(r => r.id === +x.dataset.kbt.split(":")[1]); return `<div class="kbr2"><span>${esc(p.name)}</span><div class="kbseg">${KBS.map(k => `<button class="kb-${k}${x.dataset.st === k ? " on" : ""}" data-kbx="${x.dataset.kbt}" data-k="${k}" aria-label="${KBT[k]}">${KBT[k].split(" ")[0]}</button>`).join("")}</div></div>`; }).join("")}</div>
+          <p class="tnote" style="margin:8px 0 0">O‘zgarishlar «Saqlash» bosilgach yoziladi.</p>`);
+        el.querySelectorAll("[data-kbx]").forEach(bt => bt.onclick = () => { const x = tg.find(y => y.dataset.kbt === bt.dataset.kbx); setSt(x, x.dataset.st === bt.dataset.k ? "" : bt.dataset.k); haptic(); upd(); draw(); });
+        el.querySelectorAll("[data-kbb]").forEach(bt => bt.onclick = () => { const a = bt.dataset.kbb;
+          xs.forEach(x => { const st = x.dataset.st;
+            if (a === "arrive" && (st === "ord" || st === "miss")) setSt(x, "got");
+            if (a === "none-ord" && !st) setSt(x, "ord");
+            if (a === "none-got" && !st) setSt(x, "got");
+            if (a === "ord-miss" && st === "ord") setSt(x, "miss"); });
+          haptic("medium"); upd(); draw(); }); };
+      draw(); });
     pin.forEach(x => x.oninput = () => { const n = ehNum(x.value); x.value = n ? som(n) : ""; upd(); });
-    $("#kbb").querySelectorAll("[data-kbfull]").forEach(b => b.onclick = () => { const id = b.dataset.kbfull, due = tg.filter(x => x.dataset.kbt.endsWith(":" + id) && x.getAttribute("aria-pressed") === "true").reduce((a, x) => a + price[+x.dataset.kbt.split(":")[0]], 0);
+    $("#kbb").querySelectorAll("[data-kbfull]").forEach(b => b.onclick = () => { const id = b.dataset.kbfull, due = tg.filter(x => x.dataset.kbt.endsWith(":" + id) && isGot(x)).reduce((a, x) => a + price[+x.dataset.kbt.split(":")[0]], 0);
       const inp = $(`[data-kbp="${id}"]`); inp.value = due ? som(due) : ""; haptic(); upd(); });
-    $("#kbb").querySelectorAll("[data-kball]").forEach(b => b.onclick = () => { const id = b.dataset.kball, xs = tg.filter(x => x.dataset.kbt.startsWith(id + ":")), on = !xs.every(x => x.getAttribute("aria-pressed") === "true");
-      xs.forEach(x => x.setAttribute("aria-pressed", on)); haptic(); upd(); toast(on ? "Hammasi belgilandi — «Saqlash»ni bosing" : "Belgilar olib tashlandi"); });
     upd();
     $("#kbb").querySelectorAll("[data-kbv]").forEach(b => b.onclick = async () => { if (dirty() && !(await confirmBox("Saqlanmagan o‘zgarishlar bor. Ularni tashlab chiqilsinmi?"))) return; S.kbView = b.dataset.kbv; haptic(); renderKb(); });
     $("#kbb").querySelectorAll("[data-kbm]").forEach(b => b.onclick = async () => { if (dirty() && !(await confirmBox("Saqlanmagan o‘zgarishlar bor. Ularni tashlab, boshqa oyga o‘tilsinmi?"))) return; S.kbMon = b.dataset.kbm; haptic(); renderKb(); });
     if ($("#kbSave")) $("#kbSave").onclick = async () => {
       const sales = {}, pays = {};
-      tg.forEach(x => { const on = x.getAttribute("aria-pressed") === "true"; if (on !== (x.dataset.was === "1")) { const [bid, cid] = x.dataset.kbt.split(":"); (sales[bid] = sales[bid] || {})[cid] = on; } });
+      tg.forEach(x => { if (chOf(x)) { const [bid, cid] = x.dataset.kbt.split(":"); (sales[bid] = sales[bid] || {})[cid] = x.dataset.st || ""; } });
       pin.forEach(x => { if (ehNum(x.value) !== +x.dataset.was) pays[x.dataset.kbp] = ehNum(x.value); });
       $("#kbSave").disabled = true;
       try { const r = await api("/api/kb/marks", { method:"POST", body:{ group_id:d.group_id, month:M, sales, pays } }); haptic("medium"); toast(`Saqlandi: ${r.changed} ta`); reload(); }
@@ -7162,8 +7280,11 @@ function demoApi(path, opts){
   if (p === "/api/contest/help") { const m = D.ct.me, to = m.lagging.find(x => x.id === opts.body.to_child_id), cr = opts.body.pages / 10;
     m.surplus -= opts.body.pages; m.gave += opts.body.pages; to.left -= cr; m.can_help = m.surplus >= 10; D.ct.helps.unshift({ from:m.name, to:to.name, pages:opts.body.pages, credit:cr });
     return wait({ ok:true, pages:opts.body.pages, credit:cr, to:to.name }); }
+  if (p === "/api/hub/job") { const j = D.hubJob; if (!j) return wait({ job:null }); const sec = Math.round((Date.now() - j.t) / 1000);
+    return wait({ job:{ state:sec >= 3 ? "done" : "running", secs:sec, sheets:j.sheets } }); }
   if (p === "/api/hub") {
-    if ((opts.method || "GET") === "POST") { if (!(opts.body.sections || []).length) return Promise.reject(new Error("Kamida bitta bo‘limni tanlang.")); return wait({ ok:true, sheets:3 + opts.body.sections.length * 2, file:"hisobot.xlsx" }); }
+    if ((opts.method || "GET") === "POST") { if (!(opts.body.sections || []).length) return Promise.reject(new Error("Kamida bitta bo‘limni tanlang."));
+      D.hubJob = { state:"running", t:Date.now(), sheets:3 + opts.body.sections.length * 2 }; return wait({ queued:true, job:{ state:"running", secs:0 } }); }
     return wait({ can_school:!!S.me.director || !!S.me.viewer, groups:(S.me.teacher_groups || []).map(g => ({ id:g.id, title:g.title })),
       sections:[["tasks","✅","Kunlik vazifalar","har bola natijasi, kunlar, vazifalar kesimi, uyg‘onish"],["reading","📚","Kitobxonlik","betlar, o‘qilgan va tugatilgan kitoblar, oy kitoblari"],["att","📋","Davomat","har bola, kunlar, kelmaganlar, kechikishlar"],["grades","📝","Haftalik baholar","insho va xulq — haftalar bo‘yicha"],["olymp","🏅","Olimpiadalar","qatnashganlar, bosqich, natija"],["quiz","🧩","Kitob testlari","kim qaysi testni qancha ball bilan"],["contest","🏁","Musobaqalar","sinf o‘rni va o‘quvchilar natijasi"],["essay","✍️","Insho mavzulari","haftalik mavzular"],["fb","💬","Murojaatlar","taklif, shikoyat, savollar va javoblar"],["polls","🗳","So‘rovnomalar","savollar va ovozlar"],["ann","📢","E’lonlar","sinf guruhidagi e’lonlar"],["hw","🗓","Uy vazifalari","kunlar va darslar bo‘yicha"],["ehson","🤲","Ehson","yig‘ilgan pul va ehsonlar"],["kb","📕","Kitob sotuvi","kitoblar, olganlar, to‘lovlar"],["life","⚖️","Sinf hayoti","tekshiruvlar, e’tibor belgilari, holatlar, qo‘shimcha ball"],["roster","👥","O‘quvchilar va ota-onalar","ro‘yxat, ulangan ota-onalar, tug‘ilgan kun"],["audit","🕓","O‘zgarishlar tarixi","kim, qachon, nimani o‘zgartirdi"],["school","🏫","Maktab reytinglari","sinflar va o‘quvchilar reytingi, vazifalar",1],["coord","🧑‍🏫","Koordinatorlar","16 mezonli reyting",1]]
         .map(([key, icon, title, desc, so]) => ({ key, icon, title, desc, school_only:!!so })) }); }
@@ -7591,7 +7712,13 @@ function demoApi(path, opts){
           const bid = id++; D.kb.books.push({ id:bid, group:g.id, month:m, title:t, author:a, price:pr });
           D.kb.sales[bid] = new Set(NM.slice(0, gi ? 8 : 12).map((n, i) => (gi ? 2000 : 1000) + i).filter((c, i) => (i * 7 + bid) % 3 !== 0 || m === cm && i % 2)); }); });
       GR.forEach((g, gi) => NM.slice(0, gi ? 8 : 12).forEach((n, i) => { const c = (gi ? 2000 : 1000) + i; [ppm, pm].forEach(m => { const due = D.kb.books.filter(x => x.group === g.id && x.month === m && D.kb.sales[x.id].has(c)).reduce((a, x) => a + x.price, 0);
-        if (due && i % 4 !== 1) D.kb.pay[`${g.id}|${c}|${m}`] = i % 5 === 2 ? Math.round(due / 2 / 1000) * 1000 : due; }); })); }
+        if (due && i % 4 !== 1) D.kb.pay[`${g.id}|${c}|${m}`] = i % 5 === 2 ? Math.round(due / 2 / 1000) * 1000 : due; }); }));
+      GR.forEach(g => { const bid = id++; D.kb.books.push({ id:bid, group:g.id, month:cm, title:"Alpomish", author:"Xalq dostoni", price:25000 }); D.kb.sales[bid] = new Set(); });
+      D.kb.st = {}; D.kb.rnd = new Set(); D.kb.orders = [];
+      D.kb.books.forEach(x => { const M_ = D.kb.st[x.id] = new Map(); [...D.kb.sales[x.id]].forEach(c => M_.set(c, "got"));
+        if (x.month === cm) NM.slice(0, x.group === -1002 ? 8 : 12).forEach((n, i) => { const c = (x.group === -1002 ? 2000 : 1000) + i, k = (i + x.id) % 6;
+          M_.set(c, ["got", "got", "ord", "miss", "has", "ord"][k]); if (k === 5) D.kb.rnd.add(`${x.id}:${c}`); }); }); }
+    const kSt = (bid, c) => (D.kb.st[bid] || new Map()).get(c);
     if (p === "/api/kb/export") return wait({ ok:true });
     if (p === "/api/kb/books") { if (b.delete) { D.kb.books = D.kb.books.filter(x => x.id !== b.id); return wait({ ok:true }); }
       if (!b.title || b.title.trim().length < 2) return Promise.reject(Object.assign(new Error("Kitob nomini yozing."), { status:400 }));
@@ -7601,29 +7728,41 @@ function demoApi(path, opts){
       for (const g of gs) { if (D.kb.books.some(x => x.group === g && x.month === b.month && x.title.toLowerCase() === b.title.trim().toLowerCase())) return Promise.reject(Object.assign(new Error(`«${b.title}» bu oy uchun allaqachon bor.`), { status:409 }));
         const bid = Date.now() + g; D.kb.books.push({ id:bid, group:g, month:b.month, title:b.title.trim(), author:b.author, price:+b.price }); D.kb.sales[bid] = new Set(); ids.push(bid); }
       return wait({ ok:true, ids }); }
-    if (p === "/api/kb/marks") { let n = 0; for (const [bid, per] of Object.entries(b.sales || {})) for (const [c, on] of Object.entries(per)) { on ? D.kb.sales[bid].add(+c) : D.kb.sales[bid].delete(+c); n++; }
+    if (p === "/api/kb/order") { if (!opts.method || opts.method === "GET") return wait({ orders:D.kb.orders });
+      const items = {}; let tot = 0; D.kb.books.filter(x => b.months.includes(x.month)).forEach(x => (D.kb.st[x.id] || new Map()).forEach((v, c) => { if ((v === "ord" || v === "miss") && !D.kb.rnd.has(`${x.id}:${c}`)) {
+        D.kb.rnd.add(`${x.id}:${c}`); D.kb.st[x.id].set(c, "ord"); const o = items[x.title] = items[x.title] || { title:x.title, author:x.author, qty:0 }; o.qty++; tot++; } }));
+      if (!tot) return Promise.reject(Object.assign(new Error("Buyurtma qilinadigan kitob yo‘q."), { status:400 }));
+      D.kb.orders.unshift({ id:Date.now(), at:new Date().toISOString().slice(0, 16).replace("T", " "), by_name:"Bosh koordinator", total:tot, items:Object.values(items) }); return wait({ ok:true, total:tot }); }
+    if (p === "/api/kb/marks") { let n = 0; for (const [bid, per] of Object.entries(b.sales || {})) for (const [c, v] of Object.entries(per)) { const M_ = D.kb.st[bid] = D.kb.st[bid] || new Map(), st = v === true ? "got" : v || "";
+        if (st) M_.set(+c, st); else M_.delete(+c); if (st === "ord" || st === "miss") D.kb.rnd.delete(`${bid}:${c}`); n++; }
       for (const [c, v] of Object.entries(b.pays || {})) { const k = `${b.group_id}|${c}|${b.month}`; if (v) D.kb.pay[k] = v; else delete D.kb.pay[k]; n++; } return wait({ ok:true, changed:n }); }
     const st = { k:"y" }, f = q.get("from"), t = q.get("to"), y = q.get("year") ? +q.get("year") : schY(cm);
     const m0 = f || `${y}-09`, m1 = t || `${y + 1}-06`, months = []; for (let m = m0; m <= m1 && m <= mShift(cm, 1); m = mShift(m, 1)) months.push(m);
     const label = f ? (f === t ? `${ehM(f)} ${f.slice(0, 4)}` : `${ehM(f)} ${f.slice(0, 4)} – ${ehM(t)} ${t.slice(0, 4)}`) : `${y}–${y + 1} o‘quv yili`;
     const cls = gid => { const gi = gid === -1002 ? 1 : 0, kids = NM.slice(0, gi ? 8 : 12).map((n, i) => ({ id:(gi ? 2000 : 1000) + i, name:n }));
-      const books = D.kb.books.filter(x => x.group === gid && x.month >= m0 && x.month <= m1).map(x => ({ id:x.id, month:x.month, title:x.title, author:x.author, price:x.price, sold:D.kb.sales[x.id].size, sum:D.kb.sales[x.id].size * x.price }));
-      const pupils = kids.map(k => { const took = books.filter(x => D.kb.sales[x.id].has(k.id)).map(x => x.id), due = {}, paid = {};
+      const cntS = (x, k) => [...(D.kb.st[x.id] || new Map()).values()].filter(v => v === k).length;
+      const books = D.kb.books.filter(x => x.group === gid && x.month >= m0 && x.month <= m1).map(x => { const M_ = D.kb.st[x.id] || new Map(), sold = cntS(x, "got");
+        return { id:x.id, month:x.month, title:x.title, author:x.author, price:x.price, sold, sum:sold * x.price, ord:cntS(x, "ord"), got:sold, miss:cntS(x, "miss"), has:cntS(x, "has"),
+          need:[...M_].filter(([c, v]) => (v === "ord" || v === "miss") && !D.kb.rnd.has(`${x.id}:${c}`)).length, wait:[...M_].filter(([c, v]) => v === "ord" && D.kb.rnd.has(`${x.id}:${c}`)).length }; });
+      const pupils = kids.map(k => { const took = books.filter(x => kSt(x.id, k.id) === "got").map(x => x.id), due = {}, paid = {}, st = Object.fromEntries(books.filter(x => kSt(x.id, k.id)).map(x => [x.id, kSt(x.id, k.id)]));
         books.filter(x => took.includes(x.id)).forEach(x => due[x.month] = (due[x.month] || 0) + x.price);
         Object.entries(D.kb.pay).forEach(([key, v]) => { const [g, c, m] = key.split("|"); if (+g === gid && +c === k.id && m >= m0 && m <= m1) paid[m] = v; });
-        const td = Object.values(due).reduce((a, v) => a + v, 0), tp = Object.values(paid).reduce((a, v) => a + v, 0); return { ...k, took, due, paid, total_due:td, total_paid:tp, debt:td - tp }; });
+        const td = Object.values(due).reduce((a, v) => a + v, 0), tp = Object.values(paid).reduce((a, v) => a + v, 0); return { ...k, took, st, due, paid, total_due:td, total_paid:tp, debt:td - tp }; });
       const rows = months.map(m => { const mb = books.filter(x => x.month === m), sum = mb.reduce((a, x) => a + x.sum, 0), pd = pupils.reduce((a, x) => a + (x.paid[m] || 0), 0);
         return { month:m, books:mb.length, sold:mb.reduce((a, x) => a + x.sold, 0), sum, paid:pd, debt:sum - pd, buyers:pupils.filter(x => x.due[m]).length }; });
-      const by = {}; books.forEach(x => { const o = by[x.title] = by[x.title] || { title:x.title, author:x.author, sold:0, sum:0, months:[] }; o.sold += x.sold; o.sum += x.sum; o.months.push(x.month); });
-      const tot = { books:books.length, sold:books.reduce((a, x) => a + x.sold, 0), sum:books.reduce((a, x) => a + x.sum, 0), paid:pupils.reduce((a, x) => a + x.total_paid, 0), prev_debt:0, buyers:pupils.filter(x => x.total_due).length, pupils:kids.length, debtors:pupils.filter(x => x.debt > 0).length };
+      const SK = ["ord", "got", "miss", "has", "need", "wait"];
+      const by = {}; books.forEach(x => { const o = by[x.title] = by[x.title] || { title:x.title, author:x.author, sold:0, sum:0, months:[], ...Object.fromEntries(SK.map(k => [k, 0])) }; o.sold += x.sold; o.sum += x.sum; o.months.push(x.month); SK.forEach(k => o[k] += x[k]); });
+      const tot = { books:books.length, sold:books.reduce((a, x) => a + x.sold, 0), sum:books.reduce((a, x) => a + x.sum, 0), paid:pupils.reduce((a, x) => a + x.total_paid, 0), prev_debt:0, buyers:pupils.filter(x => x.total_due).length, pupils:kids.length, debtors:pupils.filter(x => x.debt > 0).length,
+        ...Object.fromEntries(SK.map(k => [k, books.reduce((a, x) => a + x[k], 0)])) };
       tot.debt = tot.sum - tot.paid;
       return { months, books, pupils, rows, by_book:Object.values(by).sort((a, c) => c.sold - a.sold), totals:tot }; };
     const dir = S.role === "dir", base = { period:{ m0, m1, label, full:!f }, year:y, this_year:schY(cm), this_month:cm, director:dir, groups:dir ? GR : GR.slice(0, 1), wb_on:true, wb_max:4, wb_month_max:4 };
     const g = q.get("group_id");
-    if (dir && (g == null || g === "0")) { const C = GR.map((x, i) => { const c = cls(x.id); return { id:x.id, title:x.title, coordinator:["Tursunov Azizbek", "Karimova Dilnoza"][i] || "", kinds:c.by_book.length, books_by:Object.fromEntries(c.by_book.map(b => [b.title, b.sold])), ...c.totals }; });
+    if (dir && (g == null || g === "0")) { const C = GR.map((x, i) => { const c = cls(x.id); return { id:x.id, title:x.title, coordinator:["Tursunov Azizbek", "Karimova Dilnoza"][i] || "", kinds:c.by_book.length, books_by:Object.fromEntries(c.by_book.map(b => [b.title, b.sold])), st_by:Object.fromEntries(c.by_book.map(b => [b.title, b])), ...c.totals }; });
       const rows = months.map(m => { const rr = GR.map(x => cls(x.id).rows.find(r => r.month === m)); const o = { month:m }; ["books","sold","sum","paid","debt","buyers"].forEach(k => o[k] = rr.reduce((a, r) => a + r[k], 0)); return o; });
-      const by = {}; GR.forEach(x => cls(x.id).by_book.forEach(bk => { const o = by[bk.title] = by[bk.title] || { key:bk.title, title:bk.title, author:bk.author, sold:0, sum:0, classes:0 }; o.sold += bk.sold; o.sum += bk.sum; o.classes++; }));
-      const tot = {}; ["books","sold","sum","paid","debt","prev_debt","buyers","pupils","debtors"].forEach(k => tot[k] = C.reduce((a, c) => a + c[k], 0));
+      const SK = ["ord", "got", "miss", "has", "need", "wait"];
+      const by = {}; GR.forEach(x => cls(x.id).by_book.forEach(bk => { const o = by[bk.title] = by[bk.title] || { key:bk.title, title:bk.title, author:bk.author, sold:0, sum:0, classes:0, ...Object.fromEntries(SK.map(k => [k, 0])) }; o.sold += bk.sold; o.sum += bk.sum; o.classes++; SK.forEach(k => o[k] += bk[k]); }));
+      const tot = {}; ["books","sold","sum","paid","debt","prev_debt","buyers","pupils","debtors", ...SK].forEach(k => tot[k] = C.reduce((a, c) => a + (c[k] || 0), 0));
       return wait({ ...base, mode:"school", classes:C, rows, by_book:Object.values(by).sort((a, c) => c.sold - a.sold), totals:tot }); }
     const gid = GR.some(x => x.id === +g) ? +g : GR[0].id;
     return wait({ ...base, mode:"class", group_id:gid, group_title:GR.find(x => x.id === gid).title, ...cls(gid), plan:{ [cm]:[{ title:"Bolalik", author:"Oybek" }, { title:"Ufq", author:"Said Ahmad" }] } });
