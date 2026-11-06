@@ -836,7 +836,7 @@ function fxLog(x, user, after, reading){
   document.querySelectorAll("#sheet [data-q]").forEach(b => b.onclick = () => { $("#fxV").value = b.dataset.q; });
   $("#fxS").onclick = async () => {
     const v = +$("#fxV").value || 0;
-    try { await api("/fapi/fixed/log", isBook ? { key:x.key, user, delta:v } : { key:x.key, user, value:v }); closeSheet(); haptic("medium");
+    try { await api("/fapi/fixed/log", isBook ? { key:x.key, user, delta:v, day:FX_DAY } : { key:x.key, user, value:v, day:FX_DAY }); closeSheet(); haptic("medium");
       toast(!isBook && v > x.target ? `Barakalla! +${nf(v - x.target)} ziyoda` : "Saqlandi"); after(); } catch(e){ toast(e.message); }
   };
 }
@@ -858,7 +858,7 @@ function quranSheet(user, info, after){
   el.querySelectorAll("[data-qd]").forEach(b => b.onclick = async () => { if (!(await confirmBox("Bu yozuv o‘chirilsinmi?"))) return;
     try { await api("/fapi/fixed/log", { key:"quran", user, range_id:+b.dataset.qd }); closeSheet(); haptic("light"); after(); } catch(e){ toast(e.message); } });
   $("#rqS").onclick = async () => {
-    try { const r = await api("/fapi/fixed/log", { key:"quran", user, from:$("#rqF").value, to:$("#rqT").value }); closeSheet(); haptic("medium");
+    try { const r = await api("/fapi/fixed/log", { key:"quran", user, from:$("#rqF").value, to:$("#rqT").value, day:FX_DAY }); closeSheet(); haptic("medium");
       toast(`Saqlandi: ${r.pages || cnt()} bet`); after(); } catch(e){ toast(e.message); }
   };
 }
@@ -879,7 +879,7 @@ async function fixedCard(user, canLog, opts = {}){
       if (x.key === "quran") { quranSheet(user, { pos:f.quran_pos, norm:x.target, ranges:f.quran_ranges }, after); return; }
       if (x.key === "qazo") { qazoPick(user, after); return; }
       if (x.key === "book" && f.reading.length !== 1) { fxLog(x, user, after, f.reading); return; }
-      try { const r = await api("/fapi/fixed/log", { key:x.key, user, delta:+b.dataset.v }); haptic("medium");
+      try { const r = await api("/fapi/fixed/log", { key:x.key, user, delta:+b.dataset.v, day:FX_DAY }); haptic("medium");
         if (r.done) toast("Barakalla! Kitob o‘qib tugatildi 📗"); else if (x.common) toast("Belgilandi — ikkalangizda ham ✓"); else if (x.key !== "book" && x.count + +b.dataset.v > x.target) toast(`+${nf(x.count + +b.dataset.v - x.target)} ziyoda`); after(); } catch(e){ toast(e.message); }
     });
     document.querySelectorAll("[data-fxo]").forEach(b => b.onclick = () => { const x = items.find(i => i.key === b.dataset.fxo); if (!canLog && !x.common) return;
@@ -939,7 +939,7 @@ async function renderSpirit(){
   const [fx, prC, SK0] = await Promise.all([fixedCard(S.spUser, ed, { filter: x => x.period === "day" && !["quran", "qazo", "book", "prayers"].includes(x.key) && !x.common, noManage:true }),
     prayerCard(S.spUser), api(`/fapi/streaks?user=${S.spUser}`).catch(() => null)]);
   const isMe = S.spUser === S.me.id;
-  const qzC = await qazoCard(S.spUser, `<div class="trk2">Bugun: <b>${T.qazo}${N.qazo_per_day && !fx.f.excused ? ` / ${N.qazo_per_day}` : ""}</b> ta${N.qazo_per_day && T.qazo >= N.qazo_per_day ? ` <span class="pill ahead">✓${T.qazo > N.qazo_per_day ? ` +${T.qazo - N.qazo_per_day} ziyoda` : ""}</span>` : ""}</div>${zExtra}
+  const qzC = await qazoCard(S.spUser, `<div class="trk2">Bugun: <b>${T.qazo}${N.qazo_per_day && !fx.f.excused ? ` / ${N.qazo_per_day}` : ""}</b> rakat${N.qazo_per_day && T.qazo >= N.qazo_per_day ? ` <span class="pill ahead">✓${T.qazo > N.qazo_per_day ? ` +${T.qazo - N.qazo_per_day} ziyoda` : ""}</span>` : ""}</div>${zExtra}
     <div class="qbtns"><button class="p" id="qzBook">📅 Qazo daftari (sana bo‘yicha)</button></div>`);
   const SK = SK0;
   $("#app").innerHTML = header("Ruhiyat", isMe ? "Qur’on, qazo, Tahajjud va zikr" : `${esc(nameOf(S.spUser))}ning ruhiyati`) + subSeg(SP_SUB, "main", "sps") + `
@@ -1389,7 +1389,7 @@ function openNorms(d){
     <div class="two"><div><span class="lbl">📖 Qur’on, kuniga (bet)</span><input id="nQ" type="number" inputmode="numeric" min="0" value="${N.quran_pages || ""}" placeholder="5"></div>
       <div><span class="lbl">📖 Hozir qaysi betda</span><input id="nS" type="number" inputmode="numeric" min="1" max="604" value="${d.quran.pos}"></div></div>
     <div class="two"><div><span class="lbl">📚 Kitob, kuniga (bet)</span><input id="nB" type="number" inputmode="numeric" min="0" value="${N.book_pages || ""}" placeholder="20"></div><div></div></div>
-    <div class="two"><div><span class="lbl">🕋 Qazo, kuniga (ta)</span><input id="nZ" type="number" inputmode="numeric" min="0" value="${N.qazo_per_day || ""}" placeholder="5"></div>
+    <div class="two"><div><span class="lbl">🕋 Qazo, kuniga (rakat)</span><input id="nZ" type="number" inputmode="numeric" min="0" value="${N.qazo_per_day || ""}" placeholder="15"></div>
       <div><span class="lbl">🕋 Jami qazo qarzi (ta)</span><input id="nT" type="number" inputmode="numeric" min="0" value="${N.qazo_total || ""}" placeholder="ixtiyoriy"></div></div>
     <p class="note" style="margin:8px 2px 0">«Jami qazo qarzi» kiritilsa, qancha qolgani va taxminan qachon tugashi hisoblanadi.</p>
     ${isMgr() && S.members.length > 1 ? `<label class="both"><input type="checkbox" id="nBoth"> Kunlik me’yorlarni (Qur’on, kitob, qazo soni) ${couple().includes(S.me.id) ? "ikkalamizga" : "ikkalasiga"} ham qo‘yish</label>` : ""}
@@ -1719,7 +1719,7 @@ async function renderStats(){
   const person = p => `<div class="card person"><div class="av ${who(p.id)}">${esc((p.name || "?")[0])}</div>
       <div style="flex:1;min-width:0"><div class="nm">${esc(label(p.id))}</div><div class="sub">${p.own_done}/${p.own} o‘z vazifasi · jami bajardi: ${p.did}</div>
         <div class="sub">🔥 ${p.streak} kun ketma-ket to‘liq bajarildi</div>
-        ${p.spirit ? `<div class="sprow">${p.spirit.quran_need ? `<span>📖 ${p.spirit.quran}/${p.spirit.quran_need} bet</span>` : p.spirit.quran ? `<span>📖 ${p.spirit.quran} bet</span>` : ""}${p.spirit.qazo_need ? `<span>🕋 ${p.spirit.qazo}/${p.spirit.qazo_need}</span>` : p.spirit.qazo ? `<span>🕋 ${p.spirit.qazo}</span>` : ""}${p.spirit.book_need ? `<span>📚 ${p.spirit.book_pages}/${p.spirit.book_need} bet</span>` : p.spirit.book_pages ? `<span>📚 ${p.spirit.book_pages} bet</span>` : ""}${p.spirit.books_done ? `<span>📗 ${p.spirit.books_done} kitob</span>` : ""}</div>` : ""}</div>
+        ${p.spirit ? `<div class="sprow">${p.spirit.quran_need ? `<span>📖 ${p.spirit.quran}/${p.spirit.quran_need} bet</span>` : p.spirit.quran ? `<span>📖 ${p.spirit.quran} bet</span>` : ""}${p.spirit.qazo_need ? `<span>🕋 ${p.spirit.qazo}/${p.spirit.qazo_need} rakat</span>` : p.spirit.qazo ? `<span>🕋 ${p.spirit.qazo} rakat</span>` : ""}${p.spirit.book_need ? `<span>📚 ${p.spirit.book_pages}/${p.spirit.book_need} bet</span>` : p.spirit.book_pages ? `<span>📚 ${p.spirit.book_pages} bet</span>` : ""}${p.spirit.books_done ? `<span>📗 ${p.spirit.books_done} kitob</span>` : ""}</div>` : ""}</div>
       <div class="big"><b>${p.rate == null ? "—" : p.rate + "%"}</b><small>bajarilish</small></div></div>`;
   const top = header("Natija", esc(d.label)) + svChips + `
     <div class="seg sp5">${Object.keys(PL).map(k => `<button data-sp="${k}" aria-pressed="${S.sPeriod === k}">${PL[k][0]}</button>`).join("")}</div>
@@ -2263,7 +2263,7 @@ async function heatView(){
   S.hmUser = S.hmUser || defPerson(); S.hmM = S.hmM || "all"; S.hmY = S.hmY || +S.today.slice(0, 4);
   const d = await api(`/fapi/heatmap?user=${S.hmUser}&metric=${S.hmM}&year=${S.hmY}`);
   const by = {}; d.days.forEach(x => by[x[0]] = x);
-  window.__hm = Object.fromEntries(d.days.map(x => [x[0], x[1] < 0 ? "uzrli" : S.hmM === "all" ? x[2] + "%" : S.hmM === "tasks" ? x[2] + " ta bajarildi" : x[2] + (S.hmM === "qazo" ? " ta" : " bet")]));
+  window.__hm = Object.fromEntries(d.days.map(x => [x[0], x[1] < 0 ? "uzrli" : S.hmM === "all" ? x[2] + "%" : S.hmM === "tasks" ? x[2] + " ta bajarildi" : x[2] + (S.hmM === "qazo" ? " rakat" : " bet")]));
   const months = Array.from({ length:12 }, (_, i) => i + 1).filter(m => `${S.hmY}-${String(m).padStart(2, "0")}` <= S.today.slice(0, 7));
   const mon = m => { const first = new Date(S.hmY, m - 1, 1), off = (first.getDay() + 6) % 7, n = new Date(S.hmY, m, 0).getDate(); let h = "";
     for (let i = 0; i < off; i++) h += `<i class="e"></i>`;
@@ -2584,8 +2584,8 @@ function prayerRow(x, canLog){
 function qazoPick(user, after){
   const el = sheet(`<h3>🕋 Qaysi qazo namozni o‘qidingiz?<button data-close aria-label="Yopish">✕</button></h3>
     <div class="qpk">${PR.map(([k, n, r]) => `<button data-qp="${k}"><b>${n}</b><small>${r} rakat</small></button>`).join("")}</div>
-    <p class="note" style="margin:8px 0 0">Har bosish — bitta qazo namoz: qolgan qarz va rakatlar kamayadi, bugungi me’yorga qo‘shiladi.</p>`);
-  el.querySelectorAll("[data-qp]").forEach(b => b.onclick = async () => { try { const r = await api("/fapi/qazo/done", { user, prayer:b.dataset.qp, delta:1 });
+    <p class="note" style="margin:8px 0 0">Har bosish — bitta qazo namoz: qolgan qarz va rakatlar kamayadi, rakatlari ${FX_DAY && FX_DAY !== S.today ? fmtD(FX_DAY) + " kungi" : "bugungi"} me’yorga qo‘shiladi.</p>`);
+  el.querySelectorAll("[data-qp]").forEach(b => b.onclick = async () => { try { const r = await api("/fapi/qazo/done", { user, prayer:b.dataset.qp, delta:1, day:FX_DAY || S.today });
     haptic("medium"); toast(`${PR.find(p => p[0] === b.dataset.qp)[1]} ✓ · qoldi ${nf(r.left)} ta (${nf(r.left_rak)} rakat)`); closeSheet(); after(); } catch(e){ toast(e.message); } });
 }
 async function prayerCard(user){
@@ -2815,13 +2815,13 @@ const D = (() => {
       { id:2, title:"Birga sayr", unit:"marta", target:3, progress:3, owner:null, period:"week" },
       { id:3, title:"Sport", unit:"marta", target:4, progress:1, owner:sp, period:"week" },
       { id:4, title:"Qur’on xatmi", unit:"pora", target:30, progress:21, owner:null, period:"month" }],
-    sp_:{ [me]:{ norms:{ quran_pages:10, qazo_per_day:5, qazo_total:1800, quran_start:1, book_pages:20 }, today:{ quran:4, qazo:5 }, qtotal:243, ztotal:560,
+    sp_:{ [me]:{ norms:{ quran_pages:10, qazo_per_day:15, qazo_total:1800, quran_start:1, book_pages:20 }, today:{ quran:4, qazo:14 }, qtotal:243, ztotal:560,
         books:[{ id:301, title:"O‘tkan kunlar", author:"Abdulla Qodiriy", pages:384, current:212, status:"reading", started:addDays(t, -12), due:addDays(t, 8), tr:18, pace:14.3, st:"behind" },
           { id:302, title:"Saodat asri qissalari", author:"Ahmad Lutfiy Qozonchi", pages:256, current:40, status:"reading", started:addDays(t, -2), due:addDays(t, 20), tr:12, pace:13.3, st:"ahead" },
           { id:303, title:"Boburnoma", author:"Zahiriddin Muhammad Bobur", pages:480, current:0, status:"want" },
           { id:304, title:"Mahzun bo‘lma", author:"Oiz al-Qarniy", pages:420, current:0, status:"want" },
           { id:305, title:"Ota", author:"Hamdam", pages:180, current:180, status:"done", finished:addDays(t, -9), rating:5, has_notes:true }] },
-      [sp]:{ norms:{ quran_pages:10, qazo_per_day:3, qazo_total:900, quran_start:120, book_pages:20 }, today:{ quran:10, qazo:1 }, qtotal:610, ztotal:310,
+      [sp]:{ norms:{ quran_pages:10, qazo_per_day:10, qazo_total:900, quran_start:120, book_pages:20 }, today:{ quran:10, qazo:4 }, qtotal:610, ztotal:310,
         books:[{ id:311, title:"Baxtiyor oila", author:"Shayx Muhammad Sodiq", pages:300, current:150, status:"reading", started:addDays(t, -10), due:addDays(t, 10), tr:15, pace:15, st:"ontrack" },
           { id:312, title:"Ibodati islomiya", author:"Maqsudiy", pages:200, current:0, status:"want" }] } },
     shop:[{ id:1, title:"Non", by:sp, bought:false }, { id:2, title:"Sut 2 litr", by:sp, bought:false }, { id:3, title:"Olma", by:me, bought:false },
@@ -2859,7 +2859,7 @@ function demo(path, b){
     { const okL = ((D.pr || {})[u] || {})[q.get("d") || D.today] || []; items.push({ key:"prayers", icon:"🕌", title:"5 mahal namoz va Vitr", unit:"", period:"day", target:6, count:okL.length, need:ex ? 0 : 6, extra:0, excused:ex, common:false, done:okL.length >= 6,
       slots:PR.map(([k, nm]) => ({ key:k, name:nm, ok:okL.includes(k), missed:false })) }); }
     const bk = R.books.filter(x => x.status === "reading").reduce((a, x) => a + (x.tr || 0), 0);
-    [["quran","📖","Qur’on","bet","quran_pages",true,R.today.quran],["book","📚","Kitob","bet","book_pages",false,bk],["qazo","🕋","Qazo namoz","ta","qazo_per_day",true,R.today.qazo]].forEach(([key, icon, title, unit, nk, exc, c]) => {
+    [["quran","📖","Qur’on","bet","quran_pages",true,R.today.quran],["book","📚","Kitob","bet","book_pages",false,bk],["qazo","🕋","Qazo namoz","rakat","qazo_per_day",true,R.today.qazo]].forEach(([key, icon, title, unit, nk, exc, c]) => {
       if (!n[nk]) return; const e = exc && ex; items.push({ key, icon, title, unit, period:"day", target:n[nk], count:c, need:e ? 0 : n[nk], extra:Math.max(0, c - n[nk]), excused:e, common:false, done:c >= n[nk] }); });
     D.hab.forEach(h => { const c = D.hlog[`${h.id}:${h.scope === "common" ? 0 : u}`] || 0, e = h.excusable && ex && h.period === "day";
       items.push({ key:`h:${h.id}`, icon:h.icon, title:h.title, unit:h.unit, period:h.period, target:h.target, count:c, need:e ? 0 : h.target, extra:Math.max(0, c - h.target), excused:e, common:h.scope === "common", done:c >= h.target }); });
@@ -3030,7 +3030,7 @@ function demo(path, b){
       books_done:[{ title:"Ota", user:D.me, day:addDays(D.today, -9) }] }).then(r => { const F = (u, k) => [
         { key:"quran", icon:"📖", title:"Qur’on", unit:"bet", period:"day", count:u ? 62 : 48, need:u ? 70 : 40, extra:u ? 4 : 0, met:u ? 5 : 4, slots:u ? 7 : 4 },
         { key:"book", icon:"📚", title:"Kitob", unit:"bet", period:"day", count:u ? 118 : 160, need:140, extra:u ? 6 : 30, met:u ? 4 : 6, slots:7 },
-        { key:"qazo", icon:"🕋", title:"Qazo namoz", unit:"ta", period:"day", count:u ? 38 : 20, need:u ? 35 : 20, extra:u ? 3 : 0, met:u ? 7 : 4, slots:u ? 7 : 4 },
+        { key:"qazo", icon:"🕋", title:"Qazo namoz", unit:"rakat", period:"day", count:u ? 112 : 64, need:u ? 105 : 70, extra:u ? 3 : 0, met:u ? 7 : 4, slots:u ? 7 : 4 },
         { key:"h:1", icon:"🌙", title:"Tahajjud namozi", unit:"marta", period:"day", count:u ? 5 : 3, need:u ? 7 : 4, extra:0, met:u ? 5 : 3, slots:u ? 7 : 4 },
         { key:"h:2", icon:"📿", title:"Zikr", unit:"ta", period:"day", count:u ? 8400 : 7100, need:7000, extra:u ? 1400 : 300, met:u ? 6 : 5, slots:7 },
         { key:"h:3", icon:"🚶", title:"Birga sayr", unit:"marta", period:"week", count:0, need:1, extra:0, met:0, slots:1, common:true },
@@ -3067,7 +3067,7 @@ function demo(path, b){
     return { rows, left:rows.reduce((s, r) => s + r.left, 0), left_rak:rows.reduce((s, r) => s + r.left_rak, 0), approx:false, unattributed:0, missed_total:Object.values(Q.missed).reduce((s, v) => s + v, 0) }; };
   if (p === "/fapi/qazo/summary") return w({ ...qzS(+q.get("user") || D.me), can_edit:MGR || DUAL || (+q.get("user") || D.me) === D.me });
   if (p === "/fapi/qazo/done") { const u = b.user || D.me, Q = D.qz7[u], d0 = Math.max(-(Q.today[b.prayer] || 0), +b.delta); Q.today[b.prayer] = (Q.today[b.prayer] || 0) + d0; Q.done[b.prayer] += d0;
-    D.sp_[u].today.qazo += d0; D.sp_[u].ztotal += d0; const r = qzS(u); return w({ ok:true, left:r.left, left_rak:r.left_rak }); }
+    D.sp_[u].today.qazo += d0 * ({ bomdod:2, peshin:4, asr:4, shom:3, xufton:4, vitr:3 }[b.prayer] || 3); D.sp_[u].ztotal += d0; const r = qzS(u); return w({ ok:true, left:r.left, left_rak:r.left_rak }); }
   if (p === "/fapi/work") { const open = D.wk.filter(x => x.status !== "done"), items = D.wk.map(x => { const cl = x.checklist || [];
       return { checklist:cl, est:null, spent:0, repeat:null, top:false, waiting:"", ...x, cl_done:cl.filter(c => c.d).length, overdue:x.status !== "done" && !!x.due && x.due < D.today }; });
     const days = [6, 5, 4, 3, 2, 1, 0].map(i => { const day = addDays(D.today, -i); return { day, wd:WD[(parse(day).getDay() + 6) % 7], min:D.wfocus[day] || 0, done:D.wk.filter(x => (x.done_at || "").slice(0, 10) === day).length }; });
