@@ -18,7 +18,7 @@ import os
 import re
 import time
 from contextvars import ContextVar
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS norms (user_id BIGINT PRIMARY KEY, quran_pages INTEGE
 CREATE TABLE IF NOT EXISTS spirit_log (user_id BIGINT NOT NULL, day TEXT NOT NULL, quran INTEGER NOT NULL DEFAULT 0, qazo INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS app_seen (user_id BIGINT PRIMARY KEY, at TEXT);
 CREATE TABLE IF NOT EXISTS habits (id {pk}, title TEXT NOT NULL, icon TEXT, period TEXT NOT NULL, target INTEGER NOT NULL, unit TEXT,
   scope TEXT NOT NULL, excusable INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT);
 CREATE TABLE IF NOT EXISTS habit_log (habit_id INTEGER NOT NULL, user_id BIGINT NOT NULL, pkey TEXT NOT NULL, cnt INTEGER NOT NULL DEFAULT 0,
@@ -286,6 +287,18 @@ class FamDB:
         await self.lite.execute(sql, a)
         await self.lite.commit()
 
+    async def execute_quiet(self, sql, *a):
+        """Yozuv, lekin GET javoblar keshini (ver) eskirtirmaydi — faqat shu jadval SELECT keshi yangilanadi (masalan, ilovada borlik vaqti)."""
+        m = re.match(r"\s*(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+([a-z_]+)", sql, re.I)
+        if m:
+            self._tv[m.group(1).lower()] = self._tv.get(m.group(1).lower(), 0) + 1
+        if self.pg:
+            async with self.pg.acquire() as c:
+                await c.execute(self._pg(sql), *a)
+            return
+        await self.lite.execute(sql, a)
+        await self.lite.commit()
+
     async def insert(self, sql, *a) -> int:
         """INSERT ... RETURNING id"""
         self._bump(sql)
@@ -314,6 +327,7 @@ DEFAULT_NORMS = {"quran_pages": 10, "book_pages": 20, "qazo_per_day": 15}     # 
 
 async def load_cache():
     _members.clear(); _tasks.clear(); _skips.clear()
+    await seen_load()
     for r in await db.fetch("SELECT * FROM members"):
         _members[r["user_id"]] = r
     for uid in ALL_IDS:
@@ -560,7 +574,7 @@ class FamError(Exception):
 _rc: dict = {}
 _last_req = [0.0]
 RC_TTL = 300
-RC_SKIP = ("/fapi/motiv", "/fapi/kurs/duel", "/fapi/bduel")
+RC_SKIP = ("/fapi/motiv", "/fapi/kurs/duel", "/fapi/bduel", "/fapi/presence")
 
 
 def api(fn):
@@ -577,6 +591,7 @@ def api(fn):
                 raise FamError("Bu ilova faqat oila a’zolari uchun.", 403)
             request["uid"] = data.user.id
             _last_req[0] = time.time()
+            _seen[data.user.id] = _pclock()
             rck = None
             if request.method == "GET" and request.path not in RC_SKIP:
                 rck = (data.user.id, request.path_qs)
@@ -633,6 +648,59 @@ def api(fn):
             return web.json_response({"error": "Serverda xatolik. Birozdan keyin qayta urinib ko‘ring."}, status=500)
     wrapper.inner = fn          # maktab boti umumiy kitob javoni uchun to'g'ridan-to'g'ri chaqiradi
     return wrapper
+
+
+# ---------------------------- 🟢 Ilovada borlik: ilova ochiq turganda har ~45 s «ping»; oxirgi kirish vaqti ----------------------------
+_pclock = time.time    # testlarda almashtiriladi
+PRES_ON = 75            # shuncha soniya ichida signal kelgan bo'lsa — «ilovada»
+PRES_SAVE = 120         # bazaga ko'pi bilan shuncha soniyada bir marta yoziladi
+_seen: dict = {}        # uid -> oxirgi signal (epoch)
+_seen_saved: dict = {}  # uid -> bazaga yozilgan oxirgi vaqt (epoch)
+
+
+async def seen_load():
+    _seen.clear()
+    for r in await db.fetch("SELECT user_id, at FROM app_seen"):
+        try:
+            _seen[r["user_id"]] = datetime.fromisoformat(r["at"]).timestamp() if r["at"] else 0
+        except ValueError:
+            pass
+        _seen_saved[r["user_id"]] = _seen.get(r["user_id"], 0)
+
+
+async def seen_touch(uid, save=True):
+    t = _pclock()
+    _seen[uid] = t
+    if save and t - _seen_saved.get(uid, 0) >= PRES_SAVE:
+        _seen_saved[uid] = t
+        at = datetime.fromtimestamp(t, timezone.utc).isoformat(timespec="seconds")
+        try:
+            await db.execute_quiet("INSERT INTO app_seen(user_id, at) VALUES(?, ?) ON CONFLICT(user_id) DO UPDATE SET at=excluded.at", uid, at)
+        except Exception:
+            log.warning("app_seen yozilmadi", exc_info=True)
+
+
+def pres_one(uid) -> dict:
+    t = _seen.get(uid)
+    if not t:
+        return {"on": False, "sec": None, "at": None}
+    sec = max(0, int(_pclock() - t))
+    loc = datetime.fromtimestamp(t, timezone.utc).astimezone(TZ)
+    return {"on": sec <= PRES_ON, "sec": sec, "at": loc.strftime("%Y-%m-%dT%H:%M")}
+
+
+def pres_for(viewer) -> dict:
+    """Kim kimni ko'radi: a'zo — turmush o'rtog'ini, Menejer — hammani."""
+    who = [x for x in ALL_IDS if x != viewer] if is_manager(viewer) else ([spouse_of(viewer)] if spouse_of(viewer) else [])
+    return {"items": {str(x): {**pres_one(x), "name": member_name(x)} for x in who if x}}
+
+
+@api
+async def f_presence(request, body):
+    uid = request["uid"]
+    if request.method == "POST":
+        await seen_touch(uid)
+    return pres_for(uid)
 
 
 def _hhmm(v, what="Vaqt", empty_ok=True):
@@ -8958,8 +9026,9 @@ def add_routes(app: web.Application, bot):
                      ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
                      ("kurs", f_kurs), ("kurs/day", f_kurs_day), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask), ("kurs/report", f_kurs_report),
                      ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/custom", f_bquiz_custom)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence)):
         app.router.add_get(f"/fapi/{path}", fn)
+    app.router.add_post("/fapi/presence", f_presence)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
                      ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("exptpl", f_exptpl), ("nudge", f_nudge), ("library", f_library_save), ("bookbuy", f_bookbuy_save),
@@ -9285,7 +9354,7 @@ async def f_bduel(request, body):
 
     async def mk(seed, mode):
         return bduel_qs(bq_get(bi), seed)
-    if request.method == "GET" and not request.query.get("m"):
+    if request.method == "GET" and not request.query.get("m") and not request.query.get("lite"):
         x = await duel_api(request, body, uid, sp, key, "bk:%", mk)
         both = {}
         for u in (uid, sp):
@@ -9320,6 +9389,8 @@ async def duel_api(request, body, uid, sp, key, like, make_qs, title=""):
             m, d = await duel_load(r["id"])
             if m["state"] in ("invite", "live", "async"):
                 open_.append(duel_pub(m, d, uid, t))
+        if request.query.get("lite"):          # kutish paytidagi tez-tez so'rov: faqat ochiq duellar (tarix, hafta, kitoblar ro'yxatisiz)
+            return {"now": t, "open": open_}
         hist = []
         for r in await db.fetch("SELECT * FROM kurs_duel_match WHERE course LIKE ? AND (a=? OR b=?) AND state='done' ORDER BY id DESC LIMIT 5", like, uid, uid):
             r = dict(r)

@@ -27,7 +27,7 @@ import logging
 import os
 import re
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
@@ -488,6 +488,8 @@ CREATE TABLE IF NOT EXISTS todos (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id 
 CREATE TABLE IF NOT EXISTS child_parents (child_id INTEGER NOT NULL, user_id INTEGER NOT NULL, linked_at TEXT, approved_by INTEGER, PRIMARY KEY (child_id, user_id));
 CREATE TABLE IF NOT EXISTS link_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, user_id INTEGER NOT NULL, parent_name TEXT, child_id INTEGER, child_name TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by INTEGER, decided_at TEXT);
 CREATE TABLE IF NOT EXISTS users (user_id INTEGER PRIMARY KEY, name TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS app_seen (user_id INTEGER PRIMARY KEY, at TEXT);
+CREATE TABLE IF NOT EXISTS app_time (user_id INTEGER NOT NULL, child_id INTEGER NOT NULL DEFAULT 0, day TEXT NOT NULL, secs INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, child_id, day));
 CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id INTEGER NOT NULL, status TEXT NOT NULL, note TEXT, marked_by INTEGER, updated_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id INTEGER NOT NULL, day TEXT NOT NULL, message_id INTEGER, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS att_ext (child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (child_id, day));
@@ -595,6 +597,8 @@ CREATE TABLE IF NOT EXISTS todos (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL
 CREATE TABLE IF NOT EXISTS child_parents (child_id INTEGER NOT NULL, user_id BIGINT NOT NULL, linked_at TEXT, approved_by BIGINT, PRIMARY KEY (child_id, user_id));
 CREATE TABLE IF NOT EXISTS link_requests (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, user_id BIGINT NOT NULL, parent_name TEXT, child_id INTEGER, child_name TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by BIGINT, decided_at TEXT);
 CREATE TABLE IF NOT EXISTS users (user_id BIGINT PRIMARY KEY, name TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS app_seen (user_id BIGINT PRIMARY KEY, at TEXT);
+CREATE TABLE IF NOT EXISTS app_time (user_id BIGINT NOT NULL, child_id BIGINT NOT NULL DEFAULT 0, day TEXT NOT NULL, secs INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, child_id, day));
 CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id BIGINT NOT NULL, status TEXT NOT NULL, note TEXT, marked_by BIGINT, updated_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id BIGINT NOT NULL, day TEXT NOT NULL, message_id BIGINT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS att_ext (child_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (child_id, day));
@@ -2288,6 +2292,7 @@ async def api_middleware(request: web.Request, handler):
         if not data.user or time.time() - data.auth_date.timestamp() > 7 * 86400:
             raise ApiError("Sessiya eskirgan. Ilovani yopib, qayta oching.", 401)
         request["user"] = data.user
+        _seen[data.user.id] = _pclock()
         resp = await handler(request)
         # katta JSON javoblar siqib yuboriladi (sekin internetda tezroq)
         if isinstance(resp, web.Response) and not isinstance(resp, web.FileResponse) and resp.body is not None \
@@ -2300,6 +2305,214 @@ async def api_middleware(request: web.Request, handler):
     except Exception:
         logging.exception("API xatosi: %s", request.path)
         return web.json_response({"error": "Serverda xatolik. Birozdan keyin qayta urinib ko‘ring."}, status=500)
+
+
+# ---------------------------- 🟢 Ilovada borlik: ilova ochiq turganda har ~45 s signal; oxirgi kirish vaqti ----------------------------
+# Ko'radiganlar: bosh koordinator va kuzatuvchilar — hammani; sinf koordinatori — o'z sinflari ota-onalarini. Boshqalar — hech kimni.
+_pclock = time.time      # testlarda almashtiriladi
+PRES_ON = 75             # shuncha soniya ichida signal kelgan bo'lsa — «ilovada»
+PRES_SAVE = 120          # bazaga ko'pi bilan shuncha soniyada bir marta yoziladi
+_seen: dict = {}
+_seen_saved: dict = {}
+
+
+async def seen_load():
+    _seen.clear(); _seen_saved.clear()
+    for r in await db.fetch("SELECT user_id, at FROM app_seen"):
+        try:
+            t = datetime.fromisoformat(r["at"]).timestamp() if r["at"] else 0
+        except ValueError:
+            continue
+        _seen[r["user_id"]] = max(_seen.get(r["user_id"], 0), t)
+        _seen_saved[r["user_id"]] = t
+
+
+async def seen_touch(uid):
+    t = _pclock()
+    _seen[uid] = t
+    if t - _seen_saved.get(uid, 0) >= PRES_SAVE:
+        _seen_saved[uid] = t
+        try:
+            await db.execute("INSERT INTO app_seen(user_id, at) VALUES(?, ?) ON CONFLICT(user_id) DO UPDATE SET at=excluded.at",
+                             uid, datetime.fromtimestamp(t, timezone.utc).isoformat(timespec="seconds"))
+        except Exception:
+            logging.warning("app_seen yozilmadi", exc_info=True)
+
+
+# ⏱ Ilovada o'tkazilgan vaqt: ketma-ket signallar orasidagi vaqt (≤ 90 s bo'lsa, ko'pi bilan 60 s) qo'shiladi.
+# Ota-ona farzandini tanlab turgan bo'lsa — vaqt o'sha farzandga ham yoziladi (child_id); aks holda child_id=0.
+TIME_GAP = 90            # signallar orasi shundan uzun bo'lsa — yangi seans (oraliq hisoblanmaydi)
+TIME_CAP = 60            # bitta oraliqdan ko'pi bilan shuncha soniya
+TIME_SAVE = 120          # bazaga ko'pi bilan shuncha soniyada bir marta
+_tlast: dict = {}        # uid -> oxirgi signal vaqti (time())
+_tbuf: dict = {}         # (uid, child_id, day) -> yozilmagan soniyalar
+_tsaved: dict = {}       # uid -> oxirgi yozish vaqti
+
+
+async def time_flush(uid=None):
+    keys = [k for k in _tbuf if uid is None or k[0] == uid]
+    for k in keys:
+        sec = _tbuf.pop(k, 0)
+        if sec <= 0:
+            continue
+        try:
+            await db.execute("INSERT INTO app_time(user_id, child_id, day, secs) VALUES(?, ?, ?, ?) ON CONFLICT(user_id, child_id, day) "
+                             "DO UPDATE SET secs=app_time.secs+excluded.secs", k[0], k[1], k[2], sec)
+        except Exception:
+            _tbuf[k] = _tbuf.get(k, 0) + sec
+            logging.warning("app_time yozilmadi", exc_info=True)
+            return
+    if uid is not None:
+        _tsaved[uid] = _pclock()
+
+
+async def time_touch(uid, child_id=0):
+    t = _pclock()
+    prev = _tlast.get(uid)
+    _tlast[uid] = t
+    if prev is not None and 0 < t - prev <= TIME_GAP:
+        add = int(round(min(t - prev, TIME_CAP)))
+        if add > 0:
+            day = datetime.fromtimestamp(t, timezone.utc).astimezone(TIMEZONE).date().isoformat()
+            k = (uid, int(child_id or 0), day)
+            _tbuf[k] = _tbuf.get(k, 0) + add
+    if t - _tsaved.get(uid, 0) >= TIME_SAVE:
+        await time_flush(uid)
+
+
+def _period_starts(t) -> dict:
+    """bugun / hafta (Du–Ya) / oy / joriy chorak / o'quv yili — boshlanish sanalari (ISO)."""
+    out = {"day": t.isoformat(), "week": (t - timedelta(days=t.weekday())).isoformat(), "month": t.replace(day=1).isoformat(),
+           "year": school_year_start(t).isoformat()}
+    q = None
+    try:
+        qs = quarters(t)
+        q = next((x for x in qs if x["state"] == "now" and x["start"]), None)
+    except Exception:
+        q = None
+    out["quarter"] = q["start"] if q else None
+    out["quarter_n"] = q["n"] if q else None
+    return out
+
+
+async def app_time_sums(where: str, *args) -> dict:
+    """{day, week, month, quarter, quarter_n, year, last7:[{d,s}]} — soniyalarda (buferdagi yozilmaganlari ham qo'shiladi)."""
+    t = now_local().date()
+    P = _period_starts(t)
+    rows = await db.fetch(f"SELECT day, SUM(secs) AS s FROM app_time WHERE {where} AND day>=? GROUP BY day", *args, P["year"])
+    by = {r["day"]: int(r["s"] or 0) for r in rows}
+    return by, P
+
+
+def _time_pack(by: dict, P: dict, t) -> dict:
+    tot = lambda a: sum(v for d, v in by.items() if a and d >= a)
+    last7 = [{"d": (t - timedelta(days=6 - i)).isoformat(), "s": by.get((t - timedelta(days=6 - i)).isoformat(), 0)} for i in range(7)]
+    return {"day": by.get(P["day"], 0), "week": tot(P["week"]), "month": tot(P["month"]), "quarter": tot(P["quarter"]) if P["quarter"] else None,
+            "quarter_n": P["quarter_n"], "year": tot(P["year"]), "last7": last7}
+
+
+async def child_app_time(cid: int) -> dict:
+    by, P = await app_time_sums("child_id=?", cid)
+    for (u, c, d), v in _tbuf.items():
+        if c == cid and d >= P["year"]:
+            by[d] = by.get(d, 0) + v
+    return _time_pack(by, P, now_local().date())
+
+
+async def users_app_time(uids) -> dict:
+    """{uid: {day, week}} — koordinator ro'yxati uchun (bola tanlanganmi-yo'qmi farqi yo'q)."""
+    uids = [u for u in set(uids) if u]
+    if not uids:
+        return {}
+    t = now_local().date()
+    wk = (t - timedelta(days=t.weekday())).isoformat()
+    out = {u: {"day": 0, "week": 0} for u in uids}
+    marks = ",".join("?" * len(uids))
+    for r in await db.fetch(f"SELECT user_id, day, SUM(secs) AS s FROM app_time WHERE user_id IN ({marks}) AND day>=? GROUP BY user_id, day", *uids, wk):
+        x = out.get(r["user_id"])
+        if x:
+            x["week"] += int(r["s"] or 0)
+            if r["day"] == t.isoformat():
+                x["day"] += int(r["s"] or 0)
+    for (u, c, d), v in _tbuf.items():
+        if u in out and d >= wk:
+            out[u]["week"] += v
+            if d == t.isoformat():
+                out[u]["day"] += v
+    return out
+
+
+async def api_child_apptime(request: web.Request):
+    """Bolaning ilovada o'tgan vaqti: o'z ota-onasi, o'sha sinf koordinatori, bosh koordinator / kuzatuvchi."""
+    cid = _int(request.query.get("child_id"), "o‘quvchi")
+    child = await db.get_child_any(cid)
+    if not child:
+        raise ApiError("O‘quvchi topilmadi.", 404)
+    if not await db.get_child(cid, request["user"].id):
+        await _teacher_group(request, child["group_id"])
+    return web.json_response(await child_app_time(cid))
+
+
+def _pres_one(uid) -> dict:
+    t = _seen.get(uid)
+    if not t:
+        return {"on": False, "sec": None, "at": None}
+    sec = max(0, int(_pclock() - t))
+    return {"on": sec <= PRES_ON, "sec": sec, "at": datetime.fromtimestamp(t, timezone.utc).astimezone(TIMEZONE).strftime("%Y-%m-%dT%H:%M")}
+
+
+async def api_presence(request: web.Request):
+    uid = request["user"].id
+    if request.method == "POST":
+        await seen_touch(uid)
+        cid = 0
+        try:
+            body = await request.json()
+            c = int(body.get("child_id") or 0)
+            if c and await db.get_child(c, uid):
+                cid = c
+        except Exception:
+            cid = 0
+        await time_touch(uid, cid)
+        return web.json_response({"ok": True})
+    full = is_director(uid) or is_viewer(uid)
+    mine = set() if full else {r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid)}
+    if not full and not mine:
+        raise ApiError("Bu bo‘lim faqat koordinator va maktab rahbariyati uchun.", 403)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")}
+    people: dict = {}
+
+    def add(u, role, gid=None, name=None):
+        if not u or u == uid:
+            return
+        x = people.setdefault(u, {"id": u, "role": role, "cls": [], "name": NAMES.get(u) or name or names.get(u) or ""})
+        if role == "teacher" and x["role"] == "parent":
+            x["role"] = "teacher"
+        if gid and titles.get(gid) and titles[gid] not in x["cls"]:
+            x["cls"].append(titles[gid])
+    if full:
+        for d in DIRECTOR_IDS:
+            add(d, "teacher", None, "Bosh koordinator")
+        for v, info in VIEWERS.items():
+            add(v, "teacher", None, info.get("name"))
+        for r in await db.fetch("SELECT group_id, user_id, name FROM coordinators"):
+            add(r["user_id"], "teacher", r["group_id"], r["name"])
+    for r in await db.fetch("SELECT cp.user_id, c.group_id FROM child_parents cp JOIN children c ON c.id = cp.child_id"):
+        if full or r["group_id"] in mine:
+            add(r["user_id"], "parent", r["group_id"])
+    items = []
+    for x in people.values():
+        p = _pres_one(x["id"])
+        if p["at"]:
+            items.append({**x, **p, "name": x["name"] or f"ID {x['id']}"})
+    items.sort(key=lambda x: x["sec"])
+    tm = await users_app_time([x["id"] for x in items])
+    for x in items:
+        x["t_day"], x["t_week"] = tm.get(x["id"], {}).get("day", 0), tm.get(x["id"], {}).get("week", 0)
+    day = sum(1 for x in items if x["sec"] <= 86400)
+    return web.json_response({"on": sum(1 for x in items if x["on"]), "day": day, "total": len(people), "scope": "all" if full else "class",
+                              "items": items[:300]})
 
 
 def _int(value, name="id") -> int:
@@ -15210,7 +15423,8 @@ async def api_child_profile(request: web.Request):
         "books": books, "grades": grades, "parents": parents, "feedback": [] if ro else fbs, "changes": [] if ro else changes, "ro": ro,
         "can_verify": not ro and not await db.get_child(cid, request["user"].id),
         "attention": {"days": flag["days"]} if flag else None,
-        "achievements": await child_achievements(cid, kind), "forecast": await child_forecast(cid, gid)})
+        "achievements": await child_achievements(cid, kind), "forecast": await child_forecast(cid, gid),
+        "app_time": None if ro else await child_app_time(cid)})
 
 
 # ---------------------------- Pasayish signali (bosh koordinator) ----------------------------
@@ -17455,6 +17669,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/app-sw.js", page_sw)
     app.router.add_get("/health", page_health)
     app.router.add_get("/api/me", api_me)
+    app.router.add_get("/api/presence", api_presence)
+    app.router.add_post("/api/presence", api_presence)
     app.router.add_get("/api/hikmat", api_hikmat_get)
     app.router.add_post("/api/hikmat", api_hikmat_save)
     app.router.add_get("/api/report", api_get_report)
@@ -17620,6 +17836,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/audit/restore", api_audit_restore)
     app.router.add_post("/api/essays", api_essays_save)
     app.router.add_get("/api/child/profile", api_child_profile)
+    app.router.add_get("/api/child/apptime", api_child_apptime)
     app.router.add_get("/api/my/stats", api_my_stats)
     app.router.add_post("/api/my/name", api_my_name)
     app.router.add_get("/api/signals", api_signals)
@@ -17661,6 +17878,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await load_names()
     await load_group_kinds()
     await load_viewers()
+    await seen_load()
     await load_bk_distinct()
     await load_quarters()
     await load_geo()
@@ -17685,6 +17903,10 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
 
 
 async def on_shutdown():
+    try:
+        await time_flush()
+    except Exception:
+        logging.warning("app_time yakuniy yozuvi o'tmadi", exc_info=True)
     await db.close()
     logging.info("Bot to'xtadi")
 
