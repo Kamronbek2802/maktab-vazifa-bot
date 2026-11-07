@@ -585,6 +585,117 @@ html.fs .mbar{top:calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe
 .kchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.kchips button{flex:none;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap}
 .kcomp{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:calc(var(--navh,64px) + 8px);background:var(--paper);padding:6px 0}.kcomp textarea{flex:1;border-radius:20px;padding:11px 14px;resize:none;min-height:44px;margin:0}
 .kcomp button{width:46px;height:46px;border-radius:50%;background:var(--me);color:#fff;font-size:18px;flex:none}.kcomp button:disabled{opacity:.5}
+.fxtiles .fxh{display:flex;align-items:center;gap:8px}.fxtiles .fxh span{margin-left:auto}
+.fxg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.fxt{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;position:relative;overflow:hidden}
+.fxt i{font-style:normal;font-size:22px;line-height:1.2}.fxt b{font-size:11.5px;font-weight:600;max-width:100%;overflow:hidden;line-height:1.2;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.4em;display:-webkit-box}.fxt small{font-size:10.5px;color:var(--ink-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.fxt.ok{background:var(--ok-soft);border-color:transparent}.fxt.ok small{color:var(--ok-ink);font-weight:600}.fxt.miss{background:var(--bad-soft);border-color:transparent}.fxt.exc{opacity:.55}.fxt:disabled{opacity:.7}
+.fxtb{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px;background:var(--line)}.fxtb em{display:block;height:100%;border-radius:2px;background:var(--me)}
+.xrh{padding:10px 14px 12px}.xrhn{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.xrhn button{width:30px;height:30px;border-radius:50%;font-size:18px;color:var(--ink-2)}.xrhn button:disabled{opacity:.25}.xrhn span{font-size:13px;color:var(--ink-2);font-weight:600}
+.xrhb{display:flex;align-items:center;gap:14px}.xrd{position:relative;width:132px;height:132px;flex:none}.xrd svg{width:100%;height:100%}.xrd div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.xrd b{font:600 24px/1 var(--display)}.xrd small{font-size:10.5px;color:var(--ink-2);margin-top:3px}
+.xrl{flex:1;min-width:0}.xrl>div{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px}.xrl i{width:10px;height:10px;border-radius:3px;flex:none}.xrl span{flex:1}.xrl p{font-size:12px;color:var(--ink-2);margin:6px 0 0;line-height:1.4}
+.xrm{display:flex;gap:8px;margin-top:10px}.xrm span{flex:1;background:var(--paper);border-radius:10px;padding:7px 10px;font-size:12.5px;color:var(--ink-2)}.xrm b{color:var(--ink);float:right}
+.xrq{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.xrq button{flex:none;min-width:86px;background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:9px 11px;text-align:left;display:flex;flex-direction:column;gap:1px;box-shadow:var(--sh)}
+.xrq i{font-style:normal;font-size:17px}.xrq b{font-size:13px;white-space:nowrap}.xrq small{font-size:12px;color:var(--ink-2)}.xrq .add{border-style:dashed;box-shadow:none;background:transparent}
+.xrl2{padding:2px 14px}.xrr{display:flex;align-items:center;gap:11px;width:100%;padding:10px 0;text-align:left}.xrr+.xrr{border-top:1px solid var(--line)}
+.xri{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}.xrb{flex:1;min-width:0;display:flex;flex-direction:column}.xrb b{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xrb small{font-size:12px;color:var(--ink-2)}
+.xra{font-variant-numeric:tabular-nums;font-size:15px}
+.xqpn{padding-bottom:16px}.xqa{text-align:center;background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:12px}.xqa small{display:block;font-size:11px;letter-spacing:.08em;color:var(--ink-2)}.xqa b{display:inline-block;font:600 40px/1.15 var(--display);margin-top:4px;font-variant-numeric:tabular-nums}.xqa>span{font-size:15px;color:var(--ink-2);margin-left:4px}
+.xqc{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.xqc button{border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:7px 12px;font-size:13.5px}.xqc button[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.xqc.ar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:8px}.xqc.ar button{flex:none}
+.xqk{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}.xqk button{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:13px 0;font-size:22px;font-weight:500}.xqk button:active{background:var(--me-soft)}
+.xrcal{padding:10px 12px 12px}.xcw,.xcg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.xcw span{text-align:center;font-size:11px;color:var(--ink-3);padding:2px 0 4px}
+.xcg button{aspect-ratio:1/1.05;border-radius:10px;border:1px solid var(--line);background:var(--sheet);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0}.xcg button:disabled{opacity:.45}
+.xcg b{font-size:14px;font-weight:600}.xcg small{font-size:9.5px;color:var(--ink-2)}
+.xcg .l1{background:var(--me-soft);border-color:transparent}.xcg .l2{background:color-mix(in srgb,var(--me) 35%,var(--sheet));border-color:transparent}.xcg .l3{background:color-mix(in srgb,var(--me) 60%,var(--sheet));border-color:transparent}.xcg .l4{background:var(--me);border-color:transparent}
+.xcg .l3 b,.xcg .l3 small,.xcg .l4 b,.xcg .l4 small{color:#fff}.xcg .td{box-shadow:inset 0 0 0 2px var(--ink)}.xcg .sel{box-shadow:0 0 0 2px var(--accent);transform:scale(1.04)}
+.bhero{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}.bhero small{font-size:12.5px;color:var(--ink-2);display:block}.bhero b{font:600 36px/1.1 var(--display)}.bhero b span{font:500 15px var(--body);color:var(--ink-2);margin-left:4px}.bhero .pill{display:inline-block;margin-top:6px}
+.benv{padding:12px 14px}.bet{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bet b{font-size:15px}.bet span{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}.bet small{font-weight:400;color:var(--ink-3)}
+.bebar{height:9px;border-radius:5px;background:var(--line);margin:9px 0 6px;overflow:hidden}.bebar i{display:block;height:100%;border-radius:5px}.benv>small{font-size:12.5px;color:var(--ink-2)}.benv.warn>small{color:var(--both-ink)}.benv.over>small{color:var(--bad)}.benv.off{opacity:.8}
+.shadd{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}.shadd textarea{flex:1;margin:0;border-radius:16px;padding:12px 14px;min-height:46px;resize:none}.shadd button{width:46px;height:46px;border-radius:50%;background:var(--accent);color:var(--paper);font-size:22px;flex:none}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:6px 12px;font-size:13px}.chip.on{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.shl{padding:2px 14px}.shr{display:flex;align-items:center;gap:12px;padding:10px 0}.shr+.shr{border-top:1px solid var(--line)}.shc{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink-3);flex:none;color:#fff;font-size:14px}.shc.ok{background:var(--ok);border-color:var(--ok)}
+.shb{flex:1;min-width:0;display:flex;flex-direction:column}.shb b{font-size:15px;font-weight:500}.shb small{font-size:12px;color:var(--ink-2)}.shr.dn .shb b{text-decoration:line-through;color:var(--ink-3)}.shx{color:var(--ink-3);padding:6px}
+.shsum{display:flex;align-items:center;justify-content:space-between;padding:12px 14px}.shsum small{font-size:12px;color:var(--ink-2);display:block}.shsum b{font-size:15px}
+.omc{display:block;width:100%;text-align:left}.omc small{font-size:13px;color:var(--ink-2)}.omn{font-weight:700;color:var(--me-ink)}
+.omct .ch{padding:0;text-align:left}.omr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.omr:first-of-type{margin-top:6px}
+.omb{flex:1;display:flex;align-items:center;gap:10px;text-align:left;min-width:0}.omb b{display:block;font-size:14.5px}.omb small{font-size:12.5px;color:var(--ink-2)}
+.omb .eic,.ctr .eic{width:40px;height:40px;border-radius:12px;background:var(--both-soft);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.callb2,.ctg{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none;text-decoration:none}
+.callb2{background:var(--me);color:#fff}.ctg{background:var(--sheet);border:1px solid var(--line)}
+.goal2{display:flex;align-items:center;gap:12px;padding:12px 14px}.goal2.reached{background:linear-gradient(135deg,var(--ok-soft),var(--sheet))}
+.gring{position:relative;display:inline-flex;flex:none}.gring svg{width:100%;height:100%}.gring i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:var(--ink-2)}
+.g2t{flex:1;text-align:left;min-width:0}.g2t b{display:block;font-size:15px;line-height:1.25}.g2t small{font-size:12.5px;color:var(--ink-2)}
+.g2s{display:flex;align-items:center;gap:6px}.g2s b{min-width:26px;text-align:center;font-variant-numeric:tabular-nums}.g2s button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--sheet);font-size:17px}.g2s button.plus{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.g2n{font-size:16px}
+.dhero{background:#1F2A2E;color:#fff;border-radius:20px;padding:16px;text-align:center;margin-bottom:10px}.dhero small{font-size:11px;letter-spacing:.07em;color:#9FB0B2}.dhero>small:nth-of-type(2){letter-spacing:0;font-size:13px;color:#B9C4C5}
+.dht{display:block;font:600 21px/1.25 var(--display);margin-top:6px}.dhn{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:4px 0}.dhn b{font:600 56px/1 var(--display);color:#5FD6C2}.dhn span{font:600 20px var(--display)}
+.dha{display:flex;gap:8px;margin-top:12px}.dha .hzb{flex:1}.dhe{flex:1;background:#fff;color:#1F2A2E;border-radius:13px;padding:11px;font-weight:600;font-size:14px}
+.dcard{display:flex;align-items:center;gap:12px;padding:11px 14px}.dcard .body{flex:1;text-align:left;min-width:0}.dcard .body b{display:block;font-size:15px}.dcard .body small{font-size:12.5px;color:var(--ink-2)}
+.dbox{width:54px;height:54px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}.dbox b{font:600 22px/1 var(--display)}.dbox small{font-size:10px;color:var(--ink-2)}
+.dbox.sp{background:var(--sp-soft)}.dbox.me{background:var(--me-soft)}.dbox.both{background:var(--both-soft)}.dbox.z{background:var(--z-soft)}
+.dtag{font-size:11.5px;font-weight:600;border-radius:99px;padding:3px 9px;white-space:nowrap}.dtag.sp{background:var(--sp-soft);color:var(--sp-ink)}.dtag.me{background:var(--me-soft);color:var(--me-ink)}.dtag.both{background:var(--both-soft);color:var(--both-ink)}.dtag.z{background:var(--z-soft);color:var(--ink-2)}
+.ctc{padding:2px 12px}.ctr{display:flex;align-items:center;gap:8px;padding:9px 0}.ctr+.ctr{border-top:1px solid var(--line)}.ctr .body{flex:1;display:flex;align-items:center;gap:10px;text-align:left;min-width:0}
+.ctb{min-width:0}.ctb b{display:block;font-size:14.5px}.ctb small{display:block;font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctb .ph{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.mnt{padding:4px 12px}.mnr{display:grid;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.mnr.mnh{border-top:0;font-size:12px;color:var(--ink-2);font-weight:600}
+.mnr>b{font-size:13px;color:var(--ink-2)}.mnr.today{background:var(--me-soft);margin:0 -12px;padding:7px 12px;border-radius:10px}.mnr.today>b{color:var(--me-ink)}
+.mnc{text-align:left;font-size:13.5px;line-height:1.25;padding:4px 2px;min-width:0;overflow:hidden;text-overflow:ellipsis}.mnc.e{color:var(--ink-3)}
+.rch{text-align:center;background:linear-gradient(135deg,var(--me-soft),var(--both-soft));border-radius:18px;padding:16px;margin:-6px 0 12px}.rch i{font-style:normal;font-size:44px;display:block}.rch b{display:block;font:600 24px/1.2 var(--display);margin-top:4px}.rch small{font-size:12.5px;color:var(--ink-2)}
+.ingc{width:100%;text-align:left}.ingc span{width:22px!important;height:22px;border-radius:6px;border:2px solid var(--ink-3);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff!important;flex:none}
+.ingc.have span{background:var(--ok);border-color:var(--ok)}.ingc.have b{text-decoration:line-through;color:var(--ink-3)}
+.wtop{background:linear-gradient(135deg,var(--me-soft),var(--both-soft));border-radius:20px;padding:12px;margin-bottom:12px}
+.wtoph{display:flex;justify-content:space-between;align-items:center;margin:2px 4px 2px}.wtoph b{font:600 19px/1.2 var(--display)}.wtoph span{font-size:12.5px;font-weight:700;color:var(--me-ink);background:var(--sheet);border-radius:99px;padding:2px 9px}
+.wtc{display:flex;align-items:center;gap:12px;background:var(--sheet);border-radius:16px;padding:12px 14px;margin-top:8px;box-shadow:var(--sh)}
+.wtc>i{font:600 30px/1 var(--display);color:var(--n);font-style:normal;width:22px;text-align:center}.wtc .body{flex:1;text-align:left;min-width:0}.wtc .body b{display:block;font-size:15.5px;font-weight:600}.wtc .body small{font-size:12.5px;color:var(--ink-2)}
+.wtc.dn .body b{text-decoration:line-through;color:var(--ink-3)}.wck{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);font-size:14px;color:var(--ink-2);flex:none}.wck.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.wbd{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 8px;padding:0 16px 4px;scroll-snap-type:x mandatory;scrollbar-width:none}.wbd::-webkit-scrollbar{display:none}
+.wbc{flex:0 0 44%;min-width:150px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:18px;padding:9px;scroll-snap-align:start;display:flex;flex-direction:column;gap:7px}
+.wbh{display:flex;justify-content:space-between;font-weight:600;font-size:14px;padding:2px 4px}.wbh small{color:var(--ink-2)}
+.wbi{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--sheet);border-radius:13px;padding:10px 11px;box-shadow:var(--sh);border-left:3px solid var(--q)}.wbi b{font-size:14px;font-weight:600}.wbi span{font-size:12px;color:var(--ink-2)}
+.wbc.done .wbi b{color:var(--ink-3);text-decoration:line-through}
+.wmxh{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--ink-2);margin:2px 6px 6px}
+.wmx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.wmq{background:var(--bg);border-radius:18px;padding:10px;min-height:150px;display:flex;flex-direction:column;gap:6px}
+.wmqh{display:flex;justify-content:space-between;font-size:14px;margin:0 2px 2px}.wmq button{text-align:left;background:var(--sheet);border-radius:10px;padding:8px 10px;font-size:13px}.wmq small{font-size:11.5px;color:var(--ink-2);margin-left:4px}
+.wfc{text-align:center;padding:16px}.wfc>small{font-size:11px;letter-spacing:.07em;color:var(--ink-2)}.wft{display:block;margin:4px auto 0;font-size:16px;font-weight:600}.wft em{font-style:normal;font-size:12px;color:var(--ink-3)}
+.wfr{position:relative;width:min(240px,70vw);aspect-ratio:1;margin:12px auto 6px}.wfr svg{width:100%;height:100%}.wfr circle{transition:stroke-dashoffset .5s linear}.wfr div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.wfr b{font:600 54px/1 var(--display);font-variant-numeric:tabular-nums}.wfr span{font-size:13px;color:var(--ink-2);margin-top:4px}
+.wfd{display:flex;justify-content:center;gap:7px;margin:4px 0 12px}.wfd i{width:11px;height:11px;border-radius:50%;background:var(--line)}.wfd i.on{background:var(--me)}
+.btn.wgo{background:var(--me);border-color:var(--me);color:#fff}
+.wfp{display:flex;gap:4px;background:var(--sheet);border:1px solid var(--line);border-radius:99px;padding:4px;margin-bottom:10px}.wfp button{flex:1;border-radius:99px;padding:9px 0;font-size:14px}.wfp button[aria-pressed="true"]{background:var(--accent);color:var(--paper)}.wfp #tMore{flex:0 0 48px}
+.wnd{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:10px}.wnd button{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.wnd small{font-size:11px;color:var(--ink-2)}.wnd b{font-size:17px}.wnd i{width:6px;height:6px;border-radius:50%;background:var(--line);margin-top:2px}.wnd i.on{background:var(--me)}
+.wnd button.cur{background:var(--accent);border-color:var(--accent)}.wnd button.cur small,.wnd button.cur b{color:var(--paper)}.wnd button:disabled{opacity:.45}
+.wnq b{display:block;font-size:15px;margin-bottom:6px}.wnq textarea{margin:0;border:none;background:transparent;padding:0;font-size:14.5px;resize:vertical;width:100%}.wnq p{margin:0;white-space:pre-wrap;font-size:14.5px}
+.wbars{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:10px}.wbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.wbars i{width:100%;background:var(--me-soft);border-radius:7px 7px 3px 3px}.wbars i.t{background:var(--me)}.wbars span{font-size:11px;color:var(--ink-3)}
+.svchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.svchips button{flex:none}
+.ixh{text-align:center;padding:14px 14px 12px}.ixg{width:min(260px,80%);display:block;margin:0 auto}.ixgv{font:600 46px var(--display);fill:var(--ink)}.ixgs{font-size:11px;fill:var(--ink-3)}
+.ixw{display:block;font:600 20px/1.2 var(--display);margin:2px 0 3px}
+.spbar.stb{background:linear-gradient(135deg,var(--me),#0B6F62);color:#fff;border:0}.spbar.stb span,.spbar.stb em{color:rgba(255,255,255,.85)}
+.duo{padding:12px 14px}.duoh{display:flex;align-items:center;justify-content:space-between}.duoh>div{display:flex;align-items:center;gap:8px}.duoh>div>b{font:600 30px/1 var(--display)}.duoh .av{width:38px;height:38px;font-size:15px}
+.duom{flex-direction:column;gap:0!important;text-align:center}.duom small{font-size:11px;color:var(--ink-3)}.duom b{font:600 26px/1 var(--display)}
+.duon{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 4px;font-size:13px;color:var(--ink-2)}.duon small{font-size:11px;color:var(--ink-3)}
+.duor{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:6px}.duor em{font-style:normal;font-size:12.5px;white-space:nowrap;text-align:center;min-width:92px}
+.duor span{height:9px;background:var(--line);border-radius:5px;display:flex;overflow:hidden}.duor .l{justify-content:flex-end}.duor .l i{background:var(--me);border-radius:5px}.duor .r i{background:var(--sp);border-radius:5px}.duor i{display:block;height:100%}
+.duov{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-3);margin-top:1px}
+.duog{display:flex;gap:8px;align-items:flex-start;background:var(--both-soft);color:var(--both-ink);border-radius:14px;padding:11px 13px;margin-bottom:10px;font-size:13.5px}
+.mbar{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:10px}.mbar div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.mbar i{width:100%;background:var(--me-soft);border-radius:8px 8px 3px 3px}.mbar i.cur{background:var(--me)}.mbar span{font-size:11px;color:var(--ink-3)}
+.avn{display:flex;gap:12px;align-items:center}.avn>span{font-size:34px}.avn b{font-size:14.5px}.avn .bar{margin:6px 0 3px}.avn small{font-size:12px;color:var(--ink-2)}
+.avg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.avt{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:11px 6px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;overflow:hidden}
+.avt span{font-size:30px;filter:grayscale(1);opacity:.45}.avt b{font-size:12.5px;line-height:1.2;color:var(--ink-3)}.avt small{font-size:10.5px;color:var(--ink-3);line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.avt.got span{filter:none;opacity:1}.avt.got b{color:var(--ink)}.avt.got small{color:var(--ok-ink)}.avt i{position:absolute;left:10px;right:10px;bottom:5px;height:3px;background:var(--line);border-radius:2px}.avt i em{display:block;height:100%;background:var(--both);border-radius:2px}
+.stnav{display:flex;align-items:center;gap:10px;margin-bottom:8px}.stnav>div{flex:1}.stnav b{font:600 22px/1.15 var(--display);display:block}.stnav small{font-size:12.5px;color:var(--ink-2)}
+.stnav button{width:36px;height:36px;border-radius:50%;background:var(--sheet);border:1px solid var(--line);font-size:18px}.stnav button:disabled{opacity:.35}
+.stseg{display:flex;gap:4px;margin-bottom:10px}.stseg i{flex:1;height:4px;border-radius:2px;background:var(--line)}.stseg i.d,.stseg i.c{background:var(--ink)}
+.stc{border-radius:24px;padding:22px 20px 18px;min-height:400px;display:flex;flex-direction:column;color:#fff;cursor:pointer;user-select:none;box-shadow:var(--sh)}
+.stc.t1{background:linear-gradient(160deg,#0F8B7A,#0B5F55)}.stc.t2{background:linear-gradient(160deg,#C2507A,#8E2F55)}.stc.t3{background:linear-gradient(160deg,#2E6E9E,#1D4766)}.stc.t4{background:linear-gradient(160deg,#C98419,#8A5A0B)}.stc.t5{background:linear-gradient(160deg,#5B4BA8,#36296E)}
+.stcap{font-size:14px;opacity:.9}.stbig{font:600 84px/1 var(--display);margin:22px 0 6px;letter-spacing:-.02em}.stbig small{font-size:34px;opacity:.75}.stsub{font-size:18px;opacity:.95}.stsub b{font-weight:700}
+.stbox{background:rgba(255,255,255,.14);border-radius:16px;padding:14px;margin-top:24px}.stbox small{font-size:13px;opacity:.85}.stbox>b{display:block;font-size:18px;margin-top:3px}
+.stbars{display:flex;align-items:flex-end;gap:6px;height:64px;margin-top:10px}.stbars i{flex:1;background:rgba(255,255,255,.35);border-radius:6px}.stbars i.on{background:#fff}
+.stkv{display:flex;flex-direction:column;gap:6px}.stkv span{font-size:15px}.stkv b{font-size:20px}
+.stfoot{margin-top:auto;padding-top:18px;font-size:14px;opacity:.9}
 .bpbar{display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px}.bpbar span{font-size:13px;color:var(--ink-2);font-weight:600}
 .bptop{display:flex;gap:14px;margin:4px 0 12px}.bph{font:600 21px/1.15 var(--display);margin:0 0 3px;overflow-wrap:anywhere}.bpinfo{font-size:12.5px;color:var(--ink-2);margin-top:8px;line-height:1.5}
 .bquote{background:var(--both-soft);border-radius:14px;padding:12px 14px;margin-bottom:8px}.bquote p{font:italic 500 14.5px/1.5 var(--display);color:var(--ink)}
@@ -620,7 +731,7 @@ html.fs .mbar{top:calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe
 const LANG = (() => { try { return localStorage.getItem("oila_lang") === "en" ? "en" : "uz"; } catch(e){ return "uz"; } })();
 const ALPHA = (() => { try { return LANG === "uz" && localStorage.getItem("oila_alpha") === "new" ? "new" : "old"; } catch(e){ return "old"; } })();
 /* 🌐 English mode: ekrandagi o'zbekcha yozuvlar lug'at (oila_en.json) bo'yicha inglizchaga o'giriladi. Kiritilgan ma'lumotlar o'zgarmaydi. */
-const I18N_V = 8;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
+const I18N_V = 12;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
 const I18N = (() => {
   if (LANG !== "en") return null;
   let dict = null;
@@ -933,7 +1044,7 @@ const TABS_ = () => {
 function drawNav(){
   if (!TABS_().some(t => t[0] === S.tab)) S.tab = TABS_()[0][0];
   $("#nav").innerHTML = TABS_().map(([k, i, l]) => `<button data-t="${k}" ${S.tab === k ? 'aria-current="page"' : ""}><i>${i}</i>${l}</button>`).join("");
-  $("#nav").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (S.tab === b.dataset.t) { MEM.clear(); if (b.dataset.t === "kurs") { S.kDay = null; S.kMock = null; S.kPart = null; S.kView = null; } if (b.dataset.t === "books") { S.bkTab = null; S.bkBook = null; S.bkRead = null; } if (b.dataset.t === "spirit") { S.spView = null; S.spSub = "main"; } } S.tab = b.dataset.t; haptic(); render(); window.scrollTo(0, 0); });
+  $("#nav").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (S.tab === b.dataset.t) { MEM.clear(); if (b.dataset.t === "kurs") { S.kDay = null; S.kMock = null; S.kPart = null; S.kView = null; } if (b.dataset.t === "books") { S.bkTab = null; S.bkBook = null; S.bkRead = null; } if (b.dataset.t === "spirit") { S.spView = null; S.spSub = "main"; } if (b.dataset.t === "goals") S.goSub = "home"; if (b.dataset.t === "money") { S.mFull = 0; S.mDay = null; } } S.tab = b.dataset.t; haptic(); render(); window.scrollTo(0, 0); });
 }
 function header(title, sub){
   return `${DEMO ? `<p class="demo">Namuna rejimi — haqiqiy ma’lumotlar Telegram ichida</p>` : ""}
@@ -956,7 +1067,7 @@ async function render(){
   const old = document.querySelector(".fab"); if (old) old.remove();
   try {
     if (S.tab === "today") await renderToday();
-    else if (S.tab === "goals") await (S.goSub === "dates" ? renderDates() : S.goSub === "contacts" ? renderContacts() : S.goSub === "recipes" ? renderRecipes() : renderGoals());
+    else if (S.tab === "goals") await (S.goSub === "dates" ? renderDates() : S.goSub === "contacts" ? renderContacts() : S.goSub === "recipes" ? renderRecipes() : S.goSub === "goals" ? renderGoals() : renderOilaHome());
     else if (S.tab === "spirit") await (S.spSub === "fast" ? renderFast() : S.spSub === "hifz" ? renderHifz() : renderSpirit());
     else if (S.tab === "books") await renderBooks();
     else if (S.tab === "money") await renderMoney();
@@ -2178,7 +2289,7 @@ async function renderToday(){
   S.fxUser = S.fxUser || defPerson();
   if (!isMgr() && !couple().includes(S.fxUser)) S.fxUser = defPerson();
   const fxU = S.fxUser;
-  const [d, fx, MV, HK] = await Promise.all([api(`/fapi/day?d=${S.day}`), fixedCard(fxU, fxU === S.me.id, { day:S.day }), motivCard(), S.day === S.today ? hikmatCard() : "",
+  const [d, fx, MV, HK] = await Promise.all([api(`/fapi/day?d=${S.day}`), fixedCard(fxU, fxU === S.me.id, { day:S.day, tiles:true }), motivCard(), S.day === S.today ? hikmatCard() : "",
     S.day === S.today ? api("/fapi/me").then(m => { S.me.kurs = m.kurs; }).catch(() => {}) : null]);
   const isT = S.day === S.today;
   const [P, SPd, BS] = isT ? await Promise.all([api(`/fapi/prayers?user=${fxU}`).catch(() => null), api(`/fapi/spirit?user=${fxU}`).catch(() => null), api(`/fapi/bookstats?user=${fxU}`).catch(() => null)]) : [null, null, null];
@@ -2402,11 +2513,11 @@ async function fixedCard(user, canLog, opts = {}){
   if (opts.filter) items = items.filter(opts.filter);
   const day = items.filter(x => x.period === "day"), week = items.filter(x => x.period === "week");
   const done = day.filter(x => x.done && !x.excused).length, need = day.filter(x => !x.excused).length;
-  const html = `<div class="card fxcard"><div class="fxh"><b>🔁 O‘zgarmas vazifalar</b><span>${need ? `${done}/${need} bajarildi` : ""}</span>
+  const html = `<div class="card fxcard"><div class="fxh"><b>🔁 O‘zgarmas vazifalar</b>${opts.tiles ? `<button class="lnk" id="fxLst" aria-label="Belgi ko‘rinishi">▦</button>` : ""}<span>${need ? `${done}/${need} bajarildi` : ""}</span>
       ${f.can_manage && !opts.noManage ? `<button class="lnk" id="habEdit">⚙️</button>` : ""}</div>
     ${day.map(x => fxRow(x, canLog || x.common)).join("")}
     ${week.length ? `<div class="fxw">📅 Haftalik · ${esc(f.week)}</div>${week.map(x => fxRow(x, canLog || x.common)).join("")}` : ""}</div>`;
-  const bind = (after) => {
+  const bindFx = (after) => {
     document.querySelectorAll("[data-fxp]").forEach(b => b.onclick = async () => {
       const x = items.find(i => i.key === b.dataset.fxp);
       if (x.key === "quran") { quranSheet(user, { pos:f.quran_pos, norm:x.target, ranges:f.quran_ranges }, after); return; }
@@ -2421,6 +2532,18 @@ async function fixedCard(user, canLog, opts = {}){
     document.querySelectorAll("[data-prk]").forEach(b => b.onclick = async () => { const on = !b.classList.contains("on");
       try { await api("/fapi/prayer", { user, day:FX_DAY, prayer:b.dataset.prk, ok:on }); haptic(on ? "medium" : "light"); after(); } catch(e){ toast(e.message); } });
   };
+  if (opts.tiles && !S.fxList) {
+    const tl = (x, cl) => { const ok = x.done && !x.excused, can = cl || x.common, step = x.key === "book" ? 5 : x.target >= 100 ? 100 : 1, pct = x.need ? Math.min(100, Math.round(x.count * 100 / x.need)) : 0;
+      if (x.key === "prayers" && x.slots && !x.excused) return x.slots.map(sl => `<button class="fxt${sl.ok ? " ok on" : sl.missed ? " miss" : ""}" data-prk="${sl.key}" ${can ? "" : "disabled"}><i>${PIC[sl.key] || "🕌"}</i><b>${esc(sl.name)}</b><small>${sl.ok ? "✓ o‘qildi" : sl.missed ? "qazo" : "—"}</small></button>`).join("");
+      const act = ["quran", "qazo"].includes(x.key) || (x.key === "book") || ok ? `data-fxo="${esc(x.key)}"` : `data-fxp="${esc(x.key)}" data-v="${step}"`;
+      return `<button class="fxt${ok ? " ok" : ""}${x.excused ? " exc" : ""}" ${can ? act : "disabled"}><i>${x.icon}</i><b>${esc(x.title)}</b><small>${x.excused ? "🌸 uzrli" : ok ? `✓ ${nf(x.count)}${x.target > 1 ? " " + esc(x.unit || "") : ""}` : x.target > 1 ? `${nf(x.count)}/${nf(x.target)} ${esc(x.unit || "")}` : "bosing"}</small>${!ok && x.target > 1 && pct ? `<span class="fxtb"><em style="width:${pct}%"></em></span>` : ""}</button>`; };
+    const thtml = `<div class="card fxcard fxtiles"><div class="fxh"><b>🔁 O‘zgarmas vazifalar</b><span>${need ? `${done}/${need} bajarildi` : ""}</span><button class="lnk" id="fxLst" aria-label="Ro‘yxat ko‘rinishi">☰</button>
+      ${f.can_manage && !opts.noManage ? `<button class="lnk" id="habEdit">⚙️</button>` : ""}</div>
+      <div class="fxg">${day.map(x => tl(x, canLog)).join("")}</div>
+      ${week.length ? `<div class="fxw">📅 Haftalik · ${esc(f.week)}</div><div class="fxg">${week.map(x => tl(x, canLog)).join("")}</div>` : ""}</div>`;
+    return { html:thtml, bind:after => { bindFx(after); const l = $("#fxLst"); if (l) l.onclick = () => { S.fxList = 1; haptic(); after(); }; }, f };
+  }
+  const bind = after => { bindFx(after); const l = $("#fxLst"); if (l) l.onclick = () => { S.fxList = 0; haptic(); after(); }; };
   return { html, bind, f };
 }
 async function openHabits(after){
@@ -3061,12 +3184,10 @@ async function renderGoals(){
     ${d.items.length ? d.items.map(g => g.kind === "once" ? `<div class="card goal once ${who(g.owner)} ${g.progress >= g.target ? "reached" : ""}">
         <div class="top"><button class="chk${g.can_edit === false ? " ro" : ""}" data-go="${g.id}" ${S.gOff === 0 && g.can_edit !== false ? "" : "disabled"} aria-label="Bajarildi">${g.progress >= g.target ? "✓" : ""}</button>
           <div style="flex:1"><div class="t">${esc(g.title)}</div><div class="meta">${tagHtml(g.owner)}<span>bir martalik ish</span>${g.can_edit === false ? "<span>👁 faqat ko‘rish</span>" : ""}</div></div>
-          ${g.can_edit === false ? "" : `<button class="ico" data-gedit="${g.id}" aria-label="O‘zgartirish" style="width:34px;height:34px;font-size:15px">✏️</button>`}</div></div>` : `<div class="card goal ${who(g.owner)} ${g.progress >= g.target ? "reached" : ""}">
-        <div class="top"><div><div class="t">${g.progress >= g.target ? "🏆 " : ""}${esc(g.title)}</div><div class="meta">${tagHtml(g.owner)}</div></div>
-          ${g.can_edit === false ? `<span class="note" style="margin:0">👁</span>` : `<button class="ico" data-gedit="${g.id}" aria-label="O‘zgartirish" style="width:34px;height:34px;font-size:15px">✏️</button>`}</div>
-        <div class="bar"><i style="width:${g.pct}%"></i></div>
-        <div class="row"><span><b>${g.progress}</b> / ${g.target}${g.unit ? " " + esc(g.unit) : ""} <span style="color:var(--ink-3)">· ${g.pct}%</span></span>
-          ${S.gOff === 0 && g.can_edit !== false ? `<div class="step"><button data-gd="${g.id}" data-v="-1" aria-label="Kamaytirish">−</button><button class="plus" data-gd="${g.id}" data-v="1" aria-label="Qo‘shish">+</button></div>` : ""}</div></div>`).join("")
+          ${g.can_edit === false ? "" : `<button class="ico" data-gedit="${g.id}" aria-label="O‘zgartirish" style="width:34px;height:34px;font-size:15px">✏️</button>`}</div></div>` : `<div class="card goal2 ${g.progress >= g.target ? "reached" : ""}">
+        <button class="g2r" ${g.can_edit === false ? "" : `data-gedit="${g.id}"`}>${ringSvg(g.pct, g.progress >= g.target ? "var(--ok)" : ownCol(g.owner), 58, g.progress >= g.target ? "🏆" : `${g.pct}%`)}</button>
+        <button class="g2t" ${g.can_edit === false ? "" : `data-gedit="${g.id}"`}><b>${esc(g.title)}</b><small>${esc(nameOf(g.owner))} · ${nf(g.progress)} / ${nf(g.target)}${g.unit ? " " + esc(g.unit) : ""}${g.can_edit === false ? " · 👁" : ""}</small></button>
+        ${S.gOff === 0 && g.can_edit !== false ? `<div class="g2s"><button data-gd="${g.id}" data-v="-1" aria-label="Kamaytirish">−</button><b>${nf(g.progress)}</b><button class="plus" data-gd="${g.id}" data-v="1" aria-label="Qo‘shish">+</button></div>` : `<b class="g2n">${nf(g.progress)}</b>`}</div>`).join("")
       : `<div class="empty"><b>Maqsad yo‘q</b>${S.gOff === 0 ? "Masalan: «Haftada 3 marta birga sayr», «Oyda 4 ta kitob o‘qish»." : "Bu davrda maqsad qo‘yilmagan."}</div>`}
     <p class="note">Maqsad — har qanday ish bo‘lishi mumkin: «Bozorga chiqish» kabi bir martalik ish yoki «150 bet kitob» kabi son bilan. Bajarilganda turmush o‘rtog‘ingizga xabar boradi.</p>`;
   bindHeader(); bindSub("gos", "goSub");
@@ -3148,10 +3269,125 @@ function areaDetail(a, opts = {}){
 }
 const som = n => `${nf(n)} so‘m`;
 const ym = (s, k) => { const [y, m] = s.split("-").map(Number); const d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+/* ================= 💰 Xarajat: Hamyon · Tez kiritish · Tarix (kalendar + lenta) ================= */
+const mln = n => { n = n || 0; if (n >= 1e6) return [(n / 1e6).toFixed(n >= 1e8 ? 0 : 2).replace(".", ","), "mln so‘m"]; if (n >= 1e4) return [nf(Math.round(n / 1000)), "ming so‘m"]; return [nf(n), "so‘m"]; };
+const xrIc = x => (AREA[x.area] || AREA.boshqa)[0];
+const xrRow = (x, who) => `<button class="xrr" data-ex="${x.id}" style="--c:${CAT[x.category][2]}"><span class="xri" style="background:${CAT[x.category][2]}22">${xrIc(x)}</span>
+  <span class="xrb"><b>${esc(x.title || (AREA[x.area] || AREA.boshqa)[1])}</b><small>${who && x.user ? esc(nameOf(x.user)) : `<span style="color:${CATINK[x.category] || CAT[x.category][2]}">${CAT[x.category][0]}</span>`} · ${x.method === "karta" ? "💳 karta" : "💵 naqd"}${x.private ? " · 🔒" : ""}${x.shop ? " · 🛒" : ""}</small></span><b class="xra">${nf(x.amount)}</b></button>`;
+function xrDonut(d){
+  const tot = d.total || 0, R = 38, C = 2 * Math.PI * R; let off = 0;
+  const seg = Object.keys(CAT).map(k => { const v = d.by_cat[k] || 0, f = tot ? v / tot : 0, s = f ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${CAT[k][2]}" stroke-width="16" stroke-dasharray="${(C * f).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-C * off).toFixed(2)}" transform="rotate(-90 50 50)"/>` : ""; off += f; return s; }).join("");
+  const [a, u] = mln(tot);
+  return `<div class="xrd"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--line)" stroke-width="16"/>${seg}</svg><div><b>${a}</b><small>${u}</small></div></div>`;
+}
+async function renderWallet(){
+  S.month = S.month || S.today.slice(0, 7);
+  const [d, TP] = await Promise.all([api(`/fapi/expenses?month=${S.month}`), api("/fapi/exptpl").catch(() => ({ items:[] }))]); S.budget = d.budget; S.tpls = TP.items;
+  const tot = d.total || 0, cur = S.month === S.today.slice(0, 7), dif = d.prev_same ? Math.round((tot - d.prev_same) * 100 / d.prev_same) : null;
+  const lastDay = cur ? S.today : (d.items[0] || {}).day, todayL = d.items.filter(x => x.day === lastDay), todayT = todayL.reduce((a, x) => a + x.amount, 0);
+  const recent = cur && !todayL.length ? d.items.slice(0, 4) : [];
+  $("#app").innerHTML = header("Xarajatlar", esc(d.label)) + `
+    ${subSeg(MS_SUB, "exp", "ms")}${budgetStrip(d.budget)}
+    <div class="card xrh"><div class="xrhn"><button id="mPrev" aria-label="Oldingi oy">‹</button><span>${esc(d.label)}</span><button id="mNext" aria-label="Keyingi oy" ${cur ? "disabled" : ""}>›</button></div>
+      <div class="xrhb">${xrDonut(d)}<div class="xrl">${Object.keys(CAT).map(k => `<div><i style="background:${CAT[k][2]}"></i><span>${CAT[k][0]}</span><b>${tot ? Math.round((d.by_cat[k] || 0) * 100 / tot) : 0}%</b></div>`).join("")}
+        <p>kuniga ≈ ${nf(d.daily_avg)} so‘m${dif != null ? `<br><b style="color:${dif > 0 ? "var(--bad)" : "var(--ok)"}">${dif > 0 ? "▲" : "▼"} ${Math.abs(dif)}%</b> o‘tgan oyga nisbatan` : ""}</p></div></div>
+      <div class="xrm"><span>💵 naqd <b>${nf(d.by_method.naqd || 0)}</b></span><span>💳 karta <b>${nf(d.by_method.karta || 0)}</b></span></div></div>
+    <div class="xrq">${TP.items.map(t => `<button data-tq="${t.id}" aria-label="${esc(t.title)} ${nf(t.amount)} so‘m yozish"><i>${(AREA[t.area] || AREA.boshqa)[0]}</i><b>${esc(t.title)}${t.private ? " 🔒" : ""}</b><small>${nf(t.amount)}</small></button>`).join("")}
+      <button id="tqA" class="add"><i>＋</i><b>Tugma</b><small>tez xarajat</small></button>${TP.items.length ? `<button id="tqM" class="add"><i>⚙️</i><b>Sozlash</b><small>${TP.items.length} ta</small></button>` : ""}</div>
+    <div class="sech"><b>${cur ? "Bugun" : lastDay ? fmtD(lastDay) : "Yozuvlar"}</b><span style="color:var(--me-ink);font-weight:600">${todayL.length ? som(todayT) : ""}</span></div>
+    ${todayL.length ? `<div class="card xrl2">${todayL.map(x => xrRow(x, false)).join("")}</div>`
+      : `<div class="empty" style="padding:16px"><b>${cur ? "Bugun hali xarajat yozilmagan" : "Bu oyda xarajat yo‘q"}</b>«＋ Xarajat» — 3 bosishda yoziladi.</div>`}
+    ${recent.length ? `<div class="sech"><b>Oxirgi yozuvlar</b></div><div class="card xrl2">${recent.map(x => xrRow(x, false)).join("")}</div>` : ""}
+    <div class="list" style="margin-top:6px">
+      <button class="item" id="xrHist" style="width:100%;text-align:left"><span style="font-size:22px">📅</span><div class="body"><div class="t">Tarix: kalendar va kunlik lenta</div><div class="meta">${d.items.length} ta yozuv · kun bosilsa — tafsilot</div></div><em>›</em></button>
+      <button class="item" id="xrFull" style="width:100%;text-align:left"><span style="font-size:22px">📈</span><div class="body"><div class="t">To‘liq tahlil</div><div class="meta">Sohalar, kim sarfladi, 6 oy dinamikasi</div></div><em>›</em></button>
+    </div>
+    <p class="note">Zarur — ${CAT.zarur[3]}. Ehtiyoj — ${CAT.ehtiyoj[3]}. Xohish — ${CAT.xohish[3]}.</p>`;
+  bindHeader(); bindTpl();
+  document.querySelectorAll("[data-ms]").forEach(b => b.onclick = () => { S.mSub = b.dataset.ms; haptic(); render(); });
+  $("#mPrev").onclick = () => { S.month = ym(S.month, -1); render(); };
+  $("#mNext").onclick = () => { if (S.month < S.today.slice(0, 7)) { S.month = ym(S.month, 1); render(); } };
+  document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => openExpense(d.items.find(x => x.id === +b.dataset.ex)));
+  $("#xrHist").onclick = () => { S.mSub = "hist"; haptic(); render(); window.scrollTo(0, 0); };
+  $("#xrFull").onclick = () => { S.mFull = 1; haptic(); render(); window.scrollTo(0, 0); };
+  fab("＋ Xarajat", () => quickExpense());
+}
+/* ---------- ⚡ Tez kiritish: summa → soha → saqlash ---------- */
+function quickExpense(){
+  const L = ls.get("oila_xrq") || {}, st = { v:"", met:L.met || "naqd", cat:L.cat || "zarur", area:L.area || "oziq" };
+  const top = ["oziq", "uy", "transport", "salomatlik", "kiyim", "bolalar", "avto", "kafe"].filter(k => AREA[k]);
+  const areas = [...new Set([st.area, ...top, ...Object.keys(AREA)])];
+  const el = sheet(`<h3><span>Yangi xarajat</span><button data-close aria-label="Yopish">✕</button></h3>
+    <div class="xqa"><small>SUMMA</small><b id="xqV">0</b><span>so‘m</span>
+      <div class="seg" style="margin:10px auto 0;max-width:260px">${Object.keys(MET).map(k => `<button data-xm="${k}" aria-pressed="${st.met === k}">${MET[k]}</button>`).join("")}</div></div>
+    <div class="xqc">${Object.keys(CAT).map(k => `<button data-xc="${k}" aria-pressed="${st.cat === k}" style="--c:${CAT[k][2]}">${CAT[k][1]} ${CAT[k][0]}</button>`).join("")}</div>
+    <div class="xqc ar">${areas.map(k => `<button data-xa="${k}" aria-pressed="${st.area === k}">${AREA[k][0]} ${esc(AREA[k][1])}</button>`).join("")}</div>
+    <div class="xqk">${["1","2","3","4","5","6","7","8","9","000","0","⌫"].map(k => `<button data-xk="${k}" ${k === "⌫" ? 'aria-label="O‘chirish"' : ""}>${k}</button>`).join("")}</div>
+    <button class="btn" id="xqS" style="width:100%;margin-top:10px;padding:14px">Saqlash</button>
+    <button class="lnk" id="xqMore" style="display:block;margin:10px auto 0">✏️ Batafsil: nomi, sana, shaxsiy, kim to‘ladi</button>`);
+  el.querySelector(".pn").classList.add("xqpn");
+  const show = () => { $("#xqV").textContent = st.v ? nf(+st.v) : "0"; };
+  const pick = (attr, key) => el.querySelectorAll(`[data-${attr}]`).forEach(y => y.setAttribute("aria-pressed", y.dataset[attr === "xm" ? "xm" : attr === "xc" ? "xc" : "xa"] === key));
+  el.querySelectorAll("[data-xk]").forEach(b => b.onclick = () => { const k = b.dataset.xk; haptic("light");
+    if (k === "⌫") st.v = st.v.slice(0, -1); else if ((st.v + k).replace(/^0+/, "").length <= 10) st.v = (st.v + k).replace(/^0+/, ""); show(); });
+  el.querySelectorAll("[data-xm]").forEach(b => b.onclick = () => { st.met = b.dataset.xm; pick("xm", st.met); });
+  el.querySelectorAll("[data-xc]").forEach(b => b.onclick = () => { st.cat = b.dataset.xc; pick("xc", st.cat); });
+  el.querySelectorAll("[data-xa]").forEach(b => b.onclick = () => { st.area = b.dataset.xa; pick("xa", st.area); });
+  $("#xqMore").onclick = () => openExpense(null);
+  $("#xqS").onclick = async () => {
+    if (!+st.v) { fieldErr(el.querySelector(".xqa"), "Summani kiriting"); return; }
+    const s = $("#xqS"); s.disabled = true;
+    try { const r = await api("/fapi/expense", { id:null, amount:st.v, title:"", category:st.cat, method:st.met, area:st.area, day:S.today, user:null, private:false });
+      ls.set("oila_xrq", { met:st.met, cat:st.cat, area:st.area });
+      const bx = r && r.budget && (r.budget.week[st.cat] || r.budget.month[st.cat]);
+      closeSheet(); haptic("medium");
+      undoToast(bx && bx.state !== "ok" ? `⚠️ «${CAT[st.cat][0]}»: ${bx.pct}% — ${BST[bx.state][1]}` : `✓ ${nf(+st.v)} so‘m yozildi`, r && r.id ? async () => { await api("/fapi/expense", { id:r.id, delete:true }); render(); } : null);
+      render(); } catch(e){ toast(e.message); s.disabled = false; }
+  };
+}
+/* ---------- 📅 Tarix: kalendar + kunlik lenta ---------- */
+async function renderMoneyHist(){
+  S.month = S.month || S.today.slice(0, 7);
+  const d = await api(`/fapi/expenses?month=${S.month}`); S.budget = d.budget;
+  const cur = S.month === S.today.slice(0, 7), by = {}; d.items.forEach(x => (by[x.day] = by[x.day] || []).push(x));
+  const amt = Object.fromEntries(d.days.map(x => [x.day, x.amount])), vals = Object.values(amt).filter(Boolean).sort((a, b) => a - b);
+  const q = p => vals.length ? vals[Math.min(vals.length - 1, Math.floor(vals.length * p))] : 0, lv = v => !v ? 0 : v <= q(.25) ? 1 : v <= q(.5) ? 2 : v <= q(.8) ? 3 : 4;
+  const [y, m] = S.month.split("-").map(Number), first = new Date(y, m - 1, 1), off = (first.getDay() + 6) % 7, n = new Date(y, m, 0).getDate();
+  if (S.mDay && S.mDay.slice(0, 7) !== S.month) S.mDay = null;
+  let cells = ""; for (let i = 0; i < off; i++) cells += `<i></i>`;
+  for (let i = 1; i <= n; i++) { const k = `${S.month}-${String(i).padStart(2, "0")}`, v = amt[k] || 0, fut = k > S.today;
+    cells += `<button class="l${lv(v)}${S.mDay === k ? " sel" : ""}${k === S.today ? " td" : ""}" data-cd="${k}" ${fut ? "disabled" : ""}><b>${i}</b>${v ? `<small>${v >= 1e6 ? (Math.round(v / 1e5) / 10) + "m" : Math.round(v / 1000)}</small>` : ""}</button>`; }
+  const days = Object.keys(by).sort().reverse(), show = S.mDay ? [S.mDay] : days;
+  const two = S.members.length > 1;
+  $("#app").innerHTML = header("Xarajatlar", `${esc(d.label)} · jami ${som(d.total || 0)}`) + `
+    ${subSeg(MS_SUB, "hist", "ms")}
+    <div class="card xrcal"><div class="xrhn"><button id="mPrev" aria-label="Oldingi oy">‹</button><span>${esc(d.label)}</span><button id="mNext" aria-label="Keyingi oy" ${cur ? "disabled" : ""}>›</button></div>
+      <div class="xcw">${WD.map(w => `<span>${w}</span>`).join("")}</div><div class="xcg">${cells}</div>
+      <p class="note" style="margin:8px 0 0">Raqamlar — ming so‘m. Rang qancha to‘q bo‘lsa, shuncha ko‘p sarflangan. Kunni bosing — tafsiloti.</p></div>
+    <div class="kpis k3"><div class="kpi"><b>${mln(d.by_method.karta || 0).join(" ").replace(" so‘m", "")}</b><span>💳 karta</span></div><div class="kpi"><b>${mln(d.by_method.naqd || 0).join(" ").replace(" so‘m", "")}</b><span>💵 naqd</span></div><div class="kpi"><b>${nf(d.daily_avg)}</b><span>kuniga o‘rtacha</span></div></div>
+    ${S.mDay ? `<button class="btn ghost" id="xcAll" style="width:100%;margin-bottom:6px">← Butun oy lentasi</button>` : ""}
+    ${show.length && (by[show[0]] || []).length ? show.map(k => `<div class="sech"><b>${k === S.today ? "Bugun" : fmtD(k)}</b><span style="color:var(--me-ink);font-weight:600">${som(by[k].reduce((a, x) => a + x.amount, 0))}</span></div>
+      <div class="card xrl2">${by[k].map(x => xrRow(x, two)).join("")}</div>`).join("")
+      : `<div class="empty"><b>${S.mDay ? `${fmtD(S.mDay)} — xarajat yo‘q` : "Bu oyda xarajat yozilmagan"}</b></div>`}`;
+  bindHeader();
+  document.querySelectorAll("[data-ms]").forEach(b => b.onclick = () => { S.mSub = b.dataset.ms; haptic(); render(); });
+  $("#mPrev").onclick = () => { S.month = ym(S.month, -1); S.mDay = null; render(); };
+  $("#mNext").onclick = () => { if (S.month < S.today.slice(0, 7)) { S.month = ym(S.month, 1); S.mDay = null; render(); } };
+  document.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => { S.mDay = S.mDay === b.dataset.cd ? null : b.dataset.cd; haptic(); render(); });
+  const a = $("#xcAll"); if (a) a.onclick = () => { S.mDay = null; render(); };
+  document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => openExpense(d.items.find(x => x.id === +b.dataset.ex)));
+  fab("＋ Xarajat", () => quickExpense());
+}
+
 async function renderMoney(){
   S.mSub = S.mSub || "exp";
   if (S.mSub === "shop") return renderShop();
   if (S.mSub === "budget") return renderBudget();
+  if (S.mSub === "hist") return renderMoneyHist();
+  if (!S.mFull) return renderWallet();
+  return renderMoneyFull();
+}
+async function renderMoneyFull(){
   S.month = S.month || S.today.slice(0, 7);
   const [d, TP] = await Promise.all([api(`/fapi/expenses?month=${S.month}`), api("/fapi/exptpl").catch(() => ({ items:[] }))]); S.budget = d.budget; S.tpls = TP.items;
   const tot = d.total || 0, dif = d.prev_same ? Math.round((tot - d.prev_same) * 100 / d.prev_same) : null;
@@ -3161,8 +3397,8 @@ async function renderMoney(){
   d.items.filter(x => !S.mArea || x.area === S.mArea).forEach(x => (groups[x.day] = groups[x.day] || []).push(x));
   const TR = d.trend, trTop = Object.entries(TR.series).sort((a, b) => b[1].reduce((s, v) => s + v, 0) - a[1].reduce((s, v) => s + v, 0)).slice(0, 5).map(x => x[0]);
   const mxTr = Math.max(1, ...TR.totals), topA = d.by_area.find(a => a.amount);
-  $("#app").innerHTML = header("Xarajatlar", "Sohalar · Zarur / Ehtiyoj / Xohish") + `
-    ${subSeg(MS_SUB, "exp", "ms")}${budgetStrip(d.budget)}
+  $("#app").innerHTML = kBack("📈 To‘liq tahlil", "xrBack") + `
+    ${budgetStrip(d.budget)}
     ${tplCard(TP.items)}
     <div class="pnav"><button id="mPrev" aria-label="Oldingi oy">‹</button><b>${esc(d.label)}</b><button id="mNext" aria-label="Keyingi oy" ${S.month >= S.today.slice(0, 7) ? "disabled style='opacity:.3'" : ""}>›</button></div>
     <div class="card"><span class="note" style="margin:0">Jami sarflandi</span><div class="big2">${som(tot)}</div>
@@ -3187,7 +3423,6 @@ async function renderMoney(){
         <b class="amt">${nf(x.amount)}</b></button>`).join("")}</div>`).join("")
       : `<div class="empty"><b>Bu oyda xarajat yozilmagan</b>«＋ Xarajat» bilan qo‘shing.</div>`}
     <p class="note">Zarur — ${CAT.zarur[3]}. Ehtiyoj — ${CAT.ehtiyoj[3]}. Xohish — ${CAT.xohish[3]}.</p>`;
-  bindHeader();
   document.querySelectorAll("[data-ms]").forEach(b => b.onclick = () => { S.mSub = b.dataset.ms; haptic(); render(); });
   $("#mPrev").onclick = () => { S.month = ym(S.month, -1); render(); };
   $("#mNext").onclick = () => { if (S.month < S.today.slice(0, 7)) { S.month = ym(S.month, 1); render(); } };
@@ -3195,7 +3430,8 @@ async function renderMoney(){
   document.querySelectorAll("[data-area]").forEach(b => b.onclick = () => areaDetail(d.by_area.find(a => a.key === b.dataset.area), { trend:d.trend }));
   document.querySelectorAll("[data-mf]").forEach(b => b.onclick = () => { S.mArea = b.dataset.mf || null; haptic(); render(); });
   bindTpl();
-  fab("＋ Xarajat", () => openExpense(null));
+  $("#xrBack").onclick = () => { S.mFull = 0; haptic(); render(); window.scrollTo(0, 0); };
+  fab("＋ Xarajat", () => quickExpense());
 }
 /* ---------- ⚡ Tez xarajat: doimiy xarajatlar bir bosishda ---------- */
 function tplCard(L){
@@ -3297,20 +3533,21 @@ function openExpense(x){
 async function renderShop(){
   const d = await api("/fapi/shop");
   const need = d.items.filter(x => !x.bought), got = d.items.filter(x => x.bought);
-  $("#app").innerHTML = header("Xarajatlar", need.length ? `${need.length} ta narsa olish kerak` : "Hammasi olingan") + `
+  $("#app").innerHTML = header("Xaridlar", couple().length > 1 ? "Ikkalangiz ko‘rasiz" : "Bozorlik ro‘yxati") + `
     ${subSeg(MS_SUB, "shop", "ms")}
-    <div class="add"><textarea id="sT" rows="1" placeholder="Non, sut, olma… (har qatorda bittadan)"></textarea><button class="btn" id="sAdd">Qo‘shish</button></div>
-    ${need.length ? `<div class="list shop">${need.map(x => `<div class="item"><button class="chk" data-buy="${x.id}" aria-label="Olindi"></button>
-        <div class="body"><div class="t">${esc(x.title)}</div><div class="who">${esc(nameOf(x.by))} qo‘shdi</div></div>
-        <button data-sdel="${x.id}" aria-label="O‘chirish" style="color:var(--ink-3);padding:6px">✕</button></div>`).join("")}</div>
-      ${S.nudgeOn && couple().includes(S.me.id) ? `<button class="btn ghost" id="sNud" style="width:100%;margin-top:8px">👋 ${esc(spouseName())}ga ro‘yxatni eslatish</button>` : ""}`
+    <div class="shadd"><textarea id="sT" rows="1" placeholder="＋ Mahsulot qo‘shish…"></textarea><button id="sAdd" aria-label="Qo‘shish">＋</button></div>
+    <div class="chips">${[["need", `Olinadi ${need.length}`], ["got", `Olindi ${got.length}`], ["all", "Hammasi"]].map(([k, l]) => `<button data-shf="${k}" aria-pressed="${(S.shF || "all") === k}">${l}</button>`).join("")}</div>
+    ${(S.shF === "got" ? got.length : S.shF === "need" ? need.length : need.length || got.length) ? `<div class="card shl">${(S.shF === "got" ? [] : need).map(x => `<div class="shr"><button class="shc" data-buy="${x.id}" aria-label="Olindi"></button>
+        <div class="shb"><b>${esc(x.title)}</b><small>${esc(nameOf(x.by))} qo‘shdi</small></div>
+        <button class="shx" data-sdel="${x.id}" aria-label="O‘chirish">✕</button></div>`).join("")}
+      ${(S.shF === "need" ? [] : got).map(x => `<div class="shr dn"><button class="shc ok" data-unbuy="${x.id}" aria-label="Qaytarish">✓</button>
+        <div class="shb"><b>${esc(x.title)}</b><small>${esc(nameOf(x.bought_by))} oldi · ${esc((x.bought_at || "").slice(5).replace("-", ".").replace(" ", ", "))}</small></div></div>`).join("")}</div>`
       : `<div class="empty"><b>Ro‘yxat bo‘sh</b>Kerakli narsani yozing — turmush o‘rtog‘ingizga ham ko‘rinadi.</div>`}
-    ${got.length ? `<h2>Olinganlar <small style="color:var(--ink-3);font-weight:400">· oxirgi 7 kun</small></h2>
-      <div class="list shop">${got.map(x => `<div class="item done"><button class="chk" data-unbuy="${x.id}" aria-label="Qaytarish">✓</button>
-        <div class="body"><div class="t">${esc(x.title)}</div><div class="who">${esc(nameOf(x.bought_by))} oldi · ${esc((x.bought_at || "").slice(5).replace("-", ".").replace(" ", ", "))}</div></div></div>`).join("")}</div>
-      <button class="btn ghost" id="sClear" style="width:100%">Olinganlarni tozalash</button>` : ""}
-    <p class="note">Yangi narsa qo‘shilganda turmush o‘rtog‘ingizga bot orqali xabar boradi.</p>`;
+    ${need.length && S.nudgeOn && couple().includes(S.me.id) ? `<button class="btn ghost" id="sNud" style="width:100%;margin-bottom:8px">👋 ${esc(spouseName())}ga ro‘yxatni eslatish</button>` : ""}
+    ${got.length ? `<div class="card shsum"><div><small>Oxirgi 7 kunda olindi</small><b>${got.length} ta narsa</b></div><button class="btn ghost" id="sClear">Tozalash</button></div>` : ""}
+    <p class="note">Doirachani bosing — narxini yozsangiz, xarajatga ham qo‘shiladi. Yangi narsa qo‘shilganda turmush o‘rtog‘ingizga bot orqali xabar boradi.</p>`;
   bindHeader();
+  document.querySelectorAll("[data-shf]").forEach(b => b.onclick = () => { S.shF = b.dataset.shf; haptic(); render(); });
   if ($("#sNud")) $("#sNud").onclick = () => nudge({ kind:"shop" }, $("#sNud"));
   const ta = $("#sT"); ta.oninput = () => { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; };
   $("#sAdd").onclick = async () => {
@@ -3337,14 +3574,139 @@ async function renderShop(){
   const c = $("#sClear"); if (c) c.onclick = async () => { await api("/fapi/shop", { clear_bought:true }); render(); };
 }
 
+/* ================= 📊 Natija: Oila indeksi + Biz ikkimiz · Kalendar · Yutuqlar · Haftalik hikoya · Yillik hisobot ================= */
+const ixWord = v => v == null ? "Ma’lumot yig‘ilmoqda" : v >= 85 ? "A’lo natija" : v >= 70 ? "Yaxshi yo‘ldasiz" : v >= 50 ? "O‘rtacha" : "E’tibor kerak";
+function ixGauge(v){
+  const R = 80, L = Math.PI * R, f = Math.max(0, Math.min(1, (v || 0) / 100));
+  return `<svg viewBox="0 0 200 116" class="ixg"><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--line)" stroke-width="16" stroke-linecap="round"/>
+    ${f ? `<path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="${scoreCol(v)}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(L * f).toFixed(1)} ${L.toFixed(1)}"/>` : ""}
+    <text x="100" y="88" text-anchor="middle" class="ixgv">${v ?? "—"}</text><text x="100" y="108" text-anchor="middle" class="ixgs">100 dan</text></svg>`;
+}
+const pctOf = (a, b) => b ? Math.min(100, Math.round(100 * a / b)) : null;
+async function natIndex(){
+  const [d, W, Mo] = await Promise.all([api("/fapi/index?months=6"), api("/fapi/stats?period=week&offset=0"), api("/fapi/stats?period=month&offset=0")]);
+  const c = d.current; if (!c) return `<div class="empty"><b>Hali ma’lumot yo‘q</b>Bir necha kun vazifa va me’yorlarni belgilang — indeks shu yerda chiqadi.</div>`;
+  const F = c.family, M = d.months, pv = d.prev;
+  const cp = couple(), P = id => W.people.find(p => p.id === id), IP = id => c.people.find(p => p.id === id) || {};
+  const rows = [["✅", "Vazifa", p => pctOf(p.own_done, p.own)], ["📖", "Qur’on", p => pctOf(p.spirit.quran, p.spirit.quran_need)],
+    ["🕋", "Qazo", p => pctOf(p.spirit.qazo, p.spirit.qazo_need)], ["📚", "Kitob, bet", p => pctOf(p.spirit.book_pages, p.spirit.book_need)], ["🔥", "Ketma-ket", p => Math.min(100, p.streak * 100 / 7)]];
+  const pages = Mo.people.reduce((a, p) => a + (p.spirit.book_pages || 0), 0);
+  const duo = cp.length === 2 && P(cp[0]) && P(cp[1]) ? `
+    <div class="card duo"><div class="duoh"><div><span class="av ${who(cp[0])}">${esc((label(cp[0]) || "?")[0])}</span><b style="color:${scoreCol(IP(cp[0]).score)}">${IP(cp[0]).score ?? "—"}</b></div>
+        <div class="duom"><small>oila indeksi</small><b>${F.score ?? "—"}</b></div>
+        <div><b style="color:${scoreCol(IP(cp[1]).score)}">${IP(cp[1]).score ?? "—"}</b><span class="av ${who(cp[1])}">${esc((label(cp[1]) || "?")[0])}</span></div></div>
+      <div class="duon"><span>${esc(label(cp[0]))}</span><small>shu hafta · ${esc(W.label)}</small><span>${esc(label(cp[1]))}</span></div>
+      ${rows.map(([i, n, f]) => { const a = f(P(cp[0])), b = f(P(cp[1])); return a == null && b == null ? "" : `<div class="duor"><span class="l"><i style="width:${a || 0}%"></i></span><em>${i} ${n}</em><span class="r"><i style="width:${b || 0}%"></i></span></div>
+        <div class="duov"><small>${a == null ? "—" : a + "%"}</small><small>${b == null ? "—" : b + "%"}</small></div>`; }).join("")}</div>
+    <div class="duog">🤝 <span>Birgalikdagi maqsadlar: <b>${W.goals.reached} / ${W.goals.total}</b>${W.common.total ? ` · umumiy vazifalar <b>${W.common.done} / ${W.common.total}</b>` : ""}</span></div>` : "";
+  return `<div class="card ixh">${ixGauge(F.score)}<b class="ixw">${ixWord(F.score)}</b>
+      <span class="note" style="margin:0">${esc(MONTHS[+c.month.slice(5)])}${d.change != null && pv ? ` · ${esc(MONTHS[+pv.month.slice(5)])}dan <b style="color:${d.change >= 0 ? "var(--ok)" : "var(--bad)"}">${d.change >= 0 ? "+" : ""}${d.change}</b>` : ""}</span></div>
+    <div class="card">${IX_P.map(([k, l]) => `<div class="ixr"><span>${l} <small>${d.weights[k]}%</small></span><span class="fbar"><i style="width:${F[k] || 0}%;background:${scoreCol(F[k])}"></i></span><b>${F[k] ?? "—"}</b></div>`).join("")}</div>
+    <div class="kpis k3"><div class="kpi"><b>${Mo.done}</b><span>vazifa bajarildi (oy)</span></div><div class="kpi"><b>${nf(pages)}</b><span>bet o‘qildi (oy)</span></div><div class="kpi"><b>${F.money != null ? F.money + "%" : "—"}</b><span>byudjet intizomi</span></div></div>
+    <button class="spbar stb" id="stGo"><b>📖 Haftangiz</b><span>${esc(W.label)} — hikoya ko‘rinishida</span><em>›</em></button>
+    ${duo}
+    <div class="card"><b>Oyma-oy indeks</b><div class="bars ix">${M.map(m => `<div title="${m.label}: ${m.family.score ?? "—"}"><b>${m.family.score ?? ""}</b><div class="col" style="height:${Math.max(3, m.family.score || 0)}%"><i style="height:100%;background:${scoreCol(m.family.score)}"></i></div><span>${m.label}</span></div>`).join("")}</div></div>
+    <p class="note">Indeks 0–100: vazifalar bajarilishi (30%), ruhiyat me’yorlari — Qur’on, qazo, Tahajjud, zikr (35%), kitob me’yori (15%), byudjet intizomi (20%). Ma’lumoti yo‘q qism hisobga olinmaydi.</p>`;
+}
+async function natHeatTop(){
+  let d; try { d = await api("/fapi/index?months=6"); } catch(e){ return ""; }
+  const M = d.months; if (!M.length) return "";
+  const mx = Math.max(1, ...M.map(m => m.family.score || 0));
+  return `<div class="card"><b>Oyma-oy indeks</b><div class="mbar">${M.map((m, i) => `<div><i style="height:${Math.max(4, (m.family.score || 0) * 100 / mx)}%" class="${i === M.length - 1 ? "cur" : ""}"></i><span>${m.label}</span></div>`).join("")}</div></div>`;
+}
+
+/* ---------- 🏆 Yutuqlar vitrinasi ---------- */
+async function natAch(){
+  const u = S.hmUser && couple().includes(S.hmUser) ? S.hmUser : defPerson();
+  let SK; try { SK = await api(`/fapi/streaks?user=${u}`); } catch(e){ return `<div class="empty"><b>Yutuqlar yuklanmadi</b></div>`; }
+  window.__natSK = SK;
+  const A = SK.achievements, got = A.items.filter(a => a.got), rest = A.items.filter(a => !a.got).sort((x, y) => y.pct - x.pct), nx = rest[0];
+  const tile = a => `<div class="avt ${a.got ? "got" : ""}"><span>${a.icon}</span><b>${esc(a.name)}</b><small>${a.got ? (a.on ? `✓ ${fmtD(a.on)}` : "✓") : esc(a.desc)}</small>${a.got ? "" : `<i><em style="width:${a.pct}%"></em></i>`}</div>`;
+  return `${S.members.length > 1 ? `<div class="seg" style="margin:0 0 10px">${couple().map(id => `<button data-achu="${id}" aria-pressed="${u === id}">${esc(label(id))}</button>`).join("")}</div>` : ""}
+    <div class="kpis k3"><div class="kpi"><b>${A.earned}<small style="font-size:13px;color:var(--ink-3)"> / ${A.total}</small></b><span>yutuq olindi</span></div>
+      <div class="kpi"><b>${Math.max(0, ...SK.streaks.map(x => x.current))}</b><span>🔥 hozirgi seriya</span></div><div class="kpi"><b>${Math.max(0, ...SK.streaks.map(x => x.best))}</b><span>eng uzun seriya</span></div></div>
+    ${nx ? `<div class="card avn"><span>${nx.icon}</span><div style="flex:1"><b>Keyingi: ${esc(nx.name)}</b><div class="bar"><i style="width:${nx.pct}%;background:var(--both)"></i></div><small>${nx.pct}% · ${esc(nx.desc)}</small></div></div>` : ""}
+    <div class="avg">${[...got.slice(-9).reverse(), ...rest.slice(1, 1 + Math.max(3, 12 - Math.min(9, got.length)))].map(tile).join("")}</div>
+    <button class="btn ghost" id="achAll" style="width:100%;margin:8px 0">Hammasini ko‘rish (${A.total})</button>
+    ${streakCard(SK)}`;
+}
+
+/* ---------- 📖 Haftalik hikoya ---------- */
+async function natStory(){
+  S.stU = S.stU && couple().includes(S.stU) ? S.stU : defPerson(); S.stOff = S.stOff || 0;
+  const s = await api(`/fapi/story?user=${S.stU}&offset=${S.stOff}`), so = n => nf(n) + " so‘m";
+  const sl = [];
+  if (s.tasks.total) sl.push({ c:"t1", cap:"✅ Shu hafta bajardingiz", big:`${s.tasks.done}<small> / ${s.tasks.total}</small>`, sub:`vazifa${s.tasks.rate != null ? ` — ${s.tasks.rate}%` : ""}`, foot:s.tasks.rate >= 80 ? "Barakalla, zo‘r hafta! 🎉" : s.tasks.rate >= 50 ? "Yaxshi — keyingi hafta yana bir pog‘ona yuqoriga 💪" : "Yangi hafta — yangi imkoniyat 🌱" });
+  if (s.pages || s.book) { const mx = Math.max(1, ...s.days.map(x => x.p)), dif = s.pages - s.pages_prev;
+    sl.push({ c:"t2", cap:"📚 Shu hafta o‘qidingiz", big:nf(s.pages), sub:`bet${s.pages_prev ? ` — o‘tgan haftadan <b>${dif >= 0 ? "+" : ""}${dif}</b>` : ""}`,
+      box:s.best ? `<small>Eng ko‘p o‘qilgan kun</small><b>${WDF[s.best.wd] || s.best.wd} · ${s.best.p} bet</b><div class="stbars">${s.days.map(x => `<i class="${s.best && x.d === s.best.d ? "on" : ""}" style="height:${Math.max(8, x.p * 100 / mx)}%"></i>`).join("")}</div>` : "",
+      foot:s.book && s.book.pct != null ? `«${esc(s.book.title)}» — ${s.book.pct}% o‘qildi` : "" }); }
+  if (s.prayers_need || s.quran || s.qazo_rak) sl.push({ c:"t3", cap:"🕌 Ibodat", big:`${s.prayers}<small> / ${s.prayers_need}</small>`, sub:"namoz o‘z vaqtida belgilandi",
+    box:s.quran || s.qazo_rak ? `<div class="stkv">${s.quran ? `<span><b>${s.quran}</b> bet Qur’on</span>` : ""}${s.qazo_rak ? `<span><b>${s.qazo_rak}</b> rakat qazo</span>` : ""}</div>` : "", foot:"Alloh qabul qilsin 🤲" });
+  if (s.expense) { const dif = s.expense - s.expense_prev; sl.push({ c:"t4", cap:"💰 Oila xarajati", big:nf(s.expense), sub:`so‘m${s.expense_prev ? ` — o‘tgan haftadan ${dif <= 0 ? "kam" : "ko‘p"}: <b>${so(Math.abs(dif))}</b>` : ""}`, foot:dif <= 0 ? "Tejamkorlik — barakaning kaliti 👏" : "" }); }
+  if (s.coins) sl.push({ c:"t5", cap:"🎓 Kurs", big:`+${s.coins}`, sub:"🪙 tanga to‘plandi", foot:"Har kungi kichik qadam — katta natija." });
+  if (!sl.length) sl.push({ c:"t1", cap:"📖 Hafta", big:"—", sub:"bu haftada hali ma’lumot yo‘q", foot:"" });
+  S.stI = Math.min(S.stI || 0, sl.length - 1);
+  const x = sl[S.stI];
+  window.__stTxt = () => [`📖 ${s.name} — haftam · ${s.label}`, s.tasks.total ? `✅ Vazifalar: ${s.tasks.done}/${s.tasks.total}` : "", s.prayers_need ? `🕌 Namoz: ${s.prayers}/${s.prayers_need}` : "", s.quran ? `📖 Qur’on: ${s.quran} bet` : "",
+    s.pages ? `📚 Kitob: ${s.pages} bet` : "", s.book && s.book.pct != null ? `📗 «${s.book.title}» — ${s.book.pct}%` : ""].filter(Boolean).join("\n");
+  return `${S.members.length > 1 ? `<div class="seg" style="margin:0 0 8px">${couple().map(id => `<button data-stu="${id}" aria-pressed="${S.stU === id}">${esc(label(id))}</button>`).join("")}</div>` : ""}
+    <div class="stnav"><button id="stP" aria-label="Oldingi hafta">‹</button><div><b>Haftangiz</b><small>${esc(s.label)}${s.partial ? " · davom etmoqda" : ""} · ${S.stI + 1} / ${sl.length}</small></div><button id="stN" aria-label="Keyingi hafta" ${S.stOff ? "" : "disabled"}>›</button></div>
+    <div class="stseg">${sl.map((_, i) => `<i class="${i < S.stI ? "d" : i === S.stI ? "c" : ""}"></i>`).join("")}</div>
+    <div class="stc ${x.c}" id="stC"><small class="stcap">${x.cap}</small><b class="stbig">${x.big}</b><div class="stsub">${x.sub}</div>${x.box ? `<div class="stbox">${x.box}</div>` : ""}<div class="stfoot">${x.foot || ""}</div></div>
+    <div class="two" style="margin-top:10px"><button class="btn ghost" id="stSh">↗ Ulashish</button><button class="btn" id="stNx">${S.stI < sl.length - 1 ? "Keyingisi ›" : "↺ Boshidan"}</button></div>
+    <p class="note">Kartani bosing — keyingisi. Hafta yakshanba kechqurun yakunlanadi. Botdan haftalik xabar kerak bo‘lsa — Sozlamalar → 🔔 «📖 Haftalik hikoya» (Menejer yoqadi).</p>`;
+}
+const WDF = { Du:"Dushanba", Se:"Seshanba", Ch:"Chorshanba", Pa:"Payshanba", Ju:"Juma", Sh:"Shanba", Ya:"Yakshanba" };
+function bindStory(n){
+  document.querySelectorAll("[data-stu]").forEach(b => b.onclick = () => { S.stU = +b.dataset.stu; S.stI = 0; haptic(); render(); });
+  const P = $("#stP"), N = $("#stN"), C = $("#stC"), X = $("#stNx"), SH = $("#stSh");
+  if (P) P.onclick = () => { S.stOff = (S.stOff || 0) + 1; S.stI = 0; haptic(); render(); };
+  if (N) N.onclick = () => { if (S.stOff) { S.stOff--; S.stI = 0; haptic(); render(); } };
+  const next = () => { const segs = document.querySelectorAll(".stseg i").length; S.stI = (S.stI || 0) + 1 >= segs ? 0 : (S.stI || 0) + 1; haptic(); render(); };
+  if (C) C.onclick = e => { const r = C.getBoundingClientRect(); if (e.clientX - r.left < r.width * .3 && S.stI) { S.stI--; haptic(); render(); } else next(); };
+  if (X) X.onclick = next;
+  if (SH) SH.onclick = async () => { const t = window.__stTxt ? window.__stTxt() : "", u = `https://t.me/share/url?url=${encodeURIComponent(" ")}&text=${encodeURIComponent(t)}`;
+    if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else if (navigator.share) { try { await navigator.share({ text:t }); } catch(e){} } else window.open(u); };
+}
+
+/* ---------- 📕 Yillik hisobot ---------- */
+async function natReport(){
+  const [d, Y, H] = await Promise.all([api("/fapi/index?months=12"), api("/fapi/stats?period=year&offset=0"), api(`/fapi/heatmap?user=${defPerson()}&metric=all&year=${+S.today.slice(0, 4)}`).catch(() => null)]);
+  const M = d.months.filter(m => m.family.score != null);
+  let chart = `<p class="note" style="margin:6px 0 0">Kamida 2 oylik ma’lumot kerak.</p>`;
+  if (M.length > 1) {
+    const W = 300, Hh = 140, x = i => 14 + i * (W - 28) / (M.length - 1), y = v => 10 + (100 - (v || 0)) * (Hh - 34) / 100;
+    const line = k => M.map((m, i) => `${x(i)},${y(m.family[k])}`).join(" ");
+    chart = `<svg viewBox="0 0 ${W} ${Hh}" class="kmch">${[25, 50, 75].map(g => `<line x1="8" x2="${W - 8}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/>`).join("")}
+      <polygon points="${x(0)},${y(0)} ${line("score")} ${x(M.length - 1)},${y(0)}" fill="var(--me-soft)" opacity=".7"/>
+      <polyline points="${line("books")}" fill="none" stroke="var(--sp)" stroke-width="2" stroke-dasharray="4 4"/>
+      <polyline points="${line("score")}" fill="none" stroke="var(--me)" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="${x(M.length - 1)}" cy="${y(M[M.length - 1].family.score)}" r="4.5" fill="var(--me)"/>
+      ${M.map((m, i) => `<text x="${x(i)}" y="${Hh - 4}" text-anchor="middle" font-size="9.5" fill="var(--ink-3)">${m.label}</text>`).join("")}</svg>
+      <div class="lg2" style="justify-content:center;margin-top:4px"><i style="background:var(--me)"></i><span>Indeks</span><i style="background:var(--sp)"></i><span>Kitob</span></div>`;
+  }
+  const avg = M.length ? Math.round(M.reduce((a, m) => a + m.family.score, 0) / M.length) : null;
+  return `<div class="card"><b>📈 Oila indeksi dinamikasi</b>${chart}</div>
+    <div class="kpis k3"><div class="kpi"><b>${Y.books_done.length}</b><span>kitob tugatildi</span></div><div class="kpi"><b>${H ? H.summary.active : "—"}</b><span>faol kun</span></div><div class="kpi"><b>${avg ?? "—"}</b><span>o‘rtacha indeks</span></div></div>
+    <div class="kpis k3"><div class="kpi"><b>${Y.done}</b><span>vazifa bajarildi</span></div><div class="kpi"><b>${nf(Y.people.reduce((a, p) => a + (p.spirit.quran || 0), 0))}</b><span>bet Qur’on</span></div><div class="kpi"><b>${nf(Y.people.reduce((a, p) => a + (p.spirit.book_pages || 0), 0))}</b><span>bet kitob</span></div></div>
+    ${await reportCard()}
+    ${await forecastCard()}`;
+}
+
 /* ---------------- Natija ---------------- */
 async function renderStats(){
   S.sView = S.sView || "index";
-  const SVV = [["index","🏅 Indeks"],["heat","🗓 Kalendar"],["tasks","✅ Vazifalar"],["fixed","🔁 O‘zgarmaslar"],["books","📚 Kitob"],["money","💰 Xarajat"]];
-  const svChips = `<div class="chips">${SVV.map(([k, l]) => `<button data-sv="${k}" aria-pressed="${S.sView === k}">${l}</button>`).join("")}</div>`;
-  if (S.sView === "index" || S.sView === "heat") {
-    const body = S.sView === "index" ? (await Promise.all([indexView(), forecastCard(), achView(), reportCard()])).join("") : await heatView();
-    $("#app").innerHTML = header("Natija", S.sView === "index" ? "Oila indeksi" : "Yil kalendari") + svChips + body;
+  const SVV = [["index","🏅 Indeks"],["heat","🗓 Kalendar"],["ach","🏆 Yutuqlar"],["story","📖 Hafta"],["report","📕 Hisobot"],["tasks","✅ Vazifalar"],["fixed","🔁 O‘zgarmaslar"],["books","📚 Kitob"],["money","💰 Xarajat"]];
+  const svChips = `<div class="chips svchips">${SVV.map(([k, l]) => `<button data-sv="${k}" aria-pressed="${S.sView === k}">${l}</button>`).join("")}</div>`;
+  if (["index", "heat", "ach", "story", "report"].includes(S.sView)) {
+    const V = S.sView;
+    const body = V === "index" ? await natIndex() : V === "heat" ? (await heatView()) + (await natHeatTop()) : V === "ach" ? await natAch() : V === "story" ? await natStory() : await natReport();
+    const SUB = { index:"Oila indeksi", heat:"Yil kalendari", ach:"Yutuqlar vitrinasi", story:"Haftalik hikoya", report:`${S.today.slice(0, 4)}-yil hisoboti` };
+    $("#app").innerHTML = header("Natija", SUB[V]) + svChips + body;
+    if (V === "story") bindStory();
+    const sg = $("#stGo"); if (sg) sg.onclick = () => { S.sView = "story"; S.stI = 0; haptic(); render(); window.scrollTo(0, 0); };
+    bindStreak(window.__natSK);
     bindHeader();
     document.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { S.sView = b.dataset.sv; haptic(); render(); });
     document.querySelectorAll("[data-hm]").forEach(b => b.onclick = () => { S.hmM = b.dataset.hm; haptic(); render(); });
@@ -3353,6 +3715,7 @@ async function renderStats(){
     bindReport();
     document.querySelectorAll("[data-achu]").forEach(b => b.onclick = () => { S.hmUser = +b.dataset.achu; haptic(); render(); });
     const aa = $("#achAll"); if (aa) aa.onclick = async () => { const u = S.hmUser && couple().includes(S.hmUser) ? S.hmUser : defPerson(); openAch(await api(`/fapi/streaks?user=${u}`)); };
+    document.querySelectorAll(".svchips [data-sv]").forEach(b => { if (b.getAttribute("aria-pressed") === "true") b.scrollIntoView({ inline:"center", block:"nearest" }); });
     document.querySelectorAll("[data-hk]").forEach(c => c.onclick = () => { const x = (window.__hm || {})[c.dataset.hk]; toast(`${fmtY(c.dataset.hk)}: ${x != null ? x : "—"}`); });
     return;
   }
@@ -3679,18 +4042,59 @@ async function renderHifz(){
 }
 
 /* ---------- Muhim sanalar (Oila bo'limida) ---------- */
-const GO_SUB = [["goals","🎯 Maqsadlar"],["dates","📅 Sanalar"],["contacts","📇 Kontaktlar"],["recipes","🍲 Oshxona"]];
+/* ================= 🏡 Oila markazi · Maqsad halqalari · Sanalar sanog‘i · Kontaktlar katalogi · Haftalik menyu ================= */
+const ringSvg = (pct, col, sz = 56, icon = "") => { const r = sz / 2 - 5, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, pct / 100));
+  return `<span class="gring" style="width:${sz}px;height:${sz}px"><svg viewBox="0 0 ${sz} ${sz}"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/>${f ? `<circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/>` : ""}</svg><i>${icon}</i></span>`; };
+const ownCol = o => o == null ? "var(--both)" : who(o) === "me" ? "var(--me)" : "var(--sp)";
+const dTone = x => x.kind === "birthday" ? "sp" : x.kind === "visit" ? "me" : x.kind === "anniv" ? "both" : "z";
+const nearDate = items => [...items].filter(x => x.in != null && x.in >= 0).sort((a, b) => a.in - b.in)[0] || null;
+const dWhen = x => `${x.day}-${MONTHS[x.month]}${x.years ? ` · ${x.years} ${x.kind === "birthday" ? "yosh" : "yil"}` : ""}`;
+const ctBtns = x => `${x.tg ? `<button class="ctg" data-tgo="${esc(x.tg)}" aria-label="Telegram">💬</button>` : ""}${telA(x.phone, "callb2", "📞")}`;
+const bindTg = () => document.querySelectorAll("[data-tgo]").forEach(b => b.onclick = ev => { ev.stopPropagation(); const u = `https://t.me/${b.dataset.tgo}`; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u); });
+
+async function renderOilaHome(){
+  const [G, D, R, C] = await Promise.all([api("/fapi/goals?period=week&offset=0"), api("/fapi/dates"), api("/fapi/recipes").catch(() => null), api("/fapi/contacts").catch(() => null)]);
+  if (R) RC.d = R;
+  const gi = G.items, reached = gi.filter(g => g.progress >= g.target).length, gp = gi.length ? Math.round(100 * gi.reduce((a, g) => a + Math.min(1, g.progress / Math.max(1, g.target)), 0) / gi.length) : 0;
+  const left = gi.find(g => g.progress < g.target), nd = nearDate(D.items);
+  const tp = R ? R.today_plan.map(p => ({ p, r:R.items.find(x => x.id === p.recipe_id) })).filter(x => x.r) : [];
+  const main = tp.find(x => x.p.slot === "tushlik") || tp[0];
+  const tc = C ? [...C.items].sort((u, v) => (v.fav - u.fav) || (v.uses - u.uses) || u.name.localeCompare(v.name)).slice(0, 3) : [];
+  $("#app").innerHTML = header("Oila", `${(w => w[0].toUpperCase() + w.slice(1))(WDL[(parse(S.today).getDay() + 6) % 7])}, ${fmtD(S.today)}`) + subSeg(GO_SUB, "home", "gos") + `
+    <button class="card omc" data-og="goals"><div class="ch"><b>🎯 Haftalik maqsadlar</b><span class="omn">${reached} / ${gi.length}</span></div>
+      ${gi.length ? `<div class="bar" style="margin:8px 0 6px"><i style="width:${gp}%"></i></div><small>${left ? `Qoldi: «${esc(left.title)}»${left.kind === "once" ? "" : ` — yana ${left.target - left.progress}${left.unit ? " " + esc(left.unit) : " marta"}`}` : "Barakalla — hammasiga erishildi! 🏆"}</small>`
+        : `<small>Hali maqsad yo‘q — bosing va birinchisini qo‘shing</small>`}</button>
+    <div class="bento2">
+      <button class="bt" data-og="dates"><i>📅</i>${nd ? `<b>${nd.in === 0 ? "Bugun" : nd.in}</b><span>${nd.in === 0 ? "" : "kun · "}${esc(nd.title)}</span>` : `<b style="font-size:15px">Sanalar</b><span>tug‘ilgan kunlar, yilliklar</span>`}</button>
+      <button class="bt gold" data-og="recipes"><i>🍲</i>${main ? `<b style="font-size:17px">${esc(main.r.title)}</b><span>${esc((R.slots[main.p.slot] || "").replace(/^\S+\s/, ""))}${tp.filter(x => x !== main).map(x => ` · ${esc((R.slots[x.p.slot] || "").replace(/^\S+\s/, "").split(" ")[0].toLowerCase())}: ${esc(x.r.title)}`).join("")}</span>` : `<b style="font-size:15px">Oshxona</b><span>bugungi menyu hali yo‘q</span>`}</button>
+    </div>
+    <div class="card omct"><button class="ch" data-og="contacts" style="width:100%"><b>📇 Tez-tez kerak bo‘ladiganlar</b><span class="note" style="margin:0">${C ? `${C.items.length} ta ›` : ""}</span></button>
+      ${tc.length ? tc.map(x => `<div class="omr"><button class="omb" data-oct="${x.id}"><span class="eic">${x.icon}</span><span><b>${x.fav ? "⭐ " : ""}${esc(x.name)}</b><small>${esc(x.soha_name)}</small></span></button>${ctBtns(x)}</div>`).join("")
+        : `<p class="note" style="margin:6px 0 0">Kontaktlar yo‘q — santexnik, shifokor, usta… raqamlarini qo‘shing.</p>`}</div>
+    ${nd && nd.in <= 30 && D.items.filter(x => x.in != null && x.in >= 0 && x.in <= 30).length > 1 ? `<div class="card"><b class="s">🗓 Shu oy</b>${D.items.filter(x => x.in != null && x.in >= 0 && x.in <= 30).sort((a, b) => a.in - b.in).slice(0, 4).map(x => `<div class="rowx"><span>${x.icon} ${esc(x.title)}</span><span class="note" style="margin:0">${x.in === 0 ? "bugun" : x.in === 1 ? "ertaga" : `${x.in} kun`}</span></div>`).join("")}</div>` : ""}`;
+  bindHeader(); bindSub("gos", "goSub"); bindTg();
+  document.querySelectorAll("[data-og]").forEach(b => b.onclick = () => { S.goSub = b.dataset.og; if (b.dataset.og === "recipes" && main) S.rcSub = "week"; haptic(); render(); window.scrollTo(0, 0); });
+  document.querySelectorAll("[data-oct]").forEach(b => b.onclick = () => openContact(+b.dataset.oct, C));
+}
+
+const GO_SUB = [["home","🏡 Markaz"],["goals","🎯 Maqsadlar"],["dates","📅 Sanalar"],["contacts","📇 Kontaktlar"],["recipes","🍲 Oshxona"]];
 async function renderDates(){
   const d = await api("/fapi/dates");
   const when = x => x.in === 0 ? `<b class="tod">Bugun</b>` : x.in > 0 ? `${x.in} kundan keyin` : `<span style="color:var(--bad)">${-x.in} kun o‘tdi</span>`;
-  $("#app").innerHTML = header("Oila", "Maqsadlar va muhim sanalar") + subSeg(GO_SUB, "dates", "gos") + `
+  const nd = nearDate(d.items), rest = [...d.items].filter(x => x !== nd).sort((u, v) => (u.in == null ? 9999 : u.in < 0 ? 5000 - u.in : u.in) - (v.in == null ? 9999 : v.in < 0 ? 5000 - v.in : v.in));
+  const KND = { birthday:"Tug‘ilgan kun", anniv:"Yillik", visit:"Ziyorat", other:"Muhim" };
+  $("#app").innerHTML = header("Oila", "Tug‘ilgan kunlar, yilliklar, ziyoratlar") + subSeg(GO_SUB, "dates", "gos") + `
+    ${nd ? `<div class="dhero"><small>ENG YAQIN</small><b class="dht">${nd.icon} ${nd.private ? "🔒 " : ""}${esc(nd.title)}</b>
+      <div class="dhn">${nd.in === 0 ? `<b>Bugun</b>` : `<b>${nd.in}</b><span>kun</span>`}</div>
+      <small>${nd.kind === "visit" ? `har ${nd.every} kunda${nd.last ? ` · oxirgisi ${fmtD(nd.last)}` : ""}` : esc(dWhen(nd))}</small>
+      <div class="dha">${nd.kind === "visit" ? `<button class="hzb" data-dd="${nd.id}">✓ Bordim</button>` : ""}<button class="dhe" data-de="${nd.id}">✏️ Tahrirlash · eslatma</button></div></div>` : ""}
+    ${rest.length ? rest.map(x => `<div class="card dcard"><span class="dbox ${dTone(x)}">${x.in == null ? "—" : x.in < 0 ? `<b style="color:var(--bad)">${-x.in}</b><small>kun o‘tdi</small>` : x.in === 0 ? `<b>🎉</b><small>bugun</small>` : `<b>${x.in}</b><small>kun</small>`}</span>
+        <button class="body" data-de="${x.id}"><b>${x.icon} ${x.private ? "🔒 " : ""}${esc(x.title)}</b><small>${x.kind === "visit" ? `har ${x.every} kunda${x.last ? ` · oxirgisi ${fmtD(x.last)}` : ""}` : esc(dWhen(x))}</small></button>
+        ${x.kind === "visit" ? `<button class="btn sm" data-dd="${x.id}">✓ Bordim</button>` : `<span class="dtag ${dTone(x)}">${KND[x.kind] || "Sana"}</span>`}</div>`).join("")
+      : nd ? "" : `<div class="empty"><b>Muhim sanalar yo‘q</b>Tug‘ilgan kunlar, to‘y yilligi, ota-onani ziyorat — «＋ Sana» bilan qo‘shing.</div>`}
     <div class="card hero hj"><div class="hr"><div><span class="cap">Bugun · ${WDL[(parse(S.today).getDay() + 6) % 7]}</span><b class="big3">${fmtY(S.today)}</b>
       <span class="note" style="margin:2px 0 0;display:block">🌙 ${esc(d.hijri)} (hijriy)</span></div>${d.can_manage ? `<button class="lnk" id="hjSet" aria-label="Tuzatish">⚙️</button>` : ""}</div>
       ${d.events.slice(0, 4).map(e => `<div class="rowx"><span>${e.icon} ${esc(e.title)}</span><span class="note" style="margin:0">${e.in === 0 ? "bugun" : e.in === 1 ? "ertaga" : `${e.in} kun · ${fmtD(e.day)}`}</span></div>`).join("")}</div>
-    ${d.items.length ? `<div class="list">${d.items.map(x => `<div class="item dt"><span class="eic" style="background:var(--paper)">${x.icon}</span>
-        <button class="body" data-de="${x.id}"><div class="t">${x.private ? "🔒 " : ""}${esc(x.title)}</div><div class="meta"><span>${x.kind === "visit" ? `har ${x.every} kunda${x.last ? ` · oxirgisi ${fmtD(x.last)}` : ""}` : `${x.day}-${MONTHS[x.month]}${x.years ? ` · ${x.years} ${x.kind === "birthday" ? "yosh" : "yil"}` : ""}`}</span></div></button>
-        <span class="dw">${when(x)}${x.kind === "visit" ? `<button class="btn sm" data-dd="${x.id}">✓ Bordim</button>` : ""}</span></div>`).join("")}</div>`
-      : `<div class="empty"><b>Muhim sanalar yo‘q</b>Tug‘ilgan kunlar, to‘y yilligi, ota-onani ziyorat — «＋ Sana» bilan qo‘shing.</div>`}
     <p class="note">Ikkalangiz ham qo‘shasiz. 🔒 Maxfiy sanani faqat kiritgan odam ko‘radi — turmush o‘rtog‘i ham, Menejer ham ko‘rmaydi, eslatma ham faqat unga keladi.</p>`;
   bindHeader(); bindSub("gos", "goSub");
   document.querySelectorAll("[data-de]").forEach(b => b.onclick = () => dateForm(d.items.find(x => x.id === +b.dataset.de), d));
@@ -3718,15 +4122,17 @@ async function renderContacts(){
   $("#app").innerHTML = header("Oila", `${d.items.length} ta kontakt · ${d.soha_total} soha`) + subSeg(GO_SUB, "contacts", "gos") + `
     <input id="ctQ" class="srch" type="search" placeholder="🔎 Ism, soha, raqam yoki izoh" value="${esc(S.ctQ)}">
     ${d.items.length ? `<div class="chips"><button data-cg="all" aria-pressed="${S.ctG === "all"}">Hammasi ${d.items.length}</button>${d.favs ? `<button data-cg="fav" aria-pressed="${S.ctG === "fav"}">⭐ ${d.favs}</button>` : ""}${groups.map(g => `<button data-cg="${g.key}" aria-pressed="${S.ctG === g.key}">${g.icon} ${esc(g.name.split(" ")[0])} ${d.counts[g.key]}</button>`).join("")}</div>` : ""}
-    ${list.length ? `<div class="list">${list.map(x => `<div class="item ct"><span class="eic" style="background:var(--paper)">${x.icon}</span>
-        <button class="body" data-ct="${x.id}"><div class="t">${x.fav ? "⭐ " : ""}${x.private ? "🔒 " : ""}${esc(x.name)} ${stars(x.rating)}</div>
-          <div class="meta"><span>${esc(x.soha_name)}${x.spec ? ` · ${esc(x.spec)}` : ""}</span>${x.last ? `<span>oxirgi: ${fmtD(x.last)}</span>` : ""}</div></button>
-        ${telA(x.phone, "callb", "📞")}</div>`).join("")}</div>`
+    ${list.length ? (() => { const row = x => `<div class="ctr"><button class="body" data-ct="${x.id}"><span class="eic">${x.icon}</span><span class="ctb"><b>${x.fav ? "⭐ " : ""}${x.private ? "🔒 " : ""}${esc(x.name)} ${stars(x.rating)}</b>
+          <small>${esc(x.soha_name)}${x.spec ? ` · ${esc(x.spec)}` : ""}${x.last ? ` · oxirgi: ${fmtD(x.last)}` : ""}</small><small class="ph">${esc(fmtPh(x.phone))}</small></span></button>${ctBtns(x)}</div>`;
+        if (S.ctG !== "all" || q) return `<div class="card ctc">${list.map(row).join("")}</div>`;
+        const favL = list.filter(x => x.fav);
+        return (favL.length ? `<div class="sech"><b>⭐ Sevimlilar</b><span>${favL.length}</span></div><div class="card ctc">${favL.map(row).join("")}</div>` : "") +
+          d.groups.map(g => { const L = list.filter(x => x.group === g.key && !x.fav); return L.length ? `<div class="sech"><b>${g.icon} ${esc(g.name)}</b><span>${L.length}</span></div><div class="card ctc">${L.map(row).join("")}</div>` : ""; }).join(""); })()
       : `<div class="empty"><b>${d.items.length ? "Topilmadi" : "Kontaktlar yo‘q"}</b>${d.items.length ? "Qidiruvni o‘zgartiring." : `Santexnik, elektrik, shifokor, usta, oshpaz… — ${d.soha_total} ta soha. «＋ Kontakt» bilan qo‘shing. Ikkalangizga ko‘rinadi (🔒 maxfiy — faqat o‘zingizga).`}</div>`}`;
   bindHeader(); bindSub("gos", "goSub");
   const qi = $("#ctQ"); qi.oninput = () => { S.ctQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(async () => { const pos = qi.selectionStart; await render(); const n = $("#ctQ"); n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} }, 250); };
   document.querySelectorAll("[data-cg]").forEach(b => b.onclick = () => { S.ctG = b.dataset.cg; haptic(); render(); });
-  document.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => openContact(+b.dataset.ct, d));
+  document.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => openContact(+b.dataset.ct, d)); bindTg();
   fab("＋ Kontakt", () => contactForm(null, d));
 }
 async function openContact(id, d){
@@ -3822,6 +4228,19 @@ const bRow = (title, x, sub) => x ? `<div class="brow"><div class="bt"><b>${titl
     <div class="bbar"><i style="width:${Math.min(100, x.pct)}%;background:${BST[x.state][0]}"></i>${x.pct > 100 ? `<em style="left:${Math.min(100, 10000 / x.pct)}%"></em>` : ""}</div>
     <div class="bs"><span style="color:${BST[x.state][0]}">${x.pct}% · ${BST[x.state][1]}</span><span>${x.left >= 0 ? `qoldi ${nf(x.left)}${x.per_day != null ? ` · kuniga ${nf(x.per_day)}` : ""}` : `${nf(-x.left)} ortiqcha`}</span></div></div>`
   : `<div class="brow off"><div class="bt"><b>${title}</b><span class="note" style="margin:0">limit yo‘q</span></div>${sub || ""}</div>`;
+function bEnv(ic, title, x, spent){
+  if (!x) return `<div class="card benv off"><div class="bet"><b>${ic} ${title}</b><span>${nf(spent || 0)} <small>${spent != null ? "limitsiz" : "limit yo‘q"}</small></span></div></div>`;
+  const col = x.state === "ok" ? "var(--me)" : x.state === "warn" ? "#C98419" : "var(--bad)";
+  return `<div class="card benv ${x.state}"><div class="bet"><b>${ic} ${title}</b><span style="${x.state !== "ok" ? `color:${x.state === "warn" ? "var(--both-ink)" : "var(--bad)"}` : ""}">${nf(x.spent)} / ${nf(x.limit)}</span></div>
+    <div class="bebar"><i style="width:${Math.min(100, x.pct)}%;background:${col}"></i></div>
+    <small>${x.left < 0 ? `⚠️ ${nf(-x.left)} ortiqcha sarflandi` : x.state === "warn" ? `⚠️ deyarli tugadi · qoldi ${nf(x.left)}` : `qoldi ${nf(x.left)}${x.per_day != null ? ` · kuniga ${nf(x.per_day)}` : ""}`}</small></div>`;
+}
+function bHero(d){
+  const T = d.month.total, sp = Object.values(d.spent_month || {}).reduce((a, v) => a + (+v || 0), 0);
+  if (T) { const [a, u] = mln(Math.max(0, T.left)); return `<div class="card bhero"><div><small>${T.left >= 0 ? "Qoldi" : "Oshib ketdi"}</small><b>${T.left >= 0 ? a : mln(-T.left)[0]}<span>${u.replace(" so‘m", "")}</span></b></div>
+    <div style="text-align:right"><small>Reja ${mln(T.limit).join(" ").replace(" so‘m", "")}</small><span class="pill" style="background:${T.state === "ok" ? "var(--ok-soft)" : T.state === "warn" ? "var(--warn-soft)" : "var(--bad-soft)"};color:${T.state === "ok" ? "var(--ok-ink)" : T.state === "warn" ? "var(--both-ink)" : "var(--bad)"}">${T.state === "ok" ? "Me’yorda" : T.state === "warn" ? "80% dan oshdi" : "Limitdan oshdi"}</span></div></div>`; }
+  const [a, u] = mln(sp); return `<div class="card bhero"><div><small>Bu oy sarflandi</small><b>${a}<span>${u.replace(" so‘m", "")}</span></b></div><div style="text-align:right"><small>Jami oylik reja</small><span class="pill">qo‘yilmagan</span></div></div>`;
+}
 function budgetStrip(b){
   if (!b || !b.any) return "";
   const xs = [["Xohish", b.week.xohish], ["Ehtiyoj", b.week.ehtiyoj]].filter(x => x[1]);
@@ -3836,12 +4255,11 @@ async function renderBudget(){
   const mxM = Math.max(1, ...Mo.map(m => m.total));
   $("#app").innerHTML = header("Xarajatlar", "Byudjet va limitlar") + subSeg(MS_SUB, "budget", "ms") + `
     ${!d.any ? `<div class="empty"><b>Limit qo‘yilmagan</b>Ehtiyoj va Xohishga haftalik va oylik limit qo‘yiladi. Zarur xarajatlarga limit yo‘q.${d.can_manage ? `<div class="acts"><button class="btn" id="bSet">⚙️ Limit qo‘yish</button></div>` : "<br>Limitni Menejer belgilaydi."}</div>` : `
-    <div class="card"><div class="ch"><b>📅 Shu hafta</b><span class="note" style="margin:0">${esc(d.week_label)} · ${d.days_left_week} kun qoldi</span></div>
-      ${bRow("🧺 Ehtiyoj", d.week.ehtiyoj)}${bRow("🎁 Xohish", d.week.xohish)}
-      <div class="brow off"><div class="bt"><b>🏠 Zarur</b><span>${nf(d.spent_week.zarur)} <small class="note">limitsiz</small></span></div></div></div>
-    <div class="card"><div class="ch"><b>🗓 ${esc(d.month_label)}</b><span class="note" style="margin:0">${d.days_left_month} kun qoldi</span></div>
-      ${bRow("🧺 Ehtiyoj", d.month.ehtiyoj)}${bRow("🎁 Xohish", d.month.xohish)}${bRow("💰 Jami oylik", d.month.total)}
-      <div class="brow off"><div class="bt"><b>🏠 Zarur</b><span>${nf(d.spent_month.zarur)} <small class="note">limitsiz</small></span></div></div></div>
+    ${bHero(d)}
+    <div class="sech"><b>📅 Shu hafta</b><span>${esc(d.week_label)} · ${d.days_left_week} kun qoldi</span></div>
+    ${bEnv("🧺", "Ehtiyoj", d.week.ehtiyoj)}${bEnv("🎁", "Xohish", d.week.xohish)}${bEnv("🏠", "Zarur", null, d.spent_week.zarur)}
+    <div class="sech"><b>🗓 ${esc(d.month_label)}</b><span>${d.days_left_month} kun qoldi</span></div>
+    ${bEnv("🧺", "Ehtiyoj", d.month.ehtiyoj)}${bEnv("🎁", "Xohish", d.month.xohish)}${bEnv("🏠", "Zarur", null, d.spent_month.zarur)}
     <div class="kpis">${["xohish", "ehtiyoj"].filter(k => d.cfg.week[k]).map(k => `<div class="kpi"><b>${d.kept_weeks[k].kept}/${d.kept_weeks[k].of}</b><span>haftada «${d.cats[k]}» limitda qolindi</span></div>`).join("")}</div>
     ${["xohish", "ehtiyoj"].map(k => `<div class="card"><b>${k === "xohish" ? "🎁 Xohish" : "🧺 Ehtiyoj"} — oxirgi 8 hafta</b>${histBars(W, k, d.cfg.week[k])}<p class="note" style="margin:4px 0 0">${d.cfg.week[k] ? `Chiziq — haftalik limit (${nf(d.cfg.week[k])}). Yashil — limitda, qizil — oshgan.` : "Haftalik limit qo‘yilmagan."}</p></div>`).join("")}
     <div class="card"><b>Oxirgi 6 oy — turlar bo‘yicha</b><div class="sbars">${Mo.map(m => `<div title="${m.label}: ${som(m.total)}"><div class="stk" style="height:${Math.max(2, m.total * 100 / mxM)}%">${["zarur", "ehtiyoj", "xohish"].map(k => m[k] ? `<i style="flex:${m[k]};background:${CAT[k][2]}"></i>` : "").join("")}</div><span>${m.label}</span></div>`).join("")}</div>
@@ -3861,7 +4279,7 @@ async function renderBudget(){
       try { await api("/fapi/budget", { week:{ ehtiyoj:v("#bWe"), xohish:v("#bWx") }, month:{ ehtiyoj:v("#bMe"), xohish:v("#bMx"), total:v("#bMt") } }); closeSheet(); toast("Limitlar saqlandi"); render(); } catch(e){ toast(e.message); } };
   };
 }
-const MS_SUB = [["exp","💰 Xarajatlar"],["budget","📊 Byudjet"],["shop","🛒 Xaridlar"]];
+const MS_SUB = [["exp","💰 Hamyon"],["hist","📅 Tarix"],["budget","📊 Byudjet"],["shop","🛒 Xaridlar"]];
 
 /* ---------- Oila indeksi ---------- */
 const IX_P = [["tasks","✅ Vazifalar"],["spirit","🕌 Ruhiyat"],["books","📚 Kitob"],["money","💰 Moliya"]];
@@ -3991,8 +4409,8 @@ const rStars = n => n ? `<span class="strs">${"★".repeat(Math.round(n))}${"☆
 const daysAgo = iso => iso ? Math.round((parse(S.today) - parse(iso)) / 864e5) : null;
 async function renderRecipes(){
   const d = await api("/fapi/recipes"); RC.d = d;
-  S.rcSub = S.rcSub || "pick"; S.rcQ = S.rcQ || ""; S.rcCat = S.rcCat || "all"; S.rcF = S.rcF || { time:0, tags:[], have:false };
-  const SUB = [["pick","🎲 Nima pishiramiz?"],["list","📖 Retseptlar"],["week","🗓 Hafta menyusi"],["pantry","🧺 Uyda bor"]];
+  S.rcSub = S.rcSub || "week"; S.rcQ = S.rcQ || ""; S.rcCat = S.rcCat || "all"; S.rcF = S.rcF || { time:0, tags:[], have:false };
+  const SUB = [["week","🗓 Menyu"],["pick","🎲 Nima pishiramiz?"],["list","📖 Retseptlar"],["pantry","🧺 Uyda bor"]];
   let body = "";
   const card = r => `<div class="card rcc" data-ro="${r.id}"><div class="ch"><b>${r.icon} ${esc(r.title)}${r.fav ? " ⭐" : ""}</b>${rStars(r.rating)}</div>
       <div class="meta" style="margin-top:4px"><span>⏱ ${rTime(r)}</span><span>👥 ${r.serv}</span><span>${r.diff_name}</span>${r.ing_n ? `<span>🧺 ${r.have}/${r.ing_n} bor</span>` : ""}${r.last ? `<span>oxirgi: ${daysAgo(r.last)} kun oldin</span>` : `<span>hali pishirilmagan</span>`}</div>
@@ -4022,10 +4440,13 @@ async function renderRecipes(){
   } else if (S.rcSub === "week") {
     S.rcW = S.rcW || d.week_start;
     const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(S.rcW, i));
-    body = `<div class="card"><div class="ch"><span class="pnv"><button id="rwP" aria-label="Oldingi">‹</button><button id="rwN" aria-label="Keyingi">›</button></span><b>${fmtD(days[0])} – ${fmtD(days[6])}</b><button class="btn sm" id="rwShop">🛒 Xaridga</button></div>
-        <div class="wkm">${days.map(day => `<div class="wkd ${day === S.today ? "today" : ""}"><div class="wkh"><b>${WD[(parse(day).getDay() + 6) % 7]}</b><small>${fmtD(day)}</small></div>
-          ${Object.entries(d.slots).map(([slot, nm]) => { const p = d.plan[`${day}|${slot}`], r = p && d.items.find(x => x.id === p.recipe_id);
-            return `<button class="wks ${r ? "" : "empty"}" data-wk="${day}|${slot}">${r ? `<span>${nm.split(" ")[0]}</span><b>${esc(r.title)}</b>` : `<span>${nm.split(" ")[0]}</span><b>+</b>`}</button>`; }).join("")}</div>`).join("")}</div></div>
+    const SL = Object.keys(d.slots).filter(k => k !== "nonushta" || days.some(day => d.plan[`${day}|${k}`]));
+    body = `<div class="pnav"><button id="rwP" aria-label="Oldingi">‹</button><b>${fmtD(days[0])} – ${fmtD(days[6])}</b><button id="rwN" aria-label="Keyingi">›</button></div>
+      <div class="card mnt"><div class="mnr mnh" style="grid-template-columns:34px repeat(${SL.length},1fr)"><span></span>${SL.map(k => `<span>${esc(d.slots[k].split(" ").slice(0, 2).join(" "))}</span>`).join("")}</div>
+        ${days.map(day => `<div class="mnr ${day === S.today ? "today" : ""}" style="grid-template-columns:34px repeat(${SL.length},1fr)"><b>${WD[(parse(day).getDay() + 6) % 7]}</b>
+          ${SL.map(slot => { const p = d.plan[`${day}|${slot}`], r = p && d.items.find(x => x.id === p.recipe_id);
+            return `<button class="mnc ${r ? "" : "e"}" data-wk="${day}|${slot}">${r ? `${r.icon} ${esc(r.title)}` : "＋"}</button>`; }).join("")}</div>`).join("")}</div>
+      <button class="btn ghost" id="rwShop" style="width:100%">🛒 Haftalik mahsulotlarni xaridga qo‘shish</button>
       <p class="note">Katakni bosing — retsept tanlang. «Xaridga» hafta menyusidagi barcha masalliqlardan uyda yo‘qlarini xarid ro‘yxatiga qo‘shadi (takrorlarni jamlab). Bugungi menyu ertalabki xabarda ham keladi.</p>`;
   } else {
     body = `<div class="card"><b>🧺 Uyda bor masalliqlar</b><p class="note" style="margin:4px 0 8px">Har qatorda bitta (guruch, piyoz, sabzi…). Tuz, murch, un, yog‘, shakar kabi asosiylar doim bor deb hisoblanadi. Shu ro‘yxatga qarab «Nima pishiramiz?» taklif qiladi va xarid ro‘yxatiga faqat yetishmaydiganlar tushadi.</p>
@@ -4067,19 +4488,27 @@ async function openRecipe(id){
   const pantry = new Set(d.pantry.map(x => x.toLowerCase().replace(/[‘’']/g, "")));
   const basic = ["tuz", "murch", "suv", "shakar", "yog", "un", "zira", "sirka", "soda", "ta’bga", "tabga"];
   const has = n => { const k = n.toLowerCase().replace(/\(.*?\)/g, "").replace(/[‘’']/g, "").trim(); return pantry.has(k) || basic.some(b => k.includes(b)); };
-  const el = sheet(`<h3>${r.icon} ${esc(r.title)}<button data-close aria-label="Yopish">✕</button></h3>
+  const el = sheet(`<h3><span></span><button data-close aria-label="Yopish">✕</button></h3>
+    <div class="rch"><i>${r.icon}</i><b>${esc(r.title)}</b><small>${esc(r.cat_name)} · ${rTime(r)}</small></div>
     <div class="meta" style="margin:-4px 0 8px"><span>${esc(r.cat_name)}</span><span>⏱ tayyorgarlik ${r.prep} + pishirish ${r.cook} daq</span><span>${r.diff_name}</span>${r.source ? `<span>📌 ${esc(r.source)}</span>` : ""}${r.rating ? `<span>${rStars(r.rating)}</span>` : ""}</div>
     ${r.tags.length ? `<div class="meta" style="margin-bottom:8px">${r.tags.map(t => `<span class="tag both">${esc(d.tags[t] || t)}</span>`).join("")}</div>` : ""}
-    <div class="ch"><b>Masalliqlar</b><span class="servc"><button id="svM" aria-label="Kamaytirish">−</button><b id="svN">${serv}</b> porsiya<button id="svP" aria-label="Ko‘paytirish">+</button></span></div>
+    <div class="ch"><b>Masalliqlar <small class="note" id="ingC" style="margin:0;font-weight:600;color:var(--me-ink)"></small></b><span class="servc"><button id="svM" aria-label="Kamaytirish">−</button><b id="svN">${serv}</b> porsiya<button id="svP" aria-label="Ko‘paytirish">+</button></span></div>
     <div class="ingl" id="ingL"></div>
+    ${r.ingredients.length ? `<button class="btn" id="rcMiss" style="width:100%;margin-top:8px"></button>` : ""}
     <div class="ch" style="margin-top:12px"><b>Tayyorlash</b><span class="note" style="margin:0">${r.steps.length} bosqich</span></div>
     <ol class="stepl">${r.steps.map(s_ => `<li>${esc(s_)}</li>`).join("")}</ol>
     ${r.note ? `<p class="note">${esc(r.note)}</p>` : ""}
     ${r.cooked ? `<p class="note">🍽 ${r.cooked} marta pishirilgan · oxirgi: ${fmtD(r.last)}</p>` : ""}
     <div class="acts"><button class="btn" id="rcCook">✓ Pishirdim</button><button class="btn ghost" id="rcShop">🛒 Xaridga</button><button class="btn ghost" id="rcMenu">🗓 Menyuga</button></div>
     <div class="acts" style="margin-top:6px"><button class="btn ghost" id="rcFav">${r.fav ? "★ Sevimli" : "☆ Sevimli"}</button>${d.can_edit ? `<button class="btn ghost" id="rcEd">✏️</button>` : ""}</div>`);
+  const CK = new Set(r.ingredients.map((i, j) => has(i.n) ? j : -1).filter(j => j >= 0));
   const drawIng = () => { const k = serv / r.serv; $("#svN").textContent = serv;
-    $("#ingL").innerHTML = r.ingredients.map(i => `<div class="ingr ${has(i.n) ? "have" : ""}"><span>${has(i.n) ? "✓" : "○"}</span><b>${esc(i.n)}</b><em>${i.q != null ? `${fmtQ(i.q, k, i.u)} ${esc(i.u)}` : esc(i.u)}</em></div>`).join(""); };
+    $("#ingL").innerHTML = r.ingredients.map((i, j) => `<button class="ingr ingc ${CK.has(j) ? "have" : ""}" data-ig="${j}"><span>${CK.has(j) ? "✓" : ""}</span><b>${esc(i.n)}</b><em>${i.q != null ? `${fmtQ(i.q, k, i.u)} ${esc(i.u)}` : esc(i.u)}</em></button>`).join("");
+    $("#ingL").querySelectorAll("[data-ig]").forEach(b => b.onclick = () => { const j = +b.dataset.ig; CK.has(j) ? CK.delete(j) : CK.add(j); haptic(); drawIng(); });
+    const m = r.ingredients.length - CK.size, mb = $("#rcMiss"); if (mb) { mb.textContent = m ? `🛒 Yetishmaganini xaridga qo‘shish (${m})` : "✓ Hamma masalliq bor"; mb.disabled = !m; }
+    const hc = $("#ingC"); if (hc) hc.textContent = `${CK.size} / ${r.ingredients.length} bor`; };
+  const mbb = $("#rcMiss"); if (mbb) mbb.onclick = async () => { const k = serv / r.serv, L = r.ingredients.filter((_, j) => !CK.has(j)).map(i => `${i.n}${i.q != null ? ` — ${fmtQ(i.q, k, i.u)} ${i.u}` : ""}`);
+    if (!L.length) return; try { const x = await api("/fapi/shop", { text:L.join("\n") }); haptic("medium"); toast(`Xarid ro‘yxatiga ${x.added} ta qo‘shildi 🛒`); } catch(e){ toast(e.message); } };
   $("#svM").onclick = () => { if (serv > 1) { serv--; drawIng(); } }; $("#svP").onclick = () => { if (serv < 50) { serv++; drawIng(); } }; drawIng();
   $("#rcCook").onclick = () => { let rating = 0;
     sheet(`<h3>✓ Pishirdim — ${esc(r.title)}<button data-close aria-label="Yopish">✕</button></h3>
@@ -4215,7 +4644,8 @@ const NOTIFY_T = { hikmat:["🌿 Kunning hikmati — ertalabki xabarda","Har kun
   budget:["⚠️ Byudjet ogohlantirishi","Limitning 80% va 100% iga yetganda ikkalangizga"], backup:["🗄 Haftalik zaxira nusxa","Har yakshanba kechqurun Menejerga Excel fayl"],
   prayer:["🕌 Namoz eslatmasi (iqtibos bilan)","Vaqti tugashidan 30 daqiqa oldin, o‘qilmagan bo‘lsa; Xufton va Vitr — 22:30"],
   hadith:["📿 Kitoblardan iqtibos va motivatsiya","Vazifa vaqti o‘tganda (1 soatdan keyin), kun yakunida qolgan vazifalar, ertalab kecha qoldirilganlar, qazoga o‘tgan namozlar"], work:["💼 Ish — ertalabki qator","Bugun muddati va kechikkan ishlar soni (faqat o‘zingizga)"],
-  yearly:["📕 Yillik hisobot","1-yanvar ertalab — o‘tgan yil yakuni PDF, har kimga o‘ziniki"] };
+  yearly:["📕 Yillik hisobot","1-yanvar ertalab — o‘tgan yil yakuni PDF, har kimga o‘ziniki"],
+  story:["📖 Haftalik hikoya","Yakshanba 20:00 — har kimga o‘z haftasi. Xabar matni: «📖 Haftangiz · 9–15-noyabr / ✅ Vazifalar: 12 / 15 (80%) / 🕌 Namoz: 38 / 42 / 📖 Qur’on: 70 bet / 📚 Kitob: 146 bet (o‘tgan haftadan +20) · eng ko‘p — Pa, 30 bet / 📗 «Atom odatlar» — 62% o‘qildi / 💰 Xarajat: 1 250 000 so‘m / 🪙 Kurs tangalari: +95 / Ilovada «Natija → 📖 Hafta» — to‘liq hikoya.» (raqamlar — namuna)"] };
 async function notifyBlock(el){
   const n = await api("/fapi/notify");
   const box = el.querySelector("#nBox"); if (!box) return;
@@ -4305,18 +4735,28 @@ async function renderWork(){
       const top = open.filter(x => x.top), used = new Set(top.map(x => x.id));
       const pick = f => open.filter(x => !used.has(x.id) && f(x)).map(x => (used.add(x.id), x));
       const od = pick(x => x.overdue), td = pick(x => x.due === S.today), dg = pick(x => x.status === "doing"), q1 = pick(x => x.quad === 1);
-      view = `<div class="card topw"><div class="ch"><b>🎯 Bugungi asosiy ishlar</b><span class="note" style="margin:0">${top.length} / ${d.top_max}</span></div>
-          ${top.length ? `<div class="list" style="box-shadow:none;margin:6px 0 0">${top.map(row).join("")}</div>` : `<p class="note" style="margin:4px 0 0">Kun boshida eng muhim 1–3 ishni tanlang: ishni bosing → «⭐ Asosiy». Avval shular, keyin qolganlari.</p>`}</div>
+      const topD = d.items.filter(x => x.top && x.status === "done" && (x.done_at || "").slice(0, 10) === S.today), T3 = [...top, ...topD].slice(0, Math.max(3, top.length));
+      view = `<div class="wtop"><div class="wtoph"><b>⭐ Bugungi asosiy ${d.top_max} ta</b><span>${topD.length ? `✓ ${topD.length} · ` : ""}${top.length} / ${d.top_max}</span></div>
+          ${T3.length ? T3.map((x, k) => `<div class="wtc${x.status === "done" ? " dn" : ""}" style="--n:${["var(--me)", "var(--both)", "var(--sp)"][k % 3]}"><i>${k + 1}</i>
+            <button class="body" data-we="${x.id}"><b>${esc(x.title)}</b><small>${x.project ? `📁 ${esc(x.project)}` : ""}${x.project && (x.due || x.checklist.length) ? " · " : ""}${x.due ? (x.due === S.today ? `bugun${x.time ? " " + x.time : ""}` : fmtD(x.due)) : ""}${x.checklist.length ? `${x.due ? " · " : ""}${Math.round(100 * x.cl_done / x.checklist.length)}%` : ""}</small></button>
+            <button class="wck${x.status === "done" ? " on" : ""}" data-ws="${x.id}" aria-label="Holat">${x.status === "done" ? "✓" : WST[x.status][1]}</button></div>`).join("")
+            : `<p class="note" style="margin:4px 2px 2px">Kun boshida eng muhim 1–3 ishni tanlang: ishni bosing → «⭐ Asosiy». Avval shular, keyin qolganlari.</p>`}</div>
         ${sec("⏰ Muddati o‘tgan", od)}${sec("📅 Bugun", td)}${sec("◐ Jarayonda", dg)}${sec("🔥 Muhim va shoshilinch", q1)}
         ${!top.length && !od.length && !td.length && !dg.length && !q1.length ? `<div class="empty"><b>Bugunga shoshilinch ish yo‘q</b>«＋ Ish» bilan qo‘shing yoki «Hammasi»dan tanlang.</div>` : ""}`;
     } else if (S.wF === "board") {
-      const cols = [["todo", open.filter(x => x.status === "todo")], ["doing", open.filter(x => x.status === "doing")], ["wait", open.filter(x => x.status === "wait")],
-        ["done", d.items.filter(x => x.status === "done").slice(0, 8)]];
-      view = `<div class="kb">${cols.map(([k, xs]) => `<div class="kbc"><div class="kbh">${WST[k][1]} ${WST[k][0]} <small>${xs.length}</small></div>
-          ${xs.map(x => `<button class="kbi" data-we="${x.id}" style="--q:${WQ[x.quad][1]}"><b>${x.top ? "⭐ " : ""}${esc(x.title)}</b><span>${x.project ? esc(x.project) + " · " : ""}${x.due ? fmtD(x.due) : ""}${x.checklist.length ? ` · ☑${x.cl_done}/${x.checklist.length}` : ""}</span></button>`).join("") || `<p class="note" style="margin:6px 2px">bo‘sh</p>`}</div>`).join("")}</div>
-        <p class="note">Kartani bosing — holatini o‘zgartirish, qadamlar va fokus.</p>`;
+      const PJ = [...new Set(d.items.map(x => x.project).filter(Boolean))], pf = PJ.includes(S.wPj) ? S.wPj : "", fx_ = x => !pf || x.project === pf;
+      const cols = [["todo", open.filter(x => x.status === "todo" && fx_(x))], ["doing", open.filter(x => x.status === "doing" && fx_(x))], ["wait", open.filter(x => x.status === "wait" && fx_(x))],
+        ["done", d.items.filter(x => x.status === "done" && fx_(x)).slice(0, 8)]].filter(([k, xs]) => k !== "wait" || xs.length);
+      view = `${PJ.length ? `<div class="chips">${[["", "Hammasi"], ...PJ.map(p_ => [p_, "📁 " + esc(p_)])].map(([k, l]) => `<button data-wpj="${esc(k)}" aria-pressed="${pf === k}">${l}</button>`).join("")}</div>` : ""}
+        <div class="wbd">${cols.map(([k, xs]) => `<div class="wbc ${k}"><div class="wbh"><span>${WST[k][1]} ${WST[k][0]}</span><small>${xs.length}</small></div>
+          ${xs.map(x => `<button class="wbi" data-we="${x.id}" style="--q:${WQ[x.quad][1]}"><b>${x.top ? "⭐ " : ""}${esc(x.title)}</b><span>${x.project ? "📁 " + esc(x.project) : ""}${x.due ? `${x.project ? " · " : ""}${x.overdue ? "⚠️ kechikkan" : fmtD(x.due)}` : ""}${x.checklist.length ? ` · ${Math.round(100 * x.cl_done / x.checklist.length)}%` : ""}</span></button>`).join("") || `<p class="note" style="margin:4px">bo‘sh</p>`}</div>`).join("")}</div>
+        <p class="note">Kartani bosing — holatini o‘zgartirish, qadamlar va fokus. Ustunlar yonga suriladi.</p>`;
     } else if (S.wF === "matrix") {
-      view = `<div class="mx">${[1, 2, 3, 4].map(q_ => { const xs = open.filter(x => x.quad === q_); return `<div class="mq" style="--q:${WQ[q_][1]}"><b>${WQ[q_][0]}</b><small>${WQ[q_][2]} · ${xs.length}</small>${xs.slice(0, 6).map(x => `<button data-we="${x.id}">${esc(x.title)}</button>`).join("")}${xs.length > 6 ? `<small>+${xs.length - 6}</small>` : ""}</div>`; }).join("")}</div>`;
+      const MQ = { 1:["🔥", "Hozir qil", "var(--sp-soft)"], 2:["📅", "Rejala", "var(--me-soft)"], 3:["🤝", "Topshir", "var(--both-soft)"], 4:["🗑", "Keyin / yo‘q", "var(--line)"] };
+      view = `<div class="wmxh"><span>⚡ SHOSHILINCH</span><span>⏳ SHOSHILINCH EMAS</span></div>
+        <div class="wmx">${[1, 2, 3, 4].map(q_ => { const xs = open.filter(x => x.quad === q_); return `<div class="wmq" style="--bg:${MQ[q_][2]}"><div class="wmqh"><b>${MQ[q_][0]} ${MQ[q_][1]}</b><span>${xs.length}</span></div>
+          ${xs.slice(0, 6).map(x => `<button data-we="${x.id}">${esc(x.title)}${x.due === S.today ? " · bugun" : ""}</button>`).join("")}${xs.length > 6 ? `<small>+${xs.length - 6} ta</small>` : ""}</div>`; }).join("")}</div>
+        <p class="note" style="text-align:center">↕ MUHIM — yuqorida · MUHIM EMAS — pastda. Ishni bosib muhimligini o‘zgartirasiz.</p>`;
     } else if (S.wF === "proj") {
       view = d.projects.length ? d.projects.map(p => { const xs = d.items.filter(x => x.project === p.name), sp = xs.reduce((s_, x) => s_ + x.spent, 0);
         return `<div class="card"><div class="ch"><b>📁 ${esc(p.name)}</b><span class="note" style="margin:0">${p.done}/${p.total}${sp ? ` · ${hm_(sp)}` : ""}${p.overdue ? ` · <span style="color:var(--bad)">${p.overdue} kechikkan</span>` : ""}</span></div>
@@ -4337,21 +4777,28 @@ async function renderWork(){
       <p class="note">Doirachani bossangiz: Rejada ○ → Jarayonda ◐ → Bajarildi ●. Chap chiziq rangi — muhimlik (Eyzenxauer matritsasi). 🔁 takrorlanadigan ish bajarilganda keyingisi o‘zi qo‘shiladi.</p>`;
   } else if (S.wSub === "focus") {
     const mx = Math.max(25, ...d.days.map(x => x.min));
-    const opts = d.items.filter(x => x.status !== "done");
-    body = `<div class="card hero tmr"><span class="cap">Fokus taymeri</span><div class="tclock" id="tClk">${String(S.tMin || 25).padStart(2, "0")}:00</div>
-        <div class="seg" style="margin:6px 0">${[15, 25, 50, 90].map(m => `<button data-tm="${m}" aria-pressed="${(S.tMin || 25) === m}">${m} daq</button>`).join("")}</div>
-        <select id="tTask"><option value="">— ishni tanlang (ixtiyoriy) —</option>${opts.map(x => `<option value="${x.id}" ${S.tTask === x.id ? "selected" : ""}>${x.top ? "⭐ " : ""}${esc(x.title)}${x.est ? ` (${hm_(x.spent)} / ${hm_(x.est)})` : x.spent ? ` (${hm_(x.spent)})` : ""}</option>`).join("")}</select>
-        <div class="acts"><button class="btn" id="tGo">▶ Boshlash</button><button class="btn ghost" id="tAdd">＋ Qo‘lda</button></div></div>
+    const tk = TIMER ? d.items.find(x => x.id === TIMER.task) : d.items.find(x => x.id === S.tTask), mins = TIMER ? TIMER.min : (S.tMin || 25);
+    const ses = Math.floor(st.focus_today / 25), R_ = 108, C_ = 2 * Math.PI * R_;
+    body = `<div class="card wfc"><small>HOZIRGI ISH</small><button class="wft" id="tPick">${tk ? `${tk.project ? `📁 ${esc(tk.project)} · ` : ""}${esc(tk.title)}` : "— ishni tanlang —"} <em>✎</em></button>
+        <div class="wfr"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="${R_}" fill="none" stroke="var(--me-soft)" stroke-width="16"/>
+          <circle id="tArc" cx="120" cy="120" r="${R_}" fill="none" stroke="var(--me)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C_.toFixed(1)}" stroke-dashoffset="0" transform="rotate(-90 120 120)" data-c="${C_.toFixed(1)}"/></svg>
+          <div><b id="tClk">${String(mins).padStart(2, "0")}:00</b><span>${mins} daqiqadan</span></div></div>
+        <div class="wfd">${Array.from({ length:Math.max(4, ses + 1) }, (_, k) => `<i class="${k < ses ? "on" : ""}"></i>`).join("")}</div>
+        <div class="acts">${TIMER ? `<button class="btn ghost" id="tPause">${TIMER.run ? "❚❚ Pauza" : "▶ Davom"}</button><button class="btn wgo" id="tEnd">✓ Tugatish</button>` : `<button class="btn wgo" id="tGo" style="flex:1">▶ Boshlash</button>`}</div></div>
+      <div class="wfp">${[25, 50, 90].map(m => `<button data-tm="${m}" aria-pressed="${mins === m}" ${TIMER ? "disabled" : ""}>${m} daq</button>`).join("")}<button id="tMore" aria-label="Boshqa">⚙️</button></div>
       <div class="kpis k3"><div class="kpi"><b>${st.focus_today}</b><span>bugun, daqiqa</span></div><div class="kpi"><b>${Math.round(st.focus_week / 6) / 10}</b><span>hafta, soat</span></div><div class="kpi"><b>${st.focus_streak}</b><span>kun ketma-ket</span></div></div>
       <div class="card"><b>Oxirgi 7 kun — fokus daqiqalari</b><div class="bars" style="height:90px">${d.days.map(x => `<div title="${x.day}: ${x.min} daq"><div class="col" style="height:${Math.max(3, x.min * 100 / mx)}%"><i style="height:100%;background:var(--me)"></i></div><span>${x.wd}</span></div>`).join("")}</div></div>
-      <p class="note">Taymer tugaganda daqiqalar tanlangan ishga yoziladi va «taxminiy vaqt» bilan solishtiriladi. Ilova yopilsa — «＋ Qo‘lda».</p>`;
+      <p class="note">Taymer tugaganda daqiqalar tanlangan ishga yoziladi. Nuqtalar — bugungi 25 daqiqalik seanslar. Ilova yopilsa — ⚙️ → «＋ Qo‘lda».</p>`;
   } else if (S.wSub === "notes") {
-    const n = d.note || { done:"", learned:"", plan:"" }, R = d.review;
-    body = `<div class="card"><b>📓 Bugungi ish kundaligi</b>
-        <span class="lbl">✅ Bugun nima qildim?</span><textarea id="nD" rows="3">${esc(n.done)}</textarea>
-        <span class="lbl">💡 Nimani o‘rgandim?</span><textarea id="nL" rows="2">${esc(n.learned)}</textarea>
-        <span class="lbl">🎯 Ertangi eng muhim 3 ish</span><textarea id="nP" rows="3">${esc(n.plan)}</textarea>
-        <div class="acts"><button class="btn" id="nSave">Saqlash</button></div></div>
+    const n = d.note || { done:"", learned:"", plan:"" }, R = d.review, ND = Object.fromEntries(d.notes.map(x => [x.day, x]));
+    const sd = S.wND && S.wND !== S.today ? S.wND : null, w0 = addDays(S.today, -((parse(S.today).getDay() + 6) % 7));
+    const pv = sd ? ND[sd] : null, qc = (ic, t, id, v, ph, rows) => `<div class="card wnq"><b>${ic} ${t}</b>${sd ? `<p>${v ? esc(v) : `<span class="muted">—</span>`}</p>` : `<textarea id="${id}" rows="${rows}" placeholder="${ph}">${esc(v || "")}</textarea>`}</div>`;
+    body = `<div class="wnd">${Array.from({ length:7 }, (_, k) => { const dd = addDays(w0, k), x = ND[dd], has = x && (x.done || x.learned || x.plan); return `<button data-wnd="${dd}" class="${(sd || S.today) === dd ? "cur" : ""}" ${dd > S.today ? "disabled" : ""}><small>${WD[k]}</small><b>${parse(dd).getDate()}</b><i class="${has ? "on" : ""}"></i></button>`; }).join("")}</div>
+      ${sd ? `<p class="note" style="margin:0 2px 8px">📖 ${fmtY(sd)} — o‘tgan kun yozuvi (faqat o‘qish)</p>` : ""}
+      ${qc("✅", "Bugun nima qildim?", "nD", sd ? pv && pv.done : n.done, "Bir-ikki jumla yozing…", 3)}
+      ${qc("💡", "Nima o‘rgandim?", "nL", sd ? pv && pv.learned : n.learned, "Bir-ikki jumla yozing…", 2)}
+      ${qc("🎯", "Ertaga eng muhimi?", "nP", sd ? pv && pv.plan : n.plan, "Ertangi ⭐ asosiy ishlar", 3)}
+      ${sd ? `<button class="btn ghost" id="nToday" style="width:100%;margin-bottom:10px">← Bugungi kundalik</button>` : `<button class="btn" id="nSave" style="width:100%;margin-bottom:10px">Saqlash</button>`}
       <div class="card"><div class="ch"><b>🗓 Haftalik sharh</b><span class="note" style="margin:0">${fmtD(R.from)} – ${fmtD(R.to)}</span></div>
         <div class="kpis k3" style="margin:8px 0"><div class="kpi"><b>${R.done.length}</b><span>bajarildi</span></div><div class="kpi"><b>${Math.round(R.focus / 6) / 10}</b><span>fokus, soat</span></div><div class="kpi"><b style="color:${R.overdue.length ? "var(--bad)" : "inherit"}">${R.overdue.length}</b><span>kechikkan</span></div></div>
         ${R.projects.length ? R.projects.map(([p, m]) => `<div class="ixr"><span>${esc(p)}</span><span class="fbar"><i style="width:${m * 100 / Math.max(...R.projects.map(y => y[1]))}%"></i></span><b>${hmS(m)}</b></div>`).join("") : ""}
@@ -4366,8 +4813,14 @@ async function renderWork(){
     const mxd = Math.max(1, ...d.days.map(x => x.done));
     const withEst = d.items.filter(x => x.status === "done" && x.est && x.spent);
     const acc = withEst.length ? Math.round(withEst.reduce((s_, x) => s_ + x.spent, 0) * 100 / withEst.reduce((s_, x) => s_ + x.est, 0)) : null;
-    body = `<div class="kpis"><div class="kpi"><b>${st.done_week}</b><span>bu hafta bajarildi</span></div><div class="kpi"><b>${Math.round(st.focus_week / 6) / 10} soat</b><span>bu hafta fokus</span></div>
-        <div class="kpi"><b>${st.doing}</b><span>jarayonda</span></div><div class="kpi"><b style="color:${st.overdue ? "var(--bad)" : "inherit"}">${st.overdue}</b><span>muddati o‘tgan</span></div></div>
+    const wk0 = addDays(S.today, -6), dueD = d.items.filter(x => x.status === "done" && x.due && (x.done_at || "") >= wk0), onT = dueD.length ? Math.round(100 * dueD.filter(x => x.done_at.slice(0, 10) <= x.due).length / dueD.length) : null;
+    const mxm = Math.max(1, ...d.days.map(x => x.min)), avg = d.days.reduce((a, x) => a + x.min, 0) / 7, PJC = ["var(--me)", "var(--both)", "var(--sp)", "var(--ink-3)"];
+    const pjD = Object.entries(d.items.filter(x => x.status === "done" && (x.done_at || "") >= wk0).reduce((a, x) => (a[x.project || "Boshqa"] = (a[x.project || "Boshqa"] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]), pjM = Math.max(1, ...pjD.map(x => x[1]));
+    body = `<div class="kpis k3"><div class="kpi"><b>${st.done_week}</b><span>ish bajarildi</span></div><div class="kpi"><b>${hmS(st.focus_week)}</b><span>fokus vaqti</span></div><div class="kpi"><b>${onT != null ? onT + "%" : "—"}</b><span>muddatida</span></div></div>
+      <div class="card"><div class="ch"><b>⏱ Fokus soatlari</b><span class="note" style="margin:0">o‘rtacha ${hmS(Math.round(avg))}</span></div>
+        <div class="wbars">${d.days.map(x => `<div><i style="height:${Math.max(3, Math.round(100 * x.min / mxm))}%" class="${x.day === S.today ? "t" : ""}"></i><span>${x.wd}</span></div>`).join("")}</div></div>
+      ${pjD.length ? `<div class="card"><b>📁 Loyihalar bo‘yicha (7 kun, bajarilgan)</b>${pjD.map(([p_, n_], k) => `<div class="ixr"><span>${esc(p_)}</span><span class="fbar"><i style="width:${n_ * 100 / pjM}%;background:${PJC[Math.min(k, 3)]}"></i></span><b>${n_}</b></div>`).join("")}</div>` : ""}
+      <div class="kpis"><div class="kpi"><b>${st.doing}</b><span>jarayonda</span></div><div class="kpi"><b style="color:${st.overdue ? "var(--bad)" : "inherit"}">${st.overdue}</b><span>muddati o‘tgan</span></div></div>
       <div class="card"><b>Kunlar bo‘yicha bajarilgan ishlar</b><div class="bars" style="height:80px">${d.days.map(x => `<div title="${x.day}: ${x.done}"><div class="col" style="height:${Math.max(3, x.done * 100 / mxd)}%"><i style="height:100%;background:var(--ok)"></i></div><span>${x.wd}</span></div>`).join("")}</div></div>
       ${acc != null ? `<div class="card"><div class="ch"><b>⏱ Rejalashtirish aniqligi</b><b style="color:${acc > 130 ? "var(--bad)" : acc < 70 ? "#C98419" : "var(--ok)"}">${acc}%</b></div>
         <p class="note" style="margin:4px 0 0">Haqiqiy fokus vaqti taxminning ${acc}% i (${withEst.length} ta ish). ${acc > 120 ? "Ishlarga ko‘proq vaqt ajrating." : acc < 80 ? "Taxminlaringiz katta — rejani zichroq qilsa bo‘ladi." : "Rejalashtirishingiz aniq 👍"}</p></div>` : ""}
@@ -4385,20 +4838,34 @@ async function renderWork(){
   document.querySelectorAll("[data-ws]").forEach(b => b.onclick = async () => { const x = d.items.find(y => y.id === +b.dataset.ws), nx = { todo:"doing", doing:"done", wait:"doing", done:"todo" }[x.status];
     try { const r = await api("/fapi/work/task", { id:x.id, status:nx }); haptic(nx === "done" ? "medium" : "light"); if (nx === "done") toast(r.next ? `Barakalla! ✓ Keyingisi: ${fmtD(r.next)}` : "Barakalla! ✓"); render(); } catch(e){ toast(e.message); } });
   document.querySelectorAll("[data-we]").forEach(b => b.onclick = () => openWork(d.items.find(y => y.id === +b.dataset.we), d));
-  document.querySelectorAll("[data-tm]").forEach(b => b.onclick = () => { if (TIMER) return; S.tMin = +b.dataset.tm; render(); });
-  const tt = $("#tTask"); if (tt) tt.onchange = () => { S.tTask = +tt.value || null; };
-  const go = $("#tGo"); if (go) go.onclick = () => {
-    if (TIMER) { clearInterval(TIMER.h); const used = Math.round((Date.now() - TIMER.t0) / 60000); TIMER = null; if (used >= 1) api("/fapi/work/focus", { minutes:used, task_id:$("#tTask").value }).then(() => { toast(`${used} daqiqa yozildi`); render(); }); else render(); return; }
-    const total = (S.tMin || 25) * 60, t0 = Date.now(), task = $("#tTask").value;
-    TIMER = { t0, h:setInterval(() => { const left = total - Math.floor((Date.now() - t0) / 1000), el = $("#tClk");
-      if (left <= 0) { clearInterval(TIMER.h); TIMER = null; haptic("heavy"); api("/fapi/work/focus", { minutes:S.tMin || 25, task_id:task }).then(() => { toast("Fokus tugadi! Dam oling ☕"); render(); }); return; }
-      if (el) el.textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`; }, 1000) };
-    go.textContent = "■ To‘xtatish"; haptic("medium");
-  };
-  const ta = $("#tAdd"); if (ta) ta.onclick = () => numSheet("Fokus vaqtini qo‘shish", "Necha daqiqa ishladingiz?", 25, v => api("/fapi/work/focus", { minutes:v, task_id:$("#tTask") ? $("#tTask").value : null }));
+  document.querySelectorAll("[data-tm]").forEach(b => b.onclick = () => { if (TIMER) return; S.tMin = +b.dataset.tm; haptic(); render(); });
+  document.querySelectorAll("[data-wpj]").forEach(b => b.onclick = () => { S.wPj = b.dataset.wpj; haptic(); render(); });
+  document.querySelectorAll("[data-wnd]").forEach(b => b.onclick = () => { S.wND = b.dataset.wnd; haptic(); render(); });
+  const nt = $("#nToday"); if (nt) nt.onclick = () => { S.wND = null; render(); };
+  const tp = $("#tPick"); if (tp) tp.onclick = () => { if (TIMER) return toast("Taymer ishlayapti — avval tugating");
+    const opts = d.items.filter(x => x.status !== "done"), el = sheet(`<h3>Qaysi ish ustida ishlaysiz?<button data-close aria-label="Yopish">✕</button></h3><div class="list"><button class="item" data-tpk="" style="width:100%;text-align:left">— ishsiz (umumiy fokus) —</button>${opts.map(x => `<button class="item" data-tpk="${x.id}" style="width:100%;text-align:left"><div class="body"><div class="t">${x.top ? "⭐ " : ""}${esc(x.title)}</div><div class="meta">${x.project ? `<span>📁 ${esc(x.project)}</span>` : ""}${x.spent || x.est ? `<span>⏱ ${hm_(x.spent)}${x.est ? ` / ${hm_(x.est)}` : ""}</span>` : ""}</div></div></button>`).join("")}</div>`);
+    el.querySelectorAll("[data-tpk]").forEach(b => b.onclick = () => { S.tTask = +b.dataset.tpk || null; closeSheet(); render(); }); };
+  const tm_ = $("#tMore"); if (tm_) tm_.onclick = () => { const el = sheet(`<h3>Fokus sozlamasi<button data-close aria-label="Yopish">✕</button></h3><span class="lbl">Davomiyligi (daqiqa)</span><div class="seg" style="margin:0">${[15, 25, 45, 50, 60, 90].map(m => `<button data-tm2="${m}" aria-pressed="${(S.tMin || 25) === m}">${m}</button>`).join("")}</div>
+      <div class="acts"><button class="btn ghost" id="tAdd">＋ Qo‘lda vaqt qo‘shish</button></div>`);
+    el.querySelectorAll("[data-tm2]").forEach(b => b.onclick = () => { if (TIMER) return; S.tMin = +b.dataset.tm2; closeSheet(); render(); });
+    $("#tAdd").onclick = () => numSheet("Fokus vaqtini qo‘shish", "Necha daqiqa ishladingiz?", 25, v => api("/fapi/work/focus", { minutes:v, task_id:S.tTask || null })); };
+  const tick = () => { if (!TIMER) return; const el = $("#tClk"), arc = $("#tArc"), used = TIMER.acc + (TIMER.run ? Date.now() - TIMER.st : 0), left = Math.max(0, TIMER.min * 60000 - used), sec = Math.ceil(left / 1000);
+    if (el) el.textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+    if (arc) arc.setAttribute("stroke-dashoffset", (+arc.dataset.c * (1 - left / (TIMER.min * 60000))).toFixed(1));
+    if (!left) wFocusEnd(true); };
+  const go = $("#tGo"); if (go) go.onclick = () => { TIMER = { min:S.tMin || 25, task:S.tTask || null, acc:0, st:Date.now(), run:true }; TIMER.h = setInterval(tick, 500); haptic("medium"); render(); };
+  const pz = $("#tPause"); if (pz) pz.onclick = () => { if (TIMER.run) { TIMER.acc += Date.now() - TIMER.st; TIMER.run = false; } else { TIMER.st = Date.now(); TIMER.run = true; } haptic(); render(); };
+  const te = $("#tEnd"); if (te) te.onclick = () => wFocusEnd(false);
+  tick();
   const ns = $("#nSave"); if (ns) ns.onclick = async () => { try { await api("/fapi/work/note", { done:$("#nD").value, learned:$("#nL").value, plan:$("#nP").value }); toast("Saqlandi"); haptic("medium"); } catch(e){ toast(e.message); } };
   const rs = $("#rSave"); if (rs) rs.onclick = async () => { try { await api("/fapi/work/review", { wins:$("#rW").value, issues:$("#rI").value, next:$("#rN").value }); toast("Haftalik sharh saqlandi"); haptic("medium"); } catch(e){ toast(e.message); } };
   if (S.wSub === "tasks") fab("＋ Ish", () => workForm(null, d));
+}
+function wFocusEnd(full){
+  if (!TIMER) return; clearInterval(TIMER.h); const T_ = TIMER; TIMER = null;
+  const used = full ? T_.min : Math.round((T_.acc + (T_.run ? Date.now() - T_.st : 0)) / 60000);
+  haptic("heavy");
+  if (used >= 1) api("/fapi/work/focus", { minutes:used, task_id:T_.task || "" }).then(() => { toast(full ? "Fokus tugadi! Dam oling ☕" : `${used} daqiqa yozildi`); render(); }).catch(e => toast(e.message)); else render();
 }
 function openWork(x, d){
   const el = sheet(`<h3><span style="color:${WQ[x.quad][1]}">●</span> ${esc(x.title)}<button data-close aria-label="Yopish">✕</button></h3>
