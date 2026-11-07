@@ -3102,5 +3102,16 @@
 "Test o‘chirilsinmi?": "Delete the test?",
 "{0}-variant": "Option {0}",
 "Voqealarni to‘g‘ri tartibda joylang": "Put the events in the correct order",
-"Juftlang": "Match"
+"Juftlang": "Match",
+"ilovada": "in the app",
+"hozirgina": "just now",
+"{0} daqiqa oldin": "{0} min ago",
+"kecha {0}": "yesterday {0}",
+"🟢 ilovada": "🟢 in the app",
+"🕓 {0}": "🕓 {0}",
+"🟢 {0} hozir ilovada — jonli duel o‘ynash mumkin": "🟢 {0} is in the app now — you can play a live duel",
+"🕓 {0} {1} kirgan — 📨 Chaqiruv qulayroq": "🕓 {0} was here {1} — 📨 a Challenge is better",
+"🕓 Oxirgi kirish vaqtlari": "🕓 Last seen",
+"hali kirmagan": "not yet",
+"Server javobi kechikdi — birozdan keyin qayta urinib ko‘ring": "The server is slow — please try again in a moment"
 }

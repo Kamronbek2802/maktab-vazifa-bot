@@ -775,6 +775,16 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .hsc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l,18px);padding:11px 14px;margin:0 0 14px}
 .hsgo{display:block;width:100%;padding:13px;border-radius:14px;background:var(--leaf);color:#fff;font-weight:700;font-size:15px}.hsno{display:block;width:100%;padding:11px;margin-top:6px;color:var(--ink-2);font-size:14px}
 .hsc span{font-size:24px}.hsc div{flex:1}.hsc b{display:block;font-size:14.5px}.hsc small{font-size:12.5px;color:var(--ink-2)}.hsc em{font-style:normal;color:var(--ink-3)}
+.presc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l,18px);padding:11px 14px;margin:0 0 14px}
+.presc div{flex:1}.presc b{display:block;font-size:14.5px}.presc small{font-size:12.5px;color:var(--ink-2)}.presc em{font-style:normal;color:var(--ink-3)}
+.pdot2{width:10px;height:10px;border-radius:50%;background:var(--mist);flex:none}.pdot2.on{background:#2FB86A;box-shadow:0 0 0 3px color-mix(in srgb,#2FB86A 25%,transparent)}
+.preschips{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}.preschips button{padding:6px 12px;border-radius:99px;border:1px solid var(--mist);font-size:13px;background:var(--sheet)}.preschips button[aria-pressed="true"]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.presr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--mist)}.presr div{flex:1;min-width:0}.presr b{display:block;font-size:14px}.presr small{font-size:12px;color:var(--ink-2)}.presr em{font-style:normal;font-size:12.5px;color:var(--ink-2);white-space:nowrap}.presr em.on{color:#23824A;font-weight:600}
+.aptm{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;width:100%;text-align:left;margin:10px 0 0;padding:8px 10px;border-radius:12px;background:var(--leaf-soft);font-size:12.5px;color:var(--ink-2);line-height:1.5}
+.aptm span{font-weight:700;color:var(--ink)}.aptm b{font-weight:600;color:var(--ink);white-space:nowrap}.aptm i{font-style:normal;color:var(--ink-3)}
+.aptd{margin-top:8px}.aptb{display:flex;align-items:flex-end;gap:6px;height:74px}.aptb div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
+.aptb i{width:100%;max-width:26px;background:var(--leaf);border-radius:5px 5px 2px 2px}.aptb i.z{background:var(--mist)}.aptb em{font-style:normal;font-size:9.5px;color:var(--ink-2)}.aptb span{font-size:10px;color:var(--ink-3)}
+.preschips.sm button{font-size:12px;padding:4px 10px}.presr small.prtm{display:block;font-size:11.5px;color:var(--ink-3)}
 .appset{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:18px 0 0}
 .appset button{font-size:13px;color:var(--ink-2);border:1px solid var(--mist);border-radius:99px;padding:6px 12px;background:var(--sheet)}
 
@@ -1073,7 +1083,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) flus
 if (!DEMO && "serviceWorker" in navigator) { try { navigator.serviceWorker.register("/app-sw.js", { scope:"/app" }).catch(() => {}); } catch(e){} }
 
 /* Xotira keshi (2-botdagidek): bo'limga qayta kirganda oxirgi javob darhol ko'rsatiladi, orqada yangilanadi */
-const MEM = new Map(), MEM_TTL = 10 * 60 * 1000, MEM_FRESH = 2500, MEM_SKIP = /^\/api\/(report|me\b|admin\/report|roster|link)/;
+const MEM = new Map(), MEM_TTL = 10 * 60 * 1000, MEM_FRESH = 2500, MEM_SKIP = /^\/api\/(report|me\b|admin\/report|roster|link|presence)/;
 let memRerender = null;
 const memKey = () => `${S.tab}|${S.childId}|${S.groupId}|${S.role}`;
 function memRefresh(path){
@@ -4620,6 +4630,7 @@ async function profileInto(box, childId, parentView){
   const ST = { excused:["Sababli","yt"], unexcused:["Sababsiz","rt"] };
   box.innerHTML = `<section class="tcard"><div class="pfh"><span class="pfa">${ini}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(C.name)}</h2>
       <div class="tnote">${esc(C.group_title)}${C.age != null ? ` · ${C.age} yosh (🎂 ${fmtD(C.birthday)})` : ""}${d.streak >= 2 ? ` · 🔥 ${d.streak} kun` : ""}</div></div></div>
+      ${d.app_time ? appTimeHtml(d.app_time) : ""}
       ${d.attention ? `<div class="status lock" style="margin:10px 0 0"><i>⚠️</i><div>${d.attention.days} ish kuni ketma-ket vazifa yubormadi.</div></div>` : ""}
       ${parentView || roC ? (roC ? `<div class="status ok" style="margin:10px 0 0"><i>👁</i><div>Boshqa sinf o‘quvchisi — faqat ko‘rish. Tahrirlash shu sinf koordinatorida.</div></div>` : "") : `<div class="hwrow" style="margin-top:10px"><button class="hwsave" id="pfEdit">✎ Bugungi kunni tuzatish</button></div>`}</section>
     <h2>${esc(M.label)}</h2>
@@ -4647,6 +4658,7 @@ async function profileInto(box, childId, parentView){
         <div class="tnote" style="margin-top:2px">Mavzu: <b>${esc(x.category_title)}</b></div><div class="q">${esc(x.text)}</div>${x.answer ? `<div class="a">${esc(x.answer)}</div>` : ""}</section>`).join("")}` : ""}`;
   const ed = $("#pfEdit"); if (ed) ed.onclick = () => { S.edit = { childId:C.id, day:S.me.today }; S.tab = "edit"; haptic(); render(); };
   const aa = $("#achAll"); if (aa) aa.onclick = () => openAch(d.achievements, C.name);
+  appTimeBind(box);
   box.querySelectorAll("[data-bver]").forEach(x => x.onclick = async () => { try { await api(`/api/books/${x.dataset.bver}/verify`, { method:"POST", body:{ ok:x.dataset.ok === "1" } }); haptic("medium"); toast(x.dataset.ok === "1" ? "✓ Tasdiqlandi" : "Tasdiq olib tashlandi"); profileInto(box, childId, parentView); } catch(e){ toast(e.message); } });
   if (!parentView && !roC) box.querySelectorAll("[data-pday]").forEach(b => b.onclick = () => { S.edit = { childId:C.id, day:b.dataset.pday }; S.tab = "edit"; haptic(); render(); });
 }
@@ -6887,6 +6899,7 @@ async function placeHik(){
     const slot = `<div id="hikSlot"></div>`;
     const a = v.querySelector(".dawn") || (S.tab === "klass" ? v.querySelector(".top") : null) || v.querySelector("h2");
     if (a) a.insertAdjacentHTML("afterend", slot); else v.insertAdjacentHTML("afterbegin", slot);
+    if (presCan() && (S.tab === "school" || S.tab === "klass") && !v.querySelector("#presBox")) { const hk = v.querySelector("#hikSlot"); if (hk) { hk.insertAdjacentHTML("beforebegin", `<div id="presBox"></div>`); presBox(); } }
     if (TGV8 && MOBILE && tg.checkHomeScreenStatus && !v.querySelector("#hsSch")) { const hk = v.querySelector("#hikSlot"); if (hk) hk.insertAdjacentHTML("afterend", `<div id="hsSch"></div>`); schHome(); }
     if (TGV8 && !v.querySelector(".appset")) v.insertAdjacentHTML("beforeend", `<div class="appset">${MOBILE ? `<button id="asFs">${tg.isFullscreen ? "⤡ Oddiy ekran" : "⛶ To‘liq ekran"}</button>` : ""}<button id="asHome" hidden>📲 Telefon ekraniga qo‘shish</button></div>`);
     bindAppSet();
@@ -6899,6 +6912,57 @@ async function placeHik(){
   if ($("#hikP")) $("#hikP").onclick = () => go(h.prev);
   if ($("#hikN")) $("#hikN").onclick = () => go(h.next === S.me.today ? null : h.next);
   if ($("#hikEd")) $("#hikEd").onclick = () => hikEdit(h);
+}
+/* 🟢 Ilovada borlik: ilova ochiq turganda har 45 s signal (xatolar jim); rahbariyat va koordinatorlar uchun «Hozir ilovada» kartasi */
+const PRS = { tm:null, j:null };
+async function presPing(){ if (DEMO || !INIT) return;
+  const kid = S.me && (S.me.children || []).some(k => k.id === S.childId) ? S.childId : null;
+  try { await rawFetch("/api/presence", { method:"POST", body:kid ? { child_id:kid } : {}, timeout:8000 }); } catch(e){} }
+/* ⏱ Ilovada o'tgan vaqt: «1 s 05 daq», «12 daq» */
+const tmFmt = s => { s = Math.round((s || 0) / 60); if (s < 60) return `${s} daq`; const h = Math.floor(s / 60), m = s % 60; return m ? `${h} s ${String(m).padStart(2, "0")} daq` : `${h} s`; };
+function appTimeHtml(t){
+  if (!t) return "";
+  const parts = [["bugun", t.day], ["hafta", t.week], ["oy", t.month]];
+  if (t.quarter != null && t.quarter_n) parts.push([`${t.quarter_n}-chorak`, t.quarter]);
+  parts.push(["o‘quv yili", t.year]);
+  const mx = Math.max(60, ...t.last7.map(x => x.s));
+  return `<button class="aptm" data-aptm><span>📱 Ilovada:</span> ${parts.map(([l, v]) => `<b>${l} ${tmFmt(v)}</b>`).join("")}</button>
+    <div class="aptd" hidden><div class="aptb">${t.last7.map(x => { const d = new Date(x.d + "T12:00:00"); return `<div><em>${x.s ? tmFmt(x.s).replace(" daq", "") : ""}</em><i style="height:${Math.max(3, Math.round(100 * x.s / mx))}%" class="${x.s ? "" : "z"}"></i><span>${["Du","Se","Ch","Pa","Ju","Sh","Ya"][(d.getDay() + 6) % 7]}</span></div>`; }).join("")}</div>
+    <p class="tnote" style="margin:6px 0 0">Ota-ona shu farzandni tanlab, ilovani ochiq tutgan vaqt (har 45 soniyada hisoblanadi). Oxirgi 7 kun, daqiqada.</p></div>`;
+}
+function appTimeBind(box){ box.querySelectorAll("[data-aptm]").forEach(b => b.onclick = () => { const d = b.nextElementSibling; if (d) d.hidden = !d.hidden; haptic(); }); }
+function presStart(){ clearInterval(PRS.tm); presPing(); PRS.tm = setInterval(() => { if (document.visibilityState !== "hidden") presPing(); }, 45000); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.me) presPing(); });
+const presCan = () => !!(S.me && (S.me.director || S.me.viewer || (S.me.coord_groups || []).length));
+function presAgo(x){
+  if (x.on) return "ilovada"; const s = x.sec || 0;
+  if (s < 120) return "hozirgina"; if (s < 3600) return `${Math.floor(s / 60)} daqiqa oldin`;
+  const [d, hm] = x.at.split("T"), t = S.me.today, y = (() => { const q = new Date(t + "T12:00:00"); q.setDate(q.getDate() - 1); return q.toISOString().slice(0, 10); })();
+  if (d === t) return `bugun ${hm}`; if (d === y) return `kecha ${hm}`;
+  const [, m, dd] = d.split("-").map(Number); return `${dd}-${MONTHS_GEN[m]} ${hm}`;
+}
+async function presBox(){
+  const box = $("#presBox"); if (!box) return;
+  let j; try { j = await rawFetch("/api/presence", { timeout:10000 }).then(r => r.ok ? r.json() : null); } catch(e){ j = null; }
+  if (!j || !$("#presBox")) return; PRS.j = j;
+  box.innerHTML = `<button class="presc" id="presOpen"><span class="pdot2${j.on ? " on" : ""}"></span><div><b>${j.on ? `🟢 Hozir ilovada: ${j.on} kishi` : "Hozir ilovada hech kim yo‘q"}</b><small>Oxirgi 24 soatda: ${j.day} kishi${j.scope === "class" ? " · sinfingiz ota-onalari" : ""}</small></div><em>›</em></button>`;
+  $("#presOpen").onclick = () => presSheet();
+}
+function presSheet(){
+  const j = PRS.j; if (!j) return; let f = "all";
+  const F = j.scope === "all" ? [["all","Hammasi"],["teacher","O‘qituvchilar"],["parent","Ota-onalar"]] : [];
+  let srt = "last"; const SR = [["last","Oxirgi kirish"],["act","Eng faol"],["none","Kirmaganlar"]];
+  const el = sheetOpen("🟢 Ilovada kim bor", `${F.length ? `<div class="preschips">${F.map(([k, t]) => `<button data-pf="${k}" aria-pressed="${k === f}">${t}</button>`).join("")}</div>` : ""}
+    <div class="preschips sm">${SR.map(([k, t]) => `<button data-ps="${k}" aria-pressed="${k === srt}">${t}</button>`).join("")}</div><div id="presL"></div>
+    <p class="note" style="margin-top:8px">«Ilovada» — oxirgi bir daqiqa ichida ilova ochiq bo‘lgan. Ilovani hech ochmaganlar ro‘yxatda yo‘q.</p>`);
+  const draw = () => { const L = j.items.filter(x => f === "all" || x.role === f).slice();
+    if (srt === "act") L.sort((a, b) => (b.t_week || 0) - (a.t_week || 0) || (b.t_day || 0) - (a.t_day || 0));
+    if (srt === "none") L.sort((a, b) => (a.t_week || 0) - (b.t_week || 0) || (b.sec || 0) - (a.sec || 0));
+    el.querySelector("#presL").innerHTML = L.length ? L.map(x => `<div class="presr"><span class="pdot2${x.on ? " on" : ""}"></span><div><b>${esc(x.name)}</b><small>${x.role === "teacher" ? "O‘qituvchi" : "Ota-ona"}${x.cls.length ? " · " + esc(x.cls.join(", ")) : ""}</small><small class="prtm">⏱ bugun ${tmFmt(x.t_day)} · hafta ${tmFmt(x.t_week)}</small></div><em class="${x.on ? "on" : ""}">${presAgo(x)}</em></div>`).join("")
+      : `<p class="note">Hali hech kim yo‘q</p>`;
+    el.querySelectorAll("[data-pf]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.pf === f); b.onclick = () => { f = b.dataset.pf; haptic(); draw(); }; });
+    el.querySelectorAll("[data-ps]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.ps === srt); b.onclick = () => { srt = b.dataset.ps; haptic(); draw(); }; }); };
+  draw();
 }
 /* 📲 Bosh ekranga qo'shish: kartochka + 2-kundan bir martalik taklif */
 function schHsAdd(){ try { tg.addToHomeScreen(); } catch(e){ toast("Bu telefonda imkoni yo‘q"); } }
@@ -7135,6 +7199,7 @@ async function boot(){
     $("#view").innerHTML = `<div class="empty"><b>Guruhga ulaning</b>Maktab guruhidagi “Vazifalarni belgilash” tugmasini bosing, so‘ng ilovani qayta oching.</div>`;
     return;
   }
+  presStart();
   S.tab = S.me.parent ? "today" : "klass";
   if (multiRole()) {                 // oxirgi tanlangan rol bilan ochiladi
     let saved = null; try { saved = localStorage.getItem("role"); } catch(e){}

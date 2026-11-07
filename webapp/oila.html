@@ -745,6 +745,9 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx{display:none}
 .bqe textarea,.bqe input,.bqe select{margin:6px 0 0}.bqops label{display:flex;align-items:center;gap:6px;margin-top:6px}.bqops label input[data-op]{flex:1;margin:0}.bqops label input[data-oc]{width:20px;height:20px;flex:none;margin:0}
 .bqops button{width:30px;height:30px;flex:none;color:var(--ink-3)}
 .bqadd{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.bqadd button{background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12.5px}
+.pdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-left:6px;vertical-align:middle}.pdot.on{background:#2FB86A;box-shadow:0 0 0 2px color-mix(in srgb,#2FB86A 25%,transparent)}
+.pbadge{font-size:12.5px;color:var(--ink-2);white-space:nowrap}.pbadge.on{color:var(--ok-ink);font-weight:600}
+.presl{margin:4px 0 8px;font-size:13px;color:var(--ink-2)}.presl.on{color:var(--ok-ink);font-weight:600}
 .bpbar{display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px}.bpbar span{font-size:13px;color:var(--ink-2);font-weight:600}
 .bptop{display:flex;gap:14px;margin:4px 0 12px}.bph{font:600 21px/1.15 var(--display);margin:0 0 3px;overflow-wrap:anywhere}.bpinfo{font-size:12.5px;color:var(--ink-2);margin-top:8px;line-height:1.5}
 .bquote{background:var(--both-soft);border-radius:14px;padding:12px 14px;margin-bottom:8px}.bquote p{font:italic 500 14.5px/1.5 var(--display);color:var(--ink)}
@@ -780,7 +783,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx{display:none}
 const LANG = (() => { try { return localStorage.getItem("oila_lang") === "en" ? "en" : "uz"; } catch(e){ return "uz"; } })();
 const ALPHA = (() => { try { return LANG === "uz" && localStorage.getItem("oila_alpha") === "new" ? "new" : "old"; } catch(e){ return "old"; } })();
 /* 🌐 English mode: ekrandagi o'zbekcha yozuvlar lug'at (oila_en.json) bo'yicha inglizchaga o'giriladi. Kiritilgan ma'lumotlar o'zgarmaydi. */
-const I18N_V = 15;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
+const I18N_V = 16;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
 const I18N = (() => {
   if (LANG !== "en") return null;
   let dict = null;
@@ -905,7 +908,7 @@ const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y
 const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
 
 /* ---- Oflayn: GET javoblari saqlanadi; internet yo'qda amallar navbatga yoziladi va aloqa tiklanganda yuboriladi ---- */
-const NET = { off:false, at:null, q:[], busy:false };
+const NET = { off:false, at:null, q:[], busy:false, tf:0 };
 const QPATHS = ["/fapi/exptpl","/fapi/done","/fapi/prayer","/fapi/fixed/log","/fapi/spirit/log","/fapi/qazo/done","/fapi/fast","/fapi/expense","/fapi/shop",
   "/fapi/work/task","/fapi/work/focus","/fapi/work/note","/fapi/book","/fapi/goal","/fapi/habit"];
 const ls = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
@@ -920,15 +923,19 @@ function cachePut(path, j){
   ls.set("oc_idx", idx);
 }
 const netErr = e => e && (e.name === "TypeError" || e.name === "AbortError" || e.offline);
-async function rawFetch(path, body){
+async function rawFetch(path, body, opt){
   /* SI ishlaydigan so'rovlar (ustoz, Writing/Speaking tekshiruvi, mock) 30–60 soniya olishi mumkin — ular uchun 2 daqiqa kutamiz */
   const slow = body && (/^\/fapi\/kurs\/(ask|mock)/.test(path) || path === "/fapi/bquiz/gen" || (path === "/fapi/kurs/answer" && body.ai));
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), slow ? 120000 : 15000);
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), (opt && opt.timeout) || (slow ? 120000 : 15000));
   try {
     const r = await fetch(path, { method: body ? "POST" : "GET", headers:{ "X-Init-Data": tg.initData, "Content-Type":"application/json" },
       body: body ? JSON.stringify(body) : undefined, signal: ac.signal });
     if ([502, 503, 504].includes(r.status) && !slow) { const e = new Error("Server vaqtincha javob bermayapti"); e.offline = true; throw e; }
     return r;
+  } catch(e){
+    /* vaqt tugadi (AbortController) — brauzerning «signal is aborted without reason» matni o'rniga tushunarli xabar */
+    if (e && (e.name === "AbortError" || e.name === "TimeoutError")) { const x = new Error("Server javobi kechikdi — birozdan keyin qayta urinib ko‘ring"); x.name = "AbortError"; x.timeout = true; throw x; }
+    throw e;
   } finally { clearTimeout(tm); }
 }
 function overlay(path, j){
@@ -1026,6 +1033,8 @@ async function apiCore(path, body){
   catch(e){
     if (!netErr(e)) throw e;
     if (body && path.startsWith("/fapi/kurs/") && e.name === "AbortError") throw new Error("SI javobi kechikdi — oynani yopib, qayta oching (javob saqlangan bo‘lishi mumkin)");
+    /* bitta-ikkita kechikkan javob «internet yo'q» degani emas: server band bo'lishi mumkin — 3 marta ketma-ket bo'lsagina oflayn deymiz */
+    if (e.timeout && ++NET.tf < 3) { if (body) throw e; const c0 = ls.get(CK() + path); if (c0) return overlay(path, c0.j); throw e; }
     NET.off = true;
     if (body) {
       if (!QPATHS.includes(path)) { netBar(); throw new Error("Internet yo‘q — bu amal aloqa tiklangach bajariladi"); }
@@ -1040,6 +1049,7 @@ async function apiCore(path, body){
   }
   const j = await r.json().catch(() => ({ error:"Server javob bermadi" }));
   if (!r.ok) { const e = new Error(j.error || "Xatolik"); e.data = j; e.status = r.status; throw e; }
+  NET.tf = 0;
   if (NET.off) { NET.off = false; NET.at = null; netBar(); flushQ(); }
   if (!body) { cachePut(path, j); MEM.set(path, { j, txt:JSON.stringify(j), t:Date.now(), busy:false }); return overlay(path, j); }
   MEM.clear();   // yozuvdan keyin hamma bo'lim yangidan o'qiladi
@@ -1235,14 +1245,17 @@ function renderKursMock(d){
 const DM = { ball:["⚡","Jonli duel","Bir vaqtda bir xil savollar — to‘g‘ri va tez javobga ko‘proq ball"], first:["🏁","Kim birinchi","Kim birinchi to‘g‘ri topsa — savol uniki; xato bossangiz — qulf"],
   async:["📨","Chaqiruv","Siz hozir, raqib keyinroq — aynan shu savollarni yechadi"] };
 const DK = { off:0, t:null, live:null };
-async function rawJ(p, body){ const r = await rawFetch(p, body); const j = await r.json().catch(() => ({ error:"Server javob bermadi" })); if (!r.ok) { const e = new Error(j.error || "Xatolik"); e.status = r.status; throw e; } return j; }
+async function rawJ(p, body, opt){ const r = await rawFetch(p, body, opt); const j = await r.json().catch(() => ({ error:"Server javob bermadi" })); if (!r.ok) { const e = new Error(j.error || "Xatolik"); e.status = r.status; throw e; } return j; }
 const dNow = () => Date.now() / 1000 + DK.off;
 const dSync = (j, t0) => { if (j && j.now) DK.off = j.now - (t0 + Date.now() / 1000) / 2; };
 /* duel manbasi: kurs so'zlari yoki kitob testi — bitta o'yin ekrani */
 const DSRC_K = { book:false, get:() => `/fapi/kurs/duel?c=${encodeURIComponent(S.kc)}`, post:"/fapi/kurs/duel", body:() => ({ c:S.kc }),
   getM:() => S.kDuelM, setM:v => { S.kDuelM = v; }, alive:() => S.tab === "kurs" && S.kView === "duel" };
 let DSRC = DSRC_K;
-async function dGet(q){ const t0 = Date.now() / 1000, j = await rawJ(`${DSRC.get()}${q || ""}`); dSync(j, t0); return j; }
+async function dGet(q, opt){ const t0 = Date.now() / 1000, j = await rawJ(`${DSRC.get()}${q || ""}`, null, opt); dSync(j, t0); return j; }
+/* so'rovlar ustma-ust tushmasin: oldingisi tugamaguncha keyingisi yuborilmaydi; xatolar jim — keyingi navbatda qayta uriniladi */
+function dLoop(fn, ms){ dStop(); let busy = false; DK.t = setInterval(async () => { if (busy) return; busy = true; try { await fn(); } catch(e){} finally { busy = false; } }, ms); }
+const DPO = { timeout:8000 };
 async function dPost(b){ const t0 = Date.now() / 1000, j = await api(DSRC.post, { ...DSRC.body(), ...b }); dSync(j, t0); MEM.clear(); return j; }
 const dStop = () => { clearInterval(DK.t); DK.t = null; cancelAnimationFrame(DK.raf); };
 const fmtS = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -1265,11 +1278,11 @@ async function renderKursDuel(d){
     ${chIn.map(m => `<div class="dban ch"><div><small>📨 Chaqiruv</small><b>${m.mine ? "Siz chaqiruv yaratdingiz" : `${esc(m.from_name)} sizga chaqiruv yubordi`}${m.op_fin ? `: ${m.op_fin.ok}/${m.n} · ${Math.round(m.op_fin.ms / 1000)} s` : ""}</b></div>
       <div class="two"><button class="btn ghost" data-dno="${m.id}">${m.mine ? "Bekor qilish" : "Rad etish"}</button><button class="btn" data-dpl="${m.id}">▶ ${m.mine ? "O‘ynash" : "Javob berish"}</button></div></div>`).join("")}
     ${outv ? `<div class="dban out" id="dOut"><div><small>${DM[outv.mode][0]} ${DM[outv.mode][1]}</small><b>Taklif yuborildi — ${esc(outv.op_name)} javobini kutyapmiz…</b><span id="dExp">${fmtS(outv.expires - dNow())}</span></div>
-      <p class="note" id="dHint" style="margin:0 0 8px">${esc(outv.op_name)} ilovani ochganda taklifni ko‘radi${(await notifyOn()) ? " (botdan ham xabar boradi)" : ""}.</p>
+      ${presLine(S.spouse, outv.op_name)}      <p class="note" id="dHint" style="margin:0 0 8px">${esc(outv.op_name)} ilovani ochganda taklifni ko‘radi${(await notifyOn()) ? " (botdan ham xabar boradi)" : ""}.</p>
       <div class="two"><button class="btn ghost" data-dno="${outv.id}">Bekor qilish</button><button class="btn ghost" id="dToA">📨 Chaqiruv qilish</button></div></div>` : ""}
     ${chWait.map(m => `<div class="dban wt"><div><small>📨 Chaqiruv</small><b>Natijangiz: ${m.my_fin.ok}/${m.n} · ${Math.round(m.my_fin.ms / 1000)} s</b><span>${esc(m.op_name)} javobini kutmoqda</span></div></div>`).join("")}
     <div class="card kdsc"><div><span class="av me">${ini(S.me.name)}</span><b>${D.me.points}</b></div><div class="kdm"><small>${uzD(D.from)} – ${uzD(D.to)}</small><span>hafta tangalari</span><span class="kdwl">Duellar: ${L.week.w} – ${L.week.l}${L.week.d ? ` · ${L.week.d} durang` : ""}</span></div><div><b>${D.sp.points}</b><span class="av sp">${ini(D.sp.name)}</span></div></div>
-    ${outv ? "" : `<div class="card"><b class="s">Yangi duel · ${esc(D.sp.name)} bilan</b>
+    ${outv ? "" : `<div class="card"><b class="s">Yangi duel · ${esc(D.sp.name)} bilan</b>${presLine(S.spouse, D.sp.name)}
       <div class="dmodes">${Object.entries(DM).map(([k, [i, t, s]]) => `<button data-dm="${k}"><i>${i}</i><div><b>${t}</b><small>${s}</small></div><em>›</em></button>`).join("")}</div>
       <p class="note" style="margin:6px 0 0">Savollar ikkalangiz ham o‘tgan darslarning so‘zlaridan · 10 savol · g‘olibga +15 🪙</p></div>`}
     <div class="card"><b class="s">🎯 Mashq (yakka) · bugun</b>
@@ -1289,12 +1302,12 @@ async function renderKursDuel(d){
   $("#kDuelGo").onclick = async () => { const B = await kBank(); if (B.length < 8) return toast("Duel uchun kamida 8 ta so‘z o‘rgangan bo‘lish kerak"); kDuelPlay(B); };
   /* kutish: taklif qabul qilinsa — o'yinga; kelgan taklif/chaqiruv — sahifa yangilanadi */
   const sig = JSON.stringify(L.open.map(m => [m.id, m.state, !!m.op_fin]));
-  DK.t = setInterval(async () => {
+  dLoop(async () => {
     if (!$("#kvBack") || S.kView !== "duel" || S.kDuelM) return dStop();
     const e = $("#dExp"); if (e && outv) { const l = outv.expires - dNow(); e.textContent = fmtS(l);
       const h = $("#dHint"); if (h && l < outv.expires - outv.now - 60 && !h.dataset.a) { h.dataset.a = 1; h.innerHTML = `⏳ Raqib hozir yo‘q shekilli — <b>chaqiruv sifatida yuborilsinmi?</b> U keyinroq aynan shu savollarni yechadi.`; $("#dToA").classList.remove("ghost"); } }
     if (Date.now() % 2000 > 1000) return;
-    try { const j = await dGet(); const lv = j.open.find(m => m.state === "live");
+    try { const j = await dGet("&lite=1", DPO); const lv = j.open.find(m => m.state === "live");
       if (lv) { S.kDuelM = lv.id; dStop(); haptic("heavy"); return render(); }
       if (JSON.stringify(j.open.map(m => [m.id, m.state, !!m.op_fin])) !== sig) { dStop(); render(); } } catch(e){}
   }, 1000);
@@ -1367,9 +1380,9 @@ async function renderDuelMatch(d){
     }
     DK.raf = requestAnimationFrame(tick); };
   DK.raf = requestAnimationFrame(tick);
-  DK.t = setInterval(async () => {
+  dLoop(async () => {
     if (!$("#dStage") || !DSRC.alive()) return dStop();
-    try { const j = await dGet(`&m=${mid}`); DK.live = j; draw(j); } catch(e){}
+    const j = await dGet(`&m=${mid}`, DPO); if (!$("#dStage")) return; DK.live = j; draw(j);
   }, M.mode === "first" ? 700 : 900);
 }
 
@@ -2331,9 +2344,9 @@ async function renderBookDuel(){
       <div class="two"><button class="btn ghost" data-dno="${outv.id}">Bekor qilish</button><button class="btn ghost" id="dToA">📨 Chaqiruv qilish</button></div></div>` : ""}
     ${chWait.map(m => `<div class="dban wt"><div><small>📨 Chaqiruv · 📚 ${esc(m.book || "")}</small><b>Natijangiz: ${m.my_fin.ok}/${m.n} · ${Math.round(m.my_fin.ms / 1000)} s</b><span>${esc(m.op_name)} javobini kutmoqda</span></div></div>`).join("")}
     <div class="card kdsc"><div><span class="av me">${esc((S.me.name || "?")[0])}</span><b>${L.week.w}</b></div><div class="kdm"><small>shu hafta</small><span>kitob duellari</span>${L.week.d ? `<span class="kdwl">${L.week.d} durang</span>` : ""}</div><div><b>${L.week.l}</b><span class="av sp">${esc((L.op_name || "?")[0])}</span></div></div>
-    ${outv ? "" : sel ? `<div class="card"><div class="bkm"><b class="s">📚 ${esc(sel.title)}</b><button class="lnk" id="bdCh">almashtirish</button></div><p class="note" style="margin:2px 0 8px">${sel.n} ta savoldan 10 tasi · ${esc(L.op_name)} bilan · g‘olibga +15 🪙</p>
+    ${outv ? "" : sel ? `<div class="card"><div class="bkm"><b class="s">📚 ${esc(sel.title)}</b><button class="lnk" id="bdCh">almashtirish</button></div><p class="note" style="margin:2px 0 8px">${sel.n} ta savoldan 10 tasi · ${esc(L.op_name)} bilan · g‘olibga +15 🪙</p>${presLine(S.spouse, L.op_name)}
         <div class="dmodes">${Object.entries(DM).map(([k, [i, t, s]]) => `<button data-dm="${k}"><i>${i}</i><div><b>${t}</b><small>${s}</small></div><em>›</em></button>`).join("")}</div></div>`
-      : `<div class="card"><b class="s">Qaysi kitob bo‘yicha bellashamiz?</b><p class="note" style="margin:2px 0 6px">Ikkalangiz o‘qigan kitoblar tepada.</p>
+      : `<div class="card"><b class="s">Qaysi kitob bo‘yicha bellashamiz?</b><p class="note" style="margin:2px 0 6px">Ikkalangiz o‘qigan kitoblar tepada.</p>${presLine(S.spouse, L.op_name)}
         <div class="list">${L.books.slice(0, 60).map(x => `<button class="item" data-bdb="${x.b}" style="width:100%;text-align:left"><div class="body"><div class="t">${esc(x.title)}</div><div class="meta">${x.author ? `<span>${esc(x.author)}</span>` : ""}${x.both ? `<span class="tag both">👫 ikkalangiz o‘qigan</span>` : x.me ? `<span class="tag me">siz o‘qigan</span>` : x.sp ? `<span class="tag sp">${esc(L.op_name)} o‘qigan</span>` : ""}</div></div><em>›</em></button>`).join("")}</div></div>`}
     ${L.hist.length ? `<div class="card"><b class="s">Oxirgi duellar</b>${L.hist.map(h => `<div class="kdr"><span>${res(h)} ${DM[h.mode][0]} ${esc(h.book || "")} <small class="muted">· ${uzD(h.at)}</small></span><b>${h.mode === "ball" ? `${nf(h.me)} : ${nf(h.op)}` : `${h.me} : ${h.op}`}</b></div>`).join("")}</div>` : ""}
     <p class="note">Jonli rejimlarda faqat bir bosishda javob beriladigan savollar chiqadi: variantli va «To‘g‘ri / Noto‘g‘ri».</p>`;
@@ -2348,11 +2361,11 @@ async function renderBookDuel(){
   document.querySelectorAll("[data-dpl]").forEach(b => b.onclick = () => dAsyncPlay(+b.dataset.dpl));
   const ta = $("#dToA"); if (ta) ta.onclick = async () => { const r = await act({ action:"to_async", match:outv.id }); if (r) dAsyncPlay(r.id); };
   const sig = JSON.stringify(L.open.map(m => [m.id, m.state, !!m.op_fin]));
-  DK.t = setInterval(async () => {
+  dLoop(async () => {
     if (!$("#bdBack") || !S.bkDuel || S.bkDuel.m) return dStop();
     const e = $("#dExp"); if (e && outv) e.textContent = fmtS(outv.expires - dNow());
     if (Date.now() % 2000 > 1000) return;
-    try { const j = await dGet(); const lv = j.open.find(m => m.state === "live");
+    try { const j = await dGet("&lite=1", DPO); const lv = j.open.find(m => m.state === "live");
       if (lv) { S.bkDuel.m = lv.id; dStop(); haptic("heavy"); return render(); }
       if (JSON.stringify(j.open.map(m => [m.id, m.state, !!m.op_fin])) !== sig) { dStop(); render(); } } catch(e){}
   }, 1000);
@@ -2848,7 +2861,7 @@ const USTOZ_AV = `<img class="uav" src="${USTOZ_IMG}" alt="">`;
 const fmtD = s => { if (!s) return ""; const d = parse(s); return `${d.getDate()}-${MONTHS[d.getMonth()+1]}`; };
 const nf = n => Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ");
 const STATE = { ahead:["ahead","Jadvaldan oldinda"], ontrack:["ontrack","Jadval bo‘yicha"], behind:["behind","Ortda qolyapti"] };
-const personChips = (cur, attr) => S.members.length > 1 ? `<div class="chips">${(isMgr() ? couple() : [S.me.id, S.spouse].filter(Boolean)).map(id => `<button data-${attr}="${id}" aria-pressed="${cur === id}">${esc(label(id))}</button>`).join("")}</div>` : "";
+const personChips = (cur, attr) => S.members.length > 1 ? `<div class="chips">${(isMgr() ? couple() : [S.me.id, S.spouse].filter(Boolean)).map(id => `<button data-${attr}="${id}" aria-pressed="${cur === id}">${esc(label(id))}${id !== S.me.id ? `<i class="pdot${(presOf(id) || {}).on ? " on" : ""}" data-pdot="${id}"></i>` : ""}</button>`).join("")}</div>` : "";
 const defPerson = () => couple().includes(S.me.id) ? S.me.id : couple()[0];
 /* o'zgarmas vazifa qatori: belgi, nomi, bajarilgani / me'yor, ziyoda, uzrli */
 let FX_SELF = true;
@@ -4218,6 +4231,7 @@ function openSettings(){
     <p class="note" style="margin-top:4px">English — ilova yozuvlari inglizcha bo‘ladi (til o‘rganish uchun). Kiritgan ma’lumotlaringiz, kurs izohlari va bot xabarlari o‘zbekcha qoladi.</p>
     <span class="lbl">🔤 Alifbo</span><div class="seg" style="margin:0" data-nolat><button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
     <p class="note" style="margin-top:4px">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p>
+    ${S.role === "manager" && PRES.j ? `<span class="lbl">🕓 Oxirgi kirish vaqtlari</span><div class="card" style="margin:0;padding:6px 12px" id="xPresL">${presList()}</div>` : ""}
     <button class="btn ghost" id="xNav" style="width:100%;margin-top:10px">🧭 Pastki menyuni sozlash</button>
     ${TGV8 ? `<div class="setrow"><div><b>📲 Telefon ekraniga belgi</b><small id="hsS">Ilova bosh ekranda alohida ikonka bo‘lib turadi</small></div><button class="btn ghost sm" id="xHome">Qo‘shish</button></div>
       ${MOBILE ? `<div class="setrow"><div><b>⛶ To‘liq ekran</b><small>Telegram paneli yashirinadi, ilova butun ekranni egallaydi</small></div><label class="sw"><input type="checkbox" id="xFs" ${fsWanted() ? "checked" : ""}><span></span></label></div>` : ""}` : ""}
@@ -4226,6 +4240,7 @@ function openSettings(){
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xAud").onclick = openAudit;
+  const xpl = $("#xPresL"); if (xpl) presPing().then(() => { const L = $("#xPresL"); if (L) L.innerHTML = presList(); });
   el.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { if (b.dataset.lang === LANG) return;
     try { localStorage.setItem("oila_lang", b.dataset.lang); } catch(e){} haptic("medium"); location.reload(); });
   $("#xNav").onclick = openNavEdit;
@@ -5799,6 +5814,38 @@ function demo(path, b){
   return w({});
 }
 
+/* ================= 🟢 Ilovada borlik: ilova ochiq turganda har 45 s signal; turmush o'rtog'i (Menejer — hamma) holati ================= */
+const PRES = { j:null, tm:null };
+async function presPing(body){
+  if (DEMO || !tg || !tg.initData) return null;
+  try { const r = await rawFetch("/fapi/presence", body || {}); if (!r.ok) return null; PRES.j = await r.json(); presPaint(); return PRES.j; } catch(e){ return null; }
+}
+function presStart(){ clearInterval(PRES.tm); presPing(); PRES.tm = setInterval(() => { if (document.visibilityState !== "hidden") presPing(); }, 45000); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.me) presPing(); });
+const presOf = id => PRES.j && PRES.j.items ? PRES.j.items[String(id)] || null : null;
+function presTxt(p){
+  if (!p || !p.at) return "";
+  if (p.on) return "ilovada";
+  const s = p.sec || 0; if (s < 120) return "hozirgina";
+  if (s < 3600) return `${Math.floor(s / 60)} daqiqa oldin`;
+  const [d, hm] = p.at.split("T");
+  if (d === S.today) return `bugun ${hm}`; if (d === addDays(S.today, -1)) return `kecha ${hm}`;
+  return `${uzD(d)} ${hm}`;
+}
+const presBadge = id => { const p = presOf(id); return `<span class="pbadge${p && p.on ? " on" : ""}" data-pres="${id}">${p && p.at ? (p.on ? "🟢 " : "🕓 ") + presTxt(p) : ""}</span>`; };
+function presLine(id, name){
+  const p = presOf(id); if (!id || !p || !p.at) return "";
+  return `<p class="presl${p.on ? " on" : ""}" data-presl="${id}" data-presn="${esc(name || "")}">${presLineTxt(p, name)}</p>`;
+}
+const presLineTxt = (p, name) => p.on ? `🟢 ${esc(name)} hozir ilovada — jonli duel o‘ynash mumkin` : `🕓 ${esc(name)} ${presTxt(p)} kirgan — 📨 Chaqiruv qulayroq`;
+function presPaint(){
+  document.querySelectorAll("[data-pres]").forEach(e => { const p = presOf(e.dataset.pres); e.className = "pbadge" + (p && p.on ? " on" : ""); e.textContent = p && p.at ? (p.on ? "🟢 " : "🕓 ") + presTxt(p) : ""; });
+  document.querySelectorAll("[data-pdot]").forEach(e => { const p = presOf(e.dataset.pdot); e.classList.toggle("on", !!(p && p.on)); });
+  document.querySelectorAll("[data-presl]").forEach(e => { const p = presOf(e.dataset.presl); if (!p || !p.at) return; e.className = "presl" + (p.on ? " on" : ""); e.innerHTML = presLineTxt(p, e.dataset.presn); });
+}
+const presList = () => { const it = PRES.j && PRES.j.items ? Object.entries(PRES.j.items) : []; if (!it.length) return `<p class="note" style="margin:6px 0">Hali ma’lumot yo‘q</p>`;
+  it.sort((a, b) => (a[1].sec ?? 1e12) - (b[1].sec ?? 1e12));
+  return it.map(([id, p]) => `<div class="rowx"><span>${esc(label(+id) || p.name)}</span>${p.at ? presBadge(id) : `<span class="muted">hali kirmagan</span>`}</div>`).join(""); };
 (async function boot(){
   try {
     const m = await api("/fapi/me");
@@ -5809,8 +5856,10 @@ function demo(path, b){
   } catch(e){
     $("#app").innerHTML = `<div class="hdr"><div><h1>Oilaviy reja</h1></div></div><div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; hideSplash(); return;
   }
+  await presPing();
   await render();
   hideSplash();
+  presStart();
   // «Kitob» bo'limi tez ochilishi uchun — og'irroq ma'lumotlar orqa fonda oldindan yuklanadi
   setTimeout(() => { if (DEMO) return; const u = S.spUser || defPerson();
     ["/fapi/library", "/fapi/bookbuy", ...(u ? [`/fapi/spirit?user=${u}`] : [])].forEach(pth => { if (!MEM.get(pth)) api(pth).catch(() => {}); }); }, 1200);
