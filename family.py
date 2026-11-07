@@ -137,6 +137,11 @@ CREATE TABLE IF NOT EXISTS book_quiz (user_id BIGINT NOT NULL, book TEXT NOT NUL
   last_at TEXT, PRIMARY KEY (user_id, book));
 CREATE TABLE IF NOT EXISTS book_session (id {pk}, user_id BIGINT NOT NULL, book_id INTEGER NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL DEFAULT 0,
   pages INTEGER NOT NULL DEFAULT 0, at TEXT);
+CREATE TABLE IF NOT EXISTS kurs_duel_match (id {pk}, course TEXT NOT NULL, a BIGINT NOT NULL, b BIGINT NOT NULL, mode TEXT NOT NULL, seed BIGINT,
+  qs TEXT NOT NULL, state TEXT NOT NULL, created TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS book_quiz_try (id {pk}, user_id BIGINT NOT NULL, book TEXT NOT NULL, score INTEGER NOT NULL, total INTEGER NOT NULL, secs INTEGER, at TEXT);
+CREATE TABLE IF NOT EXISTS book_quiz_custom (id {pk}, book_title TEXT NOT NULL, author TEXT, created_by BIGINT, questions TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
+  created_at TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS kurs_chat (id {pk}, user_id BIGINT NOT NULL, course TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, at TEXT, tokens INTEGER);
 """
 
@@ -325,6 +330,10 @@ async def load_cache():
         _tasks[r["id"]] = r
     await migrate_qazo_rak()          # seed'dan oldin: yangi bazada yangi me'yor (rakat) aylantirilmasin
     await seed_defaults()
+    try:
+        await bq_refresh()
+    except Exception:
+        log.exception("bq_refresh")
     _cfg["weekly_time"] = await kv_get("weekly_time") or "14:00"
     _hcfg["offset"] = int(await kv_get("hijri_offset") or 0)
     _pcfg["city"] = await kv_get("pray_city") or "toshkent"
@@ -551,7 +560,7 @@ class FamError(Exception):
 _rc: dict = {}
 _last_req = [0.0]
 RC_TTL = 300
-RC_SKIP = ("/fapi/motiv",)
+RC_SKIP = ("/fapi/motiv", "/fapi/kurs/duel", "/fapi/bduel")
 
 
 def api(fn):
@@ -686,7 +695,7 @@ async def f_me(request, body):
             "managers": _managers_out(), "norms_by_manager": bool(MANAGER_IDS), "today": d_iso(today()),
             "hijri": hijri_str(today()), "event": (lambda e: {"icon": e[0], "title": e[1]} if e else None)(islamic_event(today())),
             "next_event": (upcoming_events(today() + timedelta(days=1), 45) or [None])[0],
-            "nav": _rjson(await kv_get(f"nav:{uid}"), None), "nudge": NUDGE_ON, "kurs": await kurs_mini(uid)}
+            "nav": _rjson(await kv_get(f"nav:{uid}"), None), "nudge": NUDGE_ON, "kurs": await kurs_mini(uid), "coins": await coin_balance(uid, "")}
 
 
 @api
@@ -3715,7 +3724,7 @@ async def f_backup(request, body):
 
 
 # ---------------------------- Bildirishnomalar (Menejer yoqadi) ----------------------------
-NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work", "yearly", "worktime", "hikmat", "story")
+NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work", "yearly", "worktime", "hikmat", "story", "duel")
 
 
 async def notify_cfg() -> dict:
@@ -7009,6 +7018,29 @@ async def page_en(request):
     return web.FileResponse(p, headers={"Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600"})
 
 
+AUD_NAME = re.compile(r"^[a-z0-9_-]{1,40}$")
+
+
+async def page_audio(request):
+    """🔊 Kurs audiosi (oldindan tayyorlangan inglizcha ovoz): /oila/audio/<kurs>/<w01>.m4a | .json | packs.json. Range qo'llab-quvvatlanadi."""
+    course, name = request.match_info["course"], request.match_info["name"]
+    if not AUD_NAME.match(course):
+        raise web.HTTPNotFound()
+    d = KURS_DIR / course / "audio"
+    hdr = {"Cache-Control": "public, max-age=604800"}
+    if name == "packs.json":
+        packs = sorted(p.stem for p in d.glob("*.json")) if d.is_dir() else []
+        return web.json_response({"packs": packs}, headers={"Cache-Control": "public, max-age=3600"})
+    stem, _, ext = name.rpartition(".")
+    if ext not in ("m4a", "json") or not AUD_NAME.match(stem):
+        raise web.HTTPNotFound()
+    f = d / f"{stem}.{ext}"
+    if not f.is_file():
+        raise web.HTTPNotFound()
+    hdr["Content-Type"] = "audio/mp4" if ext == "m4a" else "application/json; charset=utf-8"
+    return web.FileResponse(f, headers=hdr)
+
+
 async def page_tinglash(request):
     """Telegram ichida ovoz bo'lmasa — Listening shu sahifada (oddiy brauzerda) o'qiladi. Faqat ovoz; matn ko'rsatilmaydi."""
     try:
@@ -7288,6 +7320,11 @@ async def claude_call(system: str, messages: list, max_tokens=1500) -> tuple:
     return txt, int(u.get("input_tokens") or 0) + int(u.get("output_tokens") or 0)
 
 
+# Speaking: javob telefon klaviaturasi mikrofoni (diktovka) bilan matnga aylantirilgan
+SPEAK_EXTRA = ("This is SPEAKING. The text is an automatic SPEECH-TO-TEXT TRANSCRIPT made by phone keyboard dictation while the learner spoke. "
+               "Do NOT penalize missing or wrong punctuation, capitalization, or obvious dictation mis-hearings (a wrong word that sounds like a likely intended word) — "
+               "do not list them in 'fix'. Grade Fluency & Coherence (from length, linking, development, repetition), Lexical Resource and Grammatical Range & Accuracy. "
+               "Pronunciation cannot be assessed from text: say so briefly in 'next' (in Uzbek) and treat the band as an estimate without pronunciation.")
 KURS_CHECK_SYS = """You are an experienced, strict-but-kind IELTS examiner and teacher. The learner is Uzbek, currently about B1 (IELTS 4.5–5.0), aiming for band 7.
 Assess the learner's answer with the public IELTS band descriptors. Be accurate — do not inflate scores.
 {extra}
@@ -7369,9 +7406,7 @@ async def f_kurs_answer(request, body):
             prompt = f"TASK:\n{b['task']}\n" + (f"\nCHART DATA (JSON): {json.dumps(data, ensure_ascii=False)}\n" if data else "") + f"\nLEARNER'S ANSWER:\n{text}"
         else:
             crit = '{"FC": 5.5, "LR": 5.5, "GRA": 5.5}'
-            extra = ("This is SPEAKING: the learner recorded an answer and typed what they said. Judge Fluency & Coherence approximately from the transcript, "
-                     "plus Lexical Resource and Grammatical Range & Accuracy. Pronunciation cannot be judged — leave it out. "
-                     "Ignore missing punctuation/capitals (it is a transcript).")
+            extra = SPEAK_EXTRA
             prompt = f"QUESTIONS (IELTS Speaking Part {b.get('part') or 1}):\n" + "\n".join(b.get("qs") or []) + f"\n\nTRANSCRIPT OF THE LEARNER'S ANSWER:\n{text}"
         txt, tok = await claude_call(KURS_CHECK_SYS.format(extra=extra, crit=crit), [{"role": "user", "content": prompt}], 2000)
         fb = _jparse(txt)
@@ -7964,9 +7999,7 @@ async def kurs_check_ai(kind: str, task: str, data, text: str, words: int, part=
         prompt = f"TASK:\n{task}\n" + (f"\nCHART DATA (JSON): {json.dumps(data, ensure_ascii=False)}\n" if data else "") + f"\nLEARNER'S ANSWER:\n{text}"
     else:
         crit = '{"FC": 5.5, "LR": 5.5, "GRA": 5.5}'
-        extra = ("This is SPEAKING: the learner recorded an answer and typed what they said. Judge Fluency & Coherence approximately from the transcript, "
-                 "plus Lexical Resource and Grammatical Range & Accuracy. Pronunciation cannot be judged — leave it out. "
-                 "Ignore missing punctuation/capitals (it is a transcript).")
+        extra = SPEAK_EXTRA
         prompt = f"QUESTIONS (IELTS Speaking{f' Part {part}' if part else ''}):\n{task}\n\nTRANSCRIPT OF THE LEARNER'S ANSWER:\n{text}"
     txt, tok = await claude_call(KURS_CHECK_SYS.format(extra=extra, crit=crit), [{"role": "user", "content": prompt}], 2200)
     fb = _jparse(txt)
@@ -8354,13 +8387,103 @@ BQ_CAP = 80            # kuniga kitob testlaridan ko'pi bilan tanga
 _bq: list = []
 
 
+_bqc: list = []          # oila o'zi qo'shgan (e'lon qilingan) testlar — tayyor testlardan keyin
+
+
 def bq_load() -> list:
     if not _bq and BQ_FILE.exists():
         try:
             _bq.extend(json.loads(BQ_FILE.read_text(encoding="utf-8")))
         except Exception as e:
             log.warning("quiz_seed.json o'qilmadi: %s", e)
-    return _bq
+    return _bq + _bqc
+
+
+async def bq_refresh():
+    _bqc.clear()
+    for r in await db.fetch("SELECT * FROM book_quiz_custom WHERE status='published' ORDER BY id"):
+        try:
+            qs = json.loads(r["questions"])
+        except ValueError:
+            continue
+        _bqc.append({"book_title": r["book_title"], "book_author": r["author"] or "", "title": f"«{r['book_title']}» bo‘yicha test", "age_from": None,
+                     "questions": qs, "cid": r["id"], "by": r["created_by"]})
+
+
+def bq_rkey(qz: dict) -> str:
+    """Natija kaliti: tayyor test — kitob nomi; o'zimiz qo'shgan — nomi + #id (tayyor test bilan aralashmasin)."""
+    return f"{qz['book_title']} · #{qz['cid']}" if qz.get("cid") else qz["book_title"]
+
+
+BQ_ERR_UZ = {"prompt length 3-500": "savol matnini yozing", "2-6 non-empty options": "2–6 ta variantni to‘ldiring", "correct must be list of option indexes": "to‘g‘ri variantni belgilang",
+             "single needs exactly 1 correct": "bitta to‘g‘ri javobni belgilang", "multi needs >=2 correct": "kamida 2 ta to‘g‘ri javobni belgilang", "option >200 chars": "variant 200 belgidan oshmasin",
+             "tf correct must be true/false": "To‘g‘ri yoki Noto‘g‘rini tanlang", "answers list required": "to‘g‘ri javobni yozing", "text/blank answers must be 1-4 words": "javob 1–4 so‘z bo‘lsin",
+             "blank prompt must contain ___": "savolda bo‘sh joy (___) bo‘lsin", "number answer must be numeric": "javob son bo‘lsin", "order 3-6 items in CORRECT order": "3–6 band yozing",
+             "match 3-6 [left,right] pairs": "3–6 juftlik yozing (chap — o‘ng)", "not an object": "savol noto‘g‘ri"}
+
+
+def bq_err_uz(e: str) -> str:
+    m = re.match(r"q(\d+): (.+)", e)
+    if m:
+        k = m.group(2)
+        return f"{m.group(1)}-savol: " + next((v for kk, v in BQ_ERR_UZ.items() if k.startswith(kk)), k)
+    return "Savollar soni 1–60 bo‘lsin" if "1–60" in e else e
+
+
+BQ_KINDS = {"single", "multi", "tf", "text", "blank", "number", "order", "match"}
+
+
+def bq_check_quiz(Q: list, strict: bool) -> list:
+    """validate.py bilan bir xil qoidalar. strict — SI tuzgan test (aniq 20 ta, kamida 5 tur)."""
+    errs = []
+    if strict and len(Q) != 20:
+        errs.append(f"need exactly 20 questions, got {len(Q)}")
+    if not strict and not 1 <= len(Q) <= 60:
+        errs.append("Savollar soni 1–60 bo‘lsin")
+    if strict and len({q.get("kind") for q in Q if isinstance(q, dict)}) < 5:
+        errs.append("use at least 5 different kinds")
+    for i, q in enumerate(Q, 1):
+        if not isinstance(q, dict):
+            errs.append(f"q{i}: not an object"); continue
+        k, pr = q.get("kind"), str(q.get("prompt") or "")
+        if k not in BQ_KINDS:
+            errs.append(f"q{i}: bad kind {k}"); continue
+        if len(pr.strip()) < 3 or len(pr) > 500:
+            errs.append(f"q{i}: prompt length 3-500")
+        if k in ("single", "multi"):
+            o, c = q.get("options") or [], q.get("correct") or []
+            if not 2 <= len(o) <= 6 or any(not str(x).strip() for x in o):
+                errs.append(f"q{i}: 2-6 non-empty options")
+            if not isinstance(c, list) or not c or any(not isinstance(x, int) or not 0 <= x < len(o) for x in c):
+                errs.append(f"q{i}: correct must be list of option indexes")
+            elif k == "single" and len(c) != 1:
+                errs.append(f"q{i}: single needs exactly 1 correct")
+            elif k == "multi" and len(c) < 2:
+                errs.append(f"q{i}: multi needs >=2 correct")
+            if any(len(str(x)) > 200 for x in o):
+                errs.append(f"q{i}: option >200 chars")
+        elif k == "tf":
+            if not isinstance(q.get("correct"), bool):
+                errs.append(f"q{i}: tf correct must be true/false")
+        elif k in ("text", "blank"):
+            a = q.get("answers") or []
+            if not isinstance(a, list) or not a or any(not str(x).strip() for x in a):
+                errs.append(f"q{i}: answers list required")
+            elif any(len(str(x).split()) > 4 for x in a):
+                errs.append(f"q{i}: text/blank answers must be 1-4 words")
+            if k == "blank" and "___" not in pr:
+                errs.append(f"q{i}: blank prompt must contain ___")
+        elif k == "number":
+            if not isinstance(q.get("answer"), (int, float)) or isinstance(q.get("answer"), bool):
+                errs.append(f"q{i}: number answer must be numeric")
+        elif k == "order":
+            if not 3 <= len(q.get("items") or []) <= 6:
+                errs.append(f"q{i}: order 3-6 items in CORRECT order")
+        elif k == "match":
+            pp = q.get("pairs") or []
+            if not 3 <= len(pp) <= 6 or any(not isinstance(x, list) or len(x) != 2 for x in pp):
+                errs.append(f"q{i}: match 3-6 [left,right] pairs")
+    return errs
 
 
 def bq_key(t) -> str:
@@ -8455,31 +8578,59 @@ async def coin_any_key(uid) -> str:
     return r["course"] if r else ""
 
 
+async def bq_tries(person, rk) -> list:
+    rows = await db.fetch("SELECT score, total, secs, at FROM book_quiz_try WHERE user_id=? AND book=? ORDER BY id", person, rk)
+    return [{"pct": round(100 * r["score"] / (r["total"] or 1)), "score": r["score"], "total": r["total"], "secs": r["secs"], "at": r["at"]} for r in rows]
+
+
+def bq_who(uid, v) -> int:
+    """Kimning natijasi: o'zi, turmush o'rtog'i yoki (Menejer) er-xotindan biri."""
+    if v in (None, "", "me"):
+        return uid
+    p = _person(uid, v)
+    if p != uid and p != spouse_of(uid) and uid not in MANAGER_IDS:
+        raise FamError("Bu natijani ko‘ra olmaysiz.", 403)
+    return p
+
+
 @api
 async def f_bquiz(request, body):
     uid = request["uid"]
     Q = bq_load()
     if request.method == "GET":
+        person = bq_who(uid, request.query.get("user"))
         if request.query.get("b") is not None:
             qz = bq_get(request.query["b"])
-            seed = int(time.time()) // 3600
+            tr = await bq_tries(person, bq_rkey(qz))
+            if request.query.get("hist"):
+                return {"b": int(request.query["b"]), "title": qz["book_title"], "user": person, "name": member_name(person), "tries": tr}
+            mine = await db.fetchrow("SELECT COUNT(*) AS n FROM book_quiz_try WHERE user_id=? AND book=?", uid, bq_rkey(qz))
+            seed = uid * 1009 + int((mine or {}).get("n") or 0) * 7919 + int(request.query["b"]) * 31 + int(time.time()) // 60   # har urinishda boshqa tartib
             return {"b": int(request.query["b"]), "title": qz["book_title"], "author": qz.get("book_author"), "n": len(qz["questions"]),
-                    "questions": bq_public(qz, seed + uid)}
+                    "cid": qz.get("cid"), "questions": bq_public(qz, seed)}
         mine = {}
-        for r in await db.fetch("SELECT title, status FROM books WHERE user_id=?", uid):
+        for r in await db.fetch("SELECT title, status FROM books WHERE user_id=?", person):
             mine[bq_key(r["title"])] = r["status"]
-        res = {r["book"]: r for r in await db.fetch("SELECT book, best, total, tries, last_at FROM book_quiz WHERE user_id=?", uid)}
+        res = {r["book"]: r for r in await db.fetch("SELECT book, best, total, tries, last_at FROM book_quiz WHERE user_id=?", person)}
+        trs = {}
+        for r in await db.fetch("SELECT book, score, total FROM book_quiz_try WHERE user_id=? ORDER BY id", person):
+            trs.setdefault(r["book"], []).append(round(100 * r["score"] / (r["total"] or 1)))
         items = []
         for i, qz in enumerate(Q):
             k = bq_key(qz["book_title"])
             st = next((v for kk, v in mine.items() if kk == k or (len(k) > 5 and (k in kk or kk in k))), None)
-            r = res.get(qz["book_title"])
+            r = res.get(bq_rkey(qz))
             items.append({"b": i, "title": qz["book_title"], "author": qz.get("book_author") or "", "n": len(qz["questions"]), "status": st,
-                          "best": r["best"] if r else None, "tries": r["tries"] if r else 0})
+                          "best": r["best"] if r else None, "tries": r["tries"] if r else 0, "hist": trs.get(bq_rkey(qz), []), "cid": qz.get("cid")})
         items.sort(key=lambda x: (0 if x["status"] == "done" else 1 if x["status"] else 2, x["title"]))
         done = [x for x in items if x["best"] is not None]
+        drafts = [{"id": r["id"], "title": r["book_title"], "n": len(_rjson(r["questions"], [])), "by": member_name(r["created_by"]) if r["created_by"] else ""}
+                  for r in await db.fetch("SELECT id, book_title, questions, created_by FROM book_quiz_custom WHERE status='draft' ORDER BY id DESC LIMIT 20")]
+        sp = spouse_of(uid)
+        people = [x for x in ([uid, sp] if uid in FAMILY_IDS else list(FAMILY_IDS)) if x]
         return {"items": items, "done": len(done), "coins": await coin_balance(uid, ""), "perfect": sum(1 for x in done if x["best"] == x["n"]),
-                "avg": round(100 * sum(x["best"] / x["n"] for x in done) / len(done)) if done else None,
+                "avg": round(100 * sum(x["best"] / x["n"] for x in done) / len(done)) if done else None, "user": person, "me": person == uid,
+                "people": [{"id": x, "name": member_name(x)} for x in people], "drafts": drafts, "ai": bool(ANTHROPIC_KEY), "gen_left": await bq_gen_left(),
                 "rules": "Birinchi urinish: har to‘g‘ri javob — 1 🪙, 18+ to‘g‘ri — +5, hammasi to‘g‘ri — +10. Qayta yechib natijani yaxshilasangiz — har yangi to‘g‘ri javob uchun 1 🪙 (kuniga 80 gacha)."}
     qz = bq_get(body.get("b"))
     ans = body.get("answers") or []
@@ -8487,12 +8638,14 @@ async def f_bquiz(request, body):
         ans = []
     oks = [bq_check(q, ans[i] if i < len(ans) else None) for i, q in enumerate(qz["questions"])]
     sc, n = sum(oks), len(oks)
-    title = qz["book_title"]
-    old = await db.fetchrow("SELECT best, tries FROM book_quiz WHERE user_id=? AND book=?", uid, title)
+    title, rk = qz["book_title"], bq_rkey(qz)
+    old = await db.fetchrow("SELECT best, tries FROM book_quiz WHERE user_id=? AND book=?", uid, rk)
     at = now().isoformat(timespec="seconds")
     await db.execute("INSERT INTO book_quiz(user_id, book, best, total, tries, last_at) VALUES(?, ?, ?, ?, 1, ?) "
                      "ON CONFLICT(user_id, book) DO UPDATE SET best=CASE WHEN excluded.best > book_quiz.best THEN excluded.best ELSE book_quiz.best END, "
-                     "total=excluded.total, tries=book_quiz.tries+1, last_at=excluded.last_at", uid, title, sc, n, at)
+                     "total=excluded.total, tries=book_quiz.tries+1, last_at=excluded.last_at", uid, rk, sc, n, at)
+    secs = _pint(body.get("secs"), "Vaqt", 0, 86400, 0) if body.get("secs") not in (None, "") else None
+    await db.execute("INSERT INTO book_quiz_try(user_id, book, score, total, secs, at) VALUES(?, ?, ?, ?, ?, ?)", uid, rk, sc, n, secs, at)
     key = await coin_any_key(uid)
     got = []
     room = BQ_CAP - await coins_today(uid, key, ("bquiz",))
@@ -8513,8 +8666,131 @@ async def f_bquiz(request, body):
             room -= await coin(uid, key, "bquiz", None, amt, note, got)
     if awards and room <= 0 and not got:
         got.append({"amount": 0, "note": f"Bugungi kitob testi tangalari limiti ({BQ_CAP}) to‘ldi"})
-    return {"ok": True, "score": sc, "total": n, "best": max(sc, old["best"] if old else 0), "first": not old,
+    return {"ok": True, "score": sc, "total": n, "best": max(sc, old["best"] if old else 0), "first": not old, "tries": await bq_tries(uid, rk),
             "res": [{"ok": o, "answer": bq_answer(q)} for o, q in zip(oks, qz["questions"])], "coins": await coins_out(uid, key, got)}
+
+
+# ---------------------------- 🧠 Test qo'shish: SI tuzadi (qoralama) yoki qo'lda ----------------------------
+BQ_GEN_DAY = 10          # oilaga kuniga ko'pi bilan SI test
+
+
+async def bq_gen_left() -> int:
+    return max(0, BQ_GEN_DAY - int(await kv_get(f"bqgen:{d_iso(today())}") or 0))
+
+
+BQ_GEN_SYS = """You write book quizzes for an Uzbek family reading app. Output ONLY a JSON object, no prose, no code fences:
+{"book_title": "...", "book_author": "...", "questions": [ ... exactly 20 ... ]}
+Use ONLY facts stated in the provided text (konspekt or excerpt). Never invent facts. If unsure about a fact, ask about another one.
+Exactly 20 questions with this mix: single 8, multi 3, tf 3 (at least 1 false statement), blank 2, text 1, number 1 (only if the text gives an exact number; otherwise one more single), order 1, match 1.
+Formats:
+{"kind":"single","prompt":"…?","options":["A","B","C","D"],"correct":[1]}
+{"kind":"multi","prompt":"…","options":["…","…","…","…"],"correct":[0,2]}   (2–3 correct of 4–5)
+{"kind":"tf","prompt":"Statement.","correct":true}
+{"kind":"blank","prompt":"… ___ …","answers":["1–3 words","alternative spelling"]}
+{"kind":"text","prompt":"…?","answers":["1–3 words"]}
+{"kind":"number","prompt":"…?","answer":2}
+{"kind":"order","prompt":"Voqealarni to‘g‘ri tartibda joylang","items":["first","second","third","fourth"]}   (items in the CORRECT order)
+{"kind":"match","prompt":"Juftlang","pairs":[["left","right"],["…","…"],["…","…"]]}   (3–5 pairs)
+correct = option indexes from 0. Option ≤ 200 chars, pair part ≤ 120, prompt ≤ 500.
+Language: Uzbek Latin with correct spelling — use ‘ (U+2018) for o‘ g‘ and ’ (U+2019) for the tutuq belgisi (ma’no). Short clear questions; plausible but clearly wrong distractors;
+cover the beginning, middle and end of the text and include some meaning/lesson questions whose answer is still unambiguous."""
+
+
+def bq_json(txt: str):
+    t = txt.strip()
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
+    i, j = t.find("{"), t.rfind("}")
+    if i < 0 or j < i:
+        raise ValueError("JSON topilmadi")
+    return json.loads(t[i:j + 1])
+
+
+@api
+async def f_bquiz_gen(request, body):
+    """SI kitob matnidan 20 savollik test tuzadi → qoralama (ko'rib chiqib e'lon qilinadi)."""
+    uid = request["uid"]
+    title = str(body.get("title") or "").strip()[:160]
+    author = str(body.get("author") or "").strip()[:120]
+    text = str(body.get("text") or "").strip()
+    if not title:
+        raise FamError("Kitob nomini yozing.")
+    if len(text) < 600:
+        raise FamError("Matn juda qisqa — kamida 1 sahifa (600+ belgi) konspekt yoki parcha qo‘ying.")
+    text = text[:60000]
+    if not ANTHROPIC_KEY:
+        raise FamError("SI ulanmagan: Render → Environment’ga ANTHROPIC_API_KEY qo‘shilmagan.", 503)
+    if await bq_gen_left() <= 0:
+        raise FamError(f"Bugungi SI test limiti ({BQ_GEN_DAY} ta) tugadi — ertaga yana urinib ko‘ring.")
+    kk = f"bqgen:{d_iso(today())}"
+    await kv_set(kk, str(int(await kv_get(kk) or 0) + 1))
+    msgs = [{"role": "user", "content": f"BOOK: {title}" + (f" — {author}" if author else "") + f"\n\nTEXT:\n{text}"}]
+    out, errs = None, ["no output"]
+    for attempt in range(2):
+        txt, _ = await claude_call(BQ_GEN_SYS, msgs, 8000)
+        try:
+            d = bq_json(txt)
+            qs = d.get("questions") if isinstance(d, dict) else None
+            errs = bq_check_quiz(qs or [], True) if isinstance(qs, list) else ["questions list missing"]
+        except (ValueError, TypeError) as e:
+            d, qs, errs = None, None, [f"invalid JSON: {e}"]
+        if not errs:
+            out = qs
+            break
+        msgs += [{"role": "assistant", "content": txt[:12000]},
+                 {"role": "user", "content": "Fix these problems and output the full corrected JSON object only:\n- " + "\n- ".join(errs[:30])}]
+    if out is None:
+        if qs and isinstance(qs, list) and not bq_check_quiz(qs, False):
+            out = qs                                  # 20 ta bo'lmasa ham — ishlaydigan savollar qoralamaga
+        else:
+            raise FamError("SI testni to‘g‘ri tuza olmadi — matnni qisqartirib yoki boshqa parcha bilan qayta urinib ko‘ring.", 502)
+    at = now().isoformat(timespec="seconds")
+    cid = await db.insert("INSERT INTO book_quiz_custom(book_title, author, created_by, questions, status, created_at, updated_at) VALUES(?, ?, ?, ?, 'draft', ?, ?) RETURNING id",
+                          title, author, uid, json.dumps(out, ensure_ascii=False), at, at)
+    return {"ok": True, "id": cid, "title": title, "author": author, "questions": out, "status": "draft", "warn": errs if errs else [], "gen_left": await bq_gen_left()}
+
+
+@api
+async def f_bquiz_custom(request, body):
+    """Qo'lda test: ko'rish/tahrirlash/e'lon qilish/o'chirish; tayyor testdan nusxa olish."""
+    uid = request["uid"]
+    if request.method == "GET":
+        r = await db.fetchrow("SELECT * FROM book_quiz_custom WHERE id=?", int(request.query.get("id") or 0))
+        if not r:
+            raise FamError("Test topilmadi.", 404)
+        return {"id": r["id"], "title": r["book_title"], "author": r["author"] or "", "status": r["status"], "questions": _rjson(r["questions"], []),
+                "by": member_name(r["created_by"]) if r["created_by"] else ""}
+    at = now().isoformat(timespec="seconds")
+    if body.get("copy_b") is not None:
+        qz = bq_get(body["copy_b"])
+        cid = await db.insert("INSERT INTO book_quiz_custom(book_title, author, created_by, questions, status, created_at, updated_at) VALUES(?, ?, ?, ?, 'draft', ?, ?) RETURNING id",
+                              qz["book_title"], qz.get("book_author") or "", uid, json.dumps(qz["questions"], ensure_ascii=False), at, at)
+        return {"ok": True, "id": cid}
+    cid = int(body.get("id") or 0)
+    if cid and not await db.fetchrow("SELECT id FROM book_quiz_custom WHERE id=?", cid):
+        raise FamError("Test topilmadi.", 404)
+    if body.get("delete"):
+        await db.execute("DELETE FROM book_quiz_custom WHERE id=?", cid)
+        await bq_refresh()
+        return {"ok": True}
+    title = str(body.get("title") or "").strip()[:160]
+    if not title:
+        raise FamError("Kitob nomini yozing.")
+    qs = body.get("questions")
+    if not isinstance(qs, list):
+        raise FamError("Savollar topilmadi.")
+    errs = bq_check_quiz(qs, False)
+    if errs:
+        raise FamError("Tuzating: " + "; ".join(bq_err_uz(e) for e in errs[:4]))
+    st = "published" if body.get("publish") else "draft"
+    if cid:
+        await db.execute("UPDATE book_quiz_custom SET book_title=?, author=?, questions=?, status=?, updated_at=? WHERE id=?",
+                         title, str(body.get("author") or "")[:120], json.dumps(qs, ensure_ascii=False), st, at, cid)
+    else:
+        cid = await db.insert("INSERT INTO book_quiz_custom(book_title, author, created_by, questions, status, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                              title, str(body.get("author") or "")[:120], uid, json.dumps(qs, ensure_ascii=False), st, at, at)
+    await bq_refresh()
+    idx = next((i for i, q in enumerate(bq_load()) if q.get("cid") == cid), None)
+    return {"ok": True, "id": cid, "status": st, "b": idx}
 
 
 # ---------------------------- 📚 Kitobxonlik: bosh panel, kitob sahifasi, bugungi mutolaa ----------------------------
@@ -8613,7 +8889,7 @@ async def f_bookpage(request, body):
     qi = bq_index(b["title"])
     quiz = None
     if qi is not None:
-        r = await db.fetchrow("SELECT best, total, tries FROM book_quiz WHERE user_id=? AND book=?", b["user_id"], bq_load()[qi]["book_title"])
+        r = await db.fetchrow("SELECT best, total, tries FROM book_quiz WHERE user_id=? AND book=?", b["user_id"], bq_rkey(bq_load()[qi]))
         quiz = {"b": qi, "n": len(bq_load()[qi]["questions"]), "best": r["best"] if r else None, "tries": r["tries"] if r else 0}
     x.update({"days": days, "read_days": read_days, "per_day": round(sum(daily.values()) / read_days, 1) if read_days else None,
               "quotes": int((qn or {}).get("n") or 0), "minutes": int((mins or {}).get("s") or 0), "sessions": int((mins or {}).get("n") or 0),
@@ -8673,6 +8949,7 @@ def add_routes(app: web.Application, bot):
     app.router.add_get("/oila-sw.js", sw_js)
     app.router.add_get("/oila/tinglash", page_tinglash)
     app.router.add_get("/oila/en.json", page_en)
+    app.router.add_get("/oila/audio/{course}/{name}", page_audio)
     app.router.add_post("/fapi/kurs/ask_stream", f_kurs_ask_stream)
     for path, fn in (("me", f_me), ("exptpl", f_exptpl), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library), ("bookbuy", f_bookbuy),
@@ -8681,7 +8958,7 @@ def add_routes(app: web.Application, bot):
                      ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
                      ("kurs", f_kurs), ("kurs/day", f_kurs_day), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask), ("kurs/report", f_kurs_report),
                      ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/custom", f_bquiz_custom)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
@@ -8692,8 +8969,458 @@ def add_routes(app: web.Application, bot):
                      ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("recipe", f_recipe_save), ("hikmat", f_hikmat), ("report", f_report), ("contact", f_contact_save),
                      ("kurs", f_kurs_save), ("kurs/answer", f_kurs_answer), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask),
                      ("kurs/mist", f_kurs_mist), ("kurs/log", f_kurs_log), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/gen", f_bquiz_gen), ("bquiz/custom", f_bquiz_custom)):
         app.router.add_post(f"/fapi/{path}", fn)
+
+
+# ---------------------------- ⚔️ So'z dueli: jonli (ball / kim birinchi) va chaqiruv (navbatma-navbat) ----------------------------
+DUEL_N, DUEL_QT, DUEL_GAP, DUEL_START, DUEL_INV, DUEL_ASYNC_T = 10, 10.0, 2.5, 4.0, 600, 60.0
+DUEL_MODES = {"ball": "Jonli duel", "first": "Kim birinchi", "async": "Chaqiruv"}
+_duel_locks: dict = {}
+
+
+def duel_clock() -> float:
+    """Jonli duel soati (testda almashtiriladi)."""
+    return time.time()
+
+
+async def duel_pool(c, key, a, b) -> list:
+    """Ikkalasi ham yetib kelgan kunlarning lug'ati (kamida 1-kun)."""
+    mx = 1
+    try:
+        ca = kurs_summary(c, await kurs_prog(a, key), await kurs_enr(a, key))["cur"]
+        cb = kurs_summary(c, await kurs_prog(b, key), await kurs_enr(b, key))["cur"]
+        mx = max(1, min(ca, cb))
+    except Exception:
+        log.exception("duel pool")
+    seen, out = set(), []
+    for n in sorted(c["days"]):
+        if n > mx and len(out) >= 12:
+            break
+        for bl in c["days"][n].get("blocks", []):
+            ws = bl.get("words")
+            if not isinstance(ws, list):
+                continue
+            for w in ws:
+                if isinstance(w, dict) and w.get("w") and w.get("uz") and w["w"].lower() not in seen:
+                    seen.add(w["w"].lower())
+                    out.append({"w": w["w"], "uz": w["uz"], "pos": w.get("pos") or ""})
+    return out
+
+
+def duel_make_qs(pool: list, seed: int) -> list:
+    import random
+    rnd = random.Random(seed)
+    words = rnd.sample(pool, min(DUEL_N, len(pool)))
+    qs = []
+    for w in words:
+        others = [x["uz"] for x in pool if x["uz"] != w["uz"]]
+        opts = rnd.sample(sorted(set(others)), min(3, len(set(others)))) + [w["uz"]]
+        rnd.shuffle(opts)
+        qs.append({"w": w["w"], "pos": w["pos"], "opts": opts, "a": opts.index(w["uz"])})
+    return qs
+
+
+def _dj(m) -> dict:
+    try:
+        return json.loads(m["data"] or "{}")
+    except ValueError:
+        return {}
+
+
+def duel_tick(m: dict, d: dict, t: float) -> bool:
+    """Vaqt o'tishi bilan holatni oldinga suradi (savol tugadi → keyingisi). O'zgarsa True."""
+    ch = False
+    if m["state"] == "invite" and t - d.get("created_t", t) > DUEL_INV:
+        m["state"] = "expired"
+        return True
+    if m["state"] == "async":
+        for u, s0 in list(d.get("st", {}).items()):
+            if u not in d.get("fin", {}) and t - s0 > DUEL_ASYNC_T + 3:
+                duel_async_fin(d, u, s0 + DUEL_ASYNC_T)
+                ch = True
+        if len(d.get("fin", {})) == 2:
+            m["state"] = "done"
+            ch = True
+        return ch
+    if m["state"] != "live":
+        return False
+    qs = json.loads(m["qs"])
+    A, B = str(m["a"]), str(m["b"])
+    while m["state"] == "live":
+        qi = d["qi"]
+        q0 = d["qs_t"][qi]
+        if t < q0:
+            break
+        aa, ab = d["ans"][A][qi], d["ans"][B][qi]
+        if m["mode"] == "first":
+            res = d["win"][qi] is not None or (aa is not None and ab is not None)
+            r_at = max([x["at"] for x in (aa, ab) if x] or [q0]) if res else None
+            if d["win"][qi] is not None:
+                r_at = next(x["at"] for x in (aa, ab) if x and x["ok"])
+        else:
+            res = aa is not None and ab is not None
+            r_at = max(aa["at"], ab["at"]) if res else None
+        if not res and t >= q0 + DUEL_QT:
+            res, r_at = True, q0 + DUEL_QT
+        if not res:
+            break
+        d["qi"] = qi + 1
+        ch = True
+        if d["qi"] >= len(qs):
+            m["state"] = "done"
+            d["end_t"] = r_at
+        else:
+            d["qs_t"].append(r_at + DUEL_GAP)
+    return ch
+
+
+def duel_async_fin(d, u, last_t):
+    a = [x for x in d["ans"].get(u, []) if x]
+    d.setdefault("fin", {})[u] = {"ok": sum(1 for x in a if x["ok"]), "ms": int(max(0, min(DUEL_ASYNC_T, last_t - d["st"][u])) * 1000)}
+
+
+def duel_scores(m, d) -> dict:
+    A, B = str(m["a"]), str(m["b"])
+    if m["mode"] == "async":
+        f = d.get("fin", {})
+        return {A: f.get(A, {}).get("ok", 0), B: f.get(B, {}).get("ok", 0)}
+    if m["mode"] == "first":
+        return {u: sum(1 for w in d["win"] if w == int(u)) for u in (A, B)}
+    return {u: sum((100 + round(50 * max(0.0, (DUEL_QT - x["t"]) / DUEL_QT))) for x in d["ans"][u] if x and x["ok"]) for u in (A, B)}
+
+
+def duel_winner(m, d):
+    """uid, 0 (durang) yoki None (hali)."""
+    if m["state"] != "done":
+        return None
+    A, B = str(m["a"]), str(m["b"])
+    sc = duel_scores(m, d)
+    if m["mode"] == "async":
+        f = d.get("fin", {})
+        ka, kb = (f.get(A, {}).get("ok", 0), -f.get(A, {}).get("ms", 0)), (f.get(B, {}).get("ok", 0), -f.get(B, {}).get("ms", 0))
+    else:
+        ka, kb = sc[A], sc[B]
+    return m["a"] if ka > kb else m["b"] if kb > ka else 0
+
+
+async def duel_finish(m, d):
+    """Tugagan duel: natija va tangalar (bir marta)."""
+    if d.get("paid"):
+        return
+    d["paid"] = True
+    w = duel_winner(m, d)
+    d["winner"] = w
+    key = m["course"]
+    for u in (m["a"], m["b"]):
+        got = []
+        ok_ = sum(1 for x in d["ans"].get(str(u), []) if x and x["ok"])
+        room = GAME_CAP - await coins_today(u, key, ("game",))
+        if ok_ and room > 0:
+            await coin(u, key, "game", f"duelq:{m['id']}:{u}", min(ok_, room), f"⚔️ Duel: {ok_} ta to‘g‘ri", got)
+        if w == u:
+            await coin(u, key, "duelwin", f"duelw:{m['id']}:{u}", 15, "🏆 Duelda g‘alaba", got)
+        elif w == 0:
+            await coin(u, key, "duelwin", f"duelw:{m['id']}:{u}", 5, "🤝 Duel — durang", got)
+        await klog(u, key, "duel", len([x for x in d["ans"].get(str(u), []) if x]), ok_)
+        d.setdefault("coins", {})[str(u)] = sum(x["amount"] for x in got)
+
+
+async def duel_save(m, d):
+    await db.execute("UPDATE kurs_duel_match SET state=?, data=? WHERE id=?", m["state"], json.dumps(d), m["id"])
+
+
+async def duel_load(mid) -> tuple:
+    m = await db.fetchrow("SELECT * FROM kurs_duel_match WHERE id=?", int(mid or 0))
+    if not m:
+        raise FamError("Duel topilmadi.", 404)
+    m = dict(m)
+    d = _dj(m)
+    if duel_tick(m, d, duel_clock()):
+        if m["state"] == "done":
+            await duel_finish(m, d)
+        await duel_save(m, d)
+    return m, d
+
+
+def duel_pub(m, d, uid, t) -> dict:
+    """Mijozga: to'g'ri javob faqat savol yopilgach (yoki o'zi javob bergach — chaqiruvda) ko'rinadi."""
+    qs = json.loads(m["qs"])
+    me, op = str(uid), str(m["b"] if uid == m["a"] else m["a"])
+    opid = int(op)
+    x = {"id": m["id"], "mode": m["mode"], "mode_t": DUEL_MODES[m["mode"]], "state": m["state"], "now": t, "n": len(qs),
+         "from": m["a"], "from_name": member_name(m["a"]), "op": opid, "op_name": member_name(opid), "mine": uid == m["a"],
+         "expires": d.get("created_t", t) + DUEL_INV if m["state"] == "invite" else None, "book": duel_book(m)}
+    if x["book"]:
+        x["bi"] = next((i for i, q in enumerate(bq_load()) if q["book_title"] == x["book"] and not q.get("cid")), None)
+    sc = duel_scores(m, d) if m["state"] in ("live", "done") or m["mode"] == "async" else {me: 0, op: 0}
+    x["score"], x["op_score"] = sc.get(me, 0), sc.get(op, 0)
+    if m["mode"] == "async":
+        st, fin = d.get("st", {}), d.get("fin", {})
+        x["my_fin"], x["op_fin"] = fin.get(me), fin.get(op)
+        x["started"] = st.get(me)
+        mine = d.get("ans", {}).get(me, [])
+        x["qs"] = [{"w": q["w"], "pos": q["pos"], "opts": q["opts"]} for q in qs] if me in st else None
+        x["my"] = [{"c": a["c"], "ok": a["ok"], "a": qs[i]["a"]} if a else None for i, a in enumerate(mine)]
+        x["deadline"] = st[me] + DUEL_ASYNC_T if me in st else None
+    if m["state"] == "live":
+        qi = d["qi"]
+        q0 = d["qs_t"][qi]
+        x.update({"qi": qi, "q_start": q0, "q_end": q0 + DUEL_QT})
+        if t >= q0:
+            q = qs[qi]
+            x["q"] = {"w": q["w"], "pos": q["pos"], "opts": q["opts"]}
+        my = d["ans"][me][qi]
+        x["my_ans"] = {"c": my["c"], "ok": my["ok"]} if my else None
+        oa = d["ans"][op][qi]
+        x["op_answered"] = bool(oa)
+        x["op_locked"] = bool(oa and not oa["ok"]) if m["mode"] == "first" else None
+        if m["mode"] == "first" and my and my["ok"] is False:
+            pass
+        if qi > 0:
+            pq = qs[qi - 1]
+            pm, po = d["ans"][me][qi - 1], d["ans"][op][qi - 1]
+            x["prev"] = {"qi": qi - 1, "w": pq["w"], "right": pq["opts"][pq["a"]], "my": pm and {"c": pm["c"], "ok": pm["ok"], "t": pm["t"]},
+                         "op": po and {"ok": po["ok"], "t": po["t"]}, "win": d["win"][qi - 1] if m["mode"] == "first" else None}
+    if m["mode"] != "async" and m["state"] in ("live", "done"):
+        x["op_ok"] = sum(1 for a in d["ans"][op] if a and a["ok"])
+        x["my_ok"] = sum(1 for a in d["ans"][me] if a and a["ok"])
+        x["op_at"] = sum(1 for a in d["ans"][op] if a)
+    if m["state"] == "done":
+        x["winner"] = d.get("winner", duel_winner(m, d))
+        x["coin_n"] = d.get("coins", {}).get(me, 0)
+        rows = []
+        for i, q in enumerate(qs):
+            a1 = d["ans"].get(me, [None] * len(qs))[i] if d["ans"].get(me) else None
+            a2 = d["ans"].get(op, [None] * len(qs))[i] if d["ans"].get(op) else None
+            rows.append({"w": q["w"], "right": q["opts"][q["a"]], "my": a1 and {"ok": a1["ok"], "t": a1["t"], "v": q["opts"][a1["c"]]},
+                         "op": a2 and {"ok": a2["ok"], "t": a2["t"], "v": q["opts"][a2["c"]]}, "win": d["win"][i] if m["mode"] == "first" and d.get("win") else None})
+        x["rows"] = rows
+    return x
+
+
+def duel_bot_text(name, mode, extra="", title="") -> str:
+    if title:
+        return f"⚔️ <b>{esc(name)}</b> sizni «{esc(title)}» kitobi bo‘yicha duelga chaqirdi! ({DUEL_MODES[mode]}){extra}"
+    return f"⚔️ <b>{esc(name)}</b> sizni so‘z dueliga chaqirdi! ({DUEL_MODES[mode]}){extra}"
+
+
+async def duel_week(uid, key) -> dict:
+    a, b = week_bounds(today())
+    rows = await db.fetch("SELECT * FROM kurs_duel_match WHERE course LIKE ? AND state='done' AND (a=? OR b=?) AND created>=? AND created<=?",
+                          key, uid, uid, d_iso(a), d_iso(b) + "T99")
+    w = l_ = dr = 0
+    for r in rows:
+        win = _dj(r).get("winner")
+        if win == uid:
+            w += 1
+        elif win == 0:
+            dr += 1
+        elif win:
+            l_ += 1
+    return {"w": w, "l": l_, "d": dr}
+
+
+def _like(v, pat) -> bool:
+    return v.startswith(pat[:-1]) if pat.endswith("%") else v == pat
+
+
+def duel_book(m) -> str:
+    c = m["course"] if not isinstance(m, str) else m
+    return c[3:] if c.startswith("bk:") else None
+
+
+@api
+async def f_kurs_duel(request, body):
+    uid = request["uid"]
+    key = request.query.get("c") or str(body.get("c") or "")
+    c = kurs_get(key)
+    if not await kurs_enr(uid, key):
+        raise FamError("Avval kursga yoziling.", 403)
+    sp = spouse_of(uid)
+    if not sp or not await kurs_enr(sp, key):
+        raise FamError("Duel uchun turmush o‘rtog‘ingiz ham kursga yozilishi kerak.")
+
+    async def mk(seed, mode):
+        pool = await duel_pool(c, key, uid, sp)
+        if len(pool) < 5:
+            raise FamError("Duel uchun so‘zlar hali yetarli emas.")
+        return duel_make_qs(pool, seed)
+    return await duel_api(request, body, uid, sp, key, key, mk)
+
+
+def bduel_qs(qz: dict, seed: int) -> list:
+    """Kitob testidan duel savollari: faqat bitta variantli va To‘g‘ri/Noto‘g‘ri (bir bosishda javob)."""
+    import random
+    rnd = random.Random(seed)
+    pool = []
+    for q in qz["questions"]:
+        if q["kind"] == "single" and q.get("options"):
+            opts = list(q["options"])
+            right = opts[q["correct"][0]]
+            rnd.shuffle(opts)
+            pool.append({"w": q["prompt"], "pos": "", "opts": opts, "a": opts.index(right)})
+        elif q["kind"] == "tf":
+            pool.append({"w": q["prompt"], "pos": "", "opts": ["✅ To‘g‘ri", "❌ Noto‘g‘ri"], "a": 0 if q["correct"] else 1})
+    rnd.shuffle(pool)
+    return pool[:DUEL_N]
+
+
+@api
+async def f_bduel(request, body):
+    """⚔️ Kitob testi bo'yicha duel — so'z duelining o'zi (jonli / kim birinchi / chaqiruv)."""
+    uid = request["uid"]
+    sp = spouse_of(uid)
+    if not sp:
+        raise FamError("Duel uchun turmush o‘rtog‘ingiz ilovada bo‘lishi kerak.")
+    title = ""
+    key = "bk:%"
+    bi = request.query.get("b") if request.method == "GET" else body.get("b")
+    if request.method == "POST" and str(body.get("action") or "") == "invite":
+        qz = bq_get(bi)
+        title = qz["book_title"]
+        key = "bk:" + title
+        if len(bduel_qs(qz, 1)) < 5:
+            raise FamError("Bu kitob testida duel uchun savol yetarli emas.")
+
+    async def mk(seed, mode):
+        return bduel_qs(bq_get(bi), seed)
+    if request.method == "GET" and not request.query.get("m"):
+        x = await duel_api(request, body, uid, sp, key, "bk:%", mk)
+        both = {}
+        for u in (uid, sp):
+            for r in await db.fetch("SELECT title, status FROM books WHERE user_id=?", u):
+                both.setdefault(bq_key(r["title"]), set()).add((u, r["status"]))
+        items = []
+        for i, qz in enumerate(bq_load()):
+            k = bq_key(qz["book_title"])
+            who = {u for kk, v in both.items() if kk == k or (len(k) > 5 and (k in kk or kk in k)) for (u, st) in v if st == "done"}
+            n = len(bduel_qs(qz, 1))
+            if n >= 5:
+                items.append({"b": i, "title": qz["book_title"], "author": qz.get("book_author") or "", "n": n, "both": len(who) == 2, "me": uid in who, "sp": sp in who})
+        items.sort(key=lambda x: (not x["both"], not (x["me"] or x["sp"]), x["title"]))
+        x["books"] = items
+        return x
+    return await duel_api(request, body, uid, sp, key, "bk:%", mk, title)
+
+
+async def duel_api(request, body, uid, sp, key, like, make_qs, title=""):
+    """Umumiy duel API: kurs so'zlari (key=kurs) yoki kitob testi (key='bk:<nom>'). like — ro'yxat uchun course LIKE."""
+    t = duel_clock()
+    if request.method == "GET":
+        if request.query.get("m"):
+            m, d = await duel_load(request.query["m"])
+            if uid not in (m["a"], m["b"]) or not _like(m["course"], like):
+                raise FamError("Bu duel sizniki emas.", 403)
+            return duel_pub(m, d, uid, t)
+        rows = await db.fetch("SELECT id FROM kurs_duel_match WHERE course LIKE ? AND (a=? OR b=?) AND state IN ('invite', 'live', 'async') ORDER BY id DESC LIMIT 6",
+                              like, uid, uid)
+        open_ = []
+        for r in rows:
+            m, d = await duel_load(r["id"])
+            if m["state"] in ("invite", "live", "async"):
+                open_.append(duel_pub(m, d, uid, t))
+        hist = []
+        for r in await db.fetch("SELECT * FROM kurs_duel_match WHERE course LIKE ? AND (a=? OR b=?) AND state='done' ORDER BY id DESC LIMIT 5", like, uid, uid):
+            r = dict(r)
+            d = _dj(r)
+            sc = duel_scores(r, d)
+            hist.append({"id": r["id"], "mode": r["mode"], "mode_t": DUEL_MODES[r["mode"]], "winner": d.get("winner"), "me": sc.get(str(uid), 0),
+                         "op": sc.get(str(sp), 0), "at": r["created"][:10], "book": duel_book(r)})
+        return {"now": t, "open": open_, "hist": hist, "week": await duel_week(uid, like), "op_name": member_name(sp)}
+    act = str(body.get("action") or "")
+    if act == "invite":
+        mode = str(body.get("mode") or "ball")
+        if mode not in DUEL_MODES:
+            raise FamError("Noma’lum duel turi.")
+        # avvalgi ochiq taklif (ikkalasi orasida) bekor qilinadi
+        for r in await db.fetch("SELECT id FROM kurs_duel_match WHERE course LIKE ? AND a=? AND state='invite'", like, uid):
+            await db.execute("UPDATE kurs_duel_match SET state='cancel' WHERE id=?", r["id"])
+        import random
+        seed = random.randint(1, 10 ** 9)
+        qs = await make_qs(seed, mode)
+        d = {"created_t": t, "ans": {str(uid): [None] * len(qs), str(sp): [None] * len(qs)}}
+        st = "async" if mode == "async" else "invite"
+        if mode == "async":
+            d["st"] = {}
+        mid = await db.insert("INSERT INTO kurs_duel_match(course, a, b, mode, seed, qs, state, created, data) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                              key, uid, sp, mode, seed, json.dumps(qs, ensure_ascii=False), st, now().isoformat(timespec="seconds"), json.dumps(d))
+        if (await notify_cfg()).get("duel"):
+            bot = request.app.get("fam_bot")
+            if bot:
+                kb = None
+                if BASE_URL:
+                    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⚔️ Qabul qilish", web_app=WebAppInfo(url=f"{BASE_URL}/oila"))]])
+                await _notify(bot, sp, duel_bot_text(member_name(uid), mode, title=title), kb)
+        m, d = await duel_load(mid)
+        return duel_pub(m, d, uid, t)
+    m, d = await duel_load(body.get("match"))
+    if uid not in (m["a"], m["b"]) or not _like(m["course"], like):
+        raise FamError("Bu duel sizniki emas.", 403)
+    lock = _duel_locks.setdefault(m["id"], asyncio.Lock())
+    async with lock:
+        m, d = await duel_load(m["id"])
+        t = duel_clock()
+        me = str(uid)
+        if act == "accept":
+            if m["state"] != "invite" or uid != m["b"]:
+                raise FamError("Taklif endi amal qilmaydi." if m["state"] in ("expired", "cancel") else "Bu taklifni qabul qila olmaysiz.")
+            m["state"] = "live"
+            d.update({"qi": 0, "qs_t": [t + DUEL_START], "win": [None] * len(json.loads(m["qs"]))})
+        elif act in ("decline", "cancel"):
+            if m["state"] not in ("invite", "async"):
+                raise FamError("Duel allaqachon boshlangan.")
+            m["state"] = "declined" if act == "decline" else "cancel"
+        elif act == "to_async":
+            if m["state"] != "invite" or uid != m["a"]:
+                raise FamError("Bu taklifni chaqiruvga aylantirib bo‘lmaydi.")
+            m["state"], m["mode"] = "async", "async"
+            d["st"] = {}
+            await db.execute("UPDATE kurs_duel_match SET mode='async' WHERE id=?", m["id"])
+        elif act == "start":
+            if m["state"] != "async":
+                raise FamError("Chaqiruv tugagan.")
+            d.setdefault("st", {}).setdefault(me, t)
+        elif act == "answer":
+            qi, ch = int(body.get("qi", -1)), int(body.get("choice", -1))
+            qs = json.loads(m["qs"])
+            if not 0 <= qi < len(qs) or not 0 <= ch < len(qs[qi]["opts"]):
+                raise FamError("Noto‘g‘ri javob.")
+            ok = ch == qs[qi]["a"]
+            if m["state"] == "async":
+                s0 = d.get("st", {}).get(me)
+                if s0 is None or me in d.get("fin", {}):
+                    raise FamError("Chaqiruv tugagan.")
+                if t - s0 > DUEL_ASYNC_T + 1:
+                    duel_async_fin(d, me, s0 + DUEL_ASYNC_T)
+                elif d["ans"][me][qi] is None:
+                    d["ans"][me][qi] = {"c": ch, "ok": ok, "t": round(t - s0, 2), "at": t}
+                    if all(d["ans"][me]):
+                        duel_async_fin(d, me, t)
+            elif m["state"] == "live":
+                if qi != d["qi"] or t < d["qs_t"][qi]:
+                    raise FamError("Bu savol yopilgan.", 409)
+                q0 = d["qs_t"][qi]
+                if d["ans"][me][qi] is None and t < q0 + DUEL_QT and not (m["mode"] == "first" and d["win"][qi] is not None):
+                    d["ans"][me][qi] = {"c": ch, "ok": ok, "t": round(t - q0, 2), "at": t}
+                    if m["mode"] == "first" and ok and d["win"][qi] is None:
+                        d["win"][qi] = uid
+            else:
+                raise FamError("Duel tugagan.")
+        elif act == "finish":
+            if m["state"] == "async" and me in d.get("st", {}) and me not in d.get("fin", {}):
+                last = max([x["at"] for x in d["ans"][me] if x] or [d["st"][me]])
+                duel_async_fin(d, me, last)
+        else:
+            raise FamError("Noma’lum amal.")
+        duel_tick(m, d, t)
+        if m["state"] == "done":
+            await duel_finish(m, d)
+        await duel_save(m, d)
+        x = duel_pub(m, d, uid, t)
+        if m["state"] == "done" and d.get("coins", {}).get(me):
+            x["coins"] = {"got": d["coins"][me], "items": [{"amount": d["coins"][me], "note": "⚔️ Duel"}], "balance": await coin_balance(uid, m["course"])}
+        return x
 
 
 # ---------------------------- 📖 Haftalik hikoya (hafta yakuni — ilovada story, xohlasa botda) ----------------------------
