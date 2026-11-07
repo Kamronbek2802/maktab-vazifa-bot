@@ -3715,7 +3715,7 @@ async def f_backup(request, body):
 
 
 # ---------------------------- Bildirishnomalar (Menejer yoqadi) ----------------------------
-NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work", "yearly", "worktime", "hikmat")
+NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work", "yearly", "worktime", "hikmat", "story")
 
 
 async def notify_cfg() -> dict:
@@ -4622,6 +4622,10 @@ async def tick(bot: Bot):
         await tick_v11(bot, n)
     except Exception:
         log.exception("Ish eslatmasida xato")
+    try:
+        await tick_story(bot, n)
+    except Exception:
+        log.exception("Haftalik hikoyada xato")
     for uid in MANAGER_IDS:
         ev = (_members.get(uid) or {}).get("evening") or "23:56"
         if uid in FAMILY_IDS:
@@ -8677,7 +8681,7 @@ def add_routes(app: web.Application, bot):
                      ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
                      ("kurs", f_kurs), ("kurs/day", f_kurs_day), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask), ("kurs/report", f_kurs_report),
                      ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
@@ -8690,6 +8694,85 @@ def add_routes(app: web.Application, bot):
                      ("kurs/mist", f_kurs_mist), ("kurs/log", f_kurs_log), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
                      ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession)):
         app.router.add_post(f"/fapi/{path}", fn)
+
+
+# ---------------------------- 📖 Haftalik hikoya (hafta yakuni — ilovada story, xohlasa botda) ----------------------------
+async def week_story(person, offset: int = 0) -> dict:
+    t = today()
+    a, b = week_bounds(t - timedelta(days=7 * max(0, offset)))
+    last = min(b, t)
+    pa, pb = a - timedelta(days=7), a - timedelta(days=1)
+    dm = await done_map(a, last) if a <= last else {}
+    own = own_done = 0
+    d = a
+    while d <= last:
+        for x in tasks_on(d, person):
+            if x["owner_id"] in (person, None):
+                own += 1
+                own_done += (x["id"], d_iso(d)) in dm
+        d += timedelta(days=1)
+    daily = await book_daily(person)
+    days = [{"d": d_iso(a + timedelta(days=i)), "wd": WD_SHORT[i], "p": daily.get(d_iso(a + timedelta(days=i)), 0)} for i in range(7)]
+    pages = sum(x["p"] for x in days)
+    prev = sum(v for k, v in daily.items() if d_iso(pa) <= k <= d_iso(pb))
+    best = max(days, key=lambda x: x["p"]) if pages else None
+    lg = await _slog(person, d_iso(a), d_iso(last))
+    pr = [r for r in await _plog(person, d_iso(a), d_iso(last)) if r["status"] == "ok"]
+    nd = (last - a).days + 1 if a <= last else 0
+    bk = await db.fetchrow("SELECT title, current, pages FROM books WHERE user_id=? AND status='reading' ORDER BY id DESC LIMIT 1", person)
+    ex = await expense_summary(a, b, person)
+    exp_prev = (await expense_summary(pa, pb, person))["total"]
+    cr = await db.fetchrow("SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND d>=? AND d<=? AND amount>0", person, d_iso(a), d_iso(b))
+    return {"user": person, "name": member_name(person), "from": d_iso(a), "to": d_iso(b), "label": f"{a.day}-{MONTHS[a.month]} – {b.day}-{MONTHS[b.month]}" if a.month != b.month else f"{a.day}–{b.day}-{MONTHS[b.month]}",
+            "tasks": {"done": own_done, "total": own, "rate": round(100 * own_done / own) if own else None},
+            "pages": pages, "pages_prev": prev, "days": days, "best": best,
+            "book": {"title": bk["title"], "pct": round(100 * (bk["current"] or 0) / bk["pages"]) if bk["pages"] else None} if bk else None,
+            "quran": sum(x["quran"] for x in lg), "qazo_rak": sum(x["qazo_rak"] for x in lg), "prayers": len(pr), "prayers_need": nd * 6,
+            "expense": ex["total"], "expense_prev": exp_prev, "coins": int((cr or {}).get("s") or 0), "partial": b > t}
+
+
+def week_story_text(st: dict) -> str:
+    L = [f"📖 <b>Haftangiz</b> · {st['label']}", ""]
+    if st["tasks"]["total"]:
+        L.append(f"✅ Vazifalar: {st['tasks']['done']} / {st['tasks']['total']}" + (f" ({st['tasks']['rate']}%)" if st["tasks"]["rate"] is not None else ""))
+    if st["prayers_need"]:
+        L.append(f"🕌 Namoz: {st['prayers']} / {st['prayers_need']}")
+    if st["quran"]:
+        L.append(f"📖 Qur’on: {st['quran']} bet")
+    if st["pages"]:
+        dif = st["pages"] - st["pages_prev"]
+        L.append(f"📚 Kitob: {st['pages']} bet" + (f" (o‘tgan haftadan {'+' if dif >= 0 else ''}{dif})" if st["pages_prev"] else "")
+                 + (f" · eng ko‘p — {st['best']['wd']}, {st['best']['p']} bet" if st["best"] else ""))
+    if st["book"] and st["book"]["pct"] is not None:
+        L.append(f"📗 «{esc(st['book']['title'])}» — {st['book']['pct']}% o‘qildi")
+    if st["expense"]:
+        L.append(f"💰 Xarajat: {st['expense']:,} so‘m".replace(",", " "))
+    if st["coins"]:
+        L.append(f"🪙 Kurs tangalari: +{st['coins']}")
+    L += ["", "Ilovada «Natija → 📖 Hafta» — to‘liq hikoya."]
+    return "\n".join(L)
+
+
+@api
+async def f_story(request, body):
+    uid = request["uid"]
+    person = _person(uid, request.query.get("user"))
+    return await week_story(person, int(request.query.get("offset") or 0))
+
+
+async def tick_story(bot, n):
+    """Yakshanba 20:00 — haftalik hikoya (faqat Sozlamalarda «📖 Haftalik hikoya» yoqilgan bo'lsa; standart — o'chiq)."""
+    if n.weekday() != 6 or not (await notify_cfg()).get("story"):
+        return
+    hm = n.strftime("%H:%M")
+    if not ("20:00" <= hm < "23:00"):
+        return
+    for uid in FAMILY_IDS:
+        k = f"story:{uid}:{d_iso(n.date())}"
+        if k in _sent:
+            continue
+        await _mark(k)
+        await _notify(bot, uid, week_story_text(await week_story(uid)), app_kb())
 
 
 def attach(app: web.Application):
