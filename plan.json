@@ -1,0 +1,423 @@
+{
+ "key": "ielts7",
+ "title": "IELTS 7.0",
+ "goal": "IELTS Academic — umumiy ball 7.0",
+ "from_band": "4.5–5.0",
+ "start": "2026-11-09",
+ "end": "2027-05-30",
+ "minutes": 120,
+ "phases": [
+  {
+   "n": 1,
+   "title": "Poydevor",
+   "weeks": [
+    1,
+    4
+   ],
+   "level": "A2+ → B1",
+   "band": "5.0",
+   "goal": "Asosiy grammatika (zamonlar, artikllar), 600 ta tayanch so‘z, IELTS formatini tanish, Listening 1-bo‘lim, Writing’da to‘g‘ri gap va abzas.",
+   "start": "2026-11-09",
+   "end": "2026-12-06"
+  },
+  {
+   "n": 2,
+   "title": "Mustahkamlash",
+   "weeks": [
+    5,
+    8
+   ],
+   "level": "B1",
+   "band": "5.5",
+   "goal": "Murakkab gaplar, passiv, shart gaplar; Reading: T/F/NG va sarlavhalar; Listening 2-bo‘lim (xarita); Task 2 insho tuzilishi; Speaking 2-qism.",
+   "start": "2026-12-07",
+   "end": "2027-01-03"
+  },
+  {
+   "n": 3,
+   "title": "O‘sish",
+   "weeks": [
+    9,
+    12
+   ],
+   "level": "B1+",
+   "band": "5.5–6.0",
+   "goal": "Mavzuli lug‘at (ta’lim, texnologiya, ekologiya, sog‘liq), nisbiy gaplar; Task 1 ning barcha diagrammalari; Speaking 3-qism; o‘qish tezligi.",
+   "start": "2027-01-04",
+   "end": "2027-01-31"
+  },
+  {
+   "n": 4,
+   "title": "B2 ga o‘tish",
+   "weeks": [
+    13,
+    16
+   ],
+   "level": "B2",
+   "band": "6.0",
+   "goal": "Bo‘limlarni vaqt bilan to‘liq yechish; insho turlari (fikr, muhokama, muammo-yechim); collocation va paraphrase.",
+   "start": "2027-02-01",
+   "end": "2027-02-28"
+  },
+  {
+   "n": 5,
+   "title": "IELTS strategiyalari",
+   "weeks": [
+    17,
+    20
+   ],
+   "level": "B2",
+   "band": "6.0–6.5",
+   "goal": "Xatolar ustida ishlash, cohesion, lug‘at boyligi; Listening 3–4-bo‘lim; Reading’ning qiyin savol turlari.",
+   "start": "2027-03-01",
+   "end": "2027-03-28"
+  },
+  {
+   "n": 6,
+   "title": "6.5 → 7",
+   "weeks": [
+    21,
+    24
+   ],
+   "level": "B2+",
+   "band": "6.5–7.0",
+   "goal": "Har yakshanba to‘liq mock; Writing’da band 7 talablari; Speaking’da ravonlik va idioma.",
+   "start": "2027-03-29",
+   "end": "2027-04-25"
+  },
+  {
+   "n": 7,
+   "title": "Imtihon rejimi",
+   "weeks": [
+    25,
+    29
+   ],
+   "level": "C1 ga yaqin",
+   "band": "7.0",
+   "goal": "To‘liq mocklar, zaif joylarni yopish, vaqtni boshqarish; oxirgi hafta — yengil takrorlash va dam.",
+   "start": "2027-04-26",
+   "end": "2027-05-30"
+  }
+ ],
+ "weeks": [
+  {
+   "n": 1,
+   "phase": 1,
+   "start": "2026-11-09",
+   "end": "2026-11-15",
+   "topic": "Oila va uy",
+   "grammar": "Present simple / continuous, past simple, present perfect, artikllar, sanaladigan/sanalmaydigan",
+   "reading_listening": "Skimming va scanning; Listening: raqam, sana, harflab aytish (1-bo‘lim)",
+   "writing": "Gap → abzas; Task 1: o‘sish/kamayish so‘zlari",
+   "speaking": "1-qism: o‘zingiz, oila, uy"
+  },
+  {
+   "n": 2,
+   "phase": 1,
+   "start": "2026-11-16",
+   "end": "2026-11-22",
+   "topic": "Ish va o‘qish",
+   "grammar": "Past continuous, used to, future (will / going to), modal fe’llar",
+   "reading_listening": "True/False/Not Given bilan tanishuv; forma to‘ldirish",
+   "writing": "Task 1: chiziqli grafik; bog‘lovchilar",
+   "speaking": "1-qism: ish, o‘qish, kun tartibi"
+  },
+  {
+   "n": 3,
+   "phase": 1,
+   "start": "2026-11-23",
+   "end": "2026-11-29",
+   "topic": "Bo‘sh vaqt va sport",
+   "grammar": "Comparatives/superlatives, -ing / to-infinitive, so‘roq gaplar",
+   "reading_listening": "Qisqa javobli savollar; Listening: telefon suhbati",
+   "writing": "Task 1: ustunli diagramma; taqqoslash",
+   "speaking": "1-qism: hobbi, sport, dam olish"
+  },
+  {
+   "n": 4,
+   "phase": 1,
+   "start": "2026-11-30",
+   "end": "2026-12-06",
+   "topic": "Ovqat va sog‘liq",
+   "grammar": "Present perfect continuous, past perfect, sabab-natija bog‘lovchilari",
+   "reading_listening": "Matching information; Listening: e’lon va ko‘rsatma",
+   "writing": "Task 2 bilan tanishuv: fikr inshosi tuzilishi",
+   "speaking": "2-qism: kartochka bilan tanishuv"
+  },
+  {
+   "n": 5,
+   "phase": 2,
+   "start": "2026-12-07",
+   "end": "2026-12-13",
+   "topic": "Sayohat va turizm",
+   "grammar": "Passiv (asosiy zamonlar), 0/1-shart gaplar",
+   "reading_listening": "Sarlavhalarni moslash (matching headings)",
+   "writing": "Task 2: kirish va xulosa",
+   "speaking": "2-qism: joy tasvirlash"
+  },
+  {
+   "n": 6,
+   "phase": 2,
+   "start": "2026-12-14",
+   "end": "2026-12-20",
+   "topic": "Shahar va qishloq",
+   "grammar": "2/3-shart gaplar, wish",
+   "reading_listening": "Listening 2-bo‘lim: xarita va reja",
+   "writing": "Task 1: jadval; Task 2: tana abzasi (PEEL)",
+   "speaking": "2-qism: voqea tasvirlash"
+  },
+  {
+   "n": 7,
+   "phase": 2,
+   "start": "2026-12-21",
+   "end": "2026-12-27",
+   "topic": "Texnologiya",
+   "grammar": "Relative clauses (who/which/that/where)",
+   "reading_listening": "Summary completion",
+   "writing": "Task 2: ikki tomonni muhokama qilish",
+   "speaking": "3-qism bilan tanishuv"
+  },
+  {
+   "n": 8,
+   "phase": 2,
+   "start": "2026-12-28",
+   "end": "2027-01-03",
+   "topic": "2-oy yakuni va takrorlash",
+   "grammar": "Takrorlash: zamonlar, passiv, shartlar",
+   "reading_listening": "Reading: to‘liq passage 20 daqiqada",
+   "writing": "Task 1 + Task 2 vaqt bilan",
+   "speaking": "1–3-qism to‘liq"
+  },
+  {
+   "n": 9,
+   "phase": 3,
+   "start": "2027-01-04",
+   "end": "2027-01-10",
+   "topic": "Ta’lim",
+   "grammar": "Reported speech",
+   "reading_listening": "Multiple choice (bir nechta javob)",
+   "writing": "Task 1: doiraviy diagramma",
+   "speaking": "3-qism: ta’lim haqida fikr"
+  },
+  {
+   "n": 10,
+   "phase": 3,
+   "start": "2027-01-11",
+   "end": "2027-01-17",
+   "topic": "Atrof-muhit",
+   "grammar": "Noun phrases, nominalisation",
+   "reading_listening": "Listening 3-bo‘lim: talabalar muhokamasi",
+   "writing": "Task 2: muammo va yechim",
+   "speaking": "2-qism: tabiat"
+  },
+  {
+   "n": 11,
+   "phase": 3,
+   "start": "2027-01-18",
+   "end": "2027-01-24",
+   "topic": "Sog‘liqni saqlash",
+   "grammar": "Hedging: may/might/tend to",
+   "reading_listening": "Reading tezligi: 60 daqiqada 3 passage",
+   "writing": "Task 1: jarayon diagrammasi",
+   "speaking": "3-qism: sog‘liq"
+  },
+  {
+   "n": 12,
+   "phase": 3,
+   "start": "2027-01-25",
+   "end": "2027-01-31",
+   "topic": "Mediya va reklama",
+   "grammar": "Articles (chuqurroq), quantifiers",
+   "reading_listening": "Listening 4-bo‘lim: ma’ruza",
+   "writing": "Task 2: afzallik va kamchilik",
+   "speaking": "2–3-qism: mediya"
+  },
+  {
+   "n": 13,
+   "phase": 4,
+   "start": "2027-02-01",
+   "end": "2027-02-07",
+   "topic": "Ish dunyosi va iqtisod",
+   "grammar": "Linking: contrast & concession",
+   "reading_listening": "Matching features",
+   "writing": "Task 1: xarita",
+   "speaking": "3-qism: ish va pul"
+  },
+  {
+   "n": 14,
+   "phase": 4,
+   "start": "2027-02-08",
+   "end": "2027-02-14",
+   "topic": "Fan va kashfiyotlar",
+   "grammar": "Participle clauses",
+   "reading_listening": "Sentence completion, diagram labelling",
+   "writing": "Task 2: ikki qismli savol",
+   "speaking": "2-qism: kashfiyot/ixtiro"
+  },
+  {
+   "n": 15,
+   "phase": 4,
+   "start": "2027-02-15",
+   "end": "2027-02-21",
+   "topic": "Madaniyat va san’at",
+   "grammar": "Cleft sentences, inversion (asosiy)",
+   "reading_listening": "To‘liq Listening testi",
+   "writing": "Insho: band 6 → 6.5 farqi",
+   "speaking": "Speaking: ravonlik mashqi"
+  },
+  {
+   "n": 16,
+   "phase": 4,
+   "start": "2027-02-22",
+   "end": "2027-02-28",
+   "topic": "2-mock va tahlil",
+   "grammar": "Grammatik xatolar ro‘yxati",
+   "reading_listening": "To‘liq Reading testi",
+   "writing": "To‘liq Writing testi",
+   "speaking": "To‘liq Speaking testi"
+  },
+  {
+   "n": 17,
+   "phase": 5,
+   "start": "2027-03-01",
+   "end": "2027-03-07",
+   "topic": "Global muammolar",
+   "grammar": "Collocations (make/do/have/take)",
+   "reading_listening": "Qiyin T/F/NG va Y/N/NG",
+   "writing": "Cohesion: referencing",
+   "speaking": "3-qism: global masalalar"
+  },
+  {
+   "n": 18,
+   "phase": 5,
+   "start": "2027-03-08",
+   "end": "2027-03-14",
+   "topic": "Shahar transporti",
+   "grammar": "Paraphrase texnikalari",
+   "reading_listening": "Listening: distraktorlar",
+   "writing": "Task 1: aralash diagrammalar",
+   "speaking": "2-qism: sayohat"
+  },
+  {
+   "n": 19,
+   "phase": 5,
+   "start": "2027-03-15",
+   "end": "2027-03-21",
+   "topic": "Jinoyat va qonun",
+   "grammar": "Formal vs informal uslub",
+   "reading_listening": "Matching headings (qiyin)",
+   "writing": "Task 2: band 7 lug‘ati",
+   "speaking": "3-qism: jamiyat"
+  },
+  {
+   "n": 20,
+   "phase": 5,
+   "start": "2027-03-22",
+   "end": "2027-03-28",
+   "topic": "Til va muloqot",
+   "grammar": "Xatolar ustida ishlash (shaxsiy ro‘yxat)",
+   "reading_listening": "To‘liq Reading + Listening",
+   "writing": "Ikkala task — vaqt bilan",
+   "speaking": "To‘liq Speaking"
+  },
+  {
+   "n": 21,
+   "phase": 6,
+   "start": "2027-03-29",
+   "end": "2027-04-04",
+   "topic": "Energiya va resurslar",
+   "grammar": "Advanced linking, emphasis",
+   "reading_listening": "Listening 4-bo‘lim (tez)",
+   "writing": "Task 2: murakkab savollar",
+   "speaking": "3-qism: chuqur javob"
+  },
+  {
+   "n": 22,
+   "phase": 6,
+   "start": "2027-04-05",
+   "end": "2027-04-11",
+   "topic": "Hayvonlar va tabiat",
+   "grammar": "Idiomatik ifodalar (me’yorida)",
+   "reading_listening": "Reading: 50 daqiqa ichida",
+   "writing": "Task 1: band 7 namunalari",
+   "speaking": "2-qism: 2 daqiqa to‘liq"
+  },
+  {
+   "n": 23,
+   "phase": 6,
+   "start": "2027-04-12",
+   "end": "2027-04-18",
+   "topic": "Kosmos va kelajak",
+   "grammar": "Future perfect/continuous",
+   "reading_listening": "To‘liq mock",
+   "writing": "To‘liq mock",
+   "speaking": "To‘liq mock"
+  },
+  {
+   "n": 24,
+   "phase": 6,
+   "start": "2027-04-19",
+   "end": "2027-04-25",
+   "topic": "Keksalik va avlodlar",
+   "grammar": "Xatolarni tozalash",
+   "reading_listening": "Zaif savol turlari",
+   "writing": "Zaif task",
+   "speaking": "Zaif qism"
+  },
+  {
+   "n": 25,
+   "phase": 7,
+   "start": "2027-04-26",
+   "end": "2027-05-02",
+   "topic": "Mock 1 (imtihon rejimi)",
+   "grammar": "—",
+   "reading_listening": "To‘liq mock + tahlil",
+   "writing": "To‘liq mock + tahlil",
+   "speaking": "To‘liq mock + tahlil"
+  },
+  {
+   "n": 26,
+   "phase": 7,
+   "start": "2027-05-03",
+   "end": "2027-05-09",
+   "topic": "Mock 2",
+   "grammar": "—",
+   "reading_listening": "To‘liq mock + tahlil",
+   "writing": "To‘liq mock + tahlil",
+   "speaking": "To‘liq mock + tahlil"
+  },
+  {
+   "n": 27,
+   "phase": 7,
+   "start": "2027-05-10",
+   "end": "2027-05-16",
+   "topic": "Mock 3",
+   "grammar": "—",
+   "reading_listening": "To‘liq mock + tahlil",
+   "writing": "To‘liq mock + tahlil",
+   "speaking": "To‘liq mock + tahlil"
+  },
+  {
+   "n": 28,
+   "phase": 7,
+   "start": "2027-05-17",
+   "end": "2027-05-23",
+   "topic": "Mock 4 va zaif joylar",
+   "grammar": "—",
+   "reading_listening": "Zaif joylar",
+   "writing": "Zaif joylar",
+   "speaking": "Zaif joylar"
+  },
+  {
+   "n": 29,
+   "phase": 7,
+   "start": "2027-05-24",
+   "end": "2027-05-30",
+   "topic": "Yengil takrorlash va dam",
+   "grammar": "—",
+   "reading_listening": "Qisqa mashqlar",
+   "writing": "Tayyor iboralar",
+   "speaking": "Ishonch va ravonlik"
+  }
+ ]
+}
