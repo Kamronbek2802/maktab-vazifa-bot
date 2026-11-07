@@ -131,6 +131,8 @@ CREATE TABLE IF NOT EXISTS kurs_log (user_id BIGINT NOT NULL, course TEXT NOT NU
   ok INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, course, d, kind));
 CREATE TABLE IF NOT EXISTS kurs_mock (user_id BIGINT NOT NULL, course TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL, data TEXT, score INTEGER,
   total INTEGER, band REAL, feedback TEXT, started TEXT, finished TEXT, PRIMARY KEY (user_id, course, n, part));
+CREATE TABLE IF NOT EXISTS kurs_coins (id {pk}, user_id BIGINT NOT NULL, course TEXT NOT NULL, at TEXT, d TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT,
+  amount INTEGER NOT NULL, note TEXT);
 CREATE TABLE IF NOT EXISTS kurs_chat (id {pk}, user_id BIGINT NOT NULL, course TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, at TEXT, tokens INTEGER);
 """
 
@@ -6991,6 +6993,14 @@ async def kurs_mini(uid):
     return None
 
 
+async def page_en(request):
+    """🌐 Ilovaning inglizcha rejimi uchun lug'at (o'zbekcha → inglizcha)."""
+    p = WEBAPP.parent / "oila_en.json"
+    if not p.exists():
+        raise web.HTTPNotFound()
+    return web.FileResponse(p, headers={"Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600"})
+
+
 async def page_tinglash(request):
     """Telegram ichida ovoz bo'lmasa — Listening shu sahifada (oddiy brauzerda) o'qiladi. Faqat ovoz; matn ko'rsatilmaydi."""
     try:
@@ -7174,6 +7184,7 @@ async def f_kurs(request, body):
     res["mocks"] = [{"n": n_, "title": m_["title"], "day": 7 * n_, "open": mock_unlocked(s, n_), "done": bool(mr.get(n_, {}).get("done")),
                      "overall": mr.get(n_, {}).get("overall")} for n_, m_ in sorted(c["mocks"].items())]
     res["notify_on"] = (await kurs_notify_get(uid))["on"]
+    res["coins"] = await coin_balance(uid, key)
     sp = spouse_of(uid)
     if sp:
         e2 = await kurs_enr(sp, key)
@@ -7205,7 +7216,7 @@ async def f_kurs_save(request, body):
                          uid, key, d_iso(st), d_iso(ex), tg_, now().isoformat(timespec="seconds"))
         return {"ok": True}
     if act == "leave":
-        for t_ in ("kurs_enroll", "kurs_prog", "kurs_words", "kurs_chat"):
+        for t_ in ("kurs_enroll", "kurs_prog", "kurs_words", "kurs_chat", "kurs_mist", "kurs_log", "kurs_mock", "kurs_coins"):
             await db.execute(f"DELETE FROM {t_} WHERE user_id=? AND course=?", uid, key)
         return {"ok": True}
     raise FamError("Noma’lum amal.")
@@ -7234,6 +7245,11 @@ async def f_kurs_day(request, body):
     w = c["plan"]["weeks"][(n - 1) // 7] if (n - 1) // 7 < len(c["plan"]["weeks"]) else None
     return {"n": n, "title": L["title"], "focus": L.get("focus"), "week": w and {"n": w["n"], "topic": w["topic"]}, "test": n % 7 == 0,
             "blocks": blocks, "prev": n - 1 if n > 1 else None, "next": n + 1 if (n + 1) in c["days"] else None, "ai": bool(ANTHROPIC_KEY)}
+
+
+async def ask_extra(uid, key) -> int:
+    r = await db.fetchrow("SELECT n FROM kurs_log WHERE user_id=? AND course=? AND d=? AND kind='askplus'", uid, key, d_iso(today()))
+    return int((r or {}).get("n") or 0)
 
 
 async def kurs_ai_used(uid, kind) -> int:
@@ -7316,6 +7332,14 @@ async def f_kurs_answer(request, body):
         res = {"ok": True, "score": sc, "total": len(qs), "res": oks, "block": block_public(b, True)}
         if n % 7 == 0 and b["kind"] in ("reading", "listening") and qs:
             res["band"] = band_of(100 * sc / len(qs))
+        got = []
+        try:
+            sec = max(0, min(36000, int(body.get("sec") or 0)))
+        except (TypeError, ValueError):
+            sec = 0
+        await coin_quiz(uid, key, n, b, sc, len(qs), sec, got)
+        await coin_after(uid, key, c, n, got)
+        res["coins"] = await coins_out(uid, key, got)
         return res
     # Writing / Speaking
     text = str(body.get("text") or "").strip()[:6000]
@@ -7323,6 +7347,7 @@ async def f_kurs_answer(request, body):
     if b["kind"] == "writing" and nw < 20:
         raise FamError("Kamida 20 so‘z yozing — keyin tekshiramiz.")
     fb, band = None, None
+    best = await prev_best(uid, key, b["kind"][:5])
     if body.get("ai"):
         if nw < 15:
             raise FamError("SI tekshiruvi uchun javob juda qisqa.")
@@ -7357,7 +7382,12 @@ async def f_kurs_answer(request, body):
                      "ON CONFLICT(user_id, course, day, block) DO UPDATE SET data=excluded.data, feedback=excluded.feedback, band=excluded.band, at=excluded.at",
                      uid, key, n, b["id"], json.dumps({"text": text, "words": nw}, ensure_ascii=False),
                      json.dumps(fb, ensure_ascii=False) if fb else None, band, at)
-    return {"ok": True, "feedback": fb, "band": band, "block": block_public(b, True)}
+    got = []
+    await coin(uid, key, "write", f"w:{n}:{b['id']}", 5, "✍️ Topshirildi" if b["kind"] == "writing" else "🗣 Gapirildi", got)
+    if body.get("ai") and band is not None:
+        await coin_band(uid, key, "write", f"wb:{n}:{b['id']}", band, "Writing" if b["kind"] == "writing" else "Speaking", best, got)
+    await coin_after(uid, key, c, n, got)
+    return {"ok": True, "feedback": fb, "band": band, "block": block_public(b, True), "coins": await coins_out(uid, key, got)}
 
 
 @api
@@ -7374,9 +7404,12 @@ async def f_kurs_srs(request, body):
         raise FamError("So‘z topilmadi.", 404)
     box = min(len(SRS_STEPS) - 1, w["box"] + 1) if body.get("ok") else 0
     await klog(uid, key, "srs", 1, 1 if body.get("ok") else 0)
+    got = []
+    if body.get("ok") and await coins_today(uid, key, ("srs",)) < SRS_CAP:
+        await coin(uid, key, "srs", None, 1, "🔁 So‘z esda qoldi", got)
     await db.execute("UPDATE kurs_words SET box=?, due=? WHERE user_id=? AND course=? AND w=?",
                      box, d_iso(today() + timedelta(days=SRS_STEPS[box] if body.get("ok") else 1)), uid, key, str(body["w"]))
-    return {"ok": True, "box": box}
+    return {"ok": True, "box": box, "coins": await coins_out(uid, key, got)}
 
 
 KURS_TUTOR_SYS = """Siz — o‘zbek tilida gapiradigan tajribali IELTS ustozisiz. O‘quvchingiz: {name}. Maqsadi: {goal} ({target}), boshlang‘ich daraja {start_band}, imtihon {exam}.
@@ -7395,15 +7428,16 @@ async def f_kurs_ask(request, body):
         raise FamError("Avval kursga yoziling.", 403)
     if request.method == "GET":
         rows = await db.fetch("SELECT role, text, at FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant') ORDER BY id DESC LIMIT 30", uid, key)
-        return {"items": list(reversed(rows)), "left": max(0, KURS_ASK_DAY - await kurs_ai_used(uid, "user")), "ai": bool(ANTHROPIC_KEY)}
+        return {"items": list(reversed(rows)), "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user")), "ai": bool(ANTHROPIC_KEY)}
     if body.get("clear"):
         await db.execute("DELETE FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant')", uid, key)
         return {"ok": True}
     q = str(body.get("q") or "").strip()[:1500]
     if len(q) < 2:
         raise FamError("Savolingizni yozing.")
-    if await kurs_ai_used(uid, "user") >= KURS_ASK_DAY:
-        raise FamError(f"Bugungi savollar tugadi ({KURS_ASK_DAY} ta). Ertaga davom etamiz.")
+    lim = KURS_ASK_DAY + await ask_extra(uid, key)
+    if await kurs_ai_used(uid, "user") >= lim:
+        raise FamError(f"Bugungi savollar tugadi ({lim} ta). Ertaga davom etamiz — yoki 🪙 tangaga +5 savol oling.")
     prog = await kurs_prog(uid, key)
     s = kurs_summary(c, prog, enr)
     st = await kurs_stats(uid, key, c)
@@ -7421,7 +7455,7 @@ async def f_kurs_ask(request, body):
     at = now().isoformat(timespec="seconds")
     await db.execute("INSERT INTO kurs_chat(user_id, course, role, text, at, tokens) VALUES(?, ?, 'user', ?, ?, 0)", uid, key, q, at)
     await db.execute("INSERT INTO kurs_chat(user_id, course, role, text, at, tokens) VALUES(?, ?, 'assistant', ?, ?, ?)", uid, key, txt, at, tok)
-    return {"ok": True, "answer": txt, "left": max(0, KURS_ASK_DAY - await kurs_ai_used(uid, "user"))}
+    return {"ok": True, "answer": txt, "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user"))}
 
 
 @api
@@ -7646,8 +7680,8 @@ async def duel_points(uid, key, a: date, b: date) -> dict:
         x[0] += r["n"]
         x[1] += r["ok"]
     mk = await db.fetch("SELECT part, band FROM kurs_mock WHERE user_id=? AND course=? AND finished>=? AND finished<=?", uid, key, A, B)
-    pts = blocks * 10 + len(mk) * 20 + L.get("mini", [0])[0] * 15 + L.get("mist", [0, 0])[1] * 2 + L.get("game", [0, 0])[1] \
-        + L.get("srs", [0])[0] + L.get("dict", [0])[0] * 5 + L.get("talk", [0])[0] * 10
+    cr = await db.fetchrow("SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND course=? AND d>=? AND d<=? AND amount>0", uid, key, A, d_iso(b))
+    pts = int((cr or {}).get("s") or 0)
     return {"points": pts, "blocks": blocks, "mock_parts": len(mk), "words": L.get("game", [0, 0])[1] + L.get("srs", [0])[0], "fixed": L.get("mist", [0, 0])[1]}
 
 
@@ -7711,9 +7745,13 @@ async def f_kurs_mist(request, body):
             await db.execute("UPDATE kurs_mist SET hits=hits+1, wrong=?, at=? WHERE user_id=? AND course=? AND day=? AND block=? AND qi=?",
                              str(it.get("a") or "")[:200], now().isoformat(timespec="seconds"), uid, key, d_, blk, qi)
         res.append({"id": it["id"], "ok": ok, "a": qs[qi]["a"], "why": qs[qi].get("why")})
+    got = []
     if res:
         await klog(uid, key, "mist", len(res), fixed)
-    return {"ok": True, "res": res, "fixed": fixed}
+        if fixed:
+            await coin(uid, key, "mist", None, fixed * 2, f"📕 {fixed} ta xato tuzatildi", got)
+        await coin_after(uid, key, c, None, got)
+    return {"ok": True, "res": res, "fixed": fixed, "coins": await coins_out(uid, key, got)}
 
 
 @api
@@ -7753,8 +7791,30 @@ async def f_kurs_log(request, body):
     kind = str(body.get("kind") or "")
     if kind not in ("game", "mini", "dict", "talk", "shadow"):
         raise FamError("Noma’lum faoliyat.")
-    await klog(uid, key, kind, max(0, min(500, int(body.get("n") or 1))), max(0, min(500, int(body.get("ok") or 0))))
-    return {"ok": True}
+    n_, ok_ = max(0, min(500, int(body.get("n") or 1))), max(0, min(500, int(body.get("ok") or 0)))
+    await klog(uid, key, kind, n_, ok_)
+    got = []
+    t = d_iso(today())
+    if kind == "game":
+        ok_ = min(ok_, n_, 60)
+        room = GAME_CAP - await coins_today(uid, key, ("game",))
+        for amt, note in game_coins(min(n_, 60), ok_, int(body.get("ms") or 0), min(60, int(body.get("combo") or 0))):
+            amt = min(amt, room)
+            if amt > 0:
+                room -= await coin(uid, key, "game", None, amt, note, got)
+        if room <= 0 and not got:
+            got.append({"amount": 0, "note": f"Bugungi o‘yin tangalari limiti ({GAME_CAP}) to‘ldi — ertaga davom etamiz"})
+    elif kind == "mini":
+        await coin(uid, key, "mini", f"mini:{t}", 10, "⚡ Mini dars", got)
+    elif kind == "dict" and await coins_today(uid, key, ("dict",)) < 15:
+        if ok_ >= 70:
+            await coin(uid, key, "dict", None, 5 if ok_ >= 90 else 3, f"✍️ Diktant {ok_}%", got)
+    elif kind == "shadow" and await coins_today(uid, key, ("shadow",)) < 9:
+        await coin(uid, key, "shadow", None, 3, "🗣 Shadowing", got)
+    elif kind == "talk":
+        await coin(uid, key, "talk", f"talk:{t}", 10, "💬 Inglizcha suhbat", got)
+    await coin_after(uid, key, kurs_get(key), None, got)
+    return {"ok": True, "coins": await coins_out(uid, key, got)}
 
 
 async def kurs_check_ai(kind: str, task: str, data, text: str, words: int, part=None) -> tuple:
@@ -7889,10 +7949,15 @@ async def f_kurs_mock(request, body):
     await db.execute("UPDATE kurs_mock SET data=?, score=?, total=?, band=?, feedback=?, finished=? WHERE user_id=? AND course=? AND n=? AND part=?",
                      json.dumps(data, ensure_ascii=False), score, total, band, json.dumps(fb, ensure_ascii=False) if fb else None, at, uid, key, n, part)
     rows = await mock_rows(uid, key, n)
-    if all(rows.get(p) and rows[p]["finished"] for p in MOCK_PARTS):   # yakshanba darsidagi «mock» bloki bajarildi
+    alld = all(rows.get(p) and rows[p]["finished"] for p in MOCK_PARTS)
+    if alld:   # yakshanba darsidagi «mock» bloki bajarildi
         await db.execute("INSERT INTO kurs_prog(user_id, course, day, block, at) VALUES(?, ?, ?, 'mock', ?) ON CONFLICT(user_id, course, day, block) DO NOTHING",
                          uid, key, 7 * n, at)
-    return {"ok": True, "score": score, "total": total, "band": band, "feedback": fb, "content": mock_public(m, part, True), "mine": data}
+    got = []
+    await coin_mock(uid, key, n, part, band, alld, got)
+    await coin_after(uid, key, c, 7 * n if alld else None, got)
+    return {"ok": True, "score": score, "total": total, "band": band, "feedback": fb, "content": mock_public(m, part, True), "mine": data,
+            "coins": await coins_out(uid, key, got)}
 
 
 async def kurs_notify_get(uid) -> dict:
@@ -7968,19 +8033,191 @@ async def kurs_tick(bot, n: datetime):
                     await _notify(bot, uid, KMSG["talk"].format(topic=esc(t.get("title_uz") or t["title"])), app_kb())
 
 
+# ---------------------------- 🪙 Kurs tangalari: aniqlik, tezlik va natija uchun mukofot ----------------------------
+STREAK_COINS = {3: 10, 7: 30, 14: 60, 30: 150, 60: 300, 100: 500}
+GAME_CAP, SRS_CAP = 60, 20          # kuniga: so'z o'yinlari va takrorlashdan ko'pi bilan
+SHOP = {"freeze": {"title": "🧊 Ketma-ketlik muzlatgichi", "price": 150, "note": "Kecha o‘tkazib yuborilgan kunni saqlaydi — ketma-ketlik uzilmaydi"},
+        "ask": {"title": "🤖 +5 ta ustozga savol", "price": 60, "note": "Bugun uchun «Ustozga savol» chegarasiga qo‘shiladi"}}
+
+
+async def coin(uid, key, kind, ref, amount, note, got: list):
+    """Tanga beradi (ref takrorlansa — bermaydi). got — shu so'rovdagi mukofotlar ro'yxati."""
+    amount = int(amount)
+    if not amount:
+        return 0
+    if ref and await db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND course=? AND ref=?", uid, key, ref):
+        return 0
+    await db.execute("INSERT INTO kurs_coins(user_id, course, at, d, kind, ref, amount, note) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+                     uid, key, now().isoformat(timespec="seconds"), d_iso(today()), kind, ref, amount, note)
+    got.append({"amount": amount, "note": note})
+    return amount
+
+
+async def coins_today(uid, key, kinds) -> int:
+    marks = ",".join("?" * len(kinds))
+    r = await db.fetchrow(f"SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND course=? AND d=? AND kind IN ({marks}) AND amount>0",
+                          uid, key, d_iso(today()), *kinds)
+    return int((r or {}).get("s") or 0)
+
+
+async def coin_balance(uid, key) -> int:
+    r = await db.fetchrow("SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND course=?", uid, key)
+    return int((r or {}).get("s") or 0)
+
+
+async def coins_out(uid, key, got: list) -> dict:
+    return {"got": sum(x["amount"] for x in got), "items": got, "balance": await coin_balance(uid, key)}
+
+
+async def coin_after(uid, key, c, n, got):
+    """Har amaldan keyin: kun to'liq bajarildimi, ketma-ketlik bosqichi."""
+    if n:
+        L = c["days"].get(n)
+        if L:
+            done = {r["block"] for r in await db.fetch("SELECT block FROM kurs_prog WHERE user_id=? AND course=? AND day=?", uid, key, n)}
+            if all(b["id"] in done for b in L["blocks"]):
+                await coin(uid, key, "day", f"day:{n}", 15, f"🎉 {n}-kun to‘liq bajarildi", got)
+    st = kurs_streak(await kurs_dates(uid, key))
+    if st in STREAK_COINS:
+        await coin(uid, key, "streak", f"st:{st}:{d_iso(today())}", STREAK_COINS[st], f"🔥 {st} kunlik ketma-ketlik", got)
+
+
+async def coin_quiz(uid, key, n, b, sc, tot, sec, got):
+    if not tot:
+        return
+    acc = sc / tot
+    first = not await db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND course=? AND ref=?", uid, key, f"q:{n}:{b['id']}")
+    if first:
+        await coin(uid, key, "quiz", f"q:{n}:{b['id']}", sc * 2, f"✅ {sc} ta to‘g‘ri javob", got)
+        if sc == tot:
+            await coin(uid, key, "quiz", f"qp1:{n}:{b['id']}", 5, "💯 Xatosiz", got)
+        elif acc >= 0.8:
+            await coin(uid, key, "quiz", f"qa:{n}:{b['id']}", 3, "🎯 80%+ aniqlik", got)
+        lim = int(b.get("min") or 15) * 60
+        if sec and acc >= 0.7 and 20 <= sec <= lim * 0.75:
+            await coin(uid, key, "quiz", f"qs:{n}:{b['id']}", 3, f"⚡ Tezkor ({sec // 60} daq {sec % 60} s)", got)
+    elif sc == tot:
+        await coin(uid, key, "quiz", f"qp:{n}:{b['id']}", 2, "💯 Qayta yechib, xatosiz", got)
+
+
+async def prev_best(uid, key, prefix) -> float:
+    rows = await db.fetch("SELECT band, block FROM kurs_prog WHERE user_id=? AND course=? AND band IS NOT NULL", uid, key)
+    return max([float(r["band"]) for r in rows if str(r["block"]).startswith(prefix)] or [0.0])
+
+
+async def coin_band(uid, key, kind, ref, band, label, best, got):
+    if band is None:
+        return
+    await coin(uid, key, kind, ref, round(band * 2), f"🤖 {label}: band {band:.1f}", got)
+    if band >= 5.5 and best and band > best:
+        await coin(uid, key, "record", f"rec:{label}:{band}", 10, f"🏆 Yangi rekord — {label} {band:.1f}", got)
+
+
+async def coin_mock(uid, key, n, part, band, rows_done, got):
+    if band is not None:
+        await coin(uid, key, "mock", f"m:{n}:{part}", round(band * 3), f"📋 Mock {n} · {MP_UZ[part]}: band {band:.1f}", got)
+    if rows_done:
+        await coin(uid, key, "mock", f"mall:{n}", 30, f"📋 Mock {n} to‘liq topshirildi", got)
+
+
+MP_UZ = {"L": "Listening", "R": "Reading", "W": "Writing", "S": "Speaking"}
+
+
+def game_coins(total, ok, ms, combo) -> list:
+    out = [(ok, f"🎮 {ok} ta to‘g‘ri")]
+    if total >= 8 and ok == total:
+        out.append((5, "💯 Xatosiz o‘yin"))
+    if total >= 6 and ms and ms < 3500 and ok / total >= 0.8:
+        out.append((3, f"⚡ Tezkor: o‘rtacha {ms / 1000:.1f} s"))
+    if combo >= 5:
+        out.append((combo // 5 * 2, f"🔗 {combo} tasi ketma-ket to‘g‘ri"))
+    return out
+
+
+@api
+async def f_kurs_coins(request, body):
+    uid = request["uid"]
+    key = request.query.get("c") or str(body.get("c") or "")
+    kurs_get(key)
+    if not await kurs_enr(uid, key):
+        raise FamError("Avval kursga yoziling.", 403)
+    rw = _rjson(await kv_get(f"kursr:{uid}"), None) or []
+    if request.method == "GET":
+        hist = await db.fetch("SELECT at, kind, amount, note FROM kurs_coins WHERE user_id=? AND course=? ORDER BY id DESC LIMIT 60", uid, key)
+        wk = week_bounds(today())
+        r = await db.fetchrow("SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND course=? AND d>=? AND d<=? AND amount>0", uid, key, d_iso(wk[0]), d_iso(wk[1]))
+        y = today() - timedelta(days=1)
+        dates = await kurs_dates(uid, key)
+        can_freeze = d_iso(y) not in dates and d_iso(y - timedelta(days=1)) in dates
+        return {"balance": await coin_balance(uid, key), "today": await coins_today(uid, key, ("quiz", "day", "streak", "mock", "game", "srs", "mist", "write", "mini", "dict", "talk", "record")),
+                "week": int((r or {}).get("s") or 0), "hist": hist, "shop": SHOP, "can_freeze": can_freeze, "rewards": rw,
+                "rules": ["✅ Test: har to‘g‘ri javob — 2 🪙 (birinchi urinishda)", "💯 Xatosiz — +5 · 🎯 80%+ — +3 · ⚡ tez va aniq — +3",
+                          "✍️ Writing/Speaking: topshirish +5, SI ballining 2 baravari", "📋 Mock: har bo‘lim ballining 3 baravari, to‘liq mock +30",
+                          "🎉 Kun to‘liq bajarilsa +15 · 🔥 ketma-ketlik: 3 kun +10, 7 kun +30, 14 kun +60, 30 kun +150",
+                          "🎮 So‘z o‘yinlari: har to‘g‘ri — 1, xatosiz +5, tezkor +3, ketma-ket 5 ta +2 (kuniga ko‘pi bilan 60)",
+                          "📕 Tuzatilgan xato — 2 · ⚡ mini dars — 10 · 🔁 takrorlash — 1 (kuniga 20 gacha) · 💬 suhbat — 10"]}
+    got = []
+    bal = await coin_balance(uid, key)
+    if body.get("buy") in SHOP:
+        it = SHOP[body["buy"]]
+        if bal < it["price"]:
+            raise FamError(f"Tanga yetmaydi: kerak {it['price']}, sizda {bal}.")
+        if body["buy"] == "freeze":
+            y = today() - timedelta(days=1)
+            dates = await kurs_dates(uid, key)
+            if d_iso(y) in dates or d_iso(y - timedelta(days=1)) not in dates:
+                raise FamError("Muzlatgich faqat kecha o‘tkazib yuborilgan va undan oldin ketma-ketlik bo‘lgan kunda ishlaydi.")
+            await db.execute("INSERT INTO kurs_log(user_id, course, d, kind, n, ok) VALUES(?, ?, ?, 'freeze', 1, 0) ON CONFLICT(user_id, course, d, kind) DO NOTHING", uid, key, d_iso(y))
+        else:
+            await klog(uid, key, "askplus", 5, 0)
+        await db.execute("INSERT INTO kurs_coins(user_id, course, at, d, kind, ref, amount, note) VALUES(?, ?, ?, ?, 'shop', NULL, ?, ?)",
+                         uid, key, now().isoformat(timespec="seconds"), d_iso(today()), -it["price"], it["title"])
+        return {"ok": True, "balance": await coin_balance(uid, key)}
+    if body.get("reward_add"):
+        x = body["reward_add"]
+        t_ = str(x.get("title") or "").strip()[:60]
+        try:
+            p_ = max(10, min(100000, int(x.get("price") or 0)))
+        except (TypeError, ValueError):
+            p_ = 0
+        if not t_ or not p_:
+            raise FamError("Sovg‘a nomi va narxini yozing.")
+        rw = (rw + [{"title": t_, "price": p_}])[-20:]
+        await kv_set(f"kursr:{uid}", json.dumps(rw, ensure_ascii=False))
+        return {"ok": True, "rewards": rw}
+    if "reward_del" in body:
+        i = int(body["reward_del"])
+        if 0 <= i < len(rw):
+            rw.pop(i)
+            await kv_set(f"kursr:{uid}", json.dumps(rw, ensure_ascii=False))
+        return {"ok": True, "rewards": rw}
+    if "redeem" in body:
+        i = int(body["redeem"])
+        if not 0 <= i < len(rw):
+            raise FamError("Sovg‘a topilmadi.")
+        if bal < rw[i]["price"]:
+            raise FamError(f"Tanga yetmaydi: kerak {rw[i]['price']}, sizda {bal}.")
+        await db.execute("INSERT INTO kurs_coins(user_id, course, at, d, kind, ref, amount, note) VALUES(?, ?, ?, ?, 'reward', NULL, ?, ?)",
+                         uid, key, now().isoformat(timespec="seconds"), d_iso(today()), -rw[i]["price"], f"🎁 {rw[i]['title']}")
+        return {"ok": True, "balance": await coin_balance(uid, key)}
+    raise FamError("Noma’lum amal.")
+
+
 # ---------------------------- Maktab boti servisiga ulash ----------------------------
 def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
     app.router.add_get("/oila", page)
     app.router.add_get("/oila-sw.js", sw_js)
     app.router.add_get("/oila/tinglash", page_tinglash)
+    app.router.add_get("/oila/en.json", page_en)
     for path, fn in (("me", f_me), ("exptpl", f_exptpl), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library), ("bookbuy", f_bookbuy),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
                      ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
                      ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
                      ("kurs", f_kurs), ("kurs/day", f_kurs_day), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask), ("kurs/report", f_kurs_report),
-                     ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify)):
+                     ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
+                     ("kurs/coins", f_kurs_coins)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
@@ -7990,7 +8227,8 @@ def add_routes(app: web.Application, bot):
                      ("notify", f_notify), ("prayer", f_prayer_save), ("qazo/done", f_qazo_done), ("work/task", f_work_save),
                      ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("recipe", f_recipe_save), ("hikmat", f_hikmat), ("report", f_report), ("contact", f_contact_save),
                      ("kurs", f_kurs_save), ("kurs/answer", f_kurs_answer), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask),
-                     ("kurs/mist", f_kurs_mist), ("kurs/log", f_kurs_log), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify)):
+                     ("kurs/mist", f_kurs_mist), ("kurs/log", f_kurs_log), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
+                     ("kurs/coins", f_kurs_coins)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 

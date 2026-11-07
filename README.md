@@ -60,3 +60,9 @@ Pastki menyuda yangi **«Kurs»** bo‘limi bor: katta maqsad → bosqichlar (oy
 - **✍️ Writing xaritasi** — SI topgan xatolar turlari bo‘yicha (artikl, zamon, predlog…) va ballar tarixi.
 - **🏁 Er-xotin haftalik musobaqasi** va **💬 suhbat kuni** (chorshanba va shanba, `topics.json` dagi 32 mavzu).
 - **🔔 Eslatmalar** — har bo‘limga alohida vaqt (masalan Listening 21:00), ketma-ketlik, yakshanba mock va suhbat kuni. Har kim o‘zi yoqadi; boshida o‘chiq. Bot faqat o‘sha bo‘lim hali bajarilmagan bo‘lsa yozadi.
+
+### 3-yangilanish (2026-11-07)
+- **🖍 Reading’da qalam** — darsdagi va mockdagi matnlarda muhim so‘zlarni sariq rang bilan belgilash. «🖍 Qalam» yoqilsa barmoq bilan surib belgilanadi; qalamsiz — matnni odatdagidek tanlab «🖍 Belgilash» bosiladi. Belgilar shu telefonda saqlanadi.
+- **🌐 English rejimi** — Sozlamalar → Til → English. Ilova yozuvlari inglizchaga o‘tadi (lug‘at: `webapp/oila_en.json` — shu faylni ham yuklang). Kiritilgan ma’lumotlar, kurs izohlari va bot xabarlari o‘zbekcha qoladi.
+- **📲 Bosh ekran** — «Bugun» sahifasida «Ekranga qo‘shish» kartasi va 2-kuni bir martalik taklif. Belgi bosilsa ilova to‘g‘ridan-to‘g‘ri ochiladi (Telegram 8.0+).
+- **🪙 Tangalar** — aniqlik, tezlik va natija uchun: test (har to‘g‘ri — 2, xatosiz +5, 80%+ +3, tez va aniq +3), Writing/Speaking (topshirish +5, SI ballining 2 baravari, rekord +10), mock (ballning 3 baravari, to‘liq mock +30), kun yakuni +15, ketma-ketlik (3/7/14/30 kun), so‘z o‘yinlari (kuniga 60 gacha), xatolar, mini dars, diktant, suhbat. Do‘kon: 🧊 ketma-ketlik muzlatgichi (150), 🤖 +5 savol (60), o‘zingiz belgilagan sovg‘alar. Er-xotin musobaqasi endi haftalik tangalar bo‘yicha.
