@@ -442,6 +442,10 @@ details > summary.note{padding-block:8px}
 .kmsg{max-width:88%;padding:9px 12px;border-radius:16px;font-size:14px;line-height:1.5}.kmsg.u{align-self:flex-end;background:var(--accent);color:var(--paper);border-bottom-right-radius:5px}
 .kmsg.a{align-self:flex-start;background:var(--sheet);border:1px solid var(--line);border-bottom-left-radius:5px}
 .lnk{color:var(--me-ink);text-decoration:underline;font-size:12.5px}
+.kmsg.a{animation:kin .25s ease-out}@keyframes kin{from{opacity:0;transform:translateY(6px)}}
+.ktyping{display:flex;gap:4px;padding:12px 14px}.ktyping i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);animation:kdot 1.2s infinite}.ktyping i:nth-child(2){animation-delay:.15s}.ktyping i:nth-child(3){animation-delay:.3s}
+@keyframes kdot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.kcur{display:inline-block;width:7px;height:15px;margin-left:2px;background:var(--me);border-radius:2px;vertical-align:-2px;animation:kblink .8s steps(2) infinite}@keyframes kblink{50%{opacity:0}}
 /* 🎓 Kurs 2 */
 .ktiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
 .ktiles button{position:relative;text-align:left;background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--sh)}
@@ -519,7 +523,7 @@ html.fs .mbar{top:calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe
 const LANG = (() => { try { return localStorage.getItem("oila_lang") === "en" ? "en" : "uz"; } catch(e){ return "uz"; } })();
 const ALPHA = (() => { try { return LANG === "uz" && localStorage.getItem("oila_alpha") === "new" ? "new" : "old"; } catch(e){ return "old"; } })();
 /* 🌐 English mode: ekrandagi o'zbekcha yozuvlar lug'at (oila_en.json) bo'yicha inglizchaga o'giriladi. Kiritilgan ma'lumotlar o'zgarmaydi. */
-const I18N_V = 2;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
+const I18N_V = 3;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
 const I18N = (() => {
   if (LANG !== "en") return null;
   let dict = null;
@@ -651,11 +655,13 @@ function cachePut(path, j){
 }
 const netErr = e => e && (e.name === "TypeError" || e.name === "AbortError" || e.offline);
 async function rawFetch(path, body){
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+  /* SI ishlaydigan so'rovlar (ustoz, Writing/Speaking tekshiruvi, mock) 30–60 soniya olishi mumkin — ular uchun 2 daqiqa kutamiz */
+  const slow = body && (/^\/fapi\/kurs\/(ask|mock)/.test(path) || (path === "/fapi/kurs/answer" && body.ai));
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), slow ? 120000 : 15000);
   try {
     const r = await fetch(path, { method: body ? "POST" : "GET", headers:{ "X-Init-Data": tg.initData, "Content-Type":"application/json" },
       body: body ? JSON.stringify(body) : undefined, signal: ac.signal });
-    if ([502, 503, 504].includes(r.status)) { const e = new Error("Server vaqtincha javob bermayapti"); e.offline = true; throw e; }
+    if ([502, 503, 504].includes(r.status) && !slow) { const e = new Error("Server vaqtincha javob bermayapti"); e.offline = true; throw e; }
     return r;
   } finally { clearTimeout(tm); }
 }
@@ -753,6 +759,7 @@ async function apiCore(path, body){
   try { r = await rawFetch(path, body); }
   catch(e){
     if (!netErr(e)) throw e;
+    if (body && path.startsWith("/fapi/kurs/") && e.name === "AbortError") throw new Error("SI javobi kechikdi — oynani yopib, qayta oching (javob saqlangan bo‘lishi mumkin)");
     NET.off = true;
     if (body) {
       if (!QPATHS.includes(path)) { netBar(); throw new Error("Internet yo‘q — bu amal aloqa tiklangach bajariladi"); }
@@ -867,7 +874,7 @@ const KIND = { vocab:["📝","Lug‘at"], grammar:["🧩","Grammatika"], reading
 const K = { d:null };
 const kq = () => S.kc ? `c=${encodeURIComponent(S.kc)}` : "";
 const uzD = s => { if (!s) return ""; const d = parse(s); return `${d.getDate()}-${MONTHS[d.getMonth() + 1]}`; };
-const kmd = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>").replace(/\n/g, "<br>");
+const kmd = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[\s(«“])\*([^*\n]+?)\*(?=[\s.,!?:;)»”]|$)/gm, "$1<i>$2</i>").replace(/^#{1,3}\s+(.+)$/gm, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>").replace(/\n/g, "<br>");
 const bandTxt = b => b == null ? "—" : Number(b).toFixed(1);
 
 async function renderKurs(){
@@ -1158,17 +1165,47 @@ async function kAsk(){
   const el = sheet(`<h3>🧑‍🏫 Ustozga savol<button data-close aria-label="Yopish">✕</button></h3>
     <div class="kchat" id="kCh">${d.items.length ? d.items.map(m => kMsg(m.role, m.text)).join("") : `<div class="ktip">Masalan: «Present Perfect bilan Past Simple farqi nima?», «TRUE va NOT GIVEN ni qanday ajrataman?», «Shu gapim to‘g‘rimi: I am agree with this opinion»</div>`}</div>
     <div class="add" style="margin:10px 0 0"><textarea id="kQx" rows="2" maxlength="1500" placeholder="Savolingiz…"></textarea><button class="btn" id="kQs">➤</button></div>
-    <p class="note" style="margin:6px 2px 0">Bugun yana ${d.left} ta savol${d.items.length ? ` · <button class="lnk" id="kClr">suhbatni tozalash</button>` : ""}</p>`);
+    <p class="note" style="margin:6px 2px 0"><span id="kLeft">Bugun yana ${d.left} ta savol</span> · 🪙 mini mashqlarni to‘g‘ri yeching${d.items.length ? ` · <button class="lnk" id="kClr">suhbatni tozalash</button>` : ""}</p>`);
   const ch = $("#kCh"); ch.scrollTop = ch.scrollHeight;
   $("#kQs").onclick = async () => {
     const q = $("#kQx").value.trim(); if (!q) return;
-    ch.insertAdjacentHTML("beforeend", kMsg("user", q) + `<div class="kmsg a kwait" id="kTy">…</div>`); $("#kQx").value = ""; ch.scrollTop = ch.scrollHeight;
-    try { const r = await api("/fapi/kurs/ask", { c:S.kc, q }); $("#kTy").outerHTML = kMsg("assistant", r.answer); ch.scrollTop = ch.scrollHeight; }
+    ch.insertAdjacentHTML("beforeend", kMsg("user", q) + `<div class="kmsg a ktyping" id="kTy"><i></i><i></i><i></i></div>`); $("#kQx").value = ""; ch.scrollTop = ch.scrollHeight;
+    const sb = $("#kQs"); sb.disabled = true;
+    try { const r = await kAskStream(q, $("#kTy"), ch); const lf = $("#kLeft"); if (lf) lf.textContent = `Bugun yana ${r.left} ta savol`; if (r.coins && r.coins.got) coinToast(r.coins); MEM.clear(); }
     catch(e){ const t = $("#kTy"); if (t) t.remove(); toast(e.message); }
+    finally { sb.disabled = false; }
   };
   const cl = $("#kClr"); if (cl) cl.onclick = async () => { await api("/fapi/kurs/ask", { c:S.kc, clear:true }); kAsk(); };
 }
 const kMsg = (r, t) => `<div class="kmsg ${r === "user" ? "u" : "a"}">${kmd(t)}</div>`;
+/* Ustoz javobi oqim bilan keladi va silliq «yozilib» ochiladi */
+async function kAskStream(q, el, ch){
+  if (DEMO) throw new Error("Telegram ichida ishlaydi");
+  const r = await fetch("/fapi/kurs/ask_stream", { method:"POST", headers:{ "X-Init-Data":tg.initData, "Content-Type":"application/json" }, body:JSON.stringify({ c:S.kc, q }) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || "Xatolik"); }
+  let target = "", shown = "", fin = null, err = null, ended = false, started = false;
+  const near = () => ch.scrollHeight - ch.scrollTop - ch.clientHeight < 80;
+  const paint = done => { const stick = near(); el.classList.remove("ktyping"); el.innerHTML = kmd(shown) + (done ? "" : `<span class="kcur"></span>`); if (stick) ch.scrollTop = ch.scrollHeight; };
+  const anim = new Promise(res => {
+    const step = () => {
+      if (err) return res();
+      if (shown.length < target.length) { const n = Math.max(1, Math.ceil((target.length - shown.length) / 14)); shown = target.slice(0, shown.length + n); paint(false); }
+      else if (ended) { if (fin) { shown = fin.answer; paint(true); el.classList.add("kdone2"); } return res(); }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  const handle = line => { if (!line.trim()) return; let j; try { j = JSON.parse(line); } catch(e){ return; }
+    if (j.t) { target += j.t; started = true; } else if (j.done) fin = j; else if (j.error) err = j.error; };
+  if (r.body && r.body.getReader) {
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream:true }); const parts = buf.split("\n"); buf = parts.pop(); parts.forEach(handle); }
+    handle(buf);
+  } else (await r.text()).split("\n").forEach(handle);
+  ended = true; await anim;
+  if (err) { if (!started) throw new Error(err); toast(err); }
+  return fin || { left:"…" };
+}
 
 async function kReport(){
   const d = await api(`/fapi/kurs/report?${kq()}`);
