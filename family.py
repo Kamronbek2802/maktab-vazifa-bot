@@ -133,6 +133,10 @@ CREATE TABLE IF NOT EXISTS kurs_mock (user_id BIGINT NOT NULL, course TEXT NOT N
   total INTEGER, band REAL, feedback TEXT, started TEXT, finished TEXT, PRIMARY KEY (user_id, course, n, part));
 CREATE TABLE IF NOT EXISTS kurs_coins (id {pk}, user_id BIGINT NOT NULL, course TEXT NOT NULL, at TEXT, d TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT,
   amount INTEGER NOT NULL, note TEXT);
+CREATE TABLE IF NOT EXISTS book_quiz (user_id BIGINT NOT NULL, book TEXT NOT NULL, best INTEGER NOT NULL DEFAULT 0, total INTEGER, tries INTEGER NOT NULL DEFAULT 0,
+  last_at TEXT, PRIMARY KEY (user_id, book));
+CREATE TABLE IF NOT EXISTS book_session (id {pk}, user_id BIGINT NOT NULL, book_id INTEGER NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL DEFAULT 0,
+  pages INTEGER NOT NULL DEFAULT 0, at TEXT);
 CREATE TABLE IF NOT EXISTS kurs_chat (id {pk}, user_id BIGINT NOT NULL, course TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, at TEXT, tokens INTEGER);
 """
 
@@ -7484,7 +7488,7 @@ async def ask_finish(uid, key, c, q, txt, tok, last_a) -> dict:
         k, n_ = min(int(m.group(1)), int(m.group(2))), int(ex.group(1))
         k = min(k, n_)
         room = TUTOR_CAP - await coins_today(uid, key, ("tutor",))
-        if k and room > 0 and not await db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND course=? AND ref=?", uid, key, f"tx:{last_a['id']}"):
+        if k and room > 0 and not await db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND ref=?", uid, f"tx:{last_a['id']}"):
             amt = min(room, k * 2 + (3 if k == n_ and n_ >= 3 else 0))
             await coin(uid, key, "tutor", f"tx:{last_a['id']}", amt, f"🧑‍🏫 Ustoz mashqi: {k}/{n_} to‘g‘ri", got)
             await coin_after(uid, key, c, None, got)
@@ -7801,9 +7805,9 @@ async def duel_points(uid, key, a: date, b: date) -> dict:
         x[0] += r["n"]
         x[1] += r["ok"]
     mk = await db.fetch("SELECT part, band FROM kurs_mock WHERE user_id=? AND course=? AND finished>=? AND finished<=?", uid, key, A, B)
-    cr = await db.fetchrow("SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND course=? AND d>=? AND d<=? AND amount>0", uid, key, A, d_iso(b))
+    cr = await db.fetchrow("SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND d>=? AND d<=? AND amount>0", uid, A, d_iso(b))
     pts = int((cr or {}).get("s") or 0)
-    return {"points": pts, "blocks": blocks, "mock_parts": len(mk), "words": L.get("game", [0, 0])[1] + L.get("srs", [0])[0], "fixed": L.get("mist", [0, 0])[1]}
+    return {"points": pts, "blocks": blocks, "mock_parts": len(mk), "words": L.get("game", [0, 0])[1] + L.get("duel", [0, 0])[1] + L.get("srs", [0])[0], "fixed": L.get("mist", [0, 0])[1]}
 
 
 async def kurs_duel(uid, key):
@@ -7815,8 +7819,10 @@ async def kurs_duel(uid, key):
     pa, pb = a - timedelta(days=7), b - timedelta(days=7)
     lm, lh = await duel_points(uid, key, pa, pb), await duel_points(sp, key, pa, pb)
     last = None if lm["points"] == lh["points"] == 0 else ("me" if lm["points"] > lh["points"] else "sp" if lh["points"] > lm["points"] else "tie")
+    t = d_iso(today())
+    rd = {"me": json.loads(await kv_get(f"kduel:{uid}:{key}:{t}") or "null"), "sp": json.loads(await kv_get(f"kduel:{sp}:{key}:{t}") or "null")}
     return {"me": me, "sp": {**he, "name": member_name(sp)}, "from": d_iso(a), "to": d_iso(b), "last": last,
-            "last_pts": [lm["points"], lh["points"]]}
+            "last_pts": [lm["points"], lh["points"]], "round": rd}
 
 
 def talk_topic(c, enr) -> dict:
@@ -7910,13 +7916,21 @@ async def f_kurs_log(request, body):
     if not await kurs_enr(uid, key):
         raise FamError("Avval kursga yoziling.", 403)
     kind = str(body.get("kind") or "")
-    if kind not in ("game", "mini", "dict", "talk", "shadow"):
+    if kind not in ("game", "mini", "dict", "talk", "shadow", "duel"):
         raise FamError("Noma’lum faoliyat.")
     n_, ok_ = max(0, min(500, int(body.get("n") or 1))), max(0, min(500, int(body.get("ok") or 0)))
     await klog(uid, key, kind, n_, ok_)
     got = []
     t = d_iso(today())
-    if kind == "game":
+    if kind == "duel":                                   # ⚔️ kunlik so'z dueli: eng yaxshi natija saqlanadi, tangalar o'yin kabi
+        ms = max(0, int(body.get("ms") or 0))
+        old = json.loads(await kv_get(f"kduel:{uid}:{key}:{t}") or "null")
+        if not old or ok_ > old["ok"] or (ok_ == old["ok"] and ms < old["ms"]):
+            await kv_set(f"kduel:{uid}:{key}:{t}", json.dumps({"ok": min(ok_, n_), "n": n_, "ms": ms, "tries": (old or {}).get("tries", 0) + 1}))
+        elif old:
+            old["tries"] = old.get("tries", 0) + 1
+            await kv_set(f"kduel:{uid}:{key}:{t}", json.dumps(old))
+    if kind in ("game", "duel"):
         ok_ = min(ok_, n_, 60)
         room = GAME_CAP - await coins_today(uid, key, ("game",))
         for amt, note in game_coins(min(n_, 60), ok_, int(body.get("ms") or 0), min(60, int(body.get("combo") or 0))):
@@ -8166,7 +8180,7 @@ async def coin(uid, key, kind, ref, amount, note, got: list):
     amount = int(amount)
     if not amount:
         return 0
-    if ref and await db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND course=? AND ref=?", uid, key, ref):
+    if ref and await db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND ref=?", uid, ref):
         return 0
     await db.execute("INSERT INTO kurs_coins(user_id, course, at, d, kind, ref, amount, note) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
                      uid, key, now().isoformat(timespec="seconds"), d_iso(today()), kind, ref, amount, note)
@@ -8176,13 +8190,12 @@ async def coin(uid, key, kind, ref, amount, note, got: list):
 
 async def coins_today(uid, key, kinds) -> int:
     marks = ",".join("?" * len(kinds))
-    r = await db.fetchrow(f"SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND course=? AND d=? AND kind IN ({marks}) AND amount>0",
-                          uid, key, d_iso(today()), *kinds)
+    r = await db.fetchrow(f"SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND d=? AND kind IN ({marks}) AND amount>0", uid, d_iso(today()), *kinds)
     return int((r or {}).get("s") or 0)
 
 
 async def coin_balance(uid, key) -> int:
-    r = await db.fetchrow("SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND course=?", uid, key)
+    r = await db.fetchrow("SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=?", uid)
     return int((r or {}).get("s") or 0)
 
 
@@ -8207,7 +8220,7 @@ async def coin_quiz(uid, key, n, b, sc, tot, sec, got):
     if not tot:
         return
     acc = sc / tot
-    first = not await db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND course=? AND ref=?", uid, key, f"q:{n}:{b['id']}")
+    first = not await db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND ref=?", uid, f"q:{n}:{b['id']}")
     if first:
         await coin(uid, key, "quiz", f"q:{n}:{b['id']}", sc * 2, f"✅ {sc} ta to‘g‘ri javob", got)
         if sc == tot:
@@ -8259,28 +8272,33 @@ def game_coins(total, ok, ms, combo) -> list:
 async def f_kurs_coins(request, body):
     uid = request["uid"]
     key = request.query.get("c") or str(body.get("c") or "")
-    kurs_get(key)
-    if not await kurs_enr(uid, key):
-        raise FamError("Avval kursga yoziling.", 403)
+    enrolled = bool(key) and key in _kurs and bool(await kurs_enr(uid, key))
+    if not enrolled:
+        key = await coin_any_key(uid)
+        enrolled = bool(key)
     rw = _rjson(await kv_get(f"kursr:{uid}"), None) or []
     if request.method == "GET":
-        hist = await db.fetch("SELECT at, kind, amount, note FROM kurs_coins WHERE user_id=? AND course=? ORDER BY id DESC LIMIT 60", uid, key)
+        hist = await db.fetch("SELECT at, kind, amount, note FROM kurs_coins WHERE user_id=? ORDER BY id DESC LIMIT 60", uid)
         wk = week_bounds(today())
-        r = await db.fetchrow("SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND course=? AND d>=? AND d<=? AND amount>0", uid, key, d_iso(wk[0]), d_iso(wk[1]))
+        r = await db.fetchrow("SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND d>=? AND d<=? AND amount>0", uid, d_iso(wk[0]), d_iso(wk[1]))
         y = today() - timedelta(days=1)
-        dates = await kurs_dates(uid, key)
+        dates = await kurs_dates(uid, key) if enrolled else set()
         can_freeze = d_iso(y) not in dates and d_iso(y - timedelta(days=1)) in dates
-        return {"balance": await coin_balance(uid, key), "today": await coins_today(uid, key, ("quiz", "day", "streak", "mock", "game", "srs", "mist", "write", "mini", "dict", "talk", "record", "tutor", "shadow")),
+        return {"balance": await coin_balance(uid, key), "today": await coins_today(uid, key, ("quiz", "day", "streak", "mock", "game", "srs", "mist", "write", "mini", "dict", "talk", "record", "tutor", "shadow", "bquiz", "read")),
                 "week": int((r or {}).get("s") or 0), "hist": hist, "shop": SHOP, "can_freeze": can_freeze, "rewards": rw,
                 "rules": ["✅ Test: har to‘g‘ri javob — 2 🪙 (birinchi urinishda)", "💯 Xatosiz — +5 · 🎯 80%+ — +3 · ⚡ tez va aniq — +3",
                           "✍️ Writing/Speaking: topshirish +5, SI ballining 2 baravari", "📋 Mock: har bo‘lim ballining 3 baravari, to‘liq mock +30",
                           "🎉 Kun to‘liq bajarilsa +15 · 🔥 ketma-ketlik: 3 kun +10, 7 kun +30, 14 kun +60, 30 kun +150",
                           "🎮 So‘z o‘yinlari: har to‘g‘ri — 1, xatosiz +5, tezkor +3, ketma-ket 5 ta +2 (kuniga ko‘pi bilan 60)",
                           "📕 Tuzatilgan xato — 2 · ⚡ mini dars — 10 · 🔁 takrorlash — 1 (kuniga 20 gacha) · 💬 suhbat — 10",
+                          "🧠 Kitob testlari: har to‘g‘ri javob — 1, 18+ — +5, xatosiz — +10, natijani yaxshilasangiz — yangi to‘g‘ri javoblar uchun (kuniga 80 gacha)",
+                          "📖 Bugungi mutolaa: 15+ daqiqa — 5, 30+ daqiqa — +5, kunlik me’yor — 10, kitobni tugatish — 20",
                           "🧑‍🏫 Ustoz mini mashqi: har to‘g‘ri band — 2, hammasi to‘g‘ri +3 (kuniga 30 gacha)"]}
     got = []
     bal = await coin_balance(uid, key)
     if body.get("buy") in SHOP:
+        if not enrolled:
+            raise FamError("Bu xaridlar kurs uchun — avval «Kurs» bo‘limida kursga yoziling.")
         it = SHOP[body["buy"]]
         if bal < it["price"]:
             raise FamError(f"Tanga yetmaydi: kerak {it['price']}, sizda {bal}.")
@@ -8325,6 +8343,325 @@ async def f_kurs_coins(request, body):
     raise FamError("Noma’lum amal.")
 
 
+# ---------------------------- 🧠 Kitob testlari (o'qilgan kitoblar bo'yicha savol-javob) + 🪙 ----------------------------
+# Savollar — maktab boti bilan bir xil quiz_seed.json (39 kitob × 20 savol, konspektlar asosida). Fayl family.py yonida turadi.
+BQ_FILE = Path(__file__).with_name("quiz_seed.json")
+BQ_CAP = 80            # kuniga kitob testlaridan ko'pi bilan tanga
+_bq: list = []
+
+
+def bq_load() -> list:
+    if not _bq and BQ_FILE.exists():
+        try:
+            _bq.extend(json.loads(BQ_FILE.read_text(encoding="utf-8")))
+        except Exception as e:
+            log.warning("quiz_seed.json o'qilmadi: %s", e)
+    return _bq
+
+
+def bq_key(t) -> str:
+    t = str(t or "").lower().replace("’", "").replace("‘", "").replace("'", "").replace("ʻ", "")
+    t = re.sub(r"[«»\"“”().,!?:;–—-]", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def bq_get(i) -> dict:
+    Q = bq_load()
+    try:
+        return Q[int(i)]
+    except (ValueError, IndexError, TypeError):
+        raise FamError("Test topilmadi.", 404)
+
+
+def bq_public(qz: dict, seed: int) -> list:
+    """Javoblarsiz savollar. order/match variantlari aralashtiriladi (har urinishda bir xil — seed bo'yicha)."""
+    import random
+    rnd = random.Random(seed)
+    out = []
+    for i, q in enumerate(qz["questions"]):
+        x = {"i": i, "kind": q["kind"], "prompt": q["prompt"]}
+        if q["kind"] in ("single", "multi"):
+            x["options"] = q["options"]
+        elif q["kind"] == "order":
+            ids = list(range(len(q["items"])))
+            while len(ids) > 1 and ids == sorted(ids):
+                rnd.shuffle(ids)
+            x["items"] = [{"id": j, "t": q["items"][j]} for j in ids]
+        elif q["kind"] == "match":
+            r = list(range(len(q["pairs"])))
+            while len(r) > 1 and r == sorted(r):
+                rnd.shuffle(r)
+            x["left"] = [p[0] for p in q["pairs"]]
+            x["right"] = [{"id": j, "t": q["pairs"][j][1]} for j in r]
+        out.append(x)
+    return out
+
+
+def bq_norm(s) -> str:
+    s = str(s or "").lower().replace("’", "'").replace("‘", "'").replace("ʻ", "'").replace("`", "'")
+    s = re.sub(r"[^\w' ]+", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def bq_check(q: dict, a) -> bool:
+    k = q["kind"]
+    try:
+        if k == "single":
+            return int(a) == q["correct"][0]
+        if k == "multi":
+            return sorted(int(x) for x in (a or [])) == sorted(q["correct"])
+        if k == "tf":
+            return bool(a) == bool(q["correct"]) and a is not None
+        if k in ("blank", "text"):
+            return bool(str(a or "").strip()) and bq_norm(a) in {bq_norm(x) for x in q["answers"]}
+        if k == "number":
+            return float(str(a).replace(",", ".").replace(" ", "")) == float(q["answer"])
+        if k == "order":
+            return [int(x) for x in a] == list(range(len(q["items"])))
+        if k == "match":
+            return [int(x) for x in a] == list(range(len(q["pairs"])))
+    except (TypeError, ValueError):
+        return False
+    return False
+
+
+def bq_answer(q: dict):
+    """To'g'ri javobni ko'rsatish uchun matn."""
+    k = q["kind"]
+    if k == "single":
+        return q["options"][q["correct"][0]]
+    if k == "multi":
+        return ", ".join(q["options"][i] for i in q["correct"])
+    if k == "tf":
+        return "To‘g‘ri" if q["correct"] else "Noto‘g‘ri"
+    if k in ("blank", "text"):
+        return q["answers"][0]
+    if k == "number":
+        return str(q["answer"])
+    if k == "order":
+        return " → ".join(q["items"])
+    if k == "match":
+        return "; ".join(f"{a} — {b}" for a, b in q["pairs"])
+    return ""
+
+
+async def coin_any_key(uid) -> str:
+    """Tangalar umumiy — kitob testlari yozuvi foydalanuvchining kursi bilan (bo'lmasa — umumiy) saqlanadi."""
+    r = await db.fetchrow("SELECT course FROM kurs_enroll WHERE user_id=? ORDER BY created_at LIMIT 1", uid)
+    return r["course"] if r else ""
+
+
+@api
+async def f_bquiz(request, body):
+    uid = request["uid"]
+    Q = bq_load()
+    if request.method == "GET":
+        if request.query.get("b") is not None:
+            qz = bq_get(request.query["b"])
+            seed = int(time.time()) // 3600
+            return {"b": int(request.query["b"]), "title": qz["book_title"], "author": qz.get("book_author"), "n": len(qz["questions"]),
+                    "questions": bq_public(qz, seed + uid)}
+        mine = {}
+        for r in await db.fetch("SELECT title, status FROM books WHERE user_id=?", uid):
+            mine[bq_key(r["title"])] = r["status"]
+        res = {r["book"]: r for r in await db.fetch("SELECT book, best, total, tries, last_at FROM book_quiz WHERE user_id=?", uid)}
+        items = []
+        for i, qz in enumerate(Q):
+            k = bq_key(qz["book_title"])
+            st = next((v for kk, v in mine.items() if kk == k or (len(k) > 5 and (k in kk or kk in k))), None)
+            r = res.get(qz["book_title"])
+            items.append({"b": i, "title": qz["book_title"], "author": qz.get("book_author") or "", "n": len(qz["questions"]), "status": st,
+                          "best": r["best"] if r else None, "tries": r["tries"] if r else 0})
+        items.sort(key=lambda x: (0 if x["status"] == "done" else 1 if x["status"] else 2, x["title"]))
+        done = [x for x in items if x["best"] is not None]
+        return {"items": items, "done": len(done), "coins": await coin_balance(uid, ""), "perfect": sum(1 for x in done if x["best"] == x["n"]),
+                "avg": round(100 * sum(x["best"] / x["n"] for x in done) / len(done)) if done else None,
+                "rules": "Birinchi urinish: har to‘g‘ri javob — 1 🪙, 18+ to‘g‘ri — +5, hammasi to‘g‘ri — +10. Qayta yechib natijani yaxshilasangiz — har yangi to‘g‘ri javob uchun 1 🪙 (kuniga 80 gacha)."}
+    qz = bq_get(body.get("b"))
+    ans = body.get("answers") or []
+    if not isinstance(ans, list):
+        ans = []
+    oks = [bq_check(q, ans[i] if i < len(ans) else None) for i, q in enumerate(qz["questions"])]
+    sc, n = sum(oks), len(oks)
+    title = qz["book_title"]
+    old = await db.fetchrow("SELECT best, tries FROM book_quiz WHERE user_id=? AND book=?", uid, title)
+    at = now().isoformat(timespec="seconds")
+    await db.execute("INSERT INTO book_quiz(user_id, book, best, total, tries, last_at) VALUES(?, ?, ?, ?, 1, ?) "
+                     "ON CONFLICT(user_id, book) DO UPDATE SET best=CASE WHEN excluded.best > book_quiz.best THEN excluded.best ELSE book_quiz.best END, "
+                     "total=excluded.total, tries=book_quiz.tries+1, last_at=excluded.last_at", uid, title, sc, n, at)
+    key = await coin_any_key(uid)
+    got = []
+    room = BQ_CAP - await coins_today(uid, key, ("bquiz",))
+    awards = []
+    if not old:
+        awards.append((sc, f"🧠 «{title}»: {sc}/{n} to‘g‘ri"))
+        if sc == n:
+            awards.append((10, "💯 Kitob testi xatosiz"))
+        elif sc >= round(n * 0.9):
+            awards.append((5, "🎯 Kitob testi 90%+"))
+    elif sc > old["best"]:
+        awards.append((sc - old["best"], f"📈 «{title}»: natija yaxshilandi ({old['best']} → {sc})"))
+        if sc == n:
+            awards.append((5, "💯 Endi xatosiz!"))
+    for amt, note in awards:
+        amt = min(amt, room)
+        if amt > 0:
+            room -= await coin(uid, key, "bquiz", None, amt, note, got)
+    if awards and room <= 0 and not got:
+        got.append({"amount": 0, "note": f"Bugungi kitob testi tangalari limiti ({BQ_CAP}) to‘ldi"})
+    return {"ok": True, "score": sc, "total": n, "best": max(sc, old["best"] if old else 0), "first": not old,
+            "res": [{"ok": o, "answer": bq_answer(q)} for o, q in zip(oks, qz["questions"])], "coins": await coins_out(uid, key, got)}
+
+
+# ---------------------------- 📚 Kitobxonlik: bosh panel, kitob sahifasi, bugungi mutolaa ----------------------------
+async def book_daily_one(bid) -> dict:
+    """Bitta kitob: {kun: o'sha kuni o'qilgan betlar}."""
+    b = await db.fetchrow("SELECT start_page FROM books WHERE id=?", bid)
+    prev, out = (b or {}).get("start_page") or 0, {}
+    for r in await db.fetch("SELECT day, page FROM book_log WHERE book_id=? ORDER BY day", bid):
+        inc = max(0, r["page"] - prev)
+        prev = max(prev, r["page"])
+        if inc:
+            out[r["day"]] = inc
+    return out
+
+
+def day_streak(days: set) -> tuple:
+    """(hozirgi, eng uzun) ketma-ket kunlar."""
+    d, cur = today(), 0
+    if d_iso(d) not in days:
+        d -= timedelta(days=1)
+    while d_iso(d) in days:
+        cur += 1
+        d -= timedelta(days=1)
+    best, run, last = 0, 0, None
+    for k in sorted(days):
+        dd = d_parse(k)
+        run = run + 1 if last and (dd - last).days == 1 else 1
+        best, last = max(best, run), dd
+    return cur, best
+
+
+async def mutolaa_minutes(person, a: str, b: str = None) -> int:
+    r = await db.fetchrow("SELECT SUM(minutes) AS s FROM book_session WHERE user_id=? AND day>=? AND day<=?", person, a, b or a)
+    return int((r or {}).get("s") or 0)
+
+
+@api
+async def f_bookstats(request, body):
+    uid = request["uid"]
+    person = int(request.query.get("user") or body.get("user") or uid)
+    if request.method == "POST":
+        if person != uid:
+            raise FamError("Faqat o‘z maqsadingizni o‘zgartirasiz.", 403)
+        g = _pint(body.get("goal"), "Yillik maqsad", 1, 365)
+        await kv_set(f"bkgoal:{uid}", str(g))
+        return {"ok": True, "goal": g}
+    t = today()
+    daily = await book_daily(person)
+    ses = {r["day"] for r in await db.fetch("SELECT DISTINCT day FROM book_session WHERE user_id=? AND minutes>0", person)}
+    cur, best = day_streak(set(daily) | ses)
+    y = str(t.year)
+    done_year = await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE user_id=? AND status='done' AND finished LIKE ?", person, y + "%")
+    n = await norms_of(person)
+    wk0 = t - timedelta(days=6)
+    q = await db.fetch("SELECT best, total FROM book_quiz WHERE user_id=?", person)
+    return {"goal": int(await kv_get(f"bkgoal:{person}") or 24), "done_year": int((done_year or {}).get("n") or 0), "year": t.year,
+            "streak": cur, "best_streak": best, "today": daily.get(d_iso(t), 0), "norm": n.get("book_pages") or 0,
+            "week": sum(v for k, v in daily.items() if k >= d_iso(wk0)),
+            "week_days": [{"d": d_iso(wk0 + timedelta(days=i)), "p": daily.get(d_iso(wk0 + timedelta(days=i)), 0)} for i in range(7)],
+            "min_today": await mutolaa_minutes(person, d_iso(t)), "year_pages": sum(v for k, v in daily.items() if k.startswith(y)),
+            "quiz_done": len(q), "quiz_total": len(bq_load()), "quiz_avg": round(100 * sum(r["best"] / (r["total"] or 20) for r in q) / len(q)) if q else None}
+
+
+def bq_index(title) -> int:
+    k = bq_key(title)
+    for i, qz in enumerate(bq_load()):
+        kk = bq_key(qz["book_title"])
+        if kk == k or (len(k) > 5 and (k in kk or kk in k)):
+            return i
+    return None
+
+
+@api
+async def f_bookpage(request, body):
+    uid = request["uid"]
+    b = await db.fetchrow("SELECT * FROM books WHERE id=?", int(request.query.get("id") or 0))
+    if not b:
+        raise FamError("Kitob topilmadi.", 404)
+    if b["private"] and b["user_id"] != uid:
+        raise FamError("Bu shaxsiy kitob.", 403)
+    daily = await book_daily_one(b["id"])
+    t = today()
+    base = 0
+    for r in await db.fetch("SELECT page FROM book_log WHERE book_id=? AND day < ? ORDER BY day", b["id"], d_iso(t)):
+        base = r["page"]
+    x = {k: b[k] for k in ("id", "title", "author", "pages", "current", "status", "started", "due", "finished", "rating")}
+    x.update({"author": b["author"] or "", "summary": b["summary"] or "", "user": b["user_id"], "can_edit": can_edit_person(uid, b["user_id"])})
+    if b["status"] == "reading":
+        x.update(_book_calc(b, base or (b["start_page"] or 0)))
+    else:
+        x["pct"] = 100 if b["status"] == "done" else (round(100 * (b["current"] or 0) / b["pages"]) if b["pages"] else 0)
+    days = [{"d": d_iso(t - timedelta(days=13 - i)), "p": daily.get(d_iso(t - timedelta(days=13 - i)), 0)} for i in range(14)]
+    read_days = len(daily)
+    qn = await db.fetchrow("SELECT COUNT(*) AS n FROM book_quotes WHERE book_id=?", b["id"])
+    mins = await db.fetchrow("SELECT SUM(minutes) AS s, COUNT(*) AS n FROM book_session WHERE book_id=?", b["id"])
+    qi = bq_index(b["title"])
+    quiz = None
+    if qi is not None:
+        r = await db.fetchrow("SELECT best, total, tries FROM book_quiz WHERE user_id=? AND book=?", b["user_id"], bq_load()[qi]["book_title"])
+        quiz = {"b": qi, "n": len(bq_load()[qi]["questions"]), "best": r["best"] if r else None, "tries": r["tries"] if r else 0}
+    x.update({"days": days, "read_days": read_days, "per_day": round(sum(daily.values()) / read_days, 1) if read_days else None,
+              "quotes": int((qn or {}).get("n") or 0), "minutes": int((mins or {}).get("s") or 0), "sessions": int((mins or {}).get("n") or 0),
+              "quiz": quiz})
+    return x
+
+
+@api
+async def f_booksession(request, body):
+    """⏱ Bugungi mutolaa yakuni: {book_id, minutes, page?} — betni yozadi, vaqtni saqlaydi, tanga beradi."""
+    uid = request["uid"]
+    b = await _book_row(uid, body.get("book_id") or 0)
+    if b["user_id"] != uid:
+        raise FamError("Faqat o‘z kitobingizni o‘qiysiz 🙂", 403)
+    minutes = _pint(body.get("minutes"), "Daqiqa", 0, 600, 0)
+    t = d_iso(today())
+    before = (await book_daily(uid)).get(t, 0)
+    pages_read = 0
+    if body.get("page") not in (None, ""):
+        page = _pint(body.get("page"), "Bet", 0, 20000, 0)
+        if b["pages"] and page > b["pages"]:
+            page = b["pages"]
+        if page < (b["current"] or 0):
+            raise FamError(f"Siz {b['current']}-betgacha o‘qigansiz — kamroq bet yozib bo‘lmaydi.")
+        if page != (b["current"] or 0):
+            if (b["current"] or 0) > (b["start_page"] or 0) and not await db.fetchrow("SELECT 1 AS x FROM book_log WHERE book_id=? AND day < ?", b["id"], t):
+                # kitob qo'shilganda oldin o'qilgan betlar «bugun o'qildi» bo'lib ketmasin — kechagi holat sifatida yoziladi
+                await db.execute("INSERT INTO book_log(book_id, day, page) VALUES(?, ?, ?) ON CONFLICT(book_id, day) DO NOTHING",
+                                 b["id"], d_iso(today() - timedelta(days=1)), b["current"])
+            done = bool(b["pages"]) and page >= b["pages"]
+            await db.execute("UPDATE books SET current=?, status=?, finished=? WHERE id=?", page, "done" if done else b["status"], t if done else b["finished"], b["id"])
+            await _log_page(b["id"], page)
+            pages_read = page - (b["current"] or 0)
+    if minutes or pages_read:
+        await db.execute("INSERT INTO book_session(user_id, book_id, day, minutes, pages, at) VALUES(?, ?, ?, ?, ?, ?)",
+                         uid, b["id"], t, minutes, pages_read, now().isoformat(timespec="seconds"))
+    after = (await book_daily(uid)).get(t, 0)
+    norm = (await norms_of(uid)).get("book_pages") or 0
+    key = await coin_any_key(uid)
+    got = []
+    tot_min = await mutolaa_minutes(uid, t)
+    if tot_min >= 15:
+        await coin(uid, key, "read", f"mut:{t}", 5, "📖 Mutolaa: 15+ daqiqa", got)
+    if tot_min >= 30:
+        await coin(uid, key, "read", f"mut30:{t}", 5, "⏱ Mutolaa: 30+ daqiqa", got)
+    if norm and after >= norm > before:
+        await coin(uid, key, "read", f"norm:{t}", 10, f"🎯 Kunlik me’yor: {after}/{norm} bet", got)
+    if pages_read and (b["pages"] and (b["current"] or 0) + pages_read >= b["pages"]):
+        await coin(uid, key, "read", f"fin:{b['id']}", 20, f"📗 «{b['title']}» tugatildi", got)
+    return {"ok": True, "pages": pages_read, "today": after, "norm": norm, "minutes_today": tot_min, "coins": await coins_out(uid, key, got)}
+
+
 # ---------------------------- Maktab boti servisiga ulash ----------------------------
 def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
@@ -8340,7 +8677,7 @@ def add_routes(app: web.Application, bot):
                      ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
                      ("kurs", f_kurs), ("kurs/day", f_kurs_day), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask), ("kurs/report", f_kurs_report),
                      ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage)):
         app.router.add_get(f"/fapi/{path}", fn)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
@@ -8351,7 +8688,7 @@ def add_routes(app: web.Application, bot):
                      ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("recipe", f_recipe_save), ("hikmat", f_hikmat), ("report", f_report), ("contact", f_contact_save),
                      ("kurs", f_kurs_save), ("kurs/answer", f_kurs_answer), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask),
                      ("kurs/mist", f_kurs_mist), ("kurs/log", f_kurs_log), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
