@@ -734,7 +734,8 @@ html.fs .kuh{box-shadow:0 -120px 0 0 var(--paper)}
 .cpill{display:inline-flex;align-items:center;gap:3px;background:var(--both-soft);color:var(--both-ink);border:1px solid transparent;border-radius:999px;padding:3px 9px;font-size:12.5px;font-weight:600;margin-left:auto;margin-right:6px;flex:none;line-height:1.3}.cpill b{font-weight:700}
 .cpill.fx{position:fixed;left:12px;bottom:calc(var(--navh, 74px) + 14px);z-index:14;margin:0;padding:6px 11px;font-size:13.5px;box-shadow:0 4px 12px rgba(0,0,0,.12);border-color:var(--line)}
 html.shfull .cpill.fx{display:none}
-body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx{display:none}
+body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.fx{display:none}
+.aptsh .kdrow b{white-space:nowrap;min-width:84px;text-align:right}.aptsh .kdrow span{white-space:nowrap}
 .sheet .pn>h3 .cpill{font-size:12px}
 .kgm button.lock{opacity:.6}
 .bqtools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px}.bqtools .btn{padding:10px 4px;font-size:13px}
@@ -748,6 +749,13 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx{display:none}
 .pdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-left:6px;vertical-align:middle}.pdot.on{background:#2FB86A;box-shadow:0 0 0 2px color-mix(in srgb,#2FB86A 25%,transparent)}
 .pbadge{font-size:12.5px;color:var(--ink-2);white-space:nowrap}.pbadge.on{color:var(--ok-ink);font-weight:600}
 .presl{margin:4px 0 8px;font-size:13px;color:var(--ink-2)}.presl.on{color:var(--ok-ink);font-weight:600}
+.wcw{font-size:17px;font-weight:600;line-height:1.4;margin-top:4px}
+.wcr{border-radius:14px;padding:10px 12px;margin-top:10px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}.wcr.ok{background:var(--ok-soft)}.wcr.no{background:var(--bad-soft)}.wcr small{font-size:12.5px;color:var(--ink-2)}
+.krec{margin:8px 0 4px}.krecb{display:flex;align-items:center;gap:10px}.krecb .btn.rec{background:var(--bad);color:#fff;border-color:var(--bad)}.kret{font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.krec audio{width:100%;margin-top:8px}.kreca{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.kprc{background:var(--me-soft);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px}.kprc ul{margin:6px 0 0 18px;padding:0}.kprc li{margin:3px 0}
+.aptr{text-align:left}
+.aptsh .kdrow{grid-template-columns:96px 1fr auto}.aptsh .kdrow b{white-space:nowrap;font-size:13px}
 .bpbar{display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px}.bpbar span{font-size:13px;color:var(--ink-2);font-weight:600}
 .bptop{display:flex;gap:14px;margin:4px 0 12px}.bph{font:600 21px/1.15 var(--display);margin:0 0 3px;overflow-wrap:anywhere}.bpinfo{font-size:12.5px;color:var(--ink-2);margin-top:8px;line-height:1.5}
 .bquote{background:var(--both-soft);border-radius:14px;padding:12px 14px;margin-bottom:8px}.bquote p{font:italic 500 14.5px/1.5 var(--display);color:var(--ink)}
@@ -783,7 +791,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx{display:none}
 const LANG = (() => { try { return localStorage.getItem("oila_lang") === "en" ? "en" : "uz"; } catch(e){ return "uz"; } })();
 const ALPHA = (() => { try { return LANG === "uz" && localStorage.getItem("oila_alpha") === "new" ? "new" : "old"; } catch(e){ return "old"; } })();
 /* 🌐 English mode: ekrandagi o'zbekcha yozuvlar lug'at (oila_en.json) bo'yicha inglizchaga o'giriladi. Kiritilgan ma'lumotlar o'zgarmaydi. */
-const I18N_V = 16;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
+const I18N_V = 17;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
 const I18N = (() => {
   if (LANG !== "en") return null;
   let dict = null;
@@ -925,7 +933,7 @@ function cachePut(path, j){
 const netErr = e => e && (e.name === "TypeError" || e.name === "AbortError" || e.offline);
 async function rawFetch(path, body, opt){
   /* SI ishlaydigan so'rovlar (ustoz, Writing/Speaking tekshiruvi, mock) 30–60 soniya olishi mumkin — ular uchun 2 daqiqa kutamiz */
-  const slow = body && (/^\/fapi\/kurs\/(ask|mock)/.test(path) || path === "/fapi/bquiz/gen" || (path === "/fapi/kurs/answer" && body.ai));
+  const slow = body && (/^\/fapi\/kurs\/(ask|mock|speak)/.test(path) || path === "/fapi/bquiz/gen" || (path === "/fapi/kurs/answer" && body.ai));
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), (opt && opt.timeout) || (slow ? 120000 : 15000));
   try {
     const r = await fetch(path, { method: body ? "POST" : "GET", headers:{ "X-Init-Data": tg.initData, "Content-Type":"application/json" },
@@ -1160,6 +1168,111 @@ const kBack = (t, id = "kvBack") => `<div class="bpbar"><button class="ico" id="
 const kBackBind = (id = "kvBack") => { const b = $("#" + id); if (b) b.onclick = () => { S.kView = null; haptic(); render(); window.scrollTo(0, 0); }; };
 const kGo = v => { S.kView = v; haptic(); render(); window.scrollTo(0, 0); };
 
+/* ================= ✍️ Writing/Speaking xato kartalari ================= */
+const WCAT = { article:"Artikl", tense:"Zamon", agreement:"Moslashuv", plural:"Ko‘plik", preposition:"Predlog", word_choice:"So‘z tanlash", spelling:"Imlo",
+  punctuation:"Tinish belgisi", linking:"Bog‘lovchi", word_order:"So‘z tartibi", form:"So‘z shakli", other:"Boshqa" };
+async function kWcards(){
+  const d = await api(`/fapi/kurs/wcards?${kq()}`), Q = d.items;
+  if (!d.total) return toast("Hali xato kartasi yo‘q — Writing yoki Speaking’ni SI tekshirganda xatolaringiz shu yerga tushadi");
+  if (!Q.length) return kWcList(d);
+  let i = 0, ok = 0;
+  const el = sheet(`<h3><span>✍️ Xato kartalari</span><button data-close aria-label="Yopish">✕</button></h3><div class="kgbar"><i id="wcB"></i></div><div id="wcQ"></div>`);
+  el.querySelector(".pn").classList.add("kpn");
+  const draw = () => {
+    const box = $("#wcQ"); if (!box) return;
+    $("#wcB").style.width = `${Math.round(100 * i / Q.length)}%`;
+    if (i >= Q.length) { box.innerHTML = `<div class="kgend"><div class="kbig">${ok === Q.length ? "🏆" : "💪"}</div><b>${ok} / ${Q.length}</b><p>To‘g‘ri tuzatildi. Xato qilinganlari ertaga yana chiqadi.</p></div>
+      <div class="acts"><button class="btn ghost" id="wcAll">📋 Hamma kartalar</button><button class="btn" data-close>Yopish</button></div>`;
+      box.querySelector("[data-close]").onclick = () => { closeSheet(); MEM.clear(); render(); }; $("#wcAll").onclick = () => kWcList(d); return; }
+    const q = Q[i];
+    box.innerHTML = `<div class="kgq" style="text-align:left"><small>${i + 1} / ${Q.length} · ${esc(WCAT[q.cat] || q.cat || "")}</small>
+        <p style="margin:8px 0 4px;color:var(--ink-2);font-size:13px">Bu gapda xato bor. To‘g‘ri yozing:</p><div class="wcw" data-nolat lang="en">${esc(q.wrong)}</div></div>
+      <textarea id="wcA" rows="3" data-nolat lang="en" spellcheck="false" autocapitalize="sentences" placeholder="Correct version…">${esc(q.wrong)}</textarea>
+      <div class="acts"><button class="btn ghost" id="wcS">Javobni ko‘rish</button><button class="btn" id="wcC">Tekshirish</button></div><div id="wcR"></div>`;
+    const ta = $("#wcA"); setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 60);
+    const go = async shown => {
+      try { const r = await api("/fapi/kurs/wcards", { c:S.kc, k:q.k, answer:ta.value, shown }); if (r.ok) ok++; haptic(r.ok ? "medium" : "heavy");
+        $("#wcR").innerHTML = `<div class="wcr ${r.ok ? "ok" : "no"}"><b>${r.ok ? "✅ To‘g‘ri!" : shown ? "📖 To‘g‘ri javob:" : "❌ Aslida:"}</b>
+          <div data-nolat lang="en"><s>${esc(r.wrong)}</s> → <b>${esc(r.right)}</b></div>${r.why ? `<small>${esc(r.why)}</small>` : ""}
+          <small class="muted">${r.ok ? `Keyingi takror: ${[1, 3, 7, 14, 30][r.box]} kundan keyin` : "Ertaga yana chiqadi"}</small></div>
+          <button class="btn" id="wcN" style="width:100%;margin-top:8px">${i < Q.length - 1 ? "Keyingisi ›" : "Yakunlash"}</button>`;
+        $("#wcS").disabled = $("#wcC").disabled = true; ta.readOnly = true;
+        $("#wcN").onclick = () => { i++; draw(); };
+      } catch(e){ toast(e.message); }
+    };
+    $("#wcC").onclick = () => go(false); $("#wcS").onclick = () => go(true);
+  };
+  draw();
+}
+async function kWcList(d0){
+  const d = await api(`/fapi/kurs/wcards?${kq()}&all=1`);
+  const el = sheet(`<h3><span>✍️ Xato kartalari · ${d.total}</span><button data-close aria-label="Yopish">✕</button></h3>
+    <div class="kpis k3"><div class="kpi"><b>${d.due}</b><span>bugun</span></div><div class="kpi"><b>${d.learned}</b><span>o‘zlashtirildi</span></div><div class="kpi"><b>${d.total}</b><span>jami</span></div></div>
+    ${d.items.map(x => `<div class="kfix"><s data-nolat lang="en">${esc(x.wrong)}</s> → <b data-nolat lang="en">${esc(x.right)}</b><small>${esc(WCAT[x.cat] || x.cat || "")} · ${esc(x.why || "")}</small></div>`).join("")}
+    <p class="note">Har karta 1, 3, 7, 14, 30 kundan keyin takrorlanadi. To‘g‘ri tuzatilgan har bir xato — 🪙 1.</p>`);
+  el.querySelector(".pn").classList.add("kpn");
+}
+
+/* ================= 🎙 Speaking: ovoz yozish → Gemini (matn + talaffuz) ================= */
+const recUI = (id, on) => on ? `<div class="krec" id="${id}"><div class="krecb"><button class="btn ghost" data-rec>🎙 Ovoz yozish</button><span class="kret"></span></div>
+  <audio controls hidden></audio><div class="kreca" hidden><button class="btn" data-recsend>📤 Matnga aylantirish va talaffuzni baholash</button><button class="btn ghost" data-recre>↺ Qayta yozish</button></div><div class="kpr"></div></div>` : "";
+function recBind(root, tx, onText){
+  if (!root) return;
+  const btn = root.querySelector("[data-rec]"), tm = root.querySelector(".kret"), au = root.querySelector("audio"), acts = root.querySelector(".kreca"), pr = root.querySelector(".kpr");
+  let mr = null, chunks = [], t0 = 0, iv = null, blob = null, mime = "";
+  const stopAll = () => { clearInterval(iv); iv = null; try { mr && mr.stream && mr.stream.getTracks().forEach(t => t.stop()); } catch(e){} };
+  const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  btn.onclick = async () => {
+    if (mr && mr.state === "recording") { mr.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) return toast("Bu telefonda ilova ichida ovoz yozib bo‘lmaydi — klaviatura mikrofonidan foydalaning");
+    let st; try { st = await navigator.mediaDevices.getUserMedia({ audio:true }); } catch(e){ return toast("Mikrofonga ruxsat berilmadi — klaviaturadagi 🎙 bilan gapiring (matnga aylanadi)"); }
+    mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch(e){ return false; } }) || "";
+    try { mr = new MediaRecorder(st, mime ? { mimeType:mime, audioBitsPerSecond:32000 } : {}); } catch(e){ st.getTracks().forEach(t => t.stop()); return toast("Ovoz yozishni boshlab bo‘lmadi — klaviatura mikrofonidan foydalaning"); }
+    chunks = []; mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = () => { stopAll(); blob = new Blob(chunks, { type:(mr.mimeType || mime || "audio/webm") }); au.src = URL.createObjectURL(blob); au.hidden = false; acts.hidden = false;
+      btn.textContent = "🎙 Ovoz yozish"; btn.classList.remove("rec"); tm.textContent = `${fmt(Math.round((Date.now() - t0) / 1000))} yozildi`; };
+    mr.start(1000); t0 = Date.now(); btn.textContent = "⏹ To‘xtatish"; btn.classList.add("rec"); acts.hidden = true; au.hidden = true; pr.innerHTML = ""; haptic("medium");
+    iv = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); tm.textContent = `🔴 ${fmt(s)} / 3:00`; if (s >= 180 && mr.state === "recording") mr.stop(); }, 500);
+  };
+  root.querySelector("[data-recre]").onclick = () => { acts.hidden = true; au.hidden = true; blob = null; tm.textContent = ""; btn.click(); };
+  root.querySelector("[data-recsend]").onclick = async ev => {
+    if (!blob) return; const b = ev.currentTarget; b.disabled = true; b.textContent = "🎧 Tinglanmoqda… 10–40 soniya";
+    try {
+      const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1] || ""); fr.onerror = rej; fr.readAsDataURL(blob); });
+      const r = await api("/fapi/kurs/speak", { c:S.kc, audio:b64, mime:blob.type || mime });
+      root.dataset.pid = r.pid;
+      tx.value = (tx.value.trim() ? tx.value.trim() + "\n" : "") + r.transcript; tx.dispatchEvent(new Event("input"));
+      const P = r.pron || {};
+      pr.innerHTML = `<div class="kprc"><b>🗣 Talaffuz${P.band_estimate != null ? ` · ~${bandTxt(P.band_estimate)}` : ""}</b>
+        ${(P.issues || []).length ? `<ul>${P.issues.map(x => `<li><b data-nolat lang="en">${esc(x.word || "")}</b>${x.heard ? ` <span class="muted" data-nolat lang="en">(«${esc(x.heard)}» bo‘lib eshitildi)</span>` : ""}${x.tip ? ` — ${esc(x.tip)}` : ""}</li>`).join("")}</ul>` : `<p class="note" style="margin:4px 0 0">Jiddiy talaffuz xatosi topilmadi 👍</p>`}
+        ${P.fluency_notes ? `<p class="note" style="margin:4px 0 0">${esc(P.fluency_notes)}</p>` : ""}
+        <p class="note" style="margin:6px 0 0">Matn javob maydoniga qo‘shildi. Endi «SI tekshirsin» / «Topshirish» — baho talaffuz (P) bilan chiqadi.</p></div>`;
+      acts.hidden = true; toast("✓ Matnga aylantirildi"); if (onText) onText(r);
+    } catch(e){ toast(e.message); }
+    finally { b.disabled = false; b.textContent = "📤 Matnga aylantirish va talaffuzni baholash"; }
+  };
+}
+
+/* ================= ⏱ Ilovada o'tgan vaqt ================= */
+const TSECT = { today:"📅 Bugun", spirit:"🕌 Ruhiyat", books:"📚 Kitob", money:"💰 Xarajat", goals:"🏡 Oila", work:"💼 Ish", kurs:"🎓 Kurs", stats:"📊 Natija", other:"Boshqa" };
+const fmtMin = s => { const m = Math.round((s || 0) / 60); return m < 60 ? `${m} daq` : `${Math.floor(m / 60)} soat ${m % 60 ? `${m % 60} daq` : ""}`.trim(); };
+async function appTimeBox(box){
+  if (!box) return;
+  try { const d = await api("/fapi/apptime"); K.apt = d;
+    box.innerHTML = d.items.map(x => `<button class="rowx aptr" data-apt="${x.id}" style="width:100%"><span>${esc(label(x.id) || x.name)}</span><span class="muted">bugun <b style="color:var(--ink)">${fmtMin(x.today)}</b> · hafta ${fmtMin(x.week)} ›</span></button>`).join("") || `<p class="note">Hali ma’lumot yo‘q</p>`;
+    box.querySelectorAll("[data-apt]").forEach(b => b.onclick = () => appTimeSheet(+b.dataset.apt));
+  } catch(e){ box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+}
+function appTimeSheet(id){
+  const x = (K.apt && K.apt.items || []).find(i => i.id === id); if (!x) return;
+  const mx = Math.max(60, ...x.days.map(d => d.sec)), sm = Math.max(1, ...Object.values(x.week_sect));
+  sheet(`<h3><span>⏱ ${esc(label(x.id) || x.name)}</span><button data-close aria-label="Yopish">✕</button></h3>
+    <div class="kpis"><div class="kpi"><b>${fmtMin(x.today)}</b><span>bugun ilovada</span></div><div class="kpi"><b>${fmtMin(x.week)}</b><span>7 kunda</span></div></div>
+    <div class="card"><b class="s">Oxirgi 7 kun</b><div class="bkwk tall" style="margin-top:8px">${x.days.map(d => `<div><i class="${d.d === S.today ? "t" : d.sec ? "" : "z"}" style="height:${Math.max(4, Math.round(100 * d.sec / mx))}%"></i><span>${WD[(parse(d.d).getDay() + 6) % 7]}</span></div>`).join("")}</div></div>
+    <div class="card aptsh"><b class="s">Bo‘limlar bo‘yicha (7 kun)</b>${Object.entries(x.week_sect).filter(e => e[1] >= 30).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="kdrow"><span>${TSECT[k] || k}</span><div class="bar"><i style="width:${Math.round(100 * v / sm)}%"></i></div><b>${fmtMin(v)}</b></div>`).join("") || `<p class="note">Hali ma’lumot yo‘q</p>`}</div>
+    <p class="note">Ilova ochiq va ekranda turgan vaqt hisoblanadi (taxminan ±1 daqiqa).</p>`);
+}
+
 function renderKursHub(d){
   const sm = d.sum, st = d.stats, T = d.today, D = d.duel, TK = d.talk;
   const tdone = T ? T.blocks.filter(b => b.done).length : 0, nb = T ? T.blocks.findIndex(b => !b.done) : -1;
@@ -1173,11 +1286,13 @@ function renderKursHub(d){
         <circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--me)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/></svg>
         <div><b>${sm.cur}</b><small>/ ${sm.total_days} kun</small></div></div>
       <div class="kh2t">${pill}<b>${T ? esc(T.title) : "Tayyor darslar tugadi"}</b><small>${T ? `≈ ${tmin} daqiqa · ${tdone} / ${T.blocks.length} blok` : "Keyingi oy darslari natijangizga moslab tayyorlanadi"}</small>
-        <small>🔥 ${st.streak} kun · ⏱ ${Math.floor(st.minutes / 60)} soat${lastT && lastT.overall ? ` · 📈 ${bandTxt(lastT.overall)}` : ""}</small></div>
+        <small>🔥 ${st.streak} kun · ⏱ ${Math.floor(st.minutes / 60)} soat${lastT && lastT.overall ? ` · 📈 ${bandTxt(lastT.overall)}` : ""}</small>
+        <small>📱 Bugun ilovada: <b>${d.kmin_today || 0}</b> / ${(d.enr && d.enr.minutes) || d.minutes || 120} daq</small></div>
       <button class="kcoin" id="kCoin" aria-label="Tangalar">🪙 <b>${d.coins || 0}</b></button></div>
     ${T ? `<div class="card kbl2">${T.blocks.map((b, i) => `<button class="${b.done ? "dn" : ""}${i === nb ? " nx" : ""}" data-kb="${i}"><i>${b.done ? "✓" : ""}</i><span>${KIND[b.kind][0]} ${esc(b.title || KIND[b.kind][1])}</span><em>${b.min} daq</em></button>`).join("")}</div>
       <button class="btn kgo" id="kOpen">${nb < 0 ? "✅ Bugungi dars tugadi — ko‘rib chiqish" : tdone ? `▶ Davom etish · ${nb + 1}-blok` : "▶ Darsni boshlash"}</button>`
       : `<button class="btn kgo" id="kRep2">📤 Natijani ustozga yuborish</button>`}
+    ${d.wcards && d.wcards.total ? `<button class="spbar" id="kWcB"><b>✍️ Xato kartalari</b><span>${d.wcards.due ? `${d.wcards.due} ta bugun` : "bugun takror yo‘q"} · jami ${d.wcards.total}</span><em>›</em></button>` : ""}
     <div class="k3t"><button id="kMini"><i>⚡</i><b>Mini dars</b></button><button id="kGame"><i>🧩</i><b>So‘z o‘yini</b></button><button id="kMist"><i>📕</i><b>Xatolar</b>${d.mist ? `<em>${d.mist}</em>` : ""}</button></div>
     <div class="bento2">
       <button class="bt" data-kv="mock"><i>📝</i><b>${lastM ? bandTxt(lastM.overall) : lastT && lastT.overall ? bandTxt(lastT.overall) : "—"}</b><span>Mock test · ${lastM ? `oxirgisi ${esc(lastM.title)}` : nm ? `${nm.day}-kunda` : "natijalar"}</span></button>
@@ -1199,7 +1314,13 @@ function renderKursHub(d){
   document.querySelectorAll("[data-kb]").forEach(b => b.onclick = () => { S.kDay = T.n; S.kOpenBlk = +b.dataset.kb; haptic(); render(); window.scrollTo(0, 0); });
   document.querySelectorAll("[data-kv]").forEach(b => b.onclick = () => { if (b.dataset.kv === "duel" && !D) return toast("Duel uchun turmush o‘rtog‘ingiz ham kursga yozilishi kerak"); kGo(b.dataset.kv); });
   $("#kMini").onclick = kMini; $("#kGame").onclick = () => kGameHub();
-  $("#kMist").onclick = () => d.mist ? kMistQuiz({}) : toast("Xatolar daftari bo‘sh — xato javoblar shu yerga avtomatik tushadi");
+  $("#kMist").onclick = () => { const W = d.wcards && d.wcards.total;
+    if (!W) return d.mist ? kMistQuiz({}) : toast("Xatolar daftari bo‘sh — xato javoblar shu yerga avtomatik tushadi");
+    const el = sheet(`<h3><span>📕 Xatolar</span><button data-close aria-label="Yopish">✕</button></h3><div class="list">
+      <button class="item" id="xmQ" style="width:100%;text-align:left"><span style="font-size:22px">📕</span><div class="body"><div class="t">Test xatolari</div><div class="meta">${d.mist ? `${d.mist} ta savol` : "hozircha bo‘sh"}</div></div><em>›</em></button>
+      <button class="item" id="xmW" style="width:100%;text-align:left"><span style="font-size:22px">✍️</span><div class="body"><div class="t">Writing / Speaking xato kartalari</div><div class="meta">${d.wcards.due} ta bugun · jami ${d.wcards.total}</div></div><em>›</em></button></div>`);
+    el.querySelector("#xmQ").onclick = () => d.mist ? kMistQuiz({}) : toast("Test xatolari yo‘q 👍"); el.querySelector("#xmW").onclick = kWcards; };
+  const wcb = $("#kWcB"); if (wcb) wcb.onclick = kWcards;
   $("#kSrs").onclick = () => d.srs ? kSrs({}) : toast("Bugun takrorlanadigan so‘z yo‘q 👍");
   const tk = $("#kTalk"); if (tk) tk.onclick = () => kTalk(TK);
   $("#kNot").onclick = kNotify; $("#kCoin").onclick = kCoins;
@@ -1655,6 +1776,7 @@ function kFree(L, b){
   return `<span class="lbl">${W ? `Javobingiz (${b.words || 150} so‘zga yaqin)` : "🎙 Gapiring — klaviaturadagi mikrofon matnga aylantiradi"}</span>
     <textarea id="kTx" rows="${W ? 10 : 7}" data-nolat lang="en" spellcheck="false" ${W ? "" : `autocapitalize="sentences" autocorrect="on"`} placeholder="${W ? "Write your answer here…" : "🎙 Tap here, then the microphone on your keyboard and speak…"}">${esc(txt)}</textarea>
     <div class="kwc"><span id="kWc">0 so‘z</span>${R ? `<span>✓ topshirilgan</span>` : ""}</div>
+    ${!W && L.gem ? recUI("kRec", true) : ""}
     <div class="acts" style="margin-top:8px">${L.ai ? `<button class="btn" id="kAi">🤖 SI tekshirsin</button>` : ""}<button class="btn ${L.ai ? "ghost" : ""}" id="kDone">${W ? "Topshirish" : "Gapirdim ✓"}</button></div>
     ${L.ai ? "" : `<p class="note" style="margin:6px 2px 0">SI tekshiruvi o‘chiq (ANTHROPIC_API_KEY yo‘q). Topshirgandan keyin namunaviy javob va tekshiruv ro‘yxati ochiladi.</p>`}
     <div id="kFb">${R && R.feedback ? kFbHtml(R.feedback, b) : ""}</div>
@@ -1666,7 +1788,7 @@ function kModel(b){
     ${b.phrases ? `<details class="kdet"><summary>💬 Foydali iboralar</summary><ul data-nolat lang="en">${b.phrases.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : ""}`;
 }
 function kFbHtml(f, b){
-  const cr = f.criteria || {}, CN = { TA:"Task", CC:"Bog‘liqlik", LR:"Lug‘at", GRA:"Grammatika", FC:"Ravonlik" };
+  const cr = f.criteria || {}, CN = { TA:"Task", CC:"Bog‘liqlik", LR:"Lug‘at", GRA:"Grammatika", FC:"Ravonlik", P:"Talaffuz" };
   return `<div class="kfb"><div class="kband"><b>${bandTxt(f.band)}</b><span>taxminiy ball</span></div>
     <div class="kcr">${Object.entries(cr).map(([k, v]) => `<span><i>${CN[k] || k}</i>${bandTxt(v)}</span>`).join("")}</div>
     ${(f.good || []).length ? `<h4 class="kh">👍 Yaxshi tomonlari</h4><ul>${f.good.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
@@ -1680,7 +1802,8 @@ function kFreeBind(L, i, el){
   const send = async ai => {
     if (b.kind === "writing" && wc() < 20) return toast("Kamida 20 so‘z yozing");
     if (ai) { const fb = $("#kFb"); fb.innerHTML = `<div class="kwait">🤖 SI o‘qiyapti… 10–30 soniya</div>`; }
-    try { const r = await api("/fapi/kurs/answer", { c:S.kc, d:L.n, block:b.id, text:tx.value, ai });
+    const rp = $("#kRec"), pid = rp && rp.dataset.pid ? rp.dataset.pid : undefined;
+    try { const r = await api("/fapi/kurs/answer", { c:S.kc, d:L.n, block:b.id, text:tx.value, ai, pid });
       ls.del(`kw:${L.n}:${b.id}`);
       L.blocks[i] = { ...r.block, res:{ band:r.band, feedback:r.feedback, data:{ text:tx.value } } };
       haptic("medium"); toast(ai ? `Ball: ${bandTxt(r.band)}` : "Topshirildi ✓"); openBlock(L, i); kRefresh();
@@ -1689,6 +1812,7 @@ function kFreeBind(L, i, el){
   };
   const ai = $("#kAi"); if (ai) ai.onclick = () => send(true);
   $("#kDone").onclick = () => send(false);
+  recBind($("#kRec"), tx);
 }
 
 /* 🔊 Ovoz: brauzerning o'z ovozi (internet shart emas); bo'lmasa — oddiy brauzerda ochiladi */
@@ -2140,6 +2264,7 @@ async function renderMockPart(){
       <div class="ktask" style="margin-top:8px" data-nolat lang="en"><small>Part 3 · 4–5 daqiqa</small>${C.p3.map(q => `<p>${esc(q)} ${done ? "" : qTimerBtn(40)}</p>`).join("")}</div>
       <p class="kuz">Har savolga javobni pastdagi maydonga klaviatura mikrofoni bilan gapirib kiriting — gapirganingiz matnga aylanadi, SI baholaydi${d.ai ? "" : " (SI o‘chiq — o‘zingiz baho qo‘yasiz)"}.</p>
       <textarea id="mTx" rows="10" data-nolat lang="en" spellcheck="false" autocapitalize="sentences" ${done ? "readonly" : ""} placeholder="🎙 Tap here, then the microphone on your keyboard and speak…">${esc(A.text || "")}</textarea><div class="kwc"><span id="mWc"></span></div>
+      ${!done ? recUI("mRec", d.gem && d.ai) : ""}
       ${done && d.feedback ? kFbHtml(d.feedback) : ""}`;
   }
   if (done && (p === "W" || p === "S") && !d.feedback) h += `<p class="note">Bu bo‘lim SI tekshiruvisiz topshirilgan${A.self ? " — o‘zingiz qo‘ygan baho" : ""}.</p>`;
@@ -2149,6 +2274,7 @@ async function renderMockPart(){
   const mj = $("#mJ"); if (mj) mj.onclick = () => { const q = document.querySelector("#app .kh"); if (!q) return; const y = q.getBoundingClientRect().top + window.scrollY - 110; window.scrollTo({ top: window.scrollY > y - 50 ? 0 : y, behavior:"smooth" }); };
   const wc = () => { const t = $("#mTx"); if (t && $("#mWc")) $("#mWc").textContent = p === "S" ? spkWc(t.value) : `${t.value.trim() ? t.value.trim().split(/\s+/).length : 0} so‘z`; };
   if (p === "S") bindQT(document.getElementById("app"));
+  if (p === "S" && $("#mRec")) recBind($("#mRec"), $("#mTx"));
   const tx = $("#mTx"); if (tx) { wc(); tx.oninput = () => { if (p === "W") A[S.kWt || "t1"] = tx.value; else A.text = tx.value; wc(); save(); }; }
   document.querySelectorAll("[data-mo]").forEach(b => b.onclick = () => { const j = +b.dataset.mo; A.ans[j] = b.dataset.v; document.querySelectorAll(`[data-mo="${j}"]`).forEach(y => y.setAttribute("aria-pressed", y === b)); haptic(); save(); });
   document.querySelectorAll("[data-mi]").forEach(b => b.oninput = () => { A.ans[+b.dataset.mi] = b.value; save(); });
@@ -2168,7 +2294,7 @@ async function renderMockPart(){
     let body = { c:S.kc, n:d.n, part:p, action:"submit" };
     if (p === "L" || p === "R") body.answers = Array.from({ length:40 }, (_, j) => A.ans[j] ?? "");
     if (p === "W") Object.assign(body, { t1:A.t1 || "", t2:A.t2 || "", ai:d.ai });
-    if (p === "S") Object.assign(body, { text:A.text || "", ai:d.ai });
+    if (p === "S") Object.assign(body, { text:A.text || "", ai:d.ai, pid:($("#mRec") && $("#mRec").dataset.pid) || undefined });
     if ((p === "W" || p === "S") && !d.ai && !auto) { const v = prompt("SI o‘chiq. Namunaga solishtirib, o‘zingizga taxminiy ball qo‘ying (masalan 5.5):", "5.5"); if (v) body.self_band = v; }
     const sb = $("#mSub"); if (sb) { sb.disabled = true; sb.textContent = p === "W" || p === "S" ? "SI tekshirmoqda…" : "…"; }
     try { const r = await api("/fapi/kurs/mock", body); ls.del(lk); toast(auto ? "⏰ Vaqt tugadi — avtomatik topshirildi" : `Topshirildi${r.band != null ? ` · band ${bandTxt(r.band)}` : ""}`); haptic("heavy"); MEM.clear(); renderMockPart(); window.scrollTo(0, 0); }
@@ -4231,6 +4357,7 @@ function openSettings(){
     <p class="note" style="margin-top:4px">English — ilova yozuvlari inglizcha bo‘ladi (til o‘rganish uchun). Kiritgan ma’lumotlaringiz, kurs izohlari va bot xabarlari o‘zbekcha qoladi.</p>
     <span class="lbl">🔤 Alifbo</span><div class="seg" style="margin:0" data-nolat><button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
     <p class="note" style="margin-top:4px">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p>
+    <span class="lbl">⏱ Ilovada o‘tgan vaqt</span><div class="card" style="margin:0;padding:6px 12px" id="xTime"><p class="note">Yuklanmoqda…</p></div>
     ${S.role === "manager" && PRES.j ? `<span class="lbl">🕓 Oxirgi kirish vaqtlari</span><div class="card" style="margin:0;padding:6px 12px" id="xPresL">${presList()}</div>` : ""}
     <button class="btn ghost" id="xNav" style="width:100%;margin-top:10px">🧭 Pastki menyuni sozlash</button>
     ${TGV8 ? `<div class="setrow"><div><b>📲 Telefon ekraniga belgi</b><small id="hsS">Ilova bosh ekranda alohida ikonka bo‘lib turadi</small></div><button class="btn ghost sm" id="xHome">Qo‘shish</button></div>
@@ -4240,6 +4367,7 @@ function openSettings(){
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${S.role === "manager" ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
   $("#xAud").onclick = openAudit;
+  appTimeBox($("#xTime"));
   const xpl = $("#xPresL"); if (xpl) presPing().then(() => { const L = $("#xPresL"); if (L) L.innerHTML = presList(); });
   el.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { if (b.dataset.lang === LANG) return;
     try { localStorage.setItem("oila_lang", b.dataset.lang); } catch(e){} haptic("medium"); location.reload(); });
@@ -5818,7 +5946,7 @@ function demo(path, b){
 const PRES = { j:null, tm:null };
 async function presPing(body){
   if (DEMO || !tg || !tg.initData) return null;
-  try { const r = await rawFetch("/fapi/presence", body || {}); if (!r.ok) return null; PRES.j = await r.json(); presPaint(); return PRES.j; } catch(e){ return null; }
+  try { const r = await rawFetch("/fapi/presence", { tab:S.tab, ...(body || {}) }); if (!r.ok) return null; PRES.j = await r.json(); presPaint(); return PRES.j; } catch(e){ return null; }
 }
 function presStart(){ clearInterval(PRES.tm); presPing(); PRES.tm = setInterval(() => { if (document.visibilityState !== "hidden") presPing(); }, 45000); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.me) presPing(); });
