@@ -772,6 +772,9 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .hikf .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .hikf .acts button{flex:1;padding:11px 12px;border-radius:12px;font-weight:600;border:1px solid var(--mist);background:var(--sheet)}
 .hikf .acts .pri{background:#FB8204;color:#fff;border-color:#FB8204}
+.hsc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-l,18px);padding:11px 14px;margin:0 0 14px}
+.hsgo{display:block;width:100%;padding:13px;border-radius:14px;background:var(--leaf);color:#fff;font-weight:700;font-size:15px}.hsno{display:block;width:100%;padding:11px;margin-top:6px;color:var(--ink-2);font-size:14px}
+.hsc span{font-size:24px}.hsc div{flex:1}.hsc b{display:block;font-size:14.5px}.hsc small{font-size:12.5px;color:var(--ink-2)}.hsc em{font-style:normal;color:var(--ink-3)}
 .appset{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:18px 0 0}
 .appset button{font-size:13px;color:var(--ink-2);border:1px solid var(--mist);border-radius:99px;padding:6px 12px;background:var(--sheet)}
 
@@ -6884,6 +6887,7 @@ async function placeHik(){
     const slot = `<div id="hikSlot"></div>`;
     const a = v.querySelector(".dawn") || (S.tab === "klass" ? v.querySelector(".top") : null) || v.querySelector("h2");
     if (a) a.insertAdjacentHTML("afterend", slot); else v.insertAdjacentHTML("afterbegin", slot);
+    if (TGV8 && MOBILE && tg.checkHomeScreenStatus && !v.querySelector("#hsSch")) { const hk = v.querySelector("#hikSlot"); if (hk) hk.insertAdjacentHTML("afterend", `<div id="hsSch"></div>`); schHome(); }
     if (TGV8 && !v.querySelector(".appset")) v.insertAdjacentHTML("beforeend", `<div class="appset">${MOBILE ? `<button id="asFs">${tg.isFullscreen ? "⤡ Oddiy ekran" : "⛶ To‘liq ekran"}</button>` : ""}<button id="asHome" hidden>📲 Telefon ekraniga qo‘shish</button></div>`);
     bindAppSet();
   }
@@ -6896,6 +6900,21 @@ async function placeHik(){
   if ($("#hikN")) $("#hikN").onclick = () => go(h.next === S.me.today ? null : h.next);
   if ($("#hikEd")) $("#hikEd").onclick = () => hikEdit(h);
 }
+/* 📲 Bosh ekranga qo'shish: kartochka + 2-kundan bir martalik taklif */
+function schHsAdd(){ try { tg.addToHomeScreen(); } catch(e){ toast("Bu telefonda imkoni yo‘q"); } }
+function schHome(){
+  try { tg.checkHomeScreenStatus(st => {
+    if (st !== "missed" && st !== "unknown") return;
+    const box = $("#hsSch"); if (box) { box.innerHTML = `<button class="hsc" id="hsSchB"><span>📲</span><div><b>Ekranga qo‘shish</b><small>Telefon ekranida belgi — bir bosishda ochiladi</small></div><em>›</em></button>`; $("#hsSchB").onclick = schHsAdd; }
+    let n = 0; try { const k = "ym_days", t = new Date().toDateString(), a = JSON.parse(localStorage.getItem(k) || "[]"); if (!a.includes(t)) { a.push(t); localStorage.setItem(k, JSON.stringify(a.slice(-5))); } n = a.length; if (localStorage.getItem("ym_hsq")) n = 0; } catch(e){}
+    if (n < 2 || st !== "missed" || $("#gsheet")) return;
+    try { localStorage.setItem("ym_hsq", "1"); } catch(e){}
+    setTimeout(() => { const el = sheetOpen("📲 Bir bosishda oching", `<p style="color:var(--ink-2);margin:0 0 14px">Ilovani telefoningiz ekraniga qo‘shing — Telegramni ochib, botni qidirish shart emas. Belgini bosishingiz bilan ilova ochiladi.</p>
+      <button class="hsgo" id="hsSY">📲 Ekranga qo‘shish</button><button class="hsno" id="hsSN">Keyinroq</button>`);
+      el.querySelector("#hsSY").onclick = () => { closeSheet(); schHsAdd(); }; el.querySelector("#hsSN").onclick = closeSheet; }, 1500);
+  }); } catch(e){}
+}
+try { tg && tg.onEvent && tg.onEvent("homeScreenAdded", () => { const b = $("#hsSch"); if (b) b.innerHTML = ""; }); } catch(e){}
 function bindAppSet(){
   const fb = $("#asFs");
   if (fb) fb.onclick = () => { const on = !tg.isFullscreen; try { localStorage.setItem("ym_fs", on ? "1" : "0"); } catch(e){}
