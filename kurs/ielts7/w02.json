@@ -1,0 +1,3295 @@
+[
+ {
+  "day": 8,
+  "title": "Past Continuous va TFNG bilan tanishuv",
+  "focus": "Bugun o‘tmishdagi davomli va qisqa ish-harakatlarni farqlaymiz, TRUE/FALSE/NOT GIVEN savollarini yechishni o‘rganamiz va grafik uchun overview yozamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Ish va talabalik",
+    "min": 15,
+    "words": [
+     {
+      "w": "part-time job",
+      "pos": "n",
+      "uz": "yarim stavkali ish",
+      "ex": "Many students have a part-time job in a café."
+     },
+     {
+      "w": "full-time",
+      "pos": "adj",
+      "uz": "to‘liq stavkali, to‘liq kunlik",
+      "ex": "My brother has a full-time job in a bank."
+     },
+     {
+      "w": "employer",
+      "pos": "n",
+      "uz": "ish beruvchi",
+      "ex": "My employer pays me every two weeks."
+     },
+     {
+      "w": "employee",
+      "pos": "n",
+      "uz": "xodim, ishchi",
+      "ex": "The company has forty employees."
+     },
+     {
+      "w": "salary",
+      "pos": "n",
+      "uz": "oylik maosh (oyiga/yiliga belgilangan)",
+      "ex": "She earns a good salary as an engineer.",
+      "pic": "💰"
+     },
+     {
+      "w": "wage",
+      "pos": "n",
+      "uz": "ish haqi (soatbay yoki haftalik)",
+      "ex": "The hourly wage in this shop is quite low."
+     },
+     {
+      "w": "shift",
+      "pos": "n",
+      "uz": "smena",
+      "ex": "I work the evening shift on Fridays."
+     },
+     {
+      "w": "colleague",
+      "pos": "n",
+      "uz": "hamkasb",
+      "ex": "My colleagues helped me on my first day."
+     },
+     {
+      "w": "deadline",
+      "pos": "n",
+      "uz": "muddat, oxirgi kun",
+      "ex": "The deadline for the essay is Monday.",
+      "pic": "⏰"
+     },
+     {
+      "w": "work experience",
+      "pos": "n",
+      "uz": "ish tajribasi",
+      "ex": "Employers often ask about work experience."
+     },
+     {
+      "w": "apply for",
+      "pos": "v",
+      "uz": "(ish, o‘qishga) ariza topshirmoq",
+      "ex": "I applied for a job in a bookshop."
+     },
+     {
+      "w": "earn",
+      "pos": "v",
+      "uz": "pul topmoq, ishlab topmoq",
+      "ex": "He earns extra money at weekends."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "A person who works for a company is an ___.",
+      "opts": [
+       "employer",
+       "employee",
+       "colleague",
+       "customer"
+      ],
+      "a": "employee",
+      "why": "employee — ishlaydigan odam; employer — ish beruvchi (kompaniya yoki boshliq)."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the best word: Waiters usually get an hourly ___.",
+      "opts": [
+       "salary",
+       "wage",
+       "deadline",
+       "shift"
+      ],
+      "a": "wage",
+      "why": "Soatbay to‘lanadigan pul — wage. Salary odatda oylik yoki yillik belgilangan maosh."
+     },
+     {
+      "t": "gap",
+      "q": "I can’t come tonight — I’m working the night ___.",
+      "a": "shift",
+      "why": "Smena — shift: morning shift, night shift."
+     },
+     {
+      "t": "gap",
+      "q": "You must send the application before the ___ — 5 pm on Friday.",
+      "a": "deadline",
+      "why": "Oxirgi muddat — deadline."
+     },
+     {
+      "t": "mcq",
+      "q": "She ___ for a job at the library last week.",
+      "opts": [
+       "applied",
+       "earned",
+       "worked",
+       "employed"
+      ],
+      "a": "applied",
+      "why": "apply for a job — ishga ariza topshirish. Past Simple: applied."
+     },
+     {
+      "t": "gap",
+      "q": "Students who work at weekends can ___ some extra money.",
+      "a": "earn",
+      "why": "earn money — pul ishlab topmoq. «win money» — yutib olmoq, bu yerda mos emas."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Past Continuous va Past Simple (when / while)",
+    "min": 20,
+    "explain": "**Past Continuous: was / were + fe’l-ing**\nO‘tmishda ma’lum bir paytda davom etib turgan ish-harakat uchun ishlatiladi.\n• At 9 pm yesterday I was studying.\n• They were working in the café all evening.\nInkor: wasn’t / weren’t + -ing — She wasn’t listening.\nSo‘roq: Were you sleeping? What was he doing?\n\n**Past Simple** — o‘tmishda boshlanib, tugagan (ko‘pincha qisqa) ish: I finished work at 6.\n\n**Ikkalasi birga: uzun ish + qisqa ish**\nUzun (fon) ish — Past Continuous, uni to‘xtatgan qisqa ish — Past Simple.\n• I was writing my essay when the lights went out.\n• While she was working in the shop, she met her future boss.\n\n**when yoki while?**\n• while + Past Continuous (uzun ish): While I was waiting for the bus, it started to rain.\n• when + Past Simple (qisqa ish): I was waiting for the bus when it started to rain.\n• Ikki uzun ish bir vaqtda: While I was cooking, my sister was doing her homework.\n\n**Diqqat:** know, like, want, understand, believe kabi holat fe’llari odatda -ing olmaydi: I knew the answer (✗ I was knowing).",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "I ___ (study) in the library when my phone rang.",
+      "a": "was studying",
+      "why": "Uzun ish (o‘qish) davom etayotgan edi, qisqa ish (telefon jiringladi) uni bo‘ldi → was studying."
+     },
+     {
+      "t": "gap",
+      "q": "While she was working in the café, she ___ (meet) her best friend.",
+      "a": "met",
+      "why": "Qisqa, tugagan voqea — Past Simple: met (meet ning 2-shakli)."
+     },
+     {
+      "t": "gap",
+      "q": "When the teacher explained the task, they ___ (not / listen) — they were chatting.",
+      "a": "were not listening|weren't listening|weren’t listening",
+      "why": "Ikki parallel davomli holat («they were chatting») — Past Continuous; they → were: weren’t listening."
+     },
+     {
+      "t": "gap",
+      "q": "What ___ (you / do) at 8 pm yesterday?",
+      "a": "were you doing",
+      "why": "Aniq o‘tmish payti (8 pm yesterday) da davom etgan ish — Past Continuous so‘rog‘i: were you doing."
+     },
+     {
+      "t": "gap",
+      "q": "He ___ (lose) his job while the company was moving to a new office.",
+      "a": "lost",
+      "why": "Qisqa voqea — Past Simple: lose → lost."
+     },
+     {
+      "t": "mcq",
+      "q": "While I ___ the report, the computer crashed.",
+      "opts": [
+       "wrote",
+       "was writing",
+       "am writing",
+       "have written"
+      ],
+      "a": "was writing",
+      "why": "while dan keyin uzun ish — Past Continuous."
+     },
+     {
+      "t": "mcq",
+      "q": "When the manager ___, everyone stopped talking.",
+      "opts": [
+       "was arriving",
+       "arrived",
+       "arrives",
+       "has arrived"
+      ],
+      "a": "arrived",
+      "why": "when + qisqa ish → Past Simple."
+     },
+     {
+      "t": "gap",
+      "q": "At ten o’clock last night we ___ (prepare) for the exam.",
+      "a": "were preparing",
+      "why": "Aniq o‘tmish paytida davom etgan ish → were preparing."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "I was knowing the answer.",
+       "I knew the answer.",
+       "I was know the answer.",
+       "I knowed the answer."
+      ],
+      "a": "I knew the answer.",
+      "why": "know — holat fe’li, -ing olmaydi; o‘tgan zamoni noto‘g‘ri fe’l: knew."
+     },
+     {
+      "t": "gap",
+      "q": "The students were taking notes while the lecturer ___ (speak).",
+      "a": "was speaking|spoke",
+      "why": "Ikki uzun ish bir vaqtda — was speaking eng tabiiy; spoke ham xato emas."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: TRUE / FALSE / NOT GIVEN — talabalar va ish",
+    "min": 30,
+    "tip": "TRUE/FALSE/NOT GIVEN qoidasi: TRUE — matn xuddi shu fikrni boshqa so‘zlar bilan aytadi; FALSE — matn buning teskarisini aytadi; NOT GIVEN — matnda bu haqda ma’lumot yo‘q. O‘z bilimingizga emas, faqat matnga tayaning. Savollar matn tartibida keladi: avval kalit so‘zni (raqam, ism, joy) toping, so‘ng shu gapni diqqat bilan o‘qing. «all», «only», «usually» kabi so‘zlarga e’tibor bering.",
+    "text": "Working While Studying\n\nIn many countries, it is now normal for university students to have a part-time job. A recent survey of 500 students at one city university found that almost two-thirds of them worked during term time. Most worked between ten and fifteen hours a week, usually in shops, cafés or restaurants.\n\nThe main reason students gave for working was money. Rent and food have become more expensive, and many students said that their families could not pay for everything. However, money was not the only reason. About a quarter of the students in the survey said they wanted to gain experience that would help them find a job after graduation. Several mentioned that employers often ask about work experience in interviews, even for graduate positions.\n\nThere are clear benefits to working part-time. Students learn how to manage their time, deal with customers and work in a team. Some say that having a job makes them more organised, because they have less free time and cannot waste it. One second-year student explained that she started planning her week carefully only after she began working in a bookshop.\n\nOn the other hand, a job can cause problems. Students who worked more than twenty hours a week reported lower marks than those who worked fewer hours. They also said they often felt tired in morning lectures and found it difficult to meet deadlines. For this reason, some universities now advise students not to work more than fifteen hours a week during term time.\n\nUniversities have started to respond in different ways. Some have created jobs on campus, such as helping in the library or showing visitors around, so that students do not have to travel far. These jobs often have flexible hours that can change during exam periods. Other universities offer short courses on money management to help students spend less.\n\nNot everyone agrees that part-time work is a good idea. Some lecturers believe that students should focus completely on their studies, especially in the final year. Others argue that the skills students gain at work are just as valuable as a good degree. What is clear is that, for many young people today, studying and working go together.",
+    "qs": [
+     {
+      "t": "tfng",
+      "q": "More than half of the students in the survey had a job during term time.",
+      "a": "TRUE",
+      "why": "«almost two-thirds» (deyarli uchdan ikki qismi) — yarmidan ko‘p."
+     },
+     {
+      "t": "tfng",
+      "q": "Most working students had jobs in offices.",
+      "a": "FALSE",
+      "why": "Matnda: usually in shops, cafés or restaurants — ofis emas."
+     },
+     {
+      "t": "tfng",
+      "q": "The survey was carried out by the government.",
+      "a": "NOT GIVEN",
+      "why": "So‘rovnomani kim o‘tkazgani aytilmagan."
+     },
+     {
+      "t": "tfng",
+      "q": "Money was the only reason students gave for working.",
+      "a": "FALSE",
+      "why": "«money was not the only reason» — teskari fikr."
+     },
+     {
+      "t": "tfng",
+      "q": "Students with part-time jobs usually find better jobs after graduation.",
+      "a": "NOT GIVEN",
+      "why": "Talabalar tajriba olishni xohlashi aytilgan, lekin ular haqiqatan yaxshiroq ish topishi haqida ma’lumot yo‘q."
+     },
+     {
+      "t": "tfng",
+      "q": "The student who worked in a bookshop became more organised after she started her job.",
+      "a": "TRUE",
+      "why": "«she started planning her week carefully only after she began working in a bookshop»."
+     },
+     {
+      "t": "tfng",
+      "q": "Students who worked over twenty hours a week got lower marks than students who worked less.",
+      "a": "TRUE",
+      "why": "«reported lower marks than those who worked fewer hours»."
+     },
+     {
+      "t": "tfng",
+      "q": "Jobs on campus usually pay more than jobs in the city.",
+      "a": "NOT GIVEN",
+      "why": "Kampusdagi ishlarning maoshi haqida hech narsa aytilmagan."
+     },
+     {
+      "t": "tfng",
+      "q": "Some universities offer long courses on money management.",
+      "a": "FALSE",
+      "why": "Matnda «short courses» — qisqa kurslar."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening 1-bo‘lim: Kechki kursga yozilish",
+    "min": 25,
+    "tip": "1-bo‘limda odatda forma to‘ldiriladi: ism, raqam, sana, narx. Tinglashdan oldin savollarni o‘qib, har bo‘shliqqa qanday ma’lumot kerakligini (raqam? ism? kun?) belgilab qo‘ying. Diqqat: so‘zlovchi ba’zan ikki raqam aytadi (masalan, ikki xil narx) — qaysi biri savolga mos kelishini tanlang. Harflab aytilgan ismlarni to‘g‘ri yozing.",
+    "script": "A: Good evening, Westbridge Adult Learning Centre. How can I help you?\nB: Hi. I'm calling about your evening courses. I'm interested in the business English course.\nA: Certainly. We have two business English groups. One meets on Tuesdays and the other on Thursdays.\nB: I work late on Tuesdays, so Thursday would be better. What time does it start?\nA: The Thursday class starts at half past six and finishes at half past eight.\nB: That's fine. And when does the course begin?\nA: The next course begins on the fourteenth of January and runs for ten weeks.\nB: How much does it cost?\nA: The full fee is one hundred and eighty pounds. But if you're a student or unemployed, it's one hundred and twenty.\nB: I'm working full-time, so I'll pay the full fee. Does that include the book?\nA: No, the book costs another twenty-five pounds. You can buy it on the first evening.\nB: OK. Can I book a place now?\nA: Of course. Can I have your name, please?\nB: Yes, it's Daniel Rakhimov.\nA: Could you spell your surname?\nB: R-A-K-H-I-M-O-V.\nA: Thank you. And a phone number?\nB: It's 0 7 9 4 5, 3 1 8, 2 6 0.\nA: So that's 0 7 9 4 5, 3 1 8, 2 6 0. Lovely. The class will be in Room 12, on the second floor. Please bring some photo ID on the first evening.\nB: Great. Is there anywhere to park?\nA: Yes, there's a free car park behind the building, but it gets full, so come early.\nB: Thanks very much. Bye.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "qs": [
+     {
+      "t": "short",
+      "q": "Which day will the caller attend the class? (ONE WORD)",
+      "a": "Thursday|Thursdays",
+      "why": "Seshanba kuni u kech ishlaydi, shuning uchun payshanba (Thursday) guruhi."
+     },
+     {
+      "t": "gap",
+      "q": "Class start time: ___ pm",
+      "a": "6.30|6:30|half past six",
+      "why": "«starts at half past six» — 6.30."
+     },
+     {
+      "t": "gap",
+      "q": "Course start date: ___ January",
+      "a": "14|14th|fourteenth",
+      "why": "«the fourteenth of January»."
+     },
+     {
+      "t": "gap",
+      "q": "Length of the course: ___ weeks",
+      "a": "10|ten",
+      "why": "«runs for ten weeks»."
+     },
+     {
+      "t": "gap",
+      "q": "Fee the caller will pay: £___",
+      "a": "180",
+      "why": "U to‘liq kunlik ishlaydi, demak to‘liq narx — £180 (120 talabalar va ishsizlar uchun)."
+     },
+     {
+      "t": "gap",
+      "q": "Price of the book: £___",
+      "a": "25",
+      "why": "«the book costs another twenty-five pounds»."
+     },
+     {
+      "t": "gap",
+      "q": "Caller’s surname: ___",
+      "a": "Rakhimov",
+      "why": "Harflab aytildi: R-A-K-H-I-M-O-V."
+     },
+     {
+      "t": "gap",
+      "q": "Phone number: ___",
+      "a": "07945318260|07945 318 260",
+      "why": "0 7 9 4 5, 3 1 8, 2 6 0."
+     },
+     {
+      "t": "gap",
+      "q": "Classroom: Room ___",
+      "a": "12",
+      "why": "«Room 12, on the second floor» — 2 qavat raqami, xona emas."
+     },
+     {
+      "t": "mcq",
+      "q": "What must the caller bring on the first evening?",
+      "opts": [
+       "the book",
+       "photo ID",
+       "a payment receipt",
+       "a dictionary"
+      ],
+      "a": "photo ID",
+      "why": "«Please bring some photo ID» — kitobni esa joyida sotib olish mumkin."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1: Chiziqli grafik — kirish va overview",
+    "min": 20,
+    "task": "The line graph below shows the number of students who enrolled on language courses and computer courses at an evening college between 2010 and 2020.\n\nWrite an introduction (1 sentence) and an overview (1–2 sentences) for this graph.",
+    "data": {
+     "title": "Students enrolled on evening courses at a college, 2010–2020",
+     "cols": [
+      "Year",
+      "Language courses",
+      "Computer courses"
+     ],
+     "rows": [
+      [
+       "2010",
+       300,
+       450
+      ],
+      [
+       "2012",
+       340,
+       430
+      ],
+      [
+       "2014",
+       380,
+       400
+      ],
+      [
+       "2016",
+       420,
+       360
+      ],
+      [
+       "2018",
+       470,
+       330
+      ],
+      [
+       "2020",
+       520,
+       300
+      ]
+     ]
+    },
+    "task_uz": "Jadvalni chiziqli grafik deb tasavvur qiling. 1) Kirish: topshiriq gapini o‘z so‘zlaringiz bilan qayta yozing (shows → illustrates/compares; number of students → how many students). 2) Overview: eng asosiy tendensiyalarni ayting — qaysi chiziq o‘sdi, qaysi biri tushdi, ular kesishdimi? Overview’da aniq raqamlarni ko‘p bermang. Jami 50–70 so‘z.",
+    "words": 50,
+    "model": "The line graph illustrates how many students enrolled on language and computer evening courses at a college over the period from 2010 to 2020. Overall, the number of language students increased steadily, while enrolment on computer courses declined throughout the decade. Although computer courses were more popular at the start of the period, language courses had become the more popular choice by 2020.",
+    "check": [
+     "Kirishda topshiriq so‘zlari ko‘chirilmay, o‘z so‘zlaringiz bilan qayta yozilganmi?",
+     "Overview «Overall,» bilan boshlanadimi?",
+     "Ikkala chiziqning umumiy yo‘nalishi (o‘sish / kamayish) aytilganmi?",
+     "Chiziqlar o‘rin almashgani (kesishgani) qayd etilganmi?",
+     "Zamon to‘g‘rimi — o‘tgan yillar uchun Past Simple (increased, declined)?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Ish yoki o‘qish",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Do you work or are you a student?",
+     "What do you study? / What is your job?",
+     "Why did you choose that subject or job?",
+     "What do you like most about it?",
+     "Is there anything you don’t like about it?",
+     "What were you doing this time last year?"
+    ],
+    "model": "I’m actually doing both at the moment. I work full-time as an accountant in a small company in Tashkent, and in the evenings I’m studying English because I’d like to do a master’s degree abroad. It’s quite tiring, but I really enjoy learning something new after work.",
+    "phrases": [
+     "I’m actually doing both at the moment.",
+     "I work as a ... in/at ...",
+     "I’m in my second year of ...",
+     "The main reason I chose it was that ...",
+     "What I like most about it is ...",
+     "The only downside is that ...",
+     "This time last year I was ..."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya davomida javob bering (2–3 gap: javob + sabab + misol). Javoblaringizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 9,
+  "title": "used to / would va jadval to‘ldirish",
+  "focus": "Bugun o‘tmishdagi odatlarni used to va would bilan aytamiz, matndan jadval to‘ldiramiz va Task 1 kirish gapini paraphrase qilamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Maktab va ta’lim",
+    "min": 15,
+    "words": [
+     {
+      "w": "primary school",
+      "pos": "n",
+      "uz": "boshlang‘ich maktab",
+      "ex": "I went to primary school in my village.",
+      "pic": "🧒🏫"
+     },
+     {
+      "w": "secondary school",
+      "pos": "n",
+      "uz": "o‘rta maktab (yuqori sinflar)",
+      "ex": "She teaches maths at a secondary school."
+     },
+     {
+      "w": "pupil",
+      "pos": "n",
+      "uz": "o‘quvchi (maktab o‘quvchisi)",
+      "ex": "The school has about 600 pupils."
+     },
+     {
+      "w": "subject",
+      "pos": "n",
+      "uz": "fan, o‘quv predmeti",
+      "ex": "My favourite subject was history."
+     },
+     {
+      "w": "timetable",
+      "pos": "n",
+      "uz": "dars jadvali",
+      "ex": "Our timetable changes every term."
+     },
+     {
+      "w": "compulsory",
+      "pos": "adj",
+      "uz": "majburiy",
+      "ex": "English is a compulsory subject in our school."
+     },
+     {
+      "w": "optional",
+      "pos": "adj",
+      "uz": "ixtiyoriy, tanlov asosida",
+      "ex": "Music was optional, so I chose art instead."
+     },
+     {
+      "w": "strict",
+      "pos": "adj",
+      "uz": "qattiqqo‘l, talabchan",
+      "ex": "Our maths teacher was very strict about homework."
+     },
+     {
+      "w": "uniform",
+      "pos": "n",
+      "uz": "maktab formasi",
+      "ex": "We used to wear a dark blue uniform."
+     },
+     {
+      "w": "attend",
+      "pos": "v",
+      "uz": "qatnashmoq, (darsga) bormoq",
+      "ex": "Children must attend school from the age of seven."
+     },
+     {
+      "w": "attendance",
+      "pos": "n",
+      "uz": "davomat",
+      "ex": "Good attendance is important for good results."
+     },
+     {
+      "w": "graduate",
+      "pos": "v",
+      "uz": "o‘qishni tamomlamoq (bitirmoq)",
+      "ex": "He graduated from university in 2022.",
+      "pic": "🎓"
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "A subject that every pupil must study is ___.",
+      "opts": [
+       "optional",
+       "compulsory",
+       "strict",
+       "private"
+      ],
+      "a": "compulsory",
+      "why": "Majburiy — compulsory; optional — ixtiyoriy."
+     },
+     {
+      "t": "gap",
+      "q": "Please check the ___ to see when the chemistry lesson is.",
+      "a": "timetable",
+      "why": "Dars jadvali — timetable."
+     },
+     {
+      "t": "mcq",
+      "q": "Our teacher was very ___: nobody could be late or forget homework.",
+      "opts": [
+       "strict",
+       "optional",
+       "lazy",
+       "kind"
+      ],
+      "a": "strict",
+      "why": "Qoidaga qattiq rioya qildiradigan o‘qituvchi — strict."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ from university last year and now works as a nurse.",
+      "a": "graduated",
+      "why": "graduate from — bitirmoq; o‘tgan zamon: graduated."
+     },
+     {
+      "t": "mcq",
+      "q": "Children usually go to ___ between the ages of six and eleven.",
+      "opts": [
+       "primary school",
+       "university",
+       "secondary school",
+       "college"
+      ],
+      "a": "primary school",
+      "why": "Kichik yoshdagi bolalar boshlang‘ich maktabga (primary school) boradi."
+     },
+     {
+      "t": "gap",
+      "q": "The head teacher was unhappy because ___ was low: many pupils stayed at home.",
+      "a": "attendance",
+      "why": "Davomat — attendance (otdir); attend — fe’l."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "used to va would — o‘tmishdagi odatlar",
+    "min": 20,
+    "explain": "**used to + fe’lning 1-shakli**\nO‘tmishda bo‘lgan, hozir esa yo‘q odat yoki holatni bildiradi.\n• I used to walk to school. (Endi piyoda yurmayman.)\n• She used to live in Samarkand. (Holat — endi u yerda yashamaydi.)\nInkor: didn’t use to (‑d siz!): We didn’t use to have computers at school.\nSo‘roq: Did you use to wear a uniform?\n\n**would + fe’lning 1-shakli**\nFaqat o‘tmishda takrorlangan HARAKATLAR uchun, ko‘pincha hikoya ichida:\n• Every summer we would visit our grandparents.\n• After school my friends and I would play football.\n\n**Farqi:** would HOLAT fe’llari (be, have = ega bo‘lmoq, live, like, know) bilan ishlatilmaydi.\n✓ I used to have long hair. ✗ I would have long hair.\n✓ He used to be shy. ✗ He would be shy.\n\n**Bir martalik voqea** uchun used to/would emas, Past Simple: I went to London in 2019.\n\n**Adashtirmang:** be used to + -ing = «biror narsaga o‘rganib qolgan bo‘lmoq»: I’m used to getting up early. Bu boshqa tuzilma.",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "When I was a child, I ___ (walk) to school every day.",
+      "a": "used to walk|would walk",
+      "why": "Takrorlangan o‘tmish odati — used to walk; harakat bo‘lgani uchun would walk ham to‘g‘ri."
+     },
+     {
+      "t": "gap",
+      "q": "My grandfather ___ (be) a teacher before he retired.",
+      "a": "used to be|was",
+      "why": "be — holat fe’li, would bilan ishlatilmaydi: used to be (yoki oddiy was)."
+     },
+     {
+      "t": "mcq",
+      "q": "We ___ have computers in our classroom when I was at primary school.",
+      "opts": [
+       "didn’t use to",
+       "didn’t used to",
+       "wouldn’t used to",
+       "not used to"
+      ],
+      "a": "didn’t use to",
+      "why": "Inkorda did bor, shuning uchun use (‑d siz)."
+     },
+     {
+      "t": "gap",
+      "q": "___ you use to wear a uniform at school?",
+      "a": "Did|did",
+      "why": "So‘roq: Did + you + use to ...?"
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is NOT correct?",
+      "opts": [
+       "I used to have a bike.",
+       "I would have a bike.",
+       "I used to ride my bike to school.",
+       "I would ride my bike to school."
+      ],
+      "a": "I would have a bike.",
+      "why": "have (ega bo‘lmoq) — holat; would bilan ishlatilmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "Last year I ___ a part-time job in a café for three months.",
+      "opts": [
+       "used to get",
+       "got",
+       "would get",
+       "use to get"
+      ],
+      "a": "got",
+      "why": "Bir martalik voqea — Past Simple, odat emas."
+     },
+     {
+      "t": "gap",
+      "q": "Every Friday, our teacher ___ (give) us a short test. (use would)",
+      "a": "would give|'d give|’d give",
+      "why": "Takrorlangan harakat, would bilan: would give."
+     },
+     {
+      "t": "mcq",
+      "q": "She ___ like vegetables, but now she loves them.",
+      "opts": [
+       "didn’t use to",
+       "wouldn’t",
+       "doesn’t use to",
+       "used not"
+      ],
+      "a": "didn’t use to",
+      "why": "like — holat fe’li, would mumkin emas; to‘g‘ri inkor: didn’t use to."
+     },
+     {
+      "t": "mcq",
+      "q": "I’m ___ getting up at 6 am — I’ve done it for years.",
+      "opts": [
+       "used to",
+       "use to",
+       "would",
+       "using to"
+      ],
+      "a": "used to",
+      "why": "be used to + -ing — «o‘rganib qolgan»: I’m used to getting up early."
+     },
+     {
+      "t": "gap",
+      "q": "This building ___ (be) a cinema, but now it’s a library.",
+      "a": "used to be|was",
+      "why": "Endi mavjud bo‘lmagan holat — used to be."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Jadval to‘ldirish — qishloq maktabi tarixi",
+    "min": 30,
+    "tip": "Jadval/forma to‘ldirishda: 1) ko‘rsatmadagi so‘z chegarasini o‘qing (NO MORE THAN TWO WORDS AND/OR A NUMBER — uch so‘z yozsangiz, javob xato). 2) Jadval sarlavhalari (yillar) matnda qayerdaligini scanning bilan toping. 3) Bo‘shliq oldi va keyingi so‘zlarga qarab qanday so‘z turi (ot, raqam) kerakligini taxmin qiling. 4) So‘zni matndan aynan ko‘chiring, imlosiga e’tibor bering.",
+    "text": "A Village School Through the Years\n\nThe small school in the village of Greenfield opened in 1872. At first, it had only one classroom and one teacher, who taught around forty children aged five to twelve. The children sat on long wooden benches and wrote on small slates instead of paper, because paper was expensive. Lessons focused on reading, writing and arithmetic, and girls also learnt sewing.\n\nIn those early years, attendance was a serious problem. Many families needed their children to help on the farm, especially at harvest time in September, so classrooms were often half empty. The teacher used to record every absence in a large book, which still exists today and is kept in the local museum.\n\nIn 1910, the school was made larger. A second classroom was added, and a second teacher joined. For the first time, the children were divided into two groups: younger pupils and older pupils. A small library of about two hundred books was also created, paid for by donations from local families.\n\nThe biggest changes came after 1950. Electric lights replaced oil lamps, and the school started to serve hot lunches to all pupils. Before this, children would bring bread and cheese from home and eat it at their desks. Physical education was added to the timetable, and the old playground was turned into a sports field.\n\nIn the 1980s, the school received its first computer. Only the oldest pupils were allowed to use it, and each child had just twenty minutes a week on it. Former pupils remember waiting excitedly for their turn. By 2005, every classroom had several computers, and the children were learning basic programming.\n\nToday, Greenfield School has five classrooms and about one hundred and twenty pupils. The original building is still used, but it is now the school's music room. The head teacher says that although the technology has changed, the aim of the school has stayed the same: to give every child in the village a good start in life.\n\nEvery year, on the school's birthday in May, pupils dress in old-fashioned clothes and spend a morning learning as children did in the nineteenth century. They write on slates, sit on benches and practise their handwriting. Many say it helps them understand how lucky they are to have modern classrooms.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "Complete the table. NO MORE THAN TWO WORDS AND/OR A NUMBER.\n1872: instead of paper, children wrote on ___",
+      "a": "slates|small slates",
+      "why": "«wrote on small slates instead of paper»."
+     },
+     {
+      "t": "short",
+      "q": "1872: an extra subject for girls: ___",
+      "a": "sewing",
+      "why": "«girls also learnt sewing»."
+     },
+     {
+      "t": "short",
+      "q": "Early years: many children were absent at harvest time in ___",
+      "a": "September",
+      "why": "«at harvest time in September»."
+     },
+     {
+      "t": "short",
+      "q": "The book of absences is now kept in the ___",
+      "a": "museum|local museum|the local museum",
+      "why": "«kept in the local museum»."
+     },
+     {
+      "t": "short",
+      "q": "1910: a library of about ___ books was created",
+      "a": "200|two hundred",
+      "why": "«about two hundred books»."
+     },
+     {
+      "t": "short",
+      "q": "After 1950: ___ replaced oil lamps",
+      "a": "electric lights",
+      "why": "«Electric lights replaced oil lamps»."
+     },
+     {
+      "t": "short",
+      "q": "Before 1950, children brought bread and ___ for lunch",
+      "a": "cheese",
+      "why": "«bread and cheese from home»."
+     },
+     {
+      "t": "short",
+      "q": "1980s: each child could use the computer for ___ minutes a week",
+      "a": "20|twenty",
+      "why": "«just twenty minutes a week»."
+     },
+     {
+      "t": "short",
+      "q": "Today: the original building is used as the ___",
+      "a": "music room|school's music room|school’s music room",
+      "why": "«it is now the school's music room»."
+     },
+     {
+      "t": "short",
+      "q": "The school's birthday is celebrated every year in ___",
+      "a": "May",
+      "why": "«on the school's birthday in May»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Talaba va kutubxonachi",
+    "min": 25,
+    "tip": "Kutubxona, ro‘yxatdan o‘tish kabi suhbatlarda raqamlar ko‘p bo‘ladi: kitoblar soni, kunlar, jarima, soatlar. Har savol yoniga qisqa belgi qo‘ying: (N) raqam, (D) kun, (P) joy. Yaqin raqamlarni adashtirmang: «fifty pence» va «two pounds» turli kitoblar uchun aytilgan — savol qaysi kitob haqida ekanini tekshiring.",
+    "script": "A: Good morning. Can I help you?\nB: Yes, please. I'm a new student, and I'd like to join the library.\nA: Of course. Have you got your student card with you?\nB: Yes, here it is.\nA: Thanks. Your student number is 4 7 2 9 1 6. OK, you're on the system now. As an undergraduate, you can borrow up to eight books at a time.\nB: Eight? Great. And how long can I keep them?\nA: Normal books are for three weeks. But books from the short-loan section, which is on the ground floor near the entrance, can only be borrowed for two days.\nB: What happens if I return something late?\nA: There's a fine of fifty pence per day for normal books, and two pounds per day for short-loan books.\nB: OK, I'll be careful. What are your opening hours?\nA: During term, we're open from eight in the morning until ten at night, Monday to Friday. At weekends, we open at ten and close at six.\nB: And can I use the computers here?\nA: Yes, the computer room is on the first floor. You log in with your student number, and your first password is your date of birth. You must change it the first time you log in.\nB: Is there somewhere quiet to study? My flat is quite noisy.\nA: There's a silent study area on the third floor. No phones and no talking at all. If you want to work with friends, you can book a group study room online.\nB: How many people can use a group room?\nA: Up to six, and you can book it for a maximum of two hours.\nB: That's really useful. Thank you.\nA: You're welcome. Oh, and there's a library tour every Wednesday at two o'clock, if you're interested.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Student number: ___",
+      "a": "472916|472 916",
+      "why": "4 7 2 9 1 6."
+     },
+     {
+      "t": "gap",
+      "q": "Undergraduates can borrow up to ___ books at a time.",
+      "a": "8|eight",
+      "why": "«up to eight books at a time»."
+     },
+     {
+      "t": "short",
+      "q": "On which floor is the short-loan section? (NO MORE THAN TWO WORDS)",
+      "a": "ground floor|ground|the ground floor",
+      "why": "«on the ground floor near the entrance»."
+     },
+     {
+      "t": "gap",
+      "q": "Short-loan books can be borrowed for ___ days.",
+      "a": "2|two",
+      "why": "«only be borrowed for two days»."
+     },
+     {
+      "t": "gap",
+      "q": "Fine for normal books: ___ pence per day",
+      "a": "50|fifty",
+      "why": "Oddiy kitoblar — 50 pens; short-loan — 2 funt."
+     },
+     {
+      "t": "gap",
+      "q": "At weekends the library closes at ___ pm.",
+      "a": "6|six",
+      "why": "«At weekends, we open at ten and close at six»."
+     },
+     {
+      "t": "mcq",
+      "q": "What is a student’s first computer password?",
+      "opts": [
+       "student number",
+       "date of birth",
+       "surname",
+       "phone number"
+      ],
+      "a": "date of birth",
+      "why": "«your first password is your date of birth». Student number — login uchun."
+     },
+     {
+      "t": "gap",
+      "q": "The silent study area is on the ___ floor.",
+      "a": "third|3rd|3",
+      "why": "«a silent study area on the third floor»."
+     },
+     {
+      "t": "gap",
+      "q": "A group study room can be used by up to ___ people.",
+      "a": "6|six",
+      "why": "«Up to six»."
+     },
+     {
+      "t": "short",
+      "q": "On which day is the library tour? (ONE WORD)",
+      "a": "Wednesday|Wednesdays",
+      "why": "«every Wednesday at two o'clock»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1: Kirish gapini paraphrase qilish",
+    "min": 20,
+    "task": "Rewrite each Task 1 prompt as an introduction sentence in your own words.\n1) The graph below shows the number of people working from home in a European country between 2000 and 2020.\n2) The line graph shows the average number of hours per week spent studying by university students in three subjects from 2010 to 2015.\n3) The graph gives information about the percentage of school leavers who went to university in two cities over a 30-year period.",
+    "task_uz": "Har bir topshiriq gapini kirish gapiga aylantiring: so‘zlarni ko‘chirmang, sinonim va boshqa tuzilmadan foydalaning. Usullar: shows → illustrates / compares / gives information about; the number of → how many; between 2000 and 2020 → over a twenty-year period / from 2000 to 2020; people → individuals; percentage → proportion. Raqam va yillarni o‘zgartirmang. Jami 60–80 so‘z.",
+    "words": 70,
+    "model": "1) The line graph illustrates how many people in one European country worked from home over the twenty-year period from 2000 to 2020.\n2) The graph compares the average amount of time that university students spent studying each week in three different subjects between 2010 and 2015.\n3) The graph illustrates the proportion of students in two cities who continued their education at university after leaving school over three decades.",
+    "check": [
+     "Har gap «The (line) graph illustrates / compares ...» kabi boshlanib, «shows» so‘zi takrorlanmaganmi?",
+     "Kamida bitta tuzilma o‘zgartirilganmi (the number of → how many)?",
+     "Yillar, mamlakat soni, fanlar soni kabi ma’lumotlar to‘g‘ri saqlanganmi?",
+     "Kirishga o‘z fikringiz yoki natija (ortdi/kamaydi) qo‘shilmaganmi?",
+     "Har kirish bitta to‘liq gapmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Maktab yillari",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Did you enjoy your time at school?",
+     "What was your favourite subject? Why?",
+     "Did you use to wear a school uniform?",
+     "How did you use to get to school?",
+     "Who was your favourite teacher?",
+     "Do you still keep in touch with your classmates?"
+    ],
+    "model": "Yes, mostly. I went to a fairly small school near my house, so everyone knew each other. I used to love the breaks, because my friends and I would play football in the yard. The only thing I didn’t enjoy was the exams at the end of each year — I used to get really nervous.",
+    "phrases": [
+     "I used to ... but now I ...",
+     "My friends and I would ...",
+     "Looking back, I think ...",
+     "I was never very good at ...",
+     "It was compulsory, so ...",
+     "We didn’t use to ...",
+     "I still remember ..."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya davomida javob bering (2–3 gap: javob + sabab + misol). Javoblaringizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring. Kamida 3 marta used to yoki would ishlating."
+   }
+  ]
+ },
+ {
+  "day": 10,
+  "title": "will / going to va abzasga moslash",
+  "focus": "Bugun kelajak haqida will va going to bilan gapiramiz, matching information savollarini yechamiz va birinchi to‘liq 150 so‘zli grafik hisobotini yozamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Kasb va karyera",
+    "min": 15,
+    "words": [
+     {
+      "w": "career",
+      "pos": "n",
+      "uz": "kasbiy yo‘l, martaba",
+      "ex": "She wants a career in medicine."
+     },
+     {
+      "w": "profession",
+      "pos": "n",
+      "uz": "kasb (ta’lim talab qiladigan)",
+      "ex": "Teaching is a respected profession."
+     },
+     {
+      "w": "promotion",
+      "pos": "n",
+      "uz": "lavozimda ko‘tarilish",
+      "ex": "He got a promotion after two years."
+     },
+     {
+      "w": "job interview",
+      "pos": "n",
+      "uz": "ishga qabul suhbati",
+      "ex": "I have a job interview on Thursday."
+     },
+     {
+      "w": "CV",
+      "pos": "n",
+      "uz": "rezyume (tarjimai hol)",
+      "ex": "Send your CV to the manager by email."
+     },
+     {
+      "w": "skill",
+      "pos": "n",
+      "uz": "ko‘nikma, mahorat",
+      "ex": "Communication is an important skill."
+     },
+     {
+      "w": "qualification",
+      "pos": "n",
+      "uz": "malaka (diplom, sertifikat)",
+      "ex": "You need a teaching qualification for this job."
+     },
+     {
+      "w": "internship",
+      "pos": "n",
+      "uz": "amaliyot, stajirovka",
+      "ex": "I did a summer internship at a bank."
+     },
+     {
+      "w": "candidate",
+      "pos": "n",
+      "uz": "nomzod",
+      "ex": "There were twenty candidates for one position."
+     },
+     {
+      "w": "ambitious",
+      "pos": "adj",
+      "uz": "katta maqsadli, intiluvchan",
+      "ex": "She is ambitious and wants to be a director."
+     },
+     {
+      "w": "retire",
+      "pos": "v",
+      "uz": "nafaqaga chiqmoq",
+      "ex": "My father retired at sixty.",
+      "pic": "👴🏖️"
+     },
+     {
+      "w": "employment",
+      "pos": "n",
+      "uz": "ish bilan bandlik",
+      "ex": "Employment in the city has increased."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "A person who applies for a job is a ___.",
+      "opts": [
+       "candidate",
+       "colleague",
+       "manager",
+       "pupil"
+      ],
+      "a": "candidate",
+      "why": "Ishga ariza bergan odam — candidate (nomzod)."
+     },
+     {
+      "t": "gap",
+      "q": "After three years in the company, she got a ___ and became a team leader.",
+      "a": "promotion",
+      "why": "Lavozimda ko‘tarilish — promotion."
+     },
+     {
+      "t": "mcq",
+      "q": "A short period of work, often unpaid, to get experience is an ___.",
+      "opts": [
+       "internship",
+       "interview",
+       "employment",
+       "qualification"
+      ],
+      "a": "internship",
+      "why": "Tajriba uchun qisqa muddatli ish — internship."
+     },
+     {
+      "t": "gap",
+      "q": "Before the interview, update your ___ with your latest job.",
+      "a": "CV",
+      "why": "Rezyume — CV."
+     },
+     {
+      "t": "mcq",
+      "q": "He is very ___: he plans to open his own company before he is thirty.",
+      "opts": [
+       "ambitious",
+       "retired",
+       "strict",
+       "optional"
+      ],
+      "a": "ambitious",
+      "why": "Katta maqsadlarga intiladigan odam — ambitious."
+     },
+     {
+      "t": "gap",
+      "q": "Most people in this country ___ at the age of sixty or sixty-five.",
+      "a": "retire",
+      "why": "Nafaqaga chiqmoq — retire."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Kelasi zamon: will va be going to",
+    "min": 20,
+    "explain": "**will + fe’lning 1-shakli**\n1) Gapirayotgan paytda qabul qilingan qaror: «I’m thirsty.» — «I’ll get you some water.»\n2) Taklif va va’da: I’ll help you with your CV. I won’t be late, I promise.\n3) Fikr/taxminga asoslangan bashorat (ko‘pincha I think, probably, I’m sure bilan): I think robots will do many jobs in the future.\nInkor: will not = won’t.\n\n**be going to + fe’lning 1-shakli**\n1) Oldindan rejalashtirilgan niyat: I’m going to apply for a master’s degree next year. (Allaqachon qaror qilganman.)\n2) Hozirgi dalilga asoslangan bashorat: Look at those clouds — it’s going to rain. He’s driving too fast — he’s going to crash.\n\n**Solishtiring:**\n• A: We need someone to call the client. B: OK, I’ll do it. (hozir qaror qildi)\n• I’m going to call the client after lunch. (oldin rejalashtirgan)\n\nIELTS Speaking’da kelajak rejalari haqida gapirganda going to, umumiy fikr-bashoratda will ko‘proq ishlatiladi.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "A: The phone’s ringing. B: OK, I ___ it.",
+      "opts": [
+       "’ll answer",
+       "’m going to answer",
+       "answer",
+       "answered"
+      ],
+      "a": "’ll answer",
+      "why": "Gapirayotgan paytdagi qaror — will."
+     },
+     {
+      "t": "mcq",
+      "q": "I’ve already decided: I ___ study medicine.",
+      "opts": [
+       "will",
+       "am going to",
+       "would",
+       "was going"
+      ],
+      "a": "am going to",
+      "why": "«already decided» — oldindan reja → going to."
+     },
+     {
+      "t": "mcq",
+      "q": "Look at the sky! It ___ snow.",
+      "opts": [
+       "will",
+       "is going to",
+       "goes to",
+       "would"
+      ],
+      "a": "is going to",
+      "why": "Hozirgi dalil (osmon) asosida bashorat → going to."
+     },
+     {
+      "t": "gap",
+      "q": "I think computers ___ (replace) many office jobs in the future. (use will)",
+      "a": "will replace|'ll replace|’ll replace",
+      "why": "«I think» bilan fikrga asoslangan bashorat — will replace."
+     },
+     {
+      "t": "gap",
+      "q": "Don’t worry, I ___ (not / tell) anyone your secret. (use will)",
+      "a": "won't tell|won’t tell|will not tell",
+      "why": "Va’da — will; inkor: won’t."
+     },
+     {
+      "t": "mcq",
+      "q": "We’ve bought the tickets. We ___ visit Bukhara next month.",
+      "opts": [
+       "will",
+       "are going to",
+       "would",
+       "go to"
+      ],
+      "a": "are going to",
+      "why": "Chipta olingan — reja allaqachon bor → going to."
+     },
+     {
+      "t": "mcq",
+      "q": "That box looks heavy. I ___ help you carry it.",
+      "opts": [
+       "’ll",
+       "’m going to",
+       "would",
+       "am"
+      ],
+      "a": "’ll",
+      "why": "Taklif va shu paytdagi qaror — will."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (start) a new job in March — she signed the contract yesterday. (use going to)",
+      "a": "is going to start|'s going to start|’s going to start",
+      "why": "Reja aniq — is going to start."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "I will to call you tomorrow.",
+       "I’m going call you tomorrow.",
+       "I’ll call you tomorrow.",
+       "I going to call you tomorrow."
+      ],
+      "a": "I’ll call you tomorrow.",
+      "why": "will dan keyin to qo‘yilmaydi; going to da esa be va to ikkalasi kerak."
+     },
+     {
+      "t": "gap",
+      "q": "A: I can’t open this file. B: Give it to me — I ___ (have) a look. (use will)",
+      "a": "'ll have|’ll have|will have",
+      "why": "Yordam taklifi, shu paytdagi qaror — I’ll have a look."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Ma’lumotni abzasga moslash (A–E)",
+    "min": 30,
+    "tip": "Matching information savollarida «Which paragraph contains ...?» so‘raladi. Bu savollar matn tartibida KELMAYDI. Avval har abzasni 20–30 soniyada skimming qilib, chetiga 2–3 so‘zli mazmun yozing (A — o‘tmish va hozir). Keyin savoldagi kalit tushunchani (example, survey, reason) qidiring. Bir harf bir necha marta ishlatilishi mumkin.",
+    "text": "Careers for the Future\n\nA When people of my grandparents' generation left school, many of them expected to stay in one job for life. A factory worker or a bank clerk might work for the same company for forty years and receive a gold watch when they retired. Today this pattern is far less common. Young people entering the workplace now are likely to change jobs several times, and some will change careers completely.\n\nB One reason for this is technology. Machines and computer programs can now do many routine tasks, such as sorting post or checking simple documents. As a result, some jobs are disappearing, while new ones are being created. Twenty years ago, few people had heard of jobs like app developer or social media manager. Many experts believe that some children now at primary school will one day do jobs that do not exist yet.\n\nC So how should students prepare? Careers advisors often say that general skills are as important as knowledge of a particular subject. Communication, problem-solving and the ability to work in a team are useful in almost any job. Employers also value people who can learn quickly, because the tools they use at work are likely to change. In a recent survey of 300 employers, more than half said that a positive attitude was more important to them than a candidate's exam results.\n\nD Work experience is another important factor. Internships, volunteering and even part-time jobs in shops can show employers that a candidate is reliable and can handle responsibility. Some students worry that their part-time job is not connected to their future career, but advisors point out that every job teaches something, whether it is dealing with difficult customers or simply arriving on time.\n\nE Finally, many people now choose to continue learning throughout their working lives. Online courses, evening classes and training at work make it easier than ever to gain new qualifications. A nurse might study management in her forties; an engineer might retrain as a teacher. For these people, education is not something that ends at twenty-one, but a habit that lasts a lifetime.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains an example of a reward given at the end of a long career?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E"
+      ],
+      "a": "A",
+      "why": "A abzas: «receive a gold watch when they retired»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains a reference to jobs that have not been invented yet?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E"
+      ],
+      "a": "B",
+      "why": "B abzas: «jobs that do not exist yet»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains the result of a survey of employers?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E"
+      ],
+      "a": "C",
+      "why": "C abzas: «In a recent survey of 300 employers ...»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains examples of people changing profession later in life?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E"
+      ],
+      "a": "E",
+      "why": "E abzas: hamshira menejmentni o‘qiydi, muhandis o‘qituvchi bo‘ladi."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains a reason why being able to learn quickly is useful?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E"
+      ],
+      "a": "C",
+      "why": "C abzas: «because the tools they use at work are likely to change»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains examples of tasks that machines can now do?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E"
+      ],
+      "a": "B",
+      "why": "B abzas: «sorting post or checking simple documents»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains the idea that any job can teach useful lessons?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E"
+      ],
+      "a": "D",
+      "why": "D abzas: «every job teaches something»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains a comparison between working life in the past and today?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E"
+      ],
+      "a": "A",
+      "why": "A abzas: ilgari bir umr bitta ish, bugun esa bir necha marta ish almashtirish."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Karyera maslahatchisi bilan uchrashuv",
+    "min": 25,
+    "tip": "Bu suhbatda will va going to ko‘p eshitiladi — kim nima qilishga qaror qilganini kuzating. MCQ savollarida variantlardagi barcha so‘zlar suhbatda tilga olinishi mumkin (masalan, banking ham, statistics ham) — savol aniq nimani so‘rayotganini tushunib, to‘liq gapni eshitguncha javob bermang.",
+    "script": "A: Hello, come in. You must be Timur. I'm Sarah Collins, one of the careers advisors.\nB: Hi, nice to meet you.\nA: So, what would you like to talk about today?\nB: Well, I'm in my second year of economics, and I'm not sure what I'm going to do after I graduate. I was thinking about banking, but now I'm not sure.\nA: That's very normal. What do you enjoy most about your course?\nB: I really like the statistics modules. I find working with data really interesting.\nA: Then you might consider data analysis. There's a lot of demand for it at the moment. Have you got any work experience?\nB: Only a part-time job in a supermarket. I've worked there for eighteen months.\nA: That's still useful. It shows you're reliable. But I think an internship would really help. There's a careers fair on the twenty-third of November in the Main Hall. Lots of companies will be there, and some of them offer summer internships.\nB: What time does it start?\nA: Ten in the morning, and it finishes at four. I'd recommend going early.\nB: OK, I'm going to go. Should I bring anything?\nA: Yes, bring copies of your CV. About ten copies should be enough. Actually, I'll check your CV for you before the fair, if you like. Can you email it to me by Friday?\nB: Yes, of course. What's your email address?\nA: It's s dot collins, that's C-O-L-L-I-N-S, at westbridge dot ac dot uk.\nB: Great. Is there anything else I can do now?\nA: There's a free online course in spreadsheet skills through the university. It takes about six weeks. That will look good on your CV.\nB: I'll sign up for it today.\nA: Excellent. Let's meet again in December, after the fair.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Which year of his course is Timur in?",
+      "opts": [
+       "first",
+       "second",
+       "third",
+       "final"
+      ],
+      "a": "second",
+      "why": "«I'm in my second year of economics»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which part of his course does Timur enjoy most?",
+      "opts": [
+       "banking",
+       "statistics",
+       "marketing",
+       "economic history"
+      ],
+      "a": "statistics",
+      "why": "Banking haqida o‘ylagan, lekin eng yoqadigani — statistics modules."
+     },
+     {
+      "t": "gap",
+      "q": "Timur has worked in a supermarket for ___ months.",
+      "a": "18|eighteen",
+      "why": "«I've worked there for eighteen months»."
+     },
+     {
+      "t": "gap",
+      "q": "Date of the careers fair: ___ November",
+      "a": "23|23rd|twenty-third",
+      "why": "«the twenty-third of November»."
+     },
+     {
+      "t": "short",
+      "q": "Where will the careers fair take place? (NO MORE THAN TWO WORDS)",
+      "a": "Main Hall|the Main Hall",
+      "why": "«in the Main Hall»."
+     },
+     {
+      "t": "gap",
+      "q": "The fair finishes at ___ pm.",
+      "a": "4|four",
+      "why": "«it finishes at four»."
+     },
+     {
+      "t": "gap",
+      "q": "Timur should bring about ___ copies of his CV.",
+      "a": "10|ten",
+      "why": "«About ten copies»."
+     },
+     {
+      "t": "short",
+      "q": "By which day should Timur email his CV? (ONE WORD)",
+      "a": "Friday",
+      "why": "«Can you email it to me by Friday?»"
+     },
+     {
+      "t": "gap",
+      "q": "Advisor’s surname: ___",
+      "a": "Collins",
+      "why": "C-O-L-L-I-N-S."
+     },
+     {
+      "t": "gap",
+      "q": "The online spreadsheet course takes about ___ weeks.",
+      "a": "6|six",
+      "why": "«It takes about six weeks»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1: To‘liq chiziqli grafik hisoboti",
+    "min": 25,
+    "task": "The line graph below shows the percentage of graduates in three subjects who found a full-time job within six months of finishing university in one country between 2012 and 2022.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.\n\nWrite at least 150 words.",
+    "data": {
+     "title": "Graduates in full-time work within six months (%), 2012–2022",
+     "cols": [
+      "Year",
+      "Engineering",
+      "Business",
+      "Arts"
+     ],
+     "rows": [
+      [
+       "2012",
+       70,
+       65,
+       40
+      ],
+      [
+       "2014",
+       72,
+       63,
+       42
+      ],
+      [
+       "2016",
+       75,
+       60,
+       45
+      ],
+      [
+       "2018",
+       78,
+       62,
+       50
+      ],
+      [
+       "2020",
+       76,
+       58,
+       55
+      ],
+      [
+       "2022",
+       82,
+       61,
+       57
+      ]
+     ]
+    },
+    "task_uz": "To‘rt abzasli hisobot yozing: 1) Kirish — topshiriqni paraphrase qiling. 2) Overview — eng muhim 2 ta tendensiya (qaysi fan doim yuqori, qaysilari o‘sdi/tushdi). 3) 1-tana abzas — engineering va business. 4) 2-tana abzas — arts va solishtirish. Raqamlarni foiz bilan bering (70%), o‘sish/kamayish so‘zlarini ishlating: rose, increased steadily, dipped, fell, reached a peak, remained stable. O‘z fikringizni yoki sabablarni yozmang. 150–180 so‘z, 20 daqiqa.",
+    "words": 150,
+    "model": "The line graph compares the proportion of engineering, business and arts graduates in one country who found full-time employment within six months of leaving university between 2012 and 2022.\n\nOverall, engineering graduates were the most successful at finding work throughout the period, and the figures for both engineering and arts rose. By contrast, the percentage of business graduates in full-time jobs fell slightly.\n\nIn 2012, 70% of engineering graduates had a full-time job within six months, compared with 65% of business graduates. The engineering figure increased steadily to 78% in 2018, dipped slightly to 76% in 2020 and then reached a peak of 82% in 2022. The rate for business graduates, however, decreased gradually to 60% in 2016, and after a small rise, it dropped to a low of 58% in 2020 before finishing at 61%.\n\nArts graduates had the lowest employment rate, starting at just 40%. However, this figure climbed continuously over the decade, reaching 57% by 2022. As a result, the gap between arts and business graduates narrowed from 25 to only 4 percentage points.",
+    "check": [
+     "Kirish paraphrase qilinganmi va overview alohida abzasda «Overall,» bilan berilganmi?",
+     "Overview’da raqamsiz umumiy tendensiyalar (eng yuqori chiziq, o‘sish/kamayish) bormi?",
+     "Har bir chiziq uchun boshlang‘ich va oxirgi qiymat hamda muhim o‘zgarishlar (peak, low) berilganmi?",
+     "Taqqoslash so‘zlari (compared with, by contrast, however, whereas) ishlatilganmi?",
+     "Raqamlar jadval bilan mosmi va o‘tgan zamon (Past Simple) to‘g‘ri ishlatilganmi?",
+     "Kamida 150 so‘z bormi va shaxsiy fikr qo‘shilmaganmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Kelajak rejalari",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "What are you going to do after you finish this course?",
+     "What job would you like to have in ten years?",
+     "Do you think you will live in your hometown in the future? Why / why not?",
+     "Would you like to study or work abroad?",
+     "What skills are you going to learn next year?",
+     "Do you think your job will change because of technology?"
+    ],
+    "model": "Well, my main plan is to take the IELTS exam in May, and if I get a seven, I’m going to apply for a master’s programme in Europe. I haven’t chosen the university yet, but I’m going to visit a few open days online. I think it’ll be hard, but it will definitely be worth it.",
+    "phrases": [
+     "My main plan is to ...",
+     "I’m going to ... as soon as ...",
+     "I haven’t decided yet, but I’ll probably ...",
+     "I think it’ll be ...",
+     "In the long term, I’d like to ...",
+     "If everything goes well, I’ll ...",
+     "I’m hoping to ..."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya davomida javob bering (2–3 gap: javob + sabab + misol). Javoblaringizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring. Rejalar uchun going to, taxminlar uchun will ishlating."
+   }
+  ]
+ },
+ {
+  "day": 11,
+  "title": "Kelishilgan rejalar va multiple choice",
+  "focus": "Bugun kelishilgan rejalarni Present Continuous bilan aytamiz, multiple choice savollarini yechamiz va bog‘lovchilar bilan izchil abzas yozamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Ish va o‘qishdagi kun tartibi",
+    "min": 15,
+    "words": [
+     {
+      "w": "commute",
+      "pos": "v / n",
+      "uz": "ishga/o‘qishga qatnamoq; yo‘lga ketadigan vaqt",
+      "ex": "I commute to work by metro.",
+      "pic": "🚆"
+     },
+     {
+      "w": "rush hour",
+      "pos": "n",
+      "uz": "tirbandlik payti (ishga borish-kelish vaqti)",
+      "ex": "The buses are always full during rush hour."
+     },
+     {
+      "w": "schedule",
+      "pos": "n",
+      "uz": "ish jadvali, reja",
+      "ex": "My schedule is very busy this week."
+     },
+     {
+      "w": "lecture",
+      "pos": "n",
+      "uz": "ma’ruza",
+      "ex": "The first lecture starts at nine.",
+      "pic": "👨‍🏫"
+     },
+     {
+      "w": "seminar",
+      "pos": "n",
+      "uz": "seminar (kichik guruhda muhokama)",
+      "ex": "We discuss the lecture in the seminar."
+     },
+     {
+      "w": "assignment",
+      "pos": "n",
+      "uz": "topshiriq (uyga vazifa, referat)",
+      "ex": "I have to finish two assignments by Friday."
+     },
+     {
+      "w": "lunch break",
+      "pos": "n",
+      "uz": "tushlik tanaffusi",
+      "ex": "I usually go for a walk in my lunch break.",
+      "pic": "🍱"
+     },
+     {
+      "w": "overtime",
+      "pos": "n",
+      "uz": "ortiqcha ish vaqti (qo‘shimcha soatlar)",
+      "ex": "He often works overtime at the end of the month."
+     },
+     {
+      "w": "workload",
+      "pos": "n",
+      "uz": "ish hajmi, yuklama",
+      "ex": "Our workload increases before the holidays."
+     },
+     {
+      "w": "appointment",
+      "pos": "n",
+      "uz": "oldindan belgilangan uchrashuv (qabul)",
+      "ex": "I have an appointment with my tutor at 3 pm."
+     },
+     {
+      "w": "flexible hours",
+      "pos": "n",
+      "uz": "moslashuvchan ish vaqti",
+      "ex": "With flexible hours, I can start at 10."
+     },
+     {
+      "w": "take notes",
+      "pos": "v",
+      "uz": "konspekt yozmoq",
+      "ex": "Students take notes during the lecture.",
+      "pic": "📝"
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "I spend an hour every day travelling to work. My ___ is quite long.",
+      "opts": [
+       "commute",
+       "lecture",
+       "overtime",
+       "appointment"
+      ],
+      "a": "commute",
+      "why": "Ishga borib-kelish yo‘li — commute."
+     },
+     {
+      "t": "gap",
+      "q": "Try not to travel at 8 am — it’s ___ hour and the roads are very busy.",
+      "a": "rush",
+      "why": "rush hour — tirbandlik payti."
+     },
+     {
+      "t": "mcq",
+      "q": "A meeting with a doctor or tutor at a fixed time is an ___.",
+      "opts": [
+       "appointment",
+       "assignment",
+       "schedule",
+       "seminar"
+      ],
+      "a": "appointment",
+      "why": "Belgilangan vaqtdagi qabul — appointment. Assignment — topshiriq, adashtirmang."
+     },
+     {
+      "t": "gap",
+      "q": "The professor speaks for an hour and the students take ___.",
+      "a": "notes",
+      "why": "take notes — konspekt yozmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "I worked ___ last week, so I’ll get extra money this month.",
+      "opts": [
+       "overtime",
+       "workload",
+       "rush hour",
+       "flexible"
+      ],
+      "a": "overtime",
+      "why": "Qo‘shimcha soatlar ishlash — work overtime."
+     },
+     {
+      "t": "gap",
+      "q": "The essay is a written ___ that we must hand in on Monday.",
+      "a": "assignment",
+      "why": "Yozma topshiriq — assignment."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Present Continuous — kelajakdagi kelishuvlar va vaqt iboralari",
+    "min": 20,
+    "explain": "**Present Continuous (am / is / are + -ing) kelajak ma’nosida**\nAniq kelishilgan, vaqti va joyi belgilangan rejalar uchun ishlatiladi (ko‘pincha boshqa odamlar bilan kelishilgan, kundalikda yozilgan narsalar):\n• I’m meeting my manager at 10 tomorrow.\n• We’re flying to Istanbul on Friday. (chipta olingan)\n• She’s starting her new job next Monday.\n\n**going to bilan farqi:** going to — niyat (qaror qilganman, lekin hali kelishilmagan bo‘lishi mumkin): I’m going to look for a new job. Present Continuous — kelishilgan: I’m having an interview on Tuesday.\n\n**Jadval bo‘yicha voqealar** (poyezd, dars, kino) uchun Present Simple: The lecture starts at 9. The train leaves at 7.15.\n\n**Vaqt iboralari:**\n• tonight, this evening, this weekend, tomorrow, the day after tomorrow\n• next week / next month / next year (oldidan in yoki on qo‘yilmaydi!)\n• on Monday, on 5 December — kun va sana uchun on\n• at 6 pm, at the weekend — soat uchun at\n• in two days’ time, in a week — «...dan keyin» ma’nosida in\n✗ in next week → ✓ next week",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "I ___ (meet) my tutor at three o’clock tomorrow — it’s in my diary.",
+      "a": "am meeting|'m meeting|’m meeting|am going to meet|'m going to meet|’m going to meet",
+      "why": "Kundalikda yozilgan kelishuv — Present Continuous eng tabiiy (am going to meet ham xato emas)."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (have) a team meeting on Thursday morning.",
+      "a": "are having|'re having|’re having|are going to have|'re going to have|’re going to have",
+      "why": "Belgilangan uchrashuv — are having (are going to have ham mumkin)."
+     },
+     {
+      "t": "mcq",
+      "q": "According to the timetable, the lecture ___ at 9.30 every Monday.",
+      "opts": [
+       "starts",
+       "is starting",
+       "will starting",
+       "start"
+      ],
+      "a": "starts",
+      "why": "Rasmiy jadval bo‘yicha takrorlanadigan voqea — Present Simple: starts."
+     },
+     {
+      "t": "mcq",
+      "q": "I’ll see you ___ week.",
+      "opts": [
+       "next",
+       "in next",
+       "on next",
+       "at next"
+      ],
+      "a": "next",
+      "why": "next week oldidan predlog qo‘yilmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "My exam is ___ 14 December.",
+      "opts": [
+       "on",
+       "in",
+       "at",
+       "next"
+      ],
+      "a": "on",
+      "why": "Sana uchun on."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (start) her internship next Monday — she signed the contract yesterday.",
+      "a": "is starting|'s starting|’s starting|is going to start",
+      "why": "Kelishilgan reja — is starting (is going to start ham mumkin)."
+     },
+     {
+      "t": "mcq",
+      "q": "The results will be ready ___ two weeks’ time.",
+      "opts": [
+       "in",
+       "on",
+       "after",
+       "at"
+      ],
+      "a": "in",
+      "why": "in two weeks’ time — ikki haftadan keyin."
+     },
+     {
+      "t": "gap",
+      "q": "What ___ (you / do) this weekend? Any plans?",
+      "a": "are you doing|are you going to do",
+      "why": "Rejalar haqida savol — What are you doing ...? (are you going to do ham to‘g‘ri)."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence describes an arrangement?",
+      "opts": [
+       "I’m seeing the dentist at 4 pm today.",
+       "I think I’ll see a dentist one day.",
+       "The dentist opens at 8.",
+       "I see the dentist every year."
+      ],
+      "a": "I’m seeing the dentist at 4 pm today.",
+      "why": "Aniq vaqt belgilangan kelishuv — Present Continuous."
+     },
+     {
+      "t": "mcq",
+      "q": "I’m not free ___ the weekend — I’m working.",
+      "opts": [
+       "at",
+       "in",
+       "of",
+       "by"
+      ],
+      "a": "at",
+      "why": "Britaniya inglizchasida: at the weekend. (Amerikada «on the weekend» ham deyiladi.)"
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Multiple choice — to‘rt kunlik ish haftasi",
+    "min": 30,
+    "tip": "Multiple choice’da: 1) avval savol asosini (stem) o‘qing, variantlarni emas. 2) Matndan kerakli joyni toping va javobni o‘zingiz taxmin qiling. 3) Keyin variantlarni solishtiring. Noto‘g‘ri variantlar ko‘pincha matndagi so‘zlarni ishlatadi, lekin ma’nosi boshqa bo‘ladi (masalan, «fifteen minutes» matnda bor, lekin qoida «thirty minutes»).",
+    "text": "Trying a Four-Day Week\n\nLast year, a medium-sized design company in the north of England decided to try something unusual. For six months, its forty employees worked four days a week instead of five, but they received the same salary. The managers wanted to find out whether staff could do the same amount of work in less time.\n\nBefore the trial began, the company spent two months preparing. Managers looked carefully at how employees used their time and discovered that a large part of each day was spent in meetings. Many of these meetings lasted an hour, even when the topic could be discussed in fifteen minutes. As a result, the company introduced a new rule: no meeting could last longer than thirty minutes, and every meeting needed a clear plan.\n\nEmployees could choose whether to take Monday or Friday as their extra day off, but the company made sure that at least half the team was in the office every working day. This meant that customers could always contact someone. Staff also agreed to check their emails twice a day instead of constantly, so that they could concentrate on their main tasks.\n\nThe results surprised many people. At the end of the six months, the company had completed slightly more projects than in the same period the previous year. Fewer employees took sick days, and in an anonymous questionnaire, almost all of them said they felt less stressed. Several mentioned that they used their free day for hobbies, family time or studying. One designer said she had finally started a photography course, something she had wanted to do for years.\n\nHowever, the trial was not without difficulties. Some employees found it hard to finish all their work in four days, especially during busy months. A few customers complained at first that their usual contact person was not available on certain days. The company solved this problem by giving each customer two contacts instead of one.\n\nAfter the trial, the managers decided to continue with the four-day week permanently. They admit that it may not work for every type of business. A hospital or a shop, for example, cannot easily close for an extra day. But they believe that many offices could benefit from looking more closely at how working time is used.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "What was the main aim of the trial?",
+      "opts": [
+       "to reduce salaries",
+       "to see if staff could do the same work in less time",
+       "to employ more designers",
+       "to attract new customers"
+      ],
+      "a": "to see if staff could do the same work in less time",
+      "why": "«whether staff could do the same amount of work in less time»."
+     },
+     {
+      "t": "mcq",
+      "q": "What did managers discover while preparing for the trial?",
+      "opts": [
+       "Employees worked too slowly.",
+       "Too much time was spent in meetings.",
+       "Customers wanted longer meetings.",
+       "Staff preferred working from home."
+      ],
+      "a": "Too much time was spent in meetings.",
+      "why": "«a large part of each day was spent in meetings»."
+     },
+     {
+      "t": "mcq",
+      "q": "According to the new rule, meetings had to",
+      "opts": [
+       "last no more than thirty minutes.",
+       "last exactly fifteen minutes.",
+       "take place on Mondays.",
+       "include a customer."
+      ],
+      "a": "last no more than thirty minutes.",
+      "why": "«no meeting could last longer than thirty minutes». 15 daqiqa — muhokama uchun yetarli vaqt misoli."
+     },
+     {
+      "t": "mcq",
+      "q": "Why did at least half the team have to be in the office every day?",
+      "opts": [
+       "so that managers could check their work",
+       "so that customers could always contact someone",
+       "because the office was small",
+       "to save money on electricity"
+      ],
+      "a": "so that customers could always contact someone",
+      "why": "«This meant that customers could always contact someone»."
+     },
+     {
+      "t": "mcq",
+      "q": "Compared with the previous year, during the trial the company",
+      "opts": [
+       "completed fewer projects.",
+       "completed slightly more projects.",
+       "lost several customers.",
+       "hired more staff."
+      ],
+      "a": "completed slightly more projects.",
+      "why": "«completed slightly more projects than in the same period the previous year»."
+     },
+     {
+      "t": "mcq",
+      "q": "What did one designer do as a result of the new schedule?",
+      "opts": [
+       "She found a second job.",
+       "She began a photography course.",
+       "She spent more time with customers.",
+       "She moved to another city."
+      ],
+      "a": "She began a photography course.",
+      "why": "«she had finally started a photography course»."
+     },
+     {
+      "t": "mcq",
+      "q": "How did the company solve the problem with customers?",
+      "opts": [
+       "It opened the office on Fridays.",
+       "It gave each customer two contacts.",
+       "It ended the trial early.",
+       "It asked staff to answer emails constantly."
+      ],
+      "a": "It gave each customer two contacts.",
+      "why": "«giving each customer two contacts instead of one»."
+     },
+     {
+      "t": "mcq",
+      "q": "What do the managers say about the four-day week?",
+      "opts": [
+       "It should be introduced in hospitals.",
+       "It may not suit every kind of business.",
+       "It will end next year.",
+       "It works best in shops."
+      ],
+      "a": "It may not suit every kind of business.",
+      "why": "«it may not work for every type of business»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Monolog — universitetning ochiq eshiklar kuni",
+    "min": 25,
+    "tip": "Monologda (bir kishi gapiradi) dastur vaqt tartibida beriladi. Savollar ham shu tartibda. Vaqt, joy va rang kabi detallarni yozib boring. Diqqat: so‘zlovchi ba’zan noto‘g‘ri joyni ham aytadi («not in the Great Hall») — to‘g‘ri javob «not» dan oldingi yoki keyingi qismda bo‘lishini tekshiring.",
+    "script": "A: Good morning, everyone, and welcome to Westbridge University's open day. My name is Laura, and I'm a third-year student here. Let me quickly tell you about today's programme. At ten o'clock, the Vice-Chancellor is giving a welcome talk in the Great Hall, which is the large building directly opposite the main gate. The talk lasts about twenty minutes. After that, from half past ten until twelve, the departments are holding information sessions. Each department has its own room, and you'll find a full list in the blue booklet you received at the entrance. Please note that the session for medicine is taking place in the Science Building, not in the Great Hall, because of the large number of visitors. At twelve o'clock, lunch is being served in the Student Union café. Lunch is free for visitors today. Just show your yellow visitor badge. In the afternoon, student guides are leading campus tours. These leave every thirty minutes from the library entrance, starting at one o'clock, and the last tour leaves at half past three. Each tour takes around forty-five minutes and includes the sports centre and one of the student residences. If you'd like to speak to someone about money, the finance team is running a session on fees and scholarships at two o'clock in Room 105. Places are limited to fifty, so please sign up at the information desk. Finally, at four o'clock, we're holding a short question-and-answer session with current students, back in the Great Hall. It's a great chance to ask what student life is really like. Enjoy your day, and if you get lost, just look for anyone wearing a green T-shirt.",
+    "voices": {
+     "A": "female"
+    },
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Welcome talk begins at ___ am.",
+      "a": "10|10.00|10:00|ten",
+      "why": "«At ten o'clock»."
+     },
+     {
+      "t": "short",
+      "q": "The Great Hall is opposite the ___. (NO MORE THAN TWO WORDS)",
+      "a": "main gate|the main gate",
+      "why": "«directly opposite the main gate»."
+     },
+     {
+      "t": "gap",
+      "q": "The medicine session is in the ___ Building.",
+      "a": "Science",
+      "why": "«in the Science Building, not in the Great Hall»."
+     },
+     {
+      "t": "gap",
+      "q": "For free lunch, visitors must show their ___ badge.",
+      "a": "yellow|yellow visitor",
+      "why": "«show your yellow visitor badge»."
+     },
+     {
+      "t": "gap",
+      "q": "Campus tours leave every ___ minutes.",
+      "a": "30|thirty",
+      "why": "«every thirty minutes»."
+     },
+     {
+      "t": "gap",
+      "q": "The last tour leaves at ___ pm.",
+      "a": "3.30|3:30|half past three|three thirty",
+      "why": "«the last tour leaves at half past three»."
+     },
+     {
+      "t": "gap",
+      "q": "Session on fees and scholarships: Room ___",
+      "a": "105",
+      "why": "«in Room 105»."
+     },
+     {
+      "t": "gap",
+      "q": "The fees session is limited to ___ people.",
+      "a": "50|fifty",
+      "why": "«Places are limited to fifty»."
+     },
+     {
+      "t": "mcq",
+      "q": "How can visitors recognise people who can help them?",
+      "opts": [
+       "They wear green T-shirts.",
+       "They carry blue booklets.",
+       "They wear yellow badges.",
+       "They stand at the main gate."
+      ],
+      "a": "They wear green T-shirts.",
+      "why": "«look for anyone wearing a green T-shirt». Sariq nishon — mehmonlarniki."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing: Bog‘lovchilar bilan abzas",
+    "min": 20,
+    "task": "Write a paragraph (100–120 words) describing a typical weekday at your workplace or university. Use at least FIVE of these linking words: first, then, after that, while, whereas, before, during, finally.",
+    "task_uz": "Oddiy ish yoki o‘qish kuningizni tartib bilan tasvirlab bering. Bog‘lovchilar ketma-ketlikni (first, then, after that, finally), bir vaqtdagi ishlarni (while, during) va farqni (whereas) ko‘rsatsin. Eslatma: during + ot (during the lecture), while + gap (while I am eating). Kamida 5 ta bog‘lovchini ishlating va ularni ajratib ko‘rsating. 100–120 so‘z.",
+    "words": 110,
+    "model": "My weekdays at the office follow a fairly fixed pattern. First, I check my emails and plan my tasks for the day, because this helps me avoid stress later. Then, at ten o’clock, my team has a short meeting where we discuss our progress. After that, I usually work on reports until lunch. During my lunch break, I often go for a walk in the park near our building, while some of my colleagues prefer to eat at their desks. In the afternoon, I deal with clients. My mornings are usually quiet, whereas the afternoons are much busier. Before I leave, I write a list for the next day. Finally, I commute home by metro, which takes about forty minutes.",
+    "check": [
+     "Kamida 5 ta bog‘lovchi to‘g‘ri ishlatilganmi?",
+     "during dan keyin ot, while dan keyin to‘liq gap kelganmi?",
+     "whereas ikki qarama-qarshi fikrni bog‘laganmi?",
+     "Odatiy ish-harakatlar Present Simple’da yozilganmi (I check, she goes)?",
+     "Abzas mavzu gapi bilan boshlanib, 100–120 so‘z oralig‘idami?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Kun tartibi",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "What time do you usually get up on weekdays?",
+     "How do you get to work or university?",
+     "What do you usually do during your lunch break?",
+     "Is your weekday routine different from your weekend routine?",
+     "What are you doing this weekend?",
+     "Would you like to change anything about your daily routine?"
+    ],
+    "model": "On weekdays I usually get up at about half past six, because I need to be at work by eight. First I have a quick breakfast, and then I commute by metro, which takes around thirty minutes. I actually like that time, because I can listen to English podcasts while I’m travelling.",
+    "phrases": [
+     "I usually ... at about ...",
+     "First ..., and then ...",
+     "It takes me around ... to get to ...",
+     "During the week ..., whereas at the weekend ...",
+     "This weekend I’m meeting ...",
+     "I tend to ...",
+     "If I could change one thing, I’d ..."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya davomida javob bering (2–3 gap: javob + sabab + misol). Javoblaringizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring. «This weekend» savoliga Present Continuous bilan javob bering (I’m visiting ...)."
+   }
+  ]
+ },
+ {
+  "day": 12,
+  "title": "Majburiyat modallari va qiyin TFNG",
+  "focus": "Bugun must, have to, mustn’t, don’t have to farqini o‘zlashtiramiz, qiyinroq TFNG savollarini yechamiz va ikki chiziqli grafikni solishtiramiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Qoidalar va masofaviy ish",
+    "min": 15,
+    "words": [
+     {
+      "w": "rule",
+      "pos": "n",
+      "uz": "qoida",
+      "ex": "The rules of the office are on the wall."
+     },
+     {
+      "w": "policy",
+      "pos": "n",
+      "uz": "(tashkilot) siyosati, tartibi",
+      "ex": "Our company has a strict policy on holidays."
+     },
+     {
+      "w": "be allowed to",
+      "pos": "v",
+      "uz": "ruxsat berilgan bo‘lmoq",
+      "ex": "We are allowed to work from home on Fridays."
+     },
+     {
+      "w": "forbidden",
+      "pos": "adj",
+      "uz": "taqiqlangan",
+      "ex": "Smoking is forbidden in the building.",
+      "pic": "🚫"
+     },
+     {
+      "w": "dress code",
+      "pos": "n",
+      "uz": "kiyinish qoidasi",
+      "ex": "The dress code at the bank is formal."
+     },
+     {
+      "w": "remote work",
+      "pos": "n",
+      "uz": "masofaviy ish",
+      "ex": "Remote work saves time on commuting.",
+      "pic": "🏠💻"
+     },
+     {
+      "w": "hybrid",
+      "pos": "adj",
+      "uz": "aralash (ofis + uy)",
+      "ex": "I have a hybrid job: three days in the office, two at home."
+     },
+     {
+      "w": "productive",
+      "pos": "adj",
+      "uz": "samarali, unumli",
+      "ex": "I am most productive in the morning."
+     },
+     {
+      "w": "distraction",
+      "pos": "n",
+      "uz": "chalg‘ituvchi narsa",
+      "ex": "Social media is a big distraction."
+     },
+     {
+      "w": "punctual",
+      "pos": "adj",
+      "uz": "vaqtga qat’iy rioya qiluvchi",
+      "ex": "Employers like punctual workers."
+     },
+     {
+      "w": "permission",
+      "pos": "n",
+      "uz": "ruxsat",
+      "ex": "You need permission to leave early."
+     },
+     {
+      "w": "open-plan office",
+      "pos": "n",
+      "uz": "devorlarsiz umumiy ofis",
+      "ex": "Open-plan offices can be noisy."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "You can’t use your phone in the exam room. Phones are ___.",
+      "opts": [
+       "forbidden",
+       "allowed",
+       "productive",
+       "punctual"
+      ],
+      "a": "forbidden",
+      "why": "Taqiqlangan — forbidden."
+     },
+     {
+      "t": "gap",
+      "q": "At our school, the ___ code says students must wear white shirts.",
+      "a": "dress",
+      "why": "dress code — kiyinish qoidasi."
+     },
+     {
+      "t": "mcq",
+      "q": "He is never late. He is very ___.",
+      "opts": [
+       "punctual",
+       "hybrid",
+       "remote",
+       "strict"
+      ],
+      "a": "punctual",
+      "why": "Har doim vaqtida keladigan — punctual."
+     },
+     {
+      "t": "gap",
+      "q": "I can’t concentrate at home — my little brother is a big ___.",
+      "a": "distraction",
+      "why": "Chalg‘ituvchi narsa/odam — distraction."
+     },
+     {
+      "t": "mcq",
+      "q": "Two days at home and three in the office — this is a ___ model.",
+      "opts": [
+       "hybrid",
+       "remote",
+       "full-time",
+       "forbidden"
+      ],
+      "a": "hybrid",
+      "why": "Ofis va uyni aralashtirish — hybrid."
+     },
+     {
+      "t": "gap",
+      "q": "You need the manager’s ___ to take a day off.",
+      "a": "permission",
+      "why": "Ruxsat — permission."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Majburiyat modallari: must, have to, don’t have to, mustn’t, can, can’t",
+    "min": 20,
+    "explain": "**must / have to — «majbur, kerak»**\n• must — ko‘pincha so‘zlovchining o‘z fikri yoki yozma qoidalar: I must finish this today. Visitors must sign in.\n• have to — tashqi majburiyat (qoida, boshqa odam talab qiladi): I have to wear a uniform at work.\nO‘tgan zamon faqat had to: Yesterday I had to stay late. (✗ musted)\nKelasi zamon: will have to: You’ll have to wait.\n\n**mustn’t va don’t have to — butunlay boshqa ma’no!**\n• mustn’t = taqiqlangan, mumkin emas: You mustn’t use your phone in the exam.\n• don’t have to = shart emas, kerak bo‘lmasa qilmaysiz: You don’t have to come on Saturday — it’s optional.\n\n**can / can’t — ruxsat**\n• can = ruxsat bor: Students can use the gym for free.\n• can’t = ruxsat yo‘q (mustn’t ga yaqin): You can’t park here.\n\n**So‘roq:** Do I have to ...? (✓) — Must I ...? kam ishlatiladi.\nUchinchi shaxs: She has to (✗ She have to), She doesn’t have to.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "You ___ smoke inside the hospital. It’s against the law.",
+      "opts": [
+       "mustn’t",
+       "don’t have to",
+       "can",
+       "have to"
+      ],
+      "a": "mustn’t",
+      "why": "Taqiq — mustn’t."
+     },
+     {
+      "t": "mcq",
+      "q": "Tomorrow is a holiday, so we ___ go to work.",
+      "opts": [
+       "don’t have to",
+       "mustn’t",
+       "can’t",
+       "must"
+      ],
+      "a": "don’t have to",
+      "why": "Majburiyat yo‘q — don’t have to."
+     },
+     {
+      "t": "gap",
+      "q": "Last week I ___ (have to) work overtime every day.",
+      "a": "had to",
+      "why": "O‘tgan zamonda faqat had to."
+     },
+     {
+      "t": "gap",
+      "q": "My sister is a nurse. She ___ (have to) work night shifts.",
+      "a": "has to",
+      "why": "Uchinchi shaxs birlik — has to."
+     },
+     {
+      "t": "mcq",
+      "q": "Members ___ use the meeting rooms for free — it’s included in the price.",
+      "opts": [
+       "can",
+       "mustn’t",
+       "can’t",
+       "have to"
+      ],
+      "a": "can",
+      "why": "Ruxsat va imkoniyat — can."
+     },
+     {
+      "t": "mcq",
+      "q": "___ I have to bring my passport to the interview?",
+      "opts": [
+       "Do",
+       "Must",
+       "Am",
+       "Have"
+      ],
+      "a": "Do",
+      "why": "So‘roq: Do I have to ...?"
+     },
+     {
+      "t": "gap",
+      "q": "Students ___ (not / have to) wear a uniform at university — they can wear what they like.",
+      "a": "don't have to|don’t have to|do not have to",
+      "why": "Shart emas, ixtiyoriy — don’t have to."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence means «It’s not necessary»?",
+      "opts": [
+       "You mustn’t pay.",
+       "You don’t have to pay.",
+       "You can’t pay.",
+       "You must pay."
+      ],
+      "a": "You don’t have to pay.",
+      "why": "don’t have to — kerak emas; mustn’t — taqiqlangan."
+     },
+     {
+      "t": "gap",
+      "q": "If you lose your key card, you ___ (will / have to) pay £10 for a new one.",
+      "a": "will have to|'ll have to|’ll have to",
+      "why": "Kelasi zamonda must yo‘q — will have to."
+     },
+     {
+      "t": "mcq",
+      "q": "Sorry, you ___ eat in the library. Please use the café.",
+      "opts": [
+       "can’t",
+       "don’t have to",
+       "can",
+       "have to"
+      ],
+      "a": "can’t",
+      "why": "Ruxsat yo‘q — can’t."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: TRUE / FALSE / NOT GIVEN (qiyinroq) — masofaviy ish",
+    "min": 30,
+    "tip": "Qiyinroq TFNG’da matn va gap bir-biriga juda o‘xshash ko‘rinadi. Ehtiyot bo‘ling: 1) «usually», «all», «most», «more than» kabi so‘zlar ma’noni o‘zgartiradi. 2) Matnda bir nechta imkoniyat sanab o‘tilgan bo‘lsa (work, exercise or family), qaysi biri «ko‘pincha» ekani aytilmagan — bu NOT GIVEN bo‘lishi mumkin. 3) Ikki narsa solishtirilgan gapda matnda haqiqatan solishtirish bormi — tekshiring.",
+    "text": "The Home Office Revolution\n\nWhen offices closed suddenly in many countries in 2020, millions of people began working from their kitchens and bedrooms. At first, most people expected this to be a short-term situation. Yet several years later, remote work, at least for part of the week, has become a permanent arrangement for a large number of office employees.\n\nSupporters of remote work point to the time saved on commuting. An employee who used to spend an hour travelling each way now has an extra two hours a day, which can be used for work, exercise or family. Many workers also say they can concentrate better at home, away from the noise of an open-plan office. In a recent survey of 1,000 office workers, around 60 percent said they were at least as productive at home as in the office.\n\nEmployers have noticed benefits too. Companies that allow remote work can hire people who live far from the office, even in other countries. Some firms have moved to smaller, cheaper offices because fewer staff come in on any given day. However, managers do not always share their employees' enthusiasm. Some worry that they cannot see whether people are really working, and others feel that new ideas are more likely to come from informal conversations in corridors and kitchens.\n\nRemote work also has costs for employees themselves. Without a clear separation between home and work, many people find it difficult to stop working in the evening. Young workers in particular may suffer. They often live in small shared flats with no proper desk, and they miss the chance to learn by watching more experienced colleagues. A junior accountant who began her career online described feeling that she had to discover everything alone.\n\nFor these reasons, many organisations have chosen a hybrid model, in which staff spend two or three days in the office and the rest at home. Under this system, office days are often used for meetings and teamwork, while home days are kept for tasks that need quiet concentration. Some companies require everyone to come in on the same days so that teams can actually meet.\n\nIt is still too early to say which model will become standard. What seems certain, though, is that the idea of the office as the only place where serious work happens has changed for good. Workers now expect some flexibility, and employers who refuse to offer it may find it harder to attract talented staff.",
+    "qs": [
+     {
+      "t": "tfng",
+      "q": "When remote work began, most people expected it to continue for many years.",
+      "a": "FALSE",
+      "why": "«most people expected this to be a short-term situation» — ko‘pchilik qisqa muddatli deb kutgan."
+     },
+     {
+      "t": "tfng",
+      "q": "In the survey, a majority of workers felt they were equally or more productive at home.",
+      "a": "TRUE",
+      "why": "60 foiz — ko‘pchilik; «at least as productive» = teng yoki ko‘proq."
+     },
+     {
+      "t": "tfng",
+      "q": "Workers who no longer commute usually spend the extra time on exercise.",
+      "a": "NOT GIVEN",
+      "why": "Vaqt ish, sport yoki oilaga sarflanishi mumkinligi aytilgan, lekin ko‘pincha nimaga sarflanishi aytilmagan."
+     },
+     {
+      "t": "tfng",
+      "q": "Some companies have reduced their office costs because of remote work.",
+      "a": "TRUE",
+      "why": "«moved to smaller, cheaper offices»."
+     },
+     {
+      "t": "tfng",
+      "q": "According to some managers, informal conversations in the office can lead to new ideas.",
+      "a": "TRUE",
+      "why": "«new ideas are more likely to come from informal conversations in corridors and kitchens»."
+     },
+     {
+      "t": "tfng",
+      "q": "Young employees are more likely than older employees to leave their jobs when working remotely.",
+      "a": "NOT GIVEN",
+      "why": "Yoshlar qiynalishi aytilgan, lekin ishdan ketishi haqida ma’lumot yo‘q."
+     },
+     {
+      "t": "tfng",
+      "q": "The junior accountant received a lot of help from colleagues at the start of her career.",
+      "a": "FALSE",
+      "why": "«she had to discover everything alone» — yordam olmagan."
+     },
+     {
+      "t": "tfng",
+      "q": "In the hybrid model, home days are usually used for meetings.",
+      "a": "FALSE",
+      "why": "Uchrashuvlar ofis kunlarida; uy kunlari — jimjit ishlar uchun."
+     },
+     {
+      "t": "tfng",
+      "q": "The hybrid model is now required by law in several countries.",
+      "a": "NOT GIVEN",
+      "why": "Qonun haqida hech narsa yo‘q."
+     },
+     {
+      "t": "tfng",
+      "q": "Employers who do not offer flexibility may find it difficult to recruit skilled workers.",
+      "a": "TRUE",
+      "why": "«may find it harder to attract talented staff»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Kovorking qoidalari",
+    "min": 25,
+    "tip": "Qoidalar haqidagi suhbatda must / mustn’t / don’t have to / can’t so‘zlariga quloq soling — ular javobni hal qiladi. «You don’t have to book them» (band qilish shart emas) va «you do have to book» (band qilish shart) bir-biriga juda yaqin eshitiladi. Har bir qoidani qisqa belgi bilan yozing: ✓ (mumkin), ✗ (taqiq), — (shart emas).",
+    "script": "A: Hi, welcome to The Hive. You must be Aziz. I'm Kate, the community manager. Let me show you around and explain the rules.\nB: Thanks, that would be great.\nA: So, you've chosen the flexible membership, which means you don't have to book a desk in advance. You can sit anywhere in the open area. But you must clear your desk at the end of the day, because someone else might use it tomorrow.\nB: Can I leave my laptop here overnight?\nA: No, I'm afraid not. But you can rent a locker for fifteen pounds a month. The lockers are next to the kitchen.\nB: OK. What about phone calls?\nA: You mustn't take calls in the open area, because it gets too noisy. There are four phone booths along the back wall. You don't have to book them, but please don't stay longer than twenty minutes if someone is waiting.\nB: And the meeting rooms?\nA: Those you do have to book, through our app. Flexible members get five free hours a month. After that, it's ten pounds an hour.\nB: What time is the building open?\nA: Members can come in from seven in the morning until nine at night on weekdays. At weekends, it's nine till five. You need your key card to get in, so you have to carry it at all times.\nB: Is coffee included?\nA: Yes, tea and coffee are free. But you can't eat hot food at your desk. Please use the kitchen for that. Oh, and on Thursdays at five, we have a free networking event. You don't have to come, but it's a good way to meet people.\nB: Sounds good. Can I bring a guest sometimes?\nA: Yes, but guests must sign in at reception, and they can stay for a maximum of three hours.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "With flexible membership, members",
+      "opts": [
+       "must book a desk in advance.",
+       "don’t have to book a desk.",
+       "must always use the same desk.",
+       "can only come in the morning."
+      ],
+      "a": "don’t have to book a desk.",
+      "why": "«you don't have to book a desk in advance»."
+     },
+     {
+      "t": "gap",
+      "q": "Renting a locker costs £___ a month.",
+      "a": "15|fifteen",
+      "why": "«fifteen pounds a month»."
+     },
+     {
+      "t": "short",
+      "q": "The lockers are next to the ___. (ONE WORD)",
+      "a": "kitchen",
+      "why": "«next to the kitchen»."
+     },
+     {
+      "t": "gap",
+      "q": "There are ___ phone booths.",
+      "a": "4|four",
+      "why": "«four phone booths along the back wall»."
+     },
+     {
+      "t": "gap",
+      "q": "If someone is waiting, you can stay in a phone booth for ___ minutes at most.",
+      "a": "20|twenty",
+      "why": "«don't stay longer than twenty minutes»."
+     },
+     {
+      "t": "gap",
+      "q": "Flexible members get ___ free hours in the meeting rooms each month.",
+      "a": "5|five",
+      "why": "«five free hours a month»; keyin soatiga £10."
+     },
+     {
+      "t": "gap",
+      "q": "At weekends the building closes at ___ pm.",
+      "a": "5|five",
+      "why": "«At weekends, it's nine till five»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which of these is NOT allowed?",
+      "opts": [
+       "eating hot food at your desk",
+       "drinking free coffee",
+       "bringing a guest",
+       "using a phone booth without booking"
+      ],
+      "a": "eating hot food at your desk",
+      "why": "«you can't eat hot food at your desk»."
+     },
+     {
+      "t": "short",
+      "q": "On which day is the networking event? (ONE WORD)",
+      "a": "Thursday|Thursdays",
+      "why": "«on Thursdays at five»."
+     },
+     {
+      "t": "gap",
+      "q": "Guests can stay for a maximum of ___ hours.",
+      "a": "3|three",
+      "why": "«a maximum of three hours»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1: Ikki chiziqni solishtirish",
+    "min": 20,
+    "task": "The line graph below shows the average time (in minutes) that office workers in two cities spent travelling to work each day between 2000 and 2020.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.\n\nWrite at least 150 words.",
+    "data": {
+     "title": "Average one-way commute time of office workers (minutes), 2000–2020",
+     "cols": [
+      "Year",
+      "City A",
+      "City B"
+     ],
+     "rows": [
+      [
+       "2000",
+       25,
+       50
+      ],
+      [
+       "2005",
+       30,
+       46
+      ],
+      [
+       "2010",
+       38,
+       40
+      ],
+      [
+       "2015",
+       45,
+       35
+      ],
+      [
+       "2020",
+       40,
+       30
+      ]
+     ]
+    },
+    "task_uz": "Ikki chiziq qarama-qarshi yo‘nalishda harakat qiladi — asosiy e’tibor solishtirishga. Overview’da: A shahar o‘sdi, B shahar kamaydi va 2010–2015 oralig‘ida ular o‘rin almashdi. Tana abzaslarida raqamlarni bering va whereas, while, by contrast, compared with, the opposite trend kabi iboralarni ishlating. «Kesishdi» uchun: the two lines crossed / City A overtook City B. 150–170 so‘z.",
+    "words": 150,
+    "model": "The line graph compares how long, on average, office workers in two cities spent commuting to work each day over a twenty-year period starting in 2000.\n\nOverall, the two cities followed opposite trends: commuting times rose in City A, whereas they fell steadily in City B. As a result, City A, which had the shorter journey in 2000, had the longer one by the end of the period.\n\nIn 2000, workers in City A travelled for an average of 25 minutes, exactly half the time of those in City B (50 minutes). Over the next fifteen years, the figure for City A increased sharply, reaching a peak of 45 minutes in 2015, before falling slightly to 40 minutes in 2020.\n\nBy contrast, commuting time in City B declined throughout the period. It dropped to 40 minutes in 2010, when it was only two minutes longer than in City A. Shortly after that, the two lines crossed, and by 2020 the average journey in City B had fallen to just 30 minutes, ten minutes less than in City A.",
+    "check": [
+     "Overview’da ikki shaharning qarama-qarshi tendensiyasi va o‘rin almashuvi aytilganmi?",
+     "Har bir shahar uchun boshlang‘ich, eng yuqori/past va oxirgi qiymatlar berilganmi?",
+     "Kamida 3 ta solishtirish iborasi (whereas, by contrast, compared with, half the time) ishlatilganmi?",
+     "Kesishish payti to‘g‘ri tasvirlanganmi (2010 dan keyin, 2015 gacha)?",
+     "150 so‘zdan ko‘pmi, raqamlar jadvalga mosmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Ish va maktabdagi qoidalar",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Are there many rules at your workplace or university?",
+     "What rules did you have to follow at school?",
+     "Do you have to wear formal clothes at work or university?",
+     "Do you think school uniforms are a good idea?",
+     "Is there a rule you would like to change?",
+     "Do you prefer working from home or in an office?"
+    ],
+    "model": "Not too many, to be honest. We have to arrive by nine and we mustn’t use personal social media during working hours, but otherwise it’s quite relaxed. For example, we don’t have to wear a suit — smart casual clothes are fine — and we can work from home on Fridays.",
+    "phrases": [
+     "We have to ..., but we don’t have to ...",
+     "We weren’t allowed to ...",
+     "It’s forbidden to ...",
+     "When I was at school, we had to ...",
+     "To be honest, I think the rule is ...",
+     "It depends on ...",
+     "On the one hand ..., on the other hand ..."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya davomida javob bering (2–3 gap: javob + sabab + misol). Javoblaringizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring. have to, don’t have to va mustn’t ni kamida bir martadan ishlating."
+   }
+  ]
+ },
+ {
+  "day": 13,
+  "title": "Maslahat modallari va fikr abzasi",
+  "focus": "Bugun should, might, could bilan maslahat va ehtimollikni ifodalaymiz, sentence completion savollarini yechamiz va o‘z fikrimizni dalillar bilan yozamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Universitet va yo‘nalish tanlash",
+    "min": 15,
+    "words": [
+     {
+      "w": "degree",
+      "pos": "n",
+      "uz": "ilmiy daraja, diplom (bakalavr, magistr)",
+      "ex": "She has a degree in economics.",
+      "pic": "🎓📜"
+     },
+     {
+      "w": "major",
+      "pos": "n",
+      "uz": "asosiy yo‘nalish (mutaxassislik)",
+      "ex": "My major is computer science."
+     },
+     {
+      "w": "module",
+      "pos": "n",
+      "uz": "modul, kurs ichidagi alohida fan",
+      "ex": "This term I’m taking four modules."
+     },
+     {
+      "w": "scholarship",
+      "pos": "n",
+      "uz": "grant, stipendiya (o‘qish uchun)",
+      "ex": "He won a scholarship to study in Korea."
+     },
+     {
+      "w": "tuition fees",
+      "pos": "n",
+      "uz": "kontrakt to‘lovi, o‘qish narxi",
+      "ex": "Tuition fees have gone up this year."
+     },
+     {
+      "w": "campus",
+      "pos": "n",
+      "uz": "universitet hududi",
+      "ex": "The library is in the centre of the campus."
+     },
+     {
+      "w": "entry requirements",
+      "pos": "n",
+      "uz": "qabul talablari",
+      "ex": "The entry requirements include IELTS 6.5."
+     },
+     {
+      "w": "accommodation",
+      "pos": "n",
+      "uz": "turar joy (yotoqxona, ijara)",
+      "ex": "Student accommodation is expensive in the capital."
+     },
+     {
+      "w": "tutor",
+      "pos": "n",
+      "uz": "kurator, kichik guruh o‘qituvchisi",
+      "ex": "My tutor helps me plan my essays."
+     },
+     {
+      "w": "gap year",
+      "pos": "n",
+      "uz": "maktabdan keyingi bir yillik tanaffus",
+      "ex": "She took a gap year to work and travel.",
+      "pic": "🎒🌍"
+     },
+     {
+      "w": "vocational",
+      "pos": "adj",
+      "uz": "kasb-hunarga oid",
+      "ex": "A vocational course teaches practical skills."
+     },
+     {
+      "w": "academic",
+      "pos": "adj",
+      "uz": "akademik, ilmiy-nazariy",
+      "ex": "History is a very academic subject."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Money given to a good student to pay for their studies is a ___.",
+      "opts": [
+       "scholarship",
+       "salary",
+       "tuition fee",
+       "wage"
+      ],
+      "a": "scholarship",
+      "why": "O‘qish uchun beriladigan grant — scholarship."
+     },
+     {
+      "t": "gap",
+      "q": "You need IELTS 6.5 and good school grades — these are the entry ___.",
+      "a": "requirements",
+      "why": "entry requirements — qabul talablari."
+     },
+     {
+      "t": "mcq",
+      "q": "A course in plumbing or hairdressing is a ___ course.",
+      "opts": [
+       "vocational",
+       "academic",
+       "compulsory",
+       "optional"
+      ],
+      "a": "vocational",
+      "why": "Amaliy kasbga o‘rgatadigan kurs — vocational."
+     },
+     {
+      "t": "gap",
+      "q": "Many first-year students live in university ___ near the campus.",
+      "a": "accommodation",
+      "why": "Turar joy — accommodation (sanalmaydigan ot)."
+     },
+     {
+      "t": "mcq",
+      "q": "After school, Aziz took a ___ year and worked in his uncle’s shop.",
+      "opts": [
+       "gap",
+       "free",
+       "break",
+       "holiday"
+      ],
+      "a": "gap",
+      "why": "gap year — bir yillik tanaffus."
+     },
+     {
+      "t": "gap",
+      "q": "This year the course has six ___, including statistics and marketing.",
+      "a": "modules",
+      "why": "Kurs ichidagi alohida fanlar — modules."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Maslahat va ehtimollik: should, ought to, might, may, could",
+    "min": 20,
+    "explain": "**Maslahat: should / ought to + fe’lning 1-shakli**\n• You should talk to a careers advisor. (Maslahatim — ...)\n• You ought to check the entry requirements. (should bilan bir xil ma’no, biroz rasmiyroq)\n• You shouldn’t leave your application until the last day.\nFikr so‘rash: Should I apply now? What should I study?\nYumshoq maslahat: I think you should ... / I don’t think you should ... (I think you shouldn’t ... ham to‘g‘ri, lekin kamroq ishlatiladi).\n\n**Taklif: could** — bir nechta variant beriladi, majburlash yo‘q:\n• You could study online, or you could take an evening class.\n\n**Ehtimollik: may / might / could + fe’lning 1-shakli** — «balki, ehtimol»:\n• I might study abroad next year. (aniq emas)\n• The course may be full already.\n• It could be difficult at first.\nInkor: might not / may not = «balki ... emas»: She may not get a place.\nDiqqat: couldn’t ehtimollik inkori emas, «imkonsiz» ma’nosida: That couldn’t be true.\n\nBarcha modallardan keyin to qo‘yilmaydi (✗ should to go) — faqat ought to istisno.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "You look really tired. You ___ go to bed earlier.",
+      "opts": [
+       "should",
+       "should to",
+       "ought",
+       "might to"
+      ],
+      "a": "should",
+      "why": "Maslahat — should + fe’l (to siz)."
+     },
+     {
+      "t": "gap",
+      "q": "You ___ to check the deadline before you apply. (use ought)",
+      "a": "ought",
+      "why": "ought to — should ning sinonimi."
+     },
+     {
+      "t": "mcq",
+      "q": "I’m not sure yet, but I ___ take a gap year.",
+      "opts": [
+       "might",
+       "must",
+       "should to",
+       "have to"
+      ],
+      "a": "might",
+      "why": "Noaniq ehtimol — might."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence gives a suggestion, not strong advice?",
+      "opts": [
+       "You could ask your tutor for help.",
+       "You must ask your tutor.",
+       "You have to ask your tutor.",
+       "You mustn’t ask your tutor."
+      ],
+      "a": "You could ask your tutor for help.",
+      "why": "could — variant sifatida taklif."
+     },
+     {
+      "t": "gap",
+      "q": "Take an umbrella. It ___ (may) rain later.",
+      "a": "may",
+      "why": "Ehtimollik — may + rain."
+     },
+     {
+      "t": "mcq",
+      "q": "I don’t think you ___ apply for that job — the salary is very low.",
+      "opts": [
+       "should",
+       "shouldn’t",
+       "ought",
+       "might not to"
+      ],
+      "a": "should",
+      "why": "Inkor I don’t think qismida: I don’t think you should ..."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (might / not) come to the party — she has an exam the next day.",
+      "a": "might not|mightn't|mightn’t",
+      "why": "Ehtimol inkori — might not."
+     },
+     {
+      "t": "mcq",
+      "q": "___ I study business or computer science? What do you think?",
+      "opts": [
+       "Should",
+       "Might",
+       "Ought",
+       "Could to"
+      ],
+      "a": "Should",
+      "why": "Maslahat so‘rash — Should I ...?"
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "You should to visit the campus.",
+       "You ought visit the campus.",
+       "You ought to visit the campus.",
+       "You might to visit the campus."
+      ],
+      "a": "You ought to visit the campus.",
+      "why": "Faqat ought dan keyin to keladi."
+     },
+     {
+      "t": "gap",
+      "q": "This exercise ___ (could) be difficult at first, but it gets easier.",
+      "a": "could",
+      "why": "Ehtimollik — could + be."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Gap to‘ldirish (sentence completion) — gap year",
+    "min": 30,
+    "tip": "Sentence completion’da: 1) so‘z chegarasini tekshiring (NO MORE THAN TWO WORDS). 2) Gap boshidagi kalit so‘zlarni matndan qidiring — ular ko‘pincha sinonim bilan berilgan (reduce how much ... → reduce the amount). 3) Tayyor gap grammatik jihatdan to‘g‘ri bo‘lishi kerak: bo‘shliqdan oldin «an» bo‘lsa, unli tovush bilan boshlanadigan so‘z keladi; «to» dan keyin fe’l. 4) So‘zni matndan aynan oling.",
+    "text": "Should Students Take a Gap Year?\n\nA gap year is a break, usually of around twelve months, that some young people take between finishing school and starting university. The idea first became popular among wealthy families, whose children often spent the year travelling. Today, however, gap years take many different forms, and students from a wide range of backgrounds choose them.\n\nSome students use the year to work and save money. Since university can be expensive, a year of full-time work can reduce the amount a student needs to borrow. Others volunteer, for example by teaching children, helping at an animal shelter or working on environmental projects. A smaller number spend the time learning a new language or developing a skill, such as cooking or computer programming.\n\nSupporters of gap years argue that they help students become more independent. Living away from home, managing a budget and solving everyday problems without parents can be valuable experiences. Many students also say that a year away from the classroom helps them feel more motivated when they finally start their degree. One university admissions officer has pointed out that students who had taken a gap year were often clearer about why they had chosen their course.\n\nCritics, on the other hand, warn that a gap year can be risky. Without a clear plan, some students simply spend the year at home and lose their study habits. Others enjoy working so much that they decide not to go to university at all. Although this is not necessarily a bad decision, it may not be what the student originally wanted. There is also the question of cost: travelling abroad can be very expensive, and not every family can afford it.\n\nSo what advice do teachers give? Most agree that the key is planning. Students should decide what they want to achieve during the year before it begins, whether that is saving a certain amount of money, gaining work experience or improving a language. They ought to check whether their chosen university allows them to delay their place, because not all courses do. It might also be a good idea to keep in touch with academic subjects, for example by reading or taking a short online course, so that the return to study is not too difficult.\n\nIn the end, a gap year is neither good nor bad in itself. For a student with clear goals, it can be one of the most useful years of their life.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "Complete the sentences. NO MORE THAN TWO WORDS AND/OR A NUMBER.\nA gap year usually lasts around ___ months.",
+      "a": "twelve|12",
+      "why": "«usually of around twelve months»."
+     },
+     {
+      "t": "short",
+      "q": "Gap years first became popular among ___ families.",
+      "a": "wealthy",
+      "why": "«popular among wealthy families»."
+     },
+     {
+      "t": "short",
+      "q": "A year of work can reduce the amount of money a student needs to ___.",
+      "a": "borrow",
+      "why": "«the amount a student needs to borrow»."
+     },
+     {
+      "t": "short",
+      "q": "Some volunteers help at an ___.",
+      "a": "animal shelter",
+      "why": "«helping at an animal shelter» — an dan keyin unli bilan boshlanuvchi so‘z."
+     },
+     {
+      "t": "short",
+      "q": "Supporters say that a gap year helps students to become more ___.",
+      "a": "independent",
+      "why": "«help students become more independent»."
+     },
+     {
+      "t": "short",
+      "q": "Students who took a gap year often understood better why they had chosen their ___.",
+      "a": "course",
+      "why": "«clearer about why they had chosen their course»."
+     },
+     {
+      "t": "short",
+      "q": "Without a clear plan, some students may lose their ___.",
+      "a": "study habits",
+      "why": "«lose their study habits»."
+     },
+     {
+      "t": "short",
+      "q": "Students should find out if their university will let them ___ their place.",
+      "a": "delay",
+      "why": "«allows them to delay their place»."
+     },
+     {
+      "t": "short",
+      "q": "Reading or doing a short ___ can make returning to study easier.",
+      "a": "online course",
+      "why": "«taking a short online course»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Universitet yo‘nalishini tanlash",
+    "min": 25,
+    "tip": "Bu suhbatda maslahatlar (should, ought to, could) ko‘p. Savol kimning fikrini so‘rayotganiga e’tibor bering: Jamshidningmi, otasiningmi yoki Malikaningmi? Fikr bildiruvchi iboralar: «My dad thinks ...», «Honestly, ...», «You should ...».",
+    "script": "A: Jamshid, have you decided which course to apply for yet?\nB: Not really, Malika. I'm choosing between computer science and business management. The deadline is the fifteenth of January, so I haven't got long.\nA: What do your parents think?\nB: My dad thinks I should do business, because I could join his company later. But I'm not sure that's what I want.\nA: Well, which subject do you actually enjoy?\nB: Honestly, programming. I spend hours on it at weekends. But I've heard computer science is really hard, especially the maths.\nA: You might find it difficult at first, but you got a good grade in maths last year, didn't you?\nB: Yes, an A. Maybe I'm worrying too much.\nA: You could look at the course details on the university websites. Some computer science courses have an extra maths module in the first term for students who need support.\nB: That's a good idea. What about the cost? Are they the same?\nA: The fees are the same, but you ought to check the accommodation. The university with the best computer science department is in the capital, and rent there is much higher.\nB: True. The other one is closer to home. I could live with my aunt there.\nA: That would save a lot of money. Have you been to an open day?\nB: Not yet. There's one at the city university on the sixth of December.\nA: You should definitely go. You can talk to current students and ask them how many hours a week they study.\nB: I'll do that. Actually, could you come with me? You're applying there too.\nA: Sure, I'd love to. And maybe you should speak to Mr Karimov, our IT teacher. He studied computer science himself.\nB: Good idea. I'll ask him tomorrow after class.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Which two subjects is Jamshid choosing between?",
+      "opts": [
+       "computer science and business management",
+       "maths and economics",
+       "business and law",
+       "computer science and maths"
+      ],
+      "a": "computer science and business management",
+      "why": "«I'm choosing between computer science and business management»."
+     },
+     {
+      "t": "gap",
+      "q": "Application deadline: ___ January",
+      "a": "15|15th|fifteenth",
+      "why": "«the fifteenth of January»."
+     },
+     {
+      "t": "mcq",
+      "q": "Why does Jamshid’s father want him to study business?",
+      "opts": [
+       "It is easier.",
+       "Jamshid could work in his father’s company.",
+       "It is cheaper.",
+       "Business graduates earn more."
+      ],
+      "a": "Jamshid could work in his father’s company.",
+      "why": "«because I could join his company later»."
+     },
+     {
+      "t": "mcq",
+      "q": "What worries Jamshid about computer science?",
+      "opts": [
+       "the programming",
+       "the maths",
+       "the fees",
+       "the long lectures"
+      ],
+      "a": "the maths",
+      "why": "«especially the maths». Dasturlash esa unga yoqadi."
+     },
+     {
+      "t": "short",
+      "q": "What grade did Jamshid get in maths last year? (ONE LETTER)",
+      "a": "A|an A",
+      "why": "«Yes, an A.»"
+     },
+     {
+      "t": "mcq",
+      "q": "What does Malika say about the fees?",
+      "opts": [
+       "They are the same.",
+       "Computer science is more expensive.",
+       "Business is more expensive.",
+       "She doesn’t know."
+      ],
+      "a": "They are the same.",
+      "why": "«The fees are the same, but you ought to check the accommodation»."
+     },
+     {
+      "t": "short",
+      "q": "Who could Jamshid live with if he studies near home? (NO MORE THAN TWO WORDS)",
+      "a": "his aunt|aunt|an aunt|my aunt",
+      "why": "«I could live with my aunt there»."
+     },
+     {
+      "t": "gap",
+      "q": "Open day at the city university: ___ December",
+      "a": "6|6th|sixth",
+      "why": "«on the sixth of December»."
+     },
+     {
+      "t": "gap",
+      "q": "IT teacher: Mr ___",
+      "a": "Karimov",
+      "why": "«Mr Karimov, our IT teacher»."
+     },
+     {
+      "t": "mcq",
+      "q": "When will Jamshid speak to his IT teacher?",
+      "opts": [
+       "today",
+       "tomorrow after class",
+       "at the open day",
+       "next week"
+      ],
+      "a": "tomorrow after class",
+      "why": "«I'll ask him tomorrow after class»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing: Fikr bildiruvchi abzas",
+    "min": 20,
+    "task": "Write one paragraph (120–150 words) answering this question:\n\nIs it better to work for a big company or a small one?\n\nGive your opinion, two reasons and an example.",
+    "task_uz": "Abzas tuzilishi: 1) Mavzu gapi — aniq fikringiz (In my opinion, it is better to ...). 2) 1-sabab + izoh. 3) 2-sabab + misol (For example, ...). 4) Qisqa qarama-qarshi fikr (Although ...). 5) Xulosa gapi (Overall / For these reasons). Bugungi modallardan foydalaning: might, could, should. 120–150 so‘z.",
+    "words": 130,
+    "model": "In my opinion, it is better to start your career in a small company rather than a large one. The main reason is that employees in small firms usually have a wider range of responsibilities, so they can develop many different skills quickly. In a large company, by contrast, a junior worker might spend years doing one narrow task. Another advantage is that people in small organisations work closely with managers and can learn directly from them. For example, a friend of mine joined a small marketing agency after university, and within a year she was meeting clients and planning campaigns herself. Although big companies may offer higher salaries and more job security, these benefits matter less at the start of a career than experience does. For these reasons, I believe young people should consider smaller employers first.",
+    "check": [
+     "Birinchi gapda fikringiz aniq aytilganmi?",
+     "Ikkita alohida sabab va kamida bitta aniq misol bormi?",
+     "Qarama-qarshi fikr (Although / However) qisqa tan olinganmi?",
+     "Bog‘lovchilar (The main reason, Another advantage, For example, For these reasons) ishlatilganmi?",
+     "Modal fe’llar (might, may, should) to‘g‘ri — to siz ishlatilganmi?",
+     "So‘z soni 120–150 oralig‘idami?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Aralash savollar",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Where do you live at the moment?",
+     "Do you work or study?",
+     "Are you a morning person or an evening person?",
+     "What do you usually do in your free time?",
+     "Did you use to have a hobby that you don’t have now?",
+     "What advice would you give to someone starting university?"
+    ],
+    "model": "I live in Chilonzor, which is a large residential area in the west of Tashkent. I’ve lived there since I was a child, so I know almost everyone in my street. It’s quite convenient, because there’s a metro station nearby, although it can get very crowded during rush hour.",
+    "phrases": [
+     "I’ve lived there since ...",
+     "It’s quite convenient, because ...",
+     "I’d definitely say I’m a ... person.",
+     "I used to ..., but I gave it up because ...",
+     "I think they should ...",
+     "They might also want to ...",
+     "The best piece of advice I can give is ..."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya davomida javob bering (2–3 gap: javob + sabab + misol). Javoblaringizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring. Bu — haftaning grammatikasi aralash ishlatiladigan mashq: o‘tgan zamon, used to, kelajak va should."
+   }
+  ]
+ },
+ {
+  "day": 14,
+  "title": "2-hafta: Haftalik test va takrorlash",
+  "focus": "Bugun hafta davomida o‘rganilganlarni takrorlaymiz va Reading, Listening, Writing Task 1 hamda Speaking 1-qism bo‘yicha vaqtli test topshiramiz.",
+  "blocks": [
+   {
+    "id": "review",
+    "kind": "review",
+    "title": "Haftalik test: Takrorlash — so‘zlar va grammatika",
+    "min": 20,
+    "task_uz": "Haftaning 15 ta eng muhim so‘zini takrorlang: har biri bilan o‘zingiz haqingizda bitta gap tuzing. So‘ng daftaringizdagi shu haftaning xatolarini (ayniqsa mustn’t / don’t have to, used to / would, will / going to farqlari) qayta ko‘rib chiqing va quyidagi 8 ta aralash savolga javob bering.",
+    "words": [
+     {
+      "w": "employer",
+      "pos": "n",
+      "uz": "ish beruvchi",
+      "ex": "My employer offers flexible hours."
+     },
+     {
+      "w": "colleague",
+      "pos": "n",
+      "uz": "hamkasb",
+      "ex": "I had lunch with my colleagues."
+     },
+     {
+      "w": "deadline",
+      "pos": "n",
+      "uz": "muddat, oxirgi kun",
+      "ex": "I always try to meet my deadlines.",
+      "pic": "⏰"
+     },
+     {
+      "w": "apply for",
+      "pos": "v",
+      "uz": "ariza topshirmoq",
+      "ex": "She applied for a scholarship."
+     },
+     {
+      "w": "compulsory",
+      "pos": "adj",
+      "uz": "majburiy",
+      "ex": "Maths is compulsory at school."
+     },
+     {
+      "w": "attend",
+      "pos": "v",
+      "uz": "qatnashmoq",
+      "ex": "I attend an evening course twice a week."
+     },
+     {
+      "w": "graduate",
+      "pos": "v",
+      "uz": "o‘qishni bitirmoq",
+      "ex": "He graduated in 2024.",
+      "pic": "🎓"
+     },
+     {
+      "w": "career",
+      "pos": "n",
+      "uz": "martaba, kasbiy yo‘l",
+      "ex": "She has had a long career in banking."
+     },
+     {
+      "w": "qualification",
+      "pos": "n",
+      "uz": "malaka (diplom, sertifikat)",
+      "ex": "You need a qualification to teach."
+     },
+     {
+      "w": "internship",
+      "pos": "n",
+      "uz": "amaliyot, stajirovka",
+      "ex": "My internship lasted three months."
+     },
+     {
+      "w": "commute",
+      "pos": "v / n",
+      "uz": "ishga qatnamoq; yo‘l vaqti",
+      "ex": "I commute by bus.",
+      "pic": "🚆"
+     },
+     {
+      "w": "workload",
+      "pos": "n",
+      "uz": "ish hajmi",
+      "ex": "My workload is heavy this month."
+     },
+     {
+      "w": "productive",
+      "pos": "adj",
+      "uz": "samarali",
+      "ex": "I feel more productive in the morning."
+     },
+     {
+      "w": "accommodation",
+      "pos": "n",
+      "uz": "turar joy",
+      "ex": "Accommodation near the campus is expensive."
+     },
+     {
+      "w": "tuition fees",
+      "pos": "n",
+      "uz": "o‘qish to‘lovi",
+      "ex": "Tuition fees are paid every term."
+     }
+    ],
+    "qs": [
+     {
+      "t": "gap",
+      "q": "I ___ (read) a report when my boss called me.",
+      "a": "was reading",
+      "why": "Uzun ish + qisqa ish → Past Continuous: was reading."
+     },
+     {
+      "t": "mcq",
+      "q": "When I was a child, I ___ have a dog.",
+      "opts": [
+       "used to",
+       "would",
+       "use to",
+       "was used to"
+      ],
+      "a": "used to",
+      "why": "have (ega bo‘lmoq) — holat, would bilan emas: used to have."
+     },
+     {
+      "t": "mcq",
+      "q": "A: I’ve lost my pen. B: Don’t worry, I ___ lend you mine.",
+      "opts": [
+       "’ll",
+       "’m going to",
+       "am lending",
+       "lend"
+      ],
+      "a": "’ll",
+      "why": "Shu paytdagi qaror va taklif — will."
+     },
+     {
+      "t": "gap",
+      "q": "I ___ (meet) the HR manager at 11 tomorrow — it’s confirmed.",
+      "a": "am meeting|'m meeting|’m meeting",
+      "why": "Kelishilgan uchrashuv — Present Continuous."
+     },
+     {
+      "t": "mcq",
+      "q": "You ___ wear a suit on Fridays — casual clothes are fine.",
+      "opts": [
+       "don’t have to",
+       "mustn’t",
+       "can’t",
+       "have to"
+      ],
+      "a": "don’t have to",
+      "why": "Shart emas — don’t have to."
+     },
+     {
+      "t": "mcq",
+      "q": "You ___ talk in the silent study area.",
+      "opts": [
+       "mustn’t",
+       "don’t have to",
+       "should",
+       "might"
+      ],
+      "a": "mustn’t",
+      "why": "Taqiq — mustn’t."
+     },
+     {
+      "t": "mcq",
+      "q": "I’m not sure, but I ___ do a master’s degree next year.",
+      "opts": [
+       "might",
+       "must",
+       "have to",
+       "should to"
+      ],
+      "a": "might",
+      "why": "Noaniq ehtimol — might."
+     },
+     {
+      "t": "mcq",
+      "q": "Someone who works for a company is an ___.",
+      "opts": [
+       "employee",
+       "employer",
+       "candidate",
+       "tutor"
+      ],
+      "a": "employee",
+      "why": "employee — xodim; employer — ish beruvchi."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Haftalik test: Reading (20 daqiqa)",
+    "min": 20,
+    "tip": "Taymerni 20 daqiqaga qo‘ying va lug‘atsiz ishlang. Avval matnni 3 daqiqada skimming qiling, keyin 1–6 TFNG savollari, so‘ng 7–9 gap to‘ldirish (ONE WORD ONLY). Qiyin savolda 2 daqiqadan ortiq to‘xtamang — keyin qaytasiz.",
+    "text": "Learning While Earning: The Return of Apprenticeships\n\nFor centuries, young people learnt trades such as carpentry or baking by working alongside an experienced master. They received little or no pay, but in return they gained skills that would support them for life. In the twentieth century, as more young people went to university, apprenticeships began to seem old-fashioned in many countries. Recently, however, they have become popular again.\n\nA modern apprenticeship combines paid work with study. An apprentice typically spends four days a week at a company and one day at a college or training centre. Programmes usually last between one and four years, depending on the level and the industry. At the end, apprentices receive a recognised qualification, and many are offered a permanent job by the same employer.\n\nApprenticeships today are not limited to traditional trades. Young people can train in areas such as accounting, digital marketing, engineering and even law. Some large companies now offer degree apprenticeships, in which the apprentice earns a full university degree while working, and the employer pays the tuition fees.\n\nThe financial advantages are obvious. Apprentices earn a salary from the first day and do not usually finish their training with large debts. In a recent survey of 400 former apprentices, the most common reason they gave for choosing this route was the chance to avoid borrowing money. The second most common reason was a wish to learn practical skills rather than only theory.\n\nNevertheless, apprenticeships are not right for everyone. The working week can be demanding, and apprentices must complete college assignments in their free time. They also have fewer opportunities to experience student life, such as clubs and societies. Furthermore, places at well-known companies are highly competitive, with some receiving hundreds of applications for each position.\n\nEmployers, for their part, see apprenticeships as a way to train staff in exactly the way they need. One engineering manager explained that apprentices learn the company's systems from the start and often stay loyal for many years. Some smaller businesses, though, say they lack the time and money to supervise a young trainee properly.\n\nOverall, the growth of apprenticeships suggests that more people now accept that there is more than one route to a successful career. For young people who prefer learning by doing, it can be an excellent alternative to full-time university.",
+    "qs": [
+     {
+      "t": "tfng",
+      "q": "In the past, apprentices were usually well paid.",
+      "a": "FALSE",
+      "why": "«They received little or no pay»."
+     },
+     {
+      "t": "tfng",
+      "q": "A modern apprentice typically studies at a college one day a week.",
+      "a": "TRUE",
+      "why": "«one day at a college or training centre»."
+     },
+     {
+      "t": "tfng",
+      "q": "All apprentices are offered a permanent job when they finish.",
+      "a": "FALSE",
+      "why": "«many are offered» — hammasi emas."
+     },
+     {
+      "t": "tfng",
+      "q": "Degree apprenticeships are available in every country.",
+      "a": "NOT GIVEN",
+      "why": "Mamlakatlar bo‘yicha ma’lumot berilmagan."
+     },
+     {
+      "t": "tfng",
+      "q": "The former apprentices in the survey most often chose this route to avoid debt.",
+      "a": "TRUE",
+      "why": "«the most common reason ... was the chance to avoid borrowing money»."
+     },
+     {
+      "t": "tfng",
+      "q": "Ten years after finishing, apprentices earn more than university graduates.",
+      "a": "NOT GIVEN",
+      "why": "Uzoq muddatli maosh solishtirilmagan."
+     },
+     {
+      "t": "short",
+      "q": "Complete the sentences. ONE WORD ONLY.\nApprentices have to complete college ___ in their free time.",
+      "a": "assignments",
+      "why": "«apprentices must complete college assignments in their free time»."
+     },
+     {
+      "t": "short",
+      "q": "Some well-known companies receive hundreds of ___ for each position.",
+      "a": "applications",
+      "why": "«hundreds of applications for each position»."
+     },
+     {
+      "t": "short",
+      "q": "Some smaller businesses say they do not have the time and money to ___ a young trainee.",
+      "a": "supervise",
+      "why": "«lack the time and money to supervise a young trainee»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Haftalik test: Listening (20 daqiqa)",
+    "min": 20,
+    "tip": "Bir marta tinglang — imtihondagidek qayta qo‘ymang. Tinglashdan oldin 1 daqiqa savollarni o‘qing. Javoblarni yozishda imloga e’tibor bering: harflab aytilgan familiya va raqamlar aynan to‘g‘ri bo‘lsin.",
+    "script": "A: Good afternoon, Bright Futures Recruitment. Emma speaking.\nB: Hello. I'm a university student and I'm looking for part-time work during the winter holidays.\nA: Great, we can help with that. I'll just take a few details. What's your full name?\nB: Bekzod Tursunov. The surname is T-U-R-S-U-N-O-V.\nA: Thank you. And how old are you, Bekzod?\nB: I'm twenty.\nA: What are you studying?\nB: International relations. I'm in my second year.\nA: OK. When are you available?\nB: From the twentieth of December until the tenth of January.\nA: And how many hours a week would you like to work?\nB: Around twenty-five, if possible.\nA: Have you got any previous work experience?\nB: Yes. Last summer I worked as a waiter in a hotel restaurant for three months.\nA: That's useful. We often have jobs in hotels and shops over the holidays. Do you speak any other languages?\nB: Uzbek and Russian, and a little Turkish.\nA: Excellent. Hotels really like that. Now, most of our holiday jobs pay between eleven and thirteen pounds an hour. Is that OK for you?\nB: Yes, that's fine.\nA: Before we can send you to any employer, you'll need to come to our office for a short interview. We're at 48 Station Road, above the bank.\nB: When can I come?\nA: How about Monday at a quarter past eleven?\nB: Monday's fine.\nA: Please bring your passport, your student visa and a copy of your CV.\nB: Will do. Thank you very much.\nA: You're welcome. See you on Monday.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "extra": {
+     "title": "British Council: bepul Listening mashqlari",
+     "url": "https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-listening-practice-tests",
+     "task": "Ixtiyoriy: sahifadagi bitta Listening mashqini (1-bo‘lim) vaqt bilan bajaring va natijangizni daftaringizga yozib qo‘ying."
+    },
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Surname: ___",
+      "a": "Tursunov",
+      "why": "T-U-R-S-U-N-O-V."
+     },
+     {
+      "t": "gap",
+      "q": "Age: ___",
+      "a": "20|twenty",
+      "why": "«I'm twenty»."
+     },
+     {
+      "t": "short",
+      "q": "Subject studied: ___ (NO MORE THAN TWO WORDS)",
+      "a": "international relations",
+      "why": "«International relations»."
+     },
+     {
+      "t": "gap",
+      "q": "Available from: ___ December",
+      "a": "20|20th|twentieth",
+      "why": "«From the twentieth of December»."
+     },
+     {
+      "t": "gap",
+      "q": "Hours per week wanted: ___",
+      "a": "25|twenty-five",
+      "why": "«Around twenty-five»."
+     },
+     {
+      "t": "short",
+      "q": "Previous job: ___ in a hotel restaurant (ONE WORD)",
+      "a": "waiter|a waiter",
+      "why": "«I worked as a waiter»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which language is NOT mentioned?",
+      "opts": [
+       "Uzbek",
+       "Russian",
+       "Turkish",
+       "German"
+      ],
+      "a": "German",
+      "why": "Uzbek, Russian va a little Turkish aytildi."
+     },
+     {
+      "t": "gap",
+      "q": "Maximum pay for most holiday jobs: £___ an hour",
+      "a": "13|thirteen",
+      "why": "«between eleven and thirteen pounds» — eng yuqorisi 13."
+     },
+     {
+      "t": "gap",
+      "q": "Office address: ___ Station Road",
+      "a": "48",
+      "why": "«48 Station Road, above the bank»."
+     },
+     {
+      "t": "gap",
+      "q": "Interview: Monday at ___",
+      "a": "11.15|11:15|quarter past eleven|a quarter past eleven|eleven fifteen",
+      "why": "«a quarter past eleven» = 11.15."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Haftalik test: Writing Task 1 (40 daqiqa)",
+    "min": 40,
+    "task": "The line graph below shows the number of adults (in thousands) taking three types of part-time courses in one country between 2014 and 2024.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.\n\nWrite at least 150 words.",
+    "data": {
+     "title": "Adults taking part-time courses (thousands), 2014–2024",
+     "cols": [
+      "Year",
+      "Online courses",
+      "Evening classes",
+      "Weekend workshops"
+     ],
+     "rows": [
+      [
+       "2014",
+       20,
+       90,
+       30
+      ],
+      [
+       "2016",
+       35,
+       85,
+       32
+      ],
+      [
+       "2018",
+       55,
+       80,
+       35
+      ],
+      [
+       "2020",
+       120,
+       40,
+       15
+      ],
+      [
+       "2022",
+       140,
+       60,
+       25
+      ],
+      [
+       "2024",
+       150,
+       65,
+       30
+      ]
+     ]
+    },
+    "task_uz": "Imtihon sharoitida yozing: 5 daqiqa reja (asosiy tendensiyalar, 2020 dagi keskin o‘zgarish, qaysi chiziq qachon birinchi o‘ringa chiqdi), 30 daqiqa yozish, 5 daqiqa tekshirish. Tuzilma: kirish → overview → 2 ta tana abzasi. «thousand» so‘zini to‘g‘ri ishlating (20,000 adults yoki 20 thousand). Hafta davomidagi barcha check bandlarini qo‘llang. Kamida 150 so‘z.",
+    "words": 150,
+    "model": "The line graph illustrates how many adults in one country enrolled on online courses, evening classes and weekend workshops over the decade from 2014 to 2024.\n\nOverall, online courses grew dramatically and became by far the most popular option, while evening classes lost participants and weekend workshops finished at the same level as in 2014. The most striking change took place in 2020, when online learning rose sharply and the other two types fell.\n\nIn 2014, evening classes were the most common choice, with 90,000 adults, compared with only 20,000 taking online courses. Over the next four years, evening class numbers fell gradually to 80,000, whereas online enrolment climbed steadily to 55,000. In 2020, the number of online learners more than doubled to 120,000, and it continued to rise, reaching 150,000 in 2024.\n\nEvening classes, by contrast, halved to 40,000 in 2020 and then recovered only partly, to 65,000. Weekend workshops followed a similar pattern on a smaller scale: they grew slightly from 30,000 to 35,000, dropped to a low of 15,000 in 2020, and returned to 30,000 by the end of the period.",
+    "check": [
+     "Kirish paraphrase qilinganmi, overview alohida abzasdami?",
+     "Overview’da online kurslarning keskin o‘sishi va 2020 yildagi o‘zgarish aytilganmi?",
+     "Har uch chiziq uchun boshlang‘ich, eng muhim nuqta va oxirgi qiymat berilganmi?",
+     "Taqqoslash iboralari (compared with, whereas, by contrast, similar pattern) ishlatilganmi?",
+     "Raqamlar (ming) to‘g‘ri yozilganmi va jadvalga mosmi?",
+     "Kamida 150 so‘z, xatolar tekshirilganmi (zamonlar, artikllar)?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Haftalik test: Speaking 1-qism (to‘liq to‘plam)",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Can you tell me your full name?",
+     "Do you work or are you a student?",
+     "Why did you choose your job or subject?",
+     "What did you use to do in the evenings when you were at school?",
+     "What were you doing at this time yesterday?",
+     "What are you doing next weekend?",
+     "What rules do you have to follow at work or university?",
+     "What job do you think you will have in ten years?"
+    ],
+    "model": "My full name is Dilnoza Saidova, but most people just call me Dilya. I’m working at the moment as an assistant accountant, and in the evenings I’m preparing for the IELTS exam, because I’m hoping to do a master’s degree abroad.",
+    "phrases": [
+     "I’m working as ... at the moment.",
+     "I chose it mainly because ...",
+     "When I was at school, I used to ...",
+     "At this time yesterday I was ...",
+     "Next weekend I’m ...",
+     "We have to ..., but we don’t have to ...",
+     "In ten years, I think I’ll probably ..."
+    ],
+    "task_uz": "Imtihondagidek ishlang: barcha 8 savolga to‘xtamasdan, har biriga 20–30 soniya javob bering (jami 4–5 daqiqa). Javoblaringizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring. Har savolda haftaning grammatikasini to‘g‘ri ishlatganingizni tekshiring."
+   }
+  ]
+ }
+]

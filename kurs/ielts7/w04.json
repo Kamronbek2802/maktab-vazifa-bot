@@ -1,0 +1,3285 @@
+[
+ {
+  "day": 22,
+  "title": "Present Perfect Continuous va o‘zgarayotgan ovqatlanish",
+  "focus": "Bugun «qancha vaqtdan beri» ma’nosini to‘g‘ri zamon bilan aytishni, matnda ma’lumot qaysi abzasda ekanini topishni va Task 2 inshosining tuzilishini o‘rganamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Ovqat va ovqatlanish",
+    "min": 15,
+    "words": [
+     {
+      "w": "nutrient",
+      "pos": "n",
+      "uz": "ozuqa moddasi",
+      "ex": "Vegetables contain many important nutrients."
+     },
+     {
+      "w": "balanced diet",
+      "pos": "n",
+      "uz": "muvozanatli ovqatlanish",
+      "ex": "A balanced diet includes fruit, vegetables, protein and grains."
+     },
+     {
+      "w": "processed food",
+      "pos": "n",
+      "uz": "qayta ishlangan oziq-ovqat (kolbasa, chips va h.k.)",
+      "ex": "Processed food often contains a lot of salt."
+     },
+     {
+      "w": "portion",
+      "pos": "n",
+      "uz": "porsiya, bir kishilik ulush",
+      "ex": "Restaurant portions have become much larger."
+     },
+     {
+      "w": "consume",
+      "pos": "v",
+      "uz": "iste’mol qilmoq",
+      "ex": "People now consume more sugar than in the past."
+     },
+     {
+      "w": "obesity",
+      "pos": "n",
+      "uz": "semizlik (ortiqcha vazn kasalligi)",
+      "ex": "Obesity is a growing problem in many countries."
+     },
+     {
+      "w": "cut down on",
+      "pos": "phr v",
+      "uz": "kamaytirmoq",
+      "ex": "I'm trying to cut down on sweets."
+     },
+     {
+      "w": "home-cooked",
+      "pos": "adj",
+      "uz": "uyda pishirilgan",
+      "ex": "Nothing beats a home-cooked meal."
+     },
+     {
+      "w": "appetite",
+      "pos": "n",
+      "uz": "ishtaha",
+      "ex": "Exercise always gives me a big appetite."
+     },
+     {
+      "w": "ingredient",
+      "pos": "n",
+      "uz": "masalliq, tarkibiy qism",
+      "ex": "The main ingredients of plov are rice, carrots and meat."
+     },
+     {
+      "w": "wholegrain",
+      "pos": "adj",
+      "uz": "to‘liq donli (kepakli)",
+      "ex": "Wholegrain bread keeps you full for longer."
+     },
+     {
+      "w": "snack",
+      "pos": "n/v",
+      "uz": "yengil tamaddi; tamaddi qilmoq",
+      "ex": "I usually have a small snack in the afternoon.",
+      "pic": "🍪"
+     }
+    ],
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Doctors say we should ___ sugar and salt. (3 so‘zli phrasal verb: kamaytirmoq)",
+      "a": "cut down on",
+      "why": "«cut down on» — biror narsani kamaytirmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "Which word means 'the amount of food served to one person'?",
+      "opts": [
+       "ingredient",
+       "portion",
+       "appetite",
+       "nutrient"
+      ],
+      "a": "portion",
+      "why": "Portion — bir kishiga beriladigan ovqat miqdori."
+     },
+     {
+      "t": "mcq",
+      "q": "A diet with the right amounts of different types of food is a ___ diet.",
+      "opts": [
+       "processed",
+       "balanced",
+       "sugary",
+       "heavy"
+      ],
+      "a": "balanced",
+      "why": "Balanced diet — har xil ovqat to‘g‘ri nisbatda."
+     },
+     {
+      "t": "gap",
+      "q": "Sausages and crisps are examples of ___ food.",
+      "a": "processed",
+      "why": "Zavodda qayta ishlangan mahsulotlar — processed food."
+     },
+     {
+      "t": "mcq",
+      "q": "'I've lost my appetite' means…",
+      "opts": [
+       "I don't feel like eating",
+       "I have eaten too much",
+       "I forgot my lunch",
+       "I am on a diet"
+      ],
+      "a": "I don't feel like eating",
+      "why": "Ishtaha yo‘qolsa, ovqat yegingiz kelmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "How much water do you ___ (iste’mol qilmoq) every day?",
+      "a": "consume|drink",
+      "why": "«consume» — rasmiyroq «iste’mol qilmoq»; bu yerda «drink» ham to‘g‘ri."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Present Perfect Continuous va Present Perfect",
+    "min": 20,
+    "explain": "**Present Perfect Continuous: have/has been + V-ing**\nO‘tmishda boshlanib, hozirgacha davom etayotgan (yoki hozirgina tugagan) harakatning DAVOMIYLIGINI ta’kidlaydi.\n• I have been cooking since 8 o'clock. (hali ham pishiryapman)\n• She has been eating less sugar for two months.\n• Why are you so tired? — I've been running. (hozirgina tugadi, natijasi ko‘rinib turibdi)\n\n**Present Perfect: have/has + V3**\nNATIJA yoki SONga e’tibor beradi: nima bajarildi, necha marta, qancha.\n• I have cooked three meals today.\n• She has lost four kilos.\n\n**Asosiy farq**\n• How long…? → ko‘pincha PPC: How long have you been learning English?\n• How many / how much…? → PP: How many cups of tea have you drunk?\n• Tugagan ish → PP: I've painted the kitchen. (tayyor)\n• Jarayon → PPC: I've been painting the kitchen. (qo‘llarim bo‘yoq, ish hali tugamagan bo‘lishi mumkin)\n\n**Stative fe’llar** (know, like, believe, own, be, want) continuous bo‘lmaydi:\n• I have known my doctor for years. (NOT have been knowing)\n\n**for / since**\n• for + davr: for two years, for a week\n• since + boshlanish nuqtasi: since 2020, since Monday, since I was a child\n\nEslatma: live, work, study kabi fe’llarda «for/since» bilan ikkala zamon ham to‘g‘ri: I've lived / I've been living here for five years.",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "I ___ (wait) for the doctor for forty minutes!",
+      "a": "have been waiting|'ve been waiting|have waited|'ve waited",
+      "why": "Davomiylik (for forty minutes) va hali ham kutyapti — PPC eng tabiiy. (have waited ham grammatik jihatdan xato emas.)"
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (drink) three cups of coffee today.",
+      "a": "has drunk|'s drunk",
+      "why": "Son (three cups) — natija, shuning uchun Present Perfect."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (know) our family doctor since I was a child.",
+      "a": "have known|'ve known",
+      "why": "«know» — stative fe’l, continuous bo‘lmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "Your eyes are red. ___",
+      "opts": [
+       "Have you been crying?",
+       "Have you cried?",
+       "Do you cry?"
+      ],
+      "a": "Have you been crying?",
+      "why": "Hozirgina tugagan harakat, natijasi ko‘rinib turibdi — PPC."
+     },
+     {
+      "t": "gap",
+      "q": "How many kilos have you ___ (lose) since January?",
+      "a": "lost",
+      "why": "How many — son so‘ralyapti, Present Perfect: have + V3 (lost)."
+     },
+     {
+      "t": "gap",
+      "q": "He ___ (follow) a vegetarian diet for three years.",
+      "a": "has been following|has followed|'s been following|'s followed",
+      "why": "Davom etayotgan holat + for: ikkala zamon ham to‘g‘ri, PPC davomiylikni kuchliroq ta’kidlaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ this book about nutrition twice.",
+      "opts": [
+       "have read",
+       "have been reading",
+       "am reading"
+      ],
+      "a": "have read",
+      "why": "«twice» — necha marta, ya’ni natija: Present Perfect."
+     },
+     {
+      "t": "gap",
+      "q": "Sorry the kitchen is such a mess. I ___ (bake) a cake.",
+      "a": "have been baking|'ve been baking",
+      "why": "Oshxonadagi tartibsizlik — yaqinda davom etgan jarayonning izi: PPC."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "I have been owning this blender for ten years.",
+       "I have owned this blender for ten years.",
+       "I own this blender since ten years."
+      ],
+      "a": "I have owned this blender for ten years.",
+      "why": "«own» — stative fe’l; «since ten years» xato, «for ten years» bo‘lishi kerak."
+     },
+     {
+      "t": "gap",
+      "q": "They ___ (try) to eat more healthily since the start of the year, and they feel much better.",
+      "a": "have been trying|'ve been trying|have tried|'ve tried",
+      "why": "Yil boshidan hozirgacha davom etayotgan harakat — PPC eng tabiiy (have tried ham qabul qilinadi)."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Matching information — The Changing Plate",
+    "min": 30,
+    "tip": "Matching information savolida siz ma’lumot (fakt, misol, sabab, nom) QAYSI ABZASDA ekanini topasiz. Savollar matn tartibida emas! 1) Avval savollarni o‘qing va kalit so‘zlarni belgilang (masalan, «a policy that uses prices» → tax). 2) Matnda aynan shu so‘zlar emas, ularning sinonimi bo‘ladi. 3) Bitta harf bir necha marta ishlatilishi mumkin. 4) Vaqt: 15–18 daqiqa.",
+    "text": "The Changing Plate\n\nA  Over the last fifty years, the food on our plates has changed more quickly than at any time in human history. In the past, diets changed slowly, over many generations. Today, a family may eat completely differently from the way the grandparents ate. Researchers who study this process have given it a name: the 'nutrition transition'. They use the term to describe what happens when a society becomes richer and more urban, and its people move from traditional, home-grown food towards a diet that is higher in sugar, fat and processed products.\n\nB  To understand the scale of the change, it is useful to look at how people in many rural communities used to eat. Meals were usually built around a small number of local staples, such as wheat, rice, maize or beans, together with whatever vegetables were in season. Meat was expensive and was often kept for weddings, religious festivals and other special occasions. Preparing food was hard work. Bread was baked at home, and a single meal could take three or four hours to prepare, with several members of the family sharing the tasks.\n\nC  Life in cities has changed this pattern. When people move from villages to towns, they often take jobs with long and fixed working hours, and many spend a large part of the day travelling to and from work. As a result, there is simply less time and energy left for cooking. Supermarkets, fast-food restaurants and delivery apps have filled the gap by offering meals that are quick and cheap. A recent survey of 500 office workers in one large city found that more than half of them regularly ate lunch at their desks, and only a small number had cooked dinner at home every day of the previous week.\n\nD  These new habits have had serious effects on health. Diets that contain large amounts of sugar, salt and saturated fat are linked to heart disease, high blood pressure and type 2 diabetes, conditions that were once quite rare in many developing countries. Rates of obesity have risen steadily. Surprisingly, however, the old problem of undernutrition has not disappeared. In some countries, it is now possible to find overweight adults and underweight children living in the same neighbourhood, or even in the same household. Health experts call this situation the 'double burden' of malnutrition.\n\nE  It would be wrong, though, to suggest that every change has been negative. Modern transport and storage mean that fruit and vegetables can be bought throughout the year, not only during a short harvest season. Some basic foods, such as flour and salt, now have vitamins and minerals added to them, which has helped to reduce certain diseases. In addition, people know far more about nutrition than they did in the past. Many young people have become interested in plant-based meals, and online cooking videos have encouraged thousands of beginners to try making simple, healthy dishes for themselves.\n\nF  So what can be done to make the transition healthier? Several governments have introduced taxes on sugary drinks, hoping that higher prices will persuade people to buy less of them. Others have made food labels clearer, for example by using colours to show whether a product is high or low in salt and sugar. School meal programmes are another popular approach, because habits formed in childhood often last for life. Most experts agree that no single policy will solve the problem on its own. Real change, they argue, will come from a combination of government action, responsible food companies and better-informed individuals.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: a description of the role meat used to play in some traditional meals?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "B",
+      "why": "B: «Meat was expensive and was often kept for weddings… special occasions»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: an example of a policy that uses prices to change behaviour?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "F",
+      "why": "F: shirin ichimliklarga soliq — «higher prices will persuade people to buy less»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: a reference to food being available regardless of the season?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "E",
+      "why": "E: «can be bought throughout the year, not only during a short harvest season»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: the name given by researchers to the global shift in eating habits?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "A",
+      "why": "A: «the 'nutrition transition'». (D dagi «double burden» — boshqa muammoning nomi.)"
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: the idea that one community can face two opposite nutrition problems at the same time?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "D",
+      "why": "D: semiz kattalar va ozg‘in bolalar bir xonadonda — «double burden»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: a reason why people living in cities have less time to cook?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "C",
+      "why": "C: uzoq ish soatlari va yo‘lda ko‘p vaqt — «less time and energy left for cooking»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: a mention of the internet encouraging people to cook?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "E",
+      "why": "E: «online cooking videos have encouraged thousands of beginners»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: information about how long it once took to prepare a meal?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "B",
+      "why": "B: «a single meal could take three or four hours to prepare»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening 1-bo‘lim: Klinikada ro‘yxatdan o‘tish",
+    "min": 20,
+    "tip": "1-bo‘limda forma to‘ldirasiz: ism (harflab aytiladi), sana, manzil, pochta indeksi, telefon raqami. Tinglashdan oldin har bir bo‘shliqqa qanday ma’lumot kerakligini (raqam? so‘z? sana?) taxmin qiling. Harflarni diqqat bilan yozing va javobni imlosini tekshiring — imlo xatosi = noto‘g‘ri javob.",
+    "script": "A: Good morning, Riverside Health Clinic. How can I help you?\nB: Hello. I've just moved to the area and I'd like to register with a doctor here.\nA: Of course. I'll just take some details. Can I have your full name, please?\nB: Yes, it's Daniel Kowalski.\nA: Could you spell your surname for me?\nB: Sure. K-O-W-A-L-S-K-I.\nA: Thank you. And your date of birth?\nB: The fourteenth of March, nineteen ninety-eight.\nA: Lovely. What's your new address?\nB: It's Flat 6, 42 Mill Road.\nA: And the postcode?\nB: CB4 7TP.\nA: C-B-4, 7-T-P. Great. How long have you been living there?\nB: About three weeks. Before that I'd been living in Leeds for five years.\nA: OK. Have you been taking any medication recently?\nB: Just some tablets for hay fever. I've been taking them since April.\nA: Right, I'll make a note. Do you have any allergies?\nB: Yes, I'm allergic to penicillin. That's P-E-N-I-C-I-L-L-I-N.\nA: That's important, thank you. Now, all new patients have a short health check with our nurse. We have appointments on Tuesday at ten thirty or on Thursday at two fifteen.\nB: Thursday afternoon is better for me. I work in the mornings.\nA: Fine. Thursday at two fifteen with Nurse Patel. Please arrive ten minutes early and bring some photo ID, like a passport or a driving licence.\nB: Will I need to bring anything else?\nA: Yes, it would be helpful if you could bring a list of the vaccinations you've had. The nurse will also check your weight and blood pressure, so wear something comfortable.\nB: No problem. Is there parking at the clinic?\nA: There's a small car park, but it's usually full in the afternoon. The number 12 bus stops just outside, so that's probably easier.\nB: Great, thanks for your help.\nA: You're welcome. See you on Thursday.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "qs": [
+     {
+      "t": "short",
+      "q": "Surname: ___ (ONE WORD)",
+      "a": "Kowalski",
+      "why": "Harflab aytildi: K-O-W-A-L-S-K-I."
+     },
+     {
+      "t": "short",
+      "q": "Date of birth: ___ March 1998 (raqam bilan)",
+      "a": "14|14th|fourteenth",
+      "why": "«The fourteenth of March, nineteen ninety-eight»."
+     },
+     {
+      "t": "short",
+      "q": "Address: Flat 6, ___ Mill Road",
+      "a": "42",
+      "why": "«Flat 6, 42 Mill Road» — 6 kvartira raqami, 42 uy raqami."
+     },
+     {
+      "t": "short",
+      "q": "Postcode: ___",
+      "a": "CB4 7TP|CB47TP",
+      "why": "Ikki marta aytildi: CB4 7TP."
+     },
+     {
+      "t": "short",
+      "q": "Previous city (lived there for five years): ___",
+      "a": "Leeds",
+      "why": "«Before that I'd been living in Leeds for five years.»"
+     },
+     {
+      "t": "short",
+      "q": "Allergic to: ___ (ONE WORD)",
+      "a": "penicillin",
+      "why": "Harflab aytildi: P-E-N-I-C-I-L-L-I-N."
+     },
+     {
+      "t": "mcq",
+      "q": "When is the health check with the nurse?",
+      "opts": [
+       "Tuesday at 10.30",
+       "Tuesday at 2.15",
+       "Thursday at 10.30",
+       "Thursday at 2.15"
+      ],
+      "a": "Thursday at 2.15",
+      "why": "Ertalab ishlagani uchun payshanba 2:15 ni tanladi. Seshanba — distraktor."
+     },
+     {
+      "t": "short",
+      "q": "Bring photo ID and a list of your ___ (ONE WORD)",
+      "a": "vaccinations",
+      "why": "«bring a list of the vaccinations you've had»."
+     },
+     {
+      "t": "mcq",
+      "q": "What does the receptionist suggest about getting to the clinic?",
+      "opts": [
+       "Park in the car park",
+       "Take the bus",
+       "Walk from Mill Road",
+       "Take a taxi"
+      ],
+      "a": "Take the bus",
+      "why": "Avtoturargoh tushdan keyin to‘la bo‘ladi, shuning uchun 12-avtobus qulayroq."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 2: Insho tuzilishi va kirish",
+    "min": 20,
+    "task": "Read the Task 2 question below.\n\nSome people think that fast food should be taxed more heavily. To what extent do you agree or disagree?\n\nWrite ONLY the introduction (60–80 words). Paraphrase the question and give your clear opinion.",
+    "task_uz": "Task 2 — 40 daqiqa, kamida 250 so‘z. Fikr inshosi (opinion essay) 4 abzasdan iborat:\n1) Kirish (2–3 gap): savolni o‘z so‘zlaringiz bilan qayta yozing + o‘z fikringizni aniq ayting.\n2) 1-tana abzasi: birinchi sabab + tushuntirish + misol.\n3) 2-tana abzasi: ikkinchi sabab + tushuntirish + misol.\n4) Xulosa (2 gap): fikringizni boshqa so‘zlar bilan takrorlang.\nBugun faqat KIRISHni yozing: savolni paraphrase qiling (fast food → burgers, fried chicken; taxed more heavily → made more expensive), «I agree / I disagree / I partly agree» deb pozitsiyangizni bildiring va ikki asosiy sababni qisqa sanab o‘ting.",
+    "words": 70,
+    "model": "In recent decades, burgers, fried chicken and sugary drinks have become a regular part of many people's diets, and this trend has raised serious concerns about public health. As a result, some argue that governments should make such food more expensive by increasing taxes on it. I completely agree with this view, because a higher tax would encourage healthier choices and the money raised could be spent on health services and education.",
+    "check": [
+     "Savolni so‘zma-so‘z ko‘chirmadingizmi? Kamida 2–3 ta so‘zni sinonim bilan almashtiring.",
+     "Pozitsiyangiz aniq: agree, disagree yoki partly agree.",
+     "Ikki asosiy sabab qisqa aytilganmi (keyingi abzaslar shu sabablarga quriladi)?",
+     "Kirish 2–3 gap, 60–80 so‘z; statistika yoki shaxsiy hikoya shart emas.",
+     "Present Perfect (have become, has raised) to‘g‘ri ishlatilganmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 2-qism: Yoqqan taom",
+    "min": 15,
+    "part": 2,
+    "qs": [
+     "Describe a meal you really enjoyed.\nYou should say:\nwhere you had it\nwho you were with\nwhat you ate\nand explain why you enjoyed it so much."
+    ],
+    "model": "I'd like to talk about a dinner I had last spring at my uncle's house in the countryside. It was his sixtieth birthday, so the whole family had gathered there, maybe thirty people altogether. My aunt and my cousins had been cooking since early morning, and when we arrived the whole garden smelled of smoke and spices. The main dish was plov, cooked in a huge kazan over an open fire. There were also fresh salads with tomatoes from their own garden, warm bread straight from the tandir and, of course, endless green tea. What made the meal so special wasn't only the food, although the plov was honestly the best I've ever tasted — the meat just melted in your mouth. It was the atmosphere. We sat outside under the grapevines, my grandfather told stories about his childhood, and the younger kids were running around everywhere. I hadn't seen some of my cousins for almost two years, so it felt like a real reunion. Looking back, I think I enjoyed it because it reminded me that good food tastes even better when you share it with people you love.",
+    "phrases": [
+     "I'd like to talk about…",
+     "It was the kind of meal that…",
+     "What made it special was…",
+     "had been cooking since…",
+     "It just melted in your mouth.",
+     "the best … I've ever tasted",
+     "Looking back, I think…",
+     "I'll never forget…"
+    ],
+    "task_uz": "Kartochkani o‘qing, 1 daqiqa tayyorlaning (4 savolga 2–3 so‘zdan eslatma yozing), so‘ng 2 daqiqa to‘xtamay gapiring. Past simple va past perfect ishlatishga harakat qiling. Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 23,
+  "title": "Past Perfect va bir taomning tarixi",
+  "focus": "Bugun o‘tmishdagi ikki voqeaning qaysi biri oldin bo‘lganini Past Perfect bilan aytishni, TFNG savollarini yechishni va Task 2 tana abzasini PEE usulida yozishni o‘rganamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Ekinlar va oziq-ovqat tarixi",
+    "min": 15,
+    "words": [
+     {
+      "w": "staple",
+      "pos": "n",
+      "uz": "asosiy oziq-ovqat (har kuni yeyiladigan)",
+      "ex": "Rice is a staple in many Asian countries."
+     },
+     {
+      "w": "crop",
+      "pos": "n",
+      "uz": "ekin; hosil",
+      "ex": "Cotton and wheat are important crops in Uzbekistan."
+     },
+     {
+      "w": "harvest",
+      "pos": "n/v",
+      "uz": "hosil; hosilni yig‘ib olmoq",
+      "ex": "The apple harvest was very good this year.",
+      "pic": "🚜🌾"
+     },
+     {
+      "w": "cultivate",
+      "pos": "v",
+      "uz": "yetishtirmoq, ekib o‘stirmoq",
+      "ex": "Farmers have cultivated melons in this region for centuries."
+     },
+     {
+      "w": "spread",
+      "pos": "v",
+      "uz": "tarqalmoq, yoyilmoq",
+      "ex": "The new recipe quickly spread across the country."
+     },
+     {
+      "w": "famine",
+      "pos": "n",
+      "uz": "ocharchilik",
+      "ex": "Millions of people died during the famine."
+     },
+     {
+      "w": "shortage",
+      "pos": "n",
+      "uz": "tanqislik, yetishmovchilik",
+      "ex": "There was a shortage of flour after the bad harvest."
+     },
+     {
+      "w": "nutritious",
+      "pos": "adj",
+      "uz": "to‘yimli, foydali",
+      "ex": "Lentil soup is cheap and nutritious."
+     },
+     {
+      "w": "digest",
+      "pos": "v",
+      "uz": "hazm qilmoq",
+      "ex": "Some people find milk difficult to digest."
+     },
+     {
+      "w": "fibre",
+      "pos": "n",
+      "uz": "kletchatka (o‘simlik tolasi)",
+      "ex": "Beans and wholegrain bread are high in fibre."
+     },
+     {
+      "w": "preserve",
+      "pos": "v",
+      "uz": "saqlamoq, konservalamoq",
+      "ex": "My grandmother preserves tomatoes for the winter."
+     },
+     {
+      "w": "flavour",
+      "pos": "n",
+      "uz": "ta’m, maza",
+      "ex": "Fresh herbs add a lot of flavour to a dish."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "A long period when there is not enough food for many people is a…",
+      "opts": [
+       "harvest",
+       "famine",
+       "staple",
+       "flavour"
+      ],
+      "a": "famine",
+      "why": "Famine — ocharchilik, ko‘p odamga ovqat yetmaydigan davr."
+     },
+     {
+      "t": "gap",
+      "q": "Bread is a ___ food in Uzbekistan — people eat it with almost every meal.",
+      "a": "staple",
+      "why": "Har kuni yeyiladigan asosiy oziq-ovqat — staple."
+     },
+     {
+      "t": "mcq",
+      "q": "Which word is closest in meaning to 'grow' (crops)?",
+      "opts": [
+       "digest",
+       "cultivate",
+       "preserve",
+       "spread"
+      ],
+      "a": "cultivate",
+      "why": "Cultivate — ekin yetishtirmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Drying fruit is a traditional way to ___ it for the winter.",
+      "a": "preserve|keep|store",
+      "why": "Preserve — buzilmasligi uchun saqlamoq (keep/store ham mos)."
+     },
+     {
+      "t": "gap",
+      "q": "Vegetables, beans and oats are rich in ___, which helps digestion.",
+      "a": "fibre|fiber",
+      "why": "Fibre — kletchatka, hazm uchun foydali."
+     },
+     {
+      "t": "mcq",
+      "q": "After the storm there was a ___ of fresh vegetables in the shops.",
+      "opts": [
+       "shortage",
+       "portion",
+       "crop",
+       "flavour"
+      ],
+      "a": "shortage",
+      "why": "Yetishmovchilik — shortage of something."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Past Perfect (had + V3) va voqealar ketma-ketligi",
+    "min": 20,
+    "explain": "**Past Perfect: had + V3**\nO‘tmishdagi ikki voqeadan OLDINROQ bo‘lganini ko‘rsatadi. «O‘tmishdan oldingi o‘tmish».\n• When I arrived, the guests had already eaten. (avval ular yedi, keyin men keldim)\n• When I arrived, the guests ate. (men keldim, keyin ular yedi — ma’no boshqa!)\n\n**Ko‘p ishlatiladigan so‘zlar**\n• by the time: By the time the doctor came, the pain had gone.\n• already / just: She had just finished lunch when the phone rang.\n• never … before: I had never tried sushi before that trip.\n• after / before: After he had washed the vegetables, he chopped them.\n\n**Inkor va so‘roq**\n• I hadn't eaten anything all day, so I was very hungry.\n• Had you ever cooked plov before you moved here?\n\n**Qachon shart emas?**\nAgar ketma-ketlik «after/before» bilan aniq bo‘lsa, Past Simple ham to‘g‘ri: After he washed the vegetables, he chopped them.\nVoqealar oddiy tartibda aytilsa, Past Simple yetarli: I woke up, had breakfast and left.\n\n**Past Perfect Continuous: had been + V-ing** — oldingi harakat qancha DAVOM etganini aytadi:\n• She was tired because she had been cooking all morning.",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "When we got to the restaurant, the kitchen ___ (already / close).",
+      "a": "had already closed|'d already closed",
+      "why": "Oshxona biz kelishimizdan OLDIN yopilgan — had + already + V3."
+     },
+     {
+      "t": "gap",
+      "q": "I was very hungry because I ___ (not / eat) anything since breakfast.",
+      "a": "hadn't eaten|had not eaten",
+      "why": "Och qolishdan oldingi holat — Past Perfect inkori."
+     },
+     {
+      "t": "mcq",
+      "q": "By the time the ambulance arrived, the man ___ consciousness.",
+      "opts": [
+       "had lost",
+       "has lost",
+       "loses",
+       "was losing"
+      ],
+      "a": "had lost",
+      "why": "«By the time» + o‘tmish → asosiy gapda ko‘pincha Past Perfect."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (never / try) Korean food before she visited Seoul.",
+      "a": "had never tried|'d never tried",
+      "why": "«never … before» + o‘tmishdagi nuqta — Past Perfect."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the sentence where the guests ate BEFORE I arrived.",
+      "opts": [
+       "When I arrived, the guests ate.",
+       "When I arrived, the guests had eaten.",
+       "When I arrived, the guests were eating."
+      ],
+      "a": "When I arrived, the guests had eaten.",
+      "why": "had eaten — men kelganda ovqat allaqachon tugagan edi."
+     },
+     {
+      "t": "gap",
+      "q": "___ (you / ever / cook) for so many people before the wedding?",
+      "a": "Had you ever cooked|had you ever cooked",
+      "why": "So‘roq: Had + ega + V3."
+     },
+     {
+      "t": "gap",
+      "q": "The doctor asked how long I ___ (feel) ill. (Past Perfect Continuous)",
+      "a": "had been feeling|'d been feeling",
+      "why": "Davomiylik (how long) + o‘tmish — had been + V-ing."
+     },
+     {
+      "t": "mcq",
+      "q": "After she ___ the soup, she added some fresh herbs.",
+      "opts": [
+       "had tasted",
+       "has tasted",
+       "was tasted",
+       "tastes"
+      ],
+      "a": "had tasted",
+      "why": "Avval tatib ko‘rdi, keyin ko‘kat qo‘shdi. (Bu yerda «tasted» ham bo‘lardi, lekin variantlarda faqat had tasted to‘g‘ri.)"
+     },
+     {
+      "t": "gap",
+      "q": "He felt sick because he ___ (eat) too many sweets at the party.",
+      "a": "had eaten|'d eaten",
+      "why": "Ko‘p shirinlik yegani — o‘zini yomon his qilishidan oldingi sabab."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "I had finished my homework yesterday.",
+       "I finished my homework yesterday.",
+       "I have finished my homework yesterday."
+      ],
+      "a": "I finished my homework yesterday.",
+      "why": "Ikkinchi o‘tmish voqea yo‘q va «yesterday» bor — oddiy Past Simple yetarli."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: True / False / Not Given — The Journey of the Potato",
+    "min": 30,
+    "tip": "TFNG: TRUE — matn aynan shuni aytadi (boshqa so‘zlar bilan). FALSE — matn buning TESKARISINI aytadi. NOT GIVEN — matnda bu haqda ma’lumot yo‘q yoki yetarli emas. Xato: o‘z bilimingizdan foydalanmang, faqat matnga tayaning! «only», «all», «never», «first» kabi so‘zlarga alohida e’tibor bering — ular ko‘pincha FALSE javobning kaliti.",
+    "text": "The Journey of the Potato\n\nToday the potato is so common that it is hard to imagine a kitchen without it. It is boiled, fried, mashed and baked in almost every country, and it is among the most important food crops in the world after rice, wheat and maize. Yet for most of human history, people outside one small region of South America had never seen a potato.\n\nThe plant was first cultivated thousands of years ago in the Andes mountains, in the area that is now Peru and Bolivia. Life at high altitude was hard. The nights were cold, the soil was thin, and few crops could survive there. The potato, however, grew well in these conditions, and over many centuries Andean farmers developed hundreds of different varieties, in a wide range of colours, shapes and sizes. They also discovered a clever way of preserving their harvest. By leaving potatoes outside to freeze during the cold nights and then drying them in the strong daytime sun, they produced a light, dry food that could be stored for years. This meant that communities had something to eat even when the harvest failed.\n\nThe potato reached Europe in the second half of the sixteenth century, after Spanish explorers had arrived in South America. At first, however, few Europeans wanted to eat it. The plant belongs to the same family as some poisonous species, and its leaves are not safe to eat, so many people believed that the vegetable itself was dangerous. Some thought it caused illness, and in several regions it was used mainly to feed animals. Others grew it only as a decorative plant because of its attractive flowers.\n\nAttitudes changed slowly, mainly because of hunger. During the seventeenth and eighteenth centuries, Europe suffered a series of wars and bad harvests, and food shortages were common. Farmers began to notice that the potato had important advantages over grain. It produced more food from the same area of land, it grew well in poor soil, and because it grew underground, it was less likely to be destroyed when armies marched across the fields. Some European rulers actively encouraged farmers to plant it, and by the end of the eighteenth century the potato had become a staple food in many parts of the continent.\n\nNowhere was it more important than in Ireland. By the early nineteenth century, a large part of the poor rural population had come to depend almost completely on potatoes, since a small piece of land could produce enough to feed a whole family. This dependence turned out to be dangerous. In the 1840s, a plant disease destroyed the potato crop several years in a row. The result was a terrible famine. Around one million people died, and a similar number left the country, many of them for North America. The disaster showed the risk of relying on a single crop, a lesson that farmers and governments still discuss today.\n\nSince then, the potato has continued to spread. It is now grown in more than a hundred countries, from cool northern regions to tropical highlands, and Asian countries have become some of the largest producers. Scientists value it because it is nutritious: a potato contains vitamin C, potassium and fibre, especially when it is eaten with its skin. Researchers are also developing new varieties that can resist disease and survive in hotter, drier conditions. The humble vegetable that had once frightened European farmers may therefore play an important role in feeding the world in the future.",
+    "qs": [
+     {
+      "t": "tfng",
+      "q": "The potato was first grown as a food crop in Europe.",
+      "a": "FALSE",
+      "why": "Matn: «first cultivated … in the Andes mountains» — ya’ni Janubiy Amerikada, Yevropada emas."
+     },
+     {
+      "t": "tfng",
+      "q": "Andean farmers found a way to store potatoes for a long time.",
+      "a": "TRUE",
+      "why": "Kechasi muzlatib, kunduzi quritib, «could be stored for years»."
+     },
+     {
+      "t": "tfng",
+      "q": "Spanish sailors ate potatoes to stay healthy on long sea journeys.",
+      "a": "NOT GIVEN",
+      "why": "Matnda faqat ispan tadqiqotchilari kelgani aytiladi; dengizchilar nima yegani haqida ma’lumot yo‘q."
+     },
+     {
+      "t": "tfng",
+      "q": "When the potato first arrived in Europe, many people did not trust it.",
+      "a": "TRUE",
+      "why": "«few Europeans wanted to eat it… many people believed that the vegetable itself was dangerous»."
+     },
+     {
+      "t": "tfng",
+      "q": "Potatoes need richer soil than grain crops.",
+      "a": "FALSE",
+      "why": "Matn: «it grew well in poor soil» — ya’ni boy tuproq talab qilmaydi."
+     },
+     {
+      "t": "tfng",
+      "q": "Wars were one reason why potatoes became more popular in Europe.",
+      "a": "TRUE",
+      "why": "Urushlar va yomon hosillar davrida kartoshka yer ostida o‘sgani uchun kam zarar ko‘rardi."
+     },
+     {
+      "t": "tfng",
+      "q": "Before the 1840s, many poor families in rural Ireland relied mainly on potatoes.",
+      "a": "TRUE",
+      "why": "«had come to depend almost completely on potatoes» — ma’nosi bir xil."
+     },
+     {
+      "t": "tfng",
+      "q": "Scientists found a cure for the potato disease within ten years of the Irish famine.",
+      "a": "NOT GIVEN",
+      "why": "Kasallikni davolash usuli topilgani haqida matnda hech narsa yo‘q."
+     },
+     {
+      "t": "tfng",
+      "q": "The potato is the most important food crop in the world.",
+      "a": "FALSE",
+      "why": "Matn: «among the most important food crops … after rice, wheat and maize» — ya’ni birinchi emas."
+     },
+     {
+      "t": "tfng",
+      "q": "The skin of the potato contains more vitamin C than the inside.",
+      "a": "NOT GIVEN",
+      "why": "Matnda po‘sti bilan yeyilsa ayniqsa foydali (fibre) deyiladi, lekin vitamin C miqdorini solishtirish yo‘q."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Dietologning qisqa nutqi",
+    "min": 20,
+    "tip": "Monologda bitta odam gapiradi va ma’lumot tartib bilan keladi (first, second, third, finally). Bu so‘zlar sizga qaysi savolda turganingizni bildiradi. Bo‘shliqli savollarda so‘z ko‘pincha aynan eshitiladi, MCQ da esa sinonim bilan beriladi. Distraktorga ehtiyot bo‘ling: «a chef in a hotel kitchen» → «hotel manager» emas!",
+    "script": "A: Good evening, everyone, and thank you for coming to tonight's session at the community centre. My name's Helen Shaw and I've been working as a nutritionist for about twelve years. Before that, I had worked as a chef in a hotel kitchen, so I know how much people love tasty food, and I'm not going to tell you to stop enjoying it. Instead, I want to share four small changes that make a big difference. The first is breakfast. Many of my clients had been skipping breakfast for years before they came to see me, and most of them felt exhausted by eleven o'clock. You don't need anything complicated. A bowl of porridge with some fruit, or an egg with wholegrain toast, is enough to keep you going until lunch. The second change is about drinks. People often forget that juice and fizzy drinks contain a lot of sugar. My advice is simple: keep a bottle of water on your desk and refill it two or three times a day. If plain water seems boring, add a slice of lemon or a few mint leaves. Third, think about the shape of your plate. I tell everyone to fill half of the plate with vegetables or salad, a quarter with protein such as fish, beans or chicken, and the last quarter with rice, pasta or potatoes. If you follow this simple picture, you don't need to count calories at all. Finally, plan your snacks. Most unhealthy eating happens in the late afternoon, when we're hungry and there's a biscuit tin nearby. So prepare something in the morning: a handful of nuts, a yoghurt or some carrot sticks. After the break, we'll look at food labels together, so please don't throw away the packets you brought with you. Right, let's have a ten-minute break.",
+    "voices": {
+     "A": "female"
+    },
+    "qs": [
+     {
+      "t": "short",
+      "q": "Helen has worked as a nutritionist for about ___ years.",
+      "a": "12|twelve",
+      "why": "«for about twelve years»."
+     },
+     {
+      "t": "mcq",
+      "q": "What was Helen's job before she became a nutritionist?",
+      "opts": [
+       "hotel manager",
+       "chef",
+       "teacher",
+       "nurse"
+      ],
+      "a": "chef",
+      "why": "«a chef in a hotel kitchen» — «hotel» so‘zi distraktor."
+     },
+     {
+      "t": "mcq",
+      "q": "According to Helen, clients who skipped breakfast often…",
+      "opts": [
+       "ate too much at lunch",
+       "felt very tired by late morning",
+       "put on weight",
+       "slept badly"
+      ],
+      "a": "felt very tired by late morning",
+      "why": "«felt exhausted by eleven o'clock» = juda charchagan (late morning)."
+     },
+     {
+      "t": "short",
+      "q": "Breakfast idea: porridge with fruit, or an egg with ___ toast. (ONE WORD)",
+      "a": "wholegrain|whole-grain|whole grain",
+      "why": "«an egg with wholegrain toast»."
+     },
+     {
+      "t": "short",
+      "q": "To make water less boring, add a slice of lemon or a few ___ leaves.",
+      "a": "mint",
+      "why": "«a few mint leaves»."
+     },
+     {
+      "t": "short",
+      "q": "Fill half of the plate with ___ or salad. (ONE WORD)",
+      "a": "vegetables",
+      "why": "«half of the plate with vegetables or salad»."
+     },
+     {
+      "t": "mcq",
+      "q": "If you follow the plate idea, you don't need to…",
+      "opts": [
+       "avoid rice and pasta",
+       "count calories",
+       "eat meat",
+       "cook every day"
+      ],
+      "a": "count calories",
+      "why": "«you don't need to count calories at all»."
+     },
+     {
+      "t": "short",
+      "q": "Most unhealthy eating happens in the late ___.",
+      "a": "afternoon",
+      "why": "«in the late afternoon, when we're hungry»."
+     },
+     {
+      "t": "mcq",
+      "q": "What will the group do after the break?",
+      "opts": [
+       "taste healthy snacks",
+       "look at food labels",
+       "cook a simple meal",
+       "check their weight"
+      ],
+      "a": "look at food labels",
+      "why": "«we'll look at food labels together»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 2: Tana abzasi (PEE)",
+    "min": 20,
+    "task": "Task 2 question:\n\nSome people think that fast food should be taxed more heavily. To what extent do you agree or disagree?\n\nWrite the FIRST body paragraph of your essay (100–130 words). Use the PEE structure: Point – Explain – Example.",
+    "task_uz": "Tana abzasi PEE usulida quriladi:\n• P (Point) — mavzu gapi: bu abzasdagi asosiy fikr («The main reason why… is that…»).\n• E (Explain) — nima uchun shunday? 2–3 gap bilan tushuntiring (because, this means that, as a result).\n• E (Example) — aniq misol: «For example, …», «For instance, …». Misol umumiy bo‘lishi mumkin; uydirma statistika yozmang.\nOxirida abzasni fikringizga bog‘lovchi bir gap qo‘shsangiz yanada yaxshi. Kechagi kirishdagi birinchi sababni rivojlantiring.",
+    "words": 110,
+    "model": "The main reason why I support a higher tax on fast food is that price has a powerful influence on what people buy. Many consumers, especially young people and families on low incomes, choose burgers and fried snacks simply because they are cheap and quick. If a tax made these products more expensive, healthier options such as home-cooked meals would become relatively more attractive. For example, several countries have introduced taxes on sugary drinks, and in many cases manufacturers responded by reducing the amount of sugar in their products. A similar approach to fast food could encourage restaurant chains to make their menus healthier, which would benefit millions of customers without banning anything.",
+    "check": [
+     "Birinchi gap (Point) butun abzasning asosiy fikrini aytadimi?",
+     "Tushuntirish qismida kamida 2 gap bormi va ular because / if / as a result bilan bog‘langanmi?",
+     "«For example» yoki «For instance» bilan aniq misol keltirilganmi?",
+     "Abzas faqat BITTA asosiy g‘oya haqidami (ikkinchi sababni keyingi abzasga qoldiring)?",
+     "Hajm 100–130 so‘z, shaxsiy «I think» haddan tashqari takrorlanmaganmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Ovqat va ovqat pishirish",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "What kind of food do you like to eat?",
+     "Do you often cook at home?",
+     "Who usually does the cooking in your family?",
+     "Have you ever tried cooking a dish from another country?",
+     "Is there any food you didn't like as a child but enjoy now?",
+     "Do you think people eat more healthily now than in the past?"
+    ],
+    "model": "I'm a big fan of home-cooked Uzbek food, especially dishes with lots of vegetables, like dimlama or a good lentil soup. Having said that, I've been trying to eat more fish recently, because I'd heard it's really good for your brain, and to be honest, I've started to enjoy it much more than I expected.",
+    "phrases": [
+     "I'm a big fan of…",
+     "Having said that,…",
+     "I've been trying to… recently",
+     "To be honest,…",
+     "It depends on…",
+     "When I was a child, I couldn't stand…, but now…",
+     "I'm not much of a cook, but…"
+    ],
+    "task_uz": "1-qismda har bir savolga 2–3 gap bilan javob bering: javob + sabab + kichik misol. «Yes» yoki «No» bilan to‘xtab qolmang. Kamida bitta javobda Present Perfect Continuous va bitta javobda Past Perfect ishlating. Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 24,
+  "title": "Narrative tenses va birinchi to‘liq insho",
+  "focus": "Bugun o‘tmishdagi voqeani to‘rt zamon bilan hikoya qilishni takrorlaymiz, MCQ savollarini yechamiz va birinchi to‘liq Task 2 inshoni (250 so‘z) yozamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Kasallik va davolanish",
+    "min": 10,
+    "words": [
+     {
+      "w": "symptom",
+      "pos": "n",
+      "uz": "kasallik belgisi",
+      "ex": "A high temperature is a common symptom of flu."
+     },
+     {
+      "w": "catch a cold",
+      "pos": "phr",
+      "uz": "shamollamoq",
+      "ex": "I caught a cold after walking home in the rain.",
+      "pic": "🤧"
+     },
+     {
+      "w": "sore throat",
+      "pos": "n",
+      "uz": "tomoq og‘rig‘i",
+      "ex": "I had a sore throat and couldn't speak."
+     },
+     {
+      "w": "fever",
+      "pos": "n",
+      "uz": "isitma",
+      "ex": "The child had a fever for two days.",
+      "pic": "🤒"
+     },
+     {
+      "w": "get over",
+      "pos": "phr v",
+      "uz": "(kasallikdan) tuzalmoq",
+      "ex": "It took me a week to get over the flu."
+     },
+     {
+      "w": "recover",
+      "pos": "v",
+      "uz": "sog‘aymoq, tiklanmoq",
+      "ex": "She recovered quickly after the operation."
+     },
+     {
+      "w": "prescription",
+      "pos": "n",
+      "uz": "retsept (shifokor yozgan dori)",
+      "ex": "You need a prescription to buy these tablets."
+     },
+     {
+      "w": "painkiller",
+      "pos": "n",
+      "uz": "og‘riq qoldiruvchi dori",
+      "ex": "He took a painkiller for his headache.",
+      "pic": "💊"
+     },
+     {
+      "w": "check-up",
+      "pos": "n",
+      "uz": "tibbiy ko‘rik",
+      "ex": "It's a good idea to have a check-up once a year.",
+      "pic": "🩺"
+     },
+     {
+      "w": "immune system",
+      "pos": "n",
+      "uz": "immunitet tizimi",
+      "ex": "Sleep helps your immune system fight infections."
+     },
+     {
+      "w": "side effect",
+      "pos": "n",
+      "uz": "nojo‘ya ta’sir",
+      "ex": "One side effect of this medicine is tiredness."
+     }
+    ],
+    "qs": [
+     {
+      "t": "gap",
+      "q": "I ___ a cold last week because I didn't wear a coat. (catch — past)",
+      "a": "caught",
+      "why": "catch → caught (noto‘g‘ri fe’l)."
+     },
+     {
+      "t": "mcq",
+      "q": "A sign that you are ill, such as a cough or a headache, is a…",
+      "opts": [
+       "prescription",
+       "symptom",
+       "check-up",
+       "side effect"
+      ],
+      "a": "symptom",
+      "why": "Symptom — kasallik belgisi."
+     },
+     {
+      "t": "mcq",
+      "q": "'It took me ten days to get over the flu' means…",
+      "opts": [
+       "I caught the flu ten days ago",
+       "I recovered from the flu after ten days",
+       "I avoided the flu",
+       "I had the flu twice"
+      ],
+      "a": "I recovered from the flu after ten days",
+      "why": "get over = recover from — tuzalmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Feeling sleepy is a common ___ ___ of some allergy tablets. (2 so‘z)",
+      "a": "side effect",
+      "why": "Dorining kutilmagan ta’siri — side effect."
+     },
+     {
+      "t": "gap",
+      "q": "The doctor wrote me a ___ for antibiotics.",
+      "a": "prescription",
+      "why": "Shifokor yozib bergan dori qog‘ozi — prescription."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Narrative tenses: Past Simple / Continuous / Perfect",
+    "min": 15,
+    "explain": "**Hikoya qilish uchun 4 zamon**\n1) Past Simple — asosiy voqealar, ketma-ket: I woke up, felt awful and called the doctor.\n2) Past Continuous (was/were + V-ing) — fon, davom etayotgan harakat: It was raining and my head was aching.\n3) Past Perfect (had + V3) — oldinroq bo‘lgan voqea: I had eaten some old chicken the day before.\n4) Past Perfect Continuous (had been + V-ing) — oldinroq qancha davom etgan: I had been feeling tired for days.\n\n**Bitta gapda birlashtirish**\n• I was cooking dinner when I cut my finger. (davomli fon + qisqa voqea)\n• While we were having lunch, the lights went out.\n• When the doctor arrived, my temperature had already gone down.\n• She was exhausted because she had been working night shifts all week.\n\n**when va while**\n• when + qisqa voqea (Past Simple): when the phone rang\n• while + davomli harakat (Past Continuous): while I was sleeping\n\n**Speaking 2-qismda** shu zamonlarni aralashtirsangiz, imtihonchi «grammatik xilma-xillik»ni ko‘radi — bu Grammar balingizni oshiradi.",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "I ___ (walk) to work when I suddenly felt dizzy.",
+      "a": "was walking",
+      "why": "Davomli fon harakati — Past Continuous."
+     },
+     {
+      "t": "gap",
+      "q": "When the doctor finally saw me, I ___ (wait) for over two hours. (had been + V-ing)",
+      "a": "had been waiting|'d been waiting",
+      "why": "Shifokor ko‘rguncha davom etgan kutish — Past Perfect Continuous."
+     },
+     {
+      "t": "mcq",
+      "q": "While she ___ dinner, she burnt her hand.",
+      "opts": [
+       "cooked",
+       "was cooking",
+       "had cooked",
+       "has cooked"
+      ],
+      "a": "was cooking",
+      "why": "«while» + davomli harakat — Past Continuous."
+     },
+     {
+      "t": "gap",
+      "q": "He felt much better the next morning because he ___ (sleep) for ten hours.",
+      "a": "had slept|had been sleeping|'d slept|'d been sleeping|slept",
+      "why": "Ertasi ertalabdan OLDIN bo‘lgan harakat — Past Perfect (yoki Continuous) eng aniq. Sabab «because» bilan aniq bo‘lgani uchun Past Simple (slept) ham xato emas."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ the medicine, so I went back to the pharmacy.",
+      "opts": [
+       "had forgotten",
+       "was forgetting",
+       "have forgotten",
+       "forget"
+      ],
+      "a": "had forgotten",
+      "why": "Dorixonaga qaytishdan oldin unutgan — Past Perfect."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (have) lunch when my brother called with the news.",
+      "a": "were having",
+      "why": "Davomli fon + «when» bilan qisqa voqea — Past Continuous."
+     },
+     {
+      "t": "gap",
+      "q": "Last winter I ___ (catch) the flu and stayed in bed for a week.",
+      "a": "caught",
+      "why": "Ketma-ket asosiy voqealar (caught… stayed) — ikkalasi ham Past Simple."
+     },
+     {
+      "t": "mcq",
+      "q": "By the time we reached the hospital, the baby ___.",
+      "opts": [
+       "was born",
+       "had been born",
+       "has been born",
+       "is born"
+      ],
+      "a": "had been born",
+      "why": "Kasalxonaga yetib borishdan oldin — Past Perfect (passiv shakl: had been born)."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the best sentence.",
+      "opts": [
+       "I was knowing the answer.",
+       "I knew the answer.",
+       "I had been knowing the answer."
+      ],
+      "a": "I knew the answer.",
+      "why": "«know» — stative fe’l, continuous shaklda ishlatilmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "Her eyes were tired because she ___ (read) on her phone all night. (had been + V-ing)",
+      "a": "had been reading|'d been reading",
+      "why": "Ko‘zning charchashidan oldin uzoq davom etgan harakat."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Multiple choice — The Garden That Changed a School",
+    "min": 25,
+    "tip": "MCQ savollarda: 1) Avval savolni o‘qing (variantlarni emas!) va matnning qaysi qismiga tegishli ekanini toping — savollar odatda matn tartibida keladi. 2) Shu joyni diqqat bilan o‘qing va o‘z javobingizni taxmin qiling. 3) Keyin variantlarni solishtiring. Matndagi so‘z aynan takrorlangan variant ko‘pincha TUZOQ bo‘ladi; to‘g‘ri javob odatda boshqa so‘zlar bilan beriladi.",
+    "text": "The Garden That Changed a School\n\nWhen Sarah Mills started teaching biology at a secondary school in a small industrial town, she noticed something that worried her. Many of her students arrived in the morning without having eaten breakfast, and by lunchtime most of them were queuing for chips, pizza and fizzy drinks in the school canteen. In afternoon lessons, the same students were often restless or half asleep. When she asked her first class where vegetables came from, several of them answered, quite seriously, 'the supermarket'.\n\nMills had grown up on a farm, and as a teenager she had spent every summer helping her parents in the fields, so she had a simple idea: the school should grow its own food. There was an empty area of grass behind the sports hall that nobody used. However, when she presented her plan to the head teacher, he was not enthusiastic. He liked the idea in principle, but the school had been struggling with its budget for years, and he could not see how it would pay for tools, seeds and fencing.\n\nInstead of giving up, Mills turned to the parents. Over one term, families organised cake sales, a sponsored walk and a second-hand book fair, and by the spring they had raised enough money to start. A group of twenty volunteers from different year groups dug the first beds, and by June the garden was full of lettuces, beans, carrots and potatoes.\n\nThe first year, however, was not a success. The plants had been growing well until the summer holidays began, but nobody had thought about who would look after them while the school was closed. When the students returned in September, they found that most of the crops had died or been eaten by insects and birds. Several volunteers left the project, and some teachers suggested that the land should be turned back into grass.\n\nThe following year, the students themselves found a solution. They created a holiday timetable, and each volunteer agreed to visit the garden for one or two mornings during the summer to water and weed. This time the harvest was large enough to supply the canteen. At first the head cook was unwilling to change her menu, because she had been preparing the same meals for over a decade and worried that students would refuse to eat anything new. After a few trial days, though, she began to experiment, and she eventually introduced a 'garden soup' and a fresh salad bar that quickly became popular.\n\nOver the next three years, the number of students who bought fizzy drinks at lunchtime fell noticeably, and many teachers reported that afternoon classes had become calmer and more focused. Mills herself is careful about these claims. As she points out, the school had also changed its timetable and started a breakfast club during the same period, so it is difficult to say how much of the improvement was caused by the garden alone.\n\nWhat is clear is that the project changed students' attitudes. Teenagers who had never touched soil now talk confidently about compost and crop rotation, and several former volunteers have gone on to study agriculture or nutrition. Teachers from other schools now visit regularly to see how the garden works. For Mills, the most important lesson is not about vegetables at all. It is that young people will take responsibility for a project when they feel that it truly belongs to them.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "What worried Sarah Mills when she started at the school?",
+      "opts": [
+       "The canteen was too expensive.",
+       "Students had poor eating habits and knew little about food.",
+       "Students were not interested in biology.",
+       "The school had no outdoor space."
+      ],
+      "a": "Students had poor eating habits and knew little about food.",
+      "why": "Nonushtasiz kelish, chips va gazli ichimliklar, sabzavot «supermarketdan» degan javoblar."
+     },
+     {
+      "t": "mcq",
+      "q": "Why did Mills believe she could run a garden?",
+      "opts": [
+       "She had studied agriculture at university.",
+       "She had experience of farm work when she was young.",
+       "Her parents offered to help her.",
+       "Another school had given her advice."
+      ],
+      "a": "She had experience of farm work when she was young.",
+      "why": "«as a teenager she had spent every summer helping her parents in the fields»."
+     },
+     {
+      "t": "mcq",
+      "q": "The head teacher was doubtful about the plan because…",
+      "opts": [
+       "he thought it would take time away from lessons.",
+       "the land was needed for sport.",
+       "the school did not have enough money.",
+       "parents had complained about it."
+      ],
+      "a": "the school did not have enough money.",
+      "why": "«the school had been struggling with its budget… could not see how it would pay»."
+     },
+     {
+      "t": "mcq",
+      "q": "What went wrong in the first year?",
+      "opts": [
+       "The volunteers planted the wrong crops.",
+       "The plants were not looked after during the holidays.",
+       "The canteen refused to use the vegetables.",
+       "Bad weather destroyed the garden in spring."
+      ],
+      "a": "The plants were not looked after during the holidays.",
+      "why": "«nobody had thought about who would look after them while the school was closed»."
+     },
+     {
+      "t": "mcq",
+      "q": "How was the problem solved the following year?",
+      "opts": [
+       "Teachers took care of the garden in summer.",
+       "The school hired a gardener.",
+       "Students took turns to visit the garden in the holidays.",
+       "The crops were harvested before the holidays began."
+      ],
+      "a": "Students took turns to visit the garden in the holidays.",
+      "why": "«each volunteer agreed to visit the garden for one or two mornings during the summer»."
+     },
+     {
+      "t": "mcq",
+      "q": "At first, the head cook…",
+      "opts": [
+       "was keen to try new recipes.",
+       "was afraid students would not eat new dishes.",
+       "did not have enough time to cook.",
+       "thought the vegetables were poor quality."
+      ],
+      "a": "was afraid students would not eat new dishes.",
+      "why": "«worried that students would refuse to eat anything new»."
+     },
+     {
+      "t": "mcq",
+      "q": "What does Mills say about the improvement in afternoon lessons?",
+      "opts": [
+       "It was caused only by the garden.",
+       "It did not really happen.",
+       "Other changes at the school may also have contributed.",
+       "It was greater than teachers expected."
+      ],
+      "a": "Other changes at the school may also have contributed.",
+      "why": "Jadval o‘zgargan va nonushta klubi ochilgan — «difficult to say how much… was caused by the garden alone»."
+     },
+     {
+      "t": "mcq",
+      "q": "What is the main lesson of the project, according to Mills?",
+      "opts": [
+       "Schools should grow all their own food.",
+       "Students act responsibly when they feel ownership of a project.",
+       "Biology is best taught outdoors.",
+       "Healthy food must be cheap to be popular."
+      ],
+      "a": "Students act responsibly when they feel ownership of a project.",
+      "why": "«young people will take responsibility for a project when they feel that it truly belongs to them»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Ikki talaba sog‘liq loyihasini muhokama qilmoqda",
+    "min": 20,
+    "tip": "3-bo‘lim uslubi: ikki talaba fikr almashadi, ko‘pincha bir-birining fikrini o‘zgartiradi. Birinchi aytilgan variant ko‘pincha TO‘G‘RI JAVOB EMAS — oxirgi qarorni kuting («Actually…», «Maybe we should…», «OK, let's do that»).",
+    "script": "A: Hi Tom. Have you had a chance to think about our health project?\nB: Yes, I have. I was thinking we could look at how much exercise students do each week.\nA: Hmm, I'd thought about that too, but Dr Evans said a lot of groups had already chosen exercise. What about sleep and diet? Nobody else is doing that.\nB: Good point. So, something like: do students who sleep less eat more junk food?\nA: Exactly. I was reading an article last night that suggested a link, so it would be interesting to test it.\nB: OK. How many people should we survey? I was going to say twenty.\nA: That's a bit small. Dr Evans recommended at least fifty, so the results mean something.\nB: Fifty, then. Should we do interviews?\nA: Interviews take too long. An online questionnaire would be quicker, and we can share the link on the student forum.\nB: Fine. But last term my group had used an online survey and hardly anyone replied.\nA: Really? What went wrong?\nB: We'd sent it out during the exam period. Everyone was too busy.\nA: Then let's send ours next week, before the exams start. We could also offer a small prize, like a voucher for the campus café.\nB: Nice idea. I'll write the questions on sleep, and you do the diet section?\nA: Sure. And I'll ask Dr Evans to check them before we send anything.\nB: Great. When's the deadline for the written report?\nA: The twelfth of March. But the presentation is earlier, on the twenty-eighth of February.\nB: So we need the data by mid-February at the latest. Shall we meet again on Friday?\nA: Friday's fine. Let's say the library, at three o'clock.\nB: Perfect. See you then.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Why don't the students choose exercise as their topic?",
+      "opts": [
+       "It is too difficult to measure.",
+       "Many other groups have chosen it.",
+       "Their tutor said it was boring.",
+       "They did it last term."
+      ],
+      "a": "Many other groups have chosen it.",
+      "why": "«a lot of groups had already chosen exercise»."
+     },
+     {
+      "t": "mcq",
+      "q": "What will their project investigate?",
+      "opts": [
+       "exercise and diet",
+       "sleep and diet",
+       "sleep and exam results",
+       "diet and money"
+      ],
+      "a": "sleep and diet",
+      "why": "«What about sleep and diet? … do students who sleep less eat more junk food?»"
+     },
+     {
+      "t": "short",
+      "q": "Minimum number of people to survey: ___",
+      "a": "50|fifty",
+      "why": "Tom 20 dedi (distraktor), lekin Dr Evans kamida 50 ni tavsiya qilgan."
+     },
+     {
+      "t": "mcq",
+      "q": "Which method do they choose?",
+      "opts": [
+       "face-to-face interviews",
+       "an online questionnaire",
+       "a paper survey in the library",
+       "telephone interviews"
+      ],
+      "a": "an online questionnaire",
+      "why": "«An online questionnaire would be quicker»."
+     },
+     {
+      "t": "mcq",
+      "q": "Why did Tom's previous survey get few replies?",
+      "opts": [
+       "The questions were too long.",
+       "It was sent during the exams.",
+       "The link did not work.",
+       "No prize was offered."
+      ],
+      "a": "It was sent during the exams.",
+      "why": "«We'd sent it out during the exam period»."
+     },
+     {
+      "t": "short",
+      "q": "To get more replies, they will offer a voucher for the campus ___.",
+      "a": "café|cafe",
+      "why": "«a voucher for the campus café»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which part of the questionnaire will Tom write?",
+      "opts": [
+       "sleep",
+       "diet",
+       "both parts",
+       "the introduction"
+      ],
+      "a": "sleep",
+      "why": "«I'll write the questions on sleep, and you do the diet section»."
+     },
+     {
+      "t": "short",
+      "q": "Date of the presentation: ___ February",
+      "a": "28|28th|twenty-eighth|twenty eighth",
+      "why": "Hisobot 12-martda, taqdimot esa ertaroq — 28-fevral."
+     },
+     {
+      "t": "short",
+      "q": "Next meeting: Friday at 3 o'clock in the ___",
+      "a": "library|the library",
+      "why": "«Let's say the library, at three o'clock»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 2: To‘liq fikr inshosi",
+    "min": 35,
+    "task": "You should spend about 35–40 minutes on this task.\n\nSome people think that fast food should be taxed more heavily. To what extent do you agree or disagree?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.\n\nWrite at least 250 words.",
+    "task_uz": "Endi to‘liq insho yozing: kirish (22-kun) + 1-tana abzasi (23-kun) + 2-tana abzasi (yangi sabab) + xulosa. Avval 5 daqiqa reja tuzing (har abzas uchun bitta qator), 30 daqiqa yozing, 3–5 daqiqa tekshiring. Kecha yozgan qismlaringizni ko‘chirmang — qaytadan, yaxshiroq yozishga harakat qiling. Namunani faqat yozib bo‘lgach o‘qing.",
+    "words": 250,
+    "model": "In recent decades, burgers, fried chicken and sugary drinks have become a regular part of many people's diets, and this trend has raised serious concerns about public health. Some argue that governments should make such food more expensive by increasing taxes on it. I completely agree with this view, because a higher tax would encourage healthier choices and the money raised could be used to improve public health.\n\nThe main reason why I support a fast-food tax is that price has a powerful influence on what people buy. Many consumers, especially young people and families on low incomes, choose fast food simply because it is cheap and convenient. If a tax made these products more expensive, healthier options such as home-cooked meals would become relatively more attractive. For example, several countries have introduced taxes on sugary drinks, and in many cases manufacturers responded by reducing the sugar in their products. A similar policy could push restaurant chains to make their menus healthier.\n\nA second argument is that the income from such a tax could be spent on solving the problem it targets. Treating diseases linked to poor diet, such as diabetes and heart disease, costs health systems a great deal of money. The extra revenue could pay for cooking lessons in schools, cheaper fruit and vegetables, or public sports facilities. In this way, people who choose unhealthy food would help to fund programmes that benefit the whole society.\n\nIn conclusion, I firmly believe that fast food should be taxed more heavily. Although a tax alone cannot change people's habits overnight, it would discourage unhealthy eating and provide money for better health education and services.",
+    "check": [
+     "Kamida 250 so‘z va 4 ta aniq abzas bormi (abzaslar orasida bo‘sh qator)?",
+     "Kirishda pozitsiya aniq, xulosada xuddi shu pozitsiya takrorlanganmi (fikr o‘zgarmagan)?",
+     "Har bir tana abzasi bitta asosiy g‘oyaga ega va PEE tuzilishida yozilganmi?",
+     "Bog‘lovchilar: The main reason…, A second argument…, For example…, In conclusion… ishlatilganmi?",
+     "Grammatika: zamonlar, artikllar (the/a), ko‘plik -s xatolarini tekshiring.",
+     "Savoldagi so‘zlar haddan tashqari takrorlanmaganmi (fast food → such food, these products, burgers)?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 2-qism: Kasal bo‘lgan payt / sog‘lom odat",
+    "min": 15,
+    "part": 2,
+    "qs": [
+     "Describe a time when you were ill.\nYou should say:\nwhen it happened\nwhat illness you had\nhow you got better\nand explain how you felt during that time.",
+     "(Qo‘shimcha kartochka) Describe a healthy habit you have.\nYou should say:\nwhat the habit is\nwhen you started it\nhow often you do it\nand explain why you think it is good for you."
+    ],
+    "model": "I'd like to describe a time when I had quite a bad flu, about two winters ago. It happened in January, right in the middle of my exams, which made it even worse. I'd been studying late every night for about two weeks and I hadn't been eating properly, so I think my immune system was already weak. One morning I woke up with a terrible sore throat and a high fever. At first I thought it was just a cold, so I took a painkiller and went to my exam anyway, but while I was writing my answers, I started shaking and feeling dizzy. When I got home, my mum called our family doctor, who told me to stay in bed, drink plenty of fluids and rest. It took me about ten days to get over it completely. Honestly, I felt miserable during that time, not only because of the symptoms but also because I was worried about missing my exams. Looking back, though, it taught me an important lesson: if you don't look after your body, it will eventually force you to stop.",
+    "phrases": [
+     "I'd like to describe a time when…",
+     "It happened in…, right in the middle of…",
+     "I'd been … for weeks, so…",
+     "At first I thought…, but…",
+     "while I was…, I started…",
+     "It took me … to get over it.",
+     "Looking back, it taught me…"
+    ],
+    "task_uz": "Birinchi kartochkani bajaring (2 daqiqa). Vaqtingiz qolsa, qo‘shimcha kartochkani ham ayting. Hikoyada to‘rt zamonni ishlating: Past Simple, Past Continuous, Past Perfect, Past Perfect Continuous. Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 25,
+  "title": "Sabab va natija: kamharakat hayot",
+  "focus": "Bugun sabab va natijani because / due to / as a result / therefore bilan bog‘lashni, gap to‘ldirish savollarini yechishni va semizlik haqida sabab-natija abzasini yozishni o‘rganamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Harakat va sog‘lom turmush",
+    "min": 15,
+    "words": [
+     {
+      "w": "sedentary",
+      "pos": "adj",
+      "uz": "kamharakat, o‘tirib o‘tadigan",
+      "ex": "Office workers often have a sedentary lifestyle."
+     },
+     {
+      "w": "work out",
+      "pos": "phr v",
+      "uz": "sport zalida shug‘ullanmoq",
+      "ex": "I work out three times a week.",
+      "pic": "🏋️"
+     },
+     {
+      "w": "burn calories",
+      "pos": "phr",
+      "uz": "kaloriya yoqmoq",
+      "ex": "Swimming is a great way to burn calories."
+     },
+     {
+      "w": "physical activity",
+      "pos": "n",
+      "uz": "jismoniy faollik",
+      "ex": "Children need at least an hour of physical activity a day."
+     },
+     {
+      "w": "lead to",
+      "pos": "phr v",
+      "uz": "olib kelmoq, sabab bo‘lmoq",
+      "ex": "Too much sugar can lead to tooth decay."
+     },
+     {
+      "w": "contribute to",
+      "pos": "phr v",
+      "uz": "hissa qo‘shmoq, sabablardan biri bo‘lmoq",
+      "ex": "Stress can contribute to poor sleep."
+     },
+     {
+      "w": "risk factor",
+      "pos": "n",
+      "uz": "xavf omili",
+      "ex": "Smoking is a major risk factor for heart disease."
+     },
+     {
+      "w": "overweight",
+      "pos": "adj",
+      "uz": "ortiqcha vaznli",
+      "ex": "The number of overweight children is increasing."
+     },
+     {
+      "w": "junk food",
+      "pos": "n",
+      "uz": "zararli ovqat (fast food, chips va h.k.)",
+      "ex": "Junk food is tasty but not very nutritious.",
+      "pic": "🍔🍟"
+     },
+     {
+      "w": "stamina",
+      "pos": "n",
+      "uz": "chidamlilik, kuch-quvvat",
+      "ex": "Running every morning has improved my stamina."
+     },
+     {
+      "w": "prevent",
+      "pos": "v",
+      "uz": "oldini olmoq",
+      "ex": "Washing your hands helps prevent infections."
+     },
+     {
+      "w": "posture",
+      "pos": "n",
+      "uz": "qomat, gavdani tutish",
+      "ex": "Bad posture at the computer can cause back pain."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "A lifestyle in which you sit most of the day is…",
+      "opts": [
+       "sedentary",
+       "overweight",
+       "physical",
+       "nutritious"
+      ],
+      "a": "sedentary",
+      "why": "Sedentary — kamharakat."
+     },
+     {
+      "t": "gap",
+      "q": "Eating too much fast food can ___ ___ health problems. (2 so‘z: olib kelmoq)",
+      "a": "lead to|contribute to",
+      "why": "lead to + ot — biror natijaga olib kelmoq (contribute to ham mos)."
+     },
+     {
+      "t": "gap",
+      "q": "Regular exercise helps to ___ many diseases. (oldini olmoq)",
+      "a": "prevent",
+      "why": "Prevent — oldini olmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "'Smoking is a risk factor for lung disease' means smoking…",
+      "opts": [
+       "cures lung disease",
+       "increases the chance of lung disease",
+       "has nothing to do with lung disease",
+       "is a symptom of lung disease"
+      ],
+      "a": "increases the chance of lung disease",
+      "why": "Risk factor — kasallik ehtimolini oshiruvchi omil."
+     },
+     {
+      "t": "gap",
+      "q": "My brother ___ ___ at the gym every evening after work. (2 so‘z, present simple)",
+      "a": "works out",
+      "why": "work out — mashg‘ulot qilmoq; he → works."
+     },
+     {
+      "t": "mcq",
+      "q": "Sitting with your back straight is good for your…",
+      "opts": [
+       "stamina",
+       "posture",
+       "appetite",
+       "portion"
+      ],
+      "a": "posture",
+      "why": "Posture — gavdani tutish holati."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Sabab va natija: because / because of / due to / so / as a result / therefore",
+    "min": 20,
+    "explain": "**SABAB (nima uchun?)**\n• because / as / since + GAP (ega + fe’l):\n  He is overweight because he eats a lot of junk food.\n  As it was raining, we stayed at home.\n• because of / due to + OT (yoki -ing):\n  He missed work because of his illness.\n  The match was cancelled due to the bad weather.\n  ✗ due to it was raining → ✓ due to the rain / because it was raining\n\n**NATIJA (nima bo‘ldi?)**\n• so + GAP (bir gap ichida, oldidan vergul): I was tired, so I went to bed early.\n• As a result, / Therefore, / Consequently, — YANGI gap boshida, keyin vergul:\n  Many people sit all day. As a result, they burn fewer calories.\n  Fast food is cheap. Therefore, many students choose it.\n\n**Fe’llar bilan**\n• lead to / result in / cause + ot: A poor diet can lead to heart disease.\n• result from = …dan kelib chiqmoq: Many health problems result from stress.\n\nWriting’da bu bog‘lovchilarni almashtirib ishlating — bir xil «because»ni 5 marta takrorlash Coherence balini pasaytiradi.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "The flight was delayed ___ the fog.",
+      "opts": [
+       "because",
+       "due to",
+       "so",
+       "therefore"
+      ],
+      "a": "due to",
+      "why": "«the fog» — ot, shuning uchun due to (because of) kerak."
+     },
+     {
+      "t": "mcq",
+      "q": "She didn't eat breakfast, ___ she felt hungry all morning.",
+      "opts": [
+       "because",
+       "because of",
+       "so",
+       "due to"
+      ],
+      "a": "so",
+      "why": "Natija + gap: so."
+     },
+     {
+      "t": "gap",
+      "q": "He couldn't sleep ___ ___ the noise from the street. (2 so‘z)",
+      "a": "because of|due to|owing to",
+      "why": "Ot (the noise) oldidan — because of yoki due to."
+     },
+     {
+      "t": "mcq",
+      "q": "Many children spend hours on screens. ___, they get less exercise.",
+      "opts": [
+       "Because",
+       "As a result",
+       "Due to",
+       "Since"
+      ],
+      "a": "As a result",
+      "why": "Yangi gap boshida natija: As a result,"
+     },
+     {
+      "t": "gap",
+      "q": "I stopped drinking coffee in the evening ___ it kept me awake. (1 so‘z)",
+      "a": "because|as|since",
+      "why": "Sabab + to‘liq gap (it kept me awake) — because/as/since."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "The race was cancelled due to it was too hot.",
+       "The race was cancelled because of it was too hot.",
+       "The race was cancelled because it was too hot.",
+       "The race was cancelled so it was too hot."
+      ],
+      "a": "The race was cancelled because it was too hot.",
+      "why": "Gap (it was too hot) oldidan faqat because; due to / because of dan keyin ot keladi."
+     },
+     {
+      "t": "gap",
+      "q": "Eating too much salt can lead ___ high blood pressure.",
+      "a": "to",
+      "why": "lead to + ot."
+     },
+     {
+      "t": "mcq",
+      "q": "Sugary drinks contain a lot of calories. ___, they can contribute to weight gain.",
+      "opts": [
+       "Therefore",
+       "Because",
+       "Due to",
+       "So that"
+      ],
+      "a": "Therefore",
+      "why": "Yangi gap boshida, vergul bilan: Therefore,"
+     },
+     {
+      "t": "gap",
+      "q": "Many health problems result ___ a lack of sleep.",
+      "a": "from",
+      "why": "result from — …dan kelib chiqmoq (result in esa — …ga olib kelmoq)."
+     },
+     {
+      "t": "mcq",
+      "q": "The gym was closed ___ repairs, so we went for a run instead.",
+      "opts": [
+       "because",
+       "due to",
+       "as a result",
+       "therefore"
+      ],
+      "a": "due to",
+      "why": "«repairs» — ot; due to + ot."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Sentence completion — The Problem with Sitting Still",
+    "min": 30,
+    "tip": "Sentence completion: gapni matndagi so‘z bilan to‘ldirasiz. 1) Ko‘rsatmadagi so‘z limitini o‘qing (NO MORE THAN TWO WORDS — 3 so‘z yozsangiz xato). 2) Bo‘shliqqa qanday so‘z turkumi kerakligini aniqlang (ot? sifat? fe’l?). 3) So‘zni matndan AYNAN ko‘chiring, imlosini o‘zgartirmang. 4) Savollar matn tartibida keladi.",
+    "text": "The Problem with Sitting Still\n\nFor most of human history, people spent their days on their feet. They walked long distances to find food, worked in the fields and carried water from rivers and wells. Today, the situation is very different. Many adults travel to work by car or bus, sit at a desk for eight hours, and then spend the evening in front of a television or a computer screen. Researchers describe this way of life as 'sedentary', a word that comes from a Latin verb meaning 'to sit'.\n\nScientists have become increasingly interested in the effects of sitting. Of course, it has long been known that a lack of exercise is bad for our health. However, recent studies suggest that long periods of sitting may cause problems even for people who exercise regularly. In other words, a person who goes to the gym for an hour in the morning but then sits for the rest of the day may still face some health risks.\n\nWhy should sitting be so harmful? One reason is that our muscles, especially the large muscles in the legs, are almost completely inactive when we sit. As a result, the body burns very little energy, and it becomes less efficient at controlling the levels of sugar and fat in the blood. Over many years, this can contribute to weight gain, type 2 diabetes and heart disease. Sitting for long periods can also lead to back and neck pain, particularly when people lean forward to look at a screen.\n\nThere are psychological effects too. A study of 200 office workers found that those who spent most of the day sitting reported feeling more tired and less positive than colleagues whose jobs involved more movement. The researchers pointed out that their study could not prove that sitting caused these feelings; it was possible, for example, that tired people simply chose to move less. Nevertheless, the findings support the common experience that a short walk can improve our mood and help us to concentrate.\n\nThe good news is that the solution does not have to be difficult. Health organisations generally recommend that adults do at least 150 minutes of moderate activity, such as brisk walking or cycling, every week. In addition, experts advise people to break up long periods of sitting. Standing up every thirty minutes, walking to a colleague's desk instead of sending an email, or taking the stairs rather than the lift can all make a difference. Some companies have introduced standing desks, which allow employees to change their position during the day, while others organise 'walking meetings', in which small groups discuss their work while walking outside.\n\nSchools have an important role to play as well. Because children now spend more time on screens than previous generations did, many teachers have started to include short 'movement breaks' in their lessons. During these breaks, which usually last only two or three minutes, students stand up, stretch or do simple exercises. Teachers report that children are often calmer and more attentive afterwards.\n\nUltimately, the message from researchers is simple. Our bodies were designed to move, and modern life has made it far too easy to stay still. Due to changes in technology and work, we are unlikely to return to the active lives of our ancestors. However, by making small changes to our daily routines, we can reduce the risks of a sedentary lifestyle without giving up the comforts of the modern world.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "Complete with NO MORE THAN TWO WORDS from the passage. The word 'sedentary' comes from a ___ verb meaning 'to sit'.",
+      "a": "Latin",
+      "why": "1-abzas: «a word that comes from a Latin verb meaning 'to sit'»."
+     },
+     {
+      "t": "short",
+      "q": "Long periods of sitting may be harmful even for people who ___ regularly.",
+      "a": "exercise",
+      "why": "2-abzas: «even for people who exercise regularly»."
+     },
+     {
+      "t": "short",
+      "q": "When we sit, the large muscles in the ___ do almost nothing.",
+      "a": "legs",
+      "why": "3-abzas: «especially the large muscles in the legs, are almost completely inactive»."
+     },
+     {
+      "t": "short",
+      "q": "Leaning forward to look at a screen can cause back and ___ pain.",
+      "a": "neck",
+      "why": "3-abzas: «lead to back and neck pain»."
+     },
+     {
+      "t": "short",
+      "q": "Office workers who sat for most of the day felt more ___ and less positive.",
+      "a": "tired",
+      "why": "4-abzas: «reported feeling more tired and less positive»."
+     },
+     {
+      "t": "short",
+      "q": "Adults should do at least 150 minutes of moderate activity, for example brisk walking or ___, every week.",
+      "a": "cycling",
+      "why": "5-abzas: «such as brisk walking or cycling»."
+     },
+     {
+      "t": "short",
+      "q": "Standing desks allow employees to change their ___ during the day.",
+      "a": "position",
+      "why": "5-abzas: «allow employees to change their position»."
+     },
+     {
+      "t": "short",
+      "q": "In walking meetings, small groups discuss their ___ outdoors.",
+      "a": "work",
+      "why": "5-abzas: «small groups discuss their work while walking outside»."
+     },
+     {
+      "t": "short",
+      "q": "Some teachers include short ___ in lessons, which last two or three minutes.",
+      "a": "movement breaks",
+      "why": "6-abzas: «short 'movement breaks' in their lessons»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Sport zaliga birinchi tashrif (induction)",
+    "min": 20,
+    "tip": "Ko‘rsatma va qoidalar haqidagi suhbatda vaqt, narx, raqamlar va «must / don't / please» bilan boshlanadigan qoidalarga e’tibor bering. Narxni yozganda belgini (£) yozish shart emas, lekin raqamni to‘g‘ri yozing: two pounds fifty = 2.50.",
+    "script": "A: Hi, you must be Laura. I'm Jake, and I'll be doing your induction today. Have you been to a gym before?\nB: Not for a long time. I used to go when I was at university, but I stopped because of work.\nA: No problem. Let's start with the basics. We're open from six in the morning until ten at night on weekdays, and from eight till eight at the weekend.\nB: Great. I'll probably come early, before work.\nA: Mornings are quieter, so that's a good choice. Now, the changing rooms are on the ground floor. The lockers use a four-digit code, and you choose it yourself each time. Just don't use something obvious like one, two, three, four.\nB: OK. Do I need to bring a towel?\nA: You can bring your own, or rent one at reception for two pounds fifty. And you must wear trainers in the gym area. We don't allow sandals or bare feet, for safety reasons.\nB: Fine. What about the machines?\nA: Upstairs we have the cardio area: treadmills, bikes and rowing machines. As you haven't trained for a while, I'd suggest starting with twenty minutes on the bike rather than running, because running puts more pressure on the knees.\nB: That makes sense. I've had a knee problem before, actually.\nA: Then definitely start with the bike or the rowing machine. And due to the risk of injury, please don't use the free weights until you've had a session with one of our trainers. The first session is free.\nB: How do I book it?\nA: Through our app. You'll also find the timetable of group classes there. Yoga is on Monday and Wednesday evenings, and there's a beginners' circuit class on Saturday at nine.\nB: Saturday sounds good.\nA: One last thing: please wipe the machines after using them. There are cleaning sprays next to every area.\nB: Will do. Thanks, Jake.",
+    "voices": {
+     "A": "male",
+     "B": "female"
+    },
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Why did Laura stop going to the gym?",
+      "opts": [
+       "because of an injury",
+       "because of work",
+       "because she moved house",
+       "because it was too expensive"
+      ],
+      "a": "because of work",
+      "why": "«I stopped because of work»."
+     },
+     {
+      "t": "short",
+      "q": "Weekend opening hours: 8 a.m. until ___ p.m.",
+      "a": "8|eight",
+      "why": "«from eight till eight at the weekend»."
+     },
+     {
+      "t": "short",
+      "q": "Lockers: choose your own ___-digit code.",
+      "a": "4|four",
+      "why": "«a four-digit code»."
+     },
+     {
+      "t": "short",
+      "q": "Towel rental at reception: £___",
+      "a": "2.50|2,50|£2.50",
+      "why": "«two pounds fifty» = £2.50."
+     },
+     {
+      "t": "mcq",
+      "q": "Why must members wear trainers in the gym area?",
+      "opts": [
+       "for hygiene",
+       "to protect the floor",
+       "for safety reasons",
+       "to look professional"
+      ],
+      "a": "for safety reasons",
+      "why": "«We don't allow sandals or bare feet, for safety reasons»."
+     },
+     {
+      "t": "mcq",
+      "q": "What does Jake suggest Laura should start with?",
+      "opts": [
+       "running on the treadmill",
+       "twenty minutes on the bike",
+       "lifting free weights",
+       "a yoga class"
+      ],
+      "a": "twenty minutes on the bike",
+      "why": "Yugurish tizzaga og‘ir, shuning uchun velotrenajyor."
+     },
+     {
+      "t": "short",
+      "q": "Don't use the ___ until you have had a session with a trainer. (TWO WORDS)",
+      "a": "free weights",
+      "why": "«please don't use the free weights until you've had a session»."
+     },
+     {
+      "t": "short",
+      "q": "Beginners' circuit class: Saturday at ___ a.m.",
+      "a": "9|nine|9.00|9:00",
+      "why": "«on Saturday at nine»."
+     },
+     {
+      "t": "short",
+      "q": "After using a machine, members should ___ it. (ONE WORD)",
+      "a": "wipe|clean",
+      "why": "«please wipe the machines after using them»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 2: Sabab-natija abzasi (semizlik)",
+    "min": 20,
+    "task": "Task 2 question:\n\nIn many countries, the number of people who are overweight is increasing. What are the main causes of this problem, and what effects does it have?\n\nWrite ONE well-organised paragraph (130–160 words) that explains the causes and the effects. Use at least FOUR different cause/effect expressions (because, due to, as a result, therefore, lead to…).",
+    "task_uz": "Bitta abzas yozing: avval 2 ta sabab (masalan, arzon zararli ovqat; kamharakat hayot), so‘ng 2 ta natija (shaxs uchun — kasalliklar; jamiyat uchun — sog‘liqni saqlash xarajatlari). Kamida 4 xil sabab-natija bog‘lovchisini ishlating va ularning tagiga chizing. Firstly / Secondly / This trend has… kabi tartib so‘zlari abzasni aniq qiladi.",
+    "words": 140,
+    "model": "There are several reasons why obesity rates have been rising in many countries. Firstly, modern diets contain far more sugar and fat than in the past, because processed food and fast food are cheap and available everywhere. Secondly, many people now lead sedentary lives due to office jobs, cars and screen-based entertainment. As a result, they burn fewer calories than they consume, and they gradually put on weight. This trend has serious consequences for both individuals and society. Overweight people are more likely to develop conditions such as type 2 diabetes, heart disease and joint problems, so their quality of life often falls. Moreover, because these illnesses require long-term treatment, they place heavy pressure on health services. Therefore, governments are forced to spend money on treatment that could otherwise be used for prevention, such as sports facilities and health education.",
+    "check": [
+     "Abzasning birinchi gapi umumiy mavzuni aytadimi (topic sentence)?",
+     "Kamida 2 sabab va 2 natija bormi?",
+     "Kamida 4 xil bog‘lovchi: because, due to, as a result, so, therefore, lead to…",
+     "due to / because of dan keyin OT, because dan keyin GAP kelganini tekshiring.",
+     "As a result, / Therefore, dan keyin vergul qo‘yilganmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 3-qism bilan tanishuv: Jamiyatda sog‘liq",
+    "min": 15,
+    "part": 3,
+    "qs": [
+     "Why do you think some people don't get enough exercise?",
+     "Should the government be responsible for people's health, or is it a personal responsibility?",
+     "How is people's health today different from your grandparents' generation?",
+     "Do you think schools should teach children about healthy eating?"
+    ],
+    "model": "I think there are a few reasons. The most obvious one is lack of time. Many people work long hours and spend a lot of time commuting, so by the evening they're simply too exhausted to go to the gym. Another reason is that modern life doesn't require much physical effort any more. Because we have cars, lifts and food delivery, we can get through the whole day without really moving. And for some people, gyms are quite expensive, especially in big cities. As a result, exercise becomes something people plan to do 'next week' and never actually start. Personally, I think the solution is to build activity into daily routines, for example by walking or cycling to work, rather than relying on willpower alone.",
+    "phrases": [
+     "I think there are a few reasons.",
+     "The most obvious one is…",
+     "Another reason is that…",
+     "As a result,…",
+     "It depends to some extent on…",
+     "On the whole, I'd say…",
+     "For example,…",
+     "Personally, I think the solution is…"
+    ],
+    "task_uz": "3-qism — fikr va tahlil, shaxsiy hikoya emas. Har javob 4–6 gap: fikr → sabab → misol → (ixtiyoriy) boshqa nuqtai nazar. Kamida 3 ta sabab-natija bog‘lovchisini ishlating. Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 26,
+  "title": "Qarama-qarshilik: although, however, despite — uyqu va nonushta",
+  "focus": "Bugun qarama-qarshi fikrlarni although / however / despite / whereas bilan bog‘lashni, summary completion savollarini yechishni va insho xulosasini yozishni o‘rganamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Uyqu va kun tartibi",
+    "min": 15,
+    "words": [
+     {
+      "w": "insomnia",
+      "pos": "n",
+      "uz": "uyqusizlik",
+      "ex": "Stress at work gave him insomnia."
+     },
+     {
+      "w": "nap",
+      "pos": "n/v",
+      "uz": "qisqa uyqu (kunduzi); mizg‘imoq",
+      "ex": "My grandfather has a nap after lunch.",
+      "pic": "😴"
+     },
+     {
+      "w": "drowsy",
+      "pos": "adj",
+      "uz": "uyqusiragan, mudroq",
+      "ex": "This medicine may make you feel drowsy.",
+      "pic": "🥱"
+     },
+     {
+      "w": "sleep-deprived",
+      "pos": "adj",
+      "uz": "uyqusi yetishmagan",
+      "ex": "Sleep-deprived drivers are a danger on the roads."
+     },
+     {
+      "w": "body clock",
+      "pos": "n",
+      "uz": "biologik soat",
+      "ex": "Night shifts can confuse your body clock."
+     },
+     {
+      "w": "caffeine",
+      "pos": "n",
+      "uz": "kofein",
+      "ex": "Tea and coffee both contain caffeine.",
+      "pic": "☕"
+     },
+     {
+      "w": "alert",
+      "pos": "adj",
+      "uz": "hushyor, sergak",
+      "ex": "I feel more alert after a short walk."
+     },
+     {
+      "w": "skip",
+      "pos": "v",
+      "uz": "(ovqatni) tashlab ketmoq, o‘tkazib yubormoq",
+      "ex": "I often skip breakfast when I'm late."
+     },
+     {
+      "w": "lie-in",
+      "pos": "n",
+      "uz": "ertalab uzoqroq uxlash (dam olish kuni)",
+      "ex": "On Sundays I enjoy a long lie-in."
+     },
+     {
+      "w": "well-being",
+      "pos": "n",
+      "uz": "farovonlik, o‘zini yaxshi his qilish",
+      "ex": "Regular sleep is essential for mental well-being."
+     },
+     {
+      "w": "in moderation",
+      "pos": "phr",
+      "uz": "me’yorida",
+      "ex": "Chocolate is fine if you eat it in moderation."
+     },
+     {
+      "w": "routine",
+      "pos": "n",
+      "uz": "kun tartibi, odatiy tartib",
+      "ex": "A regular bedtime routine helps children sleep."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "A person who cannot sleep at night suffers from…",
+      "opts": [
+       "insomnia",
+       "caffeine",
+       "a nap",
+       "a lie-in"
+      ],
+      "a": "insomnia",
+      "why": "Insomnia — uyqusizlik."
+     },
+     {
+      "t": "gap",
+      "q": "I didn't sleep well, so I feel very ___ this morning. (uyqusiragan)",
+      "a": "drowsy|sleepy|tired",
+      "why": "Drowsy — mudroq, uyqusiragan."
+     },
+     {
+      "t": "mcq",
+      "q": "Eating sweets ___ means eating them, but not too much.",
+      "opts": [
+       "in routine",
+       "in moderation",
+       "in caffeine",
+       "in well-being"
+      ],
+      "a": "in moderation",
+      "why": "In moderation — me’yorida."
+     },
+     {
+      "t": "gap",
+      "q": "Flying to another continent can upset your body ___.",
+      "a": "clock",
+      "why": "Body clock — tananing biologik soati."
+     },
+     {
+      "t": "gap",
+      "q": "Many students ___ breakfast because they wake up late. (tashlab ketmoq)",
+      "a": "skip",
+      "why": "Skip a meal — ovqatni o‘tkazib yubormoq."
+     },
+     {
+      "t": "mcq",
+      "q": "After a strong coffee, she felt more ___.",
+      "opts": [
+       "drowsy",
+       "alert",
+       "sleep-deprived",
+       "routine"
+      ],
+      "a": "alert",
+      "why": "Kofein odamni sergak (alert) qiladi."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Qarama-qarshilik: although / even though / however / despite / in spite of / whereas",
+    "min": 20,
+    "explain": "**although / even though + GAP** (bir gap ichida)\n• Although I was tired, I went to the gym.\n• She eats a lot of sweets even though she knows they are bad for her. (even though — kuchliroq)\n\n**despite / in spite of + OT yoki -ing**\n• Despite the rain, we went for a run.\n• In spite of feeling ill, he went to work.\n• Despite the fact that + gap: Despite the fact that it was late, she cooked dinner.\n✗ Despite it was raining → ✓ Despite the rain / Although it was raining\n\n**However, — YANGI gap boshida**, keyin vergul:\n• Fast food is convenient. However, it is often unhealthy.\n• Yoki gap o‘rtasida: Fast food, however, is often unhealthy.\n\n**whereas / while — ikki faktni solishtirish**\n• My brother loves sport, whereas I prefer reading.\n• Adults need 7–9 hours of sleep, while teenagers need more.\n\n**Writing uchun**: although/despite bilan qarshi fikrni tan olib, o‘z fikringizni kuchaytirasiz: Although a tax may seem unfair to some, I believe it is necessary.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "___ the bad weather, we enjoyed our walk.",
+      "opts": [
+       "Although",
+       "Despite",
+       "However",
+       "Whereas"
+      ],
+      "a": "Despite",
+      "why": "«the bad weather» — ot; Despite + ot."
+     },
+     {
+      "t": "mcq",
+      "q": "___ he was exhausted, he couldn't fall asleep.",
+      "opts": [
+       "Although",
+       "Despite",
+       "In spite of",
+       "However"
+      ],
+      "a": "Although",
+      "why": "Keyin to‘liq gap (he was exhausted) — Although."
+     },
+     {
+      "t": "gap",
+      "q": "Coffee helps me concentrate. ___, it stops me sleeping at night. (1 so‘z, vergul oldidan)",
+      "a": "However|Nevertheless|Nonetheless",
+      "why": "Yangi gap boshida qarama-qarshilik: However, (Nevertheless, ham to‘g‘ri)."
+     },
+     {
+      "t": "gap",
+      "q": "In spite ___ eating well, she still felt tired.",
+      "a": "of",
+      "why": "in spite of + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "I like to go to bed early, ___ my sister stays up until 2 a.m.",
+      "opts": [
+       "despite",
+       "however",
+       "whereas",
+       "in spite of"
+      ],
+      "a": "whereas",
+      "why": "Ikki odamning odatini solishtirish — whereas."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "Despite it was late, she went running.",
+       "Despite being tired, she went running.",
+       "Despite of the late hour, she went running.",
+       "Although the late hour, she went running."
+      ],
+      "a": "Despite being tired, she went running.",
+      "why": "Despite + -ing (being tired); «despite of» degan shakl yo‘q; although dan keyin to‘liq gap keladi."
+     },
+     {
+      "t": "gap",
+      "q": "___ ___ he had a cold, he played in the final. (2 so‘z, kuchli although)",
+      "a": "Even though|even though",
+      "why": "Even though — although ning kuchliroq shakli."
+     },
+     {
+      "t": "gap",
+      "q": "Despite the ___ that the gym was expensive, she joined it. (1 so‘z)",
+      "a": "fact",
+      "why": "Despite the fact that + gap."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the best linker: Fruit juice contains vitamins. ___, it is also high in sugar.",
+      "opts": [
+       "However",
+       "Because",
+       "Therefore",
+       "Although"
+      ],
+      "a": "However",
+      "why": "Yangi gap boshi + qarama-qarshi fikr — However."
+     },
+     {
+      "t": "gap",
+      "q": "Although ___ (I / not / be) hungry, I ate a little to be polite.",
+      "a": "I was not|I wasn't",
+      "why": "Although + to‘liq gap; o‘tmish: I was not / I wasn't."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Summary completion — Is Breakfast Really the Most Important Meal?",
+    "min": 30,
+    "tip": "Summary completion: matnning bir qismi qisqa xulosa ko‘rinishida berilgan, bo‘shliqlarga matndan so‘z qo‘yasiz. 1) Avval xulosani to‘liq o‘qing — u matnning qaysi qismini qamrab olganini toping. 2) Bo‘shliq atrofidagi so‘zlarning sinonimlarini matndan izlang. 3) Qo‘ygan so‘zingiz grammatik jihatdan mos kelishini tekshiring (birlik/ko‘plik, fe’l shakli). Bugun: ONE WORD ONLY.",
+    "text": "Is Breakfast Really the Most Important Meal?\n\nFor generations, children have been told that breakfast is the most important meal of the day. Parents, teachers and advertisements have repeated the message so often that many people accept it without question. In recent years, however, scientists have taken a closer look at the evidence, and the picture that has emerged is more complicated than the old saying suggests.\n\nMuch of the early support for breakfast came from observational studies. In this type of research, scientists ask large groups of people about their habits and then compare their health. Several such studies found that people who regularly ate breakfast tended to weigh less and have fewer heart problems than those who skipped it. At first glance, this seemed to prove that breakfast was protective.\n\nAlthough these findings were widely reported, researchers soon pointed out a serious weakness. Observational studies can show that two things happen together, but they cannot show that one causes the other. People who eat breakfast every day may also be more likely to exercise, sleep well and avoid smoking. In other words, breakfast might simply be one sign of an organised, healthy lifestyle rather than the reason for good health.\n\nTo test the idea more directly, scientists carried out controlled trials, in which volunteers were randomly told either to eat breakfast or to skip it for several weeks. The results surprised many people. In a number of these trials, the breakfast skippers did not gain more weight than the breakfast eaters. Some actually ate slightly fewer calories over the whole day, despite feeling hungrier at lunchtime. Findings like these have added to the popularity of eating plans in which people go without food for a long period overnight and have their first meal around midday.\n\nHowever, it would be a mistake to conclude that breakfast does not matter. Most of the controlled trials involved healthy adults, whereas the situation for children appears to be different. Children's bodies and brains are still developing, and several studies have suggested that a good breakfast can help pupils concentrate and behave better during morning lessons. For this reason, many schools provide breakfast clubs, especially for children from families with limited money.\n\nWhat people eat in the morning is probably as important as whether they eat at all. A bowl of sugary cereal or a white bread roll with chocolate spread gives a quick burst of energy, but this is often followed by tiredness and hunger an hour or two later. In contrast, foods that contain protein and fibre, such as eggs, yoghurt, oats or wholegrain bread, release energy more slowly and keep people feeling full for longer.\n\nSo should we eat breakfast or not? The honest answer from many nutrition experts is that it depends on the individual. Someone who is not hungry in the morning and eats a balanced diet for the rest of the day probably has no reason to force down a meal at seven o'clock. Even so, for children, for people who do physically demanding jobs, and for anyone who finds that they snack on unhealthy food when they miss breakfast, a nutritious morning meal remains a sensible choice. The old saying may not be completely true, but it is not completely false either.",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Summary (ONE WORD ONLY from the passage): Early support for breakfast came from ___ studies, which compared people's habits and health.",
+      "a": "observational",
+      "why": "2-abzas: «Much of the early support for breakfast came from observational studies»."
+     },
+     {
+      "t": "gap",
+      "q": "Summary (ONE WORD ONLY from the passage): These studies could not prove that breakfast ___ good health.",
+      "a": "causes",
+      "why": "3-abzas: «they cannot show that one causes the other». Fe’l shakli: breakfast causes."
+     },
+     {
+      "t": "gap",
+      "q": "Summary (ONE WORD ONLY from the passage): Eating breakfast may simply be a sign of a healthy ___.",
+      "a": "lifestyle",
+      "why": "3-abzas: «one sign of an organised, healthy lifestyle»."
+     },
+     {
+      "t": "gap",
+      "q": "Summary (ONE WORD ONLY from the passage): In controlled ___, volunteers were told either to eat or to skip breakfast.",
+      "a": "trials",
+      "why": "4-abzas: «scientists carried out controlled trials»."
+     },
+     {
+      "t": "gap",
+      "q": "Summary (ONE WORD ONLY from the passage): People who skipped breakfast did not gain more ___ than those who ate it.",
+      "a": "weight",
+      "why": "4-abzas: «did not gain more weight than the breakfast eaters»."
+     },
+     {
+      "t": "gap",
+      "q": "Summary (ONE WORD ONLY from the passage): Breakfast may be especially important for ___, because it can help them concentrate in morning lessons.",
+      "a": "children|pupils",
+      "why": "5-abzas: «the situation for children appears to be different… help pupils concentrate»."
+     },
+     {
+      "t": "gap",
+      "q": "Summary (ONE WORD ONLY from the passage): Sugary cereals give a quick burst of ___, followed by tiredness and hunger.",
+      "a": "energy",
+      "why": "6-abzas: «gives a quick burst of energy»."
+     },
+     {
+      "t": "gap",
+      "q": "Summary (ONE WORD ONLY from the passage): Foods containing protein and ___ keep people full for longer.",
+      "a": "fibre|fiber",
+      "why": "6-abzas: «foods that contain protein and fibre»."
+     },
+     {
+      "t": "mcq",
+      "q": "What is the writer's overall conclusion?",
+      "opts": [
+       "Everyone should eat breakfast every day.",
+       "Breakfast is unnecessary for adults and children.",
+       "Whether to eat breakfast depends on the person.",
+       "Skipping breakfast helps people lose weight."
+      ],
+      "a": "Whether to eat breakfast depends on the person.",
+      "why": "Oxirgi abzas: «it depends on the individual»; muallif ikki tomonni ham tan oladi."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Radio dasturi — uyqu haqida",
+    "min": 20,
+    "tip": "Radio intervyusida boshlovchi savol beradi, mehmon javob beradi. Savol — sizga keyingi javob nima haqida bo‘lishini aytuvchi «signal». Raqamlarga e’tibor bering: «between seven and nine» kabi oraliqlarda qaysi chegara so‘ralayotganini o‘qing. «Although / however / whereas» dan keyin ko‘pincha muhim ma’lumot keladi.",
+    "script": "A: Good evening and welcome to Health Matters. Tonight we're talking about sleep, and with me in the studio is sleep researcher Dr Martin Cole. Martin, how much sleep do we actually need?\nB: For most adults, between seven and nine hours a night. Teenagers need more, usually eight to ten, although many of them get far less because of homework and screens.\nA: Many of our listeners say they go to bed early but still can't fall asleep. Why is that?\nB: There are several reasons. One common problem is using phones in bed. Even though people feel they're relaxing, the bright light from the screen tells the brain that it's still daytime. So I'd recommend switching off all screens at least an hour before bed.\nA: What about coffee? I always have a cup after lunch.\nB: That's worth thinking about. Caffeine stays in the body for several hours, so an afternoon coffee can still affect you at bedtime. Personally, I don't drink any after two o'clock.\nA: And weekends? I love a long lie-in on Sunday.\nB: Most people do! However, sleeping three hours later at the weekend confuses your body clock, a bit like flying to another country. It's better to get up at roughly the same time every day, even on Sundays.\nA: Is napping a good idea, then?\nB: A short nap can be very helpful, especially if you slept badly. The key word is short: around twenty minutes. Whereas a short nap leaves you feeling fresh, a long one can make you feel worse and keep you awake at night.\nA: Finally, Martin, what's the one change you'd recommend?\nB: Make your bedroom cool, dark and quiet. Despite what many people think, a warm room actually makes it harder to sleep deeply.\nA: Dr Martin Cole, thank you. After the news, we'll be taking your calls.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "qs": [
+     {
+      "t": "short",
+      "q": "Most adults need between seven and ___ hours of sleep a night.",
+      "a": "9|nine",
+      "why": "«between seven and nine hours»."
+     },
+     {
+      "t": "short",
+      "q": "Teenagers usually need from ___ to ten hours.",
+      "a": "8|eight",
+      "why": "«usually eight to ten»."
+     },
+     {
+      "t": "mcq",
+      "q": "Why can using a phone in bed make it hard to fall asleep?",
+      "opts": [
+       "The light makes the brain think it is daytime.",
+       "People read stressful messages.",
+       "The sound keeps people awake.",
+       "People forget the time."
+      ],
+      "a": "The light makes the brain think it is daytime.",
+      "why": "«the bright light from the screen tells the brain that it's still daytime»."
+     },
+     {
+      "t": "short",
+      "q": "Switch off screens at least ___ before bed. (TWO WORDS)",
+      "a": "an hour|one hour|1 hour",
+      "why": "«at least an hour before bed»."
+     },
+     {
+      "t": "short",
+      "q": "Dr Cole doesn't drink coffee after ___ o'clock.",
+      "a": "2|two",
+      "why": "«I don't drink any after two o'clock»."
+     },
+     {
+      "t": "mcq",
+      "q": "What does Dr Cole advise about weekends?",
+      "opts": [
+       "Have a long lie-in to recover.",
+       "Get up at about the same time as on weekdays.",
+       "Go to bed earlier on Saturdays.",
+       "Take a long nap on Sunday afternoon."
+      ],
+      "a": "Get up at about the same time as on weekdays.",
+      "why": "«get up at roughly the same time every day, even on Sundays»."
+     },
+     {
+      "t": "short",
+      "q": "A helpful nap lasts around ___ minutes.",
+      "a": "20|twenty",
+      "why": "«around twenty minutes»."
+     },
+     {
+      "t": "mcq",
+      "q": "What kind of bedroom does Dr Cole recommend?",
+      "opts": [
+       "warm and dark",
+       "cool, dark and quiet",
+       "bright and quiet",
+       "warm and quiet"
+      ],
+      "a": "cool, dark and quiet",
+      "why": "«cool, dark and quiet»; issiq xona chuqur uxlashni qiyinlashtiradi."
+     },
+     {
+      "t": "mcq",
+      "q": "What will happen after the news?",
+      "opts": [
+       "Another expert will speak.",
+       "Listeners will phone in.",
+       "The weather forecast will be read.",
+       "The programme will end."
+      ],
+      "a": "Listeners will phone in.",
+      "why": "«we'll be taking your calls» — tinglovchilar qo‘ng‘iroq qiladi."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 2: Xulosa va bog‘lovchilar",
+    "min": 20,
+    "task": "Task 2 question:\n\nSome people think that fast food should be taxed more heavily. To what extent do you agree or disagree?\n\n1) Write a CONCLUSION (60–80 words) for your essay. Include one contrast expression (although / despite / even though) to recognise the opposite view.\n2) Then reread your full essay from Day 24 and add or improve at least THREE linking expressions.",
+    "task_uz": "Xulosa 2–3 gapdan iborat: 1) «In conclusion,» + fikringizni BOSHQA so‘zlar bilan takrorlang; 2) ikki asosiy sababni qisqa eslating; 3) ixtiyoriy — umumiy yakuniy fikr. Xulosada YANGI dalil yoki misol keltirmang! Qarama-qarshi fikrni although/despite bilan tan olsangiz, insho yetukroq ko‘rinadi. So‘ng 24-kundagi inshongizni qayta o‘qing va kamida 3 joyda bog‘lovchini yaxshilang (However, Moreover, As a result, Despite…).",
+    "words": 70,
+    "model": "In conclusion, although some people argue that a fast-food tax would unfairly punish those on low incomes, I firmly believe that its benefits outweigh this disadvantage. Higher prices would discourage unhealthy eating, while the extra revenue could pay for health education and cheaper fresh produce. Despite the fact that a tax alone cannot change people's habits overnight, it would be an important first step towards a healthier society.",
+    "check": [
+     "«In conclusion,» yoki «To sum up,» bilan boshlanganmi?",
+     "Fikringiz kirishdagi bilan bir xil, lekin boshqa so‘zlar bilan aytilganmi?",
+     "Xulosada yangi dalil yoki misol yo‘qmi?",
+     "Although/despite to‘g‘ri ishlatilganmi (although + gap, despite + ot/-ing)?",
+     "24-kungi inshoda kamida 3 ta bog‘lovchi yaxshilandimi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 3-qism: Ovqatlanish va turmush tarzi",
+    "min": 15,
+    "part": 3,
+    "qs": [
+     "Why do many people find it difficult to eat healthily?",
+     "Do you think traditional food in your country is healthy?",
+     "How has fast food changed the way families eat together?",
+     "Should food companies be responsible for making their products healthier?"
+    ],
+    "model": "I think the main problem is that unhealthy food is simply more convenient. Although most people know what a balanced diet looks like, they're often too busy or too tired to cook after work, whereas a burger or a pizza is ready in five minutes. Price is another factor. In some places, fresh fruit and vegetables are actually more expensive than processed snacks, especially in winter. And of course, junk food is designed to taste good, so it's hard to resist. However, I don't think it's impossible. If people plan their meals in advance or cook in larger amounts at the weekend, they can eat well even with a busy schedule.",
+    "phrases": [
+     "I think the main problem is that…",
+     "Although most people know…, they…",
+     "whereas…",
+     "Another factor is…",
+     "However, I don't think it's impossible.",
+     "On the other hand,…",
+     "It's a double-edged sword.",
+     "Despite this,…"
+    ],
+    "task_uz": "Har bir javobda kamida bitta qarama-qarshilik bog‘lovchisini ishlating (although, however, whereas, despite). Avval o‘z fikringizni ayting, so‘ng boshqa nuqtai nazarni tan oling. Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 27,
+  "title": "Qo‘shimcha va misol: moreover, for example — shahar fermerlari",
+  "focus": "Bugun fikr qo‘shish va misol keltirish bog‘lovchilarini, matching headings savollarini, Task 1 jadvalini tasvirlashni mashq qilamiz va Speaking 1–2-qismni birga bajaramiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Mahalliy oziq-ovqat va bozor",
+    "min": 15,
+    "words": [
+     {
+      "w": "locally grown",
+      "pos": "adj",
+      "uz": "mahalliy yetishtirilgan",
+      "ex": "This shop only sells locally grown vegetables."
+     },
+     {
+      "w": "seasonal",
+      "pos": "adj",
+      "uz": "mavsumiy",
+      "ex": "Seasonal fruit is usually cheaper and tastier."
+     },
+     {
+      "w": "organic",
+      "pos": "adj",
+      "uz": "organik (kimyoviy o‘g‘itsiz)",
+      "ex": "Organic tomatoes are grown without chemical pesticides."
+     },
+     {
+      "w": "fresh produce",
+      "pos": "n",
+      "uz": "yangi meva-sabzavot",
+      "ex": "The market is famous for its fresh produce.",
+      "pic": "🥕🍎🥬"
+     },
+     {
+      "w": "producer",
+      "pos": "n",
+      "uz": "ishlab chiqaruvchi",
+      "ex": "The cheese comes from a small producer in the mountains."
+     },
+     {
+      "w": "stall",
+      "pos": "n",
+      "uz": "rasta, peshtaxta",
+      "ex": "She runs a honey stall at the Saturday market."
+     },
+     {
+      "w": "food miles",
+      "pos": "n",
+      "uz": "oziq-ovqat bosib o‘tgan masofa",
+      "ex": "Buying local food reduces food miles."
+     },
+     {
+      "w": "pesticide",
+      "pos": "n",
+      "uz": "zararkunandalarga qarshi kimyoviy modda",
+      "ex": "Wash fruit carefully to remove pesticides."
+     },
+     {
+      "w": "packaging",
+      "pos": "n",
+      "uz": "qadoq, o‘ram",
+      "ex": "Supermarket vegetables often come in plastic packaging.",
+      "pic": "📦"
+     },
+     {
+      "w": "affordable",
+      "pos": "adj",
+      "uz": "hamyonbop, arzon",
+      "ex": "Healthy food should be affordable for everyone."
+     },
+     {
+      "w": "sustainable",
+      "pos": "adj",
+      "uz": "barqaror, tabiatga zarar yetkazmaydigan",
+      "ex": "Sustainable farming protects the soil for future generations."
+     },
+     {
+      "w": "supply chain",
+      "pos": "n",
+      "uz": "ta’minot zanjiri",
+      "ex": "A short supply chain means food reaches you faster."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Strawberries in December are not ___ in Uzbekistan.",
+      "opts": [
+       "seasonal",
+       "organic",
+       "affordable",
+       "sustainable"
+      ],
+      "a": "seasonal",
+      "why": "Seasonal — o‘z mavsumida yetishtirilgan."
+     },
+     {
+      "t": "gap",
+      "q": "The distance food travels from farm to plate is called food ___.",
+      "a": "miles",
+      "why": "Food miles — oziq-ovqat bosib o‘tgan masofa."
+     },
+     {
+      "t": "mcq",
+      "q": "A small table or shop at a market is a…",
+      "opts": [
+       "stall",
+       "producer",
+       "supply chain",
+       "packaging"
+      ],
+      "a": "stall",
+      "why": "Stall — bozordagi rasta."
+     },
+     {
+      "t": "gap",
+      "q": "Fruit and vegetables are often called fresh ___.",
+      "a": "produce",
+      "why": "Fresh produce — yangi meva-sabzavot (sanalmaydigan ot)."
+     },
+     {
+      "t": "mcq",
+      "q": "If something is 'affordable', it is…",
+      "opts": [
+       "very expensive",
+       "cheap enough for most people",
+       "grown nearby",
+       "free of chemicals"
+      ],
+      "a": "cheap enough for most people",
+      "why": "Affordable — ko‘pchilik sotib ola oladigan narxda."
+     },
+     {
+      "t": "gap",
+      "q": "Too much plastic ___ is bad for the environment.",
+      "a": "packaging",
+      "why": "Packaging — qadoq."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Qo‘shimcha va misol: moreover / in addition / furthermore / for example / such as",
+    "min": 15,
+    "explain": "**Fikr QO‘SHISH**\n• Moreover, / Furthermore, / In addition, — yangi gap boshida, keyin vergul (rasmiy, Writing uchun):\n  Local food is fresher. Moreover, it often has less packaging.\n• In addition to + OT / -ing: In addition to selling vegetables, the market offers cooking classes.\n• also — fe’ldan oldin: The market also sells bread.\n• as well as + OT: The stall sells honey as well as jam.\n• Besides, — og‘zaki nutqda ko‘proq.\n\n**MISOL keltirish**\n• For example, / For instance, — gap boshida, vergul bilan:\n  Many vegetables are seasonal. For example, tomatoes are cheapest in summer.\n• such as + OT — gap ichida, ro‘yxatdan oldin:\n  Foods such as beans and lentils are rich in protein.\n• like — og‘zaki: fruit like apples and pears\n• e.g. — faqat qisqa eslatmalarda, inshoda «for example» yozing.\n\n**Xatolar**\n✗ For example apples, pears. (to‘liq gap emas) → ✓ For example, apples and pears are grown locally.\n✗ such as for example → faqat bittasini ishlating.\n✗ Moreover bilan har gapni boshlamang — bog‘lovchilarni almashtiring.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "The market sells fresh fruit. ___, it has a stall with homemade bread.",
+      "opts": [
+       "Such as",
+       "In addition",
+       "For example",
+       "Whereas"
+      ],
+      "a": "In addition",
+      "why": "Yangi fikr qo‘shilmoqda — In addition,"
+     },
+     {
+      "t": "mcq",
+      "q": "Leafy vegetables ___ spinach and lettuce are rich in vitamins.",
+      "opts": [
+       "for example",
+       "such as",
+       "moreover",
+       "in addition"
+      ],
+      "a": "such as",
+      "why": "Gap ichida ro‘yxat oldidan — such as + ot."
+     },
+     {
+      "t": "gap",
+      "q": "In addition ___ growing vegetables, the farm keeps chickens.",
+      "a": "to",
+      "why": "In addition to + -ing / ot."
+     },
+     {
+      "t": "mcq",
+      "q": "Local food has a shorter supply chain. ___, it is often fresher when it reaches customers.",
+      "opts": [
+       "For instance",
+       "As a result",
+       "Such as",
+       "Like"
+      ],
+      "a": "As a result",
+      "why": "Bu yerda natija: qisqa zanjir → yangiroq. (Kechagi sabab-natija takrori.)"
+     },
+     {
+      "t": "gap",
+      "q": "Many fruits are cheaper in season. For ___, melons cost much less in August. (1 so‘z)",
+      "a": "example|instance",
+      "why": "For example / For instance + vergul + to‘liq gap."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "For example apples and pears.",
+       "Fruits such as apples and pears are grown here.",
+       "Fruits such as for example apples are grown here.",
+       "Fruits for example, apples are grown here."
+      ],
+      "a": "Fruits such as apples and pears are grown here.",
+      "why": "«such as» va «for example» birga ishlatilmaydi; 1-variant to‘liq gap emas."
+     },
+     {
+      "t": "gap",
+      "q": "The stall sells cheese as ___ as yoghurt. (1 so‘z)",
+      "a": "well",
+      "why": "as well as + ot — …dan tashqari."
+     },
+     {
+      "t": "mcq",
+      "q": "Buying local food supports farmers. ___, it reduces food miles.",
+      "opts": [
+       "Furthermore",
+       "For instance",
+       "Such as",
+       "Although"
+      ],
+      "a": "Furthermore",
+      "why": "Yana bir afzallik qo‘shilmoqda — Furthermore,"
+     },
+     {
+      "t": "gap",
+      "q": "The market ___ (ham) offers free cooking classes on Saturdays. (1 so‘z, fe’ldan oldin)",
+      "a": "also",
+      "why": "also — asosiy fe’ldan oldin keladi: also offers."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the best word: Some foods, ___ chocolate and coffee, travel thousands of kilometres.",
+      "opts": [
+       "like",
+       "moreover",
+       "in addition",
+       "furthermore"
+      ],
+      "a": "like",
+      "why": "Gap ichidagi misollar oldidan — like (yoki such as)."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Matching headings — Farming in the City",
+    "min": 30,
+    "tip": "Matching headings: har abzasga uning ASOSIY g‘oyasini bildiruvchi sarlavhani tanlaysiz. 1) Abzasning birinchi va oxirgi gapini diqqat bilan o‘qing — asosiy g‘oya ko‘pincha shu yerda. 2) Abzasdagi bitta so‘z sarlavhadagi so‘zga o‘xshasa, bu hali to‘g‘ri javob degani emas — butun abzas haqida o‘ylang. 3) Sarlavhalar abzaslardan ko‘p; ba’zilari ortiqcha (distraktor). 4) Ishonchli javoblardan boshlang.",
+    "text": "Farming in the City\n\nA  Growing food in cities is not a new idea. For centuries, town dwellers kept vegetable plots and chickens behind their houses, and during the Second World War, governments in several countries encouraged citizens to turn parks and gardens into vegetable beds to make up for food shortages. For much of the late twentieth century, however, urban growing was seen as an old-fashioned hobby. Today it has become fashionable again, attracting young professionals, architects and investors as well as traditional gardeners.\n\nB  Modern urban agriculture takes many shapes. The simplest examples are community gardens, where local residents share a piece of land and divide the work and the harvest. In some cities, the flat roofs of supermarkets, schools and office blocks have been turned into productive gardens. At the other end of the scale are high-technology 'vertical farms', which grow crops on shelves stacked one above the other inside large buildings. Even a single balcony with a few pots of herbs and tomatoes can be counted as part of the movement.\n\nC  Supporters point out a clear practical advantage: when food is grown close to the people who eat it, it does not need to travel long distances. Vegetables picked in the morning can be on a restaurant table the same evening, so they keep more of their flavour. In addition, a shorter supply chain usually means less fuel for transport and less plastic packaging, which is needed to protect products on long journeys.\n\nD  Vertical farms take this idea furthest. Instead of soil, plants are often grown with their roots in water containing carefully measured nutrients, and coloured lights replace the sun. Because the conditions are controlled by computers, crops can be harvested all year round, regardless of the weather outside. Furthermore, since the water is collected and reused, these farms use far less of it than traditional fields, and pests are rare, so few chemical sprays are needed.\n\nE  For many participants, however, the real rewards of urban farming have little to do with the vegetables themselves. Community gardens bring together neighbours of different ages and backgrounds who might otherwise never meet. Doctors in some areas recommend gardening to patients who suffer from stress or loneliness, and children who help to grow vegetables are often more willing to eat them. Green roofs and gardens can also make city streets slightly cooler in summer and provide homes for bees and birds.\n\nF  Despite this enthusiasm, urban agriculture faces real difficulties. Land in city centres is extremely expensive, and developers can usually earn far more by building flats or offices than by leasing the space to growers. In old industrial areas, the soil may contain harmful substances, so it must be tested and sometimes replaced before food can be grown safely. Vertical farms, for their part, need large amounts of electricity for lighting and heating, which makes their products costly and raises questions about their environmental benefits.\n\nG  So can cities feed themselves? Most researchers believe the answer is no. City farms are too small to replace the vast fields that produce staple crops such as wheat and rice. Nevertheless, they can make a useful contribution, particularly by supplying fresh herbs, salad leaves and other vegetables that spoil quickly. Perhaps more importantly, they reconnect city residents with the origins of their food, reminding them that a tomato is not simply something that appears on a supermarket shelf.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Choose the correct heading for Paragraph A.",
+      "opts": [
+       "i. A practical reason for growing food near consumers",
+       "ii. Benefits that go beyond food",
+       "iii. An old practice with a new image",
+       "iv. Technology moves farming indoors",
+       "v. Obstacles to further growth",
+       "vi. The cost of rooftop gardens for building owners",
+       "vii. How schools are using city farms",
+       "viii. A modest but valuable role",
+       "ix. Different forms of city farming"
+      ],
+      "a": "iii. An old practice with a new image",
+      "why": "Shaharda ekin yetishtirish eski odat (urush yillari), lekin «today it has become fashionable again»."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the correct heading for Paragraph B.",
+      "opts": [
+       "i. A practical reason for growing food near consumers",
+       "ii. Benefits that go beyond food",
+       "iii. An old practice with a new image",
+       "iv. Technology moves farming indoors",
+       "v. Obstacles to further growth",
+       "vi. The cost of rooftop gardens for building owners",
+       "vii. How schools are using city farms",
+       "viii. A modest but valuable role",
+       "ix. Different forms of city farming"
+      ],
+      "a": "ix. Different forms of city farming",
+      "why": "Abzas turlarni sanaydi: community gardens, roofs, vertical farms, balcony — «takes many shapes»."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the correct heading for Paragraph C.",
+      "opts": [
+       "i. A practical reason for growing food near consumers",
+       "ii. Benefits that go beyond food",
+       "iii. An old practice with a new image",
+       "iv. Technology moves farming indoors",
+       "v. Obstacles to further growth",
+       "vi. The cost of rooftop gardens for building owners",
+       "vii. How schools are using city farms",
+       "viii. A modest but valuable role",
+       "ix. Different forms of city farming"
+      ],
+      "a": "i. A practical reason for growing food near consumers",
+      "why": "«a clear practical advantage: … does not need to travel long distances»."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the correct heading for Paragraph D.",
+      "opts": [
+       "i. A practical reason for growing food near consumers",
+       "ii. Benefits that go beyond food",
+       "iii. An old practice with a new image",
+       "iv. Technology moves farming indoors",
+       "v. Obstacles to further growth",
+       "vi. The cost of rooftop gardens for building owners",
+       "vii. How schools are using city farms",
+       "viii. A modest but valuable role",
+       "ix. Different forms of city farming"
+      ],
+      "a": "iv. Technology moves farming indoors",
+      "why": "Vertikal fermalar: suv, sun’iy yorug‘lik, kompyuter boshqaruvi — bino ichida."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the correct heading for Paragraph E.",
+      "opts": [
+       "i. A practical reason for growing food near consumers",
+       "ii. Benefits that go beyond food",
+       "iii. An old practice with a new image",
+       "iv. Technology moves farming indoors",
+       "v. Obstacles to further growth",
+       "vi. The cost of rooftop gardens for building owners",
+       "vii. How schools are using city farms",
+       "viii. A modest but valuable role",
+       "ix. Different forms of city farming"
+      ],
+      "a": "ii. Benefits that go beyond food",
+      "why": "«the real rewards… have little to do with the vegetables themselves» — ijtimoiy va ruhiy foyda. vii (maktablar) — faqat bitta detal, asosiy g‘oya emas."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the correct heading for Paragraph F.",
+      "opts": [
+       "i. A practical reason for growing food near consumers",
+       "ii. Benefits that go beyond food",
+       "iii. An old practice with a new image",
+       "iv. Technology moves farming indoors",
+       "v. Obstacles to further growth",
+       "vi. The cost of rooftop gardens for building owners",
+       "vii. How schools are using city farms",
+       "viii. A modest but valuable role",
+       "ix. Different forms of city farming"
+      ],
+      "a": "v. Obstacles to further growth",
+      "why": "«urban agriculture faces real difficulties»: yer narxi, ifloslangan tuproq, elektr. vi — tom egalari xarajati haqida gap yo‘q."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the correct heading for Paragraph G.",
+      "opts": [
+       "i. A practical reason for growing food near consumers",
+       "ii. Benefits that go beyond food",
+       "iii. An old practice with a new image",
+       "iv. Technology moves farming indoors",
+       "v. Obstacles to further growth",
+       "vi. The cost of rooftop gardens for building owners",
+       "vii. How schools are using city farms",
+       "viii. A modest but valuable role",
+       "ix. Different forms of city farming"
+      ],
+      "a": "viii. A modest but valuable role",
+      "why": "Shaharni to‘liq boqa olmaydi, lekin «can make a useful contribution»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which pair of headings is NOT used for any paragraph?",
+      "opts": [
+       "vi and vii",
+       "ii and v",
+       "i and iv",
+       "iii and viii"
+      ],
+      "a": "vi and vii",
+      "why": "vi (tom bog‘lari narxi) va vii (maktablar) — hech bir abzasning asosiy g‘oyasi emas."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Fermerlar bozori haqida ma’lumot",
+    "min": 20,
+    "tip": "2-bo‘lim uslubi: bitta odam joy yoki tadbir haqida ma’lumot beradi. Kun, vaqt, joy, narx va qoidalarni yozib boring. Ehtiyot bo‘ling: so‘zlovchi ko‘pincha o‘zini tuzatadi («It used to be… but now…», «not the car park, but…») — oxirgi aytilgani to‘g‘ri javob.",
+    "script": "A: Hello, everyone, and thanks for tuning in to Community Hour. I'm Grace Miller, and I've been running the Westbridge Farmers' Market for the past six years. I'd like to tell you about some changes that are coming in the new year. First of all, our location. For a long time, the market was held in the car park behind the town hall. However, from January we're moving to the square in front of the library, which has much more space and better access for wheelchairs and pushchairs. We'll still be open every Saturday from eight in the morning until one o'clock. In addition, we're starting an evening market on the first Friday of every month, from five until eight, for people who work at weekends. At the moment we have about forty stalls, and that number should rise to fifty when we move. Our main rule hasn't changed: everything sold must be grown, raised or made within thirty miles of Westbridge. So you won't find bananas or pineapples, but you will find seasonal fruit and vegetables, meat, cheese, honey and bread from small local producers. There are some new features, too. Every Saturday at eleven, a local chef will give a free cookery demonstration using ingredients from the stalls. For families, there'll be a children's corner where kids can plant seeds and take them home. We're also trying to cut down on plastic, so if you bring your own bags, you'll get a stamp card, and after ten stamps you can collect a free bag of seasonal vegetables. Finally, a practical point: many stallholders now accept cards, but some still only take cash, so it's a good idea to bring both. We hope to see you there!",
+    "voices": {
+     "A": "female"
+    },
+    "qs": [
+     {
+      "t": "short",
+      "q": "Grace has been running the market for ___ years.",
+      "a": "6|six",
+      "why": "«for the past six years»."
+     },
+     {
+      "t": "mcq",
+      "q": "Where will the market be held from January?",
+      "opts": [
+       "in the car park behind the town hall",
+       "in the square in front of the library",
+       "inside the town hall",
+       "in the library car park"
+      ],
+      "a": "in the square in front of the library",
+      "why": "Avtoturargoh — eski joy (distraktor); yangi joy — kutubxona oldidagi maydon."
+     },
+     {
+      "t": "short",
+      "q": "Saturday market closes at ___ o'clock.",
+      "a": "1|one",
+      "why": "«from eight in the morning until one o'clock»."
+     },
+     {
+      "t": "short",
+      "q": "Evening market: the first ___ of every month. (ONE WORD)",
+      "a": "Friday",
+      "why": "«on the first Friday of every month»."
+     },
+     {
+      "t": "short",
+      "q": "Number of stalls after the move: about ___",
+      "a": "50|fifty",
+      "why": "Hozir 40, ko‘chgandan keyin 50."
+     },
+     {
+      "t": "short",
+      "q": "All products must come from within ___ miles of Westbridge.",
+      "a": "30|thirty",
+      "why": "«within thirty miles of Westbridge»."
+     },
+     {
+      "t": "short",
+      "q": "Free cookery demonstration every Saturday at ___ o'clock.",
+      "a": "11|eleven",
+      "why": "«Every Saturday at eleven»."
+     },
+     {
+      "t": "mcq",
+      "q": "What can children do at the market?",
+      "opts": [
+       "cook simple dishes",
+       "plant seeds to take home",
+       "feed animals",
+       "paint pictures"
+      ],
+      "a": "plant seeds to take home",
+      "why": "«kids can plant seeds and take them home»."
+     },
+     {
+      "t": "mcq",
+      "q": "What does Grace advise visitors to do?",
+      "opts": [
+       "bring both cash and a card",
+       "arrive before eight",
+       "park at the library",
+       "book stalls online"
+      ],
+      "a": "bring both cash and a card",
+      "why": "Ba’zi sotuvchilar faqat naqd pul oladi — «bring both»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1: Jadval — oziq-ovqat iste’moli",
+    "min": 25,
+    "task": "The table below shows the average weekly consumption of five types of food per person in one country in 2000, 2010 and 2020.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.\n\nWrite at least 150 words.",
+    "data": {
+     "title": "Average weekly consumption per person (grams)",
+     "cols": [
+      "Food",
+      "2000",
+      "2010",
+      "2020"
+     ],
+     "rows": [
+      [
+       "Bread",
+       1300,
+       1100,
+       950
+      ],
+      [
+       "Vegetables",
+       1100,
+       1150,
+       1250
+      ],
+      [
+       "Fruit",
+       900,
+       1050,
+       1200
+      ],
+      [
+       "Red meat",
+       700,
+       650,
+       520
+      ],
+      [
+       "Sugar and sweets",
+       450,
+       520,
+       480
+      ]
+     ]
+    },
+    "task_uz": "Task 1 (20 daqiqa, 150+ so‘z). Tuzilish: 1) Kirish — jadval nimani ko‘rsatishini boshqa so‘zlar bilan yozing. 2) Overview — eng muhim 2 ta umumiy tendensiya (raqamsiz!). 3) 1-tana: ko‘paygan mahsulotlar. 4) 2-tana: kamaygan/o‘zgaruvchan mahsulotlar. Raqamlarni keltiring va taqqoslang. Bugungi bog‘lovchilarni ishlating: In addition, Furthermore, Similarly, In contrast, whereas. Fikr bildirmang — faqat ma’lumotni tasvirlang. (Ma’lumotlar mashq uchun o‘ylab topilgan.)",
+    "words": 150,
+    "model": "The table illustrates how much of five different types of food the average person in one country ate each week in 2000, 2010 and 2020.\n\nOverall, people ate more fruit and vegetables over the period, whereas their consumption of bread and red meat fell considerably. Sugar and sweets were the only category to rise and then fall.\n\nIn 2000, bread was the most widely eaten food, at 1,300 grams per person per week. However, this figure dropped steadily to 1,100 grams in 2010 and to just 950 grams in 2020. Similarly, red meat consumption declined from 700 grams to 520 grams. In contrast, fruit intake increased by one third, from 900 to 1,200 grams. Vegetable consumption also grew, from 1,100 to 1,250 grams, making vegetables the most popular food by 2020.\n\nSugar and sweets followed a different pattern. Consumption grew from 450 grams in 2000 to a peak of 520 grams in 2010, before falling slightly to 480 grams in 2020. Furthermore, this category remained the least consumed throughout the period.",
+    "check": [
+     "Kirishda jadval mavzusi o‘z so‘zlaringiz bilan yozilganmi (The table illustrates / compares…)?",
+     "Overview bormi va unda raqamsiz 2 ta asosiy tendensiya aytilganmi?",
+     "Raqamlar to‘g‘ri va birligi bilan (grams) keltirilganmi?",
+     "Taqqoslash so‘zlari: whereas, in contrast, similarly, the most / the least ishlatilganmi?",
+     "Shaxsiy fikr yoki sabab (masalan, «because people became healthier») yozilmaganmi?"
+    ]
+   },
+   {
+    "id": "speaking1",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Oziq-ovqat xarid qilish",
+    "min": 7,
+    "part": 1,
+    "qs": [
+     "Do you prefer shopping at markets or supermarkets?",
+     "Do you usually know where your food comes from?",
+     "Do you try to buy fruit and vegetables that are in season?",
+     "Is there a market near your home?"
+    ],
+    "model": "Personally, I prefer markets, especially for fruit and vegetables. For example, at our local bazaar the tomatoes and melons are much fresher, and you can try them before you buy. In addition, you can bargain a little, which is quite fun. Having said that, I still go to the supermarket for things like pasta, rice and cleaning products, because it's quicker.",
+    "phrases": [
+     "Personally, I prefer…",
+     "For example,…",
+     "In addition,…",
+     "things like…",
+     "Having said that,…",
+     "such as…",
+     "On top of that,…"
+    ],
+    "task_uz": "Har savolga 2–3 gap bilan javob bering va kamida ikki javobda «for example / such as / in addition» ishlating. Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   },
+   {
+    "id": "speaking2",
+    "kind": "speaking",
+    "title": "Speaking 2-qism: Oziq-ovqat sotib oladigan joy",
+    "min": 8,
+    "part": 2,
+    "qs": [
+     "Describe a place where you like to buy food.\nYou should say:\nwhere it is\nwhat you usually buy there\nhow often you go there\nand explain why you like this place."
+    ],
+    "model": "The place I'd like to talk about is the bazaar in my neighbourhood, which is about ten minutes' walk from my house. It's not one of the huge famous markets, but it's big enough to have everything a family needs. I usually buy fresh produce there, such as tomatoes, cucumbers, herbs and seasonal fruit. In autumn, for example, I always buy grapes and pomegranates, and in summer the melons are amazing. I also get bread from a small tandir bakery at the entrance, which is still warm when you buy it. I go there about twice a week, usually on Saturday mornings and once in the middle of the week after work. There are several reasons why I like it. Firstly, the food is fresher and often cheaper than in supermarkets. Moreover, I've been buying from the same sellers for years, so they know me, they give me good advice and sometimes add an extra apple for free. Most of all, I enjoy the atmosphere: the noise, the colours and the smell of spices make shopping feel like an experience rather than a job.",
+    "phrases": [
+     "The place I'd like to talk about is…",
+     "It's about … minutes' walk from…",
+     "such as…",
+     "In autumn, for example,…",
+     "I've been buying from … for years.",
+     "There are several reasons why…",
+     "Moreover,…",
+     "Most of all,…"
+    ],
+    "task_uz": "1 daqiqa tayyorlaning va 2 daqiqa gapiring. Present Perfect Continuous (I've been going there for…) va bugungi bog‘lovchilarni (such as, moreover, for example) ishlating. Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 28,
+  "title": "Haftalik test: 1-oy yakuni — mini mock",
+  "focus": "Bugun birinchi oyni yakunlaymiz: haftaning so‘zlari va grammatikasini takrorlaymiz, kattaroq mini mock topshiramiz va natijani 1-kundagi diagnostika bilan solishtiramiz.",
+  "blocks": [
+   {
+    "id": "review",
+    "kind": "review",
+    "title": "Haftalik test: Takrorlash va 1-oy yakuni",
+    "min": 20,
+    "task_uz": "Bugun — 1-oyning oxirgi kuni. 1) 15 ta so‘zni takrorlang: har biriga o‘zingiz haqida bitta gap tuzing. 2) 8 ta aralash savolni yeching; xato qilganlaringizni shu haftaning grammatika blokidan qayta o‘qing. 3) So‘ng mini mockni topshiring: Reading 25, Listening 20, Writing 40, Speaking 15 daqiqa — taymer qo‘ying, lug‘at va tarjimondan foydalanmang, to‘xtamang. 4) Mock tugagach, natijalaringizni 1-kundagi diagnostika natijalari bilan SOLISHTIRING: Reading va Listening’da to‘g‘ri javoblar foizi (masalan, 6/10 → 60%), Writing va Speaking’da SI bergan ball. Daftaringizga jadval qiling: «1-kun | 28-kun | farq». Qaysi bo‘lim eng ko‘p o‘sdi, qaysi biri zaif qoldi — yozing. 5) Oy davomida eng ko‘p takrorlangan 5 ta xatoingizni ro‘yxat qiling (masalan, artikllar, zamonlar, «due to + gap»). 2-oyda shu ro‘yxat ustida ishlaymiz.",
+    "words": [
+     {
+      "w": "nutrient",
+      "pos": "n",
+      "uz": "ozuqa moddasi",
+      "ex": "Spinach is full of important nutrients."
+     },
+     {
+      "w": "balanced diet",
+      "pos": "n",
+      "uz": "muvozanatli ovqatlanish",
+      "ex": "A balanced diet gives you more energy."
+     },
+     {
+      "w": "processed food",
+      "pos": "n",
+      "uz": "qayta ishlangan oziq-ovqat",
+      "ex": "Processed food is often high in salt."
+     },
+     {
+      "w": "cut down on",
+      "pos": "phr v",
+      "uz": "kamaytirmoq",
+      "ex": "I've cut down on sugar this month."
+     },
+     {
+      "w": "staple",
+      "pos": "n",
+      "uz": "asosiy oziq-ovqat",
+      "ex": "Bread is a staple in Uzbek homes."
+     },
+     {
+      "w": "famine",
+      "pos": "n",
+      "uz": "ocharchilik",
+      "ex": "The famine forced many families to leave."
+     },
+     {
+      "w": "symptom",
+      "pos": "n",
+      "uz": "kasallik belgisi",
+      "ex": "A cough is a common symptom of a cold."
+     },
+     {
+      "w": "get over",
+      "pos": "phr v",
+      "uz": "tuzalmoq",
+      "ex": "She got over her cold in three days."
+     },
+     {
+      "w": "sedentary",
+      "pos": "adj",
+      "uz": "kamharakat",
+      "ex": "Students often lead sedentary lives."
+     },
+     {
+      "w": "lead to",
+      "pos": "phr v",
+      "uz": "olib kelmoq",
+      "ex": "Stress can lead to poor sleep."
+     },
+     {
+      "w": "risk factor",
+      "pos": "n",
+      "uz": "xavf omili",
+      "ex": "Lack of exercise is a risk factor for heart disease."
+     },
+     {
+      "w": "insomnia",
+      "pos": "n",
+      "uz": "uyqusizlik",
+      "ex": "Too much coffee gave me insomnia."
+     },
+     {
+      "w": "in moderation",
+      "pos": "phr",
+      "uz": "me’yorida",
+      "ex": "Sweets are fine in moderation."
+     },
+     {
+      "w": "locally grown",
+      "pos": "adj",
+      "uz": "mahalliy yetishtirilgan",
+      "ex": "Locally grown fruit is fresher."
+     },
+     {
+      "w": "affordable",
+      "pos": "adj",
+      "uz": "hamyonbop",
+      "ex": "Fresh vegetables should be affordable for all families."
+     }
+    ],
+    "qs": [
+     {
+      "t": "gap",
+      "q": "I ___ (study) English every day for four weeks, and I can already see progress.",
+      "a": "have been studying|'ve been studying|have studied|'ve studied",
+      "why": "Hozirgacha davom etayotgan harakat + for — Present Perfect Continuous."
+     },
+     {
+      "t": "mcq",
+      "q": "By the time I got to the pharmacy, it ___.",
+      "opts": [
+       "closed",
+       "had closed",
+       "has closed",
+       "closes"
+      ],
+      "a": "had closed",
+      "why": "Men yetib borishimdan OLDIN yopilgan — Past Perfect."
+     },
+     {
+      "t": "gap",
+      "q": "She missed the exam ___ ___ illness. (2 so‘z)",
+      "a": "because of|due to|owing to",
+      "why": "«illness» — ot; because of / due to + ot."
+     },
+     {
+      "t": "mcq",
+      "q": "___ fast food is unhealthy, it is very popular.",
+      "opts": [
+       "Although",
+       "Despite",
+       "However",
+       "Because of"
+      ],
+      "a": "Although",
+      "why": "Keyin to‘liq gap keladi — Although."
+     },
+     {
+      "t": "gap",
+      "q": "Sitting at a desk all day is a very ___ lifestyle.",
+      "a": "sedentary",
+      "why": "Sedentary — kamharakat."
+     },
+     {
+      "t": "mcq",
+      "q": "It took me two weeks to ___ the flu.",
+      "opts": [
+       "get over",
+       "cut down on",
+       "lead to",
+       "work out"
+      ],
+      "a": "get over",
+      "why": "get over — kasallikdan tuzalmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Foods ___ ___ beans and lentils are cheap and nutritious. (2 so‘z)",
+      "a": "such as",
+      "why": "Gap ichida misollar oldidan — such as."
+     },
+     {
+      "t": "mcq",
+      "q": "Fast food is cheap and convenient. ___, it is often high in salt and fat.",
+      "opts": [
+       "However",
+       "Such as",
+       "Because",
+       "Therefore"
+      ],
+      "a": "However",
+      "why": "Ijobiy fikrdan keyin salbiy fikr — qarama-qarshilik: However,"
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Haftalik test: Reading (25 daqiqa) — Sweet Temptation",
+    "min": 25,
+    "tip": "Vaqt: 25 daqiqa, 10 savol, aralash turlar. Avval 2–3 daqiqada matnni skimming qiling (har abzasning birinchi gapi), so‘ng savollarni tartib bilan yeching. Bitta savolga 2 daqiqadan ko‘p vaqt sarflamang — o‘tkazib yuboring va oxirida qayting. 1–4: TRUE/FALSE/NOT GIVEN. 5–7: to‘g‘ri variantni tanlang. 8–10: NO MORE THAN TWO WORDS AND/OR A NUMBER.",
+    "text": "Sweet Temptation\n\nFew tastes give human beings as much pleasure as sweetness. Babies only a few hours old will relax and smile when a drop of sugar water is placed on their tongue, and in almost every culture sweet foods are linked with celebration, from wedding cakes to the sugared almonds handed out at festivals. Yet the same taste that delights us is now regarded by many health experts as one of the main threats to public health. To understand how this happened, we need to look both at our evolutionary past and at the history of sugar itself.\n\nFor our early ancestors, sweetness was a valuable signal. In nature, a sweet taste usually meant ripe fruit, which was safe to eat and full of energy. Bitter tastes, by contrast, often warned of poisonous plants. People who enjoyed sweet foods and searched for them were therefore more likely to survive periods when food was scarce. However, sweet foods were rare in the wild. Apart from fruit, which was only available in certain seasons, the main source was honey, which could only be collected with considerable effort and risk.\n\nSugar as we know it today comes mainly from sugar cane and, since the nineteenth century, from sugar beet. Sugar cane was first cultivated in the tropical regions of Asia thousands of years ago, and people in India were producing crystals of sugar long before Europeans knew of them. When sugar finally reached Europe in the Middle Ages, it was so expensive that it was treated almost like a medicine or a spice, and only the very rich could afford it. Over the following centuries, sugar plantations expanded enormously, often relying on the forced labour of enslaved people, and prices gradually fell. By the twentieth century, improved processing methods had made sugar one of the cheapest sources of calories available.\n\nThis change has created a mismatch. Our brains are still designed for a world in which sweet food was rare, but we now live surrounded by it. Much of the sugar we eat is not even visible. Manufacturers add it not only to sweets and soft drinks but also to products that do not taste particularly sweet, such as bread, pasta sauces, salad dressings and flavoured yoghurts. As a result, many people consume far more sugar than they realise. The World Health Organization advises that 'free sugars' (those added to food, plus the sugars naturally present in honey, syrups and fruit juice) should make up less than ten per cent of a person's daily energy intake, but in many countries average consumption is well above this level.\n\nThe health consequences are well documented. A diet high in added sugar is linked to tooth decay, weight gain and type 2 diabetes. Sugary drinks are a particular concern, because liquid calories do not make people feel full in the same way as solid food. Consequently, they tend to be added on top of everything else a person eats during the day, rather than replacing it.\n\nThere is, however, some encouraging news. Although our liking for sweetness is natural, the amount of sweetness we prefer seems to be partly learned. Many people who gradually reduce the sugar in their tea or coffee report that, after a few weeks, their old drinks taste unpleasantly sweet. Some food companies have used a similar strategy, lowering the sugar content of their products in small steps so that customers do not notice the difference.\n\nFew experts suggest that sugar should be removed from our lives altogether. A slice of birthday cake or a spoonful of honey is part of the pleasure of eating, and it does little harm when enjoyed in moderation. The real challenge is to return sugar to its traditional place: an occasional treat rather than an everyday ingredient hidden in almost everything we buy.",
+    "qs": [
+     {
+      "t": "tfng",
+      "q": "Newborn babies react positively to a sweet taste.",
+      "a": "TRUE",
+      "why": "1-abzas: bir necha soatlik chaqaloqlar shakarli suvdan «relax and smile»."
+     },
+     {
+      "t": "tfng",
+      "q": "Honey was easy for early humans to collect.",
+      "a": "FALSE",
+      "why": "2-abzas: «could only be collected with considerable effort and risk» — oson emas."
+     },
+     {
+      "t": "tfng",
+      "q": "Sugar cane was first grown in South America.",
+      "a": "FALSE",
+      "why": "3-abzas: «first cultivated in the tropical regions of Asia»."
+     },
+     {
+      "t": "tfng",
+      "q": "Sugar from sugar beet tastes sweeter than sugar from sugar cane.",
+      "a": "NOT GIVEN",
+      "why": "Matnda lavlagi XIX asrdan beri manba ekani aytiladi, lekin ta’mi solishtirilmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "Why did early humans benefit from liking sweet foods?",
+      "opts": [
+       "Sweet foods were easy to find all year.",
+       "Sweet foods were usually safe and full of energy.",
+       "Sweet foods protected them from illness.",
+       "Sweet foods could be stored for a long time."
+      ],
+      "a": "Sweet foods were usually safe and full of energy.",
+      "why": "2-abzas: «ripe fruit, which was safe to eat and full of energy». 1-variant xato — «only available in certain seasons»."
+     },
+     {
+      "t": "mcq",
+      "q": "When sugar first reached Europe in the Middle Ages, it was…",
+      "opts": [
+       "used mainly by doctors to treat disease.",
+       "a luxury that only wealthy people could buy.",
+       "produced on European plantations.",
+       "cheaper than honey."
+      ],
+      "a": "a luxury that only wealthy people could buy.",
+      "why": "3-abzas: «so expensive… only the very rich could afford it». «almost like a medicine» — o‘xshatish, asosiy foydalanish emas."
+     },
+     {
+      "t": "mcq",
+      "q": "According to the writer, sugary drinks are a particular problem because…",
+      "opts": [
+       "they contain more sugar than sweets.",
+       "they damage teeth more than food does.",
+       "they do not make people feel full.",
+       "they are cheaper than water."
+      ],
+      "a": "they do not make people feel full.",
+      "why": "5-abzas: «liquid calories do not make people feel full in the same way as solid food»."
+     },
+     {
+      "t": "short",
+      "q": "Sugar is added to bread, pasta sauces, salad dressings and flavoured ___.",
+      "a": "yoghurts|yogurts|yoghurt|yogurt",
+      "why": "4-abzas: «salad dressings and flavoured yoghurts»."
+     },
+     {
+      "t": "short",
+      "q": "The WHO advises that free sugars should provide less than ___ of daily energy.",
+      "a": "ten per cent|10 per cent|10%|ten percent|10 percent",
+      "why": "4-abzas: «less than ten per cent of a person's daily energy intake»."
+     },
+     {
+      "t": "short",
+      "q": "Some food companies reduce sugar in small ___ so that customers do not notice.",
+      "a": "steps",
+      "why": "6-abzas: «lowering the sugar content… in small steps»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Haftalik test: Listening (20 daqiqa) — Pishirish kursiga yozilish",
+    "min": 20,
+    "tip": "Audio faqat BIR marta eshitiladi (imtihondagidek). Boshlashdan oldin 1 daqiqada barcha 10 savolni o‘qing va har bo‘shliqqa qanday ma’lumot kerakligini belgilang (kun, sana, narx, ism, raqam). Distraktorlarga e’tibor bering: birinchi tanlangan kurs to‘lgan, to‘liq narx va chegirmali narx farq qiladi.",
+    "script": "A: Good afternoon, Greenfield Adult College. How can I help you?\nB: Hi. I'm calling about the healthy cooking courses I saw advertised. Are there still places available?\nA: Yes, we have two courses starting next month. There's Cooking on a Budget, which runs on Tuesday evenings, and Quick Family Meals, which is on Thursday evenings.\nB: I think Quick Family Meals sounds better. I've got two young children.\nA: I'm sorry, that one became full this morning. I can put you on the waiting list, though.\nB: Oh, that's a shame. In that case, I'll take the Tuesday course.\nA: Great. It starts on the ninth of February and runs for six weeks. Each session lasts two hours, from seven until nine.\nB: And how much does it cost?\nA: The full price is eighty-five pounds, and that includes all the ingredients. But if you live in the town, you get ten pounds off.\nB: I do live in town, yes.\nA: Then it's seventy-five pounds. Can I take your name?\nB: Sure. It's Sam Okafor. That's O-K-A-F-O-R.\nA: Thank you. And a phone number?\nB: It's 07723 410 685.\nA: Lovely. Do you have any food allergies or special diets?\nB: No allergies, but I'm vegetarian. I don't eat any meat or fish.\nA: No problem. I'll let the tutor know, and she'll prepare alternatives for you.\nB: Do I need to bring anything?\nA: Just an apron and some plastic containers, so you can take your food home. Knives and all the other equipment are provided.\nB: And where exactly is the class?\nA: In the Hilltop Building, room fourteen, on the first floor. The main entrance is on Station Road.\nB: Is there anywhere to park?\nA: Yes, the college car park is free after six o'clock, so you won't have to pay.\nB: Perfect. Thanks very much.\nA: You're welcome. See you on the ninth.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Why doesn't Sam join the Quick Family Meals course?",
+      "opts": [
+       "It is too expensive.",
+       "It is already full.",
+       "It is on the wrong day.",
+       "It is only for parents."
+      ],
+      "a": "It is already full.",
+      "why": "«that one became full this morning»."
+     },
+     {
+      "t": "short",
+      "q": "Course chosen: Cooking on a Budget — every ___ evening.",
+      "a": "Tuesday",
+      "why": "«Cooking on a Budget, which runs on Tuesday evenings»."
+     },
+     {
+      "t": "short",
+      "q": "Start date: ___ February",
+      "a": "9|9th|ninth",
+      "why": "«starts on the ninth of February»."
+     },
+     {
+      "t": "short",
+      "q": "Length of course: ___ weeks",
+      "a": "6|six",
+      "why": "«runs for six weeks»."
+     },
+     {
+      "t": "short",
+      "q": "Price Sam will pay: £___",
+      "a": "75|seventy-five|seventy five",
+      "why": "To‘liq narx 85 (distraktor), shaharda yashagani uchun 10 funt chegirma — 75."
+     },
+     {
+      "t": "short",
+      "q": "Surname: ___",
+      "a": "Okafor",
+      "why": "Harflab aytildi: O-K-A-F-O-R."
+     },
+     {
+      "t": "short",
+      "q": "Special diet: ___ (ONE WORD)",
+      "a": "vegetarian",
+      "why": "«I'm vegetarian»."
+     },
+     {
+      "t": "short",
+      "q": "Bring: an apron and some plastic ___",
+      "a": "containers",
+      "why": "«an apron and some plastic containers»."
+     },
+     {
+      "t": "short",
+      "q": "Room number: ___",
+      "a": "14|fourteen",
+      "why": "«room fourteen, on the first floor»."
+     },
+     {
+      "t": "short",
+      "q": "Parking is free after ___ o'clock.",
+      "a": "6|six",
+      "why": "«free after six o'clock»."
+     }
+    ],
+    "extra": {
+     "title": "Qo‘shimcha: British Council bepul Listening testlari",
+     "url": "https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-listening-practice-tests",
+     "task": "Ixtiyoriy: shu sahifadagi bitta Listening mashqini bajaring va natijani bugungi mini mock natijasi bilan solishtiring."
+    }
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Haftalik test: Writing Task 2 (40 daqiqa)",
+    "min": 40,
+    "task": "You should spend about 40 minutes on this task.\n\nSome people believe that schools should ban unhealthy snacks and sugary drinks completely. To what extent do you agree or disagree?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience.\n\nWrite at least 250 words.",
+    "task_uz": "Imtihon rejimi: 40 daqiqa, kamida 250 so‘z, lug‘atsiz. Reja: 5 daqiqa — pozitsiya va 2 sabab; 30 daqiqa — 4 abzas (kirish, 2 tana abzasi PEE bilan, xulosa); 5 daqiqa — tekshirish. Shu haftada o‘rgangan bog‘lovchilarni ishlating: sabab-natija (because, as a result), qarama-qarshilik (although, however), qo‘shimcha va misol (moreover, for example). Natijani 24-kungi inshongiz bilan solishtiring.",
+    "words": 250,
+    "model": "Childhood obesity has become a growing concern in many countries, and schools are often seen as part of the solution. Some people therefore argue that unhealthy snacks and sugary drinks should be completely banned in schools. I strongly agree with this idea, because schools have a duty to protect children's health and a ban would help young people develop better eating habits.\n\nFirstly, schools are responsible for the well-being of their students, not only for their academic progress. Children spend six or seven hours a day at school, so the food they eat there makes up a large part of their diet. If vending machines and canteens offer crisps, chocolate and fizzy drinks, many pupils will choose them simply because they are cheap and tasty. As a result, removing these products would mean that children eat more nutritious food, such as fruit, sandwiches and water, for a significant part of the week.\n\nSecondly, a ban would teach habits that could last a lifetime. Eating patterns formed in childhood are often difficult to change later. When schools offer only healthy options, children gradually get used to them and may even start to prefer them. Moreover, a ban sends a clear message that matches what students learn in biology lessons; it would be confusing to teach children about nutrition and then sell them sweets during the break.\n\nAdmittedly, critics say that a ban limits personal freedom and that children will simply buy junk food outside school. Although this may be true in some cases, it does not mean that schools should make unhealthy choices easier.\n\nIn conclusion, I firmly believe that banning unhealthy snacks and sugary drinks in schools is a sensible policy, since it would improve children's daily diets and help them form healthy habits for the future.",
+    "check": [
+     "Kamida 250 so‘z va 4–5 ta aniq abzas bormi?",
+     "Pozitsiya kirishda aniq va xulosada o‘zgarmasdan takrorlanganmi?",
+     "Har tana abzasi PEE: asosiy fikr → tushuntirish → misol?",
+     "Bu haftaning bog‘lovchilari: sabab-natija, qarama-qarshilik, qo‘shimcha/misol — har guruhdan kamida bittadan bormi?",
+     "Qarshi fikr tan olinib, rad etilganmi (Admittedly… Although…)?",
+     "24-kungi insho bilan solishtiring: qaysi xatolar takrorlanmadi, qaysilari qoldi?"
+    ]
+   },
+   {
+    "id": "speaking1",
+    "kind": "speaking",
+    "title": "Haftalik test: Speaking 1-qism",
+    "min": 4,
+    "part": 1,
+    "qs": [
+     "Do you enjoy cooking?",
+     "What did you usually eat for breakfast when you were a child?",
+     "Do you prefer eating at home or in restaurants?",
+     "How often do you eat fruit?"
+    ],
+    "model": "Yes, I do, although I'm not a great cook yet. I've been learning to make a few simple dishes over the last year, like lentil soup and fried eggs with tomatoes, and I find it quite relaxing after a long day. Moreover, it's much cheaper than eating out.",
+    "phrases": [
+     "Yes, I do, although…",
+     "I've been learning to… over the last year",
+     "When I was a child, I used to…",
+     "It depends on…",
+     "Moreover,…",
+     "To be honest,…"
+    ],
+    "task_uz": "Imtihondagidek: savolni o‘qing va darhol javob bering, har javob 2–3 gap. Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   },
+   {
+    "id": "speaking2",
+    "kind": "speaking",
+    "title": "Haftalik test: Speaking 2-qism",
+    "min": 6,
+    "part": 2,
+    "qs": [
+     "Describe a person you know who has a healthy lifestyle.\nYou should say:\nwho this person is\nwhat they do to stay healthy\nhow long they have lived like this\nand explain whether you would like to live the same way."
+    ],
+    "model": "I'd like to talk about my aunt, my mother's younger sister, who is probably the healthiest person I know. She's in her fifties now, but she has more energy than most people half her age. Every morning she gets up at six and walks for about forty minutes in the park near her flat, whatever the weather. She also eats very simply: lots of vegetables, beans and fruit, and she hardly ever eats sweets or drinks fizzy drinks. She has been living like this for about ten years. Before that, she had worked in an office for a long time and had put on quite a lot of weight, and one day her doctor told her that her blood pressure was too high. That was a turning point for her. Since then, she has completely changed her routine, and she's even started teaching a free exercise class for women in her neighbourhood. Would I like to live the same way? Partly, yes. I really admire her discipline, and I've already started walking more because of her. However, I'm not sure I could give up chocolate completely, so I think I'd follow her example, but in moderation.",
+    "phrases": [
+     "I'd like to talk about…",
+     "who is probably the … person I know",
+     "She has been … for about ten years.",
+     "Before that, she had…",
+     "That was a turning point for her.",
+     "I really admire…",
+     "However, I'm not sure I could…",
+     "in moderation"
+    ],
+    "task_uz": "1 daqiqa tayyorlaning, 2 daqiqa to‘xtamay gapiring. Shu oyda o‘rgangan zamonlarni (present perfect continuous, past perfect) va bog‘lovchilarni ishlating. Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   },
+   {
+    "id": "speaking3",
+    "kind": "speaking",
+    "title": "Haftalik test: Speaking 3-qism",
+    "min": 5,
+    "part": 3,
+    "qs": [
+     "Why do some people continue unhealthy habits even when they know the risks?",
+     "Do you think people will be healthier in the future than they are today?"
+    ],
+    "model": "I think it's mainly because the benefits of unhealthy habits are immediate, whereas the risks are far away in the future. For example, a cigarette or a piece of cake gives you pleasure right now, but heart disease might only appear twenty years later, so it doesn't feel real. Another reason is habit itself. If someone has been doing something every day for years, it becomes automatic, and changing it requires a lot of effort. Stress also plays a role, because many people use food or cigarettes to cope with pressure at work. As a result, simply giving people information isn't enough; they also need support and practical alternatives.",
+    "phrases": [
+     "I think it's mainly because…",
+     "whereas…",
+     "For example,…",
+     "Another reason is…",
+     "plays a role",
+     "As a result,…",
+     "It's hard to say, but…",
+     "On the one hand… on the other hand…"
+    ],
+    "task_uz": "Har javob 4–6 gap: fikr → sabab → misol → natija. 1-oyda o‘rgangan barcha bog‘lovchi turlarini ishlatishga harakat qiling. Speaking natijangizni 1-kundagi yozuvingiz bilan solishtiring: ravonlik va lug‘at o‘zgardimi? Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ }
+]

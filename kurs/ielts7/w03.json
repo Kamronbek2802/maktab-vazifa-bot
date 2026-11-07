@@ -1,0 +1,3362 @@
+[
+ {
+  "day": 15,
+  "title": "Bo‘sh vaqt: qiyosiy daraja (comparatives)",
+  "focus": "Bugun narsalarni taqqoslashni (-er, more, less, much/far) o‘rganamiz va ustunli diagrammadagi raqamlarni solishtiruvchi gaplar yozamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Bo‘sh vaqt va hobbi",
+    "min": 15,
+    "words": [
+     {
+      "w": "leisure",
+      "pos": "n",
+      "uz": "bo‘sh vaqt, dam olish",
+      "ex": "Most people have less leisure time during the week."
+     },
+     {
+      "w": "pastime",
+      "pos": "n",
+      "uz": "ermak, vaqtni o‘tkazish usuli",
+      "ex": "Reading is my favourite pastime."
+     },
+     {
+      "w": "hobby",
+      "pos": "n",
+      "uz": "hobbi, sevimli mashg‘ulot",
+      "ex": "Her hobby is taking photos of old buildings."
+     },
+     {
+      "w": "take up",
+      "pos": "phr v",
+      "uz": "(yangi mashg‘ulotni) boshlamoq",
+      "ex": "I took up chess when I was ten."
+     },
+     {
+      "w": "work out",
+      "pos": "phr v",
+      "uz": "sport zalida mashq qilmoq",
+      "ex": "He works out three times a week.",
+      "pic": "🏋️"
+     },
+     {
+      "w": "membership",
+      "pos": "n",
+      "uz": "a’zolik",
+      "ex": "A monthly gym membership costs about 30 dollars."
+     },
+     {
+      "w": "facility",
+      "pos": "n",
+      "uz": "inshoot, qulaylik (zal, basseyn va h.k.)",
+      "ex": "The new sports centre has excellent facilities."
+     },
+     {
+      "w": "court",
+      "pos": "n",
+      "uz": "maydon (tennis, basketbol)",
+      "ex": "We booked a tennis court for Saturday."
+     },
+     {
+      "w": "equipment",
+      "pos": "n (U)",
+      "uz": "jihoz, anjom (sanalmaydi)",
+      "ex": "You can hire equipment at the reception desk."
+     },
+     {
+      "w": "book",
+      "pos": "v",
+      "uz": "oldindan band qilmoq",
+      "ex": "I'd like to book a court for an hour."
+     },
+     {
+      "w": "relaxing",
+      "pos": "adj",
+      "uz": "tinchlantiruvchi, dam beruvchi",
+      "ex": "Gardening is very relaxing."
+     },
+     {
+      "w": "spare time",
+      "pos": "n",
+      "uz": "bo‘sh vaqt",
+      "ex": "What do you do in your spare time?"
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "I want to ___ yoga because my back hurts after work.",
+      "opts": [
+       "take up",
+       "take off",
+       "work out",
+       "book"
+      ],
+      "a": "take up",
+      "why": "take up — yangi mashg‘ulotni boshlash. take off — yechmoq/uchib ketmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "The hotel has great sports ___: a pool, a gym and two courts.",
+      "opts": [
+       "facilities",
+       "pastimes",
+       "leisures",
+       "memberships"
+      ],
+      "a": "facilities",
+      "why": "Basseyn, zal — bular facilities (inshootlar)."
+     },
+     {
+      "t": "gap",
+      "q": "You need to ___ the tennis court at least one day before. (1 so‘z)",
+      "a": "book|reserve",
+      "why": "book = oldindan band qilmoq (reserve ham to‘g‘ri)."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "We hired two equipments.",
+       "We hired some equipment.",
+       "We hired an equipment.",
+       "We hired equipments."
+      ],
+      "a": "We hired some equipment.",
+      "why": "equipment sanalmaydigan ot: -s olmaydi, a/an bilan ishlatilmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ out at the gym every morning before work. (1 so‘z, Present Simple)",
+      "a": "works",
+      "why": "work out — mashq qilmoq; she uchun Present Simple’da works."
+     },
+     {
+      "t": "mcq",
+      "q": "‘Pastime’ so‘zining ma’nosiga eng yaqini:",
+      "opts": [
+       "hobby",
+       "job",
+       "past time",
+       "holiday"
+      ],
+      "a": "hobby",
+      "why": "pastime — bo‘sh vaqtda qilinadigan mashg‘ulot, ya’ni hobbi. «O‘tgan zamon» degani emas."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: Comparatives (qiyosiy daraja)",
+    "min": 15,
+    "explain": "**Qiyosiy daraja nima?**\nIkki narsani solishtirganda sifatning qiyosiy shakli + than ishlatiladi: Swimming is cheaper than tennis.\n\n**1. Qisqa sifatlar (1 bo‘g‘in) → -er**\ncheap → cheaper, fast → faster, tall → taller\ne bilan tugasa faqat -r: large → larger, safe → safer\nBitta unli + bitta undosh bilan tugasa, undosh ikkilanadi: big → bigger, hot → hotter, thin → thinner\n\n**2. -y bilan tugaydigan 2 bo‘g‘inli sifatlar → -ier**\nbusy → busier, easy → easier, healthy → healthier, happy → happier\n\n**3. Uzun sifatlar (2+ bo‘g‘in) → more / less**\npopular → more popular, expensive → more expensive, interesting → less interesting\nFootball is more popular than volleyball.\nYoga is less tiring than running.\n\n**4. Noto‘g‘ri (irregular) shakllar**\ngood → better, bad → worse, far → farther/further, much/many → more, little → less\n\n**5. Farqni kuchaytirish: much / far / a lot / a bit + comparative**\nCycling is much cheaper than skiing. (ancha arzon)\nThe new gym is far bigger than the old one. (juda katta farq)\nMen's figure was a bit higher than women's. (biroz)\n\n**Diqqat:** «more better», «more cheaper» — XATO! Faqat better, cheaper. Va «than» dan keyin olmosh: He is taller than me / than I am.",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Running is ___ (cheap) than going to the gym.",
+      "a": "cheaper",
+      "why": "Bir bo‘g‘inli sifat: cheap → cheaper."
+     },
+     {
+      "t": "gap",
+      "q": "Tennis is ___ (popular) than golf in my country.",
+      "a": "more popular",
+      "why": "popular — uzun sifat, more bilan."
+     },
+     {
+      "t": "gap",
+      "q": "This year the summer was ___ (hot) than last year.",
+      "a": "hotter",
+      "why": "hot: unli+undosh, t ikkilanadi → hotter."
+     },
+     {
+      "t": "gap",
+      "q": "Walking is ___ (easy) than jogging for older people.",
+      "a": "easier",
+      "why": "y bilan tugagan: easy → easier."
+     },
+     {
+      "t": "gap",
+      "q": "My cooking is bad, but my brother's is even ___ (bad).",
+      "a": "worse",
+      "why": "bad → worse (noto‘g‘ri shakl)."
+     },
+     {
+      "t": "mcq",
+      "q": "The new pool is ___ than the old one.",
+      "opts": [
+       "much bigger",
+       "more bigger",
+       "very bigger",
+       "much more big"
+      ],
+      "a": "much bigger",
+      "why": "Qiyosiy darajani much/far bilan kuchaytiramiz; very bilan emas, more bigger esa xato."
+     },
+     {
+      "t": "mcq",
+      "q": "Chess is ___ than football. (kamroq charchatadi)",
+      "opts": [
+       "less tiring",
+       "more less tiring",
+       "tiringer",
+       "less tiringer"
+      ],
+      "a": "less tiring",
+      "why": "less + uzun sifat: less tiring."
+     },
+     {
+      "t": "gap",
+      "q": "Her results are ___ (good) than mine this month.",
+      "a": "better",
+      "why": "good → better."
+     },
+     {
+      "t": "mcq",
+      "q": "In the chart, the figure for men (30%) is ___ the figure for women (6%).",
+      "opts": [
+       "far higher than",
+       "far high than",
+       "far higher that",
+       "more higher than"
+      ],
+      "a": "far higher than",
+      "why": "Katta farq: far + higher + than. «that» emas, «than»."
+     },
+     {
+      "t": "gap",
+      "q": "Swimming is a bit ___ (expensive) than cycling.",
+      "a": "more expensive",
+      "why": "expensive — uzun sifat; a bit + more expensive."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Qisqa javobli savollar — bo‘sh vaqt",
+    "min": 30,
+    "tip": "Short-answer savollarda ko‘rsatmani albatta o‘qing: «NO MORE THAN TWO WORDS AND/OR A NUMBER» — 2 tadan ortiq so‘z yozsangiz, javob noto‘g‘ri hisoblanadi. Avval savoldagi kalit so‘zni (raqam, ism, «most popular» kabi) belgilang, so‘ng matndan scanning qilib o‘sha joyni toping. Javob so‘zlari aynan matndan olinadi va savollar odatda matn tartibida keladi.",
+    "text": "Free Time in the Twenty-First Century\n\nFree time, or leisure, is the part of the day when we are not working, studying or doing housework. For most adults, it is shorter than they would like. A recent survey of 2,000 working adults in several European cities found that the average person has about four hours of free time on a weekday and around seven hours on a Saturday or Sunday. However, the way people use these hours has changed a great deal over the last thirty years.\n\nThe most popular free-time activity is still watching screens. In the survey, people spent almost half of their leisure time in front of a television, computer or phone. Younger adults were much more likely to watch short videos online, while people over fifty preferred traditional television programmes, especially the news and documentaries. Many people admitted that they often watched screens without really choosing to: one in three said they lost at least an hour each evening on social media.\n\nPhysical activity comes second, but it takes a far smaller share of people's time. Only about a quarter of the adults in the survey did sport or exercise three times a week or more. Walking was the most common form of exercise, followed by cycling and swimming. Gyms have become more popular in cities, and many now stay open twenty-four hours a day so that people can train before or after work. Interestingly, team sports such as football and volleyball were less popular among adults than among teenagers, mainly because it is harder for adults to find time to meet a group of people regularly.\n\nSocial activities are the third main category. Meeting friends at a cafe, visiting relatives and eating out together all belong here. People in the survey said that these activities made them happier than any other way of spending free time, yet they spent less time on them than on screens. The researchers suggest that this is because social plans need more organisation: you have to agree on a time and a place, while a phone is always in your pocket.\n\nFinally, a growing number of people use their free time to learn something new. Online courses, language apps and cooking classes have made learning cheaper and easier than ever before. Around fifteen per cent of the people questioned were learning a new skill, and the most popular subject was foreign languages, followed by photography.\n\nWhat do these findings mean? The researchers believe that many people are not making the best use of their free time. They recommend a simple change: replacing just thirty minutes of screen time each day with a walk, a phone call to a friend or a short lesson. In their view, small changes like this can make people healthier and more satisfied with their lives. As one of the authors of the report put it, free time is limited, so it is worth spending it on the things that really matter to us.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS AND/OR A NUMBER. How many hours of free time does the average adult have on a weekday?",
+      "a": "four|4|four hours|4 hours|about four hours|about 4 hours",
+      "why": "1-abzas: «about four hours of free time on a weekday»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS AND/OR A NUMBER. Apart from documentaries, what kind of TV programmes do people over fifty prefer?",
+      "a": "the news|news",
+      "why": "2-abzas: «especially the news and documentaries»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS AND/OR A NUMBER. On what do one in three people lose at least an hour each evening?",
+      "a": "social media",
+      "why": "2-abzas: «lost at least an hour each evening on social media»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS AND/OR A NUMBER. What is the most common form of exercise?",
+      "a": "walking",
+      "why": "3-abzas: «Walking was the most common form of exercise»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS AND/OR A NUMBER. For how long each day do many city gyms now stay open?",
+      "a": "twenty-four hours|24 hours|twenty four hours|24",
+      "why": "3-abzas: «stay open twenty-four hours a day»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS AND/OR A NUMBER. Which type of sports are less popular among adults than among teenagers?",
+      "a": "team sports",
+      "why": "3-abzas: «team sports such as football and volleyball were less popular among adults»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS AND/OR A NUMBER. Which category of activities made people happiest?",
+      "a": "social activities|social",
+      "why": "4-abzas: social activities «made them happier than any other way»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS AND/OR A NUMBER. What was the most popular subject among people learning a new skill?",
+      "a": "foreign languages|languages",
+      "why": "5-abzas: «the most popular subject was foreign languages». Photography — ikkinchi o‘rinda."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS AND/OR A NUMBER. How much screen time a day do the researchers suggest replacing?",
+      "a": "thirty minutes|30 minutes|30|thirty",
+      "why": "6-abzas: «replacing just thirty minutes of screen time each day»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening 1-bo‘lim: Tennis maydonini band qilish",
+    "min": 25,
+    "tip": "1-bo‘limda forma to‘ldirasiz. Eshitishdan oldin bo‘sh joylarni ko‘rib chiqing va qanday javob kutilayotganini taxmin qiling: vaqt, narx, ism, raqam. Diqqat: suhbatdoshlar ko‘pincha fikrini o‘zgartiradi («ten o‘clock… I’m afraid… eleven thirty») — oxirgi tasdiqlangan ma’lumotni yozing. Harflab aytilgan ismlarni darhol yozib boring.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Good morning, Riverside Sports Centre. How can I help you?\nB: Hello. I'd like to book a tennis court for this Saturday, please.\nA: Of course. What time would you like?\nB: Is there anything free at ten o'clock in the morning?\nA: Let me check. I'm afraid all the courts are taken at ten. The earliest I can offer is eleven thirty.\nB: That's fine. How long can I book it for?\nA: You can book for one hour or for ninety minutes. One hour costs twelve pounds, and ninety minutes is seventeen pounds fifty.\nB: I'll take ninety minutes, please. There will be four of us, because we're playing doubles.\nA: Lovely. Are you a member of the centre?\nB: Not yet, but I'm thinking about joining. How much is membership?\nA: The standard membership is thirty-five pounds a month. If you're a student, it's cheaper, only twenty-two pounds. Members also get a fifteen per cent discount on court bookings.\nB: I see. I'll think about it. For now, I'll just book the court.\nA: No problem. Can I have your name, please?\nB: Yes, it's Daniel Okafor. That's O-K-A-F-O-R.\nA: Thank you, Mr Okafor. And a contact phone number?\nB: It's 07946 381 552.\nA: 07946 381 552. Do you need to hire any equipment? We have rackets for three pounds each.\nB: We've got our own rackets, but could we buy some balls there?\nA: Yes, a tube of four balls is six pounds at the reception desk.\nB: Great. And where exactly are the tennis courts? I've never been there before.\nA: They're behind the main building, next to the car park. Please arrive ten minutes early and show your booking number at reception. Your number is T-C-4-8-9.\nB: TC489. Thank you very much.\nA: You're welcome. Enjoy your game!",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Day of booking: ___",
+      "a": "Saturday|this Saturday",
+      "why": "«book a tennis court for this Saturday»."
+     },
+     {
+      "t": "gap",
+      "q": "Start time: ___ a.m.",
+      "a": "11.30|11:30|eleven thirty|half past eleven",
+      "why": "Soat 10 band, eng erta — «eleven thirty». Tuzoq: 10 emas!"
+     },
+     {
+      "t": "gap",
+      "q": "Length of booking: ___ minutes",
+      "a": "90|ninety",
+      "why": "«I'll take ninety minutes»."
+     },
+     {
+      "t": "gap",
+      "q": "Cost of booking: £___",
+      "a": "17.50|seventeen fifty|17.5|£17.50|seventeen pounds fifty",
+      "why": "«ninety minutes is seventeen pounds fifty». 12 funt — bir soat uchun."
+     },
+     {
+      "t": "gap",
+      "q": "Monthly membership for students: £___",
+      "a": "22|twenty-two|twenty two",
+      "why": "Standart — 35, talabalar uchun — 22 funt."
+     },
+     {
+      "t": "gap",
+      "q": "Members' discount on courts: ___ %",
+      "a": "15|fifteen",
+      "why": "«a fifteen per cent discount on court bookings»."
+     },
+     {
+      "t": "gap",
+      "q": "Customer's surname: ___",
+      "a": "Okafor|OKAFOR",
+      "why": "Harflab aytildi: O-K-A-F-O-R."
+     },
+     {
+      "t": "gap",
+      "q": "Phone number: ___",
+      "a": "07946381552|07946 381 552",
+      "why": "«It's 07946 381 552». Telefon raqamini to‘liq va tartib bilan yozing."
+     },
+     {
+      "t": "gap",
+      "q": "Location of courts: behind the main building, next to the ___",
+      "a": "car park|carpark",
+      "why": "«behind the main building, next to the car park»."
+     },
+     {
+      "t": "gap",
+      "q": "Booking number: ___",
+      "a": "TC489|TC 489",
+      "why": "Harflab aytildi: T-C-4-8-9."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1: Ustunli diagramma — taqqoslash gaplari",
+    "min": 20,
+    "task": "The bar chart shows the percentage of men and women in one city who took part in five sports at least once a month in 2025. Write SIX sentences comparing the figures. Use comparatives (higher, more popular, much/far, slightly).",
+    "data": {
+     "title": "Adults doing each sport at least once a month, 2025 (%)",
+     "cols": [
+      "Sport",
+      "Men (%)",
+      "Women (%)"
+     ],
+     "rows": [
+      [
+       "Football",
+       30,
+       6
+      ],
+      [
+       "Cycling",
+       22,
+       15
+      ],
+      [
+       "Running",
+       20,
+       17
+      ],
+      [
+       "Swimming",
+       18,
+       24
+      ],
+      [
+       "Yoga",
+       5,
+       21
+      ]
+     ]
+    },
+    "task_uz": "Jadvaldagi raqamlarga qarab 6 ta taqqoslash gapi yozing (taxminan 80–100 so‘z). Har gapda qiyosiy daraja bo‘lsin: higher/lower than, more/less popular, much/far/slightly. Raqamlarni albatta keltiring (masalan, 30% compared with 6%).",
+    "words": 80,
+    "model": "Football was far more popular among men than among women, with 30% of men playing it compared with only 6% of women. Cycling was also more common among men, although the difference was smaller (22% and 15%). The figure for running was slightly higher for men (20%) than for women (17%). In contrast, swimming was more popular with women, at 24%, while 18% of men swam regularly. Yoga showed the biggest difference in favour of women: 21% of women did yoga, which was more than four times the figure for men (5%). Overall, men were more active in football, cycling and running, whereas women preferred swimming and yoga.",
+    "check": [
+     "6 ta gapning har birida qiyosiy shakl bormi (more popular, higher, slightly higher)?",
+     "«than» to‘g‘ri yozilganmi («that» emas)?",
+     "Har gapda raqam (%) bor va jadvaldagi bilan bir xilmi?",
+     "much/far — katta farq, slightly/a bit — kichik farq uchun ishlatilganmi?",
+     "«more higher», «more better» kabi xatolar yo‘qmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Hobbilar",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "What do you like doing in your free time?",
+     "Do you have more free time now than when you were a child?",
+     "Is there a hobby you would like to take up in the future? Why?",
+     "Do you prefer spending your free time alone or with other people?",
+     "Are hobbies more popular among young people or older people in your country?"
+    ],
+    "model": "In my free time I really enjoy reading, especially historical novels, and I also like going for long walks in the evening. Reading helps me relax after a busy day, and walking is much better for my health than sitting in front of my phone. At the weekend I sometimes play chess with my brother, although he's far better at it than me!",
+    "phrases": [
+     "In my free time, I usually…",
+     "I'm really into… / I'm keen on…",
+     "It's much more relaxing than…",
+     "I'd love to take up… because…",
+     "These days I have far less free time than I used to.",
+     "To be honest, I'm not very good at…, but I enjoy it."
+    ],
+    "task_uz": "Har savolga 2–3 gapdan iborat javob bering (20–30 soniya) va kamida 2 ta qiyosiy shakl ishlating. Telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 16,
+  "title": "Sport tarixi: orttirma daraja va as…as",
+  "focus": "Bugun «eng» ma’nosidagi orttirma daraja va as…as / not as…as bilan taqqoslashni o‘rganamiz, TFNG savollarini yechamiz va diagramma uchun umumiy xulosa (overview) yozamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Sport va musobaqa",
+    "min": 15,
+    "words": [
+     {
+      "w": "compete",
+      "pos": "v",
+      "uz": "bellashmoq, musobaqada qatnashmoq",
+      "ex": "Over 200 athletes will compete in the race."
+     },
+     {
+      "w": "competition",
+      "pos": "n",
+      "uz": "musobaqa; raqobat",
+      "ex": "She won a swimming competition at school."
+     },
+     {
+      "w": "tournament",
+      "pos": "n",
+      "uz": "turnir",
+      "ex": "Our team reached the final of the tournament."
+     },
+     {
+      "w": "athlete",
+      "pos": "n",
+      "uz": "sportchi (ayniqsa yengil atletika)",
+      "ex": "Professional athletes train every day.",
+      "pic": "🏃"
+     },
+     {
+      "w": "amateur",
+      "pos": "adj/n",
+      "uz": "havaskor",
+      "ex": "He plays in an amateur football league."
+     },
+     {
+      "w": "spectator",
+      "pos": "n",
+      "uz": "tomoshabin (stadionda)",
+      "ex": "Thousands of spectators watched the match."
+     },
+     {
+      "w": "referee",
+      "pos": "n",
+      "uz": "hakam (futbol, boks)",
+      "ex": "The referee stopped the game."
+     },
+     {
+      "w": "opponent",
+      "pos": "n",
+      "uz": "raqib",
+      "ex": "Her opponent was much taller than her."
+     },
+     {
+      "w": "score",
+      "pos": "v/n",
+      "uz": "gol/ochko urmoq; hisob",
+      "ex": "He scored two goals in the second half.",
+      "pic": "⚽🥅"
+     },
+     {
+      "w": "governing body",
+      "pos": "n",
+      "uz": "boshqaruv organi (federatsiya)",
+      "ex": "The governing body changed the rules in 2001."
+     },
+     {
+      "w": "train",
+      "pos": "v",
+      "uz": "mashg‘ulot qilmoq",
+      "ex": "The team trains three evenings a week."
+     },
+     {
+      "w": "champion",
+      "pos": "n",
+      "uz": "chempion",
+      "ex": "She became world champion at the age of 19.",
+      "pic": "🥇"
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "The ___ showed the player a red card.",
+      "opts": [
+       "referee",
+       "spectator",
+       "opponent",
+       "athlete"
+      ],
+      "a": "referee",
+      "why": "Qizil kartochkani hakam (referee) ko‘rsatadi."
+     },
+     {
+      "t": "mcq",
+      "q": "He isn't paid for playing; he's an ___ player.",
+      "opts": [
+       "amateur",
+       "professional",
+       "champion",
+       "opponent"
+      ],
+      "a": "amateur",
+      "why": "Pul olmaydigan sportchi — havaskor (amateur)."
+     },
+     {
+      "t": "gap",
+      "q": "More than 50,000 ___ watched the final in the stadium. (1 so‘z, ko‘plik)",
+      "a": "spectators|fans",
+      "why": "Stadiondagi tomoshabinlar — spectators (fans ham mos)."
+     },
+     {
+      "t": "gap",
+      "q": "Sixteen teams will ___ for the cup this summer. (1 so‘z)",
+      "a": "compete|play",
+      "why": "compete for something — biror narsa uchun bellashmoq. (play for the cup ham mos.)"
+     },
+     {
+      "t": "mcq",
+      "q": "In the final, she beat her ___ 6–2, 6–3.",
+      "opts": [
+       "opponent",
+       "referee",
+       "governing body",
+       "spectator"
+      ],
+      "a": "opponent",
+      "why": "Yengilgan odam — raqib (opponent)."
+     },
+     {
+      "t": "gap",
+      "q": "Messi ___ a beautiful goal in the last minute. (score, Past Simple)",
+      "a": "scored",
+      "why": "score — gol urmoq; o‘tgan zamonda scored."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: Superlatives va as…as / not as…as",
+    "min": 15,
+    "explain": "**1. Orttirma daraja (superlative) — «eng»**\nUch yoki undan ortiq narsadan bittasini ajratganda: the + -est / the most / the least.\nQisqa sifat: fast → the fastest, big → the biggest, large → the largest\n-y: easy → the easiest, busy → the busiest\nUzun sifat: popular → the most popular, expensive → the least expensive\nNoto‘g‘ri: good → the best, bad → the worst, far → the farthest/furthest\nFootball is the most popular sport in the world.\nThe gym was the least used facility in 2015.\n\n**2. Ko‘p ishlatiladigan qoliplar**\none of the + superlative + ko‘plik ot: Table tennis is one of the fastest sports.\nthe + superlative + in (joy) / of (guruh): the best player in the team, the cheapest of the three\nthe + superlative + I have ever…: It was the best match I have ever seen.\n\n**3. as + sifat + as — «xuddi …dek»**\nTennis is as expensive as golf. (bir xil)\nMy brother runs as fast as me.\n\n**4. not as + sifat + as — «…chalik emas»**\nVolleyball is not as popular as football. (= Football is more popular than volleyball.)\nThe pool wasn't as busy as the gym.\n\n**5. Kuchaytirish**\njust as… as (xuddi o‘sha darajada), nearly/almost as… as (deyarli), not nearly as… as (umuman yaqin emas)\nWomen's figure was almost as high as men's.\n\n**Diqqat:** «the most fastest», «as fast than» — XATO. To‘g‘risi: the fastest, as fast as.",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Football is the ___ (popular) sport in my country.",
+      "a": "most popular",
+      "why": "Uzun sifat: the most popular."
+     },
+     {
+      "t": "gap",
+      "q": "This is the ___ (big) stadium in the city.",
+      "a": "biggest",
+      "why": "big → biggest (g ikkilanadi)."
+     },
+     {
+      "t": "gap",
+      "q": "It was the ___ (bad) game I have ever watched.",
+      "a": "worst",
+      "why": "bad → worse → the worst."
+     },
+     {
+      "t": "gap",
+      "q": "Saturday is the ___ (busy) day at the gym.",
+      "a": "busiest",
+      "why": "busy → the busiest (y → i)."
+     },
+     {
+      "t": "mcq",
+      "q": "Volleyball is not ___ football in Uzbekistan.",
+      "opts": [
+       "as popular as",
+       "as popular than",
+       "so popular than",
+       "popular as"
+      ],
+      "a": "as popular as",
+      "why": "Qolip: not as + sifat + as."
+     },
+     {
+      "t": "mcq",
+      "q": "My sister swims ___ me — we always finish together.",
+      "opts": [
+       "as fast as",
+       "fastest than",
+       "as faster as",
+       "the fastest as"
+      ],
+      "a": "as fast as",
+      "why": "Bir xil daraja: as + oddiy sifat + as."
+     },
+     {
+      "t": "mcq",
+      "q": "She is one of the ___ in the club.",
+      "opts": [
+       "best players",
+       "best player",
+       "better players",
+       "most best players"
+      ],
+      "a": "best players",
+      "why": "one of the + superlative + KO‘PLIK ot."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence means the same as «Running is cheaper than skiing»?",
+      "opts": [
+       "Skiing is not as cheap as running.",
+       "Running is not as cheap as skiing.",
+       "Skiing is as cheap as running.",
+       "Running is the most expensive."
+      ],
+      "a": "Skiing is not as cheap as running.",
+      "why": "Agar running arzonroq bo‘lsa, skiing running chalik arzon emas."
+     },
+     {
+      "t": "gap",
+      "q": "Squash was the ___ (popular) facility in 2025 — only 100 users. (least bilan)",
+      "a": "least popular",
+      "why": "Eng kam: the least + sifat."
+     },
+     {
+      "t": "mcq",
+      "q": "The number of tennis players in 2015 was ___ in 2025 (300 va 320).",
+      "opts": [
+       "almost as high as",
+       "nearly as higher as",
+       "as high than",
+       "the highest as"
+      ],
+      "a": "almost as high as",
+      "why": "Deyarli bir xil, lekin biroz kamroq: almost/nearly as + oddiy sifat + as. 2015-yildagi 300 soni 2025-yildagi 320 ga «deyarli teng»."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: TFNG — stol tennisining tarixi",
+    "min": 30,
+    "tip": "TRUE — matn gap bilan bir xil fikrni aytadi (boshqa so‘zlar bilan). FALSE — matn teskarisini aytadi. NOT GIVEN — matnda bu haqda ma’lumot umuman yo‘q. Eng ko‘p xato: o‘z bilimingiz bilan javob berish. Faqat matnga tayaning! «more expensive», «most», «first», «only» kabi so‘zlarga alohida e’tibor bering — ular ko‘pincha javobni hal qiladi.",
+    "text": "From Dining Table to Olympic Arena: The Story of Table Tennis\n\nTable tennis is one of the most widely played sports in the world, but it began in a surprisingly modest way. In the late nineteenth century, wealthy families in England looked for indoor games to play after dinner, especially during the long, wet winters. According to popular stories, some of them created a small version of lawn tennis on the dining table. A line of books served as the net, the lids of cigar boxes were used as bats, and the ball was often a rounded piece of cork.\n\nAt first, the game had many different names, including 'whiff-whaff' and 'gossima'. The name 'ping-pong', which copied the sound of the ball hitting the table and the bat, became the most popular. Soon a sports equipment company registered 'Ping-Pong' as a trademark, so other manufacturers had to sell their sets under the name 'table tennis'. That is why the sport has two names even today.\n\nAn important change came at around the start of the twentieth century, when light, hollow balls made of celluloid were introduced. They bounced much better than cork balls, so the game became faster and more exciting. Bats also improved. Players started to cover wooden bats with a sheet of rubber that had small pimples on it, which gave them better control of the ball.\n\nAs more people played, the game needed official rules. National associations were formed in several countries, and in 1926 an international federation was created to organise competitions. The first world championships were held in London in the same year. For the next two decades, players from Central Europe won most of the titles.\n\nIn the 1950s, the sport changed again. Players began using bats with a layer of sponge under the rubber. These bats allowed much more speed and spin than the older ones, and the style of play became far more attacking. Around the same time, several Asian countries started to take the game very seriously, and since then players from Asia, especially China, have been the most successful in international competition.\n\nIn recent decades, the governing body has made several changes to the rules. In 2000, the official ball was made slightly larger, from 38 to 40 millimetres, partly to slow the game down and make it easier for television viewers to follow. A year later, the length of a game was reduced from 21 points to 11, which made matches shorter and more dramatic. Later still, celluloid balls were replaced by plastic ones, partly because celluloid catches fire easily.\n\nTable tennis became an Olympic sport in 1988 at the Seoul Games. Today it is played by millions of people, from children in school halls to professionals in huge arenas. It remains one of the cheapest sports to start: all you need is a table, a net, two bats and a ball. Perhaps that is the real secret of its success.",
+    "qs": [
+     {
+      "t": "tfng",
+      "q": "The first players of table tennis wanted a game they could play outside in summer.",
+      "a": "FALSE",
+      "why": "1-abzas: ular uyda (indoor), ayniqsa uzun, yomg‘irli qishda o‘ynash uchun o‘yin izlagan."
+     },
+     {
+      "t": "tfng",
+      "q": "In early versions of the game, books were sometimes used instead of a net.",
+      "a": "TRUE",
+      "why": "«A line of books served as the net»."
+     },
+     {
+      "t": "tfng",
+      "q": "'Whiff-whaff' was the most popular early name for the game.",
+      "a": "FALSE",
+      "why": "Eng mashhur nom «ping-pong» bo‘lgan; whiff-whaff — shunchaki nomlardan biri."
+     },
+     {
+      "t": "tfng",
+      "q": "The name 'ping-pong' imitates a sound made during the game.",
+      "a": "TRUE",
+      "why": "«copied the sound of the ball hitting the table and the bat»."
+     },
+     {
+      "t": "tfng",
+      "q": "Celluloid balls were more expensive than cork balls.",
+      "a": "NOT GIVEN",
+      "why": "Matnda selluloid to‘plar yaxshiroq sakragani aytilgan, narxi haqida hech narsa yo‘q."
+     },
+     {
+      "t": "tfng",
+      "q": "The first world championships took place in the same year that the international federation was created.",
+      "a": "TRUE",
+      "why": "Federatsiya 1926-yilda tuzilgan; «The first world championships were held in London in the same year»."
+     },
+     {
+      "t": "tfng",
+      "q": "Bats with sponge made the game slower and more defensive.",
+      "a": "FALSE",
+      "why": "Matn teskarisini aytadi: «much more speed and spin… far more attacking»."
+     },
+     {
+      "t": "tfng",
+      "q": "One reason for making the ball larger was to help television audiences.",
+      "a": "TRUE",
+      "why": "«partly to slow the game down and make it easier for television viewers to follow»."
+     },
+     {
+      "t": "tfng",
+      "q": "Table tennis was an Olympic sport before 1988.",
+      "a": "FALSE",
+      "why": "«became an Olympic sport in 1988» — demak, undan oldin bo‘lmagan."
+     },
+     {
+      "t": "tfng",
+      "q": "More children than adults play table tennis today.",
+      "a": "NOT GIVEN",
+      "why": "Matnda bolalar ham, professionallar ham o‘ynashi aytilgan, lekin qaysi biri ko‘pligi haqida ma’lumot yo‘q."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Yugurish klubiga telefon qo‘ng‘irog‘i",
+    "min": 25,
+    "tip": "Telefon suhbatida savollar tartibi suhbat tartibiga mos keladi. MCQ’da variantlarning hammasi ko‘pincha eshitiladi — lekin faqat bittasi savolga aniq javob beradi. Masalan, kiyim haqida so‘ralsa, «shoes» ham, «something bright» ham aytiladi: savol nima haqida ekanini diqqat bilan o‘qing.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Hello, is that the Greenfield Running Club?\nB: Yes, it is. This is Mark, the club secretary. How can I help?\nA: Hi, Mark. My name's Laura. I've just moved to the area and I'm looking for a running club. Could you tell me a bit about yours?\nB: Sure. We've got about a hundred and twenty members at the moment, from complete beginners to people who run marathons.\nA: That sounds great. I'm not the fastest runner. I can run about five kilometres, but quite slowly.\nB: Don't worry, that's perfectly fine. We run in groups, so you'll always be with people of the same level. Our slowest group is just as friendly as the fastest one.\nA: Good to hear! When do you meet?\nB: We have three sessions a week. On Tuesday and Thursday evenings we meet at seven o'clock, and on Sunday mornings at half past eight. The Sunday run is the longest, usually around ten kilometres, but beginners can do a shorter route.\nA: And where do you meet?\nB: Outside the leisure centre on Hollis Road. That's H-O-L-L-I-S.\nA: Got it. How much does it cost to join?\nB: The annual fee is forty-five pounds. That includes a club T-shirt and insurance. But you can come to three sessions for free before you decide.\nA: Oh, that's nice. Do I need any special equipment?\nB: Just a good pair of running shoes. That's the most important thing. And in winter it's dark in the evenings, so we ask everyone to wear something bright, or a small light.\nA: Makes sense. Do you have any social events as well?\nB: Yes, we're quite a sociable club. After the Sunday run, lots of us go to a cafe for breakfast, and once a month we have a quiz night.\nA: Lovely. Is there anything I need to do before my first session?\nB: Just arrive ten minutes early and fill in a short form with your contact details.\nA: Perfect. I'll see you on Thursday, then.\nB: Great. See you then, Laura.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "How many members does the club have?",
+      "opts": [
+       "about 20",
+       "about 100",
+       "about 120",
+       "about 220"
+      ],
+      "a": "about 120",
+      "why": "«about a hundred and twenty members»."
+     },
+     {
+      "t": "gap",
+      "q": "Tuesday and Thursday sessions start at ___ p.m.",
+      "a": "7|seven|7.00|7:00|seven o'clock",
+      "why": "«we meet at seven o'clock»."
+     },
+     {
+      "t": "gap",
+      "q": "Sunday sessions start at ___ a.m.",
+      "a": "8.30|8:30|half past eight|eight thirty",
+      "why": "«on Sunday mornings at half past eight»."
+     },
+     {
+      "t": "gap",
+      "q": "The Sunday run is usually about ___ km.",
+      "a": "10|ten",
+      "why": "«usually around ten kilometres». 5 km — Lauraning o‘z masofasi, tuzoq."
+     },
+     {
+      "t": "gap",
+      "q": "Meeting place: outside the leisure centre on ___ Road",
+      "a": "Hollis",
+      "why": "Harflab aytildi: H-O-L-L-I-S."
+     },
+     {
+      "t": "gap",
+      "q": "Annual fee: £___",
+      "a": "45|forty-five|forty five",
+      "why": "«The annual fee is forty-five pounds»."
+     },
+     {
+      "t": "mcq",
+      "q": "What does the annual fee include?",
+      "opts": [
+       "running shoes and a T-shirt",
+       "a T-shirt and insurance",
+       "insurance and breakfast",
+       "a light and a T-shirt"
+      ],
+      "a": "a T-shirt and insurance",
+      "why": "«That includes a club T-shirt and insurance»."
+     },
+     {
+      "t": "gap",
+      "q": "Number of free sessions before joining: ___",
+      "a": "3|three",
+      "why": "«you can come to three sessions for free»."
+     },
+     {
+      "t": "mcq",
+      "q": "What does the club ask people to wear on winter evenings?",
+      "opts": [
+       "a club T-shirt",
+       "something bright",
+       "warm gloves",
+       "new running shoes"
+      ],
+      "a": "something bright",
+      "why": "«wear something bright, or a small light». Poyabzal — har doim uchun, qish kechasi uchun emas."
+     },
+     {
+      "t": "gap",
+      "q": "Monthly social event: a ___ night",
+      "a": "quiz",
+      "why": "«once a month we have a quiz night»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1: Kirish va umumiy xulosa (overview)",
+    "min": 20,
+    "task": "The bar chart shows the number of people who used five facilities at a city sports centre in a typical week in 2015 and 2025. Write an introduction (paraphrase the task) and an overview (the 2–3 most important features). Do not describe every number.",
+    "data": {
+     "title": "Weekly users of a city sports centre (number of people)",
+     "cols": [
+      "Facility",
+      "2015",
+      "2025"
+     ],
+     "rows": [
+      [
+       "Gym",
+       850,
+       1400
+      ],
+      [
+       "Swimming pool",
+       1200,
+       950
+      ],
+      [
+       "Fitness classes",
+       400,
+       900
+      ],
+      [
+       "Tennis courts",
+       300,
+       320
+      ],
+      [
+       "Squash courts",
+       250,
+       100
+      ]
+     ]
+    },
+    "task_uz": "Faqat 2 ta abzas yozing (60–80 so‘z): 1) kirish — topshiriqni o‘z so‘zlaringiz bilan qayta yozing (shows → compares/illustrates, number of people who used → how many people visited); 2) overview — «Overall,…» bilan boshlang va eng muhim 2–3 tendensiyani ayting (qaysi biri o‘sdi/kamaydi, eng mashhuri qaysi). Overview’da aniq raqam bermang.",
+    "words": 60,
+    "model": "The bar chart compares how many people used five different facilities at a city sports centre in a typical week in 2015 and in 2025.\n\nOverall, the gym and fitness classes became much more popular over the ten-year period, while the swimming pool and the squash courts attracted fewer users. In 2015 the pool was the most popular facility, but by 2025 the gym had taken its place. The number of tennis players hardly changed.",
+    "check": [
+     "Kirishda topshiriq so‘zma-so‘z ko‘chirilmay, boshqa so‘zlar bilan yozilganmi?",
+     "Overview «Overall,» bilan boshlanganmi?",
+     "Overview’da eng muhim o‘zgarishlar (o‘sish va kamayish) aytilganmi?",
+     "Eng mashhur joy (most popular) haqida gap bormi?",
+     "Overview’da mayda raqamlar YO‘Qmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Sport",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Do you like doing sport?",
+     "What is the most popular sport in your country?",
+     "Did you do more sport when you were a child?",
+     "Do you prefer watching sport or playing it?",
+     "Is it important for children to do sport at school? Why?"
+    ],
+    "model": "Yes, I do, although I'm not as active as I used to be. When I was at school I played football almost every day, but now I mostly go swimming once or twice a week. Swimming is one of the best ways to relax for me, because I forget about work while I'm in the water.",
+    "phrases": [
+     "I'm not as active as I used to be.",
+     "It's one of the most popular sports in…",
+     "By far the most popular sport is…",
+     "I'd rather play than watch.",
+     "It's not nearly as exciting as…",
+     "When I was younger, I used to…"
+    ],
+    "task_uz": "Har savolga 2–3 gap bilan javob bering. Kamida bitta orttirma daraja (the most…, one of the best…) va bitta as…as ishlating. Telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 17,
+  "title": "Mashq odati: -ing yoki to-infinitive",
+  "focus": "Bugun qaysi fe’ldan keyin -ing, qaysisidan keyin to + fe’l kelishini o‘rganamiz, matching information savollarini yechamiz va birinchi to‘liq ustunli diagramma hisobotini (150 so‘z) yozamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Fitnes va sog‘lom odatlar",
+    "min": 15,
+    "words": [
+     {
+      "w": "get fit",
+      "pos": "phr",
+      "uz": "jismonan chiniqmoq, formaga kirmoq",
+      "ex": "I want to get fit before the summer."
+     },
+     {
+      "w": "give up",
+      "pos": "phr v",
+      "uz": "tashlamoq, voz kechmoq",
+      "ex": "Don't give up after the first week."
+     },
+     {
+      "w": "keep going",
+      "pos": "phr",
+      "uz": "davom ettirmoq, to‘xtamaslik",
+      "ex": "It's hard, but you have to keep going."
+     },
+     {
+      "w": "routine",
+      "pos": "n",
+      "uz": "kun tartibi, odat bo‘lib qolgan ish",
+      "ex": "Exercise is part of my morning routine."
+     },
+     {
+      "w": "motivation",
+      "pos": "n",
+      "uz": "motivatsiya, ishtiyoq",
+      "ex": "Many people lose motivation in February."
+     },
+     {
+      "w": "goal",
+      "pos": "n",
+      "uz": "maqsad",
+      "ex": "Set a small, realistic goal.",
+      "pic": "🎯"
+     },
+     {
+      "w": "session",
+      "pos": "n",
+      "uz": "mashg‘ulot (bir martalik)",
+      "ex": "Each training session lasts an hour."
+     },
+     {
+      "w": "stretch",
+      "pos": "v",
+      "uz": "cho‘zilish mashqi qilmoq",
+      "ex": "Always stretch after running."
+     },
+     {
+      "w": "muscle",
+      "pos": "n",
+      "uz": "muskul, mushak",
+      "ex": "Swimming uses almost every muscle in the body.",
+      "pic": "💪"
+     },
+     {
+      "w": "exhausted",
+      "pos": "adj",
+      "uz": "holdan toygan, juda charchagan",
+      "ex": "I was exhausted after the match.",
+      "pic": "😫"
+     },
+     {
+      "w": "ambitious",
+      "pos": "adj",
+      "uz": "katta (orzuli), juda yuqori (maqsad)",
+      "ex": "Running every day is too ambitious for a beginner."
+     },
+     {
+      "w": "let someone down",
+      "pos": "phr v",
+      "uz": "kimningdir umidini puchga chiqarmoq, ishonchini oqlamaslik",
+      "ex": "I can't miss training — I don't want to let my team down."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "After three weeks at the gym, he lost all his ___ and stopped going.",
+      "opts": [
+       "motivation",
+       "muscle",
+       "session",
+       "routine"
+      ],
+      "a": "motivation",
+      "why": "Ishtiyoqni yo‘qotmoq — lose motivation."
+     },
+     {
+      "t": "gap",
+      "q": "She wanted to ___ up, but her friend told her to keep going. (1 so‘z)",
+      "a": "give",
+      "why": "give up — tashlab qo‘ymoq."
+     },
+     {
+      "t": "mcq",
+      "q": "After running 20 km, I felt completely ___.",
+      "opts": [
+       "exhausted",
+       "ambitious",
+       "fit",
+       "motivated"
+      ],
+      "a": "exhausted",
+      "why": "Juda charchagan — exhausted."
+     },
+     {
+      "t": "gap",
+      "q": "Morning exercise is now part of my daily ___. (1 so‘z)",
+      "a": "routine",
+      "why": "daily routine — kundalik tartib."
+     },
+     {
+      "t": "mcq",
+      "q": "«Running a marathon in your first month» is a very ___ goal.",
+      "opts": [
+       "ambitious",
+       "exhausted",
+       "relaxing",
+       "amateur"
+      ],
+      "a": "ambitious",
+      "why": "Juda katta, qiyin maqsad — ambitious goal."
+     },
+     {
+      "t": "gap",
+      "q": "Each yoga ___ lasts 45 minutes. (1 so‘z)",
+      "a": "session|class|lesson",
+      "why": "Bir martalik mashg‘ulot — session (class ham to‘g‘ri)."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: Gerund (-ing) yoki to-infinitive",
+    "min": 15,
+    "explain": "**1. -ing (gerund) oladigan fe’llar**\nenjoy, avoid, finish, mind, keep, practise, suggest, consider, can't stand, give up\nI enjoy swimming. (enjoy to swim — XATO)\nYou should avoid eating late.\nHe kept running although it was raining.\n\n**2. to + fe’l oladigan fe’llar**\nwant, decide, hope, plan, agree, refuse, learn, need, would like, promise, manage, afford\nI want to get fit.\nShe decided to join a club.\nWe can't afford to pay for a gym.\n\n**3. Ikkalasini ham olib, ma’nosi deyarli o‘zgarmaydiganlar**\nlike, love, hate, prefer, start, begin, continue\nI like running = I like to run.\nIt started raining = It started to rain.\n(would like / would love — faqat to: I'd like to try yoga.)\n\n**4. Predlogdan keyin har doim -ing**\nI'm interested in learning tennis.\nShe's good at dancing.\nThank you for helping me.\nI'm thinking about joining a gym.\n\n**5. Gerund — gapning egasi**\nSwimming is good for your back.\nWalking every day helps you relax.\n\n**Eslab qolish uchun:** enjoy / avoid / finish / keep → -ing; want / decide / hope / plan → to.",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "I really enjoy ___ (play) volleyball with my friends.",
+      "a": "playing",
+      "why": "enjoy + -ing."
+     },
+     {
+      "t": "gap",
+      "q": "We decided ___ (join) the running club.",
+      "a": "to join",
+      "why": "decide + to-infinitive."
+     },
+     {
+      "t": "gap",
+      "q": "You should avoid ___ (eat) just before training.",
+      "a": "eating",
+      "why": "avoid + -ing."
+     },
+     {
+      "t": "gap",
+      "q": "She wants ___ (get) fit before her wedding.",
+      "a": "to get",
+      "why": "want + to."
+     },
+     {
+      "t": "gap",
+      "q": "I'm interested in ___ (learn) to swim.",
+      "a": "learning",
+      "why": "Predlogdan (in) keyin -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "He finished ___ his homework and went to the gym.",
+      "opts": [
+       "doing",
+       "to do",
+       "do",
+       "done"
+      ],
+      "a": "doing",
+      "why": "finish + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "I'd like ___ table tennis this weekend.",
+      "opts": [
+       "to play",
+       "playing",
+       "play",
+       "played"
+      ],
+      "a": "to play",
+      "why": "would like faqat to-infinitive bilan."
+     },
+     {
+      "t": "mcq",
+      "q": "___ every morning makes me feel more awake.",
+      "opts": [
+       "Stretching",
+       "To stretching",
+       "Stretch",
+       "Stretched"
+      ],
+      "a": "Stretching",
+      "why": "Gap egasi sifatida gerund (-ing) ishlatiladi."
+     },
+     {
+      "t": "gap",
+      "q": "They can't afford ___ (buy) new equipment this year.",
+      "a": "to buy",
+      "why": "afford + to."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is WRONG?",
+      "opts": [
+       "I hope seeing you at the match.",
+       "I hope to see you at the match.",
+       "I like to swim in the sea.",
+       "I like swimming in the sea."
+      ],
+      "a": "I hope seeing you at the match.",
+      "why": "hope faqat to-infinitive oladi: hope to see. like esa ikkalasini ham oladi."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Matching information — mashq odatini saqlash",
+    "min": 30,
+    "tip": "Matching information savolida «Which paragraph contains…?» deb so‘raladi. Bu sarlavha moslash emas: kerakli ma’lumot abzasning istalgan joyida, bitta gapda bo‘lishi mumkin. Bir harf bir necha marta ishlatilishi mumkin. Avval savollardagi kalit so‘zlarni belgilang (survey, example, technology), so‘ng har bir abzasni o‘qib, qaysi savolga mosligini tekshiring. Savolda «figure» bo‘lsa — raqam izlang, «example» bo‘lsa — misol izlang.",
+    "text": "How to Keep Exercising When Motivation Disappears\n\nA Every January, gyms are full of people who have decided to get fit. By March, many of them have stopped going. This pattern is so common that some gym owners plan their business around it: they know that a large number of new members will pay for a whole year but use the gym for only a few weeks. Why do so many people give up, and what can we do to avoid joining them?\n\nB One reason is that people often choose goals that are too ambitious. Someone who has not exercised for years may promise to run every morning or to train for two hours a day. When they fail to do this, they feel guilty and stop completely. Fitness coaches usually recommend starting with something much smaller, such as a fifteen-minute walk three times a week. A small goal may seem boring, but it is far easier to keep.\n\nC Another problem is that many people exercise in ways they do not enjoy. They force themselves to use running machines because they think it is the 'right' kind of exercise, when they would actually prefer dancing, swimming or playing basketball. Research on habits suggests that people are much more likely to continue an activity if it gives them pleasure in the short term, not just benefits in the future. In other words, the best exercise is the one you will actually do.\n\nD Timing matters too. People who exercise at the same time each day tend to find it easier to keep going, because the activity becomes part of their routine, like brushing their teeth. For some, early morning works best, as there are fewer things that can get in the way. Others prefer the evening, when exercise helps them relax after work. The exact time seems to be less important than keeping it the same.\n\nE Social support is also powerful. Agreeing to meet a friend at the gym makes it harder to stay at home, because you do not want to let them down. Group classes and sports teams work in a similar way. In a recent survey of 600 regular gym users, nearly two-thirds said that exercising with other people helped them to continue. Some apps try to create the same effect by allowing users to share their progress online, although opinions differ on how useful this is.\n\nF Finally, it is important to expect bad days. Everyone misses a session sometimes because of illness, bad weather or a busy week at work. The danger is not missing one session but deciding that the whole plan has failed. Experts advise people to treat a missed workout as a normal part of the process and simply to return to their routine as soon as possible. As one experienced coach likes to say, the rule is simple: never miss twice.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: a reason why gym owners are not surprised when new members stop coming?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "A",
+      "why": "A: «some gym owners plan their business around it» — ular a’zolar tez tashlab ketishini oldindan biladi."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: an example of a small, realistic goal?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "B",
+      "why": "B: «such as a fifteen-minute walk three times a week»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: advice to choose a form of exercise that you find enjoyable?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "C",
+      "why": "C: «the best exercise is the one you will actually do» — zavq beradigan mashg‘ulot."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: a comparison between exercise and a daily hygiene habit?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "D",
+      "why": "D: «like brushing their teeth» — tish yuvish gigiyena odati."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: the idea that keeping a regular time matters more than choosing a particular time?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "D",
+      "why": "D: «The exact time seems to be less important than keeping it the same». Bir harf ikki marta ishlatilishi mumkin."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: a figure from a survey of people who exercise?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "E",
+      "why": "E: «a recent survey of 600 regular gym users, nearly two-thirds…»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: a reference to technology designed to help people continue exercising?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "E",
+      "why": "E: «Some apps try to create the same effect…»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which paragraph contains: advice about what to do after missing a training session?",
+      "opts": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ],
+      "a": "F",
+      "why": "F: «return to their routine as soon as possible… never miss twice»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Radio intervyu — fitnes murabbiy",
+    "min": 20,
+    "tip": "Intervyuda boshlovchi savol beradi — bu savol keyingi javob nima haqida bo‘lishini oldindan aytadi. Boshlovchining savolini «signal» deb qabul qiling. Raqamlarga ehtiyot bo‘ling: bir javobda bir nechta raqam aytilishi mumkin (30 daqiqa, 3 marta 10 daqiqa) — savol qaysi birini so‘rayotganini tekshiring.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Good morning and welcome to Healthy Living. My guest today is fitness coach Tom Barker, who has been training people for over fifteen years. Tom, welcome.\nB: Thanks for having me.\nA: So, Tom, what's the biggest mistake that beginners make?\nB: I'd say it's trying to do too much too soon. People decide to change their whole life on a Monday morning. They stop eating sugar, they start running every day, and by Friday they're exhausted. I always suggest choosing one small change and keeping it for at least a month before adding another one.\nA: What kind of exercise do you recommend for someone who hasn't done any sport for years?\nB: Walking, without a doubt. It's free, you don't need any equipment, and it's very gentle on the joints. I tell my clients to aim for about thirty minutes a day. If that's too much at first, they can split it into three walks of ten minutes.\nA: Many of our listeners say they simply don't have enough time. What would you say to them?\nB: I understand that, but most of us spend around two hours a day on our phones. If you can find time to scroll, you can find time to move. I also recommend stretching while you watch TV. It sounds silly, but it really works.\nA: And how important is rest?\nB: Very important. Your muscles actually get stronger while you're resting, not while you're training. So I advise people to have at least two rest days a week, and of course to sleep well, seven to eight hours if possible.\nA: Finally, what's your best advice for staying motivated?\nB: Keep a simple diary. Write down what you did each day. After a few weeks, when you look back and see how far you've come, it's incredibly motivating.\nA: Tom Barker, thank you very much.",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Tom has worked as a coach for over ___ years.",
+      "a": "15|fifteen",
+      "why": "«training people for over fifteen years»."
+     },
+     {
+      "t": "mcq",
+      "q": "According to Tom, what is the biggest mistake beginners make?",
+      "opts": [
+       "buying expensive equipment",
+       "trying to do too much too soon",
+       "exercising without a coach",
+       "eating too much sugar"
+      ],
+      "a": "trying to do too much too soon",
+      "why": "«it's trying to do too much too soon». Shakar faqat misol sifatida aytilgan."
+     },
+     {
+      "t": "gap",
+      "q": "Keep one small change for at least a ___ before adding another.",
+      "a": "month",
+      "why": "«keeping it for at least a month»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which reason for walking does Tom NOT mention?",
+      "opts": [
+       "It costs nothing.",
+       "No equipment is needed.",
+       "It is gentle on the joints.",
+       "It burns the most calories."
+      ],
+      "a": "It burns the most calories.",
+      "why": "Tom bepul, jihoz kerak emas va bo‘g‘imlarga yengil deydi; kaloriya haqida gapirmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "Recommended walking time: about ___ minutes a day",
+      "a": "30|thirty",
+      "why": "«aim for about thirty minutes a day». 10 — bo‘lib yurish varianti."
+     },
+     {
+      "t": "gap",
+      "q": "Most people spend about ___ hours a day on their phones.",
+      "a": "2|two",
+      "why": "«around two hours a day on our phones»."
+     },
+     {
+      "t": "gap",
+      "q": "Tom suggests stretching while watching ___.",
+      "a": "TV|television",
+      "why": "«stretching while you watch TV»."
+     },
+     {
+      "t": "mcq",
+      "q": "When do muscles get stronger, according to Tom?",
+      "opts": [
+       "during training",
+       "while resting",
+       "while stretching",
+       "after eating"
+      ],
+      "a": "while resting",
+      "why": "«Your muscles actually get stronger while you're resting, not while you're training»."
+     },
+     {
+      "t": "gap",
+      "q": "Have at least ___ rest days a week.",
+      "a": "2|two",
+      "why": "«at least two rest days a week»."
+     },
+     {
+      "t": "gap",
+      "q": "To stay motivated, keep a simple ___.",
+      "a": "diary|training diary",
+      "why": "«Keep a simple diary»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1: To‘liq ustunli diagramma hisoboti",
+    "min": 25,
+    "task": "The bar chart shows the percentage of people in three age groups who took part in five leisure activities at weekends in one country in 2024. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.",
+    "data": {
+     "title": "Weekend leisure activities by age group, 2024 (% of people)",
+     "cols": [
+      "Activity",
+      "16–29 (%)",
+      "30–59 (%)",
+      "60+ (%)"
+     ],
+     "rows": [
+      [
+       "Watching TV/films",
+       55,
+       62,
+       80
+      ],
+      [
+       "Meeting friends",
+       78,
+       60,
+       45
+      ],
+      [
+       "Doing sport",
+       48,
+       35,
+       20
+      ],
+      [
+       "Reading books",
+       22,
+       30,
+       52
+      ],
+      [
+       "Gardening",
+       5,
+       25,
+       48
+      ]
+     ]
+    },
+    "task_uz": "To‘liq hisobot yozing (kamida 150 so‘z, 4 abzas): 1) kirish (paraphrase); 2) overview — «Overall,…» va eng muhim 2 ta tendensiya; 3) 1-tana abzas — yoshlar ko‘proq qiladigan faoliyatlar (meeting friends, sport); 4) 2-tana abzas — keksalar ko‘proq qiladigan faoliyatlar (TV, reading, gardening). Har abzasda raqamlar va taqqoslash (compared with, far more, almost twice as…) bo‘lsin.",
+    "words": 150,
+    "model": "The bar chart illustrates the proportion of people in three age groups who took part in five leisure activities at weekends in one country in 2024.\n\nOverall, watching TV and films was the most common activity for the two older groups, while young people most often met friends. Social and active pastimes became less popular with age, whereas quieter activities such as reading and gardening became more popular.\n\nLooking first at the youngest group, 78% of people aged 16 to 29 met friends at weekends, compared with only 45% of those aged 60 and over. A similar pattern can be seen for sport: almost half of young people (48%) did some exercise, but the figure fell to 35% for the middle group and just 20% for the oldest.\n\nBy contrast, 80% of people over 60 watched TV or films, far more than young adults (55%). Older people were also much keener on reading (52%) and gardening (48%), while only 22% and 5% of the youngest group did these activities respectively.",
+    "check": [
+     "Kamida 150 so‘z va 4 ta abzas bormi?",
+     "Overview’da eng muhim tendensiya (yosh oshgan sari sport kamayadi, TV/kitob ko‘payadi) aytilganmi?",
+     "Ma’lumotlar mantiqiy guruhlanganmi (har bir faoliyatni alohida emas, o‘xshashlarini birga)?",
+     "Raqamlar jadval bilan to‘g‘ri kelganmi?",
+     "Taqqoslash so‘zlari (compared with, far more, whereas, by contrast) ishlatilganmi?",
+     "O‘tgan zamon (2024 — past simple) izchil ishlatilganmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Dam olish kunlari",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "What do you usually do at weekends?",
+     "Do you prefer to stay at home or go out at the weekend?",
+     "What did you do last weekend?",
+     "Is there anything you would like to start doing at weekends?",
+     "Do you think weekends are long enough?"
+    ],
+    "model": "Well, on Saturdays I usually try to relax, so I enjoy sleeping a bit longer and then having a big breakfast with my family. In the afternoon I often go to the market or meet friends in the park. On Sundays I prefer staying at home because I need to prepare for the week, but I always manage to find an hour for a walk.",
+    "phrases": [
+     "I enjoy + -ing…",
+     "I usually prefer staying in / going out…",
+     "I've decided to + fe’l…",
+     "I'd like to start + -ing…",
+     "I try to avoid + -ing… at weekends.",
+     "I always look forward to + -ing…"
+    ],
+    "task_uz": "Javoblaringizda kamida 4 ta fe’l + -ing/to qolipini ishlating (enjoy doing, want to do, decide to, avoid doing). Telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 18,
+  "title": "Shahar bog‘lari: stop/remember/try/forget",
+  "focus": "Bugun -ing yoki to bilan kelganda ma’nosi o‘zgaradigan fe’llarni o‘rganamiz, multiple choice savollarini yechamiz va whereas/while bilan kategoriyalarni solishtiramiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Bog‘lar va ochiq havoda dam olish",
+    "min": 15,
+    "words": [
+     {
+      "w": "green space",
+      "pos": "n",
+      "uz": "yashil hudud (bog‘, park, maysazor)",
+      "ex": "Our city needs more green spaces."
+     },
+     {
+      "w": "outdoor",
+      "pos": "adj",
+      "uz": "ochiq havodagi",
+      "ex": "Hiking is my favourite outdoor activity."
+     },
+     {
+      "w": "path",
+      "pos": "n",
+      "uz": "yo‘lak, so‘qmoq",
+      "ex": "Please stay on the path."
+     },
+     {
+      "w": "bench",
+      "pos": "n",
+      "uz": "o‘rindiq, skameyka",
+      "ex": "We sat on a bench by the lake."
+     },
+     {
+      "w": "playground",
+      "pos": "n",
+      "uz": "bolalar maydonchasi",
+      "ex": "The playground was full of children.",
+      "pic": "🛝"
+     },
+     {
+      "w": "picnic",
+      "pos": "n",
+      "uz": "piknik, ochiq havoda ovqatlanish",
+      "ex": "Let's have a picnic in the park on Sunday.",
+      "pic": "🧺🥪"
+     },
+     {
+      "w": "litter",
+      "pos": "n (U)",
+      "uz": "axlat (ko‘chaga tashlangan)",
+      "ex": "Volunteers picked up litter in the park."
+     },
+     {
+      "w": "maintenance",
+      "pos": "n",
+      "uz": "texnik xizmat, saqlab turish",
+      "ex": "Park maintenance costs a lot of money."
+     },
+     {
+      "w": "shade",
+      "pos": "n",
+      "uz": "soya",
+      "ex": "We sat in the shade of a big tree."
+     },
+     {
+      "w": "hire",
+      "pos": "v",
+      "uz": "ijaraga olmoq (qisqa muddatga)",
+      "ex": "You can hire a boat for 30 minutes."
+     },
+     {
+      "w": "resident",
+      "pos": "n",
+      "uz": "aholi, shu joyda yashovchi",
+      "ex": "Local residents want a new park."
+     },
+     {
+      "w": "decline",
+      "pos": "n/v",
+      "uz": "pasayish, yomonlashish",
+      "ex": "The old park fell into decline."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "It was very hot, so we sat in the ___ under a tree.",
+      "opts": [
+       "shade",
+       "path",
+       "litter",
+       "decline"
+      ],
+      "a": "shade",
+      "why": "Daraxt ostidagi soya — shade."
+     },
+     {
+      "t": "gap",
+      "q": "Please don't drop ___ in the park — use the bins. (1 so‘z)",
+      "a": "litter|rubbish|trash",
+      "why": "Ko‘chaga tashlangan axlat — litter (rubbish ham to‘g‘ri)."
+     },
+     {
+      "t": "mcq",
+      "q": "You can ___ bikes at the park entrance for £5 an hour.",
+      "opts": [
+       "hire",
+       "employ",
+       "borrow",
+       "lend"
+      ],
+      "a": "hire",
+      "why": "Pul to‘lab qisqa muddatga olish — hire. borrow — tekinga olish."
+     },
+     {
+      "t": "gap",
+      "q": "The children are playing on the swings in the ___. (1 so‘z)",
+      "a": "playground",
+      "why": "Arg‘imchoq bor joy — playground."
+     },
+     {
+      "t": "mcq",
+      "q": "Local ___ asked the city to build a new park.",
+      "opts": [
+       "residents",
+       "spectators",
+       "opponents",
+       "facilities"
+      ],
+      "a": "residents",
+      "why": "Shu hududda yashovchilar — residents."
+     },
+     {
+      "t": "gap",
+      "q": "Cycling and hiking are popular ___ activities. (1 so‘z, «ochiq havodagi»)",
+      "a": "outdoor",
+      "why": "outdoor (sifat) — ochiq havodagi. outdoors — ravish (go outdoors)."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: stop / remember / forget / try + -ing yoki to",
+    "min": 15,
+    "explain": "Bu to‘rt fe’ldan keyin -ing yoki to kelishi mumkin, lekin MA’NO O‘ZGARADI.\n\n**stop**\nstop + -ing = shu ishni to‘xtatmoq (tashlamoq)\nHe stopped smoking last year. (chekishni tashladi)\nstop + to = boshqa ish qilish uchun to‘xtamoq\nWe stopped to buy some water. (suv olish uchun to‘xtadik)\n\n**remember**\nremember + -ing = o‘tmishdagi ishni eslamoq (oldin qilgan, endi eslaydi)\nI remember playing in this park as a child.\nremember + to = biror ishni qilishni unutmaslik (avval eslaydi, keyin qiladi)\nRemember to bring your ticket.\n\n**forget**\nforget + to = qilishni unutmoq (ish qilinmadi)\nI forgot to lock the bike. (qulflashni unutdim — qulflanmadi)\nforget + -ing = o‘tmishdagi voqeani unutmoq (ko‘pincha I'll never forget…)\nI'll never forget seeing the sea for the first time.\n\n**try**\ntry + to = harakat qilmoq, urinmoq (qiyin ish)\nI tried to lift the box, but it was too heavy.\ntry + -ing = sinab ko‘rmoq (natija bo‘ladimi — tajriba)\nIf you can't sleep, try drinking warm milk.\n\n**Qisqa qoida:** to — kelajakka qaraydi (qilish kerak bo‘lgan ish); -ing — allaqachon bo‘lgan yoki davom etayotgan ish.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "On the way to the park we stopped ___ some ice cream.",
+      "opts": [
+       "to buy",
+       "buying",
+       "buy",
+       "bought"
+      ],
+      "a": "to buy",
+      "why": "Muzqaymoq OLISH UCHUN to‘xtadik — stop + to."
+     },
+     {
+      "t": "mcq",
+      "q": "My father stopped ___ ten years ago and now he feels much healthier.",
+      "opts": [
+       "smoking",
+       "to smoke",
+       "smoke",
+       "smoked"
+      ],
+      "a": "smoking",
+      "why": "Chekishni tashladi — stop + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "Please remember ___ the lights before you leave.",
+      "opts": [
+       "to turn off",
+       "turning off",
+       "turn off",
+       "turned off"
+      ],
+      "a": "to turn off",
+      "why": "Kelajakdagi vazifa — remember + to."
+     },
+     {
+      "t": "mcq",
+      "q": "I remember ___ in this lake when I was a child.",
+      "opts": [
+       "swimming",
+       "to swim",
+       "swim",
+       "swam"
+      ],
+      "a": "swimming",
+      "why": "O‘tmishdagi xotira — remember + -ing."
+     },
+     {
+      "t": "gap",
+      "q": "Oh no! I forgot ___ (bring) my running shoes.",
+      "a": "to bring",
+      "why": "Olib kelishni unutdi — ish qilinmadi: forget + to."
+     },
+     {
+      "t": "gap",
+      "q": "I'll never forget ___ (see) my first football match at the stadium.",
+      "a": "seeing",
+      "why": "O‘tmishdagi unutilmas voqea — never forget + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "If your back hurts, try ___ some gentle yoga — it might help.",
+      "opts": [
+       "doing",
+       "to do",
+       "do",
+       "done"
+      ],
+      "a": "doing",
+      "why": "Sinab ko‘rish (tajriba) — try + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "I tried ___ the mountain, but it was too steep and I had to go back.",
+      "opts": [
+       "to climb",
+       "climbing",
+       "climb",
+       "climbed"
+      ],
+      "a": "to climb",
+      "why": "Urindi, lekin qila olmadi — try + to."
+     },
+     {
+      "t": "gap",
+      "q": "Don't forget ___ (pick up) your litter after the picnic.",
+      "a": "to pick up",
+      "why": "Kelajakdagi vazifa — forget + to."
+     },
+     {
+      "t": "mcq",
+      "q": "«She stopped to talk to her neighbour» means:",
+      "opts": [
+       "She stopped walking so that she could talk.",
+       "She doesn't talk to her neighbour any more.",
+       "She forgot to talk to her neighbour.",
+       "She tried to talk, but couldn't."
+      ],
+      "a": "She stopped walking so that she could talk.",
+      "why": "stop + to = boshqa ish (gaplashish) uchun to‘xtadi."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Multiple choice — shaharda yashil hududlar",
+    "min": 30,
+    "tip": "Multiple choice’da avval savolni (variantlarsiz) o‘qing va matndan kerakli joyni toping. Keyin to‘rtala variantni o‘sha joy bilan solishtiring. Noto‘g‘ri variantlar ko‘pincha matndagi so‘zlarni ishlatadi, lekin boshqa ma’no beradi. «Main purpose» savoli odatda oxirida keladi — butun matn haqida o‘ylang, bitta abzas haqida emas.",
+    "text": "Green Spaces in the City\n\nFor most of history, parks were private gardens that belonged to kings and wealthy families. Ordinary people could look at them through the gates, but they were rarely allowed inside. This began to change in the nineteenth century, when cities in Europe and North America grew very quickly. Factories filled the air with smoke, and workers lived in crowded, dark streets. Reformers argued that everyone needed somewhere to breathe fresh air and walk among trees, and the first large public parks were opened.\n\nToday, parks are no longer seen as a luxury. City planners describe them as 'green infrastructure', in the same way that roads and water pipes are infrastructure. The reason is that parks provide services that cities cannot easily do without. Trees and grass take in rainwater, which reduces the risk of flooding after heavy storms. Trees also provide shade and cool the air around them. On a hot summer day, the temperature in a large park can be several degrees lower than in the streets nearby, which is especially important for elderly people and young children.\n\nParks are also good for our health. People who live close to green spaces tend to walk more and are more likely to do sport, simply because it is easier for them. But the benefits are not only physical. Several studies have found that spending time among trees and grass can reduce stress and improve mood. In one recent experiment, volunteers who walked for forty minutes in a park reported feeling calmer than volunteers who walked the same distance along a busy road.\n\nIn addition, parks bring communities together. They are among the few places in a city where people of different ages and backgrounds can meet without paying anything. A park may host a weekend market, an outdoor concert or a children's football tournament. Even a simple bench can become a meeting point for neighbours who would otherwise never speak to each other.\n\nHowever, parks need money to survive, and in many cities their budgets have been cut. Without regular care, paths become damaged, playgrounds become unsafe and people stop visiting. Some cities have tried to solve this problem by asking local volunteers to help. Groups of residents plant flowers, pick up litter and organise events. Other cities allow cafes or small businesses to operate in parks and use the rent to pay for maintenance. Critics worry that this could turn public spaces into commercial ones, but supporters say it is better than letting parks fall into decline.\n\nWhat is clear is that the demand for green space will keep growing. By the middle of this century, around two-thirds of the world's population is expected to live in cities. For these people, a nearby park may be the only place where they can see a tree, hear birds or simply sit quietly. Protecting parks, therefore, is not just about protecting nature; it is about protecting the quality of city life.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Before the nineteenth century, ordinary people",
+      "opts": [
+       "often worked in parks as gardeners.",
+       "could usually only see parks from outside.",
+       "paid money to enter private gardens.",
+       "built small parks near their homes."
+      ],
+      "a": "could usually only see parks from outside.",
+      "why": "1-abzas: «could look at them through the gates, but they were rarely allowed inside»."
+     },
+     {
+      "t": "mcq",
+      "q": "Why do city planners call parks 'green infrastructure'?",
+      "opts": [
+       "They are as expensive as roads.",
+       "They provide services that cities need.",
+       "They are built next to water pipes.",
+       "They are managed by the same people as roads."
+      ],
+      "a": "They provide services that cities need.",
+      "why": "2-abzas: «parks provide services that cities cannot easily do without»."
+     },
+     {
+      "t": "mcq",
+      "q": "According to the passage, trees and grass help cities by",
+      "opts": [
+       "reducing traffic noise.",
+       "lowering the risk of floods.",
+       "producing cheap food.",
+       "raising house prices."
+      ],
+      "a": "lowering the risk of floods.",
+      "why": "2-abzas: «take in rainwater, which reduces the risk of flooding». Boshqa variantlar matnda yo‘q."
+     },
+     {
+      "t": "mcq",
+      "q": "In the experiment, volunteers who walked in a park",
+      "opts": [
+       "walked a longer distance.",
+       "felt calmer than those who walked by a road.",
+       "walked faster than the other group.",
+       "felt more tired at the end."
+      ],
+      "a": "felt calmer than those who walked by a road.",
+      "why": "3-abzas: «reported feeling calmer than volunteers who walked… along a busy road». Masofa bir xil bo‘lgan."
+     },
+     {
+      "t": "mcq",
+      "q": "The writer says parks bring communities together mainly because they",
+      "opts": [
+       "have many cafes and shops.",
+       "are free places where different people can meet.",
+       "organise lessons for neighbours.",
+       "are only used by local families."
+      ],
+      "a": "are free places where different people can meet.",
+      "why": "4-abzas: «people of different ages and backgrounds can meet without paying anything»."
+     },
+     {
+      "t": "mcq",
+      "q": "How do some cities pay for park maintenance?",
+      "opts": [
+       "by charging visitors an entrance fee",
+       "by renting space to small businesses",
+       "by selling part of the park",
+       "by asking the government for loans"
+      ],
+      "a": "by renting space to small businesses",
+      "why": "5-abzas: «allow cafes or small businesses to operate in parks and use the rent to pay for maintenance»."
+     },
+     {
+      "t": "mcq",
+      "q": "What are critics worried about?",
+      "opts": [
+       "Volunteers do not have enough skills.",
+       "Parks may become commercial places.",
+       "Cafes will be too expensive.",
+       "Fewer people will visit parks."
+      ],
+      "a": "Parks may become commercial places.",
+      "why": "5-abzas: «Critics worry that this could turn public spaces into commercial ones»."
+     },
+     {
+      "t": "mcq",
+      "q": "What is the main purpose of the passage?",
+      "opts": [
+       "to describe the history of one famous park",
+       "to explain why parks are important for cities",
+       "to compare parks in Europe and North America",
+       "to persuade readers to become park volunteers"
+      ],
+      "a": "to explain why parks are important for cities",
+      "why": "Butun matn parklarning shahar uchun ahamiyatini (iqlim, sog‘liq, jamiyat) tushuntiradi."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Gid parkni tanishtiradi (monolog)",
+    "min": 25,
+    "tip": "Monologda faqat bitta odam gapiradi, savollar esa nutq tartibida boradi. Gid joydan joyga o‘tganda «First», «In a moment», «After the lake», «Our last stop» kabi signal so‘zlarni ishlatadi — ular yangi savolga o‘tishni bildiradi. Raqamlarda ehtiyot bo‘ling: yil (1872), maydon (60), narx (8) ketma-ket kelishi mumkin.",
+    "voices": {
+     "A": "female"
+    },
+    "script": "A: Good morning, everyone, and welcome to Hartwell Park. My name is Susan and I'll be your guide this morning. The tour lasts about ninety minutes, so please remember to drink some water, and stop me if you have any questions. First, a little history. The park opened to the public in 1872. Before that, it was the private garden of a large house, which sadly burnt down many years ago. Today the park covers around sixty hectares, which makes it the largest green space in the city. We're standing at the main entrance, next to the visitor centre. Inside, you'll find toilets, maps and a small shop, and if you need first aid at any time, the staff there can help. In a moment we'll walk along the lake. You can hire rowing boats there from April to October. They cost eight pounds for thirty minutes. Please don't feed the ducks with bread, because it makes them ill. You can buy special duck food at the boat-hire hut for one pound a bag. After the lake, we'll visit the rose garden, which has over three hundred different kinds of roses. It's at its best in June, so you've come at exactly the right time. Please remember to stay on the paths there, because the gardeners have just planted some new beds. Our last stop is the old oak tree, which is thought to be about four hundred years old, so it's much older than the park itself. Children love trying to put their arms around it. In fact, it takes about six adults to do it! The tour ends at the cafe by the playground. If you show your tour ticket, you'll get ten per cent off any drink. Oh, and one last thing: the park gates close at eight p.m. in summer, so don't forget to leave before then. Right, let's go!",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Length of the tour: about ___ minutes",
+      "a": "90|ninety",
+      "why": "«The tour lasts about ninety minutes»."
+     },
+     {
+      "t": "gap",
+      "q": "Year the park opened to the public: ___",
+      "a": "1872",
+      "why": "«opened to the public in 1872»."
+     },
+     {
+      "t": "mcq",
+      "q": "What was the park before it became public?",
+      "opts": [
+       "a farm",
+       "the garden of a house",
+       "a royal hunting area",
+       "a factory site"
+      ],
+      "a": "the garden of a house",
+      "why": "«it was the private garden of a large house, which sadly burnt down»."
+     },
+     {
+      "t": "gap",
+      "q": "Size of the park: around ___ hectares",
+      "a": "60|sixty",
+      "why": "«covers around sixty hectares»."
+     },
+     {
+      "t": "mcq",
+      "q": "Where can visitors get first aid?",
+      "opts": [
+       "at the boat-hire hut",
+       "at the visitor centre",
+       "at the cafe",
+       "at the rose garden"
+      ],
+      "a": "at the visitor centre",
+      "why": "Tashrif markazi haqida: «if you need first aid at any time, the staff there can help»."
+     },
+     {
+      "t": "gap",
+      "q": "Cost of a rowing boat for 30 minutes: £___",
+      "a": "8|eight",
+      "why": "«eight pounds for thirty minutes». 1 funt — o‘rdak ozuqasi narxi."
+     },
+     {
+      "t": "gap",
+      "q": "Visitors should not feed the ducks with ___.",
+      "a": "bread",
+      "why": "«Please don't feed the ducks with bread»."
+     },
+     {
+      "t": "gap",
+      "q": "The rose garden has over ___ kinds of roses.",
+      "a": "300|three hundred",
+      "why": "«over three hundred different kinds of roses»."
+     },
+     {
+      "t": "gap",
+      "q": "Age of the oak tree: about ___ years",
+      "a": "400|four hundred",
+      "why": "«about four hundred years old»."
+     },
+     {
+      "t": "gap",
+      "q": "In summer the park gates close at ___ p.m.",
+      "a": "8|eight",
+      "why": "«the park gates close at eight p.m. in summer»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1: whereas / while bilan taqqoslash",
+    "min": 20,
+    "task": "The bar chart shows the average number of visitors per day doing five activities in a city park on weekdays and at weekends in 2025. Write ONE body paragraph (about 100 words) comparing weekdays and weekends. Use whereas or while at least three times.",
+    "data": {
+     "title": "Average daily visitors to a city park by activity, 2025",
+     "cols": [
+      "Activity",
+      "Weekdays",
+      "Weekends"
+     ],
+     "rows": [
+      [
+       "Walking",
+       1200,
+       2000
+      ],
+      [
+       "Jogging",
+       600,
+       450
+      ],
+      [
+       "Picnics",
+       150,
+       1100
+      ],
+      [
+       "Cycling",
+       300,
+       700
+      ],
+      [
+       "Using the playground",
+       400,
+       900
+      ]
+     ]
+    },
+    "task_uz": "Bitta tana abzasi yozing (≈100 so‘z). whereas/while ni kamida 3 marta ishlating. Tuzilma: [A ma’lumot], whereas [B ma’lumot]. yoki While [A], [B]. Eslatma: while gap boshida kelsa, ikki qism orasiga vergul qo‘yiladi. Jogging istisno ekanini (ish kunlari ko‘proq) albatta ayting.",
+    "words": 100,
+    "model": "On weekdays, walking was the most popular activity in the park, with about 1,200 visitors a day, whereas at weekends this figure rose to 2,000. Jogging was the only activity that was more common on weekdays (600) than at weekends (450). While only 150 people had picnics on an average weekday, this number increased more than sevenfold to 1,100 at weekends. Similarly, cycling and the playground attracted far more people at weekends (700 and 900 respectively) than on weekdays (300 and 400). In general, the park was much busier at weekends, while joggers seemed to prefer the quieter weekdays.",
+    "check": [
+     "whereas/while kamida 3 marta to‘g‘ri ishlatilganmi?",
+     "Gap boshidagi While dan keyin vergul bilan ikkinchi qism kelganmi?",
+     "Istisno (jogging — ish kunlari ko‘proq) aytilganmi?",
+     "Raqamlar jadval bilan mosmi?",
+     "O‘tgan zamon (2025) izchil ishlatilganmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Bog‘lar va ochiq havoda dam olish",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Is there a park near your home?",
+     "How often do you go to parks?",
+     "What do people usually do in parks in your city?",
+     "Did you spend a lot of time outdoors when you were a child?",
+     "Do you think cities need more parks? Why?"
+    ],
+    "model": "Yes, there's quite a big park about ten minutes' walk from my flat. I try to go there at least twice a week, usually in the evening, because it's much quieter than the streets. I remember playing football there with my cousins when I was small, so it has a special place in my heart.",
+    "phrases": [
+     "There's a lovely park just round the corner.",
+     "I remember + -ing… when I was a child.",
+     "I try to go there at least…",
+     "It's a great place to unwind.",
+     "People usually go there to…",
+     "Cities definitely need more green spaces, because…"
+    ],
+    "task_uz": "Javoblaringizda kamida bitta remember + -ing va bitta try to… ishlating. Telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 19,
+  "title": "So‘roq gaplar: Wh-, subject/object, indirect",
+  "focus": "Bugun so‘roq gaplarni to‘g‘ri tuzishni (ayniqsa xushmuomala indirect savollarni) o‘rganamiz, sentence completion savollarini yechamiz va jamoaviy sport afzalliklari haqida abzas yozamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: O‘yinlar, ko‘ngilochar va jamoa",
+    "min": 15,
+    "words": [
+     {
+      "w": "board game",
+      "pos": "n",
+      "uz": "stol o‘yini (shaxmat, monopoliya va h.k.)",
+      "ex": "We play board games every Friday evening.",
+      "pic": "🎲"
+     },
+     {
+      "w": "entertainment",
+      "pos": "n",
+      "uz": "ko‘ngilochar, tomosha",
+      "ex": "TV is the main form of entertainment for many families."
+     },
+     {
+      "w": "teamwork",
+      "pos": "n",
+      "uz": "jamoaviy ish",
+      "ex": "Football teaches children teamwork."
+     },
+     {
+      "w": "cooperate",
+      "pos": "v",
+      "uz": "hamkorlik qilmoq",
+      "ex": "Players must cooperate to win."
+     },
+     {
+      "w": "strategy",
+      "pos": "n",
+      "uz": "strategiya, reja",
+      "ex": "Chess is a game of strategy."
+     },
+     {
+      "w": "luck",
+      "pos": "n",
+      "uz": "omad",
+      "ex": "In this game, you need luck more than skill.",
+      "pic": "🍀"
+     },
+     {
+      "w": "rules",
+      "pos": "n (pl)",
+      "uz": "qoidalar",
+      "ex": "Can you explain the rules to me?"
+     },
+     {
+      "w": "concentrate",
+      "pos": "v",
+      "uz": "diqqatni jamlamoq",
+      "ex": "It's hard to concentrate when the TV is on."
+     },
+     {
+      "w": "comeback",
+      "pos": "n",
+      "uz": "qaytish, yana mashhur bo‘lish",
+      "ex": "Vinyl records have made a comeback."
+     },
+     {
+      "w": "series",
+      "pos": "n (sg = pl)",
+      "uz": "serial",
+      "ex": "I watched a new crime series last week."
+     },
+     {
+      "w": "documentary",
+      "pos": "n",
+      "uz": "hujjatli film",
+      "ex": "We saw a documentary about the Olympic Games."
+     },
+     {
+      "w": "brochure",
+      "pos": "n",
+      "uz": "buklet, reklama varaqasi",
+      "ex": "Can I have a brochure about the city tours?"
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Chess is a game of ___, not luck.",
+      "opts": [
+       "strategy",
+       "entertainment",
+       "comeback",
+       "series"
+      ],
+      "a": "strategy",
+      "why": "Shaxmatda reja muhim — strategy."
+     },
+     {
+      "t": "gap",
+      "q": "Basketball players have to ___ with each other to score. (1 so‘z, «hamkorlik qilmoq»)",
+      "a": "cooperate",
+      "why": "cooperate — hamkorlik qilmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "I watched a great ___ about the history of the Olympics last night.",
+      "opts": [
+       "documentary",
+       "brochure",
+       "board game",
+       "strategy"
+      ],
+      "a": "documentary",
+      "why": "Haqiqiy voqealar haqidagi film — documentary."
+     },
+     {
+      "t": "gap",
+      "q": "Please turn off the music — I can't ___ on my homework. (1 so‘z)",
+      "a": "concentrate|focus",
+      "why": "concentrate on — diqqatni jamlamoq."
+     },
+     {
+      "t": "mcq",
+      "q": "After many years, board games have made a ___.",
+      "opts": [
+       "comeback",
+       "teamwork",
+       "luck",
+       "rules"
+      ],
+      "a": "comeback",
+      "why": "make a comeback — yana mashhur bo‘lmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Football is a good way for children to learn ___ . (1 so‘z, «jamoaviy ish»)",
+      "a": "teamwork",
+      "why": "teamwork — jamoada ishlash."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: So‘roq gaplar (wh-, subject/object, indirect)",
+    "min": 20,
+    "explain": "**1. Wh- savollar: so‘roq so‘z + yordamchi fe’l + ega + asosiy fe’l**\nWhere do you play tennis?\nWhat time does the match start?\nWhy did she leave the club?\nHow long have you been a member?\n\n**2. Subject va object savollar**\nAgar so‘roq so‘z (who/what) EGA haqida so‘rasa — do/does/did ISHLATILMAYDI:\nWho won the match? (Kim yutdi? — ega so‘ralyapti)\nWhat happened at the game?\nWhich team scored first?\nAgar OBYEKT (to‘ldiruvchi) haqida so‘rasa — do/does/did kerak:\nWho did you meet at the gym? (Sen kimni uchratding?)\nWhat do you usually watch on TV?\nTaqqoslang: Who called Anna? (kim qo‘ng‘iroq qildi) / Who did Anna call? (Anna kimga qo‘ng‘iroq qildi)\n\n**3. Indirect (bilvosita, xushmuomala) savollar**\nCould you tell me… / Do you know… / I'd like to know… dan keyin oddiy gap TARTIBI keladi (ega + fe’l), do/does/did yo‘qoladi:\nWhere is the stadium? → Could you tell me where the stadium is?\nWhat time does the tour start? → Do you know what time the tour starts?\nHow much did it cost? → Can you tell me how much it cost?\nHa/yo‘q savollarida if yoki whether qo‘shiladi:\nIs there a pool near here? → Do you know if there is a pool near here?\n\n**Diqqat:** «Could you tell me where is the station?» — XATO. To‘g‘risi: where the station is.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "___ you go to the gym yesterday?",
+      "opts": [
+       "Did",
+       "Do",
+       "Were",
+       "Have"
+      ],
+      "a": "Did",
+      "why": "O‘tgan zamon (yesterday) — Did + ega + asosiy fe’l."
+     },
+     {
+      "t": "mcq",
+      "q": "Who ___ the final last year?",
+      "opts": [
+       "won",
+       "did win",
+       "did won",
+       "does win"
+      ],
+      "a": "won",
+      "why": "Subject savol (kim yutdi?): did ishlatilmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "Who ___ at the party last night?",
+      "opts": [
+       "did you see",
+       "you saw",
+       "saw you did",
+       "did you saw"
+      ],
+      "a": "did you see",
+      "why": "Object savol (sen kimni ko‘rding?): did + ega + fe’lning 1-shakli."
+     },
+     {
+      "t": "gap",
+      "q": "What time ___ the film start? (1 so‘z, Present Simple)",
+      "a": "does",
+      "why": "Present Simple, the film (u) — does."
+     },
+     {
+      "t": "mcq",
+      "q": "Could you tell me where ___?",
+      "opts": [
+       "the tennis courts are",
+       "are the tennis courts",
+       "do the tennis courts",
+       "the tennis courts do are"
+      ],
+      "a": "the tennis courts are",
+      "why": "Indirect savolda ega + fe’l tartibi: where the tennis courts are."
+     },
+     {
+      "t": "mcq",
+      "q": "Do you know what time ___?",
+      "opts": [
+       "the museum closes",
+       "does the museum close",
+       "closes the museum",
+       "the museum does close"
+      ],
+      "a": "the museum closes",
+      "why": "Indirect savolda does yo‘qoladi, fe’lga -s qo‘shiladi: the museum closes."
+     },
+     {
+      "t": "gap",
+      "q": "Do you know ___ there is a swimming pool near here? (1 so‘z)",
+      "a": "if|whether",
+      "why": "Ha/yo‘q indirect savolida if yoki whether."
+     },
+     {
+      "t": "mcq",
+      "q": "Which question is correct?",
+      "opts": [
+       "What happened at the match?",
+       "What did happen at the match?",
+       "What did happened at the match?",
+       "What happens did at the match?"
+      ],
+      "a": "What happened at the match?",
+      "why": "What — ega (nima bo‘ldi?), shuning uchun did kerak emas."
+     },
+     {
+      "t": "gap",
+      "q": "Direct: How much does the ticket cost? → Can you tell me how much the ticket ___? (1 so‘z)",
+      "a": "costs",
+      "why": "Indirect: does yo‘qoladi, fe’l the ticket uchun costs bo‘ladi."
+     },
+     {
+      "t": "mcq",
+      "q": "«Ali called Sara.» Which question asks about ALI?",
+      "opts": [
+       "Who called Sara?",
+       "Who did Sara call?",
+       "Who did call Sara?",
+       "Who Sara called?"
+      ],
+      "a": "Who called Sara?",
+      "why": "Ali — ega. Subject savolda did yo‘q: Who called Sara?"
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Sentence completion — stol o‘yinlarining qaytishi",
+    "min": 25,
+    "tip": "Sentence completion’da gapni matndan olingan so‘z(lar) bilan to‘ldirasiz. Avval gap grammatik jihatdan nima talab qilishini aniqlang: ot (noun), fe’l (verb) yoki sifat? Masalan, «depended mainly on ___» — ot kerak. Javobni yozgach, butun gapni qayta o‘qing: grammatika to‘g‘ri bo‘lishi va so‘z soni chegarasidan oshmasligi shart.",
+    "text": "The Surprising Return of Board Games\n\nTwenty years ago, many people believed that board games were dying. Children seemed to prefer video games, and adults were spending more and more time on computers and phones. Toy shops reduced the space they gave to traditional games, and some well-known manufacturers closed. Yet in the last fifteen years, board games have made an unexpected comeback. Sales have risen steadily in many countries, and thousands of new games are published every year.\n\nOne reason for this revival is that the games themselves have changed. Older family games often depended mainly on luck: players threw dice and moved their pieces, and there was little room for strategy. Many modern games, by contrast, require players to plan ahead, trade with each other or work together towards a shared goal. In so-called cooperative games, for example, all the players are on the same team and must try to beat the game itself. This makes them popular with families, because nobody has to lose to a brother or sister.\n\nA second reason is social. Ironically, the same technology that was expected to kill board games has helped them to grow. Online videos showing people playing and reviewing games have introduced new titles to millions of viewers. Crowdfunding websites, where members of the public pay in advance for a product, have made it possible for small designers to publish games without the support of a large company. At the same time, many people say they are tired of looking at screens and want an activity that brings them face to face with friends.\n\nBoard game cafes are another sign of the trend. In these cafes, customers pay a small fee to sit at a table and choose from a library of hundreds of games. Staff known as 'game gurus' explain the rules, so that nobody has to read a thick instruction book. The first cafes of this type appeared in large cities, but they can now be found in smaller towns too. Owners say their customers are mostly young adults who would otherwise go to a bar or a cinema.\n\nResearchers have also become interested in the benefits of playing. Teachers use games to practise maths and language skills, because students who are enjoying themselves tend to concentrate for longer. For older people, games that involve memory and planning may help to keep the mind active, although scientists say more research is needed before firm conclusions can be drawn.\n\nNot everyone is convinced that the boom will last. Some industry experts point out that the number of new games is now so large that many of them sell only a few hundred copies. Shops have limited space, and customers can feel confused by so much choice. Even so, few people expect board games to disappear again. For many families, an evening around the table with a game has once again become a normal way to spend free time.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. Twenty years ago, toy shops reduced the ___ they gave to traditional games.",
+      "a": "space",
+      "why": "1-abzas: «Toy shops reduced the space they gave to traditional games»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. Many older family games depended mainly on ___.",
+      "a": "luck",
+      "why": "2-abzas: «depended mainly on luck»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. In cooperative games, all the players try to beat ___.",
+      "a": "the game|game",
+      "why": "2-abzas: «must try to beat the game itself» — ikki so‘z chegarasi uchun «the game»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. Families like cooperative games because no child has to ___ to a brother or sister.",
+      "a": "lose",
+      "why": "2-abzas: «nobody has to lose to a brother or sister»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. Small designers can publish games with the help of ___ websites.",
+      "a": "crowdfunding",
+      "why": "3-abzas: «Crowdfunding websites… have made it possible for small designers to publish games»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. Many people say they are tired of looking at ___.",
+      "a": "screens",
+      "why": "3-abzas: «tired of looking at screens»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. In board game cafes, staff called 'game gurus' explain the ___.",
+      "a": "rules",
+      "why": "4-abzas: «'game gurus' explain the rules»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. Most customers of board game cafes are ___.",
+      "a": "young adults",
+      "why": "4-abzas: «their customers are mostly young adults»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. Students who are enjoying a game usually ___ for longer.",
+      "a": "concentrate",
+      "why": "5-abzas: «students who are enjoying themselves tend to concentrate for longer»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. Customers may feel confused because there is so much ___.",
+      "a": "choice",
+      "why": "6-abzas: «customers can feel confused by so much choice»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening 1-bo‘lim: Turistik ma’lumot markazida",
+    "min": 25,
+    "tip": "Bu suhbatda turist xushmuomala indirect savollar beradi: «Could you tell me…», «Do you know if…». Ular keyingi javob nima haqida ekanini bildiradi — savolni eshitgan zahoti tegishli bo‘sh joyga ko‘z yuguring. Muzey uchun ikki vaqt aytiladi (yopilish va oxirgi kirish) — savolda qaysi biri so‘ralganini tekshiring.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "B: Excuse me, could you tell me where I can find information about cycling tours?\nA: Of course, you're in the right place. We have two cycling tours. The city tour leaves every day at ten a.m. and lasts two hours. The river tour is longer, about four hours, and it only runs at weekends.\nB: How much does the city tour cost?\nA: It's twenty-five euros, and that includes the bike and a helmet.\nB: And do you know if I need to book in advance?\nA: It's a good idea, especially in summer. I can book it for you now if you like.\nB: Yes, please. For tomorrow.\nA: Tomorrow is Wednesday. Yes, there are still places. What's your name, please?\nB: Peter Lindqvist. That's L-I-N-D-Q-V-I-S-T.\nA: Thank you. The tour starts from the main square, outside the town hall. Please be there fifteen minutes before ten.\nB: Great. Could you also tell me what time the castle museum closes?\nA: It closes at five thirty, but the last entry is at four forty-five.\nB: And is there a discount for students?\nA: Yes, students pay six euros instead of nine, but you need to show your student card.\nB: One more question. Where's the best place to watch the football match on Saturday?\nA: Most people watch it at the fan zone in Victoria Park. It's free, and there's a big screen. It opens two hours before the match.\nB: And what time does the match start?\nA: At eight in the evening.\nB: Thanks. Oh, and do you know whether there's a swimming pool near here?\nA: There's an outdoor pool on Mill Street, about ten minutes' walk away. It's open until nine p.m.\nB: Perfect. Thank you very much for your help.\nA: You're welcome. Enjoy your stay!",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "City cycling tour: leaves every day at ___ a.m.",
+      "a": "10|ten",
+      "why": "«The city tour leaves every day at ten a.m.»."
+     },
+     {
+      "t": "mcq",
+      "q": "What do we learn about the river tour?",
+      "opts": [
+       "It lasts two hours.",
+       "It only runs at weekends.",
+       "It is cheaper than the city tour.",
+       "It leaves from the town hall."
+      ],
+      "a": "It only runs at weekends.",
+      "why": "«it only runs at weekends». U 4 soat davom etadi, narxi aytilmagan."
+     },
+     {
+      "t": "gap",
+      "q": "Price of the city tour: €___",
+      "a": "25|twenty-five|twenty five",
+      "why": "«It's twenty-five euros»."
+     },
+     {
+      "t": "mcq",
+      "q": "The price includes",
+      "opts": [
+       "a bike and a helmet",
+       "a bike and lunch",
+       "a helmet and a map",
+       "a bike and a museum ticket"
+      ],
+      "a": "a bike and a helmet",
+      "why": "«that includes the bike and a helmet»."
+     },
+     {
+      "t": "gap",
+      "q": "Tourist's surname: ___",
+      "a": "Lindqvist|LINDQVIST",
+      "why": "Harflab aytildi: L-I-N-D-Q-V-I-S-T."
+     },
+     {
+      "t": "gap",
+      "q": "Meeting point: the main square, outside the ___",
+      "a": "town hall",
+      "why": "«outside the town hall»."
+     },
+     {
+      "t": "gap",
+      "q": "Castle museum — last entry: ___ p.m.",
+      "a": "4.45|4:45|four forty-five|quarter to five|four forty five",
+      "why": "«the last entry is at four forty-five». 5:30 — yopilish vaqti."
+     },
+     {
+      "t": "gap",
+      "q": "Student ticket for the museum: €___",
+      "a": "6|six",
+      "why": "«students pay six euros instead of nine»."
+     },
+     {
+      "t": "gap",
+      "q": "Fan zone for the football match: ___ Park",
+      "a": "Victoria",
+      "why": "«the fan zone in Victoria Park»."
+     },
+     {
+      "t": "gap",
+      "q": "Outdoor swimming pool: on ___ Street",
+      "a": "Mill",
+      "why": "«an outdoor pool on Mill Street»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing: Abzas — jamoaviy sportning afzalliklari",
+    "min": 20,
+    "task": "Write one paragraph (about 120 words) on this topic: What are the advantages of team sports for young people? Begin with a clear topic sentence, give two or three advantages with explanations or examples, and end with a concluding sentence.",
+    "task_uz": "Bitta abzas yozing (≈120 so‘z). Tuzilma: 1) mavzu gapi (topic sentence) — asosiy fikr; 2) 2–3 ta afzallik, har biri Firstly / Secondly / Finally bilan va izoh yoki misol bilan (for example, such as); 3) yakuniy gap (For these reasons…). Bu Task 2 tana abzaslarining asosi.",
+    "words": 120,
+    "model": "Team sports offer young people a number of important advantages. Firstly, they teach cooperation. In a game such as basketball, no single player can win alone, so children learn to communicate, share responsibility and trust others. Secondly, team sports help young people to build friendships. Training together twice a week and travelling to matches creates strong bonds, which is especially valuable for teenagers who feel shy or lonely. Finally, being part of a team encourages discipline. Players must arrive on time, follow the coach's instructions and keep training even after a defeat, and these habits are useful later at school and at work. For these reasons, I believe every school should give students the chance to play at least one team sport.",
+    "check": [
+     "Abzas aniq mavzu gapi bilan boshlanganmi?",
+     "2–3 ta afzallik bor va har biri Firstly/Secondly/Finally kabi bog‘lovchi bilan ajratilganmi?",
+     "Har afzallikdan keyin izoh yoki misol (such as, for example) bormi?",
+     "Yakuniy gap fikrni umumlashtiradimi?",
+     "Gerund to‘g‘ri ishlatilganmi (being part of a team, keep training)?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Televizor va filmlar",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "How often do you watch TV?",
+     "What kind of films do you enjoy?",
+     "Who do you usually watch films with?",
+     "Do you prefer watching films at home or at the cinema?",
+     "What did you watch most when you were a child?"
+    ],
+    "model": "Honestly, I don't watch traditional TV very often any more, maybe once or twice a week when there's a football match on. These days I mostly watch series and documentaries online, because I can choose what I want and when I want it. My favourite at the moment is a documentary series about wildlife.",
+    "phrases": [
+     "I'm a big fan of… / I'm not really into…",
+     "These days I mostly watch… online.",
+     "What I like about… is that…",
+     "It depends on my mood.",
+     "I'd rather watch… than…",
+     "The last film I saw was…"
+    ],
+    "task_uz": "Javob bergandan so‘ng, o‘zingiz imtihonchiga beradigan 3 ta savol tuzing (biri indirect: «Could you tell me…»). Telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 20,
+  "title": "Sekin hobbilar: chastota ravishlari, too/enough",
+  "focus": "Bugun always/usually/rarely kabi ravishlarning gapdagi o‘rnini va too/enough ni o‘rganamiz, summary completion yechamiz, birinchi marta Task 2 fikr inshosiga kirish va tana abzasini yozamiz hamda Speaking 2-qism kartochkasini sinab ko‘ramiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Hunarmandchilik va sayohat rejasi",
+    "min": 15,
+    "words": [
+     {
+      "w": "craft",
+      "pos": "n",
+      "uz": "hunarmandchilik, qo‘l mehnati",
+      "ex": "Pottery is a traditional craft in Rishton."
+     },
+     {
+      "w": "knit",
+      "pos": "v",
+      "uz": "to‘qimoq (ip bilan)",
+      "ex": "My grandmother knitted this scarf for me.",
+      "pic": "🧶"
+     },
+     {
+      "w": "pottery",
+      "pos": "n",
+      "uz": "kulolchilik",
+      "ex": "She takes pottery classes on Tuesdays.",
+      "pic": "🏺"
+     },
+     {
+      "w": "enthusiast",
+      "pos": "n",
+      "uz": "ishqiboz, havasmand",
+      "ex": "He's a cycling enthusiast."
+     },
+     {
+      "w": "satisfying",
+      "pos": "adj",
+      "uz": "qoniqish beruvchi",
+      "ex": "It's very satisfying to finish a project."
+     },
+     {
+      "w": "patient",
+      "pos": "adj",
+      "uz": "sabrli",
+      "ex": "You need to be patient when you learn a craft."
+     },
+     {
+      "w": "old-fashioned",
+      "pos": "adj",
+      "uz": "eskicha, eskirgan",
+      "ex": "Some people think knitting is old-fashioned."
+     },
+     {
+      "w": "guesthouse",
+      "pos": "n",
+      "uz": "mehmonxona (kichik, oilaviy)",
+      "ex": "We stayed in a small guesthouse in the mountains."
+     },
+     {
+      "w": "waterproof",
+      "pos": "adj",
+      "uz": "suv o‘tkazmaydigan",
+      "ex": "Bring a waterproof jacket."
+     },
+     {
+      "w": "muddy",
+      "pos": "adj",
+      "uz": "loy, balchiqli",
+      "ex": "The paths were muddy after the rain."
+     },
+     {
+      "w": "reliable",
+      "pos": "adj",
+      "uz": "ishonchli",
+      "ex": "My old car isn't very reliable."
+     },
+     {
+      "w": "addictive",
+      "pos": "adj",
+      "uz": "o‘ziga qaram qiladigan",
+      "ex": "Some computer games are very addictive."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "It rained all night, so the football pitch was very ___.",
+      "opts": [
+       "muddy",
+       "patient",
+       "reliable",
+       "satisfying"
+      ],
+      "a": "muddy",
+      "why": "Yomg‘irdan keyin maydon loy bo‘ladi — muddy."
+     },
+     {
+      "t": "gap",
+      "q": "Learning a craft takes time, so you have to be ___. (1 so‘z, «sabrli»)",
+      "a": "patient",
+      "why": "patient — sabrli."
+     },
+     {
+      "t": "mcq",
+      "q": "Children can't stop playing this game — it's really ___.",
+      "opts": [
+       "addictive",
+       "old-fashioned",
+       "waterproof",
+       "muddy"
+      ],
+      "a": "addictive",
+      "why": "To‘xtay olmaslik — addictive (qaram qiluvchi)."
+     },
+     {
+      "t": "mcq",
+      "q": "I always take the train because my car isn't ___.",
+      "opts": [
+       "reliable",
+       "satisfying",
+       "patient",
+       "addictive"
+      ],
+      "a": "reliable",
+      "why": "Ishonchli (buzilmaydigan) — reliable."
+     },
+     {
+      "t": "gap",
+      "q": "Rishton is famous for its blue ___. (1 so‘z, «kulolchilik»)",
+      "a": "pottery|ceramics",
+      "why": "Kulolchilik — pottery (ceramics ham to‘g‘ri)."
+     },
+     {
+      "t": "gap",
+      "q": "Making bread at home is very ___ — you can eat the result! (1 so‘z, «qoniqarli»)",
+      "a": "satisfying",
+      "why": "satisfying — qoniqish beradigan."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: Chastota ravishlari va too / enough",
+    "min": 15,
+    "explain": "**1. Chastota ravishlari (100% → 0%)**\nalways → usually → often → sometimes → rarely/seldom → never\n\n**2. Gapdagi o‘rni**\na) Asosiy fe’ldan OLDIN: I usually play tennis on Sundays. She never watches TV.\nb) to be dan KEYIN: He is always late. The paths are often muddy.\nc) Yordamchi fe’l va asosiy fe’l ORASIDA: I have never tried yoga. You can always call me.\nd) sometimes / usually gap boshida ham kelishi mumkin: Sometimes we go hiking.\nSo‘roqda: Do you often go to the cinema?\n\n**3. too + sifat — «haddan tashqari» (salbiy ma’no)**\nIt's too cold for camping. (lagerda yashash uchun haddan tashqari sovuq)\nThe tickets were too expensive to buy.\ntoo much + sanalmaydigan, too many + sanaladigan: too much time, too many games\n\n**4. sifat + enough — «yetarlicha»**\nHe isn't tall enough to play basketball.\nIs the water warm enough to swim?\n\n**5. enough + ot**\nWe don't have enough time.\nThere aren't enough players for a team.\n\n**Diqqat:** enough sifatdan KEYIN (old enough), otdan OLDIN (enough money). «enough old» — XATO. «very» va «too» farqi: very hot — juda issiq (oddiy), too hot — haddan tashqari issiq (biror ishga to‘sqinlik qiladi).",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Choose the correct word order.",
+      "opts": [
+       "I usually go swimming on Fridays.",
+       "I go usually swimming on Fridays.",
+       "Usually I go swimming usually on Fridays.",
+       "I go swimming on Fridays usually always."
+      ],
+      "a": "I usually go swimming on Fridays.",
+      "why": "Chastota ravishi asosiy fe’ldan oldin."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the correct word order.",
+      "opts": [
+       "He is always late for training.",
+       "He always is late for training.",
+       "Always he is late for training always.",
+       "He is late always for training."
+      ],
+      "a": "He is always late for training.",
+      "why": "to be dan keyin: is always."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the correct word order.",
+      "opts": [
+       "I have never played golf.",
+       "I never have played golf.",
+       "I have played never golf.",
+       "Never I have played golf."
+      ],
+      "a": "I have never played golf.",
+      "why": "Yordamchi (have) va asosiy fe’l (played) orasida."
+     },
+     {
+      "t": "gap",
+      "q": "The water is ___ cold to swim today. We should wait until summer. (1 so‘z)",
+      "a": "too",
+      "why": "Haddan tashqari sovuq, suzib bo‘lmaydi — too."
+     },
+     {
+      "t": "mcq",
+      "q": "My brother is only 15. He isn't ___ to drive.",
+      "opts": [
+       "old enough",
+       "enough old",
+       "too old",
+       "very old"
+      ],
+      "a": "old enough",
+      "why": "enough sifatdan keyin: old enough."
+     },
+     {
+      "t": "mcq",
+      "q": "We can't play — there aren't ___ for two teams.",
+      "opts": [
+       "enough players",
+       "players enough",
+       "too players",
+       "too much players"
+      ],
+      "a": "enough players",
+      "why": "enough otdan oldin: enough players."
+     },
+     {
+      "t": "mcq",
+      "q": "Children spend ___ time playing computer games.",
+      "opts": [
+       "too much",
+       "too many",
+       "enough much",
+       "very many"
+      ],
+      "a": "too much",
+      "why": "time sanalmaydi — too much."
+     },
+     {
+      "t": "gap",
+      "q": "There are too ___ people in the gym after 6 p.m. (1 so‘z)",
+      "a": "many",
+      "why": "people sanaladigan ko‘plik — too many."
+     },
+     {
+      "t": "gap",
+      "q": "I ___ (rarely / watch) TV in the morning. (2 so‘z, to‘g‘ri tartibda)",
+      "a": "rarely watch",
+      "why": "Ravish asosiy fe’ldan oldin: rarely watch."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence shows a PROBLEM?",
+      "opts": [
+       "The bag is too heavy to carry.",
+       "The bag is very heavy, but I can carry it.",
+       "The bag is light enough to carry.",
+       "The bag is heavy enough to stay on the table."
+      ],
+      "a": "The bag is too heavy to carry.",
+      "why": "too — biror ishga to‘sqinlik qiladi: ko‘tarib bo‘lmaydi."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Summary completion — «sekin» hobbilar",
+    "min": 30,
+    "tip": "Summary completion — matnning qisqa bayoni, unda bo‘sh joylar bor. Ko‘rsatma «ONE WORD ONLY» bo‘lsa — faqat bitta so‘z (old-fashioned kabi chiziqchali so‘z bitta hisoblanadi). Summary odatda matnning bir qismini tartib bilan qisqartiradi. Bo‘sh joy oldi va keyingi so‘zlarga qarang: «a finished ___» — ot kerak, «be ___» — sifat kerak. So‘ng matndan sinonim iboralarni qidiring (considered = seen as).",
+    "text": "The Rise of Slow Hobbies\n\nIn a world of fast internet, instant messages and same-day delivery, a surprising number of people are choosing to spend their free time on activities that are deliberately slow. Knitting, pottery, woodwork, bread-making and gardening, which were once seen as old-fashioned, are now attracting a new generation of enthusiasts. Many of them are in their twenties and thirties, and most of them spend their working day in front of a computer.\n\nWhy are these hobbies becoming popular again? One explanation is that they offer a break from screens. A person who writes emails and attends online meetings for eight hours a day may never see a finished result of their work. By contrast, a potter can hold a bowl at the end of an evening, and a gardener can watch a seed grow into a plant. Many enthusiasts say that this sense of making something real with their hands is deeply satisfying.\n\nAnother reason is that slow hobbies require full attention. When you are shaping clay or following a complicated knitting pattern, it is almost impossible to think about work problems at the same time. Some people compare the experience to meditation. They report that after an hour of crafting, they feel calmer and sleep better. Doctors in some countries have even started to recommend creative activities to patients who suffer from stress, although these activities are used alongside other treatments rather than instead of them.\n\nThe social side should not be forgotten either. Although many crafts can be done alone, people often prefer to learn them in groups. Evening classes in pottery and woodwork are frequently fully booked, and knitting clubs meet in cafes and libraries. These groups give people a chance to make friends outside work, and experienced members are usually happy to help beginners. Online communities play a role too: people share photos of their projects and exchange advice, although most say that the real pleasure comes from doing rather than posting.\n\nOf course, slow hobbies have some disadvantages. Materials and tools can be expensive, and some crafts take a long time to learn. A beginner's first pot is rarely beautiful, and many people give up when their early attempts fail. Teachers advise newcomers to be patient and to choose simple projects at first, such as a scarf rather than a sweater.\n\nPerhaps the most important lesson of slow hobbies is that free time does not always have to be productive or exciting. In a culture that often values speed and efficiency, spending three weeks making a single wooden spoon may look like a waste of time. For the people who do it, however, that is exactly the point.",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "ONE WORD ONLY. Slow hobbies such as knitting and pottery were once considered ___ .",
+      "a": "old-fashioned|oldfashioned|old fashioned",
+      "why": "1-abzas: «which were once seen as old-fashioned» (considered = seen as)."
+     },
+     {
+      "t": "gap",
+      "q": "ONE WORD ONLY. Many of the new enthusiasts spend their working day using a ___ .",
+      "a": "computer",
+      "why": "1-abzas: «spend their working day in front of a computer»."
+     },
+     {
+      "t": "gap",
+      "q": "ONE WORD ONLY. Unlike office work, crafts allow people to see a finished ___ .",
+      "a": "result",
+      "why": "2-abzas: ofis xodimi «may never see a finished result», hunarmand esa ko‘radi."
+     },
+     {
+      "t": "gap",
+      "q": "ONE WORD ONLY. These activities need full ___ , so it is hard to think about work.",
+      "a": "attention",
+      "why": "3-abzas: «slow hobbies require full attention»."
+     },
+     {
+      "t": "gap",
+      "q": "ONE WORD ONLY. Some people compare crafting to ___ .",
+      "a": "meditation",
+      "why": "3-abzas: «compare the experience to meditation»."
+     },
+     {
+      "t": "gap",
+      "q": "ONE WORD ONLY. Some doctors recommend creative activities to patients with ___ .",
+      "a": "stress",
+      "why": "3-abzas: «patients who suffer from stress»."
+     },
+     {
+      "t": "gap",
+      "q": "ONE WORD ONLY. Evening classes are often fully ___ .",
+      "a": "booked",
+      "why": "4-abzas: «frequently fully booked» (often = frequently)."
+     },
+     {
+      "t": "gap",
+      "q": "ONE WORD ONLY. Knitting clubs meet in cafes and ___ .",
+      "a": "libraries",
+      "why": "4-abzas: «knitting clubs meet in cafes and libraries»."
+     },
+     {
+      "t": "gap",
+      "q": "ONE WORD ONLY. Teachers advise beginners to be ___ .",
+      "a": "patient",
+      "why": "5-abzas: «advise newcomers to be patient»."
+     },
+     {
+      "t": "gap",
+      "q": "ONE WORD ONLY. A good first project is a ___ rather than a sweater.",
+      "a": "scarf",
+      "why": "5-abzas: «such as a scarf rather than a sweater»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Ikki do‘st dam olish safarini rejalashtiradi",
+    "min": 20,
+    "tip": "Do‘stlar suhbatida reja tez-tez o‘zgaradi: biri taklif qiladi, ikkinchisi rad etadi. Masalan, «camping» taklif qilinadi, lekin keyin «guesthouse» tanlanadi. Yakuniy qarorni kuting! «too cold», «not reliable enough» kabi iboralar sababni bildiradi — MCQ’dagi «Why…?» savollariga javob shu yerda.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Sam, are we still going away this weekend?\nB: Definitely, Kate. I really need a break. I was thinking about the mountains. What do you think?\nA: I'd love that, but isn't it too cold for camping at this time of year?\nB: You're right, it's probably too cold to sleep in a tent. Why don't we stay in a guesthouse? I found one in a village called Brenfield. That's B-R-E-N-F-I-E-L-D.\nA: How much is it?\nB: Forty pounds a night for a double room, and breakfast is included.\nA: That's not bad. How do we get there? I don't think my car is reliable enough for mountain roads.\nB: No, let's take the train. There's one at seven fifteen on Saturday morning. It takes about two and a half hours.\nA: Seven fifteen? That's early! I'm usually still asleep at that time on a Saturday.\nB: I know, but if we catch the later train, we won't have enough time to walk before it gets dark. The days are really short now.\nA: OK, fair enough. What shall we do when we arrive?\nB: There's a circular walk to a waterfall. It's about twelve kilometres, so it should take about four hours.\nA: Sounds perfect. And on Sunday?\nB: The guesthouse owner said there's a small museum about the history of the village, and we could have lunch at the farm cafe. They always make their own cheese.\nA: Great. What do I need to bring?\nB: Proper walking boots, definitely. The paths are often muddy. And bring a waterproof jacket, because it rarely stays dry there for a whole day.\nA: I haven't got a waterproof jacket.\nB: You can borrow mine. I've got two.\nA: Thanks! Shall I book the train tickets?\nB: Yes, please. If you book them online today, they're cheaper.\nA: OK, I'll do that tonight.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Why don't they go camping?",
+      "opts": [
+       "It is too expensive.",
+       "It is too cold.",
+       "They haven't got a tent.",
+       "The campsite is full."
+      ],
+      "a": "It is too cold.",
+      "why": "«it's probably too cold to sleep in a tent»."
+     },
+     {
+      "t": "gap",
+      "q": "Name of the village: ___",
+      "a": "Brenfield|BRENFIELD",
+      "why": "Harflab aytildi: B-R-E-N-F-I-E-L-D."
+     },
+     {
+      "t": "gap",
+      "q": "Price of a double room: £___ a night",
+      "a": "40|forty",
+      "why": "«Forty pounds a night for a double room»."
+     },
+     {
+      "t": "mcq",
+      "q": "What is included in the price?",
+      "opts": [
+       "dinner",
+       "breakfast",
+       "a museum ticket",
+       "train tickets"
+      ],
+      "a": "breakfast",
+      "why": "«breakfast is included»."
+     },
+     {
+      "t": "mcq",
+      "q": "Why won't they drive?",
+      "opts": [
+       "The car isn't reliable enough.",
+       "Petrol is too expensive.",
+       "Sam can't drive.",
+       "There is no parking in the village."
+      ],
+      "a": "The car isn't reliable enough.",
+      "why": "«I don't think my car is reliable enough for mountain roads»."
+     },
+     {
+      "t": "gap",
+      "q": "Train time on Saturday: ___ a.m.",
+      "a": "7.15|7:15|seven fifteen|quarter past seven",
+      "why": "«There's one at seven fifteen on Saturday morning»."
+     },
+     {
+      "t": "gap",
+      "q": "Length of the train journey: about ___ hours",
+      "a": "2.5|2 and a half|two and a half|2½|two and a half hours",
+      "why": "«It takes about two and a half hours». 4 soat — piyoda yurish vaqti."
+     },
+     {
+      "t": "gap",
+      "q": "Saturday walk: a circular route to a ___",
+      "a": "waterfall",
+      "why": "«a circular walk to a waterfall»."
+     },
+     {
+      "t": "gap",
+      "q": "Length of the walk: about ___ km",
+      "a": "12|twelve",
+      "why": "«It's about twelve kilometres»."
+     },
+     {
+      "t": "mcq",
+      "q": "What will Kate borrow from Sam?",
+      "opts": [
+       "walking boots",
+       "a waterproof jacket",
+       "a tent",
+       "a map"
+      ],
+      "a": "a waterproof jacket",
+      "why": "«I haven't got a waterproof jacket.» — «You can borrow mine»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 2: Fikr inshosi — kirish va bitta tana abzasi",
+    "min": 25,
+    "task": "Write about the following topic:\n\nChildren today spend too much time playing computer games.\nTo what extent do you agree or disagree?\n\nWrite an INTRODUCTION and ONE BODY PARAGRAPH only (about 150 words).",
+    "task_uz": "Bu Task 2 bilan birinchi tanishuv. Faqat 2 abzas yozing (≈150 so‘z). 1) Kirish (2–3 gap): mavzuni boshqa so‘zlar bilan qayta yozing (paraphrase), so‘ng o‘z fikringizni aniq ayting (In my opinion, … / I agree that…). 2) Tana abzasi: mavzu gapi → asosiy sabab → izoh (natija) → aniq misol (For example, …) → yakuniy gap. Bugungi grammatikani ishlating: too much / too many / not enough, often / rarely.",
+    "words": 150,
+    "model": "Nowadays, many children spend several hours a day playing games on computers, tablets and phones. Some people believe that this is harmful, while others see it as a normal part of modern childhood. In my opinion, most children today do spend too much time on these games, and parents should set clear limits.\n\nThe main reason for my view is that too much screen time can damage children's health. When children sit in front of a screen for hours, they are not running, cycling or playing outside, and as a result they often do not get enough exercise. This can lead to weight problems and poor sleep, especially if they play late in the evening. In addition, children who game for long periods are often too tired to concentrate at school the next day. For example, many teachers say that pupils who play until midnight find it difficult to pay attention in morning lessons. Therefore, the time children spend on computer games should be controlled.",
+    "check": [
+     "Kirishda mavzu so‘zma-so‘z ko‘chirilmay, paraphrase qilinganmi?",
+     "Kirish oxirida fikringiz aniq aytilganmi (agree/disagree)?",
+     "Tana abzasi mavzu gapi bilan boshlanganmi?",
+     "Sabab → natija → misol tartibi bormi?",
+     "too much / not enough / too + sifat + to to‘g‘ri ishlatilganmi?",
+     "Abzaslar orasida bo‘sh qator bormi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 2-qism: Kartochka — sevimli hobbi",
+    "min": 15,
+    "part": 2,
+    "qs": [
+     "Describe a hobby you enjoy.\nYou should say:\nwhat the hobby is\nwhen and how you started it\nhow often you do it\nand explain why you enjoy it."
+    ],
+    "model": "I'd like to talk about a hobby that I've enjoyed for about five years, and that's baking bread. I started it quite by accident. My grandmother used to bake bread every Friday, and one day, when she was ill, she asked me to help her. She explained every step very patiently, and I was surprised how much I loved it.\n\nThese days I usually bake at the weekend, normally on Saturday mornings, when the house is quiet. I rarely have enough time during the week, because the dough needs several hours to rise. I've tried lots of different recipes, from simple flat bread to sweet buns with raisins.\n\nAs for why I enjoy it, I think there are two main reasons. First, it's really relaxing. When I'm kneading the dough, I never think about work or problems. Second, it's very satisfying to share the result. My family always says that my bread tastes better than the bread from the shop, and that makes me proud.",
+    "phrases": [
+     "I'd like to talk about…",
+     "I first got into it when…",
+     "I usually / normally… at the weekend.",
+     "I rarely have enough time to…",
+     "As for why I enjoy it, …",
+     "The main reason is that…",
+     "What I love most about it is…"
+    ],
+    "task_uz": "1 daqiqa tayyorlaning (kartochkadagi har band uchun 2–3 kalit so‘z yozing), so‘ng to‘xtamasdan 1,5–2 daqiqa gapiring. Har bir bandga javob bering va oxirgi band (why) ga ko‘proq vaqt ajrating. Telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 21,
+  "title": "Haftalik test: Bo‘sh vaqt va sport",
+  "focus": "Bugun 3-hafta materialini takrorlaymiz va vaqt bilan Reading, Listening, to‘liq Task 1 hamda Speaking 1–2-qismlarni bajarib, o‘z darajamizni tekshiramiz.",
+  "blocks": [
+   {
+    "id": "review",
+    "kind": "review",
+    "title": "Haftalik test: Takrorlash — so‘zlar va grammatika",
+    "min": 20,
+    "task_uz": "Avval quyidagi 15 ta so‘zni takrorlang: har biriga o‘zingiz bitta yangi gap tuzing. So‘ng shu haftada eng ko‘p xato qilgan joylaringizni (comparatives, -ing/to, indirect savollar, too/enough) ko‘rib chiqing va 8 ta aralash savolni yeching. Xato qilgan savollaringizni daftarga yozib qo‘ying.",
+    "words": [
+     {
+      "w": "leisure",
+      "pos": "n",
+      "uz": "bo‘sh vaqt, dam olish",
+      "ex": "People have less leisure time on weekdays."
+     },
+     {
+      "w": "take up",
+      "pos": "phr v",
+      "uz": "(yangi mashg‘ulotni) boshlamoq",
+      "ex": "I'd like to take up tennis next year."
+     },
+     {
+      "w": "membership",
+      "pos": "n",
+      "uz": "a’zolik",
+      "ex": "Student membership is cheaper."
+     },
+     {
+      "w": "facility",
+      "pos": "n",
+      "uz": "inshoot, qulaylik",
+      "ex": "The gym was the most popular facility in 2025."
+     },
+     {
+      "w": "equipment",
+      "pos": "n (U)",
+      "uz": "jihoz, anjom",
+      "ex": "You don't need any equipment for walking."
+     },
+     {
+      "w": "compete",
+      "pos": "v",
+      "uz": "bellashmoq",
+      "ex": "Sixteen teams compete in the tournament."
+     },
+     {
+      "w": "spectator",
+      "pos": "n",
+      "uz": "tomoshabin",
+      "ex": "The stadium holds 40,000 spectators."
+     },
+     {
+      "w": "opponent",
+      "pos": "n",
+      "uz": "raqib",
+      "ex": "She shook hands with her opponent."
+     },
+     {
+      "w": "give up",
+      "pos": "phr v",
+      "uz": "tashlamoq, voz kechmoq",
+      "ex": "Many people give up the gym by March."
+     },
+     {
+      "w": "routine",
+      "pos": "n",
+      "uz": "kun tartibi, odat",
+      "ex": "Exercise is part of my daily routine."
+     },
+     {
+      "w": "exhausted",
+      "pos": "adj",
+      "uz": "holdan toygan",
+      "ex": "We were exhausted after the hike.",
+      "pic": "😫"
+     },
+     {
+      "w": "green space",
+      "pos": "n",
+      "uz": "yashil hudud",
+      "ex": "Green spaces help people relax."
+     },
+     {
+      "w": "hire",
+      "pos": "v",
+      "uz": "ijaraga olmoq",
+      "ex": "We hired a boat for half an hour."
+     },
+     {
+      "w": "cooperate",
+      "pos": "v",
+      "uz": "hamkorlik qilmoq",
+      "ex": "Team sports teach children to cooperate."
+     },
+     {
+      "w": "patient",
+      "pos": "adj",
+      "uz": "sabrli",
+      "ex": "Be patient — learning a craft takes time."
+     }
+    ],
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Cycling is much ___ (cheap) than skiing.",
+      "a": "cheaper",
+      "why": "Qiyosiy daraja: cheap → cheaper; much bilan kuchaytirilgan."
+     },
+     {
+      "t": "mcq",
+      "q": "This is ___ match I have ever seen.",
+      "opts": [
+       "the most exciting",
+       "the more exciting",
+       "most exciting",
+       "the excitingest"
+      ],
+      "a": "the most exciting",
+      "why": "Orttirma daraja: the most + uzun sifat; «I have ever seen» bilan keladi."
+     },
+     {
+      "t": "mcq",
+      "q": "Volleyball isn't ___ football in our school.",
+      "opts": [
+       "as popular as",
+       "as popular than",
+       "more popular as",
+       "so popular than"
+      ],
+      "a": "as popular as",
+      "why": "not as + sifat + as."
+     },
+     {
+      "t": "gap",
+      "q": "I really enjoy ___ (walk) in the park after work.",
+      "a": "walking",
+      "why": "enjoy + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "We stopped ___ a photo of the waterfall.",
+      "opts": [
+       "to take",
+       "taking",
+       "take",
+       "took"
+      ],
+      "a": "to take",
+      "why": "Surat olish UCHUN to‘xtadik — stop + to."
+     },
+     {
+      "t": "mcq",
+      "q": "Could you tell me what time ___?",
+      "opts": [
+       "the pool opens",
+       "does the pool open",
+       "opens the pool",
+       "the pool does open"
+      ],
+      "a": "the pool opens",
+      "why": "Indirect savol: ega + fe’l, does yo‘qoladi."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the correct sentence.",
+      "opts": [
+       "He is never late for training.",
+       "He never is late for training.",
+       "He is late never for training.",
+       "Never he is late for training."
+      ],
+      "a": "He is never late for training.",
+      "why": "to be dan keyin: is never."
+     },
+     {
+      "t": "gap",
+      "q": "I'm sorry, I can't come — I don't have ___ time this week. (1 so‘z)",
+      "a": "enough",
+      "why": "enough + ot: enough time."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Haftalik test: Reading (20 daqiqa)",
+    "min": 20,
+    "tip": "Vaqtni belgilang: 20 daqiqa. Avval 2 daqiqada matnni skimming qiling (har abzasning birinchi gapi). Keyin savollarni tartib bilan yeching. Bitta savolga 2 daqiqadan ko‘p vaqt sarflamang — keyinroq qaytasiz. TFNG’da faqat matnga tayaning, short answer’da so‘z chegarasiga e’tibor bering.",
+    "text": "Why Do We Love Watching Sport?\n\nEvery weekend, millions of people around the world sit in stadiums or in front of screens to watch other people play sport. Most of them will never kick a ball professionally or run a marathon, yet they follow their favourite teams with great passion. What makes watching sport so attractive?\n\nPsychologists suggest that one important reason is a sense of belonging. Supporting a team makes people feel that they are part of a large group with a shared identity. Fans wear the same colours, sing the same songs and celebrate the same victories. For people who move to a new city, supporting the local team can be a quick way to feel at home and to start conversations with strangers.\n\nA second reason is the unpredictability of sport. Unlike a film or a novel, a match has no script. Even when one team is much stronger than the other, there is always a chance of a surprise result, and this uncertainty creates excitement. Researchers who study audiences have noticed that the most popular matches are often not the ones with the best players but the ones where both sides have a real chance of winning. This is one reason why many leagues try to stop the richest clubs from becoming too powerful, for example by limiting how much they can spend on players.\n\nWatching sport also affects our bodies. When our team scores, our heart rate rises, and many fans say they feel as if they are on the pitch themselves. After a win, supporters often report feeling happier and more confident for several days. A defeat, on the other hand, can leave them in a bad mood, and some people admit that they find it hard to concentrate at work after their team loses an important game.\n\nTechnology has changed the way people watch. In the past, fans had to go to the stadium or wait for the evening news to see the goals. Today, matches from almost every country are available on television and online, and fans can watch highlights on their phones within minutes of the final whistle. As a result, it is now common for someone in Asia to support a European football club that they have never visited. Some critics argue that this has made local clubs less important, as young people prefer to follow famous teams on screens rather than watch their neighbourhood side.\n\nDespite these changes, the stadium experience remains special. Many fans say that nothing compares with the atmosphere of a full ground, the noise of the crowd and the feeling of sharing an important moment with thousands of other people. Perhaps that is the real secret of spectator sport: it allows us to feel strong emotions together, in a world where many of us spend much of our time alone.",
+    "qs": [
+     {
+      "t": "tfng",
+      "q": "Supporting the local team can help newcomers to a city feel at home.",
+      "a": "TRUE",
+      "why": "2-abzas: «For people who move to a new city, supporting the local team can be a quick way to feel at home»."
+     },
+     {
+      "t": "tfng",
+      "q": "Matches between a very strong team and a much weaker team are usually the most popular.",
+      "a": "FALSE",
+      "why": "3-abzas: eng mashhur o‘yinlar — «both sides have a real chance of winning»."
+     },
+     {
+      "t": "tfng",
+      "q": "Some leagues limit how much clubs can spend on players.",
+      "a": "TRUE",
+      "why": "3-abzas: «for example by limiting how much they can spend on players»."
+     },
+     {
+      "t": "tfng",
+      "q": "Women feel happier than men after their team wins.",
+      "a": "NOT GIVEN",
+      "why": "Matnda erkak va ayol muxlislar solishtirilmagan."
+     },
+     {
+      "t": "tfng",
+      "q": "Watching highlights on a phone is now more popular than going to the stadium.",
+      "a": "NOT GIVEN",
+      "why": "Telefonda ko‘rish mumkinligi aytilgan, lekin stadion bilan mashhurlik taqqoslanmagan."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN THREE WORDS. What do psychologists see as one important reason for watching sport?",
+      "a": "sense of belonging|a sense of belonging|belonging",
+      "why": "2-abzas: «one important reason is a sense of belonging»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. Unlike a film, what does a match NOT have?",
+      "a": "script|a script",
+      "why": "3-abzas: «Unlike a film or a novel, a match has no script»."
+     },
+     {
+      "t": "short",
+      "q": "NO MORE THAN TWO WORDS. What rises in fans' bodies when their team scores?",
+      "a": "heart rate|their heart rate",
+      "why": "4-abzas: «When our team scores, our heart rate rises»."
+     },
+     {
+      "t": "mcq",
+      "q": "According to some critics, technology has",
+      "opts": [
+       "made stadiums more expensive.",
+       "made local clubs less important.",
+       "reduced the number of football fans in Asia.",
+       "made matches less exciting."
+      ],
+      "a": "made local clubs less important.",
+      "why": "5-abzas: «Some critics argue that this has made local clubs less important»."
+     },
+     {
+      "t": "mcq",
+      "q": "What is the writer's final point?",
+      "opts": [
+       "Stadiums should be bigger.",
+       "Sport lets people share strong emotions together.",
+       "Fans spend too much time alone.",
+       "Television is better than the stadium."
+      ],
+      "a": "Sport lets people share strong emotions together.",
+      "why": "Oxirgi gap: «it allows us to feel strong emotions together»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Haftalik test: Listening 1-bo‘lim (20 daqiqa)",
+    "min": 20,
+    "tip": "Eshitishdan oldin 1 daqiqa savollarni o‘qing va har bo‘sh joy uchun qanday javob kutilishini belgilang (kun, vaqt, raqam, ism, sana, kasallik). Ssenariyni faqat BIR marta tinglang — haqiqiy imtihondagi kabi. Javoblarni yozgach, imlo va raqamlarni tekshiring.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Good afternoon, Lakeside Leisure Centre, Emma speaking.\nB: Hi, I'm calling about the adult swimming lessons. I saw a poster in the library.\nA: Yes, we have courses for beginners and improvers. Which level are you?\nB: Beginner, I'm afraid. I never learnt to swim as a child.\nA: That's no problem at all. Lots of our adult learners are in the same situation. The beginners' course runs on Wednesday evenings from seven fifteen to eight o'clock.\nB: Wednesday is fine. How long is the course?\nA: It's ten weeks, and the next one starts on the fourth of March.\nB: And what's the cost?\nA: Ninety-five pounds for the whole course. If you're over sixty, it's seventy pounds.\nB: I'm not, unfortunately! Ninety-five is fine. How big are the groups?\nA: There's a maximum of eight people in each group, so the teacher can give everyone plenty of attention.\nB: That's good. Do I need to bring anything?\nA: Just a swimming costume and a towel. We provide goggles, but a lot of people prefer to bring their own. Oh, and you'll need a one-pound coin for the lockers, but you get it back at the end.\nB: OK. Can I register now?\nA: Certainly. What's your full name?\nB: James Whitcombe. That's W-H-I-T-C-O-M-B-E.\nA: And your date of birth?\nB: The twelfth of August, 1990.\nA: Thank you. Do you have any medical conditions we should know about?\nB: I've got asthma, but it's quite mild.\nA: OK, I'll make a note of that. Please bring your inhaler to every lesson. And how would you like to pay?\nB: By card, please.\nA: You can pay at reception on your first evening. Please arrive fifteen minutes early to fill in a health form.\nB: Great. Thanks for your help.",
+    "extra": {
+     "title": "Qo‘shimcha: British Council bepul Listening testlari",
+     "url": "https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-listening-practice-tests",
+     "task": "Ixtiyoriy: sahifadagi bepul Listening testlaridan birining 1-bo‘limini yeching va natijangizni shu haftaning testi bilan solishtiring."
+    },
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Day of the beginners' course: ___ evenings",
+      "a": "Wednesday|Wednesdays",
+      "why": "«runs on Wednesday evenings»."
+     },
+     {
+      "t": "gap",
+      "q": "Time: 7.15 to ___ p.m.",
+      "a": "8|8.00|8:00|eight|eight o'clock",
+      "why": "«from seven fifteen to eight o'clock»."
+     },
+     {
+      "t": "gap",
+      "q": "Length of the course: ___ weeks",
+      "a": "10|ten",
+      "why": "«It's ten weeks»."
+     },
+     {
+      "t": "gap",
+      "q": "Start date: ___ March",
+      "a": "4|4th|fourth|the fourth",
+      "why": "«starts on the fourth of March»."
+     },
+     {
+      "t": "gap",
+      "q": "Cost of the course: £___",
+      "a": "95|ninety-five|ninety five",
+      "why": "«Ninety-five pounds». 70 funt — 60 yoshdan oshganlar uchun."
+     },
+     {
+      "t": "gap",
+      "q": "Maximum group size: ___ people",
+      "a": "8|eight",
+      "why": "«a maximum of eight people in each group»."
+     },
+     {
+      "t": "mcq",
+      "q": "What MUST James bring?",
+      "opts": [
+       "goggles and a towel",
+       "a swimming costume and a towel",
+       "a swimming costume and goggles",
+       "a padlock and a towel"
+      ],
+      "a": "a swimming costume and a towel",
+      "why": "«Just a swimming costume and a towel. We provide goggles»."
+     },
+     {
+      "t": "gap",
+      "q": "Surname: ___",
+      "a": "Whitcombe|WHITCOMBE",
+      "why": "Harflab aytildi: W-H-I-T-C-O-M-B-E."
+     },
+     {
+      "t": "gap",
+      "q": "Date of birth: 12 August ___",
+      "a": "1990",
+      "why": "«The twelfth of August, 1990»."
+     },
+     {
+      "t": "gap",
+      "q": "Medical condition: ___",
+      "a": "asthma",
+      "why": "«I've got asthma, but it's quite mild»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Haftalik test: Writing Task 1 — ustunli diagramma (40 daqiqa)",
+    "min": 40,
+    "task": "The bar chart shows the average number of hours per week that teenagers in one town spent on five leisure activities in 2005 and 2025. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.",
+    "data": {
+     "title": "Teenagers' weekly leisure time by activity (hours per week)",
+     "cols": [
+      "Activity",
+      "2005",
+      "2025"
+     ],
+     "rows": [
+      [
+       "Watching TV",
+       12,
+       5
+      ],
+      [
+       "Meeting friends in person",
+       9,
+       6
+      ],
+      [
+       "Playing sport",
+       6,
+       4
+      ],
+      [
+       "Reading for pleasure",
+       4,
+       2.5
+      ],
+      [
+       "Using social media",
+       2,
+       14
+      ]
+     ]
+    },
+    "task_uz": "Imtihon sharoitida yozing: 20 daqiqa (haqiqiy imtihonda Task 1 uchun shuncha vaqt) + 20 daqiqa tekshirish va xatolar ustida ishlash. Kamida 150 so‘z, 4 abzas: kirish, overview, 2 ta tana abzasi. Shu haftaning vositalarini ishlating: comparatives (far more, much less), superlatives (the most popular), whereas/while, raqamlar bilan aniq taqqoslash.",
+    "words": 150,
+    "model": "The bar chart compares the average number of hours per week that teenagers in one town spent on five leisure activities in 2005 and 2025.\n\nOverall, the most noticeable change was the enormous rise in the use of social media, which became by far the most time-consuming activity. In contrast, teenagers spent less time on all the other activities in 2025 than they had twenty years earlier.\n\nIn 2005, watching TV was the most popular pastime, at 12 hours a week, followed by meeting friends in person (9 hours). Social media, on the other hand, took up only 2 hours. By 2025, however, the time spent on social media had increased sevenfold to 14 hours, whereas TV viewing had fallen to just 5 hours.\n\nThe remaining activities all declined, though less dramatically. Time spent meeting friends dropped from 9 to 6 hours, and playing sport fell from 6 to 4 hours. Reading for pleasure, which was the least popular activity in 2025, decreased from 4 hours to only 2.5.",
+    "check": [
+     "Kamida 150 so‘z va 4 abzas bormi?",
+     "Kirish paraphrase qilinganmi (shows → compares)?",
+     "Overview’da eng muhim o‘zgarish (social media keskin o‘sishi, qolganlari kamayishi) aytilganmi?",
+     "Raqamlar jadval bilan mos va to‘g‘ri yillarga bog‘langanmi?",
+     "Taqqoslash vositalari (by far, whereas, the most/least popular) ishlatilganmi?",
+     "Zamonlar to‘g‘rimi (2005/2025 — past simple, by 2025 — had increased)?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Haftalik test: Speaking 1-qism",
+    "min": 7,
+    "part": 1,
+    "qs": [
+     "What do you usually do in your free time?",
+     "Do you prefer team sports or individual sports? Why?",
+     "Is there a sport you would like to try in the future?",
+     "Do you think people today have enough free time?"
+    ],
+    "model": "I usually spend my free time reading or going for walks, but at the weekend I try to play football with my friends. I'd say I'm much more active now than I was two years ago, because I've decided to look after my health better. It isn't always easy, but I really enjoy it.",
+    "phrases": [
+     "I usually… / I try to… whenever I can.",
+     "I'm far more… than I used to be.",
+     "I'd rather… than…, because…",
+     "I've always wanted to try…",
+     "To be honest, I don't have enough time to…",
+     "It's one of the best ways to…"
+    ],
+    "task_uz": "Imtihon sharoitida: har savolga 20–30 soniya gapiring, to‘xtab qolmaslikka harakat qiling. Telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   },
+   {
+    "id": "speaking2",
+    "kind": "speaking",
+    "title": "Haftalik test: Speaking 2-qism kartochka",
+    "min": 13,
+    "part": 2,
+    "qs": [
+     "Describe a sports event you watched or took part in.\nYou should say:\nwhat the event was\nwhere and when it took place\nwho you were with\nand explain how you felt about it."
+    ],
+    "model": "I'd like to describe a football match that I watched at the national stadium in Tashkent about two years ago. It was an international match, and my older brother had bought tickets as a surprise for my birthday, so I went with him and two of his friends.\n\nWe arrived about an hour before the start because we wanted to enjoy the atmosphere. The stadium was almost full, and everyone was wearing the same colours and singing. Our team wasn't as strong as the opponents on paper, so nobody expected much. However, in the second half we scored a beautiful goal, and the noise was louder than anything I had ever heard.\n\nAs for how I felt, it was one of the most exciting evenings of my life. I remember jumping and hugging complete strangers. I've watched many matches on TV, but being there in person was a completely different experience, and since then I've tried to go to the stadium at least once a year.",
+    "phrases": [
+     "I'd like to describe…",
+     "It took place in… about… ago.",
+     "I went there with…",
+     "The atmosphere was…",
+     "It was one of the most… I've ever…",
+     "I remember + -ing…",
+     "As for how I felt, …"
+    ],
+    "task_uz": "1 daqiqa tayyorlaning (har band uchun kalit so‘zlar), so‘ng 2 daqiqa to‘xtamasdan gapiring. Shu haftaning grammatikasini ishlating: superlatives, as…as, remember + -ing, tried to. Telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ }
+]

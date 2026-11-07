@@ -1,0 +1,866 @@
+{
+ "n": 2,
+ "title": "Mock 2",
+ "listening": [
+  {
+   "title": "Section 1: Enrolling in an evening photography course",
+   "script": "A: Good evening, Riverside Community College, adult education office. How can I help you?\nB: Hi. I'd like to enrol on one of your evening photography courses, if there are still places available.\nA: Certainly. We have two running this term: Portrait Photography and Introduction to Digital Photography. Which one were you interested in?\nB: Well, I was thinking about the portrait one, because I mostly want to take pictures of my family. But to be honest, I've never used a proper camera, only my phone.\nA: In that case I'd recommend the introduction course. The portrait course assumes you already understand the manual settings, so beginners usually find it quite hard.\nB: OK, that makes sense. Let's go for Introduction to Digital Photography, then.\nA: Great. I'll just take a few details. What's your full name?\nB: It's Daniel Fairbourne.\nA: Could you spell the surname for me, please?\nB: Sure. It's F-A-I-R-B-O-U-R-N-E.\nA: Thank you. And your address?\nB: It's 27 Hillcrest Road. That's Hillcrest, all one word. People often write Hill Street by mistake, but that's on the other side of town. It's in Westbury.\nA: 27 Hillcrest Road, Westbury. And what's the best phone number to contact you on?\nB: My mobile. It's 07700 914 382. Oh, wait, sorry, that's my old number. I changed it last month. The new one is 07700 914 628.\nA: So that's 07700 914 628.\nB: That's right.\nA: Now, let me tell you about the course itself. It used to run on Tuesday evenings, but this term it's been moved to Wednesdays, because the Tuesday room is being used for an exam class.\nB: Wednesdays are actually better for me, so that's fine. When does it start?\nA: The website says the 25th of September, but that's out of date. The first session is now on the 2nd of October, and it runs for ten weeks.\nB: The 2nd of October. And what time?\nA: From seven until nine in the evening.\nB: And where exactly is it? I've never been to the college before.\nA: It's in the Morton Building. When you come in through the main gate, it's the large brick building on your left. The class is in room 214, on the second floor. There's a lift if you need it.\nB: Room 214. OK. And how much does the course cost?\nA: The full fee is 185 pounds. However, if you pay before the 30th of September, there's an early payment discount of 25 pounds.\nB: So that would be 160 pounds if I pay this week.\nA: Exactly. You can pay online or at the main office.\nB: I'll do it online tonight. Do I need to buy any equipment? I don't have a camera yet.\nA: Ideally you should bring your own camera, but if you don't have one, the college can lend you one for the whole course. You just pay a deposit of 40 pounds, which you get back at the end.\nB: That's helpful. Is there anything else I need to bring?\nA: Yes, you'll need a memory card for the camera, because the college cameras don't come with one. A notebook is useful too, but that's up to you.\nB: Fine. I've got plenty of notebooks at home, so I'll just buy a memory card.\nA: And at the end of the course, students choose their best five photographs for a small exhibition. This year it'll be held in the town library in December.\nB: That sounds fun, although a bit scary.\nA: Everyone says that. Just one last question, for our records: how did you hear about the course?\nB: Let me think. I looked at your website, but I only did that after I'd seen a leaflet at the sports centre. So I suppose the leaflet was really what made me ring.\nA: The sports centre, lovely. Right, Daniel, you're booked in. You'll get a confirmation email within two days.\nB: Thanks very much for your help.",
+   "voices": {
+    "A": "female",
+    "B": "male"
+   },
+   "tip": "Raqam va sanalarda gapiruvchi o‘zini tuzatadi — oxirgi aytilgan javobni yozing.",
+   "qs": [
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER. Course chosen: Introduction to ______ Photography",
+     "a": "Digital",
+     "why": "Daniel avval Portrait kursini o‘ylagan, lekin xodim boshlovchilarga «Introduction to Digital Photography»ni tavsiya qildi va u shuni tanladi."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER. Student's name: Daniel ______",
+     "a": "Fairbourne",
+     "why": "Familiya harflab aytildi: F-A-I-R-B-O-U-R-N-E."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER. Address: 27 ______ Road, Westbury",
+     "a": "Hillcrest",
+     "why": "«27 Hillcrest Road… all one word». Hill Street — chalg‘ituvchi, u shaharning boshqa tomonida."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER. Mobile number: 07700 914 ______",
+     "a": "628",
+     "why": "382 — eski raqam; Daniel o‘zini tuzatib, yangi raqam 07700 914 628 ekanini aytdi."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER. Classes take place on ______ evenings",
+     "a": "Wednesday|Wednesdays",
+     "why": "Kurs avval seshanba (Tuesday) kunlari bo‘lgan, bu semestrdan chorshanbaga (Wednesdays) ko‘chirilgan."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER. Date of first class: ______ October",
+     "a": "2|2nd|second|the 2nd|the second",
+     "why": "Saytdagi 25-sentabr eskirgan; birinchi dars 2-oktabrda."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER. Location: Morton Building, room ______",
+     "a": "214",
+     "why": "«The class is in room 214, on the second floor»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER. Fee if paid before 30 September: £______",
+     "a": "160",
+     "why": "To‘liq narx 185 funt, 30-sentabrgacha to‘lansa 25 funt chegirma → 160 funt."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER. Students must bring a ______ (college cameras do not include one)",
+     "a": "memory card",
+     "why": "Kollej kameralarida xotira kartasi yo‘q, shuning uchun «memory card» olib kelish shart. Daftar (notebook) — ixtiyoriy."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER. Heard about the course from a leaflet at the ______",
+     "a": "sports centre|sports center",
+     "why": "Daniel saytni keyin ko‘rgan; aslida uni sport markazidagi (sports centre) varaqa qo‘ng‘iroq qilishga undagan."
+    }
+   ]
+  },
+  {
+   "title": "Section 2: Staff orientation at the Harbour View Hotel",
+   "script": "A: Good morning, everyone, and welcome to the Harbour View Hotel. My name is Joanna Pike and I'm the operations manager. Over the next few days you'll meet your own department heads, but this morning I want to give you a general picture of how the hotel works and where everything is, because this building can be confusing at first.\nA: Let's start with the layout of the ground floor. When you walk in through the main entrance from the street, the reception desk is directly in front of you. On your left as you enter is the guest lounge, which is a long room with sofas, and on your right is the restaurant, which takes up most of that side of the building.\nA: Now, one small room that new staff always miss is the luggage store. It's immediately to the right of the main entrance, just before you reach the restaurant doors. Guests often leave their bags there after checking out, so please make sure the door is always locked.\nA: Behind the reception desk there's a corridor that runs to the back of the building. The two guest lifts are on the left side of that corridor, just behind reception. Please don't use the guest lifts unless you're accompanying a guest.\nA: You may have been told by previous staff that the staff room is next to the kitchen. That was true until last spring, but it has now moved. You'll find it across the corridor from the lifts, so directly opposite them. It has lockers, a kettle and a microwave.\nA: At the far end of the corridor is the kitchen. Right beside the kitchen door you'll see the service stairs. These are the stairs you should use to go down to the basement, which is where the laundry is. The basement can't be reached by the guest lifts.\nA: Finally, the first-aid room. Some of you may have seen an old plan of the building which shows it next to the manager's office. That plan is out of date. The first-aid room is now at the far end of the guest lounge, next to the windows that look out onto the garden.\nA: Right, a few practical points. Your uniform won't be in your locker. On your first day, please collect it from the housekeeping supervisor, not from the laundry, because the laundry team only deals with uniforms that need cleaning.\nA: Staff meals are free. Lunch for staff used to be served at midday, but that clashed with our busiest time in the restaurant, so it's now served in the staff room between half past two and half past three.\nA: Next, complaints. Every hotel receives them. When a guest complains to you, your first job is not to call a manager and not to offer them anything free. The most important thing is to apologise and listen carefully without interrupting. If you can't solve the problem yourself, then you contact the duty manager.\nA: As for mobile phones, I know this is unpopular, but personal phones must be left in your locker during your shift. You can check them during breaks.\nA: And finally, training. All new staff must attend fire safety training before the end of their first week. It was originally planned for Thursday, but the instructor is only available on Friday, so it'll be on Friday at ten in the conference room on the first floor. Customer service training will follow next month.\nA: Any questions so far?",
+   "voices": {
+    "A": "female"
+   },
+   "tip": "Xarita savollarida «on your left/right», «opposite», «at the far end» iboralarini kuzating; eski joylashuvlar — chalg‘ituvchi.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "Where is the luggage store?",
+     "opts": [
+      "to the left of the main entrance",
+      "to the right of the main entrance",
+      "behind the reception desk"
+     ],
+     "a": "to the right of the main entrance",
+     "why": "«immediately to the right of the main entrance, just before you reach the restaurant doors»."
+    },
+    {
+     "t": "mcq",
+     "q": "Where are the guest lifts?",
+     "opts": [
+      "on the left of the corridor, just behind reception",
+      "at the far end of the corridor",
+      "next to the restaurant doors"
+     ],
+     "a": "on the left of the corridor, just behind reception",
+     "why": "Liftlar «on the left side of that corridor, just behind reception». Yo‘lak oxirida oshxona bor."
+    },
+    {
+     "t": "mcq",
+     "q": "Where is the staff room now?",
+     "opts": [
+      "next to the kitchen",
+      "opposite the lifts",
+      "beside the luggage store"
+     ],
+     "a": "opposite the lifts",
+     "why": "Oldin oshxona yonida edi (chalg‘ituvchi), endi «directly opposite» liftlar."
+    },
+    {
+     "t": "mcq",
+     "q": "How do staff get to the laundry?",
+     "opts": [
+      "by the guest lifts",
+      "by the service stairs beside the kitchen door",
+      "through the staff room"
+     ],
+     "a": "by the service stairs beside the kitchen door",
+     "why": "Kir yuvish xonasi yerto‘lada, unga faqat oshxona eshigi yonidagi xizmat zinasidan tushiladi; mehmon liftlari u yerga bormaydi."
+    },
+    {
+     "t": "mcq",
+     "q": "Where is the first-aid room?",
+     "opts": [
+      "next to the manager's office",
+      "at the far end of the guest lounge",
+      "between reception and the restaurant"
+     ],
+     "a": "at the far end of the guest lounge",
+     "why": "Eski rejada menejer xonasi yonida edi; hozir mehmon zalining oxirida, bog‘ga qaragan derazalar yonida."
+    },
+    {
+     "t": "mcq",
+     "q": "New staff should collect their uniform from",
+     "opts": [
+      "their locker",
+      "the laundry team",
+      "the housekeeping supervisor"
+     ],
+     "a": "the housekeeping supervisor",
+     "why": "«collect it from the housekeeping supervisor, not from the laundry»."
+    },
+    {
+     "t": "mcq",
+     "q": "When is the staff lunch served?",
+     "opts": [
+      "at midday",
+      "between 2.30 and 3.30",
+      "after the restaurant closes"
+     ],
+     "a": "between 2.30 and 3.30",
+     "why": "Avval tushda bo‘lgan, endi «between half past two and half past three»."
+    },
+    {
+     "t": "mcq",
+     "q": "When a guest complains, staff should first",
+     "opts": [
+      "contact the duty manager",
+      "offer the guest something free",
+      "apologise and listen carefully"
+     ],
+     "a": "apologise and listen carefully",
+     "why": "«The most important thing is to apologise and listen carefully». Menejerga faqat muammoni hal qila olmasangiz murojaat qilinadi."
+    },
+    {
+     "t": "mcq",
+     "q": "What is the rule about personal mobile phones?",
+     "opts": [
+      "They must be kept in lockers during shifts.",
+      "They may be used only at reception.",
+      "They must be switched to silent mode."
+     ],
+     "a": "They must be kept in lockers during shifts.",
+     "why": "«personal phones must be left in your locker during your shift»; tanaffusda tekshirish mumkin."
+    },
+    {
+     "t": "mcq",
+     "q": "The fire safety training will take place",
+     "opts": [
+      "on Thursday in the staff room",
+      "on Friday in the conference room",
+      "next month on the first floor"
+     ],
+     "a": "on Friday in the conference room",
+     "why": "Payshanbaga rejalangan edi, lekin instruktor faqat juma kuni bo‘sh — juma, soat 10 da, konferens-zalda. Keyingi oy — mijozlarga xizmat treningi."
+    }
+   ]
+  },
+  {
+   "title": "Section 3: Dissertation tutorial on remote work",
+   "script": "A: Come in, Marcus. So, you wanted to talk about your dissertation plan on remote work?\nB: Yes, thanks for seeing me. I've written a draft proposal, but I'm not sure the focus is right.\nA: Well, I've read it. My main concern is that it's far too broad at the moment. You're trying to look at productivity, mental health, company costs and housing markets all at once. You can't do all of that in twelve thousand words.\nB: I suspected that. Which part do you think I should keep?\nA: That's really your decision, but what did you find most interesting when you were reading?\nB: Honestly, the productivity debate seemed to get the most attention, but what really caught my interest was how remote work affects younger employees, people in their first job, who miss out on learning informally from colleagues.\nA: That's a much more original angle. There's a lot written about productivity already, and much less on early-career workers. I'd go with that.\nB: OK. Then the next question is method. I was planning to send an online questionnaire to as many graduates as possible.\nA: A questionnaire would give you numbers, but I'm not sure numbers are what you need. You're asking about how people learn from colleagues, which is quite hard to measure with tick boxes.\nB: So interviews would be better?\nA: I think so. Perhaps fifteen to twenty semi-structured interviews. That would let people describe their experiences in their own words. You could still use a short questionnaire at the start to select participants.\nB: That sounds manageable. Where should I find participants, though? I thought of contacting companies directly.\nA: Companies are often slow to reply, and they may only put forward employees who'll say positive things. You'd probably do better going through the university's alumni network. Recent graduates are exactly your target group.\nB: Good point. Now, the literature review. I've found loads of articles, but a lot of them were written before the pandemic.\nA: Don't throw those away. Before the pandemic, remote work was usually something employees chose, often senior people. After it, it was imposed on almost everyone. That contrast is actually useful for your argument, so I'd organise the review around it.\nB: I hadn't thought of that. I was going to organise it by country.\nA: You could mention countries, but the before-and-after structure is more meaningful for your question.\nB: Right. One more thing that worries me is ethics. Some interviewees might criticise their managers.\nA: Yes, that's why anonymity matters so much here. You'll need to remove names of both people and companies from your transcripts. And make sure you submit your ethics application early, because the committee only meets once a month.\nB: When's the next meeting?\nA: I think it's the fourteenth, but check the department website. The deadline is usually a week before.\nB: OK. And in terms of timing, I was hoping to start interviews in January.\nA: That's a bit optimistic if you haven't got ethical approval yet. February is more realistic. Use January to finish the literature review instead.\nB: That makes sense. Should I send you a revised proposal?\nA: Yes, but keep it short. Two pages, no more. What I mainly want to see is a clear research question. If the question is precise, everything else follows.\nB: I'll work on that this week. Thanks, this has been really helpful.",
+   "voices": {
+    "A": "female",
+    "B": "male"
+   },
+   "tip": "Talaba taklif qiladi, tutor ko‘pincha boshqa variantni tavsiya qiladi — yakuniy qarorni tanlang.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "What is the tutor's main criticism of Marcus's draft proposal?",
+     "opts": [
+      "It covers too many topics.",
+      "It is too short.",
+      "It relies on out-of-date sources."
+     ],
+     "a": "It covers too many topics.",
+     "why": "«it's far too broad… productivity, mental health, company costs and housing markets all at once»."
+    },
+    {
+     "t": "mcq",
+     "q": "Which topic does Marcus decide to focus on?",
+     "opts": [
+      "the productivity of remote workers",
+      "the effect of remote work on early-career employees",
+      "the costs of remote work for companies"
+     ],
+     "a": "the effect of remote work on early-career employees",
+     "why": "Unumdorlik ko‘p muhokama qilingan (chalg‘ituvchi); Marcusni yosh, birinchi ishidagi xodimlar qiziqtirgan va tutor shuni ma’qulladi."
+    },
+    {
+     "t": "mcq",
+     "q": "Why does the tutor think interviews are better than a questionnaire?",
+     "opts": [
+      "They are quicker to analyse.",
+      "They suit a topic that is difficult to measure with numbers.",
+      "They will produce a larger sample."
+     ],
+     "a": "They suit a topic that is difficult to measure with numbers.",
+     "why": "Hamkasbdan o‘rganishni «hard to measure with tick boxes» — shuning uchun intervyu."
+    },
+    {
+     "t": "mcq",
+     "q": "How does the tutor suggest the questionnaire could still be used?",
+     "opts": [
+      "to choose suitable participants",
+      "to check the interview results",
+      "to collect data from companies"
+     ],
+     "a": "to choose suitable participants",
+     "why": "«a short questionnaire at the start to select participants»."
+    },
+    {
+     "t": "mcq",
+     "q": "Where does the tutor advise Marcus to find participants?",
+     "opts": [
+      "by contacting companies directly",
+      "through social media",
+      "through the university's alumni network"
+     ],
+     "a": "through the university's alumni network",
+     "why": "Kompaniyalar sekin javob beradi va faqat ijobiy xodimlarni taklif qilishi mumkin; bitiruvchilar tarmog‘i — maqsadli guruh."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the tutor say about articles written before the pandemic?",
+     "opts": [
+      "They should be left out.",
+      "They provide a useful contrast.",
+      "They focus mainly on senior staff, so are irrelevant."
+     ],
+     "a": "They provide a useful contrast.",
+     "why": "«Don't throw those away… That contrast is actually useful» — ixtiyoriy va majburiy masofaviy ish o‘rtasidagi farq."
+    },
+    {
+     "t": "mcq",
+     "q": "How does the tutor recommend organising the literature review?",
+     "opts": [
+      "by country",
+      "by research method",
+      "into periods before and after the pandemic"
+     ],
+     "a": "into periods before and after the pandemic",
+     "why": "Marcus mamlakatlar bo‘yicha rejalagan edi; tutor «before-and-after structure is more meaningful» dedi."
+    },
+    {
+     "t": "mcq",
+     "q": "Why is anonymity especially important in this study?",
+     "opts": [
+      "Participants may criticise their managers.",
+      "The university requires it for all interviews.",
+      "Companies have asked for it."
+     ],
+     "a": "Participants may criticise their managers.",
+     "why": "Marcusning xavotiri: «Some interviewees might criticise their managers» — tutor: «that's why anonymity matters so much»."
+    },
+    {
+     "t": "mcq",
+     "q": "When does the tutor suggest Marcus should begin his interviews?",
+     "opts": [
+      "in January",
+      "in February",
+      "after the next committee meeting in March"
+     ],
+     "a": "in February",
+     "why": "Yanvar — juda optimistik; «February is more realistic», yanvarda adabiyot sharhini tugatish kerak."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the tutor most want to see in the revised proposal?",
+     "opts": [
+      "a detailed timetable",
+      "a list of interview questions",
+      "a clear research question"
+     ],
+     "a": "a clear research question",
+     "why": "«What I mainly want to see is a clear research question»."
+    }
+   ]
+  },
+  {
+   "title": "Section 4: Lecture on how bees communicate",
+   "script": "A: Good morning. Today we're looking at one of the best-studied communication systems in the animal world: the way honeybees share information inside the colony.\nA: The most famous example is the waggle dance. When a forager finds a good source of food, she returns to the hive and performs this dance on the vertical surface of the comb. It's important to remember that the inside of a hive is almost completely dark, so this is not a visual display in the way we might imagine.\nA: The dance consists of a straight run, during which the bee shakes her body from side to side, followed by a loop back to the starting point, and then another straight run. The direction of the straight run carries information about direction outside the hive. Specifically, the angle of the run relative to vertical on the comb corresponds to the angle between the food source and the sun. So if the bee runs straight up the comb, the food is in the same direction as the sun.\nA: What about distance? You might expect the speed of the dance to matter, and early observers did think so, but it's actually the duration of the waggle run, in other words how long the waggle portion lasts, that indicates how far away the food is. A longer run means a more distant source. For very close food sources, many bees perform a simpler circling movement instead, sometimes called the round dance.\nA: Now, since the hive is dark, how do the other bees, the followers, pick up the information? They stay in close contact with the dancer and detect her movements through vibrations and touch, using their antennae. They also learn what kind of food to look for, because they detect the scent of the flowers on the dancer's body.\nA: The waggle dance is not the only signal. Another is the tremble dance. A forager performs this when she returns with nectar but has to wait a long time for another bee to take it from her. The tremble dance has the effect of reducing recruitment of new foragers, and it encourages more bees in the hive to work as nectar receivers. So it helps the colony balance collection and processing.\nA: There's also what researchers call the stop signal. A bee delivers a brief vibrating pulse, often while butting her head against a dancer. This makes the dancer more likely to stop dancing. Interestingly, the stop signal is used more often when the food source has become dangerous, for example when predators are waiting at the flowers.\nA: Bees also communicate chemically, using pheromones. One example is the alarm pheromone, released when a bee stings. To humans it has a smell rather like bananas, which is why beekeepers are advised not to eat them before visiting their hives. Another is the Nasonov pheromone. Worker bees raise their abdomen to expose a gland and fan their wings to spread it, and this helps guide lost bees back to the hive entrance.\nA: Finally, dancing isn't only about food. When a colony swarms and needs a new home, scout bees inspect possible nest sites and then dance for them on the surface of the swarm. Bees that dance for poor sites gradually give up, while support for good sites grows. The decision is made when a quorum, a sufficient number of scouts, is reached at one site.\nA: Next week, we'll look at how some of this research was carried out.",
+   "voices": {
+    "A": "male"
+   },
+   "tip": "Faqat BITTA so‘z yozing; imloga e’tibor bering.",
+   "qs": [
+    {
+     "t": "gap",
+     "q": "Write ONE WORD ONLY. The waggle dance is performed on the vertical surface of the ______.",
+     "a": "comb|honeycomb",
+     "why": "«performs this dance on the vertical surface of the comb»."
+    },
+    {
+     "t": "gap",
+     "q": "Write ONE WORD ONLY. The angle of the straight run shows the angle between the food source and the ______.",
+     "a": "sun",
+     "why": "«the angle between the food source and the sun»."
+    },
+    {
+     "t": "gap",
+     "q": "Write ONE WORD ONLY. Distance is shown by the ______ of the waggle run (not its speed).",
+     "a": "duration|length",
+     "why": "Tezlik (speed) — chalg‘ituvchi; masofani waggle qismining davomiyligi (duration) ko‘rsatadi."
+    },
+    {
+     "t": "gap",
+     "q": "Write ONE WORD ONLY. For very close food, bees often perform a ______ dance instead.",
+     "a": "round",
+     "why": "Juda yaqin oziq uchun «the round dance»."
+    },
+    {
+     "t": "gap",
+     "q": "Write ONE WORD ONLY. In the dark, followers detect the dance through ______ and touch.",
+     "a": "vibrations|vibration",
+     "why": "«detect her movements through vibrations and touch»."
+    },
+    {
+     "t": "gap",
+     "q": "Write ONE WORD ONLY. Followers learn the type of food from the ______ on the dancer's body.",
+     "a": "scent|smell",
+     "why": "«they detect the scent of the flowers on the dancer's body»."
+    },
+    {
+     "t": "gap",
+     "q": "Write ONE WORD ONLY. The tremble dance encourages more bees to work as nectar ______.",
+     "a": "receivers",
+     "why": "«encourages more bees in the hive to work as nectar receivers»."
+    },
+    {
+     "t": "gap",
+     "q": "Write ONE WORD ONLY. The stop signal is used more when a food source has become ______.",
+     "a": "dangerous",
+     "why": "«when the food source has become dangerous, for example when predators are waiting»."
+    },
+    {
+     "t": "gap",
+     "q": "Write ONE WORD ONLY. The Nasonov pheromone guides lost bees back to the hive ______.",
+     "a": "entrance",
+     "why": "«helps guide lost bees back to the hive entrance»."
+    },
+    {
+     "t": "gap",
+     "q": "Write ONE WORD ONLY. A swarm chooses a nest site when a ______ of scouts is reached at one site.",
+     "a": "quorum",
+     "why": "«The decision is made when a quorum… is reached»."
+    }
+   ]
+  }
+ ],
+ "reading": [
+  {
+   "title": "The Long Road to the Modern Bicycle",
+   "text": "A Few machines seem as simple or as familiar as the bicycle. Two wheels, a frame, pedals and a chain: it is hard to imagine that such an object needed almost a century of experiment before it reached its modern form. Yet the history of the bicycle is not the story of a single brilliant inventor. It is a sequence of partial solutions, each of which solved one problem while creating another, and many of the people responsible are now largely forgotten.\n\nB The usual starting point is 1817, when Karl Drais, a civil servant in the German city of Mannheim, demonstrated what he called a running machine. It consisted of a wooden frame joining two wheels placed one behind the other, with a padded seat and a handlebar for steering. There were no pedals: the rider sat astride the frame and pushed against the ground with his feet, rather like a child on a modern balance bike. Some historians have suggested that Drais was looking for an alternative to the horse after failed harvests in 1816 made animal feed expensive, but this link remains speculation rather than established fact. For a short time the machine was fashionable among wealthy young men in several European countries. However, riders tended to use pavements to avoid rough roads, collisions with pedestrians followed, and a number of cities banned the machines. Within a few years the fashion had largely faded.\n\nC The next major step came in France in the 1860s, when pedals were attached directly to the front wheel. Who deserves the credit is still disputed: a Paris workshop that built carriages is often named, but so is a mechanic who later moved to the United States and patented the idea there. The resulting machine, known as the velocipede, had a heavy iron frame and wheels with iron rims. On the cobbled streets of the period the ride was so uncomfortable that English speakers nicknamed it the 'boneshaker'. Despite this, it attracted real enthusiasm. Riding schools opened in several cities, and the first organised races were held.\n\nD The velocipede, however, had a fundamental limitation. Because the pedals turned the front wheel directly, one turn of the pedals produced exactly one turn of the wheel. The only way to travel further with each turn, and therefore to go faster, was to make the front wheel bigger. Designers did exactly this, and by the 1870s the high-wheeler had appeared, with a front wheel that could be around one and a half metres tall and a much smaller rear wheel. In Britain it later became known as the 'penny-farthing', after two coins of very different sizes, although this name was not widely used until the machine was already going out of fashion. Wire spokes and solid rubber tyres made it lighter and quicker than the velocipede. But the rider sat high above the front wheel, and a stone or a hole in the road could throw him forward over the handlebars, an accident known as a 'header'. The machine was therefore largely the preserve of athletic young men; for women, whose long skirts made climbing onto it almost impossible, it was impractical.\n\nE The solution arrived in the mid-1880s with what was called the safety bicycle. Its key feature was a chain that transmitted power from the pedals to the rear wheel. Using gears of different sizes, a small wheel could now cover as much ground for each turn of the pedals as a giant one. The two wheels could be of similar size, and the rider sat between them, low enough to put a foot on the ground. The Rover, designed in England by John Kemp Starley in 1885, is often regarded as the first commercially successful example, and the diamond-shaped frame that followed soon became standard. At first some enthusiasts mocked the new machines as ugly and unmanly, but when they began to win races, the days of the high-wheeler were over.\n\nF One problem remained: comfort. Solid tyres transmitted every bump in the road directly to the rider. In the late 1880s John Boyd Dunlop, a Scottish-born vet working in Belfast, developed a practical air-filled tyre, originally to make his young son's tricycle more comfortable. The idea itself was not entirely new; another Scottish inventor had patented a similar tyre in the 1840s, but it had never been developed commercially. Dunlop's pneumatic tyre not only cushioned the ride but also reduced the effort needed to keep the machine moving, and within a few years it was fitted to most new bicycles.\n\nG The result was the bicycle boom of the 1890s. Mass production brought prices down to the point where clerks and factory workers, not just the wealthy, could afford a machine. People could now live further from their workplaces and travel into the countryside at weekends. For many women in particular, the bicycle offered a new kind of independence, and it encouraged changes in clothing towards more practical styles. The bicycle's influence also extended far beyond cycling itself. Technologies refined for it, including ball bearings, lightweight steel tubing, chain drives and pneumatic tyres, were soon adopted by the early motor car industry. And it is no coincidence that the Wright brothers ran a bicycle shop before they turned their attention to powered flight.",
+   "qs": [
+    {
+     "t": "tfng",
+     "q": "Drais's running machine was moved forward by pedals.",
+     "a": "FALSE",
+     "why": "B: «There were no pedals… pushed against the ground with his feet»."
+    },
+    {
+     "t": "tfng",
+     "q": "Historians agree that the cost of feeding horses led Drais to design his machine.",
+     "a": "FALSE",
+     "why": "B: bu bog‘liqlik «remains speculation rather than established fact» — demak, tarixchilar kelishmagan."
+    },
+    {
+     "t": "tfng",
+     "q": "Some cities prohibited the use of the running machine.",
+     "a": "TRUE",
+     "why": "B: «a number of cities banned the machines»."
+    },
+    {
+     "t": "tfng",
+     "q": "The velocipede was first sold commercially in Britain.",
+     "a": "NOT GIVEN",
+     "why": "C: velosiped Fransiyada paydo bo‘lgani aytilgan, lekin Britaniyada birinchi sotilgani haqida hech narsa yo‘q."
+    },
+    {
+     "t": "tfng",
+     "q": "The name 'penny-farthing' was in common use when the high-wheeler was first introduced.",
+     "a": "FALSE",
+     "why": "D: nom «was not widely used until the machine was already going out of fashion»."
+    },
+    {
+     "t": "tfng",
+     "q": "Starley's Rover sold more units than any other bicycle of the 1880s.",
+     "a": "NOT GIVEN",
+     "why": "E: Rover «the first commercially successful example» deyilgan, lekin sotuv soni yoki boshqalar bilan taqqoslash yo‘q."
+    },
+    {
+     "t": "mcq",
+     "q": "Which paragraph contains a reason why one design was unsuitable for women?",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+     ],
+     "a": "D",
+     "why": "D: ayollarning uzun yubkalari high-wheelerga chiqishni deyarli imkonsiz qilgan."
+    },
+    {
+     "t": "mcq",
+     "q": "Which paragraph contains a reference to an invention that was patented but never sold?",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+     ],
+     "a": "F",
+     "why": "F: boshqa shotlandiyalik ixtirochi 1840-yillarda shinani patentlagan, lekin «never been developed commercially»."
+    },
+    {
+     "t": "mcq",
+     "q": "Which paragraph contains a description of how bicycles changed where people could live?",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+     ],
+     "a": "G",
+     "why": "G: «People could now live further from their workplaces»."
+    },
+    {
+     "t": "mcq",
+     "q": "Which paragraph contains a mention of early criticism of a design that was later shown to be mistaken?",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+     ],
+     "a": "E",
+     "why": "E: dastlab ba’zi ishqibozlar yangi velosipedni «ugly and unmanly» deb masxara qilgan, lekin u poygalarda g‘olib chiqqach, high-wheeler davri tugagan. C dagi «boneshaker» laqabi keyin noto‘g‘ri deb isbotlanmagan."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. The safety bicycle used a ______ to drive its rear wheel.",
+     "a": "chain",
+     "why": "E: «a chain that transmitted power from the pedals to the rear wheel»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. On a high-wheeler, the rider could be thrown over the ______ in an accident called a 'header'.",
+     "a": "handlebars|handlebar",
+     "why": "D: «throw him forward over the handlebars»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. Dunlop first made his air-filled tyre for his son's ______.",
+     "a": "tricycle",
+     "why": "F: «to make his young son's tricycle more comfortable»."
+    }
+   ]
+  },
+  {
+   "title": "What the Sleeping Brain Does with Memories",
+   "text": "A For much of the twentieth century, sleep was regarded by many scientists as a largely passive state, a period in which the brain simply switched off. Memory researchers did notice that people who slept after learning remembered more than those who stayed awake, but the usual explanation was a modest one: sleep protected memories by preventing new experiences from interfering with them. If nothing new came in, nothing would push the old material out. Over the past few decades this view has been substantially revised. A large body of evidence now suggests that the sleeping brain is not merely guarding memories but actively working on them, selecting, strengthening and reorganising what was learned during the day.\n\nB To understand this, it helps to distinguish between the stages of memory. Information must first be encoded, that is, taken in and registered. It must then be consolidated, or made stable enough to last, and finally it must be retrieved when needed. Most research on sleep has focused on consolidation, but sleep before learning matters too. In experiments where volunteers are kept awake for a night and then asked to learn new material, they typically remember noticeably less of it than well-rested volunteers. Brain imaging suggests that in sleep-deprived people the hippocampus, a structure deep in the brain that is essential for forming new memories of facts and events, works less effectively. In other words, a poor night's sleep may limit how much a person can absorb the following day, regardless of how hard they try.\n\nC The strongest evidence for active consolidation comes from deep, or slow-wave, sleep. In studies with rats, researchers recorded the activity of individual neurons in the hippocampus while the animals ran through a maze. During later slow-wave sleep, the same neurons fired again in the same order, as if the brain were replaying the route at high speed. Similar, though less direct, evidence has since been found in humans. The leading theory is that this replay allows information to be gradually transferred from the hippocampus, which stores it only temporarily, to the neocortex, the brain's outer layer, where it can be held for the long term. Brief bursts of brain activity known as sleep spindles, which occur mainly in lighter stages of non-dreaming sleep, appear to be closely associated with this transfer. People who produce more spindles during a nap tend to remember more of what they learned beforehand.\n\nD The role of rapid eye movement (REM) sleep, the stage most associated with vivid dreaming, is less clear. Some studies have linked it particularly to emotional memories, suggesting that it may help preserve the content of emotional experiences while reducing their intensity. Others have suggested that REM sleep helps the brain detect hidden connections between pieces of information, and that people allowed to reach this stage are more likely to solve problems requiring a sudden insight. However, results have not always been replicated, and some people who take medication that greatly reduces REM sleep do not appear to suffer obvious memory problems. The debate about what REM sleep contributes therefore continues.\n\nE If sleep naturally replays recent memories, can that process be steered? A technique called targeted memory reactivation attempts to do exactly this. Participants learn information, such as the locations of objects on a screen, while a particular sound or smell is present. Later, while they are in slow-wave sleep, the same cue is presented again, quietly enough not to wake them. In many such studies, participants later recall the cued items better than items that were learned without a cue being replayed. It is important to be clear about what this does not show, however. Strengthening something already learned is very different from acquiring entirely new knowledge, and the evidence does not support the popular idea that a person can learn a foreign language simply by listening to recordings while asleep.\n\nF These findings have practical implications. Students who give up sleep in order to study late into the night may be undermining their own efforts, both because tired brains encode less and because the material is denied the consolidation that sleep provides. Short daytime naps can help, but they are not a full substitute for a night's sleep. The research is also relevant to ageing. Older adults generally have less slow-wave sleep than younger people, and some researchers believe this may partly explain the decline in certain kinds of memory that often accompanies age. Whether improving deep sleep, for example through carefully timed sounds, could slow such decline is now an active area of investigation, though it is too early to draw firm conclusions.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph A",
+     "opts": [
+      "i From passive protection to active processing",
+      "ii Why a poor night affects the next day's learning",
+      "iii Replaying recent experiences",
+      "iv A stage whose role remains uncertain",
+      "v Reinforcing chosen memories during sleep",
+      "vi Lessons for learners and an ageing population",
+      "vii How much sleep different age groups need",
+      "viii Learning a new language while asleep",
+      "ix Animal research that cannot be applied to humans"
+     ],
+     "a": "i From passive protection to active processing",
+     "why": "A: eski qarash — uyqu xotirani faqat «himoya qiladi»; yangi dalil — miya xotirani faol qayta ishlaydi."
+    },
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph B",
+     "opts": [
+      "i From passive protection to active processing",
+      "ii Why a poor night affects the next day's learning",
+      "iii Replaying recent experiences",
+      "iv A stage whose role remains uncertain",
+      "v Reinforcing chosen memories during sleep",
+      "vi Lessons for learners and an ageing population",
+      "vii How much sleep different age groups need",
+      "viii Learning a new language while asleep",
+      "ix Animal research that cannot be applied to humans"
+     ],
+     "a": "ii Why a poor night affects the next day's learning",
+     "why": "B: uyqusiz qolgan odam ertasi kuni yangi ma’lumotni yomonroq eslab qoladi (encoding)."
+    },
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph C",
+     "opts": [
+      "i From passive protection to active processing",
+      "ii Why a poor night affects the next day's learning",
+      "iii Replaying recent experiences",
+      "iv A stage whose role remains uncertain",
+      "v Reinforcing chosen memories during sleep",
+      "vi Lessons for learners and an ageing population",
+      "vii How much sleep different age groups need",
+      "viii Learning a new language while asleep",
+      "ix Animal research that cannot be applied to humans"
+     ],
+     "a": "iii Replaying recent experiences",
+     "why": "C: kalamushlarda neyronlar labirint yo‘lini uyquda qayta «ijro» qiladi. ix noto‘g‘ri — matnda odamlarda ham shunga o‘xshash dalil topilgani aytilgan."
+    },
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph D",
+     "opts": [
+      "i From passive protection to active processing",
+      "ii Why a poor night affects the next day's learning",
+      "iii Replaying recent experiences",
+      "iv A stage whose role remains uncertain",
+      "v Reinforcing chosen memories during sleep",
+      "vi Lessons for learners and an ageing population",
+      "vii How much sleep different age groups need",
+      "viii Learning a new language while asleep",
+      "ix Animal research that cannot be applied to humans"
+     ],
+     "a": "iv A stage whose role remains uncertain",
+     "why": "D: REM uyqusining roli «less clear», «The debate… continues»."
+    },
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph E",
+     "opts": [
+      "i From passive protection to active processing",
+      "ii Why a poor night affects the next day's learning",
+      "iii Replaying recent experiences",
+      "iv A stage whose role remains uncertain",
+      "v Reinforcing chosen memories during sleep",
+      "vi Lessons for learners and an ageing population",
+      "vii How much sleep different age groups need",
+      "viii Learning a new language while asleep",
+      "ix Animal research that cannot be applied to humans"
+     ],
+     "a": "v Reinforcing chosen memories during sleep",
+     "why": "E: targeted memory reactivation — tanlangan xotiralarni tovush/hid bilan kuchaytirish. viii chalg‘ituvchi: matn uyquda til o‘rganishni rad etadi."
+    },
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph F",
+     "opts": [
+      "i From passive protection to active processing",
+      "ii Why a poor night affects the next day's learning",
+      "iii Replaying recent experiences",
+      "iv A stage whose role remains uncertain",
+      "v Reinforcing chosen memories during sleep",
+      "vi Lessons for learners and an ageing population",
+      "vii How much sleep different age groups need",
+      "viii Learning a new language while asleep",
+      "ix Animal research that cannot be applied to humans"
+     ],
+     "a": "vi Lessons for learners and an ageing population",
+     "why": "F: talabalar uchun amaliy xulosalar va keksalarda chuqur uyqu kamayishi. vii — kerakli uyqu miqdori haqida gap yo‘q."
+    },
+    {
+     "t": "mcq",
+     "q": "According to the older view described in paragraph A, sleep helped memory by",
+     "opts": [
+      "replaying information from the day",
+      "stopping new experiences from interfering",
+      "strengthening emotional memories",
+      "transferring memories to the neocortex"
+     ],
+     "a": "stopping new experiences from interfering",
+     "why": "A: «sleep protected memories by preventing new experiences from interfering with them»."
+    },
+    {
+     "t": "mcq",
+     "q": "What are sleep spindles associated with?",
+     "opts": [
+      "vivid dreaming",
+      "waking briefly during the night",
+      "the transfer of information to the neocortex",
+      "the reduction of emotional intensity"
+     ],
+     "a": "the transfer of information to the neocortex",
+     "why": "C: spindles «appear to be closely associated with this transfer» (hippokampdan neokorteksga)."
+    },
+    {
+     "t": "mcq",
+     "q": "What point does the writer make about people taking medication that reduces REM sleep?",
+     "opts": [
+      "They often have serious memory problems.",
+      "They do not seem to have clear memory difficulties.",
+      "They dream more vividly than other people.",
+      "They are better at solving insight problems."
+     ],
+     "a": "They do not seem to have clear memory difficulties.",
+     "why": "D: «do not appear to suffer obvious memory problems» — bu REM roli noaniq ekanini ko‘rsatadi."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. In rat studies, neurons that fired while the animals ran through a ______ fired again in sleep.",
+     "a": "maze",
+     "why": "C: «while the animals ran through a maze»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. Without sleep, the ______ appears to work less effectively when forming new memories.",
+     "a": "hippocampus",
+     "why": "B: «the hippocampus… works less effectively»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. REM sleep has been linked particularly to ______ memories.",
+     "a": "emotional",
+     "why": "D: «linked it particularly to emotional memories»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. Older adults usually have less ______ sleep than younger people.",
+     "a": "slow-wave|slow wave|deep",
+     "why": "F: «Older adults generally have less slow-wave sleep»."
+    }
+   ]
+  },
+  {
+   "title": "Who Should Pay for University?",
+   "text": "Few questions in education policy provoke stronger feelings than whether students should pay for their university education. On one side are those who argue that higher education should be free at the point of use, like primary and secondary schooling. On the other are those who believe that students, as the main beneficiaries, should pay a substantial share of the cost. Both positions contain an element of truth, but in my view neither offers a satisfactory answer on its own.\n\nLet us begin with the claim that a degree is essentially a private benefit. It is true that, on average, graduates earn more over their lifetimes than people without degrees, although the size of this advantage varies considerably by subject and institution. But it does not follow that the graduate is the only one who gains. Society as a whole benefits from a supply of trained doctors, engineers and teachers, from the research that universities produce, and from the higher taxes that better-paid graduates contribute. To treat a university education as a purely personal purchase, comparable to buying a car, is to ignore these wider returns.\n\nDoes this mean that tuition should be entirely free, funded from general taxation? The idea is attractive, and in several countries it is the norm. Yet free tuition has a less obvious drawback. In most countries, students who go to university are still disproportionately drawn from wealthier families. When tuition is paid for from general taxes, people who never attend university, many of whom earn modest incomes, help to fund a benefit that goes largely to the better-off. A policy intended to promote fairness can therefore have the opposite effect. Moreover, because the state must pay for every place, governments in free systems frequently limit the number of places available, which can restrict the very expansion of access that supporters of free tuition want to see.\n\nAt the other extreme, high fees paid in advance are, I believe, clearly unacceptable. A requirement to find large sums before starting a course discourages talented applicants from low-income families, who are often more reluctant to take on debt than their wealthier peers, even when a degree would eventually pay for itself. Any system that makes the ability to pay at eighteen the gatekeeper of higher education wastes ability and entrenches inequality.\n\nIt is sometimes argued that fees have an additional advantage: students who pay, the reasoning goes, become demanding customers, and universities must improve their teaching to satisfy them. I find this argument unconvincing. Students are poorly placed to judge the quality of a course before they have taken it, and there is little solid evidence that the introduction of fees has, by itself, led to better teaching. It may simply encourage universities to spend more on marketing and buildings.\n\nThe most defensible arrangement, in my view, lies between these extremes. Students should contribute to the cost of their education, but only after they graduate, and only according to what they earn. Under an income-contingent loan system, graduates make repayments only when their income rises above a certain threshold, and any debt that remains after a fixed number of years is written off. Those who earn little pay little or nothing; those who do well financially repay in full. In practice, such a system behaves much like a graduate tax, while still allowing universities to receive their funding at the time students study.\n\nEven so, the details matter enormously. If governments allow the repayment threshold to be frozen while wages rise, more and more low earners will find themselves making repayments, and what was designed as a safety net becomes a burden. Likewise, if interest rates on the loans are set too high, the debt can appear frightening even if much of it will never be repaid, and this perception alone may deter some students from applying.\n\nFinally, the debate over tuition fees often distracts attention from a more important issue. For students from poorer backgrounds, the greatest obstacle is frequently not the fee itself, which is deferred under a well-designed loan system, but the cost of living while studying: rent, food and transport, which must be paid now. Generous maintenance support, in the form of grants rather than only loans, is likely to do more to widen access than any change to the level of tuition fees. If we are serious about opening universities to all who could benefit, this is where public money should be directed first.\n\nThe question, then, is not simply whether universities should charge fees, but who should pay, when, and on what terms. A system that asks graduates to contribute according to their success, while protecting those who struggle and supporting students' living costs, is fairer than either free tuition for all or a market in which only those who can pay may enter.",
+   "qs": [
+    {
+     "t": "ynng",
+     "q": "Do the following statements agree with the views of the writer? A university degree benefits only the person who receives it.",
+     "a": "NO",
+     "why": "Muallif: «it does not follow that the graduate is the only one who gains» — jamiyat ham foyda oladi."
+    },
+    {
+     "t": "ynng",
+     "q": "Do the following statements agree with the views of the writer? Tuition-free systems funded by general taxation can favour wealthier families.",
+     "a": "YES",
+     "why": "«people who never attend university… help to fund a benefit that goes largely to the better-off»."
+    },
+    {
+     "t": "ynng",
+     "q": "Do the following statements agree with the views of the writer? Countries with free tuition have lower graduation rates than other countries.",
+     "a": "NOT GIVEN",
+     "why": "Bitirish ko‘rsatkichlari (graduation rates) haqida matnda hech narsa yo‘q."
+    },
+    {
+     "t": "ynng",
+     "q": "Do the following statements agree with the views of the writer? Charging fees is an effective way of improving the quality of university teaching.",
+     "a": "NO",
+     "why": "Muallif bu dalilni «unconvincing» deydi va «little solid evidence» borligini aytadi."
+    },
+    {
+     "t": "ynng",
+     "q": "Do the following statements agree with the views of the writer? For poorer students, the cost of living while studying is a greater obstacle than tuition fees.",
+     "a": "YES",
+     "why": "«the greatest obstacle is frequently not the fee itself… but the cost of living while studying»."
+    },
+    {
+     "t": "ynng",
+     "q": "Do the following statements agree with the views of the writer? International students should pay the same fees as home students.",
+     "a": "NOT GIVEN",
+     "why": "Xorijiy talabalar haqida umuman gap yo‘q."
+    },
+    {
+     "t": "mcq",
+     "q": "According to the writer, why do governments in free systems often limit university places?",
+     "opts": [
+      "Too few students apply.",
+      "The state has to fund every place.",
+      "Universities prefer smaller classes.",
+      "Employers need fewer graduates."
+     ],
+     "a": "The state has to fund every place.",
+     "why": "«because the state must pay for every place, governments… frequently limit the number of places»."
+    },
+    {
+     "t": "mcq",
+     "q": "What is the writer's main objection to high fees paid in advance?",
+     "opts": [
+      "They reduce universities' income.",
+      "They encourage universities to spend money on marketing.",
+      "They discourage able students from low-income families.",
+      "They make degrees less valuable to employers."
+     ],
+     "a": "They discourage able students from low-income families.",
+     "why": "«discourages talented applicants from low-income families» — marketing boshqa (fees-quality) dalilga tegishli."
+    },
+    {
+     "t": "mcq",
+     "q": "What is the writer's attitude to income-contingent loans?",
+     "opts": [
+      "They should replace all government spending on universities.",
+      "They are acceptable only if their terms are designed carefully.",
+      "They are unfair to graduates who earn high salaries.",
+      "They are too complicated to work in practice."
+     ],
+     "a": "They are acceptable only if their terms are designed carefully.",
+     "why": "Muallif ularni «most defensible arrangement» deydi, lekin «the details matter enormously» — chegara va foiz to‘g‘ri belgilanishi kerak."
+    },
+    {
+     "t": "mcq",
+     "q": "What is the writer's main purpose in the passage?",
+     "opts": [
+      "to explain the history of tuition fees",
+      "to defend a position between free tuition and high fees",
+      "to compare university systems in different countries",
+      "to argue that universities should be funded entirely by students"
+     ],
+     "a": "to defend a position between free tuition and high fees",
+     "why": "Muallif ikkala chekkani ham rad etib, «lies between these extremes» degan yondashuvni himoya qiladi."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. Graduates repay only when their income is above a certain ______.",
+     "a": "threshold",
+     "why": "«when their income rises above a certain threshold»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. Any debt remaining after a fixed number of years is ______.",
+     "a": "written off",
+     "why": "«any debt that remains after a fixed number of years is written off»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. If the repayment threshold is ______ while wages rise, more low earners have to repay.",
+     "a": "frozen",
+     "why": "«allow the repayment threshold to be frozen while wages rise»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS from the passage. In practice, the system works much like a ______.",
+     "a": "graduate tax",
+     "why": "«such a system behaves much like a graduate tax»."
+    }
+   ]
+  }
+ ],
+ "writing": {
+  "t1": {
+   "task": "The graph below shows the percentage of people working from home in three countries between 2000 and 2025.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.",
+   "data": {
+    "title": "Percentage of people working from home, 2000–2025 (line graph)",
+    "cols": [
+     "Year",
+     "Country A (%)",
+     "Country B (%)",
+     "Country C (%)"
+    ],
+    "rows": [
+     [
+      2000,
+      6,
+      3,
+      10
+     ],
+     [
+      2005,
+      8,
+      4,
+      12
+     ],
+     [
+      2010,
+      11,
+      5,
+      15
+     ],
+     [
+      2015,
+      14,
+      7,
+      19
+     ],
+     [
+      2020,
+      32,
+      25,
+      28
+     ],
+     [
+      2025,
+      27,
+      18,
+      30
+     ]
+    ]
+   },
+   "model": "The line graph illustrates the proportion of people who worked from home in three countries, A, B and C, between 2000 and 2025.\n\nOverall, home working became more common in all three countries over the period, with a particularly sharp rise between 2015 and 2020. Country C had the highest figure at both the beginning and the end of the period, while Country B consistently had the lowest.\n\nIn 2000, 10% of people in Country C worked from home, compared with 6% in Country A and only 3% in Country B. Over the next fifteen years, all three figures grew steadily but slowly, reaching 19%, 14% and 7% respectively in 2015.\n\nThe following five years saw a dramatic change. The percentage in Country A more than doubled to 32%, overtaking Country C, which rose to 28%. In relative terms, the change was greatest in Country B, where the figure more than tripled, from 7% to 25%.\n\nAfter 2020, however, the trends diverged. Home working fell back to 27% in Country A and 18% in Country B, whereas in Country C it continued to climb, reaching 30% in 2025."
+  },
+  "t2": {
+   "task": "Some people think that the best way to choose a career is by the salary it offers. Others believe that different factors are more important.\n\nDiscuss both these views and give your own opinion.\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience. Write at least 250 words.",
+   "model": "Choosing a career is one of the most important decisions people make, and opinions differ on whether salary should be the main factor. While I understand why many people focus on pay, I believe it should be only one consideration among several.\n\nThose who prioritise salary have strong arguments. A well-paid job provides financial security, allowing people to buy a home, support their families and save for the future. In countries where living costs are rising quickly, a low income can cause constant stress, and no amount of job satisfaction can fully compensate for being unable to pay the rent. Furthermore, a higher salary often reflects the value that society places on particular skills, so choosing a well-paid field may also mean choosing a field with strong demand and good long-term prospects.\n\nOn the other hand, there are convincing reasons not to choose a career by salary alone. People spend a large part of their adult lives at work, and if they find their job boring or meaningless, a high income may not make them happy. Someone who becomes a lawyer purely for the money, despite having a passion for teaching, may feel unfulfilled for decades. In addition, people tend to perform better in work that suits their abilities and interests, and this often leads to promotion and higher pay in the long run anyway.\n\nIn my opinion, the best approach is to look for a balance. Young people should first identify the kinds of work they enjoy and are good at, and then, within those areas, consider which roles offer a reasonable income.\n\nIn conclusion, although salary is a legitimate and practical concern, it should not be the only basis for choosing a career. Personal interest, ability and long-term satisfaction matter at least as much."
+  }
+ },
+ "speaking": {
+  "p1": [
+   "Do you work or are you a student?",
+   "What do you like most about your job or your studies?",
+   "Is there anything you find difficult about your work or studies?",
+   "Do you prefer to work or study in the morning or in the evening? Why?",
+   "Would you like to change anything about your work or studies in the future?"
+  ],
+  "p2": "Describe a job you would like to do in the future.\nYou should say:\nwhat the job is\nwhat skills or qualifications it requires\nhow you could prepare for it\nand explain why you would like to do this job.",
+  "p3": [
+   "What factors do young people in your country consider when choosing a career?",
+   "Do you think parents should influence their children's choice of career? Why or why not?",
+   "Is it better to stay in one job for a long time or to change jobs regularly?",
+   "How do you think technology will change the kinds of jobs people do in the future?",
+   "Should schools do more to prepare students for the world of work? How?"
+  ]
+ }
+}

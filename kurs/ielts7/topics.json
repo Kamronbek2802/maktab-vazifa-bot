@@ -1,0 +1,642 @@
+[
+ {
+  "title_uz": "Oila",
+  "title": "Family",
+  "qs": [
+   "How many people are there in your family?",
+   "Who are you closest to in your family, and why?",
+   "What do you usually do together as a family at weekends?",
+   "Which family member do you take after the most?",
+   "Are big families better than small families? Why?",
+   "How will families in Uzbekistan change in the next 20 years?"
+  ],
+  "words": [
+   "sibling",
+   "relative",
+   "get along with",
+   "take after",
+   "close-knit",
+   "bring up"
+  ]
+ },
+ {
+  "title_uz": "Uy va yashash joyi",
+  "title": "Home",
+  "qs": [
+   "Describe the room you like most in our home.",
+   "What do you like to do at home in the evening?",
+   "Would you prefer to live in a flat or a house? Why?",
+   "How should we share the housework fairly?",
+   "What makes a house feel like a home?",
+   "If we could build our dream home, what would it look like?"
+  ],
+  "words": [
+   "spacious",
+   "cosy",
+   "neighbourhood",
+   "household chores",
+   "move house",
+   "furniture"
+  ]
+ },
+ {
+  "title_uz": "Ish va o‘qish",
+  "title": "Work and study",
+  "qs": [
+   "What was your favourite subject at school?",
+   "Describe a normal working or study day for you.",
+   "What do you like most and least about your job or studies?",
+   "Is it better to work for a company or for yourself?",
+   "What skills will be most important for jobs in the future?",
+   "How can people find a good balance between work and family?"
+  ],
+  "words": [
+   "colleague",
+   "deadline",
+   "workload",
+   "career",
+   "qualification",
+   "work-life balance"
+  ]
+ },
+ {
+  "title_uz": "Bo‘sh vaqt va sport",
+  "title": "Free time and sport",
+  "qs": [
+   "What do you like doing in your spare time?",
+   "Which sport do you enjoy watching or playing?",
+   "Did you have a hobby as a child? Do you still do it?",
+   "What new hobby would you like to take up together?",
+   "Why do some people stop doing sport when they get older?",
+   "Should children do sport even if they don’t enjoy it?"
+  ],
+  "words": [
+   "spare time",
+   "take up",
+   "work out",
+   "get fit",
+   "hobby",
+   "keep going"
+  ]
+ },
+ {
+  "title_uz": "Ovqat va pishiriq",
+  "title": "Food and cooking",
+  "qs": [
+   "What is your favourite dish? Who cooks it best?",
+   "What did you eat for breakfast today?",
+   "Do you prefer home-cooked food or eating out? Why?",
+   "Which Uzbek dish would you recommend to a foreign guest?",
+   "Is it easy to have a balanced diet today? Why or why not?",
+   "Should schools teach children how to cook?"
+  ],
+  "words": [
+   "ingredient",
+   "home-cooked",
+   "balanced diet",
+   "portion",
+   "flavour",
+   "cut down on"
+  ]
+ },
+ {
+  "title_uz": "Sayohat",
+  "title": "Travel",
+  "qs": [
+   "What is the best trip you have ever had?",
+   "Do you prefer the mountains or the sea?",
+   "What do you always pack when you travel?",
+   "Which country would you like to visit together and why?",
+   "Is it better to travel with a tour group or alone?",
+   "How does travelling change the way people think?"
+  ],
+  "words": [
+   "destination",
+   "sightseeing",
+   "book a ticket",
+   "luggage",
+   "abroad",
+   "get away"
+  ]
+ },
+ {
+  "title_uz": "Shahar va qishloq",
+  "title": "City and countryside",
+  "qs": [
+   "Where did you grow up — in a city or a village?",
+   "What do you like most about the place we live now?",
+   "What are the good and bad sides of city life?",
+   "Would you like to live in the countryside when you are older?",
+   "Why do many young people move from villages to cities?",
+   "What could make villages more attractive places to live?"
+  ],
+  "words": [
+   "crowded",
+   "peaceful",
+   "traffic",
+   "facilities",
+   "rural",
+   "urban"
+  ]
+ },
+ {
+  "title_uz": "Texnologiya",
+  "title": "Technology",
+  "qs": [
+   "Which app do you use most every day?",
+   "How much time do you spend on your phone?",
+   "What gadget could you not live without?",
+   "Has technology made our family life better or worse?",
+   "Should children have their own smartphone? At what age?",
+   "Which job do you think robots or AI will do in the future?"
+  ],
+  "words": [
+   "device",
+   "screen time",
+   "online",
+   "download",
+   "keep in touch",
+   "artificial intelligence"
+  ]
+ },
+ {
+  "title_uz": "Ta’lim",
+  "title": "Education",
+  "qs": [
+   "Who was your favourite teacher and why?",
+   "What do you remember about your first day at school?",
+   "Is it better to study alone or in a group?",
+   "Should university be free for everyone?",
+   "What is more important: exams or practical skills?",
+   "How would you change the school system if you could?"
+  ],
+  "words": [
+   "pupil",
+   "graduate",
+   "degree",
+   "scholarship",
+   "learn by heart",
+   "lifelong learning"
+  ]
+ },
+ {
+  "title_uz": "Atrof-muhit",
+  "title": "Environment",
+  "qs": [
+   "Do you think the weather has changed since you were a child?",
+   "What do we throw away most at home?",
+   "What can our family do to waste less?",
+   "Is air pollution a problem where we live?",
+   "Who should do more to protect nature: people or governments?",
+   "Will the world be cleaner or dirtier in 30 years? Why?"
+  ],
+  "words": [
+   "pollution",
+   "recycle",
+   "waste",
+   "climate change",
+   "plastic",
+   "protect"
+  ]
+ },
+ {
+  "title_uz": "Sog‘liq",
+  "title": "Health",
+  "qs": [
+   "How do you feel today, really?",
+   "What do you do when you catch a cold?",
+   "How many hours do you usually sleep? Is it enough?",
+   "What is one healthy habit you want to start this month?",
+   "Why is it hard for busy people to stay healthy?",
+   "Is mental health as important as physical health? Why?"
+  ],
+  "words": [
+   "symptom",
+   "recover",
+   "check-up",
+   "stress",
+   "get enough sleep",
+   "well-being"
+  ]
+ },
+ {
+  "title_uz": "OAV va yangiliklar",
+  "title": "Media and news",
+  "qs": [
+   "How do you usually get the news?",
+   "What was the last interesting news story you heard?",
+   "Do you trust everything you read on social media?",
+   "Is it better to read the news every day or not to read it at all?",
+   "How can we check if a story is fake?",
+   "Should famous people share their private life online?"
+  ],
+  "words": [
+   "headline",
+   "social media",
+   "fake news",
+   "journalist",
+   "follow",
+   "reliable source"
+  ]
+ },
+ {
+  "title_uz": "Ish va pul",
+  "title": "Work and money",
+  "qs": [
+   "What was the first thing you bought with your own money?",
+   "Are you a saver or a spender?",
+   "How should a couple plan the family budget?",
+   "Is it a good idea to borrow money from friends?",
+   "Does more money always make people happier?",
+   "What would you do if you suddenly got a lot of money?"
+  ],
+  "words": [
+   "save up",
+   "budget",
+   "afford",
+   "salary",
+   "spend money on",
+   "invest"
+  ]
+ },
+ {
+  "title_uz": "Fan",
+  "title": "Science",
+  "qs": [
+   "Did you like science lessons at school?",
+   "Which invention do you use every day?",
+   "Which scientist do you know about and what did they do?",
+   "Why are some people afraid of new scientific ideas?",
+   "Should governments spend more money on science?",
+   "What problem do you hope science will solve in our lifetime?"
+  ],
+  "words": [
+   "invention",
+   "discover",
+   "experiment",
+   "research",
+   "scientist",
+   "breakthrough"
+  ]
+ },
+ {
+  "title_uz": "Madaniyat va san’at",
+  "title": "Culture and art",
+  "qs": [
+   "Do you like going to museums or the theatre?",
+   "What kind of music do you listen to when you are happy?",
+   "Which Uzbek tradition do you love most?",
+   "Is art important for children? Why?",
+   "Should young people learn traditional crafts?",
+   "How can a country keep its culture in a global world?"
+  ],
+  "words": [
+   "tradition",
+   "exhibition",
+   "heritage",
+   "performance",
+   "craft",
+   "custom"
+  ]
+ },
+ {
+  "title_uz": "Global muammolar",
+  "title": "Global issues",
+  "qs": [
+   "What problem in the world worries you most?",
+   "Do you ever give money or time to help others?",
+   "Why are some countries rich and others poor?",
+   "Can one person really change the world?",
+   "What can rich countries do to help poorer ones?",
+   "Are you hopeful or worried about the future of the world?"
+  ],
+  "words": [
+   "poverty",
+   "charity",
+   "volunteer",
+   "solve a problem",
+   "unemployment",
+   "make a difference"
+  ]
+ },
+ {
+  "title_uz": "Transport",
+  "title": "Transport",
+  "qs": [
+   "How do you usually get to work or study?",
+   "What was your most difficult journey?",
+   "Do you prefer travelling by car, train or plane?",
+   "How can we reduce traffic jams in our city?",
+   "Should public transport be free?",
+   "How will people travel 50 years from now?"
+  ],
+  "words": [
+   "commute",
+   "public transport",
+   "traffic jam",
+   "rush hour",
+   "fare",
+   "electric car"
+  ]
+ },
+ {
+  "title_uz": "Qonun va jamiyat",
+  "title": "Law and society",
+  "qs": [
+   "What rule did you have at home as a child?",
+   "Which rule in our city do people often break?",
+   "Is it ever OK to break a rule?",
+   "Should young people help with decisions in their community?",
+   "Are punishments or education better at stopping crime?",
+   "What makes a society fair?"
+  ],
+  "words": [
+   "rule",
+   "law",
+   "fine",
+   "break the law",
+   "community",
+   "respect"
+  ]
+ },
+ {
+  "title_uz": "Til",
+  "title": "Language",
+  "qs": [
+   "How many languages can you speak?",
+   "Why are we learning English together?",
+   "What is the most difficult thing about English for you?",
+   "Which English word do you like most and why?",
+   "Should children learn a foreign language from a very young age?",
+   "Will people still need to learn languages if translation apps are perfect?"
+  ],
+  "words": [
+   "fluent",
+   "native speaker",
+   "accent",
+   "pronunciation",
+   "make progress",
+   "practise"
+  ]
+ },
+ {
+  "title_uz": "Energiya",
+  "title": "Energy",
+  "qs": [
+   "How do we use electricity at home every day?",
+   "What would be hardest for you without electricity for a week?",
+   "How can our family save energy?",
+   "Would you put solar panels on our house? Why?",
+   "Is it better to use less energy or to produce more?",
+   "What will our home use for energy in 2050?"
+  ],
+  "words": [
+   "electricity",
+   "save energy",
+   "solar panel",
+   "renewable",
+   "bill",
+   "switch off"
+  ]
+ },
+ {
+  "title_uz": "Tabiat va hayvonlar",
+  "title": "Nature and animals",
+  "qs": [
+   "Did you have a pet as a child?",
+   "Which animal do you like most and why?",
+   "Where is your favourite place in nature?",
+   "Should people keep wild animals in zoos?",
+   "Why do some animals disappear forever?",
+   "How can cities make more space for nature?"
+  ],
+  "words": [
+   "pet",
+   "wildlife",
+   "endangered",
+   "habitat",
+   "look after",
+   "in the wild"
+  ]
+ },
+ {
+  "title_uz": "Kosmos va kelajak",
+  "title": "Space and the future",
+  "qs": [
+   "Do you like looking at the stars at night?",
+   "Would you like to travel to space? Why or why not?",
+   "How do you imagine our life in ten years?",
+   "Should countries spend money on space or on problems on Earth?",
+   "Will people live on other planets one day?",
+   "What is one thing about the future that makes you excited?"
+  ],
+  "words": [
+   "planet",
+   "astronaut",
+   "explore",
+   "in the future",
+   "possible",
+   "imagine"
+  ]
+ },
+ {
+  "title_uz": "Avlodlar",
+  "title": "Generations",
+  "qs": [
+   "What did your grandparents do when they were young?",
+   "What is one thing your parents taught you?",
+   "How is your life different from your parents’ life at your age?",
+   "What can old people learn from young people?",
+   "Should grandparents help to bring up children?",
+   "What do we want to pass on to our children?"
+  ],
+  "words": [
+   "generation",
+   "grandparents",
+   "generation gap",
+   "pass on",
+   "in the past",
+   "experience"
+  ]
+ },
+ {
+  "title_uz": "Bolalik xotiralari",
+  "title": "Childhood memories",
+  "qs": [
+   "What was your favourite toy?",
+   "What games did you play outside with friends?",
+   "What was your favourite food as a child?",
+   "Tell me about a funny thing that happened to you as a child.",
+   "What did you want to be when you grew up?",
+   "Were children happier in the past than today?"
+  ],
+  "words": [
+   "remember",
+   "used to",
+   "toy",
+   "play hide-and-seek",
+   "naughty",
+   "grow up"
+  ]
+ },
+ {
+  "title_uz": "Bayramlar",
+  "title": "Holidays and celebrations",
+  "qs": [
+   "What is your favourite holiday of the year?",
+   "How did your family celebrate Navruz when you were a child?",
+   "What is the best present you have ever received?",
+   "How should we celebrate our next anniversary?",
+   "Are celebrations today too expensive?",
+   "Why are celebrations important for people?"
+  ],
+  "words": [
+   "celebrate",
+   "anniversary",
+   "guest",
+   "present",
+   "decorate",
+   "get together"
+  ]
+ },
+ {
+  "title_uz": "Do‘stlik",
+  "title": "Friendship",
+  "qs": [
+   "Who is your oldest friend?",
+   "What do you usually do with your friends?",
+   "What makes someone a good friend?",
+   "Is it easy to make new friends as an adult?",
+   "Can a husband and wife also be best friends?",
+   "Can online friends be real friends?"
+  ],
+  "words": [
+   "make friends",
+   "close friend",
+   "trust",
+   "keep in touch",
+   "rely on",
+   "fall out"
+  ]
+ },
+ {
+  "title_uz": "Ob-havo va fasllar",
+  "title": "Weather and seasons",
+  "qs": [
+   "What is the weather like today?",
+   "Which season do you like most and why?",
+   "What do you like to do on a rainy day?",
+   "Does the weather change your mood?",
+   "Would you like to live in a country with no winter?",
+   "Which season is best for a family holiday?"
+  ],
+  "words": [
+   "sunny",
+   "freezing",
+   "heatwave",
+   "forecast",
+   "mild",
+   "pouring with rain"
+  ]
+ },
+ {
+  "title_uz": "Musiqa va kino",
+  "title": "Music and films",
+  "qs": [
+   "What song do you know all the words to?",
+   "What was the last film you watched?",
+   "Do you prefer watching films at home or at the cinema?",
+   "Which film would you like to watch again together?",
+   "Can films teach us something about life?",
+   "Why do people love sad songs?"
+  ],
+  "words": [
+   "soundtrack",
+   "plot",
+   "actor",
+   "be into",
+   "catchy",
+   "recommend"
+  ]
+ },
+ {
+  "title_uz": "Xaridlar",
+  "title": "Shopping",
+  "qs": [
+   "Where do you like to go shopping?",
+   "Do you prefer shopping online or in shops?",
+   "What is the best thing you bought this year?",
+   "Do you ever buy things you don’t need?",
+   "Is it better to buy cheap things or expensive quality things?",
+   "How does advertising change what we buy?"
+  ],
+  "words": [
+   "bargain",
+   "discount",
+   "afford",
+   "receipt",
+   "on sale",
+   "window-shopping"
+  ]
+ },
+ {
+  "title_uz": "“Agar…” savollari",
+  "title": "What if…?",
+  "qs": [
+   "If you could have any animal as a pet, what would you choose?",
+   "If you could eat only one food for a year, what would it be?",
+   "If you could live in any city in the world, where would you live?",
+   "If you could meet any person from history, who would it be?",
+   "If you could change one thing about our daily life, what would it be?",
+   "If you could give your younger self one piece of advice, what would it be?"
+  ],
+  "words": [
+   "I would",
+   "I’d rather",
+   "imagine",
+   "choose",
+   "advice",
+   "for sure"
+  ]
+ },
+ {
+  "title_uz": "Orzular va rejalar",
+  "title": "Dreams and plans",
+  "qs": [
+   "What are your plans for this weekend?",
+   "What is one thing you want to learn this year?",
+   "Where would you like to be in five years?",
+   "What is one dream we share as a couple?",
+   "What stops people from following their dreams?",
+   "Is it better to plan your life or to be spontaneous?"
+  ],
+  "words": [
+   "plan",
+   "goal",
+   "achieve",
+   "look forward to",
+   "dream of",
+   "step by step"
+  ]
+ },
+ {
+  "title_uz": "Biz ikkimiz",
+  "title": "The two of us",
+  "qs": [
+   "What do you remember about the day we first met?",
+   "What is your favourite thing to do together?",
+   "What is one thing I do that makes you smile?",
+   "What is the best decision we have made together?",
+   "How do we solve problems when we disagree?",
+   "What new tradition would you like to start in our family?"
+  ],
+  "words": [
+   "get to know",
+   "appreciate",
+   "support",
+   "compromise",
+   "share",
+   "grateful"
+  ]
+ }
+]

@@ -1,0 +1,831 @@
+{
+ "n": 4,
+ "title": "Mock 4",
+ "listening": [
+  {
+   "title": "Section 1: Registering at a health centre",
+   "script": "A: Good morning, Parkfield Dental and Health Centre, Sarah speaking. How can I help you?\nB: Hi. I've just moved to the area and I'd like to register as a patient with one of your dentists.\nA: Of course. I can take most of your details over the phone now, and then you'll just need to bring some identification when you come in for your first visit. Can I start with your full name?\nB: Yes, it's Daniel Kowalski.\nA: Could you spell the surname for me, please?\nB: Sure. K-O-W-A-L-S-K-I.\nA: Thank you. And your date of birth?\nB: The fourteenth of March, nineteen ninety-six.\nA: Fourteenth of March... lovely. And what's your new address?\nB: It's Flat 3, 27 Hawthorn Road. That's H-A-W-T-H-O-R-N.\nA: Got it. And do you know the postcode?\nB: Let me think. It's PK4 9TL... oh no, sorry, that's my old one from Leeds. The new one is PK7 2DS.\nA: PK7 2DS. Thank you. And could I take a contact number?\nB: My mobile is 07812 446 390.\nA: Is it all right if we send text reminders to that number? We usually send one two days before each appointment.\nB: Yes, that's fine.\nA: Great. We also ask for your occupation, just for our records.\nB: Right. Well, I trained as a surveyor and did that for a few years, but I've just started a new job as an architect, so I suppose that's what you should put.\nA: Architect, okay. Now, a few health questions. Are you taking any regular medication?\nB: No, nothing at all.\nA: And do you have any allergies?\nB: Yes, I'm allergic to penicillin. I found out when I was a child.\nA: That's important, so I'll put a note at the top of your record. And when did you last have a dental check-up?\nB: Hmm, it's been a while. I want to say about eighteen months ago... no, actually, it was before I moved to Leeds, so it must be about two years now.\nA: That's no problem, but it means the dentist will want to do a full assessment. Now, about identification. When you come in, we need to see a photo ID, such as a passport or a driving licence.\nB: My passport is at the embassy at the moment because I'm applying for a visa, so I'll bring my driving licence.\nA: That's perfect. We used to ask for a bank statement as well, to confirm the address, but we don't do that any more.\nB: Oh good. So when could I come in?\nA: Let me see. The earliest I have is next Tuesday at nine thirty in the morning.\nB: Tuesday... I've got a team meeting then that I really can't miss. Is there anything later in the week?\nA: There's Wednesday at a quarter past two in the afternoon, or Thursday at ten.\nB: Thursday mornings I'm usually out visiting building sites, so Wednesday afternoon would be better.\nA: Wednesday at two fifteen, then. I'll book that for you.\nB: Thanks. And can I ask how much it will cost?\nA: A standard check-up is twenty-six pounds. But because you're a new patient, your first appointment is a longer assessment, with X-rays if they're needed, and that's thirty-four pounds. After that it's the standard price.\nB: That sounds reasonable. And can I register with a doctor here as well?\nA: Yes, but that's done separately. There's a short form on our website, and it usually takes about a week to process.\nB: Great, I'll do that tonight. Thanks for your help.\nA: You're welcome, Mr Kowalski. See you on Wednesday.",
+   "voices": {
+    "A": "female",
+    "B": "male"
+   },
+   "tip": "Ism va manzil harflab aytiladi; gapiruvchi raqam yoki sanani tuzatsa, oxirgi variantni yozing.",
+   "qs": [
+    {
+     "t": "gap",
+     "q": "Patient registration form — Surname: ________ (ONE WORD)",
+     "a": "Kowalski",
+     "why": "Daniel familiyasini harflab aytadi: K-O-W-A-L-S-K-I. Ism harflab aytilganda har bir harfni yozib oling."
+    },
+    {
+     "t": "gap",
+     "q": "Date of birth: 14th ________ 1996 (ONE WORD)",
+     "a": "March",
+     "why": "«The fourteenth of March, nineteen ninety-six» — oy nomi March. Oy nomlarini bosh harf bilan to‘g‘ri yozing."
+    },
+    {
+     "t": "gap",
+     "q": "Address: Flat 3, 27 ________ Road (ONE WORD)",
+     "a": "Hawthorn",
+     "why": "Ko‘cha nomi harflab aytiladi: H-A-W-T-H-O-R-N."
+    },
+    {
+     "t": "gap",
+     "q": "Postcode: ________",
+     "a": "PK7 2DS|PK72DS",
+     "why": "Avval eski pochta indeksi (PK4 9TL) aytiladi — bu distraktor. Keyin «The new one is PK7 2DS» deydi."
+    },
+    {
+     "t": "gap",
+     "q": "Occupation: ________ (ONE WORD)",
+     "a": "architect",
+     "why": "U avval surveyor bo‘lgan, lekin hozir «a new job as an architect» — hozirgi kasbi architect. Surveyor — distraktor."
+    },
+    {
+     "t": "gap",
+     "q": "Allergy: ________ (ONE WORD)",
+     "a": "penicillin",
+     "why": "«I'm allergic to penicillin» — dori ichmaydi, lekin penitsillinga allergiyasi bor."
+    },
+    {
+     "t": "gap",
+     "q": "Last dental check-up: about ________ years ago (ONE WORD OR A NUMBER)",
+     "a": "two|2",
+     "why": "Avval «eighteen months» deydi, keyin o‘zini tuzatadi: «it must be about two years now». Fikr o‘zgarishiga e’tibor bering."
+    },
+    {
+     "t": "mcq",
+     "q": "What will Daniel bring as identification?",
+     "opts": [
+      "a passport",
+      "a driving licence",
+      "a bank statement"
+     ],
+     "a": "a driving licence",
+     "why": "Pasporti elchixonada, shuning uchun «I'll bring my driving licence». Bank statement endi talab qilinmaydi."
+    },
+    {
+     "t": "mcq",
+     "q": "When is Daniel's first appointment?",
+     "opts": [
+      "Tuesday morning",
+      "Wednesday afternoon",
+      "Thursday morning"
+     ],
+     "a": "Wednesday afternoon",
+     "why": "Seshanba — yig‘ilish bor, payshanba ertalab — qurilish maydonlarida. «Wednesday afternoon would be better» — chorshanba 14:15."
+    },
+    {
+     "t": "mcq",
+     "q": "How much will Daniel pay for his first appointment?",
+     "opts": [
+      "£26",
+      "£34",
+      "£40"
+     ],
+     "a": "£34",
+     "why": "£26 — oddiy tekshiruv narxi. Yangi bemorning birinchi uzoqroq tekshiruvi «thirty-four pounds»."
+    }
+   ]
+  },
+  {
+   "title": "Section 2: Millbrook Farmers' Market",
+   "script": "A: Good evening, everyone, and thank you for coming along to this information session for new stallholders at the Millbrook Farmers' Market. My name's Graham, and I've managed the market for the last six years. I'd like to tell you a bit about how the market works and go through the main rules, and then there'll be time for questions at the end.\nA: First, a little history. The market was started in 2009 by a group of six local farmers who wanted to sell directly to the public. For its first ten years it was held in the car park behind the old cinema. A lot of people assume we moved to the square here because visitor numbers were falling, but in fact they were rising every year. And it wasn't to save money either: the council charges us slightly more for the square than we paid for the car park. The real reason was simply that the car park site was sold to a developer, who's now building flats there. As it turned out, the square has suited us very well, and we now have forty-eight stalls every Saturday.\nA: Now to the rules. The most important one is about where your produce comes from. People sometimes think we're an organic market. We're not: some of our stallholders are certified organic, but many aren't, and that's fine. You also don't have to grow everything yourself. What we do insist on is that at least eighty per cent of what you sell must be grown, raised or made within fifty miles of Millbrook. We check this, and we do visit farms.\nA: Next, cancellations. We understand that farming is unpredictable. If you let us know seven days or more before the market, you'll get your pitch fee back in full. If you cancel with less notice than that, there's no fine, but you won't get the pitch fee back. It's only if this happens three times in one season that we would give your regular pitch to someone else.\nA: On packaging: single-use plastic carrier bags are not allowed at the market, with no exceptions. We did consider supplying paper bags centrally, but the cost was too high, so you'll need to provide your own. Some stallholders give customers a small discount if they bring their own containers, but that's your choice, not a market rule.\nA: As for equipment, you'll need to bring your own gazebo and tables, because we have nowhere to store them. However, we do provide electricity. There are power points along the north side of the square, free of charge, but you must book one in advance.\nA: Now some practical details, which you'll find on the sheet in your pack. You can start setting up from six thirty in the morning. The market opens to the public at eight, and all vehicles must be off the square by seven forty-five, so please unload quickly and move your van to the car park on Station Road.\nA: The weekly fee for a standard three-metre pitch is thirty-two pounds. A double pitch is fifty-five pounds, if you need more space.\nA: Every stallholder must have public liability insurance. This protects you if a customer is injured at your stall. You'll need to send us a copy of your certificate before your first market.\nA: At the end of the day, many of you will have unsold food. In the past, we sent this to the homeless shelter, but since last year it has been collected by the food bank on Elm Street, which distributes it to families across the town. Please leave it in the marked crates by the fountain.\nA: Finally, contacting us. Please don't phone the office on market days, because we're usually out on the square and can't answer. The best way to reach us is by email, and we promise to reply within twenty-four hours. Right, are there any questions?",
+   "voices": {
+    "A": "male"
+   },
+   "tip": "Ko‘p variantli savollarda ma’ruzachi avval noto‘g‘ri taxminlarni rad etadi — «but», «in fact», «the real reason» so‘zlarini kuting.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "Why did the market move to the square?",
+     "opts": [
+      "Visitor numbers were falling.",
+      "The council offered a lower rent.",
+      "The old site was sold to a developer."
+     ],
+     "a": "The old site was sold to a developer.",
+     "why": "Graham ikkala taxminni rad etadi: tashrif buyuruvchilar ko‘paygan, ijara esa qimmatroq. «The real reason was... the car park site was sold to a developer»."
+    },
+    {
+     "t": "mcq",
+     "q": "What is the main rule about produce?",
+     "opts": [
+      "All goods must be certified organic.",
+      "At least 80% of goods must come from within 50 miles.",
+      "Stallholders may only sell what they grow themselves."
+     ],
+     "a": "At least 80% of goods must come from within 50 miles.",
+     "why": "«We're not [an organic market]» va «You also don't have to grow everything yourself». Asosiy qoida — 80% mahsulot 50 mil ichida yetishtirilgan bo‘lishi."
+    },
+    {
+     "t": "mcq",
+     "q": "What happens if a stallholder cancels with less than seven days' notice?",
+     "opts": [
+      "They pay a fine.",
+      "They lose their pitch fee.",
+      "They lose their regular pitch."
+     ],
+     "a": "They lose their pitch fee.",
+     "why": "«There's no fine, but you won't get the pitch fee back». Doimiy joyni yo‘qotish faqat mavsumda uch marta bo‘lsa."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the speaker say about bags and packaging?",
+     "opts": [
+      "Single-use plastic carrier bags are not allowed.",
+      "The market supplies paper bags.",
+      "Stallholders must give a discount for customers' own containers."
+     ],
+     "a": "Single-use plastic carrier bags are not allowed.",
+     "why": "Qog‘oz paketlar qimmat bo‘lgani uchun berilmaydi; chegirma — ixtiyoriy. Plastik paketlar «not allowed... with no exceptions»."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the market provide for stallholders?",
+     "opts": [
+      "gazebos",
+      "tables",
+      "electricity"
+     ],
+     "a": "electricity",
+     "why": "Gazebo va stollarni o‘zingiz olib kelasiz, lekin «we do provide electricity» — bepul, oldindan band qilinadi."
+    },
+    {
+     "t": "gap",
+     "q": "Information for stallholders — All vehicles must leave the square by ________ a.m.",
+     "a": "7.45|7:45|quarter to eight|seven forty-five|7.45am|7.45 am",
+     "why": "6:30 — joylashish boshlanishi, 8:00 — bozor ochilishi. Mashinalar «off the square by seven forty-five» bo‘lishi kerak."
+    },
+    {
+     "t": "gap",
+     "q": "Weekly fee for a standard pitch: £________",
+     "a": "32|thirty-two",
+     "why": "Standart 3 metrli joy — £32; £55 — ikki barobar joy narxi (distraktor)."
+    },
+    {
+     "t": "gap",
+     "q": "Stallholders must have public ________ insurance. (ONE WORD)",
+     "a": "liability",
+     "why": "«Every stallholder must have public liability insurance» — mijoz jarohatlansa himoya qiladi."
+    },
+    {
+     "t": "gap",
+     "q": "Unsold food is collected by the ________ on Elm Street. (NO MORE THAN TWO WORDS)",
+     "a": "food bank|foodbank",
+     "why": "Ilgari homeless shelter'ga berilgan (distraktor), hozir «collected by the food bank on Elm Street»."
+    },
+    {
+     "t": "gap",
+     "q": "The best way to contact the market office is by ________. (ONE WORD)",
+     "a": "email|e-mail",
+     "why": "Bozor kunlari telefon qilmang; «The best way to reach us is by email»."
+    }
+   ]
+  },
+  {
+   "title": "Section 3: A breakfast and concentration experiment",
+   "script": "A: Hi Tom. Have you got a few minutes to go through our breakfast experiment before we start on the presentation?\nB: Sure, Priya. Let's start with the participants, because Dr Ellis will definitely ask why we used university students.\nA: Well, it was convenient, of course, but that wasn't really the main reason. Almost all the earlier studies on breakfast and concentration were done with schoolchildren, so we wanted to see whether the same effects appear in young adults.\nB: Right, that's the point to make. And forty volunteers is a reasonable number for a pilot study.\nA: Then the concentration test itself. I remember we had a problem with the first version.\nB: Yes, though it wasn't the length. People were happy to do a ten-minute task. The real issue was that they got better each time simply because they'd done it before, so the second score was always higher regardless of what they'd eaten. That's why we wrote three different versions of the task.\nA: And the evening before testing? I know we discussed giving everyone the same evening meal.\nB: We did, but we had no budget for that. We also talked about asking people to keep a food diary, but we decided people wouldn't fill it in accurately. In the end, we just asked everyone not to eat anything after eight p.m. the night before.\nA: Okay. So, the three groups had no breakfast, a sugary cereal, or a bowl of porridge, and we tested them at ten o'clock and again at half past eleven. What did the ten o'clock results show?\nB: At ten, the two breakfast groups were almost identical. The sugary cereal group and the porridge group scored virtually the same, and the no-breakfast group was clearly the weakest.\nA: And at eleven thirty, things changed.\nB: Yes. The porridge group's scores stayed high, but the cereal group dropped right down. By eleven thirty they were hardly any better than the people who'd had nothing.\nA: So how do we explain that? I know you wondered whether it was the protein.\nB: I did at first, but when we checked the packets, the protein content of the two breakfasts was about the same. So the most likely explanation is that oats release their energy slowly, whereas the sugar in the cereal gives a quick boost that soon fades.\nA: That makes sense. Now, we need to talk about weaknesses. Some people might say the sample was too small.\nB: Forty is not huge, but I think it's acceptable for a pilot. And the testing room was quiet, so that's not an issue. For me, the biggest weakness is that the participants obviously knew what they were eating. If someone believes porridge is healthy, they might try harder on the test.\nA: That's a good point, but I'm not sure how we could avoid it with food. What about future research?\nB: I'd love to add a fourth group who eat eggs, just to compare a high-protein breakfast.\nA: That would be interesting, but I think the more important step is to measure participants' blood sugar directly. At the moment, our explanation about slow energy release is just a guess. If we measured blood glucose, we could actually check it.\nB: Fair enough. That should be our main suggestion, then. Now, the slides. I thought some photos of the three breakfasts would make it look attractive.\nA: They would, but we only have ten minutes. And Dr Ellis said last time that a table with every participant's score is far too much detail. I think a line graph showing the three groups at both times would make the key point immediately.\nB: You're right. A line graph it is. And who's doing what? I could do the introduction.\nA: I was going to suggest that you do the methods section instead, since you designed the three versions of the test and you know it better than I do. I'll do the introduction and the results.\nB: Okay, that's fine with me. I'll do the methods, then. And we'll both answer questions at the end.",
+   "voices": {
+    "A": "female",
+    "B": "male"
+   },
+   "tip": "Ikki talaba fikr almashadi: kim taklif qildi va oxirida nimaga kelishdi — shuni ajrating.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "Why did the students choose university students as participants?",
+     "opts": [
+      "They were easy to recruit.",
+      "They often skip breakfast.",
+      "Most previous research involved children."
+     ],
+     "a": "Most previous research involved children.",
+     "why": "Priya: qulay edi, «but that wasn't really the main reason» — avvalgi tadqiqotlar maktab o‘quvchilari bilan qilingan."
+    },
+    {
+     "t": "mcq",
+     "q": "What was the problem with the first version of the concentration test?",
+     "opts": [
+      "It took too long to complete.",
+      "Participants improved simply through practice.",
+      "The software stopped working."
+     ],
+     "a": "Participants improved simply through practice.",
+     "why": "«it wasn't the length... they got better each time simply because they'd done it before»."
+    },
+    {
+     "t": "mcq",
+     "q": "How did the students control what participants ate the night before?",
+     "opts": [
+      "They provided an evening meal.",
+      "They asked participants to keep a food diary.",
+      "They told participants not to eat after 8 p.m."
+     ],
+     "a": "They told participants not to eat after 8 p.m.",
+     "why": "Ovqat berish uchun pul yo‘q, kundalik ishonchsiz deb rad etildi. Oxirida «not to eat anything after eight p.m.»."
+    },
+    {
+     "t": "mcq",
+     "q": "What did the results at 10 a.m. show?",
+     "opts": [
+      "The sugary cereal group performed best.",
+      "The no-breakfast group performed worst.",
+      "There was no difference between the groups."
+     ],
+     "a": "The no-breakfast group performed worst.",
+     "why": "Ikki nonushta guruhi deyarli bir xil, «the no-breakfast group was clearly the weakest». Shakar guruhi alohida eng yaxshi emas."
+    },
+    {
+     "t": "mcq",
+     "q": "What happened by 11.30 a.m.?",
+     "opts": [
+      "The porridge group's scores remained high.",
+      "All three groups had similar scores.",
+      "The cereal group's scores improved."
+     ],
+     "a": "The porridge group's scores remained high.",
+     "why": "«The porridge group's scores stayed high, but the cereal group dropped right down»."
+    },
+    {
+     "t": "mcq",
+     "q": "What explanation do the students give for the results?",
+     "opts": [
+      "Porridge contains more protein.",
+      "Oats release energy more slowly.",
+      "The porridge group drank more water."
+     ],
+     "a": "Oats release energy more slowly.",
+     "why": "Tom avval oqsil haqida o‘ylagan, lekin oqsil miqdori bir xil chiqdi. Izoh — «oats release their energy slowly»."
+    },
+    {
+     "t": "mcq",
+     "q": "What does Tom consider the biggest weakness of the study?",
+     "opts": [
+      "The sample was too small.",
+      "The testing room was noisy.",
+      "Participants knew which breakfast they had eaten."
+     ],
+     "a": "Participants knew which breakfast they had eaten.",
+     "why": "40 kishi pilot uchun yetarli, xona tinch edi. «the biggest weakness is that the participants obviously knew what they were eating»."
+    },
+    {
+     "t": "mcq",
+     "q": "What do they agree should be the main suggestion for future research?",
+     "opts": [
+      "adding a group that eats eggs",
+      "measuring blood sugar levels",
+      "testing participants in the afternoon"
+     ],
+     "a": "measuring blood sugar levels",
+     "why": "Tuxum guruhi — Tomning taklifi, lekin Priya qon shakarini o‘lchash muhimroq deydi; Tom «That should be our main suggestion» deb rozi bo‘ladi."
+    },
+    {
+     "t": "mcq",
+     "q": "What will they use to show the results in the presentation?",
+     "opts": [
+      "photos of the breakfasts",
+      "a table of all participants' scores",
+      "a line graph"
+     ],
+     "a": "a line graph",
+     "why": "Rasmlar ko‘p joy oladi, jadval — «far too much detail». Kelishuv: «A line graph it is»."
+    },
+    {
+     "t": "mcq",
+     "q": "Who will present the methods section?",
+     "opts": [
+      "Priya",
+      "Tom",
+      "They will share it equally."
+     ],
+     "a": "Tom",
+     "why": "Tom kirishni taklif qiladi, lekin Priya metodlarni Tomga beradi; Tom: «I'll do the methods, then»."
+    }
+   ]
+  },
+  {
+   "title": "Section 4: The history of food preservation",
+   "script": "A: Good morning. Today we're looking at the history of food preservation, and in particular at three methods: salting, canning and freezing. Every method of preservation has the same basic aim, which is to stop or slow down the growth of the microbes that make food go bad, and the chemical changes that spoil its taste and texture.\nA: Let's begin with salting, which, along with drying, is one of the oldest methods we know of. Salt works mainly by drawing water out of the food. When you cover meat or fish with salt, water moves out of the cells by a process called osmosis. Most of the microbes that cause decay need water in order to grow, so once that water is removed, they simply can't survive or multiply.\nA: Salting had an enormous economic impact. Salted fish, especially cod, could be kept for months, which made it ideal food for long sea voyages. It allowed fishing fleets to work far from home and sailors to cross oceans. And because salt was so essential, it became a valuable commodity in its own right. Many governments raised money by placing a tax on salt, and these taxes were often deeply unpopular, sometimes even contributing to political unrest.\nA: Salting did have obvious drawbacks, however. Salted food usually had to be soaked in water, often for a day or more, before it could be cooked, and even then it was very salty. So people were always looking for better methods.\nA: This brings us to canning. In the late eighteenth century, the French government offered a prize to anyone who could find a reliable way of preserving food for its army and navy. The man who eventually won it was Nicolas Appert. Interestingly, he wasn't a scientist at all. He was a confectioner, in other words a maker of sweets, and he had also worked as a cook. After years of experimenting, he found that if he sealed food tightly in containers and then heated them in boiling water, the food would last for months.\nA: Appert's first containers were made of glass, sealed with cork and wax. Glass, of course, breaks easily, which was a problem for armies on the move. In 1810, a patent was granted in Britain for the use of tin-coated iron cans, and within a few years factories were producing canned food for the British navy. These early cans were heavy and thick, and here's a detail students always enjoy: the can opener hadn't been invented yet. Soldiers had to open their cans using a hammer and a chisel, or sometimes a bayonet.\nA: What's remarkable is that Appert had no idea why his method worked. It was only decades later, in the 1860s, that Louis Pasteur showed that food spoils because of microbes, and that heat kills them. So the practice came long before the theory.\nA: Finally, freezing. People in cold climates had always frozen food naturally, and from the early nineteenth century there was a large trade in natural ice. Workers cut huge blocks of ice from frozen lakes in winter and stored them in insulated buildings called ice houses, sometimes shipping the ice thousands of miles.\nA: But early frozen food had a reputation for poor quality. When food freezes slowly, large ice crystals form, and these break the cell walls. When the food thaws, it becomes soft and watery. The breakthrough came in the 1920s, when the American inventor Clarence Birdseye, who had spent time in the Canadian region of Labrador, observed that fish frozen very quickly in extremely cold air still tasted fresh months later. He realised that rapid freezing produces only very small crystals, so the structure of the food is largely undamaged. He went on to develop machines for quick-freezing food commercially. Next week, we'll look at how refrigeration in homes transformed what people ate in the twentieth century.",
+   "voices": {
+    "A": "male"
+   },
+   "tip": "Ma’ruza tartibi savollar tartibiga mos: salting → canning → freezing. So‘z chegarasiga (ONE WORD ONLY) rioya qiling.",
+   "qs": [
+    {
+     "t": "gap",
+     "q": "Salting: salt removes ________ from food, which most microbes need to grow. (ONE WORD ONLY)",
+     "a": "water",
+     "why": "«Salt works mainly by drawing water out of the food» — mikroblar suvsiz o‘sa olmaydi."
+    },
+    {
+     "t": "gap",
+     "q": "Salted fish was ideal for long sea ________. (ONE WORD ONLY)",
+     "a": "voyages",
+     "why": "«ideal food for long sea voyages»."
+    },
+    {
+     "t": "gap",
+     "q": "Many governments raised money by placing a ________ on salt. (ONE WORD ONLY)",
+     "a": "tax",
+     "why": "«Many governments raised money by placing a tax on salt»."
+    },
+    {
+     "t": "gap",
+     "q": "Before cooking, salted food usually had to be ________ in water. (ONE WORD ONLY)",
+     "a": "soaked",
+     "why": "«Salted food usually had to be soaked in water» — tuzlashning kamchiligi."
+    },
+    {
+     "t": "gap",
+     "q": "Canning: Nicolas Appert was not a scientist but a ________ (a maker of sweets). (ONE WORD ONLY)",
+     "a": "confectioner",
+     "why": "«He wasn't a scientist at all. He was a confectioner, in other words a maker of sweets» — shirinlik tayyorlovchi = confectioner."
+    },
+    {
+     "t": "gap",
+     "q": "Appert's first containers were made of ________. (ONE WORD ONLY)",
+     "a": "glass",
+     "why": "«Appert's first containers were made of glass» — keyin temir konservalar paydo bo‘ldi."
+    },
+    {
+     "t": "gap",
+     "q": "Early cans were opened with a hammer and a ________. (ONE WORD ONLY)",
+     "a": "chisel",
+     "why": "«using a hammer and a chisel, or sometimes a bayonet» — gap «a hammer and a ...» bilan aniq mos keladi: chisel."
+    },
+    {
+     "t": "gap",
+     "q": "In the 1860s, Pasteur showed that food spoils because of ________. (ONE WORD ONLY)",
+     "a": "microbes|microorganisms|micro-organisms",
+     "why": "«Pasteur showed that food spoils because of microbes»."
+    },
+    {
+     "t": "gap",
+     "q": "Freezing: natural ice was cut from frozen ________ in winter. (ONE WORD ONLY)",
+     "a": "lakes",
+     "why": "«cut huge blocks of ice from frozen lakes» — ice houses'da saqlangan."
+    },
+    {
+     "t": "gap",
+     "q": "Quick freezing produces only very small ice ________, so food structure is not damaged. (ONE WORD ONLY)",
+     "a": "crystals",
+     "why": "Sekin muzlatishda katta kristallar hujayra devorini buzadi; tez muzlatishda «only very small crystals»."
+    }
+   ]
+  }
+ ],
+ "reading": [
+  {
+   "title": "The Ancient Spice Trade",
+   "text": "A Today, pepper and cinnamon sit in almost every kitchen cupboard and cost very little. For most of human history, however, spices were luxury goods, carried across thousands of kilometres of sea and desert before they reached the people who used them. The trade in these small, light and valuable products connected distant civilisations long before the modern era, and it shaped economies, cities and even the way people imagined the world beyond their borders.\n\nB Part of the reason spices were so prized lay in geography. Many of the most desirable ones grew only in a few tropical regions. Black pepper came from the south-western coast of India, while cinnamon and related barks came from South and Southeast Asia. Other aromatic products, such as frankincense and myrrh, which are tree resins rather than spices in the strict sense, came from southern Arabia and the Horn of Africa. People living around the Mediterranean had no way of growing these plants themselves, so every grain of pepper they used had passed through the hands of many traders.\n\nC The uses of spices in the ancient world went far beyond flavouring food. They were burned in temples, mixed into perfumes and medicines, and used in funeral rites. In ancient Egypt, imported aromatic substances were used in preparing bodies for burial, and one striking discovery shows how far such goods could travel: when the mummy of the pharaoh Ramesses II, who died more than three thousand years ago, was examined in modern times, black peppercorns were found placed in his nose. Since pepper grew only in India, this suggests that some form of long-distance trade, probably through many intermediaries, already existed at that time.\n\nD For centuries, much of this trade passed through the hands of Arabian merchants, who carried goods by camel across the desert and by ship along the coasts. These traders had every reason to keep the true sources of their goods secret, because a monopoly on knowledge meant a monopoly on profit. The Greek historian Herodotus, writing in the fifth century BCE, recorded strange stories he had been told about how cinnamon was obtained, including one in which large birds built their nests from cinnamon sticks on high cliffs that no person could climb. Whether or not anyone believed such tales, they helped to explain the high price and discouraged others from looking for the source themselves.\n\nE The situation changed significantly after Rome took control of Egypt in 30 BCE. This gave Roman subjects direct access to ports on the Red Sea, and Greek-speaking sailors from Egypt began to make regular voyages to India. The key to these journeys was the monsoon, the seasonal wind system of the Indian Ocean. Sailors learned that winds blowing steadily from the south-west in summer could carry a ship across the open sea to India, and that winds from the north-east in winter would bring it home again. By sailing directly across the ocean rather than following the coastline, merchants could complete a round trip in about a year. Some ancient writers gave credit for this discovery to a single Greek navigator, but Indian and Arabian sailors had very probably understood the pattern of the monsoon long before any Greek ship attempted the crossing.\n\nF The scale of the trade that followed was considerable. Ports on the Indian coast, such as Muziris, became busy centres of exchange, and large numbers of Roman coins have been found in southern India, suggesting that a great deal of gold and silver flowed eastward to pay for goods. In the city of Rome itself there were special warehouses for storing pepper, which had become common enough to appear in many recipes. Not everyone approved. The Roman writer Pliny the Elder complained that enormous sums of money were leaving the empire every year to pay for luxuries, and he questioned whether pepper, which had neither an attractive taste nor appearance, deserved such demand.\n\nG It would be wrong, however, to see the spice trade simply as a story of luxury and waste. The movement of spices also carried ideas, languages, religions and technologies between regions. Merchants settled in foreign ports, married local people and built communities that blended cultures. Knowledge of navigation, astronomy and shipbuilding spread along the same routes. The demand for spices would later play a part in encouraging European explorers to search for new sea routes in the fifteenth century, but the networks they hoped to control were already very old. In many ways, the ancient spice trade was an early example of the global connections that we often think of as a purely modern phenomenon.",
+   "qs": [
+    {
+     "t": "tfng",
+     "q": "For most of history, spices were inexpensive everyday products.",
+     "a": "FALSE",
+     "why": "A abzats: «For most of human history, however, spices were luxury goods» — arzon emas, hashamatli mahsulot edi."
+    },
+    {
+     "t": "tfng",
+     "q": "Frankincense and myrrh are not, strictly speaking, spices.",
+     "a": "TRUE",
+     "why": "B abzats: «frankincense and myrrh, which are tree resins rather than spices in the strict sense»."
+    },
+    {
+     "t": "tfng",
+     "q": "Some Mediterranean farmers tried unsuccessfully to grow pepper plants.",
+     "a": "NOT GIVEN",
+     "why": "B abzatsda O‘rta yer dengizi aholisi bu o‘simliklarni o‘stira olmagani aytiladi, lekin kimdir urinib ko‘rgani haqida ma’lumot yo‘q."
+    },
+    {
+     "t": "tfng",
+     "q": "Peppercorns found with Ramesses II indicate that trade with India may have existed at that time.",
+     "a": "TRUE",
+     "why": "C abzats: qalampir faqat Hindistonda o‘sgan, demak «some form of long-distance trade... already existed at that time»."
+    },
+    {
+     "t": "tfng",
+     "q": "Herodotus personally visited the regions where cinnamon was produced.",
+     "a": "NOT GIVEN",
+     "why": "D abzatsda Herodot o‘ziga aytilgan hikoyalarni yozib olgani aytiladi («he had been told»), lekin u o‘sha joylarga borganmi yoki yo‘qmi — aytilmagan."
+    },
+    {
+     "t": "tfng",
+     "q": "Arabian merchants shared information about the sources of spices with other traders.",
+     "a": "FALSE",
+     "why": "D abzats: savdogarlar «had every reason to keep the true sources of their goods secret» — ma’lumotni yashirgan."
+    },
+    {
+     "t": "gap",
+     "q": "Complete the summary. Write NO MORE THAN TWO WORDS for each answer.\nAfter Rome gained control of Egypt, sailors used the ________ to cross the Indian Ocean.",
+     "a": "monsoon|monsoon winds",
+     "why": "E abzats: «The key to these journeys was the monsoon»."
+    },
+    {
+     "t": "gap",
+     "q": "In summer, winds from the ________ carried ships towards India. (NO MORE THAN TWO WORDS)",
+     "a": "south-west|southwest|south west",
+     "why": "E abzats: «winds blowing steadily from the south-west in summer could carry a ship... to India». Shimoli-sharq — qishda, qaytish uchun."
+    },
+    {
+     "t": "gap",
+     "q": "Sailing across the open sea instead of along the ________ meant a round trip took about a year. (NO MORE THAN TWO WORDS)",
+     "a": "coastline|coast",
+     "why": "E abzats: «sailing directly across the ocean rather than following the coastline»."
+    },
+    {
+     "t": "gap",
+     "q": "In Rome, pepper was kept in special ________. (NO MORE THAN TWO WORDS)",
+     "a": "warehouses",
+     "why": "F abzats: «special warehouses for storing pepper»."
+    },
+    {
+     "t": "mcq",
+     "q": "The discovery of many Roman coins in southern India suggests that",
+     "opts": [
+      "Indian traders preferred Roman money to local currency.",
+      "large amounts of precious metal were used to pay for goods.",
+      "Roman soldiers were stationed in Indian ports.",
+      "Muziris was founded by Roman merchants."
+     ],
+     "a": "large amounts of precious metal were used to pay for goods.",
+     "why": "F abzats: tangalar «suggesting that a great deal of gold and silver flowed eastward to pay for goods». Qolgan variantlar matnda yo‘q."
+    },
+    {
+     "t": "mcq",
+     "q": "What was Pliny the Elder's attitude to the pepper trade?",
+     "opts": [
+      "He thought it should be controlled by the government.",
+      "He admired the skill of the merchants involved.",
+      "He doubted that pepper was worth the money spent on it.",
+      "He believed it would make Rome wealthier."
+     ],
+     "a": "He doubted that pepper was worth the money spent on it.",
+     "why": "F abzats: Pliniy pul imperiyadan chiqib ketayotganidan shikoyat qilib, qalampir shunday talabga «deserved» bo‘ladimi deb so‘ragan."
+    },
+    {
+     "t": "mcq",
+     "q": "What is the writer's main point in paragraph G?",
+     "opts": [
+      "The spice trade was mainly harmful to the economies involved.",
+      "European explorers created the first international trade networks.",
+      "The spice trade spread culture and knowledge as well as goods.",
+      "Ancient merchants rarely settled in foreign countries."
+     ],
+     "a": "The spice trade spread culture and knowledge as well as goods.",
+     "why": "G abzats: ziravor savdosi «also carried ideas, languages, religions and technologies». Yevropaliklar tarmoqlarni yaratmagan — «already very old»."
+    }
+   ]
+  },
+  {
+   "title": "The Microbiome and Human Health",
+   "text": "A Every human body is home to an enormous population of microorganisms. Trillions of bacteria, together with smaller numbers of fungi, viruses and other microbes, live on our skin, in our mouths and, above all, in our large intestine. Collectively, these organisms and their genes are known as the microbiome. For much of the twentieth century, bacteria were studied mainly as causes of disease, and the vast majority living harmlessly inside us received little attention. A frequently repeated claim held that microbial cells outnumbered human cells in the body by about ten to one. More careful calculations published in recent years suggest that the two numbers are in fact roughly similar, a reminder that even widely quoted scientific figures can rest on surprisingly weak foundations. Yet whatever the exact ratio, there is no doubt that the microbiome is vast, and research over the past two decades has transformed our understanding of what it does.\n\nB A baby developing in the womb is thought to be largely free of microbes, although this has been debated. During and immediately after birth, however, it is rapidly colonised. Babies born naturally tend to acquire microbes from their mother's birth canal, while those delivered by caesarean section are initially colonised by species more typical of skin and the hospital environment. Feeding matters too. Human breast milk contains complex sugars that the infant itself cannot digest at all. Their purpose appears to be to feed particular bacteria, helping beneficial species to become established in the infant gut. Over the first two or three years of life, the community becomes more diverse and gradually comes to resemble that of an adult.\n\nC Once established, gut microbes perform tasks that the human body cannot manage alone. Human digestive enzymes cannot break down many types of dietary fibre, but certain bacteria can. As they ferment this fibre, they produce substances known as short-chain fatty acids. One of these, butyrate, is a major source of energy for the cells lining the colon, and these compounds also appear to help regulate inflammation. Gut bacteria also produce some vitamins, including vitamin K. Equally important is their role in the development of the immune system: exposure to a normal microbial community seems to teach the immune system to distinguish between genuine threats and harmless substances.\n\nD Much of the evidence for the influence of the microbiome comes from experiments with germ-free mice, animals raised in sterile conditions so that they carry no microbes at all. Such mice have poorly developed immune systems and differences in how they process food. In one influential line of research, scientists transferred gut microbes from obese mice into germ-free mice, and from lean mice into others. The animals that received microbes from obese donors gained more fat than those that received microbes from lean donors, even though they were given the same amount of food. Experiments of this kind suggest that the microbiome does not simply reflect a body's condition but can actively contribute to it.\n\nE Translating these findings to humans, however, is far from straightforward. Many studies have found that people with certain conditions, including obesity, diabetes and inflammatory bowel disease, tend to have different gut communities from healthy people. But such associations do not show which came first. A disease, or the medicines used to treat it, may change the microbiome rather than the other way round. In addition, the microbiome varies greatly from one healthy person to another, which makes it difficult to define what a 'normal' microbiome is. It is also highly responsive to diet: studies have shown that a major change in what people eat can alter the composition of their gut bacteria within a few days.\n\nF One of the clearest examples of the microbiome's importance comes from the effects of antibiotics. These drugs save countless lives, but they kill harmless bacteria as well as harmful ones. After a course of treatment, the gut community usually recovers, but this can take weeks or months, and some species may not return at all. When the normal community is severely disrupted, opportunistic bacteria can take over. One such organism, Clostridioides difficile, can cause serious and repeated infections of the gut. For patients whose infections keep returning, a remarkably effective treatment has been developed: faecal microbiota transplantation, in which stool from a carefully screened healthy donor is transferred into the patient's gut, restoring a diverse microbial community.\n\nG The success of such treatments has encouraged great public interest in manipulating the microbiome, and products labelled as probiotics, which contain live bacteria, are now widely sold. The scientific evidence for them, however, is mixed. Certain probiotics appear to help with specific problems, such as some forms of diarrhoea, but there is limited evidence that they offer broad benefits for healthy people, and the bacteria they contain often fail to settle permanently in the gut. Many researchers believe that a diet rich in varied plant fibre is a more reliable way of supporting a healthy microbial community. In the longer term, some scientists hope that treatments may one day be tailored to each individual's unique microbiome, but that goal is still some way off.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "Paragraph B",
+     "opts": [
+      "i Lessons from animals raised without microbes",
+      "ii A first community shaped by birth and feeding",
+      "iii Why links found in people may be misleading",
+      "iv Useful work done by gut bacteria",
+      "v When the balance is damaged, and how it can be restored",
+      "vi Mixed evidence for a popular product",
+      "vii The dangers of bacteria in food",
+      "viii How scientists first counted the body's microbes"
+     ],
+     "a": "ii A first community shaped by birth and feeding",
+     "why": "B abzats: chaqaloq tug‘ilish paytida mikroblar bilan to‘ladi; tug‘ilish usuli va ona suti («Feeding matters too») jamoani shakllantiradi."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph C",
+     "opts": [
+      "i Lessons from animals raised without microbes",
+      "ii A first community shaped by birth and feeding",
+      "iii Why links found in people may be misleading",
+      "iv Useful work done by gut bacteria",
+      "v When the balance is damaged, and how it can be restored",
+      "vi Mixed evidence for a popular product",
+      "vii The dangers of bacteria in food",
+      "viii How scientists first counted the body's microbes"
+     ],
+     "a": "iv Useful work done by gut bacteria",
+     "why": "C abzats: bakteriyalar tolani parchalaydi, vitamin ishlab chiqaradi, immunitetni o‘rgatadi — «tasks that the human body cannot manage alone»."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph D",
+     "opts": [
+      "i Lessons from animals raised without microbes",
+      "ii A first community shaped by birth and feeding",
+      "iii Why links found in people may be misleading",
+      "iv Useful work done by gut bacteria",
+      "v When the balance is damaged, and how it can be restored",
+      "vi Mixed evidence for a popular product",
+      "vii The dangers of bacteria in food",
+      "viii How scientists first counted the body's microbes"
+     ],
+     "a": "i Lessons from animals raised without microbes",
+     "why": "D abzats: «germ-free mice» — mikrobsiz o‘stirilgan sichqonlar ustidagi tajribalar."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph E",
+     "opts": [
+      "i Lessons from animals raised without microbes",
+      "ii A first community shaped by birth and feeding",
+      "iii Why links found in people may be misleading",
+      "iv Useful work done by gut bacteria",
+      "v When the balance is damaged, and how it can be restored",
+      "vi Mixed evidence for a popular product",
+      "vii The dangers of bacteria in food",
+      "viii How scientists first counted the body's microbes"
+     ],
+     "a": "iii Why links found in people may be misleading",
+     "why": "E abzats: odamlardagi bog‘liqliklar sabab-oqibatni ko‘rsatmaydi — «such associations do not show which came first»."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph F",
+     "opts": [
+      "i Lessons from animals raised without microbes",
+      "ii A first community shaped by birth and feeding",
+      "iii Why links found in people may be misleading",
+      "iv Useful work done by gut bacteria",
+      "v When the balance is damaged, and how it can be restored",
+      "vi Mixed evidence for a popular product",
+      "vii The dangers of bacteria in food",
+      "viii How scientists first counted the body's microbes"
+     ],
+     "a": "v When the balance is damaged, and how it can be restored",
+     "why": "F abzats: antibiotiklar muvozanatni buzadi, faecal transplant esa mikrob jamoasini tiklaydi."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph G",
+     "opts": [
+      "i Lessons from animals raised without microbes",
+      "ii A first community shaped by birth and feeding",
+      "iii Why links found in people may be misleading",
+      "iv Useful work done by gut bacteria",
+      "v When the balance is damaged, and how it can be restored",
+      "vi Mixed evidence for a popular product",
+      "vii The dangers of bacteria in food",
+      "viii How scientists first counted the body's microbes"
+     ],
+     "a": "vi Mixed evidence for a popular product",
+     "why": "G abzats: probiotiklar — mashhur mahsulot, lekin «the scientific evidence for them... is mixed». vii va viii — distraktor: A abzatsda hisob-kitob qayta ko‘rilgani aytiladi, lekin A so‘ralmagan."
+    },
+    {
+     "t": "gap",
+     "q": "Complete the sentence. Write NO MORE THAN TWO WORDS from the passage.\nSugars in breast milk cannot be digested by the baby but provide food for ________.",
+     "a": "particular bacteria|bacteria|beneficial species",
+     "why": "B abzats: «Their purpose appears to be to feed particular bacteria»."
+    },
+    {
+     "t": "gap",
+     "q": "Butyrate is an important energy source for the cells lining the ________. (NO MORE THAN TWO WORDS)",
+     "a": "colon",
+     "why": "C abzats: «a major source of energy for the cells lining the colon»."
+    },
+    {
+     "t": "gap",
+     "q": "A large change in diet can affect the types of gut bacteria within a few ________. (NO MORE THAN TWO WORDS)",
+     "a": "days",
+     "why": "E abzats: «can alter the composition of their gut bacteria within a few days»."
+    },
+    {
+     "t": "gap",
+     "q": "In faecal microbiota transplantation, stool is taken from a healthy ________ who has been carefully screened. (NO MORE THAN TWO WORDS)",
+     "a": "donor",
+     "why": "F abzats: «stool from a carefully screened healthy donor»."
+    },
+    {
+     "t": "mcq",
+     "q": "Why does the writer mention the 'ten to one' ratio in paragraph A?",
+     "opts": [
+      "to show that microbes are more important than human cells",
+      "to illustrate that a popular scientific figure was poorly supported",
+      "to explain why bacteria were studied mainly as causes of disease",
+      "to emphasise that microbial cells greatly outnumber human cells"
+     ],
+     "a": "to illustrate that a popular scientific figure was poorly supported",
+     "why": "A abzats: yangi hisob-kitoblar soni taxminan teng ekanini ko‘rsatdi — «even widely quoted scientific figures can rest on surprisingly weak foundations»."
+    },
+    {
+     "t": "mcq",
+     "q": "What did the experiments described in paragraph D suggest?",
+     "opts": [
+      "Germ-free mice eat more food than normal mice.",
+      "Obese mice have weaker immune systems than lean mice.",
+      "Gut microbes may help to cause changes in body fat.",
+      "Lean mice cannot be colonised by microbes from obese mice."
+     ],
+     "a": "Gut microbes may help to cause changes in body fat.",
+     "why": "D abzats: bir xil ovqat bilan semiz donor mikroblarini olgan sichqonlar ko‘proq yog‘ to‘plagan — mikrobiom «can actively contribute to it»."
+    },
+    {
+     "t": "mcq",
+     "q": "What is the writer's view of probiotics?",
+     "opts": [
+      "They are useful for some conditions but not proven to help healthy people generally.",
+      "They are more effective than a diet high in plant fibre.",
+      "They should be replaced by faecal microbiota transplantation.",
+      "They are dangerous because they contain live bacteria."
+     ],
+     "a": "They are useful for some conditions but not proven to help healthy people generally.",
+     "why": "G abzats: ba’zi diareyaga yordam beradi, lekin «limited evidence that they offer broad benefits for healthy people». Tola boy ovqat ishonchliroq deyiladi."
+    }
+   ]
+  },
+  {
+   "title": "Should Sugary Drinks Be Taxed?",
+   "text": "Few policy ideas provoke such strong reactions as taxing sugary drinks. To its supporters, a tax on sweetened sodas, energy drinks and fruit-flavoured beverages is a sensible response to rising rates of obesity and tooth decay. To its critics, it is an unfair intrusion by the state into private choices, one that falls hardest on those with the least money. Having followed this debate for many years, I have come to believe that such taxes are justified, but not for all of the reasons their most enthusiastic advocates give, and only if they are designed with care.\n\nLet me begin with the case against, because it deserves to be taken seriously. The most common objection is that the tax is regressive: poorer households spend a larger share of their income on food and drink, so any tax on everyday products takes a bigger bite out of their budgets. This is true as far as it goes. However, it overlooks the fact that the health costs of excessive sugar consumption also fall disproportionately on poorer communities, which tend to have higher rates of diet-related disease. If a tax changes behaviour, the people who stand to gain most from it are those same households. The argument about fairness, in other words, cuts both ways.\n\nA second objection is that people should be free to decide what they eat and drink. I have some sympathy with this view. Adults are entitled to make choices that others consider unwise, and I would not support banning sugary drinks. But a tax is not a ban. Anyone who wishes to buy a can of soda can still do so; the tax simply ensures that its price reflects a little more of the cost it imposes on public health systems. We already accept this principle for tobacco and alcohol, and I see no convincing reason why sugar-sweetened drinks should be treated as a special exception.\n\nCritics also argue that such taxes do not work, because consumers will simply switch to other unhealthy products, such as sweets or cakes. This is a legitimate concern, and the evidence is not yet complete. Nevertheless, the experience of countries that have introduced these taxes is encouraging. When Mexico, which has one of the highest rates of soft drink consumption in the world, introduced a tax of one peso per litre in 2014, purchases of taxed drinks fell in the following years, while purchases of untaxed drinks, including bottled water, rose. The decline was greatest among lower-income households, precisely the group whose health was of most concern.\n\nPerhaps the most interesting evidence, though, comes from the United Kingdom, where a levy on soft drink manufacturers took effect in 2018. Unlike Mexico's tax, the British levy was tiered: drinks with more sugar were charged at a higher rate, while those below a certain threshold were not charged at all. Because the levy was announced two years before it came into force, manufacturers had time to respond, and many reduced the sugar content of their products to avoid paying it. As a result, the amount of sugar sold in soft drinks fell considerably, even though the volume of drinks sold did not. To my mind, this is the strongest argument for a well-designed tax: its main effect need not be on consumers at all, but on the companies that decide what goes into the products.\n\nThis suggests that the debate has too often focused on the wrong question. Opponents ask whether people will stop buying soda, and supporters promise that they will. But a tax that persuades manufacturers to change their recipes may do more good than one that merely makes the same products more expensive. Policymakers should therefore design taxes that give companies a clear incentive to reformulate, rather than simply raising prices across the board.\n\nI would add two further conditions. First, the money raised should be visibly spent on improving public health, particularly children's health. In several places, revenue from sugar taxes has been used to fund school sports or provide free drinking water in schools. When people can see where the money goes, they are far more likely to accept the tax as fair rather than as a cynical way of filling government coffers. Second, a tax on its own is not enough. Obesity has many causes, including the low cost and wide availability of high-calorie foods, the decline of physical activity and the power of advertising aimed at children. A sugar tax should be one part of a broader strategy, not a substitute for one.\n\nSome campaigners have argued that if sugary drinks are to be taxed, the same logic should be applied to a long list of other foods, from biscuits to breakfast cereals. I am not persuaded. Sugary drinks are a special case because they provide large amounts of sugar with no other nutritional value, and because liquid calories do not make us feel full in the way that solid food does. Extending taxes to a wide range of foods would be complex to administer and would risk losing the public support on which any such policy depends.\n\nNo single measure will reverse decades of change in the way we eat. But a carefully designed tax on sugary drinks, with its revenue used transparently, is a modest and reasonable step. It does not take away anyone's freedom, and the evidence so far suggests that it can make a real difference, above all by changing what manufacturers put into our drinks.",
+   "qs": [
+    {
+     "t": "ynng",
+     "q": "The writer supports taxes on sugary drinks without any reservations.",
+     "a": "NO",
+     "why": "1-abzats: «not for all of the reasons... and only if they are designed with care» — shartlari bor, ya’ni so‘zsiz qo‘llab-quvvatlamaydi."
+    },
+    {
+     "t": "ynng",
+     "q": "The writer accepts that poorer households pay a larger share of their income in such taxes.",
+     "a": "YES",
+     "why": "2-abzats: regressiv soliq haqidagi da’vo haqida «This is true as far as it goes» — muallif buni tan oladi."
+    },
+    {
+     "t": "ynng",
+     "q": "The writer believes sugary drinks should carry health warnings on their labels.",
+     "a": "NOT GIVEN",
+     "why": "Matnda ichimlik yorliqlaridagi sog‘liq ogohlantirishlari haqida umuman gap yo‘q. Muallif faqat soliq, uning tuzilishi va daromadning sarflanishi haqida fikr bildiradi."
+    },
+    {
+     "t": "ynng",
+     "q": "The writer thinks sugary drinks should be treated in the same way as tobacco and alcohol in terms of taxation.",
+     "a": "YES",
+     "why": "3-abzats: «We already accept this principle for tobacco and alcohol, and I see no convincing reason why sugar-sweetened drinks should be treated as a special exception»."
+    },
+    {
+     "t": "ynng",
+     "q": "The writer is confident that consumers do not switch to other unhealthy foods when drinks are taxed.",
+     "a": "NO",
+     "why": "4-abzats: «This is a legitimate concern, and the evidence is not yet complete» — muallif ishonch bildirmaydi."
+    },
+    {
+     "t": "ynng",
+     "q": "Taxes on sugary drinks have been more effective in Mexico than in the United Kingdom.",
+     "a": "NOT GIVEN",
+     "why": "Muallif ikkala davlatni tasvirlaydi, lekin qaysi biri samaraliroq ekanini taqqoslamaydi; u faqat Britaniya misolini «most interesting» deydi."
+    },
+    {
+     "t": "mcq",
+     "q": "According to the writer, what happened after Mexico introduced its tax?",
+     "opts": [
+      "Sales of bottled water decreased.",
+      "Higher-income households reduced their purchases most.",
+      "Purchases of taxed drinks went down.",
+      "Manufacturers reduced the sugar in their drinks."
+     ],
+     "a": "Purchases of taxed drinks went down.",
+     "why": "4-abzats: «purchases of taxed drinks fell»; suv sotuvi oshgan, eng katta pasayish kam daromadli oilalarda. Retseptni o‘zgartirish — Britaniya misoli."
+    },
+    {
+     "t": "mcq",
+     "q": "What was a key feature of the UK levy?",
+     "opts": [
+      "It was charged directly to shoppers.",
+      "It charged drinks with more sugar at a higher rate.",
+      "It was introduced without warning.",
+      "It applied equally to all soft drinks."
+     ],
+     "a": "It charged drinks with more sugar at a higher rate.",
+     "why": "5-abzats: «the British levy was tiered: drinks with more sugar were charged at a higher rate». U ikki yil oldin e’lon qilingan, ishlab chiqaruvchilardan olinadi."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the writer regard as the strongest argument for a well-designed tax?",
+     "opts": [
+      "It raises large amounts of money for governments.",
+      "It persuades consumers to buy fewer drinks.",
+      "It encourages companies to change their products.",
+      "It reduces the total volume of drinks sold."
+     ],
+     "a": "It encourages companies to change their products.",
+     "why": "5-abzats: «this is the strongest argument... its main effect need not be on consumers at all, but on the companies». Ichimliklar hajmi kamaymagan."
+    },
+    {
+     "t": "mcq",
+     "q": "Why does the writer oppose extending the tax to many other foods?",
+     "opts": [
+      "Such foods are already taxed in many countries.",
+      "It would be difficult to manage and could reduce public support.",
+      "Manufacturers of those foods have already reduced sugar.",
+      "Solid food contains no sugar."
+     ],
+     "a": "It would be difficult to manage and could reduce public support.",
+     "why": "8-abzats: «would be complex to administer and would risk losing the public support». Boshqa ovqatlarga soliq allaqachon borligi haqida matnda gap yo‘q."
+    },
+    {
+     "t": "gap",
+     "q": "Complete the summary. Write NO MORE THAN TWO WORDS from the passage for each answer.\nThe writer argues that the money raised should be spent on public health, for example to pay for school sports or free ________ in schools.",
+     "a": "drinking water|water",
+     "why": "7-abzats: «provide free drinking water in schools»."
+    },
+    {
+     "t": "gap",
+     "q": "If people can see how the revenue is used, they are more likely to regard the tax as ________. (NO MORE THAN TWO WORDS)",
+     "a": "fair",
+     "why": "7-abzats: «more likely to accept the tax as fair»."
+    },
+    {
+     "t": "gap",
+     "q": "Other causes of obesity include the decline of physical activity and ________ that targets children. (NO MORE THAN TWO WORDS)",
+     "a": "advertising",
+     "why": "7-abzats: «the power of advertising aimed at children»."
+    },
+    {
+     "t": "gap",
+     "q": "Sugary drinks are a special case partly because ________ do not make people feel full. (NO MORE THAN TWO WORDS)",
+     "a": "liquid calories",
+     "why": "8-abzats: «liquid calories do not make us feel full in the way that solid food does»."
+    }
+   ]
+  }
+ ],
+ "writing": {
+  "t1": {
+   "task": "The table below shows the stages in the production of olive oil. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.",
+   "data": {
+    "title": "How olive oil is produced",
+    "cols": [
+     "Stage",
+     "Name",
+     "Description"
+    ],
+    "rows": [
+     [
+      "1",
+      "Harvesting",
+      "Olives are picked by hand or by machines that shake the trees (autumn to early winter)"
+     ],
+     [
+      "2",
+      "Cleaning",
+      "Leaves and twigs are removed and the olives are washed in cold water"
+     ],
+     [
+      "3",
+      "Crushing",
+      "Whole olives, including the stones, are ground into a thick paste"
+     ],
+     [
+      "4",
+      "Mixing",
+      "The paste is stirred slowly for 30–45 minutes so that small oil drops join together"
+     ],
+     [
+      "5",
+      "Separation",
+      "A centrifuge spins the paste to separate the oil from water and solid material"
+     ],
+     [
+      "6",
+      "Settling",
+      "The oil is stored in steel tanks for several weeks so that remaining particles sink"
+     ],
+     [
+      "7",
+      "Bottling",
+      "The oil is filtered and poured into dark glass bottles to protect it from light"
+     ]
+    ]
+   },
+   "model": "The table illustrates the seven stages involved in producing olive oil, from the harvesting of the fruit to the bottling of the finished product.\n\nOverall, the process can be divided into three main phases: preparing the olives, extracting the oil, and then storing and packaging it. Most of the stages are mechanical, and the only natural process is the settling of the oil at the end.\n\nThe process begins in autumn or early winter, when olives are harvested either by hand or by machines that shake the trees. They are then cleaned, which involves removing leaves and twigs and washing the fruit in cold water.\n\nNext, the whole olives, stones included, are crushed into a thick paste. This paste is stirred slowly for between 30 and 45 minutes, allowing tiny drops of oil to combine. At the fifth stage, a centrifuge spins the mixture in order to separate the oil from the water and solids.\n\nFinally, the oil is left in steel tanks for several weeks so that any remaining particles sink to the bottom. It is then filtered and poured into dark glass bottles, which protect it from light."
+  },
+  "t2": {
+   "task": "In many countries, people are eating more fast food than ever before. What are the causes of this trend, and what measures could be taken to reduce it? Give reasons for your answer and include any relevant examples from your own knowledge or experience. Write at least 250 words.",
+   "model": "Over the past few decades, fast food has become a regular part of the diet in many parts of the world, from large Western cities to rapidly growing towns in Asia. In my view, this trend is driven mainly by changes in working life and by aggressive marketing, and it can best be addressed through a combination of education and government regulation.\n\nThe most important cause is probably the pace of modern life. In many families today, both parents work long hours, and commuting adds more time to the day. As a result, there is little energy left for shopping and cooking, and a meal that is ready in five minutes becomes very attractive. A second factor is price and marketing. Fast food chains buy ingredients in enormous quantities, so they can offer meals that are cheaper than many home-cooked alternatives, and they spend heavily on advertising, much of it aimed at children and teenagers. Delivery apps have made the situation even more extreme, since fast food can now be ordered without leaving the sofa.\n\nThere are, however, several measures that could reduce this dependence. First, schools should teach practical cooking skills, so that young people grow up knowing how to prepare quick, healthy meals at home. Second, governments could restrict advertising of unhealthy food during children's television programmes and on social media, as some countries have already done. Finally, clear labelling of calories in restaurants would help customers make more informed choices; when people see that a single meal contains most of their daily energy needs, many think twice.\n\nIn conclusion, the growth of fast food reflects busy lifestyles, low prices and constant advertising. While no single policy will solve the problem, better education combined with sensible limits on marketing could encourage people to choose healthier options more often."
+  }
+ },
+ "speaking": {
+  "p1": [
+   "Do you enjoy cooking? Why or why not?",
+   "Who usually does the cooking in your family?",
+   "What is a traditional dish from your country that you like?",
+   "Do you prefer eating at home or in restaurants?",
+   "Has your diet changed since you were a child?",
+   "Is there any food you didn't like before but enjoy now?"
+  ],
+  "p2": "Describe a healthy habit you have.\nYou should say:\nwhat the habit is\nwhen and how you started it\nhow often you do it\nand explain how it has affected your life.",
+  "p3": [
+   "Why do some people find it difficult to keep healthy habits?",
+   "Do you think people today are healthier than people were fifty years ago?",
+   "Should governments be responsible for encouraging healthy lifestyles, or is it an individual's responsibility?",
+   "How has technology affected people's health, both positively and negatively?",
+   "Do you think schools should do more to teach children about health? How?"
+  ]
+ }
+}

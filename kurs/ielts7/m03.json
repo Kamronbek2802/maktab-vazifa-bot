@@ -1,0 +1,854 @@
+{
+ "n": 3,
+ "title": "Mock 3",
+ "listening": [
+  {
+   "title": "Section 1: Joining a football club",
+   "script": "A: Good afternoon, Riverside Rovers Football Club, Mark speaking. How can I help?\nB: Oh, hello. I'm calling because my son would like to join the club, and I wanted to find out how everything works.\nA: Of course. We have teams for boys and girls from age seven up to sixteen. How old is your son?\nB: He's eleven at the moment, but he'll be twelve in March.\nA: Right. We go by the age a child is on the first of September, when the season starts. Hmm, actually no, sorry, I've got that the wrong way round. We group them by the age they'll be at the end of the season, so he'd go into our under-twelves rather than the under-elevens.\nB: OK. And is there still space in that group?\nA: Yes, there are a couple of places left. Let me take some details. What's his name?\nB: Daniel. Daniel Prentiss.\nA: Could you spell the surname for me?\nB: Yes, it's P-R-E-N-T-I-double S.\nA: Thank you. And your address?\nB: Twenty-seven Kestrel Close. That's K-E-S-T-R-E-L.\nA: Got it. Has Daniel played in a team before?\nB: Only at school, nothing organised outside.\nA: That's absolutely fine. Most of our new players haven't. Now, training. You may have seen on our website that the under-twelves train on Tuesdays, but that information is out of date. Since the new coach started, they train on Thursdays.\nB: Oh, good, Thursday is actually easier for us. What time does it start?\nA: It used to begin at six o'clock, but a lot of parents said they couldn't get there in time after work, so now it starts at a quarter past six and finishes at half past seven.\nB: That's perfect. And where is it?\nA: During the winter months we train indoors, in the main hall at the leisure centre. But from April onwards everything moves outside to Fairfield Park. That's F-A-I-R-F-I-E-L-D. There's a car park next to the pitches.\nB: Lovely. Now, can I ask about the cost?\nA: Sure. The full membership fee for the year is a hundred and forty pounds. However, if you pay the whole amount in one go before the end of this month, it comes down to a hundred and twenty.\nB: Oh, we'd definitely do that. What does the fee include?\nA: It covers his insurance, which every player has to have, and he also gets a training shirt and a pair of shorts. Last season we included a tracksuit as well, but unfortunately we can't afford to do that any more, so that's an optional extra now, at twenty-five pounds.\nB: I see. Is there anything else he needs to buy?\nA: He'll need his own boots, of course. Trainers are fine for the indoor sessions. And the one thing I must stress is shin pads. They're compulsory, and the coach won't let anyone play without them, even in training.\nB: OK, I'll make a note of that. What about matches?\nA: Matches are on Saturday mornings. Home games are at Fairfield Park, and away games can be up to forty minutes' drive. We don't have a club minibus, so we ask parents to take turns helping with transport. You'd be put on a rota, maybe once every five or six weeks.\nB: That sounds reasonable. Is there anything I need to bring to his first session?\nA: Just the medical form. You can download it from our website. Fill it in and hand it to the coach on his first evening, so we know about any allergies or conditions.\nB: Great. Thank you so much, Mark.\nA: You're welcome. We look forward to meeting Daniel.",
+   "voices": {
+    "A": "male",
+    "B": "female"
+   },
+   "tip": "Tuzatishlarga e’tibor bering: «sorry», «actually», «but that's out of date» dan keyingi ma’lumot to‘g‘ri javob.",
+   "qs": [
+    {
+     "t": "gap",
+     "q": "RIVERSIDE ROVERS – NEW MEMBER FORM. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.\nChild's name: Daniel ________",
+     "a": "Prentiss",
+     "why": "Ism harflab aytildi: P-R-E-N-T-I-double S = Prentiss. «Double S» — ikkita S demak."
+    },
+    {
+     "t": "gap",
+     "q": "Age group: Under-________",
+     "a": "12|twelve|12s|twelves",
+     "why": "Avval «under-elevens» kabi tuyuladi, lekin xodim o‘zini tuzatadi: mavsum oxiridagi yosh hisoblanadi, ya’ni «under-twelves»."
+    },
+    {
+     "t": "gap",
+     "q": "Address: 27 ________ Close",
+     "a": "Kestrel",
+     "why": "Ona manzilni harflab aytadi: K-E-S-T-R-E-L."
+    },
+    {
+     "t": "gap",
+     "q": "Training day: ________",
+     "a": "Thursday|Thursdays",
+     "why": "Saytda Tuesday deyilgan, lekin bu eskirgan ma’lumot — hozir payshanba (Thursday). Tuesday — distraktor."
+    },
+    {
+     "t": "gap",
+     "q": "Training starts at: ________ pm",
+     "a": "6.15|6:15|quarter past six|6.15pm|6.15 pm|quarter past 6",
+     "why": "Avval soat 6 da boshlanardi, endi «a quarter past six» — 6.15."
+    },
+    {
+     "t": "gap",
+     "q": "From April, training takes place at ________ Park",
+     "a": "Fairfield",
+     "why": "Aprel’dan mashg‘ulot tashqarida — Fairfield Park, harflab aytilgan."
+    },
+    {
+     "t": "gap",
+     "q": "Annual fee (if paid in full before end of month): £________",
+     "a": "120|one hundred and twenty|a hundred and twenty",
+     "why": "To‘liq narx £140, lekin oy oxirigacha bir martada to‘lansa £120 bo‘ladi."
+    },
+    {
+     "t": "gap",
+     "q": "The fee covers ________, a training shirt and shorts",
+     "a": "insurance",
+     "why": "«It covers his insurance... and he also gets a training shirt and a pair of shorts». Tracksuit endi alohida pul bilan."
+    },
+    {
+     "t": "gap",
+     "q": "Compulsory equipment: ________",
+     "a": "shin pads|shinpads|shin pad",
+     "why": "«Shin pads... They're compulsory» — boots ham kerak, lekin «compulsory» so‘zi shin pads haqida aytilgan. Javob ikki so‘z, shuning uchun forma «NO MORE THAN TWO WORDS AND/OR A NUMBER» deydi."
+    },
+    {
+     "t": "gap",
+     "q": "Parents are asked to help with ________ to away matches",
+     "a": "transport",
+     "why": "«we ask parents to take turns helping with transport» — klubning mikroavtobusi yo‘q."
+    }
+   ]
+  },
+  {
+   "title": "Section 2: Glenmoor National Park trails",
+   "script": "A: Good morning, everyone, and welcome to Glenmoor National Park. My name's Helen, and I'm one of the rangers here. Before you set off, I'd like to give you a quick overview of the park and the four main walking trails, so you can choose the one that suits you best.\nFirst, a few practical points. Here at the visitor centre you'll find toilets, a shop selling maps and guidebooks, and of course the café, which has been here for many years. We had hoped to open a small cinema room this season, showing films about the park's wildlife, but that has been delayed until next year. What is new this season is that you can now hire walking poles from the information desk, which many of our older visitors have been asking for.\nI'd also like to ask all of you to stay on the marked paths. A lot of people assume this is mainly for their own safety, or to stop the paths from wearing away, and both of those matter. But at this time of year the main reason is that several species of birds nest on the ground, and they're very easily disturbed.\nDogs are welcome on all of our trails. However, between March and July they must be kept on a lead, again because of the nesting birds. Outside those months, you can let them off as long as they're under control.\nNow, the trails. The first is the Lakeside Trail. This is a flat, circular route of about three kilometres around Glen Loch. It has a smooth, hard surface throughout, so it's the one I'd recommend for anyone using a wheelchair or pushing a buggy. There are benches every few hundred metres.\nSecond, there's the Beech Wood Loop. Many families assume the Lakeside Trail is the best one for children because it's so easy, but in fact it's the Beech Wood Loop that we've designed with young people in mind. Along the way there are a series of information boards with puzzles and questions for children to answer. And if you're here very early in the morning, this is the trail where you're most likely to spot deer.\nThe third route is the Heather Ridge walk. At twelve kilometres, it's by far the longest, and it involves a fair amount of climbing, so allow at least five hours. But it's worth the effort, because from the top of the ridge you get the finest view of the whole valley. On a clear day you can see all the way to the coast.\nFinally, there's the Falls Path, which leads to the waterfall at the head of the glen. It's only four kilometres, but the rocks near the falls are steep and can be very slippery, so please don't attempt it in ordinary trainers; you really do need proper walking boots. I should also mention that the upper section of the path is closed at the moment while the footbridge is being repaired. You can still walk the lower part, but you won't be able to reach the falls themselves until the work is finished, which we expect to be in about three weeks.\nRight, if anyone has any questions, I'll be at the desk for the next half hour. Enjoy your walk.",
+   "voices": {
+    "A": "female"
+   },
+   "tip": "«Many people assume...» kabi iboralardan keyin odatda boshqa javob keladi.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "What is new at the visitor centre this season?",
+     "opts": [
+      "a café",
+      "a cinema room",
+      "walking pole hire"
+     ],
+     "a": "walking pole hire",
+     "why": "Kafe ko‘p yillardan beri bor, kino xonasi kelasi yilga qoldirildi. Yangi narsa — tayoq (walking poles) ijarasi."
+    },
+    {
+     "t": "mcq",
+     "q": "According to the ranger, what is the main reason visitors should stay on the paths at this time of year?",
+     "opts": [
+      "to protect birds nesting on the ground",
+      "to avoid getting lost",
+      "to prevent the paths from wearing away"
+     ],
+     "a": "to protect birds nesting on the ground",
+     "why": "Xavfsizlik va yo‘l yeyilishi ham muhim deydi, lekin «the main reason» — yerda uya quradigan qushlar."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the ranger say about dogs?",
+     "opts": [
+      "They are not allowed on some trails.",
+      "They must be kept on a lead for part of the year.",
+      "They must be kept on a lead at all times."
+     ],
+     "a": "They must be kept on a lead for part of the year.",
+     "why": "Itlar barcha yo‘llarda mumkin, faqat mart–iyul oralig‘ida bog‘ichda bo‘lishi kerak."
+    },
+    {
+     "t": "mcq",
+     "q": "How long should visitors allow for the Heather Ridge walk?",
+     "opts": [
+      "at least three hours",
+      "at least four hours",
+      "at least five hours"
+     ],
+     "a": "at least five hours",
+     "why": "«allow at least five hours». Uch kilometr — Lakeside uzunligi, distraktor."
+    },
+    {
+     "t": "mcq",
+     "q": "Which trail is most suitable for wheelchair users?",
+     "opts": [
+      "Lakeside Trail",
+      "Beech Wood Loop",
+      "Heather Ridge",
+      "Falls Path"
+     ],
+     "a": "Lakeside Trail",
+     "why": "Lakeside — tekis, qattiq qoplamali, «wheelchair or pushing a buggy» uchun tavsiya etiladi."
+    },
+    {
+     "t": "mcq",
+     "q": "Which trail has activities designed for children?",
+     "opts": [
+      "Lakeside Trail",
+      "Beech Wood Loop",
+      "Heather Ridge",
+      "Falls Path"
+     ],
+     "a": "Beech Wood Loop",
+     "why": "Ko‘pchilik Lakeside deb o‘ylaydi, lekin bolalar uchun boshqotirmali taxtalar Beech Wood Loop’da."
+    },
+    {
+     "t": "mcq",
+     "q": "On which trail are visitors most likely to see deer?",
+     "opts": [
+      "Lakeside Trail",
+      "Beech Wood Loop",
+      "Heather Ridge",
+      "Falls Path"
+     ],
+     "a": "Beech Wood Loop",
+     "why": "«this is the trail where you're most likely to spot deer» — Beech Wood Loop haqida."
+    },
+    {
+     "t": "mcq",
+     "q": "Which trail offers the best view of the valley?",
+     "opts": [
+      "Lakeside Trail",
+      "Beech Wood Loop",
+      "Heather Ridge",
+      "Falls Path"
+     ],
+     "a": "Heather Ridge",
+     "why": "Tepalikdan «the finest view of the whole valley» — Heather Ridge."
+    },
+    {
+     "t": "mcq",
+     "q": "Which trail requires walking boots?",
+     "opts": [
+      "Lakeside Trail",
+      "Beech Wood Loop",
+      "Heather Ridge",
+      "Falls Path"
+     ],
+     "a": "Falls Path",
+     "why": "Falls Path’da toshlar sirpanchiq — «you really do need proper walking boots»."
+    },
+    {
+     "t": "mcq",
+     "q": "Which trail is partly closed at present?",
+     "opts": [
+      "Lakeside Trail",
+      "Beech Wood Loop",
+      "Heather Ridge",
+      "Falls Path"
+     ],
+     "a": "Falls Path",
+     "why": "Yuqori qismi ko‘prik ta’mirlanayotgani uchun yopiq — Falls Path."
+    }
+   ]
+  },
+  {
+   "title": "Section 3: Survey on teenagers' screen time",
+   "script": "C: Come in, Maya, Tom. So, you wanted to talk about your survey on teenagers' screen time. How's it going?\nA: Quite well, I think. We've had a hundred and sixty responses so far.\nC: That's a good number. Remind me why you chose this topic?\nB: Well, at first we were going to look at social media and self-esteem, but there's already so much research on that. Then Maya noticed that hardly any studies asked teenagers themselves how they feel about the amount of time they spend on screens, so we decided to focus on that.\nC: Good, that's a clear gap. Now, who are your respondents?\nA: That's one of our worries. Almost all of them come from the same secondary school, because my aunt teaches there and she helped us distribute the questionnaire.\nC: Yes, that's a limitation you'll need to acknowledge. The results may tell you a lot about that school, but you can't really claim they represent teenagers in general. Could you get responses from one or two other schools?\nB: We could try. There's a sixth-form college near the university.\nC: That would help, although remember that it only has older students, so it would change your age range. Think about whether that's what you want.\nA: Actually, we were thinking of limiting the study to fourteen- to sixteen-year-olds anyway, because the youngest ones found some of the questions confusing.\nC: Then the college wouldn't be suitable. Perhaps contact another secondary school instead.\nB: OK. One thing that really surprised us was that we asked them to estimate their daily screen time and then, if they were willing, to check the screen-time figure on their phone settings.\nA: And nearly everyone who checked had underestimated, some by more than two hours a day.\nC: That's interesting, and it fits with what other researchers have found about self-reporting. Now, I looked at your questionnaire, and I'm a little concerned about question seven. You ask, \"Do you think you spend too much time on your phone?\" The word \"too\" suggests what answer you expect.\nB: So it's a leading question?\nC: Exactly. You could ask them to rate how they feel about the amount of time on a scale instead.\nA: Right. We'll change that for the next batch. What about the activities? We expected gaming or video streaming to come top, but in fact the most common activity was messaging friends.\nB: Video was second, and gaming was quite a long way behind, mainly among boys.\nC: And you mentioned sleep in your proposal.\nB: Yes. The students who reported the most screen time also reported the least sleep. So we were going to say that screen use reduces sleep.\nC: I'd be careful there. Your survey shows the two things are connected, but it can't show which causes which. It might be that students who can't sleep pick up their phones. You'll need to word that conclusion very cautiously.\nA: That makes sense. What should we do about the literature review?\nC: At the moment it's almost entirely British studies. I'd like to see some research from other countries, so you can compare your findings with a wider picture.\nB: OK. And for presenting the results, we were going to use pie charts.\nC: For comparing activities across age groups, I think bar charts would be much clearer. Pie charts are hard to compare side by side.\nA: Fine. So, Tom, you'll contact the other school?\nB: Actually, I think you should, since your aunt knows the head teacher there. I'll start redesigning the questionnaire.\nA: Fair enough.",
+   "voices": {
+    "A": "female",
+    "B": "male",
+    "C": "male"
+   },
+   "tip": "Kim nima qilishiga diqqat qiling — rejalar suhbat oxirida o‘zgarishi mumkin.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "Why did the students choose their topic?",
+     "opts": [
+      "Their lecturer suggested it.",
+      "Few studies had asked teenagers for their own views.",
+      "They wanted to study social media and self-esteem."
+     ],
+     "a": "Few studies had asked teenagers for their own views.",
+     "why": "Social media va self-esteem — avvalgi g‘oya, rad etilgan. Asosiy sabab: o‘smirlarning o‘z fikri kam o‘rganilgan."
+    },
+    {
+     "t": "mcq",
+     "q": "What problem does the lecturer identify with the respondents?",
+     "opts": [
+      "There are too few of them.",
+      "They are mostly from one school.",
+      "They include too many older students."
+     ],
+     "a": "They are mostly from one school.",
+     "why": "160 ta javob — «a good number». Muammo: deyarli hammasi bitta maktabdan."
+    },
+    {
+     "t": "mcq",
+     "q": "Why does the lecturer advise against using the sixth-form college?",
+     "opts": [
+      "It is too far from the university.",
+      "Its students would not fit the planned age range.",
+      "It has already taken part in another survey."
+     ],
+     "a": "Its students would not fit the planned age range.",
+     "why": "Talabalar 14–16 yoshga cheklamoqchi; kollejda faqat kattaroq o‘quvchilar bor."
+    },
+    {
+     "t": "mcq",
+     "q": "What did the students find when respondents checked their phones?",
+     "opts": [
+      "Most had overestimated their screen time.",
+      "Most had underestimated their screen time.",
+      "Their estimates were generally accurate."
+     ],
+     "a": "Most had underestimated their screen time.",
+     "why": "«nearly everyone who checked had underestimated»."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the lecturer say about question seven?",
+     "opts": [
+      "It is too long.",
+      "It suggests the expected answer.",
+      "It should be removed."
+     ],
+     "a": "It suggests the expected answer.",
+     "why": "«too» so‘zi kutilgan javobni ko‘rsatadi — leading question. Uni o‘chirish emas, shkala bilan almashtirish taklif qilinadi."
+    },
+    {
+     "t": "mcq",
+     "q": "Which activity was most common among respondents?",
+     "opts": [
+      "messaging friends",
+      "watching videos",
+      "playing games"
+     ],
+     "a": "messaging friends",
+     "why": "Talabalar o‘yin yoki videoni kutgan, lekin birinchi o‘rinda — do‘stlarga xabar yozish."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the lecturer say about the link between screen time and sleep?",
+     "opts": [
+      "It is too weak to report.",
+      "The survey cannot show what causes what.",
+      "It proves that screens reduce sleep."
+     ],
+     "a": "The survey cannot show what causes what.",
+     "why": "Bog‘liqlik bor, lekin sabab-oqibatni ko‘rsatmaydi — balki uxlay olmaganlar telefon oladi."
+    },
+    {
+     "t": "mcq",
+     "q": "How does the lecturer want the literature review to be improved?",
+     "opts": [
+      "by including more recent studies",
+      "by including studies from other countries",
+      "by making it shorter"
+     ],
+     "a": "by including studies from other countries",
+     "why": "Hozir deyarli faqat Britaniya tadqiqotlari — boshqa mamlakatlardagilarni qo‘shish kerak."
+    },
+    {
+     "t": "mcq",
+     "q": "Why does the lecturer recommend bar charts?",
+     "opts": [
+      "They are easier to produce.",
+      "They make comparisons clearer.",
+      "They take up less space."
+     ],
+     "a": "They make comparisons clearer.",
+     "why": "«bar charts would be much clearer. Pie charts are hard to compare side by side»."
+    },
+    {
+     "t": "mcq",
+     "q": "What will Tom do next?",
+     "opts": [
+      "contact another school",
+      "redesign the questionnaire",
+      "rewrite the literature review"
+     ],
+     "a": "redesign the questionnaire",
+     "why": "Maya Tomga maktab bilan bog‘lanishni aytadi, lekin Tom rad etadi: buni Maya qilsin, o‘zi so‘rovnomani qayta tuzadi."
+    }
+   ]
+  },
+  {
+   "title": "Section 4: The science of muscle growth",
+   "script": "A: Good morning. Today we're going to look at what actually happens inside the body when a muscle gets bigger and stronger. The scientific term for an increase in the size of a muscle is hypertrophy, and it's a process that has been studied very closely, both in athletes and, increasingly, in older people.\nLet's start with the trigger. When you lift a heavy weight, or do any exercise where a muscle has to work hard against resistance, the muscle fibres are placed under strain. Researchers now generally agree that the most important signal for growth is mechanical tension, that is, the force the fibres experience while they contract. Exercise of this kind also causes microscopic damage to the fibres, which is partly why your muscles feel sore a day or two after an unfamiliar workout. For a long time this damage was thought to be the main cause of growth, but the current view is that it plays a smaller role than tension.\nSo what happens next? The body responds by increasing the rate at which it builds new muscle protein. This process, known as muscle protein synthesis, stays elevated for a day or more after a training session. At the same time, a group of stem cells that sit on the surface of the muscle fibres, called satellite cells, become active. They help repair the fibres and can donate their nuclei to them, which supports further growth.\nIt's worth stressing one point that often surprises students. In humans, muscles get bigger mainly because the individual fibres increase in size, not because the number of fibres increases. Whether adults can actually create new fibres is still debated, and if it happens at all, the effect appears to be small.\nNow, you may have noticed that people who start training often get much stronger within the first few weeks, long before their muscles look any larger. This early improvement is mostly due to changes in the nervous system. The brain becomes better at activating more fibres at once and coordinating the muscles involved. Visible growth usually takes considerably longer.\nTo keep progressing, the muscles must be challenged a little more over time, by gradually adding weight, repetitions or sets. This is called progressive overload. Without it, the body has no reason to keep adapting.\nNutrition also matters. Muscle is built from protein, and protein is made up of amino acids. One amino acid in particular, leucine, seems to act as a signal that switches on protein synthesis, which is why foods rich in it, such as dairy products, eggs and meat, are often recommended. Pulses and soya can also provide it.\nThen there's rest. A great deal of the repair and rebuilding takes place during sleep. Several hormones involved in recovery, including growth hormone, are released mainly during deep sleep, so athletes who sleep badly often find their progress slows down.\nFinally, I want to mention ageing. From middle age onwards, people gradually lose muscle mass and strength, a condition known as sarcopenia. It increases the risk of falls and loss of independence. The encouraging news is that resistance training can slow this process considerably, even in people in their eighties. So the science of muscle growth is not just about athletes; it has real implications for public health.",
+   "voices": {
+    "A": "female"
+   },
+   "tip": "Gap har doim ma’ruzadagi tartib bo‘yicha keladi; ONE WORD ONLY — bitta so‘zdan oshmang.",
+   "qs": [
+    {
+     "t": "gap",
+     "q": "THE SCIENCE OF MUSCLE GROWTH. Write ONE WORD ONLY for each answer.\nIncrease in muscle size is called ________",
+     "a": "hypertrophy",
+     "why": "«The scientific term for an increase in the size of a muscle is hypertrophy»."
+    },
+    {
+     "t": "gap",
+     "q": "Main signal for growth: mechanical ________",
+     "a": "tension",
+     "why": "«the most important signal for growth is mechanical tension»."
+    },
+    {
+     "t": "gap",
+     "q": "Microscopic ________ to fibres is now thought to play a smaller role",
+     "a": "damage",
+     "why": "Ilgari asosiy sabab deb hisoblangan, endi «plays a smaller role than tension» — damage."
+    },
+    {
+     "t": "gap",
+     "q": "________ cells on the fibre surface help repair and growth",
+     "a": "satellite",
+     "why": "«stem cells... called satellite cells»."
+    },
+    {
+     "t": "gap",
+     "q": "Muscles grow mainly because fibres increase in ________, not number",
+     "a": "size",
+     "why": "«individual fibres increase in size, not because the number of fibres increases»."
+    },
+    {
+     "t": "gap",
+     "q": "Early strength gains are mostly due to changes in the ________ system",
+     "a": "nervous",
+     "why": "Birinchi haftalardagi kuch o‘sishi — «changes in the nervous system»."
+    },
+    {
+     "t": "gap",
+     "q": "Gradually increasing the challenge is called progressive ________",
+     "a": "overload",
+     "why": "«This is called progressive overload»."
+    },
+    {
+     "t": "gap",
+     "q": "The amino acid ________ appears to switch on protein synthesis",
+     "a": "leucine",
+     "why": "«One amino acid in particular, leucine...»."
+    },
+    {
+     "t": "gap",
+     "q": "Much repair happens during ________",
+     "a": "sleep",
+     "why": "«A great deal of the repair and rebuilding takes place during sleep»."
+    },
+    {
+     "t": "gap",
+     "q": "Age-related loss of muscle is called ________",
+     "a": "sarcopenia",
+     "why": "«a condition known as sarcopenia»."
+    }
+   ]
+  }
+ ],
+ "reading": [
+  {
+   "title": "The Olympic Marathon: From Legend to Landmark",
+   "text": "When the modern Olympic Games were revived in Athens in 1896, the organisers wanted an event that would connect the new competition with the glories of ancient Greece. The ancient Games had included running races, but none of them was longer than a few kilometres. The idea of a long-distance road race came instead from a legend: a messenger was said to have run from the battlefield of Marathon to Athens to announce a Greek victory over the Persians, and then to have collapsed and died. Historians have long doubted whether this story is accurate, and the earliest ancient accounts describe a rather different journey. Nevertheless, a French scholar, Michel Bréal, suggested that a race following the messenger's route would be a fitting centrepiece for the Games, and the organisers agreed.\n\nThe first Olympic marathon, run over a distance of approximately forty kilometres, attracted only a small field, most of whom were Greek. Several of the foreign runners were experienced at middle distances but had never attempted anything as long, and a number of them started far too quickly and were forced to drop out. The race was won by Spyridon Louis, a Greek water carrier, and his victory caused enormous celebrations among the home crowd, who had seen few Greek successes earlier in the Games. The marathon had established itself, almost overnight, as the event with the strongest emotional appeal.\n\nFor the next few Games, however, there was no fixed distance. Organisers simply chose a route of roughly forty kilometres that suited their city, and courses varied considerably in both length and difficulty. Conditions could also be severe. Runners frequently faced intense heat and dusty roads, and drinks were not always available along the way. Early marathons were therefore as much a test of endurance against the environment as a race between athletes.\n\nThe distance that is used today has its origins in the 1908 Games in London. The route was planned to begin in the grounds of Windsor Castle and finish in front of the royal box in the Olympic stadium, and the resulting distance was twenty-six miles and three hundred and eighty-five yards, or 42.195 kilometres. The 1908 race is also remembered for one of the most dramatic finishes in Olympic history. The Italian runner Dorando Pietri entered the stadium in first place but was so exhausted that he fell several times and even began running in the wrong direction. Officials helped him across the finishing line, and as a result he was disqualified. His courage, however, made him famous, and the publicity surrounding the race contributed to a wave of popular interest in marathon running in several countries.\n\nEven so, it was not until 1921 that the international athletics federation formally adopted 42.195 kilometres as the official marathon distance. From then on, results from different races could be compared more meaningfully, and the idea of a marathon \"record\" began to make sense. Course measurement itself became more precise as the century progressed, and today certified courses are measured with specialised equipment to make sure that they are not even slightly short.\n\nThe middle decades of the twentieth century saw the marathon become increasingly international. A memorable example came at the 1960 Rome Games, when the Ethiopian runner Abebe Bikila won the race running barefoot, finishing under the Arch of Constantine at night. Four years later in Tokyo he won again, this time wearing shoes, becoming the first person to win the Olympic marathon twice. His victories drew attention to the potential of runners from East Africa, a region that would go on to produce many of the world's leading distance athletes.\n\nFor most of the event's history, however, the Olympic marathon was open only to men. Women had run marathon distances unofficially for decades, but many officials argued that such a long race was unsuitable or even dangerous for them. These arguments were gradually undermined as women completed major city marathons in growing numbers during the 1960s and 1970s. A women's marathon was finally included in the Olympic programme at the 1984 Games in Los Angeles, where it was won by Joan Benoit of the United States. Its introduction is often seen as a turning point not only for women's distance running but for women's athletics more generally.\n\nToday the Olympic marathon traditionally takes place towards the end of the Games, and in many cities the course is designed to pass famous landmarks, so that television audiences see the host city at its most attractive. Training methods, nutrition and footwear have changed almost beyond recognition since 1896, and winning times have fallen dramatically. Yet the basic challenge remains the same: to run a distance that, for most of the twentieth century, many doctors considered to be at the very limit of human ability. It is perhaps this sense of a battle against one's own physical limits, rather than against other competitors alone, that explains why the marathon continues to hold such a special place in the Olympic Games.",
+   "qs": [
+    {
+     "t": "tfng",
+     "q": "The ancient Olympic Games included a race similar in length to the modern marathon.",
+     "a": "FALSE",
+     "why": "Matnda: qadimgi musobaqalarda hech bir yugurish «longer than a few kilometres» bo‘lmagan — bu bayonotga zid."
+    },
+    {
+     "t": "tfng",
+     "q": "Historians agree that the story of the messenger from Marathon is accurate.",
+     "a": "FALSE",
+     "why": "«Historians have long doubted whether this story is accurate» — rozi emaslar."
+    },
+    {
+     "t": "tfng",
+     "q": "Some foreign runners in the 1896 marathon had no experience of such a long race.",
+     "a": "TRUE",
+     "why": "«had never attempted anything as long» — tajribasi bo‘lmagan."
+    },
+    {
+     "t": "tfng",
+     "q": "Spyridon Louis had trained specifically for the marathon for several years.",
+     "a": "NOT GIVEN",
+     "why": "Louis’ning suv tashuvchi bo‘lgani aytilgan, lekin uning qancha mashq qilgani haqida ma’lumot yo‘q."
+    },
+    {
+     "t": "tfng",
+     "q": "In the early Games, marathon courses varied in length.",
+     "a": "TRUE",
+     "why": "«courses varied considerably in both length and difficulty»."
+    },
+    {
+     "t": "tfng",
+     "q": "Dorando Pietri was disqualified because he ran in the wrong direction.",
+     "a": "FALSE",
+     "why": "U adashib yugurgan, lekin diskvalifikatsiya sababi — «Officials helped him... and as a result he was disqualified»."
+    },
+    {
+     "t": "gap",
+     "q": "Complete the summary. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.\nThe current marathon distance came from the 1908 London Games, where the route started at Windsor Castle and finished in front of the ________ in the stadium.",
+     "a": "royal box",
+     "why": "«finish in front of the royal box in the Olympic stadium»."
+    },
+    {
+     "t": "gap",
+     "q": "This distance was officially adopted in ________.",
+     "a": "1921",
+     "why": "«it was not until 1921 that the international athletics federation formally adopted...»."
+    },
+    {
+     "t": "gap",
+     "q": "Today, certified courses are measured with ________ to make sure they are not short.",
+     "a": "specialised equipment|specialized equipment",
+     "why": "«measured with specialised equipment»."
+    },
+    {
+     "t": "gap",
+     "q": "Abebe Bikila was the first person to win the Olympic marathon ________.",
+     "a": "twice|two times",
+     "why": "«becoming the first person to win the Olympic marathon twice»."
+    },
+    {
+     "t": "mcq",
+     "q": "According to the passage, Bikila's victories were significant because they",
+     "opts": [
+      "led to new rules about footwear.",
+      "highlighted the talent of East African runners.",
+      "made the marathon popular on television.",
+      "persuaded officials to hold races at night."
+     ],
+     "a": "highlighted the talent of East African runners.",
+     "why": "«drew attention to the potential of runners from East Africa». Qolgan variantlar matnda yo‘q."
+    },
+    {
+     "t": "mcq",
+     "q": "What helped to weaken arguments against a women's Olympic marathon?",
+     "opts": [
+      "medical research showing it was safe",
+      "women completing city marathons in large numbers",
+      "the success of Joan Benoit in earlier Games",
+      "pressure from television companies"
+     ],
+     "a": "women completing city marathons in large numbers",
+     "why": "«undermined as women completed major city marathons in growing numbers». Benoit 1984-da g‘olib bo‘lgan — undan oldin emas."
+    },
+    {
+     "t": "mcq",
+     "q": "In the final paragraph, the writer suggests that the marathon's special appeal comes mainly from",
+     "opts": [
+      "its connection with ancient Greece.",
+      "the landmarks shown on television.",
+      "the struggle against personal physical limits.",
+      "the rapid fall in winning times."
+     ],
+     "a": "the struggle against personal physical limits.",
+     "why": "«this sense of a battle against one's own physical limits... explains why the marathon continues to hold such a special place»."
+    }
+   ]
+  },
+  {
+   "title": "How Chess Engines Changed the Game",
+   "text": "A For much of the twentieth century, building a machine that could play chess well was regarded as one of the great challenges of computer science. Chess seemed to be the perfect test: its rules are simple and precise, yet the number of possible games is so vast that no computer could ever examine them all. A program that played at the level of the best humans, it was argued, would have to show something resembling intelligence, and some pioneers even predicted that a machine capable of beating the world champion would bring researchers close to understanding human thinking itself. Early programs, however, were weak, and for decades strong players could defeat them with little difficulty.\n\nB The approach that eventually succeeded relied less on imitating human thought than on raw calculation. Traditional engines work by searching through a tree of possible moves and replies, looking many moves ahead, and then judging each final position with an evaluation function, a set of rules written by programmers that assigns points for things such as material, king safety and control of the centre. Clever techniques allow the program to ignore branches of the tree that are clearly bad, so that it can concentrate its effort on the most promising lines. As computers became faster, engines could search deeper, and their strength rose steadily.\n\nC The symbolic moment came in 1997, when IBM's Deep Blue defeated the reigning world champion, Garry Kasparov, in a six-game match. The result was widely reported as a victory of machine over mind, although many chess players pointed out that Deep Blue was a specialised and enormously expensive system built for a single purpose. Within little more than a decade, though, programs running on ordinary personal computers had become stronger than any human, and today an engine on a mobile phone can comfortably beat the world champion. For many in the chess world, the match therefore marked the end of an era in which the best humans could expect to hold their own against machines.\n\nD A second revolution arrived in 2017, when the research company DeepMind presented AlphaZero. Unlike traditional engines, it was given no human knowledge beyond the rules of the game. Instead, it learned by playing millions of games against itself, using a neural network to judge positions and gradually improving through trial and error. After only a matter of hours of training, it was able to defeat a leading conventional engine in a match. What fascinated professionals was not just that it won but the way it played: it was willing to give up material for long-term advantages and often preferred activity and space over immediate gains. Many of the strongest conventional engines have since incorporated neural networks of their own.\n\nE The influence of engines on how humans play has been profound. Professional players now prepare their openings with computer assistance, checking their ideas many moves deep before a game. As a result, some top-level games follow prepared analysis for twenty moves or more, and players who cannot memorise large amounts of computer-checked analysis are at a disadvantage. Engines have also changed ideas about what is possible on the board. Positions once considered lost have been shown to be defensible, and certain bold attacking plans that earlier generations rejected as unsound have become fashionable again after engines confirmed their value.\n\nF Not every consequence has been welcome. Because a phone in a pocket is stronger than any grandmaster, cheating has become a serious concern, both in online play and at over-the-board tournaments. Organisers now use a range of measures, from metal detectors to statistical methods that compare a player's moves with those an engine would choose. At the same time, some players worry that heavy preparation has drained the game of creativity. One response has been the growing popularity of variants such as Chess960, in which the starting position of the pieces behind the pawns is randomised, so that memorised openings become useless and players must rely on their own understanding from the very first move.\n\nG For ordinary players, by contrast, engines have been largely a gift. Anyone can now have their games analysed instantly, with mistakes highlighted and better moves suggested, something that once required the help of a strong coach. Online platforms use engines to create puzzles, to explain errors and to match opponents of similar strength. Commentators at major events display an engine's assessment so that viewers can follow complicated positions, although some critics complain that a single number on a screen can make a deeply human struggle look like a simple question of right and wrong. Whatever their reservations, few players would now wish to return to a world without engines; the debate is about how best to live alongside them.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph A.",
+     "opts": [
+      "i A shortcut that made deeper calculation possible",
+      "ii How computers began to shape professional preparation",
+      "iii Why chess was seen as a test of machine intelligence",
+      "iv Learning without human instruction",
+      "v A famous defeat and its rapid aftermath",
+      "vi Problems created by superhuman strength",
+      "vii The decline of interest in tournament chess",
+      "viii Benefits for amateurs and audiences",
+      "ix A method based on searching and scoring positions"
+     ],
+     "a": "iii Why chess was seen as a test of machine intelligence",
+     "why": "Abzas nega shaxmat «the perfect test» va intellekt sinovi deb hisoblanganini tushuntiradi."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph B",
+     "opts": [
+      "i A shortcut that made deeper calculation possible",
+      "ii How computers began to shape professional preparation",
+      "iii Why chess was seen as a test of machine intelligence",
+      "iv Learning without human instruction",
+      "v A famous defeat and its rapid aftermath",
+      "vi Problems created by superhuman strength",
+      "vii The decline of interest in tournament chess",
+      "viii Benefits for amateurs and audiences",
+      "ix A method based on searching and scoring positions"
+     ],
+     "a": "ix A method based on searching and scoring positions",
+     "why": "Daraxt bo‘ylab qidirish va evaluation function bilan baholash — «searching and scoring». i variant faqat bitta texnikaga tegishli, butun abzasga emas."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph C",
+     "opts": [
+      "i A shortcut that made deeper calculation possible",
+      "ii How computers began to shape professional preparation",
+      "iii Why chess was seen as a test of machine intelligence",
+      "iv Learning without human instruction",
+      "v A famous defeat and its rapid aftermath",
+      "vi Problems created by superhuman strength",
+      "vii The decline of interest in tournament chess",
+      "viii Benefits for amateurs and audiences",
+      "ix A method based on searching and scoring positions"
+     ],
+     "a": "v A famous defeat and its rapid aftermath",
+     "why": "1997-yildagi Deep Blue g‘alabasi va o‘n yil ichida kompyuterlar barcha odamlardan kuchli bo‘lgani."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph D",
+     "opts": [
+      "i A shortcut that made deeper calculation possible",
+      "ii How computers began to shape professional preparation",
+      "iii Why chess was seen as a test of machine intelligence",
+      "iv Learning without human instruction",
+      "v A famous defeat and its rapid aftermath",
+      "vi Problems created by superhuman strength",
+      "vii The decline of interest in tournament chess",
+      "viii Benefits for amateurs and audiences",
+      "ix A method based on searching and scoring positions"
+     ],
+     "a": "iv Learning without human instruction",
+     "why": "AlphaZero’ga qoidalardan boshqa inson bilimi berilmagan — o‘z-o‘zi bilan o‘ynab o‘rgangan."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph E",
+     "opts": [
+      "i A shortcut that made deeper calculation possible",
+      "ii How computers began to shape professional preparation",
+      "iii Why chess was seen as a test of machine intelligence",
+      "iv Learning without human instruction",
+      "v A famous defeat and its rapid aftermath",
+      "vi Problems created by superhuman strength",
+      "vii The decline of interest in tournament chess",
+      "viii Benefits for amateurs and audiences",
+      "ix A method based on searching and scoring positions"
+     ],
+     "a": "ii How computers began to shape professional preparation",
+     "why": "Professional o‘yinchilar debyutlarni kompyuter yordamida tayyorlashi haqida."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph F",
+     "opts": [
+      "i A shortcut that made deeper calculation possible",
+      "ii How computers began to shape professional preparation",
+      "iii Why chess was seen as a test of machine intelligence",
+      "iv Learning without human instruction",
+      "v A famous defeat and its rapid aftermath",
+      "vi Problems created by superhuman strength",
+      "vii The decline of interest in tournament chess",
+      "viii Benefits for amateurs and audiences",
+      "ix A method based on searching and scoring positions"
+     ],
+     "a": "vi Problems created by superhuman strength",
+     "why": "Telefon grossmeysterdan kuchli bo‘lgani uchun firibgarlik va ijodkorlik yo‘qolishi muammolari."
+    },
+    {
+     "t": "mcq",
+     "q": "Paragraph G",
+     "opts": [
+      "i A shortcut that made deeper calculation possible",
+      "ii How computers began to shape professional preparation",
+      "iii Why chess was seen as a test of machine intelligence",
+      "iv Learning without human instruction",
+      "v A famous defeat and its rapid aftermath",
+      "vi Problems created by superhuman strength",
+      "vii The decline of interest in tournament chess",
+      "viii Benefits for amateurs and audiences",
+      "ix A method based on searching and scoring positions"
+     ],
+     "a": "viii Benefits for amateurs and audiences",
+     "why": "Oddiy o‘yinchilar uchun tahlil va tomoshabinlar uchun baho ko‘rsatilishi. vii — matnda yo‘q."
+    },
+    {
+     "t": "mcq",
+     "q": "What point do many chess players make about Deep Blue?",
+     "opts": [
+      "It had been given unfair advance knowledge of Kasparov's games.",
+      "It was a costly machine designed for one task only.",
+      "It played in a more human style than expected.",
+      "It would soon be beaten by personal computers."
+     ],
+     "a": "It was a costly machine designed for one task only.",
+     "why": "«a specialised and enormously expensive system built for a single purpose»."
+    },
+    {
+     "t": "mcq",
+     "q": "What impressed professionals most about AlphaZero?",
+     "opts": [
+      "the speed at which it calculated",
+      "the number of games it played",
+      "its style of play",
+      "its use of human opening knowledge"
+     ],
+     "a": "its style of play",
+     "why": "«What fascinated professionals was not just that it won but the way it played»."
+    },
+    {
+     "t": "gap",
+     "q": "Complete the sentences. Write NO MORE THAN TWO WORDS for each answer.\nIn traditional engines, each final position is judged by an ________ written by programmers.",
+     "a": "evaluation function",
+     "why": "«judging each final position with an evaluation function»."
+    },
+    {
+     "t": "gap",
+     "q": "To detect cheating, organisers use both metal detectors and ________ that compare players' moves with an engine's choices.",
+     "a": "statistical methods",
+     "why": "«from metal detectors to statistical methods that compare...»."
+    },
+    {
+     "t": "gap",
+     "q": "In Chess960, the starting position of the pieces is ________, so prepared openings are useless.",
+     "a": "randomised|randomized",
+     "why": "«the starting position of the pieces behind the pawns is randomised»."
+    },
+    {
+     "t": "gap",
+     "q": "Some critics feel that showing an engine's assessment as a ________ oversimplifies the contest.",
+     "a": "single number",
+     "why": "«a single number on a screen can make a deeply human struggle look like a simple question of right and wrong»."
+    }
+   ]
+  },
+  {
+   "title": "Competition and the Young Athlete",
+   "text": "Few subjects provoke such strong feelings among parents and teachers as competitive sport for children. To its supporters, it is a school of character, teaching discipline, resilience and the ability to cope with defeat. To its critics, it is an adult invention imposed on the young, one that turns play into pressure and excludes all but the most gifted. Both positions contain some truth, but in my view the debate has been framed in the wrong way. The question is not whether children should compete, but how competition is organised and, above all, whose interests it serves.\n\nIt is worth beginning with what competition does well. Children are not naturally indifferent to winning; anyone who has watched a group of seven-year-olds invent a running race in a playground knows that the desire to test oneself against others appears early and without adult encouragement. To pretend otherwise, as some well-meaning reformers have done by abolishing scores or awarding identical prizes to everyone, is to misunderstand childhood. Children usually know perfectly well who won, and a system that refuses to acknowledge it risks teaching them that adults are not to be trusted on matters of fact. Far from protecting them, it deprives them of the chance to learn that losing is survivable.\n\nThere is also a reasonable case that well-run competition can motivate children who would otherwise exercise very little. A fixed fixture, a team that depends on you and a result that matters give a structure to physical activity that a vague instruction to \"go and play outside\" rarely does. For some children, particularly those who find academic work difficult, success in a team can be an important source of self-respect, and the friendships formed in a squad can last for years.\n\nYet the benefits of competition depend heavily on the conditions under which it takes place, and here there is much to criticise. In many sports, selection for the most demanding teams begins at an extraordinarily young age. Because children of the same school year can differ by almost twelve months in age, those born early in the selection year are often bigger, faster and stronger than their classmates, and are more likely to be picked. Coaches then give these children more attention and better opportunities, so an initial advantage of maturity is mistaken for talent and becomes self-reinforcing. Meanwhile, later-developing children, some of whom might have become excellent athletes, are quietly discouraged and drift away from sport altogether.\n\nThe behaviour of adults is a second problem. Most people involved in children's sport are generous volunteers, and it would be unfair to suggest otherwise. But the sight of parents shouting at referees, or criticising their own children from the touchline, is common enough to be a recognised phenomenon. When adults treat a junior match as if it were a professional fixture, children quickly learn that their worth depends on the result. It is this, rather than competition itself, that seems to me the main reason why so many young people abandon organised sport in their early teens.\n\nA third concern is early specialisation. There is a widespread belief that, to reach the top, a child must concentrate on a single sport from a very young age and train intensively all year round. In a small number of sports in which athletes peak young, this may be true. In most, however, the evidence points the other way: many elite performers sampled a variety of sports in childhood and specialised only in adolescence. Children who specialise very early appear to be at greater risk of overuse injuries and of losing enthusiasm, and the narrow range of movements they practise may even limit their eventual development.\n\nWhat, then, should be done? The answer is not to abolish competition but to put children's long-term development ahead of short-term results. Selection for representative teams could be delayed, or at least organised so that younger children in a year group are not automatically disadvantaged. Matches for younger age groups could use smaller teams and pitches, so that every child is involved in the game rather than standing on the sidelines. Parents could be asked to agree to a code of conduct, and clubs could be judged not only by the trophies they win but by how many of their players are still taking part five years later.\n\nNone of these measures is especially radical, and several sports bodies have already introduced versions of them. What they require is a shift in attitude: an acceptance that the purpose of children's sport is not to produce a handful of champions but to give as many young people as possible a lasting enjoyment of physical activity. Champions will still emerge, perhaps in greater numbers, from a system built on that principle. And those who never reach that level, which is to say almost everyone, will have gained something more valuable than a medal: a habit that may keep them active and healthy for the rest of their lives.",
+   "qs": [
+    {
+     "t": "ynng",
+     "q": "Do the following statements agree with the views of the writer?\nThe debate about children's competitive sport has focused on the wrong question.",
+     "a": "YES",
+     "why": "«in my view the debate has been framed in the wrong way» — muallif savol noto‘g‘ri qo‘yilgan deb hisoblaydi."
+    },
+    {
+     "t": "ynng",
+     "q": "Children's interest in competing with each other is mainly created by adults.",
+     "a": "NO",
+     "why": "Muallif aksincha: istak «appears early and without adult encouragement»."
+    },
+    {
+     "t": "ynng",
+     "q": "Giving every child the same prize helps to protect children from disappointment.",
+     "a": "NO",
+     "why": "«Far from protecting them, it deprives them...» — muallif bunga qarshi."
+    },
+    {
+     "t": "ynng",
+     "q": "Team sport can be especially valuable for children who struggle at school.",
+     "a": "YES",
+     "why": "«particularly those who find academic work difficult, success in a team can be an important source of self-respect»."
+    },
+    {
+     "t": "ynng",
+     "q": "Most volunteers in children's sport behave badly towards referees.",
+     "a": "NO",
+     "why": "«Most people involved in children's sport are generous volunteers, and it would be unfair to suggest otherwise» — ko‘pchilik emas."
+    },
+    {
+     "t": "ynng",
+     "q": "Children's sport receives too little funding from local governments.",
+     "a": "NOT GIVEN",
+     "why": "Mablag‘ yoki mahalliy hukumat haqida matnda hech narsa aytilmagan."
+    },
+    {
+     "t": "ynng",
+     "q": "In most sports, top athletes tended to try several sports when they were young.",
+     "a": "YES",
+     "why": "«many elite performers sampled a variety of sports in childhood»."
+    },
+    {
+     "t": "ynng",
+     "q": "Smaller teams in junior matches would allow more children to take part in the game.",
+     "a": "YES",
+     "why": "«smaller teams and pitches, so that every child is involved in the game»."
+    },
+    {
+     "t": "mcq",
+     "q": "According to the writer, why are children born early in the selection year more likely to be chosen?",
+     "opts": [
+      "They have trained for longer.",
+      "They are physically more mature.",
+      "Their parents put more pressure on coaches.",
+      "They are more strongly motivated."
+     ],
+     "a": "They are physically more mature.",
+     "why": "Ular «bigger, faster and stronger» — yoshi kattaroq bo‘lgani sabab; bu «advantage of maturity»."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the writer see as the main reason many young teenagers give up organised sport?",
+     "opts": [
+      "the pressure of competition itself",
+      "injuries caused by overtraining",
+      "adults treating results as too important",
+      "a lack of suitable clubs"
+     ],
+     "a": "adults treating results as too important",
+     "why": "«It is this, rather than competition itself, that seems to me the main reason» — kattalar natijani haddan tashqari muhim qilishi."
+    },
+    {
+     "t": "mcq",
+     "q": "What is the writer's view of early specialisation?",
+     "opts": [
+      "It is necessary in almost all sports.",
+      "It is only appropriate in a few sports.",
+      "It has no effect on injury rates.",
+      "It is the best way to maintain enthusiasm."
+     ],
+     "a": "It is only appropriate in a few sports.",
+     "why": "«In a small number of sports... this may be true. In most, however, the evidence points the other way»."
+    },
+    {
+     "t": "gap",
+     "q": "Complete the summary. Write NO MORE THAN TWO WORDS for each answer.\nThe writer argues that children's long-term development should come before short-term ________.",
+     "a": "results",
+     "why": "«put children's long-term development ahead of short-term results»."
+    },
+    {
+     "t": "gap",
+     "q": "Parents could be asked to agree to a code of ________ .",
+     "a": "conduct",
+     "why": "«Parents could be asked to agree to a code of conduct» — bo‘sh joyga bitta so‘z: conduct."
+    },
+    {
+     "t": "gap",
+     "q": "Clubs might be judged partly by how many players are still involved ________ later.",
+     "a": "five years|5 years",
+     "why": "«how many of their players are still taking part five years later»."
+    }
+   ]
+  }
+ ],
+ "writing": {
+  "t1": {
+   "task": "The table below shows the percentage of people in four age groups who took part in five sports at least once a month in one country.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.",
+   "data": {
+    "title": "Participation in five sports by age group (% taking part at least once a month)",
+    "cols": [
+     "Sport",
+     "16–24",
+     "25–44",
+     "45–64",
+     "65+"
+    ],
+    "rows": [
+     [
+      "Swimming",
+      18,
+      15,
+      12,
+      9
+     ],
+     [
+      "Running",
+      22,
+      17,
+      8,
+      2
+     ],
+     [
+      "Cycling",
+      12,
+      14,
+      13,
+      6
+     ],
+     [
+      "Football",
+      25,
+      11,
+      3,
+      1
+     ],
+     [
+      "Golf",
+      2,
+      4,
+      7,
+      8
+     ]
+    ]
+   },
+   "model": "The table compares the percentage of people in four age groups who took part in five different sports at least once a month.\n\nOverall, younger adults were generally the most active, with participation in most sports falling with age. Golf, however, followed the opposite pattern, and cycling remained relatively stable until the oldest group.\n\nFootball and running showed the steepest declines. A quarter of 16–24-year-olds played football, the highest figure in the table, but this dropped to 11% among 25–44-year-olds and to just 3% and 1% in the two older groups. Running followed a similar trend, falling from 22% in the youngest group to only 2% among those aged 65 and over.\n\nSwimming declined more gradually, from 18% to 9%, which made it the most popular of the five sports among the oldest group. Cycling was the most consistent activity, attracting between 12% and 14% of the first three age groups before falling to 6% for over-65s.\n\nGolf was the only sport whose popularity increased with age. Only 2% of the youngest group played it, compared with 8% of people aged 65 or over."
+  },
+  "t2": {
+   "task": "Some people believe that governments should spend more money on public sports facilities, such as parks and swimming pools, than on supporting professional sport.\n\nTo what extent do you agree or disagree?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience. Write at least 250 words.",
+   "model": "It is sometimes argued that public money for sport should go mainly to local facilities such as swimming pools, parks and sports halls rather than to professional teams and elite events. I largely agree with this view, although I believe a limited amount of support for professional sport can be justified.\n\nThe strongest argument for prioritising public facilities is that they benefit far more people. A professional stadium may host a few thousand spectators each week, but a well-equipped community sports centre can be used every day by children, office workers and pensioners. Since physical inactivity contributes to serious health problems such as heart disease and obesity, giving ordinary people affordable places to exercise is likely to reduce pressure on health services in the long term. In this sense, spending on public facilities is an investment rather than a cost.\n\nFairness is another consideration. Professional clubs often generate large incomes from tickets, broadcasting and sponsorship, so it is difficult to justify giving them taxpayers' money. Low-income families, by contrast, often cannot afford private gyms or club fees. If the government does not provide free or cheap facilities, these families are effectively excluded from sport.\n\nNevertheless, professional sport is not entirely without public value. International success can inspire young people to take up a sport, and major events can bring tourism and national pride. For this reason, some modest funding for elite athletes, particularly in sports that receive little commercial income, may be worthwhile.\n\nIn conclusion, while professional sport deserves some support, governments should spend considerably more on public sports facilities, because these improve the health and opportunities of the whole population rather than a talented few."
+  }
+ },
+ "speaking": {
+  "p1": [
+   "What do you usually do in your free time?",
+   "Do you have more free time now than when you were younger? Why?",
+   "Is there a hobby you would like to take up in the future?",
+   "Do you prefer spending your free time alone or with other people?",
+   "Have your hobbies changed since you were a child?"
+  ],
+  "p2": "Describe a sport or game you learned as a child.\nYou should say:\nwhat the sport or game was\nwho taught you\nhow you learned it\nand explain how you felt about playing it.",
+  "p3": [
+   "Why do you think some children enjoy sport more than others?",
+   "Should schools make sport compulsory for all students? Why or why not?",
+   "How do professional athletes influence young people?",
+   "Do you think international sporting events bring countries together?",
+   "Why do some people say that top athletes are paid too much?"
+  ]
+ }
+}

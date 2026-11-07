@@ -1,0 +1,3215 @@
+[
+ {
+  "day": 1,
+  "title": "Diagnostika va Present Simple",
+  "focus": "Bugun boshlang‘ich darajangizni aniqlaymiz: barcha topshiriqlarni lug‘at va yordamsiz bajaring — natijalar keyingi haftalarda qanchalik o‘sganingizni ko‘rsatadi.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Oila",
+    "min": 15,
+    "words": [
+     {
+      "w": "sibling",
+      "pos": "n",
+      "uz": "aka-uka, opa-singil (umumiy)",
+      "ex": "I have two siblings: an older brother and a younger sister.",
+      "pic": "👫"
+     },
+     {
+      "w": "relative",
+      "pos": "n",
+      "uz": "qarindosh",
+      "ex": "All our relatives come to our house for Navruz."
+     },
+     {
+      "w": "nuclear family",
+      "pos": "n",
+      "uz": "kichik oila (ota-ona va bolalar)",
+      "ex": "A nuclear family is just parents and their children.",
+      "pic": "👨‍👩‍👧"
+     },
+     {
+      "w": "extended family",
+      "pos": "n",
+      "uz": "katta oila (bobo-buvi, amaki, xola bilan)",
+      "ex": "In my extended family there are more than forty people.",
+      "pic": "👵👨‍👩‍👧👶"
+     },
+     {
+      "w": "get along with",
+      "pos": "phr v",
+      "uz": "chiqishib, til topishib yashamoq",
+      "ex": "I get along with my cousins very well."
+     },
+     {
+      "w": "take after",
+      "pos": "phr v",
+      "uz": "(ota-onaga) o‘xshamoq",
+      "ex": "My brother takes after our father — they are both very tall."
+     },
+     {
+      "w": "bring up",
+      "pos": "phr v",
+      "uz": "tarbiyalamoq, voyaga yetkazmoq",
+      "ex": "My grandparents brought me up when my parents worked abroad."
+     },
+     {
+      "w": "household",
+      "pos": "n",
+      "uz": "bir uyda yashovchilar, xonadon",
+      "ex": "There are six people in our household."
+     },
+     {
+      "w": "generation",
+      "pos": "n",
+      "uz": "avlod",
+      "ex": "Three generations live in my grandmother's house."
+     },
+     {
+      "w": "independent",
+      "pos": "adj",
+      "uz": "mustaqil",
+      "ex": "My sister is very independent — she pays for her own flat."
+     },
+     {
+      "w": "rely on",
+      "pos": "phr v",
+      "uz": "ishonmoq, tayanmoq",
+      "ex": "You can always rely on your family when you have problems."
+     },
+     {
+      "w": "close-knit",
+      "pos": "adj",
+      "uz": "ahil, bir-biriga yaqin",
+      "ex": "We are a close-knit family and we meet every weekend."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "My sister and I ___ very well — we never argue.",
+      "opts": [
+       "take after",
+       "get along",
+       "bring up",
+       "rely on"
+      ],
+      "a": "get along",
+      "why": "«get along (with)» — til topishmoq, chiqishmoq. Gapda «hech qachon janjallashmaymiz» deyilgan."
+     },
+     {
+      "t": "gap",
+      "q": "Most children are ___ up by their parents. (bring)",
+      "a": "brought",
+      "why": "«bring up» — tarbiyalamoq; passiv gapda 3-shakl kerak: bring → brought."
+     },
+     {
+      "t": "mcq",
+      "q": "A family with parents, children, grandparents, aunts and uncles is an ___ family.",
+      "opts": [
+       "nuclear",
+       "independent",
+       "extended",
+       "close-knit"
+      ],
+      "a": "extended",
+      "why": "Bobo-buvi, amaki, xolalar ham kirgan katta oila — extended family. «an» artikli ham unli bilan boshlangan so‘zni ko‘rsatadi."
+     },
+     {
+      "t": "gap",
+      "q": "He really ___ after his father — they have the same eyes and smile.",
+      "a": "takes",
+      "why": "«take after» — ota-onaga o‘xshamoq. He (3-shaxs birlik) bo‘lgani uchun -s qo‘shiladi: takes."
+     },
+     {
+      "t": "mcq",
+      "q": "What does «household» mean?",
+      "opts": [
+       "a large building",
+       "all the people who live in one home",
+       "a family celebration",
+       "a type of furniture"
+      ],
+      "a": "all the people who live in one home",
+      "why": "Household — bitta uyda birga yashaydigan odamlar, xonadon."
+     },
+     {
+      "t": "gap",
+      "q": "Many young people today want to be ___ and live on their own.",
+      "a": "independent",
+      "why": "«live on their own» (o‘zi alohida yashamoq) — mustaqil bo‘lish, ya’ni independent."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: Present Simple",
+    "min": 15,
+    "explain": "**Present Simple qachon ishlatiladi?**\n1) Doimiy holatlar: I live in Tashkent. My father works in a bank.\n2) Odatlar, takrorlanadigan ishlar: She visits her grandmother every Sunday.\n3) Umumiy haqiqatlar: Water boils at 100°C.\n\n**Tuzilishi**\n(+) I / you / we / they work — he / she / it works\n(−) I don't work — he doesn't work\n(?) Do you work? — Does she work?\n\n**He / she / it uchun qo‘shimcha**\n• Ko‘pchilik fe’llar: + s → lives, plays, reads\n• -s, -sh, -ch, -x, -o bilan tugasa: + es → watches, washes, goes, does\n• Undosh + y: y → ies → study → studies (lekin play → plays)\n• have → has\n\n**Chastota ravishlari**: always, usually, often, sometimes, rarely, never.\nUlar asosiy fe’ldan OLDIN, lekin «be» dan KEYIN turadi:\nI often call my mum. / He is never late.\n\n**Diqqat!** does / doesn't dan keyin fe’lga -s qo‘shilmaydi:\nDoes he work? ✔ — Does he works? ✘\nShe doesn't like coffee. ✔ — She doesn't likes coffee. ✘",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "My father ___ (work) in a bank.",
+      "a": "works",
+      "why": "He/she/it bilan fe’lga -s qo‘shiladi: works."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (not / live) with our grandparents.",
+      "a": "don't live|do not live",
+      "why": "We bilan inkor: don't + fe’l (1-shakl)."
+     },
+     {
+      "t": "mcq",
+      "q": "___ your sister study at university?",
+      "opts": [
+       "Do",
+       "Does",
+       "Is",
+       "Are"
+      ],
+      "a": "Does",
+      "why": "Your sister = she, shuning uchun Does. Fe’l «study» -s siz qoladi."
+     },
+     {
+      "t": "gap",
+      "q": "Water ___ (boil) at 100 degrees Celsius.",
+      "a": "boils",
+      "why": "Umumiy haqiqat — Present Simple; water = it, demak boils."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "She go to school by bus.",
+       "She going to school by bus.",
+       "She goes to school by bus.",
+       "She is go to school by bus."
+      ],
+      "a": "She goes to school by bus.",
+      "why": "She + fe’l + (e)s: goes. «is go» va «going» bu yerda xato."
+     },
+     {
+      "t": "gap",
+      "q": "My brother ___ (watch) TV every evening.",
+      "a": "watches",
+      "why": "-ch bilan tugagan fe’lga -es qo‘shiladi: watches."
+     },
+     {
+      "t": "gap",
+      "q": "My parents ___ (not / eat) meat.",
+      "a": "don't eat|do not eat",
+      "why": "My parents = they, shuning uchun don't eat."
+     },
+     {
+      "t": "mcq",
+      "q": "How often ___ you visit your grandmother?",
+      "opts": [
+       "does",
+       "are",
+       "is",
+       "do"
+      ],
+      "a": "do",
+      "why": "You bilan savolda «do» ishlatiladi."
+     },
+     {
+      "t": "gap",
+      "q": "My mother usually ___ (have) breakfast at 7 a.m.",
+      "a": "has",
+      "why": "have fe’li he/she/it bilan «has» bo‘ladi."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "I never am late.",
+       "I am never late.",
+       "Never I am late.",
+       "I am late never."
+      ],
+      "a": "I am never late.",
+      "why": "Chastota ravishi «be» fe’lidan keyin turadi: I am never late."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading (diagnostika): The Changing Shape of the Family",
+    "min": 30,
+    "tip": "Bu diagnostik o‘qish: lug‘atsiz, 20 daqiqada bajaring. Avval savollarni o‘qib chiqing va kalit so‘zlarni belgilang, keyin matnni o‘qing. TRUE — matnda xuddi shu ma’no bor; FALSE — matn buning aksini aytadi; NOT GIVEN — matnda bu haqda ma’lumot yo‘q. Qisqa javobli savollarda so‘z chegarasiga (NO MORE THAN TWO WORDS) qat’iy amal qiling.",
+    "text": "The Changing Shape of the Family\n\nFifty years ago, in many countries, a typical home had a mother, a father and three or four children. Grandparents often lived in the same house or in the same street. Today, the picture is different. Families are smaller, and many young adults live far away from their parents.\n\nOne reason for this change is work. Many people move to big cities to find jobs, so they cannot live near their relatives. Another reason is cost. Raising a child is expensive, and many couples decide to have only one or two children. In some cities, flats are small, and there is simply no space for a large family.\n\nHowever, technology helps families stay in touch. A recent survey of 500 university students found that most of them call or message their parents every day. Video calls are especially popular with grandparents, who like to see their grandchildren's faces. Some families also have a group chat where they share photos and news.\n\nFamily roles are changing too. In the past, the father usually earned the money and the mother looked after the home. Now, in many households, both parents work, and fathers spend more time cooking, cleaning and taking children to school. Grandparents also play an important role: they often collect children from school when the parents are busy.\n\nNot everyone thinks these changes are positive. Some older people believe that families are less close than before, because they meet less often. Others say that the quality of time is more important than the amount of time. A short dinner together every evening, they argue, can be more valuable than a big celebration once a year.\n\nOne thing has not changed. For most people, family is still the most important part of life. The shape of the family is different, but its meaning stays the same.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "According to the first paragraph, families today are ...",
+      "opts": [
+       "larger than before",
+       "living with grandparents",
+       "the same size as before",
+       "smaller than before"
+      ],
+      "a": "smaller than before",
+      "why": "1-abzas: «Families are smaller»."
+     },
+     {
+      "t": "tfng",
+      "q": "Many people move to big cities because of work.",
+      "a": "TRUE",
+      "why": "2-abzas: «One reason ... is work. Many people move to big cities to find jobs»."
+     },
+     {
+      "t": "tfng",
+      "q": "Most students in the survey contact their parents every day.",
+      "a": "TRUE",
+      "why": "3-abzas: «most of them call or message their parents every day» — contact = call or message."
+     },
+     {
+      "t": "tfng",
+      "q": "Video calls are unpopular with grandparents.",
+      "a": "FALSE",
+      "why": "Matnda aksincha: «Video calls are especially popular with grandparents»."
+     },
+     {
+      "t": "tfng",
+      "q": "Grandparents are paid for collecting children from school.",
+      "a": "NOT GIVEN",
+      "why": "Matnda buvilar bolalarni maktabdan olib kelishi aytilgan, lekin pul olishlari haqida hech narsa yo‘q."
+     },
+     {
+      "t": "short",
+      "q": "Who often collects children from school when the parents are busy? Write NO MORE THAN TWO WORDS.",
+      "a": "grandparents|the grandparents",
+      "why": "4-abzas: «Grandparents ... often collect children from school when the parents are busy»."
+     },
+     {
+      "t": "short",
+      "q": "Apart from work, what is another reason why families are smaller? Write ONE WORD.",
+      "a": "cost|costs|space",
+      "why": "2-abzas: «Another reason is cost. Raising a child is expensive». Kichik kvartiralarda joy (space) yo‘qligi ham aytilgan, shuning uchun «space» ham qabul qilinadi."
+     },
+     {
+      "t": "mcq",
+      "q": "What do some people say is more important than the amount of time?",
+      "opts": [
+       "a big celebration",
+       "the quality of time",
+       "the size of the family",
+       "living in the same street"
+      ],
+      "a": "the quality of time",
+      "why": "5-abzas: «the quality of time is more important than the amount of time»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening (diagnostika): Sport markaziga a’zo bo‘lish",
+    "min": 20,
+    "tip": "Bu IELTS Listening 1-bo‘limiga o‘xshash suhbat. Tinglashdan oldin savollarni o‘qing va qaysi turdagi javob kerakligini taxmin qiling: ism, raqam, sana yoki manzil. Harflab aytilgan ismlarni (K-O-W...) darhol yozib boring. Telefon raqamlarini ikkinchi marta takrorlanganda tekshiring. Yozuvni faqat bir marta tinglang.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Good morning, Riverside Sports Centre. How can I help you?\nB: Hello. I'd like to become a member, please.\nA: Of course. Can I have your full name?\nB: Yes, it's Daniel Kowalski.\nA: Could you spell your surname, please?\nB: Sure. K-O-W-A-L-S-K-I.\nA: Thank you. And what's your date of birth?\nB: The fourteenth of March, nineteen ninety-eight.\nA: And your address?\nB: It's 27 Elm Road, Westford.\nA: Is that Elm, E-L-M?\nB: Yes, that's right. And the postcode is W-F-3, 8-P-L.\nA: Thank you. What's the best phone number to contact you?\nB: My mobile is 07724 519 386.\nA: So that's 07724 519 386. Great. Now, which type of membership would you like? We have a gym-only membership for twenty-five pounds a month, or a full membership, which includes the swimming pool, for thirty-eight pounds a month.\nB: I'll take the full membership. I love swimming.\nA: Good choice. When would you like to start?\nB: Next Monday, if possible. That's the seventh of December.\nA: No problem. Please bring a photo for your membership card when you come in.\nB: OK. Do you have any classes for beginners?\nA: Yes, there's a beginners' yoga class every Thursday at half past six in the evening.\nB: Perfect.\nA: And finally, how did you hear about us?\nB: A friend at work told me about the centre.\nA: Lovely. That's everything. See you on Monday!",
+    "qs": [
+     {
+      "t": "short",
+      "q": "Surname: ___ (ONE WORD)",
+      "a": "Kowalski",
+      "why": "Ism harflab aytiladi: K-O-W-A-L-S-K-I."
+     },
+     {
+      "t": "short",
+      "q": "Date of birth: ___ March 1998 (A NUMBER)",
+      "a": "14|14th|fourteenth",
+      "why": "«The fourteenth of March, nineteen ninety-eight»."
+     },
+     {
+      "t": "short",
+      "q": "Address: 27 ___ Road, Westford (ONE WORD)",
+      "a": "Elm",
+      "why": "«27 Elm Road» — E-L-M deb harflab tasdiqlanadi."
+     },
+     {
+      "t": "short",
+      "q": "Postcode: ___",
+      "a": "WF3 8PL|WF38PL",
+      "why": "«W-F-3, 8-P-L» — pochta indeksi harf va raqamlardan iborat."
+     },
+     {
+      "t": "short",
+      "q": "Mobile number: ___",
+      "a": "07724519386|07724 519 386",
+      "why": "Raqam ikki marta aytiladi: 07724 519 386."
+     },
+     {
+      "t": "mcq",
+      "q": "Which membership does Daniel choose?",
+      "opts": [
+       "gym-only, £25 a month",
+       "full, £38 a month",
+       "full, £25 a month",
+       "gym-only, £38 a month"
+      ],
+      "a": "full, £38 a month",
+      "why": "U suzishni yaxshi ko‘radi va to‘liq a’zolikni tanlaydi — oyiga 38 funt."
+     },
+     {
+      "t": "short",
+      "q": "Start date: Monday ___ December (A NUMBER)",
+      "a": "7|7th|seventh",
+      "why": "«Next Monday ... That's the seventh of December»."
+     },
+     {
+      "t": "mcq",
+      "q": "What must Daniel bring on his first visit?",
+      "opts": [
+       "a passport",
+       "a bank card",
+       "a photo",
+       "a towel"
+      ],
+      "a": "a photo",
+      "why": "«Please bring a photo for your membership card»."
+     },
+     {
+      "t": "short",
+      "q": "Beginners' yoga class: every ___ (ONE WORD)",
+      "a": "Thursday",
+      "why": "«every Thursday at half past six in the evening»."
+     },
+     {
+      "t": "mcq",
+      "q": "How did Daniel hear about the centre?",
+      "opts": [
+       "from an online advert",
+       "from a friend at work",
+       "from a newspaper",
+       "from the radio"
+      ],
+      "a": "from a friend at work",
+      "why": "«A friend at work told me about the centre»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing (diagnostika): Task 2 mini-insho",
+    "min": 25,
+    "task": "Some people think children should live with their parents until they marry. What is your opinion?\n\nGive reasons for your answer and include any relevant examples from your own knowledge or experience. Write at least 120 words.",
+    "task_uz": "Bu diagnostik insho: lug‘at, tarjimon va namunaga qaramasdan, 25 daqiqada yozing. Fikringizni aniq ayting (rozimisiz yoki yo‘q), 2 ta sabab va kamida 1 ta misol keltiring. Tuzilma: kirish (fikringiz) → 1–2 asosiy abzas → xulosa. SI bahosi sizning boshlang‘ich Writing balingiz bo‘ladi — uni yozib qo‘ying.",
+    "words": 120,
+    "model": "Some people believe that young adults should stay in their parents' home until they get married. In my opinion, this can be useful, but it should not be a strict rule.\n\nOn the one hand, living with parents has clear benefits. Young people can save money because they do not pay rent, and they get advice and support from their family every day. In many cultures, including mine, this also keeps the family close.\n\nOn the other hand, living alone teaches important life skills. When young people rent their own flat, they learn to cook, manage a budget and solve problems without help. These skills make them more confident and responsible.\n\nTo sum up, I think every family should decide for itself. If a young person studies or works in another city, living independently is a natural and positive step.",
+    "check": [
+     "Kirishda savolni o‘z so‘zlaringiz bilan qayta yozdingizmi va fikringizni aniq aytdingizmi?",
+     "Kamida 2 ta sabab va 1 ta aniq misol bormi?",
+     "Har bir abzas bitta asosiy g‘oyaga bag‘ishlanganmi?",
+     "Xulosa bormi va u fikringizni takrorlaydimi?",
+     "Present Simple’da he/she/it + -s qo‘shimchasini tekshiring.",
+     "So‘zlar soni 120 tadan kam emasmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism (diagnostika): O‘zingiz va oilangiz",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Let's talk about your family. How many people are there in your family?",
+     "What's your full name? Does your name have a special meaning?",
+     "Do you work or are you a student?",
+     "Who are you closest to in your family? Why?",
+     "Do you spend a lot of time with your family?",
+     "What do you usually do together at the weekend?",
+     "Do you prefer a big family or a small family? Why?"
+    ],
+    "model": "There are five people in my family: my parents, my younger brother, my grandmother and me. We all live together in a house in Tashkent. It's quite a busy home, but I really like it because there is always someone to talk to.",
+    "phrases": [
+     "There are ... people in my family.",
+     "I'm closest to ... because ...",
+     "We usually ... at the weekend.",
+     "To be honest, ...",
+     "I'd say that ...",
+     "The main reason is that ...",
+     "For example, ..."
+    ],
+    "task_uz": "Diagnostika: savollarga tayyorlanmasdan, darhol javob bering. Har bir savolga 20–30 soniya javob bering (2–4 gap: javob + sabab + misol). Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 2,
+  "title": "Present Continuous va skimming",
+  "focus": "Bugun hozirgi va odatiy ish-harakatni farqlashni, matnning asosiy g‘oyasini tez topishni (skimming) hamda raqam va harflarni aniq eshitishni o‘rganamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Uy-joy",
+    "min": 15,
+    "words": [
+     {
+      "w": "flat",
+      "pos": "n",
+      "uz": "kvartira (AmE: apartment)",
+      "ex": "We live in a small flat on the fifth floor.",
+      "pic": "🏢"
+     },
+     {
+      "w": "detached house",
+      "pos": "n",
+      "uz": "alohida turgan hovli-uy",
+      "ex": "My uncle lives in a detached house with a big garden.",
+      "pic": "🏡"
+     },
+     {
+      "w": "suburb",
+      "pos": "n",
+      "uz": "shahar chekkasi, shahar atrofi",
+      "ex": "Many families move to the suburbs because it is quieter.",
+      "pic": "🏘️"
+     },
+     {
+      "w": "rent",
+      "pos": "v / n",
+      "uz": "ijaraga olmoq; ijara haqi",
+      "ex": "Students often rent a room near the university.",
+      "pic": "🏠💵"
+     },
+     {
+      "w": "landlord",
+      "pos": "n",
+      "uz": "uy egasi (ijaraga beruvchi)",
+      "ex": "Our landlord repaired the heating very quickly."
+     },
+     {
+      "w": "tenant",
+      "pos": "n",
+      "uz": "ijarachi",
+      "ex": "The new tenants moved in last week."
+     },
+     {
+      "w": "spacious",
+      "pos": "adj",
+      "uz": "keng, katta",
+      "ex": "The living room is bright and spacious."
+     },
+     {
+      "w": "cosy",
+      "pos": "adj",
+      "uz": "shinam, issiq va qulay",
+      "ex": "My bedroom is small but very cosy."
+     },
+     {
+      "w": "furnished",
+      "pos": "adj",
+      "uz": "mebel bilan jihozlangan",
+      "ex": "The flat is fully furnished, so you don't need to buy anything."
+     },
+     {
+      "w": "neighbourhood",
+      "pos": "n",
+      "uz": "mahalla, atrof-hudud",
+      "ex": "It's a friendly neighbourhood with a park and a school."
+     },
+     {
+      "w": "move house",
+      "pos": "phr",
+      "uz": "ko‘chib o‘tmoq",
+      "ex": "We are going to move house next year.",
+      "pic": "🏠📦🚚"
+     },
+     {
+      "w": "share a flat",
+      "pos": "phr",
+      "uz": "kvartirani boshqalar bilan bo‘lishib yashamoq",
+      "ex": "I share a flat with two friends from university."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "The person who owns a flat and lets other people live in it is the ___.",
+      "opts": [
+       "tenant",
+       "landlord",
+       "neighbour",
+       "guest"
+      ],
+      "a": "landlord",
+      "why": "Landlord — uy egasi, uyni ijaraga beruvchi. Tenant — ijarachi."
+     },
+     {
+      "t": "gap",
+      "q": "Our living room is small but very ___ and warm.",
+      "a": "cosy|cozy",
+      "why": "Kichik, lekin issiq va qulay — cosy (AmE: cozy)."
+     },
+     {
+      "t": "mcq",
+      "q": "A house that is not joined to any other house is a ___ house.",
+      "opts": [
+       "furnished",
+       "spacious",
+       "cosy",
+       "detached"
+      ],
+      "a": "detached",
+      "why": "Detached — boshqa uyga yopishmagan, alohida turgan."
+     },
+     {
+      "t": "gap",
+      "q": "We are planning to move ___ next summer because we need more space.",
+      "a": "house",
+      "why": "Ibora: move house — ko‘chib o‘tmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "Which word is the opposite of «small and crowded»?",
+      "opts": [
+       "spacious",
+       "cosy",
+       "furnished",
+       "rented"
+      ],
+      "a": "spacious",
+      "why": "Spacious — keng, ko‘p joyli."
+     },
+     {
+      "t": "gap",
+      "q": "Many students ___ a flat with two or three friends to save money.",
+      "a": "share",
+      "why": "Share a flat — kvartirani bo‘lishib yashamoq."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: Present Continuous va Present Simple",
+    "min": 15,
+    "explain": "**Present Continuous: am / is / are + fe’l-ing**\nHozir, gapirayotgan paytda bo‘layotgan ish: I am cooking now. Look! It's raining.\nVaqtinchalik holat: This week my parents are staying with my aunt.\n(−) She isn't working today. (?) Are you listening?\n\n**Present Simple: odat va doimiy holat**\nI cook dinner every day. My parents live in Bukhara.\n\n**Signal so‘zlar**\nContinuous: now, right now, at the moment, today, this week, Look!, Listen!\nSimple: every day, usually, often, always, never, on Mondays\n\n**Taqqoslang**\nMy father usually drives to work, but today he is taking the bus.\n(odat — Simple; bugungi vaqtinchalik holat — Continuous)\n\n**-ing yozilishi**: make → making (e tushadi), sit → sitting, swim → swimming (undosh ikkilanadi), lie → lying.\n\n**Diqqat! Holat fe’llari** (know, like, love, want, need, understand, believe, own) odatda Continuous’da ishlatilmaydi:\nI know your brother. ✔ — I am knowing your brother. ✘",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "Look! The baby ___ (sleep). Please be quiet.",
+      "a": "is sleeping|'s sleeping",
+      "why": "«Look!» — hozir bo‘layotgan ish, Present Continuous: is sleeping."
+     },
+     {
+      "t": "gap",
+      "q": "My grandfather ___ (read) the newspaper every morning.",
+      "a": "reads",
+      "why": "«every morning» — odat, Present Simple: reads."
+     },
+     {
+      "t": "gap",
+      "q": "I can't talk now — I ___ (cook) dinner.",
+      "a": "am cooking|'m cooking",
+      "why": "«now» — hozirgi jarayon: am cooking."
+     },
+     {
+      "t": "mcq",
+      "q": "We usually ___ dinner at 7 p.m.",
+      "opts": [
+       "are eating",
+       "eats",
+       "eat",
+       "eating"
+      ],
+      "a": "eat",
+      "why": "«usually» — odat, we bilan eat."
+     },
+     {
+      "t": "gap",
+      "q": "This week my parents ___ (stay) with my aunt in Samarkand.",
+      "a": "are staying|'re staying",
+      "why": "«This week» — vaqtinchalik holat: are staying."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "I am knowing your brother.",
+       "I knowing your brother.",
+       "I am know your brother.",
+       "I know your brother."
+      ],
+      "a": "I know your brother.",
+      "why": "«know» — holat fe’li, Continuous’da ishlatilmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "What ___ your sister doing at the moment?",
+      "opts": [
+       "does",
+       "is",
+       "do",
+       "are"
+      ],
+      "a": "is",
+      "why": "«doing» va «at the moment» — Present Continuous: What is she doing?"
+     },
+     {
+      "t": "mcq",
+      "q": "My brother ___ to music right now.",
+      "opts": [
+       "listens",
+       "listen",
+       "is listening",
+       "listening"
+      ],
+      "a": "is listening",
+      "why": "«right now» — is + listening."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (not / like) noisy neighbours.",
+      "a": "doesn't like|does not like",
+      "why": "«like» — holat fe’li, Present Simple inkori: doesn't like."
+     },
+     {
+      "t": "mcq",
+      "q": "Which time expression goes with the Present Continuous?",
+      "opts": [
+       "every day",
+       "usually",
+       "at the moment",
+       "never"
+      ],
+      "a": "at the moment",
+      "why": "«at the moment» — hozir; qolganlari odatni bildiradi."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Skimming — Small Homes, Big Ideas",
+    "min": 30,
+    "tip": "Skimming — matnni tez ko‘zdan kechirib, asosiy g‘oyani topish. Har abzasning birinchi va oxirgi gapini diqqat bilan o‘qing — asosiy fikr ko‘pincha shu yerda bo‘ladi. Qolgan qismini tez ko‘z yugurtirib o‘ting, notanish so‘zlarda to‘xtamang. Har abzas uchun 3–4 so‘zdan iborat qisqa «sarlavha» o‘ylab ko‘ring. Butun matnni skimming qilishga 2 daqiqadan ko‘p vaqt sarflamang.",
+    "text": "Small Homes, Big Ideas\n\nA In many large cities, housing is becoming more and more expensive. Young people often cannot afford a big flat, so some of them are choosing a very different way of living: they are moving into tiny homes. A tiny home is usually smaller than 40 square metres, but it has everything a person needs — a kitchen, a bathroom and a place to sleep. Some tiny homes are built on wheels, so their owners can move them to a new place.\n\nB The main attraction of a tiny home is the low cost. It is cheaper to buy or rent, and the bills for heating and electricity are much lower. Some owners say they save a large part of their salary every month. This money can then be used for travel, education or a family's future.\n\nC Designers of small homes are very creative. They use every centimetre of space. Beds fold into the wall, stairs have drawers inside them, and tables can become shelves. Large windows make the rooms feel bright and open, so the home does not feel like a box.\n\nD However, life in a tiny home is not for everyone. Families with children often find it difficult, because there is no private space for each person. People who like collecting things also have problems, as there is little room for books, clothes or hobbies. Some owners move back to a normal house after one or two years.\n\nE Experts believe that small homes will become more common in the future, but they will not replace traditional houses. Instead, they offer one more choice. For a student, a young couple or an older person who lives alone, a tiny home can be a smart and comfortable solution. As one designer put it, the question is not how big your home is, but how well it fits your life.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "What is the main idea of the whole text?",
+      "opts": [
+       "Tiny homes will soon replace all traditional houses.",
+       "Tiny homes are cheap and clever, but they are not right for everyone.",
+       "Housing in big cities is becoming cheaper.",
+       "Designers do not like working on small homes."
+      ],
+      "a": "Tiny homes are cheap and clever, but they are not right for everyone.",
+      "why": "Matn arzonlik (B), aqlli dizayn (C) va kamchiliklar (D) haqida; E abzasi ular an’anaviy uylarni almashtirmasligini aytadi."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the best heading for Paragraph A.",
+      "opts": [
+       "A new way of living in expensive cities",
+       "Saving money every month",
+       "Clever use of space",
+       "The problems of living in a small space",
+       "One more choice for the future"
+      ],
+      "a": "A new way of living in expensive cities",
+      "why": "A abzasi: uylar qimmatlashmoqda, yoshlar yangi yashash usulini — tiny homes ni tanlamoqda."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the best heading for Paragraph B.",
+      "opts": [
+       "A new way of living in expensive cities",
+       "Saving money every month",
+       "Clever use of space",
+       "The problems of living in a small space",
+       "One more choice for the future"
+      ],
+      "a": "Saving money every month",
+      "why": "B abzasi: «The main attraction ... is the low cost ... save a large part of their salary every month»."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the best heading for Paragraph C.",
+      "opts": [
+       "A new way of living in expensive cities",
+       "Saving money every month",
+       "Clever use of space",
+       "The problems of living in a small space",
+       "One more choice for the future"
+      ],
+      "a": "Clever use of space",
+      "why": "C abzasi: «They use every centimetre of space» — yig‘iladigan karavot, tortmali zinapoya."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the best heading for Paragraph D.",
+      "opts": [
+       "A new way of living in expensive cities",
+       "Saving money every month",
+       "Clever use of space",
+       "The problems of living in a small space",
+       "One more choice for the future"
+      ],
+      "a": "The problems of living in a small space",
+      "why": "D abzasi «However, life in a tiny home is not for everyone» bilan boshlanadi va muammolarni sanaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "Choose the best heading for Paragraph E.",
+      "opts": [
+       "A new way of living in expensive cities",
+       "Saving money every month",
+       "Clever use of space",
+       "The problems of living in a small space",
+       "One more choice for the future"
+      ],
+      "a": "One more choice for the future",
+      "why": "E abzasi: «they offer one more choice» — kelajak haqida."
+     },
+     {
+      "t": "short",
+      "q": "According to Paragraph D, which group of people often finds tiny homes difficult? Write NO MORE THAN THREE WORDS.",
+      "a": "families with children",
+      "why": "D abzasi: «Families with children often find it difficult»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Raqamlar va harflab aytish — mebel yetkazib berish",
+    "min": 20,
+    "tip": "Raqamlarni eshitishda ehtiyot bo‘ling: fifteen (15) va fifty (50) kabi juftliklarda urg‘uga quloq soling (fif-TEEN / FIF-ty). Narxlarni faqat raqam bilan yozing (349), £ belgisini yozish shart emas. Harflab aytilgan so‘zlarda W (double-u), Y (wai), G (ji) va J (jey) harflarini adashtirmang. Savolda «ONE WORD OR A NUMBER» bo‘lsa, javobni raqam bilan yozish xavfsizroq.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Good afternoon, HomeStyle Furniture, Sarah speaking. How can I help?\nB: Hi. I ordered a sofa and a bookcase online last week, and I'd like to arrange the delivery.\nA: Certainly. Do you have your order number?\nB: Yes, it's H-K-4-7-0-9-2.\nA: HK47092. Thank you. And the name on the order?\nB: Rustam Nazarov. That's N-A-Z-A-R-O-V.\nA: Thank you, Mr Nazarov. I can see a grey sofa for three hundred and forty-nine pounds and a white bookcase for eighty-five pounds. So the total is four hundred and thirty-four pounds, and delivery is free for orders over three hundred pounds.\nB: Great.\nA: Can I check the delivery address?\nB: It's Flat 12, 58 Queen Street, Bradwell.\nA: Is that Bradwell with a W?\nB: Yes. B-R-A-D-W-E-L-L.\nA: And which floor is the flat on? Our drivers need to know.\nB: The fourth floor. But there's a lift.\nA: Good. Now, I need a contact number for the driver.\nB: It's 07981 336 205.\nA: 07981 336 205. And is there a code for the main door of the building?\nB: Yes, it's 2-5-8-1.\nA: Thank you. Our drivers usually arrive between 8 a.m. and 1 p.m.\nB: Fine. Do I need to put the sofa together myself?\nA: No, the drivers can do that for an extra fifteen pounds.\nB: OK, I'd like that, please.\nA: Lovely. So the new total is four hundred and forty-nine pounds.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "Order number: ___",
+      "a": "HK47092|HK 47092",
+      "why": "Buyurtma raqami harflab aytiladi: H-K-4-7-0-9-2."
+     },
+     {
+      "t": "short",
+      "q": "Customer's surname: ___ (ONE WORD)",
+      "a": "Nazarov",
+      "why": "N-A-Z-A-R-O-V."
+     },
+     {
+      "t": "short",
+      "q": "Price of the sofa: £___",
+      "a": "349",
+      "why": "«a grey sofa for three hundred and forty-nine pounds»."
+     },
+     {
+      "t": "short",
+      "q": "Address: Flat 12, ___ Queen Street",
+      "a": "58",
+      "why": "«Flat 12, 58 Queen Street» — 12 kvartira raqami, 58 uy raqami."
+     },
+     {
+      "t": "short",
+      "q": "Town: ___ (ONE WORD)",
+      "a": "Bradwell",
+      "why": "B-R-A-D-W-E-L-L — «with a W»."
+     },
+     {
+      "t": "short",
+      "q": "Floor: ___ (ONE WORD OR A NUMBER)",
+      "a": "fourth|4th|4",
+      "why": "«The fourth floor»."
+     },
+     {
+      "t": "short",
+      "q": "Contact number for the driver: ___",
+      "a": "07981336205|07981 336 205",
+      "why": "Raqam ikki marta aytiladi."
+     },
+     {
+      "t": "short",
+      "q": "Door code: ___",
+      "a": "2581",
+      "why": "«it's 2-5-8-1»."
+     },
+     {
+      "t": "mcq",
+      "q": "How much does the customer pay in total?",
+      "opts": [
+       "£434",
+       "£419",
+       "£464",
+       "£449"
+      ],
+      "a": "£449",
+      "why": "434 + 15 (yig‘ib berish) = 449; yetkazib berish bepul (300 funtdan ortiq buyurtma)."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing: Uyim haqida 6–8 gap",
+    "min": 25,
+    "task": "Write 6–8 sentences about your home. Say where it is, what it is like, which room is your favourite and why, and what is happening in your home these days.",
+    "task_uz": "Uyingiz haqida 6–8 ta gap yozing: qayerda joylashgan, qanday (keng, shinam...), sevimli xonangiz va nima uchun, hozir uyingizda nima bo‘layapti. Doimiy holat va odatlar uchun Present Simple, hozirgi/vaqtinchalik holat uchun Present Continuous ishlating. Bugungi lug‘atdan kamida 4 ta so‘z qo‘llang.",
+    "words": 80,
+    "model": "I live in a three-room flat on the fifth floor of a modern building in Chilonzor, a quiet district of Tashkent. The flat is not very spacious, but it is bright and cosy. There is a large kitchen where my family has dinner together every evening. My favourite room is the living room because it has a big window with a view of a park. In the evenings, my father usually reads there and my sister plays the piano. At the moment, we are painting the walls in the bedroom, so the whole flat smells of paint. Our neighbours are friendly, and the neighbourhood has good shops and a school nearby. I really feel at home here.",
+    "check": [
+     "6–8 ta gap yozdingizmi?",
+     "Present Simple (odat, doimiy holat) va Present Continuous (hozirgi jarayon) ikkalasi ham bormi?",
+     "Bugungi lug‘atdan kamida 4 ta so‘z (cosy, spacious, neighbourhood, flat...) ishlatildimi?",
+     "Har bir gap bosh harf bilan boshlanib, nuqta bilan tugaganmi?",
+     "«because», «so», «and», «but» bilan gaplarni bog‘ladingizmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Uy-joy",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Do you live in a house or a flat?",
+     "Who do you live with?",
+     "What is your favourite room in your home? Why?",
+     "What can you see from your window?",
+     "Would you like to change anything in your home?",
+     "Do you plan to live there for a long time?"
+    ],
+    "model": "I live in a flat, actually. It's on the fifth floor of a fairly new building in the centre of my city. It isn't very big — we have three rooms — but it's comfortable and close to everything, so I'm quite happy with it.",
+    "phrases": [
+     "Actually, ...",
+     "To be honest, ...",
+     "It's quite / fairly ...",
+     "The main reason is that ...",
+     "What I like most about it is ...",
+     "At the moment, we're ...",
+     "I'd love to ... one day."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya javob bering (2–4 gap: javob + sabab + misol). Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 3,
+  "title": "Past Simple va scanning",
+  "focus": "Bugun o‘tgan zamonni (to‘g‘ri va noto‘g‘ri fe’llar) mustahkamlaymiz, matndan ism, sana va raqamlarni tez topishni (scanning) va sana-vaqtni aniq eshitishni o‘rganamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Oilaviy tadbirlar",
+    "min": 15,
+    "words": [
+     {
+      "w": "wedding",
+      "pos": "n",
+      "uz": "to‘y (nikoh to‘yi)",
+      "ex": "My cousin's wedding was in a big restaurant.",
+      "pic": "👰🤵"
+     },
+     {
+      "w": "anniversary",
+      "pos": "n",
+      "uz": "yubiley, yillik (to‘y yilligi)",
+      "ex": "My parents celebrated their 25th wedding anniversary last year."
+     },
+     {
+      "w": "celebrate",
+      "pos": "v",
+      "uz": "nishonlamoq",
+      "ex": "We always celebrate Navruz with the whole family.",
+      "pic": "🎉"
+     },
+     {
+      "w": "gather",
+      "pos": "v",
+      "uz": "yig‘ilmoq, to‘planmoq",
+      "ex": "The family gathered at my grandmother's house for dinner."
+     },
+     {
+      "w": "guest",
+      "pos": "n",
+      "uz": "mehmon",
+      "ex": "More than a hundred guests came to the party."
+     },
+     {
+      "w": "invite",
+      "pos": "v",
+      "uz": "taklif qilmoq",
+      "ex": "They invited all their neighbours to the wedding."
+     },
+     {
+      "w": "reunion",
+      "pos": "n",
+      "uz": "uzoq ayriliqdan keyingi yig‘in, uchrashuv",
+      "ex": "We had a family reunion after ten years."
+     },
+     {
+      "w": "ceremony",
+      "pos": "n",
+      "uz": "marosim",
+      "ex": "The wedding ceremony started at 4 p.m."
+     },
+     {
+      "w": "memorable",
+      "pos": "adj",
+      "uz": "esda qolarli, unutilmas",
+      "ex": "It was the most memorable day of my life."
+     },
+     {
+      "w": "get married",
+      "pos": "phr",
+      "uz": "turmush qurmoq, uylanmoq",
+      "ex": "My parents got married in 1998.",
+      "pic": "💍"
+     },
+     {
+      "w": "take place",
+      "pos": "phr",
+      "uz": "bo‘lib o‘tmoq",
+      "ex": "The party took place in our garden."
+     },
+     {
+      "w": "decorate",
+      "pos": "v",
+      "uz": "bezamoq",
+      "ex": "The children decorated the room with balloons."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "My parents' 25th wedding ___ is next month.",
+      "opts": [
+       "ceremony",
+       "anniversary",
+       "guest",
+       "reunion"
+      ],
+      "a": "anniversary",
+      "why": "To‘y yilligi — wedding anniversary."
+     },
+     {
+      "t": "gap",
+      "q": "More than 200 ___ came to my cousin's wedding.",
+      "a": "guests",
+      "why": "Mehmonlar — guests (ko‘plik, chunki 200)."
+     },
+     {
+      "t": "gap",
+      "q": "The party will take ___ in my grandmother's garden.",
+      "a": "place",
+      "why": "Take place — bo‘lib o‘tmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "A meeting of relatives who have not seen each other for a long time is a ___.",
+      "opts": [
+       "wedding",
+       "ceremony",
+       "reunion",
+       "guest"
+      ],
+      "a": "reunion",
+      "why": "Reunion — uzoq vaqtdan keyin qayta uchrashish, yig‘in."
+     },
+     {
+      "t": "gap",
+      "q": "My sister and her husband got ___ in 2020.",
+      "a": "married",
+      "why": "Get married — turmush qurmoq; o‘tgan zamonda got married."
+     },
+     {
+      "t": "mcq",
+      "q": "Something that you remember well because it was special is ___.",
+      "opts": [
+       "ordinary",
+       "boring",
+       "expensive",
+       "memorable"
+      ],
+      "a": "memorable",
+      "why": "Memorable — esda qolarli."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: Past Simple",
+    "min": 20,
+    "explain": "**Past Simple — o‘tgan zamon**\nO‘tmishda boshlanib, tugagan ish-harakat. Vaqt ko‘pincha aniq: yesterday, last week, in 2015, two years ago, when I was a child.\n\n**Tuzilishi**\n(+) I / he / they worked — went\n(−) I didn't work — she didn't go\n(?) Did you work? — Did she go?\nDiqqat: did / didn't dan keyin fe’lning 1-shakli keladi: Did you go? ✔ — Did you went? ✘\n\n**To‘g‘ri fe’llar: + ed**\nwork → worked, visit → visited, live → lived (faqat -d), study → studied (y → ied), stop → stopped, plan → planned (undosh ikkilanadi)\n\n**Eng kerakli noto‘g‘ri fe’llar (yodlang!)**\nbe → was / were | have → had | go → went\ncome → came | get → got | make → made\nbuy → bought | bring → brought | give → gave\nmeet → met | see → saw | take → took\nleave → left | spend → spent | write → wrote\neat → ate | tell → told | find → found\n\n**was / were**\nI / he / she / it was — you / we / they were.\nWe were at home. She wasn't tired. Were they happy?",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "We ___ (visit) our grandparents last weekend.",
+      "a": "visited",
+      "why": "To‘g‘ri fe’l: visit + ed. «last weekend» — Past Simple."
+     },
+     {
+      "t": "gap",
+      "q": "My uncle ___ (buy) a new house in 2019.",
+      "a": "bought",
+      "why": "buy — noto‘g‘ri fe’l: buy → bought."
+     },
+     {
+      "t": "gap",
+      "q": "I ___ (not / go) to the party yesterday.",
+      "a": "didn't go|did not go",
+      "why": "Inkor: didn't + 1-shakl (go)."
+     },
+     {
+      "t": "mcq",
+      "q": "___ you see the wedding photos?",
+      "opts": [
+       "Do",
+       "Were",
+       "Did",
+       "Was"
+      ],
+      "a": "Did",
+      "why": "O‘tgan zamon savoli: Did + ega + 1-shakl."
+     },
+     {
+      "t": "gap",
+      "q": "They ___ (be) very happy at the ceremony.",
+      "a": "were",
+      "why": "They bilan be → were."
+     },
+     {
+      "t": "gap",
+      "q": "My sister ___ (study) medicine for six years and then became a doctor.",
+      "a": "studied",
+      "why": "«then became a doctor» — o‘qish tugagan, o‘tmishdagi ish: Past Simple. Undosh + y: y → ied: studied."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "Did she went home early?",
+       "Did she goes home early?",
+       "Was she go home early?",
+       "Did she go home early?"
+      ],
+      "a": "Did she go home early?",
+      "why": "Did dan keyin fe’l 1-shaklda: go."
+     },
+     {
+      "t": "gap",
+      "q": "Our guests ___ (leave) at midnight.",
+      "a": "left",
+      "why": "leave → left (noto‘g‘ri fe’l)."
+     },
+     {
+      "t": "gap",
+      "q": "My parents ___ (meet) at university.",
+      "a": "met",
+      "why": "meet → met."
+     },
+     {
+      "t": "mcq",
+      "q": "We ___ in Bukhara two years ago.",
+      "opts": [
+       "have lived",
+       "lived",
+       "live",
+       "are living"
+      ],
+      "a": "lived",
+      "why": "«two years ago» — aniq o‘tgan vaqt, Past Simple."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Scanning — A Family Reunion to Remember",
+    "min": 30,
+    "tip": "Scanning — matnni boshidan oxirigacha o‘qimasdan, kerakli ma’lumotni (ism, sana, raqam) tez topish. 1) Savolni o‘qing va nimani qidirayotganingizni aniqlang: raqammi, ismmi, joy nomimi. 2) Matnda bosh harfli so‘zlar (ismlar, joylar) va raqamlarni ko‘z bilan «ovlang». 3) Topgach, atrofidagi gapni diqqat bilan o‘qib, javobni tekshiring. Har savolga 1 daqiqadan ko‘p vaqt sarflamang.",
+    "text": "A Family Reunion to Remember\n\nLast summer, the Karimov family held its first big reunion in more than twenty years. The idea came from Malika Karimova, a 34-year-old teacher from Samarkand. In January, she created a family group chat and invited all her cousins, aunts and uncles. \"I realised that my children did not know half of their relatives,\" she explained.\n\nPlanning the event took almost six months. Malika's brother, Jamshid, found a large guest house near Lake Aydar, about 200 kilometres from Samarkand. It had twelve bedrooms, a big garden and space for outdoor cooking. The family booked it for three nights, from 14 to 17 August.\n\nIn total, 63 people came. The oldest guest was grandfather Rashid, who was 91, and the youngest was baby Asal, who was only four months old. Some relatives travelled a long way: one cousin flew in from Seoul, and two families drove for nine hours from Nukus.\n\nEach day had a different plan. On the first evening, everyone shared a meal of plov, which three uncles cooked in a huge pot over an open fire. On the second day, the children organised a football match, and the adults told stories about the family's history. In the evening, two teenage cousins played traditional music on the dutar, and the older relatives sang along. Grandfather Rashid showed old black-and-white photos from 1958, the year he married his wife, Zulfiya.\n\nThe most emotional moment came on the last night. The family made a large tree from paper on the garden wall and wrote the name of every family member on it. There were 112 names, including relatives who could not attend.\n\nBefore they left, the family agreed to meet again in two years. Many of them said that the weekend was the best holiday they had ever had. Malika is already planning the next reunion. \"This time,\" she laughed, \"we need a bigger house.\"",
+    "qs": [
+     {
+      "t": "short",
+      "q": "In which month did Malika create the group chat? Write ONE WORD.",
+      "a": "January",
+      "why": "1-abzas: «In January, she created a family group chat»."
+     },
+     {
+      "t": "short",
+      "q": "How old is Malika, according to the text? Write A NUMBER.",
+      "a": "34|thirty-four",
+      "why": "«a 34-year-old teacher»."
+     },
+     {
+      "t": "short",
+      "q": "Who found the guest house? Write ONE WORD.",
+      "a": "Jamshid",
+      "why": "2-abzas: «Malika's brother, Jamshid, found a large guest house»."
+     },
+     {
+      "t": "short",
+      "q": "How many bedrooms did the guest house have? Write A NUMBER.",
+      "a": "12|twelve",
+      "why": "«It had twelve bedrooms»."
+     },
+     {
+      "t": "short",
+      "q": "On what date did the family arrive at the guest house? Write ONE NUMBER and ONE WORD.",
+      "a": "14 August|14th August|August 14|August 14th|14th of August|the 14th of August|14 of August",
+      "why": "«from 14 to 17 August» — kelgan sana 14-avgust."
+     },
+     {
+      "t": "short",
+      "q": "How many people came to the reunion? Write A NUMBER.",
+      "a": "63|sixty-three",
+      "why": "3-abzas: «In total, 63 people came»."
+     },
+     {
+      "t": "short",
+      "q": "Which city did one cousin fly in from? Write ONE WORD.",
+      "a": "Seoul",
+      "why": "«one cousin flew in from Seoul»."
+     },
+     {
+      "t": "mcq",
+      "q": "How long did the families from Nukus drive?",
+      "opts": [
+       "four hours",
+       "six hours",
+       "nine hours",
+       "twelve hours"
+      ],
+      "a": "nine hours",
+      "why": "«two families drove for nine hours from Nukus»."
+     },
+     {
+      "t": "short",
+      "q": "In which year did grandfather Rashid get married? Write A NUMBER.",
+      "a": "1958",
+      "why": "«photos from 1958, the year he married his wife»."
+     },
+     {
+      "t": "short",
+      "q": "How many names were on the paper tree? Write A NUMBER.",
+      "a": "112|one hundred and twelve",
+      "why": "5-abzas: «There were 112 names»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Sana va vaqtni band qilish",
+    "min": 20,
+    "tip": "Sanalar ingliz tilida tartib son bilan aytiladi: the twentieth of December = 20 December. Javobga «20», «20th» yoki «twentieth» yozish mumkin. Vaqtlarni o‘rganing: half past six = 6.30, quarter past = :15, quarter to seven = 6.45. Ehtiyot bo‘ling: suhbatda birinchi aytilgan sana ko‘pincha keyin o‘zgaradi («I'm sorry, the room is already booked...»). To‘g‘ri javob — oxirgi kelishilgan ma’lumot.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Good morning, Golden Garden Restaurant. How can I help you?\nB: Hello. I'd like to book your private room for a family party.\nA: Of course. What's the occasion?\nB: It's my grandparents' fiftieth wedding anniversary.\nA: How lovely! What date are you thinking of?\nB: Saturday the nineteenth of December.\nA: Let me check... I'm sorry, the room is already booked on the nineteenth. But it's free on Sunday the twentieth.\nB: Sunday is fine, actually. Most of the family don't work on Sundays.\nA: Great. And what time would you like to start?\nB: About six o'clock in the evening?\nA: The room is available from half past five until eleven p.m.\nB: Then let's say half past six, so the guests have time to arrive.\nA: Six thirty. Fine. How many guests will there be?\nB: About forty. Maybe forty-two.\nA: The room holds up to fifty people, so that's no problem. Can I take your name?\nB: Yes, it's Timur Saidov. S-A-I-D-O-V.\nA: Thank you. We need a deposit of one hundred pounds to confirm the booking. Can you pay it by Friday the eleventh of December?\nB: Yes, I'll pay it next week.\nA: Would you like our set menu? It's twenty-two pounds per person.\nB: Yes, please. And can we bring our own cake?\nA: Of course. We can also decorate the room with flowers for an extra thirty pounds.\nB: That sounds nice. Yes, please.\nA: And one more thing: we need the final number of guests at least three days before the party.\nB: OK, so by Thursday the seventeenth. No problem.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "Occasion: grandparents' ___ wedding anniversary (ONE WORD OR A NUMBER)",
+      "a": "fiftieth|50th|50",
+      "why": "«my grandparents' fiftieth wedding anniversary»."
+     },
+     {
+      "t": "short",
+      "q": "Date of the party: Sunday ___ December (A NUMBER)",
+      "a": "20|20th|twentieth",
+      "why": "19-dekabr band, shuning uchun yakshanba, 20-dekabr tanlanadi."
+     },
+     {
+      "t": "short",
+      "q": "Start time: ___ p.m.",
+      "a": "6.30|6:30|half past six|six thirty|630",
+      "why": "Avval «six o'clock» deydi, keyin «let's say half past six» — oxirgi javob 6.30."
+     },
+     {
+      "t": "short",
+      "q": "The room is available until ___ p.m. (A NUMBER)",
+      "a": "11|eleven",
+      "why": "«from half past five until eleven p.m.»."
+     },
+     {
+      "t": "short",
+      "q": "Number of guests: about ___ (A NUMBER)",
+      "a": "40|forty",
+      "why": "«About forty. Maybe forty-two»."
+     },
+     {
+      "t": "short",
+      "q": "Customer's surname: ___",
+      "a": "Saidov",
+      "why": "S-A-I-D-O-V."
+     },
+     {
+      "t": "short",
+      "q": "Deposit: £___",
+      "a": "100|one hundred|a hundred",
+      "why": "«a deposit of one hundred pounds»."
+     },
+     {
+      "t": "short",
+      "q": "Pay the deposit by: Friday ___ December (A NUMBER)",
+      "a": "11|11th|eleventh",
+      "why": "«by Friday the eleventh of December»."
+     },
+     {
+      "t": "mcq",
+      "q": "What extra service does the customer choose?",
+      "opts": [
+       "a cake from the restaurant",
+       "music",
+       "flowers for the room",
+       "a photographer"
+      ],
+      "a": "flowers for the room",
+      "why": "Tortni o‘zlari olib kelishadi; restoran gullar bilan bezashni taklif qiladi va mijoz rozi bo‘ladi."
+     },
+     {
+      "t": "short",
+      "q": "Final number of guests needed by: Thursday ___ December (A NUMBER)",
+      "a": "17|17th|seventeenth",
+      "why": "«by Thursday the seventeenth» — bazmdan 3 kun oldin."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing: O‘tmishdagi oilaviy tadbir haqida abzas",
+    "min": 25,
+    "task": "Write a paragraph (about 100 words) about a family event that you remember well. Say what the event was, when and where it took place, who was there, what happened, and why it was memorable.",
+    "task_uz": "Esingizda qolgan oilaviy tadbir (to‘y, tug‘ilgan kun, yubiley, bayram) haqida taxminan 100 so‘zli bitta abzas yozing. Birinchi gap — mavzu gapi (topic sentence): qanday tadbir va qachon bo‘lgani. Keyin nima bo‘lganini tartib bilan aytib bering va oxirida nima uchun esda qolganini yozing. Past Simple’dan foydalaning, kamida 5 ta noto‘g‘ri fe’l (went, came, gave...) ishlating.",
+    "words": 100,
+    "model": "One of the most memorable family events in my life was my older brother's wedding, which took place in Tashkent in September 2021. More than three hundred guests came, including relatives from Fergana and Khorezm whom I rarely see. The celebration started early in the morning with traditional plov, and in the evening everyone gathered in a large restaurant. My brother gave a short speech and thanked our parents for everything they had done for him. I danced with my cousins for hours and took hundreds of photos. That day was special because the whole family was together and everyone felt truly happy.",
+    "check": [
+     "Birinchi gap tadbirni va vaqtini aniq aytadimi (topic sentence)?",
+     "Barcha fe’llar o‘tgan zamonda (Past Simple) yozilganmi?",
+     "Kamida 5 ta noto‘g‘ri fe’l (went, came, gave, took, felt...) to‘g‘ri shaklda ishlatildimi?",
+     "Voqealar tartib bilan berilganmi (first, then, after that, in the evening)?",
+     "Oxirgi gap nima uchun esda qolganini tushuntiradimi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Tug‘ilgan shahringiz",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Where is your hometown?",
+     "What do you like most about your hometown?",
+     "What did you do in your free time there when you were a child?",
+     "Is your hometown a good place for young people? Why or why not?",
+     "How is your hometown different from ten years ago?",
+     "Would you like to live in your hometown in the future?"
+    ],
+    "model": "My hometown is Namangan, which is in the east of Uzbekistan, in the Fergana Valley. It's quite a big city, and it's famous for its gardens and flowers. I was born there and lived there until I finished school, so it's very special to me.",
+    "phrases": [
+     "My hometown is ..., which is in the north / south / east / west of ...",
+     "It's famous for ...",
+     "When I was a child, I used to ...",
+     "What I like most is ...",
+     "The only problem is that ...",
+     "In the past, ... but now ..."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya javob bering (2–4 gap: javob + sabab + misol). Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 4,
+  "title": "Present Perfect va TRUE/FALSE/NOT GIVEN",
+  "focus": "Bugun Present Perfect’ni (ever/never, for/since, just/already/yet), TRUE/FALSE/NOT GIVEN savollarini yechish strategiyasini va Task 1 grafigini sodda tasvirlashni o‘rganamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: O‘zgarish va tendensiyalar (Task 1)",
+    "min": 15,
+    "words": [
+     {
+      "w": "increase",
+      "pos": "v / n",
+      "uz": "oshmoq; o‘sish",
+      "ex": "The number of people living alone increased from 10% to 20%.",
+      "pic": "📈"
+     },
+     {
+      "w": "rise",
+      "pos": "v / n",
+      "uz": "ko‘tarilmoq, o‘smoq (rise – rose – risen)",
+      "ex": "House prices rose quickly last year."
+     },
+     {
+      "w": "decrease",
+      "pos": "v / n",
+      "uz": "kamaymoq; kamayish",
+      "ex": "The size of families decreased over the period.",
+      "pic": "📉"
+     },
+     {
+      "w": "fall",
+      "pos": "v / n",
+      "uz": "tushmoq, pasaymoq (fall – fell – fallen)",
+      "ex": "The birth rate fell from 3.5 to 2.1."
+     },
+     {
+      "w": "remain stable",
+      "pos": "phr",
+      "uz": "o‘zgarmay qolmoq",
+      "ex": "The figure remained stable at 40% for five years."
+     },
+     {
+      "w": "reach a peak",
+      "pos": "phr",
+      "uz": "eng yuqori nuqtaga yetmoq",
+      "ex": "Rents reached a peak in 2015."
+     },
+     {
+      "w": "gradual",
+      "pos": "adj",
+      "uz": "asta-sekin, bosqichma-bosqich",
+      "ex": "There was a gradual increase in the number of small households."
+     },
+     {
+      "w": "steady",
+      "pos": "adj",
+      "uz": "barqaror, bir tekis",
+      "ex": "We saw a steady rise in prices every year."
+     },
+     {
+      "w": "figure",
+      "pos": "n",
+      "uz": "raqam, ko‘rsatkich",
+      "ex": "The figure for 2020 was much higher than in 2000."
+     },
+     {
+      "w": "period",
+      "pos": "n",
+      "uz": "davr, muddat",
+      "ex": "Over the period, the number of flats doubled."
+     },
+     {
+      "w": "approximately",
+      "pos": "adv",
+      "uz": "taxminan",
+      "ex": "Approximately half of young people live with their parents."
+     },
+     {
+      "w": "trend",
+      "pos": "n",
+      "uz": "tendensiya, umumiy yo‘nalish",
+      "ex": "The main trend is clear: families are getting smaller."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "The number of people living alone ___ from 10% to 20%.",
+      "opts": [
+       "decreased",
+       "increased",
+       "remained stable",
+       "fell"
+      ],
+      "a": "increased",
+      "why": "10% dan 20% ga — o‘sish: increased."
+     },
+     {
+      "t": "gap",
+      "q": "The figure did not change; it remained ___ at 30%.",
+      "a": "stable",
+      "why": "O‘zgarmay qoldi — remained stable."
+     },
+     {
+      "t": "mcq",
+      "q": "Which word means the opposite of «rise»?",
+      "opts": [
+       "increase",
+       "peak",
+       "fall",
+       "trend"
+      ],
+      "a": "fall",
+      "why": "rise (ko‘tarilmoq) ↔ fall (tushmoq)."
+     },
+     {
+      "t": "gap",
+      "q": "Prices reached a ___ in 2015 and then started to fall.",
+      "a": "peak",
+      "why": "Reach a peak — eng yuqori nuqtaga yetmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "«Approximately 50%» means ...",
+      "opts": [
+       "exactly 50%",
+       "more than 60%",
+       "less than 5%",
+       "about 50%"
+      ],
+      "a": "about 50%",
+      "why": "Approximately = about = taxminan."
+     },
+     {
+      "t": "gap",
+      "q": "There was a ___ increase — slow but continuous — over the ten years.",
+      "a": "gradual|steady",
+      "why": "Sekin, lekin to‘xtovsiz — gradual (yoki steady)."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: Present Perfect",
+    "min": 20,
+    "explain": "**Present Perfect: have / has + fe’lning 3-shakli (V3)**\nI have lived, she has seen, we have finished.\n(−) I haven't seen. (?) Have you seen? Has she finished?\n\n**1) Hayot tajribasi: ever / never** (qachonligi muhim emas)\nHave you ever been to London? — I have never lived abroad.\n\n**2) Hozirgacha davom etayotgan holat: for / since**\nfor + muddat: for ten years, for a month\nsince + boshlanish nuqtasi: since 2018, since Monday, since I was a child\nWe have lived in this flat for six years / since 2020.\n\n**3) Natijasi hozir ko‘rinadigan yangi ish: just / already / yet**\njust — hozirgina: I have just cleaned the kitchen. (have va V3 orasida)\nalready — allaqachon: They have already moved. (have va V3 orasida)\nyet — hali (inkor va savolda, gap oxirida): Has he found a flat yet? I haven't finished yet.\n\n**Present Perfect yoki Past Simple?**\nAniq o‘tgan vaqt bo‘lsa (yesterday, in 2019, last week, ago) — faqat Past Simple:\nI saw him yesterday. ✔ — I have seen him yesterday. ✘\n\n**Eslatma**: been / gone: She has been to Paris (borib, qaytgan). She has gone to Paris (hozir o‘sha yerda).",
+    "qs": [
+     {
+      "t": "gap",
+      "q": "I ___ (never / live) abroad.",
+      "a": "have never lived|'ve never lived",
+      "why": "Hayot tajribasi: have + never + V3 (lived)."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (live) in this flat since 2018.",
+      "a": "has lived|has been living|'s lived|'s been living",
+      "why": "since 2018 — hozirgacha davom etmoqda: has lived."
+     },
+     {
+      "t": "mcq",
+      "q": "We have known our neighbours ___ ten years.",
+      "opts": [
+       "since",
+       "for",
+       "ago",
+       "yet"
+      ],
+      "a": "for",
+      "why": "Muddat (ten years) — for."
+     },
+     {
+      "t": "mcq",
+      "q": "My parents have been married ___ 1995.",
+      "opts": [
+       "for",
+       "ago",
+       "since",
+       "already"
+      ],
+      "a": "since",
+      "why": "Boshlanish nuqtasi (1995) — since."
+     },
+     {
+      "t": "gap",
+      "q": "Have you ever ___ (be) to London?",
+      "a": "been",
+      "why": "be fe’lining 3-shakli — been."
+     },
+     {
+      "t": "mcq",
+      "q": "I have ___ cleaned the kitchen floor — be careful, it's still wet!",
+      "opts": [
+       "yet",
+       "just",
+       "ever",
+       "since"
+      ],
+      "a": "just",
+      "why": "Pol hali ho‘l — hozirgina tozalangan: just."
+     },
+     {
+      "t": "mcq",
+      "q": "Has your brother found a new flat ___?",
+      "opts": [
+       "already",
+       "just",
+       "since",
+       "yet"
+      ],
+      "a": "yet",
+      "why": "Savol oxirida «hali» ma’nosida — yet."
+     },
+     {
+      "t": "gap",
+      "q": "They ___ (already / move) into their new house.",
+      "a": "have already moved|'ve already moved",
+      "why": "already have va V3 orasida turadi."
+     },
+     {
+      "t": "mcq",
+      "q": "Which sentence is correct?",
+      "opts": [
+       "I have seen him yesterday.",
+       "I saw him yesterday.",
+       "I have see him yesterday.",
+       "I seen him yesterday."
+      ],
+      "a": "I saw him yesterday.",
+      "why": "«yesterday» — aniq o‘tgan vaqt, faqat Past Simple."
+     },
+     {
+      "t": "gap",
+      "q": "My grandmother ___ (not / use) a smartphone yet.",
+      "a": "hasn't used|has not used",
+      "why": "Inkor + yet: hasn't + V3."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: TRUE / FALSE / NOT GIVEN bilan tanishuv — Who Does the Housework?",
+    "min": 30,
+    "tip": "TRUE / FALSE / NOT GIVEN strategiyasi:\n• TRUE — matnda xuddi shu ma’no bor (ko‘pincha boshqa so‘zlar, sinonimlar bilan).\n• FALSE — matn buning aksini aytadi.\n• NOT GIVEN — matnda bu haqda ma’lumot yo‘q: tasdiqlash ham, inkor qilish ham mumkin emas.\nQadamlar: 1) Gapdagi kalit so‘zlarni belgilang (ismlar, raqamlar, asosiy ot). 2) Matndan tegishli joyni toping — savollar matn tartibida keladi. 3) Gapni matn bilan so‘zma-so‘z solishtiring. «all, only, most, always, never, more than» kabi so‘zlarga alohida e’tibor bering — ular ko‘pincha javobni FALSE qiladi. 4) O‘z bilimingiz yoki mantiqingizga emas, faqat matnga tayaning.",
+    "text": "Who Does the Housework?\n\nFor a long time, housework was seen as a woman's job. In many countries, women did most of the cooking, cleaning and washing, even when they also worked outside the home. In recent decades, however, this situation has slowly started to change.\n\nA recent survey of 1,000 couples in one European city asked partners how much time they spend on housework each week. The results showed that women still do more than men, but the difference has become smaller. Twenty years ago, women spent about three times as long on household tasks as men. Today, they spend about one and a half times as long.\n\nSome tasks have changed more than others. Men now do much more cooking and shopping than in the past. Many young fathers also take an active part in looking after babies. However, cleaning the bathroom and washing clothes are still mostly done by women, according to the survey.\n\nTechnology has also changed housework. Washing machines, dishwashers and robot vacuum cleaners save many hours every week. Some people now order their food shopping online, so they no longer need to carry heavy bags home. Experts say that modern machines have reduced the total time families spend on housework, but they have not completely removed the need for it.\n\nChildren are another part of the story. Psychologists believe that children who help at home learn responsibility and become more independent adults. In the survey, most parents said that their children helped with simple tasks, such as setting the table or tidying their own rooms. Only a few parents gave their children money for doing housework.\n\nMany couples say that sharing housework fairly makes their relationship stronger. When one partner does everything, he or she often feels tired and unhappy. Talking openly about who does what, and making a simple plan, can help families avoid arguments at home.",
+    "qs": [
+     {
+      "t": "tfng",
+      "q": "In the past, women did most of the housework only if they did not have a job.",
+      "a": "FALSE",
+      "why": "Matnda: «even when they also worked outside the home» — ishlasa ham uy ishini ular qilgan. «only if» bunga zid."
+     },
+     {
+      "t": "tfng",
+      "q": "The survey included 1,000 couples.",
+      "a": "TRUE",
+      "why": "«A recent survey of 1,000 couples»."
+     },
+     {
+      "t": "tfng",
+      "q": "Today, men and women spend the same amount of time on housework.",
+      "a": "FALSE",
+      "why": "Ayollar hali ham taxminan 1,5 baravar ko‘p vaqt sarflaydi — teng emas."
+     },
+     {
+      "t": "tfng",
+      "q": "Men now cook more than they did in the past.",
+      "a": "TRUE",
+      "why": "«Men now do much more cooking ... than in the past»."
+     },
+     {
+      "t": "tfng",
+      "q": "Most men in the survey enjoy cleaning the bathroom.",
+      "a": "NOT GIVEN",
+      "why": "Hammomni asosan ayollar tozalashi aytilgan, lekin erkaklar buni yoqtirishi-yoqtirmasligi haqida ma’lumot yo‘q."
+     },
+     {
+      "t": "tfng",
+      "q": "Robot vacuum cleaners are the most popular household machine.",
+      "a": "NOT GIVEN",
+      "why": "Robot changyutgichlar faqat sanab o‘tilgan; qaysi mashina eng mashhurligi aytilmagan."
+     },
+     {
+      "t": "tfng",
+      "q": "Modern machines have completely removed the need for housework.",
+      "a": "FALSE",
+      "why": "«they have not completely removed the need for it»."
+     },
+     {
+      "t": "tfng",
+      "q": "Most parents in the survey paid their children for doing housework.",
+      "a": "FALSE",
+      "why": "«Only a few parents gave their children money» — ko‘pchilik emas, ozchilik."
+     },
+     {
+      "t": "tfng",
+      "q": "Sharing housework is more common in Asia than in Europe.",
+      "a": "NOT GIVEN",
+      "why": "So‘rovnoma faqat bitta Yevropa shahrida o‘tkazilgan; Osiyo bilan taqqoslash yo‘q."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Anketa to‘ldirish (form completion)",
+    "min": 20,
+    "tip": "Form completion — 1-bo‘limdagi eng ko‘p uchraydigan topshiriq. Tinglashdan oldin anketani ko‘zdan kechiring: har bo‘sh joyga qanday so‘z kerak — ism, raqam, kun, ot? Javob anketa tartibida keladi. So‘z chegarasiga e’tibor bering: «ONE WORD» bo‘lsa, ikki so‘z yozsangiz xato hisoblanadi. Yozganingizni imlo jihatidan tekshiring — noto‘g‘ri yozilgan so‘z ball bermaydi.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Hello, Greenhill After-School Club. This is Emma. How can I help?\nB: Hi. I'd like to register my daughter for the club, please.\nA: Sure. I'll just fill in the form. What's your daughter's name?\nB: Laylo. That's L-A-Y-L-O. And her surname is Usmanova. U-S-M-A-N-O-V-A.\nA: Thank you. How old is Laylo?\nB: She's eight. She's in Year 3 at Park Lane Primary School.\nA: Lovely. And what's your name, please?\nB: Bekzod Usmanov.\nA: And the best contact number?\nB: It's 07415 882 960.\nA: Great. Which days would she come?\nB: Monday, Wednesday and Friday, if possible.\nA: That's fine. The club runs from a quarter past three until six. Will you collect her at six?\nB: Usually, yes. But on Fridays my wife will collect her at about five.\nA: OK, I'll write that down. Does Laylo have any allergies or health problems?\nB: Yes, she's allergic to nuts.\nA: Thank you, that's very important. We'll tell the kitchen staff. Has she been to an after-school club before?\nB: No, never. This is her first time.\nA: No problem. Most children settle in quickly. The cost is twelve pounds per day, so for three days a week that's thirty-six pounds.\nB: OK. And can she do her homework there?\nA: Yes, there's a quiet homework room, and we also have art and sports activities.\nB: Perfect. When can she start?\nA: From next Monday, the sixteenth of November.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "Child's first name: ___",
+      "a": "Laylo",
+      "why": "L-A-Y-L-O."
+     },
+     {
+      "t": "short",
+      "q": "Child's surname: ___",
+      "a": "Usmanova",
+      "why": "U-S-M-A-N-O-V-A (otasining familiyasi Usmanov — adashtirmang)."
+     },
+     {
+      "t": "short",
+      "q": "Age: ___ (A NUMBER)",
+      "a": "8|eight",
+      "why": "«She's eight»."
+     },
+     {
+      "t": "short",
+      "q": "School: ___ Primary School (TWO WORDS)",
+      "a": "Park Lane",
+      "why": "«Park Lane Primary School»."
+     },
+     {
+      "t": "short",
+      "q": "Contact number: ___",
+      "a": "07415882960|07415 882 960",
+      "why": "«It's 07415 882 960»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which days will Laylo attend?",
+      "opts": [
+       "Monday, Tuesday and Thursday",
+       "Tuesday, Wednesday and Friday",
+       "Monday, Wednesday and Friday",
+       "every weekday"
+      ],
+      "a": "Monday, Wednesday and Friday",
+      "why": "«Monday, Wednesday and Friday, if possible» — «That's fine»."
+     },
+     {
+      "t": "mcq",
+      "q": "Who will collect Laylo on Fridays?",
+      "opts": [
+       "her father",
+       "her mother",
+       "her grandmother",
+       "nobody — she walks home"
+      ],
+      "a": "her mother",
+      "why": "«on Fridays my wife will collect her» — wife = Laylo’ning onasi."
+     },
+     {
+      "t": "short",
+      "q": "Allergy: ___ (ONE WORD)",
+      "a": "nuts|nut",
+      "why": "«she's allergic to nuts»."
+     },
+     {
+      "t": "short",
+      "q": "Cost per week: £___",
+      "a": "36",
+      "why": "12 funt × 3 kun = 36 funt."
+     },
+     {
+      "t": "short",
+      "q": "Start date: Monday ___ November (A NUMBER)",
+      "a": "16|16th|sixteenth",
+      "why": "«next Monday, the sixteenth of November»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1 asoslari: oddiy chiziqli grafik",
+    "min": 25,
+    "task": "The graph below shows the percentage of young adults (aged 18–30) who lived with their parents in Country A between 2000 and 2020.\n\nWrite 3–4 sentences describing the main trend. Use words such as rise, increase, fall, remain stable.",
+    "data": {
+     "title": "Young adults (18–30) living with their parents in Country A (%)",
+     "cols": [
+      "Year",
+      "Percentage (%)"
+     ],
+     "rows": [
+      [
+       "2000",
+       34
+      ],
+      [
+       "2005",
+       36
+      ],
+      [
+       "2010",
+       45
+      ],
+      [
+       "2015",
+       52
+      ],
+      [
+       "2020",
+       52
+      ]
+     ]
+    },
+    "task_uz": "Bu Task 1 ga birinchi qadam. Grafikka qarab 3–4 gap yozing: 1-gap — grafik nimani ko‘rsatadi (shows + nima + qayerda + qachon); 2-gap — umumiy tendensiya («Overall, ...»); 3–4-gaplar — asosiy raqamlar va o‘zgarishlar. Yillar o‘tgan zamonda bo‘lgani uchun Past Simple ishlating: rose, increased, fell, remained. Har bir raqam yonida yilni ham yozing.",
+    "words": 60,
+    "model": "The line graph shows the percentage of young adults aged 18 to 30 who lived with their parents in Country A between 2000 and 2020. Overall, this figure increased over the period. In 2000, approximately 34% of young adults lived with their parents, and the figure rose slightly to 36% in 2005. It then increased quickly to 52% in 2015 and remained stable until 2020.",
+    "check": [
+     "1-gapda grafik nimani ko‘rsatishini o‘z so‘zlaringiz bilan yozdingizmi (shows / illustrates)?",
+     "«Overall, ...» bilan boshlangan umumiy tendensiya gapi bormi?",
+     "Kamida 3 ta raqam yillari bilan birga keltirildimi?",
+     "Trend so‘zlari (rose, increased, remained stable) to‘g‘ri va o‘tgan zamonda ishlatildimi?",
+     "Grafikda yo‘q ma’lumot yoki shaxsiy fikr qo‘shilmaganmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Oila a’zolari",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Who are you most similar to in your family?",
+     "Have you got any brothers or sisters?",
+     "What do you usually do together as a family?",
+     "Has your family changed much in recent years?",
+     "Is there anyone in your family you really admire? Why?",
+     "Do you prefer spending free time with your family or with your friends?"
+    ],
+    "model": "I think I'm most similar to my mother. We both love reading, and people often say that I have her smile. We also have the same personality — we're quite calm, but we can both be very stubborn sometimes!",
+    "phrases": [
+     "I take after my ...",
+     "We get along really well.",
+     "We've always been very close.",
+     "I've never ...",
+     "Since I started university / work, ...",
+     "I really admire ... because ...",
+     "People often say that ..."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya javob bering (2–4 gap: javob + sabab + misol). Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 5,
+  "title": "Artikllar va qisqa javobli savollar",
+  "focus": "Bugun a / an / the va artiklsiz holatni farqlashni, Reading’da qisqa javob yozishni va Task 1’da o‘zgarish tezligini ravishlar bilan ifodalashni o‘rganamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Uy ijarasi",
+    "min": 15,
+    "words": [
+     {
+      "w": "deposit",
+      "pos": "n",
+      "uz": "garov puli (ko‘chib kirishda to‘lanadi, ketishda qaytariladi)",
+      "ex": "We paid a deposit of one month's rent."
+     },
+     {
+      "w": "contract",
+      "pos": "n",
+      "uz": "shartnoma",
+      "ex": "Read the contract carefully before you sign it.",
+      "pic": "📝"
+     },
+     {
+      "w": "bills",
+      "pos": "n",
+      "uz": "kommunal to‘lovlar, hisob-varaqalar",
+      "ex": "The rent is £500 a month, and bills are extra.",
+      "pic": "🧾"
+     },
+     {
+      "w": "utilities",
+      "pos": "n",
+      "uz": "kommunal xizmatlar (gaz, suv, elektr)",
+      "ex": "Are utilities included in the rent?",
+      "pic": "💡💧🔥"
+     },
+     {
+      "w": "viewing",
+      "pos": "n",
+      "uz": "uyni ko‘rib chiqish (tashrif)",
+      "ex": "I have a viewing at 3 p.m. on Saturday."
+     },
+     {
+      "w": "available",
+      "pos": "adj",
+      "uz": "bo‘sh, mavjud, foydalanish mumkin",
+      "ex": "The flat is available from 1 December."
+     },
+     {
+      "w": "estate agent",
+      "pos": "n",
+      "uz": "ko‘chmas mulk agenti (rieltor)",
+      "ex": "The estate agent showed us three flats."
+     },
+     {
+      "w": "unfurnished",
+      "pos": "adj",
+      "uz": "mebelsiz",
+      "ex": "The flat is unfurnished, so we need to buy a bed."
+     },
+     {
+      "w": "monthly rent",
+      "pos": "n",
+      "uz": "oylik ijara haqi",
+      "ex": "The monthly rent is quite high in the city centre.",
+      "pic": "📅🏠💵"
+     },
+     {
+      "w": "move in",
+      "pos": "phr v",
+      "uz": "(yangi uyga) ko‘chib kirmoq",
+      "ex": "We moved in last Saturday."
+     },
+     {
+      "w": "repair",
+      "pos": "v / n",
+      "uz": "ta’mirlamoq; ta’mir",
+      "ex": "The landlord must repair the broken window.",
+      "pic": "🔧"
+     },
+     {
+      "w": "give notice",
+      "pos": "phr",
+      "uz": "oldindan ogohlantirmoq (ketishini aytmoq)",
+      "ex": "You must give two months' notice before you leave."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Money that you pay before you move in and get back when you leave is a ___.",
+      "opts": [
+       "bill",
+       "deposit",
+       "rent",
+       "contract"
+      ],
+      "a": "deposit",
+      "why": "Deposit — garov puli, ketishda qaytariladi."
+     },
+     {
+      "t": "gap",
+      "q": "The flat is ___ from 1 December, so you can move in then.",
+      "a": "available",
+      "why": "Available — bo‘sh, foydalanish mumkin."
+     },
+     {
+      "t": "mcq",
+      "q": "A person whose job is to help people rent or buy homes is an ___.",
+      "opts": [
+       "landlord",
+       "tenant",
+       "estate agent",
+       "neighbour"
+      ],
+      "a": "estate agent",
+      "why": "Estate agent — rieltor. «an» artikli ham unli tovush bilan boshlanadigan so‘zga ishora."
+     },
+     {
+      "t": "gap",
+      "q": "Gas, water and electricity are called ___.",
+      "a": "utilities|bills",
+      "why": "Kommunal xizmatlar — utilities (to‘lovlari esa bills)."
+     },
+     {
+      "t": "mcq",
+      "q": "An ___ flat has no furniture.",
+      "opts": [
+       "furnished",
+       "available",
+       "spacious",
+       "unfurnished"
+      ],
+      "a": "unfurnished",
+      "why": "un- + furnished = mebelsiz."
+     },
+     {
+      "t": "gap",
+      "q": "I'd like to arrange a ___ to see the flat on Saturday.",
+      "a": "viewing",
+      "why": "Uyni ko‘rishga borish — viewing."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: Artikllar a / an / the / artiklsiz",
+    "min": 20,
+    "explain": "**a / an — «bitta, qandaydir biri»**\n• Birlikdagi sanaladigan ot, birinchi marta tilga olinganda: I saw a nice flat yesterday.\n• Kasb: My sister is an engineer.\n• a — undosh TOVUSH oldidan: a flat, a university (ju- tovushi), a European city\n• an — unli TOVUSH oldidan: an apple, an hour (h o‘qilmaydi), an old house\n\n**the — «aynan o‘sha, ma’lum»**\n• Ikkinchi marta tilga olinganda: I saw a flat. The flat has two bedrooms.\n• Yagona narsa: the sun, the moon, the internet\n• Ikkala tomon ham biladigan narsa: Close the door, please.\n• Eng ... (superlative) va tartib sonlar: the biggest room, the fifth floor\n• Ba’zi davlat nomlari: the UK, the USA\n\n**Artiklsiz (zero article)**\n• Ko‘plikdagi yoki sanalmaydigan otlar umumiy ma’noda: Children need love. Furniture is expensive.\n• Shahar va ko‘pchilik davlat nomlari: Tashkent, Uzbekistan, London\n• Iboralar: at home, at work, by bus, by car, go to bed, have breakfast / lunch / dinner\n\n**IELTS uchun maslahat**: Task 1 da ko‘pincha «the»: the graph shows, the number of, the percentage of, in the period.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "My sister is ___ engineer.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "an",
+      "why": "Kasb + unli tovush (e-) — an."
+     },
+     {
+      "t": "mcq",
+      "q": "We live on ___ fifth floor.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "the",
+      "why": "Tartib son (fifth) bilan — the."
+     },
+     {
+      "t": "mcq",
+      "q": "I usually go to work by ___ bus.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "– (no article)",
+      "why": "«by bus, by car» iboralarida artikl ishlatilmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "___ moon goes around the Earth.",
+      "opts": [
+       "A",
+       "An",
+       "The",
+       "– (no article)"
+      ],
+      "a": "The",
+      "why": "Yagona narsa — the moon."
+     },
+     {
+      "t": "mcq",
+      "q": "I saw a nice flat yesterday. ___ flat has two bedrooms.",
+      "opts": [
+       "A",
+       "An",
+       "The",
+       "– (no article)"
+      ],
+      "a": "The",
+      "why": "Ikkinchi marta tilga olinmoqda — the."
+     },
+     {
+      "t": "mcq",
+      "q": "In general, ___ children need love and attention.",
+      "opts": [
+       "A",
+       "An",
+       "The",
+       "– (no article)"
+      ],
+      "a": "– (no article)",
+      "why": "«In general» — umumiy ma’no; ko‘plikdagi ot umumiy ma’noda artiklsiz ishlatiladi."
+     },
+     {
+      "t": "mcq",
+      "q": "It took us ___ hour to clean the kitchen.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "an",
+      "why": "hour so‘zida h o‘qilmaydi, unli tovush bilan boshlanadi — an hour."
+     },
+     {
+      "t": "mcq",
+      "q": "My parents live in ___ Tashkent.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "– (no article)",
+      "why": "Shahar nomi oldidan artikl qo‘yilmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "This is ___ biggest room in our house.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "the",
+      "why": "Superlative (eng katta) — the biggest."
+     },
+     {
+      "t": "mcq",
+      "q": "You need ___ university degree for this job.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "a",
+      "why": "university «ju-» (undosh tovush) bilan boshlanadi — a university."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Qisqa javobli savollar — Renting Your First Flat",
+    "min": 30,
+    "tip": "Short-answer savollar: javobni matndan AYNAN ko‘chirib yozasiz. 1) So‘z chegarasini o‘qing: «NO MORE THAN TWO WORDS» — 1 yoki 2 so‘z; raqam ham yozish mumkin bo‘lsa «AND/OR A NUMBER» deyiladi. 2) Savoldagi so‘roq so‘ziga qarang: What — narsa, How much — miqdor, When — vaqt. 3) Savollar matn tartibida keladi. 4) Javobni grammatik jihatdan o‘zgartirmang va imloni tekshiring.",
+    "text": "Renting Your First Flat: A Beginner's Guide\n\nMoving into your first rented flat is an exciting step, but it can also be stressful. A little preparation can save you time, money and worry.\n\nStart by deciding on your budget. Many advisers suggest that rent should not be more than one third of your monthly income. Remember that rent is not the only cost: you will also pay for electricity, gas, water and the internet. Ask the landlord which bills are included in the rent before you agree to anything.\n\nNext, think about location. A cheap flat far from the city centre may look attractive, but travel costs can be high. Check how long it takes to get to your university or workplace by public transport. If possible, visit the area in the evening as well as during the day, so you can see whether it is quiet and safe.\n\nWhen you go to a viewing, take your time. Open the windows, turn on the taps and look carefully at the walls and ceilings. Signs of damp, such as dark spots or a strange smell, can mean expensive problems later. It is also a good idea to take photos on your phone, especially if you are visiting several flats in one day.\n\nBefore you move in, you will usually sign a contract and pay a deposit. In many places, the deposit is equal to one month's rent. Read the contract carefully and ask questions if anything is unclear. Find out how much notice you must give if you want to leave — often this is two months.\n\nFinally, make a list of everything in the flat on the first day, and note any damage. Send a copy to the landlord by email. This simple step can help you get your full deposit back when you move out.\n\nWith careful planning, your first flat can become a comfortable home rather than a source of stress.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "According to many advisers, rent should not be more than what part of your monthly income? Write NO MORE THAN TWO WORDS.",
+      "a": "one third|a third|1/3",
+      "why": "«rent should not be more than one third of your monthly income»."
+     },
+     {
+      "t": "short",
+      "q": "Name ONE bill that you will pay as well as rent. Write NO MORE THAN TWO WORDS.",
+      "a": "electricity|gas|water|internet|the internet",
+      "why": "Matnda to‘rttasi sanalgan: electricity, gas, water, the internet — bittasini yozish yetarli."
+     },
+     {
+      "t": "short",
+      "q": "Apart from your workplace, where should you check the travel time to? Write ONE WORD.",
+      "a": "university",
+      "why": "«get to your university or workplace by public transport»."
+     },
+     {
+      "t": "short",
+      "q": "At what time of day, as well as during the day, should you visit the area? Write NO MORE THAN TWO WORDS.",
+      "a": "evening|the evening|in the evening",
+      "why": "«visit the area in the evening as well as during the day»."
+     },
+     {
+      "t": "short",
+      "q": "Dark spots or a strange smell can be signs of what? Write ONE WORD.",
+      "a": "damp",
+      "why": "«Signs of damp, such as dark spots or a strange smell»."
+     },
+     {
+      "t": "short",
+      "q": "What is it a good idea to take on your phone during viewings? Write ONE WORD.",
+      "a": "photos|photographs",
+      "why": "«take photos on your phone»."
+     },
+     {
+      "t": "short",
+      "q": "In many places, the deposit is equal to what? Write NO MORE THAN THREE WORDS.",
+      "a": "one month's rent|a month's rent|one month|1 month's rent",
+      "why": "«the deposit is equal to one month's rent»."
+     },
+     {
+      "t": "short",
+      "q": "How much notice must tenants often give before they leave? Write NO MORE THAN TWO WORDS.",
+      "a": "two months|2 months",
+      "why": "«often this is two months»."
+     },
+     {
+      "t": "short",
+      "q": "How should you send the list of items to the landlord? Write NO MORE THAN TWO WORDS.",
+      "a": "by email|email|e-mail|by e-mail",
+      "why": "«Send a copy to the landlord by email»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Kvartira ijarasi bo‘yicha telefon qo‘ng‘irog‘i",
+    "min": 20,
+    "tip": "Ijara haqidagi suhbatlarda «distractor» (chalg‘ituvchi) ko‘p: masalan, «Water is included, but you pay for gas and electricity» — faqat suv to‘lovga kiradi. «but», «however», «I'm afraid» so‘zlaridan keyin ma’lumot ko‘pincha o‘zgaradi, diqqat bilan eshiting. Mebel ro‘yxatini eshitganda nima BOR va nima YO‘Qligini alohida belgilang.",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Good morning, City Homes. Anna speaking.\nB: Hello. I'm calling about the two-bedroom flat on Mill Lane. Is it still available?\nA: Yes, it is. It's at number 45, Mill Lane, on the second floor.\nB: Great. How much is the rent?\nA: It's six hundred and fifty pounds a month.\nB: Does that include bills?\nA: Water is included, but you pay for gas and electricity yourself.\nB: I see. Is the flat furnished?\nA: Partly. The kitchen has a fridge and a cooker, and there are beds in both bedrooms, but there's no sofa in the living room.\nB: That's OK. Is there anywhere to park?\nA: There's no parking for cars, I'm afraid, but there's a safe place for bicycles.\nB: That's fine — I cycle to work. How far is it from the station?\nA: About ten minutes on foot.\nB: And when can I move in?\nA: From the first of December. The contract is for twelve months.\nB: How much is the deposit?\nA: It's one month's rent, so six hundred and fifty pounds.\nB: OK. Could I come and see it?\nA: Of course. Are you free on Thursday?\nB: Thursday afternoon is good.\nA: How about a quarter past three?\nB: Perfect.\nA: Can I have your name, please?\nB: Aziz Rakhimov. R-A-K-H-I-M-O-V.\nA: And a phone number?\nB: 07563 204 718.\nA: Thank you, Mr Rakhimov. I'll meet you outside the building. Please bring some photo ID.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "Address: ___ Mill Lane (A NUMBER)",
+      "a": "45",
+      "why": "«It's at number 45, Mill Lane»."
+     },
+     {
+      "t": "short",
+      "q": "Floor: ___ (ONE WORD OR A NUMBER)",
+      "a": "second|2nd|2",
+      "why": "«on the second floor»."
+     },
+     {
+      "t": "short",
+      "q": "Monthly rent: £___",
+      "a": "650",
+      "why": "«six hundred and fifty pounds a month»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which bill is included in the rent?",
+      "opts": [
+       "gas",
+       "electricity",
+       "water",
+       "internet"
+      ],
+      "a": "water",
+      "why": "«Water is included, but you pay for gas and electricity yourself»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which of these is NOT in the flat?",
+      "opts": [
+       "a fridge",
+       "a sofa",
+       "a cooker",
+       "beds"
+      ],
+      "a": "a sofa",
+      "why": "«there's no sofa in the living room»."
+     },
+     {
+      "t": "short",
+      "q": "Parking is available only for ___ (ONE WORD)",
+      "a": "bicycles|bikes|bicycle|bike",
+      "why": "«no parking for cars ... but there's a safe place for bicycles»."
+     },
+     {
+      "t": "short",
+      "q": "Distance from the station: ___ minutes on foot (A NUMBER)",
+      "a": "10|ten",
+      "why": "«About ten minutes on foot»."
+     },
+     {
+      "t": "short",
+      "q": "Viewing: Thursday at ___",
+      "a": "3.15|3:15|quarter past three|a quarter past three|15:15|three fifteen",
+      "why": "«a quarter past three» = 3.15."
+     },
+     {
+      "t": "short",
+      "q": "Caller's surname: ___",
+      "a": "Rakhimov",
+      "why": "R-A-K-H-I-M-O-V."
+     },
+     {
+      "t": "short",
+      "q": "Bring: photo ___ (ONE WORD)",
+      "a": "ID",
+      "why": "«Please bring some photo ID»."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing Task 1: Ravishlar bilan trend gaplari",
+    "min": 25,
+    "task": "The table below shows the average monthly rent for a one-bedroom flat in City B between 2016 and 2024.\n\nWrite 5–6 sentences describing the changes. Use adverbs such as slightly, gradually, steadily, sharply, dramatically, and at least one sentence with «There was a ...».",
+    "data": {
+     "title": "Average monthly rent for a one-bedroom flat in City B (US dollars)",
+     "cols": [
+      "Year",
+      "Rent ($)"
+     ],
+     "rows": [
+      [
+       "2016",
+       300
+      ],
+      [
+       "2018",
+       310
+      ],
+      [
+       "2020",
+       310
+      ],
+      [
+       "2022",
+       420
+      ],
+      [
+       "2024",
+       450
+      ]
+     ]
+    },
+    "task_uz": "Trendni ikki xil usulda tasvirlashni mashq qiling:\n1) fe’l + ravish: rose sharply, fell slightly, increased gradually\n2) There was a + sifat + ot: There was a sharp rise / a slight fall / a gradual increase.\nO‘zgarish tezligi: dramatically / sharply (juda keskin) → significantly (sezilarli) → steadily / gradually (bir tekis, asta-sekin) → slightly (biroz). Har o‘zgarishga mos ravishni tanlang va raqam hamda yilni yozing.",
+    "words": 70,
+    "model": "The table shows the average monthly rent for a one-bedroom flat in City B between 2016 and 2024. Overall, rent increased over the period, especially after 2020. In 2016, the average rent was $300, and it rose slightly to $310 in 2018. It then remained stable until 2020. Between 2020 and 2022, there was a sharp increase, and the rent reached $420. After that, it grew gradually to $450 in 2024.",
+    "check": [
+     "Kamida 3 ta turli ravish (slightly, sharply, gradually...) ishlatdingizmi?",
+     "Kamida bitta «There was a + sifat + ot» gapi bormi?",
+     "Ravish o‘zgarish hajmiga mosmi (10 dollar — slightly, 110 dollar — sharply)?",
+     "Har bir o‘zgarishda raqam va yil ko‘rsatilganmi?",
+     "Artikllar to‘g‘rimi: the table, the average rent, a sharp increase?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Qo‘shnilar",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Do you know your neighbours well?",
+     "How often do you talk to your neighbours?",
+     "Have your neighbours ever helped you?",
+     "What makes a good neighbour?",
+     "Are neighbours important in your culture?",
+     "Would you like to have different neighbours? Why or why not?"
+    ],
+    "model": "Yes, I know most of them quite well. We've lived in the same building for about ten years, so we often chat on the stairs. My next-door neighbour is an elderly lady, and I sometimes help her carry her shopping.",
+    "phrases": [
+     "My next-door neighbour is ...",
+     "We've lived here for / since ...",
+     "We often chat / say hello ...",
+     "A good neighbour is someone who ...",
+     "In my culture, ...",
+     "I can always rely on them when ..."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya javob bering (2–4 gap: javob + sabab + misol). Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 6,
+  "title": "Sanaladigan/sanalmaydigan otlar va multiple choice",
+  "focus": "Bugun sanaladigan va sanalmaydigan otlarni, much/many/few/little ni, Reading’da variant tanlashni, monolog tinglashni va fikr abzasini yozishni o‘rganamiz.",
+  "blocks": [
+   {
+    "id": "vocab",
+    "kind": "vocab",
+    "title": "Lug‘at: Uy ishlari va jihozlar",
+    "min": 15,
+    "words": [
+     {
+      "w": "household chores",
+      "pos": "n",
+      "uz": "uy yumushlari",
+      "ex": "Everyone in our family helps with the household chores.",
+      "pic": "🧹🧽"
+     },
+     {
+      "w": "furniture",
+      "pos": "n (sanalmaydi)",
+      "uz": "mebel",
+      "ex": "We bought some new furniture for the living room.",
+      "pic": "🛋️"
+     },
+     {
+      "w": "appliance",
+      "pos": "n",
+      "uz": "maishiy texnika (kir yuvish mashinasi, muzlatgich)",
+      "ex": "A dishwasher is a very useful kitchen appliance."
+     },
+     {
+      "w": "laundry",
+      "pos": "n (sanalmaydi)",
+      "uz": "kir; kir yuvish",
+      "ex": "I do the laundry on Sundays.",
+      "pic": "🧺👕"
+     },
+     {
+      "w": "do the washing-up",
+      "pos": "phr",
+      "uz": "idish yuvmoq",
+      "ex": "My brother always does the washing-up after dinner.",
+      "pic": "🍽️🧽"
+     },
+     {
+      "w": "tidy up",
+      "pos": "phr v",
+      "uz": "yig‘ishtirmoq, tartibga keltirmoq",
+      "ex": "Please tidy up your room before the guests arrive."
+     },
+     {
+      "w": "vacuum",
+      "pos": "v",
+      "uz": "changyutgich bilan tozalamoq",
+      "ex": "I vacuum the carpets twice a week."
+     },
+     {
+      "w": "mess",
+      "pos": "n",
+      "uz": "tartibsizlik, chalkashlik",
+      "ex": "The kitchen was a mess after the party."
+     },
+     {
+      "w": "rubbish",
+      "pos": "n (sanalmaydi)",
+      "uz": "chiqindi, axlat",
+      "ex": "Can you take out the rubbish, please?",
+      "pic": "🗑️"
+     },
+     {
+      "w": "cupboard",
+      "pos": "n",
+      "uz": "shkaf (idish, oziq-ovqat uchun)",
+      "ex": "The plates are in the cupboard above the sink."
+     },
+     {
+      "w": "iron",
+      "pos": "v / n",
+      "uz": "dazmollamoq; dazmol",
+      "ex": "My father irons his shirts every Sunday evening."
+     },
+     {
+      "w": "share the housework",
+      "pos": "phr",
+      "uz": "uy ishlarini bo‘lishib qilmoq",
+      "ex": "My parents share the housework equally."
+     }
+    ],
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "Which word is uncountable?",
+      "opts": [
+       "chair",
+       "furniture",
+       "table",
+       "cupboard"
+      ],
+      "a": "furniture",
+      "why": "Furniture sanalmaydi: «a furniture» yoki «furnitures» deyilmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "Can you take ___ the rubbish, please? The bin is full.",
+      "a": "out",
+      "why": "Ibora: take out the rubbish — axlatni chiqarmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "A washing machine and a fridge are household ___.",
+      "opts": [
+       "furniture",
+       "chores",
+       "appliances",
+       "cupboards"
+      ],
+      "a": "appliances",
+      "why": "Elektr bilan ishlaydigan uy texnikasi — appliances."
+     },
+     {
+      "t": "gap",
+      "q": "After dinner, my brother always does the washing-___.",
+      "a": "up",
+      "why": "Ibora: do the washing-up — idish yuvmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "Your room is a ___! Please tidy it up.",
+      "opts": [
+       "laundry",
+       "mess",
+       "rubbish",
+       "chore"
+      ],
+      "a": "mess",
+      "why": "a mess — tartibsizlik."
+     },
+     {
+      "t": "gap",
+      "q": "Please ___ up your toys before bed.",
+      "a": "tidy",
+      "why": "Tidy up — yig‘ishtirmoq."
+     }
+    ]
+   },
+   {
+    "id": "grammar",
+    "kind": "grammar",
+    "title": "Grammatika: Sanaladigan va sanalmaydigan otlar; much / many / few / little",
+    "min": 20,
+    "explain": "**Sanaladigan otlar (countable)** — birlik va ko‘plikda bo‘ladi:\na chair → two chairs, a room → three rooms, a child → children\n\n**Sanalmaydigan otlar (uncountable)** — ko‘plik shakli yo‘q, a/an olmaydi, fe’l birlikda:\nfurniture, information, advice, money, time, water, milk, rubbish, housework, homework, news, luggage\nThere is a lot of furniture. ✔ — There are many furnitures. ✘\nSanash kerak bo‘lsa: a piece of furniture, a piece of advice, two bottles of water.\n\n**Miqdor so‘zlari**\nmany + sanaladigan (ko‘plik): How many rooms? There aren't many chairs.\nmuch + sanalmaydigan: How much money? We don't have much time.\na lot of / lots of + ikkalasi: a lot of rooms, a lot of furniture\n(much / many ko‘proq inkor va savolda; tasdiq gapda a lot of tabiiyroq.)\n\n**few / a few — sanaladigan bilan; little / a little — sanalmaydigan bilan**\na few / a little = biroz, yetarli (ijobiy): I have a few friends here, so I'm happy.\nfew / little = juda oz, yetarli emas (salbiy): There is little milk — we need to buy some.\n\n**some / any**: some — tasdiq gapda va taklifda (Would you like some tea?); any — inkor va savolda (Is there any milk?).",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "How ___ furniture is there in the room?",
+      "opts": [
+       "many",
+       "much",
+       "few",
+       "a few"
+      ],
+      "a": "much",
+      "why": "furniture — sanalmaydi: How much."
+     },
+     {
+      "t": "mcq",
+      "q": "How ___ bedrooms does your flat have?",
+      "opts": [
+       "much",
+       "little",
+       "many",
+       "a little"
+      ],
+      "a": "many",
+      "why": "bedrooms — sanaladigan, ko‘plik: How many."
+     },
+     {
+      "t": "mcq",
+      "q": "We have very ___ time before the guests arrive — let's hurry!",
+      "opts": [
+       "few",
+       "many",
+       "a few",
+       "little"
+      ],
+      "a": "little",
+      "why": "time — sanalmaydi; vaqt yetarli emas (salbiy) — little."
+     },
+     {
+      "t": "mcq",
+      "q": "I have ___ good friends in my building, so I'm never lonely.",
+      "opts": [
+       "a little",
+       "a few",
+       "much",
+       "little"
+      ],
+      "a": "a few",
+      "why": "friends — sanaladigan; ijobiy ma’no (yolg‘iz emasman) — a few."
+     },
+     {
+      "t": "gap",
+      "q": "There ___ (be) a lot of furniture in my grandmother's house.",
+      "a": "is|'s",
+      "why": "furniture sanalmaydi — fe’l birlikda: is."
+     },
+     {
+      "t": "mcq",
+      "q": "Which is correct?",
+      "opts": [
+       "an advice",
+       "many advices",
+       "some advice",
+       "a few advices"
+      ],
+      "a": "some advice",
+      "why": "advice sanalmaydi: some advice yoki a piece of advice."
+     },
+     {
+      "t": "gap",
+      "q": "There aren't ___ chairs for all the guests. (much / many)",
+      "a": "many",
+      "why": "chairs — sanaladigan, inkor gap: many."
+     },
+     {
+      "t": "mcq",
+      "q": "Could you give me ___ information about the flat?",
+      "opts": [
+       "a",
+       "many",
+       "some",
+       "few"
+      ],
+      "a": "some",
+      "why": "information sanalmaydi, a/many bilan ishlatilmaydi: some information."
+     },
+     {
+      "t": "gap",
+      "q": "We don't have ___ money this month. (much / many)",
+      "a": "much",
+      "why": "money — sanalmaydi: much."
+     },
+     {
+      "t": "mcq",
+      "q": "There is ___ milk in the fridge. Can you buy some more?",
+      "opts": [
+       "few",
+       "a few",
+       "many",
+       "little"
+      ],
+      "a": "little",
+      "why": "milk — sanalmaydi; yetarli emas (yana sotib olish kerak) — little."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Reading: Multiple choice — The Kitchen Table",
+    "min": 30,
+    "tip": "Multiple choice (bir nechta variantdan tanlash) strategiyasi: 1) Avval savolni (variantlarsiz) o‘qing va kalit so‘zni toping. 2) Matndan tegishli joyni topib, diqqat bilan o‘qing. 3) Endi variantlarni o‘qing va har birini matn bilan solishtiring. Ehtiyot bo‘ling: noto‘g‘ri variantlarda ham matndagi so‘zlar bo‘ladi, lekin ma’nosi boshqacha. To‘g‘ri javob ko‘pincha matndagi fikrning sinonimlar bilan qayta aytilgan shakli.",
+    "text": "The Kitchen Table\n\nIn many homes, the kitchen table is much more than a piece of furniture. It is the place where families eat, talk, do homework and make plans. Yet in recent years, many families have stopped eating together regularly.\n\nThere are several reasons for this. Parents often work long hours, and children have busy timetables with sports, music lessons and extra classes. As a result, family members come home at different times and eat separately. Another reason is technology. In some homes, people eat in front of the television or look at their phones during meals, so even when they sit together, they do not really talk.\n\nResearchers have studied the effects of shared meals for many years. Their findings suggest that children who regularly eat with their families tend to have healthier diets, because home-cooked meals usually contain more vegetables and less sugar than fast food. Family meals can also improve children's language skills, especially for young children, who learn new words by listening to adult conversations.\n\nHowever, experts say that a good family meal is not only about food. A relaxed atmosphere is just as important. If parents use mealtimes to criticise their children or argue about money, the benefits disappear. The best family meals are ones where everyone feels comfortable and has a chance to speak.\n\nSo what can busy families do? First, they do not need to eat together every day. Even two or three shared meals a week can make a difference, and breakfast counts as well as dinner. Second, families can make a simple rule: no phones at the table. Finally, children can help to prepare the meal. Cooking together gives families more time to talk and teaches children a useful skill.\n\nThe kitchen table may seem like an ordinary object, but for many families it remains the true centre of the home.",
+    "qs": [
+     {
+      "t": "mcq",
+      "q": "According to the first paragraph, what has happened in recent years?",
+      "opts": [
+       "Families have bought bigger kitchen tables.",
+       "Many families eat together less often.",
+       "Children do more homework at the table.",
+       "Kitchens have become smaller."
+      ],
+      "a": "Many families eat together less often.",
+      "why": "1-abzas: «many families have stopped eating together regularly»."
+     },
+     {
+      "t": "mcq",
+      "q": "Why do family members often eat at different times?",
+      "opts": [
+       "They do not like the same food.",
+       "Their kitchens are too small.",
+       "They have busy schedules.",
+       "They prefer eating in restaurants."
+      ],
+      "a": "They have busy schedules.",
+      "why": "2-abzas: ota-onalar uzoq ishlaydi, bolalarning jadvali band — busy timetables = busy schedules."
+     },
+     {
+      "t": "mcq",
+      "q": "What problem with phones and TV does the writer mention?",
+      "opts": [
+       "People sit together but do not really talk.",
+       "They are too expensive for many families.",
+       "Children eat too much in front of them.",
+       "Meals take much longer."
+      ],
+      "a": "People sit together but do not really talk.",
+      "why": "«even when they sit together, they do not really talk»."
+     },
+     {
+      "t": "mcq",
+      "q": "Why do children who eat with their families have healthier diets?",
+      "opts": [
+       "They eat more often during the day.",
+       "Their parents read food labels carefully.",
+       "They do more sport after meals.",
+       "Home-cooked meals usually have more vegetables and less sugar."
+      ],
+      "a": "Home-cooked meals usually have more vegetables and less sugar.",
+      "why": "3-abzas: «home-cooked meals usually contain more vegetables and less sugar than fast food»."
+     },
+     {
+      "t": "mcq",
+      "q": "How can family meals help young children's language?",
+      "opts": [
+       "Their parents give them grammar lessons.",
+       "They learn new words by listening to adults.",
+       "They read recipes at the table.",
+       "They practise speaking on the phone."
+      ],
+      "a": "They learn new words by listening to adults.",
+      "why": "«who learn new words by listening to adult conversations»."
+     },
+     {
+      "t": "mcq",
+      "q": "What does the writer say about the atmosphere at mealtimes?",
+      "opts": [
+       "It is less important than the food.",
+       "It should be completely silent.",
+       "It is as important as the food.",
+       "It only matters at dinner."
+      ],
+      "a": "It is as important as the food.",
+      "why": "4-abzas: «A relaxed atmosphere is just as important»."
+     },
+     {
+      "t": "mcq",
+      "q": "Which of these is NOT suggested for busy families?",
+      "opts": [
+       "having no phones at the table",
+       "letting children help to cook",
+       "counting breakfast as a family meal",
+       "eating together every single day"
+      ],
+      "a": "eating together every single day",
+      "why": "5-abzas: «they do not need to eat together every day» — ya’ni har kuni shart emas."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Listening: Monolog — radio e’loni",
+    "min": 20,
+    "tip": "Monologda faqat bitta odam gapiradi va ma’lumot tez, ketma-ket keladi. Savollarga oldindan qarab, qaysi tartibda nima kelishini bilib oling: sana → vaqt → joy → ism... Sanalarni eshitganda e’tibor bering: ba’zan ikkita sana aytiladi (asosiy kun va zaxira kun). Telefon raqamida «double» so‘zi bo‘lishi mumkin: double six = 66.",
+    "voices": {
+     "A": "female"
+    },
+    "script": "A: Good morning, and welcome to Community Corner on Radio Westbridge. Here's some news for everyone who lives in the Oakfield area. Next Saturday, the twenty-first of November, Oakfield is holding its first Neighbourhood Clean-Up Day. The idea is simple: neighbours work together to make the area cleaner and greener. Everyone is welcome, from young children to grandparents. The event starts at half past nine in the morning and finishes at one o'clock. Volunteers should meet at the main entrance of Oakfield Park, next to the library. When you arrive, please give your name to the team leader, Mrs Helen Brooks. That's Brooks, B-R-O-O-K-S. She will give you a free pair of gloves and a rubbish bag, so you don't need to bring your own. However, the organisers ask everyone to wear old clothes and comfortable shoes. If you have a garden spade, you are welcome to bring it, because volunteers will also plant around two hundred new flowers along Station Road. At twelve o'clock, there will be free soup and bread for all volunteers in the community hall. The soup is being prepared by students from Oakfield College. Please note that children under twelve must come with an adult. And if the weather is very bad, the event will move to the following Saturday, the twenty-eighth. For more information, call the community office on 01632 960 274. That's 01632 960 274. So put on your gloves and come and help — let's make Oakfield a place we can all be proud of!",
+    "qs": [
+     {
+      "t": "short",
+      "q": "Date of the event: Saturday ___ November (A NUMBER)",
+      "a": "21|21st|twenty-first",
+      "why": "«Next Saturday, the twenty-first of November». 28-noyabr — faqat ob-havo yomon bo‘lsa."
+     },
+     {
+      "t": "short",
+      "q": "Start time: ___ a.m.",
+      "a": "9.30|9:30|half past nine|nine thirty",
+      "why": "«starts at half past nine in the morning»."
+     },
+     {
+      "t": "short",
+      "q": "Meeting place: main entrance of Oakfield ___ (ONE WORD)",
+      "a": "Park",
+      "why": "«the main entrance of Oakfield Park, next to the library»."
+     },
+     {
+      "t": "short",
+      "q": "Team leader: Mrs Helen ___",
+      "a": "Brooks",
+      "why": "B-R-O-O-K-S."
+     },
+     {
+      "t": "mcq",
+      "q": "What will volunteers receive when they arrive?",
+      "opts": [
+       "a T-shirt and a hat",
+       "a garden spade",
+       "gloves and a rubbish bag",
+       "a free bus ticket"
+      ],
+      "a": "gloves and a rubbish bag",
+      "why": "«a free pair of gloves and a rubbish bag». Belkurakni (spade) o‘zlari olib kelishlari mumkin."
+     },
+     {
+      "t": "short",
+      "q": "Number of new flowers: about ___ (A NUMBER)",
+      "a": "200|two hundred",
+      "why": "«around two hundred new flowers»."
+     },
+     {
+      "t": "short",
+      "q": "The flowers will be planted along ___ Road (ONE WORD)",
+      "a": "Station",
+      "why": "«along Station Road»."
+     },
+     {
+      "t": "mcq",
+      "q": "Who is preparing the soup?",
+      "opts": [
+       "Mrs Brooks",
+       "students from a local college",
+       "the library staff",
+       "a local restaurant"
+      ],
+      "a": "students from a local college",
+      "why": "«prepared by students from Oakfield College»."
+     },
+     {
+      "t": "short",
+      "q": "Children under ___ must come with an adult (A NUMBER)",
+      "a": "12|twelve",
+      "why": "«children under twelve must come with an adult»."
+     },
+     {
+      "t": "short",
+      "q": "Community office phone number: ___",
+      "a": "01632960274|01632 960 274",
+      "why": "Raqam ikki marta aytiladi."
+     }
+    ]
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Writing: Fikr abzasi (topic sentence + sabab + misol)",
+    "min": 25,
+    "task": "Should children help with housework? Write one paragraph (about 100 words) giving your opinion. Include a clear topic sentence, a reason and an example.",
+    "task_uz": "Bitta abzas yozing (taxminan 100 so‘z). Tuzilma:\n1) Topic sentence — fikringiz: «In my opinion, children should / should not ...»\n2) Sabab: «The main reason is that ...»\n3) Misol: «For example, ...» (o‘z hayotingizdan yoki umumiy)\n4) Yakuniy gap: fikringizni boshqa so‘zlar bilan takrorlang.\nSanalmaydigan otlarga (housework, advice, time, money) e’tibor bering — «a housework», «housworks» deb yozmang.",
+    "words": 100,
+    "model": "In my opinion, children should definitely help with housework from an early age. The main reason is that doing simple chores teaches them responsibility and useful life skills. For example, when children make their beds, set the table or take out the rubbish every day, they learn that their actions help the whole family. My younger brother started washing the dishes after dinner when he was nine, and now, at fifteen, he can cook several meals on his own. Of course, the tasks must match the child's age. However, a little help at home every day prepares children well for adult life.",
+    "check": [
+     "Birinchi gap aniq fikr bildiradimi (topic sentence)?",
+     "Kamida bitta sabab («The main reason is that ...») bormi?",
+     "Aniq misol («For example, ...») keltirilganmi?",
+     "Oxirgi gap fikrni yakunlaydimi?",
+     "Sanalmaydigan otlar (housework, time, advice) to‘g‘ri ishlatilganmi — a/an va -s qo‘shimchasisiz?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Speaking 1-qism: Uydagi kun tartibi",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "What do you usually do in the morning?",
+     "Do you do much housework? Which jobs do you do?",
+     "What time do you usually have dinner, and who do you eat with?",
+     "Is your routine different at the weekend?",
+     "Do you like to plan your day, or do you prefer to be flexible?",
+     "What do you do to relax at home in the evening?"
+    ],
+    "model": "On weekdays I usually get up at about half past six. First, I have a quick shower, and then I have breakfast with my family — usually eggs, bread and tea. After that, I check my messages and leave home at around half past seven.",
+    "phrases": [
+     "First, ... Then, ... After that, ...",
+     "I usually / normally ...",
+     "At the weekend, it's different because ...",
+     "I don't do much ..., but I always ...",
+     "To relax, I like to ...",
+     "It depends on the day."
+    ],
+    "task_uz": "Har bir savolga 20–30 soniya javob bering (2–4 gap: javob + sabab + misol). Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ },
+ {
+  "day": 7,
+  "title": "Haftalik test: Oila va uy",
+  "focus": "Bugun haftani yakunlaymiz: so‘z va grammatikani takrorlab, vaqtli Reading, Listening, to‘liq Task 1 va Speaking 1-qism bilan qanchalik o‘sganingizni tekshiramiz.",
+  "blocks": [
+   {
+    "id": "review",
+    "kind": "review",
+    "title": "Haftalik test: Lug‘at va grammatikani takrorlash",
+    "min": 20,
+    "task_uz": "Haftaning eng muhim 15 ta so‘zini takrorlang: har biri bilan o‘zingiz haqingizda bitta gap tuzing va ovoz chiqarib ayting. So‘ng shu hafta Writing va Speaking’da SI ko‘rsatgan xatolaringizni qayta ko‘rib chiqing va eng ko‘p takrorlangan 3 ta xatoni daftaringizga yozing. Oxirida 8 ta aralash savolni yeching (lug‘atga qaramasdan).",
+    "words": [
+     {
+      "w": "sibling",
+      "pos": "n",
+      "uz": "aka-uka, opa-singil",
+      "ex": "I have two siblings.",
+      "pic": "👫"
+     },
+     {
+      "w": "extended family",
+      "pos": "n",
+      "uz": "katta oila",
+      "ex": "My extended family meets every Navruz.",
+      "pic": "👵👨‍👩‍👧👶"
+     },
+     {
+      "w": "bring up",
+      "pos": "phr v",
+      "uz": "tarbiyalamoq",
+      "ex": "My grandparents brought me up."
+     },
+     {
+      "w": "take after",
+      "pos": "phr v",
+      "uz": "o‘xshamoq",
+      "ex": "I take after my mother."
+     },
+     {
+      "w": "spacious",
+      "pos": "adj",
+      "uz": "keng",
+      "ex": "Our new kitchen is very spacious."
+     },
+     {
+      "w": "landlord",
+      "pos": "n",
+      "uz": "uy egasi",
+      "ex": "The landlord repaired the heating."
+     },
+     {
+      "w": "tenant",
+      "pos": "n",
+      "uz": "ijarachi",
+      "ex": "The tenants pay the rent every month."
+     },
+     {
+      "w": "anniversary",
+      "pos": "n",
+      "uz": "to‘y yilligi, yubiley",
+      "ex": "It's my parents' 30th wedding anniversary."
+     },
+     {
+      "w": "reunion",
+      "pos": "n",
+      "uz": "yig‘in, qayta uchrashuv",
+      "ex": "We had a big family reunion last summer."
+     },
+     {
+      "w": "increase",
+      "pos": "v / n",
+      "uz": "oshmoq; o‘sish",
+      "ex": "The number of small families has increased.",
+      "pic": "📈"
+     },
+     {
+      "w": "remain stable",
+      "pos": "phr",
+      "uz": "o‘zgarmay qolmoq",
+      "ex": "Prices remained stable for two years."
+     },
+     {
+      "w": "deposit",
+      "pos": "n",
+      "uz": "garov puli",
+      "ex": "We paid a deposit of £650."
+     },
+     {
+      "w": "utilities",
+      "pos": "n",
+      "uz": "kommunal xizmatlar",
+      "ex": "Utilities are not included in the rent.",
+      "pic": "💡💧🔥"
+     },
+     {
+      "w": "furniture",
+      "pos": "n (sanalmaydi)",
+      "uz": "mebel",
+      "ex": "We need some new furniture.",
+      "pic": "🛋️"
+     },
+     {
+      "w": "household chores",
+      "pos": "n",
+      "uz": "uy yumushlari",
+      "ex": "We share the household chores.",
+      "pic": "🧹🧽"
+     }
+    ],
+    "qs": [
+     {
+      "t": "gap",
+      "q": "She has lived in this flat ___ 2015. (for / since)",
+      "a": "since",
+      "why": "2015 — boshlanish nuqtasi: since."
+     },
+     {
+      "t": "gap",
+      "q": "Look! Our neighbours ___ (paint) their fence.",
+      "a": "are painting|'re painting",
+      "why": "«Look!» — hozir bo‘layotgan ish: Present Continuous."
+     },
+     {
+      "t": "mcq",
+      "q": "We ___ to Khiva last summer.",
+      "opts": [
+       "have gone",
+       "go",
+       "went",
+       "are going"
+      ],
+      "a": "went",
+      "why": "«last summer» — aniq o‘tgan vaqt: Past Simple."
+     },
+     {
+      "t": "mcq",
+      "q": "There isn't ___ furniture in the new flat.",
+      "opts": [
+       "many",
+       "much",
+       "a few",
+       "few"
+      ],
+      "a": "much",
+      "why": "furniture sanalmaydi: much."
+     },
+     {
+      "t": "mcq",
+      "q": "My brother is ___ architect.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "an",
+      "why": "Kasb + unli tovush: an architect."
+     },
+     {
+      "t": "gap",
+      "q": "The person who rents a flat from a landlord is a ___.",
+      "a": "tenant",
+      "why": "Ijarachi — tenant."
+     },
+     {
+      "t": "mcq",
+      "q": "My parents' 30th wedding ___ is in May.",
+      "opts": [
+       "reunion",
+       "ceremony",
+       "anniversary",
+       "deposit"
+      ],
+      "a": "anniversary",
+      "why": "To‘y yilligi — wedding anniversary."
+     },
+     {
+      "t": "gap",
+      "q": "The number of visitors did not change; it remained ___ at 500 from 2018 to 2020.",
+      "a": "stable",
+      "why": "O‘zgarmagan — remained stable."
+     }
+    ]
+   },
+   {
+    "id": "reading",
+    "kind": "reading",
+    "title": "Haftalik test: Reading (20 daqiqa)",
+    "min": 20,
+    "tip": "Vaqtni belgilang: 20 daqiqa. Lug‘atdan foydalanmang. Avval matnni 2 daqiqada skimming qiling, keyin savollarni tartib bilan yeching. Bitta savolga 2 daqiqadan ko‘p vaqt ketsa, keyingisiga o‘ting va oxirida qayting. TRUE/FALSE/NOT GIVEN’da faqat matnga tayaning.",
+    "text": "Three Generations Under One Roof\n\nIn many parts of the world, it is normal for grandparents, parents and children to live in the same home. In other countries, this kind of household became rare during the twentieth century, as young couples moved to cities and bought their own flats. Today, however, multigenerational living is becoming popular again in some places.\n\nMoney is one important reason. When three generations share one house, they share the costs of rent, food and bills. Young couples who cannot afford to buy a home can save money more quickly. At the same time, older people who live on a small pension can enjoy a more comfortable life.\n\nChildcare is another advantage. Grandparents can look after young children while the parents are at work, so the family does not need to pay for a nursery. Many grandparents say that this gives them a sense of purpose. Children, in turn, learn about family history, traditions and even old recipes.\n\nA recent study of 300 families who live in multigenerational homes found that most of them were happy with their choice. The children in these families spent more time talking with adults and less time alone with screens. However, the study also found that around one in four families had regular disagreements, usually about how to raise the children.\n\nExperts say that good planning can prevent many problems. Each generation needs some private space, even if it is only a small room. Families should also agree on rules about housework, money and visitors before they move in together. Some architects now design special houses with two front doors and separate kitchens, so that the families can be close but still independent.\n\nLiving with three generations is not easy, and it is not the right choice for everyone. But for many families, the benefits — both practical and emotional — are greater than the difficulties.",
+    "qs": [
+     {
+      "t": "tfng",
+      "q": "Multigenerational living became less common in some countries during the twentieth century.",
+      "a": "TRUE",
+      "why": "1-abzas: «In other countries, this kind of household became rare during the twentieth century»."
+     },
+     {
+      "t": "tfng",
+      "q": "Multigenerational homes are more common in Asia than in Europe.",
+      "a": "NOT GIVEN",
+      "why": "Matnda hech qanday mintaqa nomi yoki taqqoslash yo‘q."
+     },
+     {
+      "t": "tfng",
+      "q": "Many grandparents feel that looking after children gives their life a purpose.",
+      "a": "TRUE",
+      "why": "3-abzas: «Many grandparents say that this gives them a sense of purpose»."
+     },
+     {
+      "t": "tfng",
+      "q": "Most families in the study were unhappy with living together.",
+      "a": "FALSE",
+      "why": "«most of them were happy with their choice»."
+     },
+     {
+      "t": "tfng",
+      "q": "Children in multigenerational homes spent more time alone with screens.",
+      "a": "FALSE",
+      "why": "«less time alone with screens»."
+     },
+     {
+      "t": "mcq",
+      "q": "According to the study, what did families usually disagree about?",
+      "opts": [
+       "money",
+       "housework",
+       "how to raise the children",
+       "visitors"
+      ],
+      "a": "how to raise the children",
+      "why": "«usually about how to raise the children». Pul, uy ishlari va mehmonlar 5-abzasda — oldindan kelishib olinadigan qoidalar sifatida keltirilgan."
+     },
+     {
+      "t": "short",
+      "q": "How many families took part in the study? Write A NUMBER.",
+      "a": "300",
+      "why": "«A recent study of 300 families»."
+     },
+     {
+      "t": "short",
+      "q": "Some new houses have separate kitchens and two of what? Write NO MORE THAN TWO WORDS.",
+      "a": "front doors",
+      "why": "«special houses with two front doors and separate kitchens»."
+     },
+     {
+      "t": "mcq",
+      "q": "What is the writer's overall view?",
+      "opts": [
+       "Everyone should live with their grandparents.",
+       "Multigenerational living always causes arguments.",
+       "Young couples should buy their own flats.",
+       "Living with three generations is difficult but often worth it."
+      ],
+      "a": "Living with three generations is difficult but often worth it.",
+      "why": "Oxirgi abzas: «not easy ... But for many families, the benefits ... are greater than the difficulties»."
+     }
+    ]
+   },
+   {
+    "id": "listening",
+    "kind": "listening",
+    "title": "Haftalik test: Listening (20 daqiqa)",
+    "min": 20,
+    "tip": "Imtihondagidek bajaring: savollarni o‘qishga 1 daqiqa, keyin yozuvni faqat BIR marta tinglang. Javoblarni yozuv tugagach tekshirib, imlosini to‘g‘rilang. Bu hafta o‘rgangan narsalarni eslang: harflab aytilgan ismlar, sanalar (tartib son), narxlar va o‘zgargan ma’lumotlar («Actually, ...»).",
+    "voices": {
+     "A": "female",
+     "B": "male"
+    },
+    "script": "A: Good afternoon, Hillside Cottages. How can I help you?\nB: Hi. I'd like to book a cottage for a family weekend in January.\nA: Certainly. How many people will there be?\nB: Seven — four adults and three children.\nA: Then I'd recommend Willow Cottage. It has four bedrooms and a large garden.\nB: Sounds good. Is it available from Friday the fifteenth of January?\nA: Let me see... Yes, it's free from the fifteenth to the seventeenth. That's two nights.\nB: Actually, we'd like to stay until Monday the eighteenth, if possible.\nA: That's fine. So three nights. The price is ninety-five pounds per night, so that's two hundred and eighty-five pounds in total.\nB: Is breakfast included?\nA: No, but there's a fully equipped kitchen, and there's a supermarket in the village, about five minutes by car.\nB: And can we bring our dog?\nA: Yes, pets are allowed, but there's an extra charge of twenty pounds for the whole stay.\nB: OK. What time can we arrive?\nA: Check-in is from four p.m., and check-out is at ten in the morning.\nB: Fine. Can I book now?\nA: Of course. What's your name?\nB: Sherzod Alimov. A-L-I-M-O-V.\nA: And your address?\nB: 16 Cedar Avenue, Northam. Cedar is C-E-D-A-R.\nA: And the postcode?\nB: N-M-7, 2-R-T.\nA: And a phone number?\nB: 07839 115 642.\nA: Thank you. We'll send the key code to your phone the day before you arrive.",
+    "qs": [
+     {
+      "t": "short",
+      "q": "Number of people: ___ (A NUMBER)",
+      "a": "7|seven",
+      "why": "«Seven — four adults and three children»."
+     },
+     {
+      "t": "short",
+      "q": "Name of cottage: ___ Cottage (ONE WORD)",
+      "a": "Willow",
+      "why": "«I'd recommend Willow Cottage»."
+     },
+     {
+      "t": "short",
+      "q": "Number of bedrooms: ___ (A NUMBER)",
+      "a": "4|four",
+      "why": "«It has four bedrooms»."
+     },
+     {
+      "t": "short",
+      "q": "Departure date: Monday ___ January (A NUMBER)",
+      "a": "18|18th|eighteenth",
+      "why": "Avval 17-gacha deyiladi, keyin «Actually, ... until Monday the eighteenth»."
+     },
+     {
+      "t": "short",
+      "q": "Price per night: £___",
+      "a": "95|ninety-five",
+      "why": "«ninety-five pounds per night»."
+     },
+     {
+      "t": "mcq",
+      "q": "How far is the supermarket?",
+      "opts": [
+       "five minutes on foot",
+       "five minutes by car",
+       "fifteen minutes by car",
+       "ten minutes by bus"
+      ],
+      "a": "five minutes by car",
+      "why": "«a supermarket in the village, about five minutes by car»."
+     },
+     {
+      "t": "short",
+      "q": "Extra charge for the dog (whole stay): £___",
+      "a": "20|twenty",
+      "why": "«an extra charge of twenty pounds for the whole stay»."
+     },
+     {
+      "t": "short",
+      "q": "Check-in from: ___ p.m. (A NUMBER)",
+      "a": "4|four",
+      "why": "«Check-in is from four p.m.»."
+     },
+     {
+      "t": "short",
+      "q": "Address: 16 ___ Avenue, Northam (ONE WORD)",
+      "a": "Cedar",
+      "why": "C-E-D-A-R."
+     },
+     {
+      "t": "short",
+      "q": "Postcode: ___",
+      "a": "NM7 2RT|NM72RT",
+      "why": "«N-M-7, 2-R-T»."
+     }
+    ],
+    "extra": {
+     "title": "British Council: bepul Listening mashqlari",
+     "url": "https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-listening-practice-tests",
+     "task": "Vaqtingiz qolsa, sahifadagi testlardan birining 1-qismini (Part 1) yeching va to‘g‘ri javoblar sonini yozib qo‘ying — keyingi yakshanbada solishtiramiz."
+    }
+   },
+   {
+    "id": "writing",
+    "kind": "writing",
+    "title": "Haftalik test: Writing Task 1 (chiziqli grafik, 150 so‘z)",
+    "min": 40,
+    "task": "The graph below shows the percentage of three types of households in Country C between 1980 and 2020.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.\n\nWrite at least 150 words.",
+    "data": {
+     "title": "Types of households in Country C, 1980–2020 (% of all households)",
+     "cols": [
+      "Year",
+      "Families with children",
+      "Couples without children",
+      "One-person households"
+     ],
+     "rows": [
+      [
+       "1980",
+       52,
+       20,
+       8
+      ],
+      [
+       "1990",
+       48,
+       21,
+       11
+      ],
+      [
+       "2000",
+       43,
+       22,
+       15
+      ],
+      [
+       "2010",
+       38,
+       22,
+       20
+      ],
+      [
+       "2020",
+       35,
+       23,
+       24
+      ]
+     ]
+    },
+    "task_uz": "To‘liq Task 1 ni 20 daqiqa ichida (imtihondagidek), qolgan vaqtda tekshirib yozing. Kamida 150 so‘z. Tuzilma:\n1) Kirish — grafik nimani ko‘rsatishini o‘z so‘zlaringiz bilan (1 gap).\n2) Overview — eng muhim 2 ta tendensiya, raqamsiz («Overall, ...»).\n3) 1-asosiy abzas — kamaygan chiziq (families with children).\n4) 2-asosiy abzas — o‘sgan va o‘zgarmagan chiziqlar, taqqoslash bilan («In contrast, ...»).\nShu hafta o‘rgangan trend so‘zlari va ravishlarni ishlating, o‘tgan zamonda yozing.",
+    "words": 150,
+    "model": "The line graph illustrates how the proportions of three types of households in Country C changed between 1980 and 2020.\n\nOverall, families with children became less common, while one-person households became much more common. The percentage of couples without children hardly changed.\n\nIn 1980, families with children were by far the largest group, at 52% of all households. However, this figure fell steadily over the next forty years and reached 35% in 2020.\n\nIn contrast, only 8% of households consisted of one person in 1980. This proportion rose gradually to 15% in 2000 and then increased more quickly, reaching 24% by the end of the period. As a result, one-person households overtook couples without children by 2020.\n\nCouples without children made up about one fifth of all households throughout the period. Their share remained fairly stable, rising only slightly from 20% to 23%.\n\nIn short, the graph shows a clear move towards smaller households in Country C.",
+    "check": [
+     "Kirish gapi savolni ko‘chirmasdan, o‘z so‘zlaringiz bilan yozilganmi?",
+     "Raqamsiz «Overall, ...» umumiy xulosa abzasi bormi?",
+     "Uchala chiziq ham tasvirlanganmi va ular taqqoslanganmi (while, in contrast, however)?",
+     "Trend so‘zlari va ravishlar (fell steadily, rose gradually, remained stable) to‘g‘ri ishlatilganmi?",
+     "Raqamlar yillari bilan aniq keltirilganmi va shaxsiy fikr qo‘shilmaganmi?",
+     "So‘zlar soni 150 dan kam emasmi?"
+    ]
+   },
+   {
+    "id": "speaking",
+    "kind": "speaking",
+    "title": "Haftalik test: Speaking 1-qism (to‘liq to‘plam)",
+    "min": 15,
+    "part": 1,
+    "qs": [
+     "Can you tell me about the place where you live?",
+     "Who do you live with?",
+     "What do you like most about your home?",
+     "Are you similar to anyone in your family? In what way?",
+     "Have you ever lived away from your family?",
+     "What did you enjoy doing in your hometown when you were a child?",
+     "How well do you know your neighbours?",
+     "What household chores do you usually do?"
+    ],
+    "model": "I live in a two-bedroom flat in a quiet neighbourhood not far from the city centre. It's on the third floor, and from the balcony I can see a small park. It isn't very spacious, but it's bright and cosy, and the neighbours are really friendly.",
+    "phrases": [
+     "Actually, ...",
+     "To be honest, ...",
+     "The main reason is that ...",
+     "For example, ...",
+     "I've lived there for / since ...",
+     "When I was a child, ...",
+     "I take after my ...",
+     "I usually ... but at the weekend ..."
+    ],
+    "task_uz": "Imtihondagidek: savollarni bittadan o‘qing va tayyorlanmasdan darhol javob bering, jami 4–5 daqiqa. 1-kundagi diagnostik javobingiz bilan solishtiring: gaplaringiz uzunroq va aniqroq bo‘ldimi? Har bir savolga 20–30 soniya javob bering (2–4 gap: javob + sabab + misol). Javobingizni telefoningizga yozib oling, so‘ng aytganingizni yozib, tekshirishga yuboring."
+   }
+  ]
+ }
+]

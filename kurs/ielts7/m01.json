@@ -1,0 +1,853 @@
+{
+ "n": 1,
+ "title": "Mock 1",
+ "listening": [
+  {
+   "title": "Section 1: Booking a holiday cottage",
+   "script": "A: Good morning, Greenfield Holiday Cottages, Sarah speaking. How can I help you?\nB: Hello. I'd like to book a cottage for a family holiday this summer. I saw your advert in a magazine.\nA: Lovely. Can I take your name first?\nB: Yes, it's Daniel Hartwell.\nA: Could you spell the surname for me, please?\nB: Sure. H-A-R-T-W-E-L-L.\nA: Thank you, Mr Hartwell. And a contact phone number?\nB: My mobile is 07946 381 520.\nA: 07946 381 520. Great. And how many people will be staying?\nB: Well, there's me, my wife and our three children, and my wife's mother was going to come too, so six. Actually, no — she's decided she'd rather stay at home this year, so it's five altogether.\nA: Five people, then. And when would you like to come?\nB: We were thinking of the week starting the 14th of August, but my son has a football tournament that weekend, so it would have to be the following week, starting on the 21st.\nA: So arriving on the 21st of August for seven nights. Let me just check what we have... Right, we have three cottages free that week. The first is Willow Cottage, which sleeps six and is right next to the river. That's £850 for the week.\nB: Mm, it sounds nice, but with young children I'd be a bit worried about the river.\nA: That's understandable. Then there's Meadow View, which is on a working farm. It has a large garden, and the children can help feed the animals in the mornings if they want to. That one is £720.\nB: Oh, the kids would love that. And the third one?\nA: The third is Hilltop Barn. It's bigger — it sleeps eight — and it has a games room, but it costs £990.\nB: That's more than we want to spend, I'm afraid. I think Meadow View sounds ideal.\nA: Good choice. Let me tell you a bit more about it. It has a fully equipped kitchen, and there's a barbecue in the garden, but there's no dishwasher, I'm afraid.\nB: That's fine. Is there internet?\nA: Yes, there's wifi, although the signal is strongest in the living room. And there's parking for two cars next to the cottage.\nB: We'll only be bringing one car. What about pets? We have a small dog.\nA: Dogs are welcome at Meadow View, but there's an extra charge of £25 for the week, and we do ask that the dog isn't left alone in the cottage.\nB: No problem. And what time can we arrive?\nA: Check-in is from 4 pm, and on your last day you need to leave by 10 am.\nB: OK. How do we get the keys?\nA: The keys are kept in a small box by the front door. We'll send you a text message with the code the day before you arrive.\nB: Great. Is there a shop nearby? We'll need to buy food.\nA: The nearest supermarket is in Ashby, which is about six miles away, but there's a farm shop at the end of the lane that sells eggs, bread and milk.\nB: Perfect. How would you like me to pay?\nA: We take a deposit of 20 per cent now, so that's £144, and the rest is due four weeks before you arrive.\nB: Can I pay the deposit by card?\nA: Yes, of course. But first, could I have your home address for the booking confirmation?\nB: It's 42 Thornbury Road, Bristol.\nA: Is that T-H-O-R-N-B-U-R-Y?\nB: That's right. And the postcode is BS6 4RL.\nA: Thank you. One last question — how did you hear about us? You mentioned a magazine?\nB: Well, I did see your advert in a magazine, but to be honest, the reason I called is that my neighbour recommended you. She stayed at Meadow View last year and loved it.\nA: Oh, how nice. I'll put down \"recommendation\", then. Now, if you have your card ready...",
+   "voices": {
+    "A": "female",
+    "B": "male"
+   },
+   "tip": "Raqam va harflab aytilgan so‘zlarga diqqat qiling; gapiruvchi fikrini o‘zgartirsa, oxirgi variantni yozing.",
+   "qs": [
+    {
+     "t": "gap",
+     "q": "Greenfield Holiday Cottages — Booking form. Customer's surname: Daniel ___ (Write ONE WORD AND/OR A NUMBER for each answer.)",
+     "a": "Hartwell",
+     "why": "Mijoz familiyasini harflab aytadi: H-A-R-T-W-E-L-L."
+    },
+    {
+     "t": "gap",
+     "q": "Mobile number: ___",
+     "a": "07946 381 520|07946381520",
+     "why": "«My mobile is 07946 381 520» — xodima ham takrorlaydi."
+    },
+    {
+     "t": "gap",
+     "q": "Number of people staying: ___",
+     "a": "5|five",
+     "why": "Avval «six» deydi, keyin qaynonasi kelmasligini aytib, «so it's five altogether» deb tuzatadi — distraktor."
+    },
+    {
+     "t": "gap",
+     "q": "Arrival date: ___ August",
+     "a": "21|21st|twenty-first|twenty first",
+     "why": "14-avgust rad etiladi (futbol turniri), «starting on the 21st» — to‘g‘ri javob."
+    },
+    {
+     "t": "gap",
+     "q": "Name of cottage chosen: ___",
+     "a": "Meadow View",
+     "why": "Willow Cottage daryo tufayli, Hilltop Barn narx tufayli rad etiladi: «I think Meadow View sounds ideal»."
+    },
+    {
+     "t": "gap",
+     "q": "Extra charge for a dog: £___ per week",
+     "a": "25|twenty-five",
+     "why": "«there's an extra charge of £25 for the week»."
+    },
+    {
+     "t": "gap",
+     "q": "Check-in time: from ___ pm",
+     "a": "4|four",
+     "why": "«Check-in is from 4 pm»; 10 am — ketish vaqti (distraktor)."
+    },
+    {
+     "t": "gap",
+     "q": "Keys: kept in a small ___ by the front door",
+     "a": "box",
+     "why": "«The keys are kept in a small box by the front door»."
+    },
+    {
+     "t": "gap",
+     "q": "Home address: 42 ___ Road, Bristol",
+     "a": "Thornbury",
+     "why": "Xodima harflab tekshiradi: T-H-O-R-N-B-U-R-Y."
+    },
+    {
+     "t": "gap",
+     "q": "How the customer heard about the company: ___",
+     "a": "recommendation|neighbour|neighbor",
+     "why": "Jurnal — distraktor; asosiy sabab qo‘shnining tavsiyasi: «I'll put down “recommendation”»."
+    }
+   ]
+  },
+  {
+   "title": "Section 2: A radio talk about the new Central Library",
+   "script": "A: Good morning and welcome to City Matters. Today I'm going to tell you about something many of you have been asking about — the new Central Library, which opens to the public next month on Riverside Square. The building took just under three years to complete, and it replaces the old library on King Street, which had been in use for more than ninety years. Some people expected the old building to be knocked down, but in fact the council has decided to keep it and turn it into a museum of local history.\nSo, what can you expect from the new library? Let's start with opening hours. The library will be open from 8 am to 8 pm, Monday to Friday. On Saturdays it opens at nine and closes at five. Originally, it was going to be closed on Sundays, but after a large number of requests from families, the council has agreed to open on Sunday afternoons, from twelve until four.\nNow let me take you on a quick tour of the building. When you come in through the main entrance, the first thing you'll see is the information desk, directly in front of you. To the left of the entrance is the café, which has large windows looking out over the river — a very pleasant place to sit. On the right-hand side of the entrance is the self-service area, where you can borrow and return books using machines, so there's no need to queue at the desk.\nThe ground floor is also where you'll find the children's library. It's at the back of the building, behind the information desk. The designers placed it there deliberately, so that it's away from the busy entrance and the noise of the street, and it has its own small outdoor reading garden.\nThe first floor is mainly for adult fiction and non-fiction, and there are forty computers available for public use. The second floor is the quiet study area, with desks for around two hundred people. A lot of listeners have asked me whether study spaces can be reserved. Well, the group study rooms can — you'll need to do this online, up to a week in advance — but the individual desks can't be booked. They're on a first-come, first-served basis.\nOne feature I'm particularly excited about is the makerspace on the top floor. This has 3D printers, sewing machines and equipment for recording music and podcasts. Using the equipment is free, but you'll have to attend a short safety session before you're allowed to use it, and if you use one of the 3D printers, you'll pay for the materials.\nMembership is free for anyone who lives, works or studies in the city. If you already have a card for the old library, you don't need to apply for a new one — your old card will still work. Just bring it with you on your first visit so that staff can update your details.\nAs for getting there, the library is about a ten-minute walk from the main railway station. There's no car park at the library itself; the nearest one is the multi-storey car park on Mill Lane, which can get very full. Personally, I'd recommend taking the bus — the number 12 stops right outside the main entrance.\nFinally, the opening day. The official opening is on Saturday the 3rd, and there'll be activities all day. In the morning, a popular children's author will be reading from her latest book, and in the afternoon there'll be a concert by the city youth orchestra. And the first five hundred visitors will each receive a free canvas bag.",
+   "voices": {
+    "A": "female"
+   },
+   "tip": "Reja savollarida «left / right / behind / at the back» kabi joy so‘zlarini kuzating.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "What will happen to the old library building on King Street?",
+     "opts": [
+      "It will be knocked down.",
+      "It will become a museum.",
+      "It will be used as council offices."
+     ],
+     "a": "It will become a museum.",
+     "why": "«the council has decided to keep it and turn it into a museum of local history». Buzib tashlash — kutilgan, lekin rad etilgan variant."
+    },
+    {
+     "t": "mcq",
+     "q": "When will the library be open on Sundays?",
+     "opts": [
+      "It will be closed all day.",
+      "From 9 am until 5 pm.",
+      "From 12 noon until 4 pm."
+     ],
+     "a": "From 12 noon until 4 pm.",
+     "why": "Dastlab yakshanba yopiq bo‘lishi kerak edi, ammo oilalar so‘rovidan keyin «from twelve until four» ochiq. 9–5 — shanba vaqti."
+    },
+    {
+     "t": "mcq",
+     "q": "Where in the library is the café?",
+     "opts": [
+      "to the left of the main entrance",
+      "to the right of the main entrance",
+      "at the back of the ground floor",
+      "on the first floor",
+      "on the second floor",
+      "on the top floor"
+     ],
+     "a": "to the left of the main entrance",
+     "why": "«To the left of the entrance is the café»."
+    },
+    {
+     "t": "mcq",
+     "q": "Where in the library is the self-service area?",
+     "opts": [
+      "to the left of the main entrance",
+      "to the right of the main entrance",
+      "at the back of the ground floor",
+      "on the first floor",
+      "on the second floor",
+      "on the top floor"
+     ],
+     "a": "to the right of the main entrance",
+     "why": "«On the right-hand side of the entrance is the self-service area»."
+    },
+    {
+     "t": "mcq",
+     "q": "Where in the library is the children's library?",
+     "opts": [
+      "to the left of the main entrance",
+      "to the right of the main entrance",
+      "at the back of the ground floor",
+      "on the first floor",
+      "on the second floor",
+      "on the top floor"
+     ],
+     "a": "at the back of the ground floor",
+     "why": "«The ground floor ... children's library. It's at the back of the building, behind the information desk»."
+    },
+    {
+     "t": "mcq",
+     "q": "Where in the library is the makerspace?",
+     "opts": [
+      "to the left of the main entrance",
+      "to the right of the main entrance",
+      "at the back of the ground floor",
+      "on the first floor",
+      "on the second floor",
+      "on the top floor"
+     ],
+     "a": "on the top floor",
+     "why": "«the makerspace on the top floor». Ikkinchi qavat — jim o‘qish zali (distraktor)."
+    },
+    {
+     "t": "mcq",
+     "q": "Which of the following can be booked online?",
+     "opts": [
+      "individual study desks",
+      "group study rooms",
+      "public computers"
+     ],
+     "a": "group study rooms",
+     "why": "«the group study rooms can — you'll need to do this online», yakka stollar esa band qilinmaydi."
+    },
+    {
+     "t": "mcq",
+     "q": "What must people do before using the makerspace equipment?",
+     "opts": [
+      "pay a small fee",
+      "attend a safety session",
+      "book a week in advance"
+     ],
+     "a": "attend a safety session",
+     "why": "«you'll have to attend a short safety session before you're allowed to use it». Uskunadan foydalanish bepul; faqat 3D printer materiallari pullik."
+    },
+    {
+     "t": "mcq",
+     "q": "What should people with an old library card do?",
+     "opts": [
+      "apply for a new card",
+      "bring the old card on their first visit",
+      "return the old card by post"
+     ],
+     "a": "bring the old card on their first visit",
+     "why": "«you don't need to apply for a new one ... Just bring it with you on your first visit»."
+    },
+    {
+     "t": "mcq",
+     "q": "How does the speaker recommend travelling to the library?",
+     "opts": [
+      "by car, using the Mill Lane car park",
+      "by train, then walking",
+      "by bus"
+     ],
+     "a": "by bus",
+     "why": "«Personally, I'd recommend taking the bus». Poyezd bekati va Mill Lane avtoturargohi faqat ma’lumot sifatida tilga olinadi."
+    }
+   ]
+  },
+  {
+   "title": "Section 3: Planning a presentation on urban gardens",
+   "script": "A: Hi Tom. Shall we start planning our presentation on urban gardens? It's due in three weeks.\nB: Hi Maya. Yes, let's. I've been doing quite a lot of reading. I think the first thing we need to decide is the focus, because urban gardens is such a broad topic.\nA: I agree. I was thinking we could focus on rooftop gardens, because they're quite a new idea.\nB: Hmm, but that's the problem — there isn't much research on them yet. What about community gardens, the ones on shared land where local residents grow food together? There are loads of studies on those.\nA: That's true. And Dr Lewis did say she wanted us to use academic sources rather than just websites. OK, community gardens it is.\nB: Good. So what are the main benefits we want to cover? Most of the articles I found talk about food production first.\nA: Yes, but in most cases the amount of food that's actually produced is quite small. The studies I read suggested that the biggest benefit is social — people from very different backgrounds meeting and working together.\nB: That came up a lot in what I read too, now that I think about it. I'd say that should be our main point, then. We can mention the health benefits as well — physical activity, being outdoors and so on.\nA: And the environmental side — reducing heat in cities, providing habitats for insects.\nB: Right. Now, the structure. I thought we could start with a case study to grab people's attention and then go into the theory.\nA: I'd rather start with a definition. Not everyone in the class will know exactly what we mean by a community garden, and they might confuse it with allotments or private gardens. Then we can do the case study.\nB: Fair enough. Definition first, then.\nA: For the case study, I found a good article about a city in Canada where a car park was turned into a garden.\nB: That's interesting, but wouldn't it be better to choose somewhere closer to home? There's the garden on Elm Street, near the university. We could visit it and take our own photos.\nA: Oh, that's a good idea. And we could interview some of the volunteers there. That would make our presentation more original than just using published material.\nB: Exactly. So shall we divide up the work? I'm happy to do the interviews, because I already know one of the organisers.\nA: OK. Then I'll do the literature review — summarising what the research says about the benefits.\nB: And the slides?\nA: To be honest, I'm not very good at design.\nB: Neither am I. Let's just do them together at the end, once we have all the content.\nA: Fine. What about problems? We shouldn't make it sound as if everything is positive.\nB: No, definitely not. The main problem mentioned in the articles I read was that the land often belongs to developers or the council, so gardens can be closed at very short notice.\nA: Yes, the lack of secure land. And another thing — volunteers often lose interest after a year or two.\nB: Hmm, actually, one study I read found that wasn't really a problem. Most gardens had a stable group of core volunteers. The bigger issue was money — paying for things like water and tools.\nA: Oh, OK. So we'll focus on land and funding.\nB: Now, timing. How long should each part be? We've got twenty minutes in total, including questions.\nA: Let's allow five minutes for questions, so fifteen minutes for the talk itself.\nB: Sounds sensible. And we really need to practise in front of someone before the day. My flatmate said she'd listen to us and give feedback.\nA: Great. So let's meet again on Thursday, after you've done the interviews.\nB: Actually, Thursday's tricky — I've got a lab session all day. How about Friday morning?\nA: Friday morning's fine. See you then.",
+   "voices": {
+    "A": "female",
+    "B": "male"
+   },
+   "tip": "Bir talaba taklif qiladi, ikkinchisi rad etishi mumkin — yakuniy kelishuvni tanlang.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "Why do the students decide not to focus on rooftop gardens?",
+     "opts": [
+      "The topic is too broad.",
+      "There is too little research on them.",
+      "Their tutor does not like the topic."
+     ],
+     "a": "There is too little research on them.",
+     "why": "Tom: «there isn't much research on them yet». «Too broad» umumiy mavzu (urban gardens) haqida aytilgan."
+    },
+    {
+     "t": "mcq",
+     "q": "According to the studies Maya read, what is the greatest benefit of community gardens?",
+     "opts": [
+      "the production of food",
+      "contact between people from different backgrounds",
+      "improvements in physical health"
+     ],
+     "a": "contact between people from different backgrounds",
+     "why": "«the biggest benefit is social — people from very different backgrounds meeting». Oziq-ovqat miqdori kichik deyilgan."
+    },
+    {
+     "t": "mcq",
+     "q": "How will the presentation begin?",
+     "opts": [
+      "with a case study",
+      "with a definition",
+      "with photographs of a garden"
+     ],
+     "a": "with a definition",
+     "why": "Tom keys-stadi bilan boshlashni taklif qiladi, Maya rozi bo‘lmaydi; Tom: «Definition first, then»."
+    },
+    {
+     "t": "mcq",
+     "q": "Why do they choose the Elm Street garden for their case study?",
+     "opts": [
+      "It is the oldest community garden in the country.",
+      "Their tutor recommended it.",
+      "They can collect their own original material there."
+     ],
+     "a": "They can collect their own original material there.",
+     "why": "O‘z fotosuratlari va ko‘ngillilar bilan intervyu: «That would make our presentation more original»."
+    },
+    {
+     "t": "mcq",
+     "q": "Who will be responsible for the interviews?",
+     "opts": [
+      "Tom",
+      "Maya",
+      "both students together"
+     ],
+     "a": "Tom",
+     "why": "Tom: «I'm happy to do the interviews, because I already know one of the organisers»."
+    },
+    {
+     "t": "mcq",
+     "q": "Who will be responsible for the literature review?",
+     "opts": [
+      "Tom",
+      "Maya",
+      "both students together"
+     ],
+     "a": "Maya",
+     "why": "Maya: «Then I'll do the literature review»."
+    },
+    {
+     "t": "mcq",
+     "q": "Who will be responsible for the slides?",
+     "opts": [
+      "Tom",
+      "Maya",
+      "both students together"
+     ],
+     "a": "both students together",
+     "why": "«Let's just do them together at the end»."
+    },
+    {
+     "t": "mcq",
+     "q": "Which problem does Tom say is NOT a serious one, according to research?",
+     "opts": [
+      "gardens being closed because the land is not secure",
+      "volunteers losing interest",
+      "a lack of money for water and tools"
+     ],
+     "a": "volunteers losing interest",
+     "why": "Maya ko‘ngillilar qiziqishi so‘nishini aytadi, Tom: «one study I read found that wasn't really a problem»."
+    },
+    {
+     "t": "mcq",
+     "q": "How long will the talk itself last?",
+     "opts": [
+      "five minutes",
+      "fifteen minutes",
+      "twenty minutes"
+     ],
+     "a": "fifteen minutes",
+     "why": "Jami 20 daqiqa, 5 daqiqa savollarga: «so fifteen minutes for the talk itself»."
+    },
+    {
+     "t": "mcq",
+     "q": "When will the students meet next?",
+     "opts": [
+      "Thursday",
+      "Friday morning",
+      "Friday afternoon"
+     ],
+     "a": "Friday morning",
+     "why": "Payshanba Tom uchun noqulay (laboratoriya): «How about Friday morning?» — «Friday morning's fine»."
+    }
+   ]
+  },
+  {
+   "title": "Section 4: Lecture on the history of paper",
+   "script": "A: Good afternoon, everyone. Today we're going to look at the history of paper — a material so ordinary that we rarely stop to think about it, and yet one that completely changed the way knowledge was stored and shared.\nLet's start with a definition, because it matters more than you might think. Paper is made by breaking plant fibres down in water, then collecting them as a thin, flat layer on a screen and letting it dry. By this definition, papyrus, which was used in ancient Egypt, is not really paper at all. Papyrus was made by laying strips of the plant's stem across each other and then pressing them together — the fibres were never broken down. Similarly, parchment, which was widely used in medieval Europe, was made from animal skin, so it isn't paper either.\nPaper as we've defined it was first made in China. Traditional accounts give the credit to a court official called Cai Lun, who in the year 105 is said to have presented a method of papermaking to the emperor. However, archaeologists have found fragments of paper that are considerably older than that, so it's more accurate to say that Cai Lun improved the process and promoted it, rather than inventing it.\nWhy was a new material needed? Before paper, Chinese writers used two main surfaces. One was bamboo strips tied together, which were cheap but extremely heavy — moving a large collection of books could require a cart. The other was silk, which was light, but far too expensive for everyday use. Paper offered something that was both light and cheap. The early papermakers used the bark of the mulberry tree, as well as hemp, old rags and even worn-out fishing nets.\nFor several centuries, the technique remained in East Asia, spreading to Korea and then to Japan. Its movement westwards is closely connected with Central Asia. According to a well-known story, Chinese papermakers were taken prisoner after a battle in 751 and taught their skills in Samarkand. Historians today treat this story with some caution — the knowledge may well have travelled along trade routes earlier — but what is certain is that Samarkand became famous for its high-quality paper. From there, papermaking spread to Baghdad, where a paper mill was operating by the end of the eighth century, and government offices began to keep their records on paper instead of parchment. One reason for this was security. On parchment, ink could be scraped off and the text changed without anyone noticing, whereas on paper the ink soaked into the sheet, so any alteration was easy to see.\nPaper reached Europe through the Islamic world, first in Spain and later in Italy. Italian papermakers in the thirteenth century introduced several important innovations. They used water power to beat the fibres, and they began adding watermarks — designs pressed into the sheet that you can see when you hold it up to the light. A watermark worked rather like a trademark, showing which mill had produced the paper.\nThe printing press, developed in Europe in the middle of the fifteenth century, enormously increased the demand for paper. European paper was made mainly from linen rags, and by the eighteenth century there was a serious shortage of them — some states even banned the export of rags.\nThe solution finally came in the nineteenth century, when manufacturers learned to make paper from wood pulp. This made paper far cheaper, and helped to make newspapers affordable for ordinary people. But there was a price to pay. Much of this paper was acidic, and over time it turns yellow and becomes brittle. Libraries today spend large sums trying to preserve books from this period — in fact, a book printed in 1880 is often in worse condition than one printed in 1500.\nNext week, we'll look at how paper production became industrialised...",
+   "voices": {
+    "A": "male"
+   },
+   "tip": "Har bo‘shliqqa faqat BITTA so‘z. Savollar ma’ruza tartibida keladi.",
+   "qs": [
+    {
+     "t": "gap",
+     "q": "The History of Paper — Lecture notes. Write ONE WORD ONLY for each answer. Papyrus: strips of the stem were laid across each other and ___.",
+     "a": "pressed",
+     "why": "«laying strips ... across each other and then pressing them together»."
+    },
+    {
+     "t": "gap",
+     "q": "Parchment was made from animal ___.",
+     "a": "skin|skins",
+     "why": "«parchment ... was made from animal skin»."
+    },
+    {
+     "t": "gap",
+     "q": "Cai Lun probably improved and ___ the process rather than inventing it.",
+     "a": "promoted",
+     "why": "«Cai Lun improved the process and promoted it, rather than inventing it»."
+    },
+    {
+     "t": "gap",
+     "q": "Bamboo strips: cheap but very ___.",
+     "a": "heavy",
+     "why": "«cheap but extremely heavy»."
+    },
+    {
+     "t": "gap",
+     "q": "Silk: light but too ___ for everyday use.",
+     "a": "expensive",
+     "why": "«far too expensive for everyday use»."
+    },
+    {
+     "t": "gap",
+     "q": "Early materials included the bark of the ___ tree, hemp, rags and fishing nets.",
+     "a": "mulberry",
+     "why": "«the bark of the mulberry tree»."
+    },
+    {
+     "t": "gap",
+     "q": "The city of ___ became famous for high-quality paper.",
+     "a": "Samarkand",
+     "why": "Asirlar haqidagi hikoya shubhali deyiladi, lekin «what is certain is that Samarkand became famous for its high-quality paper»."
+    },
+    {
+     "t": "gap",
+     "q": "Baghdad officials preferred paper because writing on parchment could be ___ off without anyone noticing.",
+     "a": "scraped",
+     "why": "«On parchment, ink could be scraped off and the text changed without anyone noticing»."
+    },
+    {
+     "t": "gap",
+     "q": "Italian innovations in the 13th century: water power and ___.",
+     "a": "watermarks|watermark",
+     "why": "«they began adding watermarks»."
+    },
+    {
+     "t": "gap",
+     "q": "Problem with 19th-century wood-pulp paper: much of it was ___, so it became yellow and brittle.",
+     "a": "acidic",
+     "why": "«Much of this paper was acidic, and over time it turns yellow and becomes brittle»."
+    }
+   ]
+  }
+ ],
+ "reading": [
+  {
+   "title": "The domestication of the horse",
+   "text": "A For most of human history, horses were not companions or workers but food. Bones from sites across Europe and Asia show that Ice Age hunters killed wild horses in large numbers, and horses are among the animals most often painted on the walls of caves in France and Spain. Yet at some point, people stopped simply chasing horses and began to keep them. Working out when, where and how this happened has proved to be one of the more difficult problems in archaeology, and the answer has changed considerably over the last two decades.\n\nB The difficulty lies partly in the animal itself. When sheep, goats and cattle were domesticated, their bodies changed in ways that leave clear traces in the skeleton: they generally became smaller than their wild ancestors, and the shape of their horns altered. Early domestic horses, by contrast, look almost identical to wild ones. Archaeologists have therefore had to rely on indirect clues, such as the ages and sexes of the animals found at a site, the remains of fences or enclosures, and damage to the teeth that might have been caused by a bit — the piece of metal or other material placed in a horse's mouth to control it.\n\nC For many years, the strongest candidate for the first horse-keepers was the Botai culture of what is now northern Kazakhstan, dating to around 5,500 years ago. At Botai sites, horse bones make up the overwhelming majority of animal remains, and researchers reported a number of signs of domestication. Some teeth appeared to show wear from bits, patterns of post holes suggested enclosures, and chemical analysis of pottery identified fats thought to come from mare's milk. To many scholars, this was persuasive evidence that the Botai people not only rode horses but also milked them.\n\nD The picture was complicated by the arrival of ancient DNA. When geneticists compared the genomes of Botai horses with those of modern breeds, they found that the Botai animals were not the ancestors of today's domestic horses at all. Instead, they were closely related to Przewalski's horse, a population from Mongolia that had long been regarded as the last truly wild horse on Earth. The genetic results implied that Przewalski's horses are in fact the descendants of horses once managed by people, which later returned to living in the wild. Whatever the Botai people had achieved, their horses were not the ones that went on to spread across the world.\n\nE The origin of modern domestic horses was eventually traced, through a large study of ancient genomes from across Eurasia, to the grasslands of the lower Volga and Don rivers in what is now south-western Russia. Horses from this region began to replace other horse populations around 4,200 years ago, and within a few centuries their descendants had spread from Central Europe to Mongolia. The study also identified changes in two genes that seem to have been favoured by early breeders. One is linked to calmer behaviour, which would have made the animals easier to handle; the other is associated with a stronger back, which may have made them better able to carry riders or pull loads.\n\nF The speed of this expansion appears to be closely connected with a new technology: the light, two-wheeled chariot with spoked wheels. Earlier wheeled vehicles had solid wooden wheels and were pulled slowly by oxen. Spoked wheels were far lighter, and when combined with horses they produced a vehicle that could travel at remarkable speed. Chariots appear in burials in the southern Urals at roughly the same time as the domestic horse began its expansion, and over the following centuries they became a symbol of power from Egypt to China.\n\nG The new findings have also forced researchers to reconsider an older theory. It had been widely argued that mounted horsemen from the steppe were responsible for the spread of certain languages and peoples into Europe around 5,000 years ago. However, the genetic evidence suggests that the horses of that earlier period were not yet the domestic type that later became dominant. This does not prove that people at that time never rode horses, but it makes it less likely that horse-riding was the main driving force behind those earlier migrations.\n\nH Many questions remain unanswered. It is still unclear whether people first kept horses for meat, milk, riding or transport, and the rapid replacement of other horse populations has not been fully explained. What is clear is that horse domestication was not a single event at a single site, but a longer and more complicated process — one in which several human groups experimented with managing horses before one particular population came to dominate the world.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph B.",
+     "opts": [
+      "i. Why early domestic horses are hard to recognise",
+      "ii. A long-favoured candidate for the first horse-keepers",
+      "iii. Genetic evidence overturns an assumption about a 'wild' animal",
+      "iv. Locating the homeland of the modern horse",
+      "v. A vehicle that helped horses spread",
+      "vi. The role of horses in modern farming",
+      "vii. Hunting methods of Ice Age peoples",
+      "viii. Disagreement over the use of horses in warfare"
+     ],
+     "a": "i. Why early domestic horses are hard to recognise",
+     "why": "B: uy otlari yovvoyilaridan deyarli farq qilmaydi, shuning uchun bilvosita belgilarga tayaniladi — aniqlash qiyinligi."
+    },
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph C.",
+     "opts": [
+      "i. Why early domestic horses are hard to recognise",
+      "ii. A long-favoured candidate for the first horse-keepers",
+      "iii. Genetic evidence overturns an assumption about a 'wild' animal",
+      "iv. Locating the homeland of the modern horse",
+      "v. A vehicle that helped horses spread",
+      "vi. The role of horses in modern farming",
+      "vii. Hunting methods of Ice Age peoples",
+      "viii. Disagreement over the use of horses in warfare"
+     ],
+     "a": "ii. A long-favoured candidate for the first horse-keepers",
+     "why": "C: «For many years, the strongest candidate for the first horse-keepers was the Botai culture»."
+    },
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph D.",
+     "opts": [
+      "i. Why early domestic horses are hard to recognise",
+      "ii. A long-favoured candidate for the first horse-keepers",
+      "iii. Genetic evidence overturns an assumption about a 'wild' animal",
+      "iv. Locating the homeland of the modern horse",
+      "v. A vehicle that helped horses spread",
+      "vi. The role of horses in modern farming",
+      "vii. Hunting methods of Ice Age peoples",
+      "viii. Disagreement over the use of horses in warfare"
+     ],
+     "a": "iii. Genetic evidence overturns an assumption about a 'wild' animal",
+     "why": "D: DNK Przewalski otini «oxirgi haqiqiy yovvoyi ot» deb hisoblash noto‘g‘ri ekanini ko‘rsatdi."
+    },
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph E.",
+     "opts": [
+      "i. Why early domestic horses are hard to recognise",
+      "ii. A long-favoured candidate for the first horse-keepers",
+      "iii. Genetic evidence overturns an assumption about a 'wild' animal",
+      "iv. Locating the homeland of the modern horse",
+      "v. A vehicle that helped horses spread",
+      "vi. The role of horses in modern farming",
+      "vii. Hunting methods of Ice Age peoples",
+      "viii. Disagreement over the use of horses in warfare"
+     ],
+     "a": "iv. Locating the homeland of the modern horse",
+     "why": "E: zamonaviy uy otlarining kelib chiqishi Volga va Don quyi oqimiga borib taqaladi."
+    },
+    {
+     "t": "mcq",
+     "q": "Choose the correct heading for Paragraph F.",
+     "opts": [
+      "i. Why early domestic horses are hard to recognise",
+      "ii. A long-favoured candidate for the first horse-keepers",
+      "iii. Genetic evidence overturns an assumption about a 'wild' animal",
+      "iv. Locating the homeland of the modern horse",
+      "v. A vehicle that helped horses spread",
+      "vi. The role of horses in modern farming",
+      "vii. Hunting methods of Ice Age peoples",
+      "viii. Disagreement over the use of horses in warfare"
+     ],
+     "a": "v. A vehicle that helped horses spread",
+     "why": "F: spitsali g‘ildirakli yengil jang aravasi (chariot) otlarning tez tarqalishi bilan bog‘liq. viii — urush haqida bahs matnda yo‘q."
+    },
+    {
+     "t": "tfng",
+     "q": "Horses are among the animals most frequently shown in cave paintings in France and Spain.",
+     "a": "TRUE",
+     "why": "A: «horses are among the animals most often painted on the walls of caves in France and Spain»."
+    },
+    {
+     "t": "tfng",
+     "q": "Early domestic horses became noticeably smaller than their wild relatives.",
+     "a": "FALSE",
+     "why": "B: kichrayish qo‘y, echki, sigirga tegishli; «Early domestic horses ... look almost identical to wild ones»."
+    },
+    {
+     "t": "tfng",
+     "q": "Horse bones form most of the animal remains found at Botai sites.",
+     "a": "TRUE",
+     "why": "C: «horse bones make up the overwhelming majority of animal remains»."
+    },
+    {
+     "t": "tfng",
+     "q": "The Botai people used horses mainly to carry goods between settlements.",
+     "a": "NOT GIVEN",
+     "why": "C da faqat minish va sog‘ish haqida gap bor; yuk tashish tilga olinmagan."
+    },
+    {
+     "t": "tfng",
+     "q": "Przewalski's horses have never been managed by humans.",
+     "a": "FALSE",
+     "why": "D: ular «the descendants of horses once managed by people» — ya’ni ajdodlari odamlar qo‘lida bo‘lgan."
+    },
+    {
+     "t": "tfng",
+     "q": "Chariots were more expensive to build than earlier wheeled vehicles.",
+     "a": "NOT GIVEN",
+     "why": "F: chariot yengil va tez ekani aytiladi, lekin narxi haqida hech narsa yo‘q."
+    },
+    {
+     "t": "gap",
+     "q": "Complete the sentence. Write NO MORE THAN TWO WORDS. One gene favoured by early breeders is linked to ___, which made horses easier to handle.",
+     "a": "calmer behaviour|calmer behavior|calm behaviour",
+     "why": "E: «One is linked to calmer behaviour, which would have made the animals easier to handle»."
+    },
+    {
+     "t": "gap",
+     "q": "Complete the sentence. Write ONE WORD ONLY. Another gene is associated with a stronger ___, possibly helping horses to carry riders.",
+     "a": "back",
+     "why": "E: «the other is associated with a stronger back»."
+    }
+   ]
+  },
+  {
+   "title": "Why languages disappear",
+   "text": "A Of the roughly 7,000 languages spoken in the world today, the majority are used by relatively small communities. A handful of languages — among them Mandarin Chinese, Spanish, English, Hindi and Arabic — account for the speech of a very large share of the world's population, while thousands of others are spoken by a few thousand people or fewer. Linguists widely agree that a significant proportion of these smaller languages are in danger of disappearing within the next century, although estimates of the exact figure vary considerably depending on how \"endangered\" is defined.\n\nB It is sometimes assumed that languages die because their speakers die, and in the past this has occasionally been the case. Epidemics, wars and natural disasters have wiped out entire communities, and their languages along with them. Far more often, however, a language disappears while its speakers remain alive and well. What happens is a process linguists call language shift: a community gradually stops using its own language and adopts another, usually one with greater economic or political power.\n\nC The crucial moment in language shift is the break in transmission between generations. A language can survive for a long time with a small number of speakers, provided that children continue to learn it at home. Once parents stop speaking it to their children, its future becomes uncertain, even if it is still widely used by adults. For this reason, linguists generally regard the age of the youngest speakers as a more reliable indicator of a language's health than the total number of speakers. A language spoken by 50,000 people, none of whom is under the age of sixty, is in a far more precarious position than one spoken by 500 people of all ages.\n\nD Why would parents choose not to pass on their language? It is rarely a single decision. In many cases, families move from villages to cities, where a dominant language is needed for work, shopping and dealing with officials. Schooling plays a major role: when education is available only in the national language, children may come to see their parents' language as old-fashioned or irrelevant to success. Historically, some governments went further, actively punishing children for speaking minority languages at school. Parents who experienced such treatment have sometimes chosen to spare their own children by raising them only in the dominant language, believing that this would give them a better chance in life.\n\nE Some commentators argue that the loss of languages is simply the price of progress, and that a world with fewer languages will find communication easier. Linguists tend to respond that this view underestimates what is lost. Every language reflects a particular way of organising experience. Many languages spoken by small communities contain detailed vocabularies for local plants, animals, weather patterns and landscape features, built up over centuries of close observation. When the language goes, much of this knowledge goes with it, since it has often never been written down. There is also a loss for science itself: the range of possible human grammars can only be understood by studying as many languages as possible, and each disappearance removes evidence that cannot be recovered.\n\nF Language loss is not, however, always permanent or inevitable. The best-known example of revival is Hebrew, which for many centuries was used mainly in religious and scholarly writing and which, from the late nineteenth century onwards, was re-established as an everyday spoken language with millions of native speakers. Such complete revival is exceptional, but less dramatic successes are more common. In New Zealand, Maori communities set up so-called \"language nests\" in the 1980s — preschools in which young children are surrounded by the language every day, often cared for by older fluent speakers. Similar immersion programmes were later adopted in Hawaii and elsewhere. Wales offers another example: after a long decline, Welsh is now a compulsory subject in schools there, and many parents who do not speak the language themselves choose Welsh-medium education for their children.\n\nG Technology plays an ambiguous role. On the one hand, the internet, television and social media are dominated by a small number of major languages, and they bring those languages into homes in even the most remote areas. On the other hand, digital tools have made it far cheaper to record elderly speakers, to produce dictionaries and learning apps, and to connect scattered speakers of a language who may live hundreds of kilometres apart. Some communities have used messaging apps to create online spaces in which only their own language is used.\n\nH Despite these efforts, experts caution against excessive optimism. Revitalisation requires sustained commitment over several generations, and it depends above all on whether a community itself wishes to keep its language. Outside support from governments or universities can help, but it cannot replace the decision of parents to speak the language with their children. In the end, the fate of most endangered languages will be decided not in classrooms or laboratories but in ordinary homes.",
+   "qs": [
+    {
+     "t": "mcq",
+     "q": "Which paragraph contains a comparison between two languages with very different numbers of speakers?",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H"
+     ],
+     "a": "C",
+     "why": "C: 50 000 kishilik (hammasi 60 dan katta) va 500 kishilik (har yoshdagi) tillar taqqoslanadi."
+    },
+    {
+     "t": "mcq",
+     "q": "Which paragraph contains a reference to children being punished for using their own language?",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H"
+     ],
+     "a": "D",
+     "why": "D: «actively punishing children for speaking minority languages at school»."
+    },
+    {
+     "t": "mcq",
+     "q": "Which paragraph contains an argument that losing languages may have an advantage?",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H"
+     ],
+     "a": "E",
+     "why": "E: «a world with fewer languages will find communication easier» — ba’zi sharhlovchilar fikri."
+    },
+    {
+     "t": "mcq",
+     "q": "Which paragraph contains an example of people choosing a language for their children's education although they do not speak it themselves?",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H"
+     ],
+     "a": "F",
+     "why": "F: Uelsda «parents who do not speak the language themselves choose Welsh-medium education»."
+    },
+    {
+     "t": "mcq",
+     "q": "Which paragraph contains a description of how technology can link speakers who live far apart?",
+     "opts": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H"
+     ],
+     "a": "G",
+     "why": "G: «connect scattered speakers ... who may live hundreds of kilometres apart»."
+    },
+    {
+     "t": "mcq",
+     "q": "According to paragraph B, most languages disappear because",
+     "opts": [
+      "their speakers die in wars or epidemics.",
+      "communities gradually adopt another language.",
+      "governments officially ban them."
+     ],
+     "a": "communities gradually adopt another language.",
+     "why": "B: «Far more often ... a community gradually stops using its own language and adopts another». Urush/epidemiya — kamdan-kam holat."
+    },
+    {
+     "t": "mcq",
+     "q": "According to the writer, linguists regard which of the following as the best indicator of a language's health?",
+     "opts": [
+      "the total number of speakers",
+      "the age of the youngest speakers",
+      "whether the language has a written form"
+     ],
+     "a": "the age of the youngest speakers",
+     "why": "C: «the age of the youngest speakers ... a more reliable indicator ... than the total number of speakers»."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the writer say about the revival of Hebrew?",
+     "opts": [
+      "It is typical of most revival efforts.",
+      "It is unusual because it was so complete.",
+      "It took place mainly in schools."
+     ],
+     "a": "It is unusual because it was so complete.",
+     "why": "F: «Such complete revival is exceptional»."
+    },
+    {
+     "t": "gap",
+     "q": "Complete the sentence. Write NO MORE THAN TWO WORDS. Many small languages have detailed vocabularies for local plants, animals, weather patterns and ___.",
+     "a": "landscape features",
+     "why": "E: «local plants, animals, weather patterns and landscape features»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS. In language nests, young children are often cared for by older ___.",
+     "a": "fluent speakers",
+     "why": "F: «often cared for by older fluent speakers»."
+    },
+    {
+     "t": "gap",
+     "q": "Write NO MORE THAN TWO WORDS. Digital tools have made it much cheaper to record ___.",
+     "a": "elderly speakers",
+     "why": "G: «far cheaper to record elderly speakers»."
+    },
+    {
+     "t": "tfng",
+     "q": "The first language nests were set up in Hawaii.",
+     "a": "FALSE",
+     "why": "F: birinchi bo‘lib Yangi Zelandiyada (1980-yillar), Gavayi keyinroq («later adopted in Hawaii»)."
+    },
+    {
+     "t": "tfng",
+     "q": "Support from governments or universities can take the place of parents' decision to speak a language with their children.",
+     "a": "FALSE",
+     "why": "H: tashqi yordam «cannot replace the decision of parents to speak the language with their children»."
+    }
+   ]
+  },
+  {
+   "title": "The trouble with homework",
+   "text": "A Few aspects of school life provoke as much argument at the dinner table as homework. Parents complain that it consumes family evenings; teachers complain that it is often not done; and pupils, unsurprisingly, have views of their own. Yet for all the heat it generates, the debate about homework is often conducted with remarkably little attention to what homework is actually for, or to the considerable body of research that has examined its effects.\n\nB Let me begin with what that research does and does not show. Reviews of studies carried out over several decades have generally found a positive relationship between homework and achievement among older secondary pupils. Among younger children, by contrast, the relationship is weak and in some studies absent altogether. It would be a mistake, however, to conclude from this that homework causes the higher achievement of older students. Pupils who are already motivated and successful may simply be more likely to complete the work they are set. Correlation, as is so often the case in educational research, has been too readily presented as cause.\n\nC Even so, I am not persuaded by those who call for homework to be abolished entirely. Their argument usually rests on the idea that children's time outside school belongs to the family, and that schools have no right to claim it. There is something attractive in this position, but it overlooks the fact that some learning genuinely requires more practice than a school day can provide. A child learning to read, or a teenager mastering a foreign language, needs regular and repeated exposure, and a brief period of practice at home can be more valuable than an additional lesson. The question is not whether homework should exist, but what kind of homework deserves to.\n\nD Here, I believe, lies the real problem. Much of the homework set in schools is not designed with any clear purpose. It is set because it is expected — by parents, by inspectors, by school policy — rather than because a particular task will help a particular pupil to learn. The result is a familiar collection of worksheets that repeat what was done in class, projects that are in practice completed by parents, and reading tasks that are never checked. Such work does little except teach children that homework is something to be endured.\n\nE Defenders of homework sometimes claim that, whatever its effect on achievement, it develops independence and self-discipline. This is a reasonable hope, but there is little evidence that homework in its current form achieves it. Independence is not developed simply by sending work home; it has to be taught, through a gradual reduction in support and through explicit guidance on how to plan and check one's own work. Without that guidance, the pupils who benefit are those who already possess these qualities — usually because they have been developed at home.\n\nF This brings me to what I consider the strongest objection to homework as it is commonly practised: its effect on inequality. A child with a quiet room, a reliable internet connection and educated parents who have time to help is in a fundamentally different position from a child who shares a crowded flat, looks after younger siblings in the evening, or has parents working late shifts. When homework counts towards grades, schools risk rewarding the circumstances of a child's home rather than the quality of his or her learning. Some schools have tried to address this by offering supervised homework clubs after lessons, and I would like to see such provision become the norm rather than the exception.\n\nG What, then, would good homework look like? First, it would be short — particularly for younger children, for whom a few minutes of reading with an adult is probably more useful than any written task. Second, it would have a purpose that the pupil can understand, whether that is practising a skill, preparing for the next lesson, or finding out something that will be shared in class. Third, it would be acknowledged: few things are more discouraging than effort that nobody notices. Finally, teachers should coordinate with one another, so that a pupil does not receive three large assignments on the same evening — a frequent complaint among older students.\n\nH None of this requires major investment. It requires, rather, a shift in attitude: away from treating homework as a symbol of academic seriousness, and towards treating it as one teaching tool among many, to be used when it helps and abandoned when it does not. Schools that have made this shift have not, in my experience, seen their results decline. What they have often seen is something harder to measure but no less important: pupils who approach learning at home with a little less resentment.",
+   "qs": [
+    {
+     "t": "ynng",
+     "q": "Discussions about homework often pay little attention to its purpose.",
+     "a": "YES",
+     "why": "A: «conducted with remarkably little attention to what homework is actually for»."
+    },
+    {
+     "t": "ynng",
+     "q": "Research proves that homework improves the achievement of older secondary pupils.",
+     "a": "NO",
+     "why": "B: bog‘liqlik bor, lekin «It would be a mistake ... to conclude ... that homework causes the higher achievement» — muallif sabab ekanini rad etadi."
+    },
+    {
+     "t": "ynng",
+     "q": "A short period of practice at home can sometimes be more useful than an extra lesson at school.",
+     "a": "YES",
+     "why": "C: «a brief period of practice at home can be more valuable than an additional lesson»."
+    },
+    {
+     "t": "ynng",
+     "q": "Most homework is set because teachers believe it will help individual pupils.",
+     "a": "NO",
+     "why": "D: «It is set because it is expected ... rather than because a particular task will help a particular pupil»."
+    },
+    {
+     "t": "ynng",
+     "q": "Homework in its present form is an effective way of developing self-discipline.",
+     "a": "NO",
+     "why": "E: «there is little evidence that homework in its current form achieves it»."
+    },
+    {
+     "t": "ynng",
+     "q": "Supervised homework clubs have raised exam results in the schools that offer them.",
+     "a": "NOT GIVEN",
+     "why": "F: muallif klublar keng tarqalishini xohlaydi, lekin ularning imtihon natijalariga ta’siri haqida hech narsa demaydi."
+    },
+    {
+     "t": "mcq",
+     "q": "In paragraph B, what does the writer criticise?",
+     "opts": [
+      "the small number of studies on homework",
+      "the tendency to treat a correlation as a cause",
+      "the lack of research on younger children"
+     ],
+     "a": "the tendency to treat a correlation as a cause",
+     "why": "B: «Correlation ... has been too readily presented as cause»."
+    },
+    {
+     "t": "mcq",
+     "q": "What is the writer's view of the argument that children's time outside school belongs to the family?",
+     "opts": [
+      "It is completely mistaken.",
+      "It has some appeal but ignores an important point.",
+      "It is the strongest argument against homework."
+     ],
+     "a": "It has some appeal but ignores an important point.",
+     "why": "C: «There is something attractive in this position, but it overlooks the fact that some learning ... requires more practice»."
+    },
+    {
+     "t": "mcq",
+     "q": "According to the writer, which pupils benefit from homework that comes without guidance?",
+     "opts": [
+      "pupils who receive little support at home",
+      "pupils who are already independent and self-disciplined",
+      "younger pupils who enjoy reading"
+     ],
+     "a": "pupils who are already independent and self-disciplined",
+     "why": "E: «the pupils who benefit are those who already possess these qualities»."
+    },
+    {
+     "t": "mcq",
+     "q": "What does the writer consider the strongest objection to homework as it is usually practised?",
+     "opts": [
+      "It takes time away from family life.",
+      "It increases inequality between pupils.",
+      "It is rarely checked by teachers."
+     ],
+     "a": "It increases inequality between pupils.",
+     "why": "F: «the strongest objection ... its effect on inequality». Oila vaqti — boshqalarning dalili (C)."
+    },
+    {
+     "t": "gap",
+     "q": "Complete the summary. Write ONE WORD ONLY for each answer. Good homework should be short; for young children, a few minutes of reading with an ___ is probably most useful.",
+     "a": "adult|an adult",
+     "why": "G: «a few minutes of reading with an adult»."
+    },
+    {
+     "t": "gap",
+     "q": "(ONE WORD ONLY) It should have a ___ that the pupil can understand.",
+     "a": "purpose",
+     "why": "G: «it would have a purpose that the pupil can understand»."
+    },
+    {
+     "t": "gap",
+     "q": "(ONE WORD ONLY) Pupils' effort should be ___, because effort that nobody notices is discouraging.",
+     "a": "acknowledged",
+     "why": "G: «Third, it would be acknowledged»."
+    },
+    {
+     "t": "gap",
+     "q": "(ONE WORD ONLY) Teachers should ___ with one another so that pupils do not receive several large assignments on the same evening.",
+     "a": "coordinate|co-ordinate",
+     "why": "G: «teachers should coordinate with one another»."
+    }
+   ]
+  }
+ ],
+ "writing": {
+  "t1": {
+   "task": "The bar chart below shows the average monthly spending of households in one country on four categories (housing, food, transport and leisure) in 2000 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.",
+   "data": {
+    "title": "Average monthly household spending (£)",
+    "cols": [
+     "Category",
+     "2000",
+     "2020"
+    ],
+    "rows": [
+     [
+      "Housing",
+      520,
+      860
+     ],
+     [
+      "Food",
+      310,
+      380
+     ],
+     [
+      "Transport",
+      240,
+      230
+     ],
+     [
+      "Leisure",
+      150,
+      210
+     ]
+    ]
+   },
+   "model": "The bar chart compares the average amount of money that households in one country spent each month on four categories in 2000 and 2020.\n\nOverall, spending rose in three of the four categories, with housing showing by far the largest increase. Housing was also the biggest expense in both years, while leisure remained the smallest.\n\nIn 2000, a typical household spent £520 a month on housing, and this figure climbed sharply to £860 two decades later, an increase of £340. Spending on food also went up, although much more modestly, from £310 to £380. Leisure costs followed a similar upward pattern, rising from £150 to £210.\n\nTransport was the only category in which spending fell, and the change was minimal: it dipped slightly from £240 to £230. As a result, although transport remained the third largest expense in 2020, it was only £20 ahead of leisure, compared with a gap of £90 in 2000.\n\nTaken together, the figures suggest that the rising cost of accommodation accounted for most of the growth in household budgets over the twenty-year period."
+  },
+  "t2": {
+   "task": "Some people believe that all children should learn to cook at school. Others think that teaching children to cook is the responsibility of parents. Discuss both views and give your own opinion. Give reasons for your answer and include any relevant examples from your own knowledge or experience. Write at least 250 words.",
+   "model": "Some people argue that schools should teach every child how to cook, while others feel that this is a skill best passed on at home. In my view, although parents have an important role to play, cooking deserves a place in the school curriculum.\n\nThose who believe cooking belongs at home make a fair point. Food is closely tied to family culture, and many traditional dishes are learned by watching a parent or grandparent in the kitchen. In addition, school timetables are already crowded, and every hour spent on cooking is an hour taken away from subjects such as mathematics or languages, which are tested in national examinations.\n\nHowever, I would argue that relying on parents alone is unrealistic. In many families both adults work long hours, and meals are increasingly based on ready-made or takeaway food, so children may never see a meal being prepared from fresh ingredients. If schools do not teach these skills, a significant number of young people will leave home unable to feed themselves properly. This has clear consequences for health, since people who cannot cook tend to rely on processed food that is high in salt, sugar and fat.\n\nCooking lessons also offer benefits beyond the kitchen. Following a recipe involves measuring, timing and reading instructions carefully, so it reinforces practical maths and literacy. Working in groups to prepare a dish can also build cooperation and responsibility, qualities that are valuable in any career.\n\nIn conclusion, while families should certainly continue to share their own food traditions, schools are in the best position to make sure that every child, regardless of background, learns the basic skill of preparing a healthy meal. For this reason, I believe cooking should be taught in schools."
+  }
+ },
+ "speaking": {
+  "p1": [
+   "Do you live in a house or a flat?",
+   "What do you like most about your home?",
+   "Is there anything you would like to change about your home?",
+   "How many people are there in your family?",
+   "Do you spend a lot of time with your family?",
+   "Who are you closest to in your family? Why?"
+  ],
+  "p2": "Describe a family celebration you enjoyed.\nYou should say:\nwhat the celebration was\nwhen and where it took place\nwho was there and what people did\nand explain why you enjoyed it.",
+  "p3": [
+   "What kinds of family celebrations are most important in your country?",
+   "How have family celebrations changed compared with your grandparents' time?",
+   "Why do you think some young people are less interested in family traditions than older people?",
+   "Is it important for families to keep their traditions? Why or why not?",
+   "Do you think big, expensive celebrations such as weddings are necessary? Why?"
+  ]
+ }
+}
