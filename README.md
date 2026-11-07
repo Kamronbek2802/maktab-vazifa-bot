@@ -66,3 +66,12 @@ Pastki menyuda yangi **«Kurs»** bo‘limi bor: katta maqsad → bosqichlar (oy
 - **🌐 English rejimi** — Sozlamalar → Til → English. Ilova yozuvlari inglizchaga o‘tadi (lug‘at: `webapp/oila_en.json` — shu faylni ham yuklang). Kiritilgan ma’lumotlar, kurs izohlari va bot xabarlari o‘zbekcha qoladi.
 - **📲 Bosh ekran** — «Bugun» sahifasida «Ekranga qo‘shish» kartasi va 2-kuni bir martalik taklif. Belgi bosilsa ilova to‘g‘ridan-to‘g‘ri ochiladi (Telegram 8.0+).
 - **🪙 Tangalar** — aniqlik, tezlik va natija uchun: test (har to‘g‘ri — 2, xatosiz +5, 80%+ +3, tez va aniq +3), Writing/Speaking (topshirish +5, SI ballining 2 baravari, rekord +10), mock (ballning 3 baravari, to‘liq mock +30), kun yakuni +15, ketma-ketlik (3/7/14/30 kun), so‘z o‘yinlari (kuniga 60 gacha), xatolar, mini dars, diktant, suhbat. Do‘kon: 🧊 ketma-ketlik muzlatgichi (150), 🤖 +5 savol (60), o‘zingiz belgilagan sovg‘alar. Er-xotin musobaqasi endi haftalik tangalar bo‘yicha.
+
+### 🧠 Kitob testlari (2026-11-07)
+Kitob bo‘limida yangi «🧠 Kitob testlari» qismi: 39 kitob × 20 savol (maktab botidagi `quiz_seed.json` — family.py yonida turishi kerak). 8 xil savol: variant, bir nechta to‘g‘ri, to‘g‘ri/noto‘g‘ri, bo‘sh joy, matn, son, tartiblash, juftlash. O‘qigan kitoblaringiz yuqorida. Tangalar: birinchi urinishda har to‘g‘ri — 1, 18+ — +5, xatosiz — +10; qayta yechib natijani yaxshilasangiz — yangi to‘g‘ri javoblar uchun (kuniga 80 gacha). Tangalar endi bitta umumiy hisobda (kurs + kitob testlari).
+
+### 🎙 Speaking: ovoz bilan tekshirish va talaffuz bahosi (ixtiyoriy)
+Speaking’da «🎙 Ovoz yozish» tugmasi chiqishi uchun Render → Environment’ga `GEMINI_API_KEY` qo‘shing (Google AI Studio → aistudio.google.com → «Get API key»). Ovozni Gemini tinglab matnga aylantiradi va talaffuz haqida izoh beradi, keyin Claude 4 mezon (FC, LR, GRA, P) bo‘yicha baholaydi — shuning uchun `ANTHROPIC_API_KEY` ham kerak. Model: `GEMINI_MODEL` (ixtiyoriy, standart `gemini-2.5-flash`). Cheklov: kuniga 20 ta ovozli tekshiruv (har a’zoga), bitta yozuv 3 daqiqagacha.
+- Kalitni hech kimga bermang va skrinshot qilmang.
+- Tekin (free tier) rejimda Google yuborilgan yozuvlardan o‘z modellarini yaxshilash uchun foydalanishi mumkin.
+- Kalit bo‘lmasa yoki telefon ilovada mikrofonga ruxsat bermasa — oldingidek klaviatura mikrofoni (diktovka) usuli ishlaydi.

@@ -78,6 +78,9 @@ CREATE TABLE IF NOT EXISTS spirit_log (user_id BIGINT NOT NULL, day TEXT NOT NUL
   PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS app_seen (user_id BIGINT PRIMARY KEY, at TEXT);
+CREATE TABLE IF NOT EXISTS app_time (user_id BIGINT NOT NULL, day TEXT NOT NULL, section TEXT NOT NULL, secs INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day, section));
+CREATE TABLE IF NOT EXISTS kurs_wcard (user_id BIGINT NOT NULL, course TEXT NOT NULL, k TEXT NOT NULL, wrong TEXT NOT NULL, rightv TEXT NOT NULL, why TEXT, cat TEXT,
+  box INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL, created TEXT, source TEXT, PRIMARY KEY (user_id, course, k));
 CREATE TABLE IF NOT EXISTS habits (id {pk}, title TEXT NOT NULL, icon TEXT, period TEXT NOT NULL, target INTEGER NOT NULL, unit TEXT,
   scope TEXT NOT NULL, excusable INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT);
 CREATE TABLE IF NOT EXISTS habit_log (habit_id INTEGER NOT NULL, user_id BIGINT NOT NULL, pkey TEXT NOT NULL, cnt INTEGER NOT NULL DEFAULT 0,
@@ -574,7 +577,7 @@ class FamError(Exception):
 _rc: dict = {}
 _last_req = [0.0]
 RC_TTL = 300
-RC_SKIP = ("/fapi/motiv", "/fapi/kurs/duel", "/fapi/bduel", "/fapi/presence")
+RC_SKIP = ("/fapi/motiv", "/fapi/kurs/duel", "/fapi/bduel", "/fapi/presence", "/fapi/apptime")
 
 
 def api(fn):
@@ -650,6 +653,273 @@ def api(fn):
     return wrapper
 
 
+# ---------------------------- ⚡ Siqish (gzip): JSON javoblar 1 KB dan katta bo'lsa ----------------------------
+@web.middleware
+async def fam_gzip_mw(request, handler):
+    resp = await handler(request)
+    try:
+        if (request.path.startswith("/fapi/") and request.path != "/fapi/kurs/ask_stream" and type(resp) is web.Response
+                and resp.status == 200 and not resp.headers.get("Content-Encoding") and "gzip" in request.headers.get("Accept-Encoding", "").lower()
+                and resp.body is not None and len(resp.body) > 1024 and (resp.content_type or "").endswith("json")):
+            resp.enable_compression(web.ContentCoding.gzip)
+            resp.headers["Vary"] = "Accept-Encoding"
+    except Exception:
+        pass
+    return resp
+
+
+# ---------------------------- ⏱ Ilovada o'tgan vaqt: har signalda (≈45 s) oraliq qo'shiladi; bo'limlar kesimida ----------------------------
+TIME_SECTIONS = ("today", "spirit", "books", "money", "goals", "work", "kurs", "stats")
+TIME_GAP, TIME_STEP, TIME_FLUSH = 90, 60, 120
+_tlast: dict = {}       # uid -> oxirgi signal (epoch)
+_tacc: dict = {}        # (uid, day, section) -> yozilmagan soniyalar
+_tflush = {"t": 0.0}
+
+
+def app_time_tick(uid, tab):
+    t = _pclock()
+    last, _tlast[uid] = _tlast.get(uid), t
+    if last is None or t - last > TIME_GAP or t <= last:
+        return 0
+    sec = int(min(t - last, TIME_STEP))
+    sect = tab if tab in TIME_SECTIONS else "other"
+    day = d_iso(today())
+    k = (uid, day, sect)
+    _tacc[k] = _tacc.get(k, 0) + sec
+    return sec
+
+
+async def app_time_flush(force=False):
+    if not _tacc or (not force and _pclock() - _tflush["t"] < TIME_FLUSH):
+        return
+    _tflush["t"] = _pclock()
+    items, _ = list(_tacc.items()), _tacc.clear()
+    for (u, d, sct), sec in items:
+        try:
+            await db.execute_quiet("INSERT INTO app_time(user_id, day, section, secs) VALUES(?, ?, ?, ?) "
+                                   "ON CONFLICT(user_id, day, section) DO UPDATE SET secs=app_time.secs+excluded.secs", u, d, sct, sec)
+        except Exception:
+            log.warning("app_time yozilmadi", exc_info=True)
+            _tacc[(u, d, sct)] = _tacc.get((u, d, sct), 0) + sec
+
+
+async def app_time_rows(uid, a: str, b: str) -> dict:
+    """{day: {section: secs}} — bazadagi va hali yozilmagan soniyalar."""
+    out: dict = {}
+    for r in await db.fetch("SELECT day, section, secs FROM app_time WHERE user_id=? AND day>=? AND day<=?", uid, a, b):
+        out.setdefault(r["day"], {})[r["section"]] = out.get(r["day"], {}).get(r["section"], 0) + int(r["secs"] or 0)
+    for (u, d, sct), sec in _tacc.items():
+        if u == uid and a <= d <= b:
+            out.setdefault(d, {})[sct] = out.get(d, {}).get(sct, 0) + sec
+    return out
+
+
+async def app_time_sec(uid, day: str, section=None) -> int:
+    r = (await app_time_rows(uid, day, day)).get(day, {})
+    return int(r.get(section, 0) if section else sum(r.values()))
+
+
+@api
+async def f_apptime(request, body):
+    """Kim qancha vaqt ilovada: a'zo — o'zini va turmush o'rtog'ini, Menejer — hammani."""
+    uid = request["uid"]
+    who = [x for x in ALL_IDS if x in FAMILY_IDS or x == uid] if is_manager(uid) else [x for x in (uid, spouse_of(uid)) if x]
+    t = today()
+    a = d_iso(t - timedelta(days=6))
+    items = []
+    for x in who:
+        rows = await app_time_rows(x, a, d_iso(t))
+        days = [{"d": d_iso(t - timedelta(days=6 - i)), "sec": sum(rows.get(d_iso(t - timedelta(days=6 - i)), {}).values())} for i in range(7)]
+        sect: dict = {}
+        for v in rows.values():
+            for k, s_ in v.items():
+                sect[k] = sect.get(k, 0) + s_
+        items.append({"id": x, "name": member_name(x), "today": days[-1]["sec"], "week": sum(d["sec"] for d in days), "days": days,
+                      "today_sect": rows.get(d_iso(t), {}), "week_sect": sect})
+    return {"items": items}
+
+
+# ---------------------------- ✍️ Writing/Speaking xato kartalari (SI tekshiruvidan; Leitner: 1, 3, 7, 14, 30 kun) ----------------------------
+WC_STEPS = (1, 3, 7, 14, 30)
+WC_CAP = 15
+
+
+def wc_norm(t) -> str:
+    t = str(t or "").lower().replace("’", "'").replace("‘", "'").replace("`", "'")
+    t = re.sub(r"[^\w' ]+", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def wc_close(a: str, b: str) -> bool:
+    a, b = wc_norm(a), wc_norm(b)
+    if a == b:
+        return True
+    if not a or not b:
+        return False
+    import difflib
+    return len(b) >= 12 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.93
+
+
+async def wcard_add(uid, key, fb, source):
+    if not isinstance(fb, dict):
+        return 0
+    n = 0
+    for f in fb.get("fix") or []:
+        if not isinstance(f, dict):
+            continue
+        w, r = str(f.get("wrong") or "").strip()[:300], str(f.get("right") or "").strip()[:300]
+        k = wc_norm(w)[:200]
+        if not k or not r or wc_norm(r) == k:
+            continue
+        await db.execute("INSERT INTO kurs_wcard(user_id, course, k, wrong, rightv, why, cat, box, due, created, source) VALUES(?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?) "
+                         "ON CONFLICT(user_id, course, k) DO NOTHING", uid, key, k, w, r, str(f.get("why") or "")[:400], str(f.get("cat") or "other")[:20],
+                         d_iso(today()), now().isoformat(timespec="seconds"), str(source)[:40])
+        n += 1
+    return n
+
+
+async def wcard_backfill(uid, key):
+    """Bir martalik: avvalgi SI tekshiruvlaridan kartalar yaratish."""
+    fk = f"wcbf:{uid}:{key}"
+    if await kv_get(fk):
+        return
+    for r in await db.fetch("SELECT day, block, feedback FROM kurs_prog WHERE user_id=? AND course=? AND feedback IS NOT NULL", uid, key):
+        await wcard_add(uid, key, _rjson(r["feedback"], None), f"{r['day']}:{r['block']}")
+    for r in await db.fetch("SELECT n, part, feedback FROM kurs_mock WHERE user_id=? AND course=? AND feedback IS NOT NULL AND part IN ('W', 'S')", uid, key):
+        fb = _rjson(r["feedback"], None) or {}
+        for f_ in (fb.values() if r["part"] == "W" else [fb]):
+            await wcard_add(uid, key, f_, f"mock{r['n']}:{r['part']}")
+    await kv_set(fk, "1")
+
+
+async def wcard_counts(uid, key) -> dict:
+    await wcard_backfill(uid, key)
+    r = await db.fetchrow("SELECT COUNT(*) AS n, SUM(CASE WHEN due<=? THEN 1 ELSE 0 END) AS d, SUM(CASE WHEN box>=3 THEN 1 ELSE 0 END) AS m "
+                          "FROM kurs_wcard WHERE user_id=? AND course=?", d_iso(today()), uid, key)
+    return {"total": int(r["n"] or 0), "due": int(r["d"] or 0), "learned": int(r["m"] or 0)}
+
+
+@api
+async def f_kurs_wcards(request, body):
+    uid = request["uid"]
+    key = request.query.get("c") or str(body.get("c") or "")
+    kurs_get(key)
+    if not await kurs_enr(uid, key):
+        raise FamError("Avval kursga yoziling.", 403)
+    if request.method == "GET":
+        cnt = await wcard_counts(uid, key)
+        q = "SELECT k, wrong, rightv, why, cat, box, due FROM kurs_wcard WHERE user_id=? AND course=?"
+        rows = await db.fetch(q + (" ORDER BY due, created" if request.query.get("all") else " AND due<=? ORDER BY due, created"),
+                              *((uid, key) if request.query.get("all") else (uid, key, d_iso(today()))))
+        items = [{"k": r["k"], "wrong": r["wrong"], "cat": r["cat"], "box": r["box"], "due": r["due"],
+                  **({"right": r["rightv"], "why": r["why"]} if request.query.get("all") else {})} for r in rows[:60]]
+        return {**cnt, "items": items}
+    row = await db.fetchrow("SELECT * FROM kurs_wcard WHERE user_id=? AND course=? AND k=?", uid, key, str(body.get("k") or ""))
+    if not row:
+        raise FamError("Karta topilmadi.", 404)
+    ans = str(body.get("answer") or "")
+    shown = bool(body.get("shown"))
+    ok = (not shown) and wc_close(ans, row["rightv"])
+    box = min(len(WC_STEPS) - 1, row["box"] + 1) if ok else 0
+    await db.execute("UPDATE kurs_wcard SET box=?, due=? WHERE user_id=? AND course=? AND k=?",
+                     box, d_iso(today() + timedelta(days=WC_STEPS[box] if ok else 1)), uid, key, row["k"])
+    await klog(uid, key, "wcard", 1, 1 if ok else 0)
+    got = []
+    if ok and await coins_today(uid, key, ("wcard",)) < WC_CAP:
+        await coin(uid, key, "wcard", None, 1, "✍️ Xato tuzatildi", got)
+    return {"ok": ok, "right": row["rightv"], "why": row["why"], "cat": row["cat"], "wrong": row["wrong"], "box": box,
+            "coins": await coins_out(uid, key, got)}
+
+
+# ---------------------------- 🎙 Speaking: ovozni Gemini tinglaydi (matn + talaffuz), keyin Claude baholaydi ----------------------------
+GEM_DAY = 20
+GEM_MAX_B64 = 11_500_000          # ≈ 8.5 MB audio
+_pron: dict = {}                   # pid -> (uid, pron dict, epoch)
+GEM_PROMPT = ("You are an IELTS Speaking examiner. Listen to this recording of an Uzbek learner answering IELTS Speaking questions in English. "
+              "Return ONLY a JSON object, no other text: {\"transcript\": \"exact verbatim English transcript (keep hesitations like uh, um)\", "
+              "\"pronunciation\": {\"band_estimate\": 5.5, \"issues\": [{\"word\": \"word as intended\", \"heard\": \"how it sounded\", \"tip\": \"short tip in Uzbek (Latin script, o‘ g‘ ’)\"}], "
+              "\"fluency_notes\": \"1–2 sentences in Uzbek about pace, pauses, intonation\"}}. Up to 6 issues, most important first. "
+              "If there is no English speech, return {\"transcript\": \"\", \"pronunciation\": null}.")
+
+
+def speak_crit(pron):
+    if not pron:
+        return '{"FC": 5.5, "LR": 5.5, "GRA": 5.5}', SPEAK_EXTRA
+    notes = json.dumps(pron, ensure_ascii=False)[:2500]
+    return ('{"FC": 5.5, "LR": 5.5, "GRA": 5.5, "P": 5.5}',
+            "This is SPEAKING. The text is an automatic transcript of the learner's RECORDED VOICE. Do NOT penalize punctuation or capitalization. "
+            "Grade Fluency & Coherence, Lexical Resource, Grammatical Range & Accuracy, and Pronunciation (P). "
+            f"For Pronunciation use these notes from a listener who heard the audio: {notes}. Mention the 1–2 most important pronunciation points in 'next' (in Uzbek).")
+
+
+def pron_take(uid, pid):
+    x = _pron.get(str(pid or ""))
+    if not x or x[0] != uid or time.time() - x[2] > 3600:
+        return None
+    return x[1]
+
+
+async def gemini_audio(mime: str, b64: str) -> dict:
+    import aiohttp
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+    payload = {"contents": [{"parts": [{"text": GEM_PROMPT}, {"inline_data": {"mime_type": mime, "data": b64}}]}],
+               "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}}
+    try:
+        async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=60)) as s:
+            async with s.post(url, params={"key": GEMINI_KEY}, json=payload) as r:
+                j = await r.json(content_type=None)
+                if r.status != 200:
+                    log.warning("Gemini xatosi %s: %s", r.status, str((j or {}).get("error", {}).get("message", ""))[:200])
+                    raise FamError("Ovozni tinglash xizmati hozir javob bermadi — birozdan keyin qayta urinib ko‘ring yoki klaviatura mikrofonidan foydalaning.", 502)
+    except FamError:
+        raise
+    except Exception as e:
+        log.warning("Gemini ulanmadi: %s", type(e).__name__)
+        raise FamError("Ovozni tinglash xizmati bilan aloqa bo‘lmadi — internetni tekshiring yoki klaviatura mikrofonidan foydalaning.", 502)
+    try:
+        txt = "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"])
+    except (KeyError, IndexError, TypeError):
+        txt = ""
+    out = _jparse(txt) or {}
+    return out
+
+
+@api
+async def f_kurs_speak(request, body):
+    """{c, audio: base64, mime} → {transcript, pron, pid}. Keyin kurs/answer yoki kurs/mock ga text + pid yuboriladi."""
+    uid = request["uid"]
+    key = str(body.get("c") or "")
+    kurs_get(key)
+    if not await kurs_enr(uid, key):
+        raise FamError("Avval kursga yoziling.", 403)
+    if not (GEMINI_KEY and ANTHROPIC_KEY):
+        raise FamError("Ovoz bilan tekshirish ulanmagan (GEMINI_API_KEY yo‘q) — klaviatura mikrofonidan foydalaning.", 503)
+    b64 = str(body.get("audio") or "")
+    mime = str(body.get("mime") or "audio/webm").split(";")[0].strip().lower()
+    if mime not in ("audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/aac", "audio/x-m4a"):
+        raise FamError("Bu ovoz formati qo‘llab-quvvatlanmaydi.")
+    if len(b64) < 2000:
+        raise FamError("Yozuv juda qisqa — kamida bir necha gap gapiring.")
+    if len(b64) > GEM_MAX_B64:
+        raise FamError("Yozuv juda uzun — 3 daqiqagacha gapiring.")
+    dk = f"gem:{uid}:{d_iso(today())}"
+    used = int(await kv_get(dk) or 0)
+    if used >= GEM_DAY:
+        raise FamError(f"Bugungi ovozli tekshiruvlar tugadi ({GEM_DAY} ta). Klaviatura mikrofonidan foydalaning.")
+    await kv_set(dk, str(used + 1))
+    out = await gemini_audio(mime, b64)
+    tr = str(out.get("transcript") or "").strip()[:8000]
+    if not tr:
+        raise FamError("Yozuvda inglizcha nutq eshitilmadi — qayta yozib ko‘ring.")
+    pron = out.get("pronunciation") if isinstance(out.get("pronunciation"), dict) else None
+    import secrets
+    pid = secrets.token_hex(8)
+    for k_ in [k for k, v in _pron.items() if time.time() - v[2] > 3600]:
+        _pron.pop(k_, None)
+    _pron[pid] = (uid, pron, time.time())
+    return {"transcript": tr, "pron": pron, "pid": pid, "left": GEM_DAY - used - 1}
+
+
 # ---------------------------- 🟢 Ilovada borlik: ilova ochiq turganda har ~45 s «ping»; oxirgi kirish vaqti ----------------------------
 _pclock = time.time    # testlarda almashtiriladi
 PRES_ON = 75            # shuncha soniya ichida signal kelgan bo'lsa — «ilovada»
@@ -699,7 +969,9 @@ def pres_for(viewer) -> dict:
 async def f_presence(request, body):
     uid = request["uid"]
     if request.method == "POST":
+        app_time_tick(uid, str(body.get("tab") or ""))
         await seen_touch(uid)
+        await app_time_flush()
     return pres_for(uid)
 
 
@@ -6957,6 +7229,8 @@ async def f_hikmat(request, body):
 KURS_DIR = Path(__file__).parent / "kurs"
 KURS_MODEL = (os.getenv("KURS_MODEL") or os.getenv("COACH_MODEL") or "claude-sonnet-5-5").strip()
 ANTHROPIC_KEY = (os.getenv("ANTHROPIC_API_KEY") or "").strip()
+GEMINI_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
+GEMINI_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
 KURS_AI_DAY = 8          # kuniga Writing/Speaking tekshiruvi (har a'zoga)
 KURS_ASK_DAY = 20        # kuniga ustozga savol
 SRS_STEPS = (1, 2, 4, 7, 15, 30)      # so'z takrorlash oraliqlari (kun)
@@ -7078,12 +7352,27 @@ async def kurs_mini(uid):
     return None
 
 
+_EN_CACHE: dict = {}
+
+
 async def page_en(request):
     """🌐 Ilovaning inglizcha rejimi uchun lug'at (o'zbekcha → inglizcha)."""
     p = WEBAPP.parent / "oila_en.json"
     if not p.exists():
         raise web.HTTPNotFound()
-    return web.FileResponse(p, headers={"Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600"})
+    import gzip
+    st = p.stat()
+    k = (st.st_mtime_ns, st.st_size)
+    if _EN_CACHE.get("key") != k:
+        raw = p.read_bytes()
+        _EN_CACHE.update(key=k, raw=raw, gz=gzip.compress(raw, 9), etag=f'"en-{st.st_mtime_ns:x}-{st.st_size:x}"')
+    headers = {"Cache-Control": "no-cache", "ETag": _EN_CACHE["etag"], "Vary": "Accept-Encoding"}
+    if _EN_CACHE["etag"] in request.headers.get("If-None-Match", ""):
+        return web.Response(status=304, headers=headers)
+    if "gzip" in request.headers.get("Accept-Encoding", "").lower():
+        headers["Content-Encoding"] = "gzip"
+        return web.Response(body=_EN_CACHE["gz"], content_type="application/json", charset="utf-8", headers=headers)
+    return web.Response(body=_EN_CACHE["raw"], content_type="application/json", charset="utf-8", headers=headers)
 
 
 AUD_NAME = re.compile(r"^[a-z0-9_-]{1,40}$")
@@ -7270,7 +7559,8 @@ async def f_kurs(request, body):
     plan = c["plan"]
     res = {"courses": [{"key": k, "title": v["plan"]["title"]} for k, v in _kurs.items()], "key": key, "title": plan["title"], "goal": plan["goal"],
            "from_band": plan.get("from_band"), "plan_start": plan["start"], "plan_end": plan["end"], "minutes": plan.get("minutes", 120),
-           "ai": bool(ANTHROPIC_KEY), "enrolled": bool(enr)}
+           "ai": bool(ANTHROPIC_KEY), "gem": bool(GEMINI_KEY and ANTHROPIC_KEY), "enrolled": bool(enr),
+           "wcards": await wcard_counts(uid, key) if enr else None, "kmin_today": await app_time_sec(uid, d_iso(today()), "kurs") // 60 if enr else 0}
     prog = await kurs_prog(uid, key) if enr else {}
     res["sum"] = kurs_summary(c, prog, enr)
     if not enr:
@@ -7352,7 +7642,7 @@ async def f_kurs_day(request, body):
         blocks.append(x)
     w = c["plan"]["weeks"][(n - 1) // 7] if (n - 1) // 7 < len(c["plan"]["weeks"]) else None
     return {"n": n, "title": L["title"], "focus": L.get("focus"), "week": w and {"n": w["n"], "topic": w["topic"]}, "test": n % 7 == 0,
-            "blocks": blocks, "prev": n - 1 if n > 1 else None, "next": n + 1 if (n + 1) in c["days"] else None, "ai": bool(ANTHROPIC_KEY)}
+            "blocks": blocks, "prev": n - 1 if n > 1 else None, "next": n + 1 if (n + 1) in c["days"] else None, "ai": bool(ANTHROPIC_KEY), "gem": bool(GEMINI_KEY and ANTHROPIC_KEY)}
 
 
 async def ask_extra(uid, key) -> int:
@@ -7473,8 +7763,7 @@ async def f_kurs_answer(request, body):
             data = b.get("data")
             prompt = f"TASK:\n{b['task']}\n" + (f"\nCHART DATA (JSON): {json.dumps(data, ensure_ascii=False)}\n" if data else "") + f"\nLEARNER'S ANSWER:\n{text}"
         else:
-            crit = '{"FC": 5.5, "LR": 5.5, "GRA": 5.5}'
-            extra = SPEAK_EXTRA
+            crit, extra = speak_crit(pron_take(uid, body.get("pid")))
             prompt = f"QUESTIONS (IELTS Speaking Part {b.get('part') or 1}):\n" + "\n".join(b.get("qs") or []) + f"\n\nTRANSCRIPT OF THE LEARNER'S ANSWER:\n{text}"
         txt, tok = await claude_call(KURS_CHECK_SYS.format(extra=extra, crit=crit), [{"role": "user", "content": prompt}], 2000)
         fb = _jparse(txt)
@@ -7485,6 +7774,7 @@ async def f_kurs_answer(request, body):
         except (TypeError, ValueError):
             band = None
         await db.execute("INSERT INTO kurs_chat(user_id, course, role, text, at, tokens) VALUES(?, ?, 'check', ?, ?, ?)", uid, key, f"{n}:{b['id']}", at, tok)
+        await wcard_add(uid, key, fb, f"{n}:{b['id']}")
     old = await db.fetchrow("SELECT feedback, band FROM kurs_prog WHERE user_id=? AND course=? AND day=? AND block=?", uid, key, n, b["id"])
     if fb is None and old:
         fb = json.loads(old["feedback"]) if old["feedback"] else None
@@ -8059,15 +8349,14 @@ async def f_kurs_log(request, body):
     return {"ok": True, "coins": await coins_out(uid, key, got)}
 
 
-async def kurs_check_ai(kind: str, task: str, data, text: str, words: int, part=None) -> tuple:
+async def kurs_check_ai(kind: str, task: str, data, text: str, words: int, part=None, pron=None) -> tuple:
     if kind == "writing":
         crit = '{"TA": 5.5, "CC": 5.5, "LR": 5.5, "GRA": 5.5}'
         extra = (f"This is a WRITING task. Required length: about {words} words; the learner wrote {len(text.split())}. "
                  "TA = Task Achievement (Task 1) or Task Response (Task 2). If it is only a short practice paragraph, judge it as a paragraph and say so in 'next'.")
         prompt = f"TASK:\n{task}\n" + (f"\nCHART DATA (JSON): {json.dumps(data, ensure_ascii=False)}\n" if data else "") + f"\nLEARNER'S ANSWER:\n{text}"
     else:
-        crit = '{"FC": 5.5, "LR": 5.5, "GRA": 5.5}'
-        extra = SPEAK_EXTRA
+        crit, extra = speak_crit(pron)
         prompt = f"QUESTIONS (IELTS Speaking{f' Part {part}' if part else ''}):\n{task}\n\nTRANSCRIPT OF THE LEARNER'S ANSWER:\n{text}"
     txt, tok = await claude_call(KURS_CHECK_SYS.format(extra=extra, crit=crit), [{"role": "user", "content": prompt}], 2200)
     fb = _jparse(txt)
@@ -8108,7 +8397,7 @@ async def f_kurs_mock(request, body):
                     "band": rows[p]["band"] if rows.get(p) else None, "limit": MOCK_LIMIT[p]} for p in MOCK_PARTS}
     if request.method == "GET":
         part = request.query.get("part")
-        out = {"n": n, "title": m["title"], "parts": state(), "ai": bool(ANTHROPIC_KEY)}
+        out = {"n": n, "title": m["title"], "parts": state(), "ai": bool(ANTHROPIC_KEY), "gem": bool(GEMINI_KEY and ANTHROPIC_KEY)}
         if part in MOCK_PARTS and rows.get(part):
             r = rows[part]
             out["content"] = mock_public(m, part, bool(r["finished"]))
@@ -8178,7 +8467,7 @@ async def f_kurs_mock(request, body):
         if body.get("ai") and len(text.split()) >= 30:
             sq = m["speaking"]
             task = "Part 1:\n" + "\n".join(sq["p1"]) + "\n\nPart 2:\n" + sq["p2"] + "\n\nPart 3:\n" + "\n".join(sq["p3"])
-            fb, band, tok = await kurs_check_ai("speaking", task, None, text, 0)
+            fb, band, tok = await kurs_check_ai("speaking", task, None, text, 0, pron=pron_take(uid, body.get("pid")))
             await db.execute("INSERT INTO kurs_chat(user_id, course, role, text, at, tokens) VALUES(?, ?, 'check', ?, ?, ?)", uid, key, f"mock{n}:S", at, tok)
     if band is None and body.get("self_band") is not None:
         try:
@@ -8186,6 +8475,9 @@ async def f_kurs_mock(request, body):
             data["self"] = True
         except (TypeError, ValueError):
             pass
+    if fb and part in ("W", "S"):
+        for f_ in (fb.values() if part == "W" else [fb]):
+            await wcard_add(uid, key, f_, f"mock{n}:{part}")
     await db.execute("UPDATE kurs_mock SET data=?, score=?, total=?, band=?, feedback=?, finished=? WHERE user_id=? AND course=? AND n=? AND part=?",
                      json.dumps(data, ensure_ascii=False), score, total, band, json.dumps(fb, ensure_ascii=False) if fb else None, at, uid, key, n, part)
     rows = await mock_rows(uid, key, n)
@@ -9013,6 +9305,11 @@ async def f_booksession(request, body):
 # ---------------------------- Maktab boti servisiga ulash ----------------------------
 def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
+    try:
+        app.middlewares.append(fam_gzip_mw)
+    except Exception:                       # ilova allaqachon ishga tushgan bo'lsa — siqishsiz ishlaydi
+        log.warning("gzip middleware qo'shilmadi", exc_info=True)
+    app.on_cleanup.append(lambda _a: app_time_flush(True))
     app.router.add_get("/oila", page)
     app.router.add_get("/oila-sw.js", sw_js)
     app.router.add_get("/oila/tinglash", page_tinglash)
@@ -9026,7 +9323,7 @@ def add_routes(app: web.Application, bot):
                      ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
                      ("kurs", f_kurs), ("kurs/day", f_kurs_day), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask), ("kurs/report", f_kurs_report),
                      ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence), ("kurs/wcards", f_kurs_wcards), ("apptime", f_apptime)):
         app.router.add_get(f"/fapi/{path}", fn)
     app.router.add_post("/fapi/presence", f_presence)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
@@ -9038,7 +9335,7 @@ def add_routes(app: web.Application, bot):
                      ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("recipe", f_recipe_save), ("hikmat", f_hikmat), ("report", f_report), ("contact", f_contact_save),
                      ("kurs", f_kurs_save), ("kurs/answer", f_kurs_answer), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask),
                      ("kurs/mist", f_kurs_mist), ("kurs/log", f_kurs_log), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/gen", f_bquiz_gen), ("bquiz/custom", f_bquiz_custom)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/gen", f_bquiz_gen), ("bquiz/custom", f_bquiz_custom), ("kurs/wcards", f_kurs_wcards), ("kurs/speak", f_kurs_speak)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
