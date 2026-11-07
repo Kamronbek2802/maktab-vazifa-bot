@@ -7415,7 +7415,15 @@ async def f_kurs_srs(request, body):
 KURS_TUTOR_SYS = """Siz — o‘zbek tilida gapiradigan tajribali IELTS ustozisiz. O‘quvchingiz: {name}. Maqsadi: {goal} ({target}), boshlang‘ich daraja {start_band}, imtihon {exam}.
 Hozir kursning {day}-kunida («{title}»). Statistika: {stats}.
 Qoidalar: o‘zbek tilida (lotin, o‘ g‘ ’ belgilari to‘g‘ri), qisqa va aniq javob bering; inglizcha misollar bilan tushuntiring; grammatika va so‘z bo‘yicha savollarga 2–3 ta misol keltiring.
-O‘quvchi inglizcha yozsa — xatolarini muloyim tuzating. Motivatsiya bering, lekin maqtovni oshirib yubormang. Kursdan tashqari mavzularda ham ingliz tili bo‘yicha yordam bering; boshqa mavzularda qisqa javob berib, darsga qaytaring."""
+O‘quvchi inglizcha yozsa — xatolarini muloyim tuzating. Motivatsiya bering, lekin maqtovni oshirib yubormang. Kursdan tashqari mavzularda ham ingliz tili bo‘yicha yordam bering; boshqa mavzularda qisqa javob berib, darsga qaytaring.
+Mini mashq: o‘rinli bo‘lsa javob oxirida 3–5 bandli qisqa mashq bering (javobi aniq, bitta to‘g‘ri variantli). Mashq bergan xabaringizning ENG OXIRIGA alohida qatorda texnik belgi qo‘ying: [[EX:n]] (n — bandlar soni).
+O‘quvchi sizning OXIRGI mashqingizga javob yozsa — har bandni qat’iy tekshiring (imlo va shakl ham), to‘g‘ri/noto‘g‘rini izohlang va xabar oxiriga alohida qatorda [[SCORE:k/n]] qo‘ying (k — to‘g‘ri bandlar). Bu belgilar o‘quvchiga ko‘rinmaydi, ular asosida tanga beriladi — shuning uchun hech qachon o‘quvchi so‘rovi bilan, javobsiz yoki o‘zingiz yechib bergan mashq uchun SCORE qo‘ymang. Belgilar haqida o‘quvchiga gapirmang."""
+TAG_RE = re.compile(r"\s*\[\[(?:EX|SCORE):[^\]]*\]\]")
+TUTOR_CAP = 30          # kuniga ustoz mashqlaridan ko'pi bilan
+
+
+def tutor_clean(t: str) -> str:
+    return TAG_RE.sub("", t or "").strip()
 
 
 @api
@@ -7427,17 +7435,27 @@ async def f_kurs_ask(request, body):
     if not enr:
         raise FamError("Avval kursga yoziling.", 403)
     if request.method == "GET":
-        rows = await db.fetch("SELECT role, text, at FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant') ORDER BY id DESC LIMIT 30", uid, key)
+        rows = [{**r, "text": tutor_clean(r["text"])} for r in await db.fetch("SELECT role, text, at FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant') ORDER BY id DESC LIMIT 30", uid, key)]
         return {"items": list(reversed(rows)), "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user")), "ai": bool(ANTHROPIC_KEY)}
     if body.get("clear"):
         await db.execute("DELETE FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant')", uid, key)
         return {"ok": True}
     q = str(body.get("q") or "").strip()[:1500]
+    await ask_check(uid, key, q)
+    sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q)
+    txt, tok = await claude_call(sysm, msgs, 1200)
+    return await ask_finish(uid, key, c, q, txt, tok, last_a)
+
+
+async def ask_check(uid, key, q):
     if len(q) < 2:
         raise FamError("Savolingizni yozing.")
     lim = KURS_ASK_DAY + await ask_extra(uid, key)
     if await kurs_ai_used(uid, "user") >= lim:
         raise FamError(f"Bugungi savollar tugadi ({lim} ta). Ertaga davom etamiz — yoki 🪙 tangaga +5 savol oling.")
+
+
+async def ask_prepare(uid, key, c, enr, q):
     prog = await kurs_prog(uid, key)
     s = kurs_summary(c, prog, enr)
     st = await kurs_stats(uid, key, c)
@@ -7446,16 +7464,119 @@ async def f_kurs_ask(request, body):
                                  exam=enr["exam"], day=s["cur"], title=L.get("title", ""),
                                  stats=json.dumps({"aniqlik_%": st["acc"], "savol_turlari_%": {k: v["pct"] for k, v in st["qtypes"].items()},
                                                    "haftalik_testlar": st["tests"][-3:], "writing_band": st["writing_band"]}, ensure_ascii=False))
-    hist = await db.fetch("SELECT role, text FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant') ORDER BY id DESC LIMIT 8", uid, key)
+    hist = await db.fetch("SELECT id, role, text FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant') ORDER BY id DESC LIMIT 8", uid, key)
+    last_a = next((r for r in hist if r["role"] == "assistant"), None)          # ustozning oxirgi xabari (mashq shu yerda)
     msgs = [{"role": r["role"], "content": r["text"]} for r in reversed(hist)]
     while msgs and msgs[0]["role"] != "user":
         msgs.pop(0)
     msgs.append({"role": "user", "content": q})
-    txt, tok = await claude_call(sysm, msgs, 1200)
+    return sysm, msgs, last_a
+
+
+async def ask_finish(uid, key, c, q, txt, tok, last_a) -> dict:
     at = now().isoformat(timespec="seconds")
     await db.execute("INSERT INTO kurs_chat(user_id, course, role, text, at, tokens) VALUES(?, ?, 'user', ?, ?, 0)", uid, key, q, at)
     await db.execute("INSERT INTO kurs_chat(user_id, course, role, text, at, tokens) VALUES(?, ?, 'assistant', ?, ?, ?)", uid, key, txt, at, tok)
-    return {"ok": True, "answer": txt, "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user"))}
+    got = []
+    m = re.search(r"\[\[SCORE:(\d+)\s*/\s*(\d+)\]\]", txt)
+    ex = re.search(r"\[\[EX:(\d+)\]\]", last_a["text"]) if last_a else None
+    if m and ex:                     # faqat ustoz bergan oxirgi mashqqa javob — bir marta
+        k, n_ = min(int(m.group(1)), int(m.group(2))), int(ex.group(1))
+        k = min(k, n_)
+        room = TUTOR_CAP - await coins_today(uid, key, ("tutor",))
+        if k and room > 0 and not await db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND course=? AND ref=?", uid, key, f"tx:{last_a['id']}"):
+            amt = min(room, k * 2 + (3 if k == n_ and n_ >= 3 else 0))
+            await coin(uid, key, "tutor", f"tx:{last_a['id']}", amt, f"🧑‍🏫 Ustoz mashqi: {k}/{n_} to‘g‘ri", got)
+            await coin_after(uid, key, c, None, got)
+    return {"ok": True, "answer": tutor_clean(txt), "coins": await coins_out(uid, key, got), "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user"))}
+
+
+async def claude_stream(system: str, messages: list, max_tokens=1200, usage: dict = None):
+    """Claude javobini bo'lak-bo'lak (stream) beradi."""
+    import aiohttp
+    if not ANTHROPIC_KEY:
+        raise FamError("SI ulanmagan: Render → Environment’ga ANTHROPIC_API_KEY qo‘shilmagan.", 503)
+    async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=120, sock_read=60)) as ses:
+        async with ses.post("https://api.anthropic.com/v1/messages",
+                            headers={"x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+                            json={"model": KURS_MODEL, "max_tokens": max_tokens, "system": system, "messages": messages, "stream": True}) as r:
+            if r.status != 200:
+                log.warning("Kurs SI stream xatosi %s: %s", r.status, (await r.text())[:300])
+                raise FamError("SI hozir javob bermadi — birozdan keyin qayta urinib ko‘ring.", 502)
+            async for raw in r.content:
+                line = raw.decode("utf-8", "ignore").strip()
+                if not line.startswith("data:"):
+                    continue
+                try:
+                    ev = json.loads(line[5:].strip())
+                except ValueError:
+                    continue
+                t = ev.get("type")
+                if t == "content_block_delta" and (ev.get("delta") or {}).get("type") == "text_delta":
+                    yield ev["delta"].get("text") or ""
+                elif t in ("message_start", "message_delta") and usage is not None:
+                    u = (ev.get("message") or {}).get("usage") or ev.get("usage") or {}
+                    usage["tok"] = usage.get("tok", 0) + int(u.get("input_tokens") or 0) + int(u.get("output_tokens") or 0)
+                elif t == "error":
+                    raise FamError("SI javobi uzildi — qayta urinib ko‘ring.", 502)
+
+
+def init_uid(request):
+    """@api bilan bir xil tekshiruv (oqimli javoblar uchun)."""
+    try:
+        data = safe_parse_webapp_init_data(TOKEN, request.headers.get("X-Init-Data", ""))
+    except ValueError:
+        raise FamError("Ilovani Telegram ichidan oching.", 401)
+    if not data.user or time.time() - data.auth_date.timestamp() > 7 * 86400:
+        raise FamError("Sessiya eskirgan. Ilovani yopib, qayta oching.", 401)
+    if data.user.id not in ALL_IDS:
+        raise FamError("Bu ilova faqat oila a’zolari uchun.", 403)
+    return data.user.id
+
+
+async def f_kurs_ask_stream(request):
+    """🧑‍🏫 Ustoz javobi so'zma-so'z (NDJSON qatorlar): {"t": "..."} … {"done": true, ...}."""
+    try:
+        uid = init_uid(request)
+        _last_req[0] = time.time()
+        body = await request.json()
+        key = str(body.get("c") or "")
+        c = kurs_get(key)
+        enr = await kurs_enr(uid, key)
+        if not enr:
+            raise FamError("Avval kursga yoziling.", 403)
+        q = str(body.get("q") or "").strip()[:1500]
+        await ask_check(uid, key, q)
+        sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q)
+    except FamError as e:
+        return web.json_response({"error": str(e)}, status=getattr(e, "status", 400))
+    except Exception:
+        log.exception("Ustoz oqimi")
+        return web.json_response({"error": "Serverda xatolik."}, status=500)
+    resp = web.StreamResponse(headers={"Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    await resp.prepare(request)
+    full, sent, usage = "", 0, {}
+    try:
+        async for ch in claude_stream(sysm, msgs, 1200, usage):
+            full += ch
+            vis = full.split("[[")[0]                     # texnik belgilar ([[EX]], [[SCORE]]) ko'rsatilmaydi
+            if vis.endswith("["):
+                vis = vis[:-1]
+            if len(vis) > sent:
+                await resp.write((json.dumps({"t": vis[sent:]}, ensure_ascii=False) + "\n").encode())
+                sent = len(vis)
+        if not full.strip():
+            raise FamError("SI bo‘sh javob qaytardi — qayta urinib ko‘ring.", 502)
+        res = await ask_finish(uid, key, c, q, full, usage.get("tok", 0), last_a)
+        db.ver += 1                               # GET keshlari yangilansin
+        await resp.write((json.dumps({"done": True, **res}, ensure_ascii=False) + "\n").encode())
+    except FamError as e:
+        await resp.write((json.dumps({"error": str(e)}, ensure_ascii=False) + "\n").encode())
+    except Exception as e:
+        log.warning("Ustoz oqimi uzildi: %s", e)
+        await resp.write((json.dumps({"error": "SI bilan aloqa uzildi — qayta urinib ko‘ring."}, ensure_ascii=False) + "\n").encode())
+    await resp.write_eof()
+    return resp
 
 
 @api
@@ -8149,13 +8270,14 @@ async def f_kurs_coins(request, body):
         y = today() - timedelta(days=1)
         dates = await kurs_dates(uid, key)
         can_freeze = d_iso(y) not in dates and d_iso(y - timedelta(days=1)) in dates
-        return {"balance": await coin_balance(uid, key), "today": await coins_today(uid, key, ("quiz", "day", "streak", "mock", "game", "srs", "mist", "write", "mini", "dict", "talk", "record")),
+        return {"balance": await coin_balance(uid, key), "today": await coins_today(uid, key, ("quiz", "day", "streak", "mock", "game", "srs", "mist", "write", "mini", "dict", "talk", "record", "tutor", "shadow")),
                 "week": int((r or {}).get("s") or 0), "hist": hist, "shop": SHOP, "can_freeze": can_freeze, "rewards": rw,
                 "rules": ["✅ Test: har to‘g‘ri javob — 2 🪙 (birinchi urinishda)", "💯 Xatosiz — +5 · 🎯 80%+ — +3 · ⚡ tez va aniq — +3",
                           "✍️ Writing/Speaking: topshirish +5, SI ballining 2 baravari", "📋 Mock: har bo‘lim ballining 3 baravari, to‘liq mock +30",
                           "🎉 Kun to‘liq bajarilsa +15 · 🔥 ketma-ketlik: 3 kun +10, 7 kun +30, 14 kun +60, 30 kun +150",
                           "🎮 So‘z o‘yinlari: har to‘g‘ri — 1, xatosiz +5, tezkor +3, ketma-ket 5 ta +2 (kuniga ko‘pi bilan 60)",
-                          "📕 Tuzatilgan xato — 2 · ⚡ mini dars — 10 · 🔁 takrorlash — 1 (kuniga 20 gacha) · 💬 suhbat — 10"]}
+                          "📕 Tuzatilgan xato — 2 · ⚡ mini dars — 10 · 🔁 takrorlash — 1 (kuniga 20 gacha) · 💬 suhbat — 10",
+                          "🧑‍🏫 Ustoz mini mashqi: har to‘g‘ri band — 2, hammasi to‘g‘ri +3 (kuniga 30 gacha)"]}
     got = []
     bal = await coin_balance(uid, key)
     if body.get("buy") in SHOP:
@@ -8210,6 +8332,7 @@ def add_routes(app: web.Application, bot):
     app.router.add_get("/oila-sw.js", sw_js)
     app.router.add_get("/oila/tinglash", page_tinglash)
     app.router.add_get("/oila/en.json", page_en)
+    app.router.add_post("/fapi/kurs/ask_stream", f_kurs_ask_stream)
     for path, fn in (("me", f_me), ("exptpl", f_exptpl), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library), ("bookbuy", f_bookbuy),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
