@@ -54,6 +54,16 @@ REMIND_WINDOW = 15            # vaqti o'tib ketgan eslatma shu daqiqagacha yubor
 router = Router()
 log = logging.getLogger("oila")
 
+# ⚡ Indekslar: so'rovlar jadvalni boshidan oxirigacha o'qimasin (Neon'da har bir so'rov tarmoq orqali — tezlik muhim)
+INDEXES = (("ix_tasks_owner", "tasks(owner_id)"), ("ix_done_day", "done(day)"), ("ix_skips_day", "skips(day)"),
+           ("ix_coins_user_d", "kurs_coins(user_id, d)"), ("ix_coins_user_ref", "kurs_coins(user_id, ref)"),
+           ("ix_kprog_user", "kurs_prog(user_id, course)"), ("ix_kmist_user", "kurs_mist(user_id, course)"), ("ix_kchat_user", "kurs_chat(user_id, course)"),
+           ("ix_bsess_user_day", "book_session(user_id, day)"), ("ix_books_user", "books(user_id)"), ("ix_booklog_day", "book_log(day)"),
+           ("ix_exp_day", "expenses(day)"), ("ix_quran_user_day", "quran_log(user_id, day)"), ("ix_qazo_user_day", "qazo_mark(user_id, day)"),
+           ("ix_fasts_user_day", "fasts(user_id, day)"), ("ix_hifzlog_user_day", "hifz_log(user_id, day)"), ("ix_wtasks_user", "work_tasks(user_id)"),
+           ("ix_wfocus_user_day", "work_focus(user_id, day)"), ("ix_bqtry_user", "book_quiz_try(user_id, book)"), ("ix_lsrs_user_due", "lugat_srs(user_id, due)"),
+           ("ix_duel_course", "kurs_duel_match(course, state)"), ("ix_audit_at", "audit(at)"), ("ix_rlog_recipe", "recipe_log(recipe_id)"),
+           ("ix_clog_contact", "contact_log(contact_id)"), ("ix_bquotes_book", "book_quotes(book_id)"), ("ix_excused_user", "excused(user_id)"))
 MIGRATE = (("expenses", "area TEXT"), ("expenses", "private INTEGER"), ("tasks", "private INTEGER"), ("books", "rating INTEGER"),
            ("books", "summary TEXT"), ("goals", "kind TEXT"), ("fdates", "private INTEGER"),
            ("work_tasks", "checklist TEXT"), ("work_tasks", "est INTEGER"), ("work_tasks", "repeat TEXT"), ("work_tasks", "top TEXT"),
@@ -208,14 +218,20 @@ class FamDB:
             p = urlsplit(url)
             q = [(k, v) for k, v in parse_qsl(p.query) if k != "channel_binding"]
             clean = urlunsplit(("postgresql", p.netloc, p.path, urlencode(q), p.fragment))
-            self.pg = await asyncpg.create_pool(clean, min_size=0, max_size=5, statement_cache_size=0,
-                                                max_inactive_connection_lifetime=120)
+            # min_size=1: bitta ulanish doim ochiq — har so'rovda yangi TLS-ulanish (0,3–0,5 s) qurilmaydi
+            self.pg = await asyncpg.create_pool(clean, min_size=1, max_size=5, statement_cache_size=0,
+                                                max_inactive_connection_lifetime=600)
             async with self.pg.acquire() as con:
                 await con.execute(SCHEMA.format(pk="SERIAL PRIMARY KEY"))
                 await con.execute("ALTER TABLE norms ADD COLUMN IF NOT EXISTS book_pages INTEGER")
                 await con.execute("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS excusable INTEGER")
                 for t_, c_ in MIGRATE:
                     await con.execute(f"ALTER TABLE {t_} ADD COLUMN IF NOT EXISTS {c_}")
+                for n_, on_ in INDEXES:
+                    try:
+                        await con.execute(f"CREATE INDEX IF NOT EXISTS {n_} ON {on_}")
+                    except Exception as e:
+                        log.warning("Indeks yaratilmadi (%s): %s", n_, e)
         else:
             import aiosqlite
             self.lite = await aiosqlite.connect(SQLITE_PATH)
@@ -231,6 +247,11 @@ class FamDB:
                 have = {r[1] for r in await (await self.lite.execute(f"PRAGMA table_info({t_})")).fetchall()}
                 if c_.split()[0] not in have:
                     await self.lite.execute(f"ALTER TABLE {t_} ADD COLUMN {c_.replace('BIGINT', 'INTEGER')}")
+            for n_, on_ in INDEXES:
+                try:
+                    await self.lite.execute(f"CREATE INDEX IF NOT EXISTS {n_} ON {on_}")
+                except Exception as e:
+                    log.warning("Indeks yaratilmadi (%s): %s", n_, e)
             await self.lite.commit()
 
     async def close(self):
@@ -250,6 +271,23 @@ class FamDB:
             return f"${n}"
         return re.sub(r"\?", r, sql)
 
+    async def _pgdo(self, how, sql, *a):
+        """Neon uxlab qolganda ochiq ulanish uziladi — bir marta yangi ulanish bilan qayta urinamiz (foydalanuvchi xato ko'rmasin)."""
+        for i in (0, 1):
+            try:
+                async with self.pg.acquire() as c:
+                    return await getattr(c, how)(self._pg(sql), *a)
+            except Exception as e:
+                nm = type(e).__name__
+                if i or not (nm in ("ConnectionDoesNotExistError", "InterfaceError", "ConnectionResetError", "ConnectionFailureError",
+                                    "AdminShutdownError", "CannotConnectNowError", "TooManyConnectionsError") or isinstance(e, (OSError, asyncio.TimeoutError))):
+                    raise
+                log.warning("DB ulanishi uzildi (%s) — qayta ulanmoqda", nm)
+                try:
+                    await self.pg.expire_connections()
+                except Exception:
+                    pass
+
     async def fetch(self, sql, *a):
         # SELECT natijalari keshi: baza o'zgarmaguncha (ver) bir xil so'rov Neon'ga qayta yuborilmaydi.
         # Har bir so'rov — tarmoq orqali borib-kelish; sahifalar bir xil so'rovni o'nlab marta berardi.
@@ -264,8 +302,7 @@ class FamDB:
             if e and e[0] == v0 and time.time() - e[1] < 120:
                 return [dict(r) for r in e[2]]
         if self.pg:
-            async with self.pg.acquire() as c:
-                rows = [dict(r) for r in await c.fetch(self._pg(sql), *a)]
+            rows = [dict(r) for r in await self._pgdo("fetch", sql, *a)]
         else:
             cur = await self.lite.execute(sql, a)
             rows = [dict(r) for r in await cur.fetchall()]
@@ -282,14 +319,12 @@ class FamDB:
 
     async def ping(self):
         if self.pg:
-            async with self.pg.acquire() as c:
-                await c.fetchval("SELECT 1")
+            await self._pgdo("fetchval", "SELECT 1")
 
     async def execute(self, sql, *a):
         self._bump(sql)
         if self.pg:
-            async with self.pg.acquire() as c:
-                await c.execute(self._pg(sql), *a)
+            await self._pgdo("execute", sql, *a)
             return
         await self.lite.execute(sql, a)
         await self.lite.commit()
@@ -300,8 +335,7 @@ class FamDB:
         if m:
             self._tv[m.group(1).lower()] = self._tv.get(m.group(1).lower(), 0) + 1
         if self.pg:
-            async with self.pg.acquire() as c:
-                await c.execute(self._pg(sql), *a)
+            await self._pgdo("execute", sql, *a)
             return
         await self.lite.execute(sql, a)
         await self.lite.commit()
@@ -10132,6 +10166,33 @@ async def f_booksession(request, body):
     return {"ok": True, "pages": pages_read, "today": after, "norm": norm, "minutes_today": tot_min, "coins": await coins_out(uid, key, got)}
 
 
+async def f_batch(request):
+    """⚡ Bir nechta GET so'rov — bitta tarmoq aylanishida. Ilova ochilganda 10–12 ta so'rov o'rniga bitta.
+    Har biri odatdagi handler orqali (avtorizatsiya, kesh, xatolar) bajariladi; javoblar tartib bilan qaytadi."""
+    try:                                         # yo'llar URL'da (?p=[...]) — so'rov tanasi o'qilmaydi, shunda request.clone() ishlaydi
+        paths = [str(x) for x in json.loads(request.query.get("p") or "[]")][:20]
+    except Exception:
+        raise web.HTTPBadRequest()
+
+    async def one(path):
+        if not path.startswith("/fapi/") or path.startswith("/fapi/batch"):
+            return {"s": 400, "b": "{\"error\": \"bad path\"}"}
+        try:
+            sub = request.clone(method="GET", rel_url=path)
+            m = await request.app.router.resolve(sub)
+            if m.http_exception is not None:
+                return {"s": m.http_exception.status, "b": "{}"}
+            sub._match_info = m
+            r = await m.handler(sub)
+            return {"s": r.status, "b": r.text if isinstance(r, web.Response) and r.text is not None else "{}"}
+        except web.HTTPException as e:
+            return {"s": e.status, "b": "{}"}
+        except Exception:
+            log.exception("batch: %s", path)
+            return {"s": 500, "b": "{\"error\": \"Server xatosi\"}"}
+    out = await asyncio.gather(*(one(x) for x in paths))
+    return web.json_response({"r": out}, headers={"Cache-Control": "no-store"})
+
 # ---------------------------- Maktab boti servisiga ulash ----------------------------
 def add_routes(app: web.Application, bot):
     app["fam_bot"] = bot
@@ -10168,6 +10229,7 @@ def add_routes(app: web.Application, bot):
                      ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence), ("kurs/wcards", f_kurs_wcards), ("apptime", f_apptime), ("kurs/video", f_kurs_video), ("lugat", f_lugat), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
         app.router.add_get(f"/fapi/{path}", fn)
     app.router.add_post("/fapi/presence", f_presence)
+    app.router.add_post("/fapi/batch", f_batch)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
                      ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("exptpl", f_exptpl), ("nudge", f_nudge), ("library", f_library_save), ("bookbuy", f_bookbuy_save),
