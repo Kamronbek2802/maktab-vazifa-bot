@@ -277,7 +277,7 @@ nav button{font-size:11px}nav button i{font-size:19px}
 .srch{margin:0 0 10px}
 /* to'liq ekran: Telegram tugmalari va soat-batareya qatori ostidan boshlanadi */
 html.fs body{padding-top:calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))}
-html.fs #nav{padding-bottom:calc(6px + max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px)))}
+html.fs #nav{padding-bottom:calc(6px + max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px), var(--sysbar, 0px)))}
 html.fs #splash{padding-top:calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--sheet);margin-top:8px}
 .setrow b{font-weight:600}.setrow small{display:block;color:var(--ink-3);font-size:12px;margin-top:2px}
@@ -756,6 +756,25 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .kprc{background:var(--me-soft);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px}.kprc ul{margin:6px 0 0 18px;padding:0}.kprc li{margin:3px 0}
 .aptr{text-align:left}
 .aptsh .kdrow{grid-template-columns:96px 1fr auto}.aptsh .kdrow b{white-space:nowrap;font-size:13px}
+.kvcard{display:flex;gap:8px;margin:0 0 10px}.kvcard #lVid{flex:1;display:flex;align-items:center;gap:12px;text-align:left;background:#1F2A2E;color:#fff;border-radius:18px;padding:14px 16px;box-shadow:var(--sh)}
+.kvcard .kvpl{width:46px;height:46px;border-radius:50%;background:var(--me);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;padding-left:3px}
+.kvcard small{display:block;font-size:10.5px;letter-spacing:.08em;color:#9FB0B2;font-weight:700}.kvcard b{display:block;font:600 17px/1.25 var(--display);margin:2px 0}.kvcard em{font-style:normal;font-size:12.5px;color:#B9C4C5}
+.kvcard.seen .kvpl{background:var(--ok)}.kvcard .kvedit{width:46px;border-radius:16px;background:var(--sheet);border:1px solid var(--line);font-size:18px;flex:none}
+.kvadd{width:100%;margin:0 0 10px;padding:11px;border-radius:14px;border:1px dashed var(--line);background:transparent;color:var(--ink-2);font-size:14px}
+.kvchip{margin-top:6px;align-self:flex-start;background:#1F2A2E;color:#fff;border-radius:99px;padding:6px 12px;font-size:12.5px;font-weight:600}.kvchip.seen{background:var(--ok-soft);color:var(--ok-ink)}
+.kvbox{border-radius:16px;overflow:hidden;background:var(--sheet);border:1px solid var(--line)}.kvbox iframe{display:block;width:100%;border:0;background:var(--sheet)}
+.kvrow{flex-direction:column;align-items:stretch}.kvin{display:flex;gap:6px;margin-top:6px}.kvin input{margin:0;font-size:13px;padding:8px 10px}.kvin .lnk{flex:none;font-size:12px;white-space:nowrap}
+.kvbulk{margin:10px 0}.kvbulk summary{font-size:14px;font-weight:600;padding:8px 2px;cursor:pointer}.kvbulk textarea{width:100%;font-size:13px}
+.kvch .kvchrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.kvch .kvchrow b{display:block}.kvch .kvchrow small{font-size:12.5px;color:var(--ok-ink)}
+.kvpend{margin-top:8px;background:var(--warn-soft);border-radius:12px;padding:10px 12px;font-size:14px}.kvwarn{margin-top:8px;background:var(--bad-soft);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.kvhow{margin:8px 0 0 18px;font-size:13.5px;color:var(--ink-2);line-height:1.5}.kvst{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;background:var(--line);color:var(--ink-3)}.kvst.on{background:var(--ok);color:#fff}
+.kvaud summary{display:flex;align-items:baseline;gap:8px;cursor:pointer;list-style:none}.kvaud summary::-webkit-details-marker{display:none}.kvaud summary small{color:var(--ink-2);font-size:12.5px}
+.kvaudg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kvaudg div{display:flex;align-items:center;gap:6px;background:var(--paper);border-radius:10px;padding:6px 9px;font-size:13px;min-width:0}
+.kvaudg div b{font-weight:600}.kvaudg div small{margin-left:auto;color:var(--ink-3);font-size:11.5px;white-space:nowrap}.kvaudg .ok span,.kvaudg .repo span{color:var(--ok)}.kvaudg .none{opacity:.6}
+.kvwk{background:var(--sheet);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}.kvwk>summary{display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;list-style:none;font-size:14.5px}
+.kvwk>summary::-webkit-details-marker{display:none}.kvwk>summary::after{content:"›";margin-left:6px;color:var(--ink-3);transition:transform .2s}.kvwk[open]>summary::after{transform:rotate(90deg)}
+.kvwn{margin-left:auto;font-size:12.5px;color:var(--ink-2);background:var(--paper);border-radius:99px;padding:2px 9px}.kvwn.full{background:var(--ok-soft);color:var(--ok-ink)}
+.kvwk .kvrow{border-radius:0;border:0;border-top:1px solid var(--line);margin:0;box-shadow:none}
 .bpbar{display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px}.bpbar span{font-size:13px;color:var(--ink-2);font-weight:600}
 .bptop{display:flex;gap:14px;margin:4px 0 12px}.bph{font:600 21px/1.15 var(--display);margin:0 0 3px;overflow-wrap:anywhere}.bpinfo{font-size:12.5px;color:var(--ink-2);margin-top:8px;line-height:1.5}
 .bquote{background:var(--both-soft);border-radius:14px;padding:12px 14px;margin-bottom:8px}.bquote p{font:italic 500 14.5px/1.5 var(--display);color:var(--ink)}
@@ -791,7 +810,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 const LANG = (() => { try { return localStorage.getItem("oila_lang") === "en" ? "en" : "uz"; } catch(e){ return "uz"; } })();
 const ALPHA = (() => { try { return LANG === "uz" && localStorage.getItem("oila_alpha") === "new" ? "new" : "old"; } catch(e){ return "old"; } })();
 /* 🌐 English mode: ekrandagi o'zbekcha yozuvlar lug'at (oila_en.json) bo'yicha inglizchaga o'giriladi. Kiritilgan ma'lumotlar o'zgarmaydi. */
-const I18N_V = 17;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
+const I18N_V = 21;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
 const I18N = (() => {
   if (LANG !== "en") return null;
   let dict = null;
@@ -892,7 +911,19 @@ function navH(){ const n = document.getElementById("nav"); if (n && n.offsetHeig
 (() => { const go = () => { navH(); const n = document.getElementById("nav"); if (n && window.ResizeObserver) new ResizeObserver(navH).observe(n, { box:"border-box" }); window.addEventListener("resize", navH);
   try { tg && tg.onEvent && ["viewportChanged", "safeAreaChanged", "contentSafeAreaChanged", "fullscreenChanged"].forEach(e => tg.onEvent(e, () => setTimeout(navH, 50))); } catch(e){} };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go(); })();
-function fsSync(){ document.documentElement.classList.toggle("fs", !!(tg && tg.isFullscreen)); }
+/* Android 3 tugmali navigatsiya: to'liq ekranda Telegram ba'zan pastki xavfsiz joyni 0 deb beradi — o'zimiz o'lchaymiz */
+let SYSB = (() => { try { return JSON.parse(localStorage.getItem("oila_sysb")) || "auto"; } catch(e){ return "auto"; } })();
+function sysBar(){ try { const R = document.documentElement.style;
+  if (SYSB === "off") return R.setProperty("--sysbar", "0px");
+  if (SYSB === "up") return R.setProperty("--sysbar", "48px");
+  if (!(tg && tg.isFullscreen) || !/Android/i.test(navigator.userAgent)) { R.setProperty("--sysbar", "0px"); return; }
+  const tgb = parseFloat((tg.safeAreaInset || {}).bottom || 0), vv = window.visualViewport;
+  let gap = 0; if (vv) gap = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  const scr = Math.max(0, Math.round((screen.height || 0) - window.innerHeight));           // ekran va oyna farqi (status bar + nav bar)
+  let est = tgb > 0 ? 0 : (scr >= 40 && scr <= 160 ? Math.min(56, Math.max(0, scr - 24)) : 0);  // ~48px — 3 tugmali panel
+  const v = Math.max(gap, est); document.documentElement.style.setProperty("--sysbar", v + "px"); } catch(e){} }
+function fsSync(){ document.documentElement.classList.toggle("fs", !!(tg && tg.isFullscreen)); sysBar(); setTimeout(() => { sysBar(); navH(); }, 120); }
+window.addEventListener("resize", () => { sysBar(); }); try { tg && tg.onEvent && tg.onEvent("safeAreaChanged", sysBar); } catch(e){}
 if (TGV8) {
   try {
     const bg = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim();
@@ -1287,7 +1318,8 @@ function renderKursHub(d){
         <div><b>${sm.cur}</b><small>/ ${sm.total_days} kun</small></div></div>
       <div class="kh2t">${pill}<b>${T ? esc(T.title) : "Tayyor darslar tugadi"}</b><small>${T ? `≈ ${tmin} daqiqa · ${tdone} / ${T.blocks.length} blok` : "Keyingi oy darslari natijangizga moslab tayyorlanadi"}</small>
         <small>🔥 ${st.streak} kun · ⏱ ${Math.floor(st.minutes / 60)} soat${lastT && lastT.overall ? ` · 📈 ${bandTxt(lastT.overall)}` : ""}</small>
-        <small>📱 Bugun ilovada: <b>${d.kmin_today || 0}</b> / ${(d.enr && d.enr.minutes) || d.minutes || 120} daq</small></div>
+        <small>📱 Bugun ilovada: <b>${d.kmin_today || 0}</b> / ${(d.enr && d.enr.minutes) || d.minutes || 120} daq</small>
+        ${d.video_today ? `<button class="kvchip${d.video_today.seen ? " seen" : ""}" id="kVidT">${d.video_today.seen ? "✓" : "▶"} Bugungi video dars</button>` : ""}</div>
       <button class="kcoin" id="kCoin" aria-label="Tangalar">🪙 <b>${d.coins || 0}</b></button></div>
     ${T ? `<div class="card kbl2">${T.blocks.map((b, i) => `<button class="${b.done ? "dn" : ""}${i === nb ? " nx" : ""}" data-kb="${i}"><i>${b.done ? "✓" : ""}</i><span>${KIND[b.kind][0]} ${esc(b.title || KIND[b.kind][1])}</span><em>${b.min} daq</em></button>`).join("")}</div>
       <button class="btn kgo" id="kOpen">${nb < 0 ? "✅ Bugungi dars tugadi — ko‘rib chiqish" : tdone ? `▶ Davom etish · ${nb + 1}-blok` : "▶ Darsni boshlash"}</button>`
@@ -1307,6 +1339,7 @@ function renderKursHub(d){
     <div class="list">
       <button class="item" id="kNot" style="width:100%"><span style="font-size:22px">🔔</span><div class="body"><div class="t">Eslatmalar</div><div class="meta">${d.notify_on ? "yoqilgan" : "o‘chiq"} · har ko‘nikmaga o‘z vaqti</div></div><em>›</em></button>
       <button class="item" id="kRep" style="width:100%"><span style="font-size:22px">📤</span><div class="body"><div class="t">Natijani ustozga yuborish</div><div class="meta">Keyingi oy darslari shunga moslab tuziladi</div></div><em>›</em></button>
+      <button class="item" id="kVids" style="width:100%"><span style="font-size:22px">🎬</span><div class="body"><div class="t">Video darslar</div><div class="meta">Grammatika videolari · kanal havolalari</div></div><em>›</em></button>
       <button class="item" id="kSet" style="width:100%"><span style="font-size:22px">⚙️</span><div class="body"><div class="t">Kurs sozlamalari</div><div class="meta">Boshlanish ${uzD(d.enr.start)} · imtihon ${uzD(d.enr.exam)} · maqsad ${esc(d.enr.target)}</div></div><em>›</em></button>
     </div>`;
   bindHeader();
@@ -1326,6 +1359,8 @@ function renderKursHub(d){
   $("#kNot").onclick = kNotify; $("#kCoin").onclick = kCoins;
   $("#kRep").onclick = kReport; const r2 = $("#kRep2"); if (r2) r2.onclick = kReport;
   $("#kSet").onclick = () => kEnroll(d, true);
+  $("#kVids").onclick = () => kVideoList();
+  const kvt = $("#kVidT"); if (kvt) kvt.onclick = e => { e.stopPropagation(); haptic(); kVideo(d.today.n, d.video_today, d.today.title); };
   if (D) dGet().then(L => { const inv = L.open.filter(m => !m.mine && (m.state === "invite" || m.state === "live" || (m.state === "async" && !m.my_fin))); if (!inv.length || !$("#kCoin")) return;
     const m = inv[0], h = document.createElement("button"); h.className = "dban in hub"; h.innerHTML = `<div><small>${DM[m.mode][0]} ${DM[m.mode][1]}</small><b>${m.state === "async" ? `${esc(m.from_name)} sizga chaqiruv yubordi${m.op_fin ? `: ${m.op_fin.ok}/${m.n} · ${Math.round(m.op_fin.ms / 1000)} s` : ""}` : m.state === "live" ? "Duel davom etmoqda!" : `${esc(m.from_name)} sizni duelga chaqiryapti!`}</b></div><em>${m.state === "async" ? "Javob berish ›" : "Qabul qilish ›"}</em>`;
     h.onclick = () => kGo("duel"); const k = $(".kh2"); if (k) k.before(h); }).catch(() => {});
@@ -1648,8 +1683,98 @@ function kEnroll(d, edit){
   $("#kOk").onclick = async () => { try { await api("/fapi/kurs", { c:d.key, action:"enroll", start:$("#kS").value, exam:$("#kE").value, target:tgt }); closeSheet(); toast(edit ? "Saqlandi" : "Omad! Birinchi dars — diagnostika 💪"); render(); } catch(e){ toast(e.message); } };
   const lv = $("#kL"); if (lv) lv.onclick = () => { if (!confirmTwice(lv, "Hamma natija o‘chadi — yana bosing")) return; api("/fapi/kurs", { c:d.key, action:"leave" }).then(() => { closeSheet(); toast("Kursdan chiqdingiz"); render(); }).catch(e => toast(e.message)); };
 }
+const vidTitle = L => { const g = (L.blocks || []).find(b => b.kind === "grammar"); return String((g && g.title) || L.title || "").replace(/^Grammatika:\s*/, ""); };
 function confirmTwice(b, msg){ if (b.dataset.sure) return true; b.dataset.sure = "1"; b.textContent = msg; setTimeout(() => { delete b.dataset.sure; }, 4000); return false; }
 
+
+/* ---------- ▶ Video darslar (ochiq Telegram kanal posti ilova ichida) ---------- */
+function kVideo(day, v, title){
+  let t0 = Date.now(), sent = !!v.seen, tm = null;
+  const el = sheet(`<h3><span>▶ ${esc(title || "Video dars")}</span><button data-close aria-label="Yopish">✕</button></h3>
+    <div class="kvbox"><iframe id="kvFr" src="${esc(v.embed)}" title="Video dars" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="origin" style="height:80vh"></iframe></div>
+    <div class="acts"><button class="btn ghost" id="kvTg">✈️ Telegram’da ochish</button><button class="btn" id="kvOk">${v.seen ? "✓ Ko‘rildi" : "✓ Ko‘rdim"}</button></div>
+    <p class="note" style="margin:6px 2px 0">Video tugagach «✓ Ko‘rdim»ni bosing — keyin darsdagi mashqlarni bajaring. ${v.seen ? "" : `Birinchi marta ko‘rganingizga +${3} 🪙.`}</p>`, { full:true });
+  const fr = $("#kvFr");
+  const onMsg = e => { if (!fr || e.source !== fr.contentWindow) return; let d = e.data; try { if (typeof d === "string") d = JSON.parse(d); } catch(_){ return; }
+    if (d && d.event === "resize" && d.height) fr.style.height = Math.max(240, Math.min(+d.height, 4000)) + "px"; };
+  window.addEventListener("message", onMsg);
+  const mark = async (manual) => { if (sent) { if (manual) closeSheet(); return; } sent = true;
+    try { await api("/fapi/kurs/video", { c:S.kc, day, watched:true }); MEM.clear(); if (manual) { toast("✓ Video dars ko‘rildi"); closeSheet(); render(); } else { const b = $("#kvOk"); if (b) b.textContent = "✓ Ko‘rildi"; } } catch(e){ sent = false; if (manual) toast(e.message); } };
+  tm = setTimeout(() => { if (document.getElementById("kvFr")) mark(false); }, 60000);
+  $("#kvOk").onclick = () => mark(true);
+  $("#kvTg").onclick = () => { try { tg.openTelegramLink(v.url); } catch(_){ window.open(v.url, "_blank"); } };
+  const cleanup = () => { clearTimeout(tm); window.removeEventListener("message", onMsg); };
+  el.querySelectorAll("[data-close]").forEach(x => x.addEventListener("click", () => { cleanup(); if (sent && !v.seen) render(); }));
+  const bg = el.querySelector(".bg"); if (bg) bg.addEventListener("click", cleanup);
+}
+function kVideoLink(day, cur, title){
+  const el = sheet(`<h3><span>🔗 Video havolasi · ${day}-kun</span><button data-close aria-label="Yopish">✕</button></h3>
+    <p class="note" style="margin:-4px 2px 10px">${esc(title || "")}</p>
+    <span class="lbl">Ochiq kanal posti havolasi</span><input id="kvU" inputmode="url" autocomplete="off" placeholder="https://t.me/kanal_nomi/15" value="${esc(cur || "")}">
+    <p class="note" style="margin:6px 2px 0">Telegram’da post ustida bosib turing → «Havolani nusxalash». Kanal ochiq bo‘lishi kerak.</p>
+    <div class="acts">${cur ? `<button class="btn danger" id="kvDel">O‘chirish</button>` : ""}<button class="btn" id="kvSave">Saqlash</button></div>`, { full:false });
+  const save = async url => { try { await api("/fapi/kurs/video", { c:S.kc, day, url }); MEM.clear(); closeSheet(); toast(url ? "Saqlandi" : "O‘chirildi"); render(); } catch(e){ toast(e.message); } };
+  $("#kvSave").onclick = () => save($("#kvU").value.trim());
+  const d = $("#kvDel"); if (d) d.onclick = () => save("");
+}
+function kvChanHtml(D, rows){
+  const C = D.channels || { ok:[], pending:[] }, n = rows.filter(x => x.url).length;
+  return `<div class="card kvch"><b class="s">📺 Kanaldan avtomatik</b>
+    ${(C.pre || []).filter(u => !C.ok.some(c => String(c.username || "").toLowerCase() === u)).map(u => `<div class="kvchrow"><div><b>📺 @${esc(u)}</b><small>avtomatik ulanadi · ${n} / ${rows.length} video</small></div></div>`).join("")}
+    ${C.ok.map(c => `<div class="kvchrow"><div><b>${(C.pre || []).includes(String(c.username || "").toLowerCase()) ? "📺 " : ""}@${esc(c.username)}</b><small>✅ ${n} / ${rows.length} video ulandi${(C.pre || []).includes(String(c.username || "").toLowerCase()) ? " · avtomatik ulanadi" : ""}</small></div>${D.can_edit ? `<button class="lnk" data-kch="unlink:${esc(c.id)}">Uzish</button>` : ""}</div>`).join("")}
+    ${C.pending.map(c => `<div class="kvpend"><div>📥 <b>@${esc(c.username)}</b> kanalidan ${c.n} ta video${c.na ? ` va ${c.na} ta audio fayl` : ""} keldi — ulaymizmi?</div>${D.can_edit ? `<div class="acts" style="margin:8px 0 0"><button class="btn ghost" data-kch="reject:${esc(c.id)}">Rad etish</button><button class="btn" data-kch="approve:${esc(c.id)}">Ulash</button></div>` : ""}</div>`).join("")}
+    ${C.warn ? `<div class="kvwarn">⚠️ «${esc(C.warn.title || "Kanal")}» ochiq emas — kanalga ochiq nom (@username) bering, keyin videolarni qayta joylang.</div>` : ""}
+    ${(C.pre || []).length && !C.ok.length ? `<p class="note" style="margin:6px 0 0">Oila botini @${esc(C.pre[0])} kanaliga <b>admin</b> qiling va videolarni tashlang (fayl nomi <b>001_…</b> yoki izohda «7-dars») — o‘zi ulanadi.</p>` : ""}
+    ${!C.ok.length && !C.pending.length && !(C.pre || []).length ? `<ol class="kvhow"><li>Kanalni <b>ochiq</b> qiling (masalan @ielts_darslarimiz).</li><li>Oila botini kanalga <b>admin</b> qiling (xabar yozish huquqi shart emas).</li><li>Videolarni tashlang: fayl nomi <b>01_…</b>, <b>02_…</b> yoki izohda <b>«7-dars · …»</b>.</li><li>Shu yerda «Ulash»ni bosing — keyingi videolar o‘zi ulanadi.</li></ol>` : `<p class="note" style="margin:6px 0 0">Yangi video tashlasangiz (fayl nomi 01_… yoki izohda «7-dars»), o‘zi ulanadi; eskisi almashtiriladi.</p>`}</div>`;
+}
+function kvAudHtml(D){
+  const A = D.audio; if (!A || !A.total) return "";
+  const fs = n => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n ? `${Math.max(1, Math.round(n / 1024))} KB` : "";
+  const ST = { ok:["✓", "kanaldan"], loading:["⏳", "yuklanmoqda"], repo:["✓", "GitHub’dan"], none:["—", "yo‘q"] };
+  return `<details class="card kvaud"${A.ready < A.total ? " open" : ""}><summary><b>🔊 Audio: ${A.ready} / ${A.total} ulandi</b>${A.channel ? `<small>${A.channel} tasi kanaldan</small>` : ""}</summary>
+    <p class="note" style="margin:8px 0">Ilovadagi inglizcha ovoz shu fayllardan chiqadi. <b>w01.m4a, w01.json … m04.json</b> fayllarini kanalga <b>fayl</b> qilib tashlang (siqmasdan: 📎 → Fayl). Bot ularni o‘zi serverga yuklab oladi — GitHub’ga yuklash shart emas.</p>
+    <div class="kvaudg">${A.files.map(f => `<div class="${f.state}"><span>${ST[f.state][0]}</span><b data-noi18n>${esc(f.name)}</b><small>${fs(f.size)}${f.state === "loading" ? " · " + ST.loading[1] : f.state === "repo" ? " · " + ST.repo[1] : ""}</small></div>`).join("")}</div></details>`;
+}
+async function kVideoList(){
+  const D = await api(`/fapi/kurs/video?${kq()}`);
+  const rows = D.items.map(x => ({ ...x }));
+  const parse = u => { const m = String(u || "").trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:t|telegram)\.me\/(?:s\/)?([^/?#\s]+)\/(\d+)/i); return m ? { ch:m[1], id:+m[2] } : null; };
+  const el = sheet(`<h3><span>🎬 Video darslar</span><button data-close aria-label="Yopish">✕</button></h3>
+    ${kvChanHtml(D, rows)}
+    ${kvAudHtml(D)}
+    <div class="list kvlist" id="kvL"></div>
+    <details class="kvbulk"${D.channels && D.channels.ok.length ? "" : " open"}><summary>🔗 Havolalarni qo‘lda qo‘yish</summary>
+    <div class="ktip">💡 Videolarni kanalga <b>1-darsdan boshlab tartib bilan, orasiga boshqa post qo‘ymasdan</b> joylang. Kanal ochiq bo‘lishi kerak.</div>
+    ${D.can_edit ? `<div class="card kvauto"><b class="s">⚡ Avtomatik to‘ldirish</b><p class="note" style="margin:4px 0 8px">Faqat 1-dars videosining havolasini qo‘ying — qolganlari ketma-ket post raqamlari bilan to‘ldiriladi.</p>
+      <div style="display:flex;gap:8px"><input id="kvA" inputmode="url" autocomplete="off" placeholder="https://t.me/kanal_nomi/15" style="margin:0"><button class="btn" id="kvAgo" style="flex:none">To‘ldirish</button></div></div>` : ""}
+    ${D.can_edit ? `<details class="kvbulk"><summary>📋 Ro‘yxat qilib qo‘yish (har qatorda bitta havola)</summary><textarea id="kvB" rows="6" placeholder="https://t.me/kanal/15&#10;https://t.me/kanal/16&#10;…"></textarea>
+      <button class="btn ghost" id="kvBgo" style="width:100%;margin-top:6px">Ro‘yxatni joylash</button></details>
+      <div class="acts"><button class="btn" id="kvAll">💾 Hammasini saqlash</button></div>` : ""}</details>`, { full:true });
+  const manual = () => !(D.channels && D.channels.ok.length) || !!(el.querySelector("details.kvbulk") || {}).open;
+  const OPENW = K.kvOpen || (K.kvOpen = new Set());
+  const draw = () => { const rowH = (x, i) => `<div class="item kvrow"><div class="body"><div class="t"><span class="kvst ${x.url ? "on" : ""}">${x.url ? "✓" : "—"}</span> ${x.num}-dars → ${x.day}-kun${x.ready === false ? ` <span class="tag">keyingi oylar</span>` : ""} ${x.seen ? `<span class="tag ok">✓ ko‘rildi</span>` : ""}</div><div class="meta"><span data-noi18n>${esc(x.title)}</span></div>
+      ${D.can_edit && manual() ? `<div class="kvin"><input data-u="${i}" inputmode="url" autocomplete="off" placeholder="https://t.me/kanal/…" value="${esc(x.url)}">${i < rows.length - 1 ? `<button class="lnk" data-sh="${i}" title="Shu yerdan keyingilarni +1 surish" aria-label="Shu yerdan keyingilarni +1 surish">+1 ↓</button>` : ""}</div>`
+        : x.url ? `<div class="meta"><span>${esc(x.url)}</span></div>` : `<div class="meta"><span>— havola yo‘q</span></div>`}</div></div>`;
+    const W = []; rows.forEach((x, i) => { const w = x.week || 1; let g = W[W.length - 1]; if (!g || g.w !== w) W.push(g = { w, idx:[] }); g.idx.push(i); });
+    if (!OPENW.size) { const f = W.find(g => g.idx.some(i => !rows[i].url && rows[i].ready !== false)) || W[0]; if (f) OPENW.add(f.w); }
+    $("#kvL").innerHTML = W.map(g => { const ok = g.idx.filter(i => rows[i].url).length;
+      return `<details class="kvwk" data-w="${g.w}"${OPENW.has(g.w) ? " open" : ""}><summary><b>${g.w}-hafta</b><span class="kvwn ${ok === g.idx.length ? "full" : ""}">${ok} / ${g.idx.length}</span></summary>${g.idx.map(i => rowH(rows[i], i)).join("")}</details>`; }).join("");
+    el.querySelectorAll(".kvwk").forEach(d => d.addEventListener("toggle", () => { d.open ? OPENW.add(+d.dataset.w) : OPENW.delete(+d.dataset.w); }));
+    el.querySelectorAll("[data-u]").forEach(inp => inp.oninput = () => { rows[+inp.dataset.u].url = inp.value.trim(); });
+    el.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => { const i = +b.dataset.sh; for (let j = i; j < rows.length; j++) { const p = parse(rows[j].url); if (p) rows[j].url = `https://t.me/${p.ch}/${p.id + 1}`; } haptic(); draw(); toast(`${rows[i].num}-darsdan boshlab post raqamlari +1 surildi`); }); };
+  draw();
+  const dt = el.querySelector("details.kvbulk"); if (dt) dt.addEventListener("toggle", draw);
+  if (!D.can_edit) return;
+  el.querySelectorAll("[data-kch]").forEach(b => b.onclick = async () => { const [act, id] = b.dataset.kch.split(":"); b.disabled = true;
+    if (act === "unlink" && !confirmTwice(b, "Rostdan uzilsinmi? Yana bosing")) { b.disabled = false; return; }
+    try { const r = await api("/fapi/kurs/video", { c:S.kc, [act]:id }); MEM.clear(); toast(act === "approve" ? `Ulandi: ${r.linked} ta video${r.audio ? `, ${r.audio} ta audio` : ""}` : act === "reject" ? "Rad etildi" : "Kanal uzildi"); kVideoList(); } catch(e){ toast(e.message); b.disabled = false; } });
+  $("#kvAgo").onclick = () => { const p = parse($("#kvA").value); if (!p) return toast("Havola noto‘g‘ri. Masalan: https://t.me/kanal_nomi/15");
+    if (p.ch.toLowerCase() === "c" || p.ch.startsWith("+")) return toast("Kanal ochiq bo‘lishi kerak");
+    rows.forEach((x, i) => x.url = `https://t.me/${p.ch}/${p.id + i}`); draw(); toast("To‘ldirildi — tekshirib, «Hammasini saqlash»ni bosing"); };
+  $("#kvBgo").onclick = () => { const L = $("#kvB").value.split(/\n/).map(x => x.trim()).filter(Boolean); L.slice(0, rows.length).forEach((u, i) => rows[i].url = u === "-" ? "" : u); draw(); toast(`${Math.min(L.length, rows.length)} ta havola joylandi — «Hammasini saqlash»ni bosing`); };
+  $("#kvAll").onclick = async () => { const b = $("#kvAll"); b.disabled = true;
+    try { const r = await api("/fapi/kurs/video", { c:S.kc, from:1, bulk:rows.map(x => x.url || "-").join("\n") }); MEM.clear(); toast(`Saqlandi: ${r.saved} ta video`); closeSheet(); render(); } catch(e){ toast(e.message); b.disabled = false; } };
+}
 /* ---------- Kunlik dars ---------- */
 async function renderLesson(){
   const L = await api(`/fapi/kurs/day?${kq()}&d=${S.kDay}`);
@@ -1661,12 +1786,16 @@ async function renderLesson(){
       <button id="lNext" aria-label="Keyingi kun" ${L.next ? "" : "disabled"}>›</button></div>
     <button class="kback" id="lBack">‹ Kurs sahifasi</button>
     ${L.focus ? `<p class="note" style="margin:2px 2px 10px">🎯 ${esc(L.focus)}</p>` : ""}
+    ${L.video ? `<div class="kvcard${L.video.seen ? " seen" : ""}"><button id="lVid"><span class="kvpl">▶</span><div><small>VIDEO DARS${L.video.num ? ` · ${L.video.num}-DARS` : ""}</small><b>${esc(vidTitle(L))}</b><em>${L.video.seen ? "✓ ko‘rildi" : "Avval videoni ko‘ring — keyin mashqlar"}</em></div></button>${L.video_edit ? `<button class="kvedit" id="lVidE" aria-label="Video havolasini o‘zgartirish">🔗</button>` : ""}</div>`
+      : L.video_slot && L.video_edit ? `<button class="kvadd" id="lVidE">🔗 Video havolasini qo‘yish</button>` : ""}
     <div class="list">${L.blocks.map((b, i) => `<button class="item kblk${b.res ? " done" : ""}" data-b="${i}" style="width:100%">
       <span class="kic">${b.res ? "✓" : KIND[b.kind][0]}</span><div class="body"><div class="t" style="text-decoration:none">${esc(b.title)}</div>
       <div class="meta"><span>${KIND[b.kind][1]}</span><span>⏱ ${b.min} daq</span>${b.res ? `<span class="kres">${resTxt(b)}</span>` : ""}</div></div><em>›</em></button>`).join("")}</div>
     ${done === L.blocks.length ? `<div class="card kdone">🎉 <b>${L.n}-kun tugadi!</b> Barakalla. ${L.next ? "Ertangi dars ochiq — lekin dam olish ham o‘qishning bir qismi." : ""}</div>` : ""}`;
   bindHeader();
   $("#lBack").onclick = () => { S.kDay = null; render(); };
+  const lv = $("#lVid"); if (lv) lv.onclick = () => { haptic(); kVideo(L.n, L.video, vidTitle(L)); };
+  const le = $("#lVidE"); if (le) le.onclick = () => kVideoLink(L.n, L.video && L.video.url, vidTitle(L));
   $("#lPrev").onclick = () => { if (L.prev) { S.kDay = L.prev; render(); } };
   $("#lNext").onclick = () => { if (L.next) { S.kDay = L.next; render(); } };
   document.querySelectorAll("[data-b]").forEach(x => x.onclick = () => { const b = L.blocks[+x.dataset.b]; if (b.kind === "mock") { S.kMock = b.mock; S.kPart = null; render(); window.scrollTo(0, 0); } else openBlock(L, +x.dataset.b); });
@@ -1831,8 +1960,12 @@ const audUrl = (n, ext) => `/oila/audio/${encodeURIComponent(S.kc || "ielts7")}/
 async function audInit(){
   if (!AUD.packs) AUD.packs = fetch(audUrl("packs", "json")).then(r => r.ok ? r.json() : { packs:[] }).then(j => j.packs || []).catch(() => []);
   const P = await AUD.packs;
-  await Promise.all(P.map(n => AUD.idx[n] || (AUD.idx[n] = fetch(audUrl(n, "json")).then(r => r.ok ? r.json() : null).catch(() => null))));
+  await Promise.all(P.map(n => AUD.idx[n] || (AUD.idx[n] = audIdx(n))));
   for (const n of P) if (AUD.idx[n] instanceof Promise) AUD.idx[n] = await AUD.idx[n];
+}
+/* Kanaldan endi yuklanayotgan paket (server 503 qaytaradi) — jim, bir necha soniyadan keyin qayta so'raladi; shu orada telefon ovozi ishlaydi */
+function audIdx(n, tries = 0){
+  return fetch(audUrl(n, "json")).then(r => { if (r.status === 503 && tries < 12) { setTimeout(() => audIdx(n, tries + 1).then(j => { if (j) AUD.idx[n] = j; }), 5000); return null; } return r.ok ? r.json() : null; }).catch(() => null);
 }
 function audFind(v, t){ const k = audNorm(t);
   for (const vv of [v || "female", "female", "male"]) for (const [n, j] of Object.entries(AUD.idx)) { const c = j && j.clips && j.clips[`${vv}|${k}`]; if (c) return { n, s:c[0], d:c[1] }; }
@@ -1841,12 +1974,14 @@ async function audHas(lines){ try { await audInit(); } catch(e){} return (lines 
 function audPlay(c, rate){
   return new Promise(res => {
     let a = AUD.el[c.n]; if (!a) { a = AUD.el[c.n] = new Audio(audUrl(c.n, "m4a")); a.preload = "auto"; }
-    const id = ++AUD.tok; let done = false, to = null, guard = null;
-    const fin = () => { if (done) return; done = true; clearTimeout(to); clearTimeout(guard); a.removeEventListener("timeupdate", tu); if (AUD.tok === id) a.pause(); res(); };
+    const id = ++AUD.tok; let done = false, to = null, guard = null, ok = true;
+    const bad = () => { ok = false; if (AUD.el[c.n] === a) delete AUD.el[c.n]; fin(); };   // fayl hali yuklanmagan (503) — keyingi safar qayta uriniladi
+    a.addEventListener("error", bad, { once:true });
+    const fin = () => { if (done) return; done = true; clearTimeout(to); clearTimeout(guard); a.removeEventListener("timeupdate", tu); a.removeEventListener("error", bad); if (AUD.tok === id) a.pause(); res(ok); };
     const tu = () => { if (a.currentTime >= c.s + c.d) fin(); };
     a.addEventListener("timeupdate", tu);
     const go = () => { if (done) return; try { a.currentTime = c.s; } catch(e){} a.playbackRate = rate; try { a.preservesPitch = true; } catch(e){}
-      a.play().then(() => { clearTimeout(to); to = setTimeout(fin, Math.max(200, (c.s + c.d - a.currentTime) / rate * 1000 + 60)); }).catch(() => fin()); };
+      a.play().then(() => { clearTimeout(to); to = setTimeout(fin, Math.max(200, (c.s + c.d - a.currentTime) / rate * 1000 + 60)); }).catch(() => { if (a.error) bad(); else fin(); }); };
     if (a.readyState >= 1) go(); else { a.addEventListener("loadedmetadata", go, { once:true }); try { a.load(); } catch(e){} }
     guard = setTimeout(fin, 20000 + c.d / rate * 1000);
     AUD.stop = fin;
@@ -1863,7 +1998,7 @@ async function say(lines, rate, onp){
   if (C.some(c => !c) && !ttsOk()) { if (!C.some(Boolean)) return toast("Bu qurilmada inglizcha ovoz yo‘q"); }
   for (let n = 0; n < lines.length; n++) {
     if (id !== K.sayId) return; if (onp) onp(n, lines.length);
-    if (C[n]) await audPlay(C[n], Math.max(0.6, Math.min(1.25, rate || 1))); else if (ttsOk()) await speakOne(lines[n], rate); else continue;
+    if (C[n] && await audPlay(C[n], Math.max(0.6, Math.min(1.25, rate || 1)))) {} else if (id === K.sayId && ttsOk()) await speakOne(lines[n], rate); else continue;
     if (id !== K.sayId) return; if (n < lines.length - 1) await new Promise(r => setTimeout(r, 380));
   }
   if (onp && id === K.sayId) onp(lines.length, lines.length);
@@ -4355,6 +4490,8 @@ function openSettings(){
     <p class="note" style="margin-top:8px">Eslatma vaqtlarini Menejer belgilaydi.${S.role === "manager" ? " Siz Menejersiz — pastdagi «⏰ Eslatma vaqtlari» tugmasi." : ""}</p>
     <span class="lbl">🌐 Til · Language</span><div class="seg" style="margin:0" data-noi18n><button data-lang="uz" aria-pressed="${LANG === "uz"}">🇺🇿 O‘zbekcha</button><button data-lang="en" aria-pressed="${LANG === "en"}">🇬🇧 English</button></div>
     <p class="note" style="margin-top:4px">English — ilova yozuvlari inglizcha bo‘ladi (til o‘rganish uchun). Kiritgan ma’lumotlaringiz, kurs izohlari va bot xabarlari o‘zbekcha qoladi.</p>
+    <span class="lbl">📱 Pastki menyu</span><div class="seg" style="margin:0 0 4px"><button data-sysb="auto" aria-pressed="${SYSB === "auto"}">Avto</button><button data-sysb="up" aria-pressed="${SYSB === "up"}">Yuqoriroq</button><button data-sysb="off" aria-pressed="${SYSB === "off"}">Oddiy</button></div>
+    <p class="note" style="margin:0 0 12px">Telefonning pastki tugmalari (|||  ○  &lt;) menyuni to‘sib qo‘ysa — «Yuqoriroq»ni tanlang.</p>
     <span class="lbl">🔤 Alifbo</span><div class="seg" style="margin:0" data-nolat><button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
     <p class="note" style="margin-top:4px">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p>
     <span class="lbl">⏱ Ilovada o‘tgan vaqt</span><div class="card" style="margin:0;padding:6px 12px" id="xTime"><p class="note">Yuklanmoqda…</p></div>
@@ -4372,6 +4509,7 @@ function openSettings(){
   el.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { if (b.dataset.lang === LANG) return;
     try { localStorage.setItem("oila_lang", b.dataset.lang); } catch(e){} haptic("medium"); location.reload(); });
   $("#xNav").onclick = openNavEdit;
+  el.querySelectorAll("[data-sysb]").forEach(b => b.onclick = () => { SYSB = b.dataset.sysb; ls.set("oila_sysb", SYSB); el.querySelectorAll("[data-sysb]").forEach(x => x.setAttribute("aria-pressed", x.dataset.sysb === SYSB)); sysBar(); setTimeout(navH, 80); haptic(); });
   el.querySelectorAll("[data-alpha]").forEach(b => b.onclick = () => { if (b.dataset.alpha === ALPHA) return;
     try { localStorage.setItem("oila_alpha", b.dataset.alpha); } catch(e){} haptic("medium"); location.reload(); });
   if ($("#xHome")) {
