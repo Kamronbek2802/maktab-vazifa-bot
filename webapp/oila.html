@@ -751,6 +751,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .lgu.ok{background:var(--ok-soft);border-color:var(--ok)}.lgu.mid{background:var(--both-soft,#fff4d6)}.lgu.low{background:var(--bad-soft)}.lgu.lock{opacity:.5}.lgu.cur{outline:2px solid var(--me);outline-offset:1px}
 .lgu.ex{background:rgba(231,195,90,.2);border-color:#e7c35a}.lgu.ex.lock{background:var(--bg)}.lgu.ex.ok{background:rgba(46,170,90,.2);border-color:var(--ok)}
 .lgcoins .rowx span{font-size:13.5px}
+.kvaerr{background:var(--bad-soft);border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:12px;line-height:1.45;word-break:break-word}.kvaerr b{margin-right:4px}
 .lguh{display:flex;gap:10px;align-items:center;margin:4px 0 10px}.lguh>div:first-child{flex:1}.lguh small{color:var(--ink-3);font-size:12px}.lguh b{display:block;font:600 21px/1.2 var(--display)}
 .lgring{width:62px;height:62px;border-radius:50%;border:5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}.lgring b{font-size:15px}.lgring small{font-size:10px;color:var(--ink-3)}
 .lgring.ok{border-color:var(--ok)}.lgring.mid{border-color:#e7c35a}.lgring.low{border-color:var(--bad)}
@@ -1770,6 +1771,7 @@ function kvAudHtml(D){
   const ST = { ok:["✓", "kanaldan"], loading:["⏳", "yuklanmoqda"], repo:["✓", "GitHub’dan"], none:["—", "yo‘q"] };
   return `<details class="card kvaud"${A.ready < A.total ? " open" : ""}><summary><b>🔊 Audio: ${A.ready} / ${A.total} ulandi</b>${A.channel ? `<small>${A.channel} tasi kanaldan</small>` : ""}</summary>
     <p class="note" style="margin:8px 0">Ilovadagi inglizcha ovoz shu fayllardan chiqadi. <b>w01.m4a, w01.json … m04.json</b> (kurs) va <b>l1a … l6b</b> (Lug‘at) fayllarini kanalga <b>fayl</b> qilib tashlang (siqmasdan: 📎 → Fayl). Bot ularni o‘zi serverga yuklab oladi — GitHub’ga yuklash shart emas.</p>
+    ${A.files.some(f => f.err) ? `<div class="kvaerr">${A.files.filter(f => f.err).map(f => `<div><b data-noi18n>${esc(f.name)}</b> <span data-noi18n>${esc(f.err)}</span></div>`).join("")}</div>` : ""}
     <div class="kvaudg">${A.files.map(f => `<div class="${f.state}"><span>${ST[f.state][0]}</span><b data-noi18n>${esc(f.name)}</b><small>${fs(f.size)}${f.state === "loading" ? " · " + (f.err ? `⚠️ ${esc(f.err)} — qayta urinilmoqda` : ST.loading[1]) : f.state === "repo" ? " · " + ST.repo[1] : ""}</small></div>`).join("")}</div></details>`;
 }
 async function kVideoList(){
