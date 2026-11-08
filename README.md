@@ -78,8 +78,8 @@ Speaking’da «🎙 Ovoz yozish» tugmasi chiqishi uchun Render → Environment
 
 ## 📚 Lug‘at — 4000 Essential English Words
 
-Kurs → «📚 Lug‘at · 4000 Essential Words». Ma’lumot `lugat/eew/b1.json … b6.json` fayllarida (6 kitob × 30 unit × 20 so‘z). So‘z, transkripsiya va o‘zbekcha tarjima kitobdan; ta’rif, misol gap, birikma, sinonim/antonim, xato gap, hikoya va savollar — ilova uchun alohida yozilgan.
+Kurs → «📚 Lug‘at». 1-seriya: `lugat/eew/b1.json … b6.json` (4000 Essential Words, 6 kitob × 30 unit × 20 so‘z). 2-seriya: `lugat/evu/b7.json … b10.json` (English Vocabulary in Use: Elementary 60, Pre-Intermediate 100, Upper-Intermediate 100, Advanced 101 unit × 20 so‘z/ibora). So‘z, transkripsiya va o‘zbekcha tarjima kitobdan; ta’rif, misol gap, birikma, sinonim/antonim, xato gap, hikoya va savollar — ilova uchun alohida yozilgan.
 
 Har unit: 20 so‘z bilan tanishuv, 13 xil mashq, hikoya (bo‘sh joylar + savollar), unit testi. Har 5 unitda imtihon, Leitner takrorlash, ⚔️ Lug‘at dueli (turmush o‘rtog‘i bilan). Tangalar `lugat` kaliti bilan yoziladi — kursdan chiqilsa ham saqlanadi.
 
-Audio: `l1a … l6b` (.m4a + .json, jami 24 fayl, har biri ≤ 10 MB) — kursning boshqa audiolari kabi ochiq kanalga **fayl** qilib tashlanadi, bot o‘zi yuklab oladi. Audio bo‘lmasa telefon ovozi ishlatiladi.
+Audio: `l1a … l6b` va `l7k1 … l10k7` (.m4a + .json, har biri ≤ 11 MB) — kursning boshqa audiolari kabi ochiq kanalga **fayl** qilib tashlanadi, bot o‘zi yuklab oladi. Audio bo‘lmasa telefon ovozi ishlatiladi.
