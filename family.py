@@ -4068,7 +4068,7 @@ async def f_backup(request, body):
 
 
 # ---------------------------- Bildirishnomalar (Menejer yoqadi) ----------------------------
-NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work", "yearly", "worktime", "hikmat", "story", "duel")
+NOTIFY_KEYS = ("islamic", "dates", "budget", "backup", "prayer", "hadith", "work", "yearly", "worktime", "hikmat", "story", "duel", "rwreq", "cgift")
 
 
 async def notify_cfg() -> dict:
@@ -7739,6 +7739,106 @@ async def vid_get(key, day):
     return {"url": vid_url(ch, pid), "channel": ch, "post": pid, "embed": f"https://t.me/{ch}/{pid}?embed=1&mode=tme"}
 
 
+# --- ▶ Ilova ichidagi video pleyer: kanal videosi serverga yuklanadi (bir marta), so'ng <video> bilan pauza / surish / tezlik.
+# file_id kanal postidan olinadi; eski postlar uchun — bot postni so'ragan foydalanuvchiga jimgina forward qiladi va darhol o'chiradi.
+VP_DIR = Path(__file__).parent / "_vidcache"
+VP_MAX = 40                                         # diskda ko'pi bilan shuncha video (eng eskisi o'chiriladi)
+_VP = {"lock": None, "busy": set()}
+VP_NAME = re.compile(r"^([A-Za-z][A-Za-z0-9_]{3,31})_(\d{1,9})\.mp4$")
+
+
+def vp_path(ch, pid):
+    return VP_DIR / f"{ch.lower()}_{int(pid)}.mp4"
+
+
+async def vp_fid_save(ch, pid, media):
+    if media and getattr(media, "file_id", None):
+        await kv_set(f"kvfid:{ch.lower()}:{int(pid)}", json.dumps({"file_id": media.file_id, "uid": media.file_unique_id,
+                                                                     "size": getattr(media, "file_size", 0) or 0}))
+
+
+async def vp_fid(ch, pid, uid=None, bot=None):
+    """Video file_id: kv'da bo'lsa — o'sha; bo'lmasa postni foydalanuvchiga jim forward qilib olib, xabarni o'chiramiz."""
+    x = await _kvj(f"kvfid:{ch.lower()}:{int(pid)}", None)
+    if x or not (uid and bot):
+        return x
+    try:
+        fm = await asyncio.wait_for(bot.forward_message(chat_id=uid, from_chat_id=f"@{ch}", message_id=int(pid), disable_notification=True), 20)
+    except Exception as e:
+        log.warning("▶ video posti olinmadi (%s/%s): %s", ch, pid, type(e).__name__)
+        return None
+    try:
+        await vp_fid_save(ch, pid, fm.video or fm.document or fm.animation)
+    finally:
+        try:
+            await bot.delete_message(chat_id=uid, message_id=fm.message_id)
+        except Exception:
+            pass
+    return await _kvj(f"kvfid:{ch.lower()}:{int(pid)}", None)
+
+
+def vp_trim():
+    try:
+        fs = sorted(VP_DIR.glob("*.mp4"), key=lambda p: p.stat().st_atime)
+        for p in fs[:max(0, len(fs) - VP_MAX)]:
+            p.unlink()
+    except OSError:
+        pass
+
+
+async def vp_download(ch, pid, info, bot) -> bool:
+    f = vp_path(ch, pid)
+    if f.is_file():
+        return True
+    if not bot or not info:
+        return False
+    if (info.get("size") or 0) > 20 * 1024 * 1024:
+        return False                               # Bot API 20 MB dan kattasini yuklay olmaydi — Telegram’da ochiladi
+    if _VP["lock"] is None:
+        _VP["lock"] = asyncio.Lock()
+    async with _VP["lock"]:
+        if f.is_file():
+            return True
+        VP_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(".part")
+        for wait in (0, 2, 6):
+            if wait:
+                await asyncio.sleep(wait)
+            try:
+                tf = await asyncio.wait_for(bot.get_file(info["file_id"]), 30)
+                await asyncio.wait_for(bot.download_file(tf.file_path, destination=str(tmp)), 180)
+                if tmp.is_file() and tmp.stat().st_size > 0:
+                    os.replace(tmp, f)
+                    vp_trim()
+                    log.info("▶ video yuklandi: %s/%s (%s bayt)", ch, pid, f.stat().st_size)
+                    return True
+            except Exception as e:
+                log.warning("▶ video yuklanmadi (%s/%s): %s", ch, pid, type(e).__name__)
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+    return False
+
+
+async def page_vid(request):
+    """/oila/vid/<kanal>_<post>.mp4 — Range bilan (surish ishlaydi). Fayl bo'lmasa, file_id ma'lum bo'lsa — yuklab, so'ng beradi."""
+    m = VP_NAME.match(request.match_info["name"])
+    if not m:
+        raise web.HTTPNotFound()
+    ch, pid = m.group(1), int(m.group(2))
+    f = vp_path(ch, pid)
+    if not f.is_file():
+        info = await _kvj(f"kvfid:{ch.lower()}:{pid}", None)
+        if not info or not await vp_download(ch, pid, info, request.app.get("fam_bot") or _AUD["bot"]):
+            raise web.HTTPNotFound()
+    try:
+        os.utime(f)
+    except OSError:
+        pass
+    return web.FileResponse(f, headers={"Content-Type": "video/mp4", "Cache-Control": "public, max-age=604800"})
+
+
 async def vid_info(uid, key, day):
     v = await vid_get(key, day)
     if v:
@@ -7773,6 +7873,18 @@ async def f_kurs_video(request, body):
             items.append({"num": m["num"], "day": d, "week": m["week"], "title": m["title"] or vid_title(c, d), "ready": d in c["days"],
                           "url": v["url"] if v else "", "seen": bool(v and v["seen"])})
         return {"items": items, "can_edit": await vid_can_edit(uid, key), "channels": await vid_channels(), "audio": await aud_status(key)}
+    if body.get("prep"):                             # ▶ ilova pleyeri uchun: file_id'ni topib, yuklashni boshlaydi
+        v = await vid_get(key, _pint(body.get("day"), "Kun", 1, 400))
+        if not v:
+            raise FamError("Bu darsga video qo‘yilmagan.", 404)
+        bot = request.app.get("fam_bot") or _AUD["bot"]
+        info = await vp_fid(v["channel"], v["post"], uid, bot)
+        if not info or (info.get("size") or 0) > 20 * 1024 * 1024:
+            return {"src": None}
+        ready = vp_path(v["channel"], v["post"]).is_file()
+        if not ready:
+            asyncio.get_running_loop().create_task(vp_download(v["channel"], v["post"], info, bot))
+        return {"src": f"/oila/vid/{v['channel'].lower()}_{v['post']}.mp4", "ready": ready, "size": info.get("size") or 0}
     if body.get("watched"):
         day = _pint(body.get("day"), "Kun", 1, 400)
         v = await vid_get(key, day)
@@ -8078,6 +8190,7 @@ async def vid_channel_post(m: Message, bot=None):
     n = vid_lesson_num((v.file_name if v else None) or (doc.file_name if doc else None), m.caption or m.text)
     if not n:
         return "nonum"
+    await vp_fid_save(un, m.message_id, v or doc)
     ok = await ch_ok_auto(m)
     cid = str(m.chat.id)
     if cid in ok:
@@ -9077,6 +9190,9 @@ SHOP = {"freeze": {"title": "🧊 Ketma-ketlik muzlatgichi", "price": 150, "note
 async def coin(uid, key, kind, ref, amount, note, got: list):
     """Tanga beradi (ref takrorlansa — bermaydi). got — shu so'rovdagi mukofotlar ro'yxati."""
     amount = int(amount)
+    g = coin_group(kind)
+    if g and amount > 0:                              # ⚙️ Menejer sozlagan ko'paytiruvchi (0 — bu bo'limdan tanga berilmaydi)
+        amount = int(round(amount * (await coin_mults()).get(g, 1)))
     if not amount:
         return 0
     if ref and await db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND ref=?", uid, ref):
@@ -9185,6 +9301,9 @@ async def f_kurs_coins(request, body):
         can_freeze = d_iso(y) not in dates and d_iso(y - timedelta(days=1)) in dates
         return {"balance": await coin_balance(uid, key), "today": await coins_today(uid, key, ("quiz", "day", "streak", "mock", "game", "srs", "mist", "write", "mini", "dict", "talk", "record", "tutor", "shadow", "bquiz", "read")),
                 "week": int((r or {}).get("s") or 0), "hist": hist, "shop": SHOP, "can_freeze": can_freeze, "rewards": rw,
+                "can_set": can_manage(uid), "rw_members": [{"id": m, "name": member_name(m), "me": m == uid, "rewards": _rjson(await kv_get(f"kursr:{m}"), None) or []}
+                                                           for m in ALL_IDS if m in FAMILY_IDS or m == uid] if can_manage(uid) else [],
+                **(await coin_extra_get(uid)),
                 "rules": ["✅ Test: har to‘g‘ri javob — 2 🪙 (birinchi urinishda)", "💯 Xatosiz — +5 · 🎯 80%+ — +3 · ⚡ tez va aniq — +3",
                           "✍️ Writing/Speaking: topshirish +5, SI ballining 2 baravari", "📋 Mock: har bo‘lim ballining 3 baravari, to‘liq mock +30",
                           "🎉 Kun to‘liq bajarilsa +15 · 🔥 ketma-ketlik: 3 kun +10, 7 kun +30, 14 kun +60, 30 kun +150",
@@ -9195,6 +9314,9 @@ async def f_kurs_coins(request, body):
                           "🧑‍🏫 Ustoz mini mashqi: har to‘g‘ri band — 2, hammasi to‘g‘ri +3 (kuniga 30 gacha)"]}
     got = []
     bal = await coin_balance(uid, key)
+    ex = await coin_extra_post(request, uid, body, bal)
+    if ex is not None:
+        return {**ex, "balance": await coin_balance(uid, key)}
     if body.get("buy") in SHOP:
         if not enrolled:
             raise FamError("Bu xaridlar kurs uchun — avval «Kurs» bo‘limida kursga yoziling.")
@@ -9212,6 +9334,13 @@ async def f_kurs_coins(request, body):
         await db.execute("INSERT INTO kurs_coins(user_id, course, at, d, kind, ref, amount, note) VALUES(?, ?, ?, ?, 'shop', NULL, ?, ?)",
                          uid, key, now().isoformat(timespec="seconds"), d_iso(today()), -it["price"], it["title"])
         return {"ok": True, "balance": await coin_balance(uid, key)}
+    if body.get("reward_add") or "reward_del" in body:          # 🎁 sovg'ani faqat Menejer belgilaydi / o'chiradi
+        if not can_manage(uid):
+            raise FamError("Sovg‘alarni faqat Menejer belgilaydi.", 403)
+        tgt = int(body.get("for") or uid)
+        if tgt not in ALL_IDS:
+            raise FamError("Bunday a’zo yo‘q.")
+        rw = _rjson(await kv_get(f"kursr:{tgt}"), None) or []
     if body.get("reward_add"):
         x = body["reward_add"]
         t_ = str(x.get("title") or "").strip()[:60]
@@ -9222,13 +9351,13 @@ async def f_kurs_coins(request, body):
         if not t_ or not p_:
             raise FamError("Sovg‘a nomi va narxini yozing.")
         rw = (rw + [{"title": t_, "price": p_}])[-20:]
-        await kv_set(f"kursr:{uid}", json.dumps(rw, ensure_ascii=False))
+        await kv_set(f"kursr:{tgt}", json.dumps(rw, ensure_ascii=False))
         return {"ok": True, "rewards": rw}
     if "reward_del" in body:
         i = int(body["reward_del"])
         if 0 <= i < len(rw):
             rw.pop(i)
-            await kv_set(f"kursr:{uid}", json.dumps(rw, ensure_ascii=False))
+            await kv_set(f"kursr:{tgt}", json.dumps(rw, ensure_ascii=False))
         return {"ok": True, "rewards": rw}
     if "redeem" in body:
         i = int(body["redeem"])
@@ -9237,9 +9366,208 @@ async def f_kurs_coins(request, body):
         if bal < rw[i]["price"]:
             raise FamError(f"Tanga yetmaydi: kerak {rw[i]['price']}, sizda {bal}.")
         await db.execute("INSERT INTO kurs_coins(user_id, course, at, d, kind, ref, amount, note) VALUES(?, ?, ?, ?, 'reward', NULL, ?, ?)",
-                         uid, key, now().isoformat(timespec="seconds"), d_iso(today()), -rw[i]["price"], f"🎁 {rw[i]['title']}")
-        return {"ok": True, "balance": await coin_balance(uid, key)}
+                         uid, key, now().isoformat(timespec="seconds"), d_iso(today()), -rw[i]["price"], f"🎁 {rw[i]['title']} (Menejer tasdig‘ini kutmoqda)")
+        reqs = _rjson(await kv_get("rwreq"), None) or []      # ✅ sovg'ani Menejer «Berildi» deb tasdiqlaydi; rad etsa — tanga qaytadi
+        rq = {"id": f"{uid}-{int(time.time() * 1000)}", "uid": uid, "name": member_name(uid), "title": rw[i]["title"], "price": rw[i]["price"],
+              "at": now().isoformat(timespec="minutes"), "st": "wait"}
+        await kv_set("rwreq", json.dumps((reqs + [rq])[-100:], ensure_ascii=False))
+        bot = request.app.get("fam_bot")
+        if bot and (await notify_cfg()).get("rwreq"):
+            for m in (MANAGER_IDS or FAMILY_IDS):
+                if m != uid:
+                    await _notify(bot, m, f"🎁 <b>{esc(member_name(uid))}</b> «{esc(rw[i]['title'])}» sovg‘asini so‘radi ({rw[i]['price']} 🪙).\nIlovada: 🪙 Tangalar → «Berildi» yoki «Rad etish».", app_kb())
+        return {"ok": True, "req": rq, "balance": await coin_balance(uid, key)}
     raise FamError("Noma’lum amal.")
+
+
+# ---------------------------- 🪙 Tangalar 2: xazina, sovg'a qilish, sovg'a so'rovi, kunlik sandiq, statistika, sozlash ----------------------------
+COIN_GROUPS = {"kurs": ("quiz", "day", "streak", "mock", "srs", "mist", "write", "mini", "dict", "talk", "record", "tutor", "shadow", "video", "wcard"),
+               "game": ("game", "duelwin"), "kitob": ("bquiz", "read"), "lugat": ("lugat",)}
+COIN_GROUP_T = {"kurs": "🎓 Kurs darslari", "game": "🎮 O‘yin va duel", "kitob": "📚 Kitob va testlar", "lugat": "📖 Qo‘shimcha darsliklar"}
+COIN_MULTS = (0, 0.5, 1, 1.5, 2, 3)
+EARN_KINDS = tuple(k for g in COIN_GROUPS.values() for k in g)
+GIFT_DAY_CAP = 200                                  # kuniga ko'pi bilan shuncha tanga sovg'a qilish mumkin
+CHEST_NEED = 30                                     # sandiq ochilishi uchun bugun topilgan tanga
+_cmult = {"v": None, "t": 0}
+
+
+def coin_group(kind):
+    return next((g for g, ks in COIN_GROUPS.items() if kind in ks), None)
+
+
+async def coin_mults() -> dict:
+    if _cmult["v"] is None or time.monotonic() - _cmult["t"] > 30:
+        _cmult["v"] = {g: 1 for g in COIN_GROUPS} | {k: float(v) for k, v in (_rjson(await kv_get("coinmult"), None) or {}).items() if k in COIN_GROUPS}
+        _cmult["t"] = time.monotonic()
+    return _cmult["v"]
+
+
+async def coin_add(uid, kind, ref, amount, note, key="coin"):
+    await db.execute("INSERT INTO kurs_coins(user_id, course, at, d, kind, ref, amount, note) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+                     uid, key, now().isoformat(timespec="seconds"), d_iso(today()), kind, ref, int(amount), note)
+
+
+async def coin_earned_on(uid, d) -> int:
+    marks = ",".join("?" * len(EARN_KINDS))
+    r = await db.fetchrow(f"SELECT SUM(amount) AS s FROM kurs_coins WHERE user_id=? AND d=? AND amount>0 AND kind IN ({marks})", uid, d_iso(d), *EARN_KINDS)
+    return int((r or {}).get("s") or 0)
+
+
+async def treas_get() -> dict:
+    return _rjson(await kv_get("ftreas"), None) or {"goal": None, "contrib": {}, "done": []}
+
+
+async def chest_state(uid) -> dict:
+    t = today()
+    opened = _rjson(await kv_get(f"chest:{uid}:{d_iso(t)}"), None)
+    st = 0
+    d = t - timedelta(days=1)
+    while st < 60 and await kv_get(f"chest:{uid}:{d_iso(d)}"):
+        st += 1
+        d -= timedelta(days=1)
+    earned = await coin_earned_on(uid, t)
+    return {"need": CHEST_NEED, "earned": earned, "opened": opened, "streak": st + (1 if opened else 0), "gold_next": (st + 1) % 7 == 0}
+
+
+async def coin_stats(uid) -> dict:
+    """8 hafta × a'zolar (faqat topilgan tangalar) va shu hafta manbalar bo'yicha."""
+    a, _ = week_bounds(today())
+    start = a - timedelta(weeks=7)
+    who = [m for m in ALL_IDS if m in FAMILY_IDS] or [uid]
+    if uid not in who:
+        who.append(uid)
+    marks = ",".join("?" * len(EARN_KINDS))
+    weeks = [d_iso(start + timedelta(weeks=i)) for i in range(8)]
+    series = []
+    for m in who:
+        vals = [0] * 8
+        for r in await db.fetch(f"SELECT d, amount FROM kurs_coins WHERE user_id=? AND d>=? AND amount>0 AND kind IN ({marks})", m, d_iso(start), *EARN_KINDS):
+            i = (d_parse(r["d"]) - start).days // 7
+            if 0 <= i < 8:
+                vals[i] += r["amount"]
+        series.append({"id": m, "name": member_name(m), "me": m == uid, "vals": vals})
+    src = {g: 0 for g in COIN_GROUPS}
+    for r in await db.fetch(f"SELECT kind, amount FROM kurs_coins WHERE user_id=? AND d>=? AND amount>0", uid, d_iso(a)):
+        g = coin_group(r["kind"]) or ("other" if r["kind"] not in ("gift_in",) else "gift")
+        src[g] = src.get(g, 0) + r["amount"]
+    return {"weeks": weeks, "series": series, "src": [{"g": g, "t": COIN_GROUP_T.get(g, {"other": "🧰 Sandiq va bonuslar", "gift": "🎁 Sovg‘a olingan"}.get(g, g)), "v": v} for g, v in src.items() if v]}
+
+
+async def coin_extra_get(uid) -> dict:
+    t = await treas_get()
+    reqs = _rjson(await kv_get("rwreq"), None) or []
+    mine = [x for x in reqs if x["uid"] == uid][-10:]
+    sent = sum(-r["amount"] for r in await db.fetch("SELECT amount FROM kurs_coins WHERE user_id=? AND d=? AND kind='gift_out'", uid, d_iso(today())))
+    return {"treas": {"goal": t.get("goal"), "total": sum(t.get("contrib", {}).values()),
+                      "contrib": [{"id": int(k), "name": member_name(int(k)), "v": v} for k, v in sorted(t.get("contrib", {}).items(), key=lambda kv: -kv[1])],
+                      "done": (t.get("done") or [])[-5:]},
+            "reqs": mine, "reqs_all": [x for x in reqs if x["st"] == "wait"] if can_manage(uid) else [],
+            "gift_to": [{"id": m, "name": member_name(m)} for m in ALL_IDS if m != uid and m in FAMILY_IDS],
+            "gift_left": max(0, GIFT_DAY_CAP - sent), "chest": await chest_state(uid), "stats": await coin_stats(uid),
+            "mult": await coin_mults() if can_manage(uid) else None, "groups": COIN_GROUP_T, "mult_opts": COIN_MULTS}
+
+
+async def coin_extra_post(request, uid, body, bal):
+    """Yangi amallar. Bajarilsa — javob dict, aks holda None."""
+    bot = request.app.get("fam_bot")
+    if body.get("gift"):
+        x = body["gift"]
+        to = int(x.get("to") or 0)
+        amt = _pint(x.get("amount"), "Tanga", 1, 100000)
+        note = str(x.get("note") or "").strip()[:80]
+        if to == uid or to not in FAMILY_IDS:
+            raise FamError("Tangani faqat oila a’zosiga sovg‘a qilish mumkin.")
+        left = (await coin_extra_get(uid))["gift_left"]
+        if amt > left:
+            raise FamError(f"Bugun yana {left} 🪙 gacha sovg‘a qilish mumkin.")
+        if amt > bal:
+            raise FamError(f"Tanga yetmaydi: sizda {bal}.")
+        ref = f"gift:{uid}:{to}:{now().isoformat(timespec='microseconds')}"
+        await coin_add(uid, "gift_out", ref + ":o", -amt, f"🎁 {member_name(to)}ga sovg‘a" + (f": {note}" if note else ""))
+        await coin_add(to, "gift_in", ref + ":i", amt, f"🎁 {member_name(uid)}dan sovg‘a" + (f": {note}" if note else ""))
+        if bot and (await notify_cfg()).get("cgift"):
+            await _notify(bot, to, f"🪙 <b>{esc(member_name(uid))}</b> sizga <b>{amt} tanga</b> sovg‘a qildi" + (f": «{esc(note)}»" if note else "!"), app_kb())
+        return {"ok": True}
+    if body.get("treas_add"):
+        amt = _pint(body["treas_add"], "Tanga", 1, 100000)
+        t = await treas_get()
+        if not t.get("goal"):
+            raise FamError("Hozir umumiy maqsad yo‘q — Menejer belgilaydi.")
+        if amt > bal:
+            raise FamError(f"Tanga yetmaydi: sizda {bal}.")
+        await coin_add(uid, "treasury", None, -amt, f"🏦 Oila xazinasi: {t['goal']['title']}")
+        t["contrib"][str(uid)] = t["contrib"].get(str(uid), 0) + amt
+        await kv_set("ftreas", json.dumps(t, ensure_ascii=False))
+        return {"ok": True}
+    if body.get("treas_set") or body.get("treas_done") or body.get("treas_cancel"):
+        if not can_manage(uid):
+            raise FamError("Umumiy maqsadni faqat Menejer belgilaydi.", 403)
+        t = await treas_get()
+        if body.get("treas_set"):
+            x = body["treas_set"]
+            title = str(x.get("title") or "").strip()[:60]
+            price = _pint(x.get("price"), "Narx", 50, 1000000)
+            if not title:
+                raise FamError("Maqsad nomini yozing.")
+            if t.get("goal") and t.get("contrib"):
+                t["goal"] = {"title": title, "price": price, "at": t["goal"].get("at")}          # yig'ilgan tangalar saqlanadi
+            else:
+                t = {"goal": {"title": title, "price": price, "at": d_iso(today())}, "contrib": {}, "done": t.get("done", [])}
+        elif body.get("treas_done"):
+            if not t.get("goal"):
+                raise FamError("Maqsad yo‘q.")
+            tot = sum(t["contrib"].values())
+            if tot < t["goal"]["price"]:
+                raise FamError(f"Hali {t['goal']['price'] - tot} 🪙 yetmaydi.")
+            t["done"] = (t.get("done", []) + [{"title": t["goal"]["title"], "price": t["goal"]["price"], "at": d_iso(today()),
+                                               "who": {member_name(int(k)): v for k, v in t["contrib"].items()}}])[-20:]
+            t["goal"], t["contrib"] = None, {}
+        else:
+            for k, v in (t.get("contrib") or {}).items():               # bekor qilinsa — har kimning hissasi qaytadi
+                await coin_add(int(k), "treasury", None, v, "🏦 Xazina bekor qilindi — hissa qaytdi")
+            t["goal"], t["contrib"] = None, {}
+        await kv_set("ftreas", json.dumps(t, ensure_ascii=False))
+        return {"ok": True}
+    if body.get("req_give") or body.get("req_reject"):
+        if not can_manage(uid):
+            raise FamError("Sovg‘a so‘rovini faqat Menejer tasdiqlaydi.", 403)
+        rid = str(body.get("req_give") or body.get("req_reject"))
+        reqs = _rjson(await kv_get("rwreq"), None) or []
+        r = next((x for x in reqs if x["id"] == rid and x["st"] == "wait"), None)
+        if not r:
+            raise FamError("So‘rov topilmadi yoki allaqachon ko‘rib chiqilgan.")
+        if body.get("req_give"):
+            r["st"], r["by"], r["at2"] = "given", uid, d_iso(today())
+        else:
+            r["st"], r["by"], r["at2"] = "rejected", uid, d_iso(today())
+            await coin_add(r["uid"], "reward", None, r["price"], f"↩️ Qaytarildi: {r['title']}")
+        await kv_set("rwreq", json.dumps(reqs[-100:], ensure_ascii=False))
+        return {"ok": True}
+    if body.get("chest_open"):
+        c = await chest_state(uid)
+        if c["opened"]:
+            raise FamError("Bugungi sandiq ochilgan — ertaga yana!")
+        if c["earned"] < CHEST_NEED:
+            raise FamError(f"Sandiq bugun {CHEST_NEED} 🪙 topganda ochiladi — hozir {c['earned']}.")
+        import random
+        gold = c["gold_next"]
+        amt = random.randint(50, 100) if gold else random.choice([5, 5, 8, 8, 10, 10, 12, 15, 15, 20, 25])
+        await kv_set(f"chest:{uid}:{d_iso(today())}", json.dumps({"amt": amt, "gold": gold}))
+        got = []
+        await coin(uid, "coin", "chest", f"chest:{d_iso(today())}", amt, "🏆 Oltin sandiq!" if gold else "🧰 Kunlik sandiq", got)
+        return {"ok": True, "amt": amt, "gold": gold}
+    if body.get("mult_set") is not None:
+        if not can_manage(uid):
+            raise FamError("Sozlamani faqat Menejer o‘zgartiradi.", 403)
+        x = body["mult_set"]
+        cur = await coin_mults()
+        for g, v in (x or {}).items():
+            if g in COIN_GROUPS and float(v) in COIN_MULTS:
+                cur[g] = float(v)
+        await kv_set("coinmult", json.dumps(cur))
+        _cmult["v"] = None
+        return {"ok": True, "mult": await coin_mults()}
+    return None
 
 
 # ---------------------------- 🧠 Kitob testlari (o'qilgan kitoblar bo'yicha savol-javob) + 🪙 ----------------------------
@@ -9828,6 +10156,7 @@ def add_routes(app: web.Application, bot):
     app.router.add_get("/oila/tinglash", page_tinglash)
     app.router.add_get("/oila/en.json", page_en)
     app.router.add_get("/oila/audio/{course}/{name}", page_audio)
+    app.router.add_get("/oila/vid/{name}", page_vid)
     app.router.add_post("/fapi/kurs/ask_stream", f_kurs_ask_stream)
     for path, fn in (("me", f_me), ("exptpl", f_exptpl), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library), ("bookbuy", f_bookbuy),
