@@ -8032,6 +8032,8 @@ async def aud_status(course) -> dict:
             f = aud_path(course, nm)
             i = reg.get(nm)
             state = ("ok" if aud_is_current(course, nm, i) else "loading") if i else ("repo" if f.is_file() else "none")
+            if state == "loading" and f"{course}/{nm}" not in _AUD["busy"] and _AUD["bot"]:
+                aud_schedule(course, nm, i, _AUD["bot"])      # o'zini tiklash: navbatdan tushib qolgan fayl qayta yuklanadi
             files.append({"name": nm, "state": state, "size": (i or {}).get("size") or (f.stat().st_size if f.is_file() else 0),
                           "err": _AUD["fail"].get(f"{course}/{nm}")})
     return {"files": files, "ready": sum(1 for x in files if x["state"] in ("ok", "repo")), "total": len(files),
