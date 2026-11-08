@@ -7404,6 +7404,10 @@ async def page_audio(request):
             raise web.HTTPServiceUnavailable(headers={"Retry-After": "5"}, text="Audio yuklanmoqda")
     if not f.is_file():
         raise web.HTTPNotFound()
+    if ext == "json" and stem.startswith("l"):        # Lug‘at unit ochildi — ovoz faylini oldindan tayyorlab qo'yamiz
+        mi = await _kvj(f"kaudio:{course}:{stem}.m4a", None)
+        if mi and not aud_is_current(course, f"{stem}.m4a", mi):
+            aud_schedule(course, f"{stem}.m4a", mi, request.app.get("fam_bot") or _AUD["bot"])
     hdr["Content-Type"] = "audio/mp4" if ext == "m4a" else "application/json; charset=utf-8"
     return web.FileResponse(f, headers=hdr)
 
@@ -7985,7 +7989,11 @@ async def aud_restore(bot=None):
         log.warning("🔊 audio tiklanmadi: baza 2 daqiqada ulanmadi")
         return
     try:
-        for (course, name), info in reg.items():
+        # Lug‘at audiosi (l*.m4a, ~10 MB dan, 74 ta) ishga tushishda yuklanmaydi — server sekinlashmasin;
+        # ilova so'raganda (unit ochilganda) o'sha bitta fayl yuklanadi. Kichik .json lar va kurs audiosi — darhol.
+        for (course, name), info in sorted(reg.items(), key=lambda kv: (not kv[0][1].endswith(".json"), kv[0][1])):
+            if name.startswith("l") and name.endswith(".m4a"):
+                continue
             if not aud_is_current(course, name, info):
                 await aud_download(course, name, info, bot)
     except Exception:
@@ -8044,13 +8052,14 @@ async def aud_status(course) -> dict:
             nm = f"{st}.{ext}"
             f = aud_path(course, nm)
             i = reg.get(nm)
-            state = ("ok" if aud_is_current(course, nm, i) else "loading") if i else ("repo" if f.is_file() else "none")
+            lazy = nm.startswith("l") and nm.endswith(".m4a")
+            state = ("ok" if aud_is_current(course, nm, i) else "chan" if lazy else "loading") if i else ("repo" if f.is_file() else "none")
             if state == "loading" and f"{course}/{nm}" not in _AUD["busy"] and _AUD["bot"]:
                 aud_schedule(course, nm, i, _AUD["bot"])      # o'zini tiklash: navbatdan tushib qolgan fayl qayta yuklanadi
             files.append({"name": nm, "state": state, "size": (i or {}).get("size") or (f.stat().st_size if f.is_file() else 0),
                           "err": _AUD["fail"].get(f"{course}/{nm}")})
-    return {"files": files, "ready": sum(1 for x in files if x["state"] in ("ok", "repo")), "total": len(files),
-            "channel": sum(1 for x in files if x["state"] in ("ok", "loading"))}
+    return {"files": files, "ready": sum(1 for x in files if x["state"] in ("ok", "repo", "chan")), "total": len(files),
+            "channel": sum(1 for x in files if x["state"] in ("ok", "loading", "chan"))}
 
 
 async def vid_channel_post(m: Message, bot=None):
