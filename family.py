@@ -7880,7 +7880,7 @@ async def ch_ok_auto(m) -> dict:
 
 # --- 🔊 Kanal — audio fayllar ombori: w01.m4a, w01.json … m04.json kanalga *fayl* qilib tashlanadi, bot serverga yuklab oladi.
 # Render diski vaqtinchalik — server qayta ishga tushganda ro'yxatdagi fayllar Telegram'dan qayta yuklanadi (file_id orqali).
-AUD_FILE_RX = re.compile(r"^((?:w|m)\d{2}|l[1-6][ab])\.(m4a|json)$", re.I)       # l1a … l6b — Lug‘at (4000 Essential Words)
+AUD_FILE_RX = re.compile(r"^((?:w|m)\d{2}|l[1-6][ab]|l\d{1,2}k\d{1,2})\.(m4a|json)$", re.I)       # l1a … l6b — Lug‘at (4000 Essential Words)
 _AUD = {"bot": None, "busy": set(), "lock": None, "fail": {}}
 
 
@@ -7994,7 +7994,7 @@ async def aud_register(name, info, bot=None) -> int:
 
 
 async def aud_channel_post(m: Message, bot=None):
-    doc = m.document
+    doc = m.document or m.audio          # .m4a ni Telegram ko'pincha «musiqa» (audio) qilib yuboradi — nomi baribir saqlanadi
     fm = AUD_FILE_RX.match(str(doc.file_name or "")) if doc else None
     if not fm:
         return None
@@ -8020,8 +8020,10 @@ async def aud_status(course) -> dict:
     if not _kurs:
         kurs_load()
     stems = sorted(p.stem for p in (KURS_DIR / course).glob("*.json") if re.match(r"^[wm]\d{2}$", p.stem)) if (KURS_DIR / course).is_dir() else []
-    if LG_DIR.is_dir():                                # Lug‘at audiosi: har kitobga 2 paket (1–15 va 16–30-unitlar)
-        stems += [f"l{int(f.stem[1:])}{h}" for f in sorted(LG_DIR.glob("b*.json")) if f.stem[1:].isdigit() for h in "ab"]
+    if not _lg:
+        lg_load()
+    for b, bk in sorted(_lg.items()):                  # Lug‘at audiosi: har 15 unitga bitta paket
+        stems += sorted({lg_pack(b, u) for u in bk["units"]}, key=lambda n: (len(n), n))
     reg = {n: i for (c, n), i in (await aud_registered()).items() if c == course}
     files = []
     for st in stems:
@@ -10088,6 +10090,22 @@ def duel_book(m) -> str:
 LG_DIR = Path(__file__).parent / "lugat" / "eew"
 LG_KEY = "lugat"                                    # tangalar shu kalit bilan (kursdan chiqilsa ham saqlanadi)
 LG_LEVEL = {1: "A1–A2", 2: "A2", 3: "A2–B1", 4: "B1", 5: "B1–B2", 6: "B2–C1"}
+# 2-seriya: English Vocabulary in Use (lugat/evu/b7.json … b10.json) — mavzular bo'yicha unitlar, har unitdan 20 ta asosiy so'z/ibora
+LG_SERIES = {"eew": "4000 Essential English Words", "evu": "English Vocabulary in Use"}
+
+
+def lg_pack(b, u) -> str:
+    """Audio paket nomi: 4000 EW — l1a/l1b (1–15 / 16–30-unit); Vocabulary in Use — l7k1, l7k2 … (har 15 unit)."""
+    return f"l{b}{'a' if u <= 15 else 'b'}" if b <= 6 else f"l{b}k{(u - 1) // 15 + 1}"
+
+
+def lg_dirs():
+    return [LG_DIR, LG_DIR.parent / "evu"]
+
+
+def lg_name(b) -> str:
+    x = _lg.get(int(b)) or {}
+    return f"{b}-kitob" if x.get("series", "eew") == "eew" else f"«{x.get('title') or b}»"
 LG_EX = {"learn": "📖 So‘zlar bilan tanishuv", "pic": "🖼 Rasmga qarab", "uz_en": "🇺🇿 So‘zni top", "en_uz": "🇬🇧 Ma’nosini top",
          "def": "📖 Ta’rifdan top", "cloze": "✍️ Gapni to‘ldir", "listen": "🎧 Eshitib top", "scramble": "🔤 Harflardan yig‘",
          "spell": "⌨️ Yozib ber", "syn": "🔁 Sinonim / antonim", "col": "🧩 Birikmalar", "tf": "✅❌ To‘g‘rimi, xatomi?",
@@ -10100,16 +10118,18 @@ _lg = {}
 
 def lg_load():
     _lg.clear()
-    if not LG_DIR.is_dir():
-        return
-    for f in sorted(LG_DIR.glob("b*.json")):
-        try:
-            d = json.loads(f.read_text(encoding="utf-8"))
-            b = int(d["book"])
-            units = {int(u["u"]): u for u in d["units"]}
-            _lg[b] = {"b": b, "level": LG_LEVEL.get(b, ""), "units": units}
-        except Exception as e:
-            log.warning("Lug‘at o‘qilmadi (%s): %s", f.name, e)
+    for dd in lg_dirs():
+        if not dd.is_dir():
+            continue
+        for f in sorted(dd.glob("b*.json")):
+            try:
+                d = json.loads(f.read_text(encoding="utf-8"))
+                b = int(d["book"])
+                units = {int(u["u"]): u for u in d["units"]}
+                _lg[b] = {"b": b, "level": d.get("level") or LG_LEVEL.get(b, ""), "units": units,
+                          "series": d.get("series") or dd.name, "title": d.get("title") or f"{b}-kitob"}
+            except Exception as e:
+                log.warning("Lug‘at o‘qilmadi (%s): %s", f.name, e)
 
 
 def lg_book(b):
@@ -10155,7 +10175,7 @@ async def f_lugat(request, body):
     q = request.query
     P = await lg_prog(uid)
     if q.get("b") and q.get("g"):
-        bk, g = lg_book(q["b"]), _pint(q.get("g"), "Bosqich", 5, 30)
+        bk, g = lg_book(q["b"]), _pint(q.get("g"), "Bosqich", 5, 120)
         if g % 5:
             raise FamError("Bosqich 5, 10, … 30 bo‘ladi.")
         words = [dict(w, u=u) for u in range(g - 4, g + 1) for w in (bk["units"].get(u) or {}).get("words", [])]
@@ -10165,7 +10185,7 @@ async def f_lugat(request, body):
         b, u = int(q["b"]), int(q["u"])
         x = lg_unit(b, u)
         boxes = {r["w"]: r["box"] for r in await db.fetch("SELECT w, box FROM lugat_srs WHERE user_id=? AND b=? AND u=?", uid, b, u)}
-        return {"b": b, "u": u, "title": x.get("title") or f"Unit {u}", "level": LG_LEVEL.get(b, ""), "words": x["words"], "story": x.get("story"),
+        return {"b": b, "u": u, "title": x.get("title") or f"Unit {u}", "level": lg_book(b)["level"], "book_title": lg_book(b)["title"], "series": lg_book(b)["series"], "words": x["words"], "story": x.get("story"),
                 "best": P.get(b, {}).get(u, {}), "open": lg_open(P, b, u), "boxes": boxes, "n_units": len(lg_book(b)["units"])}
     if not _lg:
         lg_load()
@@ -10178,7 +10198,7 @@ async def f_lugat(request, body):
                           "test": bp.get("test", 0), "n": len([k for k in bp if k not in ("test", "exam")]), "open": lg_open(P, b, u),
                           "exam": bp.get("exam") if u % 5 == 0 else None})
         passed = sum(1 for x in units if x["test"] >= 80)
-        books.append({"b": b, "level": bk["level"], "units": units, "passed": passed, "total": len(units),
+        books.append({"b": b, "level": bk["level"], "units": units, "passed": passed, "total": len(units), "series": bk["series"], "title": bk["title"],
                       "words": sum(len(x.get("words", [])) for x in bk["units"].values())})
     r = await db.fetchrow("SELECT COUNT(*) AS n, SUM(CASE WHEN box>=3 THEN 1 ELSE 0 END) AS m FROM lugat_srs WHERE user_id=?", uid)
     due = await db.fetchrow("SELECT COUNT(*) AS n FROM lugat_srs WHERE user_id=? AND due<=?", uid, d_iso(today()))
@@ -10189,7 +10209,7 @@ async def f_lugat(request, body):
             cur = {"b": bk["b"], "u": nx["u"], "title": nx["title"]}
             if P.get(bk["b"]):
                 break
-    return {"books": books, "srs": {"total": int((r or {}).get("n") or 0), "learned": int((r or {}).get("m") or 0), "due": int((due or {}).get("n") or 0)},
+    return {"books": books, "series": LG_SERIES, "srs": {"total": int((r or {}).get("n") or 0), "learned": int((r or {}).get("m") or 0), "due": int((due or {}).get("n") or 0)},
             "cur": cur, "coins": await coin_balance(uid, LG_KEY), "ex": LG_EX,
             "today": await coins_today(uid, LG_KEY, ["lugat"])}
 
@@ -10198,8 +10218,8 @@ async def f_lugat(request, body):
 async def f_lugat_done(request, body):
     """POST {b, u, ex, score, total, wrong:[so'zlar]} — eng yaxshi natija, tangalar, xato so'zlar takrorlashga."""
     uid = request["uid"]
-    b = _pint(body.get("b"), "Kitob", 1, 6)
-    u = _pint(body.get("u"), "Unit", 1, 30)
+    b = _pint(body.get("b"), "Kitob", 1, 20)
+    u = _pint(body.get("u"), "Unit", 1, 120)
     ex = str(body.get("ex") or "")
     if ex not in LG_EX:
         raise FamError("Noma’lum mashq.")
@@ -10232,12 +10252,12 @@ async def f_lugat_done(request, body):
             await db.execute("INSERT INTO lugat_srs(user_id, b, u, w, box, due) VALUES(?, ?, ?, ?, 0, ?) ON CONFLICT(user_id, b, w) DO UPDATE SET box=0, due=excluded.due",
                              uid, b, uu, w, d_iso(today() + timedelta(days=1)))
     got = []
-    lbl = f"{b}-kitob, {u}-unit"
+    lbl = f"{lg_name(b)}, {u}-unit"
     if ex == "learn":
         await coin(uid, LG_KEY, "lugat", f"lg:{b}:{u}:learn", 2, f"📖 Yangi 20 so‘z: {lbl}", got)
     elif ex == "exam":
         if pct >= 80:
-            await coin(uid, LG_KEY, "lugat", f"lg:{b}:exam:{u}", LG_COIN["exam"], f"🏆 Bosqich imtihoni: {b}-kitob, {u - 4}–{u}-unitlar", got)
+            await coin(uid, LG_KEY, "lugat", f"lg:{b}:exam:{u}", LG_COIN["exam"], f"🏆 Bosqich imtihoni: {lg_name(b)}, {u - 4}–{u}-unitlar", got)
     elif ex == "story":
         if pct >= 60:
             await coin(uid, LG_KEY, "lugat", f"lg:{b}:{u}:story", LG_COIN["story"], f"📚 Hikoya: {lbl}", got)
@@ -10246,8 +10266,8 @@ async def f_lugat_done(request, body):
     if ex == "test" and pct >= 80:
         P = await lg_prog(uid)
         n = len(lg_book(b)["units"])
-        if n >= 30 and all(P.get(b, {}).get(k, {}).get("test", 0) >= 80 for k in range(1, n + 1)):
-            await coin(uid, LG_KEY, "lugat", f"lg:{b}:book", 50, f"🎓 {b}-kitob to‘liq tugadi!", got)
+        if n >= 20 and all(P.get(b, {}).get(k, {}).get("test", 0) >= 80 for k in range(1, n + 1)):
+            await coin(uid, LG_KEY, "lugat", f"lg:{b}:book", 50, f"🎓 {lg_name(b)} to‘liq tugadi!", got)
     return {"ok": True, "pct": pct, "best": max(pct, old_pct), "new_best": pct > old_pct, "coins": await coins_out(uid, LG_KEY, got)}
 
 
@@ -10267,7 +10287,7 @@ async def f_lugat_srs(request, body):
                 items.append(dict(wd, b=r["b"], u=r["u"], box=r["box"]))
         done = int(await kv_get(f"lgsrs:{uid}:{d_iso(today())}") or 0)
         return {"items": items, "due": len(rows), "done_today": done, "goal": LG_SRS_DAY}
-    b = _pint(body.get("b"), "Kitob", 1, 6)
+    b = _pint(body.get("b"), "Kitob", 1, 20)
     w = str(body.get("w") or "")
     r = await db.fetchrow("SELECT box FROM lugat_srs WHERE user_id=? AND b=? AND w=?", uid, b, w)
     if not r:
