@@ -805,7 +805,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .kvhow{margin:8px 0 0 18px;font-size:13.5px;color:var(--ink-2);line-height:1.5}.kvst{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;background:var(--line);color:var(--ink-3)}.kvst.on{background:var(--ok);color:#fff}
 .kvaud summary{display:flex;align-items:baseline;gap:8px;cursor:pointer;list-style:none}.kvaud summary::-webkit-details-marker{display:none}.kvaud summary small{color:var(--ink-2);font-size:12.5px}
 .kvaudg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kvaudg div{display:flex;align-items:center;gap:6px;background:var(--paper);border-radius:10px;padding:6px 9px;font-size:13px;min-width:0}
-.kvaudg div b{font-weight:600}.kvaudg div small{margin-left:auto;color:var(--ink-3);font-size:11.5px;white-space:nowrap}.kvaudg .ok span,.kvaudg .repo span{color:var(--ok)}.kvaudg .none{opacity:.6}
+.kvaudg div b{font-weight:600}.kvaudg div small{margin-left:auto;color:var(--ink-3);font-size:11.5px;white-space:nowrap}.kvaudg .ok span,.kvaudg .repo span,.kvaudg .chan span{color:var(--ok)}.kvaudg .none{opacity:.6}
 .kvwk{background:var(--sheet);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}.kvwk>summary{display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;list-style:none;font-size:14.5px}
 .kvwk>summary::-webkit-details-marker{display:none}.kvwk>summary::after{content:"›";margin-left:6px;color:var(--ink-3);transition:transform .2s}.kvwk[open]>summary::after{transform:rotate(90deg)}
 .kvwn{margin-left:auto;font-size:12.5px;color:var(--ink-2);background:var(--paper);border-radius:99px;padding:2px 9px}.kvwn.full{background:var(--ok-soft);color:var(--ok-ink)}
@@ -845,7 +845,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 const LANG = (() => { try { return localStorage.getItem("oila_lang") === "en" ? "en" : "uz"; } catch(e){ return "uz"; } })();
 const ALPHA = (() => { try { return LANG === "uz" && localStorage.getItem("oila_alpha") === "new" ? "new" : "old"; } catch(e){ return "old"; } })();
 /* 🌐 English mode: ekrandagi o'zbekcha yozuvlar lug'at (oila_en.json) bo'yicha inglizchaga o'giriladi. Kiritilgan ma'lumotlar o'zgarmaydi. */
-const I18N_V = 23;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
+const I18N_V = 24;          // lug'at yangilansa — raqamni oshiring (telefondagi eski nusxa yangilanadi)
 const I18N = (() => {
   if (LANG !== "en") return null;
   let dict = null;
@@ -1367,7 +1367,7 @@ function renderKursHub(d){
       <button class="bt gold" data-kv="ustoz"><i>🧑‍🏫</i><b style="font-size:16px">Ustoz</b><span>${d.ai ? "Savol bering, Writing’ni tekshirtiring" : "SI ulanmagan"}</span></button>
       <button class="bt" id="kSrs"><i>🔁</i><b>${d.srs || 0}</b><span>so‘z bugun takrorlanadi</span></button>
       ${TK ? `<button class="bt span2 row${TK.today ? " gold" : ""}" id="kTalk"><i>🗣</i><div style="flex:1;text-align:left"><b style="font-size:14px">Gaplashish kuni${TK.today ? " — bugun!" : " · chorshanba, shanba"}</b><span>${esc(TK.title_uz || TK.title)}</span></div><em>›</em></button>` : ""}
-      <button class="bt span2 row gold" data-kv="lugat"><i>📚</i><div style="flex:1;text-align:left"><b style="font-size:14px">Lug‘at · 4000 Essential Words</b><span>6 kitob · 3 600 so‘z · 12 xil mashq, hikoya, test</span></div><em>›</em></button>
+      <button class="bt span2 row gold" data-kv="lugat"><i>📚</i><div style="flex:1;text-align:left"><b style="font-size:14px">Qo‘shimcha darsliklar</b><span>10 kitob · 10 800 so‘z · 13 xil mashq, hikoya, test</span></div><em>›</em></button>
       <button class="bt span2 row" data-kv="tree"><i>🎯</i><div style="flex:1;text-align:left"><b style="font-size:14px">Maqsad daraxti va natijalar</b><span>${sm.pct}% · ${sm.phases.length} bosqich · Writing xaritasi</span></div><em>›</em></button>
     </div>
     ${d.partner ? `<div class="card kpart"><span class="av sp">${esc((d.partner.name || "?")[0])}</span><div style="flex:1"><b>${esc(d.partner.name)}</b><div class="meta">${d.partner.cur}-kun · ${d.partner.pct}% · 🔥 ${d.partner.streak}${d.partner.last ? ` · 📈 ${bandTxt(d.partner.last)}` : ""}</div></div>
@@ -1669,7 +1669,7 @@ async function renderKurs(){
         <p class="note" style="margin:4px 0 8px">Katta maqsad → ${sm.phases.length} bosqich (oy) → ${sm.weeks.length} hafta → har kuni 2 soatlik dars: Lug‘at, Grammatika, Reading, Listening, Writing, Speaking. Har yakshanba — haftalik test.</p>
         ${sm.phases.map(p => `<div class="rowx"><span>${p.n}. ${esc(p.title)} <small class="muted">· ${uzD(p.start)} – ${uzD(p.end)}</small></span><b>${esc(p.band)}</b></div>`).join("")}</div>
       <button class="btn" id="kGo" style="width:100%;margin:6px 0 8px">🚀 Kursni boshlash</button>
-      <button class="btn ghost" id="kLg" style="width:100%;margin:0 0 14px">📚 Lug‘at · 4000 Essential Words</button>
+      <button class="btn ghost" id="kLg" style="width:100%;margin:0 0 14px">📚 Qo‘shimcha darsliklar</button>
       <p class="note">Er-xotin har biri alohida yoziladi — har kimning darajasi, natijasi va takrorlash so‘zlari o‘zinikiga. Bir-biringizning qayerdaligini ko‘rib turasiz.</p>`;
     bindHeader();
     $("#kGo").onclick = () => kEnroll(d);
@@ -1768,11 +1768,11 @@ function kvChanHtml(D, rows){
 function kvAudHtml(D){
   const A = D.audio; if (!A || !A.total) return "";
   const fs = n => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n ? `${Math.max(1, Math.round(n / 1024))} KB` : "";
-  const ST = { ok:["✓", "kanaldan"], loading:["⏳", "yuklanmoqda"], repo:["✓", "GitHub’dan"], none:["—", "yo‘q"] };
+  const ST = { ok:["✓", "kanaldan"], loading:["⏳", "yuklanmoqda"], repo:["✓", "GitHub’dan"], none:["—", "yo‘q"], chan:["✓", "kanalda"] };
   return `<details class="card kvaud"${A.ready < A.total ? " open" : ""}><summary><b>🔊 Audio: ${A.ready} / ${A.total} ulandi</b>${A.channel ? `<small>${A.channel} tasi kanaldan</small>` : ""}</summary>
     <p class="note" style="margin:8px 0">Ilovadagi inglizcha ovoz shu fayllardan chiqadi. <b>w01.m4a, w01.json … m04.json</b> (kurs) va <b>l1a … l6b</b> (Lug‘at) fayllarini kanalga <b>fayl</b> qilib tashlang (siqmasdan: 📎 → Fayl). Bot ularni o‘zi serverga yuklab oladi — GitHub’ga yuklash shart emas.</p>
     ${A.files.some(f => f.err) ? `<div class="kvaerr">${A.files.filter(f => f.err).map(f => `<div><b data-noi18n>${esc(f.name)}</b> <span data-noi18n>${esc(f.err)}</span></div>`).join("")}</div>` : ""}
-    <div class="kvaudg">${A.files.map(f => `<div class="${f.state}"><span>${ST[f.state][0]}</span><b data-noi18n>${esc(f.name)}</b><small>${fs(f.size)}${f.state === "loading" ? " · " + (f.err ? `⚠️ ${esc(f.err)} — qayta urinilmoqda` : ST.loading[1]) : f.state === "repo" ? " · " + ST.repo[1] : ""}</small></div>`).join("")}</div></details>`;
+    <div class="kvaudg">${A.files.map(f => `<div class="${f.state}"><span>${ST[f.state][0]}</span><b data-noi18n>${esc(f.name)}</b><small>${fs(f.size)}${f.state === "loading" ? " · " + (f.err ? `⚠️ ${esc(f.err)} — qayta urinilmoqda` : ST.loading[1]) : f.state === "repo" ? " · " + ST.repo[1] : f.state === "chan" ? " · " + ST.chan[1] : ""}</small></div>`).join("")}</div></details>`;
 }
 async function kVideoList(){
   const D = await api(`/fapi/kurs/video?${kq()}`);
@@ -2256,14 +2256,14 @@ const lgPct = p => p >= 80 ? "ok" : p >= 50 ? "mid" : p > 0 ? "low" : "";
 
 async function renderLugat(){
   const d = LG.home = await api("/fapi/lugat");
-  if (!d.books.length) { $("#app").innerHTML = kBack("📚 Lug‘at", "lgBk") + `<div class="empty"><b>Lug‘at hali yuklanmagan</b>Serverdagi «lugat/eew» papkasiga kitob fayllari qo‘yilganda shu yerda chiqadi.</div>`; return lgBackBind(); }
+  if (!d.books.length) { $("#app").innerHTML = kBack("📚 Qo‘shimcha darsliklar", "lgBk") + `<div class="empty"><b>Qo‘shimcha darsliklar hali yuklanmagan</b>Serverdagi «lugat/eew» papkasiga kitob fayllari qo‘yilganda shu yerda chiqadi.</div>`; return lgBackBind(); }
   if (LG.b == null) LG.b = (d.cur && d.cur.b) || d.books[0].b;
   const B = d.books.find(x => x.b === LG.b) || d.books[0], c = d.cur, SER = [...new Set(d.books.map(x => x.series))], cb = c && d.books.find(x => x.b === c.b);
   const tiles = []; B.units.forEach(x => {
     tiles.push(`<button class="lgu ${x.open ? lgPct(x.test) : "lock"}${c && c.b === B.b && c.u === x.u ? " cur" : ""}" data-lu="${x.u}"><small>${x.u}</small><i>${x.open ? esc(x.pic) : "🔒"}</i><b>${x.test ? x.test + "%" : x.n ? `${x.n} mashq` : ""}</b></button>`);
     if (x.u % 5 === 0) { const r = B.units.slice(x.u - 5, x.u).every(y => y.test >= 60);
       tiles.push(`<button class="lgu ex ${r ? lgPct(x.exam || 0) : "lock"}" data-lg="${x.u}"><small>${x.u - 4}–${x.u}</small><i>${r ? "🏆" : "🔒"}</i><b>${x.exam ? x.exam + "%" : "imtihon"}</b></button>`); } });
-  $("#app").innerHTML = kBack("📚 Lug‘at", "lgBk") + `
+  $("#app").innerHTML = kBack("📚 Qo‘shimcha darsliklar", "lgBk") + `
     <div class="lghero"><div><small>${d.srs.total} ta so‘z o‘rganilmoqda · ${d.srs.learned} tasi mustahkam</small>
       ${c ? `<b>Davom etish: ${esc(lgBk(cb))} · Unit ${c.u}</b><span>${esc(c.title)}</span>` : `<b>Kitobni tanlang va boshlang</b><span>Har unit — 20 so‘z, 12 xil mashq, hikoya va test</span>`}</div>
       <button class="kcoin" id="kCoin" aria-label="Tangalar">🪙 <b>${d.coins}</b></button></div>

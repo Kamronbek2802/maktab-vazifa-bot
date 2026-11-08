@@ -3338,5 +3338,9 @@
 "ibora": "phrase",
 "idioma": "idiom",
 "phrasal verb": "phrasal verb",
-"{0}-kitob": "Book {0}"
+"{0}-kitob": "Book {0}",
+"Qo‘shimcha darsliklar": "Extra textbooks",
+"📚 Qo‘shimcha darsliklar": "📚 Extra textbooks",
+"10 kitob · 10 800 so‘z · 13 xil mashq, hikoya, test": "10 books · 10,800 words · 13 exercise types, story, test",
+"Qo‘shimcha darsliklar hali yuklanmagan": "Extra textbooks not loaded yet"
 }
