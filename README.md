@@ -75,3 +75,11 @@ Speaking’da «🎙 Ovoz yozish» tugmasi chiqishi uchun Render → Environment
 - Kalitni hech kimga bermang va skrinshot qilmang.
 - Tekin (free tier) rejimda Google yuborilgan yozuvlardan o‘z modellarini yaxshilash uchun foydalanishi mumkin.
 - Kalit bo‘lmasa yoki telefon ilovada mikrofonga ruxsat bermasa — oldingidek klaviatura mikrofoni (diktovka) usuli ishlaydi.
+
+## 📚 Lug‘at — 4000 Essential English Words
+
+Kurs → «📚 Lug‘at · 4000 Essential Words». Ma’lumot `lugat/eew/b1.json … b6.json` fayllarida (6 kitob × 30 unit × 20 so‘z). So‘z, transkripsiya va o‘zbekcha tarjima kitobdan; ta’rif, misol gap, birikma, sinonim/antonim, xato gap, hikoya va savollar — ilova uchun alohida yozilgan.
+
+Har unit: 20 so‘z bilan tanishuv, 13 xil mashq, hikoya (bo‘sh joylar + savollar), unit testi. Har 5 unitda imtihon, Leitner takrorlash, ⚔️ Lug‘at dueli (turmush o‘rtog‘i bilan). Tangalar `lugat` kaliti bilan yoziladi — kursdan chiqilsa ham saqlanadi.
+
+Audio: `l1a … l6b` (.m4a + .json, jami 24 fayl, har biri ≤ 10 MB) — kursning boshqa audiolari kabi ochiq kanalga **fayl** qilib tashlanadi, bot o‘zi yuklab oladi. Audio bo‘lmasa telefon ovozi ishlatiladi.
