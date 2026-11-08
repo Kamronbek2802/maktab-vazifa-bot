@@ -7974,8 +7974,18 @@ async def aud_registered() -> dict:
 
 async def aud_restore(bot=None):
     """Ishga tushganda: ro'yxatdagi, lekin diskda yo'q (yoki eski) fayllarni fonda qayta yuklash."""
+    reg = None
+    for i in range(40):                       # ishga tushishda baza hali ulanmagan bo'lishi mumkin — kutib turamiz
+        try:
+            reg = await aud_registered()
+            break
+        except Exception:
+            await asyncio.sleep(3)
+    if reg is None:
+        log.warning("🔊 audio tiklanmadi: baza 2 daqiqada ulanmadi")
+        return
     try:
-        for (course, name), info in (await aud_registered()).items():
+        for (course, name), info in reg.items():
             if not aud_is_current(course, name, info):
                 await aud_download(course, name, info, bot)
     except Exception:
