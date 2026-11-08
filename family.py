@@ -7927,8 +7927,8 @@ async def aud_download(course, name, info, bot=None):
                 if wait:
                     await asyncio.sleep(wait)
                 try:
-                    tf = await bot.get_file(info["file_id"])
-                    await bot.download_file(tf.file_path, destination=str(tmp))
+                    tf = await asyncio.wait_for(bot.get_file(info["file_id"]), 30)
+                    await asyncio.wait_for(bot.download_file(tf.file_path, destination=str(tmp)), 180)   # osilib qolgan yuklash navbatni to'smasin
                     if not tmp.is_file() or tmp.stat().st_size == 0:
                         raise IOError("bo'sh fayl")
                     os.replace(tmp, aud_path(course, name))
