@@ -7911,7 +7911,10 @@ async def aud_download(course, name, info, bot=None):
     """Telegram'dan faylni yuklab, vaqtinchalik nom → atomik almashtirish. 3 urinish (2, 6, 15 s kutib). Token logga yozilmaydi."""
     bot = bot or _AUD["bot"]
     k = f"{course}/{name}"
-    if not bot or k in _AUD["busy"]:
+    if not bot:
+        _AUD["fail"][k] = "bot ulanmagan"
+        return False
+    if k in _AUD["busy"]:
         return False
     if _AUD["lock"] is None:
         _AUD["lock"] = asyncio.Lock()
@@ -7937,7 +7940,7 @@ async def aud_download(course, name, info, bot=None):
                     log.info("🔊 audio kanaldan yuklandi: %s (%s bayt)", k, aud_path(course, name).stat().st_size)
                     return True
                 except Exception as e:
-                    _AUD["fail"][k] = type(e).__name__
+                    _AUD["fail"][k] = f"{type(e).__name__}: {str(e)[:120]}".replace(TOKEN or "\0", "***") if TOKEN else type(e).__name__
                     log.warning("🔊 audio yuklanmadi (%s, %d-urinish): %s", k, i + 1, type(e).__name__)
             try:
                 tmp.unlink()
