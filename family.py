@@ -7386,12 +7386,18 @@ async def page_audio(request):
     d = KURS_DIR / course / "audio"
     hdr = {"Cache-Control": "public, max-age=604800"}
     if name == "packs.json":
-        packs = sorted(p.stem for p in d.glob("*.json")) if d.is_dir() else []
-        return web.json_response({"packs": packs}, headers={"Cache-Control": "public, max-age=3600"})
+        packs = set(p.stem for p in d.glob("*.json")) if d.is_dir() else set()
+        packs |= {n.rsplit(".", 1)[0] for (c, n) in (await aud_registered()) if c == course and n.endswith(".json")}
+        return web.json_response({"packs": sorted(packs)}, headers={"Cache-Control": "no-cache"})
     stem, _, ext = name.rpartition(".")
     if ext not in ("m4a", "json") or not AUD_NAME.match(stem):
         raise web.HTTPNotFound()
     f = d / f"{stem}.{ext}"
+    info = await _kvj(f"kaudio:{course}:{stem}.{ext}", None)
+    if info and not aud_is_current(course, f"{stem}.{ext}", info):
+        aud_schedule(course, f"{stem}.{ext}", info, request.app.get("fam_bot"))   # kanaldagi fayl ustun — fonda yuklanadi
+        if not f.is_file():
+            raise web.HTTPServiceUnavailable(headers={"Retry-After": "5"}, text="Audio yuklanmoqda")
     if not f.is_file():
         raise web.HTTPNotFound()
     hdr["Content-Type"] = "audio/mp4" if ext == "m4a" else "application/json; charset=utf-8"
@@ -7572,6 +7578,7 @@ async def f_kurs(request, body):
     res["today"] = {"n": s["cur"], "title": L["title"], "focus": L.get("focus"),
                     "blocks": [{"id": b["id"], "kind": b["kind"], "title": b["title"], "min": b.get("min"), "done": b["id"] in prog.get(s["cur"], {})}
                                for b in L["blocks"]]} if L else None
+    res["video_today"] = await vid_info(uid, key, s["cur"]) if L else None
     res["stats"] = await kurs_stats(uid, key, c)
     res["srs"] = await srs_due(uid, key)
     res["mist"] = int((await db.fetchrow("SELECT COUNT(*) AS n FROM kurs_mist WHERE user_id=? AND course=?", uid, key) or {}).get("n") or 0)
@@ -7642,7 +7649,470 @@ async def f_kurs_day(request, body):
         blocks.append(x)
     w = c["plan"]["weeks"][(n - 1) // 7] if (n - 1) // 7 < len(c["plan"]["weeks"]) else None
     return {"n": n, "title": L["title"], "focus": L.get("focus"), "week": w and {"n": w["n"], "topic": w["topic"]}, "test": n % 7 == 0,
-            "blocks": blocks, "prev": n - 1 if n > 1 else None, "next": n + 1 if (n + 1) in c["days"] else None, "ai": bool(ANTHROPIC_KEY), "gem": bool(GEMINI_KEY and ANTHROPIC_KEY)}
+            "blocks": blocks, "prev": n - 1 if n > 1 else None, "next": n + 1 if (n + 1) in c["days"] else None, "ai": bool(ANTHROPIC_KEY), "gem": bool(GEMINI_KEY and ANTHROPIC_KEY),
+            "video": await vid_info(uid, key, n), "video_slot": n in vid_days(key).values(), "video_edit": await vid_can_edit(uid, key)}
+
+
+# ---------------------------- ▶ Video darslar (ochiq Telegram kanal posti, ilova ichida) ----------------------------
+# N-dars → kurs kuni (grammatika darslari)
+# Ro'yxat kurs papkasidagi videos.json'dan olinadi: [{num, week, day, title}]; fayl bo'lmasa — 1-oyning 24 ta darsi (eski jadval).
+VIDEO_DAYS = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 15, 14: 16, 15: 17, 16: 18,
+              17: 19, 18: 20, 19: 22, 20: 23, 21: 24, 22: 25, 23: 26, 24: 27}
+_VMAN: dict = {}
+
+
+def vid_manifest(key) -> list:
+    """[{num, week, day, title}] — kurs/<kurs>/videos.json (o'zgarsa qayta o'qiladi)."""
+    f = KURS_DIR / key / "videos.json"
+    try:
+        mt = f.stat().st_mtime
+    except OSError:
+        mt = None
+    hit = _VMAN.get(key)
+    if hit and hit[0] == mt:
+        return hit[1]
+    out = []
+    if mt is not None:
+        try:
+            for x in json.loads(f.read_text(encoding="utf-8")):
+                n, d = int(x["num"]), int(x["day"])
+                if 1 <= n <= 999 and 1 <= d <= 2000:
+                    out.append({"num": n, "day": d, "week": int(x.get("week") or (d - 1) // 7 + 1), "title": str(x.get("title") or "")})
+        except (ValueError, KeyError, TypeError) as e:
+            log.warning("videos.json o'qilmadi (%s): %s", key, e)
+            out = []
+    if not out:
+        out = [{"num": n, "day": d, "week": (d - 1) // 7 + 1, "title": ""} for n, d in VIDEO_DAYS.items()]
+    out.sort(key=lambda x: x["num"])
+    _VMAN[key] = (mt, out)
+    return out
+
+
+def vid_days(key) -> dict:
+    return {x["num"]: x["day"] for x in vid_manifest(key)}
+
+
+def vid_all_nums() -> set:
+    if not _kurs:
+        kurs_load()
+    s_ = set()
+    for k in _kurs:
+        s_ |= set(vid_days(k))
+    return s_ or set(VIDEO_DAYS)
+VIDEO_COIN = 3
+
+
+def vid_norm(url) -> tuple:
+    """t.me/<kanal>/<id> → (kanal, id). Yopiq kanal (t.me/c/…) — xato."""
+    u = str(url or "").strip()
+    m = re.match(r"^(?:https?://)?(?:www\.)?(?:t|telegram)\.me/(?:s/)?([^/?#\s]+)/(\d+)(?:[/?#].*)?$", u, re.I)
+    if not m:
+        raise FamError("Havola noto‘g‘ri. Masalan: https://t.me/kanal_nomi/12")
+    ch, pid = m.group(1), int(m.group(2))
+    if ch.lower() == "c" or ch.startswith("+") or ch.lower() == "joinchat":
+        raise FamError("Kanal ochiq bo‘lishi kerak — yopiq kanal posti ilova ichida ochilmaydi.")
+    if not re.match(r"^[A-Za-z][A-Za-z0-9_]{3,31}$", ch):
+        raise FamError("Kanal nomi noto‘g‘ri.")
+    return ch, pid
+
+
+def vid_url(ch, pid) -> str:
+    return f"https://t.me/{ch}/{pid}"
+
+
+async def vid_get(key, day):
+    v = await kv_get(f"kvideo:{key}:{int(day)}")
+    if not v:
+        return None
+    try:
+        ch, pid = vid_norm(v)
+    except FamError:
+        return None
+    return {"url": vid_url(ch, pid), "channel": ch, "post": pid, "embed": f"https://t.me/{ch}/{pid}?embed=1&mode=tme"}
+
+
+async def vid_info(uid, key, day):
+    v = await vid_get(key, day)
+    if v:
+        v["seen"] = bool(await kv_get(f"kvseen:{uid}:{key}:{int(day)}"))
+        v["num"] = next((n for n, d in vid_days(key).items() if d == int(day)), None)
+    return v
+
+
+async def vid_can_edit(uid, key) -> bool:
+    return can_manage(uid) or bool(await kurs_enr(uid, key))
+
+
+def vid_title(c, day):
+    L = c["days"].get(day) or {}
+    g = next((b for b in L.get("blocks", []) if b.get("kind") == "grammar"), None)
+    t = (g or {}).get("title") or L.get("title") or ""
+    return re.sub(r"^Grammatika:\s*", "", t)
+
+
+@api
+async def f_kurs_video(request, body):
+    """GET ?c — hamma video darslar ro'yxati; POST {c, day, url} — havola (url bo'sh → o'chirish); {c, bulk} — har qatorda bitta havola (1-darsdan);
+    {c, day, watched:true} — ko'rildi (+3 tanga bir marta)."""
+    uid = request["uid"]
+    key = request.query.get("c") or body.get("c") or ""
+    c = kurs_get(key)
+    if request.method == "GET":
+        items = []
+        for m in vid_manifest(key):
+            d = m["day"]
+            v = await vid_info(uid, key, d)
+            items.append({"num": m["num"], "day": d, "week": m["week"], "title": m["title"] or vid_title(c, d), "ready": d in c["days"],
+                          "url": v["url"] if v else "", "seen": bool(v and v["seen"])})
+        return {"items": items, "can_edit": await vid_can_edit(uid, key), "channels": await vid_channels(), "audio": await aud_status(key)}
+    if body.get("watched"):
+        day = _pint(body.get("day"), "Kun", 1, 400)
+        v = await vid_get(key, day)
+        if not v:
+            raise FamError("Bu darsga video qo‘yilmagan.", 404)
+        if not await kurs_enr(uid, key):
+            raise FamError("Avval kursga yoziling.", 403)
+        if not await kv_get(f"kvseen:{uid}:{key}:{day}"):
+            await kv_set(f"kvseen:{uid}:{key}:{day}", d_iso(today()))
+        got = []
+        await coin(uid, key, "video", f"vid:{key}:{day}", VIDEO_COIN, f"▶ Video dars ko‘rildi: {vid_title(c, day)}", got)
+        return {"ok": True, "seen": True, "coins": await coins_out(uid, key, got)}
+    if not await vid_can_edit(uid, key):
+        raise FamError("Video havolasini faqat kurs egasi yoki Menejer qo‘yadi.", 403)
+    if body.get("approve") or body.get("reject") or body.get("unlink"):
+        return await vid_channel_act(body)
+    if body.get("bulk") is not None:
+        lines = [x.strip() for x in str(body.get("bulk") or "").splitlines() if x.strip()]
+        VD = vid_days(key)
+        if len(lines) > len(VD):
+            raise FamError(f"Ko‘pi bilan {len(VD)} ta havola.")
+        start = _pint(body.get("from") or 1, "Dars", 1, max(VD))
+        norm = []
+        for i, ln in enumerate(lines):
+            if ln in ("-", "—"):
+                norm.append(None)
+                continue
+            try:
+                norm.append(vid_norm(ln))
+            except FamError as e:
+                raise FamError(f"{start + i}-qator: {e}")
+        n_ok = 0
+        for i, x in enumerate(norm):
+            n = start + i
+            if n not in VD or not x:
+                continue
+            await kv_set(f"kvideo:{key}:{VD[n]}", vid_url(*x))
+            n_ok += 1
+        return {"ok": True, "saved": n_ok}
+    day = _pint(body.get("day"), "Kun", 1, 2000)
+    if day not in c["days"] and day not in vid_days(key).values():
+        raise FamError("Bunday kun yo‘q.")
+    url = str(body.get("url") or "").strip()
+    if not url:
+        await db.execute("DELETE FROM kv WHERE key=?", f"kvideo:{key}:{day}")
+        return {"ok": True, "url": ""}
+    ch, pid = vid_norm(url)
+    await kv_set(f"kvideo:{key}:{day}", vid_url(ch, pid))
+    return {"ok": True, "url": vid_url(ch, pid)}
+
+
+# --- 📺 Kanaldan avtomatik ulash: bot ochiq kanalga admin qilinadi, video postlar dars raqami bo'yicha ulanadi.
+# Begona kanal havolalarni o'g'irlamasligi uchun yangi kanal avval «kutilmoqda» bo'ladi — kurs egasi yoki Menejer tasdiqlaydi.
+_RX_FN = re.compile(r"^\s*0*(\d{1,3})\s*[_\-. ]")
+_RX_CAP = (re.compile(r"(?<!\d)(\d{1,3})\s*-\s*dars\b", re.I), re.compile(r"#\s*dars\s*_?\s*(\d{1,3})\b", re.I),
+           re.compile(r"\bdars\s*[:#№]?\s*(\d{1,3})\b", re.I))
+
+
+def vid_lesson_num(file_name, caption):
+    """01_present_simple.mp4 / 125_x.mp4 → raqam; izoh: «7-dars», «#dars125», «Dars 7». Ro'yxatda bo'lmasa — None."""
+    n = None
+    m = _RX_FN.match(str(file_name or ""))
+    if m:
+        n = int(m.group(1))
+    else:
+        t = str(caption or "")
+        for rx in _RX_CAP:
+            m = rx.search(t)
+            if m:
+                n = int(m.group(1))
+                break
+    return n if n in vid_all_nums() else None
+
+
+async def _kvj(key, dflt):
+    v = await kv_get(key)
+    try:
+        return json.loads(v) if v else dflt
+    except ValueError:
+        return dflt
+
+
+async def vid_link_all(username, msg_id, n) -> int:
+    """N-dars videosini hamma kurslarga (shu kun bor bo'lsa) yozadi."""
+    if not _kurs:
+        kurs_load()
+    k = 0
+    for key, c in _kurs.items():
+        d = vid_days(key).get(n)
+        if d:                                         # hali tayyorlanmagan oylar kunlariga ham — kontent qo'shilganda video tayyor turadi
+            await kv_set(f"kvideo:{key}:{d}", vid_url(username, msg_id))
+            k += 1
+    return k
+
+
+# Oldindan tasdiqlangan ochiq kanal(lar): bu kanallardagi postlar «Ulash»siz darhol ulanadi. KURS_CHANNEL="kanal1,kanal2"
+KURS_CHANNELS = {x.strip().lstrip("@").lower() for x in os.getenv("KURS_CHANNEL", "english_kurs_er").split(",") if x.strip()}
+
+
+async def ch_ok_auto(m) -> dict:
+    """Tasdiqlangan kanallar ro'yxati; oldindan tasdiqlangan kanal birinchi postidayoq unga qo'shiladi."""
+    ok = await _kvj("kvch_ok", {})
+    cid, un = str(m.chat.id), (m.chat.username or "")
+    if cid not in ok and un.lower() in KURS_CHANNELS:
+        ok[cid] = {"username": un, "title": m.chat.title or "", "lessons": {}, "pre": True}
+        await kv_set("kvch_ok", json.dumps(ok, ensure_ascii=False))
+    return ok
+
+
+# --- 🔊 Kanal — audio fayllar ombori: w01.m4a, w01.json … m04.json kanalga *fayl* qilib tashlanadi, bot serverga yuklab oladi.
+# Render diski vaqtinchalik — server qayta ishga tushganda ro'yxatdagi fayllar Telegram'dan qayta yuklanadi (file_id orqali).
+AUD_FILE_RX = re.compile(r"^((?:w|m)\d{2})\.(m4a|json)$", re.I)
+_AUD = {"bot": None, "busy": set(), "lock": None, "fail": {}}
+
+
+def aud_courses_for(stem) -> list:
+    """Bu audio paket qaysi kurslarga tegishli: kurs papkasida shu nomli dars fayli (w01.json / m01.json) bo'lsa."""
+    if not _kurs:
+        kurs_load()
+    return [k for k in _kurs if (KURS_DIR / k / f"{stem}.json").is_file()] or list(_kurs)
+
+
+def aud_path(course, name):
+    return KURS_DIR / course / "audio" / name
+
+
+def aud_marker(course, name):
+    return KURS_DIR / course / "audio" / f".{name}.uid"
+
+
+def aud_is_current(course, name, info) -> bool:
+    f, mk = aud_path(course, name), aud_marker(course, name)
+    try:
+        return f.is_file() and mk.is_file() and mk.read_text().strip() == str(info.get("uid"))
+    except OSError:
+        return False
+
+
+async def aud_download(course, name, info, bot=None):
+    """Telegram'dan faylni yuklab, vaqtinchalik nom → atomik almashtirish. 3 urinish (2, 6, 15 s kutib). Token logga yozilmaydi."""
+    bot = bot or _AUD["bot"]
+    k = f"{course}/{name}"
+    if not bot or k in _AUD["busy"]:
+        return False
+    if _AUD["lock"] is None:
+        _AUD["lock"] = asyncio.Lock()
+    _AUD["busy"].add(k)
+    try:
+        async with _AUD["lock"]:                       # bittadan — serverga yuk tushmasin
+            if aud_is_current(course, name, info):
+                return True
+            d = aud_path(course, name).parent
+            d.mkdir(parents=True, exist_ok=True)
+            tmp = d / f".{name}.part"
+            for i, wait in enumerate((0, 2, 6, 15)):
+                if wait:
+                    await asyncio.sleep(wait)
+                try:
+                    tf = await bot.get_file(info["file_id"])
+                    await bot.download_file(tf.file_path, destination=str(tmp))
+                    if not tmp.is_file() or tmp.stat().st_size == 0:
+                        raise IOError("bo'sh fayl")
+                    os.replace(tmp, aud_path(course, name))
+                    aud_marker(course, name).write_text(str(info.get("uid")))
+                    _AUD["fail"].pop(k, None)
+                    log.info("🔊 audio kanaldan yuklandi: %s (%s bayt)", k, aud_path(course, name).stat().st_size)
+                    return True
+                except Exception as e:
+                    _AUD["fail"][k] = type(e).__name__
+                    log.warning("🔊 audio yuklanmadi (%s, %d-urinish): %s", k, i + 1, type(e).__name__)
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+            return False
+    finally:
+        _AUD["busy"].discard(k)
+
+
+def aud_schedule(course, name, info, bot=None):
+    if f"{course}/{name}" in _AUD["busy"]:
+        return
+    try:
+        asyncio.get_running_loop().create_task(aud_download(course, name, info, bot))
+    except RuntimeError:
+        pass
+
+
+async def aud_registered() -> dict:
+    """{(course, name): info} — kv'dagi kanal audio yozuvlari."""
+    out = {}
+    for r in await db.fetch("SELECT key, value FROM kv WHERE key LIKE ?", "kaudio:%"):
+        try:
+            _, course, name = r["key"].split(":", 2)
+            out[(course, name)] = json.loads(r["value"])
+        except (ValueError, TypeError):
+            continue
+    return out
+
+
+async def aud_restore(bot=None):
+    """Ishga tushganda: ro'yxatdagi, lekin diskda yo'q (yoki eski) fayllarni fonda qayta yuklash."""
+    try:
+        for (course, name), info in (await aud_registered()).items():
+            if not aud_is_current(course, name, info):
+                await aud_download(course, name, info, bot)
+    except Exception:
+        log.exception("🔊 audio tiklanmadi")
+
+
+async def aud_register(name, info, bot=None) -> int:
+    """Faylni hamma mos kurslarga yozadi va yuklashni boshlaydi. Nechta kursga yozilgani."""
+    stem = name.rsplit(".", 1)[0]
+    n = 0
+    for course in aud_courses_for(stem):
+        old = await _kvj(f"kaudio:{course}:{name}", None)
+        if old and old.get("msg", 0) > info.get("msg", 0):
+            continue                                   # eskiroq post yangisini almashtirmaydi
+        await kv_set(f"kaudio:{course}:{name}", json.dumps(info, ensure_ascii=False))
+        aud_schedule(course, name, info, bot)
+        n += 1
+    return n
+
+
+async def aud_channel_post(m: Message, bot=None):
+    doc = m.document
+    fm = AUD_FILE_RX.match(str(doc.file_name or "")) if doc else None
+    if not fm:
+        return None
+    name = f"{fm.group(1).lower()}.{fm.group(2).lower()}"
+    if not m.chat.username:
+        await kv_set("kvch_warn", json.dumps({"id": m.chat.id, "title": m.chat.title or "", "at": now().isoformat(timespec="seconds")}, ensure_ascii=False))
+        return "private"
+    info = {"file_id": doc.file_id, "uid": doc.file_unique_id, "size": doc.file_size or 0, "msg": m.message_id, "chat": m.chat.id}
+    ok = await ch_ok_auto(m)
+    cid = str(m.chat.id)
+    if cid in ok:
+        await aud_register(name, info, bot)
+        return "audio"
+    pend = await _kvj("kvch_pend", {})
+    p = pend.setdefault(cid, {"username": m.chat.username, "title": m.chat.title or "", "posts": {}})
+    p.setdefault("audio", {})[name] = info
+    await kv_set("kvch_pend", json.dumps(pend, ensure_ascii=False))
+    return "pending"
+
+
+async def aud_status(course) -> dict:
+    """Sozlamalar uchun: kutilgan paketlar (kurs fayllaridan) va har birining holati."""
+    if not _kurs:
+        kurs_load()
+    stems = sorted(p.stem for p in (KURS_DIR / course).glob("*.json") if re.match(r"^[wm]\d{2}$", p.stem)) if (KURS_DIR / course).is_dir() else []
+    reg = {n: i for (c, n), i in (await aud_registered()).items() if c == course}
+    files = []
+    for st in stems:
+        for ext in ("m4a", "json"):
+            nm = f"{st}.{ext}"
+            f = aud_path(course, nm)
+            i = reg.get(nm)
+            state = ("ok" if aud_is_current(course, nm, i) else "loading") if i else ("repo" if f.is_file() else "none")
+            files.append({"name": nm, "state": state, "size": (i or {}).get("size") or (f.stat().st_size if f.is_file() else 0),
+                          "err": _AUD["fail"].get(f"{course}/{nm}")})
+    return {"files": files, "ready": sum(1 for x in files if x["state"] in ("ok", "repo")), "total": len(files),
+            "channel": sum(1 for x in files if x["state"] in ("ok", "loading"))}
+
+
+async def vid_channel_post(m: Message, bot=None):
+    a = await aud_channel_post(m, bot)
+    if a:
+        return a
+    v = m.video
+    doc = m.document
+    is_vid = bool(v) or bool(doc and ((doc.mime_type or "").startswith("video/") or re.search(r"\.(mp4|mov|m4v|webm|mkv)$", doc.file_name or "", re.I)))
+    if not is_vid:
+        return "skip"
+    un = m.chat.username
+    if not un:
+        await kv_set("kvch_warn", json.dumps({"id": m.chat.id, "title": m.chat.title or "", "at": now().isoformat(timespec="seconds")}, ensure_ascii=False))
+        return "private"
+    n = vid_lesson_num((v.file_name if v else None) or (doc.file_name if doc else None), m.caption or m.text)
+    if not n:
+        return "nonum"
+    ok = await ch_ok_auto(m)
+    cid = str(m.chat.id)
+    if cid in ok:
+        ok[cid].update({"username": un, "title": m.chat.title or ok[cid].get("title", "")})
+        lk = ok[cid].setdefault("lessons", {})
+        lk[str(n)] = m.message_id
+        await kv_set("kvch_ok", json.dumps(ok, ensure_ascii=False))
+        await vid_link_all(un, m.message_id, n)
+        return "linked"
+    pend = await _kvj("kvch_pend", {})
+    p = pend.setdefault(cid, {"username": un, "title": m.chat.title or "", "posts": {}})
+    p.update({"username": un, "title": m.chat.title or p.get("title", "")})
+    p["posts"][str(n)] = m.message_id
+    await kv_set("kvch_pend", json.dumps(pend, ensure_ascii=False))
+    return "pending"
+
+
+@router.channel_post()
+async def on_channel_post(m: Message, bot: Bot):
+    try:
+        _AUD["bot"] = _AUD["bot"] or bot
+        await vid_channel_post(m, bot)
+    except Exception:
+        log.exception("Kanal postini o'qib bo'lmadi")
+
+
+@router.edited_channel_post()
+async def on_channel_post_edit(m: Message, bot: Bot):
+    try:
+        _AUD["bot"] = _AUD["bot"] or bot
+        await vid_channel_post(m, bot)
+    except Exception:
+        log.exception("Kanal postini o'qib bo'lmadi")
+
+
+async def vid_channels() -> dict:
+    ok, pend, warn = await _kvj("kvch_ok", {}), await _kvj("kvch_pend", {}), await _kvj("kvch_warn", None)
+    return {"ok": [{"id": k, "username": v.get("username"), "title": v.get("title"), "n": len(v.get("lessons", {}))} for k, v in ok.items()],
+            "pending": [{"id": k, "username": v.get("username"), "title": v.get("title"), "n": len(v.get("posts", {})), "na": len(v.get("audio", {}))} for k, v in pend.items()],
+            "warn": warn, "pre": sorted(KURS_CHANNELS)}
+
+
+async def vid_channel_act(body) -> dict:
+    cid = str(body.get("approve") or body.get("reject") or body.get("unlink") or "")
+    pend, ok = await _kvj("kvch_pend", {}), await _kvj("kvch_ok", {})
+    if body.get("approve"):
+        p = pend.pop(cid, None)
+        if not p:
+            raise FamError("Bu kanal topilmadi.", 404)
+        o = ok.setdefault(cid, {"username": p["username"], "title": p.get("title", ""), "lessons": {}})
+        n = 0
+        for k, mid in sorted(p.get("posts", {}).items(), key=lambda x: int(x[0])):
+            o["lessons"][k] = mid
+            n += 1 if await vid_link_all(p["username"], mid, int(k)) else 0
+        await kv_set("kvch_ok", json.dumps(ok, ensure_ascii=False))
+        await kv_set("kvch_pend", json.dumps(pend, ensure_ascii=False))
+        na = 0
+        for nm, info in (p.get("audio") or {}).items():
+            na += 1 if await aud_register(nm, info) else 0
+        return {"ok": True, "linked": n, "audio": na}
+    if body.get("reject"):
+        pend.pop(cid, None)
+        await kv_set("kvch_pend", json.dumps(pend, ensure_ascii=False))
+        return {"ok": True}
+    ok.pop(cid, None)
+    await kv_set("kvch_ok", json.dumps(ok, ensure_ascii=False))
+    return {"ok": True}
 
 
 async def ask_extra(uid, key) -> int:
@@ -9310,6 +9780,17 @@ def add_routes(app: web.Application, bot):
     except Exception:                       # ilova allaqachon ishga tushgan bo'lsa — siqishsiz ishlaydi
         log.warning("gzip middleware qo'shilmadi", exc_info=True)
     app.on_cleanup.append(lambda _a: app_time_flush(True))
+    _AUD["bot"] = bot
+
+    async def _aud_start(_a):
+        asyncio.get_running_loop().create_task(aud_restore(bot))
+    try:
+        app.on_startup.append(_aud_start)
+    except Exception:                       # ilova allaqachon ishlayotgan bo'lsa — darhol fonda boshlanadi
+        try:
+            asyncio.get_running_loop().create_task(aud_restore(bot))
+        except RuntimeError:
+            pass
     app.router.add_get("/oila", page)
     app.router.add_get("/oila-sw.js", sw_js)
     app.router.add_get("/oila/tinglash", page_tinglash)
@@ -9323,7 +9804,7 @@ def add_routes(app: web.Application, bot):
                      ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
                      ("kurs", f_kurs), ("kurs/day", f_kurs_day), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask), ("kurs/report", f_kurs_report),
                      ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence), ("kurs/wcards", f_kurs_wcards), ("apptime", f_apptime)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence), ("kurs/wcards", f_kurs_wcards), ("apptime", f_apptime), ("kurs/video", f_kurs_video)):
         app.router.add_get(f"/fapi/{path}", fn)
     app.router.add_post("/fapi/presence", f_presence)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
@@ -9335,7 +9816,7 @@ def add_routes(app: web.Application, bot):
                      ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("recipe", f_recipe_save), ("hikmat", f_hikmat), ("report", f_report), ("contact", f_contact_save),
                      ("kurs", f_kurs_save), ("kurs/answer", f_kurs_answer), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask),
                      ("kurs/mist", f_kurs_mist), ("kurs/log", f_kurs_log), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/gen", f_bquiz_gen), ("bquiz/custom", f_bquiz_custom), ("kurs/wcards", f_kurs_wcards), ("kurs/speak", f_kurs_speak)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/gen", f_bquiz_gen), ("bquiz/custom", f_bquiz_custom), ("kurs/wcards", f_kurs_wcards), ("kurs/speak", f_kurs_speak), ("kurs/video", f_kurs_video)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
@@ -9894,7 +10375,7 @@ def attach(app: web.Application):
             asyncio.create_task(loop(bot))
             if BASE_URL:
                 await bot.set_webhook(f"{BASE_URL}/oila/webhook", secret_token=SECRET,
-                                      allowed_updates=["message", "callback_query"])
+                                      allowed_updates=["message", "callback_query", "channel_post", "edited_channel_post"])
                 await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Reja", web_app=WebAppInfo(url=f"{BASE_URL}/oila")))
             else:
                 asyncio.create_task(dp.start_polling(bot, handle_signals=False))
