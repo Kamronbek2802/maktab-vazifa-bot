@@ -5976,7 +5976,7 @@ async function qazoCard(user, extraHtml){
     ${extraHtml || ""}</div>`;
 }
 function bindQazoCard(user){
-  document.querySelectorAll("[data-qd]").forEach(b => b.onclick = async () => { try { await api("/fapi/qazo/done", { user, prayer:b.dataset.qd, delta:+b.dataset.v }); haptic(+b.dataset.v > 0 ? "medium" : "light"); render(); } catch(e){ toast(e.message); } });
+  $("#app").querySelectorAll("[data-qd]").forEach(b => b.onclick = async () => { try { await api("/fapi/qazo/done", { user, prayer:b.dataset.qd, delta:+b.dataset.v }); haptic(+b.dataset.v > 0 ? "medium" : "light"); render(); } catch(e){ toast(e.message); } });
 }
 
 /* ---------- Ish bo'limi — faqat o'zingiz ko'rasiz ---------- */
