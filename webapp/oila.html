@@ -72,6 +72,7 @@ nav button[aria-current]{color:var(--ink);font-weight:600}nav button[aria-curren
 .time{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
 .empty{text-align:center;color:var(--ink-2);padding:22px 14px;background:var(--sheet);border:1px dashed var(--line);border-radius:var(--r);margin-bottom:14px}
 .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.cerr{border:1px dashed var(--line);background:var(--sheet);color:var(--ink-2);font-size:13px}.cerr b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}.cerr small{display:block;color:var(--ink-3);font-size:11px;margin-top:4px;word-break:break-word}
 .fab{position:fixed;right:16px;bottom:calc(var(--navh, 74px) + 12px);height:46px;padding:0 18px;border-radius:999px;background:var(--accent);color:var(--paper);font-weight:600;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.18);z-index:15}
 h2{font-size:15.5px;margin:14px 2px 7px}
 .note{color:var(--ink-3);font-size:12.5px;margin:4px 2px 14px}
@@ -969,6 +970,29 @@ const lat = t => ALPHA === "new" ? latNew(String(t ?? "")) : t;
 const tg = window.Telegram && window.Telegram.WebApp;
 const DEMO = !(tg && tg.initData);
 if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+/* 🚨 Xato xabarchisi: ilovadagi kutilmagan JS xatolari serverga ketadi, bot Menejerga yozadi (bir xil xato — bir marta).
+   Server/tarmoq xatolari (status, oflayn, kechikish) yuborilmaydi — ular kod xatosi emas. */
+const ERR_SENT = new Set();
+function reportErr(e, where){
+  try {
+    if (DEMO || !e) return;
+    if (e.status || e.offline || e.timeout || e.name === "AbortError" || (e.name === "TypeError" && /fetch|network|load failed/i.test(e.message || ""))) return;
+    const msg = String(e.message || e).slice(0, 300);
+    if (!msg || msg === "Script error." || /ResizeObserver loop/.test(msg)) return;
+    const k = `${where}|${msg}`; if (ERR_SENT.has(k) || ERR_SENT.size >= 8) return; ERR_SENT.add(k);
+    let tab = ""; try { tab = S.tab || ""; } catch(_){}        // S hali e'lon qilinmagan bo'lishi mumkin
+    fetch("/fapi/clientlog", { method:"POST", headers:{ "X-Init-Data": tg.initData, "Content-Type":"application/json" }, keepalive:true,
+      body:JSON.stringify({ msg, where:String(where || "").slice(0, 80), tab, stack:String(e.stack || "").slice(0, 1500), ua:navigator.userAgent.slice(0, 160),
+        tg:(tg && tg.version) || "", platform:(tg && tg.platform) || "" }) }).catch(() => {});
+  } catch(_){}
+}
+window.addEventListener("error", ev => reportErr(ev.error || { message:ev.message, stack:`${ev.filename || ""}:${ev.lineno || ""}:${ev.colno || ""}` }, "window"));
+window.addEventListener("unhandledrejection", ev => reportErr(ev.reason, "promise"));
+/* 🧱 Karta himoyasi: bitta karta xato bersa — o'rnida kichik ogohlantirish chiqadi, sahifaning qolgani ishlayveradi */
+const cardErr = (name, e) => `<div class="card cerr"><b>⚠️ «${esc(name)}» qismi ochilmadi</b>Qolgan bo‘limlar ishlayapti — qayta ochib ko‘ring.${e && e.message ? `<small>${esc(String(e.message).slice(0, 120))}</small>` : ""}</div>`;
+function safeHtml(name, fn){ try { return fn(); } catch(e){ reportErr(e, "card:" + name); return cardErr(name, e); } }
+function safeRun(name, fn){ try { fn(); } catch(e){ reportErr(e, "bind:" + name); } }
+async function safeAsync(name, p, fb){ try { return await p; } catch(e){ reportErr(e, "card:" + name); return typeof fb === "function" ? fb(e) : fb; } }
 /* ---------- Telegram 8.0+: to'liq ekran va telefon ekraniga belgi ---------- */
 const TGV8 = !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0"));
 const MOBILE = !!(tg && ["ios", "android", "android_x"].includes(tg.platform));
@@ -1270,7 +1294,7 @@ async function render(){
     else if (S.tab === "kurs") await (S.kMock ? renderMock() : S.kDay ? renderLesson() : S.kView === "lugat" ? renderLugat() : S.kView === "lgduel" ? renderLgDuel() : renderKurs());
     else await renderStats();
     coinPillSync();
-  } catch(e){ if (rid !== S._rid || S.tab !== tab0) return; $("#app").innerHTML = header("Oilaviy reja") + `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; bindHeader(); }
+  } catch(e){ reportErr(e, "render:" + tab0); if (rid !== S._rid || S.tab !== tab0) return; $("#app").innerHTML = header("Oilaviy reja") + `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; bindHeader(); }
 }
 
 /* ---------------- 🎓 Kurs: katta maqsad → bosqich → hafta → kunlik dars ---------------- */
@@ -3539,7 +3563,9 @@ async function renderToday(){
   S.fxUser = S.fxUser || defPerson();
   if (!isMgr() && !couple().includes(S.fxUser)) S.fxUser = defPerson();
   const fxU = S.fxUser;
-  const [d, fx, MV, HK] = await Promise.all([api(`/fapi/day?d=${S.day}`), fixedCard(fxU, fxU === S.me.id, { day:S.day, tiles:true }), motivCard(), S.day === S.today ? hikmatCard() : "",
+  const [d, fx, MV, HK] = await Promise.all([api(`/fapi/day?d=${S.day}`),
+    safeAsync("O‘zgarmas vazifalar", fixedCard(fxU, fxU === S.me.id, { day:S.day, tiles:true }), e => ({ html:cardErr("O‘zgarmas vazifalar", e), bind:() => {}, f:null })),
+    safeAsync("Motivatsiya", motivCard(), ""), S.day === S.today ? safeAsync("Kunning hikmati", hikmatCard(), "") : "",
     S.day === S.today ? api("/fapi/me").then(m => { S.me.kurs = m.kurs; }).catch(() => {}) : null]);
   const isT = S.day === S.today;
   const [P, SPd, BS] = isT ? await Promise.all([api(`/fapi/prayers?user=${fxU}`).catch(() => null), api(`/fapi/spirit?user=${fxU}`).catch(() => null), api(`/fapi/bookstats?user=${fxU}`).catch(() => null)]) : [null, null, null];
@@ -3552,8 +3578,8 @@ async function renderToday(){
   const C = 2 * Math.PI * 24;
   const tdV = isT ? (S.tdV || ls.get("oila_tdv") || "ring") : "list";
   const pEd = P && P.can_edit && !P.excused && !P.hidden;
-  let HZ = [], RG = [];
-  if (isT) {
+  let HZ = [], RG = [], hzErr = null;
+  if (isT) try {
     const now = nowMin(), mine = fxU === S.me.id;
     const pr = P && !P.hidden && !P.excused ? P.items : [];
     const cur = pr.length ? curPrayer(pr) : null, nx = pr.length ? nextPrayer(pr) : null;
@@ -3570,30 +3596,30 @@ async function renderToday(){
     RG = [{ k:"p", name:"Ibodat", col:"var(--me)", f:pr.length ? pOk / pr.length : 0, val:P && P.excused ? "🌸 uzrli" : `${pOk}/${pr.length}` },
           { k:"t", name:"Vazifa", col:"var(--both)", f:total ? done / total : 0, val:`${done}/${total}` },
           { k:"b", name:"Kitob", col:"var(--sp)", f:BS ? (BS.norm ? BS.today / BS.norm : BS.today ? 1 : 0) : 0, val:BS ? (BS.norm ? `${BS.today}/${BS.norm} bet` : `${BS.today} bet`) : "—" }];
-  }
+  } catch(e){ hzErr = e; HZ = []; RG = []; reportErr(e, "card:Hozir"); }
   $("#app").innerHTML = header(`${hello}, ${esc(S.me.name)}${S.me.emoji ? " " + esc(S.me.emoji) : ""}`, `${esc(d.label)}${S.hijri && d.is_today ? ` · ${esc(S.hijri)}` : ""}`) + `
     ${d.is_today && S.event ? `<div class="evb">${S.event.icon} Bugun — <b>${esc(S.event.title)}</b></div>` : d.is_today && S.nextEvent && S.nextEvent.in <= 3 ? `<div class="evb soft">${S.nextEvent.icon} ${S.nextEvent.in === 0 ? "Ertaga" : `${S.nextEvent.in + 1} kundan keyin`} — <b>${esc(S.nextEvent.title)}</b></div>` : ""}
     <div class="daynav"><button id="dPrev" aria-label="Oldingi kun">‹</button>
       <div><b>${d.is_today ? "Bugun" : S.day === addDays(S.today, 1) ? "Ertaga" : S.day === addDays(S.today, -1) ? "Kecha" : esc(d.label.split(",")[0])}</b><small>${esc(d.label)}</small></div>
       <button id="dNext" aria-label="Keyingi kun">›</button></div>
-    ${isT ? personChips(S.fxUser, "fxu") + tdHozir(HZ) + tdRings(RG) : ""}
+    ${isT ? safeHtml("Kim", () => personChips(S.fxUser, "fxu")) + (hzErr ? cardErr("Hozir", hzErr) : safeHtml("Hozir", () => tdHozir(HZ)) + safeHtml("Halqalar", () => tdRings(RG))) : ""}
     ${!isT && total ? `<div class="prog"><svg class="ring" viewBox="0 0 58 58"><circle class="bg" cx="29" cy="29" r="24"/><circle class="fg" cx="29" cy="29" r="24" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}" transform="rotate(-90 29 29)"/><text x="29" y="34" text-anchor="middle">${pct}%</text></svg>
       <div><b>${done} / ${total} bajarildi</b><p>${done === total ? "Barakalla, hammasi bajarildi! 🎉" : `${total - done} ta qoldi`}</p></div></div>` : ""}
-    ${S.day === S.today ? kursTodayCard() + `<div id="hsT"></div>` : ""}${HK}${MV}
+    ${S.day === S.today ? safeHtml("Kurs", kursTodayCard) + `<div id="hsT"></div>` : ""}${HK}${MV}
     ${S.day <= S.today ? (isT ? "" : personChips(S.fxUser, "fxu")) + (fxU !== S.me.id && !isMgr() ? `<p class="note" style="margin:-4px 2px 8px">👁 ${esc(nameOf(fxU))}ning o‘zgarmas vazifalari — faqat ko‘rish (birga bajariladiganlarni belgilash mumkin)</p>` : "") + fx.html : ""}
     ${isT ? `<div class="seg tdv"><button data-tdv="ring" aria-pressed="${tdV !== "lenta"}">☑ Vazifalar</button><button data-tdv="lenta" aria-pressed="${tdV === "lenta"}">☰ Kun lentasi</button></div>` : ""}
     <div class="chips">${F.map(([k, l]) => `<button data-f="${k}" aria-pressed="${S.filt === k}">${l}</button>`).join("")}</div>
-    ${tdV === "lenta" ? tdLenta(P, list, pEd) : list.length ? `<div class="list">${list.map(t => `<div class="item ${t.done ? "done" : ""}${t.excused ? " excd" : ""}">
+    ${safeHtml("Vazifalar", () => tdV === "lenta" ? tdLenta(P, list, pEd) : list.length ? `<div class="list">${list.map(t => `<div class="item ${t.done ? "done" : ""}${t.excused ? " excd" : ""}">
         <button class="chk${ro(t) ? " ro" : ""}" data-done="${t.id}" aria-label="Bajarildi">${t.done ? "✓" : ""}</button>
         <button class="body" data-edit="${t.id}"><div class="t">${esc(t.title)}</div>
           <div class="meta">${t.excused ? `<span class="tag exc">🌸 ${t.owner === S.me.id ? "qilmasligingiz" : "qilmasligi"} kerak</span>` : ""}${t.time ? `<span class="time">${t.time}</span>` : ""}${tagHtml(t.owner)}${t.repeat_label ? `<span>🔁 ${esc(t.repeat_label)}</span>` : ""}${t.done && t.owner == null ? `<span>✓ ikkalangizda · ${esc(nameOf(t.done.by))} belgiladi</span>` : ""}${ro(t) ? `<span>👁 faqat ko‘rish</span>` : ""}${t.private ? `<span>🔒 shaxsiy</span>` : ""}</div>
           ${t.note ? `<div class="meta">${esc(t.note)}</div>` : ""}</button>${canNudge(t) ? `<button class="nud" data-nud="${t.id}" aria-label="Eslatib qo‘yish">👋</button>` : ""}</div>`).join("")}</div>`
-      : `<div class="empty"><b>${d.items.length ? "Bu bo‘limda vazifa yo‘q" : "Bu kunga reja yo‘q"}</b>Pastdagi «＋ Vazifa» tugmasi bilan qo‘shing.</div>`}
+      : `<div class="empty"><b>${d.items.length ? "Bu bo‘limda vazifa yo‘q" : "Bu kunga reja yo‘q"}</b>Pastdagi «＋ Vazifa» tugmasi bilan qo‘shing.</div>`)}
     <p class="note">Doiracha — bajarildi belgisi. Vazifani bosib o‘zgartirasiz yoki o‘chirasiz. ${isMgr() ? "" : `${esc(spouseName())}ning vazifalarini ko‘rasiz, lekin o‘zgartira olmaysiz. «Ikkalamiz» vazifasini biringiz belgilasa — ikkalangizda belgilanadi.`}</p>`;
-  bindHeader(); bindHikmat(); kursTodayBind();
-  if (S.day === S.today) { homeScreenCard("hsT"); if (!K.hsq) { K.hsq = 1; setTimeout(homeScreenPrompt, 1500); } }
+  bindHeader(); safeRun("Hikmat", bindHikmat); safeRun("Kurs", kursTodayBind);
+  if (S.day === S.today) { safeRun("Ekranga qo‘shish", () => homeScreenCard("hsT")); if (!K.hsq) { K.hsq = 1; setTimeout(homeScreenPrompt, 1500); } }
   $("#dPrev").onclick = () => { S.day = addDays(S.day, -1); haptic(); render(); };
-  fx.bind(render);
+  safeRun("O‘zgarmas vazifalar", () => fx.bind(render));
   document.querySelectorAll("[data-fxu]").forEach(b => b.onclick = () => { S.fxUser = +b.dataset.fxu; haptic(); render(); });
   $("#dNext").onclick = () => { S.day = addDays(S.day, 1); haptic(); render(); };
   document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { S.filt = b.dataset.f; haptic(); render(); });
@@ -3606,7 +3632,7 @@ async function renderToday(){
   document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openTask(d.items.find(x => x.id === +b.dataset.edit)));
   document.querySelectorAll("[data-nud]").forEach(b => b.onclick = () => nudge({ kind:"task", id:+b.dataset.nud }, b));
   if (isT) {
-    bindPrayerCard(fxU);
+    safeRun("Namoz", () => bindPrayerCard(fxU));
     document.querySelectorAll("[data-tdv]").forEach(b => b.onclick = () => { S.tdV = b.dataset.tdv; ls.set("oila_tdv", S.tdV); haptic(); render(); });
     document.querySelectorAll("[data-rg]").forEach(b => b.onclick = () => { haptic(); if (b.dataset.rg === "p") { S.tab = "spirit"; S.spView = null; S.spSub = "main"; S.spUser = fxU; } else if (b.dataset.rg === "b") { S.tab = "books"; S.bkTab = null; S.bkBook = null; S.bkRead = null; } else { S.tdV = "lenta"; ls.set("oila_tdv", "lenta"); } render(); window.scrollTo(0, 0); });
     const nx = $("#hzNx"); if (nx) nx.onclick = () => { S.hzI = (S.hzI || 0) + 1; haptic(); render(); };

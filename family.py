@@ -1013,6 +1013,48 @@ async def f_presence(request, body):
     return pres_for(uid)
 
 
+# ---------------------------- 🚨 Ilova xatolari: telefondagi JS xatosi → log + Menejerga xabar ----------------------------
+CLIENTLOG_GAP = 6 * 3600          # bir xil xato (a'zo + matn) shu oraliqda bir marta yuboriladi
+CLIENTLOG_DAY_CAP = 20            # kuniga ko'pi bilan shuncha xabar (qolgani faqat logga)
+_clientlog_seen: dict = {}
+_clientlog_day = {"d": "", "n": 0}
+
+
+@api
+async def f_clientlog(request, body):
+    uid = request["uid"]
+    cut = lambda k, n: str(body.get(k) or "").replace("\x00", "")[:n]
+    msg, where, tab, stack = cut("msg", 300), cut("where", 80), cut("tab", 30), cut("stack", 1500)
+    ua, tgv, plat = cut("ua", 160), cut("tg", 20), cut("platform", 20)
+    if not msg:
+        return {"ok": True}
+    log.warning("Ilova xatosi [%s · %s · %s · tg %s %s]: %s\n%s", member_name(uid), where, tab, tgv, plat, msg, stack)
+    t = time.time()
+    key = (uid, where, msg[:160])
+    if t - _clientlog_seen.get(key, 0) < CLIENTLOG_GAP:
+        return {"ok": True, "sent": False}
+    if len(_clientlog_seen) > 500:
+        for k in [k for k, v in _clientlog_seen.items() if t - v >= CLIENTLOG_GAP]:
+            _clientlog_seen.pop(k, None)
+    d = d_iso(today())
+    if _clientlog_day["d"] != d:
+        _clientlog_day.update(d=d, n=0)
+    if _clientlog_day["n"] >= CLIENTLOG_DAY_CAP:
+        return {"ok": True, "sent": False}
+    _clientlog_seen[key] = t
+    _clientlog_day["n"] += 1
+    bot = request.app.get("fam_bot")
+    if bot:
+        top = "\n".join(stack.splitlines()[:6])[:800]
+        text = (f"🚨 <b>Ilovada xato</b>\n👤 {esc(member_name(uid))} · bo‘lim: <code>{esc(tab or '—')}</code> · joyi: <code>{esc(where or '—')}</code>\n"
+                f"📱 {esc(plat or '?')} · Telegram {esc(tgv or '?')}\n\n<code>{esc(msg)}</code>")
+        if top and len(text) + len(esc(top)) < 3900:          # Telegram chegarasi 4096 — teg o'rtasidan kesilmasin
+            text += f"\n<pre>{esc(top)}</pre>"
+        for m in (MANAGER_IDS or FAMILY_IDS):
+            await _notify(bot, m, text)
+    return {"ok": True, "sent": True}
+
+
 def _hhmm(v, what="Vaqt", empty_ok=True):
     if v in (None, ""):
         if empty_ok:
@@ -10229,6 +10271,7 @@ def add_routes(app: web.Application, bot):
                      ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence), ("kurs/wcards", f_kurs_wcards), ("apptime", f_apptime), ("kurs/video", f_kurs_video), ("lugat", f_lugat), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
         app.router.add_get(f"/fapi/{path}", fn)
     app.router.add_post("/fapi/presence", f_presence)
+    app.router.add_post("/fapi/clientlog", f_clientlog)
     app.router.add_post("/fapi/batch", f_batch)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
