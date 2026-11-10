@@ -3699,7 +3699,7 @@ const defPerson = () => couple().includes(S.me.id) ? S.me.id : couple()[0];
 /* o'zgarmas vazifa qatori: belgi, nomi, bajarilgani / me'yor, ziyoda, uzrli */
 let FX_SELF = true;
 function fxRow(x, canLog){
-  if (x.key === "prayers" && x.slots) return prayerRow(x, canLog);
+  if (x.key === "prayers" && x.slots && !x.excused) return prayerRow(x, canLog);   // uzrli kunda oddiy qator (aks holda prayerRow ↔ fxRow cheksiz aylanadi)
   const pct = x.need ? Math.min(100, Math.round(x.count * 100 / x.need)) : (x.excused ? 0 : 100);
   const u = x.unit ? " " + esc(x.unit) : "";
   const step = x.target >= 100 ? 100 : 1;
