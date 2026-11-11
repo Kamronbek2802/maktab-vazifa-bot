@@ -451,6 +451,7 @@ CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id INTEGER
 CREATE TABLE IF NOT EXISTS ehson_in (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS ehson_out (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount INTEGER NOT NULL DEFAULT 0, note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS weekly_reports (week TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by INTEGER, exported_at TEXT);
+CREATE TABLE IF NOT EXISTS quarter_reports (qkey TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by INTEGER, exported_at TEXT);
 CREATE TABLE IF NOT EXISTS class_incidents (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'fight', note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS class_bonus (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, points REAL NOT NULL, reason TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS olympiads (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, level TEXT, result TEXT, child_ids TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_by INTEGER, created_at TEXT, decided_by INTEGER, decided_at TEXT, review TEXT);
@@ -562,6 +563,7 @@ CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id BIGINT 
 CREATE TABLE IF NOT EXISTS ehson_in (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS ehson_out (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount BIGINT NOT NULL DEFAULT 0, note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS weekly_reports (week TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by BIGINT, exported_at TEXT);
+CREATE TABLE IF NOT EXISTS quarter_reports (qkey TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by BIGINT, exported_at TEXT);
 CREATE TABLE IF NOT EXISTS class_incidents (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'fight', note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS class_bonus (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, points REAL NOT NULL, reason TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS olympiads (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, level TEXT, result TEXT, child_ids TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_by BIGINT, created_at TEXT, decided_by BIGINT, decided_at TEXT, review TEXT);
@@ -9083,6 +9085,294 @@ async def api_wreport_export(request: web.Request):
     return web.json_response({"ok": True, "file": fname})
 
 
+# ---------------------------- 🗓 Choraklik hisobot (Word) — bosh koordinator ----------------------------
+# «Bosh koordinatorning choraklik hisoboti» namunasi: 8 bo'lim. Ilovada to'ldiriladi, saqlanadi va Word (.docx) bo'lib
+# botga yuboriladi. Raqamlarning bir qismini bot o'zi taklif qiladi (🤖): kitobxonlik, insholar, ehson.
+# Kalit — o'quv yili + chorak: «2026-q1». Chorak sanalari quarters() dan (dam olish kunlari / qo'lda belgilangan).
+QR_TEXT = 2000
+QR_NUM = ("books_n", "pages", "essays_n", "essay_kids", "events_n", "trips_n", "pm_n", "pm_people", "mc_n", "mc_people", "meet_n", "ehson_sum")
+QR_LONG = ("top_readers", "best_essays", "holidays", "pm_topics", "mc_topics", "guests", "meet_topics", "help", "achievements", "problems", "plans")
+
+
+def _qr_key(q) -> tuple:
+    """(kalit, chorak raqami, o'quv yili boshlanishi). Bo'sh — joriy (yoki oxirgi tugagan) chorak."""
+    k = str(q.get("q") or "")
+    ys = school_year_start(now_local().date()).year
+    m = re.fullmatch(r"(\d{4})-q([1-4])", k)
+    if m:
+        return k, int(m.group(2)), int(m.group(1))
+    n = quarter_key("q") or 1
+    return f"{ys}-q{n}", n, ys
+
+
+def _qr_range(n: int, ys: int):
+    """Chorak sanalari (joriy o'quv yili uchun quarters(); o'tgan yil uchun — taxminiy, 1-sentabrdan)."""
+    cur = school_year_start(now_local().date()).year
+    if ys == cur:
+        q = quarters()[n - 1]
+        a = datetime.strptime(q["start"], "%Y-%m-%d").date() if q["start"] else None
+        b = datetime.strptime(q["end"], "%Y-%m-%d").date() if q["end"] else None
+        return a, b, q["state"]
+    return None, None, "done"
+
+
+def _qr_label(n: int, a, b) -> str:
+    return f"{n}-chorak" + (f" ({_uz_day(a)} – {_uz_day(b)})" if a and b else f" ({_uz_day(a)}dan)" if a else "")
+
+
+async def _qr_defaults(key: str, n: int, ys: int) -> dict:
+    a, b, _st = _qr_range(n, ys)
+    last = await db.fetchrow("SELECT data FROM quarter_reports WHERE qkey < ? ORDER BY qkey DESC LIMIT 1", key) \
+        or await db.fetchrow("SELECT data FROM quarter_reports ORDER BY qkey DESC LIMIT 1")
+    prev = json.loads(last["data"]) if last else {}
+    return {"doc_name": f"Choraklik hisobot — {n}-chorak {ys}–{ys + 1}", "org": prev.get("org") or "YUKSALISH MAKTABLARI",
+            "title": prev.get("title") or "BOSH KOORDINATORNING CHORAKLIK HISOBOTI", "quarter": _qr_label(n, a, b),
+            "date": now_local().date().isoformat(), "signer": prev.get("signer") or "",
+            **{k: "" for k in QR_NUM}, **{k: "" for k in QR_LONG}}
+
+
+def _qr_clean(d: dict, base: dict) -> dict:
+    out = dict(base)
+    txt = lambda v, n=QR_TEXT: str(v if v is not None else "").replace("\r", "").strip()[:n]
+    for k in base:
+        if k not in d:
+            continue
+        if k in QR_NUM:
+            out[k] = txt(d[k], 20)
+        elif k == "date":
+            v_ = txt(d[k], 10)
+            out[k] = v_ if re.fullmatch(r"\d{4}-\d\d-\d\d", v_) else ""
+        elif k == "doc_name":
+            out[k] = re.sub(r"[\\/:*?\"<>|\n]+", " ", txt(d[k], 120)).strip()
+        elif k in ("org", "title", "quarter", "signer"):
+            out[k] = txt(d[k], 150)
+        else:
+            out[k] = txt(d[k])
+    return out
+
+
+async def _qr_auto(a, b) -> dict:
+    """Bot ma'lumotlari (chorak oralig'ida): kitoblar, betlar, faol kitobxonlar, insholar, ehson."""
+    if not a:
+        return {}
+    b = min(b or now_local().date(), now_local().date())
+    f, t = a.isoformat(), b.isoformat()
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups}
+    who = lambda cid: f"{kids[cid]['name']} ({groups[kids[cid]['group_id']]})"
+    nf = lambda x: f"{int(x):,}".replace(",", " ")
+    fin = [r for r in await db.fetch("SELECT child_id FROM books WHERE finished BETWEEN ? AND ?", f, t) if r["child_id"] in kids]
+    pages: dict = {}
+    for r in await db.fetch("SELECT child_id, pages FROM book_log WHERE day BETWEEN ? AND ?", f, t):
+        if r["child_id"] in kids:
+            pages[r["child_id"]] = pages.get(r["child_id"], 0) + int(r["pages"] or 0)
+    top = sorted(pages.items(), key=lambda x: -x[1])[:5]
+    ins: dict = {}
+    for r in await db.fetch("SELECT child_id, insho FROM weekly_grades WHERE week BETWEEN ? AND ? AND insho IS NOT NULL",
+                            (a - timedelta(days=a.weekday())).isoformat(), t):
+        if r["child_id"] in kids:
+            ins.setdefault(r["child_id"], []).append(int(r["insho"]))
+    best = sorted(((sum(v) / len(v), len(v), c) for c, v in ins.items()), key=lambda x: (-x[0], -x[1]))[:5]
+    m0, m1 = f[:7], t[:7]
+    eh_in = sum(int(r["amount"] or 0) for r in await db.fetch("SELECT group_id, amount FROM ehson_in WHERE month BETWEEN ? AND ?", m0, m1)
+                if r["group_id"] in groups)
+    outs = await db.fetch("SELECT day, kind, people, amount, note FROM ehson_out WHERE day BETWEEN ? AND ? ORDER BY day", f, t)
+    helps = [f"{_uz_day(datetime.strptime(o['day'], '%Y-%m-%d').date())} — {EH_KINDS.get(o['kind'], o['kind'])}"
+             + (f", {o['people']} kishi" if o["people"] else "") + (f", {nf(o['amount'])} so‘m" if o["amount"] else "")
+             + (f" ({o['note']})" if o["note"] else "") for o in outs]
+    return {"books_n": len(fin), "pages": sum(pages.values()),
+            "top_readers": "; ".join(f"{who(c)} — {nf(p)} bet" for c, p in top),
+            "essays_n": sum(len(v) for v in ins.values()), "essay_kids": len(ins),
+            "best_essays": "; ".join(f"{who(c)} — o‘rtacha {round(s_)} ball" for s_, _n, c in best),
+            "ehson_sum": eh_in, "help": "\n".join(helps[:20]), "period": f"{_uz_day(a)} – {_uz_day(b)}"}
+
+
+def _qr_need(request, write=False):
+    uid = request["user"].id
+    if is_director(uid) or (not write and is_viewer(uid)):
+        return
+    raise ApiError("Choraklik hisobotni bosh koordinator to‘ldiradi.", 403)
+
+
+async def api_qreport_get(request: web.Request):
+    _qr_need(request)
+    key, n, ys = _qr_key(request.query)
+    base = await _qr_defaults(key, n, ys)
+    r = await db.fetchrow("SELECT * FROM quarter_reports WHERE qkey=?", key)
+    data = _qr_clean(json.loads(r["data"]), base) if r else base
+    a, b, st = _qr_range(n, ys)
+    auto = await _qr_auto(a, b)
+    if not r and auto:                       # yangi hisobot: bot raqamlari darhol qo'yiladi (tahrirlash mumkin)
+        for k in ("books_n", "pages", "essays_n", "essay_kids", "ehson_sum"):
+            data[k] = str(auto[k]) if auto.get(k) else ""
+        for k in ("top_readers", "best_essays", "help"):
+            data[k] = auto.get(k) or ""
+    cur = school_year_start(now_local().date()).year
+    opts = [{"key": f"{cur}-q{q['n']}", "label": _qr_label(q["n"], *(datetime.strptime(x, "%Y-%m-%d").date() if x else None for x in (q["start"], q["end"]))),
+             "state": q["state"]} for q in quarters()]
+    saved = [{"key": x["qkey"], "name": json.loads(x["data"]).get("doc_name") or x["qkey"], "updated_at": x["updated_at"], "exported_at": x["exported_at"]}
+             for x in await db.fetch("SELECT qkey, data, updated_at, exported_at FROM quarter_reports ORDER BY qkey DESC LIMIT 40")]
+    for s_ in saved:                         # o'tgan yillar choraklari ham tanlovda bo'lsin
+        if not any(o["key"] == s_["key"] for o in opts):
+            opts.append({"key": s_["key"], "label": s_["name"], "state": "done"})
+    return web.json_response({"key": key, "n": n, "data": data, "saved": bool(r), "updated_at": r["updated_at"] if r else None,
+                              "exported_at": r["exported_at"] if r else None, "list": saved, "options": opts, "state": st,
+                              "auto": auto, "can_edit": is_director(request["user"].id)})
+
+
+async def api_qreport_save(request: web.Request):
+    _qr_need(request, write=True)
+    body = await request.json()
+    key, n, ys = _qr_key(body)
+    if body.get("delete"):
+        await db.execute("DELETE FROM quarter_reports WHERE qkey=?", key)
+        return web.json_response({"ok": True})
+    data = _qr_clean(body.get("data") or {}, await _qr_defaults(key, n, ys))
+    if not data["doc_name"]:
+        raise ApiError("Hujjat nomini yozing.")
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    await db.execute("INSERT INTO quarter_reports(qkey, data, updated_at, updated_by) VALUES(?, ?, ?, ?) "
+                     "ON CONFLICT(qkey) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at, updated_by=excluded.updated_by",
+                     key, json.dumps(data, ensure_ascii=False), now_s, request["user"].id)
+    return web.json_response({"ok": True, "updated_at": now_s, "data": data})
+
+
+def build_qreport_docx(d: dict) -> bytes:
+    """Namuna (PDF) ko'rinishidagi Word: markazda qalin sarlavha, chorak/sana, chiziq, 8 bo'lim, imzo.
+    Bo'sh maydon — chiziqcha (qo'lda yozish uchun), xuddi namunadagidek."""
+    from io import BytesIO
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Pt, Cm
+
+    doc = Document()
+    sec = doc.sections[0]
+    sec.page_height, sec.page_width = Cm(29.7), Cm(21.0)
+    sec.top_margin = sec.bottom_margin = Cm(2)
+    sec.left_margin, sec.right_margin = Cm(2.5), Cm(1.5)
+    st = doc.styles["Normal"]
+    st.font.name, st.font.size = "Times New Roman", Pt(12)
+    st.element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
+    st.paragraph_format.space_after, st.paragraph_format.space_before = Pt(2), Pt(0)
+    BL = "_" * 22
+    num = lambda v: str(v).strip() if str(v or "").strip() else BL
+
+    def para(text="", bold=False, center=False, size=None, before=0, after=2):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(before), Pt(after)
+        if center:
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if text:
+            r = p.add_run(text); r.bold = bold
+            if size:
+                r.font.size = Pt(size)
+        return p
+
+    def rule(p, w=12):                       # paragraf ostidan qalin chiziq (namunadagi kabi)
+        pPr = p._p.get_or_add_pPr()
+        bd = OxmlElement("w:pBdr"); b = OxmlElement("w:bottom")
+        for k, v in (("w:val", "single"), ("w:sz", str(w)), ("w:space", "1"), ("w:color", "000000")):
+            b.set(qn(k), v)
+        bd.append(b); pPr.append(bd)
+
+    def item(label, value, unit=""):         # «• Yorliq: qiymat birlik»
+        p = para(after=3)
+        p.paragraph_format.left_indent = Cm(0.6)
+        p.add_run("•  " + label + ": ")
+        r = p.add_run(num(value)); r.bold = bool(str(value or "").strip())
+        if unit:
+            p.add_run(" " + unit)
+
+    def item_long(label, value):             # uzun matn: bo'lsa — keyingi qatorlarda, bo'lmasa — 2 qator chiziq
+        p = para(after=3)
+        p.paragraph_format.left_indent = Cm(0.6)
+        p.add_run("•  " + label + ":")
+        v = str(value or "").strip()
+        if v:
+            for ln in [x.strip() for x in re.split(r"\n|;\s*", v) if x.strip()]:
+                q = para(after=1); q.paragraph_format.left_indent = Cm(1.1)
+                q.add_run("– " + ln)
+        else:
+            q = para("_" * 70, after=3); q.paragraph_format.left_indent = Cm(1.1)
+
+    def head(t):
+        para(t, bold=True, before=10, after=4)
+
+    para(d.get("org") or " ", bold=True, center=True, size=14, after=0)
+    para(d.get("title") or " ", bold=True, center=True, after=10)
+    p = para(after=6)
+    p.add_run("Chorak: ").bold = True
+    p.add_run(d.get("quarter") or BL)
+    p.add_run("          ")
+    p.add_run("Sana: ").bold = True
+    p.add_run(_wr_dfmt(d.get("date")) or BL)
+    rule(p, 16)
+
+    head("1. KITOBXONLIK")
+    item("O‘qilgan kitoblar adadi", d["books_n"], "ta")
+    item("O‘qilgan kitoblarning jami betlari", d["pages"], "bet")
+    item_long("Eng faol kitobxonlar", d["top_readers"])
+    head("2. IJODIY ISHLAR (ESSELAR)")
+    item("Yozilgan esselar soni", d["essays_n"], "ta")
+    item("Esse yozishda qatnashgan o‘quvchilar soni", d["essay_kids"], "nafar")
+    item_long("Eng yaxshi esse egalari", d["best_essays"])
+    head("3. MAKTAB TADBIRLARI")
+    item("O‘tkazilgan tadbirlar soni", d["events_n"], "ta")
+    item_long("Tashkil etilgan bayram va madaniy tadbirlar", d["holidays"])
+    item("Sayohat va ekskursiyalar", d["trips_n"], "ta")
+    head("4. OTA-ONALAR MAJLISI")
+    item("O‘tkazilgan ota-onalar majlislari", d["pm_n"], "ta")
+    item("Qatnashgan ota-onalar soni", d["pm_people"], "nafar")
+    item_long("Muhokama qilingan masalalar", d["pm_topics"])
+    head("5. ONALAR KLUBI")
+    item("O‘tkazilgan tadbirlar soni", d["mc_n"], "ta")
+    item("Ishtirokchilar soni", d["mc_people"], "nafar")
+    item_long("Tadbirlar mavzusi va o‘tkazilish usullari", d["mc_topics"])
+    head("6. UCHRASHUVLAR")
+    item("Tashkil etilgan uchrashuvlar", d["meet_n"], "ta")
+    item_long("Taklif etilgan mehmonlar", d["guests"])
+    item_long("Uchrashuvlar mavzusi", d["meet_topics"])
+    head("7. XAYRIYA ISHLARI")
+    s_ = str(d["ehson_sum"] or "").strip()
+    item("Yig‘ilgan ehsonlar summasi", f"{int(s_):,}".replace(",", " ") if s_.isdigit() else s_, "so‘m")
+    item_long("Ko‘rsatilgan yordamlar", d["help"])
+    head("8. YAKUNIY XULOSA VA REJALAR")
+    item_long("Chorak davomidagi yutuqlar", d["achievements"])
+    item_long("Mavjud muammolar", d["problems"])
+    item_long("Keyingi chorak rejalari", d["plans"])
+    p = para(before=14, after=8); rule(p, 16)
+    p = para(after=8); p.add_run("BOSH KOORDINATOR: ").bold = True; p.add_run(d.get("signer") or "_" * 45)
+    p = para(); p.add_run("IMZO: ").bold = True; p.add_run("_" * 30)
+    bio = BytesIO(); doc.save(bio)
+    return bio.getvalue()
+
+
+async def api_qreport_export(request: web.Request):
+    from aiogram.types import BufferedInputFile
+    _qr_need(request)
+    body = await request.json()
+    key, n, ys = _qr_key(body)
+    r = await db.fetchrow("SELECT * FROM quarter_reports WHERE qkey=?", key)
+    if not r:
+        raise ApiError("Avval hisobotni saqlang.")
+    d = _qr_clean(json.loads(r["data"]), await _qr_defaults(key, n, ys))
+    try:
+        data = build_qreport_docx(d)
+    except Exception:
+        logging.exception("Choraklik hisobot Word faylini tuzib bo'lmadi")
+        raise ApiError("Word faylni tayyorlab bo‘lmadi.", 500)
+    fname = (d["doc_name"] or "Choraklik hisobot").strip()[:120] + ".docx"
+    try:
+        await request.app["bot"].send_document(request["user"].id, BufferedInputFile(data, filename=fname))
+    except Exception:
+        logging.exception("Choraklik hisobotni yuborib bo'lmadi")
+        raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    await db.execute("UPDATE quarter_reports SET exported_at=? WHERE qkey=?", now_local().strftime("%Y-%m-%d %H:%M"), key)
+    return web.json_response({"ok": True, "file": fname})
+
+
 # ---------------------------- 📅 Haftalik kitoblar — oylik ro'yxat ----------------------------
 # Har sinf koordinatori oyda bir marta shu oyda o'qiladigan kitoblarni kiritadi: 4 ta yoki undan kam.
 # Haftalar ketma-ketligi yo'q — «1-hafta aynan shu kitob» degan joy yo'q; kitob 1–4 hafta o'qilishi mumkin (taxminiy, ixtiyoriy).
@@ -13039,7 +13329,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
 }
 
 
@@ -17993,6 +18283,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/staff/reading", api_staff_reading)
     app.router.add_post("/api/wreport", api_wreport_save)
     app.router.add_post("/api/wreport/export", api_wreport_export)
+    app.router.add_get("/api/qreport", api_qreport_get)
+    app.router.add_post("/api/qreport", api_qreport_save)
+    app.router.add_post("/api/qreport/export", api_qreport_export)
     app.router.add_get("/api/coordgroup", api_coordgroup)
     app.router.add_post("/api/coordgroup", api_coordgroup)
     app.router.add_get("/api/broadcast/perms", api_bc_perms)

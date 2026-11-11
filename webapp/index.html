@@ -3896,10 +3896,70 @@ async function renderWReport(){
     try { if (!ro && (dirty() || !r.saved)) await save(); const j = await api("/api/wreport/export", { method:"POST", body:{ week:r.week } }); haptic("medium"); toast(`Word fayl bot chatiga yuborildi: ${j.file}`); const y = scrollY; await renderWReport(); scrollTo(0, y); }
     catch(e){ toast(e.message); b.disabled = false; b.textContent = old; } };
 }
+/* ---------------- 🗓 Choraklik hisobot (Word) — «Bosh koordinatorning choraklik hisoboti» namunasi, 8 bo'lim ---------------- */
+async function renderQReport(){
+  const box = $("#repbody");
+  let r; try { r = await api(`/api/qreport${S.qrKey ? `?q=${S.qrKey}` : ""}`); } catch(e){ box.innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "rep" || S.repView !== "qrep") return;
+  S.qrKey = r.key;
+  const D = (S.qrDraft && S.qrDraft.key === r.key) ? S.qrDraft.data : JSON.parse(JSON.stringify(r.data));
+  const ro = !r.can_edit, A = r.auto || {}, saved = Object.fromEntries(r.list.map(x => [x.key, x]));
+  const dis = ro ? "disabled" : "";
+  const inp = (k, ph = "", attrs = "") => `<input class="tin" data-q="${k}" value="${esc(D[k] ?? "")}" placeholder="${esc(ph)}" ${attrs} ${dis}>`;
+  const num = (k, ph = "0") => inp(k, ph, `inputmode="numeric" maxlength="14" style="width:110px;text-align:right"`);
+  const area = (k, ph = "", rows = 2) => `<textarea class="anntext" data-q="${k}" rows="${rows}" maxlength="2000" placeholder="${esc(ph)}" ${dis}>${esc(D[k] ?? "")}</textarea>`;
+  const bot = k => A[k] != null && A[k] !== "" && !ro ? `<button class="wrbot" data-qa="${k}">🤖 ${esc(k === "ehson_sum" ? Number(A[k]).toLocaleString("ru-RU").replace(/,/g, " ") : String(A[k]))}</button>` : "";
+  const row = (label, ctl, k) => `<label class="wrrow"><span>${label} ${k ? bot(k) : ""}</span>${ctl}</label>`;
+  const longf = (label, k, ph) => `<label class="tnote" style="display:block;margin-top:6px">${label} ${!ro && A[k] ? `<button class="wrbot" data-qa="${k}">🤖 botdan</button>` : ""}</label>${area(k, ph, 3)}`;
+  const H = t => `<h2 class="wrh">${t}</h2>`;
+  box.innerHTML = `<section class="tcard"><div class="trow"><label class="tnote" style="flex:1">Chorak<select class="tin" id="qrK">${r.options.map(o => `<option value="${o.key}" ${o.key === r.key ? "selected" : ""}>${esc(o.label)}${o.state === "now" ? " (hozirgi)" : ""}${saved[o.key] ? " ✓" : ""}</option>`).join("")}</select></label></div>
+      <label class="tnote" style="display:block;margin-top:8px">📄 Hujjat nomi (Word fayl nomi)<input class="tin" data-q="doc_name" maxlength="120" value="${esc(D.doc_name)}" ${dis}></label>
+      <p class="tnote" style="margin:6px 0 0">${r.saved ? `💾 Saqlangan: ${esc(r.updated_at || "")}${r.exported_at ? ` · 📄 Word: ${esc(r.exported_at)}` : ""}` : `Hali saqlanmagan — kitobxonlik, esselar va ehson raqamlari botdan olindi${A.period ? ` (${esc(A.period)})` : ""}.`}</p></section>
+    <details class="tcard"><summary><b>Sarlavha</b></summary>${row("1-qator", inp("org"))}${row("2-qator", inp("title"))}</details>
+    <section class="tcard">${row("<b>Chorak:</b>", inp("quarter", "1-chorak"))}${row("<b>Sana:</b>", `<input class="tin" type="date" data-q="date" value="${D.date}" ${dis} style="width:auto">`)}</section>
+    <p class="tnote" style="margin:0 0 8px">🤖 — bot ma’lumoti (shu chorak bo‘yicha). Qiymatni o‘zingiz tahrirlashingiz mumkin; bossangiz, bot qiymati qayta qo‘yiladi. Bo‘sh qolgan joy Word’da chiziqcha bo‘lib chiqadi.</p>
+    ${H("1. KITOBXONLIK")}<section class="tcard">${row("O‘qilgan kitoblar adadi (ta)", num("books_n"), "books_n")}${row("Jami betlar (bet)", num("pages"), "pages")}
+      ${longf("Eng faol kitobxonlar", "top_readers", "Ism (sinf) — necha bet; har biri yangi qatorda")}</section>
+    ${H("2. IJODIY ISHLAR (ESSELAR)")}<section class="tcard">${row("Yozilgan esselar soni (ta)", num("essays_n"), "essays_n")}${row("Qatnashgan o‘quvchilar (nafar)", num("essay_kids"), "essay_kids")}
+      ${longf("Eng yaxshi esse egalari", "best_essays", "Ism (sinf); har biri yangi qatorda")}</section>
+    ${H("3. MAKTAB TADBIRLARI")}<section class="tcard">${row("O‘tkazilgan tadbirlar soni (ta)", num("events_n"))}
+      ${longf("Tashkil etilgan bayram va madaniy tadbirlar", "holidays", "Masalan: Mustaqillik kuni bayrami; Ustozlar kuni")}${row("Sayohat va ekskursiyalar (ta)", num("trips_n"))}</section>
+    ${H("4. OTA-ONALAR MAJLISI")}<section class="tcard">${row("O‘tkazilgan majlislar (ta)", num("pm_n"))}${row("Qatnashgan ota-onalar (nafar)", num("pm_people"))}
+      ${longf("Muhokama qilingan masalalar", "pm_topics")}</section>
+    ${H("5. ONALAR KLUBI")}<section class="tcard">${row("O‘tkazilgan tadbirlar soni (ta)", num("mc_n"))}${row("Ishtirokchilar soni (nafar)", num("mc_people"))}
+      ${longf("Tadbirlar mavzusi va o‘tkazilish usullari", "mc_topics")}</section>
+    ${H("6. UCHRASHUVLAR")}<section class="tcard">${row("Tashkil etilgan uchrashuvlar (ta)", num("meet_n"))}
+      ${longf("Taklif etilgan mehmonlar", "guests")}${longf("Uchrashuvlar mavzusi", "meet_topics")}</section>
+    ${H("7. XAYRIYA ISHLARI")}<section class="tcard">${row("Yig‘ilgan ehsonlar summasi (so‘m)", num("ehson_sum"), "ehson_sum")}
+      ${longf("Ko‘rsatilgan yordamlar", "help")}</section>
+    ${H("8. YAKUNIY XULOSA VA REJALAR")}<section class="tcard">${longf("Chorak davomidagi yutuqlar", "achievements")}${longf("Mavjud muammolar", "problems")}${longf("Keyingi chorak rejalari", "plans")}</section>
+    <section class="tcard">${row("<b>BOSH KOORDINATOR:</b>", inp("signer", "F.I.Sh."))}<p class="tnote" style="margin:4px 0 0">Imzo joyi Word faylda bo‘sh chiziq bo‘lib qoladi.</p></section>
+    ${r.list.length ? `<details class="tcard"><summary><b>🗂 Saqlangan hisobotlar</b> <small class="tnote">${r.list.length}</small></summary>${r.list.map(x => `<button class="eprow" data-qold="${x.key}"><span>${esc(x.name)}</span><span class="tnote">${x.exported_at ? "📄 " + esc(x.exported_at) : esc(x.updated_at || "")}</span></button>`).join("")}</details>` : ""}
+    <div class="wrbar">${ro ? "" : `<button class="cta" id="qrSave">💾 Saqlash</button>`}<button class="cta ghost" id="qrDoc">📄 Word</button></div>`;
+  const orig = JSON.stringify(r.data);
+  const collect = () => { box.querySelectorAll("[data-q]").forEach(x => D[x.dataset.q] = x.value); S.qrDraft = { key:r.key, data:D }; };
+  const dirty = () => { collect(); return JSON.stringify(D) !== orig; };
+  const grow = t => { t.style.height = "auto"; t.style.height = Math.max(44, t.scrollHeight + 2) + "px"; };
+  box.querySelectorAll("input,textarea").forEach(x => x.addEventListener("input", collect));
+  box.querySelectorAll("textarea").forEach(t => { grow(t); t.addEventListener("input", () => grow(t)); });
+  collect();
+  box.querySelectorAll("[data-qa]").forEach(b => b.onclick = e => { e.preventDefault(); const k = b.dataset.qa, el = box.querySelector(`[data-q="${k}"]`);
+    el.value = String(A[k] ?? ""); if (el.tagName === "TEXTAREA") grow(el); collect(); haptic(); });
+  const goQ = async k => { if (!ro && dirty() && !(await confirmBox("Saqlanmagan o‘zgarishlar bor. Ularni tashlab, boshqa chorakka o‘tilsinmi?"))) { $("#qrK").value = r.key; return; }
+    S.qrDraft = null; S.qrKey = k; box.innerHTML = `<p class="note">Yuklanmoqda…</p>`; renderQReport(); };
+  $("#qrK").onchange = () => goQ($("#qrK").value);
+  box.querySelectorAll("[data-qold]").forEach(b => b.onclick = () => goQ(b.dataset.qold));
+  const save = async () => { collect(); const j = await api("/api/qreport", { method:"POST", body:{ q:r.key, data:D } }); S.qrDraft = null; r.data = j.data; return j; };
+  if ($("#qrSave")) $("#qrSave").onclick = async () => { const b = $("#qrSave"); b.disabled = true;
+    try { await save(); haptic("medium"); toast("Saqlandi"); const y = scrollY; await renderQReport(); scrollTo(0, y); } catch(e){ toast(e.message); b.disabled = false; } };
+  $("#qrDoc").onclick = async () => { const b = $("#qrDoc"), old = b.textContent; b.disabled = true; b.textContent = "⏳ Tayyorlanmoqda…";
+    try { if (!ro && (dirty() || !r.saved)) await save(); const j = await api("/api/qreport/export", { method:"POST", body:{ q:r.key } }); haptic("medium"); toast(`Word fayl bot chatiga yuborildi: ${j.file}`); const y = scrollY; await renderQReport(); scrollTo(0, y); }
+    catch(e){ toast(e.message); b.disabled = false; b.textContent = old; } };
+}
 async function renderRep(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.repView = S.repView || "main";
-  const RV = [["main","📊","Umumiy"],["wrep","📝","Haftalik"],["att","📋","Davomat"],["read","📚","Kitob"],["fb","💬","Murojaat"]];
+  const RV = [["main","📊","Umumiy"],["wrep","📝","Haftalik"],["qrep","🗓","Choraklik"],["att","📋","Davomat"],["read","📚","Kitob"],["fb","💬","Murojaat"]];
   v.innerHTML = `<div class="top"><h2 style="margin:0 0 8px">Hisobot</h2>
       <div class="seg full rvseg" role="group" aria-label="Bo‘lim">${RV.map(([k, i, l]) => `<button data-rv="${k}" aria-pressed="${S.repView === k}"><span>${i}</span>${l}</button>`).join("")}</div></div>
     <div id="repbody"><p class="note">Yuklanmoqda…</p></div>`;
@@ -3908,6 +3968,7 @@ async function renderRep(){
   if (S.repView === "read") return renderReadStats();
   if (S.repView === "fb") return renderFbReport();
   if (S.repView === "wrep") return renderWReport();
+  if (S.repView === "qrep") return renderQReport();
   const box = $("#repbody");
   box.innerHTML = `<button class="btn2" id="openHub" style="margin:0 0 10px">📊 Hisobotlar markazi — hamma bo‘limlar, istalgan davr</button>
     <section class="tcard xlcard"><b>📥 To‘liq hisobot (Excel)</b>
@@ -7994,6 +8055,24 @@ function demoApi(path, opts){
     return wait({ group:D.cgOff ? null : { id:-900, title:"Faqat koordinatorlar", members:15, missing:["Sobirov Anvar"], alive:true } }); }
   if (p === "/api/broadcast/perms") { D.bcp = D.bcp || [12]; if ((opts.method || "GET") === "POST") { D.bcp = opts.body.ids; return wait({ ok:true, ids:D.bcp }); }
     return wait({ items:[{ id:11, name:"Tursunov Azizbek", classes:["5-A sinf","3-B sinf"] }, { id:12, name:"Karimova Dilnoza", classes:["7-B sinf"] }, { id:13, name:"Sobirov Anvar", classes:["9-A sinf","9-B sinf"] }].map(x => ({ ...x, on:D.bcp.includes(x.id) })) }); }
+  if (p.startsWith("/api/qreport")) {                                // namuna: choraklik hisobot
+    D.qr = D.qr || {}; const b = opts.body || {};
+    if (p === "/api/qreport/export") { if (!D.qr[b.q]) return Promise.reject(Object.assign(new Error("Avval hisobotni saqlang."), { status:400 })); D.qr[b.q].exported_at = `${D.today} 12:00`; return wait({ ok:true, file:D.qr[b.q].data.doc_name + ".docx" }); }
+    if ((opts.method || "GET") === "POST") { D.qr[b.q] = { data:JSON.parse(JSON.stringify(b.data)), updated_at:`${D.today} 12:00`, exported_at:(D.qr[b.q] || {}).exported_at || null }; return wait({ ok:true, data:D.qr[b.q].data }); }
+    const key = q.get("q") || "2026-q1", n = +key.slice(-1);
+    const A = n === 1 ? { books_n:184, pages:24630, top_readers:"Aliyev Sardor (5-A sinf) — 1 240 bet; Karimova Zebo (3-B sinf) — 1 105 bet; Umarov Jasur (7-B sinf) — 980 bet",
+      essays_n:356, essay_kids:212, best_essays:"Ergasheva Laylo (5-A sinf) — o‘rtacha 97 ball; Nazarova Dilnoza (6-A sinf) — o‘rtacha 95 ball", ehson_sum:4850000,
+      help:"15-oktabr — Oilalarga ehson, 12 kishi, 3 600 000 so‘m (oziq-ovqat)\n28-oktabr — Ehson oshi, 120 kishi", period:"2-sentabr – 31-oktabr" } : {};
+    const LB = { 1:"1-chorak (2-sentabr – 31-oktabr)", 2:"2-chorak (10-noyabrdan)", 3:"3-chorak", 4:"4-chorak" };
+    const base = { doc_name:`Choraklik hisobot — ${n}-chorak 2026–2027`, org:"YUKSALISH MAKTABLARI", title:"BOSH KOORDINATORNING CHORAKLIK HISOBOTI", quarter:LB[n], date:D.today, signer:"Miyassarov Kamronbek",
+      books_n:A.books_n ? String(A.books_n) : "", pages:A.pages ? String(A.pages) : "", essays_n:A.essays_n ? String(A.essays_n) : "", essay_kids:A.essay_kids ? String(A.essay_kids) : "", ehson_sum:A.ehson_sum ? String(A.ehson_sum) : "",
+      top_readers:A.top_readers || "", best_essays:A.best_essays || "", help:A.help || "",
+      events_n:"", trips_n:"", pm_n:"", pm_people:"", mc_n:"", mc_people:"", meet_n:"", holidays:"", pm_topics:"", mc_topics:"", guests:"", meet_topics:"", achievements:"", problems:"", plans:"" };
+    const sv = D.qr[key];
+    return wait({ key, n, data:sv ? sv.data : base, saved:!!sv, updated_at:sv ? sv.updated_at : null, exported_at:sv ? sv.exported_at : null, state:n === 1 ? "done" : n === 2 ? "now" : "soon", auto:A, can_edit:!DEMO_VIEWER,
+      list:Object.entries(D.qr).map(([k, x]) => ({ key:k, name:x.data.doc_name, updated_at:x.updated_at, exported_at:x.exported_at })),
+      options:[1, 2, 3, 4].map(i => ({ key:`2026-q${i}`, label:LB[i], state:i === 1 ? "done" : i === 2 ? "now" : "soon" })) });
+  }
   if (p.startsWith("/api/wreport")) {
     const T = new Date(D.today + "T00:00:00"), mon = new Date(T); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
