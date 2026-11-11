@@ -229,6 +229,13 @@ button.xbox{cursor:pointer}button.xbox:active,.xname:active{background:var(--mis
 .awhy .seg button[aria-pressed="true"].exc{background:#FFEEDC;color:#8A4500}
 .awhy .seg button[aria-pressed="true"].unx{background:var(--pom-soft);color:var(--pom)}
 .awhy input{width:100%;margin-top:6px;padding:9px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--sheet);color:var(--ink);font:inherit;font-size:14.5px}
+/* ⏰ kechikib kelgan */
+.alatebtn{display:block;width:100%;margin-top:6px;padding:9px 12px;border-radius:var(--radius-s);border:1.5px dashed #C98A0C;background:color-mix(in srgb,#E0A21B 8%,transparent);color:#9A6A00;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.alate{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0 40px;padding:7px 10px;border-radius:var(--radius-s);background:color-mix(in srgb,#E0A21B 12%,transparent);color:#8A5A00;font-size:13.5px}
+.alate .minibtn{flex:none}
+.ltbig{font-size:28px!important;font-weight:700;text-align:center;letter-spacing:.02em}
+.ltres{margin:10px 0 0;padding:10px 12px;border-radius:var(--radius-s);background:color-mix(in srgb,#E0A21B 12%,transparent);color:#8A5A00;font-weight:600;text-align:center}
+.ltres.bad{background:var(--pom-soft);color:var(--pom)}
 .attbar{display:flex;gap:8px;align-items:center;margin:0 0 10px}
 .attbar input[type=date]{flex:1;padding:9px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--sheet);color:var(--ink);font:inherit}
 
@@ -3510,6 +3517,36 @@ async function renderRoster(){
 }
 
 /* ---------------- Davomat (faqat koordinator) ---------------- */
+/* ⏰ Kechikib keldi: davomat yuborilgandan keyin kelgan bola. Kechikish d.late_from (09:00) dan hisoblanadi; vaqtni koordinator o'zi yozadi
+   (kech bilgan bo'lsa ham). Bola «keldi» bo'ladi, kechikish o'quvchi kartasiga yoziladi; «Bekor qilish» — avvalgi «kelmadi» holati qaytadi. */
+const lateTxt = m => { const h = Math.floor(m / 60), r = m % 60; return h && r ? `${h} soat ${r} daq` : h ? `${h} soat` : `${r} daq`; };
+const ltMin = s => { const [h, m] = String(s || "").split(":").map(Number); return h * 60 + m; };
+function kidLateSheet(x, d, after){
+  if (!x) return;
+  const from = d.late_from || "09:00", now = new Date(), nowS = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const isToday = d.day === d.today, def = x.late ? x.late.at : (isToday && nowS > from ? nowS : "");
+  sheetOpen("⏰ Kechikib keldi", `<p class="tnote" style="margin:0 0 10px"><b>${esc(x.name)}</b> · ${esc(fmtDay(d.day))}<br>Kechikish soat <b>${from}</b> dan hisoblanadi va o‘quvchi kartasiga yoziladi. Keyinroq bilgan bo‘lsangiz — kelgan vaqtini o‘zingiz yozing.</p>
+    <label for="ltT">Kelgan vaqti</label><input type="time" id="ltT" class="tin ltbig" value="${def}" min="${from}" step="60">
+    ${isToday ? `<div class="trow" style="margin-top:8px"><button class="chip" id="ltNow">🕒 Hozir · ${nowS}</button></div>` : ""}
+    <div class="ltres" id="ltR"></div>
+    <div class="acts">${x.late ? `<button class="pnr" id="ltDel">Bekor qilish</button>` : ""}<button class="pri" id="ltS">Saqlash</button></div>`);
+  const inp = $("#ltT"), res = $("#ltR");
+  const upd = () => { const v = inp.value, m = v ? ltMin(v) - ltMin(from) : null;
+    res.className = "ltres" + (v && m > 0 ? "" : " bad");
+    res.textContent = !v ? "Kelgan vaqtini kiriting" : m <= 0 ? `${from} gacha kelgan — bu kechikish emas` : `⏱ ${lateTxt(m)} kechikdi`; };
+  inp.oninput = upd; upd();
+  const nb = $("#ltNow"); if (nb) nb.onclick = () => { inp.value = nowS; haptic(); upd(); };
+  $("#ltS").onclick = async () => {
+    const v = inp.value; if (!v || ltMin(v) <= ltMin(from)) { haptic("light"); toast(res.textContent); inp.focus(); return; }
+    try { const r = await api("/api/attendance/late", { method:"POST", body:{ group_id:S.groupId, day:d.day, child_id:x.id, time:v } });
+      Object.assign(x, { late:r.late, status:"present", saved:"present", note:"" });
+      closeSheet(); haptic("medium"); toast(`⏰ ${x.name}: ${lateTxt(r.late.min)} kechikdi${r.msg_updated ? " · guruhdagi xabar yangilandi" : ""}`); after(); }
+    catch(e){ toast(e.message); } };
+  const del = $("#ltDel"); if (del) del.onclick = async () => {
+    try { const r = await api("/api/attendance/late", { method:"POST", body:{ group_id:S.groupId, day:d.day, child_id:x.id, delete:true } });
+      closeSheet(); haptic(); toast(`Kechikish bekor qilindi${r.msg_updated ? " · guruhdagi xabar yangilandi" : ""}`); renderAtt(); }
+    catch(e){ toast(e.message); } };
+}
 /* Davomat → «Tashqi hisobot» (faqat bosh koordinator): boshqa tizimga kiritish uchun tayyor ko'rinish. Sinf davomatiga tegmaydi. */
 const attExtOk = () => !!S.me.director && !(multiRole() && S.role !== "dir");   // faqat bosh koordinator
 const attModeBar = () => attExtOk() ? `<div class="seg attmode" role="group" aria-label="Davomat ko‘rinishi" style="margin:0 0 10px"><button data-amode="cls" aria-pressed="${S.attMode !== "ext"}">Sinf bo‘yicha</button><button data-amode="ext" aria-pressed="${S.attMode === "ext"}">🏛 Tashqi hisobot</button></div>` : "";
@@ -3535,7 +3572,8 @@ async function renderAtt(){
     return;
   }
   // belgilanmagan kun: hamma "keldi" deb boshlanadi — faqat kelmaganlarning belgisini olib tashlaysiz
-  const A = d.children.map(k => ({ id:k.id, name:k.name, status:k.status === "excused" && k.sick ? "sick" : (k.status || "present"), note:k.note || "" }));
+  const A = d.children.map(k => ({ id:k.id, name:k.name, status:k.status === "excused" && k.sick ? "sick" : (k.status || "present"), note:k.note || "",
+    saved:k.status || null, late:k.late || null }));          // saved — bazadagi holat: «Kechikib keldi» faqat saqlangan «kelmadi»ga
   const g = groups.find(x => x.id === S.groupId);
   const draw = () => {
     const absent = A.filter(x => x.status !== "present"), exc = absent.filter(x => x.status === "excused" || x.status === "sick").length;
@@ -3547,8 +3585,9 @@ async function renderAtt(){
       <p class="note" style="margin:-4px 0 10px">${d.marked ? (d.sent ? "Bu kun belgilangan va guruhga yuborilgan. O‘zgartirsangiz, guruhdagi xabar ham yangilanadi." : "Bu kun belgilangan.") : "Bu kun hali belgilanmagan. Kelmagan bolalarning belgisini olib tashlang."}</p>
       <div class="rows">${A.map(x => `<div class="arow ${x.err ? "bad" : ""}" data-a="${x.id}">
           <button class="ahead" data-tg="${x.id}" aria-pressed="${x.status === "present"}"><span class="achk ${x.status === "present" ? "on" : "off"}"></span>
-            <span class="nm">${esc(x.name)}</span><span class="st">${x.status === "present" ? "keldi" : x.status === "sick" ? "kasal" : x.status === "excused" ? "sababli" : x.status === "unexcused" ? "sababsiz" : ""}</span></button>
-          ${x.status !== "present" ? `<div class="awhy"><div class="seg" role="group" aria-label="Sababi">
+            <span class="nm">${esc(x.name)}</span><span class="st">${x.status === "present" ? (x.late ? `⏰ ${x.late.at}` : "keldi") : x.status === "sick" ? "kasal" : x.status === "excused" ? "sababli" : x.status === "unexcused" ? "sababsiz" : ""}</span></button>
+          ${x.status === "present" && x.late ? `<div class="alate"><span>⏰ Kechikib keldi: <b>${x.late.at}</b> · ${lateTxt(x.late.min)} kechikdi</span><button class="minibtn" data-late="${x.id}" aria-label="Kechikishni o‘zgartirish">✎</button></div>` : ""}
+          ${x.status !== "present" ? `<div class="awhy">${d.marked && x.saved && x.saved !== "present" ? `<button class="alatebtn" data-late="${x.id}">⏰ Kechikib keldi — vaqtini kiritish</button>` : ""}<div class="seg" role="group" aria-label="Sababi" style="margin-top:6px">
               <button class="exc" data-why="${x.id}:sick" aria-pressed="${x.status === "sick"}">Kasal</button>
               <button class="exc" data-why="${x.id}:excused" aria-pressed="${x.status === "excused"}">Sababli</button>
               <button class="unx" data-why="${x.id}:unexcused" aria-pressed="${x.status === "unexcused"}">Sababsiz</button></div>
@@ -3569,6 +3608,7 @@ async function renderAtt(){
       const [id, st] = b.dataset.why.split(":"); const x = A.find(i => i.id === +id); x.status = st; x.err = false; haptic(); draw();
     });
     v.querySelectorAll("[data-note]").forEach(i => i.oninput = () => { A.find(x => x.id === +i.dataset.note).note = i.value; });
+    v.querySelectorAll("[data-late]").forEach(b => b.onclick = () => kidLateSheet(A.find(x => x.id === +b.dataset.late), d, () => draw()));
   };
   draw();
   cta.classList.toggle("hidden", !A.length); cta.disabled = false;
@@ -4683,6 +4723,9 @@ async function profileInto(box, childId, parentView){
     <h2>Davomat</h2>
     <div class="akpi">${kpi(pctTxt(A.month_rate), "shu oy davomati", rateCls(A.month_rate))}${kpi(A.month.unexcused, "sababsiz (oy)", A.month.unexcused ? "r" : "")}${kpi(A.year.excused + A.year.unexcused, "qoldirgan (o‘quv yili)")}</div>
     ${A.absences.length ? `<section class="tcard">${A.absences.map(x => `<div class="arow2"><span>${fmtD(x.day)}</span><span class="tnote"><b class="${ST[x.status][1]}">${ST[x.status][0]}</b>${x.note ? ` · ${esc(x.note)}` : ""}</span></div>`).join("")}</section>` : ""}
+    ${A.lates && A.lates.year.n ? `<h2>⏰ Kechikishlar <small class="h2s">soat ${esc(A.late_from || "09:00")} dan hisoblanadi</small></h2>
+    <div class="akpi">${kpi(A.lates.month.n, "marta (shu oy)", A.lates.month.n ? "y" : "")}${kpi(A.lates.month.min ? lateTxt(A.lates.month.min) : "0", "jami kechikish (oy)")}${kpi(lateTxt(A.lates.year.min), `jami (o‘quv yili, ${A.lates.year.n} marta)`)}</div>
+    <section class="tcard">${A.lates.items.map(x => `<div class="arow2"><span>${fmtD(x.day)}</span><span class="tnote">keldi <b>${esc(x.at)}</b> · <b class="yt">${lateTxt(x.min)} kechikdi</b></span></div>`).join("")}</section>` : ""}
     <h2>Kitoblar <small class="h2s">${d.year.pages} bet o‘quv yilida</small></h2>
     ${d.books.length ? `<section class="tcard">${d.books.slice(0, 10).map(b => `<div class="pbk"><div class="arow2"><span>${b.finished ? "📗" : b.status === "want" ? "📝" : "📖"} ${esc(b.title)} <small class="tnote">${esc(b.author)}</small></span>
         <span class="tnote">${b.finished ? `tugatdi ${fmtD(b.finished)}` : b.status === "want" ? "o‘qimoqchi" : `${b.current || 0}${b.pages ? `/${b.pages}` : ""} bet`}</span></div>
@@ -7716,7 +7759,8 @@ function demoApi(path, opts){
 
       month:{ pct:71, prev_pct:79, submitted:24, days:30, place:9, class_size:28, pages:212, insho:84, xulq:92, label:"Oktabr 2026" }, year:{ pct:74, pages:540, submitted:52 },
       days:st.map((s_, i) => ({ day:`2026-10-${17 + i}`, label:String(17 + i), state:s_, done:s_ === "full" ? 6 : s_ === "part" ? 3 : 0, total:6, pages:s_ === "none" ? 0 : 12 })),
-      attendance:{ month:{ present:19, excused:1, unexcused:2 }, year:{ present:38, excused:2, unexcused:3 }, month_rate:86, year_rate:88,
+      attendance:{ month:{ present:19, excused:1, unexcused:2 }, year:{ present:38, excused:2, unexcused:3 }, month_rate:86, year_rate:88, late_from:"09:00",
+        lates:{ month:{ n:2, min:65 }, year:{ n:4, min:150 }, items:[{ day:"2026-11-10", at:"09:40", min:40 },{ day:"2026-11-04", at:"09:25", min:25 },{ day:"2026-10-21", at:"10:15", min:75 },{ day:"2026-10-08", at:"09:10", min:10 }] },
         absences:[{ day:"2026-10-27", status:"unexcused", note:"" },{ day:"2026-10-20", status:"excused", note:"kasal" },{ day:"2026-10-14", status:"unexcused", note:"" }] },
       books:[{ id:81, title:"Sariq devni minib", author:"X. To‘xtaboyev", started:"2026-10-20", finished:null, status:"reading", current:96, pages:240 },
         { id:82, title:"Alpomish", author:"Xalq dostoni", started:"2026-09-28", finished:"2026-10-18", status:"done", verified:!!(D.ver || {})[82], summary:"Doston Alpomishning mardligi haqida. U vatanini dushmandan himoya qiladi. Men undan sadoqat va jasoratni o‘rgandim." }],
@@ -8292,10 +8336,17 @@ function demoApi(path, opts){
     D.att = D.att || {}; const day = q.get("day") || D.today; const rec = D.att[day] || {};
     const names = ["Aliyev Sardor","Ergasheva Laylo","Joxongirov Shohinur","Karimova Zebo","Nazarova Zebo","Rahimov Bekzod","Sobirov Jasur","Umarov Jasur"];
     const wd = new Date(day + "T12:00").getDay(), last = (() => { const x = new Date(day + "T12:00"); while ([0,6].includes(x.getDay())) x.setDate(x.getDate()-1); return x.toISOString().slice(0,10); })();
-    return wait({ day, today:D.today, min_day:"2026-09-15", marked:!!D.att[day], sent:!!D.att[day], off: wd === 6 ? "Shanba — dam olish kuni" : wd === 0 ? "Yakshanba — dam olish kuni" : null, last_school_day:last,
-      children:names.map((n,i) => ({ id:400+i, name:n, status:((rec[400+i]||{}).status === "sick" ? "excused" : (rec[400+i]||{}).status) || null, sick:(rec[400+i]||{}).status === "sick", note:(rec[400+i]||{}).note || "" })),
+    const LT = (D.late || {})[day] || {};
+    return wait({ day, today:D.today, min_day:"2026-09-15", marked:!!D.att[day], sent:!!D.att[day], late_from:"09:00", off: wd === 6 ? "Shanba — dam olish kuni" : wd === 0 ? "Yakshanba — dam olish kuni" : null, last_school_day:last,
+      children:names.map((n,i) => ({ id:400+i, name:n, status:((rec[400+i]||{}).status === "sick" ? "excused" : (rec[400+i]||{}).status) || null, sick:(rec[400+i]||{}).status === "sick", note:(rec[400+i]||{}).note || "",
+        late:(rec[400+i]||{}).status === "present" && LT[400+i] ? LT[400+i] : null })),
       month:{ label:"Oktabr 2026", days:19, absent:[{name:"Karimova Zebo",excused:3,unexcused:1},{name:"Umarov Jasur",excused:0,unexcused:2},{name:"Aliyev Sardor",excused:1,unexcused:0}] } });
   }
+  if (p === "/api/attendance/late") { const b = opts.body, L = ((D.late = D.late || {})[b.day] = (D.late[b.day] || {})), R = ((D.att = D.att || {})[b.day] = (D.att[b.day] || {}));
+    if (b.delete) { const o = L[b.child_id]; delete L[b.child_id]; if (o && R[b.child_id]) R[b.child_id] = { ...R[b.child_id], status:o.prev || "unexcused", note:o.pnote || "" }; return wait({ ok:true, late:null, msg_updated:true }); }
+    const [h, m] = String(b.time).split(":").map(Number), cur = R[b.child_id] || { child_id:b.child_id, status:"unexcused", note:"" };
+    L[b.child_id] = { at:b.time, min:h * 60 + m - 540, prev:(L[b.child_id] || {}).prev || cur.status, pnote:(L[b.child_id] || {}).pnote ?? cur.note };
+    R[b.child_id] = { ...cur, status:"present", note:"" }; return wait({ ok:true, late:L[b.child_id], msg_updated:true }); }
   if (p === "/api/attendance") { D.att = D.att || {}; const r = {}; opts.body.items.forEach(x => r[x.child_id] = x); D.att[opts.body.day] = r;
     const ab = opts.body.items.filter(x => x.status !== "present").length; return wait({ ok:true, sent:true, present:opts.body.items.length - ab, absent:ab }); }
   if (p.startsWith("/api/topics") && (opts.method||"GET") === "GET") {

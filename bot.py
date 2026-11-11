@@ -493,6 +493,7 @@ CREATE TABLE IF NOT EXISTS app_time (user_id INTEGER NOT NULL, child_id INTEGER 
 CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id INTEGER NOT NULL, status TEXT NOT NULL, note TEXT, marked_by INTEGER, updated_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id INTEGER NOT NULL, day TEXT NOT NULL, message_id INTEGER, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS att_ext (child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (child_id, day));
+CREATE TABLE IF NOT EXISTS att_late (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id INTEGER NOT NULL, arrived TEXT NOT NULL, minutes INTEGER NOT NULL, prev_status TEXT, prev_note TEXT, set_by INTEGER, set_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS group_topics (group_id INTEGER NOT NULL, kind TEXT NOT NULL, thread_id INTEGER NOT NULL, PRIMARY KEY (group_id, kind));
 CREATE TABLE IF NOT EXISTS topics_seen (group_id INTEGER NOT NULL, thread_id INTEGER NOT NULL, name TEXT, PRIMARY KEY (group_id, thread_id));
 CREATE TABLE IF NOT EXISTS holidays (day TEXT PRIMARY KEY, title TEXT);
@@ -602,6 +603,7 @@ CREATE TABLE IF NOT EXISTS app_time (user_id BIGINT NOT NULL, child_id BIGINT NO
 CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id BIGINT NOT NULL, status TEXT NOT NULL, note TEXT, marked_by BIGINT, updated_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id BIGINT NOT NULL, day TEXT NOT NULL, message_id BIGINT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS att_ext (child_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (child_id, day));
+CREATE TABLE IF NOT EXISTS att_late (child_id BIGINT NOT NULL, day TEXT NOT NULL, group_id BIGINT NOT NULL, arrived TEXT NOT NULL, minutes INTEGER NOT NULL, prev_status TEXT, prev_note TEXT, set_by BIGINT, set_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS group_topics (group_id BIGINT NOT NULL, kind TEXT NOT NULL, thread_id BIGINT NOT NULL, PRIMARY KEY (group_id, kind));
 CREATE TABLE IF NOT EXISTS topics_seen (group_id BIGINT NOT NULL, thread_id BIGINT NOT NULL, name TEXT, PRIMARY KEY (group_id, thread_id));
 CREATE TABLE IF NOT EXISTS holidays (day TEXT PRIMARY KEY, title TEXT);
@@ -14017,6 +14019,12 @@ async def attendance_text(gid: int, day: str) -> str:
             lines.append(f"{i}. {esc(name)} — <i>{ATT_STATUS[r['status']]}</i>{note}")
     else:
         lines += ["", "🎉 Barcha o‘quvchilar darsda!"]
+    late = {r["child_id"]: r for r in await db.fetch("SELECT child_id, arrived, minutes FROM att_late WHERE group_id=? AND day=?", gid, day)}
+    lt = [(c["name"], late[c["id"]]) for c in kids if c["id"] in late and c["id"] in rows and rows[c["id"]]["status"] == "present"]
+    if lt:
+        lines += ["", f"⏰ <b>Kechikib keldi ({len(lt)}):</b>"]
+        for i, (name, r) in enumerate(lt, 1):
+            lines.append(f"{i}. {esc(name)} — {r['arrived']} ({late_txt(r['minutes'])} kechikdi)")
     return signed("\n".join(lines))
 
 
@@ -14046,9 +14054,11 @@ async def api_attendance_get(request: web.Request):
     day = _admin_day(request.query.get("day") or today())
     rows = {r["child_id"]: r for r in await db.fetch("SELECT * FROM attendance WHERE group_id=? AND day=?", gid, day)}
     sick = {r["child_id"] for r in await db.fetch("SELECT child_id FROM att_ext WHERE day=? AND kind='kasal'", day)}
+    late = {r["child_id"]: _late_out(r) for r in await db.fetch("SELECT * FROM att_late WHERE group_id=? AND day=?", gid, day)}
     kids = [{"id": c["id"], "name": c["name"], "status": (rows.get(c["id"]) or {}).get("status"),
              "sick": (rows.get(c["id"]) or {}).get("status") == "excused" and c["id"] in sick,
-             "note": (rows.get(c["id"]) or {}).get("note") or ""} for c in await db.group_children(gid)]
+             "note": (rows.get(c["id"]) or {}).get("note") or "",
+             "late": late.get(c["id"]) if (rows.get(c["id"]) or {}).get("status") == "present" else None} for c in await db.group_children(gid)]
     sent = bool(await db.fetchrow("SELECT 1 AS x FROM attendance_msgs WHERE group_id=? AND day=?", gid, day))
     d = datetime.strptime(day, "%Y-%m-%d").date()
     start, end = d.replace(day=1).isoformat(), f"{d.year:04d}-{d.month:02d}-31"
@@ -14062,7 +14072,7 @@ async def api_attendance_get(request: web.Request):
     summary = sorted((v for v in month.values() if v["excused"] or v["unexcused"]),
                      key=lambda v: (-(v["excused"] + v["unexcused"]), v["name"]))
     off = att_off(day)
-    return web.json_response({"day": day, "today": today(), "children": kids, "marked": bool(rows), "sent": sent,
+    return web.json_response({"day": day, "today": today(), "children": kids, "marked": bool(rows), "sent": sent, "late_from": ATT_LATE_FROM,
                               "off": (f"{off} — dam olish kuni" if off and datetime.strptime(day, "%Y-%m-%d").weekday() >= ATT_WEEKDAYS else off),
                               "last_school_day": _last_school_day(day),
                               "month": {"label": f"{MONTHS[d.month]} {d.year}", "days": marked_days, "absent": summary},
@@ -14191,6 +14201,8 @@ async def api_attendance_save(request: web.Request):
             await db.execute("DELETE FROM att_ext WHERE child_id=? AND day=?", cid, day)
         else:
             await db.execute("DELETE FROM att_ext WHERE child_id=? AND day=? AND kind='kasal'", cid, day)
+        if st != "present":          # kechikib kelgan deb yozilgan bola qayta «kelmadi» qilinsa — kechikish yozuvi o'chadi
+            await db.execute("DELETE FROM att_late WHERE child_id=? AND day=?", cid, day)
     sent = False
     if body.get("send", True):
         try:
@@ -14200,6 +14212,76 @@ async def api_attendance_save(request: web.Request):
             raise ApiError("Saqlandi, lekin guruhga yuborib bo‘lmadi. Bot guruhda admin ekanini tekshiring.", 502)
     absent = sum(1 for _, st, _, _ in clean if st != "present")
     return web.json_response({"ok": True, "sent": sent, "present": len(clean) - absent, "absent": absent})
+
+
+# ---- ⏰ Kechikib kelganlar: davomat yuborilgandan keyin kelgan bola. Kechikish ATT_LATE_FROM dan hisoblanadi.
+# Bola «keldi» bo'ladi (kelgani rost), oldingi holati (sababli/sababsiz + izoh) saqlanadi — bekor qilinsa qaytadi.
+# Davomat yozuvining updated_at vaqti o'zgarmaydi: koordinatorning «davomat vaqtida» bahosiga ta'sir qilmaydi.
+ATT_LATE_FROM = "09:00"
+
+
+def _late_minutes(hhmm: str) -> int:
+    h, m = map(int, hhmm.split(":"))
+    fh, fm = map(int, ATT_LATE_FROM.split(":"))
+    return (h * 60 + m) - (fh * 60 + fm)
+
+
+def _late_out(r) -> dict:
+    return {"at": r["arrived"], "min": int(r["minutes"]), "prev": r["prev_status"] or ""}
+
+
+def late_txt(minutes: int) -> str:
+    h, m = divmod(int(minutes), 60)
+    return f"{h} soat {m} daq" if h and m else f"{h} soat" if h else f"{m} daq"
+
+
+async def api_attendance_late(request: web.Request):
+    body = await request.json()
+    gid = await _teacher_group(request, body.get("group_id"))
+    day = _admin_day(str(body.get("day") or today()))
+    cid = _int(body.get("child_id"), "o‘quvchi")
+    kids = {c["id"]: c for c in await db.group_children(gid)}
+    if cid not in kids:
+        raise ApiError("O‘quvchi bu sinfda topilmadi.", 404)
+    row = await db.fetchrow("SELECT * FROM attendance WHERE child_id=? AND day=?", cid, day)
+    old = await db.fetchrow("SELECT * FROM att_late WHERE child_id=? AND day=?", cid, day)
+    if body.get("delete"):
+        if not old:
+            raise ApiError("Kechikish yozuvi topilmadi.", 404)
+        await db.execute("DELETE FROM att_late WHERE child_id=? AND day=?", cid, day)
+        if row and old["prev_status"] in ("excused", "unexcused"):          # avvalgi «kelmadi» holati qaytadi
+            await db.execute("UPDATE attendance SET status=?, note=? WHERE child_id=? AND day=?", old["prev_status"], old["prev_note"], cid, day)
+    else:
+        if not row:
+            raise ApiError("Avval shu kunning davomatini belgilang, keyin kechikib kelganni kiriting.")
+        if row["status"] == "present" and not old:
+            raise ApiError(f"{kids[cid]['name']} bu kuni «keldi» deb belgilangan. Kechikkan bo‘lsa — avval «kelmadi» deb saqlang.")
+        m = re.fullmatch(r"\s*(\d{1,2})[:.](\d{2})\s*", str(body.get("time") or ""))
+        if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+            raise ApiError("Kelgan vaqtini kiriting (masalan 09:40).")
+        hhmm = f"{int(m.group(1)):02d}:{m.group(2)}"
+        mins = _late_minutes(hhmm)
+        if mins <= 0:
+            raise ApiError(f"Kechikish {ATT_LATE_FROM} dan keyin hisoblanadi — {hhmm} da kelgan bo‘lsa, «keldi» deb belgilang.")
+        if day == today() and hhmm > now_local().strftime("%H:%M"):
+            raise ApiError("Bu vaqt hali kelmadi — kelgan vaqtini kiriting.")
+        prev_st, prev_note = (old["prev_status"], old["prev_note"]) if old else (row["status"], row["note"])
+        await db.execute(
+            "INSERT INTO att_late(child_id, day, group_id, arrived, minutes, prev_status, prev_note, set_by, set_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(child_id, day) DO UPDATE SET group_id=excluded.group_id, arrived=excluded.arrived, minutes=excluded.minutes, "
+            "set_by=excluded.set_by, set_at=excluded.set_at", cid, day, gid, hhmm, mins, prev_st, prev_note,
+            request["user"].id, now_local().isoformat(timespec="seconds"))
+        # updated_at ataylab o'zgarmaydi (koordinatorning «davomat vaqtida» bahosi shunga qaraydi)
+        await db.execute("UPDATE attendance SET status='present', note=NULL WHERE child_id=? AND day=?", cid, day)
+        await db.execute("DELETE FROM att_ext WHERE child_id=? AND day=?", cid, day)
+    sent = False
+    if await db.fetchrow("SELECT 1 AS x FROM attendance_msgs WHERE group_id=? AND day=?", gid, day):
+        try:                                       # guruhdagi davomat xabari yangilanadi (yangi xabar yuborilmaydi)
+            sent = await publish_attendance(request.app["bot"], gid, day)
+        except Exception:
+            logging.exception("Kechikish: %s guruhdagi davomat xabarini yangilab bo'lmadi", gid)
+    r = await db.fetchrow("SELECT * FROM att_late WHERE child_id=? AND day=?", cid, day)
+    return web.json_response({"ok": True, "late": _late_out(r) if r else None, "msg_updated": sent})
 
 
 # ---------------------------- Sinf koordinatorlari ----------------------------
@@ -15382,6 +15464,17 @@ async def api_child_profile(request: web.Request):
             att["month"][st] += 1
         if st != "present" and len(absences) < 10:
             absences.append({"day": r["day"], "status": st, "note": r["note"] or ""})
+    # ⏰ kechikishlar: faqat «keldi» bo'lib qolgan kunlar (keyin «kelmadi» qilingani hisobga kirmaydi)
+    lates = {"month": {"n": 0, "min": 0}, "year": {"n": 0, "min": 0}, "items": []}
+    for r in await db.fetch("SELECT l.day, l.arrived, l.minutes FROM att_late l JOIN attendance a ON a.child_id = l.child_id AND a.day = l.day "
+                            "WHERE l.child_id=? AND l.day >= ? AND a.status='present' ORDER BY l.day DESC", cid, sy.isoformat()):
+        lates["year"]["n"] += 1
+        lates["year"]["min"] += int(r["minutes"])
+        if r["day"] >= m1.isoformat():
+            lates["month"]["n"] += 1
+            lates["month"]["min"] += int(r["minutes"])
+        if len(lates["items"]) < 10:
+            lates["items"].append({"day": r["day"], "at": r["arrived"], "min": int(r["minutes"])})
     _bk = await db.fetch("SELECT id, title, author, started, finished, status, pages, current, verified_at FROM books WHERE child_id=? "
                          "ORDER BY COALESCE(finished, '9999-12-31') DESC, started DESC", cid)
     _sm, _qs = await _book_notes([b["id"] for b in _bk])
@@ -15419,7 +15512,8 @@ async def api_child_profile(request: web.Request):
         "year": {"pct": sc_y.get("pct", 0), "pages": sc_y.get("pages", 0), "submitted": sc_y.get("submitted", 0)},
         "streak": streak, "days": days,
         "attendance": {**att, "month_rate": pct(att["month"]["present"], sum(att["month"].values())),
-                       "year_rate": pct(att["year"]["present"], sum(att["year"].values())), "absences": absences},
+                       "year_rate": pct(att["year"]["present"], sum(att["year"].values())), "absences": absences,
+                       "lates": lates, "late_from": ATT_LATE_FROM},
         "books": books, "grades": grades, "parents": parents, "feedback": [] if ro else fbs, "changes": [] if ro else changes, "ro": ro,
         "can_verify": not ro and not await db.get_child(cid, request["user"].id),
         "attention": {"days": flag["days"]} if flag else None,
@@ -17743,6 +17837,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/reading/stats", api_reading_stats)
     app.router.add_get("/api/reading/child", api_reading_child)
     app.router.add_post("/api/attendance", api_attendance_save)
+    app.router.add_post("/api/attendance/late", api_attendance_late)
     app.router.add_get("/api/attendance/ext", api_att_ext)
     app.router.add_post("/api/attendance/ext", api_att_ext)
     app.router.add_get("/api/roster", api_roster_for_parent)
