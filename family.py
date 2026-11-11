@@ -7897,6 +7897,17 @@ async def vp_download(ch, pid, info, bot) -> bool:
     return False
 
 
+async def page_ru_img(request):
+    """/oila/ru/<kitob>/<rasm>.jpg — Round-Up mashqlaridagi rasmlar (lugat/ru/img/b<kitob>/)."""
+    b, name = request.match_info["b"], request.match_info["name"]
+    if not b.isdigit() or not LG_RU_IMG.match(name):
+        raise web.HTTPNotFound()
+    f = LG_DIR.parent / "ru" / "img" / f"b{int(b)}" / name
+    if not f.is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(f, headers={"Cache-Control": "public, max-age=2592000"})
+
+
 async def page_vid(request):
     """/oila/vid/<kanal>_<post>.mp4 — Range bilan (surish ishlaydi). Fayl bo'lmasa, file_id ma'lum bo'lsa — yuklab, so'ng beradi."""
     m = VP_NAME.match(request.match_info["name"])
@@ -10259,6 +10270,7 @@ def add_routes(app: web.Application, bot):
     app.router.add_get("/oila/tinglash", page_tinglash)
     app.router.add_get("/oila/en.json", page_en)
     app.router.add_get("/oila/audio/{course}/{name}", page_audio)
+    app.router.add_get("/oila/ru/{b}/{name}", page_ru_img)
     app.router.add_get("/oila/vid/{name}", page_vid)
     app.router.add_post("/fapi/kurs/ask_stream", f_kurs_ask_stream)
     for path, fn in (("me", f_me), ("exptpl", f_exptpl), ("day", f_day), ("goals", f_goals), ("shop", f_shop), ("stats", f_stats), ("spirit", f_spirit),
@@ -10549,7 +10561,10 @@ LG_DIR = Path(__file__).parent / "lugat" / "eew"
 LG_KEY = "lugat"                                    # tangalar shu kalit bilan (kursdan chiqilsa ham saqlanadi)
 LG_LEVEL = {1: "A1–A2", 2: "A2", 3: "A2–B1", 4: "B1", 5: "B1–B2", 6: "B2–C1"}
 # 2-seriya: English Vocabulary in Use (lugat/evu/b7.json … b10.json) — mavzular bo'yicha unitlar, har unitdan 20 ta asosiy so'z/ibora
-LG_SERIES = {"eew": "4000 Essential English Words", "evu": "English Vocabulary in Use"}
+LG_SERIES = {"eew": "4000 Essential English Words", "evu": "English Vocabulary in Use", "ru": "Round-Up Grammar"}
+# 3-seriya: Round-Up (lugat/ru/b11.json … b16.json) — GRAMMATIKA: har bo'lim — qoidalar (uz/en) + kitobdagi mashqlar (rasmlari lugat/ru/img/b<B>/).
+# So'z yo'q (words=[]); mashq kaliti — "e1", "e2"…; bo'lim natijasi («test») — ≥80% bajarilgan mashqlar ulushi; hamma bo'lim ochiq.
+LG_RU_IMG = re.compile(r"^p\d{3}_\d+\.jpg$")
 
 
 def lg_pack(b, u) -> str:
@@ -10558,7 +10573,7 @@ def lg_pack(b, u) -> str:
 
 
 def lg_dirs():
-    return [LG_DIR, LG_DIR.parent / "evu"]
+    return [LG_DIR, LG_DIR.parent / "evu", LG_DIR.parent / "ru"]
 
 
 def lg_name(b) -> str:
@@ -10614,8 +10629,20 @@ async def lg_prog(uid) -> dict:
     return out
 
 
+def lg_is_ru(b) -> bool:
+    return (_lg.get(int(b)) or {}).get("series") == "ru"
+
+
+def lg_ru_pct(x, bp) -> int:
+    """Grammatika bo'limi natijasi: ≥80% bajarilgan mashqlar ulushi (%)."""
+    ids = [k["id"] for k in x.get("blocks", []) if k.get("k") == "ex"]
+    return round(100 * sum(1 for i in ids if bp.get(i, 0) >= 80) / len(ids)) if ids else 0
+
+
 def lg_open(P, b, u) -> bool:
     """Unit ochiqmi: 1-unit, oldingi unit testi ≥60%, yoki bu unitda allaqachon ish qilingan."""
+    if lg_is_ru(b):
+        return True
     pb = P.get(b, {})
     return u == 1 or pb.get(u - 1, {}).get("test", 0) >= 60 or bool(pb.get(u))
 
@@ -10643,8 +10670,9 @@ async def f_lugat(request, body):
         b, u = int(q["b"]), int(q["u"])
         x = lg_unit(b, u)
         boxes = {r["w"]: r["box"] for r in await db.fetch("SELECT w, box FROM lugat_srs WHERE user_id=? AND b=? AND u=?", uid, b, u)}
-        return {"b": b, "u": u, "title": x.get("title") or f"Unit {u}", "level": lg_book(b)["level"], "book_title": lg_book(b)["title"], "series": lg_book(b)["series"], "words": x["words"], "story": x.get("story"),
-                "best": P.get(b, {}).get(u, {}), "open": lg_open(P, b, u), "boxes": boxes, "n_units": len(lg_book(b)["units"])}
+        return {"b": b, "u": u, "title": x.get("title") or f"Unit {u}", "level": lg_book(b)["level"], "book_title": lg_book(b)["title"], "series": lg_book(b)["series"], "words": x.get("words", []), "story": x.get("story"),
+                "best": P.get(b, {}).get(u, {}), "open": lg_open(P, b, u), "boxes": boxes, "n_units": len(lg_book(b)["units"]),
+                "blocks": x.get("blocks"), "kind": x.get("kind"), "titles": {k: v.get("title") for k, v in lg_book(b)["units"].items()} if x.get("blocks") else None}
     if not _lg:
         lg_load()
     books = []
@@ -10652,8 +10680,9 @@ async def f_lugat(request, body):
         pb, units = P.get(b, {}), []
         for u in sorted(bk["units"]):
             x, bp = bk["units"][u], pb.get(u, {})
-            units.append({"u": u, "title": x.get("title") or f"Unit {u}", "pic": (x["words"][0].get("pic") if x.get("words") else "") or "📘",
-                          "test": bp.get("test", 0), "n": len([k for k in bp if k not in ("test", "exam")]), "open": lg_open(P, b, u),
+            units.append({"u": u, "title": x.get("title") or f"Unit {u}", "pic": x.get("pic") or (x["words"][0].get("pic") if x.get("words") else "") or "📘",
+                          "kind": x.get("kind"), "nex": sum(1 for k in x.get("blocks", []) if k.get("k") == "ex"),
+                          "test": lg_ru_pct(x, bp) if bk["series"] == "ru" else bp.get("test", 0), "n": len([k for k in bp if k not in ("test", "exam")]), "open": lg_open(P, b, u),
                           "exam": bp.get("exam") if u % 5 == 0 else None})
         passed = sum(1 for x in units if x["test"] >= 80)
         books.append({"b": b, "level": bk["level"], "units": units, "passed": passed, "total": len(units), "series": bk["series"], "title": bk["title"],
@@ -10679,9 +10708,14 @@ async def f_lugat_done(request, body):
     b = _pint(body.get("b"), "Kitob", 1, 20)
     u = _pint(body.get("u"), "Unit", 1, 120)
     ex = str(body.get("ex") or "")
-    if ex not in LG_EX:
+    x = lg_unit(b, u)
+    ru = lg_is_ru(b)
+    if ru:
+        blk = next((k for k in x.get("blocks", []) if k.get("k") == "ex" and k.get("id") == ex), None)
+        if not blk:
+            raise FamError("Noma’lum mashq.")
+    elif ex not in LG_EX:
         raise FamError("Noma’lum mashq.")
-    x = lg_unit(b, u) if ex != "exam" else lg_unit(b, u)
     tot = _pint(body.get("total"), "Jami", 1, 200)
     sc = _pint(body.get("score"), "Ball", 0, tot)
     pct = round(100 * sc / tot)
@@ -10696,6 +10730,15 @@ async def f_lugat_done(request, body):
     else:
         await db.execute("INSERT INTO lugat_prog(user_id, b, u, ex, best, total, tries, at) VALUES(?, ?, ?, ?, ?, ?, 1, ?)",
                          uid, b, u, ex, sc, tot, now().isoformat(timespec="seconds"))
+    if ru:                                           # grammatika: mashq ≥80% → +3; bo'limning hamma mashqi ≥80% → +10
+        got = []
+        lbl = f"{lg_name(b)}, {x.get('title') or u}"
+        if pct >= 80:
+            await coin(uid, LG_KEY, "lugat", f"lg:{b}:{u}:{ex}", 3, f"✍️ {blk.get('n')}-mashq: {lbl}", got)
+            bp = (await lg_prog(uid)).get(b, {}).get(u, {})
+            if lg_ru_pct(x, bp) >= 100:
+                await coin(uid, LG_KEY, "lugat", f"lg:{b}:{u}:all", 10, f"🎯 Bo‘lim to‘liq bajarildi: {lbl}", got)
+        return {"ok": True, "pct": pct, "best": max(pct, old_pct), "new_best": pct > old_pct, "coins": await coins_out(uid, LG_KEY, got)}
     names = {w["w"] for w in x["words"]} if ex != "exam" else set()
     if ex == "learn":
         await lg_srs_add(uid, b, u, [w["w"] for w in x["words"]])
