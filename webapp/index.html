@@ -37,7 +37,7 @@ button{cursor:pointer;border:0;background:none}
 .wrap{max-width:520px;margin:0 auto;padding:0 16px}
 
 /* top bar */
-.top{position:sticky;top:var(--hdrh,0px);z-index:5;background:var(--paper);padding:14px 0 10px}.top.nostick{position:static}.ctchat{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--sheet-2,#F7F5F0);font-size:13.5px}.ctcm{padding:3px 0;border-bottom:1px dashed var(--mist)}.ctcm:last-of-type{border-bottom:0;margin-bottom:6px}.wbplan.need{border-left:4px solid var(--saffron)}.wbwk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--mist);font-size:14px}.wbwk.past{opacity:.55}.wbwk b{text-align:right}.gsp>*{flex-shrink:0}.apo{color:#E5533D;font-weight:700;padding:0 1px}.bfren{padding:0 4px!important;font-size:14px;vertical-align:1px}.pfalpha{margin-top:10px;padding-top:10px;border-top:1px solid var(--mist)}.pfalpha .seg{margin-top:6px}
+.top{position:sticky;top:var(--hdrh,0px);z-index:5;background:var(--paper);padding:14px 0 10px}.top.nostick{position:static}.ctchat{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--sheet-2,#F7F5F0);font-size:13.5px}.ctcm{padding:3px 0;border-bottom:1px dashed var(--mist)}.ctcm:last-of-type{border-bottom:0;margin-bottom:6px}.wbplan.need{border-left:4px solid var(--saffron)}.wbwk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--mist);font-size:14px}.wbwk.past{opacity:.55}.wbwk b{text-align:right}.gsp>*{flex-shrink:0}.apo{color:#E5533D;font-weight:700;padding:0 1px}.bfren{padding:0 4px!important;font-size:14px;vertical-align:1px}.pfalpha{margin-top:10px;padding-top:10px;border-top:1px solid var(--mist)}.hdrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.hdrow b{font-size:14px;font-weight:600}.hdrow small{display:block;color:var(--ink-3);font-size:12px;margin-top:2px}.hsw{position:relative;width:44px;height:26px;flex:0 0 auto}.hsw input{opacity:0;width:0;height:0;position:absolute}.hsw span{position:absolute;inset:0;border-radius:99px;background:var(--mist);transition:.2s}.hsw span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}.hsw input:checked+span{background:var(--leaf)}.hsw input:checked+span::after{transform:translateX(18px)}html.hide-pres #presBox{display:none!important}.pfalpha .seg{margin-top:6px}
 body.kbon #nav{display:none}
 .kids{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
 .kids::-webkit-scrollbar{display:none}
@@ -949,6 +949,13 @@ details > summary.tnote, details > summary.note{padding-block:8px}
 /* 🔤 Alifbo: «Hozirgi» (O‘, G‘, Sh, Ch) yoki «Yangi» (Ö, Ğ, Ş, Ç — 2027-yil 22-apreldan kuchga kiradigan qonun bo'yicha).
    Yangi tanlansa — ekrandagi barcha yozuvlar ko'rsatilayotganda o'giriladi (bazadagi ma'lumot o'zgarmaydi). Tanlov shu qurilmada saqlanadi. */
 const ALPHA = (() => { try { return localStorage.getItem("ym_alpha") === "new" ? "new" : "old"; } catch(e){ return "old"; } })();
+/* 👁 Bekitiladigan qismlar: standart holatda hammasi ochiq; har kim Profil → «Ko‘rinadigan qismlar»da o'zi uchun bekitadi (shu telefonda saqlanadi).
+   Yangi qism: HIDEABLE ga [kalit, nomi, izoh, kimga ko'rinadi()] + kerakli joyda isHidden(kalit) yoki CSS html.hide-<kalit>. */
+const HIDEABLE = [["pres", "🟢 Kim onlayn ekani", "«Hozir ilovada: N kishi» kartasi va ro‘yxati (Maktab va Sinf sahifalarida)", () => presCan()]];
+const HIDE = new Set((() => { try { return JSON.parse(localStorage.getItem("ym_hide") || "[]"); } catch(e){ return []; } })().filter(k => HIDEABLE.some(h => h[0] === k)));
+const isHidden = k => HIDE.has(k);
+function hideSet(k, on){ on ? HIDE.add(k) : HIDE.delete(k); try { localStorage.setItem("ym_hide", JSON.stringify([...HIDE])); } catch(e){} document.documentElement.classList.toggle("hide-" + k, on); }
+HIDE.forEach(k => document.documentElement.classList.add("hide-" + k));
 const AP = "[‘’'ʻ`ʼ]";
 const LAT_RE = [[new RegExp("O" + AP, "g"), "Ö"], [new RegExp("o" + AP, "g"), "ö"], [new RegExp("G" + AP, "g"), "Ğ"], [new RegExp("g" + AP, "g"), "ğ"],
   [/SH(?=[A-ZА-ЯÖĞŞÇ]|[^A-Za-z]|$)/g, "Ş"], [/CH(?=[A-ZА-ЯÖĞŞÇ]|[^A-Za-z]|$)/g, "Ç"], [/S[hH]/g, "Ş"], [/C[hH]/g, "Ç"], [/sh/g, "ş"], [/ch/g, "ç"]];
@@ -3187,9 +3194,12 @@ async function renderProfil(){
       <button class="linkbtn" id="pfGuide" style="margin-top:8px">📖 Ilovadan foydalanish yo‘riqnomasi</button> · <button class="linkbtn" id="pfNews" style="margin-top:8px">🆕 Nima yangi?</button>${S.me.family_bot ? ` · <button class="linkbtn" id="pfFam" style="margin-top:8px">🏠 Oila ilovasi ›</button>` : ""}
       <div class="pfalpha"><span class="tnote">🔤 Alifbo</span><div class="seg full" role="group" aria-label="Alifbo" data-nolat>
         <button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
-        <p class="tnote" style="margin:4px 0 0">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p></div></section>`;
+        <p class="tnote" style="margin:4px 0 0">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p></div>${(() => { const H = HIDEABLE.filter(h => { try { return h[3](); } catch(e){ return false; } }); return H.length ? `
+      <div class="pfalpha"><span class="tnote">👁 Ko‘rinadigan qismlar</span>${H.map(([k, t, sub]) => `<div class="hdrow"><div><b>${t}</b><small>${sub}</small></div><label class="hsw"><input type="checkbox" data-hide="${k}" ${isHidden(k) ? "" : "checked"} aria-label="${t}"><span></span></label></div>`).join("")}
+        <p class="tnote" style="margin:6px 0 0">O‘chirsangiz — bu qism faqat sizning ekraningizda bekiladi (shu telefonda). Boshqalarga ta’sir qilmaydi.</p></div>` : ""; })()}</section>`;
   const bindName = () => { document.querySelectorAll("[data-alpha]").forEach(b => b.onclick = () => { if (b.dataset.alpha === ALPHA) return;
       try { localStorage.setItem("ym_alpha", b.dataset.alpha); } catch(e){} haptic("medium"); location.reload(); });
+    document.querySelectorAll("[data-hide]").forEach(i => i.onchange = () => { hideSet(i.dataset.hide, !i.checked); haptic(); toast(i.checked ? "Ko‘rsatiladi" : "Bekitildi"); });
     const gb = $("#pfGuide"); if (gb) gb.onclick = () => { haptic(); onbShow(true); };
     const nb = $("#pfNews"); if (nb) nb.onclick = () => { haptic(); newsShow(true); };
     const fbt = $("#pfFam"); if (fbt) fbt.onclick = openFamBot; $("#pfName").onclick = () => {
@@ -6899,7 +6909,7 @@ async function placeHik(){
     const slot = `<div id="hikSlot"></div>`;
     const a = v.querySelector(".dawn") || (S.tab === "klass" ? v.querySelector(".top") : null) || v.querySelector("h2");
     if (a) a.insertAdjacentHTML("afterend", slot); else v.insertAdjacentHTML("afterbegin", slot);
-    if (presCan() && (S.tab === "school" || S.tab === "klass") && !v.querySelector("#presBox")) { const hk = v.querySelector("#hikSlot"); if (hk) { hk.insertAdjacentHTML("beforebegin", `<div id="presBox"></div>`); presBox(); } }
+    if (presCan() && !isHidden("pres") && (S.tab === "school" || S.tab === "klass") && !v.querySelector("#presBox")) { const hk = v.querySelector("#hikSlot"); if (hk) { hk.insertAdjacentHTML("beforebegin", `<div id="presBox"></div>`); presBox(); } }
     if (TGV8 && MOBILE && tg.checkHomeScreenStatus && !v.querySelector("#hsSch")) { const hk = v.querySelector("#hikSlot"); if (hk) hk.insertAdjacentHTML("afterend", `<div id="hsSch"></div>`); schHome(); }
     if (TGV8 && !v.querySelector(".appset")) v.insertAdjacentHTML("beforeend", `<div class="appset">${MOBILE ? `<button id="asFs">${tg.isFullscreen ? "⤡ Oddiy ekran" : "⛶ To‘liq ekran"}</button>` : ""}<button id="asHome" hidden>📲 Telefon ekraniga qo‘shish</button></div>`);
     bindAppSet();

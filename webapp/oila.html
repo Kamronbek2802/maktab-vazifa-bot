@@ -817,6 +817,8 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .pdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-left:6px;vertical-align:middle}.pdot.on{background:#2FB86A;box-shadow:0 0 0 2px color-mix(in srgb,#2FB86A 25%,transparent)}
 .pbadge{font-size:12.5px;color:var(--ink-2);white-space:nowrap}.pbadge.on{color:var(--ok-ink);font-weight:600}
 .presl{margin:4px 0 8px;font-size:13px;color:var(--ink-2)}.presl.on{color:var(--ok-ink);font-weight:600}
+/* 👁 Sozlamalarda bekitilgan qismlar */
+html.hide-pres .pdot,html.hide-pres .pbadge,html.hide-pres .presl,html.hide-pres .presx{display:none!important}
 .wcw{font-size:17px;font-weight:600;line-height:1.4;margin-top:4px}
 .wcr{border-radius:14px;padding:10px 12px;margin-top:10px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}.wcr.ok{background:var(--ok-soft)}.wcr.no{background:var(--bad-soft)}.wcr small{font-size:12.5px;color:var(--ink-2)}
 .krec{margin:8px 0 4px}.krecb{display:flex;align-items:center;gap:10px}.krecb .btn.rec{background:var(--bad);color:#fff;border-color:var(--bad)}.kret{font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
@@ -1043,6 +1045,13 @@ const QPATHS = ["/fapi/exptpl","/fapi/done","/fapi/prayer","/fapi/fixed/log","/f
   "/fapi/work/task","/fapi/work/focus","/fapi/work/note","/fapi/book","/fapi/goal","/fapi/habit"];
 const ls = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }, del(k){ try { localStorage.removeItem(k); } catch(e){} } };
+/* 👁 Bekitiladigan qismlar: standart holatda hammasi ochiq; har kim Sozlamalar → «Ko‘rinadigan qismlar»da o'zi uchun bekitadi (shu telefonda saqlanadi).
+   Yangi qism qo'shish: HIDEABLE ro'yxatiga [kalit, nomi, izoh] + CSS'da html.hide-<kalit> qoidasi. */
+const HIDEABLE = [["pres", "🟢 Kim onlayn ekani", "Ism yonidagi yashil nuqta, «hozir ilovada / … oldin kirgan» yozuvlari, oxirgi kirish vaqtlari"]];
+const HIDE = new Set((ls.get("oila_hide") || []).filter(k => HIDEABLE.some(h => h[0] === k)));
+const isHidden = k => HIDE.has(k);
+function hideSet(k, on){ on ? HIDE.add(k) : HIDE.delete(k); ls.set("oila_hide", [...HIDE]); document.documentElement.classList.toggle("hide-" + k, on); }
+HIDE.forEach(k => document.documentElement.classList.add("hide-" + k));
 const CK = () => `oc:${(S.me && S.me.id) || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 0}:`;
 NET.q = ls.get("oila_q") || [];
 function cachePut(path, j){
@@ -5093,7 +5102,10 @@ function openSettings(){
     <span class="lbl">🔤 Alifbo</span><div class="seg" style="margin:0" data-nolat><button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
     <p class="note" style="margin-top:4px">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p>
     <span class="lbl">⏱ Ilovada o‘tgan vaqt</span><div class="card" style="margin:0;padding:6px 12px" id="xTime"><p class="note">Yuklanmoqda…</p></div>
-    ${S.role === "manager" && PRES.j ? `<span class="lbl">🕓 Oxirgi kirish vaqtlari</span><div class="card" style="margin:0;padding:6px 12px" id="xPresL">${presList()}</div>` : ""}
+    ${S.role === "manager" && PRES.j ? `<div class="presx"><span class="lbl">🕓 Oxirgi kirish vaqtlari</span><div class="card" style="margin:0;padding:6px 12px" id="xPresL">${presList()}</div></div>` : ""}
+    <span class="lbl">👁 Ko‘rinadigan qismlar</span>
+    ${HIDEABLE.map(([k, t, sub]) => `<div class="setrow" style="margin-top:6px"><div><b>${t}</b><small>${sub}</small></div><label class="sw"><input type="checkbox" data-hide="${k}" ${isHidden(k) ? "" : "checked"} aria-label="${t}"><span></span></label></div>`).join("")}
+    <p class="note" style="margin-top:4px">O‘chirsangiz — bu qism faqat sizning ekraningizda bekiladi (shu telefonda). Boshqalarga ta’sir qilmaydi.</p>
     <button class="btn ghost" id="xNav" style="width:100%;margin-top:10px">🧭 Pastki menyuni sozlash</button>
     ${TGV8 ? `<div class="setrow"><div><b>📲 Telefon ekraniga belgi</b><small id="hsS">Ilova bosh ekranda alohida ikonka bo‘lib turadi</small></div><button class="btn ghost sm" id="xHome">Qo‘shish</button></div>
       ${MOBILE ? `<div class="setrow"><div><b>⛶ To‘liq ekran</b><small>Telegram paneli yashirinadi, ilova butun ekranni egallaydi</small></div><label class="sw"><input type="checkbox" id="xFs" ${fsWanted() ? "checked" : ""}><span></span></label></div>` : ""}` : ""}
@@ -5107,6 +5119,7 @@ function openSettings(){
   el.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { if (b.dataset.lang === LANG) return;
     try { localStorage.setItem("oila_lang", b.dataset.lang); } catch(e){} haptic("medium"); location.reload(); });
   $("#xNav").onclick = openNavEdit;
+  el.querySelectorAll("[data-hide]").forEach(i => i.onchange = () => { hideSet(i.dataset.hide, !i.checked); haptic(); toast(i.checked ? "Ko‘rsatiladi" : "Bekitildi"); });
   el.querySelectorAll("[data-sysb]").forEach(b => b.onclick = () => { SYSB = b.dataset.sysb; ls.set("oila_sysb", SYSB); el.querySelectorAll("[data-sysb]").forEach(x => x.setAttribute("aria-pressed", x.dataset.sysb === SYSB)); sysBar(); setTimeout(navH, 80); haptic(); });
   el.querySelectorAll("[data-alpha]").forEach(b => b.onclick = () => { if (b.dataset.alpha === ALPHA) return;
     try { localStorage.setItem("oila_alpha", b.dataset.alpha); } catch(e){} haptic("medium"); location.reload(); });
