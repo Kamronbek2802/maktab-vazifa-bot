@@ -730,6 +730,15 @@ details.cdet>summary::-webkit-details-marker{display:none}.cdet .cbody{padding:8
 .essaycard{display:block;width:100%;text-align:left;margin:0 0 14px;border:1px solid #D9D5F7;background:#F5F4FF;border-radius:var(--radius-l);padding:12px 14px}
 .essaycard small{display:block;font-size:12px;color:#534AB7;font-weight:600}.essaycard b{display:block;font-size:16px;margin:2px 0}
 .pfh{display:flex;gap:12px;align-items:center}.pfa{width:48px;height:48px;border-radius:50%;background:var(--saffron-soft);color:#B35800;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex:none}
+/* 📷 o'quvchi rasmi */
+.pfa{overflow:hidden;position:relative}.pfa.big{width:64px;height:64px;font-size:20px}.pfa img,.phimg img{width:100%;height:100%;object-fit:cover;display:block}
+button.pfa{border:0;padding:0;cursor:pointer;font:inherit;font-weight:700}
+.phbar{margin-top:8px;font-size:14px}
+.phpend{display:flex;gap:12px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#E0A21B 11%,transparent)}
+.phpend b{display:block;font-size:14.5px}.phpend small{display:block;color:var(--ink-2);font-size:12.5px;margin-top:2px}
+.phimg{width:60px;height:60px;border-radius:12px;overflow:hidden;background:var(--mist);flex:none}
+.phact{display:flex;gap:6px;margin-top:8px}.phact .ok{background:#2E9E5B;color:#fff;border-color:#2E9E5B}
+.phprev{width:100%;max-width:300px;aspect-ratio:1;margin:0 auto 10px;border-radius:18px;overflow:hidden;background:var(--mist)}.phprev img{width:100%;height:100%;object-fit:cover;display:block}
 .d14{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:6px}.d14 button{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--ink-3)}
 .d14 i{display:block;width:100%;aspect-ratio:1;border-radius:5px;background:var(--mist);margin-bottom:2px}.d14 .full i{background:var(--leaf)}.d14 .part i{background:var(--saffron)}.d14 .off i{background:#E6F1FB}
 .sig{border-color:#F5C4B3;background:#FDF3EF}
@@ -4699,6 +4708,76 @@ async function renderProfile(){
   $("#pfBack").onclick = () => { S.tab = from; render(); };
   await profileInto($("#pfb"), S.profId, parentView);
 }
+/* ---------- 📷 O'quvchi rasmi: Telegram'da saqlanadi; kim yuklasa ham ota-ona tasdiqlagach profilga qo'shiladi ---------- */
+const PHOTO_URLS = new Map();
+function demoAvatar(n){ const h = [24, 160, 210, 330][n % 4];
+  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h} 70% 82%)"/><stop offset="1" stop-color="hsl(${h} 55% 64%)"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/><circle cx="60" cy="48" r="22" fill="#fff" opacity=".92"/><path d="M18 120c4-26 22-38 42-38s38 12 42 38z" fill="#fff" opacity=".92"/></svg>`); }
+async function photoLoad(el, cid, pending, v){
+  if (!el) return;
+  const key = `${cid}:${pending ? 1 : 0}:${v || ""}`;
+  let url = PHOTO_URLS.get(key);
+  if (!url) {
+    if (DEMO) { const D = window.__demo || {}; url = (pending ? D.phPend : D.phImg) || demoAvatar(cid); }
+    else { try { const r = await rawFetch(`/api/child/photo?child_id=${cid}${pending ? "&pending=1" : ""}&v=${encodeURIComponent(v || "")}`, { timeout:20000 });
+        if (!r.ok) return; url = URL.createObjectURL(await r.blob()); } catch(e){ return; } }
+    PHOTO_URLS.set(key, url);
+  }
+  if (el.isConnected) el.innerHTML = `<img src="${url}" alt="">`;
+}
+/* rasm tanlanadi → kvadrat qilib (yuz odatda tepada) ~400 px gacha kichraytiriladi; so'rov chegarasi 64 KB — 44 KB dan oshmaydi */
+async function photoPrep(file){
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Rasm ochilmadi — boshqa rasm tanlang")); i.src = src; });
+    const W = img.naturalWidth, H = img.naturalHeight, s = Math.min(W, H), sx = (W - s) / 2, sy = (H - s) * 0.3;
+    for (const [px, q] of [[480, .85], [420, .8], [360, .74], [320, .68], [260, .6]]) {
+      const c = document.createElement("canvas"); c.width = c.height = px;
+      const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(img, sx, sy, s, s, 0, 0, px, px);
+      const du = c.toDataURL("image/jpeg", q);
+      if (du.length * 0.75 < 44000) return du;
+    }
+    throw new Error("Rasmni kichraytirib bo‘lmadi — boshqa rasm tanlang");
+  } finally { URL.revokeObjectURL(src); }
+}
+function photoPick(cid, role, after){
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    let du; try { du = await photoPrep(f); } catch(e){ toast(e.message); return; }
+    const par = role === "parent";
+    sheetOpen("📷 Farzand rasmi", `<div class="phprev"><img src="${du}" alt=""></div>
+      <p class="tnote" style="margin:0 0 6px">${par ? "Saqlasangiz — rasm darhol farzandingiz profilida ko‘rinadi." : "Rasm ota-onaga bot orqali yuboriladi. <b>Ota-ona tasdiqlagach</b> profilga qo‘shiladi."}
+        Rasmni faqat ota-ona, sinf koordinatori va bosh koordinator ko‘radi.</p>
+      <div class="acts"><button class="pnr" id="phCancel">Bekor qilish</button><button class="pri" id="phSend">${par ? "✅ Tasdiqlash va saqlash" : "📤 Ota-onaga yuborish"}</button></div>`);
+    $("#phCancel").onclick = closeSheet;
+    $("#phSend").onclick = async () => { $("#phSend").disabled = true;
+      try { await api("/api/child/photo", { method:"POST", body:{ child_id:cid, action:"upload", image:du } });
+        closeSheet(); haptic("medium"); toast(par ? "📷 Rasm profilga qo‘shildi" : "📤 Ota-onaga yuborildi — tasdiqlagach profilda ko‘rinadi"); after(); }
+      catch(e){ toast(e.message); $("#phSend").disabled = false; } };
+  };
+  inp.click();
+}
+async function photoAct(cid, action, msg, after){
+  try { await api("/api/child/photo", { method:"POST", body:{ child_id:cid, action } }); haptic("medium"); toast(msg); after(); } catch(e){ toast(e.message); }
+}
+function photoBlock(P, C){
+  if (!P) return "";
+  const par = P.role === "parent";
+  return `${P.pending ? `<div class="phpend"><span class="phimg" id="phPendImg"></span><div style="flex:1;min-width:0">${par
+      ? `<b>📷 Koordinator rasm yubordi</b><small>Tasdiqlasangiz — ${esc(C.name.split(/\s+/)[1] || C.name)}ning profilida ko‘rinadi.</small><div class="phact"><button class="minibtn ok" id="phOk">✅ Tasdiqlash</button><button class="minibtn" id="phNo">Rad etish</button></div>`
+      : `<b>⏳ Ota-ona tasdig‘ini kutmoqda</b><small>Rasm ota-onaga bot orqali yuborildi. Tasdiqlagach, profilga qo‘shiladi.</small>`}</div></div>` : ""}
+    <div class="phbar"><button class="linkbtn" id="phUp">📷 ${P.has ? "Rasmni almashtirish" : "Rasm qo‘yish"}</button>${P.has ? ` · <button class="linkbtn" id="phDel">O‘chirish</button>` : ""}</div>`;
+}
+function photoBind(P, C, again){
+  if (!P) return;
+  const ava = $("#pfAva");
+  if (P.has) { photoLoad(ava, C.id, false, P.v); ava.onclick = () => { const im = ava.querySelector("img"); if (im) sheetOpen(`📷 ${esc(C.name)}`, `<div class="phprev" style="max-width:360px"><img src="${im.src}" alt=""></div>`); }; }
+  if (P.pending) photoLoad($("#phPendImg"), C.id, true, P.pend_v);
+  $("#phUp").onclick = () => photoPick(C.id, P.role, again);
+  const del = $("#phDel"); if (del) del.onclick = async () => { if (await confirmBox("Rasm profildan o‘chirilsinmi?")) photoAct(C.id, "delete", "Rasm o‘chirildi", again); };
+  const ok = $("#phOk"); if (ok) ok.onclick = () => photoAct(C.id, "approve", "✅ Rasm profilga qo‘shildi", again);
+  const no = $("#phNo"); if (no) no.onclick = () => photoAct(C.id, "reject", "Rasm rad etildi", again);
+}
 async function profileInto(box, childId, parentView){
   let d; try { d = await api(`/api/child/profile?child_id=${childId}${parentView ? "&as=parent" : ""}`); } catch(e){ box.innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   const roC = !!d.ro && !parentView;            // boshqa sinf o'quvchisi — koordinator faqat ko'radi
@@ -4707,8 +4786,9 @@ async function profileInto(box, childId, parentView){
   const kpi = (val, l, cls = "") => `<div class="ak ${cls}"><b>${val}</b><span>${l}</span></div>`;
   const delta = M.prev_pct != null ? ` <i class="${M.pct >= M.prev_pct ? "gt" : "rt"}" style="font-size:12px;font-style:normal">${M.pct >= M.prev_pct ? "▲" : "▼"}${Math.abs(M.pct - M.prev_pct)}</i>` : "";
   const ST = { excused:["Sababli","yt"], unexcused:["Sababsiz","rt"] };
-  box.innerHTML = `<section class="tcard"><div class="pfh"><span class="pfa">${ini}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(C.name)}</h2>
+  box.innerHTML = `<section class="tcard"><div class="pfh">${d.photo ? `<button class="pfa big" id="pfAva" aria-label="${esc(C.name)} rasmi">${ini}</button>` : `<span class="pfa">${ini}</span>`}<div style="flex:1;min-width:0"><h2 style="margin:0">${esc(C.name)}</h2>
       <div class="tnote">${esc(C.group_title)}${C.age != null ? ` · ${C.age} yosh (🎂 ${fmtD(C.birthday)})` : ""}${d.streak >= 2 ? ` · 🔥 ${d.streak} kun` : ""}</div></div></div>
+      ${photoBlock(d.photo, C)}
       ${d.app_time ? appTimeHtml(d.app_time) : ""}
       ${d.attention ? `<div class="status lock" style="margin:10px 0 0"><i>⚠️</i><div>${d.attention.days} ish kuni ketma-ket vazifa yubormadi.</div></div>` : ""}
       ${parentView || roC ? (roC ? `<div class="status ok" style="margin:10px 0 0"><i>👁</i><div>Boshqa sinf o‘quvchisi — faqat ko‘rish. Tahrirlash shu sinf koordinatorida.</div></div>` : "") : `<div class="hwrow" style="margin-top:10px"><button class="hwsave" id="pfEdit">✎ Bugungi kunni tuzatish</button></div>`}</section>
@@ -4741,6 +4821,7 @@ async function profileInto(box, childId, parentView){
   const ed = $("#pfEdit"); if (ed) ed.onclick = () => { S.edit = { childId:C.id, day:S.me.today }; S.tab = "edit"; haptic(); render(); };
   const aa = $("#achAll"); if (aa) aa.onclick = () => openAch(d.achievements, C.name);
   appTimeBind(box);
+  photoBind(d.photo, C, () => profileInto(box, childId, parentView));
   box.querySelectorAll("[data-bver]").forEach(x => x.onclick = async () => { try { await api(`/api/books/${x.dataset.bver}/verify`, { method:"POST", body:{ ok:x.dataset.ok === "1" } }); haptic("medium"); toast(x.dataset.ok === "1" ? "✓ Tasdiqlandi" : "Tasdiq olib tashlandi"); profileInto(box, childId, parentView); } catch(e){ toast(e.message); } });
   if (!parentView && !roC) box.querySelectorAll("[data-pday]").forEach(b => b.onclick = () => { S.edit = { childId:C.id, day:b.dataset.pday }; S.tab = "edit"; haptic(); render(); });
 }
@@ -7747,10 +7828,20 @@ function demoApi(path, opts){
   }
   if (p.startsWith("/api/signals")) return wait({ drop:5, att_drop:5, items:[{ group_id:-5, title:"9-A sinf", coordinator:"Sobirov Anvar", coordinator_id:7001, reasons:[{ type:"result", values:[74, 66, 58] },{ type:"attendance", values:[96, 86] }] },
     { group_id:-6, title:"2-B sinf", coordinator:"Karimova Dilnoza", coordinator_id:7001, reasons:[{ type:"result", values:[81, 77, 72] }] }] });
+  if (p === "/api/child/photo" && opts.method === "POST") {         // namuna: rasm holati xotirada
+    const b = opts.body, P = D.ph = D.ph || { has:false, v:"", pending:false, pend_v:"", pend_role:"" }, t = String(Date.now());
+    if (b.action === "upload") { if (D.phRole === "parent") { D.phImg = b.image; Object.assign(P, { has:true, v:t, pending:false }); } else { D.phPend = b.image; Object.assign(P, { pending:true, pend_v:t, pend_role:"coord" }); } }
+    if (b.action === "approve") { D.phImg = D.phPend; Object.assign(P, { has:true, v:t, pending:false }); }
+    if (b.action === "reject") P.pending = false;
+    if (b.action === "delete") { P.has = false; D.phImg = null; }
+    return wait({ ok:true, photo:{ ...P, role:D.phRole } });
+  }
   if (p.startsWith("/api/child/profile")) {
     const st = ["full","full","part","full","none","full","full","off","off","full","part","full","full","full"];
     if (opts.method === "POST") return wait({ ok:true });
-    return wait({ child:{ id:+q.get("child_id"), name:"Karimov Sardor", group_title:"5-A sinf", birthday:"2015-03-12", age:11 }, streak:4, attention:null,
+    D.phRole = q.get("as") === "parent" ? "parent" : "coord";
+    return wait({ photo:{ has:false, v:"", pending:false, pend_v:"", pend_role:"", ...(D.ph || {}), role:D.phRole },
+      child:{ id:+q.get("child_id"), name:"Karimov Sardor", group_title:"5-A sinf", birthday:"2015-03-12", age:11 }, streak:4, attention:null,
       achievements:(() => { const V = { seriya:12, toliq:23, uygonish:41, kitob:3, bet:860, faollik:52 }, D_ = [["seriya","🔥","Ketma-ket topshirish","kun ketma-ket",[3,7,14,30,60,100]],["toliq","⭐","Hammasi bajarilgan kunlar","to‘liq kun",[1,10,30,60,100]],["uygonish","🌅","Erta uyg‘onish","kun",[10,30,60,100]],["kitob","📚","O‘qib tugatilgan kitoblar","kitob",[1,3,5,10,20]],["bet","📖","O‘qilgan betlar","bet",[500,1000,2500,5000]],["faollik","📅","Topshirilgan kunlar","kun",[30,60,100,150]]];
       const items = D_.flatMap(([g, i, t, u, L]) => L.map(lv => ({ key:g + lv, group:g, icon:i, title:t, name:`${lv} ${u}`, got:V[g] >= lv, value:V[g], target:lv, pct:Math.min(100, Math.round(V[g] * 100 / lv)) })));
       return { items, earned:items.filter(x => x.got).length, total:items.length, next:items.filter(x => !x.got).sort((a, b) => b.pct - a.pct).slice(0, 3), streak:{ current:4, best:12 }, values:V,

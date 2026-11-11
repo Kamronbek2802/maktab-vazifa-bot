@@ -17,6 +17,8 @@ Ishga tushirish:
 """
 
 import asyncio
+import base64
+import binascii
 import calendar
 import hashlib
 import hmac
@@ -26,6 +28,7 @@ import math
 import logging
 import os
 import re
+import secrets
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -494,6 +497,7 @@ CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT N
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id INTEGER NOT NULL, day TEXT NOT NULL, message_id INTEGER, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS att_ext (child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS att_late (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id INTEGER NOT NULL, arrived TEXT NOT NULL, minutes INTEGER NOT NULL, prev_status TEXT, prev_note TEXT, set_by INTEGER, set_at TEXT, PRIMARY KEY (child_id, day));
+CREATE TABLE IF NOT EXISTS child_photos (child_id INTEGER PRIMARY KEY, file_id TEXT, approved_by INTEGER, approved_at TEXT, pend_file TEXT, pend_tok TEXT, pend_by INTEGER, pend_role TEXT, pend_at TEXT);
 CREATE TABLE IF NOT EXISTS group_topics (group_id INTEGER NOT NULL, kind TEXT NOT NULL, thread_id INTEGER NOT NULL, PRIMARY KEY (group_id, kind));
 CREATE TABLE IF NOT EXISTS topics_seen (group_id INTEGER NOT NULL, thread_id INTEGER NOT NULL, name TEXT, PRIMARY KEY (group_id, thread_id));
 CREATE TABLE IF NOT EXISTS holidays (day TEXT PRIMARY KEY, title TEXT);
@@ -604,6 +608,7 @@ CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT N
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id BIGINT NOT NULL, day TEXT NOT NULL, message_id BIGINT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS att_ext (child_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS att_late (child_id BIGINT NOT NULL, day TEXT NOT NULL, group_id BIGINT NOT NULL, arrived TEXT NOT NULL, minutes INTEGER NOT NULL, prev_status TEXT, prev_note TEXT, set_by BIGINT, set_at TEXT, PRIMARY KEY (child_id, day));
+CREATE TABLE IF NOT EXISTS child_photos (child_id BIGINT PRIMARY KEY, file_id TEXT, approved_by BIGINT, approved_at TEXT, pend_file TEXT, pend_tok TEXT, pend_by BIGINT, pend_role TEXT, pend_at TEXT);
 CREATE TABLE IF NOT EXISTS group_topics (group_id BIGINT NOT NULL, kind TEXT NOT NULL, thread_id BIGINT NOT NULL, PRIMARY KEY (group_id, kind));
 CREATE TABLE IF NOT EXISTS topics_seen (group_id BIGINT NOT NULL, thread_id BIGINT NOT NULL, name TEXT, PRIMARY KEY (group_id, thread_id));
 CREATE TABLE IF NOT EXISTS holidays (day TEXT PRIMARY KEY, title TEXT);
@@ -918,7 +923,7 @@ class DB:
             "LEFT JOIN groups g ON g.chat_id = c.group_id WHERE c.id=?", child_id)
 
     async def delete_child_full(self, child_id: int):
-        for t in ("reports", "weekly_grades", "books", "book_log", "child_parents", "attendance", "att_ext"):
+        for t in ("reports", "weekly_grades", "books", "book_log", "child_parents", "attendance", "att_ext", "att_late", "child_photos"):
             await self.execute(f"DELETE FROM {t} WHERE child_id=?", child_id)
         await self.execute("DELETE FROM link_requests WHERE child_id=?", child_id)
         await self.execute("DELETE FROM children WHERE id=?", child_id)
@@ -933,6 +938,8 @@ class DB:
             await self.execute("DELETE FROM book_log WHERE child_id=?", child_id)
             await self.execute("DELETE FROM attention_acks WHERE child_id=?", child_id)
             await self.execute("DELETE FROM susp_acks WHERE child_id=?", child_id)
+            await self.execute("DELETE FROM child_photos WHERE child_id=?", child_id)
+            await self.execute("DELETE FROM att_late WHERE child_id=?", child_id)
             await self.execute("DELETE FROM children WHERE id=?", child_id)
 
     # --- kunlik hisobotlar ---
@@ -15518,7 +15525,183 @@ async def api_child_profile(request: web.Request):
         "can_verify": not ro and not await db.get_child(cid, request["user"].id),
         "attention": {"days": flag["days"]} if flag else None,
         "achievements": await child_achievements(cid, kind), "forecast": await child_forecast(cid, gid),
-        "app_time": None if ro else await child_app_time(cid)})
+        "app_time": None if ro else await child_app_time(cid),
+        # 📷 rasm: boshqa sinf koordinatori (ro) ko'rmaydi
+        "photo": None if ro else await photo_state(cid, request["user"].id, bool(await db.get_child(cid, request["user"].id)))})
+
+
+# ---------------------------- 📷 O'quvchi rasmi ----------------------------
+# Rasm Telegram'da saqlanadi — bazada faqat file_id. Kim yuklasa ham (ota-ona yoki koordinator), profilga faqat
+# OTA-ONA TASDIQLAGACH qo'shiladi: ota-onaning o'zi yuklasa — ilovadagi «Tasdiqlash va saqlash» tasdiq hisoblanadi;
+# koordinator / bosh koordinator yuklasa — bot ota-onaga rasmni «✅ Tasdiqlash / ❌ Rad etish» tugmalari bilan yuboradi
+# (ilovadagi o'quvchi kartasidan ham tasdiqlasa bo'ladi). Ko'radi: bolaning ota-onasi, shu sinf koordinatori, bosh koordinator.
+PHOTO_MAX = 60 * 1024                 # ilova rasmni ~400 px gacha kichraytirib yuboradi (so'rov chegarasi 64 KB)
+_photo_cache: dict = {}               # file_id → bytes (Telegram'dan qayta yuklamaslik uchun)
+
+
+async def _photo_row(cid: int):
+    return await db.fetchrow("SELECT * FROM child_photos WHERE child_id=?", cid)
+
+
+async def photo_state(cid: int, uid: int, is_parent: bool) -> dict:
+    r = await _photo_row(cid)
+    return {"has": bool(r and r["file_id"]), "v": (r["approved_at"] or "") if r else "",
+            "pending": bool(r and r["pend_file"]), "pend_role": (r["pend_role"] or "") if r else "",
+            "pend_v": (r["pend_at"] or "") if r else "", "role": "parent" if is_parent else "coord"}
+
+
+async def _photo_access(request, cid: int):
+    """(bola, rol): ota-ona — o'z farzandi; koordinator — o'z sinfi; bosh koordinator — hammasi. Boshqalar — yo'q."""
+    uid = request["user"].id
+    child = await db.get_child_any(cid)
+    if not child:
+        raise ApiError("O‘quvchi topilmadi.", 404)
+    if await db.get_child(cid, uid):
+        return child, "parent"
+    if is_director(uid) or any(g["id"] == child["group_id"] for g in await teacher_groups(request.app["bot"], uid)):
+        return child, "coord"
+    raise ApiError("Bu o‘quvchining rasmi sizga ochiq emas.", 403)
+
+
+async def _photo_parents(cid: int) -> list:
+    return [r["user_id"] for r in await db.fetch("SELECT user_id FROM child_parents WHERE child_id=?", cid)]
+
+
+def _photo_kb(cid: int, tok: str):
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"cph:ok:{cid}:{tok}"),
+                                                  InlineKeyboardButton(text="❌ Rad etish", callback_data=f"cph:no:{cid}:{tok}")]])
+
+
+async def photo_decide(bot: Bot, cid: int, ok: bool, by: int) -> bool:
+    """Ota-ona kutilayotgan rasmni tasdiqladi / rad etdi. Yuklagan koordinatorga xabar boradi."""
+    r = await _photo_row(cid)
+    if not r or not r["pend_file"]:
+        return False
+    stamp = now_local().isoformat(timespec="seconds")
+    if ok:
+        await db.execute("UPDATE child_photos SET file_id=pend_file, approved_by=?, approved_at=?, pend_file=NULL, pend_tok=NULL, "
+                         "pend_by=NULL, pend_role=NULL, pend_at=NULL WHERE child_id=?", by, stamp, cid)
+    else:
+        await db.execute("UPDATE child_photos SET pend_file=NULL, pend_tok=NULL, pend_by=NULL, pend_role=NULL, pend_at=NULL WHERE child_id=?", cid)
+    if r["pend_by"] and r["pend_by"] != by:
+        c = await db.get_child_any(cid)
+        try:
+            await bot.send_message(r["pend_by"], f"{'✅' if ok else '❌'} <b>{esc(c['name'] if c else 'O‘quvchi')}</b> rasmini ota-ona "
+                                   f"{'tasdiqladi — profilga qo‘shildi' if ok else 'rad etdi'}.", disable_notification=True)
+        except Exception as e:
+            logging.info("Rasm qarori %s ga yetmadi: %s", r["pend_by"], e)
+    return True
+
+
+async def api_child_photo_get(request: web.Request):
+    cid = _int(request.query.get("child_id"), "o‘quvchi")
+    await _photo_access(request, cid)
+    r = await _photo_row(cid)
+    fid = (r["pend_file"] if request.query.get("pending") else r["file_id"]) if r else None
+    if not fid:
+        raise ApiError("Rasm yo‘q.", 404)
+    data = _photo_cache.get(fid)
+    if data is None:
+        bot = request.app["bot"]
+        f = await bot.get_file(fid)
+        buf = await bot.download_file(f.file_path)
+        data = buf.read() if hasattr(buf, "read") else bytes(buf)
+        if len(_photo_cache) > 300:
+            _photo_cache.pop(next(iter(_photo_cache)))
+        _photo_cache[fid] = data
+    return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
+
+
+async def api_child_photo(request: web.Request):
+    body = await request.json()
+    cid = _int(body.get("child_id"), "o‘quvchi")
+    child, role = await _photo_access(request, cid)
+    uid, bot, act = request["user"].id, request.app["bot"], body.get("action")
+    r = await _photo_row(cid)
+    if act in ("approve", "reject"):
+        if role != "parent":
+            raise ApiError("Rasmni faqat ota-ona tasdiqlaydi.", 403)
+        if not await photo_decide(bot, cid, act == "approve", uid):
+            raise ApiError("Tasdiq kutayotgan rasm yo‘q.", 404)
+    elif act == "delete":
+        if not r or not r["file_id"]:
+            raise ApiError("Rasm yo‘q.", 404)
+        await db.execute("UPDATE child_photos SET file_id=NULL, approved_by=NULL, approved_at=NULL WHERE child_id=?", cid)
+        await audit(request, "photo_del", "child", cid, f"{child['name']}: rasm o‘chirildi", child["group_id"])
+    elif act == "upload":
+        m = re.fullmatch(r"data:image/(jpeg|png);base64,([A-Za-z0-9+/=]+)", str(body.get("image") or ""))
+        if not m:
+            raise ApiError("Rasm o‘qilmadi — boshqa rasm tanlang.")
+        try:
+            data = base64.b64decode(m.group(2), validate=True)
+        except (ValueError, binascii.Error):
+            raise ApiError("Rasm o‘qilmadi — boshqa rasm tanlang.")
+        if len(data) > PHOTO_MAX or not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n"):
+            raise ApiError("Rasm juda katta yoki noto‘g‘ri formatda.")
+        from aiogram.types import BufferedInputFile
+        inp = BufferedInputFile(data, filename=f"child_{cid}.jpg")
+        stamp = now_local().isoformat(timespec="seconds")
+        await db.execute("INSERT INTO child_photos(child_id) VALUES(?) ON CONFLICT(child_id) DO NOTHING", cid)
+        if role == "parent":                 # ota-onaning o'zi yukladi va ilovada tasdiqladi — darhol profilga
+            try:
+                msg = await bot.send_photo(uid, inp, caption=f"📷 <b>{esc(child['name'])}</b> rasmi profilga qo‘shildi.", disable_notification=True)
+            except Exception:
+                logging.exception("Rasmni ota-onaga yuborib bo'lmadi")
+                raise ApiError("Rasmni saqlab bo‘lmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
+            await db.execute("UPDATE child_photos SET file_id=?, approved_by=?, approved_at=?, pend_file=NULL, pend_tok=NULL, pend_by=NULL, "
+                             "pend_role=NULL, pend_at=NULL WHERE child_id=?", msg.photo[-1].file_id, uid, stamp, cid)
+        else:                                # koordinator — ota-ona tasdiqlashi kerak
+            parents = await _photo_parents(cid)
+            if not parents:
+                raise ApiError("Bu o‘quvchiga ota-ona ulanmagan — rasmni tasdiqlaydigan odam yo‘q.")
+            tok = secrets.token_hex(4)
+            who = "Bosh koordinator" if is_director(uid) else "Sinf koordinatori"
+            cap = (f"📷 {who} <b>{esc(child['name'])}</b> ({esc(child['group_title'])}) uchun rasm yubordi.\n"
+                   "Tasdiqlasangiz — rasm farzandingiz profilida ko‘rinadi (faqat siz, sinf koordinatori va bosh koordinator ko‘radi).")
+            fid = None
+            for p in parents:
+                try:
+                    msg = await bot.send_photo(p, fid or inp, caption=cap, reply_markup=_photo_kb(cid, tok))
+                    fid = fid or msg.photo[-1].file_id
+                except Exception as e:
+                    logging.info("Rasm tasdiqi %s ga yetmadi: %s", p, e)
+            if not fid:
+                raise ApiError("Ota-onaga yuborib bo‘lmadi (botni ishga tushirmagan yoki bloklagan bo‘lishi mumkin).", 502)
+            await db.execute("UPDATE child_photos SET pend_file=?, pend_tok=?, pend_by=?, pend_role='coord', pend_at=? WHERE child_id=?",
+                             fid, tok, uid, stamp, cid)
+        await audit(request, "photo_up", "child", cid, f"{child['name']}: rasm yuklandi ({'ota-ona' if role == 'parent' else 'koordinator'})", child["group_id"])
+    else:
+        raise ApiError("Noma’lum amal.")
+    return web.json_response({"ok": True, "photo": await photo_state(cid, uid, role == "parent")})
+
+
+@router.callback_query(F.data.startswith("cph:"))
+async def cb_child_photo(call: CallbackQuery):
+    try:
+        _, act, cid, tok = call.data.split(":")
+        cid = int(cid)
+    except ValueError:
+        await call.answer("So‘rov eskirgan.")
+        return
+    if not await db.get_child(cid, call.from_user.id):
+        await call.answer("Bu so‘rov sizning farzandingiz uchun emas.", show_alert=True)
+        return
+    r = await _photo_row(cid)
+    if not r or not r["pend_file"] or r["pend_tok"] != tok:
+        await call.answer("Bu so‘rov eskirgan — boshqa ota-ona hal qilgan yoki yangi rasm yuborilgan.", show_alert=True)
+        try:
+            await call.message.edit_reply_markup(reply_markup=None)
+        except TelegramBadRequest:
+            pass
+        return
+    ok = act == "ok"
+    await photo_decide(call.bot, cid, ok, call.from_user.id)
+    await call.answer("✅ Rasm profilga qo‘shildi" if ok else "Rad etildi")
+    try:
+        await call.message.edit_caption(caption=(call.message.html_text or "") + ("\n\n✅ Tasdiqlandi — rasm profilda." if ok else "\n\n❌ Rad etildi."),
+                                        reply_markup=None)
+    except TelegramBadRequest:
+        pass
 
 
 # ---------------------------- Pasayish signali (bosh koordinator) ----------------------------
@@ -17838,6 +18021,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/reading/child", api_reading_child)
     app.router.add_post("/api/attendance", api_attendance_save)
     app.router.add_post("/api/attendance/late", api_attendance_late)
+    app.router.add_get("/api/child/photo", api_child_photo_get)
+    app.router.add_post("/api/child/photo", api_child_photo)
     app.router.add_get("/api/attendance/ext", api_att_ext)
     app.router.add_post("/api/attendance/ext", api_att_ext)
     app.router.add_get("/api/roster", api_roster_for_parent)
