@@ -15526,15 +15526,25 @@ async def api_child_profile(request: web.Request):
         "attention": {"days": flag["days"]} if flag else None,
         "achievements": await child_achievements(cid, kind), "forecast": await child_forecast(cid, gid),
         "app_time": None if ro else await child_app_time(cid),
-        # 📷 rasm: boshqa sinf koordinatori (ro) ko'rmaydi
-        "photo": None if ro else await photo_state(cid, request["user"].id, bool(await db.get_child(cid, request["user"].id)))})
+        # 📷 rasm: ota-ona va barcha maktab xodimlari ko'radi va qo'yadi (o'chirish — ota-ona, shu sinf koordinatori, bosh koordinator)
+        "photo": await _photo_state_for(request, cid)})
+
+
+async def _photo_state_for(request, cid: int):
+    try:
+        _, role, _ = await _photo_access(request, cid)
+    except ApiError:
+        return None
+    return await photo_state(cid, role)
 
 
 # ---------------------------- 📷 O'quvchi rasmi ----------------------------
 # Rasm Telegram'da saqlanadi — bazada faqat file_id. Kim yuklasa ham (ota-ona yoki koordinator), profilga faqat
 # OTA-ONA TASDIQLAGACH qo'shiladi: ota-onaning o'zi yuklasa — ilovadagi «Tasdiqlash va saqlash» tasdiq hisoblanadi;
 # koordinator / bosh koordinator yuklasa — bot ota-onaga rasmni «✅ Tasdiqlash / ❌ Rad etish» tugmalari bilan yuboradi
-# (ilovadagi o'quvchi kartasidan ham tasdiqlasa bo'ladi). Ko'radi: bolaning ota-onasi, shu sinf koordinatori, bosh koordinator.
+# (ilovadagi o'quvchi kartasidan ham tasdiqlasa bo'ladi).
+# Ko'radi va qo'yadi: bolaning ota-onasi va BARCHA maktab xodimlari — bosh koordinator, istalgan sinf koordinatori,
+# kuzatuvchilar (Direktor, Metodist…). O'chiradi: ota-ona, shu sinf koordinatori, bosh koordinator.
 PHOTO_MAX = 60 * 1024                 # ilova rasmni ~400 px gacha kichraytirib yuboradi (so'rov chegarasi 64 KB)
 _photo_cache: dict = {}               # file_id → bytes (Telegram'dan qayta yuklamaslik uchun)
 
@@ -15543,23 +15553,32 @@ async def _photo_row(cid: int):
     return await db.fetchrow("SELECT * FROM child_photos WHERE child_id=?", cid)
 
 
-async def photo_state(cid: int, uid: int, is_parent: bool) -> dict:
+async def photo_state(cid: int, role: str) -> dict:
+    """role: parent / coord (shu sinf koordinatori yoki bosh koordinator) / staff (boshqa xodim: qo'yadi, o'chirmaydi)."""
     r = await _photo_row(cid)
+    pend = bool(r and r["pend_file"])
     return {"has": bool(r and r["file_id"]), "v": (r["approved_at"] or "") if r else "",
-            "pending": bool(r and r["pend_file"]), "pend_role": (r["pend_role"] or "") if r else "",
-            "pend_v": (r["pend_at"] or "") if r else "", "role": "parent" if is_parent else "coord"}
+            "pending": pend, "pend_role": (r["pend_role"] or "") if pend else "",
+            "pend_v": (r["pend_at"] or "") if pend else "", "role": role}
 
 
 async def _photo_access(request, cid: int):
-    """(bola, rol): ota-ona — o'z farzandi; koordinator — o'z sinfi; bosh koordinator — hammasi. Boshqalar — yo'q."""
+    """(bola, rol, lavozim nomi): ota-ona — o'z farzandi; shu sinf koordinatori va bosh koordinator — «coord»;
+    boshqa sinf koordinatori va kuzatuvchilar (Direktor, Metodist…) — «staff». Boshqalar — yo'q."""
     uid = request["user"].id
     child = await db.get_child_any(cid)
     if not child:
         raise ApiError("O‘quvchi topilmadi.", 404)
     if await db.get_child(cid, uid):
-        return child, "parent"
-    if is_director(uid) or any(g["id"] == child["group_id"] for g in await teacher_groups(request.app["bot"], uid)):
-        return child, "coord"
+        return child, "parent", "Ota-ona"
+    if is_director(uid):
+        return child, "coord", "Bosh koordinator"
+    if any(g["id"] == child["group_id"] for g in await teacher_groups(request.app["bot"], uid)):
+        return child, "coord", "Sinf koordinatori"
+    if is_viewer(uid):
+        return child, "staff", (VIEWERS.get(uid) or {}).get("role") or "Maktab xodimi"
+    if await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid):
+        return child, "staff", "Koordinator"
     raise ApiError("Bu o‘quvchining rasmi sizga ochiq emas.", 403)
 
 
@@ -15615,7 +15634,7 @@ async def api_child_photo_get(request: web.Request):
 async def api_child_photo(request: web.Request):
     body = await request.json()
     cid = _int(body.get("child_id"), "o‘quvchi")
-    child, role = await _photo_access(request, cid)
+    child, role, who = await _photo_access(request, cid)
     uid, bot, act = request["user"].id, request.app["bot"], body.get("action")
     r = await _photo_row(cid)
     if act in ("approve", "reject"):
@@ -15624,6 +15643,8 @@ async def api_child_photo(request: web.Request):
         if not await photo_decide(bot, cid, act == "approve", uid):
             raise ApiError("Tasdiq kutayotgan rasm yo‘q.", 404)
     elif act == "delete":
+        if role == "staff":
+            raise ApiError("Rasmni ota-ona, shu sinf koordinatori yoki bosh koordinator o‘chiradi.", 403)
         if not r or not r["file_id"]:
             raise ApiError("Rasm yo‘q.", 404)
         await db.execute("UPDATE child_photos SET file_id=NULL, approved_by=NULL, approved_at=NULL WHERE child_id=?", cid)
@@ -15655,9 +15676,8 @@ async def api_child_photo(request: web.Request):
             if not parents:
                 raise ApiError("Bu o‘quvchiga ota-ona ulanmagan — rasmni tasdiqlaydigan odam yo‘q.")
             tok = secrets.token_hex(4)
-            who = "Bosh koordinator" if is_director(uid) else "Sinf koordinatori"
-            cap = (f"📷 {who} <b>{esc(child['name'])}</b> ({esc(child['group_title'])}) uchun rasm yubordi.\n"
-                   "Tasdiqlasangiz — rasm farzandingiz profilida ko‘rinadi (faqat siz, sinf koordinatori va bosh koordinator ko‘radi).")
+            cap = (f"📷 {esc(who)} <b>{esc(child['name'])}</b> ({esc(child['group_title'])}) uchun rasm yubordi.\n"
+                   "Tasdiqlasangiz — rasm farzandingiz profilida ko‘rinadi (faqat siz va maktab xodimlari ko‘radi).")
             fid = None
             for p in parents:
                 try:
@@ -15667,12 +15687,12 @@ async def api_child_photo(request: web.Request):
                     logging.info("Rasm tasdiqi %s ga yetmadi: %s", p, e)
             if not fid:
                 raise ApiError("Ota-onaga yuborib bo‘lmadi (botni ishga tushirmagan yoki bloklagan bo‘lishi mumkin).", 502)
-            await db.execute("UPDATE child_photos SET pend_file=?, pend_tok=?, pend_by=?, pend_role='coord', pend_at=? WHERE child_id=?",
-                             fid, tok, uid, stamp, cid)
-        await audit(request, "photo_up", "child", cid, f"{child['name']}: rasm yuklandi ({'ota-ona' if role == 'parent' else 'koordinator'})", child["group_id"])
+            await db.execute("UPDATE child_photos SET pend_file=?, pend_tok=?, pend_by=?, pend_role=?, pend_at=? WHERE child_id=?",
+                             fid, tok, uid, who[:40], stamp, cid)          # pend_role — yuborgan xodimning lavozimi (ota-onaga ko'rsatiladi)
+        await audit(request, "photo_up", "child", cid, f"{child['name']}: rasm yuklandi ({who.lower()})", child["group_id"])
     else:
         raise ApiError("Noma’lum amal.")
-    return web.json_response({"ok": True, "photo": await photo_state(cid, uid, role == "parent")})
+    return web.json_response({"ok": True, "photo": await photo_state(cid, role)})
 
 
 @router.callback_query(F.data.startswith("cph:"))

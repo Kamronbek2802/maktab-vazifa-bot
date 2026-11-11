@@ -4708,7 +4708,8 @@ async function renderProfile(){
   $("#pfBack").onclick = () => { S.tab = from; render(); };
   await profileInto($("#pfb"), S.profId, parentView);
 }
-/* ---------- 📷 O'quvchi rasmi: Telegram'da saqlanadi; kim yuklasa ham ota-ona tasdiqlagach profilga qo'shiladi ---------- */
+/* ---------- 📷 O'quvchi rasmi: Telegram'da saqlanadi; kim yuklasa ham ota-ona tasdiqlagach profilga qo'shiladi.
+   Ko'radi va qo'yadi: ota-ona va barcha maktab xodimlari; o'chiradi: ota-ona, shu sinf koordinatori, bosh koordinator (P.role !== "staff") ---------- */
 const PHOTO_URLS = new Map();
 function demoAvatar(n){ const h = [24, 160, 210, 330][n % 4];
   return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h} 70% 82%)"/><stop offset="1" stop-color="hsl(${h} 55% 64%)"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/><circle cx="60" cy="48" r="22" fill="#fff" opacity=".92"/><path d="M18 120c4-26 22-38 42-38s38 12 42 38z" fill="#fff" opacity=".92"/></svg>`); }
@@ -4747,7 +4748,7 @@ function photoPick(cid, role, after){
     const par = role === "parent";
     sheetOpen("📷 Farzand rasmi", `<div class="phprev"><img src="${du}" alt=""></div>
       <p class="tnote" style="margin:0 0 6px">${par ? "Saqlasangiz — rasm darhol farzandingiz profilida ko‘rinadi." : "Rasm ota-onaga bot orqali yuboriladi. <b>Ota-ona tasdiqlagach</b> profilga qo‘shiladi."}
-        Rasmni faqat ota-ona, sinf koordinatori va bosh koordinator ko‘radi.</p>
+        Rasmni faqat ota-ona va maktab xodimlari ko‘radi.</p>
       <div class="acts"><button class="pnr" id="phCancel">Bekor qilish</button><button class="pri" id="phSend">${par ? "✅ Tasdiqlash va saqlash" : "📤 Ota-onaga yuborish"}</button></div>`);
     $("#phCancel").onclick = closeSheet;
     $("#phSend").onclick = async () => { $("#phSend").disabled = true;
@@ -4764,9 +4765,9 @@ function photoBlock(P, C){
   if (!P) return "";
   const par = P.role === "parent";
   return `${P.pending ? `<div class="phpend"><span class="phimg" id="phPendImg"></span><div style="flex:1;min-width:0">${par
-      ? `<b>📷 Koordinator rasm yubordi</b><small>Tasdiqlasangiz — ${esc(C.name.split(/\s+/)[1] || C.name)}ning profilida ko‘rinadi.</small><div class="phact"><button class="minibtn ok" id="phOk">✅ Tasdiqlash</button><button class="minibtn" id="phNo">Rad etish</button></div>`
+      ? `<b>📷 ${esc(!P.pend_role || P.pend_role === "coord" ? "Koordinator" : P.pend_role)} rasm yubordi</b><small>Tasdiqlasangiz — ${esc(C.name.split(/\s+/)[1] || C.name)}ning profilida ko‘rinadi.</small><div class="phact"><button class="minibtn ok" id="phOk">✅ Tasdiqlash</button><button class="minibtn" id="phNo">Rad etish</button></div>`
       : `<b>⏳ Ota-ona tasdig‘ini kutmoqda</b><small>Rasm ota-onaga bot orqali yuborildi. Tasdiqlagach, profilga qo‘shiladi.</small>`}</div></div>` : ""}
-    <div class="phbar"><button class="linkbtn" id="phUp">📷 ${P.has ? "Rasmni almashtirish" : "Rasm qo‘yish"}</button>${P.has ? ` · <button class="linkbtn" id="phDel">O‘chirish</button>` : ""}</div>`;
+    <div class="phbar"><button class="linkbtn" id="phUp">📷 ${P.has ? "Rasmni almashtirish" : "Rasm qo‘yish"}</button>${P.has && P.role !== "staff" ? ` · <button class="linkbtn" id="phDel">O‘chirish</button>` : ""}</div>`;
 }
 function photoBind(P, C, again){
   if (!P) return;
