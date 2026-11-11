@@ -795,6 +795,9 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .ruin.ok{border-color:#2E9E5B}.ruin.no{border-color:#D04040}
 .ruopts{display:flex;flex-wrap:wrap;gap:8px}.ruopts button{flex:1 1 40%;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:15px}
 .ruopts button.ok{background:#2E9E5B;color:#fff;border-color:#2E9E5B}.ruopts button.no{background:#D04040;color:#fff;border-color:#D04040}
+.apmini{position:fixed;left:12px;right:12px;bottom:calc(var(--navh,64px) + 10px);z-index:60;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:var(--ink,#222);color:var(--paper,#fff);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.apmini[hidden]{display:none}.apmini button{border:0;background:rgba(255,255,255,.14);color:inherit;font:inherit;font-weight:700;font-size:15px;min-width:46px;height:40px;border-radius:12px;cursor:pointer}
+.apmini button.pp{min-width:56px;background:var(--me,#2E9E5B);font-size:18px}.apmini button.x{min-width:36px;background:transparent;opacity:.7}.apmini small{flex:1;min-width:0;font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chips.ruw{margin-top:8px;flex-wrap:wrap;overflow:visible}.rures{margin-top:10px;padding:9px 11px;border-radius:12px;font-size:14px}.rures.ok{background:color-mix(in srgb,#2E9E5B 14%,transparent);color:#2E8B57;font-weight:700}
 .rures.no{background:color-mix(in srgb,#D04040 10%,transparent)}.rures b{display:block;font-size:15.5px;margin-top:2px}.rures small{display:block;color:var(--ink-3);margin-top:2px}
 .lgbooks button.on{border-color:var(--me);background:var(--me-soft)}.lgbooks.evu{grid-template-columns:repeat(4,1fr)}.lgbooks.evu b{font-size:15px}
@@ -2173,7 +2176,7 @@ function apMount(root, lines, o = {}){
   const box = root.querySelector("[data-ap]"); if (!box) return null;
   const P = { i:0, off:0, playing:false, rate:o.rate || 0.9, cur:null, t0:0 };
   const st = box.querySelector('[data-ap="st"]'), pp = box.querySelector('[data-ap="pp"]'), bar = box.querySelector(".apbar i");
-  const upd = (msg) => { pp.textContent = P.playing ? "⏸" : "▶"; bar.style.width = `${Math.round(100 * Math.min(P.i, lines.length) / Math.max(1, lines.length))}%`;
+  let upd = (msg) => { pp.textContent = P.playing ? "⏸" : "▶"; bar.style.width = `${Math.round(100 * Math.min(P.i, lines.length) / Math.max(1, lines.length))}%`;
     st.textContent = msg || (P.i >= lines.length ? "✓ Tugadi" : lines.length > 1 ? `${P.playing ? "🔊" : "⏸"} ${P.i + 1} / ${lines.length}-gap` : P.playing ? "🔊 Tinglanmoqda" : P.off ? "⏸ Pauza" : "▶ bosing"); if (o.onp) o.onp(P.i, lines.length); };
   const elOf = c => c && AUD.el[c.n];
   const curPos = () => { const a = elOf(P.cur); return P.cur && a ? Math.max(0, a.currentTime - P.cur.s) : 0; };
@@ -2202,6 +2205,25 @@ function apMount(root, lines, o = {}){
       P.off = Math.max(0, np); if (was || !c) loop(); else upd(`⏸ ${fmtS(P.off)}`); }
   });
   box.querySelectorAll("[data-apr]").forEach(b => b.onclick = () => { P.rate = +b.dataset.apr; K.rate = P.rate; box.querySelectorAll("[data-apr]").forEach(y => y.setAttribute("aria-pressed", y === b)); haptic(); if (P.playing) { halt(); loop(); } });
+  /* 📌 Kichik pleyer: asosiy pleyer ekrandan chiqib ketsa (pastga surilganda) — pastki menyu ustida ⏯ va ±5 s */
+  const inView = () => { const r = box.getBoundingClientRect(); return r.bottom > 70 && r.top < innerHeight - 90; };
+  const mini = () => { let m = document.getElementById("apMini");
+    if (!m) { m = document.createElement("div"); m.id = "apMini"; m.className = "apmini"; m.hidden = true;
+      m.innerHTML = `<button data-am="back" aria-label="5 soniya ortga">↺5</button><button class="pp" data-am="pp" aria-label="Tinglash / pauza">⏸</button><button data-am="fwd" aria-label="5 soniya oldinga">5↻</button><small></small><button class="x" data-am="x" aria-label="Yopish">✕</button>`;
+      document.body.appendChild(m); }
+    return m; };
+  const msync = () => { const m = mini();
+    if (!box.isConnected) { if (m._own === box) { m.hidden = true; m._own = null; } return; }
+    const active = P.playing || (P.i > 0 && P.i < lines.length) || P.off > 0;
+    if (!inView() && active) { m._own = box; m.hidden = false; m.querySelector(".pp").textContent = P.playing ? "⏸" : "▶"; m.querySelector("small").textContent = st.textContent;
+      m.querySelectorAll("[data-am]").forEach(b => b.onclick = () => { haptic(); const a = b.dataset.am;
+        if (a === "x") { if (P.playing) { halt(); upd(); } m.hidden = true; return; }
+        const t = box.querySelector(`[data-ap="${a}"]`); if (t) t.click(); }); }
+    else if (m._own === box) m.hidden = true; };
+  let raf = 0; const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; msync(); }); };
+  window.addEventListener("scroll", onScroll, { passive:true }); document.addEventListener("scroll", onScroll, { passive:true, capture:true });
+  const tick = setInterval(() => { if (!box.isConnected) { window.removeEventListener("scroll", onScroll); document.removeEventListener("scroll", onScroll, { capture:true }); clearInterval(tick); } msync(); }, 1000);
+  const upd0 = upd; upd = m_ => { upd0(m_); msync(); };
   upd(); return { stop:() => { halt(); upd(); } };
 }
 function ttsFallback(L, b){
@@ -2408,8 +2430,8 @@ const LGX = [ // [kalit, emoji, nomi, izoh]
   ["col","🧩","Birikmalar","make a choice…"],["tf","✅","To‘g‘rimi, xatomi?","so‘z gapda to‘g‘ri ishlatilganmi"],["fam","🌳","So‘z oilasi","decide → decision"],
   ["match","⚡","Juftlash","tezlikka, 4 raund"]];
 const lgPack = (b, u) => b <= 6 ? `l${b}${u <= 15 ? "a" : "b"}` : `l${b}k${Math.floor((u - 1) / 15) + 1}`;
-const LGS = { eew:["4000 Essential","6 kitob · A1 → C1"], evu:["Vocabulary in Use","4 kitob · mavzular bo‘yicha"], ru:["Round-Up","grammatika · qoida va mashqlar"], gw:["Grammarway","grammatika · 4 kitob"] };
-const lgGr = s => s === "ru" || s === "gw";          // grammatika seriyalari
+const LGS = { eew:["4000 Essential","6 kitob · A1 → C1"], evu:["Vocabulary in Use","4 kitob · mavzular bo‘yicha"], ru:["Round-Up","grammatika · qoida va mashqlar"], gw:["Grammarway","grammatika · 4 kitob"], dst:["Destination","grammatika + lug‘at · A1 → C2"] };
+const lgGr = s => s === "ru" || s === "gw" || s === "dst";          // grammatika seriyalari
 const lgBk = x => x.series === "evu" || lgGr(x.series) ? x.title : `${x.b}-kitob`;
 const lgShort = { Elementary:"Elem.", "Pre-Intermediate":"Pre-Int.", "Upper-Intermediate":"Upper", Advanced:"Adv." };
 async function lgAud(b, u){ const n = lgPack(b, u); try { if (!AUD.idx[n]) AUD.idx[n] = await audIdx(n); } catch(e){} }
@@ -2499,7 +2521,7 @@ async function renderLugat(){
       <button class="kcoin" id="kCoin" aria-label="Tangalar">🪙 <b>${d.coins}</b></button></div>
     <div class="k3t"><button id="lgGo"${c ? "" : " disabled"}><i>▶</i><b>Davom etish</b></button><button id="lgSrs"><i>🔁</i><b>Takrorlash</b>${d.srs.due ? `<em>${d.srs.due}</em>` : ""}</button><button id="lgDuel"><i>⚔️</i><b>${lgGr(B.series) ? "Grammatika dueli" : "Lug‘at dueli"}</b></button></div>
     ${SER.length > 1 ? `<div class="seg lgser">${SER.map(k => `<button data-ls="${k}" aria-pressed="${k === B.series}"><b>${esc(LGS[k] ? LGS[k][0] : k)}</b><small>${esc(LGS[k] ? LGS[k][1] : "")}</small></button>`).join("")}</div>` : ""}
-    <div class="lgbooks${B.series === "evu" ? " evu" : ""}">${d.books.filter(x => x.series === B.series).map(x => `<button data-lb="${x.b}" class="${x.b === B.b ? "on" : ""}"><b>${x.series === "evu" ? esc(lgShort[x.title] || x.title) : x.series === "ru" ? x.b - 10 : x.series === "gw" ? x.b - 16 : x.b}</b><small>${esc(x.level)}</small><i style="width:${Math.round(100 * x.passed / Math.max(1, x.total))}%"></i></button>`).join("")}</div>
+    <div class="lgbooks${B.series === "evu" ? " evu" : ""}">${d.books.filter(x => x.series === B.series).map(x => `<button data-lb="${x.b}" class="${x.b === B.b ? "on" : ""}"><b>${x.series === "evu" ? esc(lgShort[x.title] || x.title) : x.series === "ru" ? x.b - 10 : x.series === "gw" ? x.b - 16 : x.series === "dst" ? esc(x.level) : x.b}</b><small>${esc(x.level)}</small><i style="width:${Math.round(100 * x.passed / Math.max(1, x.total))}%"></i></button>`).join("")}</div>
     <div class="card"><div class="lgbh"><b>${esc(lgBk(B))} · ${esc(B.level)}</b><span>${B.passed} / ${B.total} ${lgGr(B.series) ? `bo‘lim · ${B.units.reduce((a, y) => a + (y.nex || 0), 0)} mashq` : `unit · ${B.words} so‘z`}</span></div>
       <div class="bar"><i style="width:${Math.round(100 * B.passed / Math.max(1, B.total))}%"></i></div>
       ${lgGr(B.series) ? `<div class="rulist">${B.units.map(y => `<button class="ruu ${lgPct(y.test)}${c && c.b === B.b && c.u === y.u ? " cur" : ""}" data-lu="${y.u}"><i>${esc(y.pic)}</i><div><b data-nolat lang="en">${esc(y.title)}</b><small>${y.nex} mashq${y.kind === "rev" ? " · takrorlash" : y.kind === "pre" || y.kind === "prog" ? " · test" : ""}</small></div><em>${y.test ? y.test + "%" : "›"}</em></button>`).join("")}</div>

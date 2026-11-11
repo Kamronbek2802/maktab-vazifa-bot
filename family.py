@@ -10566,8 +10566,8 @@ LG_DIR = Path(__file__).parent / "lugat" / "eew"
 LG_KEY = "lugat"                                    # tangalar shu kalit bilan (kursdan chiqilsa ham saqlanadi)
 LG_LEVEL = {1: "A1–A2", 2: "A2", 3: "A2–B1", 4: "B1", 5: "B1–B2", 6: "B2–C1"}
 # 2-seriya: English Vocabulary in Use (lugat/evu/b7.json … b10.json) — mavzular bo'yicha unitlar, har unitdan 20 ta asosiy so'z/ibora
-LG_SERIES = {"eew": "4000 Essential English Words", "evu": "English Vocabulary in Use", "ru": "Round-Up Grammar", "gw": "Grammarway"}
-LG_GRAM = ("ru", "gw")                            # grammatika seriyalari (Round-Up: b11–16, Grammarway: b17–20)
+LG_SERIES = {"eew": "4000 Essential English Words", "evu": "English Vocabulary in Use", "ru": "Round-Up Grammar", "gw": "Grammarway", "dst": "Destination"}
+LG_GRAM = ("ru", "gw", "dst")                            # grammatika seriyalari (Round-Up: b11–16, Grammarway: b17–20)
 # 3-seriya: Round-Up (lugat/ru/b11.json … b16.json) — GRAMMATIKA: har bo'lim — qoidalar (uz/en) + kitobdagi mashqlar (rasmlari lugat/ru/img/b<B>/).
 # So'z yo'q (words=[]); mashq kaliti — "e1", "e2"…; bo'lim natijasi («test») — ≥80% bajarilgan mashqlar ulushi; hamma bo'lim ochiq.
 LG_RU_IMG = re.compile(r"^p\d{3}_\d+\.jpg$")
@@ -10579,7 +10579,7 @@ def lg_pack(b, u) -> str:
 
 
 def lg_dirs():
-    return [LG_DIR, LG_DIR.parent / "evu", LG_DIR.parent / "ru", LG_DIR.parent / "gw"]
+    return [LG_DIR, LG_DIR.parent / "evu", LG_DIR.parent / "ru", LG_DIR.parent / "gw", LG_DIR.parent / "dst"]
 
 
 def lg_name(b) -> str:
