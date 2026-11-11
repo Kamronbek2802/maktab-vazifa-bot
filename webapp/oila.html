@@ -2428,7 +2428,7 @@ const ruOk = (acc, v) => { const n = ruNorm(v); return (acc || []).some(a => ruN
 const ruInst = k => RU.lang === "uz" ? `${esc(k.inst_uz || k.inst)}<small data-nolat lang="en">${esc(k.inst)}</small>` : `<span data-nolat lang="en">${esc(k.inst)}</span>`;
 function ruOpen(x){
   const bt = x.best || {}, exs = x.blocks.filter(k => k.k === "ex"), done = exs.filter(k => (bt[k.id] || 0) >= 80).length;
-  const dual = (uz, en, rus) => { const ru = rus ? `<details class="ruen"><summary>Kitobdagi asl matn (ruscha)</summary><p class="rut" data-nolat>${ruTxt(rus)}</p></details>` : ""; return RU.lang === "uz" && uz ? `<p class="rut">${ruTxt(uz)}</p>${en ? `<details class="ruen"><summary>English</summary><p class="rut" data-nolat lang="en">${ruTxt(en)}</p></details>` : ""}${ru}` : en ? `<p class="rut" data-nolat lang="en">${ruTxt(en)}</p>${ru}` : ru;
+  const dual = (uz, en, rus) => { const ru = rus ? `<details class="ruen"><summary>Kitobdagi asl matn (ruscha)</summary><p class="rut" data-nolat>${ruTxt(rus)}</p></details>` : ""; return RU.lang === "uz" && uz ? `<p class="rut">${ruTxt(uz)}</p>${en ? `<details class="ruen"><summary>English</summary><p class="rut" data-nolat lang="en">${ruTxt(en)}</p></details>` : ""}${ru}` : en ? `<p class="rut" data-nolat lang="en">${ruTxt(en)}</p>${ru}` : ru; };
   const blk = k => {
     if (k.k === "ex") { const p = bt[k.id], n = k.items.filter(i => !i.ex).length;
       return `<button class="ruex ${p >= 80 ? "ok" : p != null ? "mid" : ""}" data-re="${k.id}"><b>${esc(String(k.n))}</b><div>${ruInst(k)}<em>${n} ta savol${k.items.some(i => i.pic) || k.pics ? " · 🖼" : ""}</em></div><i>${p != null ? p + "%" : "+3🪙"}</i></button>`; }
