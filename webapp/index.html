@@ -180,25 +180,33 @@ nav.seven button{font-size:10px;letter-spacing:-.01em}
 nav.seven button svg{width:21px;height:21px}
 nav.eight button{font-size:9.4px;letter-spacing:-.02em;padding:8px 0 10px}nav.eight button svg{width:20px;height:20px}
 .attsum{display:flex;gap:8px;margin:0 0 12px}
-.xcls{background:var(--card,#fff);border-radius:14px;padding:12px;margin:0 0 10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.xcls.xdone{opacity:.55}
-.xh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
-.xh b{font-size:15px}
-.xchk{font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.xchk input{width:18px;height:18px}
+/* 🏛 Tashqi hisobot — «Yuksalish Boshqaruv» tizimidagi tartibda: sinf kartasi, Jami/Keldi, kelmaganlar va kasal/uzrli/uzrsiz */
+.xcls{background:var(--sheet,#fff);border-radius:16px;padding:12px 14px 14px;margin:0 0 10px;border-left:4px solid var(--mist);box-shadow:0 1px 3px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.04)}
+.xcls.xok{border-left-color:#2E9E5B}.xcls.xab{border-left-color:#E0A21B}.xcls.xun{border-left-color:#D04040}
+.xh{display:flex;align-items:center;gap:10px;margin:0 0 10px;min-height:28px}
+.xbadge{min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:color-mix(in srgb,#5B7FA6 16%,transparent);color:var(--ink);font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.xt{flex:1;min-width:0;font-weight:700;font-size:15px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xst{font-size:12.5px;font-weight:700;white-space:nowrap}.xst.ok{color:#2E9E5B}.xst.ab{color:#C98A0C}.xst.un{color:#D04040}.xst.xbig{font-size:17px}
+.xchev{color:var(--ink-3);font-size:14px;margin-left:2px}
 .xord{display:flex;gap:4px;align-items:center}
 .xpos{width:52px;padding:4px 6px;border-radius:8px;border:1px solid rgba(0,0,0,.15);font:inherit;text-align:center}
-.xnums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 6px}
-.xnums>div{background:var(--bg,#f5f5f5);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;position:relative}
-.xnums small{font-size:11px;opacity:.7}
-.xnums b{font-size:18px}
-.xnums .minibtn{position:absolute;right:6px;top:8px;padding:2px 6px}
-.xwarn{font-size:12px!important;color:var(--pom,#c0392b)}
-.xab{border-top:1px solid rgba(0,0,0,.07);padding:8px 0 4px}
-.xabn{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:14px}
-.seg.xk{margin-top:6px}
-.seg.xk button{font-size:12.5px}
-.xnote{font-size:12px;opacity:.7;margin-top:4px}
+.xnums{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.xnums small{display:block;font-size:11.5px;font-weight:600;color:var(--ink-3);margin:0 0 4px}
+.xbox{display:flex;align-items:center;justify-content:center;width:100%;height:50px;border:1px solid var(--mist);border-radius:12px;background:var(--sheet,#fff);color:var(--ink);font:inherit;font-size:20px;font-weight:700}
+button.xbox{cursor:pointer}button.xbox:active,.xname:active{background:var(--mist)}
+.xwarn{font-size:13px!important;font-weight:600!important;color:#D04040}
+.xabs{border-top:1px dashed var(--mist);margin-top:12px;padding-top:10px}
+.xname{display:block;width:100%;text-align:left;border:1px solid var(--mist);border-radius:12px;background:var(--sheet,#fff);color:var(--ink);font:inherit;font-size:14.5px;padding:11px 12px;cursor:pointer}
+.xk3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
+.xk3 button{border:0;border-radius:10px;padding:9px 4px;font:inherit;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--ink-3) 14%,transparent);color:var(--ink-3);cursor:pointer}
+.xk3 .k-kasal[aria-pressed="true"]{background:color-mix(in srgb,#2F6FD0 16%,transparent);color:#2F6FD0}
+.xk3 .k-uzrli[aria-pressed="true"]{background:color-mix(in srgb,#2E9E5B 16%,transparent);color:#2E8B57}
+.xk3 .k-uzrsiz[aria-pressed="true"]{background:color-mix(in srgb,#D04040 15%,transparent);color:#D04040}
+.xnt{font-size:12px;color:var(--ink-3);margin:-4px 2px 10px}
+.xdo{display:block;width:100%;margin-top:12px;border:1.5px solid #2E9E5B;border-radius:12px;background:transparent;color:#2E9E5B;font:inherit;font-size:14.5px;font-weight:700;padding:11px;cursor:pointer}
+.xacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.xacts .xdo{border-color:var(--mist);color:var(--ink-2);font-weight:600}
+.xcls.xdone{border-left-color:#2E9E5B;opacity:.8}.xcls.xdone:not(.xopen){padding:10px 14px}.xcls.xdone:not(.xopen) .xh{margin:0}
+.xdone .xh{cursor:pointer}
 .banner.warnb2{background:#FFF4E0;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:0 0 10px;display:flex;gap:8px}
 .banner.okb2{background:#E6F4EA;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:0 0 10px}
 .attsum div{flex:1;background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-m);padding:9px 10px}
@@ -3585,7 +3593,30 @@ async function renderAttExt(){
   const KEY = "attext_done_" + d.day; let done = {};
   try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e){}
   const saveDone = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch(e){} };
-  const KC = { kasal:"🤒", uzrli:"📄", uzrsiz:"❌" };
+  const OPEN = new Set();          // «kiritildi» bo'lib yig'ilgan, lekin vaqtincha ochilgan sinflar
+  /* «1 Ali Qushchi» → belgi «1» + nom; «T Xo‘ja Axror Valiy» → «T». «5-A sinf» kabi nomlar o'zgarmaydi */
+  const xSplit = t => { const m = /^\s*(\d{1,2}|T)\s*[-–.]?\s+(.+)$/i.exec(t || "") || /^\s*(\d{1,2})\s*[-–]\s*(.+)$/.exec(t || "");
+    return m && /\p{L}{3,}/u.test(m[2]) && !/^\p{L}(\s|$)/u.test(m[2]) ? { n:m[1].toUpperCase(), t:m[2] } : { n:"", t:t || "" }; };
+  const xCopy = t => { const ok = () => { haptic("medium"); toast(`📋 Nusxa olindi: ${t}`); };
+    try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(String(t)).then(ok, () => copyShow(String(t))); } catch(e){}
+    copyShow(String(t)); };
+  const card = (c, i) => {
+    const s = xSplit(c.title), isDone = !!done[c.id] && !S.attOrd, open = OPEN.has(String(c.id));
+    const st = c.marked ? (c.absent.length ? "ab" : "ok") : (c.total ? "un" : "ok");
+    const right = S.attOrd ? `<span class="xord"><input type="number" inputmode="numeric" class="xpos" data-pos="${i}" min="1" max="${d.classes.length}" value="${i + 1}" aria-label="O‘rni"><button class="minibtn" data-up="${i}" ${i ? "" : "disabled"} aria-label="Yuqoriga">↑</button><button class="minibtn" data-dn="${i}" ${i < d.classes.length - 1 ? "" : "disabled"} aria-label="Pastga">↓</button></span>`
+      : isDone ? `<span class="xst ok">✓ kiritildi</span><span class="xchev">${open ? "▴" : "▾"}</span>`
+      : st === "un" ? `<span class="xst un">belgilanmagan</span>` : st === "ab" ? `<span class="xst ab">${c.absent.length} kelmagan</span>` : `<span class="xst ok xbig">✓</span>`;
+    const head = `<div class="xh" ${isDone ? `data-xo="${c.id}" role="button" tabindex="0" aria-expanded="${open}"` : ""}>${s.n ? `<span class="xbadge">${esc(s.n)}</span>` : ""}<span class="xt" title="${esc(c.title)}">${esc(s.t)}</span>${right}</div>`;
+    if (isDone && !open) return `<section class="xcls xdone" data-sec="${c.id}">${head}</section>`;
+    return `<section class="xcls x${st}${isDone ? " xdone xopen" : ""}" data-sec="${c.id}">${head}
+      <div class="xnums"><div><small>Jami</small><button class="xbox" data-cp="${c.total}" aria-label="Jami ${c.total} — nusxa olish">${c.total}</button></div>
+        <div><small>Keldi</small>${c.marked ? `<button class="xbox" data-cp="${c.present}" aria-label="Keldi ${c.present} — nusxa olish">${c.present}</button>` : `<div class="xbox xwarn">hali belgilanmagan</div>`}</div></div>
+      ${c.absent.length ? `<div class="xabs">${c.absent.map(a => `<button class="xname" data-cp="${esc(a.name)}" aria-label="${esc(a.name)} — nusxa olish">${esc(a.name)}</button>
+        <div class="xk3" role="group" aria-label="Sababi">${Object.keys(d.kinds).map(k => `<button class="k-${k}" data-kind="${a.child_id}:${k}" aria-pressed="${a.kind === k}">${esc(k)}</button>`).join("")}</div>
+        ${a.note ? `<div class="xnt">💬 ${esc(a.note)}</div>` : ""}`).join("")}</div>` : ""}
+      ${S.attOrd ? "" : isDone ? `<div class="xacts"><button class="xdo" data-xo="${c.id}">▴ Bekitish</button><button class="xdo" data-undo="${c.id}">↺ Kiritilmagan</button></div>`
+        : `<button class="xdo" data-done="${c.id}">✓ Kiritildi</button>`}</section>`;
+  };
   const draw = () => {
     const T = d.total, unm = d.classes.filter(c => !c.marked && c.total), nd = d.classes.filter(c => done[c.id]).length;
     v.innerHTML = `${attModeBar()}
@@ -3593,15 +3624,9 @@ async function renderAttExt(){
       ${d.off ? `<div class="empty"><b>🌿 ${esc(d.off)}</b>Bu kuni davomat olinmaydi.</div>` : `
       <div class="attsum"><div><b>${T.total}</b><span>jami</span></div><div class="ok"><b>${T.present}</b><span>keldi</span></div><div class="no"><b>${T.absent}</b><span>kelmadi</span></div></div>
       ${S.attOrd ? `<div class="banner okb2" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span>↕ Tartibni o‘zgartiring: ↑↓ yoki raqamni yozing — sinf o‘sha o‘ringa o‘tadi. Tugagach «✓ Tartib tayyor».</span><button class="minibtn" id="xabc">🔤 Alifbo</button></div>` : ""}
-      <p class="note" style="margin:-4px 0 10px">Sinflar boshqa tizimdagi tartibda (↕ bilan moslang). Raqam va ismni 📋 bilan nusxa oling, kiritib bo‘lgan sinfni ✓ bilan belgilang — <b>${nd}/${d.classes.length}</b> tayyor. Sabab toifasi izohdan avtomatik aniqlanadi, kerak bo‘lsa bosib o‘zgartiring.</p>
+      <p class="note" style="margin:-4px 0 10px">Sinflar boshqa tizimdagi tartibda (↕ bilan moslang). Son yoki ismni bossangiz — nusxa olinadi. Kiritib bo‘lgan sinfda «✓ Kiritildi»ni bosing — karta yig‘iladi: <b>${nd}/${d.classes.length}</b> tayyor. Kasal / uzrli / uzrsiz izohdan avtomatik aniqlanadi, kerak bo‘lsa bosib o‘zgartiring.</p>
       ${unm.length ? `<div class="banner warnb2">⚠️ <span><b>${unm.length} ta sinf hali belgilamagan:</b> ${unm.map(c => esc(c.title) + (c.coord ? ` (${esc(c.coord)})` : "")).join(", ")}</span></div>` : `<div class="banner okb2">✅ Barcha sinflar davomatni belgilagan</div>`}
-      ${d.classes.map((c, i) => `<section class="xcls ${done[c.id] ? "xdone" : ""}">
-        <div class="xh"><b>${i + 1}. ${esc(c.title)}</b>${S.attOrd ? `<span class="xord"><input type="number" inputmode="numeric" class="xpos" data-pos="${i}" min="1" max="${d.classes.length}" value="${i + 1}" aria-label="O‘rni"><button class="minibtn" data-up="${i}" ${i ? "" : "disabled"} aria-label="Yuqoriga">↑</button><button class="minibtn" data-dn="${i}" ${i < d.classes.length - 1 ? "" : "disabled"} aria-label="Pastga">↓</button></span>`
-          : `<label class="xchk"><input type="checkbox" data-done="${c.id}" ${done[c.id] ? "checked" : ""}> kiritildi</label>`}</div>
-        <div class="xnums"><div><small>Jami</small><b>${c.total}</b></div><div><small>Keldi</small>${c.marked ? `<b>${c.present}</b><button class="minibtn" data-cp="${c.present}" aria-label="Nusxa">📋</button>` : `<b class="xwarn">belgilanmagan</b>`}</div><div><small>Kelmadi</small><b>${c.marked ? c.absent.length : "—"}</b></div></div>
-        ${c.absent.map(a => `<div class="xab"><div class="xabn"><span>${esc(a.name)}</span><button class="minibtn" data-cp="${esc(a.name)}" aria-label="Ismni nusxa olish">📋</button></div>
-          <div class="seg xk" role="group" aria-label="Sababi">${Object.entries(d.kinds).map(([k, l]) => `<button data-kind="${a.child_id}:${k}" aria-pressed="${a.kind === k}">${KC[k]} ${l}</button>`).join("")}</div>
-          ${a.note ? `<div class="xnote">${esc(a.note)}</div>` : ""}</div>`).join("")}</section>`).join("")}`}`;
+      ${d.classes.map(card).join("")}`}`;
     bindAttMode();
     $("#xday").onchange = e => { if (e.target.value) { S.attDay = e.target.value; renderAttExt(); } };
     $("#xord").onclick = async () => { if (S.attOrd) { try { await api("/api/attendance/ext", { method:"POST", body:{ order:d.classes.map(c => c.id) } }); toast("Tartib saqlandi"); } catch(e){ toast(e.message); } }
@@ -3612,8 +3637,12 @@ async function renderAttExt(){
       if (i !== j) { const [c] = d.classes.splice(i, 1); d.classes.splice(j, 0, c); haptic(); } draw(); });
     const abc = $("#xabc"); if (abc) abc.onclick = () => { const nat = t => t.split(/(\d+)/).map(x => /^\d+$/.test(x) ? x.padStart(4, "0") : x.toLowerCase()).join("");
       d.classes.sort((a, b) => nat(a.title) < nat(b.title) ? -1 : 1); haptic(); draw(); };
-    v.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { copyTxt(b.dataset.cp); haptic(); });
-    v.querySelectorAll("[data-done]").forEach(c => c.onchange = () => { done[c.dataset.done] = c.checked; if (!c.checked) delete done[c.dataset.done]; saveDone(); draw(); });
+    v.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => xCopy(b.dataset.cp));
+    v.querySelectorAll("[data-done]").forEach(b => b.onclick = () => { const id = b.dataset.done; done[id] = true; OPEN.delete(id); saveDone(); haptic("medium"); draw();
+      const sec = v.querySelector(`[data-sec="${id}"]`); if (sec && sec.getBoundingClientRect().top < 60) sec.scrollIntoView({ block:"center", behavior:"smooth" }); });
+    v.querySelectorAll("[data-xo]").forEach(b => { const tg_ = () => { const id = b.dataset.xo; OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); haptic(); draw(); };
+      b.onclick = tg_; b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tg_(); } }; });
+    v.querySelectorAll("[data-undo]").forEach(b => b.onclick = () => { const id = b.dataset.undo; delete done[id]; OPEN.delete(id); saveDone(); haptic(); draw(); });
     v.querySelectorAll("[data-kind]").forEach(b => b.onclick = async () => { const [cid, k] = b.dataset.kind.split(":");
       try { await api("/api/attendance/ext", { method:"POST", body:{ kind:{ child_id:+cid, day:d.day, kind:k } } }); }
       catch(e){ return toast(e.message); }
