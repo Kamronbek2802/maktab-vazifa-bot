@@ -2138,7 +2138,7 @@ function audFind(v, t){ const k = audNorm(t);
 async function audHas(lines){ try { await audInit(); } catch(e){} return (lines || []).length > 0 && lines.every(l => audFind(l.v, l.t)); }
 function audPlay(c, rate){
   return new Promise(res => {
-    let a = AUD.el[c.n]; if (!a) { a = AUD.el[c.n] = new Audio(audUrl(c.n, "m4a")); a.preload = "auto"; }
+    let a = AUD.el[c.n]; if (!a) { const j = AUD.idx[c.n]; a = AUD.el[c.n] = new Audio(audUrl(c.n, "m4a") + (j && j.duration ? `?v=${j.duration}` : "")); a.preload = "auto"; }
     const id = ++AUD.tok; let done = false, to = null, guard = null, ok = true;
     const bad = () => { ok = false; if (AUD.el[c.n] === a) delete AUD.el[c.n]; fin(); };   // fayl hali yuklanmagan (503) — keyingi safar qayta uriniladi
     a.addEventListener("error", bad, { once:true });

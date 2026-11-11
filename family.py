@@ -7485,6 +7485,8 @@ async def page_audio(request):
         if mi and not aud_is_current(course, f"{stem}.m4a", mi):
             aud_schedule(course, f"{stem}.m4a", mi, request.app.get("fam_bot") or _AUD["bot"])
     hdr["Content-Type"] = "audio/mp4" if ext == "m4a" else "application/json; charset=utf-8"
+    if ext == "json":                  # ko'rsatkich kichik — keshlanmaydi; m4a esa ?v=<versiya> bilan so'raladi (yangi ovoz chiqsa, eskisi aralashmasin)
+        hdr["Cache-Control"] = "no-cache"
     return web.FileResponse(f, headers=hdr)
 
 
