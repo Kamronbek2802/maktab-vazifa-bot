@@ -7902,7 +7902,12 @@ async def page_ru_img(request):
     b, name = request.match_info["b"], request.match_info["name"]
     if not b.isdigit() or not LG_RU_IMG.match(name):
         raise web.HTTPNotFound()
-    f = LG_DIR.parent / "ru" / "img" / f"b{int(b)}" / name
+    if not _lg:
+        lg_load()
+    ser = (_lg.get(int(b)) or {}).get("series")
+    if ser not in LG_GRAM:
+        raise web.HTTPNotFound()
+    f = LG_DIR.parent / ser / "img" / f"b{int(b)}" / name
     if not f.is_file():
         raise web.HTTPNotFound()
     return web.FileResponse(f, headers={"Cache-Control": "public, max-age=2592000"})
@@ -10561,7 +10566,8 @@ LG_DIR = Path(__file__).parent / "lugat" / "eew"
 LG_KEY = "lugat"                                    # tangalar shu kalit bilan (kursdan chiqilsa ham saqlanadi)
 LG_LEVEL = {1: "A1–A2", 2: "A2", 3: "A2–B1", 4: "B1", 5: "B1–B2", 6: "B2–C1"}
 # 2-seriya: English Vocabulary in Use (lugat/evu/b7.json … b10.json) — mavzular bo'yicha unitlar, har unitdan 20 ta asosiy so'z/ibora
-LG_SERIES = {"eew": "4000 Essential English Words", "evu": "English Vocabulary in Use", "ru": "Round-Up Grammar"}
+LG_SERIES = {"eew": "4000 Essential English Words", "evu": "English Vocabulary in Use", "ru": "Round-Up Grammar", "gw": "Grammarway"}
+LG_GRAM = ("ru", "gw")                            # grammatika seriyalari (Round-Up: b11–16, Grammarway: b17–20)
 # 3-seriya: Round-Up (lugat/ru/b11.json … b16.json) — GRAMMATIKA: har bo'lim — qoidalar (uz/en) + kitobdagi mashqlar (rasmlari lugat/ru/img/b<B>/).
 # So'z yo'q (words=[]); mashq kaliti — "e1", "e2"…; bo'lim natijasi («test») — ≥80% bajarilgan mashqlar ulushi; hamma bo'lim ochiq.
 LG_RU_IMG = re.compile(r"^p\d{3}_\d+\.jpg$")
@@ -10573,7 +10579,7 @@ def lg_pack(b, u) -> str:
 
 
 def lg_dirs():
-    return [LG_DIR, LG_DIR.parent / "evu", LG_DIR.parent / "ru"]
+    return [LG_DIR, LG_DIR.parent / "evu", LG_DIR.parent / "ru", LG_DIR.parent / "gw"]
 
 
 def lg_name(b) -> str:
@@ -10630,7 +10636,7 @@ async def lg_prog(uid) -> dict:
 
 
 def lg_is_ru(b) -> bool:
-    return (_lg.get(int(b)) or {}).get("series") == "ru"
+    return (_lg.get(int(b)) or {}).get("series") in LG_GRAM
 
 
 def lg_ru_pct(x, bp) -> int:
@@ -10682,7 +10688,7 @@ async def f_lugat(request, body):
             x, bp = bk["units"][u], pb.get(u, {})
             units.append({"u": u, "title": x.get("title") or f"Unit {u}", "pic": x.get("pic") or (x["words"][0].get("pic") if x.get("words") else "") or "📘",
                           "kind": x.get("kind"), "nex": sum(1 for k in x.get("blocks", []) if k.get("k") == "ex"),
-                          "test": lg_ru_pct(x, bp) if bk["series"] == "ru" else bp.get("test", 0), "n": len([k for k in bp if k not in ("test", "exam")]), "open": lg_open(P, b, u),
+                          "test": lg_ru_pct(x, bp) if bk["series"] in LG_GRAM else bp.get("test", 0), "n": len([k for k in bp if k not in ("test", "exam")]), "open": lg_open(P, b, u),
                           "exam": bp.get("exam") if u % 5 == 0 else None})
         passed = sum(1 for x in units if x["test"] >= 80)
         books.append({"b": b, "level": bk["level"], "units": units, "passed": passed, "total": len(units), "series": bk["series"], "title": bk["title"],
@@ -10848,20 +10854,81 @@ def lduel_qs(pool, seed) -> list:
     return qs
 
 
+def _gnorm(s) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[.,!?;:\"“”()…]", "", re.sub(r"[’‘`ʼ]", "'", str(s or "").lower()))).strip()
+
+
+async def gduel_pool(a, b_) -> list:
+    """⚔️ Grammatika dueli savollari: ikkalasi ham ishlagan grammatika bo'limlari (bo'lmasa — birinchi kitobning 1–3-bo'limi).
+    Faqat bir bosishda javob beriladigan savollar: variantli; yoki bitta bo'sh joyli (variantlar — shu mashqning boshqa javoblari)."""
+    if not _lg:
+        lg_load()
+    gb = sorted(b for b, x in _lg.items() if x["series"] in LG_GRAM)
+    pa, pb = await lg_prog(a), await lg_prog(b_)
+    units = [(b, u) for b in gb for u in pa.get(b, {}) if pb.get(b, {}).get(u)] or [(b, u) for b in gb for u in pa.get(b, {})] \
+        or [(b, u) for b in gb for u in pb.get(b, {})] or [(gb[0], u) for u in (1, 2, 3)] if gb else []
+    out, seen = [], set()
+    for b, u in units:
+        try:
+            x = lg_unit(b, u)
+        except FamError:
+            continue
+        for k in x.get("blocks", []):
+            if k.get("k") != "ex":
+                continue
+            its = [i for i in k.get("items", []) if not i.get("ex") and not i.get("free") and not i.get("pic") and len(i.get("a") or []) == 1 and i["a"][0]]
+            answers = sorted({i["a"][0][0] for i in its if len(i["a"][0][0]) <= 28})
+            for i in its:
+                acc = {_gnorm(v) for v in i["a"][0]}
+                opts = i.get("opts") or k.get("opts") or (k.get("right") if k.get("type") == "match" else None)
+                q = re.sub(r"^\s*\d+[.)]?\s+", "", i.get("q") or "")
+                if opts and 2 <= len(opts) <= 4 and sum(1 for o in opts if _gnorm(o) in acc) == 1:
+                    cand = {"w": q, "opts": [str(o) for o in opts], "right": next(str(o) for o in opts if _gnorm(o) in acc)}
+                elif not opts and k.get("type") == "fill" and len(re.findall(r"_{2,}", q)) == 1 and len(i["a"][0][0]) <= 28:
+                    oth = [v for v in answers if _gnorm(v) not in acc]
+                    if len(oth) < 2:
+                        continue
+                    cand = {"w": q, "others": oth, "right": i["a"][0][0]}
+                else:
+                    continue
+                if len(q) > 160 or q.lower() in seen:
+                    continue
+                seen.add(q.lower())
+                out.append(cand)
+    return out
+
+
+def gduel_qs(pool, seed) -> list:
+    import random
+    rnd = random.Random(seed)
+    qs = []
+    for c in rnd.sample(pool, min(DUEL_N, len(pool))):
+        opts = list(c["opts"]) if c.get("opts") else rnd.sample(c["others"], min(3, len(c["others"]))) + [c["right"]]
+        rnd.shuffle(opts)
+        qs.append({"w": re.sub(r"_{2,}", "_____", c["w"]), "pos": "", "opts": opts, "a": opts.index(c["right"])})
+    return qs
+
+
 @api
 async def f_lduel(request, body):
-    """⚔️ Lug‘at dueli — so'z duelining o'zi, savollar ikkalangiz o'rgangan unitlardan."""
+    """⚔️ Lug‘at dueli — so'z duelining o'zi, savollar ikkalangiz o'rgangan unitlardan. ?g=1 / {g:1} — grammatika dueli (Round-Up, Grammarway)."""
     uid = request["uid"]
     sp = spouse_of(uid)
     if not sp:
         raise FamError("Duel uchun turmush o‘rtog‘ingiz ilovada bo‘lishi kerak.")
+    gram = bool(request.query.get("g") or body.get("g"))
 
     async def mk(seed, mode):
+        if gram:
+            pool = await gduel_pool(uid, sp)
+            if len(pool) < 5:
+                raise FamError("Duel uchun grammatika mashqlari hali yetarli emas.")
+            return gduel_qs(pool, seed)
         pool = await lduel_pool(uid, sp)
         if len(pool) < 5:
             raise FamError("Duel uchun so‘zlar hali yetarli emas.")
         return lduel_qs(pool, seed)
-    return await duel_api(request, body, uid, sp, "lg:eew", "lg:%", mk)
+    return await duel_api(request, body, uid, sp, "gr:all" if gram else "lg:eew", "gr:%" if gram else "lg:%", mk)
 
 
 @api
