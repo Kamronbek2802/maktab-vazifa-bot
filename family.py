@@ -10598,7 +10598,8 @@ _lg = {}
 
 
 def lg_load():
-    _lg.clear()
+    """Hamma kitoblarni o'qiydi; tayyor bo'lgach bir zumda almashtiriladi (fonda — oqimda — chaqirilsa ham xavfsiz)."""
+    new = {}
     for dd in lg_dirs():
         if not dd.is_dir():
             continue
@@ -10607,10 +10608,77 @@ def lg_load():
                 d = json.loads(f.read_text(encoding="utf-8"))
                 b = int(d["book"])
                 units = {int(u["u"]): u for u in d["units"]}
-                _lg[b] = {"b": b, "level": d.get("level") or LG_LEVEL.get(b, ""), "units": units,
+                new[b] = {"b": b, "level": d.get("level") or LG_LEVEL.get(b, ""), "units": units,
                           "series": d.get("series") or dd.name, "title": d.get("title") or f"{b}-kitob"}
             except Exception as e:
                 log.warning("Lug‘at o‘qilmadi (%s): %s", f.name, e)
+    _lg.clear()
+    _lg.update(new)
+
+
+# ---------------------------- 🩺 Server qotishini kuzatish ----------------------------
+_HB = {"t": time.monotonic(), "stall": None, "sent": {}, "day": "", "n": 0}
+
+
+def _hb_watch(main_ident):
+    """Alohida oqim: asosiy tsikl 4 s dan ko'p javob bermasa — o'sha paytdagi kod joyini eslab qoladi."""
+    import sys
+    import traceback
+    while True:
+        time.sleep(1)
+        lag = time.monotonic() - _HB["t"]
+        if lag > 4 and _HB["stall"] is None:
+            fr = sys._current_frames().get(main_ident)
+            st = traceback.extract_stack(fr) if fr else []
+            own = [x for x in st if "site-packages" not in x.filename and "lib" + os.sep + "python" not in x.filename.lower()] or st
+            _HB["stall"] = {"lag": lag, "where": [f"{os.path.basename(x.filename)}:{x.lineno} {x.name}" for x in own[-6:]]}
+
+
+async def _hb_loop(bot):
+    import threading
+    threading.Thread(target=_hb_watch, args=(threading.main_thread().ident,), daemon=True).start()
+    start = time.monotonic()
+    while True:
+        t0 = time.monotonic()
+        await asyncio.sleep(1)
+        lag = time.monotonic() - t0 - 1
+        _HB["t"] = time.monotonic()
+        s, _HB["stall"] = _HB["stall"], None
+        if lag < 4:
+            continue
+        where = (s or {}).get("where") or ["?"]
+        log.warning("🩺 Server %.1f s qotdi: %s", lag, " ← ".join(reversed(where)))
+        if time.monotonic() - start < 180:          # ishga tushish paytidagi sekinlik — xabar shart emas
+            continue
+        sig, day = where[-1], d_iso(today())
+        if _HB["day"] != day:
+            _HB.update(day=day, n=0)
+        if _HB["n"] >= 10 or time.time() - _HB["sent"].get(sig, 0) < 6 * 3600:
+            continue
+        _HB["sent"][sig] = time.time()
+        _HB["n"] += 1
+        txt = f"🩺 Server {lag:.0f} s qotib qoldi (ikkala bot ham).\nQaysi joyda:\n" + "\n".join(html.escape(w) for w in reversed(where))
+        for m in (MANAGER_IDS or FAMILY_IDS):
+            await _notify(bot, m, txt)
+
+
+async def _prewarm():
+    """Og'ir fayllarni (kitoblar, ilova sahifasi) ishga tushishda fonda tayyorlab qo'yish — birinchi foydalanuvchi kutib qolmasin."""
+    try:
+        await asyncio.to_thread(lg_load)
+        log.info("📚 Kitoblar xotiraga yuklandi: %d ta", len(_lg))
+    except Exception:
+        log.exception("Kitoblarni oldindan yuklab bo'lmadi")
+    try:
+        import gzip
+        st = WEBAPP.stat()
+        key = (st.st_mtime_ns, st.st_size)
+        if _PAGE_CACHE.get("key") != key:
+            raw = await asyncio.to_thread(WEBAPP.read_bytes)
+            gz = await asyncio.to_thread(gzip.compress, raw, 9)
+            _PAGE_CACHE.update(key=key, raw=raw, gz=gz, etag=f'"{st.st_mtime_ns:x}-{st.st_size:x}"')
+    except Exception:
+        log.exception("Sahifani oldindan tayyorlab bo'lmadi")
 
 
 def lg_book(b):
@@ -11229,6 +11297,8 @@ def attach(app: web.Application):
             await load_cache()
             kurs_load()
             asyncio.create_task(loop(bot))
+            asyncio.create_task(_prewarm())
+            asyncio.create_task(_hb_loop(bot))
             if BASE_URL:
                 await bot.set_webhook(f"{BASE_URL}/oila/webhook", secret_token=SECRET,
                                       allowed_updates=["message", "callback_query", "channel_post", "edited_channel_post"])
