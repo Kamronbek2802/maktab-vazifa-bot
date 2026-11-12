@@ -283,6 +283,7 @@ details summary{cursor:pointer}
 .ghead{padding-top:8px;padding-bottom:8px}
 .gcol{width:64px;flex:none;text-align:center;font-size:12.5px;color:var(--ink-3)}
 .xnote{background:var(--leaf-soft);border-radius:var(--radius-m);padding:10px 12px;font-size:14px;margin-bottom:10px;color:var(--ink)}
+.xnote.essnote{background:#EEEDFE}.xnote.essnote .tnote{display:block;margin-top:2px}[data-theme="dark"] .xnote.essnote{background:#2b2a45}
 .month b small.cur{display:block;font-size:12px;font-weight:500;color:var(--ink-3);text-align:center}
 .month b{text-align:center}
 .grow .name{font-size:14.5px}
@@ -1381,9 +1382,10 @@ function drawBrand(){
     const sf = $("#swFam"); if (sf) sf.onclick = openFamBot;
   }
 }
-function closeSheet(){ const el = $("#gsheet"); if (el) { el.classList.add("out"); setTimeout(() => el.remove(), 200); } }
+function closeSheet(){ document.querySelectorAll(".gsheet").forEach(el => { el.id = ""; el.classList.add("out"); setTimeout(() => el.remove(), 200); }); }
 async function openSheet(){
   const P = S.picker; if (!P) return;
+  if (document.querySelector(".gsheet:not(.out)")) return;        // ikki marta bosilsa — ikkinchi ro'yxat ochilmasin
   haptic();
   const el = document.createElement("div"); el.className = "gsheet"; el.id = "gsheet";
   const row = (g, st) => `<button class="gsi ${g.id === P.curId ? "on" : ""}" data-gp="${g.id}"><span class="gsn">${g.id === P.curId ? "✓ " : ""}${esc(g.title)}${g.kind === "zero" ? " 🧸" : ""}</span>
@@ -1393,7 +1395,7 @@ async function openSheet(){
       <div class="gsh"><b>Sinfingizni tanlang</b><button class="gsx" data-close aria-label="Yopish">✕</button></div>
       <div class="gsl">${P.list.map(g => row(g, stats[g.id])).join("")}</div></div>`;
     el.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheet);
-    el.querySelectorAll("[data-gp]").forEach(b => b.onclick = () => { const id = +b.dataset.gp; closeSheet(); if (id !== P.curId) P.pick(id); });
+    el.querySelectorAll("[data-gp]").forEach(b => b.onclick = () => { const id = +b.dataset.gp; closeSheet(); const Q = S.picker && S.picker.list.some(g => g.id === id) ? S.picker : P; if (id !== Q.curId) Q.pick(id); });
   };
   draw({}); document.body.appendChild(el);
   // bugungi holat (faqat koordinator sinflari uchun)
@@ -2683,6 +2685,7 @@ async function renderGrades(){
       <h2 style="margin:0 0 2px">Haftalik baholar</h2><p class="note" style="margin:0 0 10px">100 ballik shkala. 100 ball — 7 kunlik bitta vazifa og‘irligi. ${S.me.director ? "Siz istalgan haftaning baholarini qo‘ya va o‘zgartira olasiz." : "Baholarni shu va o‘tgan hafta uchun qo‘yish mumkin; hafta tugagach 2 kun ichida qo‘yilsa — reytingda to‘liq ball."}</p>
       <div class="month"><button data-gw="${d.prev}" aria-label="Oldingi hafta">‹</button><b>${esc(d.label)}${d.is_current ? `<small class="cur">shu hafta</small>` : ""}</b><button ${d.next ? `data-gw="${d.next}"` : "disabled"} aria-label="Keyingi hafta">›</button></div></div>
     ${d.locked ? `<div class="status wait"><i>🔒</i><div>Bu hafta yopilgan — koordinator shu va o‘tgan hafta baholarini qo‘yadi. Oldingi haftalarni bosh koordinator o‘zgartiradi.</div></div>` : ""}
+    ${"insho" in d.items ? `<div class="xnote essnote"><b>✍️ Insho mavzusi:</b> ${(d.essays || []).length ? d.essays.map(e => `«${esc(e.title)}»${d.essays.length > 1 ? ` <small>(${e.school ? "butun maktab" : "sinf"})</small>` : ""}${e.note ? `<span class="tnote">${esc(e.note.slice(0, 160))}</span>` : ""}`).join("<br>") : `<span class="tnote" style="display:inline">bu hafta uchun mavzu kiritilmagan</span>`}</div>` : ""}
     <div class="xnote"><b>🤝 Xulq-atvor:</b> ${esc(d.xulq_note)}.</div>
     <div class="rows">
       <div class="row ghead"><span class="name"></span>${Object.keys(d.items).map(k => `<span class="gcol">${WI_ICON[k]}</span>`).join("")}</div>
@@ -8551,7 +8554,7 @@ function demoApi(path, opts){
     const names = ["Ali Qushchi","Aliyeva Nodira","Joxongirov Shohinur","Karimov Sardor","Nazarova Zebo"];
     const g = D.gr[w] || {}; const add = (s,n) => { const x = new Date(s); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
     const lab = s => { const x = new Date(s); return `${x.getDate()}-${["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"][x.getMonth()]}`; };
-    return wait({ week:w, label:`${lab(w)} – ${lab(add(w,6))}`, is_current:w===cur, prev:add(w,-7), next: w<cur ? add(w,7) : null, items:{ insho:"Insho", xulq:"Xulq-atvor" }, xulq_note:"Ustozga hurmat, o‘quvchilarga hurmat, maktab qoidalariga rioya qilish",
+    return wait({ week:w, label:`${lab(w)} – ${lab(add(w,6))}`, is_current:w===cur, prev:add(w,-7), next: w<cur ? add(w,7) : null, items:{ insho:"Insho", xulq:"Xulq-atvor" }, essays: w===cur ? [{ title:"Mening sevimli kasbim", note:"Kamida 1 sahifa. Nega aynan shu kasbni tanlaganingizni misollar bilan yozing.", school:false }] : w===add(cur,-7) ? [{ title:"Kuz fasli", note:"", school:true }] : [], xulq_note:"Ustozga hurmat, o‘quvchilarga hurmat, maktab qoidalariga rioya qilish",
       children:names.map((n,i) => ({ id:100+i, name:n, insho:(g[100+i]||{}).insho ?? (w<cur ? [95,80,100,70,85][i] : null), xulq:(g[100+i]||{}).xulq ?? (w<cur ? 100 : null) })) });
   }
   if (p === "/api/grades") { D.gr = D.gr || {}; const m = D.gr[opts.body.week] = {}; opts.body.grades.forEach(g => m[g.child_id] = g); return wait({ ok:true }); }

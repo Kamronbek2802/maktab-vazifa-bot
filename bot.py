@@ -3973,7 +3973,10 @@ async def api_grades_get(request: web.Request):
             for c in await db.group_children(gid)]
     cur = week_start(now_local().date())
     locked = not is_director(request["user"].id) and w < cur - timedelta(days=7)
-    return web.json_response({
+    essays = [{"title": r["title"], "note": r["note"] or "", "school": r["group_id"] is None} for r in await db.fetch(   # shu haftaning insho mavzusi (avval sinfniki)
+        "SELECT group_id, title, note FROM essay_topics WHERE week=? AND (group_id=? OR group_id IS NULL) "
+        "ORDER BY CASE WHEN group_id IS NULL THEN 1 ELSE 0 END, id", w.isoformat(), gid)] if "insho" in weekly_items(gkind(gid)) else []
+    return web.json_response({"essays": essays,
         "week": w.isoformat(), "label": f"{_uz_day(w)} – {_uz_day(w + timedelta(days=6))}", "locked": locked,
         "is_current": w == cur, "prev": (w - timedelta(days=7)).isoformat(),
         "next": (w + timedelta(days=7)).isoformat() if w < cur else None,
