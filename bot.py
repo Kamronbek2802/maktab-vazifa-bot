@@ -4548,6 +4548,40 @@ def _bk_key_c(t: str) -> str:
     return _bk_key(t)
 
 
+@functools.lru_cache(maxsize=400000)
+def _sm_ratio(x: str, y: str) -> float:
+    """SequenceMatcher nisbati — xotirada saqlanadi (katalog har safar minglab juftni qayta solishtirmasin)."""
+    from difflib import SequenceMatcher
+    return SequenceMatcher(None, x, y).ratio()
+
+
+@functools.lru_cache(maxsize=400000)
+def _maybe_ge(x: str, y: str, th: float) -> bool:
+    """Arzon yuqori chegara: False bo'lsa — ratio() aniq th dan kichik."""
+    if 2 * min(len(x), len(y)) < th * (len(x) + len(y)):
+        return False
+    from difflib import SequenceMatcher
+    return SequenceMatcher(None, x, y).quick_ratio() >= th
+
+
+def _ratio_ge(x: str, y: str, th: float) -> bool:
+    """ratio() >= th — avval arzon yuqori chegara (natija o'sha-o'sha, faqat tezroq)."""
+    return _maybe_ge(x, y, th) and _sm_ratio(x, y) >= th
+
+
+@functools.lru_cache(maxsize=50000)
+def _bk_digits(k: str) -> frozenset:
+    return frozenset(re.findall(r"\d+", k))
+
+
+def _bk_same(a: str, b: str, aa: str = "", ab: str = "") -> bool:
+    """_bk_sim(...) >= BK_SAME — ko'p juftlar arzon tekshiruvda chiqarib tashlanadi (katalog uchun)."""
+    ka, kb = _bk_key_c(a or ""), _bk_key_c(b or "")
+    if ka and kb and ka != kb and not (min(len(ka), len(kb)) >= 6 and (ka in kb or kb in ka)) and not _maybe_ge(ka, kb, BK_SAME):
+        return False
+    return _bk_sim(a, b, aa, ab) >= BK_SAME
+
+
 _BK_DISTINCT: set = set()      # bosh koordinator «Bular har xil kitoblar» degan nom juftliklari: {frozenset({kalit1, kalit2})}
 
 
@@ -4572,7 +4606,7 @@ async def load_bk_distinct():
 def _bk_sim(a: str, b: str, aa: str = "", ab: str = "") -> float:
     from difflib import SequenceMatcher
     ka, kb = _bk_key_c(a or ""), _bk_key_c(b or "")
-    if not ka or not kb or set(re.findall(r"\d+", ka)) != set(re.findall(r"\d+", kb)):
+    if not ka or not kb or _bk_digits(ka) != _bk_digits(kb):
         return 0.0
     if ka != kb and frozenset((ka, kb)) in _BK_DISTINCT:
         return 0.0
@@ -4582,12 +4616,12 @@ def _bk_sim(a: str, b: str, aa: str = "", ab: str = "") -> float:
         sub = min(len(ka), len(kb)) >= 6 and (ka in kb or kb in ka)
         if 2 * min(len(ka), len(kb)) < 0.86 * (len(ka) + len(kb)) and not sub:
             return 0.0
-        r = SequenceMatcher(None, ka, kb).ratio()
+        r = _sm_ratio(ka, kb)
         if sub:
             r = max(r, 0.9)
     if aa and ab:
         xa, xb = _bk_key_c(aa), _bk_key_c(ab)
-        if xa and xb and SequenceMatcher(None, xa, xb).ratio() < 0.5 and not (xa in xb or xb in xa):
+        if xa and xb and not (xa in xb or xb in xa) and not _ratio_ge(xa, xb, 0.5):
             r = min(r, 0.6)
     return r
 
@@ -4670,8 +4704,7 @@ def _au_initials_ok(a: list, b: list) -> bool:
     for x, y in zip(a, b):
         if x == y or (len(x) == 1 and y.startswith(x)) or (len(y) == 1 and x.startswith(y)):
             continue
-        from difflib import SequenceMatcher
-        if len(x) > 2 and len(y) > 2 and SequenceMatcher(None, x, y).ratio() >= 0.8:
+        if len(x) > 2 and len(y) > 2 and _ratio_ge(x, y, 0.8):
             continue
         return False
     return True
@@ -4682,7 +4715,6 @@ def _au_same(a: str, b: str) -> bool:
     """Bir muallifmi: imlo xatosi, kirill/lotin, bosh harf bilan qisqartirish («A. Qodiriy»), teskari tartib («Qodiriy Abdulla»).
     Familiya HAM, ism HAM mos kelishi kerak: «Tohir Malik» ≠ «Erkin Malik», «Abdulla Oripov» ≠ «Abdulla Qodiriy».
     Faqat familiya yozilgan bo'lsa («Qodiriy») — shu familiyali muallif deb olinadi."""
-    from difflib import SequenceMatcher
     ka, kb = _bk_key_c(a or ""), _bk_key_c(b or "")
     if not ka or not kb:
         return False
@@ -4691,7 +4723,7 @@ def _au_same(a: str, b: str) -> bool:
     ta, tb = ka.split(), kb.split()
 
     def sim(x, y):                               # bir so'z: bir xil yoki kichik imlo farqi
-        return x == y or (len(x) > 2 and len(y) > 2 and SequenceMatcher(None, x, y).ratio() >= 0.8)
+        return x == y or (len(x) > 2 and len(y) > 2 and _ratio_ge(x, y, 0.8))
 
     def given(x, y):                             # ism: to'liq, imlo farqi yoki bosh harf («A.» ~ «Abdulla»)
         return sim(x, y) or (len(x) == 1 and y.startswith(x)) or (len(y) == 1 and x.startswith(y))
@@ -4724,6 +4756,26 @@ async def book_catalog(fresh: bool = False) -> dict:
     if not fresh and hit and hit[0] == sig and time.time() - hit[1] < 300:
         return hit[2]
     rec_all = await db.fetch("SELECT list, title, author FROM rec_books")
+    rows, rec_all = [dict(r) for r in rows], [dict(r) for r in rec_all]
+    if not fresh and hit:
+        # Eski katalog darhol qaytariladi, yangisi fonda hisoblanadi — server (ikkala bot) to'xtab qolmasin
+        if not _CAT_CACHE.get("busy"):
+            _CAT_CACHE["busy"] = True
+
+            async def _bg():
+                try:
+                    await asyncio.to_thread(_catalog_build, rows, rec_all, sig)
+                except Exception:
+                    logging.exception("Kitob katalogi fonda yangilanmadi")
+                finally:
+                    _CAT_CACHE["busy"] = False
+            t = asyncio.create_task(_bg()); _bg_tasks.add(t); t.add_done_callback(_bg_tasks.discard)
+        return hit[2]
+    return await asyncio.to_thread(_catalog_build, rows, rec_all, sig)
+
+
+def _catalog_build(rows, rec_all, sig) -> dict:
+    """book_catalog'ning og'ir qismi (imlo o'xshashligi bo'yicha guruhlash) — alohida oqimda ishlaydi."""
     rec = [r for r in rec_all if r["list"] != "jamoa"]            # ustoz/maktab ro'yxati — to'g'ri shakl
     pairs: dict = {}
     for r in rows:
@@ -4768,7 +4820,7 @@ async def book_catalog(fresh: bool = False) -> dict:
     of = {}
     for t_, a_, n, is_rec in items:
         for c in Bk:
-            if _bk_sim(t_, c["title"], a_, c["author"]) >= BK_SAME and not (_BK_DISTINCT and any(
+            if _bk_same(t_, c["title"], a_, c["author"]) and not (_BK_DISTINCT and any(
                     frozenset((_bk_key(t_), _bk_key(v["title"]))) in _BK_DISTINCT for v in c["variants"])):
                 break
         else:
