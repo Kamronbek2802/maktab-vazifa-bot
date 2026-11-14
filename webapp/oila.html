@@ -4228,7 +4228,7 @@ async function renderSpirit(){
     <div class="tools">
       ${d.can_norms ? `<button class="btn ghost" id="normBtn">⚙️ Me’yorlar</button>` : ""}
       <button class="btn ghost" id="calcBtn">🧮 Qazo hisoblagich</button>
-      ${isMgr() || isMe ? `<button class="btn ghost" id="excBtn">🌸 Uzrli kunlar</button>` : ""}${isMgr() ? `<button class="btn ghost" id="habBtn">🔁 O‘zgarmas vazifalar</button>` : ""}
+      ${(isMgr() && couple().includes(S.me.id)) || isMe ? `<button class="btn ghost" id="excBtn">🌸 Uzrli kunlar</button>` : ""}${isMgr() ? `<button class="btn ghost" id="habBtn">🔁 O‘zgarmas vazifalar</button>` : ""}
     </div>
     <p class="note">Me’yordan ortiq bajarilgani «ziyoda» bo‘lib yoziladi va Natijada alohida ko‘rinadi.</p>`;
   bindHeader(); fx.bind(render); bindSub("sps", "spSub"); bindPrayerCard(S.spUser); bindQazoCard(S.spUser); bindStreak(SK);

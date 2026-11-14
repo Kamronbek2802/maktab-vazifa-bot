@@ -515,6 +515,11 @@ def is_manager(uid) -> bool:
     return uid in MANAGER_IDS
 
 
+def can_see_exc(viewer, person) -> bool:
+    """🌸 Uzrli kunlar — faqat egasi va turmush o'rtog'i (eri) ko'radi; Menejer bo'lgan boshqa qarindoshlar ko'rmaydi."""
+    return viewer == person or (person in FAMILY_IDS and viewer in FAMILY_IDS and spouse_of(person) == viewer)
+
+
 def can_edit_person(uid, person) -> bool:
     """Natijalarni (namoz, Qur'on, qazo, ro'za, hifz, kitob, odatlar) faqat egasi belgilaydi — Menejer ham, turmush o'rtog'i ham o'zgartirmaydi.
     Menejer me'yor, qarz va uzrli kunlarni belgilaydi (can_set_norms)."""
@@ -1232,7 +1237,7 @@ async def f_day(request, body):
     for t in tasks_on(d, all_=True, viewer=request["uid"]):
         x = task_out(t, dm, d)
         # 🌸 uzrli kun — faqat egasi va Menejerga ko'rinadi (boshqalarga oddiy vazifa bo'lib turadi)
-        x["excused"] = task_excused(t, d) and (t["owner_id"] == request["uid"] or is_manager(request["uid"]))
+        x["excused"] = task_excused(t, d) and can_see_exc(request["uid"], t["owner_id"])
         items.append(x)
     sp = None
     uid = request["uid"]
@@ -1545,7 +1550,7 @@ async def f_stats(request, body):
         fin = (await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE user_id=? AND finished BETWEEN ? AND ?", u, d_iso(start), d_iso(last)))["n"]
         q, z = sum(x["quran"] for x in lg), sum(x["qazo_rak"] for x in lg)
         p["fixed"] = await fixed_stats(u, start, last) if start <= last else []
-        p["excused_days"] = sum(1 for i in range(nd) if is_excused(u, start + timedelta(days=i))) if (u == request["uid"] or is_manager(request["uid"])) else 0
+        p["excused_days"] = sum(1 for i in range(nd) if is_excused(u, start + timedelta(days=i))) if can_see_exc(request["uid"], u) else 0
         p["spirit"] = {"quran": q, "quran_need": n["quran_pages"] * nd, "qazo": z, "qazo_need": n["qazo_per_day"] * nd,
                        "book_need": n["book_pages"] * nd,
                        "quran_days": sum(1 for x in lg if n["quran_pages"] and x["quran"] >= n["quran_pages"]),
@@ -2216,13 +2221,13 @@ async def f_fixed(request, body):
     person = _person(uid, request.query.get("user"))
     d = _date(request.query.get("d"))
     items = await fixed_state(person, d)
-    if uid != person and not is_manager(uid):
-        # uzrli kunlar — faqat egasi va Menejerga ko'rinadi; turmush o'rtog'iga bu bandlar umuman ko'rsatilmaydi
+    if not can_see_exc(uid, person):
+        # uzrli kunlar — faqat egasi va eriga ko'rinadi; boshqalarga bu bandlar umuman ko'rsatilmaydi
         items = [x for x in items if not x["excused"]]
     reading = (await books_of(person))["reading"]
     ws = d - timedelta(days=d.weekday())
     qs = await quran_state(person, await norms_of(person))
-    return {"user": person, "day": d_iso(d), "items": items, "excused": is_excused(person, d) and (uid == person or is_manager(uid)),
+    return {"user": person, "day": d_iso(d), "items": items, "excused": is_excused(person, d) and can_see_exc(uid, person),
             "quran_pos": qs["pos"], "quran_ranges": await quran_ranges(person, d),
             "week": f"{uz_day(ws)} – {uz_day(ws + timedelta(days=6))}",
             "can_edit_person": can_edit_person(uid, person), "can_manage": can_manage(uid),
@@ -2356,10 +2361,10 @@ async def f_habit_save(request, body):
 async def f_excused(request, body):
     """Uzrli kunlar: har kim o'ziniki; Menejer — hammaniki."""
     uid = request["uid"]
-    rows = [r for r in await db.fetch("SELECT * FROM excused ORDER BY d_from DESC") if is_manager(uid) or r["user_id"] == uid]
+    rows = [r for r in await db.fetch("SELECT * FROM excused ORDER BY d_from DESC") if can_see_exc(uid, r["user_id"])]
     return {"items": [{"id": r["id"], "user": r["user_id"], "from": r["d_from"], "to": r["d_to"], "note": r["note"] or "",
-                       "can_delete": can_manage(uid) or r["user_id"] == uid} for r in rows[:60]],
-            "can_edit": True, "all": can_manage(uid), "me": uid}
+                       "can_delete": r["user_id"] == uid or (can_manage(uid) and can_see_exc(uid, r["user_id"]))} for r in rows[:60]],
+            "can_edit": True, "all": can_manage(uid) and uid in FAMILY_IDS, "me": uid}
 
 
 @api
@@ -2371,7 +2376,7 @@ async def f_excused_save(request, body):
         r = await db.fetchrow("SELECT user_id FROM excused WHERE id=?", int(body["id"]))
         if not r:
             raise FamError("Topilmadi.", 404)
-        if r["user_id"] != uid and not mgr:
+        if r["user_id"] != uid and not (mgr and can_see_exc(uid, r["user_id"])):
             raise FamError("Faqat o‘zingizning uzrli kunlaringizni o‘chira olasiz.", 403)
         await db.execute("DELETE FROM excused WHERE id=?", int(body["id"]))
         await load_excused()
@@ -2381,6 +2386,8 @@ async def f_excused_save(request, body):
         raise FamError("Uzrli kunni faqat o‘zingizga kirita olasiz.", 403)
     if person not in FAMILY_IDS:
         raise FamError("Bu bo‘lim oila a’zolari uchun.", 403)
+    if not can_see_exc(uid, person):
+        raise FamError("Uzrli kunlarni faqat egasi yoki turmush o‘rtog‘i kiritadi.", 403)
     a, b = _date(body.get("from")), _date(body.get("to") or body.get("from"))
     if b < a:
         raise FamError("Tugash sanasi boshlanishidan oldin bo‘lmasin.")
@@ -3597,7 +3604,7 @@ async def f_fasts(request, body):
     a, b = ramadan_of(hy)
     st = await fast_state(person)
     by_day = {r["day"]: r for r in st["rows"]}
-    see_exc = uid == person or is_manager(uid)
+    see_exc = can_see_exc(uid, person)
     rdays = []
     d = a
     while d <= b:
@@ -4566,7 +4573,7 @@ async def f_prayers(request, body):
     st = await prayer_day(person, d)
     w = prayer_windows(d)
     exc = is_excused(person, d)
-    see_exc = uid == person or is_manager(uid)
+    see_exc = can_see_exc(uid, person)
     items = [{"key": k, "name": n, "rak": r, "ok": st.get(k) == "ok", "missed": st.get(k) == "missed", "start": w[k][0],
               "end": w[k][1] if k not in ("xufton", "vitr") else None} for k, n, r in PRAYERS_D]
     return {"day": d_iso(d), "items": items, "times": prayer_times(d), "excused": exc and see_exc, "hidden": exc and not see_exc,
@@ -5337,7 +5344,7 @@ async def heat_data(uid, person, metric, y) -> dict:
     t = today()
     a, b = date(y, 1, 1), min(date(y, 12, 31), t)
     n = await norms_of(person)
-    see_exc = uid == person or is_manager(uid)
+    see_exc = can_see_exc(uid, person)
     lg = {r["day"]: r for r in await _slog(person, d_iso(a), d_iso(b))}
     bmap = await book_daily(person)
     dm = await done_map(a, b) if metric in ("tasks", "all") else {}
