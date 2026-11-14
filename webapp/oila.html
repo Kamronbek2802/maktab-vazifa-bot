@@ -2768,63 +2768,6 @@ const ruTable = t => (t || []).length ? `<div class="rutw"><table class="rutab" 
 const ruNorm = s => String(s || "").toLowerCase().replace(/[’‘`ʼ]/g, "'").replace(/[.,!?;:"“”()…]/g, "").replace(/\s+/g, " ").trim();
 const ruOk = (acc, v) => { const n = ruNorm(v); return (acc || []).some(a => ruNorm(a) === n || (/^-+$/.test(a) && /^[-—–]*$/.test(n))); };
 const ruInst = k => RU.lang === "uz" ? `${esc(k.inst_uz || k.inst)}<small data-nolat lang="en">${esc(k.inst)}</small>` : `<span data-nolat lang="en">${esc(k.inst)}</span>`;
-/* 📀 Kitob audiosi — asl CD treklari (kanalga k<kitob><a|b|c>.m4a + .json bo'lib yuklanadi); bo'lim ochilganda o'sha unit treklari */
-const BKA = { idx:{}, el:null, cur:null, rate:1 };
-async function bkaTracks(b){
-  if (!AUD.packs) AUD.packs = fetch(audUrl("packs", "json")).then(r => r.ok ? r.json() : { packs:[] }).then(j => j.packs || []).catch(() => []);
-  const names = (await AUD.packs).filter(n => new RegExp(`^k${b}[a-h]$`).test(n));
-  const js = await Promise.all(names.map(n => BKA.idx[n] || (BKA.idx[n] = fetch(audUrl(n, "json")).then(r => r.ok ? r.json() : null).catch(() => null))));
-  names.forEach((n, i) => BKA.idx[n] = js[i]);
-  return names.flatMap((n, i) => ((js[i] || {}).tracks || []).map(t => ({ ...t, pack:n, ver:(js[i] || {}).duration || 0 })));
-}
-function bkaHtml(list, title){
-  return `<div class="card bka"><b class="ruh">📀 ${esc(title)}</b><p class="note" style="margin:2px 0 6px">Kitobning asl audiosi — kitobni oching va trekni tinglang.</p>
-    <div class="bkap" hidden><div class="apsk"><small data-bk="t0">0:00</small><input type="range" class="apseek" min="0" max="1000" value="0" aria-label="Audioni surish"><small data-bk="t1">0:00</small><button class="apmore" data-apm aria-label="Tezlik" aria-expanded="false">⋯</button></div>
-      <div class="bkr"><button class="btn ghost" data-bk="back" aria-label="5 soniya ortga">↺5</button><button class="btn" data-bk="pp" aria-label="Tinglash / pauza">▶</button><button class="btn ghost" data-bk="fwd" aria-label="5 soniya oldinga">5↻</button></div>
-      <div class="apr2 apmenu" hidden><small>Tezlik</small><div class="seg aps">${[0.75, 1, 1.25].map(r => `<button data-bkr="${r}" aria-pressed="${r === BKA.rate}">${r}×</button>`).join("")}</div></div><small class="bknow"></small></div>
-    <div class="bkl">${list.map((t, i) => `<button class="bkt" data-bt="${i}"><i>▶</i><span><b>Track ${esc(t.n)}</b>${esc(t.label || "")}</span></button>`).join("")}</div></div>`;
-}
-function bkaMount(root, list){
-  const box = root.querySelector(".bka"); if (!box) return;
-  const pl = box.querySelector(".bkap"), sk = pl.querySelector(".apseek"), pp = pl.querySelector('[data-bk="pp"]'), t0 = pl.querySelector('[data-bk="t0"]'), t1 = pl.querySelector('[data-bk="t1"]'), now = pl.querySelector(".bknow");
-  let T = null, drag = false;
-  const a = () => BKA.el;
-  const rel = () => T && a() ? Math.max(0, Math.min(T.d, a().currentTime - T.s)) : 0;
-  const draw = () => { if (!T) return; pp.textContent = a() && !a().paused ? "⏸" : "▶"; if (drag) return; const p = rel(); sk.value = Math.round(1000 * p / Math.max(1, T.d)); sk.style.setProperty("--p", `${sk.value / 10}%`); t0.textContent = fmtS(p); t1.textContent = fmtS(T.d); };
-  const mark = () => box.querySelectorAll("[data-bt]").forEach(b => { const on = T && list[+b.dataset.bt] === T; b.classList.toggle("on", on); b.querySelector("i").textContent = on && a() && !a().paused ? "🔊" : "▶"; });
-  const play = async (t, at = 0) => {
-    stopSay(); const url = audUrl(t.pack, "m4a") + `?v=${t.ver}`;
-    if (!a() || a()._u !== url) { if (a()) a().pause(); BKA.el = new Audio(url); BKA.el._u = url; BKA.el.preload = "auto"; }
-    T = t; pl.hidden = false; now.textContent = `Track ${t.n} · ${t.label || ""}`; a().playbackRate = BKA.rate;
-    const go = () => { a().currentTime = t.s + at; a().play().catch(() => toast("Audio hali yuklanmoqda — birozdan keyin qayta bosing")); };
-    if (a().readyState >= 1) go(); else a().addEventListener("loadedmetadata", go, { once:true });
-    AUD.stop = () => { if (a()) a().pause(); draw(); mark(); };
-    draw(); mark(); };
-  box.querySelectorAll("[data-bt]").forEach(b => b.onclick = () => { haptic(); const t = list[+b.dataset.bt]; if (T === t && a() && !a().paused) { a().pause(); draw(); mark(); } else play(t, T === t ? rel() : 0); });
-  pl.querySelectorAll("[data-bk]").forEach(b => b.onclick = () => { if (!T) return; haptic(); const k = b.dataset.bk;
-    if (k === "pp") { if (a().paused) { if (rel() >= T.d - 0.2) a().currentTime = T.s; a().play().catch(() => {}); } else a().pause(); }
-    if (k === "back" || k === "fwd") a().currentTime = T.s + Math.max(0, Math.min(T.d - 0.1, rel() + (k === "fwd" ? 5 : -5)));
-    draw(); mark(); });
-  pl.querySelectorAll("[data-bkr]").forEach(b => b.onclick = () => { BKA.rate = +b.dataset.bkr; if (a()) a().playbackRate = BKA.rate; pl.querySelectorAll("[data-bkr]").forEach(y => y.setAttribute("aria-pressed", y === b)); haptic(); });
-  apMoreBind(pl);
-  sk.oninput = () => { drag = true; if (T) { t0.textContent = fmtS(T.d * sk.value / 1000); sk.style.setProperty("--p", `${sk.value / 10}%`); } };
-  sk.onchange = () => { drag = false; if (T && a()) { a().currentTime = T.s + T.d * sk.value / 1000; haptic(); } draw(); };
-  const tick = setInterval(() => { if (!box.isConnected) { clearInterval(tick); if (a() && T) a().pause(); return; }
-    if (T && a() && !a().paused && a().currentTime >= T.s + T.d) { a().pause(); a().currentTime = T.s + T.d; }   // trek oxirida to'xtaydi
-    draw(); mark(); }, 250);
-  const sh = box.closest("#sheet, .sheet"), hd = sh && [...sh.querySelectorAll("h3")].find(x => getComputedStyle(x).position === "sticky");
-  if (hd) pl.style.top = `${Math.round(hd.getBoundingClientRect().height) + 4}px`;
-}
-async function bkaFill(slot, b, u){
-  if (!slot) return;
-  let all = []; try { all = await bkaTracks(b); } catch(e){}
-  if (!slot.isConnected || !all.length) return;
-  const mine = u ? all.filter(t => t.u === u) : [];
-  slot.innerHTML = (mine.length ? bkaHtml(mine, `Kitob audiosi · ${mine.length} ta trek`) : "") + (all.length ? `<button class="lnk" id="bkaAll" style="margin:0 2px 10px">📀 Kitobning hamma treklari (${all.length})</button>` : "");
-  if (mine.length) bkaMount(slot, mine);
-  const al = slot.querySelector("#bkaAll");
-  if (al) al.onclick = () => { haptic(); const el = sheet(`<h3><span>📀 Kitob audiosi</span><button data-close aria-label="Yopish">✕</button></h3>${bkaHtml(all, `Hamma treklar · ${all.length} ta`)}`, { full:true }); bkaMount(el, all); };
-}
 function ruOpen(x){
   const bt = x.best || {}, exs = x.blocks.filter(k => k.k === "ex"), done = exs.filter(k => (bt[k.id] || 0) >= 80).length;
   const dual = (uz, en, rus) => { const ru = rus ? `<details class="ruen"><summary>Kitobdagi asl matn (ruscha)</summary><p class="rut" data-nolat>${ruTxt(rus)}</p></details>` : ""; return RU.lang === "uz" && uz ? `<p class="rut">${ruTxt(uz)}</p>${en ? `<details class="ruen"><summary>English</summary><p class="rut" data-nolat lang="en">${ruTxt(en)}</p></details>` : ""}${ru}` : en ? `<p class="rut" data-nolat lang="en">${ruTxt(en)}</p>${ru}` : ru; };
@@ -2836,12 +2779,10 @@ function ruOpen(x){
     <div class="lguh"><div><small>${esc(x.level)} · ${exs.length} mashq</small><b data-nolat lang="en">${esc(x.title)}</b></div>
       <div class="lgring ${lgPct(exs.length ? Math.round(100 * done / exs.length) : 0)}"><b>${done}/${exs.length}</b><small>mashq</small></div></div>
     <div class="seg" style="margin:0 0 10px"><button data-rl="uz" aria-pressed="${RU.lang === "uz"}">🇺🇿 O‘zbekcha izoh</button><button data-rl="en" aria-pressed="${RU.lang === "en"}">🇬🇧 English</button></div>
-    <div id="bkaSlot"></div>
     ${x.blocks.map(blk).join("")}
     <div class="two" style="margin-top:10px">${x.u > 1 ? `<button class="btn ghost" id="ruPv">‹ Oldingi</button>` : "<span></span>"}${x.u < x.n_units ? `<button class="btn ghost" id="ruNx">Keyingi ›</button>` : "<span></span>"}</div>
     <p class="note" style="margin:8px 2px 0">Har mashq ≥ 80% — +3🪙, bo‘limning hamma mashqi — yana +10🪙. Mashqlar kitobdagi tartibda va raqamda.</p>`;
   lgBackBind();
-  bkaFill($("#bkaSlot"), x.b, x.kind === "unit" || !x.kind ? (parseInt(x.title, 10) || 0) : 0);   // kitobdagi unit raqami — sarlavhadan («5. This - These»)
   document.querySelectorAll("[data-rl]").forEach(b => b.onclick = () => { RU.lang = b.dataset.rl; ls.set("oila_ru_lang", RU.lang); haptic(); const y = scrollY; ruOpen(x); scrollTo(0, y); });
   document.querySelectorAll("[data-re]").forEach(b => b.onclick = () => { haptic(); ruRun(x, x.blocks.find(k => k.id === b.dataset.re)); });
   const pv = $("#ruPv"), nx = $("#ruNx"); if (pv) pv.onclick = () => { lgOpen(x.b, x.u - 1); }; if (nx) nx.onclick = () => { lgOpen(x.b, x.u + 1); };
