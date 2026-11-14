@@ -810,6 +810,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .ruopts{display:flex;flex-wrap:wrap;gap:8px}.ruopts button{flex:1 1 40%;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:15px}
 .ruopts button.ok{background:#2E9E5B;color:#fff;border-color:#2E9E5B}.ruopts button.no{background:#D04040;color:#fff;border-color:#D04040}
 .hdsrc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hdc{text-align:left;background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:10px;color:inherit;font:inherit;cursor:pointer}.hdc i{font-style:normal;font-size:20px}.hdc b{display:block;font-size:13.5px;margin-top:3px}.hdc small{font-size:11px;color:var(--ink-2)}.hdc.w{grid-column:1/-1}.hdc[aria-pressed="true"],.hdg[aria-pressed="true"]{border:2px solid var(--me);background:var(--me-soft)}.hdgame{display:flex;flex-direction:column;gap:6px}.hdg{display:flex;gap:10px;align-items:center;text-align:left;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:9px 11px;color:inherit;font:inherit;cursor:pointer}.hdg i{font-style:normal;font-size:18px}.hdg b{display:block;font-size:13.5px}.hdg small{font-size:11px;color:var(--ink-2)}.hdmode{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.hdmode button{background:var(--ink);color:#fff;border:0;border-radius:12px;padding:10px 4px;font:inherit;font-size:12.5px;cursor:pointer}.hdmode b{display:block;font-size:18px}.dsay{margin:8px auto 0;display:block;width:auto;padding:6px 14px}
+.ikb{position:fixed;left:0;right:0;bottom:0;z-index:200;background:#D5D0C7;padding:6px 3px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.12);user-select:none;-webkit-user-select:none}.ikbs{display:flex;gap:6px;overflow-x:auto;padding:0 4px 7px;min-height:36px;scrollbar-width:none}.ikbs button{flex:none;background:#fff;border:1px solid #cdc7bc;border-radius:99px;padding:5px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}.ikbs button.hi{background:var(--me-soft);border-color:var(--me);font-weight:600}.ikbr{display:flex;justify-content:center;gap:4px;margin-bottom:6px}.ikbr button{flex:1;max-width:38px;height:42px;border:0;border-radius:7px;background:#fff;color:#1F2A2E;font:inherit;font-size:17px;box-shadow:0 1px 0 rgba(0,0,0,.25);cursor:pointer;padding:0}.ikbr button:active{background:#E9E4DA}.ikbr button.w{max-width:46px;background:#ADA79C;font-size:15px}.ikbr button.w.on{background:var(--ink);color:#fff}.ikbr button.p{background:#EFEBE4;font-size:15px;height:34px}.ikbr button.sp{max-width:none;flex:3;font-size:13px;color:#777}.ikbr button.ok{max-width:none;flex:2.2;background:var(--me);color:#fff;font-size:14px;font-weight:700}html.ikb-on #sheet .pn{padding-bottom:300px}.ruin.ikbt{border-color:var(--me);box-shadow:0 0 0 3px var(--me-soft)}.ruin[readonly]{caret-color:transparent}
 .apmini{position:fixed;left:12px;right:12px;bottom:calc(var(--navh,64px) + 10px);z-index:60;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:var(--ink,#222);color:var(--paper,#fff);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .apmini[hidden]{display:none}.apmini button{border:0;background:rgba(255,255,255,.14);color:inherit;font:inherit;font-weight:700;font-size:15px;min-width:46px;height:40px;border-radius:12px;cursor:pointer}
 .apmini button.pp{min-width:56px;background:var(--me,#2E9E5B);font-size:18px}.apmini button.x{min-width:36px;background:transparent;opacity:.7}.apmini small{flex:1;min-width:0;font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2682,6 +2683,43 @@ function ruOpen(x){
   document.querySelectorAll("[data-re]").forEach(b => b.onclick = () => { haptic(); ruRun(x, x.blocks.find(k => k.id === b.dataset.re)); });
   const pv = $("#ruPv"), nx = $("#ruNx"); if (pv) pv.onclick = () => { lgOpen(x.b, x.u - 1); }; if (nx) nx.onclick = () => { lgOpen(x.b, x.u + 1); };
 }
+/* ⌨️ Ilova ichidagi inglizcha klaviatura (telefon klaviaturasi chiqmaydi): takliflar · QWERTY · ⇧ ⌫ ’ . space · «Tekshiring» */
+const IKB = { el:null, t:null, shift:false, native:false };
+function ikbClose(){ if (IKB.el) IKB.el.remove(); IKB.el = null; IKB.t = null; document.documentElement.classList.remove("ikb-on"); }
+function ikbMount(ins, o = {}){
+  ikbClose();
+  if (IKB.native || !ins.length) return;
+  ins.forEach(e => { e.readOnly = true; e.setAttribute("inputmode", "none"); e.onclick = () => { IKB.t = e; ins.forEach(x => x.classList.toggle("ikbt", x === e)); }; });
+  IKB.t = ins.find(e => !e.value.trim()) || ins[0]; IKB.t.classList.add("ikbt");
+  const words = [...new Set(["a", "an", "the", "is", "are", ...(o.words || []), "am", "was", "were"])];        // bo'sh joyda — avval artikllar
+  const kb = document.createElement("div"); kb.className = "ikb"; kb.id = "ikb";
+  const R = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  kb.innerHTML = `<div class="ikbs" id="ikbS"></div>
+    ${o.long ? `<div class="ikbr">${[",", "?", "!", "-", ":", "1", "2", "3"].map(c => `<button data-k="${c}" class="p">${c}</button>`).join("")}</div>` : ""}
+    <div class="ikbr">${[...R[0]].map(c => `<button data-k="${c}">${c}</button>`).join("")}</div>
+    <div class="ikbr">${[...R[1]].map(c => `<button data-k="${c}">${c}</button>`).join("")}</div>
+    <div class="ikbr"><button data-k="shift" class="w" aria-label="Katta harf">⇧</button>${[...R[2]].map(c => `<button data-k="${c}">${c}</button>`).join("")}<button data-k="bs" class="w" aria-label="O‘chirish">⌫</button></div>
+    <div class="ikbr"><button data-k="native" class="w" aria-label="Telefon klaviaturasi">🌐</button><button data-k="’" class="w">’</button><button data-k=" " class="sp">space</button><button data-k="." class="w">.</button><button data-k="ok" class="ok">Tekshiring</button></div>`;
+  document.body.appendChild(kb); IKB.el = kb; document.documentElement.classList.add("ikb-on");
+  const sugg = () => { const t = IKB.t; if (!t) return; const last = (t.value.match(/[A-Za-z’']*$/) || [""])[0].toLowerCase();
+    const L = words.filter(w => !last || (w.toLowerCase().startsWith(last) && w.toLowerCase() !== last)).slice(0, 8);
+    $("#ikbS").innerHTML = L.map((w, i) => `<button data-sg="${esc(w)}" class="${i === 0 && last ? "hi" : ""}">${esc(w)}</button>`).join(""); };
+  const put = s => { const t = IKB.t; if (!t) return; t.value += s; t.dispatchEvent(new Event("input", { bubbles:true })); sugg(); };
+  const caps = () => kb.querySelectorAll("[data-k]").forEach(b => { const k = b.dataset.k; if (k.length === 1 && /[a-z]/.test(k)) b.textContent = IKB.shift ? k.toUpperCase() : k; });
+  kb.addEventListener("pointerdown", e => e.preventDefault());
+  kb.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; haptic();
+    if (b.dataset.sg != null) { const t = IKB.t; t.value = t.value.replace(/[A-Za-z’']*$/, "") + b.dataset.sg + " "; t.dispatchEvent(new Event("input", { bubbles:true })); return sugg(); }
+    const k = b.dataset.k;
+    if (k === "shift") { IKB.shift = !IKB.shift; b.classList.toggle("on", IKB.shift); return caps(); }
+    if (k === "bs") { const t = IKB.t; if (t) { t.value = t.value.slice(0, -1); sugg(); } return; }
+    if (k === "native") { IKB.native = true; ins.forEach(x => { x.readOnly = false; x.removeAttribute("inputmode"); x.classList.remove("ikbt"); }); ikbClose(); const t = ins.find(x => !x.value.trim()) || ins[0]; if (t) t.focus(); toast("Telefon klaviaturasi — qaytarish uchun mashqni qayta oching"); return; }
+    if (k === "ok") { const t = IKB.t; if (t) t.value = t.value.replace(/\s+$/, ""); if (o.onOk) o.onOk(); return; }
+    let c = k; if (IKB.shift && /[a-z]/.test(c)) { c = c.toUpperCase(); IKB.shift = false; kb.querySelector('[data-k="shift"]').classList.remove("on"); caps(); }
+    put(c); });
+  sugg();
+  /* sheet yopilsa yoki mashq tugasa — klaviatura ham yo'qoladi */
+  const watch = setInterval(() => { if (!ins.some(x => x.isConnected)) { clearInterval(watch); if (IKB.el === kb) ikbClose(); } }, 400);
+}
 function ruRun(x, k){
   const Q = k.items.filter(i => !i.ex), EX = k.items.filter(i => i.ex); let i = 0, ok = 0;
   const used = [];          // 🧩 to'g'ri ishlatilgan so'zlar — keyingi savollarda ro'yxatdan chiqadi (noto'g'risi qoladi)
@@ -2721,16 +2759,18 @@ function ruRun(x, k){
       <div id="ruR"></div></div>
       ${choice ? "" : `<div class="acts"><button class="btn" id="ruCk">${it.free ? "Namunani ko‘rish" : "Tekshirish"}</button></div>`}`;
     const res = box.querySelector("#ruR"), ins = [...box.querySelectorAll("[data-ri]")]; let last = ins[0];
-    ins.forEach(e => e.onfocus = () => last = e); if (ins[0] && !tapOnly) setTimeout(() => ins[0].focus(), 150);     // bosish rejimida klaviatura o'zi ochilmaydi
+    ins.forEach(e => e.onfocus = () => last = e);
+    if (!choice && ins.length && !it.free) ikbMount(ins, { words:wordsLeft(), long, onOk:() => { const ck = box.querySelector("#ruCk"); if (ck) ck.click(); } });   // ⌨️ ilova klaviaturasi
+    else if (ins[0] && !tapOnly) setTimeout(() => ins[0].focus(), 150);     // bosish rejimida klaviatura o'zi ochilmaydi
     /* so'z bosilsa — yozilgan matn o'chmaydi: kursor turgan joyga qo'shiladi («an » + apple → «an apple») */
     let focused = null; ins.forEach(e => e.addEventListener("focus", () => { focused = e; }));
     box.querySelectorAll("[data-rw]").forEach(b => { b.onmousedown = e => e.preventDefault();
-      b.onclick = () => { const t = focused || ins.find(e => !e.value.trim()) || last; if (!t) return;
-        const v = t.value, s = t.selectionStart ?? v.length, e2 = t.selectionEnd ?? s, w = b.dataset.rw;
+      b.onclick = () => { const t = (IKB.el && IKB.t) || focused || ins.find(e => !e.value.trim()) || last; if (!t) return;
+        const v = t.value, s = IKB.el ? v.length : (t.selectionStart ?? v.length), e2 = IKB.el ? v.length : (t.selectionEnd ?? s), w = b.dataset.rw;
         const pre = v.slice(0, s), post = v.slice(e2), sp1 = pre && !/\s$/.test(pre) ? " " : "", sp2 = post && !/^\s/.test(post) ? " " : "";
         t.value = pre + sp1 + w + sp2 + post; const c = (pre + sp1 + w).length; if (!tapOnly) { t.focus(); try { t.setSelectionRange(c, c); } catch(_){} }   // bosish rejimida klaviatura ochilmaydi
         haptic(); }; });
-    const fin = (good, canOver) => { if (good) ok++; haptic(good ? "medium" : "light");
+    const fin = (good, canOver) => { ikbClose(); if (good) ok++; haptic(good ? "medium" : "light");
       if (good && (k.words || []).length) { const txt = ins.map(e => e.value.toLowerCase()).join(" ");      // to'g'ri ishlatilgan bank so'zlari
         wordsLeft().forEach(w => { const re = new RegExp(`(^|[^a-z'])${w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z'])`); if (re.test(txt)) used.push(w.toLowerCase()); }); }
       res.innerHTML = `<div class="rures ${good ? "ok" : "no"}">${good ? "✓ To‘g‘ri" : it.free ? "Namunaviy javob:" : "✗ To‘g‘ri javob:"}${good && !it.free ? "" : `<b data-nolat lang="en">${it.a.map(g => esc(g[0])).join("<br>")}</b>`}${!good && it.a.some(g => g.length > 1) ? `<small data-nolat lang="en">yoki: ${esc(it.a.map(g => g.slice(1).join(" / ")).filter(Boolean).join(" · "))}</small>` : ""}</div>
