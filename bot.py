@@ -477,6 +477,7 @@ CREATE TABLE IF NOT EXISTS todo_focus (id INTEGER PRIMARY KEY AUTOINCREMENT, use
 CREATE TABLE IF NOT EXISTS todo_notes (user_id INTEGER NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS todo_review (user_id INTEGER NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
 CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by INTEGER, created_at TEXT, PRIMARY KEY (kind, key));
+CREATE TABLE IF NOT EXISTS staff_read_fix (user_id INTEGER NOT NULL, day TEXT NOT NULL, pages INTEGER NOT NULL, by_id INTEGER, at TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS school_events (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, day TEXT NOT NULL, group_id INTEGER, note TEXT, status TEXT NOT NULL DEFAULT 'plan', report TEXT, photos TEXT, rating INTEGER, rate_note TEXT, created_by INTEGER, created_at TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
@@ -590,6 +591,7 @@ CREATE TABLE IF NOT EXISTS todo_focus (id SERIAL PRIMARY KEY, user_id BIGINT NOT
 CREATE TABLE IF NOT EXISTS todo_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS todo_review (user_id BIGINT NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
 CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by BIGINT, created_at TEXT, PRIMARY KEY (kind, key));
+CREATE TABLE IF NOT EXISTS staff_read_fix (user_id BIGINT NOT NULL, day TEXT NOT NULL, pages INTEGER NOT NULL, by_id BIGINT, at TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS school_events (id SERIAL PRIMARY KEY, title TEXT NOT NULL, day TEXT NOT NULL, group_id BIGINT, note TEXT, status TEXT NOT NULL DEFAULT 'plan', report TEXT, photos TEXT, rating INTEGER, rate_note TEXT, created_by BIGINT, created_at TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
@@ -6570,6 +6572,71 @@ async def _read_since() -> "date":
     return t
 
 
+async def read_fix_map(a_iso, b_iso, uid=None) -> dict:
+    """✏️ Bosh koordinator tuzatgan kunlik betlar: {uid: {day: pages}}."""
+    q = "SELECT user_id, day, pages FROM staff_read_fix WHERE day BETWEEN ? AND ?" + (" AND user_id=?" if uid else "")
+    out: dict = {}
+    for r in await db.fetch(q, a_iso, b_iso, *((uid,) if uid else ())):
+        out.setdefault(r["user_id"], {})[r["day"]] = int(r["pages"])
+    return out
+
+
+async def _staff_daily(uid, a, b) -> dict:
+    """Xodimning asl kunlik betlari (tuzatishsiz): oila botidagi umumiy javon yoki maktabdagi «kitobxon» yozuvi."""
+    fm = fam_mod(uid)
+    if fm:
+        return {k: v for k, v in (await fam_daily(fm, uid, a, b)).items() if a.isoformat() <= k <= b.isoformat()}
+    return {r["day"]: int(r["p"] or 0) for r in await db.fetch(
+        "SELECT l.day, SUM(l.pages) AS p FROM book_log l JOIN child_parents cp ON cp.child_id = l.child_id JOIN children c ON c.id = l.child_id "
+        "WHERE c.group_id=0 AND cp.user_id=? AND l.day BETWEEN ? AND ? GROUP BY l.day", uid, a.isoformat(), b.isoformat())}
+
+
+async def api_staff_readfix(request: web.Request):
+    """✏️ Bosh koordinator: koordinatorning kunlik o'qishini tuzatish. GET ?user_id — oxirgi 30 kun; POST {user_id, day, pages | null}."""
+    uid = request["user"].id
+    if not is_director(uid):
+        raise ApiError("Kunlik o‘qishni faqat bosh koordinator tuzatadi.", 403)
+    t = now_local().date()
+    if request.method == "GET":
+        who = _int(request.query.get("user_id"), "xodim")
+        a = t - timedelta(days=29)
+        orig, fx = await _staff_daily(who, a, t), (await read_fix_map(a.isoformat(), t.isoformat(), who)).get(who, {})
+        days = [{"day": d, "label": _uz_day(datetime.strptime(d, "%Y-%m-%d").date()), "orig": orig.get(d, 0), "fix": fx.get(d), "holiday": bool(holiday(d))}
+                for d in ((t - timedelta(days=i)).isoformat() for i in range(30))]
+        return web.json_response({"user_id": who, "name": NAMES.get(who) or (fam_mod(who).member_name(who) if fam_mod(who) else str(who)),
+                                  "norm": COORD_READ_NORM, "days": days})
+    body = await request.json()
+    who = _int(body.get("user_id"), "xodim")
+    if not (await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", who) or is_director(who) or is_viewer(who)):
+        raise ApiError("Bu foydalanuvchi koordinator emas.")
+    try:
+        day = datetime.strptime(str(body.get("day") or ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Kunni tanlang.")
+    if day > t or day < t - timedelta(days=120):
+        raise ApiError("Faqat oxirgi 4 oy ichidagi o‘tgan kunlarni tuzatish mumkin.")
+    nm = NAMES.get(who) or str(who)
+    if body.get("pages") in (None, ""):
+        await db.execute("DELETE FROM staff_read_fix WHERE user_id=? AND day=?", who, day.isoformat())
+        await audit(request, "readfix", "staff", who, f"📖 {nm}: {_uz_day(day)} — tuzatish bekor qilindi (asl yozuv)")
+        txt = f"📖 Bosh koordinator {_uz_day(day)} kungi o‘qishingiz bo‘yicha tuzatishni bekor qildi — asl yozuvingiz hisobga olinadi."
+    else:
+        p = _int(body.get("pages"), "bet")
+        if not 0 <= p <= 1000:
+            raise ApiError("Bet soni 0–1000 oralig‘ida bo‘lsin.")
+        await db.execute("INSERT INTO staff_read_fix(user_id, day, pages, by_id, at) VALUES(?, ?, ?, ?, ?) "
+                         "ON CONFLICT(user_id, day) DO UPDATE SET pages=excluded.pages, by_id=excluded.by_id, at=excluded.at",
+                         who, day.isoformat(), p, uid, now_local().isoformat(timespec="seconds"))
+        await audit(request, "readfix", "staff", who, f"📖 {nm}: {_uz_day(day)} — {p} bet deb tuzatildi")
+        txt = f"📖 Bosh koordinator {_uz_day(day)} kungi o‘qishingizni <b>{p} bet</b> deb belgiladi (reytingda shu hisoblanadi)."
+    if who != uid:
+        try:
+            await request.app["bot"].send_message(who, txt)
+        except Exception:
+            pass
+    return web.json_response({"ok": True})
+
+
 async def coord_reading(start, end, extra=()) -> dict:
     """{uid: {"score", "avg", "days", "full_days", "pages"}} — har kun min(1, bet/20) o'rtachasi (dam olish kunlarisiz)."""
     since = await _read_since()
@@ -6594,6 +6661,9 @@ async def coord_reading(start, end, extra=()) -> dict:
         fm = fam_mod(uid)
         if fm:
             per[uid] = await fam_daily(fm, uid, a, b)
+    for u_, fx in (await read_fix_map(a.isoformat(), b.isoformat())).items():      # ✏️ bosh koordinator tuzatishlari — asl yozuv o'rniga
+        if u_ in out:
+            per[u_] = {**per.get(u_, {}), **fx}
     t_iso = now_local().date().isoformat()
     for uid, x in out.items():
         pm = per.get(uid, {})
@@ -6624,7 +6694,9 @@ async def api_my_reading(request: web.Request):
         ch = await reader_child(uid)
         log = {r["day"]: int(r["p"] or 0) for r in await db.fetch("SELECT day, SUM(pages) AS p FROM book_log WHERE child_id=? AND day >= ? GROUP BY day",
                                                                    ch["id"], (t - timedelta(days=29)).isoformat())}
-    days = [{"day": (t - timedelta(days=i)).isoformat(), "pages": log.get((t - timedelta(days=i)).isoformat(), 0),
+    fx = (await read_fix_map((t - timedelta(days=29)).isoformat(), t.isoformat(), uid)).get(uid, {})     # ✏️ bosh koordinator tuzatishlari
+    log = {**log, **fx}
+    days = [{"day": (t - timedelta(days=i)).isoformat(), "pages": log.get((t - timedelta(days=i)).isoformat(), 0), "fixed": (t - timedelta(days=i)).isoformat() in fx,
              "holiday": bool(holiday((t - timedelta(days=i)).isoformat())), "before": (t - timedelta(days=i)) < since} for i in range(13, -1, -1)]
     streak, d = 0, t if log.get(t.isoformat(), 0) >= COORD_READ_NORM else t - timedelta(days=1)
     while log.get(d.isoformat(), 0) >= COORD_READ_NORM or (holiday(d.isoformat()) and d >= since):
@@ -6668,6 +6740,10 @@ async def api_staff_reading(request: web.Request):
     for u in [*DIRECTOR_IDS, *cls, *VIEWERS]:                 # umumiy javondagilar maktabda «kitobxon» yozuvi ochmagan bo'lishi mumkin
         if u not in seen and fam_mod(u):
             readers.append({"id": None, "name": NAMES.get(u) or fam_mod(u).member_name(u), "user_id": u}); seen.add(u)
+    if is_director(uid):                                      # bosh koordinator — kitob yozmagan koordinatorlar ham (tuzatish uchun)
+        for u in cls:
+            if u not in seen:
+                readers.append({"id": None, "name": NAMES.get(u) or str(u), "user_id": u}); seen.add(u)
     for ch in readers:
         u = ch["user_id"]
         if not (is_director(u) or u in cls or is_viewer(u)):
@@ -6681,14 +6757,17 @@ async def api_staff_reading(request: web.Request):
             fin = [{**hide(b), "finished": b["finished"]} for b in sh["done"] if (b["finished"] or "") >= ys]
             dl = await fam_daily(fm, u, t.replace(day=1), t)
             pt, pm = {"s": dl.get(t.isoformat(), 0)}, {"s": sum(dl.values()), "d": sum(1 for v in dl.values() if v)}
+        elif ch["id"] is None:
+            reading, fin, pt, pm = [], [], {"s": 0}, {"s": 0, "d": 0}
         else:
             reading, fin, pt, pm = await _staff_shelf(ch["id"], t, m0, ys)
-        if not reading and not fin and not int(pm["s"] or 0):
+        if not reading and not fin and not int(pm["s"] or 0) and not is_director(uid):
             continue
         role = "Bosh koordinator" if is_director(u) else "Koordinator" if u in cls else (VIEWERS[u]["role"] or "Rahbariyat")
         out.append({"name": NAMES.get(u) or ch["name"], "role": role, "classes": sorted(cls.get(u, []), key=title_key), "reading": reading,
                     "today": int(pt["s"] or 0), "month_pages": int(pm["s"] or 0), "month_days": int(pm["d"] or 0),
                     "finished": len(fin), "last": [{"title": f["title"], "author": f["author"] or ""} for f in fin[:3]], "director": is_director(u),
+                    **({"uid": u} if is_director(uid) else {}),
                     "lead": is_viewer(u) and u not in cls})
     out.sort(key=lambda x: (not x["director"], not x["lead"], -x["month_pages"], x["name"]))
     return web.json_response({"items": out, "norm": COORD_READ_NORM, "month": UZ_MONTHS_GEN[t.month]})
@@ -18755,6 +18834,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/signals", api_signals)
     app.router.add_post("/api/todos", api_todos_create)
     app.router.add_get("/api/my/reading", api_my_reading)
+    app.router.add_get("/api/staff/readfix", api_staff_readfix)
+    app.router.add_post("/api/staff/readfix", api_staff_readfix)
     app.router.add_get("/api/my/fbook", api_my_fbook)
     app.router.add_post("/api/my/fbook", api_my_fbook)
     app.router.add_get("/api/ctasks", api_ctasks_get)

@@ -283,6 +283,7 @@ details summary{cursor:pointer}
 .ghead{padding-top:8px;padding-bottom:8px}
 .gcol{width:64px;flex:none;text-align:center;font-size:12.5px;color:var(--ink-3)}
 .xnote{background:var(--leaf-soft);border-radius:var(--radius-m);padding:10px 12px;font-size:14px;margin-bottom:10px;color:var(--ink)}
+.rflist{display:flex;flex-direction:column;gap:4px}.rflist .rfrow{display:grid;grid-template-columns:minmax(0,1fr) 72px 44px 28px;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--mist);border-radius:12px}.rflist .rfrow input{width:72px!important;min-width:0;max-width:72px}.rflist .rfrow .btn2{width:44px!important;padding:8px 0!important}.rfrow.fixed{border-color:var(--saffron);background:var(--saffron-soft)}.rfrow>div{flex:1;min-width:0}.rfrow b{display:block;font-size:14px}.rfrow small{display:block}.rfrow input{width:76px;flex:none;margin:0;padding:8px;border-radius:10px;border:1px solid var(--mist);font:inherit;text-align:center;background:var(--sheet);color:var(--ink)}.rfrow .btn2{width:auto;margin:0;padding:8px 12px;flex:none}.rfrow .lnk{flex:none;font-size:18px}
 #evForm input,#evForm textarea,#evForm select,.evbody textarea,.evbody input{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;margin:0}#evForm b{display:block}#evForm .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}#evForm select{height:auto}.evc{padding:0;overflow:hidden}.evc.mine{border-color:var(--saffron)}.evh{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:12px 14px;background:none;border:0;color:inherit;font:inherit;cursor:pointer}.evh b{display:block;font-size:15px}.evh small{display:block;color:var(--ink-2);font-size:12.5px;margin-top:2px}.evr{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.evst{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--mist);white-space:nowrap}.evst.prep{background:#FAEEDA;color:#8A4500}.evst.done{background:#E1F5EE;color:#0B6B4B}.evleft{font-size:11.5px;color:var(--ink-3)}.evleft.soon{color:#B35800;font-weight:600}.evleft.late{color:var(--pom)}.evbody{padding:0 14px 12px;border-top:1px solid var(--mist)}.evseg{margin:10px 0 4px}.evseg button{font-size:12.5px}.evlbl{display:block;margin:10px 0 4px;font-size:13.5px}.evbody textarea,.evbody input{width:100%;margin:0;font:inherit;font-size:14.5px}.evseg button{font-size:12px;padding:6px 2px;white-space:nowrap}.evrep{margin:0;white-space:pre-wrap;font-size:14px}.evph{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.evimg,.evadd{width:84px;height:84px;border-radius:12px;overflow:hidden;background:var(--mist);flex:none}.evimg img{width:100%;height:100%;object-fit:cover}.evadd{border:1px dashed var(--ink-3);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;color:inherit;cursor:pointer}.evadd small{font-size:11.5px}.evstars{display:flex;gap:4px}.evstars button{font-size:26px;line-height:1;background:none;border:0;color:var(--mist);cursor:pointer;padding:2px}.evstars button[aria-pressed="true"]{color:#E8A33B}.evacts{display:flex;gap:14px;margin-top:10px}.evm{text-transform:capitalize}
 .xnote.essnote{background:#EEEDFE}.xnote.essnote .tnote{display:block;margin-top:2px}[data-theme="dark"] .xnote.essnote{background:#2b2a45}
 .month b small.cur{display:block;font-size:12px;font-weight:500;color:var(--ink-3);text-align:center}
@@ -6501,8 +6502,24 @@ async function renderStaffRead(){
         <span class="pill wbst ${x.today >= d.norm ? "g" : x.today ? "y" : ""}">bugun ${x.today} bet</span></div>
       ${x.reading.map(b => `<div class="srbk"><div>📖 <b>${esc(b.title)}</b>${b.author ? `<small class="tnote"> — ${esc(b.author)}</small>` : ""}</div>
         ${b.pages ? `<div class="pbar"><i style="width:${Math.min(100, b.pct)}%"></i></div><span class="tnote">${b.current} / ${b.pages} bet · ${b.pct}%</span>` : `<span class="tnote">${b.current ? `${b.current}-betda` : "boshlandi"}</span>`}</div>`).join("") || `<p class="tnote" style="margin:6px 0 0">Hozir o‘qilayotgan kitob yozilmagan.</p>`}
-      <p class="tnote" style="margin:8px 0 0">📅 ${esc(d.month)}da: <b>${x.month_pages}</b> bet${x.month_days ? ` · o‘rtacha ${Math.round(x.month_pages / x.month_days)} bet/kun` : ""} · 📗 shu o‘quv yilida ${x.finished} ta kitob tugatdi${x.last.length ? `: ${x.last.map(b => `«${esc(b.title)}»`).join(", ")}` : ""}</p></section>`).join("")
+      <p class="tnote" style="margin:8px 0 0">📅 ${esc(d.month)}da: <b>${x.month_pages}</b> bet${x.month_days ? ` · o‘rtacha ${Math.round(x.month_pages / x.month_days)} bet/kun` : ""} · 📗 shu o‘quv yilida ${x.finished} ta kitob tugatdi${x.last.length ? `: ${x.last.map(b => `«${esc(b.title)}»`).join(", ")}` : ""}</p>${x.uid && S.me.director ? `<button class="btn2 ghost" data-rfx="${x.uid}" style="margin:8px 0 0">✏️ Kunlik betlarni tuzatish</button>` : ""}</section>`).join("")
     || `<div class="empty"><b>Hali ma’lumot yo‘q</b>Ustozlar «Mening kitoblarim» bo‘limida kitob qo‘shgach, shu yerda ko‘rinadi.</div>`;
+  $("#srb").querySelectorAll("[data-rfx]").forEach(b => b.onclick = () => readFix(+b.dataset.rfx));
+}
+/* ✏️ Bosh koordinator: koordinatorning kunlik o'qishini tuzatish (oxirgi 30 kun) — reytingda tuzatilgan son hisoblanadi */
+async function readFix(uid){
+  let d; try { d = await api(`/api/staff/readfix?user_id=${uid}`); } catch(e){ return toast(e.message); }
+  const row = x => `<div class="rfrow${x.fix != null ? " fixed" : ""}" data-rd="${x.day}"><div><b>${esc(x.label)}</b>${x.holiday ? ` <small class="tnote">dam olish</small>` : ""}
+      <small class="tnote">${x.fix != null ? `asl yozuv: ${x.orig} bet · ✏️ tuzatilgan` : `yozilgan: ${x.orig} bet`}</small></div>
+    <input type="number" inputmode="numeric" min="0" max="1000" value="${x.fix != null ? x.fix : x.orig}" aria-label="${esc(x.label)}: bet">
+    <button class="btn2" data-rs aria-label="Saqlash">✓</button>${x.fix != null ? `<button class="lnk" data-rx title="Asl yozuvga qaytarish">↺</button>` : ""}</div>`;
+  sheetOpen(`✏️ ${esc(d.name)} — kunlik o‘qish`, `<p class="tnote" style="margin:0 0 8px">Me’yor — kuniga ${d.norm} bet. Tuzatilgan son ustozning sahifasida va reytingda asl yozuv o‘rniga hisoblanadi; ustozga bot xabar beradi. ↺ — asl yozuvga qaytarish.</p>
+    <div class="rflist">${d.days.map(row).join("")}</div>`);
+  const box = $("#gsheet");
+  box.querySelectorAll("[data-rd]").forEach(r => { const day = r.dataset.rd;
+    const s = r.querySelector("[data-rs]"); s.onclick = async () => { const v = r.querySelector("input").value.trim(); if (v === "" || +v < 0) return toast("Bet sonini yozing");
+      try { await api("/api/staff/readfix", { method:"POST", body:{ user_id:uid, day, pages:+v } }); haptic("medium"); toast("Saqlandi"); readFix(uid); } catch(e){ toast(e.message); } };
+    const x = r.querySelector("[data-rx]"); if (x) x.onclick = async () => { try { await api("/api/staff/readfix", { method:"POST", body:{ user_id:uid, day, pages:null } }); toast("Asl yozuv qaytarildi"); readFix(uid); } catch(e){ toast(e.message); } }; });
 }
 /* ---------------- 📖 Koordinatorning o'z kitoblari: o'quvchilardagidek javon, kuniga 20 bet ---------------- */
 async function renderMyBooks(){
@@ -8364,12 +8381,17 @@ function demoApi(path, opts){
       stats:x.state === "soon" || x.state === "next" ? undefined : { total:28, finished:x.state === "done" ? [24, 21, 26][i % 3] : 3 + i, reading:x.state === "done" ? 2 : 17, none:x.state === "done" ? 28 - 2 - [24, 21, 26][i % 3] : 8 - i } }));
     return wait({ ...base, mode:"class", group_id:gid, group_title:(GR.find(x => x.id === gid) || {}).title, groups:GR, items, can_edit:!DEMO_VIEWER, can_school:false, plan:[mp(gid, cm), mp(gid, mAdd(cm, 1))] });
   }
-  if (p === "/api/staff/reading") return wait({ norm:20, month:"noyabr", items:[
+  if (p === "/api/staff/readfix") { D.rfx = D.rfx || { "-2":25, "-5":0 };
+    if (opts.body) { const k = String(Math.round((new Date(opts.body.day) - new Date(new Date().toISOString().slice(0, 10))) / 864e5)); if (opts.body.pages == null) delete D.rfx[k]; else D.rfx[k] = opts.body.pages; return wait({ ok:true }); }
+    const MN = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
+    return wait({ user_id:+q.get("user_id"), name:"Karimova Dilnoza", norm:20, days:Array.from({ length:30 }, (_, i) => { const x = new Date(); x.setDate(x.getDate() - i); const k = String(-i);
+      return { day:x.toISOString().slice(0, 10), label:`${x.getDate()}-${MN[x.getMonth()]}`, orig:[22, 18, 0, 31, 20, 12, 25][i % 7], fix:D.rfx[k] ?? null, holiday:x.getDay() === 0 }; }) }); }
+  if (p === "/api/staff/reading") return wait(((r) => { if (S.me.director) r.items.forEach((x, i) => { if (!x.director) x.uid = 500 + i; }); return r; })({ norm:20, month:"noyabr", items:[
     { name:"Miyassarov Kamronbek", role:"Bosh koordinator", classes:[], director:true, today:24, month_pages:96, month_days:4, finished:5, last:[{ title:"Saodat asri qissalari", author:"Ahmad Lutfiy" }],
       reading:[{ title:"Temur tuzuklari", author:"", pages:288, current:142, pct:49 }] },
     { name:"Tursunov Azizbek", role:"Koordinator", classes:["3-B sinf","5-A sinf"], director:false, today:20, month_pages:81, month_days:4, finished:3, last:[{ title:"O‘tkan kunlar", author:"Abdulla Qodiriy" }],
       reading:[{ title:"Zukkolar va landovurlar", author:"Malkolm Gladuell", pages:320, current:64, pct:20 }, { title:"Ota", author:"Hamdam", pages:180, current:150, pct:83 }] },
-    { name:"Karimova Dilnoza", role:"Koordinator", classes:["7-B sinf"], director:false, today:0, month_pages:38, month_days:2, finished:1, last:[], reading:[{ title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", pages:96, current:58, pct:60 }] }] });
+    { name:"Karimova Dilnoza", role:"Koordinator", classes:["7-B sinf"], director:false, today:0, month_pages:38, month_days:2, finished:1, last:[], reading:[{ title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", pages:96, current:58, pct:60 }] }] }));
   if (p === "/api/my/reading") {
     const base = new Date(D.today + "T00:00:00"), days = [...Array(14)].map((_, i) => { const t = new Date(base); t.setDate(t.getDate() - 13 + i); const ds = t.toISOString().slice(0, 10), hol = t.getDay() === 0;
       return { day:ds, pages:hol ? 0 : [22,18,25,20,0,24,21,30,12,20,26,22,20,14][i], holiday:hol, before:false }; });
