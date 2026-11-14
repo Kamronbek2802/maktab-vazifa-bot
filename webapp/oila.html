@@ -2423,7 +2423,7 @@ function kVoices(){
   return { female:f, male:m };
 }
 /* 🔊 Ovoz: avval oldindan tayyorlangan audio (kurs/<kurs>/audio/*.m4a — har qanday telefonda ishlaydi), bo'lmasa telefon ovozi */
-const AUD = { idx:{}, el:{}, packs:null, tok:0, stop:null };
+const AUD = { idx:{}, el:{}, packs:null, tok:0, stop:null, pend:new Set() };     // pend — server hali kanaldan yuklayotgan paketlar (503)
 const audNorm = t => String(t || "").trim().split(/\s+/).join(" ");
 const audUrl = (n, ext) => `/oila/audio/${encodeURIComponent(S.kc || "ielts7")}/${n}.${ext}`;
 async function audInit(){
@@ -2434,7 +2434,8 @@ async function audInit(){
 }
 /* Kanaldan endi yuklanayotgan paket (server 503 qaytaradi) — jim, bir necha soniyadan keyin qayta so'raladi; shu orada telefon ovozi ishlaydi */
 function audIdx(n, tries = 0){
-  return fetch(audUrl(n, "json")).then(r => { if (r.status === 503 && tries < 12) { setTimeout(() => audIdx(n, tries + 1).then(j => { if (j) AUD.idx[n] = j; }), 5000); return null; } return r.ok ? r.json() : null; }).catch(() => null);
+  return fetch(audUrl(n, "json")).then(r => { if (r.status === 503 && tries < 24) { AUD.pend.add(n); setTimeout(() => audIdx(n, tries + 1).then(j => { if (j) { AUD.idx[n] = j; AUD.pend.delete(n); } }), 5000); return null; }
+    AUD.pend.delete(n); return r.ok ? r.json() : null; }).catch(() => null);
 }
 function audFind(v, t){ const k = audNorm(t);
   for (const vv of [v || "female", "female", "male"]) for (const [n, j] of Object.entries(AUD.idx)) { const c = j && j.clips && j.clips[`${vv}|${k}`]; if (c) return { n, s:c[0], d:c[1] }; }
@@ -2459,15 +2460,28 @@ function audPlay(c, rate){
 function stopSay(){ K.sayId = (K.sayId || 0) + 1; try { speechSynthesis.cancel(); } catch(e){} if (AUD.stop) AUD.stop(); }
 function speakOne(l, rate){ return new Promise(res => { const V = kVoices(), u = new SpeechSynthesisUtterance(l.t); u.lang = "en-GB"; u.rate = rate; const vv = V[l.v] || V.female; if (vv) u.voice = vv;
   u.onend = () => res(); u.onerror = () => res(); speechSynthesis.speak(u); }); }
+/* ⏳ server audioni kanaldan qayta yuklayotgan bo'lsa (har yangilanishdan keyin) — telefon ovoziga o'tmay, tayyor bo'lishini kutamiz */
+async function audWait(id, ok, sec = 60){
+  let shown = false;
+  for (let t = 0; t < sec && id === K.sayId; t += 2) { if (ok()) return true; if (!shown) { shown = true; toast("🔊 Audio serverda tayyorlanmoqda — bir necha soniya…"); } await new Promise(r => setTimeout(r, 2000)); }
+  return ok();
+}
 async function say(lines, rate, onp){
   stopSay(); const id = K.sayId;
   try { await audInit(); } catch(e){}
   if (id !== K.sayId) return;
+  if (AUD.pend.size && lines.some(l => !audFind(l.v, l.t))) await audWait(id, () => lines.every(l => audFind(l.v, l.t)));
+  if (id !== K.sayId) return;
   const C = lines.map(l => audFind(l.v, l.t));
+  let tts = false;
   if (C.some(c => !c) && !ttsOk()) { if (!C.some(Boolean)) return toast("Bu qurilmada inglizcha ovoz yo‘q"); }
   for (let n = 0; n < lines.length; n++) {
     if (id !== K.sayId) return; if (onp) onp(n, lines.length);
-    if (C[n] && await audPlay(C[n], Math.max(0.6, Math.min(1.25, rate || 1)))) {} else if (id === K.sayId && ttsOk()) await speakOne(lines[n], rate); else continue;
+    const r_ = Math.max(0.6, Math.min(1.25, rate || 1));
+    let ok = C[n] && await audPlay(C[n], r_);
+    for (let k = 0; C[n] && !ok && k < 12 && id === K.sayId; k++) {        // fayl hali yuklanmoqda (503) — kutib, qayta uriniladi
+      if (!k) toast("🔊 Audio serverda tayyorlanmoqda — bir necha soniya…"); await new Promise(r => setTimeout(r, 4000)); if (id === K.sayId) ok = await audPlay(C[n], r_); }
+    if (ok) {} else if (id === K.sayId && ttsOk()) { if (!tts) { tts = true; toast("ℹ️ Tayyor audio topilmadi — telefon ovozida o‘qilyapti"); } await speakOne(lines[n], rate); } else continue;
     if (id !== K.sayId) return; if (n < lines.length - 1) await new Promise(r => setTimeout(r, 380));
   }
   if (onp && id === K.sayId) onp(lines.length, lines.length);
@@ -2513,11 +2527,17 @@ function apMount(root, lines, o = {}){
   const halt = () => { if (P.playing && P.cur) P.off = Math.min(curPos(), Math.max(0, P.cur.d - 0.2)); stopSay(); P.playing = false; P.cur = null; };
   async function loop(){
     stopSay(); const id = K.sayId; P.playing = true; try { await audInit(); } catch(e){} if (o.pre) await o.pre();
+    if (AUD.pend.size && lines.some(l => !audFind(l.v, l.t))) { await audWait(id, () => lines.every(l => audFind(l.v, l.t))); if (id !== K.sayId) return; }
+    let tts = false; const ph = l => { if (!tts) { tts = true; toast("ℹ️ Tayyor audio topilmadi — telefon ovozida o‘qilyapti"); } return speakOne(l, P.rate); };
     for (; P.i < lines.length; P.i++, P.off = 0) {
       if (id !== K.sayId) return; upd();
       const l = lines[P.i], c = audFind(l.v, l.t);
-      if (c) { const off = Math.min(P.off, Math.max(0, c.d - 0.3)); P.cur = c; if (await audPlay({ ...c, s:c.s + off, d:c.d - off }, P.rate)) { if (id !== K.sayId) return; P.cur = null; } else if (id !== K.sayId) return; else if (ttsOk()) await speakOne(l, P.rate); }
-      else if (ttsOk()) { P.cur = null; await speakOne(l, P.rate); }
+      if (c) { const off = Math.min(P.off, Math.max(0, c.d - 0.3)), seg = { ...c, s:c.s + off, d:c.d - off }; P.cur = c;
+        let ok = await audPlay(seg, P.rate);
+        for (let k = 0; !ok && k < 12 && id === K.sayId; k++) {        // m4a hali yuklanmoqda (503) — kutib qayta uriniladi
+          if (!k) toast("🔊 Audio serverda tayyorlanmoqda — bir necha soniya…"); await new Promise(r => setTimeout(r, 4000)); if (id === K.sayId) ok = await audPlay(seg, P.rate); }
+        if (ok) { if (id !== K.sayId) return; P.cur = null; } else if (id !== K.sayId) return; else if (ttsOk()) await ph(l); }
+      else if (ttsOk()) { P.cur = null; await ph(l); }
       if (id !== K.sayId) return;
       if (P.i < lines.length - 1) await new Promise(r => setTimeout(r, 380));
     }
