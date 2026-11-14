@@ -2606,6 +2606,33 @@ async def remember_user(user):
                      uname(user)[:80] or str(user.id), today())
 
 
+async def _dhide_get(uid: int):
+    """Bosh koordinator yashirgan bo'limlar — serverda, hamma qurilmalarida bir xil. Yozuv yo'q bo'lsa None (ilova telefondagisini ko'chiradi)."""
+    r = await db.fetchrow("SELECT value FROM settings WHERE key=?", f"dhide:{uid}")
+    if not r:
+        return None
+    try:
+        v = json.loads(r["value"])
+        return [str(x) for x in v if isinstance(x, str)] if isinstance(v, list) else []
+    except Exception:
+        return []
+
+
+async def api_dhide_save(request: web.Request):
+    """{keys: [..]} — bosh koordinatorning yashirgan bo'lim/qism kalitlari."""
+    uid = request["user"].id
+    if not is_director(uid):
+        raise ApiError("Faqat bosh koordinator uchun.", 403)
+    body = await request.json()
+    keys = body.get("keys")
+    if not isinstance(keys, list):
+        raise ApiError("Ro‘yxat kerak.", 400)
+    keys = list(dict.fromkeys(str(k)[:160] for k in keys if isinstance(k, str) and k.strip()))[:300]
+    await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     f"dhide:{uid}", json.dumps(keys, ensure_ascii=False))
+    return web.json_response({"ok": True, "keys": keys})
+
+
 async def api_me(request: web.Request):
     user = request["user"]
     await remember_user(user)
@@ -2622,6 +2649,7 @@ async def api_me(request: web.Request):
         "pending_groups": (await db.fetchrow("SELECT COUNT(*) AS n FROM groups WHERE status='pending'"))["n"]
                           if is_director(user.id) else 0,
         "weekly_items": WEEKLY_ITEMS, "subtitle": APP_SUBTITLE,
+        "dhide": await _dhide_get(user.id) if is_director(user.id) else None,
         "other_bot": {"url": OTHER_BOT_URL, "label": OTHER_BOT_LABEL} if OTHER_BOT else None,
         "family_bot": (lambda m: f"https://t.me/{m.BOT_USERNAME}?startapp" if m and m.BOT_USERNAME else None)(fam_work(user.id)),
         "announcements": [dict(a) for a in await unread_announcements(user.id)] + await bc_unread(user.id),
@@ -18744,6 +18772,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/app-sw.js", page_sw)
     app.router.add_get("/health", page_health)
     app.router.add_get("/api/me", api_me)
+    app.router.add_post("/api/dhide", api_dhide_save)
     app.router.add_get("/api/presence", api_presence)
     app.router.add_post("/api/presence", api_presence)
     app.router.add_get("/api/hikmat", api_hikmat_get)

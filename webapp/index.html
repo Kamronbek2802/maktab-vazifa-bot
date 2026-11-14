@@ -1386,7 +1386,13 @@ function dhApply(){
 }
 document.addEventListener("click", e => { if (!(e.target.closest && e.target.closest("#dhGo"))) return;
   document.documentElement.classList.add("hidedit"); haptic("medium"); S.tab = "school"; render(); window.scrollTo(0, 0); });
-function dhSave(){ try { localStorage.setItem("ym_dhide", JSON.stringify([...DHIDE])); } catch(e){} }
+function dhSave(srv = true){ try { localStorage.setItem("ym_dhide", JSON.stringify([...DHIDE])); } catch(e){}
+  if (srv && S.me && S.me.director) { clearTimeout(dhSave._t); dhSave._t = setTimeout(() => api("/api/dhide", { method:"POST", body:{ keys:[...DHIDE] } }).catch(() => toast("Yashirish serverga saqlanmadi — internetni tekshiring")), 600); } }
+/* Serverdagi ro'yxat — hamma qurilmada bir xil. Serverda hali yo'q bo'lsa (null), shu telefondagisi serverga ko'chiriladi. */
+function dhSync(){ const v = S.me && S.me.dhide;
+  if (!S.me || !S.me.director) return;
+  if (Array.isArray(v)) { DHIDE.clear(); v.forEach(k => DHIDE.add(k)); dhSave(false); dhApply(); }
+  else if (DHIDE.size) dhSave(); }
 document.addEventListener("click", e => {
   if (!document.documentElement.classList.contains("hidedit") || !dirMode()) return;
   const el = e.target.closest && e.target.closest('.sec[data-go], .sec[data-hub], #secbar [data-sgo], #nav [data-tab], #view [data-dhk]'); if (!el) return;
@@ -3271,7 +3277,7 @@ async function renderProfil(){
       <div class="pfalpha"><span class="tnote">🔤 Alifbo</span><div class="seg full" role="group" aria-label="Alifbo" data-nolat>
         <button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
         <p class="tnote" style="margin:4px 0 0">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p></div>${dirMode() ? `<div class="pfalpha"><span class="tnote">👁 Bo‘limlarni yashirish</span><button class="btn2 ghost" id="dhGo" style="margin:4px 0 0">👁 Bo‘lim va qismlarni yashirish${DHIDE.size ? ` · ${DHIDE.size} ta yashirilgan` : ""}</button>
-        <p class="tnote" style="margin:6px 0 0">Keraksiz bo‘limlarni (pastki menyu) va qismlarni (sahifalardagi plitkalar) yashiring — faqat sizning ekraningizda, bosh koordinator rejimida. Boshqalarga ta’sir qilmaydi.</p></div>` : ""}${(() => { const H = HIDEABLE.filter(h => { try { return h[3](); } catch(e){ return false; } }); return H.length ? `
+        <p class="tnote" style="margin:6px 0 0">Keraksiz bo‘limlarni (pastki menyu) va qismlarni (sahifalardagi plitkalar) yashiring — bosh koordinator rejimida, barcha qurilmalaringizda bir xil. Boshqalarga ta’sir qilmaydi.</p></div>` : ""}${(() => { const H = HIDEABLE.filter(h => { try { return h[3](); } catch(e){ return false; } }); return H.length ? `
       <div class="pfalpha"><span class="tnote">👁 Ko‘rinadigan qismlar</span>${H.map(([k, t, sub]) => `<div class="hdrow"><div><b>${t}</b><small>${sub}</small></div><label class="hsw"><input type="checkbox" data-hide="${k}" ${isHidden(k) ? "" : "checked"} aria-label="${t}"><span></span></label></div>`).join("")}
         <p class="tnote" style="margin:6px 0 0">O‘chirsangiz — bu qism faqat sizning ekraningizda bekiladi (shu telefonda). Boshqalarga ta’sir qilmaydi.</p></div>` : ""; })()}</section>`;
   const bindName = () => { document.querySelectorAll("[data-alpha]").forEach(b => b.onclick = () => { if (b.dataset.alpha === ALPHA) return;
@@ -7591,7 +7597,7 @@ function hideSplash(){
 async function boot(){
   if (DEMO) $("#demo").hidden = false;
   netBar(); setTimeout(flushQ, 1500);
-  try { S.me = await api("/api/me"); }
+  try { S.me = await api("/api/me"); dhSync(); }
   catch(e){ hideSplash(); $("#view").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   hideSplash();
   { const sb = document.querySelector(".brand .sub");
@@ -7736,6 +7742,7 @@ function demoApi(path, opts){
   const q = new URLSearchParams(path.split("?")[1] || "");
   const wait = v => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 120));
   const p = path.split("?")[0];
+  if (p === "/api/dhide") return wait({ ok:true, keys:(opts && opts.body && opts.body.keys) || [] });
   if (D.pend && opts && opts.method === "POST" && opts.body) {        // namuna: «Sizni kutmoqda»dan tasdiqlash / rad etish
     const b0 = opts.body;
     if (p === "/api/ctasks" && b0.review) D.pend.tasks = D.pend.tasks.filter(x => !(x.task_id === b0.id && x.user === b0.review.user));
