@@ -771,6 +771,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .apseek::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--me);border:3px solid var(--sheet)}.apbar{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:8px}.apbar i{display:block;height:100%;background:var(--me);transition:width .3s}
 .apr{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr 1fr;gap:6px}.apr .btn{padding:10px 4px;font-size:15px}.apr2{display:flex;align-items:center;gap:8px;margin-top:8px}.apr2 small{flex:none;color:var(--ink-2);font-size:12.5px;min-width:86px}.aps{margin:0;flex:1}.aps button{padding:5px 4px;font-size:12.5px}
 /* ixcham pleyer */.ap{padding:6px 8px;border-radius:14px;margin:2px 0 6px}.apsk{gap:6px;margin:0 0 4px}.apsk small{font-size:11.5px;min-width:30px}.apseek{height:22px}.apseek::-webkit-slider-thumb{width:16px;height:16px;margin-top:-5px;border-width:2px}.apr{gap:4px}.apr .btn{padding:5px 2px;font-size:13.5px;min-height:34px;border-radius:10px}.apr2{margin-top:4px;gap:6px}.apr2 small{font-size:11.5px;min-width:64px}.aps button{padding:3px 2px;font-size:11.5px}.appin .ap{margin:0}
+.apmore{flex:none;width:30px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--ink-2);font:inherit;font-size:18px;font-weight:700;line-height:1;cursor:pointer;padding:0}.apmore[aria-expanded="true"]{background:var(--line);color:var(--ink)}.apmenu{margin-top:6px}.apmenu[hidden]{display:none}.bkr{grid-template-columns:1fr 1.3fr 1fr}/* 📀 Kitob audiosi */.bka{padding:10px 12px}.bkap{position:sticky;top:calc(var(--sat,0px) + 6px);z-index:6;background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:6px 8px;margin:0 0 8px;box-shadow:0 6px 16px rgba(0,0,0,.10)}.bkr{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:4px;align-items:center}.bkr .btn{padding:5px 2px;font-size:13.5px;min-height:34px;border-radius:10px}.bkr .aps{margin:0}.bkr .aps button{padding:3px 2px;font-size:11.5px}.bknow{display:block;margin-top:4px;font-size:11.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkl{display:flex;flex-direction:column;gap:4px}.bkt{display:flex;gap:10px;align-items:center;text-align:left;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer}.bkt i{font-style:normal;width:22px;flex:none;text-align:center}.bkt span{min-width:0;font-size:13px}.bkt b{display:block;font-size:13.5px}.bkt.on{border-color:var(--me);background:color-mix(in srgb,var(--me) 10%,transparent)}
 .lgsap{margin:0 0 8px}.lgsap summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 2px}
 
 .vpw{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:9/16;max-height:62vh;margin:0 auto 8px;display:flex;align-items:center;justify-content:center}
@@ -2132,7 +2133,7 @@ const audNorm = t => String(t || "").trim().split(/\s+/).join(" ");
 const audUrl = (n, ext) => `/oila/audio/${encodeURIComponent(S.kc || "ielts7")}/${n}.${ext}`;
 async function audInit(){
   if (!AUD.packs) AUD.packs = fetch(audUrl("packs", "json")).then(r => r.ok ? r.json() : { packs:[] }).then(j => j.packs || []).catch(() => []);
-  const P = (await AUD.packs).filter(n => !/^l\d/.test(n));
+  const P = (await AUD.packs).filter(n => !/^[lk]\d/.test(n));
   await Promise.all(P.map(n => AUD.idx[n] || (AUD.idx[n] = audIdx(n))));
   for (const n of P) if (AUD.idx[n] instanceof Promise) AUD.idx[n] = await AUD.idx[n];
 }
@@ -2177,9 +2178,13 @@ async function say(lines, rate, onp){
   if (onp && id === K.sayId) onp(lines.length, lines.length);
 }
 /* 🎧 Audio pleyer: ⏯ pauza/davom (gap o'rtasidan), ⏮/⏭ gap bo'yicha, ±5 s, tezlik, «5/12-gap» */
-function apHtml(rate){ return `<div class="ap" data-ap><div class="apsk"><small data-ap="t0">0:00</small><input type="range" class="apseek" min="0" max="1000" value="0" step="1" aria-label="Audioni surish"><small data-ap="t1">–:––</small></div><div class="apr"><button class="btn ghost" data-ap="prev" aria-label="Oldingi gap">⏮</button><button class="btn ghost" data-ap="back" aria-label="5 soniya ortga">↺5</button>
+function apHtml(rate){ return `<div class="ap" data-ap><div class="apsk"><small data-ap="t0">0:00</small><input type="range" class="apseek" min="0" max="1000" value="0" step="1" aria-label="Audioni surish"><small data-ap="t1">–:––</small><button class="apmore" data-apm aria-label="Tezlik va holat" aria-expanded="false">⋯</button></div><div class="apr"><button class="btn ghost" data-ap="prev" aria-label="Oldingi gap">⏮</button><button class="btn ghost" data-ap="back" aria-label="5 soniya ortga">↺5</button>
   <button class="btn" data-ap="pp" aria-label="Tinglash / pauza">▶</button><button class="btn ghost" data-ap="fwd" aria-label="5 soniya oldinga">5↻</button><button class="btn ghost" data-ap="next" aria-label="Keyingi gap">⏭</button></div>
-  <div class="apr2"><small data-ap="st">▶ bosing</small><div class="seg aps">${[0.75, 0.9, 1, 1.25].map(r => `<button data-apr="${r}" aria-pressed="${r === rate}">${r}×</button>`).join("")}</div></div></div>`; }
+  <div class="apr2 apmenu" hidden><small data-ap="st">▶ bosing</small><div class="seg aps">${[0.75, 0.9, 1, 1.25].map(r => `<button data-apr="${r}" aria-pressed="${r === rate}">${r}×</button>`).join("")}</div></div></div>`; }
+/* ⋯ — tezlik va holat menyusi (pleyer ixcham turishi uchun yashirin) */
+function apMoreBind(box){ const b = box.querySelector("[data-apm]"), m = box.querySelector(".apmenu"); if (!b || !m) return;
+  b.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); haptic(); };
+  m.querySelectorAll("[data-apr], [data-bkr]").forEach(x => x.addEventListener("click", () => setTimeout(() => { m.hidden = true; b.setAttribute("aria-expanded", "false"); }, 150))); }
 function apMount(root, lines, o = {}){
   const box = root.querySelector("[data-ap]"); if (!box) return null;
   /* 📌 Pleyer (yoki uni o'rab turgan kichik kartochka) sahifa surilganda yuqorida qotib turadi */
@@ -2235,6 +2240,7 @@ function apMount(root, lines, o = {}){
       P.off = Math.max(0, np); if (was || !c) loop(); else upd(`⏸ ${fmtS(P.off)}`); }
   });
   box.querySelectorAll("[data-apr]").forEach(b => b.onclick = () => { P.rate = +b.dataset.apr; K.rate = P.rate; box.querySelectorAll("[data-apr]").forEach(y => y.setAttribute("aria-pressed", y === b)); haptic(); if (P.playing) { halt(); loop(); } });
+  apMoreBind(box);
   /* 📌 Kichik pleyer: asosiy pleyer ekrandan chiqib ketsa (pastga surilganda) — pastki menyu ustida ⏯ va ±5 s */
   const inView = () => { const r = box.getBoundingClientRect(); return r.bottom > 70 && r.top < innerHeight - 90; };
   const mini = () => { let m = document.getElementById("apMini");
@@ -2479,6 +2485,63 @@ const ruTable = t => (t || []).length ? `<div class="rutw"><table class="rutab" 
 const ruNorm = s => String(s || "").toLowerCase().replace(/[’‘`ʼ]/g, "'").replace(/[.,!?;:"“”()…]/g, "").replace(/\s+/g, " ").trim();
 const ruOk = (acc, v) => { const n = ruNorm(v); return (acc || []).some(a => ruNorm(a) === n || (/^-+$/.test(a) && /^[-—–]*$/.test(n))); };
 const ruInst = k => RU.lang === "uz" ? `${esc(k.inst_uz || k.inst)}<small data-nolat lang="en">${esc(k.inst)}</small>` : `<span data-nolat lang="en">${esc(k.inst)}</span>`;
+/* 📀 Kitob audiosi — asl CD treklari (kanalga k<kitob><a|b|c>.m4a + .json bo'lib yuklanadi); bo'lim ochilganda o'sha unit treklari */
+const BKA = { idx:{}, el:null, cur:null, rate:1 };
+async function bkaTracks(b){
+  if (!AUD.packs) AUD.packs = fetch(audUrl("packs", "json")).then(r => r.ok ? r.json() : { packs:[] }).then(j => j.packs || []).catch(() => []);
+  const names = (await AUD.packs).filter(n => new RegExp(`^k${b}[a-h]$`).test(n));
+  const js = await Promise.all(names.map(n => BKA.idx[n] || (BKA.idx[n] = fetch(audUrl(n, "json")).then(r => r.ok ? r.json() : null).catch(() => null))));
+  names.forEach((n, i) => BKA.idx[n] = js[i]);
+  return names.flatMap((n, i) => ((js[i] || {}).tracks || []).map(t => ({ ...t, pack:n, ver:(js[i] || {}).duration || 0 })));
+}
+function bkaHtml(list, title){
+  return `<div class="card bka"><b class="ruh">📀 ${esc(title)}</b><p class="note" style="margin:2px 0 6px">Kitobning asl audiosi — kitobni oching va trekni tinglang.</p>
+    <div class="bkap" hidden><div class="apsk"><small data-bk="t0">0:00</small><input type="range" class="apseek" min="0" max="1000" value="0" aria-label="Audioni surish"><small data-bk="t1">0:00</small><button class="apmore" data-apm aria-label="Tezlik" aria-expanded="false">⋯</button></div>
+      <div class="bkr"><button class="btn ghost" data-bk="back" aria-label="5 soniya ortga">↺5</button><button class="btn" data-bk="pp" aria-label="Tinglash / pauza">▶</button><button class="btn ghost" data-bk="fwd" aria-label="5 soniya oldinga">5↻</button></div>
+      <div class="apr2 apmenu" hidden><small>Tezlik</small><div class="seg aps">${[0.75, 1, 1.25].map(r => `<button data-bkr="${r}" aria-pressed="${r === BKA.rate}">${r}×</button>`).join("")}</div></div><small class="bknow"></small></div>
+    <div class="bkl">${list.map((t, i) => `<button class="bkt" data-bt="${i}"><i>▶</i><span><b>Track ${esc(t.n)}</b>${esc(t.label || "")}</span></button>`).join("")}</div></div>`;
+}
+function bkaMount(root, list){
+  const box = root.querySelector(".bka"); if (!box) return;
+  const pl = box.querySelector(".bkap"), sk = pl.querySelector(".apseek"), pp = pl.querySelector('[data-bk="pp"]'), t0 = pl.querySelector('[data-bk="t0"]'), t1 = pl.querySelector('[data-bk="t1"]'), now = pl.querySelector(".bknow");
+  let T = null, drag = false;
+  const a = () => BKA.el;
+  const rel = () => T && a() ? Math.max(0, Math.min(T.d, a().currentTime - T.s)) : 0;
+  const draw = () => { if (!T) return; pp.textContent = a() && !a().paused ? "⏸" : "▶"; if (drag) return; const p = rel(); sk.value = Math.round(1000 * p / Math.max(1, T.d)); sk.style.setProperty("--p", `${sk.value / 10}%`); t0.textContent = fmtS(p); t1.textContent = fmtS(T.d); };
+  const mark = () => box.querySelectorAll("[data-bt]").forEach(b => { const on = T && list[+b.dataset.bt] === T; b.classList.toggle("on", on); b.querySelector("i").textContent = on && a() && !a().paused ? "🔊" : "▶"; });
+  const play = async (t, at = 0) => {
+    stopSay(); const url = audUrl(t.pack, "m4a") + `?v=${t.ver}`;
+    if (!a() || a()._u !== url) { if (a()) a().pause(); BKA.el = new Audio(url); BKA.el._u = url; BKA.el.preload = "auto"; }
+    T = t; pl.hidden = false; now.textContent = `Track ${t.n} · ${t.label || ""}`; a().playbackRate = BKA.rate;
+    const go = () => { a().currentTime = t.s + at; a().play().catch(() => toast("Audio hali yuklanmoqda — birozdan keyin qayta bosing")); };
+    if (a().readyState >= 1) go(); else a().addEventListener("loadedmetadata", go, { once:true });
+    AUD.stop = () => { if (a()) a().pause(); draw(); mark(); };
+    draw(); mark(); };
+  box.querySelectorAll("[data-bt]").forEach(b => b.onclick = () => { haptic(); const t = list[+b.dataset.bt]; if (T === t && a() && !a().paused) { a().pause(); draw(); mark(); } else play(t, T === t ? rel() : 0); });
+  pl.querySelectorAll("[data-bk]").forEach(b => b.onclick = () => { if (!T) return; haptic(); const k = b.dataset.bk;
+    if (k === "pp") { if (a().paused) { if (rel() >= T.d - 0.2) a().currentTime = T.s; a().play().catch(() => {}); } else a().pause(); }
+    if (k === "back" || k === "fwd") a().currentTime = T.s + Math.max(0, Math.min(T.d - 0.1, rel() + (k === "fwd" ? 5 : -5)));
+    draw(); mark(); });
+  pl.querySelectorAll("[data-bkr]").forEach(b => b.onclick = () => { BKA.rate = +b.dataset.bkr; if (a()) a().playbackRate = BKA.rate; pl.querySelectorAll("[data-bkr]").forEach(y => y.setAttribute("aria-pressed", y === b)); haptic(); });
+  apMoreBind(pl);
+  sk.oninput = () => { drag = true; if (T) { t0.textContent = fmtS(T.d * sk.value / 1000); sk.style.setProperty("--p", `${sk.value / 10}%`); } };
+  sk.onchange = () => { drag = false; if (T && a()) { a().currentTime = T.s + T.d * sk.value / 1000; haptic(); } draw(); };
+  const tick = setInterval(() => { if (!box.isConnected) { clearInterval(tick); if (a() && T) a().pause(); return; }
+    if (T && a() && !a().paused && a().currentTime >= T.s + T.d) { a().pause(); a().currentTime = T.s + T.d; }   // trek oxirida to'xtaydi
+    draw(); mark(); }, 250);
+  const sh = box.closest("#sheet, .sheet"), hd = sh && [...sh.querySelectorAll("h3")].find(x => getComputedStyle(x).position === "sticky");
+  if (hd) pl.style.top = `${Math.round(hd.getBoundingClientRect().height) + 4}px`;
+}
+async function bkaFill(slot, b, u){
+  if (!slot) return;
+  let all = []; try { all = await bkaTracks(b); } catch(e){}
+  if (!slot.isConnected || !all.length) return;
+  const mine = u ? all.filter(t => t.u === u) : [];
+  slot.innerHTML = (mine.length ? bkaHtml(mine, `Kitob audiosi · ${mine.length} ta trek`) : "") + (all.length ? `<button class="lnk" id="bkaAll" style="margin:0 2px 10px">📀 Kitobning hamma treklari (${all.length})</button>` : "");
+  if (mine.length) bkaMount(slot, mine);
+  const al = slot.querySelector("#bkaAll");
+  if (al) al.onclick = () => { haptic(); const el = sheet(`<h3><span>📀 Kitob audiosi</span><button data-close aria-label="Yopish">✕</button></h3>${bkaHtml(all, `Hamma treklar · ${all.length} ta`)}`, { full:true }); bkaMount(el, all); };
+}
 function ruOpen(x){
   const bt = x.best || {}, exs = x.blocks.filter(k => k.k === "ex"), done = exs.filter(k => (bt[k.id] || 0) >= 80).length;
   const dual = (uz, en, rus) => { const ru = rus ? `<details class="ruen"><summary>Kitobdagi asl matn (ruscha)</summary><p class="rut" data-nolat>${ruTxt(rus)}</p></details>` : ""; return RU.lang === "uz" && uz ? `<p class="rut">${ruTxt(uz)}</p>${en ? `<details class="ruen"><summary>English</summary><p class="rut" data-nolat lang="en">${ruTxt(en)}</p></details>` : ""}${ru}` : en ? `<p class="rut" data-nolat lang="en">${ruTxt(en)}</p>${ru}` : ru; };
@@ -2490,10 +2553,12 @@ function ruOpen(x){
     <div class="lguh"><div><small>${esc(x.level)} · ${exs.length} mashq</small><b data-nolat lang="en">${esc(x.title)}</b></div>
       <div class="lgring ${lgPct(exs.length ? Math.round(100 * done / exs.length) : 0)}"><b>${done}/${exs.length}</b><small>mashq</small></div></div>
     <div class="seg" style="margin:0 0 10px"><button data-rl="uz" aria-pressed="${RU.lang === "uz"}">🇺🇿 O‘zbekcha izoh</button><button data-rl="en" aria-pressed="${RU.lang === "en"}">🇬🇧 English</button></div>
+    <div id="bkaSlot"></div>
     ${x.blocks.map(blk).join("")}
     <div class="two" style="margin-top:10px">${x.u > 1 ? `<button class="btn ghost" id="ruPv">‹ Oldingi</button>` : "<span></span>"}${x.u < x.n_units ? `<button class="btn ghost" id="ruNx">Keyingi ›</button>` : "<span></span>"}</div>
     <p class="note" style="margin:8px 2px 0">Har mashq ≥ 80% — +3🪙, bo‘limning hamma mashqi — yana +10🪙. Mashqlar kitobdagi tartibda va raqamda.</p>`;
   lgBackBind();
+  bkaFill($("#bkaSlot"), x.b, x.kind === "unit" || !x.kind ? (parseInt(x.title, 10) || 0) : 0);   // kitobdagi unit raqami — sarlavhadan («5. This - These»)
   document.querySelectorAll("[data-rl]").forEach(b => b.onclick = () => { RU.lang = b.dataset.rl; ls.set("oila_ru_lang", RU.lang); haptic(); const y = scrollY; ruOpen(x); scrollTo(0, y); });
   document.querySelectorAll("[data-re]").forEach(b => b.onclick = () => { haptic(); ruRun(x, x.blocks.find(k => k.id === b.dataset.re)); });
   const pv = $("#ruPv"), nx = $("#ruNx"); if (pv) pv.onclick = () => { lgOpen(x.b, x.u - 1); }; if (nx) nx.onclick = () => { lgOpen(x.b, x.u + 1); };
