@@ -283,7 +283,7 @@ details summary{cursor:pointer}
 .ghead{padding-top:8px;padding-bottom:8px}
 .gcol{width:64px;flex:none;text-align:center;font-size:12.5px;color:var(--ink-3)}
 .xnote{background:var(--leaf-soft);border-radius:var(--radius-m);padding:10px 12px;font-size:14px;margin-bottom:10px;color:var(--ink)}
-.rflist{display:flex;flex-direction:column;gap:4px}.rflist .rfrow{display:grid;grid-template-columns:minmax(0,1fr) 72px 44px 28px;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--mist);border-radius:12px}.rflist .rfrow input{width:72px!important;min-width:0;max-width:72px}.rflist .rfrow .btn2{width:44px!important;padding:8px 0!important}.rfrow.fixed{border-color:var(--saffron);background:var(--saffron-soft)}.rfrow>div{flex:1;min-width:0}.rfrow b{display:block;font-size:14px}.rfrow small{display:block}.rfrow input{width:76px;flex:none;margin:0;padding:8px;border-radius:10px;border:1px solid var(--mist);font:inherit;text-align:center;background:var(--sheet);color:var(--ink)}.rfrow .btn2{width:auto;margin:0;padding:8px 12px;flex:none}.rfrow .lnk{flex:none;font-size:18px}
+.rflist{display:flex;flex-direction:column;gap:4px}.rfother{margin:0 0 8px;border-style:dashed!important}.rfother input[type=date]{width:100%;margin:4px 0 0;padding:6px 8px;border-radius:10px;border:1px solid var(--mist);font:inherit;background:var(--sheet);color:var(--ink)}.rflist .rfrow,.rfother{display:grid;grid-template-columns:minmax(0,1fr) 72px 44px 28px;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--mist);border-radius:12px}.rfother #rfP,.rflist .rfrow input{width:72px!important;min-width:0;max-width:72px}.rfother .btn2,.rflist .rfrow .btn2{width:44px!important;padding:8px 0!important}.rfrow.fixed{border-color:var(--saffron);background:var(--saffron-soft)}.rfrow>div{flex:1;min-width:0}.rfrow b{display:block;font-size:14px}.rfrow small{display:block}.rfrow input{width:76px;flex:none;margin:0;padding:8px;border-radius:10px;border:1px solid var(--mist);font:inherit;text-align:center;background:var(--sheet);color:var(--ink)}.rfrow .btn2{width:auto;margin:0;padding:8px 12px;flex:none}.rfrow .lnk{flex:none;font-size:18px}
 #evForm input,#evForm textarea,#evForm select,.evbody textarea,.evbody input{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;margin:0}#evForm b{display:block}#evForm .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}#evForm select{height:auto}.evc{padding:0;overflow:hidden}.evc.mine{border-color:var(--saffron)}.evh{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:12px 14px;background:none;border:0;color:inherit;font:inherit;cursor:pointer}.evh b{display:block;font-size:15px}.evh small{display:block;color:var(--ink-2);font-size:12.5px;margin-top:2px}.evr{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.evst{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--mist);white-space:nowrap}.evst.prep{background:#FAEEDA;color:#8A4500}.evst.done{background:#E1F5EE;color:#0B6B4B}.evleft{font-size:11.5px;color:var(--ink-3)}.evleft.soon{color:#B35800;font-weight:600}.evleft.late{color:var(--pom)}.evbody{padding:0 14px 12px;border-top:1px solid var(--mist)}.evseg{margin:10px 0 4px}.evseg button{font-size:12.5px}.evlbl{display:block;margin:10px 0 4px;font-size:13.5px}.evbody textarea,.evbody input{width:100%;margin:0;font:inherit;font-size:14.5px}.evseg button{font-size:12px;padding:6px 2px;white-space:nowrap}.evrep{margin:0;white-space:pre-wrap;font-size:14px}.evph{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.evimg,.evadd{width:84px;height:84px;border-radius:12px;overflow:hidden;background:var(--mist);flex:none}.evimg img{width:100%;height:100%;object-fit:cover}.evadd{border:1px dashed var(--ink-3);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;color:inherit;cursor:pointer}.evadd small{font-size:11.5px}.evstars{display:flex;gap:4px}.evstars button{font-size:26px;line-height:1;background:none;border:0;color:var(--mist);cursor:pointer;padding:2px}.evstars button[aria-pressed="true"]{color:#E8A33B}.evacts{display:flex;gap:14px;margin-top:10px}.evm{text-transform:capitalize}
 .xnote.essnote{background:#EEEDFE}.xnote.essnote .tnote{display:block;margin-top:2px}[data-theme="dark"] .xnote.essnote{background:#2b2a45}
 .month b small.cur{display:block;font-size:12px;font-weight:500;color:var(--ink-3);text-align:center}
@@ -2258,11 +2258,11 @@ function SECS(){
   return [
     { go:"grp", ic:"🏫", bg:"#E1F5EE", t:"Sinflar", short:"Sinflar", n:S.me.pending_groups || 0, sub:S.me.pending_groups ? "tasdiq kutmoqda" : "tur, tasdiqlash" },
     { go:"set", ic:"⚙️", bg:"#F1EFE8", t:"Sozlamalar", short:"Sozlama", n:0, sub:"vazifalar, ta’til" },
-    ...(S.me.director ? [{ go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", short:"Rejalar", n:0, sub:"1 kun, 1 soat oldin" }] : []),
+    ...(dirMode() ? [{ go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", short:"Rejalar", n:0, sub:"1 kun, 1 soat oldin" }] : []),
     { go:"ctask", ic:"📌", bg:"#FCE8E3", t:"Topshiriqlar", short:"Topshiriq", n:pendC("tasks"), sub:pendC("tasks") ? "tasdiq kutmoqda" : "koordinatorlarga, reytingda 30%" },
     { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", short:"Majlis", n:0, sub:"belgilash, javoblar, davomat" },
-    ...(S.me.director ? [{ go:"ehson", ic:"🤲", bg:"#E1F5EE", t:"Ehson hisobi", short:"Ehson", n:0, sub:"yig‘ilgan pul, ehsonlar, qoldiq" }] : []),
-    ...(S.me.director ? [{ go:"bcast", ic:"📢", bg:"#FAEEDA", t:"Maktabga e’lon", short:"E’lon", n:0, sub:"hamma guruh va ota-onalarga" }] : []),
+    ...(dirMode() ? [{ go:"ehson", ic:"🤲", bg:"#E1F5EE", t:"Ehson hisobi", short:"Ehson", n:0, sub:"yig‘ilgan pul, ehsonlar, qoldiq" }] : []),
+    ...(dirMode() ? [{ go:"bcast", ic:"📢", bg:"#FAEEDA", t:"Maktabga e’lon", short:"E’lon", n:0, sub:"hamma guruh va ota-onalarga" }] : []),
     { go:"inbox", ic:"💬", bg:"#E6F1FB", t:"Murojaatlar", short:"Murojaat", n:S.me.fb_admin || 0, sub:S.me.fb_admin ? "javob kutmoqda" : "taklif, shikoyat" },
     { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", short:"Insho", n:0, sub:"butun maktab va sinflar" },
     { go:"events", ic:"🎉", bg:"#FCE8E3", t:"Tadbirlar", short:"Tadbir", n:0, sub:"yillik reja, mas’ul sinflar" },
@@ -2271,6 +2271,8 @@ function SECS(){
 }
 /* Reyting va statistika kartochkalari — bosh koordinator, ko'ruvchi va koordinatorlarga */
 const isStaff = () => !!(S.me.director || S.me.viewer || (S.me.teacher_groups || []).length);
+/* Faol rol: ota-ona rejimi (ota-ona bo‘lib kirgan yoki faqat ota-ona) — xodim bo‘limlari ko‘rinmaydi; xodim rejimida — farzand bo‘limlari ko‘rinmaydi */
+const parView = () => !isStaff() || (multiRole() && S.role === "parent");
 const isAdm = () => !!(S.me.director || S.me.viewer) && !(multiRole() && S.role !== "dir");
 const dirMode = () => !!S.me.director && !(multiRole() && S.role !== "dir");        // bosh koordinator o'z rejimida
 const coordMode = () => multiRole() && S.role === "coord";                          // ikki rolli — «Koordinator» rejimida
@@ -2449,8 +2451,8 @@ async function renderSchool(){
     </div>
     <p class="seclab">Bo‘limlar</p>
     <div class="secgrid">
-      ${d.mine && d.mine.children.length ? secTile({ go:"sch_mine", ic:"📍", bg:"#FAEEDA", t:"Sizning holatingiz", sub:d.mine.children.map(k => `${esc(k.name.split(" ").slice(-1)[0])}: ${k.place}-o‘rin`).slice(0, 2).join(", ") }) : ""}
-      ${d.mine && d.mine.classes.length ? secTile({ go:"sch_cplace", ic:"🏫", bg:"#E1F5EE", t:"Sinflar o‘rni", sub:d.mine.classes.map(c => `${esc(c.title)}: ${c.place}/${d.mine.classes_total}`).slice(0, 2).join(", ") }) : ""}
+      ${parView() && d.mine && d.mine.children.length ? secTile({ go:"sch_mine", ic:"📍", bg:"#FAEEDA", t:"Sizning holatingiz", sub:d.mine.children.map(k => `${esc(k.name.split(" ").slice(-1)[0])}: ${k.place}-o‘rin`).slice(0, 2).join(", ") }) : ""}
+      ${!parView() && d.mine && d.mine.classes.length ? secTile({ go:"sch_cplace", ic:"🏫", bg:"#E1F5EE", t:"Sinflar o‘rni", sub:d.mine.classes.map(c => `${esc(c.title)}: ${c.place}/${d.mine.classes_total}`).slice(0, 2).join(", ") }) : ""}
       ${secTile({ go:"sch_cls", ic:"🏆", bg:"#FAEEDA", t:"Sinflar reytingi", sub:d.classes[0] ? `1-o‘rin: ${esc(d.classes[0].title)} — ${d.classes[0].avg}%` : "hali ma’lumot yo‘q" })}
       ${secTile({ go:"sch_pup", ic:"🥇", bg:"#E1F5EE", t:"Maktab a’lochilari", sub:P.excellent != null ? `${P.excellent} nafar 90% va yuqori` : (d.top[0] ? `1-o‘rin: ${esc(d.top[0].name)}` : "hali ma’lumot yo‘q") })}
       ${secTile({ go:"sch_kpi", ic:"📊", bg:"#E6F1FB", t:"Asosiy ko‘rsatkichlar", sub:`o‘rtacha ${T.avg}%, taqsimot, o‘sish` })}
@@ -2685,7 +2687,7 @@ async function renderGrades(){
   S.gradeWeek = d.week;
   const inp = (k, item) => `<input class="gin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-gc="${k.id}" data-gi="${item}" value="${k[item] ?? ""}" placeholder="—" aria-label="${esc(k.name)}: ${item} bali" ${d.locked ? "disabled" : ""}>`;
   v.innerHTML = `<div class="top nostick"><button class="back" id="gBack">‹ ${hubLabel("tools")}</button>
-      <h2 style="margin:0 0 2px">Haftalik baholar</h2><p class="note" style="margin:0 0 10px">100 ballik shkala. 100 ball — 7 kunlik bitta vazifa og‘irligi. ${S.me.director ? "Siz istalgan haftaning baholarini qo‘ya va o‘zgartira olasiz." : "Baholarni shu va o‘tgan hafta uchun qo‘yish mumkin; hafta tugagach 2 kun ichida qo‘yilsa — reytingda to‘liq ball."}</p>
+      <h2 style="margin:0 0 2px">Haftalik baholar</h2><p class="note" style="margin:0 0 10px">100 ballik shkala. 100 ball — 7 kunlik bitta vazifa og‘irligi. ${dirMode() ? "Siz istalgan haftaning baholarini qo‘ya va o‘zgartira olasiz." : "Baholarni shu va o‘tgan hafta uchun qo‘yish mumkin; hafta tugagach 2 kun ichida qo‘yilsa — reytingda to‘liq ball."}</p>
       <div class="month"><button data-gw="${d.prev}" aria-label="Oldingi hafta">‹</button><b>${esc(d.label)}${d.is_current ? `<small class="cur">shu hafta</small>` : ""}</b><button ${d.next ? `data-gw="${d.next}"` : "disabled"} aria-label="Keyingi hafta">›</button></div></div>
     ${d.locked ? `<div class="status wait"><i>🔒</i><div>Bu hafta yopilgan — koordinator shu va o‘tgan hafta baholarini qo‘yadi. Oldingi haftalarni bosh koordinator o‘zgartiradi.</div></div>` : ""}
     ${"insho" in d.items ? `<div class="xnote essnote"><b>✍️ Insho mavzusi:</b> ${(d.essays || []).length ? d.essays.map(e => `«${esc(e.title)}»${d.essays.length > 1 ? ` <small>(${e.school ? "butun maktab" : "sinf"})</small>` : ""}${e.note ? `<span class="tnote">${esc(e.note.slice(0, 160))}</span>` : ""}`).join("<br>") : `<span class="tnote" style="display:inline">bu hafta uchun mavzu kiritilmagan</span>`}</div>` : ""}
@@ -3732,7 +3734,7 @@ async function renderTopics(){
     <section class="tcard autotp"><b>✨ Mavzularni bot o‘zi yaratsin</b>
       <p class="tnote" style="margin:4px 0 8px">Bir bosishda guruhda ${(d.auto || []).map(esc).join(", ")} mavzulari ochiladi va xabarlar o‘zi o‘sha joyga yo‘naltiriladi. Shu nomli mavzu bor bo‘lsa — o‘sha ishlatiladi, yangisi ochilmaydi.</p>
       <div class="hwrow"><button class="hwsave" id="tpCreate" ${d.bot && d.bot.manage_topics === false ? "disabled" : ""}>Yaratish — ${esc(g.title)}</button>
-      ${S.me.director ? `<button class="hwsave ghost" id="tpCreateAll">Barcha sinflarda</button>` : ""}</div>
+      ${dirMode() ? `<button class="hwsave ghost" id="tpCreateAll">Barcha sinflarda</button>` : ""}</div>
       <div id="tpRes"></div></section>
     ${sections}
     <p class="note">Ro‘yxatda kerakli mavzu bo‘lmasa: guruhda o‘sha mavzuni oching va bitta xabar yozing. Yoki mavzu ichida faqat buyruqning o‘zini yozing (qavssiz):</p>
@@ -3985,7 +3987,7 @@ async function renderRep(){
       <button class="btn2" id="fullXls" style="margin:0">📥 Yuklab olish</button></section>
     <div class="trow" style="margin:6px 0 8px"><button class="btn2" id="openDyn" style="margin:0">📈 Dinamika</button><button class="btn2 ghost" id="schoolXls" style="margin:0">📥 Sinflar Excel</button></div>
     <p class="note" style="margin:0 0 14px">«Sinflar Excel» — sinflar kesimida betlar, kitoblar va natijalar.</p>
-    ${S.me.director ? `<section class="tcard"><b>💾 Zaxira nusxa</b>
+    ${dirMode() ? `<section class="tcard"><b>💾 Zaxira nusxa</b>
       <p class="tnote" style="margin:3px 0 8px">Har yakshanba 21:00 da bot o‘zi yuboradi: tiklash uchun fayl (.json.gz) va ko‘rish uchun Excel. Hozir olish ham mumkin.</p>
       <button class="btn2 ghost" id="bkNow" style="margin:0">💾 Hozir olish</button></section>` : ""}
     <div id="sigbox"></div>
@@ -5201,7 +5203,7 @@ async function renderSet(){
     <h2>☀️ Quyosh chiqishi va uyg‘onish bali</h2>
     <p class="note" style="margin:-6px 0 10px">Ota-ona bola nechada turganini yozadi. Quyoshdan oldin tursa — to‘liq ball; quyoshdan keyin har 30 daqiqa uchun chorak ball kamayadi (0–30 daqiqa — ¾, 30–60 — ½, 60–90 — ¼, undan kech — 0). Quyosh chiqishi tanlangan shahar bo‘yicha har kuni o‘zi hisoblanadi.</p>
     <div id="sunbox"><p class="note">Yuklanmoqda…</p></div>
-    ${S.me.director || S.me.viewer ? `<h2>🛠 Xatolar jurnali</h2><p class="note" style="margin:-6px 0 10px">Botda yuz bergan texnik xatolar (oxirgi 7 kun). Bir xil xatolar birlashtirilgan. Ko‘p takrorlanayotgan bo‘lsa — dasturchiga ko‘rsating.</p><div id="errbox"><p class="note">Yuklanmoqda…</p></div>` : ""}`;
+    ${isAdm() ? `<h2>🛠 Xatolar jurnali</h2><p class="note" style="margin:-6px 0 10px">Botda yuz bergan texnik xatolar (oxirgi 7 kun). Bir xil xatolar birlashtirilgan. Ko‘p takrorlanayotgan bo‘lsa — dasturchiga ko‘rsating.</p><div id="errbox"><p class="note">Yuklanmoqda…</p></div>` : ""}`;
   $("#sBack").onclick = () => { S.tab = "school"; render(); };
   if ($("#errbox")) api("/api/errors").then(e => { if (!$("#errbox")) return;
     $("#errbox").innerHTML = e.days.length ? e.days.map(dd => `<details class="tcard"${dd === e.days[0] ? " open" : ""}><summary><b>${fmtD(dd.day)}</b> <span class="tnote">· ${dd.count} ta xato</span></summary>
@@ -6502,7 +6504,7 @@ async function renderStaffRead(){
         <span class="pill wbst ${x.today >= d.norm ? "g" : x.today ? "y" : ""}">bugun ${x.today} bet</span></div>
       ${x.reading.map(b => `<div class="srbk"><div>📖 <b>${esc(b.title)}</b>${b.author ? `<small class="tnote"> — ${esc(b.author)}</small>` : ""}</div>
         ${b.pages ? `<div class="pbar"><i style="width:${Math.min(100, b.pct)}%"></i></div><span class="tnote">${b.current} / ${b.pages} bet · ${b.pct}%</span>` : `<span class="tnote">${b.current ? `${b.current}-betda` : "boshlandi"}</span>`}</div>`).join("") || `<p class="tnote" style="margin:6px 0 0">Hozir o‘qilayotgan kitob yozilmagan.</p>`}
-      <p class="tnote" style="margin:8px 0 0">📅 ${esc(d.month)}da: <b>${x.month_pages}</b> bet${x.month_days ? ` · o‘rtacha ${Math.round(x.month_pages / x.month_days)} bet/kun` : ""} · 📗 shu o‘quv yilida ${x.finished} ta kitob tugatdi${x.last.length ? `: ${x.last.map(b => `«${esc(b.title)}»`).join(", ")}` : ""}</p>${x.uid && S.me.director ? `<button class="btn2 ghost" data-rfx="${x.uid}" style="margin:8px 0 0">✏️ Kunlik betlarni tuzatish</button>` : ""}</section>`).join("")
+      <p class="tnote" style="margin:8px 0 0">📅 ${esc(d.month)}da: <b>${x.month_pages}</b> bet${x.month_days ? ` · o‘rtacha ${Math.round(x.month_pages / x.month_days)} bet/kun` : ""} · 📗 shu o‘quv yilida ${x.finished} ta kitob tugatdi${x.last.length ? `: ${x.last.map(b => `«${esc(b.title)}»`).join(", ")}` : ""}</p>${x.uid && dirMode() ? `<button class="btn2 ghost" data-rfx="${x.uid}" style="margin:8px 0 0">✏️ Kunlik betlarni tuzatish</button>` : ""}</section>`).join("")
     || `<div class="empty"><b>Hali ma’lumot yo‘q</b>Ustozlar «Mening kitoblarim» bo‘limida kitob qo‘shgach, shu yerda ko‘rinadi.</div>`;
   $("#srb").querySelectorAll("[data-rfx]").forEach(b => b.onclick = () => readFix(+b.dataset.rfx));
 }
@@ -6514,8 +6516,12 @@ async function readFix(uid){
     <input type="number" inputmode="numeric" min="0" max="1000" value="${x.fix != null ? x.fix : x.orig}" aria-label="${esc(x.label)}: bet">
     <button class="btn2" data-rs aria-label="Saqlash">✓</button>${x.fix != null ? `<button class="lnk" data-rx title="Asl yozuvga qaytarish">↺</button>` : ""}</div>`;
   sheetOpen(`✏️ ${esc(d.name)} — kunlik o‘qish`, `<p class="tnote" style="margin:0 0 8px">Me’yor — kuniga ${d.norm} bet. Tuzatilgan son ustozning sahifasida va reytingda asl yozuv o‘rniga hisoblanadi; ustozga bot xabar beradi. ↺ — asl yozuvga qaytarish.</p>
+    <div class="rfrow rfother"><div><b>📅 Boshqa kun</b><small class="tnote">oxirgi 4 oy ichidagi istalgan kun</small><input type="date" id="rfD" max="${d.days[0].day}" aria-label="Sana"></div>
+      <input type="number" inputmode="numeric" min="0" max="1000" id="rfP" placeholder="bet" aria-label="Bet"><button class="btn2" id="rfS" aria-label="Saqlash">✓</button><span></span></div>
     <div class="rflist">${d.days.map(row).join("")}</div>`);
   const box = $("#gsheet");
+  $("#rfS").onclick = async () => { const day = $("#rfD").value, v = $("#rfP").value.trim(); if (!day) return toast("Sanani tanlang"); if (v === "" || +v < 0) return toast("Bet sonini yozing");
+    try { await api("/api/staff/readfix", { method:"POST", body:{ user_id:uid, day, pages:+v } }); haptic("medium"); toast(`Saqlandi: ${day} — ${v} bet`); readFix(uid); } catch(e){ toast(e.message); } };
   box.querySelectorAll("[data-rd]").forEach(r => { const day = r.dataset.rd;
     const s = r.querySelector("[data-rs]"); s.onclick = async () => { const v = r.querySelector("input").value.trim(); if (v === "" || +v < 0) return toast("Bet sonini yozing");
       try { await api("/api/staff/readfix", { method:"POST", body:{ user_id:uid, day, pages:+v } }); haptic("medium"); toast("Saqlandi"); readFix(uid); } catch(e){ toast(e.message); } };
@@ -6851,12 +6857,12 @@ async function renderCoord(){
     ${byTitle(d.items).map(g => `<section class="tcard crd" data-g="${g.group_id}">
       <div class="toprow"><b>${esc(g.title)}${g.kind === "zero" ? " 🧸" : ""}</b><button class="minibtn" data-pick="${g.group_id}">${g.coordinator ? "Almashtirish" : "Tayinlash"}</button></div>
       ${g.coordinator ? `<div class="cur"><span class="ava">${ini(g.coordinator.name)}</span><div style="flex:1;min-width:0"><div>${ulink(g.coordinator.id, g.coordinator.name)}</div><div class="tnote">Koordinator${g.coordinator.birthday ? ` · 🎂 ${fmtD(g.coordinator.birthday)}` : ""}
-            ${S.me.director ? `<button class="linkbtn" data-bd="${g.group_id}" style="display:inline;font-size:13px;margin-left:4px">${g.coordinator.birthday ? "✎" : "+ tug‘ilgan kun"}</button>` : ""}</div></div>
+            ${dirMode() ? `<button class="linkbtn" data-bd="${g.group_id}" style="display:inline;font-size:13px;margin-left:4px">${g.coordinator.birthday ? "✎" : "+ tug‘ilgan kun"}</button>` : ""}</div></div>
           <button class="linkbtn" data-free="${g.group_id}" style="color:var(--pom)">Ozod qilish</button></div>`
         : `<div class="cur none">Tayinlanmagan</div>`}
       <div class="cbox"></div></section>`).join("") || `<p class="note">Hali guruhlar yo‘q. Botni sinf guruhiga qo‘shing.</p>`}
     <p class="note">Kerakli odam ro‘yxatda bo‘lmasa: sinf guruhida uning istalgan xabariga <b>javob</b> qilib <code>/koordinator</code> deb yozing.</p>
-    ${S.me.director ? `<div id="viewbox"></div>` : ""}`
+    ${dirMode() ? `<div id="viewbox"></div>` : ""}`
   : `${pendHtml}
     <h2>Barcha sinflar <small class="h2s">${d.items.length}</small></h2>
     <button class="btn2 ghost" id="qrAll" style="margin:0 0 12px">▣ Barcha sinflar uchun QR plakatlar</button>
@@ -6864,7 +6870,7 @@ async function renderCoord(){
       <div class="toprow"><b>${esc(g.title)}</b><span class="tnote">${g.coordinator ? ulink(g.coordinator.id, g.coordinator.name) : "koordinator yo‘q"}</span></div>
       <div class="kindsw" role="group" aria-label="Sinf turi"><button data-kind="${g.group_id}:main" aria-pressed="${g.kind !== "zero"}">1–11 sinf</button><button data-kind="${g.group_id}:zero" aria-pressed="${g.kind === "zero"}">🧸 0-sinf</button></div>
       <button class="grm" data-grm="${g.group_id}">🗑 Guruhni o‘chirish</button></section>`).join("") || `<p class="note">Hali guruhlar yo‘q. Botni sinf guruhiga qo‘shing.</p>`}`;
-  if (pos && S.me.director) renderViewers();
+  if (pos && dirMode()) renderViewers();
   document.querySelectorAll("[data-bd]").forEach(b => b.onclick = () => {
     const g = d.items.find(x => x.group_id === +b.dataset.bd), box = b.closest(".crd").querySelector(".cbox");
     box.innerHTML = `<div class="hwrow" style="align-items:center"><input class="tin" type="date" value="${g.coordinator.birthday || ""}" max="${S.me.today}" style="flex:1">
@@ -7272,7 +7278,7 @@ function appTimeHtml(t){
 function appTimeBind(box){ box.querySelectorAll("[data-aptm]").forEach(b => b.onclick = () => { const d = b.nextElementSibling; if (d) d.hidden = !d.hidden; haptic(); }); }
 function presStart(){ clearInterval(PRS.tm); presPing(); PRS.tm = setInterval(() => { if (document.visibilityState !== "hidden") presPing(); }, 45000); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.me) presPing(); });
-const presCan = () => !!(S.me && (S.me.director || S.me.viewer || (S.me.coord_groups || []).length));
+const presCan = () => !!(S.me && (S.me.director || S.me.viewer || (S.me.coord_groups || []).length)) && !(multiRole() && S.role === "parent");
 function presAgo(x){
   if (x.on) return "ilovada"; const s = x.sec || 0;
   if (s < 120) return "hozirgina"; if (s < 3600) return `${Math.floor(s / 60)} daqiqa oldin`;
