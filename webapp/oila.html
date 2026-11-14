@@ -2687,6 +2687,15 @@ function ruRun(x, k){
   const used = [];          // 🧩 to'g'ri ishlatilgan so'zlar — keyingi savollarda ro'yxatdan chiqadi (noto'g'risi qoladi)
   const wordsLeft = () => { const u = [...used]; return (k.words || []).filter(w => { const j = u.findIndex(x => x === w.toLowerCase()); if (j < 0) return true; u.splice(j, 1); return false; }); };
   const long = ["rewrite", "answer", "order", "free"].includes(k.type);
+  /* 👆 yozish o'rniga bosish: javoblar 2–6 ta qisqa variantdan iborat bo'lsa (a/an, is/are, some/any…) — tugmalar;
+     javoblar «an apple» kabi (artikl + so'z) bo'lsa — [a] [an] tugmalari so'zlar ro'yxati oldida */
+  const AUTO = (() => { if (long || k.opts || k.type === "match" || k.type === "choice") return null;
+    const firsts = Q.filter(q => !q.free && !q.opts && q.a && q.a.length === 1).map(q => String(q.a[0][0] || "").trim());
+    if (firsts.length < 2) return null;
+    const uniq = []; firsts.forEach(f => { if (!uniq.some(u => u.toLowerCase() === f.toLowerCase())) uniq.push(f); });
+    if (!(k.words || []).length && uniq.length >= 2 && uniq.length <= 6 && uniq.length < firsts.length && uniq.every(u => u.length <= 14 && u.split(/\s+/).length <= 2)) return { opts:uniq };   // javoblar takrorlanadi (is/are…) — tugmalar
+    const art = firsts.every(f => /^(a|an|the)\s+\S/i.test(f));
+    return art ? { art:["a", "an", ...(firsts.some(f => /^the\s/i.test(f)) ? ["the"] : [])] } : null; })();       // javobni oldindan aytmaslik uchun a/an doim birga
   const qHtml = it => `<p class="ruq" data-nolat lang="en">${ruTxt(it.q).replace(/_{2,}/g, `<u class="rugap">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>`)}</p>`;
   const el = sheet(`<h3><span>✍️ ${esc(String(k.n))}-mashq</span><button data-close aria-label="Yopish">✕</button></h3><div class="kgbar"><i id="ruB"></i></div>
     <p class="ruinst">${ruInst(k)}</p>${ruPics(x.b, k.pics)}
@@ -2702,22 +2711,24 @@ function ruRun(x, k){
       api("/fapi/lugat/done", { b:x.b, u:x.u, ex:k.id, score:ok, total:Math.max(1, Q.length) }).then(r => { MEM.clear(); x.best = { ...(x.best || {}), [k.id]:r.best }; const c = el.querySelector("#ruCo"); if (c && r.coins && r.coins.got) c.textContent = `🪙 +${r.coins.got}`; }).catch(e => toast(e.message));
       box.querySelector("#ruAg").onclick = () => { i = 0; ok = 0; used.length = 0; draw(); };
       box.querySelector("#ruDn").onclick = () => { closeSheet(); const y = scrollY; ruOpen(x); scrollTo(0, y); }; return; }
-    const it = Q[i], opts = it.opts || k.opts || (k.type === "match" ? k.right : null), choice = opts && it.a.length === 1 && !it.free, n = Math.max(1, it.a.length);
+    const it = Q[i], opts = it.opts || k.opts || (k.type === "match" ? k.right : null) || (AUTO && AUTO.opts && it.a.length === 1 && !it.free ? AUTO.opts : null),
+      choice = opts && it.a.length === 1 && !it.free, n = Math.max(1, it.a.length), tapOnly = !choice && AUTO && AUTO.art && (k.words || []).length;
     box.innerHTML = `<small class="muted" style="display:block;margin:8px 0 2px">${i + 1} / ${Q.length}</small><div class="card ruit">${it.pic ? ruImg(x.b, it.pic) : ""}${qHtml(it)}
       ${choice ? `<div class="ruopts">${opts.map((o, j) => `<button data-ro="${j}" data-nolat lang="en">${esc(o)}</button>`).join("")}</div>`
         : Array.from({ length:n }, (_, j) => long ? `<textarea class="ruin" data-ri="${j}" rows="2" autocapitalize="sentences" autocomplete="off" spellcheck="false" placeholder="${n > 1 ? j + 1 + "." : "Javobingiz…"}"></textarea>` : `<input class="ruin" data-ri="${j}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${n > 1 ? j + 1 + "-bo‘sh joy" : "Javob"}">`).join("")}
+      ${!choice && AUTO && AUTO.art ? `<div class="chips ruw ruart">${AUTO.art.map(a => `<button data-rw="${esc(a)}" data-nolat lang="en">${esc(a)}</button>`).join("")}</div>` : ""}
       ${!choice && (k.words || []).length && wordsLeft().length ? `<div class="chips ruw">${wordsLeft().map(w => `<button data-rw="${esc(w)}" data-nolat lang="en">${esc(w)}</button>`).join("")}</div>` : ""}
       <div id="ruR"></div></div>
       ${choice ? "" : `<div class="acts"><button class="btn" id="ruCk">${it.free ? "Namunani ko‘rish" : "Tekshirish"}</button></div>`}`;
     const res = box.querySelector("#ruR"), ins = [...box.querySelectorAll("[data-ri]")]; let last = ins[0];
-    ins.forEach(e => e.onfocus = () => last = e); if (ins[0]) setTimeout(() => ins[0].focus(), 150);
+    ins.forEach(e => e.onfocus = () => last = e); if (ins[0] && !tapOnly) setTimeout(() => ins[0].focus(), 150);     // bosish rejimida klaviatura o'zi ochilmaydi
     /* so'z bosilsa — yozilgan matn o'chmaydi: kursor turgan joyga qo'shiladi («an » + apple → «an apple») */
     let focused = null; ins.forEach(e => e.addEventListener("focus", () => { focused = e; }));
     box.querySelectorAll("[data-rw]").forEach(b => { b.onmousedown = e => e.preventDefault();
       b.onclick = () => { const t = focused || ins.find(e => !e.value.trim()) || last; if (!t) return;
         const v = t.value, s = t.selectionStart ?? v.length, e2 = t.selectionEnd ?? s, w = b.dataset.rw;
         const pre = v.slice(0, s), post = v.slice(e2), sp1 = pre && !/\s$/.test(pre) ? " " : "", sp2 = post && !/^\s/.test(post) ? " " : "";
-        t.value = pre + sp1 + w + sp2 + post; const c = (pre + sp1 + w).length; t.focus(); try { t.setSelectionRange(c, c); } catch(_){}
+        t.value = pre + sp1 + w + sp2 + post; const c = (pre + sp1 + w).length; if (!tapOnly) { t.focus(); try { t.setSelectionRange(c, c); } catch(_){} }   // bosish rejimida klaviatura ochilmaydi
         haptic(); }; });
     const fin = (good, canOver) => { if (good) ok++; haptic(good ? "medium" : "light");
       if (good && (k.words || []).length) { const txt = ins.map(e => e.value.toLowerCase()).join(" ");      // to'g'ri ishlatilgan bank so'zlari
