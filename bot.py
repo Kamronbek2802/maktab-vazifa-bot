@@ -327,6 +327,12 @@ def sunrise_str(day=None) -> str:
     return f"{m // 60}:{m % 60:02d}" if m is not None else ""
 
 
+@functools.lru_cache(maxsize=4096)
+def _sunrise_c(day: str, lat: float, lon: float):
+    """Quyosh chiqishi xotirada: reyting minglab hisobotda har kun uchun qayta hisoblamasin."""
+    return sunrise_minutes(day, lat, lon)
+
+
 def wake_credit(wake_time, day) -> float:
     """Uyg'onish vaqtiga ko'ra vazifa bali: quyoshdan oldin 1.0; keyin har 30 daqiqa — 0.25 kam; 90+ daqiqa — 0."""
     if not wake_time:
@@ -337,7 +343,7 @@ def wake_credit(wake_time, day) -> float:
     except ValueError:
         return 1.0
     g = UZ_GEO.get(_geo.get("key") or "toshkent") or UZ_GEO["toshkent"]
-    sr = sunrise_minutes(day, g[1], g[2])
+    sr = _sunrise_c(str(day)[:10], g[1], g[2])
     if sr is None or w <= sr:
         return 1.0
     late = w - sr
@@ -1099,9 +1105,11 @@ async def period_scores(children: list, start, end) -> dict:
             v["pct"] = 0
         return out
     kind_of = {c["id"]: gkind(c.get("group_id")) for c in children}
+    few = len(ids) <= 300                      # bitta sinf — faqat shu bolalar yozuvlari (butun maktabni har sinf uchun qayta o'qimaymiz)
     rows = await db.fetch(
-        "SELECT child_id, day, tasks, pages, wake_time FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
-        start.isoformat(), end.isoformat())
+        "SELECT child_id, day, tasks, pages, wake_time FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL"
+        + (f" AND child_id IN ({','.join('?' * len(ids))})" if few else ""),
+        start.isoformat(), end.isoformat(), *(ids if few else []))
     for r in rows:
         st = out.get(r["child_id"])
         if st is None:
@@ -2313,6 +2321,11 @@ async def api_middleware(request: web.Request, handler):
         return resp
     except ApiError as e:
         return web.json_response({**e.data, "error": str(e)}, status=e.status)
+    except (ConnectionResetError, asyncio.CancelledError) as e:      # foydalanuvchi ilovani yopdi / internet uzildi — server xatosi emas
+        logging.info("API: ulanish uzildi (%s): %s", request.path, type(e).__name__)
+        if isinstance(e, asyncio.CancelledError):
+            raise
+        return web.Response(status=499)
     except Exception:
         logging.exception("API xatosi: %s", request.path)
         return web.json_response({"error": "Serverda xatolik. Birozdan keyin qayta urinib ko‘ring."}, status=500)
@@ -2800,7 +2813,8 @@ async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool, 
         elif old:
             await db.execute("UPDATE book_log SET pages=? WHERE child_id=? AND day=? AND book_id=?", new, cid, day, bid)   # vaqti — birinchi kiritilgan payt
         else:
-            await db.execute("INSERT INTO book_log(child_id, day, book_id, pages, at) VALUES(?, ?, ?, ?, ?)", cid, day, bid, new,
+            await db.execute("INSERT INTO book_log(child_id, day, book_id, pages, at) VALUES(?, ?, ?, ?, ?) "   # ikki marta bosilsa ham xato bermasin
+                             "ON CONFLICT(child_id, day, book_id) DO UPDATE SET pages=excluded.pages", cid, day, bid, new,
                              now_local().strftime("%Y-%m-%d %H:%M"))
     return finished
 

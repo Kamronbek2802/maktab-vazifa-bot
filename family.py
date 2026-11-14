@@ -8995,13 +8995,14 @@ async def f_kurs_words(request, body):
     enr = await kurs_enr(uid, key)
     if not enr:
         raise FamError("Avval kursga yoziling.", 403)
-    s = kurs_summary(c, await kurs_prog(uid, key), enr)
-    upto = max(s["cur"], s["cal"])
+    prog = await kurs_prog(uid, key)
+    s = kurs_summary(c, prog, enr)
+    upto = s["cur"]                     # faqat o'zi yetib kelgan dars (kalendar bo'yicha oldinga emas) va o'zi ishlagan kunlar
     box = {r["w"]: r["box"] for r in await db.fetch("SELECT w, box FROM kurs_words WHERE user_id=? AND course=?", uid, key)}
     seen, out = set(), []
     for n in sorted(c["days"]):
-        if n > upto:
-            break
+        if n > upto and not prog.get(n):
+            continue
         for b in c["days"][n]["blocks"]:
             if b["kind"] not in ("vocab", "review"):
                 continue
