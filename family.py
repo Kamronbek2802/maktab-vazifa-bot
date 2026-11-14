@@ -2218,7 +2218,10 @@ def week_key(d: date) -> str:
 
 
 def habit_applies(h: dict, person) -> bool:
-    return h["scope"] in ("each", "common") or h["scope"] == str(person)
+    """«Birga» (common) odatlar — faqat er-xotinniki (bitta umumiy hisob); qarindosh-a'zoga chiqmaydi va belgilay olmaydi."""
+    if h["scope"] == "common":
+        return person in COUPLE_IDS
+    return h["scope"] == "each" or h["scope"] == str(person)
 
 
 async def habit_count(h: dict, person, pkey: str) -> int:
