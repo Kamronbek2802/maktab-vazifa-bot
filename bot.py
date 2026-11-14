@@ -477,6 +477,7 @@ CREATE TABLE IF NOT EXISTS todo_focus (id INTEGER PRIMARY KEY AUTOINCREMENT, use
 CREATE TABLE IF NOT EXISTS todo_notes (user_id INTEGER NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS todo_review (user_id INTEGER NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
 CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by INTEGER, created_at TEXT, PRIMARY KEY (kind, key));
+CREATE TABLE IF NOT EXISTS school_events (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, day TEXT NOT NULL, group_id INTEGER, note TEXT, status TEXT NOT NULL DEFAULT 'plan', report TEXT, photos TEXT, rating INTEGER, rate_note TEXT, created_by INTEGER, created_at TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NULL, book_id INTEGER NOT NULL, pages INTEGER NOT NULL, at TEXT, PRIMARY KEY (child_id, day, book_id));
@@ -589,6 +590,7 @@ CREATE TABLE IF NOT EXISTS todo_focus (id SERIAL PRIMARY KEY, user_id BIGINT NOT
 CREATE TABLE IF NOT EXISTS todo_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS todo_review (user_id BIGINT NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
 CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by BIGINT, created_at TEXT, PRIMARY KEY (kind, key));
+CREATE TABLE IF NOT EXISTS school_events (id SERIAL PRIMARY KEY, title TEXT NOT NULL, day TEXT NOT NULL, group_id BIGINT, note TEXT, status TEXT NOT NULL DEFAULT 'plan', report TEXT, photos TEXT, rating INTEGER, rate_note TEXT, created_by BIGINT, created_at TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NULL, book_id INTEGER NOT NULL, pages INTEGER NOT NULL, at TEXT, PRIMARY KEY (child_id, day, book_id));
@@ -1891,6 +1893,7 @@ async def scheduler_loop(bot: Bot):
             await errors_tick(bot, now_local())
             await wb_remind_tick(bot, now_local())
             await quarter_end_tick(bot, now_local())
+            await events_tick(bot, now_local())
         except Exception:
             logging.exception("«Sizni kutmoqda» eslatmasi xatosi")
         try:
@@ -9253,7 +9256,7 @@ async def _qr_auto(a, b) -> dict:
             "top_readers": "; ".join(f"{who(c)} — {nf(p)} bet" for c, p in top),
             "essays_n": sum(len(v) for v in ins.values()), "essay_kids": len(ins),
             "best_essays": "; ".join(f"{who(c)} — o‘rtacha {round(s_)} ball" for s_, _n, c in best),
-            "ehson_sum": eh_in, "help": "\n".join(helps[:20]), "period": f"{_uz_day(a)} – {_uz_day(b)}"}
+            "ehson_sum": eh_in, "help": "\n".join(helps[:20]), "period": f"{_uz_day(a)} – {_uz_day(b)}", **(await _ev_quarter(a, b))}
 
 
 def _qr_need(request, write=False):
@@ -9272,9 +9275,9 @@ async def api_qreport_get(request: web.Request):
     a, b, st = _qr_range(n, ys)
     auto = await _qr_auto(a, b)
     if not r and auto:                       # yangi hisobot: bot raqamlari darhol qo'yiladi (tahrirlash mumkin)
-        for k in ("books_n", "pages", "essays_n", "essay_kids", "ehson_sum"):
+        for k in ("books_n", "pages", "essays_n", "essay_kids", "ehson_sum", "events_n"):
             data[k] = str(auto[k]) if auto.get(k) else ""
-        for k in ("top_readers", "best_essays", "help"):
+        for k in ("top_readers", "best_essays", "help", "holidays"):
             data[k] = auto.get(k) or ""
     cur = school_year_start(now_local().date()).year
     opts = [{"key": f"{cur}-q{q['n']}", "label": _qr_label(q["n"], *(datetime.strptime(x, "%Y-%m-%d").date() if x else None for x in (q["start"], q["end"]))),
@@ -15189,6 +15192,250 @@ async def api_staff_birthday(request: web.Request):
     return web.json_response({"ok": True, "birthday": bd})
 
 
+# ---------------------------- 🎉 Maktab tadbirlari: har tadbir bitta sinfga topshiriladi (sinf yilda bir marta tashkil qiladi) ----------------------------
+# Bosh koordinator yillik reja tuzadi (tadbir · sana · mas'ul sinf); sinf koordinatori holatni belgilaydi va hisobot (izoh + rasm) yuboradi;
+# bosh koordinator baholaydi. 14 va 3 kun oldin koordinatorga eslatma. O'tkazilganlar choraklik hisobotga tushadi.
+EV_STATUS = {"plan": "🗓 Rejalashtirildi", "prep": "🛠 Tayyorlanmoqda", "done": "✅ O‘tkazildi"}
+EV_REMIND = (14, 3)
+EV_PHOTOS = 6
+
+
+def _ev_year(d) -> tuple:
+    a = school_year_start(d)
+    return a, date(a.year + 1, 8, 31)
+
+
+async def _ev_access(request) -> tuple:
+    """(uid, is_dir, o'z sinflari) — xodim bo'lmasa 403."""
+    uid = request["user"].id
+    own = {g["id"] for g in await teacher_groups(request.app["bot"], uid)}
+    if not (is_director(uid) or is_viewer(uid) or own):
+        raise ApiError("Tadbirlar bo‘limi maktab xodimlari uchun.", 403)
+    return uid, is_director(uid), own
+
+
+def _ev_out(r, titles, uid, is_dir, own) -> dict:
+    d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+    mine = r["group_id"] in own
+    return {"id": r["id"], "title": r["title"], "day": r["day"], "day_label": _uz_day(d), "group_id": r["group_id"],
+            "group_title": titles.get(r["group_id"], "— sinf tanlanmagan"), "note": r["note"] or "", "status": r["status"] or "plan",
+            "report": r["report"] or "", "n_photos": len(json.loads(r["photos"] or "[]")), "rating": r["rating"], "rate_note": r["rate_note"] or "",
+            "days_left": (d - now_local().date()).days, "mine": mine, "can_report": is_dir or mine}
+
+
+async def api_events_get(request: web.Request):
+    uid, is_dir, own = await _ev_access(request)
+    y0 = now_local().date()
+    if request.query.get("year"):
+        y0 = date(_int(request.query.get("year"), "yil"), 9, 15)
+    a, b = _ev_year(y0)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    rows = await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? ORDER BY day, id", a.isoformat(), b.isoformat())
+    used = {}
+    for r in rows:
+        if r["group_id"]:
+            used.setdefault(r["group_id"], []).append(r["title"])
+    groups = sorted(({"id": g, "title": t, "kind": gkind(g), "events": used.get(g, [])} for g, t in titles.items()),
+                    key=lambda x: title_key(x["title"]))
+    return web.json_response({"items": [_ev_out(r, titles, uid, is_dir, own) for r in rows], "groups": groups,
+                              "year": a.year, "label": f"{a.year}–{a.year + 1} o‘quv yili", "can_edit": is_dir, "status": EV_STATUS})
+
+
+async def _ev_row(eid):
+    r = await db.fetchrow("SELECT * FROM school_events WHERE id=?", _int(eid, "tadbir"))
+    if not r:
+        raise ApiError("Tadbir topilmadi.", 404)
+    return r
+
+
+async def api_events_save(request: web.Request):
+    """Bosh koordinator: {title, day, group_id, note[, id]} | {id, delete:true}. Sinf bu o'quv yilida allaqachon tadbir olgan bo'lsa — force kerak."""
+    uid, is_dir, own = await _ev_access(request)
+    if not is_dir:
+        raise ApiError("Tadbirlar rejasini bosh koordinator tuzadi.", 403)
+    body = await request.json()
+    if body.get("delete"):
+        r = await _ev_row(body.get("id"))
+        await db.execute("DELETE FROM school_events WHERE id=?", r["id"])
+        await audit(request, "event_del", "event", r["id"], f"🎉 {r['title']} — o‘chirildi", r["group_id"])
+        return web.json_response({"ok": True})
+    title = " ".join(str(body.get("title") or "").split())[:120]
+    if len(title) < 2:
+        raise ApiError("Tadbir nomini yozing.")
+    try:
+        day = datetime.strptime(str(body.get("day") or ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sanani tanlang.")
+    gid = body.get("group_id")
+    gid = _int(gid, "sinf") if gid not in (None, "", 0, "0") else None
+    if gid is not None and not await db.fetchrow("SELECT 1 AS x FROM groups WHERE chat_id=? AND status='approved'", gid):
+        raise ApiError("Bunday sinf yo‘q.")
+    note = str(body.get("note") or "").strip()[:1000]
+    eid = _int(body["id"], "tadbir") if body.get("id") else None
+    if gid is not None and not body.get("force"):
+        a, b = _ev_year(day)
+        busy = [r["title"] for r in await db.fetch("SELECT id, title FROM school_events WHERE group_id=? AND day BETWEEN ? AND ?",
+                                                     gid, a.isoformat(), b.isoformat()) if r["id"] != eid]
+        if busy:
+            return web.json_response({"ok": False, "warn": f"Bu sinfga bu o‘quv yilida allaqachon tadbir berilgan: «{busy[0]}». Baribir saqlaymi?"})
+    stamp = now_local().isoformat(timespec="seconds")
+    if eid:
+        old = await _ev_row(eid)
+        await db.execute("UPDATE school_events SET title=?, day=?, group_id=?, note=?, updated_at=? WHERE id=?", title, day.isoformat(), gid, note, stamp, eid)
+        await audit(request, "event_edit", "event", eid, f"🎉 {title} — o‘zgartirildi", gid)
+        if gid and gid != old["group_id"]:
+            await _ev_notify_assign(request.app["bot"], eid)
+    else:
+        r = await db.fetchrow("INSERT INTO school_events(title, day, group_id, note, status, created_by, created_at, updated_at) "
+                              "VALUES(?, ?, ?, ?, 'plan', ?, ?, ?) RETURNING id", title, day.isoformat(), gid, note, uid, stamp, stamp)
+        eid = r["id"]
+        await audit(request, "event_add", "event", eid, f"🎉 {title} — {_uz_day(day)}", gid)
+        if gid:
+            await _ev_notify_assign(request.app["bot"], eid)
+    return web.json_response({"ok": True, "id": eid})
+
+
+async def _ev_coords(gid) -> list:
+    return [r["user_id"] for r in await db.fetch("SELECT user_id FROM coordinators WHERE group_id=?", gid)] if gid else []
+
+
+async def _ev_notify_assign(bot, eid):
+    r = await db.fetchrow("SELECT * FROM school_events WHERE id=?", eid)
+    if not r or not r["group_id"]:
+        return
+    g = await db.fetchrow("SELECT title FROM groups WHERE chat_id=?", r["group_id"])
+    d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+    txt = (f"🎉 <b>Sinfingizga tadbir topshirildi</b>\n\n<b>{esc(r['title'])}</b>\n📅 {_uz_day(d)}\n🏫 {esc(g['title'] if g else '')}"
+           + (f"\n\n{esc(r['note'])}" if r["note"] else "") + "\n\nTayyorgarlik holatini va tadbirdan keyin hisobotni ilovada «🎉 Tadbirlar» bo‘limida belgilang.")
+    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+    for u in await _ev_coords(r["group_id"]):
+        try:
+            await bot.send_message(u, txt, reply_markup=kb)
+        except Exception as e:
+            logging.info("Tadbir xabari %s ga yetmadi: %s", u, e)
+
+
+async def api_events_act(request: web.Request):
+    """{id, status} | {id, report, image?} | {id, rating, rate_note} (baho — faqat bosh koordinator)."""
+    uid, is_dir, own = await _ev_access(request)
+    body = await request.json()
+    r = await _ev_row(body.get("id"))
+    stamp = now_local().isoformat(timespec="seconds")
+    if "rating" in body:
+        if not is_dir:
+            raise ApiError("Tadbirni bosh koordinator baholaydi.", 403)
+        rt = _int(body.get("rating"), "baho")
+        if not 1 <= rt <= 5:
+            raise ApiError("Baho 1–5 yulduz.")
+        await db.execute("UPDATE school_events SET rating=?, rate_note=?, updated_at=? WHERE id=?", rt, str(body.get("rate_note") or "")[:500], stamp, r["id"])
+        await audit(request, "event_rate", "event", r["id"], f"🎉 {r['title']} — {'⭐' * rt}", r["group_id"])
+        for u in await _ev_coords(r["group_id"]):
+            try:
+                await request.app["bot"].send_message(u, f"🎉 <b>{esc(r['title'])}</b> — bosh koordinator bahosi: {'⭐' * rt}"
+                                                      + (f"\n{esc(str(body.get('rate_note') or ''))}" if body.get("rate_note") else ""))
+            except Exception:
+                pass
+        return web.json_response({"ok": True})
+    if not (is_dir or r["group_id"] in own):
+        raise ApiError("Bu tadbir sizning sinfingizga topshirilmagan.", 403)
+    if "status" in body:
+        st = str(body.get("status") or "")
+        if st not in EV_STATUS:
+            raise ApiError("Noma’lum holat.")
+        await db.execute("UPDATE school_events SET status=?, updated_at=? WHERE id=?", st, stamp, r["id"])
+        await audit(request, "event_status", "event", r["id"], f"🎉 {r['title']} — {EV_STATUS[st]}", r["group_id"])
+        return web.json_response({"ok": True})
+    photos = json.loads(r["photos"] or "[]")
+    if body.get("image"):
+        if len(photos) >= EV_PHOTOS:
+            raise ApiError(f"Ko‘pi bilan {EV_PHOTOS} ta rasm.")
+        m = re.fullmatch(r"data:image/(jpeg|png);base64,([A-Za-z0-9+/=]+)", str(body.get("image") or ""))
+        try:
+            data = base64.b64decode(m.group(2), validate=True) if m else b""
+        except (ValueError, binascii.Error):
+            data = b""
+        if not data or len(data) > PHOTO_MAX or not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n"):
+            raise ApiError("Rasm o‘qilmadi yoki juda katta — boshqa rasm tanlang.")
+        from aiogram.types import BufferedInputFile
+        g = await db.fetchrow("SELECT title FROM groups WHERE chat_id=?", r["group_id"]) if r["group_id"] else None
+        cap = f"🎉 <b>{esc(r['title'])}</b> ({esc(g['title'] if g else '')}) — tadbir rasmi"
+        fid = None
+        for u in [uid] + [x for x in DIRECTOR_IDS if x != uid]:            # Telegram'da saqlanadi: yuklagan xodim va bosh koordinatorga
+            try:
+                msg = await request.app["bot"].send_photo(u, fid or BufferedInputFile(data, filename=f"event_{r['id']}.jpg"), caption=cap, disable_notification=u == uid)
+                fid = fid or msg.photo[-1].file_id
+            except Exception as e:
+                logging.info("Tadbir rasmi %s ga yetmadi: %s", u, e)
+        if not fid:
+            raise ApiError("Rasmni saqlab bo‘lmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
+        photos.append(fid)
+    rep = str(body.get("report") if body.get("report") is not None else (r["report"] or "")).strip()[:2000]
+    await db.execute("UPDATE school_events SET report=?, photos=?, updated_at=? WHERE id=?", rep, json.dumps(photos), stamp, r["id"])
+    if body.get("report") is not None and rep and rep != (r["report"] or ""):
+        await audit(request, "event_report", "event", r["id"], f"🎉 {r['title']} — hisobot", r["group_id"])
+        for u in DIRECTOR_IDS:
+            if u != uid:
+                try:
+                    await request.app["bot"].send_message(u, f"🎉 <b>{esc(r['title'])}</b> — hisobot keldi:\n\n{esc(rep[:800])}",
+                                                          reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+                except Exception:
+                    pass
+    return web.json_response({"ok": True, "n_photos": len(photos)})
+
+
+async def api_events_photo(request: web.Request):
+    await _ev_access(request)
+    r = await _ev_row(request.query.get("id"))
+    photos = json.loads(r["photos"] or "[]")
+    i = _int(request.query.get("i") or 0, "rasm")
+    if not 0 <= i < len(photos):
+        raise ApiError("Rasm yo‘q.", 404)
+    fid = photos[i]
+    data = _photo_cache.get(fid)
+    if data is None:
+        f = await request.app["bot"].get_file(fid)
+        buf = await request.app["bot"].download_file(f.file_path)
+        data = buf.read() if hasattr(buf, "read") else bytes(buf)
+        if len(_photo_cache) > 300:
+            _photo_cache.pop(next(iter(_photo_cache)))
+        _photo_cache[fid] = data
+    return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
+
+
+async def events_tick(bot, n):
+    """Har kuni 09:00 dan: tadbirgacha 14 va 3 kun qolganda — mas'ul sinf koordinatoriga eslatma (bir marta)."""
+    if n.strftime("%H:%M") < "09:00":
+        return
+    today_ = n.date()
+    for k in EV_REMIND:
+        day = (today_ + timedelta(days=k)).isoformat()
+        done = await db.jobs_done_set(f"evrem{k}", day)
+        for r in await db.fetch("SELECT * FROM school_events WHERE day=? AND status != 'done' AND group_id IS NOT NULL", day):
+            if r["id"] in done:
+                continue
+            await db.mark_job(f"evrem{k}", r["id"], day)
+            g = await db.fetchrow("SELECT title FROM groups WHERE chat_id=?", r["group_id"])
+            txt = (f"⏰ <b>Tadbirgacha {k} kun qoldi</b>\n\n🎉 <b>{esc(r['title'])}</b>\n📅 {_uz_day(datetime.strptime(r['day'], '%Y-%m-%d').date())}"
+                   f"\n🏫 {esc(g['title'] if g else '')}\nHolat: {EV_STATUS.get(r['status'] or 'plan')}")
+            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+            for u in await _ev_coords(r["group_id"]):
+                try:
+                    await bot.send_message(u, txt, reply_markup=kb)
+                except Exception as e:
+                    logging.info("Tadbir eslatmasi %s ga yetmadi: %s", u, e)
+                await asyncio.sleep(0.05)
+
+
+async def _ev_quarter(a, b) -> dict:
+    """Choraklik hisobot uchun: o'tkazilgan tadbirlar soni va ro'yxati."""
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    rows = await db.fetch("SELECT title, day, group_id, rating FROM school_events WHERE status='done' AND day BETWEEN ? AND ? ORDER BY day",
+                          a.isoformat(), b.isoformat())
+    return {"events_n": len(rows), "holidays": "\n".join(
+        f"{_uz_day(datetime.strptime(r['day'], '%Y-%m-%d').date())} — {r['title']}" + (f" ({titles[r['group_id']]})" if r["group_id"] in titles else "")
+        for r in rows)}
+
+
 # ---------------------------- Insho mavzulari (hamma ko'radi) ----------------------------
 # Bosh koordinator butun maktab uchun (group_id NULL) yoki istalgan sinf uchun, koordinator — o'z sinflari uchun kiritadi.
 # Ota-ona farzandining sinfi uchun (va maktab bo'yicha umumiy) mavzularni ko'radi. 0-sinflarda insho yo'q.
@@ -18451,6 +18698,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/qr", api_qr)
     app.router.add_get("/api/todos", api_todos_get)
     app.router.add_get("/api/essays", api_essays_get)
+    app.router.add_get("/api/events", api_events_get)
+    app.router.add_get("/api/events/photo", api_events_photo)
     app.router.add_get("/api/recbooks", api_recbooks_get)
     app.router.add_get("/api/weekbooks", api_weekbooks_get)
     app.router.add_get("/api/ehson", api_ehson_get)
@@ -18497,6 +18746,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/audit", api_audit_get)
     app.router.add_post("/api/audit/restore", api_audit_restore)
     app.router.add_post("/api/essays", api_essays_save)
+    app.router.add_post("/api/events", api_events_save)
+    app.router.add_post("/api/events/act", api_events_act)
     app.router.add_get("/api/child/profile", api_child_profile)
     app.router.add_get("/api/child/apptime", api_child_apptime)
     app.router.add_get("/api/my/stats", api_my_stats)
