@@ -39,6 +39,7 @@ FAMILY_IDS = [int(x) for x in re.findall(r"\d+", os.getenv("FAMILY_IDS") or "")]
 # Menejer alohida odam bo'lishi ham, er-xotindan biri bo'lishi ham mumkin (o'sha holda — a'zo + Menejer huquqlari)
 MANAGER_IDS = list(dict.fromkeys(int(x) for x in re.findall(r"\d+", os.getenv("FAMILY_MANAGER_IDS") or "")))[:3]
 ALL_IDS = list(dict.fromkeys(FAMILY_IDS + MANAGER_IDS))
+COUPLE_IDS = list(FAMILY_IDS)          # er-xotin (FAMILY_IDS — shaxsiy bo'limlari bor hamma a'zo: er-xotin + qarindoshlar)
 QURAN_PAGES = 604
 BASE_URL = (os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
 SQLITE_PATH = "oila.db"
@@ -508,7 +509,22 @@ def member_name(uid) -> str:
 
 
 def spouse_of(uid):
-    return next((x for x in FAMILY_IDS if x != uid), None) if uid in FAMILY_IDS else None
+    return next((x for x in COUPLE_IDS if x != uid), None) if uid in COUPLE_IDS else None
+
+
+REL_BLOCK = {"goals", "goal", "shop", "expenses", "expense", "exptpl", "budget", "dates", "date", "work", "recipes", "recipe",
+             "contacts", "contact", "library", "bookbuy", "reminders", "audit", "presence", "apptime", "backup", "index", "notify",
+             "report", "nudge", "roster"}
+
+
+def is_relative(uid) -> bool:
+    """Qarindosh-a'zo (uka, ota…): o'z bo'limlari bor, lekin er-xotinning va oilaviy bo'limlarni ko'rmaydi."""
+    return uid in FAMILY_IDS and uid not in COUPLE_IDS and uid not in MANAGER_IDS
+
+
+def can_view(viewer, person) -> bool:
+    """Kimning ma'lumotini kim ko'radi: o'zi; er-xotin bir-birini; Menejer — hammani."""
+    return viewer == person or viewer in MANAGER_IDS or (viewer in COUPLE_IDS and person in COUPLE_IDS)
 
 
 def is_manager(uid) -> bool:
@@ -517,7 +533,7 @@ def is_manager(uid) -> bool:
 
 def can_see_exc(viewer, person) -> bool:
     """🌸 Uzrli kunlar — faqat egasi va turmush o'rtog'i (eri) ko'radi; Menejer bo'lgan boshqa qarindoshlar ko'rmaydi."""
-    return viewer == person or (person in FAMILY_IDS and viewer in FAMILY_IDS and spouse_of(person) == viewer)
+    return viewer == person or (person in COUPLE_IDS and viewer in COUPLE_IDS and spouse_of(person) == viewer)
 
 
 def can_edit_person(uid, person) -> bool:
@@ -540,7 +556,12 @@ def can_touch_task(uid, owner, t=None) -> bool:
 
 
 def visible(t: dict, viewer) -> bool:
-    return viewer is None or not t.get("private") or t.get("created_by") == viewer
+    if viewer is None:
+        return True
+    if t.get("private") and t.get("created_by") != viewer:
+        return False
+    o = t.get("owner_id")
+    return o == viewer or viewer in MANAGER_IDS or (viewer in COUPLE_IDS and (o is None or o in COUPLE_IDS))
 
 
 def who_title(uid) -> str:
@@ -549,7 +570,7 @@ def who_title(uid) -> str:
 
 def others(uid, owner=None) -> list:
     """Xabar kimga boradi: vazifa egasi (yoki umumiy bo'lsa — er-xotin), o'zidan boshqa."""
-    targets = [owner] if owner else FAMILY_IDS
+    targets = [owner] if owner else COUPLE_IDS
     return [x for x in targets if x != uid]
 
 
@@ -637,6 +658,11 @@ def api(fn):
             if data.user.id not in ALL_IDS:
                 raise FamError("Bu ilova faqat oila a’zolari uchun.", 403)
             request["uid"] = data.user.id
+            if is_relative(data.user.id):            # qarindosh-a'zo: oilaviy (er-xotin) bo'limlari yopiq
+                seg = request.path[len("/fapi/"):].split("/")[0] if request.path.startswith("/fapi/") else ""
+                if seg in REL_BLOCK and not (seg in ("presence", "apptime") and request.method == "POST") \
+                        and not (seg == "library" and request.method == "GET"):          # signal — mumkin; kutubxona — faqat ko'rish
+                    raise FamError("Bu bo‘lim er-xotin uchun.", 403)
             _last_req[0] = time.time()
             _seen[data.user.id] = _pclock()
             rck = None
@@ -1025,6 +1051,8 @@ async def f_presence(request, body):
         app_time_tick(uid, str(body.get("tab") or ""))
         await seen_touch(uid)
         await app_time_flush()
+    if is_relative(uid):                     # qarindosh-a'zo — boshqalarning onlayn holati ko'rinmaydi
+        return {"items": {}}
     return pres_for(uid)
 
 
@@ -1111,8 +1139,9 @@ def _owner(uid, v):
     return v
 
 
-def _members_out():
-    return [{"id": u, "name": member_name(u), "emoji": (_members.get(u) or {}).get("emoji") or "", "rel": _ROSTER_REL.get(u, "")} for u in FAMILY_IDS]
+def _members_out(viewer=None):
+    return [{"id": u, "name": member_name(u), "emoji": (_members.get(u) or {}).get("emoji") or "", "rel": _ROSTER_REL.get(u, ""),
+             "couple": u in COUPLE_IDS} for u in FAMILY_IDS if viewer is None or can_view(viewer, u)]
 
 
 # ---------------------------- 👥 A'zolar ro'yxati — ilova ichida (Render sozlamasi faqat birinchi marta ko'chiriladi) ----------------------------
@@ -1125,7 +1154,9 @@ _ROSTER_REL: dict = {}
 
 def roster_apply(items):
     """FAMILY_IDS / MANAGER_IDS / ALL_IDS joyida yangilanadi — boshqa joylardagi havolalar o'zgarmaydi."""
-    FAMILY_IDS[:] = [int(x["id"]) for x in items if x.get("rel") in REL_FAM][:2]
+    COUPLE_IDS[:] = [int(x["id"]) for x in items if x.get("rel") in REL_FAM][:2]
+    rel_members = [int(x["id"]) for x in items if x.get("rel") in REL_OTHER and not x.get("mgr")][:8]   # qarindosh-a'zo: o'z vazifalari
+    FAMILY_IDS[:] = list(dict.fromkeys(COUPLE_IDS + rel_members))
     MANAGER_IDS[:] = list(dict.fromkeys(int(x["id"]) for x in items if x.get("mgr")))[:3]
     ALL_IDS[:] = list(dict.fromkeys(FAMILY_IDS + MANAGER_IDS))
     _ROSTER_REL.clear()
@@ -1150,7 +1181,7 @@ async def roster_load():
 def _roster_out(items, uid):
     rels = {**REL_FAM, **REL_OTHER}
     return [{"id": int(x["id"]), "name": member_name(int(x["id"])), "rel": x.get("rel") or "", "rel_t": rels.get(x.get("rel") or "", ""),
-             "mgr": bool(x.get("mgr")), "fam": x.get("rel") in REL_FAM, "me": int(x["id"]) == uid,
+             "mgr": bool(x.get("mgr")), "fam": x.get("rel") in REL_FAM or not x.get("mgr"), "me": int(x["id"]) == uid,
              "opened": bool((_members.get(int(x["id"])) or {}).get("name"))} for x in items]
 
 
@@ -1182,7 +1213,7 @@ async def f_roster(request, body):
         rel = str(body.get("rel") or "")
         if rel not in REL_FAM and rel not in REL_OTHER:
             raise FamError("Qarindoshlikni tanlang.")
-        mgr = bool(body.get("mgr")) or rel not in REL_FAM          # er/xotin bo'lmagan qarindosh — faqat Menejer sifatida
+        mgr = bool(body.get("mgr"))                                # qarindosh: Menejer — boshqaruv; bo'lmasa — o'z bo'limlari bilan a'zo
         if act == "add" and cur:
             raise FamError("Bu a’zo allaqachon ro‘yxatda.")
         if act == "edit" and not cur:
@@ -1231,7 +1262,7 @@ async def f_me(request, body):
     return {"me": {"id": uid, "name": member_name(uid), "emoji": m.get("emoji") or "", "morning": m.get("morning") or "07:00",
                    "evening": m.get("evening") or "23:55", "before": m.get("remind_before") or 0, "school": await school_linked(uid),
                    "school_bot": (SCHOOL_BOT_URL() if SCHOOL_BOT_URL and await school_linked(uid) else None)},
-            "role": "manager" if is_manager(uid) else "member", "spouse": spouse_of(uid), "members": _members_out(),
+            "role": "manager" if is_manager(uid) else "member", "spouse": spouse_of(uid), "members": _members_out(uid), "relative": is_relative(uid),
             "managers": _managers_out(), "norms_by_manager": bool(MANAGER_IDS), "today": d_iso(today()),
             "hijri": hijri_str(today()), "event": (lambda e: {"icon": e[0], "title": e[1]} if e else None)(islamic_event(today())),
             "next_event": (upcoming_events(today() + timedelta(days=1), 45) or [None])[0],
@@ -1257,7 +1288,7 @@ async def f_day(request, body):
             sp = {"quran": day["quran"], "quran_need": n["quran_pages"], "qazo": day["qazo_rak"], "qazo_need": n["qazo_per_day"],
                   "books": await book_pages_between(uid, d, d), "books_need": n["book_pages"]}
     return {"day": d_iso(d), "label": f"{WD[d.weekday()]}, {uz_day(d)}", "items": items,
-            "is_today": d == today(), "members": _members_out(), "spirit": sp}
+            "is_today": d == today(), "members": _members_out(request["uid"]), "spirit": sp}
 
 
 @api
@@ -1291,7 +1322,7 @@ async def f_task(request, body):
     if len(title) < 2:
         raise FamError("Vazifani yozing.")
     note = str(body.get("note") or "").strip()[:500]
-    owner = _owner(uid, body.get("owner"))
+    owner = uid if is_relative(uid) else _owner(uid, body.get("owner"))      # qarindosh-a'zo — faqat o'ziga vazifa
     priv = 1 if body.get("private") else 0
     if priv:
         if uid not in FAMILY_IDS:
@@ -1427,7 +1458,7 @@ async def f_goal(request, body):
     if not 1 <= target <= 100000:
         raise FamError("Nechta/necha marta ekanini kiriting (1 dan katta).")
     unit = "" if kind == "once" else " ".join(str(body.get("unit") or "").split())[:30]
-    owner = _owner(uid, body.get("owner"))
+    owner = uid if is_relative(uid) else _owner(uid, body.get("owner"))      # qarindosh-a'zo — faqat o'ziga vazifa
     if not can_touch_task(uid, owner):
         raise FamError("Turmush o‘rtog‘ingizga maqsadni Menejer qo‘yadi. O‘zingizga yoki «Ikkalamiz»ga qo‘ying.", 403)
     if body.get("id"):
@@ -1509,7 +1540,7 @@ async def f_stats(request, body):
     start, end, label = period_bounds(period, max(0, int(request.query.get("offset") or 0)))
     last = min(end, today())
     dm = await done_map(start, last) if start <= last else {}
-    people = {u: {"id": u, "name": member_name(u), "own": 0, "own_done": 0, "did": 0} for u in FAMILY_IDS}
+    people = {u: {"id": u, "name": member_name(u), "own": 0, "own_done": 0, "did": 0} for u in FAMILY_IDS if can_view(request["uid"], u)}
     common = {"total": 0, "done": 0}
     days, missed = [], {}
     d = start
@@ -1767,6 +1798,8 @@ def _person(uid, v) -> int:
         raise FamError("Kim ekanini tanlang.")
     if v not in FAMILY_IDS:
         raise FamError("Kim ekanini tanlang.")
+    if not can_view(uid, v):
+        raise FamError("Bu a’zoning ma’lumotlari sizga ochiq emas.", 403)
     return v
 
 
@@ -2245,7 +2278,7 @@ async def f_fixed(request, body):
 
 
 def can_manage(uid) -> bool:
-    return is_manager(uid) or (not MANAGER_IDS and uid in FAMILY_IDS)
+    return is_manager(uid) or (not MANAGER_IDS and uid in COUPLE_IDS)
 
 
 @api
@@ -3014,7 +3047,7 @@ def _lib_parse(line: str):
 
 
 @api
-async def f_library(request, body):
+async def f_library(request, body):  # oila kutubxonasi — qarindosh-a'zo faqat ko'radi (boshqalarning o'qishi ko'rinmaydi)
     uid = request["uid"]
     books = [dict(b) for b in await db.fetch("SELECT user_id, title, author, status FROM books")]
     allr = await db.fetch("SELECT * FROM library ORDER BY pos, id")
@@ -3028,21 +3061,22 @@ async def f_library(request, body):
         for r in rows:
             who = {}
             for b in bix.match(r["title"], r["author"]):
-                who[str(b["user_id"])] = b["status"]
+                if can_view(uid, b["user_id"]):          # kim nimani o'qiyotgani — faqat ko'ra oladiganlar
+                    who[str(b["user_id"])] = b["status"]
             hm = hix.first(r["title"], r["author"]) if lst != "home" else None
             us = uix.first(r["title"], r["author"]) if lst != "ustoz" else None
             items.append({"id": r["id"], "title": r["title"], "author": r["author"] or "", "pages": r["pages"], "note": r["note"] or "",
                           "place": r["place"] or "", "who": who, "by": r["created_by"], "can_del": is_manager(uid) or r["created_by"] == uid,
                           "created": (r["created_at"] or "")[:10], "pos": r["pos"] or 0,
-                          "can_edit": uid in ALL_IDS, "home": bool(hm) if lst != "home" else None, "home_place": (hm["place"] or "") if hm else "",
+                          "can_edit": uid in ALL_IDS and not is_relative(uid), "home": bool(hm) if lst != "home" else None, "home_place": (hm["place"] or "") if hm else "",
                           "home_id": hm["id"] if hm else None, "ustoz": bool(us) if lst != "ustoz" else None, "ustoz_id": us["id"] if us else None})
         out[lst] = items
     prog = {}
-    for u in FAMILY_IDS:
+    for u in [x for x in FAMILY_IDS if can_view(uid, x)]:
         w = [x["who"].get(str(u)) for x in out.get("ustoz", [])]
         prog[str(u)] = {"done": w.count("done"), "reading": w.count("reading"), "want": w.count("want"), "total": len(w),
                         "pct": round(w.count("done") * 100 / len(w)) if w else 0}
-    return {"lists": LIB_LISTS, **out, "can_edit": uid in ALL_IDS, "ustoz_progress": prog,
+    return {"lists": LIB_LISTS, **out, "can_edit": uid in ALL_IDS and not is_relative(uid), "ustoz_progress": prog,
             "ustoz_home": sum(1 for x in out.get("ustoz", []) if x["home"])}
 
 
@@ -5235,7 +5269,7 @@ async def tick(bot: Bot):
     for t in tasks_on(d):
         if not t["time"]:
             continue
-        for uid in ([t["owner_id"]] if t["owner_id"] else FAMILY_IDS):
+        for uid in ([t["owner_id"]] if t["owner_id"] else COUPLE_IDS):
             before = (_members.get(uid) or {}).get("remind_before") or 0
             at = _plus(t["time"], -before)
             k = f"t:{t['id']}:{uid}:{iso}"

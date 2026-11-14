@@ -1292,11 +1292,12 @@ const tagHtml = id => `<span class="tag ${who(id)}">${esc(label(id))}</span>`;
 const spouseName = () => S.spouse ? nameOf(S.spouse) : "Turmush o‘rtog‘im";
 /* "Kimniki" tanlovi: a'zo uchun Men / turmush o'rtog'i / Ikkalamiz; Menejer uchun ikkalasining ismi */
 const ownerOpts = () => isMgr() ? [...S.members.map(m => [String(m.id), esc(label(m.id))]), ["both", couple().includes(S.me.id) ? "Ikkalamiz" : "Ikkalasi"]]
-  : [["me", esc(S.me.name)], ["both", "Ikkalamiz"]];
+  : S.me && S.me.relative ? [["me", esc(S.me.name)]] : [["me", esc(S.me.name)], ["both", "Ikkalamiz"]];
 
 const TABS0 = [["today","📅","Bugun"],["spirit","🕌","Ruhiyat"],["books","📚","Kitob"],["money","💰","Xarajat"],["goals","🏡","Oila"],["work","💼","Ish"],["kurs","🎓","Kurs"],["stats","📊","Natija"]];
 const MGR_TABS = ["today", "spirit", "stats"];          // ⭐ Menejer rejimi — faqat boshqaruv: a’zolar vazifalari, natijalari, me’yorlar
-const TABS_ALL = () => isMgr() ? TABS0.filter(t => MGR_TABS.includes(t[0])) : TABS0.filter(t => t[0] !== "work" || (S.members && couple().includes(S.me.id)));
+const REL_TABS = ["today", "spirit", "books", "kurs", "stats"];      // 👤 qarindosh-a'zo (uka, ota…) — o'z bo'limlari; oilaviy bo'limlar yopiq
+const TABS_ALL = () => isMgr() ? TABS0.filter(t => MGR_TABS.includes(t[0])) : S.me && S.me.relative ? TABS0.filter(t => REL_TABS.includes(t[0])) : TABS0.filter(t => t[0] !== "work" || (S.members && couple().includes(S.me.id)));
 /* foydalanuvchi sozlagan menyu: tartib, yashirilgan, o'z nomi va belgisi */
 const TABS_ = () => {
   const base = TABS_ALL(), cfg = S.nav;
@@ -5319,7 +5320,7 @@ function openSettings(){
     <p class="note" style="margin:0 0 12px">Telefonning pastki tugmalari (|||  ○  &lt;) menyuni to‘sib qo‘ysa — «Yuqoriroq»ni tanlang.</p>
     <span class="lbl">🔤 Alifbo</span><div class="seg" style="margin:0" data-nolat><button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
     <p class="note" style="margin-top:4px">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p>
-    <span class="lbl">⏱ Ilovada o‘tgan vaqt</span><div class="card" style="margin:0;padding:6px 12px" id="xTime"><p class="note">Yuklanmoqda…</p></div>
+    ${S.me.relative ? "" : `<span class="lbl">⏱ Ilovada o‘tgan vaqt</span><div class="card" style="margin:0;padding:6px 12px" id="xTime"><p class="note">Yuklanmoqda…</p></div>`}
     ${isMgr() && PRES.j ? `<div class="presx"><span class="lbl">🕓 Oxirgi kirish vaqtlari</span><div class="card" style="margin:0;padding:6px 12px" id="xPresL">${presList()}</div></div>` : ""}
     <span class="lbl">👁 Ko‘rinadigan qismlar</span>
     ${HIDEABLE.map(([k, t, sub]) => `<div class="setrow" style="margin-top:6px"><div><b>${t}</b><small>${sub}</small></div><label class="sw"><input type="checkbox" data-hide="${k}" ${isHidden(k) ? "" : "checked"} aria-label="${t}"><span></span></label></div>`).join("")}
@@ -5328,12 +5329,12 @@ function openSettings(){
     <button class="btn ghost" id="xNav" style="width:100%;margin-top:10px">🧭 Pastki menyuni sozlash</button>
     ${TGV8 ? `<div class="setrow"><div><b>📲 Telefon ekraniga belgi</b><small id="hsS">Ilova bosh ekranda alohida ikonka bo‘lib turadi</small></div><button class="btn ghost sm" id="xHome">Qo‘shish</button></div>
       ${MOBILE ? `<div class="setrow"><div><b>⛶ To‘liq ekran</b><small>Telegram paneli yashirinadi, ilova butun ekranni egallaydi</small></div><label class="sw"><input type="checkbox" id="xFs" ${fsWanted() ? "checked" : ""}><span></span></label></div>` : ""}` : ""}
-    <div class="two" style="margin-top:10px"><button class="btn ghost" id="xBk">🗄 Zaxira (Excel)</button><button class="btn ghost" id="xAud">🕓 O‘zgarishlar tarixi</button></div>
+    ${S.me.relative ? "" : `<div class="two" style="margin-top:10px"><button class="btn ghost" id="xBk">🗄 Zaxira (Excel)</button><button class="btn ghost" id="xAud">🕓 O‘zgarishlar tarixi</button></div>`}
     <p class="note" style="margin:6px 2px 0;text-align:right">Ilova versiyasi: 27 · 01.11.2026</p>
     <p class="note" style="margin:4px 2px 0">Barcha ma’lumotlar Excel faylda bot orqali sizga yuboriladi. Boshqaning shaxsiy yozuvlari kirmaydi.</p>
     <div class="acts">${isMgr() ? `<button class="btn ghost" id="xRem">⏰ Eslatmalar</button>` : ""}<button class="btn" id="xSave">Saqlash</button></div>`);
-  $("#xAud").onclick = openAudit;
-  appTimeBox($("#xTime"));
+  if ($("#xAud")) $("#xAud").onclick = openAudit;
+  if ($("#xTime")) appTimeBox($("#xTime"));
   const xpl = $("#xPresL"); if (xpl) presPing().then(() => { const L = $("#xPresL"); if (L) L.innerHTML = presList(); });
   el.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { if (b.dataset.lang === LANG) return;
     try { localStorage.setItem("oila_lang", b.dataset.lang); } catch(e){} haptic("medium"); location.reload(); });
@@ -5355,7 +5356,7 @@ function openSettings(){
     try { localStorage.setItem("oila_fs", on ? "1" : "0"); } catch(e){}
     try { if (on && !tg.isFullscreen) tg.requestFullscreen(); else if (!on && tg.isFullscreen) tg.exitFullscreen(); } catch(e){}
     haptic(); };
-  $("#xBk").onclick = async () => { try { await api("/fapi/backup", {}); toast("Fayl bot orqali yuborildi 📩"); } catch(e){ toast(e.message); } };
+  if ($("#xBk")) $("#xBk").onclick = async () => { try { await api("/fapi/backup", {}); toast("Fayl bot orqali yuborildi 📩"); } catch(e){ toast(e.message); } };
   if ($("#xRem")) $("#xRem").onclick = openReminders;
   el.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { emo = b.dataset.e; el.querySelectorAll("[data-e]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   $("#xSave").onclick = async () => {
@@ -5371,11 +5372,11 @@ function openSettings(){
 async function openRoster(){
   let d; try { d = await api("/fapi/roster"); } catch(e){ return toast(e.message); }
   const opt = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(v)}</option>`).join("");
-  const relSel = (cur, id) => `<select ${id ? `id="${id}"` : "data-rel"}><option value="">— qarindoshlik —</option><optgroup label="Oila a’zosi (to‘liq bo‘limlar)">${opt(d.rels_fam, cur)}</optgroup><optgroup label="Boshqa qarindosh (Menejer sifatida)">${opt(d.rels_other, cur)}</optgroup></select>`;
+  const relSel = (cur, id) => `<select ${id ? `id="${id}"` : "data-rel"}><option value="">— qarindoshlik —</option><optgroup label="Oila a’zosi (to‘liq bo‘limlar)">${opt(d.rels_fam, cur)}</optgroup><optgroup label="Boshqa qarindosh">${opt(d.rels_other, cur)}</optgroup></select>`;
   const row = x => `<div class="card rosc" data-rid="${x.id}"><div class="rosh"><b>${esc(x.name || "A’zo")}${x.me ? " <small class='note'>(siz)</small>" : ""}</b><small>${esc(x.rel_t || "—")}${x.mgr ? " · ⭐ Menejer" : ""}${x.fam ? " · 👤 a’zo" : ""}${x.opened ? "" : " · ⏳ hali ochmagan"}</small><small class="note">ID: ${x.id}</small></div>
     ${d.can_edit ? `<div class="rosed">${relSel(x.rel)}<label class="rosm"><input type="checkbox" data-mgr ${x.mgr ? "checked" : ""}> ⭐ Menejer</label><button class="btn ghost sm" data-rsave>Saqlash</button><button class="lnk" data-rdel>O‘chirish</button></div>` : ""}</div>`;
   const el = sheet(`<h3><span>👥 A’zolar</span><button data-close aria-label="Yopish">✕</button></h3>
-    <p class="note" style="margin:-6px 0 10px">Er va Xotin — oila a’zolari (barcha bo‘limlar). Boshqa qarindoshlar (ota-ona, aka-uka…) — Menejer sifatida qo‘shiladi va faqat boshqaruv rejimini ko‘radi.</p>
+    <p class="note" style="margin:-6px 0 10px">Er va Xotin — oila a’zolari (barcha bo‘limlar). Boshqa qarindosh (uka, ota…): ⭐ Menejer belgilanmasa — o‘z vazifalari, namozi, kitobi va kursi bilan a’zo bo‘ladi (er-xotinning ma’lumotlari va oilaviy bo‘limlar unga yopiq); ⭐ belgilansa — faqat boshqaruv rejimi.</p>
     <div id="rosL">${d.items.map(row).join("")}</div>
     ${d.can_edit ? `<span class="lbl">➕ Yangi a’zo</span><div class="card" style="margin:0;padding:10px 12px">
       <input id="rId" inputmode="numeric" autocomplete="off" placeholder="Telegram ID (masalan 123456789)">
@@ -6657,10 +6658,10 @@ function demo(path, b){
   if (p === "/fapi/roster") {
     if (!D.ros) D.ros = [{ id:D.me, name:D.members[0].name, rel:"er", mgr:DUAL || MGR, fam:true, me:true, opened:true }, { id:D.sp, name:(D.members[1] || {}).name || "Xotin", rel:"xotin", mgr:false, fam:true, me:false, opened:true }];
     const RF = { er:"Er", xotin:"Xotin" }, RO = { ota:"Ota", ona:"Ona", qaynota:"Qaynota", qaynona:"Qaynona", aka:"Aka", uka:"Uka", opa:"Opa", singil:"Singil", ogil:"O‘g‘il", qiz:"Qiz", boshqa:"Boshqa" };
-    const out = () => D.ros.map(x => ({ ...x, rel_t:RF[x.rel] || RO[x.rel] || "", fam:!!RF[x.rel] }));
-    if (b && b.action === "add") D.ros.push({ id:+b.id, name:b.name || "Yangi a’zo", rel:b.rel, mgr:!!b.mgr || !RF[b.rel], me:false, opened:false });
+    const out = () => D.ros.map(x => ({ ...x, rel_t:RF[x.rel] || RO[x.rel] || "", fam:!!RF[x.rel] || !x.mgr }));
+    if (b && b.action === "add") D.ros.push({ id:+b.id, name:b.name || "Yangi a’zo", rel:b.rel, mgr:!!b.mgr, me:false, opened:false });
     if (b && b.action === "remove") D.ros = D.ros.filter(x => x.id !== +b.id);
-    if (b && b.action === "edit") D.ros = D.ros.map(x => x.id === +b.id ? { ...x, rel:b.rel, mgr:!!b.mgr || !RF[b.rel] } : x);
+    if (b && b.action === "edit") D.ros = D.ros.map(x => x.id === +b.id ? { ...x, rel:b.rel, mgr:!!b.mgr } : x);
     return w(b ? { ok:true, items:out() } : { items:out(), rels_fam:RF, rels_other:RO, can_edit:true }); }
   if (p === "/fapi/me" && DUAL) return w({ me:{ id:D.me, name:D.members[0].name, emoji:D.members[0].emoji, ...D.set, school:true, school_bot:"https://t.me/maktab_bot?startapp" }, role:"manager", spouse:D.sp, members:D.members, managers:[{ id:D.me, name:"Shaxboz" }], norms_by_manager:true, today:D.today, hijri:"19 Jumodul-avval 1448", event:null, next_event:null });
   if (p === "/fapi/me") return w(MGR ? { me:{ id:9, name:"Ota", emoji:"", ...D.set, evening:"21:30" }, role:"manager", spouse:null, members:D.members, managers:[{ id:9, name:"Ota" }], norms_by_manager:true, today:D.today }
@@ -6988,6 +6989,7 @@ const presList = () => { const it = PRES.j && PRES.j.items ? Object.entries(PRES
     const m = await api("/fapi/me");
     try { S.view = localStorage.getItem("oila_view") || "member"; } catch(e){ S.view = "member"; }
     S.coins = m.coins ?? 0;
+    if (m.me) m.me.relative = !!m.relative;          // 👤 qarindosh-a'zo — o'z bo'limlari
     Object.assign(S, { me:m.me, role:m.role, spouse:m.spouse, members:m.members, managers:m.managers || [], normsByMgr:m.norms_by_manager, today:m.today,
       hijri:m.hijri, event:m.event, nextEvent:m.next_event, nav:m.nav, nudgeOn:!!m.nudge });
   } catch(e){
