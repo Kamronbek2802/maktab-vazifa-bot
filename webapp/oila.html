@@ -761,8 +761,16 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .cmr{display:flex;flex-direction:column;gap:4px;margin:0 0 10px}.cmr>span{font-size:13.5px;font-weight:600}.cmr .seg{margin:0}.cmr .seg button{font-size:12px;padding:6px 2px}
 .cgq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 8px}.cgq .btn{padding:10px 4px}
 
-.ap{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:10px;margin:4px 0 8px}.apbar{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:8px}.apbar i{display:block;height:100%;background:var(--me);transition:width .3s}
+.ap{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:10px;margin:4px 0 8px}
+.appin{position:sticky;top:calc(var(--sat,0px) + 4px);z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.10)}
+.apsk{display:flex;align-items:center;gap:8px;margin:0 0 8px}.apsk small{flex:none;font-size:12px;color:var(--ink-2);min-width:34px;font-variant-numeric:tabular-nums}.apsk small:last-child{text-align:right}
+.apseek{flex:1;min-width:0;height:28px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;touch-action:none;cursor:pointer}
+.apseek::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--me) var(--p,0%),var(--line) var(--p,0%))}
+.apseek::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--me) var(--p,0%),var(--line) var(--p,0%))}
+.apseek::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--me);border:3px solid var(--sheet);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.apseek::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--me);border:3px solid var(--sheet)}.apbar{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:8px}.apbar i{display:block;height:100%;background:var(--me);transition:width .3s}
 .apr{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr 1fr;gap:6px}.apr .btn{padding:10px 4px;font-size:15px}.apr2{display:flex;align-items:center;gap:8px;margin-top:8px}.apr2 small{flex:none;color:var(--ink-2);font-size:12.5px;min-width:86px}.aps{margin:0;flex:1}.aps button{padding:5px 4px;font-size:12.5px}
+/* ixcham pleyer */.ap{padding:6px 8px;border-radius:14px;margin:2px 0 6px}.apsk{gap:6px;margin:0 0 4px}.apsk small{font-size:11.5px;min-width:30px}.apseek{height:22px}.apseek::-webkit-slider-thumb{width:16px;height:16px;margin-top:-5px;border-width:2px}.apr{gap:4px}.apr .btn{padding:5px 2px;font-size:13.5px;min-height:34px;border-radius:10px}.apr2{margin-top:4px;gap:6px}.apr2 small{font-size:11.5px;min-width:64px}.aps button{padding:3px 2px;font-size:11.5px}.appin .ap{margin:0}
 .lgsap{margin:0 0 8px}.lgsap summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 2px}
 
 .vpw{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:9/16;max-height:62vh;margin:0 auto 8px;display:flex;align-items:center;justify-content:center}
@@ -2169,14 +2177,36 @@ async function say(lines, rate, onp){
   if (onp && id === K.sayId) onp(lines.length, lines.length);
 }
 /* 🎧 Audio pleyer: ⏯ pauza/davom (gap o'rtasidan), ⏮/⏭ gap bo'yicha, ±5 s, tezlik, «5/12-gap» */
-function apHtml(rate){ return `<div class="ap" data-ap><div class="apbar"><i></i></div><div class="apr"><button class="btn ghost" data-ap="prev" aria-label="Oldingi gap">⏮</button><button class="btn ghost" data-ap="back" aria-label="5 soniya ortga">↺5</button>
+function apHtml(rate){ return `<div class="ap" data-ap><div class="apsk"><small data-ap="t0">0:00</small><input type="range" class="apseek" min="0" max="1000" value="0" step="1" aria-label="Audioni surish"><small data-ap="t1">–:––</small></div><div class="apr"><button class="btn ghost" data-ap="prev" aria-label="Oldingi gap">⏮</button><button class="btn ghost" data-ap="back" aria-label="5 soniya ortga">↺5</button>
   <button class="btn" data-ap="pp" aria-label="Tinglash / pauza">▶</button><button class="btn ghost" data-ap="fwd" aria-label="5 soniya oldinga">5↻</button><button class="btn ghost" data-ap="next" aria-label="Keyingi gap">⏭</button></div>
   <div class="apr2"><small data-ap="st">▶ bosing</small><div class="seg aps">${[0.75, 0.9, 1, 1.25].map(r => `<button data-apr="${r}" aria-pressed="${r === rate}">${r}×</button>`).join("")}</div></div></div>`; }
 function apMount(root, lines, o = {}){
   const box = root.querySelector("[data-ap]"); if (!box) return null;
+  /* 📌 Pleyer (yoki uni o'rab turgan kichik kartochka) sahifa surilganda yuqorida qotib turadi */
+  { let h = box; for (let p = box.parentElement, k = 0; p && p !== root && k < 3; p = p.parentElement, k++) { if (p.children.length <= 3 && p.getBoundingClientRect().height < innerHeight * 0.45) h = p; else break; }
+    h.classList.add("appin");
+    const sh = box.closest("#sheet, .sheet"), hd = sh && [...sh.querySelectorAll("h3, .sh-h, .top")].find(x => ["sticky", "fixed"].includes(getComputedStyle(x).position));
+    if (hd) h.style.top = `${Math.round(hd.getBoundingClientRect().height) + 4}px`; }
   const P = { i:0, off:0, playing:false, rate:o.rate || 0.9, cur:null, t0:0 };
-  const st = box.querySelector('[data-ap="st"]'), pp = box.querySelector('[data-ap="pp"]'), bar = box.querySelector(".apbar i");
-  let upd = (msg) => { pp.textContent = P.playing ? "⏸" : "▶"; bar.style.width = `${Math.round(100 * Math.min(P.i, lines.length) / Math.max(1, lines.length))}%`;
+  const st = box.querySelector('[data-ap="st"]'), pp = box.querySelector('[data-ap="pp"]'), sk = box.querySelector(".apseek"),
+    t0 = box.querySelector('[data-ap="t0"]'), t1 = box.querySelector('[data-ap="t1"]');
+  /* ⏩ Surish chizig'i: butun yozuv bo'yicha vaqt (gaplar uzunligi yig'indisi); audio yuklanmaguncha — taxminiy */
+  const GAP = 0.38, ests = l => Math.max(1.2, String(l.t || "").split(/\s+/).length * 0.42);
+  const durs = () => lines.map(l => { const c = audFind(l.v, l.t); return (c ? c.d : ests(l)) + GAP; });
+  const total = () => durs().reduce((a, b) => a + b, 0);
+  const posNow = () => { const D = durs(); let s = 0; for (let k = 0; k < Math.min(P.i, D.length); k++) s += D[k]; return P.i >= lines.length ? s : s + (P.playing && P.cur ? curPos() : P.off); };
+  let dragging = false;
+  const drawSeek = () => { if (!sk || dragging) return; const T = total(), p = Math.min(posNow(), T); sk.value = T ? Math.round(1000 * p / T) : 0; t0.textContent = fmtS(p); t1.textContent = fmtS(T);
+    sk.style.setProperty("--p", `${sk.value / 10}%`); };
+  const seekTo = sec => { const D = durs(); let i = 0, s = 0; while (i < D.length - 1 && s + D[i] <= sec) { s += D[i]; i++; }
+    return { i, off: Math.max(0, Math.min(sec - s, D[i] - GAP - 0.3)) }; };
+  if (sk) {
+    sk.oninput = () => { dragging = true; const T = total(), sec = T * sk.value / 1000; t0.textContent = fmtS(sec); sk.style.setProperty("--p", `${sk.value / 10}%`); };
+    sk.onchange = async () => { const was = P.playing; try { await audInit(); } catch(e){} const T = total(), r = seekTo(T * sk.value / 1000); dragging = false;
+      halt(); P.i = r.i; P.off = r.off; haptic(); if (was) loop(); else upd(`⏸ ${fmtS(T * sk.value / 1000)}`); };
+  }
+  setInterval(() => { if (box.isConnected && P.playing) drawSeek(); }, 300);
+  let upd = (msg) => { pp.textContent = P.playing ? "⏸" : "▶"; drawSeek();
     st.textContent = msg || (P.i >= lines.length ? "✓ Tugadi" : lines.length > 1 ? `${P.playing ? "🔊" : "⏸"} ${P.i + 1} / ${lines.length}-gap` : P.playing ? "🔊 Tinglanmoqda" : P.off ? "⏸ Pauza" : "▶ bosing"); if (o.onp) o.onp(P.i, lines.length); };
   const elOf = c => c && AUD.el[c.n];
   const curPos = () => { const a = elOf(P.cur); return P.cur && a ? Math.max(0, a.currentTime - P.cur.s) : 0; };
