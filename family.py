@@ -676,6 +676,15 @@ def api(fn):
             finally:
                 if tok is not None:
                     _day_ctx.reset(tok)
+            if request.method == "POST" and request.path in DAY_COIN_PATHS and isinstance(res, dict) and "coins" not in res:
+                try:                       # 🪙 kundalik amallar uchun tanga (xato bo'lsa — asosiy amal baribir saqlangan)
+                    got_ = []
+                    dd = _date(body.get("day") or body.get("d")) if (body.get("day") or body.get("d")) else today()
+                    await award_daily(data.user.id, dd, got_)
+                    if got_:
+                        res = {**res, "coins": await coins_out(data.user.id, "", got_)}
+                except Exception:
+                    log.exception("Kundalik tanga berilmadi")
             if db.ver != v0:
                 rck = None   # handler o'zi yozuv qildi (masalan yangi yutuq belgilandi) — bu javob keshlanmaydi
             if opk:
@@ -9514,7 +9523,9 @@ async def f_kurs_coins(request, body):
                 "can_set": can_manage(uid), "rw_members": [{"id": m, "name": member_name(m), "me": m == uid, "rewards": _rjson(await kv_get(f"kursr:{m}"), None) or []}
                                                            for m in ALL_IDS if m in FAMILY_IDS or m == uid] if can_manage(uid) else [],
                 **(await coin_extra_get(uid)),
-                "rules": ["✅ Test: har to‘g‘ri javob — 2 🪙 (birinchi urinishda)", "💯 Xatosiz — +5 · 🎯 80%+ — +3 · ⚡ tez va aniq — +3",
+                "rules": ["✅ Kundalik vazifa — 2 🪙 (kuniga 30 gacha) · 🕌 har namoz — 1, 5 mahal + Vitr to‘liq — +5",
+                          "📖 Qur’on, kitob, qazo me’yori — 5 · 🔁 odat: kunlik — 3, haftalik — 5 · 🎉 kunning hamma vazifasi — +10",
+                          "✅ Test: har to‘g‘ri javob — 2 🪙 (birinchi urinishda)", "💯 Xatosiz — +5 · 🎯 80%+ — +3 · ⚡ tez va aniq — +3",
                           "✍️ Writing/Speaking: topshirish +5, SI ballining 2 baravari", "📋 Mock: har bo‘lim ballining 3 baravari, to‘liq mock +30",
                           "🎉 Kun to‘liq bajarilsa +15 · 🔥 ketma-ketlik: 3 kun +10, 7 kun +30, 14 kun +60, 30 kun +150",
                           "🎮 So‘z o‘yinlari: har to‘g‘ri — 1, xatosiz +5, tezkor +3, ketma-ket 5 ta +2 (kuniga ko‘pi bilan 60)",
@@ -9592,13 +9603,63 @@ async def f_kurs_coins(request, body):
 
 # ---------------------------- 🪙 Tangalar 2: xazina, sovg'a qilish, sovg'a so'rovi, kunlik sandiq, statistika, sozlash ----------------------------
 COIN_GROUPS = {"kurs": ("quiz", "day", "streak", "mock", "srs", "mist", "write", "mini", "dict", "talk", "record", "tutor", "shadow", "video", "wcard"),
-               "game": ("game", "duelwin"), "kitob": ("bquiz", "read"), "lugat": ("lugat",)}
-COIN_GROUP_T = {"kurs": "🎓 Kurs darslari", "game": "🎮 O‘yin va duel", "kitob": "📚 Kitob va testlar", "lugat": "📖 Qo‘shimcha darsliklar"}
+               "game": ("game", "duelwin"), "kitob": ("bquiz", "read"), "lugat": ("lugat",),
+               "vazifa": ("task", "dayfull"), "ruhiyat": ("prayer", "norm", "habit")}
+COIN_GROUP_T = {"kurs": "🎓 Kurs darslari", "game": "🎮 O‘yin va duel", "kitob": "📚 Kitob va testlar", "lugat": "📖 Qo‘shimcha darsliklar",
+                "vazifa": "✅ Kundalik vazifalar", "ruhiyat": "🕌 Namoz, Qur’on, odatlar"}
 COIN_MULTS = (0, 0.5, 1, 1.5, 2, 3)
 EARN_KINDS = tuple(k for g in COIN_GROUPS.values() for k in g)
 GIFT_DAY_CAP = 200                                  # kuniga ko'pi bilan shuncha tanga sovg'a qilish mumkin
 CHEST_NEED = 30                                     # sandiq ochilishi uchun bugun topilgan tanga
 _cmult = {"v": None, "t": 0}
+
+
+# ---------------------------- 🪙 Hamma vazifalar uchun tanga: kundalik vazifa, namoz, me'yorlar, odatlar ----------------------------
+DAY_COIN = {"task": 2, "task_cap": 30, "prayer": 1, "prayer_all": 5, "norm": 5, "habit_day": 3, "habit_week": 5, "full": 10}
+DAY_COIN_PATHS = ("/fapi/done", "/fapi/prayer", "/fapi/spirit/log", "/fapi/fixed/log", "/fapi/qazo/done", "/fapi/qazo/mark", "/fapi/fast", "/fapi/hifz")
+
+
+async def award_daily(uid, d, got: list):
+    """Shu kun holatiga qarab tanga beradi (har band — bir marta; ref takrorlanmaydi). Faqat bugun va kecha uchun."""
+    if uid not in FAMILY_IDS or d > today() or d < today() - timedelta(days=1):
+        return
+    ds = d_iso(d)
+    # ✅ kundalik vazifalar (o'ziniki va umumiy; kuniga chegara bilan)
+    dm = await done_map(d, d)
+    mine = [x for x in tasks_on(d, all_=True, viewer=uid) if (x["owner_id"] in (None, uid)) and not task_excused(x, d)]
+    all_done = True
+    for x in mine:
+        out = task_out(x, dm, d)
+        if not out.get("done"):
+            all_done = False
+            continue
+        if await coins_today(uid, "", ("task",)) < DAY_COIN["task_cap"]:
+            await coin(uid, "", "task", f"task:{x['id']}:{ds}", DAY_COIN["task"], f"✅ {x['title'][:40]}", got)
+    # 🕌 o'zgarmas vazifalar: namoz, Qur'on/kitob/qazo me'yori, odatlar (uzrli kunda talab yo'q — tanga ham yo'q)
+    for it in await fixed_state(uid, d):
+        if it.get("excused") or not it.get("need"):
+            continue
+        if it["key"] == "prayers":
+            for s in it.get("slots") or []:
+                if s.get("ok"):
+                    await coin(uid, "", "prayer", f"pr:{s['key']}:{ds}", DAY_COIN["prayer"], f"🕌 {s['name']} namozi", got)
+            if it.get("done"):
+                await coin(uid, "", "prayer", f"prall:{ds}", DAY_COIN["prayer_all"], "🕌 5 mahal namoz va Vitr — to‘liq", got)
+            else:
+                all_done = False
+        elif it["key"].startswith("h:"):
+            if it.get("done"):
+                wk = it.get("period") == "week"
+                await coin(uid, "", "habit", f"{it['key']}:{ds if not wk else week_key(d)}", DAY_COIN["habit_week" if wk else "habit_day"], f"{it['icon']} {it['title']}", got)
+            elif it.get("period") == "day":
+                all_done = False
+        else:
+            if it.get("done"):
+                await coin(uid, "", "norm", f"norm:{it['key']}:{ds}", DAY_COIN["norm"], f"{it['icon']} {it['title']} — me’yor bajarildi", got)
+            else:
+                all_done = False
+    if all_done and (mine or True):
+        await coin(uid, "", "dayfull", f"dayfull:{ds}", DAY_COIN["full"], "🎉 Kunning hamma vazifasi bajarildi", got)
 
 
 def coin_group(kind):

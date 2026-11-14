@@ -1213,7 +1213,7 @@ function busyFor(pr){
 const MULTI = /^\/fapi\/(spirit\/log|fixed\/log|qazo\/done)$/;
 function api(path, body){
   const pr = apiCore(path, body);
-  if (body && (path.startsWith("/fapi/kurs") || path === "/fapi/bquiz" || path === "/fapi/booksession" || path === "/fapi/bduel" || path.startsWith("/fapi/lugat") || path === "/fapi/lduel")) pr.then(j => { if (j && j.coins && j.coins.got) coinToast(j.coins); }, () => {});
+  if (body && (path.startsWith("/fapi/kurs") || path === "/fapi/bquiz" || path === "/fapi/booksession" || path === "/fapi/bduel" || path.startsWith("/fapi/lugat") || path === "/fapi/lduel" || ["/fapi/done", "/fapi/prayer", "/fapi/spirit/log", "/fapi/fixed/log", "/fapi/qazo/done", "/fapi/qazo/mark", "/fapi/fast", "/fapi/hifz"].includes(path))) pr.then(j => { if (j && j.coins && j.coins.got) coinToast(j.coins); }, () => {});
   return body && !MULTI.test(path) && !(path === "/fapi/goal" && body.delta != null) ? busyFor(pr) : pr;
 }
 async function apiCore(path, body){
