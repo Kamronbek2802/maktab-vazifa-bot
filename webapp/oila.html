@@ -733,6 +733,9 @@ html.shfull body{overflow:hidden}
 :root{--topoff:0px}html.fs{--topoff:calc(var(--tg-safe-area-inset-top, 0px) + max(var(--tg-content-safe-area-inset-top, 0px), 56px))}
 html.fs .kuh{box-shadow:0 -120px 0 0 var(--paper)}
 .cpill{display:inline-flex;align-items:center;gap:3px;background:var(--both-soft);color:var(--both-ink);border:1px solid transparent;border-radius:999px;padding:3px 9px;font-size:12.5px;font-weight:600;margin-left:auto;margin-right:6px;flex:none;line-height:1.3}.cpill b{font-weight:700}
+/* 🪙 sarlavhadagi tangalar — bilinar-bilinmas: shaffof, kichik, hech narsani to'smaydi */
+.cpill.hdc{margin:0;padding:2px 7px;font-size:12px;font-weight:500;background:transparent;color:var(--ink-3);border:1px solid var(--line);opacity:.85}
+.cpill.hdc b{font-weight:600;color:var(--both-ink)}body:has(#kCoin) .cpill.hdc{display:none}
 .cpill.fx{position:fixed;left:12px;bottom:calc(var(--navh, 74px) + 14px);z-index:14;margin:0;padding:6px 11px;font-size:13.5px;box-shadow:0 4px 12px rgba(0,0,0,.12);border-color:var(--line)}
 html.shfull .cpill.fx{display:none}
 body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.fx,body:has(.lguh) .cpill.fx{display:none}
@@ -1315,10 +1318,11 @@ function drawNav(){
 function header(title, sub){
   return `${DEMO ? `<p class="demo">Namuna rejimi — haqiqiy ma’lumotlar Telegram ichida</p>` : ""}
     <div class="hdr"><div><h1>${title}</h1>${sub || isMgr() ? `<small>${isMgr() ? `<span class="role">Menejer</span> ` : ""}${sub || ""}</small>` : ""}</div>
-      <div style="display:flex;gap:6px">${S.me && S.me.school_bot ? `<button class="ico" id="schBot" aria-label="Maktab ilovasiga o‘tish" title="Maktab">🏫</button>` : ""}${dual() ? `<button class="ico rolesw" id="roleSw" aria-label="Rolni almashtirish">${isMgr() ? "⭐" : "👤"}</button>` : ""}<button class="ico" id="setBtn" aria-label="Sozlamalar">⚙️</button></div></div>`;
+      <div style="display:flex;gap:6px;align-items:center">${S.me && !isMgr() ? `<button class="cpill hdc" id="hdCoin" aria-label="Tangalar: ${S.coins ?? 0}">🪙 <b>${S.coins ?? 0}</b></button>` : ""}${S.me && S.me.school_bot ? `<button class="ico" id="schBot" aria-label="Maktab ilovasiga o‘tish" title="Maktab">🏫</button>` : ""}${dual() ? `<button class="ico rolesw" id="roleSw" aria-label="Rolni almashtirish">${isMgr() ? "⭐" : "👤"}</button>` : ""}<button class="ico" id="setBtn" aria-label="Sozlamalar">⚙️</button></div></div>`;
 }
 function bindHeader(){
   $("#setBtn").onclick = openSettings;
+  const hc = $("#hdCoin"); if (hc) hc.onclick = e => { e.stopPropagation(); haptic(); kCoins().catch(er => toast(er.message)); };
   const sb = $("#schBot"); if (sb) sb.onclick = () => { haptic(); const u = S.me.school_bot; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank"); };
   const rs = $("#roleSw"); if (rs) rs.onclick = () => {
     sheet(`<h3>Qaysi sifatda kirasiz?<button data-close aria-label="Yopish">✕</button></h3>
