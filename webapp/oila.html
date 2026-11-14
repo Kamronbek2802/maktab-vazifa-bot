@@ -780,6 +780,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 
 .vpw{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:9/16;max-height:62vh;margin:0 auto 8px;display:flex;align-items:center;justify-content:center}
 .vpw video{width:100%;height:100%;object-fit:contain;background:#000}
+.vpw.pro{aspect-ratio:auto;height:62vh;max-height:none;border-radius:16px;touch-action:manipulation;user-select:none;-webkit-user-select:none}.vpw.pro video{width:100%;height:100%;object-fit:contain;background:#000}.vpw.pro:fullscreen{border-radius:0;height:100%}.vpz{position:absolute;top:0;bottom:0;width:50%;z-index:2}.vpz.l{left:0}.vpz.r{right:0}.vpui{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s}.vpui.on{opacity:1}.vpui.on>*{pointer-events:auto}.vptop{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:linear-gradient(#000b,transparent);color:#fff;font-size:13px}.vpt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vptop button,.vprow button{background:transparent;border:0;color:#fff;font:inherit;font-size:18px;cursor:pointer;padding:2px 6px}.vpmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#111;font-size:24px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}.vpbot{position:absolute;left:0;right:0;bottom:0;padding:8px 12px 10px;background:linear-gradient(transparent,#000c);color:#fff}.vprow{display:flex;align-items:center;gap:10px;font-size:12px}.vprow small:first-child{min-width:38px}.vprow #vpT1{margin-left:auto}.vpch{border:1px solid rgba(255,255,255,.45)!important;border-radius:99px;font-size:12px!important;padding:2px 9px!important}.vpseek{width:100%;height:24px;margin:0!important;-webkit-appearance:none;appearance:none;background:transparent!important;touch-action:none;border:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important;outline:none}.vpseek::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(to right,#F2B544 var(--p,0%),rgba(255,255,255,.3) var(--p,0%))}.vpseek::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5.5px;border-radius:50%;background:#fff}.vprip{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;opacity:0;pointer-events:none}.vprip b{font-size:11px}.vprip.l{left:8%}.vprip.r{right:8%}.vprip.go{animation:vprip .6s ease}@keyframes vprip{0%{opacity:0;transform:translateY(-50%) scale(.7)}25%{opacity:1;transform:translateY(-50%) scale(1)}100%{opacity:0;transform:translateY(-50%) scale(1.1)}}.vp2x{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:4;background:rgba(0,0,0,.65);color:#fff;border-radius:99px;padding:5px 14px;font-weight:700;font-size:13px}.vpdone{position:absolute;left:12px;right:12px;bottom:70px;z-index:4;background:rgba(15,139,122,.94);color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600;text-align:center}
 .vpld{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;text-align:center}.vpld small{opacity:.7;font-size:12px}
 .vpld .spin{width:28px;height:28px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:vpsp 0.9s linear infinite}@keyframes vpsp{to{transform:rotate(360deg)}}
 .vpc{display:grid;gap:6px;margin-bottom:6px}.vpb{display:grid;grid-template-columns:1fr 1.2fr 1fr auto;gap:6px}.vpb .btn{padding:10px 8px}.vps{margin:0}.vpc .lnk{justify-self:center}
@@ -1509,7 +1510,7 @@ function renderKursHub(d){
   bindHeader();
   const o = $("#kOpen"); if (o) o.onclick = () => { S.kDay = T.n; S.kOpenBlk = nb >= 0 && tdone ? nb : null; haptic(); render(); window.scrollTo(0, 0); };
   document.querySelectorAll("[data-kb]").forEach(b => b.onclick = () => { S.kDay = T.n; S.kOpenBlk = +b.dataset.kb; haptic(); render(); window.scrollTo(0, 0); });
-  document.querySelectorAll("[data-kv]").forEach(b => b.onclick = () => { if (b.dataset.kv === "duel" && !D) return toast("Duel uchun turmush o‘rtog‘ingiz ham kursga yozilishi kerak"); kGo(b.dataset.kv); });
+  document.querySelectorAll("[data-kv]").forEach(b => b.onclick = () => { if (b.dataset.kv === "duel" && !D) return toast("Duel uchun yana bir a’zo shu kursga yozilishi kerak"); kGo(b.dataset.kv); });
   $("#kMini").onclick = kMini; $("#kGame").onclick = () => kGameHub();
   $("#kMist").onclick = () => { const W = d.wcards && d.wcards.total;
     if (!W) return d.mist ? kMistQuiz({}) : toast("Xatolar daftari bo‘sh — xato javoblar shu yerga avtomatik tushadi");
@@ -1868,37 +1869,74 @@ function confirmTwice(b, msg){ if (b.dataset.sure) return true; b.dataset.sure =
 function kVideo(day, v, title){
   let sent = !!v.seen, tm = null, svT = null, ifr = false;
   const pk = `vpos:${v.channel}_${v.post}`.toLowerCase(), saved = +(ls.get(pk) || 0);
+  const RATES = [0.75, 1, 1.25, 1.5, 2];
   const el = sheet(`<h3><span>▶ ${esc(title || "Video dars")}</span><button data-close aria-label="Yopish">✕</button></h3>
-    <div class="vpw" id="vpW"><video id="vpV" playsinline preload="metadata" controls controlslist="nodownload"></video><div class="vpld" id="vpL"><span class="spin"></span><b>Video tayyorlanmoqda…</b><small>Birinchi ochilishda bir necha soniya</small></div></div>
-    <div class="vpc" id="vpC" hidden>
-      <div class="vpb"><button class="btn ghost" data-sk="-10" aria-label="10 soniya ortga">↺ 10</button><button class="btn" id="vpP" aria-label="Pauza / davom">⏸</button><button class="btn ghost" data-sk="10" aria-label="10 soniya oldinga">10 ↻</button><button class="btn ghost" id="vpF" aria-label="To‘liq ekran">⛶</button></div>
-      <div class="seg vps">${[0.75, 1, 1.25, 1.5].map(r => `<button data-vr="${r}" aria-pressed="${r === 1}">${r}×</button>`).join("")}</div>
-      ${saved > 15 ? `<button class="lnk" id="vpR">⏮ ${fmtS(saved)} dan davom ettirish</button>` : ""}</div>
+    <div class="vpw pro" id="vpW"><video id="vpV" playsinline preload="metadata" controlslist="nodownload" disablepictureinpicture="false"></video>
+      <div class="vpld" id="vpL"><span class="spin"></span><b>Video tayyorlanmoqda…</b><small>Birinchi ochilishda bir necha soniya</small></div>
+      <div class="vpz l" data-z="-1"></div><div class="vpz r" data-z="1"></div>
+      <div class="vprip l" id="vpRL">↺<b>10 s</b></div><div class="vprip r" id="vpRR">↻<b>10 s</b></div>
+      <div class="vp2x" id="vp2x" hidden>2× ▸▸</div>
+      <div class="vpui" id="vpUI" hidden>
+        <div class="vptop"><span class="vpt">${esc(title || "Video dars")}</span><button id="vpPip" aria-label="Kichik oyna">⧉</button></div>
+        <button class="vpmid" id="vpP" aria-label="Pauza / davom">▶</button>
+        <div class="vpbot"><input type="range" class="vpseek" id="vpS" min="0" max="1000" value="0" aria-label="Videoni surish">
+          <div class="vprow"><small id="vpT0">0:00</small><button class="vpch" id="vpRate" aria-label="Tezlik">1×</button><small id="vpT1">0:00</small><button id="vpF" aria-label="To‘liq ekran">⛶</button></div></div>
+      </div>
+      <div class="vpdone" id="vpDone" hidden>✓ Ko‘rildi${v.seen ? "" : " · +3 🪙"}</div>
+    </div>
+    ${saved > 15 ? `<button class="lnk" id="vpR" style="margin:0 2px 6px">⏮ ${fmtS(saved)} dan davom ettirish</button>` : ""}
     <div class="acts"><button class="btn ghost" id="kvTg">✈️ Telegram’da ochish</button><button class="btn" id="kvOk">${v.seen ? "✓ Ko‘rildi" : "✓ Ko‘rdim"}</button></div>
-    <p class="note" style="margin:6px 2px 0">Video tugagach «✓ Ko‘rdim»ni bosing — keyin darsdagi mashqlarni bajaring. ${v.seen ? "" : `Birinchi marta ko‘rganingizga +${3} 🪙.`}</p>`, { full:true });
-  const V = $("#vpV");
+    <p class="note" style="margin:6px 2px 0">Ikki marta bosing — ±10 s · chetini bosib turing — 2× tez · bir bosish — boshqaruv. 90% ko‘rilganda dars o‘zi «ko‘rildi» bo‘ladi${v.seen ? "" : ` (+3 🪙)`}.</p>`, { full:true });
+  const V = $("#vpV"), W = $("#vpW"), UI = $("#vpUI"), SK = $("#vpS");
   const mark = async (manual) => { if (sent) { if (manual) closeSheet(); return; } sent = true;
-    try { await api("/fapi/kurs/video", { c:S.kc, day, watched:true }); MEM.clear(); if (manual) { toast("✓ Video dars ko‘rildi"); closeSheet(); render(); } else { const b = $("#kvOk"); if (b) b.textContent = "✓ Ko‘rildi"; } } catch(e){ sent = false; if (manual) toast(e.message); } };
+    try { await api("/fapi/kurs/video", { c:S.kc, day, watched:true }); MEM.clear(); if (manual) { toast("✓ Video dars ko‘rildi"); closeSheet(); render(); }
+      else { const b = $("#kvOk"); if (b) b.textContent = "✓ Ko‘rildi"; const dn = $("#vpDone"); if (dn) { dn.hidden = false; setTimeout(() => { dn.hidden = true; }, 3500); } } } catch(e){ sent = false; if (manual) toast(e.message); } };
   /* Pleyer ishlamasa — eski usul: kanal posti ilova ichida */
-  const toIframe = () => { if (ifr || !$("#vpW")) return; ifr = true; const vc = $("#vpC"); if (vc) vc.remove(); try { V.removeAttribute("src"); V.load(); } catch(_){}
+  const toIframe = () => { if (ifr || !$("#vpW")) return; ifr = true; try { V.removeAttribute("src"); V.load(); } catch(_){}
     $("#vpW").outerHTML = `<div class="kvbox"><iframe id="kvFr" src="${esc(v.embed)}" title="Video dars" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="origin" style="height:80vh"></iframe></div>`;
     tm = setTimeout(() => { if (document.getElementById("kvFr")) mark(false); }, 60000); };
-  const ppUpd = () => { const b = $("#vpP"); if (b) b.textContent = V.paused ? "▶" : "⏸"; };
+  /* boshqaruv: bir bosish — ko'rsatish/yashirish; o'ynayotganda 3 s dan keyin o'zi yashirinadi */
+  let hideT = null;
+  const showUI = (stay) => { UI.classList.add("on"); clearTimeout(hideT); if (!stay && !V.paused) hideT = setTimeout(() => UI.classList.remove("on"), 3000); };
+  const draw = () => { $("#vpP").textContent = V.paused ? "▶" : "⏸"; const d = V.duration || 0;
+    if (!SK.dragging) { SK.value = d ? Math.round(1000 * V.currentTime / d) : 0; SK.style.setProperty("--p", `${SK.value / 10}%`); }
+    $("#vpT0").textContent = fmtS(V.currentTime || 0); $("#vpT1").textContent = fmtS(d); };
+  const seek = dt => { V.currentTime = Math.max(0, Math.min((V.duration || 1e9) - 0.2, V.currentTime + dt)); draw(); };
   api("/fapi/kurs/video", { c:S.kc, day, prep:true }).then(r => { if (!V.isConnected) return; if (!r.src) return toIframe(); V.src = r.src; }).catch(() => toIframe());
-  V.addEventListener("loadedmetadata", () => { if (ifr) return; const l = $("#vpL"); if (l) l.remove(); const vc = $("#vpC"); if (vc) vc.hidden = false; ppUpd(); });
+  V.addEventListener("loadedmetadata", () => { if (ifr) return; const l = $("#vpL"); if (l) l.remove(); UI.hidden = false; showUI(true); draw(); });
   V.addEventListener("error", () => { if (V.getAttribute("src")) toIframe(); });
-  V.addEventListener("play", ppUpd); V.addEventListener("pause", ppUpd);
-  V.addEventListener("timeupdate", () => { if (!svT || Date.now() - svT > 4000) { svT = Date.now(); ls.set(pk, V.currentTime > V.duration - 5 ? 0 : Math.floor(V.currentTime)); }
-    if (!sent && V.duration && V.currentTime / V.duration > 0.6) mark(false); });
-  V.addEventListener("ended", () => { ls.set(pk, 0); mark(false); });
-  $("#vpP").onclick = () => { V.paused ? V.play().catch(() => {}) : V.pause(); haptic(); };
-  el.querySelectorAll("[data-sk]").forEach(b => b.onclick = () => { V.currentTime = Math.max(0, Math.min((V.duration || 1e9) - 0.2, V.currentTime + +b.dataset.sk)); haptic(); });
-  el.querySelectorAll("[data-vr]").forEach(b => b.onclick = () => { V.playbackRate = +b.dataset.vr; el.querySelectorAll("[data-vr]").forEach(y => y.setAttribute("aria-pressed", y === b)); haptic(); });
-  $("#vpF").onclick = () => { try { (V.requestFullscreen || V.webkitEnterFullscreen || V.webkitRequestFullscreen).call(V); } catch(e){} };
+  V.addEventListener("play", () => { draw(); showUI(); }); V.addEventListener("pause", () => { draw(); showUI(true); });
+  V.addEventListener("timeupdate", () => { draw();
+    if (!svT || Date.now() - svT > 4000) { svT = Date.now(); ls.set(pk, V.currentTime > V.duration - 5 ? 0 : Math.floor(V.currentTime)); }
+    if (!sent && V.duration && V.currentTime / V.duration >= 0.9) mark(false); });
+  V.addEventListener("ended", () => { ls.set(pk, 0); mark(false); showUI(true); });
+  $("#vpP").onclick = e => { e.stopPropagation(); V.paused ? V.play().catch(() => {}) : V.pause(); haptic(); };
+  /* surish chizig'i */
+  SK.oninput = () => { SK.dragging = true; SK.style.setProperty("--p", `${SK.value / 10}%`); $("#vpT0").textContent = fmtS((V.duration || 0) * SK.value / 1000); showUI(true); };
+  SK.onchange = () => { SK.dragging = false; if (V.duration) V.currentTime = V.duration * SK.value / 1000; haptic(); showUI(); };
+  /* tezlik: bosilsa navbatdagisi (0.75 → 1 → 1.25 → 1.5 → 2) */
+  let rate = 1;
+  $("#vpRate").onclick = e => { e.stopPropagation(); rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; V.playbackRate = rate; $("#vpRate").textContent = `${rate}×`; haptic(); showUI(); };
+  /* chetlar: bir bosish — boshqaruv; ikki bosish — ±10 s; bosib turish — 2× (qo'yib yuborilsa — avvalgi tezlik) */
+  W.querySelectorAll("[data-z]").forEach(z => { const dir = +z.dataset.z; let lastTap = 0, holdT = null, fast = false, single = null;
+    const down = () => { holdT = setTimeout(() => { fast = true; V.playbackRate = 2; $("#vp2x").hidden = false; UI.classList.remove("on"); haptic(); if (V.paused) V.play().catch(() => {}); }, 380); };
+    const up = () => { clearTimeout(holdT);
+      if (fast) { fast = false; V.playbackRate = rate; $("#vp2x").hidden = true; return; }
+      const now = Date.now();
+      if (now - lastTap < 300) { clearTimeout(single); lastTap = 0; seek(dir * 10); const rp = $(dir < 0 ? "#vpRL" : "#vpRR"); rp.classList.remove("go"); void rp.offsetWidth; rp.classList.add("go"); haptic(); return; }
+      lastTap = now; single = setTimeout(() => { UI.classList.contains("on") ? UI.classList.remove("on") : showUI(); }, 280); };
+    z.addEventListener("pointerdown", down); z.addEventListener("pointerup", up);
+    z.addEventListener("pointerleave", () => { clearTimeout(holdT); if (fast) { fast = false; V.playbackRate = rate; $("#vp2x").hidden = true; } });
+    z.addEventListener("contextmenu", e => e.preventDefault()); });
+  /* to'liq ekran (telefonni yotqizsa — gorizontal) va kichik oyna */
+  $("#vpF").onclick = async e => { e.stopPropagation(); try { if (document.fullscreenElement) await document.exitFullscreen();
+      else { await (W.requestFullscreen || W.webkitRequestFullscreen).call(W); try { await screen.orientation.lock("landscape"); } catch(_){} } }
+    catch(_){ try { (V.webkitEnterFullscreen || V.requestFullscreen).call(V); } catch(__){} } };
+  $("#vpPip").onclick = async e => { e.stopPropagation(); try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else await V.requestPictureInPicture(); } catch(_){ toast("Bu qurilmada kichik oyna ishlamaydi"); } };
   const rs = $("#vpR"); if (rs) rs.onclick = () => { V.currentTime = saved; V.play().catch(() => {}); rs.remove(); };
   $("#kvOk").onclick = () => mark(true);
   $("#kvTg").onclick = () => { try { V.pause(); } catch(_){} try { tg.openTelegramLink(v.url); } catch(_){ window.open(v.url, "_blank"); } };
-  const cleanup = () => { clearTimeout(tm); try { V.pause(); V.removeAttribute("src"); V.load(); } catch(_){} };
+  const cleanup = () => { clearTimeout(tm); clearTimeout(hideT); try { if (document.pictureInPictureElement) document.exitPictureInPicture(); } catch(_){} try { V.pause(); V.removeAttribute("src"); V.load(); } catch(_){} };
   el.querySelectorAll("[data-close]").forEach(x => x.addEventListener("click", () => { cleanup(); if (sent && !v.seen) render(); }));
   const bg = el.querySelector(".bg"); if (bg) bg.addEventListener("click", cleanup);
 }
@@ -2671,7 +2709,7 @@ async function renderLugat(){
   document.querySelectorAll("[data-lg]").forEach(b => b.onclick = () => { const g = +b.dataset.lg; if (!B.units.slice(g - 5, g).every(y => y.test >= 60)) return toast(`Imtihon ${g - 4}–${g}-unit testlari ≥ 60% bo‘lganda ochiladi`); lgExam(B.b, g); });
   $("#lgGo").onclick = () => c && lgOpen(c.b, c.u);
   $("#lgSrs").onclick = () => d.srs.due ? lgSrs() : toast(d.srs.total ? "Bugun takrorlanadigan so‘z yo‘q 👍" : "Avval bitta unit so‘zlari bilan tanishing");
-  $("#lgDuel").onclick = () => { if (!S.spouse) return toast("Duel uchun turmush o‘rtog‘ingiz ilovada bo‘lishi kerak"); S.lgDuel = { m:null, g:lgGr(B.series) ? 1 : 0 }; S.kView = "lgduel"; haptic(); render(); window.scrollTo(0, 0); };
+  $("#lgDuel").onclick = () => { S.lgDuel = { m:null, g:lgGr(B.series) ? 1 : 0 }; S.kView = "lgduel"; haptic(); render(); window.scrollTo(0, 0); };
   $("#kCoin").onclick = () => typeof kCoins === "function" && S.kc ? kCoins() : toast(`🪙 ${d.coins} tanga`);
 }
 const lgBackBind = () => { const b = $("#lgBk"); if (b) b.onclick = () => { if (LG.u) { LG.u = null; renderLugat(); } else { S.kView = null; render(); } haptic(); window.scrollTo(0, 0); }; };

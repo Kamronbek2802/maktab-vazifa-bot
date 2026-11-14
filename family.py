@@ -9107,8 +9107,12 @@ async def duel_points(uid, key, a: date, b: date) -> dict:
 
 
 async def kurs_duel(uid, key):
-    sp = spouse_of(uid)
-    if not sp or not await kurs_enr(sp, key):
+    sp = None                     # haftalik raqib: turmush o'rtog'i, bo'lmasa kursdagi birinchi boshqa a'zo
+    for x in sorted([x for x in FAMILY_IDS if x != uid], key=lambda x: x != spouse_of(uid)):
+        if await kurs_enr(x, key):
+            sp = x
+            break
+    if not sp:
         return None
     a, b = week_bounds(today())
     me, he = await duel_points(uid, key, a, b), await duel_points(sp, key, a, b)
