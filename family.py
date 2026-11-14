@@ -1198,7 +1198,11 @@ async def f_roster(request, body):
     roster_apply(items)
     _rc.clear()
     rels = {**REL_FAM, **REL_OTHER}
-    await audit(uid, "edit", "member", tid, f"👥 {'qo‘shildi' if act == 'add' else 'o‘chirildi' if act == 'remove' else 'o‘zgardi'}: {member_name(tid)} ({rels.get(str(body.get('rel') or (cur or {}).get('rel') or ''), '')})")
+    try:              # entity_id — INTEGER (Postgres): katta Telegram ID sig'maydi → ID matnda, entity_id = 0
+        await audit(uid, "edit", "member", 0, f"👥 {'qo‘shildi' if act == 'add' else 'o‘chirildi' if act == 'remove' else 'o‘zgardi'}: "
+                    f"{member_name(tid)} ({rels.get(str(body.get('rel') or (cur or {}).get('rel') or ''), '')}, ID {tid})")
+    except Exception:
+        log.exception("A’zolar tarixiga yozib bo‘lmadi")
     return {"ok": True, "items": _roster_out(items, uid)}
 
 
@@ -1227,7 +1231,8 @@ async def f_day(request, body):
     items = []
     for t in tasks_on(d, all_=True, viewer=request["uid"]):
         x = task_out(t, dm, d)
-        x["excused"] = task_excused(t, d)
+        # 🌸 uzrli kun — faqat egasi va Menejerga ko'rinadi (boshqalarga oddiy vazifa bo'lib turadi)
+        x["excused"] = task_excused(t, d) and (t["owner_id"] == request["uid"] or is_manager(request["uid"]))
         items.append(x)
     sp = None
     uid = request["uid"]
