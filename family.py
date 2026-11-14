@@ -10534,7 +10534,7 @@ def add_routes(app: web.Application, bot):
                      ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
                      ("kurs", f_kurs), ("kurs/day", f_kurs_day), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask), ("kurs/report", f_kurs_report),
                      ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence), ("kurs/wcards", f_kurs_wcards), ("apptime", f_apptime), ("kurs/video", f_kurs_video), ("lugat", f_lugat), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("hduel", f_hduel), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence), ("kurs/wcards", f_kurs_wcards), ("apptime", f_apptime), ("kurs/video", f_kurs_video), ("lugat", f_lugat), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
         app.router.add_get(f"/fapi/{path}", fn)
     app.router.add_post("/fapi/presence", f_presence)
     app.router.add_post("/fapi/clientlog", f_clientlog)
@@ -10550,7 +10550,7 @@ def add_routes(app: web.Application, bot):
                      ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("recipe", f_recipe_save), ("hikmat", f_hikmat), ("report", f_report), ("contact", f_contact_save),
                      ("kurs", f_kurs_save), ("kurs/answer", f_kurs_answer), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask),
                      ("kurs/mist", f_kurs_mist), ("kurs/log", f_kurs_log), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("bquiz/gen", f_bquiz_gen), ("bquiz/custom", f_bquiz_custom), ("kurs/wcards", f_kurs_wcards), ("kurs/speak", f_kurs_speak), ("kurs/video", f_kurs_video), ("lugat/done", f_lugat_done), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("hduel", f_hduel), ("bquiz/gen", f_bquiz_gen), ("bquiz/custom", f_bquiz_custom), ("kurs/wcards", f_kurs_wcards), ("kurs/speak", f_kurs_speak), ("kurs/video", f_kurs_video), ("lugat/done", f_lugat_done), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
@@ -10741,7 +10741,7 @@ def duel_pub(m, d, uid, t) -> dict:
         x["my_fin"], x["op_fin"] = fin.get(me), fin.get(op)
         x["started"] = st.get(me)
         mine = d.get("ans", {}).get(me, [])
-        x["qs"] = [{"w": q["w"], "pos": q["pos"], "opts": q["opts"]} for q in qs] if me in st else None
+        x["qs"] = [{"w": q["w"], "pos": q["pos"], "opts": q["opts"], "tag": q.get("tag"), "say": q.get("say"), "kind": q.get("kind")} for q in qs] if me in st else None
         x["my"] = [{"c": a["c"], "ok": a["ok"], "a": qs[i]["a"]} if a else None for i, a in enumerate(mine)]
         x["deadline"] = st[me] + DUEL_ASYNC_T if me in st else None
     if m["state"] == "live":
@@ -10750,7 +10750,7 @@ def duel_pub(m, d, uid, t) -> dict:
         x.update({"qi": qi, "q_start": q0, "q_end": q0 + DUEL_QT})
         if t >= q0:
             q = qs[qi]
-            x["q"] = {"w": q["w"], "pos": q["pos"], "opts": q["opts"]}
+            x["q"] = {"w": q["w"], "pos": q["pos"], "opts": q["opts"], "tag": q.get("tag"), "say": q.get("say"), "kind": q.get("kind")}
         my = d["ans"][me][qi]
         x["my_ans"] = {"c": my["c"], "ok": my["ok"]} if my else None
         oa = d["ans"][op][qi]
@@ -11322,6 +11322,133 @@ async def f_bduel(request, body):
         x["books"] = items
         return x
     return await duel_api(request, body, uid, sp, key, "bk:%", mk, title)
+
+
+# ---------------------------- ⚔️ Duel markazi: kim bilan · nimadan (manba) · qaysi o'yin · qanday ----------------------------
+HD_SRC = {"kurs": "🎓 IELTS kurs", "lugat": "📖 Darsliklar", "gram": "🧩 Grammatika", "book": "📚 Kitob testi", "mix": "🎲 Umumiy"}
+HD_GAME = {"meaning": "🔤 Ma’nosini top", "listen": "🎧 Eshitib top", "fill": "✍️ Gapni to‘ldir", "gram": "🧩 Grammatika", "mix": "🎮 Aralash o‘yinlar"}
+
+
+async def hd_words(src, uid, sp) -> list:
+    """So'z manbasi: [{w, uz, def?, ex?, exf?, src}] — kurs va/yoki darsliklardan (ikkalasi o'rgangan qismlar)."""
+    out = []
+    if src in ("kurs", "mix"):
+        for key in list(_kurs):
+            if await kurs_enr(uid, key) and await kurs_enr(sp, key):
+                try:
+                    c = kurs_get(key)
+                    out += [{**w, "src": "🎓 IELTS kurs"} for w in await duel_pool(c, key, uid, sp)]
+                except Exception:
+                    log.exception("hduel kurs")
+                break
+    if src in ("lugat", "mix"):
+        try:
+            out += [{"w": w["w"], "uz": w["uz"], "def": w.get("def") or "", "ex": w.get("ex") or "", "exf": w.get("exf") or "", "src": "📖 Darslik"}
+                    for w in await lduel_pool(uid, sp) if w.get("w") and w.get("uz")]
+        except Exception:
+            log.exception("hduel lugat")
+    return out
+
+
+def hd_word_q(rnd, w, pool, game):
+    """Bitta so'z savoli: meaning (so'z → o'zbekcha) · listen (eshitib — so'zni top) · fill (gapda bo'sh joy)."""
+    if game == "fill" and w.get("ex") and w.get("exf") and w["exf"] in w["ex"]:
+        others = sorted({x["exf"] for x in pool if x.get("exf") and x["exf"] != w["exf"]}) or sorted({x["w"] for x in pool if x["w"] != w["w"]})
+        if len(others) >= 3:
+            opts = rnd.sample(others, 3) + [w["exf"]]
+            rnd.shuffle(opts)
+            return {"w": w["ex"].replace(w["exf"], "_____", 1), "pos": "", "opts": opts, "a": opts.index(w["exf"]), "kind": "fill", "tag": f"✍️ Gapni to‘ldir · {w['src']}"}
+    if game == "listen":
+        others = sorted({x["w"] for x in pool if x["w"] != w["w"]})
+        if len(others) >= 3:
+            opts = rnd.sample(others, 3) + [w["w"]]
+            rnd.shuffle(opts)
+            return {"w": "🎧 Tinglang va toping", "pos": "", "opts": opts, "a": opts.index(w["w"]), "kind": "listen", "say": w["w"], "tag": f"🎧 Eshitib top · {w['src']}"}
+    others = sorted({x["uz"] for x in pool if x["uz"] != w["uz"]})
+    if len(others) < 3:
+        return None
+    opts = rnd.sample(others, 3) + [w["uz"]]
+    rnd.shuffle(opts)
+    return {"w": w["w"], "pos": w.get("pos") or "", "opts": opts, "a": opts.index(w["uz"]), "kind": "meaning", "tag": f"🔤 Ma’nosini top · {w['src']}"}
+
+
+async def hd_make(src, game, uid, sp, seed, book=None) -> list:
+    import random
+    rnd = random.Random(seed)
+    if src == "book":
+        qs = bduel_qs(bq_get(book), seed)
+        return [{**q, "kind": "book", "tag": "📚 Kitob testi"} for q in qs]
+    if src == "gram" or (game == "gram" and src != "mix"):
+        return [{**q, "kind": "gram", "tag": "🧩 Grammatika"} for q in gduel_qs(await gduel_pool(uid, sp), seed)]
+    words = await hd_words(src, uid, sp)
+    extra = []                      # umumiy duel: grammatika va kitob savollari ham aralashadi
+    if src == "mix":
+        try:
+            extra += [{**q, "kind": "gram", "tag": "🧩 Grammatika"} for q in gduel_qs(await gduel_pool(uid, sp), seed)]
+        except Exception:
+            pass
+        try:
+            books = [qz for qz in bq_load() if len(bduel_qs(qz, 1)) >= 5]
+            if books:
+                qz = rnd.choice(books)
+                extra += [{**q, "kind": "book", "tag": f"📚 {qz['book_title']}"} for q in bduel_qs(qz, seed)]
+        except Exception:
+            pass
+    games = ["meaning", "listen", "fill"] if game in ("mix", "gram") else [game]
+    qs = []
+    pool = list(words)
+    rnd.shuffle(pool)
+    for i, w in enumerate(pool):
+        if len(qs) >= DUEL_N:
+            break
+        q = hd_word_q(rnd, w, words, games[i % len(games)]) or hd_word_q(rnd, w, words, "meaning")
+        if q:
+            qs.append(q)
+    if extra:
+        k = min(len(extra), DUEL_N // 2 if qs else DUEL_N)
+        qs = rnd.sample(qs, min(len(qs), DUEL_N - k)) + rnd.sample(extra, k)
+        rnd.shuffle(qs)
+    return qs[:DUEL_N]
+
+
+@api
+async def f_hduel(request, body):
+    """⚔️ Duel markazi: ?vs&src&game&b — manba va o'yin tanlanadi; o'yin o'zi — umumiy duel tizimida (jonli / kim birinchi / chaqiruv)."""
+    uid = request["uid"]
+    sp = duel_opp(uid, request.query.get("vs") or body.get("vs"))
+    if not sp:
+        raise FamError("Duel uchun yana bir a’zo kerak.")
+    g = lambda k: str((request.query.get(k) if request.method == "GET" else body.get(k)) or "")
+    src = g("src") if g("src") in HD_SRC else "mix"
+    game = g("game") if g("game") in HD_GAME else "mix"
+    book = g("b") or None
+    key = f"hub:{src}:{game}" + (f":{book}" if src == "book" and book else "")
+    title = f"{HD_SRC[src]} · {HD_GAME[game]}"
+    if request.method == "POST" and str(body.get("action") or "") == "invite":
+        if src == "book":
+            if book in (None, ""):
+                raise FamError("Kitobni tanlang.")
+            title = f"📚 {bq_get(book)['book_title']}"
+        if len(await hd_make(src, game, uid, sp, 1, book)) < 5:
+            raise FamError("Bu tanlov bo‘yicha savollar yetarli emas — boshqa manba yoki o‘yinni tanlang.")
+
+    async def mk(seed, mode):
+        return await hd_make(src, game, uid, sp, seed, book)
+    x = await duel_api(request, body, uid, sp, key, "hub:%", mk, title)
+    if request.method == "GET" and not request.query.get("m") and not request.query.get("lite"):
+        books = []
+        for i, qz in enumerate(bq_load()):
+            if len(bduel_qs(qz, 1)) >= 5:
+                books.append({"b": i, "title": qz["book_title"]})
+        # 🏆 umumiy duel reytingi — barcha duellar (kurs, lug'at, kitob, markaz) bo'yicha g'alabalar
+        wins: dict = {}
+        for r in await db.fetch("SELECT a, b, data FROM kurs_duel_match WHERE state='done'"):
+            w_ = _dj(r).get("winner")
+            if w_:
+                wins[w_] = wins.get(w_, 0) + 1
+        x.update({"src_list": HD_SRC, "game_list": HD_GAME, "books": books,
+                  "board": sorted(({"id": m, "name": member_name(m), "wins": wins.get(m, 0)} for m in FAMILY_IDS), key=lambda y: -y["wins"])})
+    return x
 
 
 def duel_opp(uid, v=None):
