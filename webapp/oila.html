@@ -1272,6 +1272,8 @@ function confirmBox(msg){ msg = lat(msg); return new Promise(res => { if (tg && 
 /* Er-xotindan biri Menejer ham bo'lsa — qaysi sifatda kirishni o'zi tanlaydi */
 const dual = () => S.role === "manager" && S.members.some(m => m.id === S.me.id);
 const isMgr = () => S.role === "manager" && !(dual() && S.view === "member");
+/* 🔗 Kurs video havolalari — faqat Menejer ko‘rinishida (ikki rolli foydalanuvchi «A’zo» ko‘rinishida o‘zgartira olmaydi) */
+const vEditOk = () => !(S.role === "manager" && !isMgr());
 const couple = () => S.members.map(m => m.id);
 const who = id => id == null ? "both" : isMgr() ? (id === couple()[0] ? "me" : "sp") : (id === S.me.id ? "me" : "sp");
 const nameOf = id => id == null ? (isMgr() ? "Ikkalasi" : "Ikkalamiz") : ((S.members.find(m => m.id === id) || {}).name || "A’zo");
@@ -1913,6 +1915,7 @@ function kvAudHtml(D){
 }
 async function kVideoList(){
   const D = await api(`/fapi/kurs/video?${kq()}`);
+  if (!vEditOk()) D.can_edit = false;          // Menejer «A’zo» ko‘rinishida — havolalar o‘zgartirilmaydi
   const rows = D.items.map(x => ({ ...x }));
   const parse = u => { const m = String(u || "").trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:t|telegram)\.me\/(?:s\/)?([^/?#\s]+)\/(\d+)/i); return m ? { ch:m[1], id:+m[2] } : null; };
   const el = sheet(`<h3><span>🎬 Video darslar</span><button data-close aria-label="Yopish">✕</button></h3>
@@ -1962,8 +1965,8 @@ async function renderLesson(){
       <button id="lNext" aria-label="Keyingi kun" ${L.next ? "" : "disabled"}>›</button></div>
     <button class="kback" id="lBack">‹ Kurs sahifasi</button>
     ${L.focus ? `<p class="note" style="margin:2px 2px 10px">🎯 ${esc(L.focus)}</p>` : ""}
-    ${L.video ? `<div class="kvcard${L.video.seen ? " seen" : ""}"><button id="lVid"><span class="kvpl">▶</span><div><small>VIDEO DARS${L.video.num ? ` · ${L.video.num}-DARS` : ""}</small><b>${esc(vidTitle(L))}</b><em>${L.video.seen ? "✓ ko‘rildi" : "Avval videoni ko‘ring — keyin mashqlar"}</em></div></button>${L.video_edit ? `<button class="kvedit" id="lVidE" aria-label="Video havolasini o‘zgartirish">🔗</button>` : ""}</div>`
-      : L.video_slot && L.video_edit ? `<button class="kvadd" id="lVidE">🔗 Video havolasini qo‘yish</button>` : ""}
+    ${L.video ? `<div class="kvcard${L.video.seen ? " seen" : ""}"><button id="lVid"><span class="kvpl">▶</span><div><small>VIDEO DARS${L.video.num ? ` · ${L.video.num}-DARS` : ""}</small><b>${esc(vidTitle(L))}</b><em>${L.video.seen ? "✓ ko‘rildi" : "Avval videoni ko‘ring — keyin mashqlar"}</em></div></button>${L.video_edit && vEditOk() ? `<button class="kvedit" id="lVidE" aria-label="Video havolasini o‘zgartirish">🔗</button>` : ""}</div>`
+      : L.video_slot && L.video_edit && vEditOk() ? `<button class="kvadd" id="lVidE">🔗 Video havolasini qo‘yish</button>` : ""}
     <div class="list">${L.blocks.map((b, i) => `<button class="item kblk${b.res ? " done" : ""}" data-b="${i}" style="width:100%">
       <span class="kic">${b.res ? "✓" : KIND[b.kind][0]}</span><div class="body"><div class="t" style="text-decoration:none">${esc(b.title)}</div>
       <div class="meta"><span>${KIND[b.kind][1]}</span><span>⏱ ${b.min} daq</span>${b.res ? `<span class="kres">${resTxt(b)}</span>` : ""}</div></div><em>›</em></button>`).join("")}</div>

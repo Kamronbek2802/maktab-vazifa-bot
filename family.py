@@ -7942,7 +7942,8 @@ async def vid_info(uid, key, day):
 
 
 async def vid_can_edit(uid, key) -> bool:
-    return can_manage(uid) or bool(await kurs_enr(uid, key))
+    """Video havolalari (va kanal ulash) — faqat Menejer (Menejer tayinlanmagan bo'lsa — oila a'zolari). Kursga yozilgan oddiy a'zo o'zgartirmaydi."""
+    return can_manage(uid)
 
 
 def vid_title(c, day):
@@ -7992,7 +7993,7 @@ async def f_kurs_video(request, body):
         await coin(uid, key, "video", f"vid:{key}:{day}", VIDEO_COIN, f"▶ Video dars ko‘rildi: {vid_title(c, day)}", got)
         return {"ok": True, "seen": True, "coins": await coins_out(uid, key, got)}
     if not await vid_can_edit(uid, key):
-        raise FamError("Video havolasini faqat kurs egasi yoki Menejer qo‘yadi.", 403)
+        raise FamError("Video havolasini faqat Menejer qo‘yadi.", 403)
     if body.get("approve") or body.get("reject") or body.get("unlink"):
         return await vid_channel_act(body)
     if body.get("bulk") is not None:
