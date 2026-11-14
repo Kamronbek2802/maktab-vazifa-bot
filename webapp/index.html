@@ -284,6 +284,7 @@ details summary{cursor:pointer}
 .gcol{width:64px;flex:none;text-align:center;font-size:12.5px;color:var(--ink-3)}
 .xnote{background:var(--leaf-soft);border-radius:var(--radius-m);padding:10px 12px;font-size:14px;margin-bottom:10px;color:var(--ink)}
 .rflist{display:flex;flex-direction:column;gap:4px}.rfother{margin:0 0 8px;border-style:dashed!important}.rfother input[type=date]{width:100%;margin:4px 0 0;padding:6px 8px;border-radius:10px;border:1px solid var(--mist);font:inherit;background:var(--sheet);color:var(--ink)}.rflist .rfrow,.rfother{display:grid;grid-template-columns:minmax(0,1fr) 72px 44px 28px;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--mist);border-radius:12px}.rfother #rfP,.rflist .rfrow input{width:72px!important;min-width:0;max-width:72px}.rfother .btn2,.rflist .rfrow .btn2{width:44px!important;padding:8px 0!important}.rfrow.fixed{border-color:var(--saffron);background:var(--saffron-soft)}.rfrow>div{flex:1;min-width:0}.rfrow b{display:block;font-size:14px}.rfrow small{display:block}.rfrow input{width:76px;flex:none;margin:0;padding:8px;border-radius:10px;border:1px solid var(--mist);font:inherit;text-align:center;background:var(--sheet);color:var(--ink)}.rfrow .btn2{width:auto;margin:0;padding:8px 12px;flex:none}.rfrow .lnk{flex:none;font-size:18px}
+.dhbar{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:70;background:var(--ink,#1E1E22);color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}.dhbar b{display:block;font-size:14.5px}.dhbar small{display:block;opacity:.8;font-size:12.5px;margin:2px 0 8px}.dhbar div{display:flex;justify-content:space-between;align-items:center;gap:10px}.dhbar .lnk{color:#fff;opacity:.85}.dhbar .btn2{width:auto;margin:0;padding:8px 16px;background:var(--saffron);color:#1E1E22;border:0}html.hidedit .sec,html.hidedit #nav button{cursor:pointer}
 #evForm input,#evForm textarea,#evForm select,.evbody textarea,.evbody input{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--mist);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;margin:0}#evForm b{display:block}#evForm .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}#evForm select{height:auto}.evc{padding:0;overflow:hidden}.evc.mine{border-color:var(--saffron)}.evh{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:12px 14px;background:none;border:0;color:inherit;font:inherit;cursor:pointer}.evh b{display:block;font-size:15px}.evh small{display:block;color:var(--ink-2);font-size:12.5px;margin-top:2px}.evr{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.evst{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--mist);white-space:nowrap}.evst.prep{background:#FAEEDA;color:#8A4500}.evst.done{background:#E1F5EE;color:#0B6B4B}.evleft{font-size:11.5px;color:var(--ink-3)}.evleft.soon{color:#B35800;font-weight:600}.evleft.late{color:var(--pom)}.evbody{padding:0 14px 12px;border-top:1px solid var(--mist)}.evseg{margin:10px 0 4px}.evseg button{font-size:12.5px}.evlbl{display:block;margin:10px 0 4px;font-size:13.5px}.evbody textarea,.evbody input{width:100%;margin:0;font:inherit;font-size:14.5px}.evseg button{font-size:12px;padding:6px 2px;white-space:nowrap}.evrep{margin:0;white-space:pre-wrap;font-size:14px}.evph{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.evimg,.evadd{width:84px;height:84px;border-radius:12px;overflow:hidden;background:var(--mist);flex:none}.evimg img{width:100%;height:100%;object-fit:cover}.evadd{border:1px dashed var(--ink-3);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;color:inherit;cursor:pointer}.evadd small{font-size:11.5px}.evstars{display:flex;gap:4px}.evstars button{font-size:26px;line-height:1;background:none;border:0;color:var(--mist);cursor:pointer;padding:2px}.evstars button[aria-pressed="true"]{color:#E8A33B}.evacts{display:flex;gap:14px;margin-top:10px}.evm{text-transform:capitalize}
 .xnote.essnote{background:#EEEDFE}.xnote.essnote .tnote{display:block;margin-top:2px}[data-theme="dark"] .xnote.essnote{background:#2b2a45}
 .month b small.cur{display:block;font-size:12px;font-weight:500;color:var(--ink-3);text-align:center}
@@ -1352,8 +1353,50 @@ function tabs(){
   if (S.me.parent) t.push(["profil","Profil"]);
   return t;
 }
+/* 👁 Bosh koordinator: istalgan bo'lim (pastki menyu) va qismni (plitka) faqat o'zi uchun yashiradi. Yashirish rejimida bosib belgilanadi. */
+const DHIDE = new Set((() => { try { return JSON.parse(localStorage.getItem("ym_dhide") || "[]"); } catch(e){ return []; } })());
+const DH_SEL = k0 => { const k = String(k0).replace(/["\\]/g, "\\$&"); return k0.startsWith("blk:") ? `[data-dhk="${k}"]` : [`.sec[data-go="${k}"]`, `.sec[data-hub="${k}"]`, `#secbar [data-sgo="${k}"]`, `#nav [data-tab="${k}"]`].join(","); };
+/* Sahifadagi bloklar (kartochka, sarlavhali qism) — sarlavhasi bo'yicha kalit: «blk:<bo'lim>:<sarlavha>»; sarlavha (h2) dan keyingi qismlar shu kalitga kiradi */
+function dhTag(){
+  const v = $("#view"); if (!v || !dirMode()) return;
+  const name = el => ((el.matches("h2, .seclab") ? el : el.querySelector("h2, h3, .ruh, .toprow b, b")) || {}).textContent || "";
+  const key = el => { const n = name(el).replace(/\s+/g, " ").trim().slice(0, 40); return n ? `blk:${S.tab}:${n}` : null; };
+  const walk = (box, top, cur = null) => {
+    [...box.children].forEach((el, i) => {
+      if (el.classList.contains("top") || el.id === "cta" || (top && i === 0 && el.matches("h2"))) return;       // sahifa sarlavhasi
+      if (el.id && el.children.length > 1 && !el.matches("section, .tcard, .card, .mcard")) { cur = walk(el, false, cur); return; }   // o'rovchi — ichiga (oldingi sarlavha davom etadi)
+      if (el.matches("h2, .seclab")) { cur = key(el); if (cur) el.dataset.dhk = cur; return; }
+      const k = cur || key(el); if (k) el.dataset.dhk = k; });
+    return cur;
+  };
+  walk(v, true);
+}
+new MutationObserver(() => { clearTimeout(dhTag._t); dhTag._t = setTimeout(dhTag, 80); }).observe(document.getElementById("view") || document.body, { childList:true, subtree:true });
+function dhApply(){
+  let st = document.getElementById("dhStyle"); if (!st) { st = document.createElement("style"); st.id = "dhStyle"; document.head.appendChild(st); }
+  const on = typeof dirMode === "function" && dirMode(), ed = document.documentElement.classList.contains("hidedit");
+  st.textContent = on && DHIDE.size ? [...DHIDE].map(DH_SEL).join(",") + (ed ? "{opacity:.35;outline:2px dashed #D9483B;outline-offset:-2px}" : "{display:none!important}") : "";
+  let bar = document.getElementById("dhBar");
+  if (ed && on) { if (!bar) { bar = document.createElement("div"); bar.id = "dhBar"; bar.className = "dhbar"; document.body.appendChild(bar); }
+    bar.innerHTML = `<b>👁 Yashirish rejimi</b><small>Bo‘lim yoki qismni bosing — yashiriladi (xira), yana bosing — qaytadi. ${DHIDE.size} ta yashirilgan.</small><div><button class="lnk" id="dhAll">Hammasini ko‘rsatish</button><button class="btn2" id="dhDone">✓ Tayyor</button></div>`;
+    $("#dhDone").onclick = () => { document.documentElement.classList.remove("hidedit"); dhApply(); toast(DHIDE.size ? `${DHIDE.size} ta qism yashirildi — Profil → «Bo‘limlarni yashirish»dan qaytarasiz` : "Hammasi ko‘rinadi"); render(); };
+    $("#dhAll").onclick = () => { DHIDE.clear(); dhSave(); dhApply(); }; }
+  else if (bar) bar.remove();
+}
+document.addEventListener("click", e => { if (!(e.target.closest && e.target.closest("#dhGo"))) return;
+  document.documentElement.classList.add("hidedit"); haptic("medium"); S.tab = "school"; render(); window.scrollTo(0, 0); });
+function dhSave(){ try { localStorage.setItem("ym_dhide", JSON.stringify([...DHIDE])); } catch(e){} }
+document.addEventListener("click", e => {
+  if (!document.documentElement.classList.contains("hidedit") || !dirMode()) return;
+  const el = e.target.closest && e.target.closest('.sec[data-go], .sec[data-hub], #secbar [data-sgo], #nav [data-tab], #view [data-dhk]'); if (!el) return;
+  const k = el.matches("[data-dhk]") && !el.matches(".sec, [data-sgo], [data-tab]") ? el.dataset.dhk : (el.dataset.go || el.dataset.hub || el.dataset.sgo || el.dataset.tab);
+  if (k === "profil") return toast("Profil yashirilmaydi — sozlamalar shu yerda");
+  e.preventDefault(); e.stopImmediatePropagation();
+  DHIDE.has(k) ? DHIDE.delete(k) : DHIDE.add(k); dhSave(); haptic(); dhApply();
+}, true);
 function renderNav(){
   drawRoles();
+  setTimeout(dhApply, 0);
   const t = tabs();
   $("#nav").classList.toggle("six", t.length >= 6);
   $("#nav").classList.toggle("seven", t.length >= 7);
@@ -3226,7 +3269,8 @@ async function renderProfil(){
       <button class="linkbtn" id="pfGuide" style="margin-top:8px">📖 Ilovadan foydalanish yo‘riqnomasi</button> · <button class="linkbtn" id="pfNews" style="margin-top:8px">🆕 Nima yangi?</button>${S.me.family_bot ? ` · <button class="linkbtn" id="pfFam" style="margin-top:8px">🏠 Oila ilovasi ›</button>` : ""}
       <div class="pfalpha"><span class="tnote">🔤 Alifbo</span><div class="seg full" role="group" aria-label="Alifbo" data-nolat>
         <button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
-        <p class="tnote" style="margin:4px 0 0">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p></div>${(() => { const H = HIDEABLE.filter(h => { try { return h[3](); } catch(e){ return false; } }); return H.length ? `
+        <p class="tnote" style="margin:4px 0 0">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p></div>${dirMode() ? `<div class="pfalpha"><span class="tnote">👁 Bo‘limlarni yashirish</span><button class="btn2 ghost" id="dhGo" style="margin:4px 0 0">👁 Bo‘lim va qismlarni yashirish${DHIDE.size ? ` · ${DHIDE.size} ta yashirilgan` : ""}</button>
+        <p class="tnote" style="margin:6px 0 0">Keraksiz bo‘limlarni (pastki menyu) va qismlarni (sahifalardagi plitkalar) yashiring — faqat sizning ekraningizda, bosh koordinator rejimida. Boshqalarga ta’sir qilmaydi.</p></div>` : ""}${(() => { const H = HIDEABLE.filter(h => { try { return h[3](); } catch(e){ return false; } }); return H.length ? `
       <div class="pfalpha"><span class="tnote">👁 Ko‘rinadigan qismlar</span>${H.map(([k, t, sub]) => `<div class="hdrow"><div><b>${t}</b><small>${sub}</small></div><label class="hsw"><input type="checkbox" data-hide="${k}" ${isHidden(k) ? "" : "checked"} aria-label="${t}"><span></span></label></div>`).join("")}
         <p class="tnote" style="margin:6px 0 0">O‘chirsangiz — bu qism faqat sizning ekraningizda bekiladi (shu telefonda). Boshqalarga ta’sir qilmaydi.</p></div>` : ""; })()}</section>`;
   const bindName = () => { document.querySelectorAll("[data-alpha]").forEach(b => b.onclick = () => { if (b.dataset.alpha === ALPHA) return;
