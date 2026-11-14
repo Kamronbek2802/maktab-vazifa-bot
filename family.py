@@ -369,6 +369,7 @@ DEFAULT_NORMS = {"quran_pages": 10, "book_pages": 20, "qazo_per_day": 15}     # 
 async def load_cache():
     _members.clear(); _tasks.clear(); _skips.clear()
     await seen_load()
+    await roster_load()                 # 👥 a'zolar — bazadan (birinchi marta Render sozlamasidan ko'chiriladi)
     for r in await db.fetch("SELECT * FROM members"):
         _members[r["user_id"]] = r
     for uid in ALL_IDS:
@@ -1097,7 +1098,108 @@ def _owner(uid, v):
 
 
 def _members_out():
-    return [{"id": u, "name": member_name(u), "emoji": (_members.get(u) or {}).get("emoji") or ""} for u in FAMILY_IDS]
+    return [{"id": u, "name": member_name(u), "emoji": (_members.get(u) or {}).get("emoji") or "", "rel": _ROSTER_REL.get(u, "")} for u in FAMILY_IDS]
+
+
+# ---------------------------- 👥 A'zolar ro'yxati — ilova ichida (Render sozlamasi faqat birinchi marta ko'chiriladi) ----------------------------
+# Er / Xotin — oila a'zosi (to'liq bo'limlar, 2 kishigacha). Boshqa qarindoshlar — Menejer bo'lib qo'shiladi (boshqaruv rejimi).
+REL_FAM = {"er": "Er", "xotin": "Xotin"}
+REL_OTHER = {"ota": "Ota", "ona": "Ona", "qaynota": "Qaynota", "qaynona": "Qaynona", "aka": "Aka", "uka": "Uka", "opa": "Opa",
+             "singil": "Singil", "ogil": "O‘g‘il", "qiz": "Qiz", "boshqa": "Boshqa"}
+_ROSTER_REL: dict = {}
+
+
+def roster_apply(items):
+    """FAMILY_IDS / MANAGER_IDS / ALL_IDS joyida yangilanadi — boshqa joylardagi havolalar o'zgarmaydi."""
+    FAMILY_IDS[:] = [int(x["id"]) for x in items if x.get("rel") in REL_FAM][:2]
+    MANAGER_IDS[:] = list(dict.fromkeys(int(x["id"]) for x in items if x.get("mgr")))[:3]
+    ALL_IDS[:] = list(dict.fromkeys(FAMILY_IDS + MANAGER_IDS))
+    _ROSTER_REL.clear()
+    _ROSTER_REL.update({int(x["id"]): x.get("rel") or "" for x in items})
+
+
+async def roster_get() -> list:
+    v = _rjson(await kv_get("roster"), None)
+    if isinstance(v, list) and v:
+        return v
+    seed = [{"id": u, "rel": "er" if i == 0 else "xotin", "mgr": u in MANAGER_IDS} for i, u in enumerate(FAMILY_IDS)]
+    seed += [{"id": u, "rel": "boshqa", "mgr": True} for u in MANAGER_IDS if u not in FAMILY_IDS]
+    if seed:
+        await kv_set("roster", json.dumps(seed))
+    return seed
+
+
+async def roster_load():
+    roster_apply(await roster_get())
+
+
+def _roster_out(items, uid):
+    rels = {**REL_FAM, **REL_OTHER}
+    return [{"id": int(x["id"]), "name": member_name(int(x["id"])), "rel": x.get("rel") or "", "rel_t": rels.get(x.get("rel") or "", ""),
+             "mgr": bool(x.get("mgr")), "fam": x.get("rel") in REL_FAM, "me": int(x["id"]) == uid,
+             "opened": bool((_members.get(int(x["id"])) or {}).get("name"))} for x in items]
+
+
+@api
+async def f_roster(request, body):
+    """GET — a'zolar; POST {action: add|edit|remove, id, rel, mgr, name} — faqat Menejer."""
+    uid = request["uid"]
+    items = await roster_get()
+    if request.method == "GET":
+        return {"items": _roster_out(items, uid), "rels_fam": REL_FAM, "rels_other": REL_OTHER, "can_edit": can_manage(uid)}
+    if not can_manage(uid):
+        raise FamError("A’zolarni faqat Menejer qo‘shadi va o‘zgartiradi.", 403)
+    act = str(body.get("action") or "")
+    try:
+        tid = int(str(body.get("id") or "").strip())
+    except ValueError:
+        raise FamError("Telegram ID — faqat raqam (a’zo botga /myid yozib bilib oladi).")
+    if not (10000 <= tid < 10 ** 13):
+        raise FamError("Telegram ID noto‘g‘ri ko‘rinadi.")
+    cur = next((x for x in items if int(x["id"]) == tid), None)
+    if act == "remove":
+        if not cur:
+            raise FamError("Bunday a’zo yo‘q.", 404)
+        rest = [x for x in items if int(x["id"]) != tid]
+        if not any(x.get("mgr") for x in rest):
+            raise FamError("Kamida bitta Menejer qolishi kerak.")
+        items = rest
+    elif act in ("add", "edit"):
+        rel = str(body.get("rel") or "")
+        if rel not in REL_FAM and rel not in REL_OTHER:
+            raise FamError("Qarindoshlikni tanlang.")
+        mgr = bool(body.get("mgr")) or rel not in REL_FAM          # er/xotin bo'lmagan qarindosh — faqat Menejer sifatida
+        if act == "add" and cur:
+            raise FamError("Bu a’zo allaqachon ro‘yxatda.")
+        if act == "edit" and not cur:
+            raise FamError("Bunday a’zo yo‘q.", 404)
+        others = [x for x in items if int(x["id"]) != tid]
+        if rel in REL_FAM and sum(1 for x in others if x.get("rel") in REL_FAM) >= 2:
+            raise FamError("Er va xotin uchun 2 ta o‘rin band. Avval birini o‘zgartiring.")
+        if rel in REL_FAM and any(x.get("rel") == rel for x in others):
+            raise FamError(f"«{REL_FAM[rel]}» allaqachon bor.")
+        if mgr and sum(1 for x in others if x.get("mgr")) >= 3:
+            raise FamError("Ko‘pi bilan 3 ta Menejer.")
+        if not mgr and not any(x.get("mgr") for x in others):
+            raise FamError("Kamida bitta Menejer qolishi kerak.")
+        new = {"id": tid, "rel": rel, "mgr": mgr}
+        items = others + [new] if act == "add" else [new if int(x["id"]) == tid else x for x in items]
+        nm = str(body.get("name") or "").strip()[:40]
+        if tid not in _members:
+            _members[tid] = {"user_id": tid, "name": nm or None, "emoji": None, "morning": "07:00", "evening": "23:55", "remind_before": 0}
+            await db.execute("INSERT INTO members(user_id, name, morning, evening, remind_before) VALUES(?, ?, '07:00', '23:55', 0) "
+                             "ON CONFLICT(user_id) DO NOTHING", tid, nm or None)
+        elif nm:
+            _members[tid]["name"] = nm
+            await db.execute("UPDATE members SET name=? WHERE user_id=?", nm, tid)
+    else:
+        raise FamError("Noma’lum amal.")
+    await kv_set("roster", json.dumps(items))
+    roster_apply(items)
+    _rc.clear()
+    rels = {**REL_FAM, **REL_OTHER}
+    await audit(uid, "edit", "member", tid, f"👥 {'qo‘shildi' if act == 'add' else 'o‘chirildi' if act == 'remove' else 'o‘zgardi'}: {member_name(tid)} ({rels.get(str(body.get('rel') or (cur or {}).get('rel') or ''), '')})")
+    return {"ok": True, "items": _roster_out(items, uid)}
 
 
 def _managers_out():
@@ -10294,6 +10396,8 @@ def add_routes(app: web.Application, bot):
     app.router.add_post("/fapi/presence", f_presence)
     app.router.add_post("/fapi/clientlog", f_clientlog)
     app.router.add_post("/fapi/batch", f_batch)
+    app.router.add_get("/fapi/roster", f_roster)
+    app.router.add_post("/fapi/roster", f_roster)
     for path, fn in (("task", f_task), ("done", f_done), ("goal", f_goal), ("shop", f_shop_save), ("settings", f_settings),
                      ("spirit/log", f_spirit_log), ("norms", f_norms), ("book", f_book), ("fixed/log", f_fixed_log), ("habit", f_habit_save),
                      ("excused", f_excused_save), ("qazo/calc", f_qazo_calc), ("expense", f_expense_save), ("exptpl", f_exptpl), ("nudge", f_nudge), ("library", f_library_save), ("bookbuy", f_bookbuy_save),
