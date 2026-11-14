@@ -1299,7 +1299,7 @@ const ownerOpts = () => isMgr() ? [...S.members.map(m => [String(m.id), esc(labe
 
 const TABS0 = [["today","📅","Bugun"],["spirit","🕌","Ruhiyat"],["books","📚","Kitob"],["money","💰","Xarajat"],["goals","🏡","Oila"],["work","💼","Ish"],["kurs","🎓","Kurs"],["stats","📊","Natija"]];
 const MGR_TABS = ["today", "spirit", "stats"];          // ⭐ Menejer rejimi — faqat boshqaruv: a’zolar vazifalari, natijalari, me’yorlar
-const REL_TABS = ["today", "spirit", "books", "kurs", "stats"];      // 👤 qarindosh-a'zo (uka, ota…) — o'z bo'limlari; oilaviy bo'limlar yopiq
+const REL_TABS = ["today", "spirit", "books", "money", "work", "kurs", "stats"];      // 👤 qarindosh-a'zo (uka, ota…) — o'z bo'limlari; oilaviy bo'limlar yopiq
 const TABS_ALL = () => isMgr() ? TABS0.filter(t => MGR_TABS.includes(t[0])) : S.me && S.me.relative ? TABS0.filter(t => REL_TABS.includes(t[0])) : TABS0.filter(t => t[0] !== "work" || (S.members && couple().includes(S.me.id)));
 /* foydalanuvchi sozlagan menyu: tartib, yashirilgan, o'z nomi va belgisi */
 const TABS_ = () => {
@@ -1498,8 +1498,8 @@ function renderKursHub(d){
       <button class="bt span2 row gold" data-kv="lugat"><i>📚</i><div style="flex:1;text-align:left"><b style="font-size:14px">Qo‘shimcha darsliklar</b><span>10 kitob · 10 800 so‘z · 13 xil mashq, hikoya, test</span></div><em>›</em></button>
       <button class="bt span2 row" data-kv="tree"><i>🎯</i><div style="flex:1;text-align:left"><b style="font-size:14px">Maqsad daraxti va natijalar</b><span>${sm.pct}% · ${sm.phases.length} bosqich · Writing xaritasi</span></div><em>›</em></button>
     </div>
-    ${d.partner ? `<div class="card kpart"><span class="av sp">${esc((d.partner.name || "?")[0])}</span><div style="flex:1"><b>${esc(d.partner.name)}</b><div class="meta">${d.partner.cur}-kun · ${d.partner.pct}% · 🔥 ${d.partner.streak}${d.partner.last ? ` · 📈 ${bandTxt(d.partner.last)}` : ""}</div></div>
-      <span class="kvs">${d.partner.cur > sm.cur ? "oldinda" : d.partner.cur < sm.cur ? "ortda" : "teng"}</span></div>` : ""}
+    ${(d.partners || (d.partner ? [d.partner] : [])).map(P => `<div class="card kpart"><span class="av sp">${esc((P.name || "?")[0])}</span><div style="flex:1"><b>${esc(P.name)}</b><div class="meta">${P.cur}-kun · ${P.pct}% · 🔥 ${P.streak}${P.last ? ` · 📈 ${bandTxt(P.last)}` : ""}</div></div>
+      <span class="kvs">${P.cur > sm.cur ? "oldinda" : P.cur < sm.cur ? "ortda" : "teng"}</span></div>`).join("")}
     <div class="list">
       <button class="item" id="kNot" style="width:100%"><span style="font-size:22px">🔔</span><div class="body"><div class="t">Eslatmalar</div><div class="meta">${d.notify_on ? "yoqilgan" : "o‘chiq"} · har ko‘nikmaga o‘z vaqti</div></div><em>›</em></button>
       <button class="item" id="kRep" style="width:100%"><span style="font-size:22px">📤</span><div class="body"><div class="t">Natijani ustozga yuborish</div><div class="meta">Keyingi oy darslari shunga moslab tuziladi</div></div><em>›</em></button>
@@ -1569,7 +1569,17 @@ async function rawJ(p, body, opt){ const r = await rawFetch(p, body, opt); const
 const dNow = () => Date.now() / 1000 + DK.off;
 const dSync = (j, t0) => { if (j && j.now) DK.off = j.now - (t0 + Date.now() / 1000) / 2; };
 /* duel manbasi: kurs so'zlari yoki kitob testi — bitta o'yin ekrani */
-const DSRC_K = { book:false, get:() => `/fapi/kurs/duel?c=${encodeURIComponent(S.kc)}`, post:"/fapi/kurs/duel", body:() => ({ c:S.kc }),
+const dvq = () => S.duelVs ? `&vs=${S.duelVs}` : "", dvb = () => S.duelVs ? { vs:S.duelVs } : {};      // ⚔️ tanlangan raqib
+/* ⚔️ «Kim bilan?» — duel uchun istalgan a'zoni tanlash (2+ a'zo bo'lsa) */
+function dVs(L, rer){
+  if (!L || !L.people || L.people.length < 2) return;
+  const app = $("#app"), first = app && app.firstElementChild; if (!first) return;
+  const row = document.createElement("div"); row.className = "chips dvs";
+  row.innerHTML = `<span class="tnote" style="align-self:center">⚔️ Kim bilan:</span>` + L.people.map(p => `<button data-dvs="${p.id}" aria-pressed="${p.id === L.vs}">${esc(p.name)}</button>`).join("");
+  first.after(row);
+  row.querySelectorAll("[data-dvs]").forEach(b => b.onclick = () => { S.duelVs = +b.dataset.dvs; haptic(); rer(); });
+}
+const DSRC_K = { book:false, get:() => `/fapi/kurs/duel?c=${encodeURIComponent(S.kc)}${dvq()}`, post:"/fapi/kurs/duel", body:() => ({ c:S.kc, ...dvb() }),
   getM:() => S.kDuelM, setM:v => { S.kDuelM = v; }, alive:() => S.tab === "kurs" && S.kView === "duel" };
 let DSRC = DSRC_K;
 async function dGet(q, opt){ const t0 = Date.now() / 1000, j = await rawJ(`${DSRC.get()}${q || ""}`, null, opt); dSync(j, t0); return j; }
@@ -1613,6 +1623,7 @@ async function renderKursDuel(d){
       <p class="note" style="margin:6px 0 0">Haftada topilgan 🪙 tangalar hisoblanadi — darslar, o‘yinlar, duel hammasi.${D.last ? ` O‘tgan hafta: ${D.last === "tie" ? "durang 🤝" : D.last === "me" ? "siz yutdingiz 🏆" : `${esc(D.sp.name)} yutdi 🏆`}` : ""}</p></div>`;
   kBackBind();
   const act = async (b, msg) => { try { const r = await dPost(b); if (msg) toast(msg); return r; } catch(e){ toast(e.message); render(); } };
+  dVs(L, () => renderKursDuel(d));
   document.querySelectorAll("[data-dm]").forEach(b => b.onclick = async () => { haptic("medium"); const r = await act({ action:"invite", mode:b.dataset.dm });
     if (!r) return; if (r.mode === "async") return dAsyncPlay(r.id); toast("⚔️ Taklif yuborildi"); render(); });
   document.querySelectorAll("[data-dok]").forEach(b => b.onclick = async () => { haptic("heavy"); const r = await act({ action:"accept", match:+b.dataset.dok }); if (r) { S.kDuelM = r.id; render(); } });
@@ -2896,7 +2907,7 @@ async function lgSrs(){
 }
 
 /* ⚔️ Lug‘at dueli — umumiy duel ekrani */
-const DSRC_L = { book:true, get:() => `/fapi/lduel?x=1${S.lgDuel && S.lgDuel.g ? "&g=1" : ""}`, post:"/fapi/lduel", body:() => (S.lgDuel && S.lgDuel.g ? { g:1 } : {}),
+const DSRC_L = { book:true, get:() => `/fapi/lduel?x=1${S.lgDuel && S.lgDuel.g ? "&g=1" : ""}${dvq()}`, post:"/fapi/lduel", body:() => ({ ...(S.lgDuel && S.lgDuel.g ? { g:1 } : {}), ...dvb() }),
   getM:() => S.lgDuel && S.lgDuel.m, setM:v => { if (S.lgDuel) S.lgDuel.m = v; }, alive:() => !!S.lgDuel && S.tab === "kurs" && S.kView === "lgduel" };
 async function renderLgDuel(){
   DSRC = DSRC_L; dStop(); if (!S.lgDuel) S.lgDuel = { m:null, g:0 };
@@ -2920,6 +2931,7 @@ async function renderLgDuel(){
     ${L.hist.length ? `<div class="card"><b class="s">Oxirgi duellar</b>${L.hist.map(h => `<div class="kdr"><span>${res(h)} ${DM[h.mode][0]} ${DM[h.mode][1]} <small class="muted">· ${uzD(h.at)}</small></span><b>${h.mode === "ball" ? `${nf(h.me)} : ${nf(h.op)}` : `${h.me} : ${h.op}`}</b></div>`).join("")}</div>` : ""}`;
   $("#ldBack").onclick = () => { dStop(); S.lgDuel = null; S.kView = "lugat"; haptic(); render(); window.scrollTo(0, 0); };
   const act = async (b, msg) => { try { const r = await dPost(b); if (msg) toast(msg); return r; } catch(e){ toast(e.message); render(); } };
+  dVs(L, () => renderLgDuel());
   document.querySelectorAll("[data-dm]").forEach(b => b.onclick = async () => { haptic("medium"); const r = await act({ action:"invite", mode:b.dataset.dm }); if (!r) return; if (r.mode === "async") return dAsyncPlay(r.id); toast("⚔️ Taklif yuborildi"); render(); });
   document.querySelectorAll("[data-dok]").forEach(b => b.onclick = async () => { haptic("heavy"); const r = await act({ action:"accept", match:+b.dataset.dok }); if (r) { S.lgDuel.m = r.id; render(); } });
   document.querySelectorAll("[data-dno]").forEach(b => b.onclick = async () => { await act({ action:"decline", match:+b.dataset.dno }); render(); });
@@ -3407,7 +3419,7 @@ async function bqHistSheet(b, user){
 }
 
 /* ---------- ⚔️ Kitob testi dueli ---------- */
-const DSRC_B = { book:true, get:() => `/fapi/bduel?x=1`, post:"/fapi/bduel", body:() => ({ b:S.bkDuel ? S.bkDuel.b : null }),
+const DSRC_B = { book:true, get:() => `/fapi/bduel?x=1${dvq()}`, post:"/fapi/bduel", body:() => ({ b:S.bkDuel ? S.bkDuel.b : null, ...dvb() }),
   getM:() => S.bkDuel && S.bkDuel.m, setM:v => { if (S.bkDuel) S.bkDuel.m = v; }, alive:() => !!S.bkDuel && S.tab === "books" };
 async function renderBookDuel(){
   DSRC = DSRC_B; dStop();
@@ -3438,6 +3450,7 @@ async function renderBookDuel(){
   const act = async (b, msg) => { try { const r = await dPost(b); if (msg) toast(msg); return r; } catch(e){ toast(e.message); render(); } };
   document.querySelectorAll("[data-bdb]").forEach(b => b.onclick = () => { S.bkDuel.b = +b.dataset.bdb; haptic(); render(); window.scrollTo(0, 0); });
   const ch = $("#bdCh"); if (ch) ch.onclick = () => { S.bkDuel.b = null; render(); };
+  dVs(L, () => renderBookDuel());
   document.querySelectorAll("[data-dm]").forEach(b => b.onclick = async () => { haptic("medium"); const r = await act({ action:"invite", mode:b.dataset.dm });
     if (!r) return; if (r.mode === "async") return dAsyncPlay(r.id); toast("⚔️ Taklif yuborildi"); render(); });
   document.querySelectorAll("[data-dok]").forEach(b => b.onclick = async () => { haptic("heavy"); const r = await act({ action:"accept", match:+b.dataset.dok }); if (r) { S.bkDuel.m = r.id; render(); } });
@@ -3622,7 +3635,7 @@ async function renderBookHome(){
       ${mt("done", "📗", B.done.length, "📗 o‘qilgan", "m3")}
       ${mt("want", "📝", B.want.length, "📝 o‘qimoqchi", "m4")}
       ${mt("ustoz", USTOZ_AV, lib.ustoz.length, `Ustoz tavsiyasi${lib.ustoz_home ? ` · ${lib.ustoz_home} tasi uyda` : ""}`, "m5")}
-      ${mt("home", "🏠", lib.home.length, "🏠 oila kutubxonasi", buy ? "m6" : "m6 w2")}
+      ${lib.home_denied ? "" : mt("home", "🏠", lib.home.length, "🏠 oila kutubxonasi", buy ? "m6" : "m6 w2")}
       ${buy ? mt("buy", "🛒", buy.items.length, `🛒 sotib olish${buy.stats && buy.stats.sum ? ` · ≈ ${Number(buy.stats.sum).toLocaleString("ru-RU")} so‘m` : ""}`, "m7") : ""}
     </div>
     ${R.length > 1 ? `<div class="sec2"><b>📖 O‘qilmoqda</b><button data-bk="reading">Hammasi ›</button></div><div class="bshelf">${R.map(b => `<button data-bopen="${b.id}">${bCover(b)}<span><i style="width:${b.pct || 0}%"></i></span></button>`).join("")}</div>` : ""}
@@ -4386,7 +4399,7 @@ async function renderBooks(){
     S.bkTab === "quiz" ? api(`/fapi/bquiz${S.spUser && S.spUser !== S.me.id ? `?user=${S.spUser}` : ""}`).catch(() => null) : null]);
   const ed = d.can_edit, B = d.books;
   const TABS_ = [["reading", `📖 O‘qilmoqda ${B.reading.length}`], ["want", `📝 O‘qimoqchi ${B.want.length}`], ["done", `📗 O‘qilgan ${B.done.length}`], ["quiz", "🧠 Kitob testlari"],
-    ["ustoz", `${USTOZ_AV} Ustoz tavsiyasi ${lib.ustoz.length}`], ["home", `🏠 Oila kutubxonasi ${lib.home.length}`], ...(buy ? [["buy", `🛒 Sotib olish ${buy.items.length}`]] : [])];
+    ["ustoz", `${USTOZ_AV} Ustoz tavsiyasi ${lib.ustoz.length}`], ...(lib.home_denied ? [] : [["home", `🏠 Oila kutubxonasi ${lib.home.length}`]]), ...(buy ? [["buy", `🛒 Sotib olish ${buy.items.length}`]] : [])];
   const bkK = t => String(t || "").toLowerCase().replace(/[‘’'ʻʼ`´"«»“”]/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
   const inBuy = new Set(buy ? buy.items.map(x => bkK(x.title)) : []);
   /* tartiblash: ro'yxat bo'yicha tanlov saqlanadi */
@@ -5377,8 +5390,8 @@ async function openRoster(){
   let d; try { d = await api("/fapi/roster"); } catch(e){ return toast(e.message); }
   const opt = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(v)}</option>`).join("");
   const relSel = (cur, id) => `<select ${id ? `id="${id}"` : "data-rel"}><option value="">— qarindoshlik —</option><optgroup label="Oila a’zosi (to‘liq bo‘limlar)">${opt(d.rels_fam, cur)}</optgroup><optgroup label="Boshqa qarindosh">${opt(d.rels_other, cur)}</optgroup></select>`;
-  const row = x => `<div class="card rosc" data-rid="${x.id}"><div class="rosh"><b>${esc(x.name || "A’zo")}${x.me ? " <small class='note'>(siz)</small>" : ""}</b><small>${esc(x.rel_t || "—")}${x.mgr ? " · ⭐ Menejer" : ""}${x.fam ? " · 👤 a’zo" : ""}${x.opened ? "" : " · ⏳ hali ochmagan"}</small><small class="note">ID: ${x.id}</small></div>
-    ${d.can_edit ? `<div class="rosed">${relSel(x.rel)}<label class="rosm"><input type="checkbox" data-mgr ${x.mgr ? "checked" : ""}> ⭐ Menejer</label><button class="btn ghost sm" data-rsave>Saqlash</button><button class="lnk" data-rdel>O‘chirish</button></div>` : ""}</div>`;
+  const row = x => `<div class="card rosc" data-rid="${x.id}"><div class="rosh"><b>${esc(x.name || "A’zo")}${x.me ? " <small class='note'>(siz)</small>" : ""}</b><small>${esc(x.rel_t || "—")}${x.mgr ? " · ⭐ Menejer" : ""}${x.fam ? " · 👤 a’zo" : ""}${x.relative ? (x.lib ? " · 📚 kutubxona ochiq" : " · 📚 kutubxona yopiq") : ""}${x.opened ? "" : " · ⏳ hali ochmagan"}</small><small class="note">ID: ${x.id}</small></div>
+    ${d.can_edit ? `<div class="rosed">${relSel(x.rel)}<label class="rosm"><input type="checkbox" data-mgr ${x.mgr ? "checked" : ""}> ⭐ Menejer</label>${x.relative || (!x.mgr && !["er", "xotin"].includes(x.rel)) ? `<label class="rosm"><input type="checkbox" data-lib ${x.lib ? "checked" : ""}> 📚 Oila kutubxonasi</label>` : ""}<button class="btn ghost sm" data-rsave>Saqlash</button><button class="lnk" data-rdel>O‘chirish</button></div>` : ""}</div>`;
   const el = sheet(`<h3><span>👥 A’zolar</span><button data-close aria-label="Yopish">✕</button></h3>
     <p class="note" style="margin:-6px 0 10px">Er va Xotin — oila a’zolari (barcha bo‘limlar). Boshqa qarindosh (uka, ota…): ⭐ Menejer belgilanmasa — o‘z vazifalari, namozi, kitobi va kursi bilan a’zo bo‘ladi (er-xotinning ma’lumotlari va oilaviy bo‘limlar unga yopiq); ⭐ belgilansa — faqat boshqaruv rejimi.</p>
     <div id="rosL">${d.items.map(row).join("")}</div>
@@ -5398,7 +5411,8 @@ async function openRoster(){
     try { done(await api("/fapi/roster", { action:"add", id, rel, name:$("#rNm").value.trim(), mgr:$("#rMgr").checked })); } catch(e){ toast(e.message); add.disabled = false; } };
   el.querySelectorAll("[data-rid]").forEach(c => { const id = c.dataset.rid;
     const sv = c.querySelector("[data-rsave]"); if (sv) sv.onclick = async () => { const rel = c.querySelector("[data-rel]").value; if (!rel) return toast("Qarindoshlikni tanlang");
-      try { done(await api("/fapi/roster", { action:"edit", id, rel, mgr:c.querySelector("[data-mgr]").checked })); } catch(e){ toast(e.message); } };
+      const lb = c.querySelector("[data-lib]");
+      try { done(await api("/fapi/roster", { action:"edit", id, rel, mgr:c.querySelector("[data-mgr]").checked, lib:!!(lb && lb.checked) })); } catch(e){ toast(e.message); } };
     const dl = c.querySelector("[data-rdel]"); if (dl) dl.onclick = async () => { if (!confirmTwice(dl, "Rostdan o‘chirilsinmi? Yana bosing")) return;
       try { done(await api("/fapi/roster", { action:"remove", id })); } catch(e){ toast(e.message); } }; });
 }

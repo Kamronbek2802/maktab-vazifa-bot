@@ -512,7 +512,7 @@ def spouse_of(uid):
     return next((x for x in COUPLE_IDS if x != uid), None) if uid in COUPLE_IDS else None
 
 
-REL_BLOCK = {"goals", "goal", "shop", "expenses", "expense", "exptpl", "budget", "dates", "date", "work", "recipes", "recipe",
+REL_BLOCK = {"goals", "goal", "shop", "budget", "dates", "date", "recipes", "recipe",
              "contacts", "contact", "library", "bookbuy", "reminders", "audit", "presence", "apptime", "backup", "index", "notify",
              "report", "nudge", "roster"}
 
@@ -1150,6 +1150,7 @@ REL_FAM = {"er": "Er", "xotin": "Xotin"}
 REL_OTHER = {"ota": "Ota", "ona": "Ona", "qaynota": "Qaynota", "qaynona": "Qaynona", "aka": "Aka", "uka": "Uka", "opa": "Opa",
              "singil": "Singil", "ogil": "O‘g‘il", "qiz": "Qiz", "boshqa": "Boshqa"}
 _ROSTER_REL: dict = {}
+_ROSTER_LIB: set = set()          # 📚 Oila kutubxonasi ochiq qarindosh-a'zolar (Menejer ruxsati)
 
 
 def roster_apply(items):
@@ -1161,6 +1162,8 @@ def roster_apply(items):
     ALL_IDS[:] = list(dict.fromkeys(FAMILY_IDS + MANAGER_IDS))
     _ROSTER_REL.clear()
     _ROSTER_REL.update({int(x["id"]): x.get("rel") or "" for x in items})
+    _ROSTER_LIB.clear()
+    _ROSTER_LIB.update(int(x["id"]) for x in items if x.get("lib"))
 
 
 async def roster_get() -> list:
@@ -1182,6 +1185,7 @@ def _roster_out(items, uid):
     rels = {**REL_FAM, **REL_OTHER}
     return [{"id": int(x["id"]), "name": member_name(int(x["id"])), "rel": x.get("rel") or "", "rel_t": rels.get(x.get("rel") or "", ""),
              "mgr": bool(x.get("mgr")), "fam": x.get("rel") in REL_FAM or not x.get("mgr"), "me": int(x["id"]) == uid,
+             "lib": bool(x.get("lib")), "relative": x.get("rel") in REL_OTHER and not x.get("mgr"),
              "opened": bool((_members.get(int(x["id"])) or {}).get("name"))} for x in items]
 
 
@@ -1227,7 +1231,7 @@ async def f_roster(request, body):
             raise FamError("Ko‘pi bilan 3 ta Menejer.")
         if not mgr and not any(x.get("mgr") for x in others):
             raise FamError("Kamida bitta Menejer qolishi kerak.")
-        new = {"id": tid, "rel": rel, "mgr": mgr}
+        new = {"id": tid, "rel": rel, "mgr": mgr, "lib": bool(body.get("lib")) and rel in REL_OTHER and not mgr}
         items = others + [new] if act == "add" else [new if int(x["id"]) == tid else x for x in items]
         nm = str(body.get("name") or "").strip()[:40]
         if tid not in _members:
@@ -2682,9 +2686,24 @@ def month_bounds(ym: str = None):
     return a, b
 
 
+def exp_visible(r, viewer) -> bool:
+    """Xarajat kimga ko'rinadi: qarindosh-a'zo — faqat o'zinikini; er-xotin — oilaviy hisobni (qarindoshlarnikisiz); Menejer — hammasini."""
+    if viewer is None:
+        return True
+    if r["private"] and r["created_by"] != viewer:
+        return False
+    owner = r.get("user_id") if hasattr(r, "get") else r["user_id"]
+    owner = owner or r["created_by"]
+    if is_relative(viewer):
+        return owner == viewer or r["created_by"] == viewer
+    if viewer in MANAGER_IDS:
+        return True
+    return not is_relative(owner) and not is_relative(r["created_by"])
+
+
 async def expense_summary(a: date, b: date, viewer=None) -> dict:
     rows = await db.fetch("SELECT * FROM expenses WHERE day BETWEEN ? AND ? ORDER BY day DESC, id DESC", d_iso(a), d_iso(b))
-    rows = [r for r in rows if not r["private"] or viewer is None or r["created_by"] == viewer]
+    rows = [r for r in rows if exp_visible(r, viewer)]
     tot = sum(r["amount"] for r in rows)
     by_cat = {k: sum(r["amount"] for r in rows if r["category"] == k) for k in EXP_CATS}
     by_m = {k: sum(r["amount"] for r in rows if r["method"] == k) for k in EXP_METHODS}
@@ -2713,8 +2732,8 @@ async def area_trend(end_month_start: date, months: int = 6, viewer=None) -> dic
     ms.reverse()
     a, _b = month_bounds(ms[0])
     _a, b = month_bounds(ms[-1])
-    rows = await db.fetch("SELECT day, amount, area, private, created_by FROM expenses WHERE day BETWEEN ? AND ?", d_iso(a), d_iso(b))
-    rows = [r for r in rows if not r["private"] or viewer is None or r["created_by"] == viewer]
+    rows = await db.fetch("SELECT day, amount, area, private, created_by, user_id FROM expenses WHERE day BETWEEN ? AND ?", d_iso(a), d_iso(b))
+    rows = [r for r in rows if exp_visible(r, viewer)]
     series: dict = {}
     for r in rows:
         k = r["area"] or "boshqa"
@@ -2741,7 +2760,7 @@ async def f_expenses(request, body):
     return {"month": d_iso(a)[:7], "label": f"{MONTHS_T[a.month]} {a.year}", "total": s_["total"], "prev_same": prev,
             "by_cat": s_["by_cat"], "by_method": s_["by_method"], "by_user": s_["by_user"], "top": s_["top"], "days": days,
             "cats": EXP_CATS, "methods": EXP_METHODS, "areas": {k: list(v) for k, v in EXP_AREAS.items()},
-            "by_area": area_stats(s_["rows"], prev_s["rows"]), "trend": await area_trend(a, viewer=uid), "budget": await budget_status(uid),
+            "by_area": area_stats(s_["rows"], prev_s["rows"]), "trend": await area_trend(a, viewer=uid), "budget": None if is_relative(uid) else await budget_status(uid),
             "daily_avg": round(s_["total"] / n_days), "count": s_["count"],
             "biggest": {"title": big["title"] or "—", "amount": big["amount"], "area": big["area"] or "boshqa", "day": big["day"]} if big else None,
             "items": [{"id": r["id"], "amount": r["amount"], "title": r["title"] or "", "category": r["category"], "method": r["method"],
@@ -3076,7 +3095,13 @@ async def f_library(request, body):  # oila kutubxonasi — qarindosh-a'zo faqat
         w = [x["who"].get(str(u)) for x in out.get("ustoz", [])]
         prog[str(u)] = {"done": w.count("done"), "reading": w.count("reading"), "want": w.count("want"), "total": len(w),
                         "pct": round(w.count("done") * 100 / len(w)) if w else 0}
+    if is_relative(uid) and uid not in _ROSTER_LIB:          # 📚 oila kutubxonasi — Menejer ruxsat bermaguncha yopiq
+        out["home"] = []
+        for lst in out:
+            for x in out[lst]:
+                x.update({"home": False if x.get("home") is not None else None, "home_place": "", "home_id": None})
     return {"lists": LIB_LISTS, **out, "can_edit": uid in ALL_IDS and not is_relative(uid), "ustoz_progress": prog,
+            "home_denied": is_relative(uid) and uid not in _ROSTER_LIB,
             "ustoz_home": sum(1 for x in out.get("ustoz", []) if x["home"])}
 
 
@@ -3967,8 +3992,8 @@ def _bstate(spent, limit):
 
 async def _spent(a: date, b: date, viewer=None) -> dict:
     a_, b_ = d_iso(a), d_iso(b)
-    rows = [r for r in await db.fetch("SELECT day, amount, category, private, created_by FROM expenses") if a_ <= r["day"] <= b_]
-    rows = [r for r in rows if not r["private"] or viewer is None or r["created_by"] == viewer]
+    rows = [r for r in await db.fetch("SELECT day, amount, category, private, created_by, user_id FROM expenses") if a_ <= r["day"] <= b_]
+    rows = [r for r in rows if exp_visible(r, viewer) and not is_relative(r["user_id"] or r["created_by"])]     # byudjet — er-xotinniki
     out = {k: sum(r["amount"] for r in rows if r["category"] == k) for k in EXP_CATS}
     out["total"] = sum(r["amount"] for r in rows)
     return out
@@ -7833,15 +7858,19 @@ async def f_kurs(request, body):
                      "overall": mr.get(n_, {}).get("overall")} for n_, m_ in sorted(c["mocks"].items())]
     res["notify_on"] = (await kurs_notify_get(uid))["on"]
     res["coins"] = await coin_balance(uid, key)
+    # 🎓 kurs natijalari — hamma a'zoga ko'rinadi (turmush o'rtog'i birinchi)
     sp = spouse_of(uid)
-    if sp:
-        e2 = await kurs_enr(sp, key)
+    res["partners"] = []
+    for o in sorted([x for x in FAMILY_IDS if x != uid], key=lambda x: x != sp):
+        e2 = await kurs_enr(o, key)
         if e2:
-            p2 = await kurs_prog(sp, key)
+            p2 = await kurs_prog(o, key)
             s2 = kurs_summary(c, p2, e2)
-            st2 = await kurs_stats(sp, key, c)
-            res["partner"] = {"name": member_name(sp), "cur": s2["cur"], "pct": s2["pct"], "streak": st2["streak"],
-                              "last": (st2["tests"][-1].get("overall") if st2["tests"] else None)}
+            st2 = await kurs_stats(o, key, c)
+            res["partners"].append({"id": o, "name": member_name(o), "cur": s2["cur"], "pct": s2["pct"], "streak": st2["streak"],
+                                    "last": (st2["tests"][-1].get("overall") if st2["tests"] else None)})
+    if res["partners"]:
+        res["partner"] = res["partners"][0]
     return res
 
 
@@ -11196,9 +11225,9 @@ def gduel_qs(pool, seed) -> list:
 async def f_lduel(request, body):
     """⚔️ Lug‘at dueli — so'z duelining o'zi, savollar ikkalangiz o'rgangan unitlardan. ?g=1 / {g:1} — grammatika dueli (Round-Up, Grammarway)."""
     uid = request["uid"]
-    sp = spouse_of(uid)
+    sp = duel_opp(uid, request.query.get("vs") or body.get("vs"))
     if not sp:
-        raise FamError("Duel uchun turmush o‘rtog‘ingiz ilovada bo‘lishi kerak.")
+        raise FamError("Duel uchun yana bir a’zo ilovada bo‘lishi kerak.")
     gram = bool(request.query.get("g") or body.get("g"))
 
     async def mk(seed, mode):
@@ -11221,9 +11250,9 @@ async def f_kurs_duel(request, body):
     c = kurs_get(key)
     if not await kurs_enr(uid, key):
         raise FamError("Avval kursga yoziling.", 403)
-    sp = spouse_of(uid)
+    sp = duel_opp(uid, request.query.get("vs") or body.get("vs"))
     if not sp or not await kurs_enr(sp, key):
-        raise FamError("Duel uchun turmush o‘rtog‘ingiz ham kursga yozilishi kerak.")
+        raise FamError(f"Duel uchun {member_name(sp) if sp else 'raqibingiz'} ham kursga yozilishi kerak.")
 
     async def mk(seed, mode):
         pool = await duel_pool(c, key, uid, sp)
@@ -11254,9 +11283,9 @@ def bduel_qs(qz: dict, seed: int) -> list:
 async def f_bduel(request, body):
     """⚔️ Kitob testi bo'yicha duel — so'z duelining o'zi (jonli / kim birinchi / chaqiruv)."""
     uid = request["uid"]
-    sp = spouse_of(uid)
+    sp = duel_opp(uid, request.query.get("vs") or body.get("vs"))
     if not sp:
-        raise FamError("Duel uchun turmush o‘rtog‘ingiz ilovada bo‘lishi kerak.")
+        raise FamError("Duel uchun yana bir a’zo ilovada bo‘lishi kerak.")
     title = ""
     key = "bk:%"
     bi = request.query.get("b") if request.method == "GET" else body.get("b")
@@ -11288,6 +11317,19 @@ async def f_bduel(request, body):
     return await duel_api(request, body, uid, sp, key, "bk:%", mk, title)
 
 
+def duel_opp(uid, v=None):
+    """⚔️ Duel raqibi: tanlangan a'zo (vs) — istalgan a'zo; bo'lmasa turmush o'rtog'i yoki birinchi boshqa a'zo."""
+    others = [x for x in FAMILY_IDS if x != uid]
+    try:
+        v = int(v) if v not in (None, "") else None
+    except (TypeError, ValueError):
+        v = None
+    if v in others:
+        return v
+    sp = spouse_of(uid)
+    return sp if sp in others else (others[0] if others else None)
+
+
 async def duel_api(request, body, uid, sp, key, like, make_qs, title=""):
     """Umumiy duel API: kurs so'zlari (key=kurs) yoki kitob testi (key='bk:<nom>'). like — ro'yxat uchun course LIKE."""
     t = duel_clock()
@@ -11311,9 +11353,11 @@ async def duel_api(request, body, uid, sp, key, like, make_qs, title=""):
             r = dict(r)
             d = _dj(r)
             sc = duel_scores(r, d)
+            oth = r["b"] if r["a"] == uid else r["a"]
             hist.append({"id": r["id"], "mode": r["mode"], "mode_t": DUEL_MODES[r["mode"]], "winner": d.get("winner"), "me": sc.get(str(uid), 0),
-                         "op": sc.get(str(sp), 0), "at": r["created"][:10], "book": duel_book(r)})
-        return {"now": t, "open": open_, "hist": hist, "week": await duel_week(uid, like), "op_name": member_name(sp)}
+                         "op": sc.get(str(oth), 0), "op_name": member_name(oth), "at": r["created"][:10], "book": duel_book(r)})
+        return {"now": t, "open": open_, "hist": hist, "week": await duel_week(uid, like), "op_name": member_name(sp), "vs": sp,
+                "people": [{"id": x, "name": member_name(x)} for x in FAMILY_IDS if x != uid]}
     act = str(body.get("action") or "")
     if act == "invite":
         mode = str(body.get("mode") or "ball")
