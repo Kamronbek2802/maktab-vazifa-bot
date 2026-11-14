@@ -477,6 +477,7 @@ CREATE TABLE IF NOT EXISTS todo_focus (id INTEGER PRIMARY KEY AUTOINCREMENT, use
 CREATE TABLE IF NOT EXISTS todo_notes (user_id INTEGER NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS todo_review (user_id INTEGER NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
 CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by INTEGER, created_at TEXT, PRIMARY KEY (kind, key));
+CREATE TABLE IF NOT EXISTS att_fix (group_id INTEGER NOT NULL, day TEXT NOT NULL, full INTEGER, ontime INTEGER, by_id INTEGER, at TEXT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS staff_read_fix (user_id INTEGER NOT NULL, day TEXT NOT NULL, pages INTEGER NOT NULL, by_id INTEGER, at TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS school_events (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, day TEXT NOT NULL, group_id INTEGER, note TEXT, status TEXT NOT NULL DEFAULT 'plan', report TEXT, photos TEXT, rating INTEGER, rate_note TEXT, created_by INTEGER, created_at TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
@@ -591,6 +592,7 @@ CREATE TABLE IF NOT EXISTS todo_focus (id SERIAL PRIMARY KEY, user_id BIGINT NOT
 CREATE TABLE IF NOT EXISTS todo_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS todo_review (user_id BIGINT NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
 CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by BIGINT, created_at TEXT, PRIMARY KEY (kind, key));
+CREATE TABLE IF NOT EXISTS att_fix (group_id BIGINT NOT NULL, day TEXT NOT NULL, full INTEGER, ontime INTEGER, by_id BIGINT, at TEXT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS staff_read_fix (user_id BIGINT NOT NULL, day TEXT NOT NULL, pages INTEGER NOT NULL, by_id BIGINT, at TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS school_events (id SERIAL PRIMARY KEY, title TEXT NOT NULL, day TEXT NOT NULL, group_id BIGINT, note TEXT, status TEXT NOT NULL DEFAULT 'plan', report TEXT, photos TEXT, rating INTEGER, rate_note TEXT, created_by BIGINT, created_at TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
@@ -6926,6 +6928,7 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
     row0 = await db.fetchrow("SELECT MIN(day) AS d FROM attendance")
     att_since = max(start, datetime.strptime(row0["d"], "%Y-%m-%d").date()) if row0 and row0["d"] else None
     att_last = today_d if now.strftime("%H:%M") > RU["att_deadline"] else today_d - timedelta(days=1)
+    att_first, att_fx = await _att_first_seen(), await _att_fix_map(start.isoformat(), end.isoformat())
     lates = {(r["group_id"], r["day"]) for r in await db.fetch("SELECT group_id, day FROM late_marks WHERE late=1 AND day BETWEEN ? AND ?",
                                                                   start.isoformat(), end.isoformat())}
     # insho / xulq — hafta tugaganidan keyin grade_days kun ichida
@@ -7016,14 +7019,17 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
         # 10–11, 14: davomat va kechikish
         ad = day_list(att_since, min(end, att_last)) if att_since else []
         if ad:
-            marks = {r["day"]: (int(r["n"]), r["t"]) for r in await db.fetch(
-                "SELECT day, COUNT(*) AS n, MIN(updated_at) AS t FROM attendance WHERE group_id=? AND day BETWEEN ? AND ? GROUP BY day",
-                gid, ad[0], ad[-1])}
-            full = sum(1 for d in ad if d in marks and marks[d][0] >= n)
+            marks = await _att_marks(gid, ids, ad[0], ad[-1])
+            full = sum(1 for d in ad if _att_is_full(d, ids, marks, att_first, att_fx.get((gid, d))))
             ont, acred = 0, 0.0
             dh, dm = map(int, RU["att_deadline"].split(":"))
             for d in ad:
-                t_ = str((marks.get(d) or (0, ""))[1] or "").replace("T", " ")
+                fx_ = (att_fx.get((gid, d)) or {}).get("ontime")
+                if fx_ is not None:                                         # ✏️ bosh koordinator tuzatishi
+                    ont += 1 if fx_ else 0
+                    acred += 1 if fx_ else 0
+                    continue
+                t_ = str((marks.get(d) or (set(), ""))[1] or "").replace("T", " ")
                 if not t_:
                     continue
                 try:
@@ -7125,6 +7131,93 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
 
 COORD_BANDS = [("A’lo", 85, 100), ("Yaxshi", 70, 84), ("O‘rta", 50, 69), ("Past", 0, 49)]
 _rating_cache: dict = {}
+
+
+async def _att_first_seen() -> dict:
+    """O'quvchi sinfda birinchi qayd etilgan kun (davomat yoki hisobot) — undan oldingi kunlar «to'liq»likka talab qilinmaydi."""
+    out: dict = {}
+    for q in ("SELECT child_id, MIN(day) AS d FROM attendance GROUP BY child_id", "SELECT child_id, MIN(day) AS d FROM reports GROUP BY child_id"):
+        for r in await db.fetch(q):
+            if r["d"] and (r["child_id"] not in out or r["d"] < out[r["child_id"]]):
+                out[r["child_id"]] = r["d"]
+    return out
+
+
+async def _att_fix_map(a, b) -> dict:
+    return {(r["group_id"], r["day"]): {"full": r["full"], "ontime": r["ontime"]} for r in await db.fetch(
+        "SELECT group_id, day, full, ontime FROM att_fix WHERE day BETWEEN ? AND ?", a, b)}
+
+
+async def _att_marks(gid, ids, a, b) -> dict:
+    """{day: (belgilangan o'quvchilar to'plami, birinchi belgilash vaqti)} — faqat sinfning hozirgi o'quvchilari."""
+    idset, out = set(ids), {}
+    for r in await db.fetch("SELECT child_id, day, updated_at FROM attendance WHERE group_id=? AND day BETWEEN ? AND ?", gid, a, b):
+        if r["child_id"] in idset:
+            s, t0 = out.get(r["day"], (set(), None))
+            s.add(r["child_id"])
+            u = r["updated_at"]
+            out[r["day"]] = (s, min(t0, u) if t0 and u else (t0 or u))
+    return out
+
+
+def _att_is_full(d, ids, marks, first, fx) -> bool:
+    if fx and fx.get("full") is not None:
+        return bool(fx["full"])
+    need = [i for i in ids if not first.get(i) or first[i] <= d]          # o'sha kuni sinfda bo'lgan o'quvchilar
+    got = (marks.get(d) or (set(), None))[0]
+    return bool(got) and all(i in got for i in need)
+
+
+async def api_att_fix(request: web.Request):
+    """✏️ Bosh koordinator: sinf davomatini «to'liq» / «vaqtida» deb tuzatish. GET ?group_id&days=30; POST {group_id, day, full, ontime} (null — avtomatik)."""
+    uid = request["user"].id
+    if not is_director(uid):
+        raise ApiError("Davomat ko‘rsatkichini faqat bosh koordinator tuzatadi.", 403)
+    t = now_local().date()
+    RU = (await rate_cfg())["rules"]
+    dh, dm = map(int, RU["att_deadline"].split(":"))
+    if request.method == "GET":
+        gid = _int(request.query.get("group_id"), "sinf")
+        a = t - timedelta(days=min(120, _int(request.query.get("days") or 30, "kun")) - 1)
+        ids = [r["id"] for r in await db.fetch("SELECT id FROM children WHERE group_id=?", gid)]
+        marks, first, fx = await _att_marks(gid, ids, a.isoformat(), t.isoformat()), await _att_first_seen(), await _att_fix_map(a.isoformat(), t.isoformat())
+        out, d = [], t
+        while d >= a:
+            ds = d.isoformat()
+            if not att_off(d):
+                m = marks.get(ds) or (set(), None)
+                need = [i for i in ids if not first.get(i) or first[i] <= ds]
+                tm = str(m[1] or "").replace("T", " ")[:16]
+                try:
+                    on = bool(tm) and datetime.strptime(tm, "%Y-%m-%d %H:%M") <= datetime(d.year, d.month, d.day, dh, dm)
+                except ValueError:
+                    on = False
+                f = fx.get((gid, ds)) or {}
+                out.append({"day": ds, "label": _uz_day(d), "marked": len(m[0]), "need": len(need), "time": tm[11:16],
+                            "auto_full": _att_is_full(ds, ids, marks, first, None), "auto_ontime": on, "full": f.get("full"), "ontime": f.get("ontime")})
+            d -= timedelta(days=1)
+        g = await db.fetchrow("SELECT title FROM groups WHERE chat_id=?", gid)
+        return web.json_response({"group_id": gid, "title": g["title"] if g else "", "deadline": RU["att_deadline"], "days": out})
+    body = await request.json()
+    gid = _int(body.get("group_id"), "sinf")
+    try:
+        day = datetime.strptime(str(body.get("day") or ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Kunni tanlang.")
+    if day > t:
+        raise ApiError("Kelajakdagi kunni tuzatib bo‘lmaydi.")
+    val = lambda k: None if body.get(k) is None else (1 if body.get(k) else 0)
+    full, ontime = val("full"), val("ontime")
+    if full is None and ontime is None:
+        await db.execute("DELETE FROM att_fix WHERE group_id=? AND day=?", gid, day.isoformat())
+    else:
+        await db.execute("INSERT INTO att_fix(group_id, day, full, ontime, by_id, at) VALUES(?, ?, ?, ?, ?, ?) "
+                         "ON CONFLICT(group_id, day) DO UPDATE SET full=excluded.full, ontime=excluded.ontime, by_id=excluded.by_id, at=excluded.at",
+                         gid, day.isoformat(), full, ontime, uid, now_local().isoformat(timespec="seconds"))
+    g = await db.fetchrow("SELECT title FROM groups WHERE chat_id=?", gid)
+    yn = lambda v: "avtomatik" if v is None else ("ha" if v else "yo‘q")
+    await audit(request, "attfix", "group", gid, f"✏️ {g['title'] if g else gid}: {_uz_day(day)} davomat — to‘liq: {yn(full)}, vaqtida: {yn(ontime)}", gid)
+    return web.json_response({"ok": True})
 
 
 async def coord_rating_pro(period: str = "month", fresh: bool = True) -> dict:
@@ -18835,6 +18928,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/todos", api_todos_create)
     app.router.add_get("/api/my/reading", api_my_reading)
     app.router.add_get("/api/staff/readfix", api_staff_readfix)
+    app.router.add_get("/api/att/fix", api_att_fix)
+    app.router.add_post("/api/att/fix", api_att_fix)
     app.router.add_post("/api/staff/readfix", api_staff_readfix)
     app.router.add_get("/api/my/fbook", api_my_fbook)
     app.router.add_post("/api/my/fbook", api_my_fbook)
