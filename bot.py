@@ -477,7 +477,7 @@ CREATE TABLE IF NOT EXISTS todo_focus (id INTEGER PRIMARY KEY AUTOINCREMENT, use
 CREATE TABLE IF NOT EXISTS todo_notes (user_id INTEGER NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS todo_review (user_id INTEGER NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
 CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by INTEGER, created_at TEXT, PRIMARY KEY (kind, key));
-CREATE TABLE IF NOT EXISTS att_fix (group_id INTEGER NOT NULL, day TEXT NOT NULL, full INTEGER, ontime INTEGER, by_id INTEGER, at TEXT, PRIMARY KEY (group_id, day));
+CREATE TABLE IF NOT EXISTS att_fix (group_id INTEGER NOT NULL, day TEXT NOT NULL, is_full INTEGER, ontime INTEGER, by_id INTEGER, at TEXT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS staff_read_fix (user_id INTEGER NOT NULL, day TEXT NOT NULL, pages INTEGER NOT NULL, by_id INTEGER, at TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS school_events (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, day TEXT NOT NULL, group_id INTEGER, note TEXT, status TEXT NOT NULL DEFAULT 'plan', report TEXT, photos TEXT, rating INTEGER, rate_note TEXT, created_by INTEGER, created_at TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
@@ -592,7 +592,7 @@ CREATE TABLE IF NOT EXISTS todo_focus (id SERIAL PRIMARY KEY, user_id BIGINT NOT
 CREATE TABLE IF NOT EXISTS todo_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS todo_review (user_id BIGINT NOT NULL, week TEXT NOT NULL, wins TEXT, issues TEXT, nxt TEXT, PRIMARY KEY (user_id, week));
 CREATE TABLE IF NOT EXISTS book_alias (kind TEXT NOT NULL, key TEXT NOT NULL, title TEXT, author TEXT, created_by BIGINT, created_at TEXT, PRIMARY KEY (kind, key));
-CREATE TABLE IF NOT EXISTS att_fix (group_id BIGINT NOT NULL, day TEXT NOT NULL, full INTEGER, ontime INTEGER, by_id BIGINT, at TEXT, PRIMARY KEY (group_id, day));
+CREATE TABLE IF NOT EXISTS att_fix (group_id BIGINT NOT NULL, day TEXT NOT NULL, is_full INTEGER, ontime INTEGER, by_id BIGINT, at TEXT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS staff_read_fix (user_id BIGINT NOT NULL, day TEXT NOT NULL, pages INTEGER NOT NULL, by_id BIGINT, at TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS school_events (id SERIAL PRIMARY KEY, title TEXT NOT NULL, day TEXT NOT NULL, group_id BIGINT, note TEXT, status TEXT NOT NULL DEFAULT 'plan', report TEXT, photos TEXT, rating INTEGER, rate_note TEXT, created_by BIGINT, created_at TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
@@ -7144,8 +7144,8 @@ async def _att_first_seen() -> dict:
 
 
 async def _att_fix_map(a, b) -> dict:
-    return {(r["group_id"], r["day"]): {"full": r["full"], "ontime": r["ontime"]} for r in await db.fetch(
-        "SELECT group_id, day, full, ontime FROM att_fix WHERE day BETWEEN ? AND ?", a, b)}
+    return {(r["group_id"], r["day"]): {"full": r["is_full"], "ontime": r["ontime"]} for r in await db.fetch(
+        "SELECT group_id, day, is_full, ontime FROM att_fix WHERE day BETWEEN ? AND ?", a, b)}
 
 
 async def _att_marks(gid, ids, a, b) -> dict:
@@ -7211,8 +7211,8 @@ async def api_att_fix(request: web.Request):
     if full is None and ontime is None:
         await db.execute("DELETE FROM att_fix WHERE group_id=? AND day=?", gid, day.isoformat())
     else:
-        await db.execute("INSERT INTO att_fix(group_id, day, full, ontime, by_id, at) VALUES(?, ?, ?, ?, ?, ?) "
-                         "ON CONFLICT(group_id, day) DO UPDATE SET full=excluded.full, ontime=excluded.ontime, by_id=excluded.by_id, at=excluded.at",
+        await db.execute("INSERT INTO att_fix(group_id, day, is_full, ontime, by_id, at) VALUES(?, ?, ?, ?, ?, ?) "
+                         "ON CONFLICT(group_id, day) DO UPDATE SET is_full=excluded.is_full, ontime=excluded.ontime, by_id=excluded.by_id, at=excluded.at",
                          gid, day.isoformat(), full, ontime, uid, now_local().isoformat(timespec="seconds"))
     g = await db.fetchrow("SELECT title FROM groups WHERE chat_id=?", gid)
     yn = lambda v: "avtomatik" if v is None else ("ha" if v else "yo‘q")
