@@ -2906,6 +2906,9 @@ function ruRun(x, k){
     ${EX.length ? `<div class="ruexm" id="ruEx"><small>Namuna:</small>${EX.map(e => `<div data-nolat lang="en">${e.pic ? ruImg(x.b, e.pic) : ""}<span>${ruTxt(e.q)}</span> → <b>${esc(e.a.map(g => g[0]).join(" / "))}</b></div>`).join("")}<button class="btn" id="ruExOk" style="width:100%;margin-top:8px">✓ Tanishib chiqdim</button></div>` : ""}
     <div id="ruC"></div>`, { full:true });
   if ((k.listen || []).length) apMount(el, k.listen.map(l => ({ v:l.v || "female", t:l.t })), { rate:0.9 });
+  /* 📊 mashq qanday yopilmasin (✕, fon, «Tayyor») — bo'lim sahifasi yangi foiz bilan qayta chiziladi */
+  const back = () => { closeSheet(); if (S.tab === "kurs" && S.kView === "lugat" && LG.u === x.u && LG.b === x.b) { const y = scrollY; ruOpen(x); scrollTo(0, y); } };
+  el.querySelector(".bg").onclick = back; el.querySelectorAll("[data-close]").forEach(b => b.onclick = back);
   const exEl = el.querySelector("#ruEx"), exOk = el.querySelector("#ruExOk");
   if (exOk) exOk.onclick = () => { exEl.hidden = true; const f = !exSeen; exSeen = true; haptic(); if (f) draw(); };
   /* oldingi savol natijasi: bir qator, yangi savolga xalaqit bermaydi; bosilsa — to'liq ochiladi */
@@ -2918,9 +2921,10 @@ function ruRun(x, k){
     if (i >= Q.length) { const pct = Math.round(100 * ok / Math.max(1, Q.length));
       box.innerHTML = lastHtml() + `<div class="kgend"><div class="kbig">${pct >= 80 ? "🎉" : pct >= 50 ? "👍" : "💪"}</div><b>${ok} / ${Q.length} · ${pct}%</b><p>${pct >= 80 ? "Barakalla! Mashq bajarildi." : "≥ 80% bo‘lsa — mashq bajarilgan hisoblanadi. Qayta urinib ko‘ring."}</p><p class="note" id="ruCo"></p>
         <div class="acts"><button class="btn ghost" id="ruAg">↻ Qayta</button><button class="btn" id="ruDn">Tayyor</button></div></div>`;
+      x.best = { ...(x.best || {}), [k.id]:Math.max(pct, (x.best || {})[k.id] ?? -1) };       // darhol — server javobini kutmasdan
       api("/fapi/lugat/done", { b:x.b, u:x.u, ex:k.id, score:ok, total:Math.max(1, Q.length) }).then(r => { MEM.clear(); x.best = { ...(x.best || {}), [k.id]:r.best }; const c = el.querySelector("#ruCo"); if (c && r.coins && r.coins.got) c.textContent = `🪙 +${r.coins.got}`; }).catch(e => toast(e.message));
       bindLast(box); box.querySelector("#ruAg").onclick = () => { i = 0; ok = 0; used.length = 0; prev = null; draw(); };
-      box.querySelector("#ruDn").onclick = () => { closeSheet(); const y = scrollY; ruOpen(x); scrollTo(0, y); }; return; }
+      box.querySelector("#ruDn").onclick = back; return; }
     const it = Q[i], opts = it.opts || k.opts || (k.type === "match" ? k.right : null) || (AUTO && AUTO.opts && it.a.length === 1 && !it.free ? AUTO.opts : null),
       choice = opts && it.a.length === 1 && !it.free, n = Math.max(1, it.a.length), tapOnly = !choice && AUTO && AUTO.art && (k.words || []).length;
     box.innerHTML = lastHtml() + `<div class="ruhd"><small class="muted">${i + 1} / ${Q.length}</small>${EX.length ? `<button class="rumini" id="ruExS">📋 Namuna</button>` : ""}</div><div class="card ruit">${it.pic ? ruImg(x.b, it.pic) : ""}${qHtml(it)}
@@ -3055,8 +3059,8 @@ function lgLearn(x){
   const el = sheet(`<h3><span>📖 Unit ${x.u} · so‘zlar</span><button data-close aria-label="Yopish">✕</button></h3><div class="kgbar"><i id="lgLb"></i></div><div id="lgLc"></div>`);
   const draw = () => { const box = $("#lgLc"); if (!box) return; $("#lgLb").style.width = `${Math.round(100 * i / W.length)}%`;
     if (i >= W.length) { box.innerHTML = `<div class="kgend"><div class="kbig">🎉</div><b>20 / 20</b><p>Hammasi bilan tanishdingiz! Endi mashqlarda mustahkamlang — so‘zlar ertadan takrorlashga ham qo‘shildi.</p><div class="acts"><button class="btn" id="lgLd">Mashqlarga ›</button></div></div>`;
-      api("/fapi/lugat/done", { b:x.b, u:x.u, ex:"learn", score:W.length, total:W.length }).then(() => { MEM.clear(); }).catch(e => toast(e.message));
-      $("#lgLd").onclick = () => { closeSheet(); lgOpen(x.b, x.u); }; return; }
+      lgSave({ b:x.b, u:x.u, ex:"learn", score:W.length, total:W.length }).then(() => { MEM.clear(); }).catch(e => toast(e.message));
+      $("#lgLd").onclick = () => closeSheet(); return; }
     const w = W[i]; box.innerHTML = `<small class="muted" style="display:block;text-align:center">${i + 1} / ${W.length}</small>${lgCardHtml(w)}<div class="acts"><button class="btn ghost" id="lgLp"${i ? "" : " disabled"}>‹ Oldingi</button><button class="btn" id="lgLn">Keyingi ›</button></div>`;
     lgCardBind(box, w); setTimeout(() => lgSay(w.w, "female", 0.85), 200);
     $("#lgLp").onclick = () => { i = Math.max(0, i - 1); draw(); }; $("#lgLn").onclick = () => { i++; haptic(); draw(); }; };
@@ -3110,34 +3114,43 @@ function lgBuild(W, mode, pool){
   return ws.map(w => ({ ...lgQ(W, w, mode), w, m:mode }));
 }
 
+/* ↩ oldingi savol natijasi — tepada bir qatorda (yangi savolga xalaqit bermaydi; bosilsa to'liq ochiladi) */
+const kLast = p => !p ? "" : `<div class="rulast ${p.good ? "ok" : "no"} klast"><span>${p.good ? "✓ " : "✗ "}${String(p.html).replace(/<br\s*\/?>/g, " · ")}</span></div>`;
+const kLastBind = box => { const L = box && box.querySelector(".klast"); if (L) L.onclick = () => L.classList.toggle("open"); };
+/* 📊 lug'at natijasi: yuboriladi va belgi qo'yiladi — mashq oynasi ✕, fon yoki «Tayyor» bilan yopilsa ham unit sahifasi yangi foiz bilan chiziladi */
+function lgSave(body){ const p = api("/fapi/lugat/done", body); LG.dirty = { p, exam:body.ex === "exam" }; return p; }
+function lgRefresh(){ const d = LG.dirty; LG.dirty = null;
+  d.p.catch(() => {}).then(() => { MEM.clear(); if (S.tab !== "kurs" || S.kView !== "lugat" || $("#sheet")) return; const y = scrollY;
+    Promise.resolve(d.exam || !LG.u ? renderLugat() : lgOpen(LG.b, LG.u)).then(() => scrollTo(0, y)).catch(() => {}); }); }
+
 /* --- Mashq ijrochisi --- */
 function lgRun(x, mode, o = {}){
   const W = o.words || x.words, Q = lgBuild(W, mode, o.pool), meta = mode === "test" ? ["🎯","Unit testi"] : mode === "exam" ? ["🏆", `Imtihon · ${o.g - 4}–${o.g}-unitlar`] : (LGX.find(g => g[0] === mode) || []).slice(1, 3);
   if (Q.length < 4) return toast("Bu mashq uchun so‘zlar yetarli emas");
-  let i = 0, ok = 0, run = 0; const wrong = [], t0 = Date.now();
+  let i = 0, ok = 0, run = 0, prev = null; const wrong = [], t0 = Date.now();
   sheet(`<h3><span>${meta[0]} ${esc(meta[1])}</span><button data-close aria-label="Yopish">✕</button></h3><div class="kgbar"><i id="kGb"></i></div><div id="kG"></div>`);
   const draw = async () => {
     const box = $("#kG"); if (!box) return; $("#kGb").style.width = `${Math.round(100 * i / Q.length)}%`;
     if (i >= Q.length) { const pct = Math.round(100 * ok / Q.length), u = mode === "exam" ? o.g : x.u;
-      box.innerHTML = `<div class="kgend"><div class="kbig">${pct === 100 ? "🏆" : pct >= 80 ? "🎉" : pct >= 60 ? "👍" : "💪"}</div><b>${ok} / ${Q.length}</b><p>${pct}% · ⏱ ${Math.round((Date.now() - t0) / 1000)} s${mode === "test" ? (pct >= 60 ? " · keyingi unit ochildi" : " · keyingi unit uchun ≥ 60% kerak") : ""}</p><div id="lgCo"></div>
+      box.innerHTML = kLast(prev) + `<div class="kgend"><div class="kbig">${pct === 100 ? "🏆" : pct >= 80 ? "🎉" : pct >= 60 ? "👍" : "💪"}</div><b>${ok} / ${Q.length}</b><p>${pct}% · ⏱ ${Math.round((Date.now() - t0) / 1000)} s${mode === "test" ? (pct >= 60 ? " · keyingi unit ochildi" : " · keyingi unit uchun ≥ 60% kerak") : ""}</p><div id="lgCo"></div>
         ${wrong.length ? `<div class="kwords"><small class="muted">Bu so‘zlar ertaga takrorlashda chiqadi:</small>${[...new Map(wrong.map(w => [w.w, w])).values()].map(w => `<div class="kw"><b data-nolat lang="en">${esc(w.w)}</b> <span>${esc(w.uz)}</span></div>`).join("")}</div>` : ""}
         <div class="acts"><button class="btn ghost" id="kGr">↻ Yana</button><button class="btn" id="kGh">Tayyor</button></div></div>`;
-      $("#kGr").onclick = () => lgRun(x, mode, o); $("#kGh").onclick = () => { closeSheet(); mode === "exam" ? renderLugat() : lgOpen(x.b, x.u); };
-      try { const r = await api("/fapi/lugat/done", { b:x.b, u, ex:mode, score:ok, total:Q.length, wrong:wrong.map(w => w.w) }); MEM.clear();
+      kLastBind(box); $("#kGr").onclick = () => lgRun(x, mode, o); $("#kGh").onclick = () => closeSheet();
+      try { const r = await lgSave({ b:x.b, u, ex:mode, score:ok, total:Q.length, wrong:wrong.map(w => w.w) }); MEM.clear();
         const c = $("#lgCo"); if (c) c.innerHTML = r.coins && r.coins.got ? `<p class="lgwin">🪙 +${r.coins.got} tanga!</p>` : r.new_best ? `<p class="note">Yangi eng yaxshi natija: ${r.best}%</p>` : `<p class="note">Eng yaxshi natijangiz: ${r.best}%</p>`; } catch(e){ toast(e.message); }
       return; }
     const q = Q[i];
-    box.innerHTML = `<div class="kgq"><small>${i + 1} / ${Q.length}${run >= 3 ? ` · 🔥 ${run} ketma-ket` : ""}${mode === "test" || mode === "exam" ? ` · ${(LGX.find(g => g[0] === q.m) || ["","",""])[2]}` : ""}</small>${q.prompt}</div>`
+    box.innerHTML = kLast(prev) + `<div class="kgq"><small>${i + 1} / ${Q.length}${run >= 3 ? ` · 🔥 ${run} ketma-ket` : ""}${mode === "test" || mode === "exam" ? ` · ${(LGX.find(g => g[0] === q.m) || ["","",""])[2]}` : ""}</small>${q.prompt}</div>`
       + (q.kind === "choice" ? `<div class="kopts" ${q.en ? `data-nolat lang="en"` : ""}>${q.opts.map(v => `<button data-a="${esc(v)}">${esc(v)}</button>`).join("")}</div>`
       : q.kind === "tf" ? `<div class="qbtns"><button data-tf="no" style="height:54px">❌ Xato</button><button data-tf="yes" class="p" style="height:54px">✅ To‘g‘ri</button></div>`
       : q.kind === "type" ? `<input id="kGi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yozing…" data-nolat><button class="btn" id="kGc" style="width:100%;margin-top:8px">Tekshirish</button>`
       : `<div class="kslot" id="kSl" data-nolat lang="en"></div><div class="ktiles2" data-nolat lang="en">${q.tiles.map((t, j) => `<button data-tl="${j}">${esc(t)}</button>`).join("")}</div><div class="acts"><button class="btn ghost" id="kGu">⌫</button><button class="btn" id="kGc">Tekshirish</button></div>`) + `<div id="kGf"></div>`;
-    const sq = box.querySelector("[data-sayq]"); if (sq) sq.onclick = () => lgSay(q.say, "female", 0.85);
+    kLastBind(box); const sq = box.querySelector("[data-sayq]"); if (sq) sq.onclick = () => lgSay(q.say, "female", 0.85);
     if (q.auto || q.say && q.kind !== "choice") setTimeout(() => lgSay(q.say, "female", 0.85), 250);
     const fin = good => { if (good) { ok++; run++; } else { wrong.push(q.w); run = 0; } haptic(good ? "light" : "heavy");
-      box.querySelectorAll("button:not(.kbigsay),input").forEach(b => b.disabled = true);
-      $("#kGf").innerHTML = `<div class="kgf ${good ? "ok" : "no"}">${good ? "✅ To‘g‘ri!" : q.kind === "tf" ? "❌ Afsus" : `❌ To‘g‘ri javob: <b data-nolat>${esc(q.ans)}</b>`}<small>${q.fb || ""}</small><button class="btn" id="kGx">Keyingi ›</button></div>`;
-      $("#kGx").onclick = () => { i++; draw(); }; if (good && q.kind !== "tf") setTimeout(() => { if ($("#kGx")) { i++; draw(); } }, 1400); };
+      prev = { good, html:good ? `<b data-nolat lang="en">${esc(q.w.w)}</b> — to‘g‘ri${q.kind === "tf" && q.fb ? ` · ${q.fb}` : ""}`
+        : q.kind === "tf" ? `Afsus${q.fb ? ` · ${q.fb}` : ""}` : `to‘g‘ri javob: <b data-nolat>${esc(q.ans)}</b>${q.fb ? ` · ${q.fb}` : ""}` };
+      i++; draw(); };
     if (q.kind === "choice") box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const g = b.dataset.a === q.ans; b.classList.add(g ? "gok" : "gno"); if (!g) { const r = [...box.querySelectorAll("[data-a]")].find(y => y.dataset.a === q.ans); if (r) r.classList.add("gok"); } fin(g); });
     if (q.kind === "tf") box.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => { const g = b.dataset.tf === q.ans; b.classList.add(g ? "gok" : "gno"); fin(g); });
     if (q.kind === "type") { const go = () => fin(nrm($("#kGi").value) === nrm(q.ans)); $("#kGc").onclick = go; $("#kGi").onkeydown = e => { if (e.key === "Enter") go(); }; setTimeout(() => $("#kGi") && $("#kGi").focus(), 300); }
@@ -3156,8 +3169,8 @@ function lgMatch(x){
     const box = $("#kG"); if (!box) return;
     if (r >= R) { const s = Math.round((Date.now() - t0) / 1000);
       box.innerHTML = `<div class="kgend"><div class="kbig">${ok === tot ? "🏆" : "🎉"}</div><b>${ok} / ${tot}</b><p>⏱ ${s} soniya</p><div id="lgCo"></div><div class="acts"><button class="btn ghost" id="kGr">↻ Yana</button><button class="btn" id="kGh">Tayyor</button></div></div>`;
-      $("#kGr").onclick = () => lgMatch(x); $("#kGh").onclick = () => { closeSheet(); lgOpen(x.b, x.u); };
-      try { const rr = await api("/fapi/lugat/done", { b:x.b, u:x.u, ex:"match", score:ok, total:tot, wrong:[...miss] }); MEM.clear(); const c = $("#lgCo"); if (c && rr.coins && rr.coins.got) c.innerHTML = `<p class="lgwin">🪙 +${rr.coins.got} tanga!</p>`; } catch(e){ toast(e.message); }
+      $("#kGr").onclick = () => lgMatch(x); $("#kGh").onclick = () => closeSheet();
+      try { const rr = await lgSave({ b:x.b, u:x.u, ex:"match", score:ok, total:tot, wrong:[...miss] }); MEM.clear(); const c = $("#lgCo"); if (c && rr.coins && rr.coins.got) c.innerHTML = `<p class="lgwin">🪙 +${rr.coins.got} tanga!</p>`; } catch(e){ toast(e.message); }
       return; }
     const G = W.slice(r * 5, r * 5 + 5), L = shuffle(G), Rr = shuffle(G); let a = null, left = G.length;
     box.innerHTML = `<div class="kmatch"><div>${L.map(w => `<button data-l="${esc(w.w)}" data-nolat lang="en">${esc(w.w)}</button>`).join("")}</div><div>${Rr.map(w => `<button data-r="${esc(w.w)}">${esc(w.uz)}</button>`).join("")}</div></div><small class="muted">${r + 1} / ${R}-raund · ⏱ <span id="lgMt">0</span> s</small>`;
@@ -3195,19 +3208,18 @@ function lgStory(x){
   $("#lgSc").onclick = () => {
     if (fill.some(v => v == null) && !confirm2()) return;
     checked = true; draw(); const okB = fill.filter((v, k) => v != null && bank[v].f.toLowerCase() === blanks[k].f.toLowerCase()).length;
-    $("#lgSc").remove(); let qi = 0, okQ = 0;
+    $("#lgSc").remove(); let qi = 0, okQ = 0, prevQ = null;
     const qd = () => { const box = $("#lgSq"); if (!box) return;
       if (qi >= S0.qs.length) { const sc = okB + okQ, tot = blanks.length + S0.qs.length;
-        box.innerHTML = `<div class="kgend"><div class="kbig">${sc === tot ? "🏆" : "📚"}</div><b>${sc} / ${tot}</b><p>bo‘sh joylar ${okB}/${blanks.length} · savollar ${okQ}/${S0.qs.length}</p><div id="lgCo"></div><button class="btn" id="kGh" style="width:100%">Tayyor</button></div>`;
-        $("#kGh").onclick = () => { closeSheet(); lgOpen(x.b, x.u); };
-        api("/fapi/lugat/done", { b:x.b, u:x.u, ex:"story", score:sc, total:tot, wrong:blanks.filter((b, k) => !(fill[k] != null && bank[fill[k]].f.toLowerCase() === b.f.toLowerCase())).map(b => b.h) })
+        box.innerHTML = kLast(prevQ) + `<div class="kgend"><div class="kbig">${sc === tot ? "🏆" : "📚"}</div><b>${sc} / ${tot}</b><p>bo‘sh joylar ${okB}/${blanks.length} · savollar ${okQ}/${S0.qs.length}</p><div id="lgCo"></div><button class="btn" id="kGh" style="width:100%">Tayyor</button></div>`;
+        kLastBind(box); $("#kGh").onclick = () => closeSheet();
+        lgSave({ b:x.b, u:x.u, ex:"story", score:sc, total:tot, wrong:blanks.filter((b, k) => !(fill[k] != null && bank[fill[k]].f.toLowerCase() === b.f.toLowerCase())).map(b => b.h) })
           .then(r => { MEM.clear(); const c = $("#lgCo"); if (c && r.coins && r.coins.got) c.innerHTML = `<p class="lgwin">🪙 +${r.coins.got} tanga!</p>`; }).catch(e => toast(e.message));
         return; }
       const q0 = S0.qs[qi], ord = shuffle(q0.o.map((_, k) => k)), q = { q:q0.q, o:ord.map(k => q0.o[k]), a:ord.indexOf(q0.a) };
-      box.innerHTML = `<div class="kgq" style="margin-top:12px"><small>Savol ${qi + 1} / ${S0.qs.length} · bo‘sh joylar: ${okB}/${blanks.length}</small><p data-nolat lang="en" style="font-size:16px;color:var(--ink)">${esc(q.q)}</p></div><div class="kopts" data-nolat lang="en">${q.o.map((v, k) => `<button data-qo="${k}">${esc(v)}</button>`).join("")}</div><div id="kGf"></div>`;
-      box.querySelectorAll("[data-qo]").forEach(b => b.onclick = () => { const g = +b.dataset.qo === q.a; if (g) okQ++; haptic(g ? "light" : "heavy");
-        b.classList.add(g ? "gok" : "gno"); box.querySelector(`[data-qo="${q.a}"]`).classList.add("gok"); box.querySelectorAll("[data-qo]").forEach(y => y.disabled = true);
-        $("#kGf").innerHTML = `<button class="btn" id="kGx" style="width:100%;margin-top:8px">Keyingi ›</button>`; $("#kGx").onclick = () => { qi++; qd(); }; });
+      box.innerHTML = kLast(prevQ) + `<div class="kgq" style="margin-top:12px"><small>Savol ${qi + 1} / ${S0.qs.length} · bo‘sh joylar: ${okB}/${blanks.length}</small><p data-nolat lang="en" style="font-size:16px;color:var(--ink)">${esc(q.q)}</p></div><div class="kopts" data-nolat lang="en">${q.o.map((v, k) => `<button data-qo="${k}">${esc(v)}</button>`).join("")}</div><div id="kGf"></div>`;
+      kLastBind(box); box.querySelectorAll("[data-qo]").forEach(b => b.onclick = () => { const g = +b.dataset.qo === q.a; if (g) okQ++; haptic(g ? "light" : "heavy");
+        prevQ = { good:g, html:g ? "to‘g‘ri" : `to‘g‘ri javob: <b data-nolat lang="en">${esc(q.o[q.a])}</b>` }; qi++; qd(); });
       box.scrollIntoView({ behavior:"smooth", block:"start" }); };
     qd();
   };
@@ -3323,25 +3335,24 @@ function kGame(B, mode, n, o = {}){
   const fits = { pic:w => w.pic, scramble:isWord, order:w => { const k = (w.ex || "").split(/\s+/).filter(Boolean).length; return k >= 4 && k <= 12; },
     cloze:w => !w.w.includes(" ") && (w.ex || "").toLowerCase().includes(w.w.toLowerCase().slice(0, Math.max(3, Math.min(5, w.w.length - 1)))) }[mode];
   const pool = fits ? B.filter(fits) : B, W = kWeighted(pool.length >= 4 ? pool : B, Math.min(n, (pool.length >= 4 ? pool : B).length));
-  const Q = W.map(w => ({ ...kQuestion(B, w, mode), w })); let i = 0, ok = 0, t0 = 0, run = 0, best = 0; const wrong = [], ms = [];
+  const Q = W.map(w => ({ ...kQuestion(B, w, mode), w })); let i = 0, ok = 0, t0 = 0, run = 0, best = 0, prev = null; const wrong = [], ms = [];
   const el = sheet(`<h3>${(GM.find(g => g[0] === mode) || GM[0])[1]} ${(GM.find(g => g[0] === mode) || GM[0])[2]}<button data-close aria-label="Yopish">✕</button></h3><div class="kgbar"><i id="kGb"></i></div><div id="kG"></div>`);
   const draw = () => {
     const box = $("#kG"); if (!box) return; $("#kGb").style.width = `${Math.round(100 * i / Q.length)}%`;
     if (i >= Q.length) { klog("game", Q.length, ok, { ms:ms.length ? Math.round(ms.reduce((a, b) => a + b, 0) / ms.length) : 0, combo:best, mode });
-      box.innerHTML = `<div class="kgend"><div class="kbig">${ok === Q.length ? "🏆" : ok >= Q.length * .7 ? "🎉" : "💪"}</div><b>${ok} / ${Q.length}</b><p>${ok === Q.length ? "Mukammal!" : "Xato qilgan so‘zlaringiz takrorlashda ko‘proq chiqadi."}</p>
+      box.innerHTML = kLast(prev) + `<div class="kgend"><div class="kbig">${ok === Q.length ? "🏆" : ok >= Q.length * .7 ? "🎉" : "💪"}</div><b>${ok} / ${Q.length}</b><p>${ok === Q.length ? "Mukammal!" : "Xato qilgan so‘zlaringiz takrorlashda ko‘proq chiqadi."}</p>
         ${wrong.length ? `<div class="kwords">${wrong.map(w => `<div class="kw"><b data-nolat>${esc(w.w)}</b> <span>${esc(w.uz)}</span></div>`).join("")}</div>` : ""}
         <div class="acts">${o.done ? `<button class="btn" id="kGn">Yakunlash ›</button>` : `<button class="btn ghost" id="kGh">Boshqa o‘yin</button><button class="btn" id="kGr">↻ Yana</button>`}</div></div>`;
-      if (o.done) $("#kGn").onclick = () => o.done(Q.length, ok); else { $("#kGr").onclick = () => kGame(B, mode, n); $("#kGh").onclick = kGameHub; }
+      kLastBind(box); if (o.done) $("#kGn").onclick = () => o.done(Q.length, ok); else { $("#kGr").onclick = () => kGame(B, mode, n); $("#kGh").onclick = kGameHub; }
       return; }
     const q = Q[i]; t0 = Date.now();
-    box.innerHTML = `<div class="kgq"><small>${i + 1} / ${Q.length}${run >= 3 ? ` · 🔥 ${run} ketma-ket` : ""}</small>${q.prompt}</div>` + (q.kind === "choice" ? `<div class="kopts" ${q.m === "en_uz" ? "" : `data-nolat lang="en"`}>${q.opts.map(x => `<button data-a="${esc(x)}">${esc(x)}</button>`).join("")}</div>`
+    box.innerHTML = kLast(prev) + `<div class="kgq"><small>${i + 1} / ${Q.length}${run >= 3 ? ` · 🔥 ${run} ketma-ket` : ""}</small>${q.prompt}</div>` + (q.kind === "choice" ? `<div class="kopts" ${q.m === "en_uz" ? "" : `data-nolat lang="en"`}>${q.opts.map(x => `<button data-a="${esc(x)}">${esc(x)}</button>`).join("")}</div>`
       : q.kind === "type" ? `<input id="kGi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yozing…" data-nolat><button class="btn" id="kGc" style="width:100%;margin-top:8px">Tekshirish</button>`
       : `<div class="kslot" id="kSl" data-nolat lang="en"></div><div class="ktiles2" data-nolat lang="en">${q.tiles.map((t, j) => `<button data-tl="${j}">${esc(t)}</button>`).join("")}</div><div class="acts"><button class="btn ghost" id="kGu">⌫</button><button class="btn" id="kGc">Tekshirish</button></div>`) + `<div id="kGf"></div>`;
-    const sq = box.querySelector("[data-sayq]"); if (sq) { sq.onclick = () => say([{ t:q.say, v:"female" }], 0.85); setTimeout(() => say([{ t:q.say, v:"female" }], 0.85), 250); }
+    kLastBind(box); const sq = box.querySelector("[data-sayq]"); if (sq) { sq.onclick = () => say([{ t:q.say, v:"female" }], 0.85); setTimeout(() => say([{ t:q.say, v:"female" }], 0.85), 250); }
     const fin = (good, given) => { ms.push(Math.min(30000, Date.now() - t0)); if (good) { ok++; run++; best = Math.max(best, run); } else { wrong.push(q.w); run = 0; } haptic(good ? "light" : "heavy");
-      box.querySelectorAll("button:not(.kbigsay),input").forEach(b => b.disabled = true);
-      $("#kGf").innerHTML = `<div class="kgf ${good ? "ok" : "no"}">${good ? "✅ To‘g‘ri!" : `❌ To‘g‘ri javob: <b data-nolat>${esc(q.ans)}</b>`}<small data-nolat lang="en">${esc(q.w.w)} — ${esc(q.w.ex || "")}</small><button class="btn" id="kGx">Keyingi ›</button></div>`;
-      $("#kGx").onclick = () => { i++; draw(); }; if (good) setTimeout(() => { if ($("#kGx")) { i++; draw(); } }, 1300); };
+      prev = { good, html:(good ? `<b data-nolat lang="en">${esc(q.w.w)}</b> — to‘g‘ri` : `to‘g‘ri javob: <b data-nolat>${esc(q.ans)}</b>`) + (q.w.ex ? ` · <span data-nolat lang="en">${esc(q.w.ex)}</span>` : "") };
+      i++; draw(); };
     if (q.kind === "choice") box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const g = b.dataset.a === q.ans; b.classList.add(g ? "gok" : "gno"); if (!g) { const r = [...box.querySelectorAll("[data-a]")].find(x => x.dataset.a === q.ans); if (r) r.classList.add("gok"); } fin(g); });
     if (q.kind === "type") { const go = () => fin(nrm($("#kGi").value) === nrm(q.ans)); $("#kGc").onclick = go; $("#kGi").onkeydown = e => { if (e.key === "Enter") go(); }; setTimeout(() => $("#kGi") && $("#kGi").focus(), 300); }
     if (q.kind === "tiles") { const sel = [], upd = () => { $("#kSl").innerHTML = sel.map(j => `<span>${esc(q.tiles[j])}</span>`).join(q.join === " " ? " " : ""); box.querySelectorAll("[data-tl]").forEach(b => b.disabled = sel.includes(+b.dataset.tl)); };
@@ -4243,7 +4254,7 @@ function coinPillEl(fixed){ const b = document.createElement("button"); b.classN
 function coinPillSync(){ let p = document.getElementById("cpillFx"); const on = COIN_TABS.includes(S.tab);
   if (!on) { if (p) p.remove(); return; } if (!p) { p = coinPillEl(true); p.id = "cpillFx"; document.body.appendChild(p); } p.querySelector("b").textContent = S.coins ?? 0; }
 function coinSet(n){ if (n == null) return; S.coins = n; document.querySelectorAll(".cpill b").forEach(b => b.textContent = n); const cc = $("#kCoin"); if (cc) { const bb = cc.querySelector("b"); if (bb) bb.textContent = n; } }
-function closeSheet(){ const el = $("#sheet"); if (el) el.remove(); document.documentElement.classList.remove("shfull"); }
+function closeSheet(){ const el = $("#sheet"); if (el) el.remove(); document.documentElement.classList.remove("shfull"); if (el && LG.dirty) lgRefresh(); }
 const ownerKey = id => id == null ? "both" : isMgr() ? String(id) : id === S.me.id ? "me" : "spouse";
 
 function openTask(t){
