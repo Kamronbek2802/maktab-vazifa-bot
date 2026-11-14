@@ -11494,7 +11494,7 @@ def hd_index() -> dict:
     return _HDX
 
 
-def _rng(xs) -> str:
+def _rng_lab(xs) -> str:
     """[1,2,3,5] → «1–3, 5»."""
     xs, out, i = sorted(set(xs)), [], 0
     while i < len(xs):
@@ -11729,7 +11729,7 @@ async def hd_scope(src, uid, sp, us, tp, ds):
         elif len(days) == 1:
             lab = f"{days[0]}-kun: {(c['days'][days[0]].get('title') or '')[:50]}"
         else:
-            lab = f"{_rng(days)}-kun"
+            lab = f"{_rng_lab(days)}-kun"
         return {"kind": "kurs", "c": c, "days": days}, f"🎓 IELTS · {lab}"
     if src not in ("lugat", "gram"):
         return None, ""
@@ -11756,7 +11756,7 @@ async def hd_scope(src, uid, sp, us, tp, ds):
         if len(units) == 1:
             lab = f"{lg_bname(bs[0])} · {X['units'][units[0]][0]}"
         elif len(bs) == 1:
-            lab = f"{lg_bname(bs[0])} · {_rng([u for _, u in units])}-unit"
+            lab = f"{lg_bname(bs[0])} · {_rng_lab([u for _, u in units])}-unit"
         else:
             lab = f"{len(units)} ta unit · {len(bs)} ta darslik"
         return {"kind": kind, "units": units}, ("📖 " if kind == "w" else "🧩 ") + lab
