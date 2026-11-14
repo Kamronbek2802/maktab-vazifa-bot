@@ -11001,6 +11001,21 @@ def lg_ru_pct(x, bp) -> int:
     return round(100 * sum(1 for i in ids if bp.get(i, 0) >= 80) / len(ids)) if ids else 0
 
 
+LG_VOC_EX = [k for k in LG_EX if k not in ("learn", "story", "test", "exam")] + ["test"]     # lug'at unitidagi mashqlar (13 o'yin + test; hikoya — bo'lsa)
+
+
+def lg_book_work(bk, pb) -> tuple:
+    """Kitobdagi jami mashqlar soni va bajarilganlarining natijalari (%): grammatika — bo'lim mashqlari; lug'at — o'yinlar, test, hikoya."""
+    tot, got = 0, []
+    for u, x in bk["units"].items():
+        bp = pb.get(u, {})
+        ids = [k["id"] for k in x.get("blocks", []) or [] if k.get("k") == "ex"] if bk["series"] in LG_GRAM \
+            else LG_VOC_EX + (["story"] if x.get("story") else [])
+        tot += len(ids)
+        got += [bp[i] for i in ids if i in bp]
+    return tot, got
+
+
 def lg_open(P, b, u) -> bool:
     """Unit ochiqmi: 1-unit, oldingi unit testi ≥60%, yoki bu unitda allaqachon ish qilingan."""
     if lg_is_ru(b):
@@ -11047,8 +11062,13 @@ async def f_lugat(request, body):
                           "test": lg_ru_pct(x, bp) if bk["series"] in LG_GRAM else bp.get("test", 0), "n": len([k for k in bp if k not in ("test", "exam")]), "open": lg_open(P, b, u),
                           "exam": bp.get("exam") if u % 5 == 0 else None})
         passed = sum(1 for x in units if x["test"] >= 80)
+        ex_tot, ex_got = lg_book_work(bk, pb)
         books.append({"b": b, "level": bk["level"], "units": units, "passed": passed, "total": len(units), "series": bk["series"], "title": bk["title"],
-                      "words": sum(len(x.get("words", [])) for x in bk["units"].values())})
+                      "words": sum(len(x.get("words", [])) for x in bk["units"].values()),
+                      # 📊 kitob bo'yicha: necha foizi ishlangan (bajarilgan mashqlar) va qanchalik to'g'ri (eng yaxshi natijalar o'rtachasi)
+                      "ex_total": ex_tot, "ex_done": len(ex_got),
+                      "done_pct": (max(1, round(100 * len(ex_got) / ex_tot)) if ex_got else 0) if ex_tot else 0,
+                      "acc_pct": round(sum(ex_got) / len(ex_got)) if ex_got else None})
     r = await db.fetchrow("SELECT COUNT(*) AS n, SUM(CASE WHEN box>=3 THEN 1 ELSE 0 END) AS m FROM lugat_srs WHERE user_id=?", uid)
     due = await db.fetchrow("SELECT COUNT(*) AS n FROM lugat_srs WHERE user_id=? AND due<=?", uid, d_iso(today()))
     cur = None
