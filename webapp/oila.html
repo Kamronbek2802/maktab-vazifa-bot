@@ -810,11 +810,46 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .ruopts{display:flex;flex-wrap:wrap;gap:8px}.ruopts button{flex:1 1 40%;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:15px}
 .ruopts button.ok{background:#2E9E5B;color:#fff;border-color:#2E9E5B}.ruopts button.no{background:#D04040;color:#fff;border-color:#D04040}
 .hdsrc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hdc{text-align:left;background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:10px;color:inherit;font:inherit;cursor:pointer}.hdc i{font-style:normal;font-size:20px}.hdc b{display:block;font-size:13.5px;margin-top:3px}.hdc small{font-size:11px;color:var(--ink-2)}.hdc.w{grid-column:1/-1}.hdc[aria-pressed="true"],.hdg[aria-pressed="true"]{border:2px solid var(--me);background:var(--me-soft)}.hdgame{display:flex;flex-direction:column;gap:6px}.hdg{display:flex;gap:10px;align-items:center;text-align:left;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:9px 11px;color:inherit;font:inherit;cursor:pointer}.hdg i{font-style:normal;font-size:18px}.hdg b{display:block;font-size:13.5px}.hdg small{font-size:11px;color:var(--ink-2)}.hdmode{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.hdmode button{background:var(--ink);color:#fff;border:0;border-radius:12px;padding:10px 4px;font:inherit;font-size:12.5px;cursor:pointer}.hdmode b{display:block;font-size:18px}.dsay{margin:8px auto 0;display:block;width:auto;padding:6px 14px}
+.hdseg{margin:2px 0 8px}.hdk{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--ink-2);margin:2px 2px 0}.hdk i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.hdk i.g{background:var(--ok)}.hdk i.y{background:var(--both)}.hdk i.l{background:var(--line);border:1px dashed var(--ink-3)}
+.hdkn{margin:4px 2px 8px;font-size:11.5px}.hdp b,.hdkn b{font-weight:700}.hdp .m,.hdkn .m{color:var(--me-ink)}.hdp .o,.hdkn .o{color:var(--sp-ink)}
+.hdbk{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 6px;color:inherit;font:inherit;cursor:pointer}
+.hdbk .dot{width:10px;height:10px;border-radius:50%;flex:none}.hdbk.g .dot{background:var(--ok)}.hdbk.y .dot{background:var(--both)}
+.hdbk span{flex:1;min-width:0}.hdbk b{display:block;font-size:13.5px}.hdbk small{font-size:11.5px;color:var(--ink-2)}.hdbk em{font-style:normal;font-weight:700;color:var(--ink-2);font-size:13px}
+.hdbk[aria-expanded="true"]{border-color:var(--ink-3)}
+.hdq{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px 0 6px}.hdq::-webkit-scrollbar{display:none}
+.hdq button{flex:none;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);font-size:12px;color:var(--ink-2)}
+.hdu{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+.hdu button{text-align:left;border-radius:11px;padding:7px 9px;border:1px solid transparent;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.hdu button span{display:block;font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hdu .hdp{display:block;font-size:11px;margin-top:2px}
+.hdu .g,.hdtp.g{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.hdu .y,.hdtp.y{background:var(--both-soft);border-color:color-mix(in srgb,var(--both) 40%,transparent)}
+.hdu .l,.hdtp.l{background:transparent;border:1px dashed var(--line);opacity:.55}
+.hdu button[aria-pressed="true"],.hdtp[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink) inset}
+.hdwk{display:block;font-size:11.5px;color:var(--ink-3);margin:4px 2px 4px;font-weight:600}
+.hdtl{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}.hdtp{text-align:left;border-radius:12px;padding:9px 11px;font:inherit;color:inherit;cursor:pointer}
+.hdtp b{display:block;font-size:13.5px}.hdtp small{font-size:11.5px;color:var(--ink-2)}
+.hdlk{width:100%;text-align:left;background:none;border:1px dashed var(--line);border-radius:12px;padding:8px 11px;font-size:12.5px;color:var(--ink-3);margin:0 0 8px}
+.hdlkl{display:flex;flex-wrap:wrap;gap:4px;margin:-2px 0 10px}.hdlkl span{font-size:11.5px;color:var(--ink-3);border:1px dashed var(--line);border-radius:999px;padding:3px 8px}
+.hdweak{width:100%;text-align:left;background:var(--bad-soft);border:0;border-radius:12px;padding:9px 11px;font:inherit;font-size:13px;font-weight:600;color:var(--bad);margin:2px 0 6px}.hdweak small{font-weight:400;color:var(--ink-2)}
+.hdsum{font-size:12.5px;color:var(--ink-2);background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin:2px 0 4px}
+.hdset{display:grid;grid-template-columns:1fr;gap:2px}.hdset .seg{margin:4px 0 0}.hdset .seg button{padding:7px 2px}
+.rowx.me>span{font-weight:700}.hdst span{flex:1;min-width:0}.hdst span small{display:block;font-size:11px}.hdst .ico{width:32px;height:32px;font-size:15px;flex:none}
+.hdpairs{margin-top:6px}.hdpairs .rowx{font-size:12.5px}
+.hdelo{margin:4px 0 0;font-size:13px}.hdbad{font-size:12.5px;background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:7px 10px;margin:8px 0}.hdbad.ok{background:var(--ok-soft);color:var(--ok-ink)}
+.dtr.miss{background:color-mix(in srgb,var(--bad) 7%,transparent)}.hdtag{display:block;font-size:10.5px;color:var(--ink-3)}
 .ikb{position:fixed;left:0;right:0;bottom:0;z-index:200;background:#D5D0C7;padding:6px 3px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.12);user-select:none;-webkit-user-select:none}.ikbs{display:flex;gap:6px;overflow-x:auto;padding:0 4px 7px;min-height:36px;scrollbar-width:none}.ikbs button{flex:none;background:#fff;border:1px solid #cdc7bc;border-radius:99px;padding:5px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}.ikbs button.hi{background:var(--me-soft);border-color:var(--me);font-weight:600}.ikbr{display:flex;justify-content:center;gap:4px;margin-bottom:6px}.ikbr button{flex:1;max-width:38px;height:42px;border:0;border-radius:7px;background:#fff;color:#1F2A2E;font:inherit;font-size:17px;box-shadow:0 1px 0 rgba(0,0,0,.25);cursor:pointer;padding:0}.ikbr button:active{background:#E9E4DA}.ikbr button.w{max-width:46px;background:#ADA79C;font-size:15px}.ikbr button.w.on{background:var(--ink);color:#fff}.ikbr button.p{background:#EFEBE4;font-size:15px;height:34px}.ikbr button.sp{max-width:none;flex:3;font-size:13px;color:#777}.ikbr button.ok{max-width:none;flex:2.2;background:var(--me);color:#fff;font-size:14px;font-weight:700}html.ikb-on #sheet .pn{padding-bottom:300px}.ruin.ikbt{border-color:var(--me);box-shadow:0 0 0 3px var(--me-soft)}.ruin[readonly]{caret-color:transparent}
 .apmini{position:fixed;left:12px;right:12px;bottom:calc(var(--navh,64px) + 10px);z-index:60;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:var(--ink,#222);color:var(--paper,#fff);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .apmini[hidden]{display:none}.apmini button{border:0;background:rgba(255,255,255,.14);color:inherit;font:inherit;font-weight:700;font-size:15px;min-width:46px;height:40px;border-radius:12px;cursor:pointer}
 .apmini button.pp{min-width:56px;background:var(--me,#2E9E5B);font-size:18px}.apmini button.x{min-width:36px;background:transparent;opacity:.7}.apmini small{flex:1;min-width:0;font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chips.ruw{margin-top:8px;flex-wrap:wrap;overflow:visible}.rures{margin-top:10px;padding:9px 11px;border-radius:12px;font-size:14px}.rures.ok{background:color-mix(in srgb,#2E9E5B 14%,transparent);color:#2E8B57;font-weight:700}
+.rulast{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:5px 10px;border-radius:10px;font-size:12.5px;cursor:pointer;animation:rulin .25s ease}
+.rulast span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rulast.open span{white-space:normal}
+.rulast.ok{background:color-mix(in srgb,#2E9E5B 13%,transparent);color:var(--ok-ink)}.rulast.no{background:var(--bad-soft);color:var(--bad)}.rulast b{color:var(--ink)}.rulast i{font-style:normal;opacity:.85}
+.rulast button{flex:none;font-size:11.5px;padding:3px 8px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit}
+@keyframes rulin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ruhd{display:flex;align-items:center;justify-content:space-between;margin:8px 0 2px}.rumini{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink-2)}
 .rures.no{background:color-mix(in srgb,#D04040 10%,transparent)}.rures b{display:block;font-size:15.5px;margin-top:2px}.rures small{display:block;color:var(--ink-3);margin-top:2px}
 .lgbooks button.on{border-color:var(--me);background:var(--me-soft)}.lgbooks.evu{grid-template-columns:repeat(4,1fr)}.lgbooks.evu b{font-size:15px}
 .lgser{margin:8px 0 0}.lgser button{display:flex;flex-direction:column;align-items:center;padding:7px 4px}.lgser b{font-size:13px}.lgser small{font-size:10.5px;color:var(--ink-3);font-weight:400}.lgser,.lgser button{border-radius:14px}.lgser button[aria-pressed="true"] small{color:inherit;opacity:.8}
@@ -1653,47 +1688,174 @@ async function notifyOn(){ if (_notifyOn == null) { try { _notifyOn = !!(await a
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-say]"); if (!b) return; e.stopPropagation(); if (b.dataset.say) say([{ t:b.dataset.say, v:"female" }], 0.85); });
 new MutationObserver(() => { const b = document.querySelector("[data-say]:not([data-played])"); if (!b) return; b.dataset.played = "1";
   const w = b.dataset.say, k = w + "|" + (document.querySelector("#dQn, #kdQ small") || {}).textContent; if (w && DK.said !== k) { DK.said = k; say([{ t:w, v:"female" }], 0.85); } }).observe(document.body, { childList:true, subtree:true });
-/* ---------- ⚔️ Duel markazi: kim bilan · nimadan · qaysi o'yin · qanday ---------- */
-const HD = { src:"mix", game:"mix", b:null };
-const DSRC_H = { book:true, get:() => `/fapi/hduel?src=${HD.src}&game=${HD.game}${HD.src === "book" && HD.b != null ? `&b=${HD.b}` : ""}${dvq()}`, post:"/fapi/hduel",
-  body:() => ({ src:HD.src, game:HD.game, ...(HD.src === "book" ? { b:HD.b } : {}), ...dvb() }),
+/* ---------- ⚔️ Duel markazi: kim bilan · nimadan (darslik → unit / mavzu · IELTS kunlari) · o'yin · savollar · qiyinlik · qanday ---------- */
+/* Qoida: faqat RAQIB ≥50% ishlagan qismlar tanlanadi. 🟢 ikkalangiz o'tgansiz · 🟡 faqat raqib o'tgan (siz hali yo'q) · 🔒 raqib hali yetmagan */
+const HD = { src:"mix", game:"mix", b:null, pick:"unit", lb:null, us:[], tp:"", ds:[], n:10, lv:"mid", lock:false, L:null };
+const hdReq = () => { const lg = HD.src === "lugat" || HD.src === "gram";
+  return { src:HD.src, game:HD.game, b:HD.src === "book" && HD.b != null ? HD.b : "", us:lg && HD.pick === "unit" ? HD.us.join(",") : "",
+    tp:lg && HD.pick === "topic" ? HD.tp : "", ds:HD.src === "kurs" ? HD.ds.join(",") : "", n:HD.n, lv:HD.lv }; };
+const DSRC_H = { book:true, get:() => `/fapi/hduel?src=${HD.src}&game=${HD.game}${dvq()}`, post:"/fapi/hduel",
+  body:() => ({ ...hdReq(), ...dvb() }),
   getM:() => S.hdM, setM:v => { S.hdM = v; }, alive:() => S.tab === "kurs" && S.kView === "hduel" };
-async function renderHDuel(){
+const hdCls = (me, op, P) => op >= P ? (me >= P ? "g" : "y") : "l";          // 🟢 / 🟡 / 🔒
+const hdKind = () => HD.src === "gram" ? 2 : 1;                                // unit bayrog'i: 1 — so'zlar, 2 — grammatika
+/* raqibga qarab endi mumkin bo'lmagan tanlovlar tozalanadi */
+function hdClean(L){
+  const P = L.pass || 50, k = hdKind(), open = new Set();
+  (L.lg || []).forEach(b => (b.u || []).forEach(u => { if (u[3] >= P && (u[4] & k)) open.add(`${b.b}:${u[0]}`); }));
+  HD.us = HD.us.filter(x => open.has(x));
+  if (HD.tp && !(L.topics || []).some(t => t.k === HD.tp && t.open && t.kind === (k === 2 ? "g" : "w"))) HD.tp = "";
+  const od = new Set(((L.kurs || {}).days || []).filter(d => d[3] >= P).map(d => d[0])); HD.ds = HD.ds.filter(n => od.has(n));
+}
+async function renderHDuel(fetch = true){
   DSRC = DSRC_H; dStop();
   if (S.hdM) return renderDuelMatch({});
-  let L; try { L = await dGet(); } catch(e){ toast(e.message); S.kView = null; return render(); }
+  let L = HD.L;
+  if (fetch || !L) { try { L = HD.L = await dGet(); } catch(e){ toast(e.message); S.kView = null; return render(); } }
   const live = L.open.find(m => m.state === "live"); if (live) { S.hdM = live.id; return renderDuelMatch({}); }
+  const y0 = window.scrollY;
   const inv = L.open.filter(m => m.state === "invite" && !m.mine), outv = L.open.find(m => m.state === "invite" && m.mine);
   const chIn = L.open.filter(m => m.state === "async" && !m.my_fin);
   if (HD.src === "book" && HD.b == null && L.books.length) HD.b = L.books[0].b;
-  const gameOk = k => !(HD.src === "gram" && !["gram"].includes(k)) && !(HD.src === "book" && k !== "mix");
+  const gameOk = k => HD.src === "gram" ? k === "gram" : HD.src === "book" ? k === "mix" : HD.src === "mix" ? true : k !== "gram";
   if (!gameOk(HD.game)) HD.game = HD.src === "gram" ? "gram" : "mix";
-  const SI = { kurs:"o‘rgangan so‘zlar", lugat:"Essential, Vocabulary…", gram:"Round-Up, Grammarway…", book:"o‘qilgan kitoblar", mix:"hamma manbadan aralash" };
+  hdClean(L);
+  const P = L.pass || 50, op = esc(L.op_name || "Raqib"), opI = esc((L.op_name || "R")[0].toUpperCase()), K = hdKind(), lgSrc = HD.src === "lugat" || HD.src === "gram";
+  const SI = { kurs:"kunlar bo‘yicha", lugat:"darslik · unit · mavzu", gram:"Round-Up, Grammarway…", book:"o‘qilgan kitoblar", mix:"hamma manbadan aralash" };
   const GI = { meaning:"so‘z → tarjima", listen:"tinglab, to‘g‘risini tanlash", fill:"bo‘sh joyga mos so‘z", gram:"to‘g‘ri shaklni tanlash", mix:"har savol — boshqa o‘yin turi" };
+  const LVI = { easy:"3 ta variant · 13 s", mid:"4 ta variant · 10 s", hard:"4 ta variant · 6 s" };
+  const legend = `<div class="hdk"><span><i class="g"></i>ikkalangiz o‘tgansiz</span><span><i class="y"></i>faqat ${op} o‘tgan</span><span><i class="l"></i>${op} hali yetmagan</span></div>
+    <p class="note hdkn">Raqib ${P}% dan ortiq ishlagan qismlarnigina tanlash mumkin. Raqamlar: <b class="m">siz</b> · <b class="o">${op}</b>.</p>`;
+  const pct = (me, o) => `<small class="hdp"><b class="m">${me}%</b> · <b class="o">${o}%</b></small>`;
+  /* ---- 📖 / 🧩 darslik → unit ---- */
+  let pickHtml = "";
+  if (lgSrc) {
+    pickHtml += `<div class="seg hdseg"><button data-hp="unit" aria-pressed="${HD.pick === "unit"}">📘 Darslik bo‘yicha</button><button data-hp="topic" aria-pressed="${HD.pick === "topic"}">🏷 Mavzu bo‘yicha</button></div>` + legend;
+    if (HD.pick === "unit") {
+      const bks = (L.lg || []).filter(b => K === 2 ? b.g : b.w), act = [], lock = [];
+      bks.forEach(b => { const us = (b.u || []).filter(u => u[4] & K), o = us.filter(u => u[3] >= P), g = o.filter(u => u[2] >= P);
+        (o.length ? act : lock).push({ ...b, us, o:o.length, g:g.length, me:us.filter(u => u[2] >= P).length }); });
+      act.sort((a, b) => b.g - a.g || b.o - a.o);
+      if (HD.lb == null || (HD.lb !== -1 && !act.some(b => b.b === HD.lb))) { const s0 = HD.us[0]; HD.lb = s0 ? +s0.split(":")[0] : act.length ? act[0].b : null; }
+      if (!act.length) pickHtml += `<div class="empty" style="padding:18px 12px"><b>${op} hali birorta ${K === 2 ? "grammatika bo‘limini" : "unitni"} ${P}% dan oshirmagan</b>Raqib darslikda ishlagach, shu yerda ochiladi. Hozircha «🎲 Umumiy» duel o‘ynash mumkin.</div>`;
+      act.forEach(b => { const sel = HD.us.filter(x => +x.split(":")[0] === b.b).length, on = b.b === HD.lb;
+        pickHtml += `<button class="hdbk ${b.g ? "g" : "y"}" data-lb="${b.b}" aria-expanded="${on}"><i class="dot"></i><span><b>${esc(b.t)}</b><small>${op}: ${b.o} unit · siz: ${b.me} unit${b.g ? ` · 🟢 ${b.g} ta umumiy` : ""}</small></span><em>${sel ? `✓ ${sel}` : on ? "▾" : "›"}</em></button>`;
+        if (!on) return;
+        const ord = b.us.slice().sort((x, y) => x[0] - y[0]);
+        pickHtml += `<div class="hdq"><button data-hq="all">Hammasi</button><button data-hq="last">Oxirgi 3</button><button data-hq="both">🟢 Ikkalamiz o‘tgan</button>${HD.us.length ? `<button data-hq="clr">✕ Tozalash</button>` : ""}</div>
+          <div class="hdu">${ord.map(u => { const c = hdCls(u[2], u[3], P), id = `${b.b}:${u[0]}`, s = HD.us.includes(id);
+            return `<button class="${c}" data-hu="${id}" aria-pressed="${s}" ${c === "l" ? `aria-disabled="true"` : ""}><span>${c === "l" ? "🔒 " : s ? "✓ " : ""}${esc(u[1])}</span>${pct(u[2], u[3])}</button>`; }).join("")}</div>`; });
+      if (lock.length) pickHtml += `<button class="hdlk" data-hl="1">🔒 Yana ${lock.length} ta darslik — ${op} hali boshlamagan ${HD.lock ? "▴" : "▾"}</button>${HD.lock ? `<div class="hdlkl">${lock.map(b => `<span>${esc(b.t)}</span>`).join("")}</div>` : ""}`;
+    } else {
+      const tk = K === 2 ? "g" : "w", tps = (L.topics || []).filter(t => t.kind === tk).sort((a, b) => (b.open > 0) - (a.open > 0) || b.both - a.both || b.open - a.open);
+      pickHtml += `<div class="hdtl">${tps.map(t => { const c = t.both ? "g" : t.open ? "y" : "l";
+        return `<button class="hdtp ${c}" data-ht="${t.k}" aria-pressed="${HD.tp === t.k}" ${c === "l" ? `aria-disabled="true"` : ""}><b>${c === "l" ? "🔒 " : HD.tp === t.k ? "✓ " : ""}${esc(t.t)}</b>
+          <small>${t.open ? `🟢 ${t.both} · 🟡 ${t.open - t.both} · ` : ""}${t.n} ta unit${t.open ? ` · ${t.from.map(esc).join(", ")}` : ` · ${op} hali yetmagan`}</small></button>`; }).join("")}</div>`;
+    }
+  }
+  /* ---- 🎓 IELTS kurs kunlari ---- */
+  if (HD.src === "kurs") {
+    const K_ = L.kurs;
+    if (!K_ || !K_.days.length) pickHtml += `<div class="empty" style="padding:18px 12px"><b>IELTS kursi topilmadi</b>Kursga yozilganingizdan keyin kunlar shu yerda chiqadi.</div>`;
+    else {
+      const o = K_.days.filter(d => d[3] >= P);
+      pickHtml += legend + (o.length ? `<div class="hdq"><button data-hq="all">Hammasi</button><button data-hq="last">Oxirgi 3 kun</button><button data-hq="both">🟢 Ikkalamiz o‘tgan</button>${HD.ds.length ? `<button data-hq="clr">✕ Tozalash</button>` : ""}</div>`
+        : `<p class="note">${op} hali birorta kunni ${P}% dan oshirmagan.</p>`);
+      const wk = {}; K_.days.forEach(d => (wk[Math.ceil(d[0] / 7)] = wk[Math.ceil(d[0] / 7)] || []).push(d));
+      pickHtml += Object.entries(wk).map(([w, ds]) => `<small class="hdwk">${w}-hafta</small><div class="hdu">${ds.map(d => { const c = hdCls(d[2], d[3], P), s = HD.ds.includes(d[0]);
+        return `<button class="${c}" data-hd="${d[0]}" aria-pressed="${s}" ${c === "l" ? `aria-disabled="true"` : ""}><span>${c === "l" ? "🔒 " : s ? "✓ " : ""}${d[0]}-kun · ${esc(d[1])}</span>${pct(d[2], d[3])}</button>`; }).join("")}</div>`).join("");
+    }
+  }
+  /* ---- tanlov xulosasi ---- */
+  const nmU = id => { const [b, u] = id.split(":").map(Number), B = (L.lg || []).find(x => x.b === b), U = B && (B.u || []).find(x => x[0] === u); return U ? U[1] : id; };
+  let sum = "";
+  if (lgSrc && HD.pick === "unit") sum = HD.us.length ? `✓ ${HD.us.length} ta unit: ${HD.us.slice(0, 3).map(x => esc(nmU(x))).join(" · ")}${HD.us.length > 3 ? " …" : ""}` : `Unit tanlanmagan — ${op} o‘tgan hamma unitlardan savol tushadi`;
+  else if (lgSrc) { const t = (L.topics || []).find(t => t.k === HD.tp); sum = t ? `✓ Mavzu: ${esc(t.t)} · ${t.open} ta unitdan` : `Mavzu tanlanmagan — ${op} o‘tgan hamma unitlardan savol tushadi`; }
+  else if (HD.src === "kurs" && L.kurs) sum = HD.ds.length ? `✓ ${HD.ds.length} ta kun: ${HD.ds.slice().sort((a, b) => a - b).join(", ")}-kun` : `Kun tanlanmagan — ${op} o‘tgan hamma kunlardan`;
+  const mineW = (L.weak || []).filter(w => HD.src === "kurs" ? w.rk.startsWith("k:") : lgSrc && !w.rk.startsWith("k:"));
+  /* ---- reyting, turnir, statistika, tarix ---- */
+  const T = L.tour, me = S.me.id;
+  const tourHtml = T ? `<span class="lbl">🏆 Haftalik turnir · ${uzD(T.from)} – ${uzD(T.to)}</span><div class="card hdtour">
+      ${T.champ ? `<p class="note" style="margin:0 0 6px">O‘tgan hafta chempioni: <b>👑 ${esc(T.champ.name)}</b></p>` : ""}
+      ${T.table.map((x, i) => `<div class="rowx${x.id === me ? " me" : ""}"><span>${i + 1}. ${esc(x.name)}</span><b>${x.p} ochko <small class="muted">${x.w}–${x.d}–${x.l}</small></b></div>`).join("")}
+      <div class="hdpairs">${T.pairs.map(p => { const mine = p.a === me || p.b === me, oth = p.a === me ? p.b : p.a;
+        const r = !p.played ? (mine ? `<button class="btn ghost sm" data-tv="${oth}">⚔️ O‘ynash</button>` : `<small class="muted">kutilmoqda</small>`)
+          : `<small>${p.w === 0 ? "🤝 durang" : `🏆 ${esc(p.w === p.a ? p.an : p.bn)}`}</small>`;
+        return `<div class="rowx"><span>${esc(p.an)} — ${esc(p.bn)}</span>${r}</div>`; }).join("")}</div>
+      <p class="note" style="margin:6px 0 0">Har juftlikning shu haftadagi birinchi dueli hisoblanadi: g‘alaba — 3, durang — 1 ochko. ${T.left ? `Yana ${T.left} ta juftlik o‘ynashi kerak.` : "Hamma juftliklar o‘ynab bo‘ldi!"}</p></div>` : "";
+  const boardHtml = (L.board || []).length ? `<span class="lbl">🏅 Reyting</span><div class="card" style="padding:6px 12px">${L.board.map((x, i) => `<div class="rowx${x.id === me ? " me" : ""}"><span>${i === 0 && x.n ? "👑 " : `${i + 1}. `}${esc(x.name)} <small class="muted">${esc(x.lvl)}</small></span><b>${x.r} <small class="muted">· ${x.wins} g‘alaba</small></b></div>`).join("")}
+      <p class="note" style="margin:6px 0 2px">Reyting barcha duellardan hisoblanadi: kuchliroq raqibni yutsangiz — ko‘proq ball va +5 🪙.</p></div>` : "";
+  const statHtml = (L.stats || []).length ? `<span class="lbl">📊 Unit va kunlar bo‘yicha</span><div class="card" style="padding:6px 12px">${L.stats.map(x => `<div class="rowx hdst"><span>${esc(x.label)}<small class="muted">${x.duels} duel · ${x.wins} g‘alaba · ${x.ok}/${x.n} to‘g‘ri</small></span><b class="${x.acc >= 80 ? "okc" : x.acc < 60 ? "bdc" : ""}">${x.acc}%</b><button class="ico" data-rk="${esc(x.rk)}" aria-label="Shu qismdan duel">⚔️</button></div>`).join("")}</div>` : "";
+  const histHtml = L.hist.length ? `<span class="lbl">Oxirgi duellar</span><div class="card" style="padding:6px 12px">${L.hist.map(h => `<div class="rowx hdst"><span>${h.winner === me ? "🏆" : h.winner === 0 ? "🤝" : "💪"} ${esc(h.op_name || "")}<small class="muted">${esc(h.label || h.mode_t)} · ${uzD(h.at)}</small></span><b>${h.me} : ${h.op}</b>${h.req ? `<button class="ico" data-rm="${h.id}" aria-label="${h.winner === me ? "Yana" : "Revansh"}">🔁</button>` : ""}</div>`).join("")}</div>` : "";
+
   $("#app").innerHTML = kBack("⚔️ Duel markazi") + `
-    ${inv.map(m => `<div class="dban in"><div><small>${DM[m.mode][0]} ${DM[m.mode][1]}</small><b>${esc(m.from_name)} sizni duelga chaqiryapti!</b></div>
+    ${inv.map(m => `<div class="dban in"><div><small>${DM[m.mode][0]} ${DM[m.mode][1]}${m.cfg && m.cfg.label ? ` · ${esc(m.cfg.label)}` : ""}</small><b>${esc(m.from_name)} sizni duelga chaqiryapti!</b></div>
       <div class="two"><button class="btn ghost" data-dno="${m.id}">Rad etish</button><button class="btn" data-dok="${m.id}">⚔️ Qabul qilish</button></div></div>`).join("")}
-    ${chIn.map(m => `<div class="dban ch"><div><small>📨 Chaqiruv</small><b>${m.mine ? "Siz chaqiruv yaratdingiz" : `${esc(m.from_name)} sizga chaqiruv yubordi`}</b></div>
+    ${chIn.map(m => `<div class="dban ch"><div><small>📨 Chaqiruv${m.cfg && m.cfg.label ? ` · ${esc(m.cfg.label)}` : ""}</small><b>${m.mine ? "Siz chaqiruv yaratdingiz" : `${esc(m.from_name)} sizga chaqiruv yubordi`}</b></div>
       <div class="two"><button class="btn ghost" data-dno="${m.id}">${m.mine ? "Bekor qilish" : "Rad etish"}</button><button class="btn" data-dpl="${m.id}">▶ ${m.mine ? "O‘ynash" : "Javob berish"}</button></div></div>`).join("")}
     ${outv ? `<div class="dban out"><div><small>${DM[outv.mode][0]} ${DM[outv.mode][1]}</small><b>Taklif yuborildi — ${esc(outv.op_name)} javobini kutyapmiz…</b></div></div>` : ""}
     <span class="lbl">Nimadan</span>
     <div class="hdsrc">${Object.entries(L.src_list).map(([k, tt]) => `<button class="hdc${k === "mix" ? " w" : ""}" data-hs="${k}" aria-pressed="${HD.src === k}"><i>${tt.split(" ")[0]}</i><b>${esc(tt.split(" ").slice(1).join(" "))}${k === "mix" ? " duel" : ""}</b><small>${SI[k]}</small></button>`).join("")}</div>
     ${HD.src === "book" ? (L.books.length ? `<select id="hdB" style="margin:8px 0 0">${L.books.map(b => `<option value="${b.b}" ${b.b === HD.b ? "selected" : ""}>📚 ${esc(b.title)}</option>`).join("")}</select>` : `<p class="note">Duel uchun yetarli savolli kitob testi hali yo‘q.</p>`) : ""}
-    ${HD.src === "book" ? "" : `<span class="lbl">Qaysi o‘yin</span>
+    ${pickHtml ? `<span class="lbl">Qaysi qism</span>${pickHtml}` : ""}
+    ${mineW.length ? `<button class="hdweak" id="hdWeak">🎯 Zaif joylarim — ${mineW.length} ta qism <small>(duellarda 75% dan kam to‘g‘ri)</small></button>` : ""}
+    ${sum ? `<p class="hdsum">${sum}</p>` : ""}
+    ${["book", "gram"].includes(HD.src) ? "" : `<span class="lbl">Qaysi o‘yin</span>
     <div class="hdgame">${Object.entries(L.game_list).filter(([k]) => gameOk(k)).map(([k, tt]) => `<button class="hdg" data-hg="${k}" aria-pressed="${HD.game === k}"><i>${tt.split(" ")[0]}</i><span><b>${esc(tt.split(" ").slice(1).join(" "))}</b><small>${GI[k]}</small></span></button>`).join("")}</div>`}
-    <span class="lbl">Qanday</span>
+    <div class="hdset"><div><span class="lbl">Savollar</span><div class="seg">${(L.n_list || [5, 10, 15, 20]).map(n => `<button data-hn="${n}" aria-pressed="${HD.n === n}">${n}</button>`).join("")}</div></div>
+      <div><span class="lbl">Qiyinlik</span><div class="seg">${Object.entries(L.lv_list || {}).map(([k, t]) => `<button data-hv="${k}" aria-pressed="${HD.lv === k}" title="${LVI[k]}">${esc(t)}</button>`).join("")}</div></div></div>
+    <p class="note hdkn">${esc((L.lv_list || {})[HD.lv] || "")}: ${LVI[HD.lv]} har savolga · 📨 chaqiruvda — ${Math.round(HD.n * ({ easy:8, mid:6, hard:4 })[HD.lv])} s</p>
+    <span class="lbl" id="hdMode">Qanday</span>
     <div class="hdmode">${Object.entries(DM).map(([k, v]) => `<button data-dm="${k}"><b>${v[0]}</b>${esc(v[1])}</button>`).join("")}</div>
     <p class="note" style="margin:8px 2px 0">Rejimni bossangiz — taklif yuboriladi. 📨 Chaqiruv — raqib keyinroq aynan shu savollarni yechadi.</p>
-    ${(L.board || []).length ? `<span class="lbl">🏆 Umumiy duel reytingi</span><div class="card" style="padding:6px 12px">${L.board.map((x, i) => `<div class="rowx"><span>${i === 0 && x.wins ? "🏆 " : ""}${esc(x.name)}</span><b>${x.wins} g‘alaba</b></div>`).join("")}</div>` : ""}
-    ${L.hist.length ? `<span class="lbl">Oxirgi duellar</span><div class="card" style="padding:6px 12px">${L.hist.map(h => `<div class="rowx"><span>${h.winner === S.me.id ? "🏆" : h.winner === 0 ? "🤝" : "💪"} ${esc(h.op_name || "")} · ${esc(h.mode_t)}</span><b>${h.me} : ${h.op}</b></div>`).join("")}</div>` : ""}`;
+    ${tourHtml}${boardHtml}${statHtml}${histHtml}`;
   kBackBind && kBackBind();
-  dVs(L, renderHDuel);
+  dVs(L, () => { HD.us = []; HD.ds = []; HD.tp = ""; HD.lb = null; renderHDuel(); });
+  if (!fetch) window.scrollTo(0, y0);
   const act = async b => { try { return await dPost(b); } catch(e){ toast(e.message); return null; } };
-  document.querySelectorAll("[data-hs]").forEach(b => b.onclick = () => { HD.src = b.dataset.hs; haptic(); renderHDuel(); });
-  document.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => { HD.game = b.dataset.hg; haptic(); renderHDuel(); });
+  const loc = () => renderHDuel(false);
+  const sendInv = async (mode, extra) => { haptic("medium"); const r = await act({ action:"invite", mode, ...(extra || {}) }); if (!r) return;
+    if (r.mode === "async") return dAsyncPlay(r.id); toast("⚔️ Taklif yuborildi"); renderHDuel(); };
+  document.querySelectorAll("[data-hs]").forEach(b => b.onclick = () => { if (HD.src !== b.dataset.hs) { HD.src = b.dataset.hs; HD.us = []; HD.ds = []; HD.tp = ""; HD.lb = null; } haptic(); loc(); });
+  document.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => { HD.game = b.dataset.hg; haptic(); loc(); });
+  document.querySelectorAll("[data-hp]").forEach(b => b.onclick = () => { HD.pick = b.dataset.hp; haptic(); loc(); });
+  document.querySelectorAll("[data-lb]").forEach(b => b.onclick = () => { const v = +b.dataset.lb; HD.lb = HD.lb === v ? -1 : v; haptic(); loc(); });
+  document.querySelectorAll("[data-hu]").forEach(b => b.onclick = () => { const id = b.dataset.hu;
+    if (b.classList.contains("l")) { haptic("heavy"); return toast(`🔒 ${L.op_name || "Raqib"} bu unitni hali ${P}% dan oshirmagan`); }
+    HD.us = HD.us.includes(id) ? HD.us.filter(x => x !== id) : [...HD.us, id]; haptic(); loc(); });
+  document.querySelectorAll("[data-hd]").forEach(b => b.onclick = () => { const n = +b.dataset.hd;
+    if (b.classList.contains("l")) { haptic("heavy"); return toast(`🔒 ${L.op_name || "Raqib"} bu kunni hali ${P}% dan oshirmagan`); }
+    HD.ds = HD.ds.includes(n) ? HD.ds.filter(x => x !== n) : [...HD.ds, n]; haptic(); loc(); });
+  document.querySelectorAll("[data-ht]").forEach(b => b.onclick = () => {
+    if (b.classList.contains("l")) { haptic("heavy"); return toast(`🔒 ${L.op_name || "Raqib"} bu mavzudagi unitlarga hali yetmagan`); }
+    HD.tp = HD.tp === b.dataset.ht ? "" : b.dataset.ht; haptic(); loc(); });
+  document.querySelectorAll("[data-hq]").forEach(b => b.onclick = () => { const q = b.dataset.hq; haptic();
+    if (HD.src === "kurs") { const ds = L.kurs.days.filter(d => d[3] >= P);
+      HD.ds = q === "clr" ? [] : q === "both" ? ds.filter(d => d[2] >= P).map(d => d[0]) : q === "last" ? ds.slice(-3).map(d => d[0]) : ds.map(d => d[0]);
+    } else { const B = (L.lg || []).find(x => x.b === HD.lb), us = B ? (B.u || []).filter(u => (u[4] & K) && u[3] >= P).sort((a, b) => a[0] - b[0]) : [];
+      const ids = q === "both" ? us.filter(u => u[2] >= P) : q === "last" ? us.slice(-3) : us;
+      HD.us = q === "clr" ? [] : [...HD.us.filter(x => +x.split(":")[0] !== HD.lb), ...ids.map(u => `${HD.lb}:${u[0]}`)]; }
+    if (q !== "clr" && !(HD.src === "kurs" ? HD.ds : HD.us).length) toast("Bu tanlovga mos qism yo‘q");
+    loc(); });
+  const hl = $("[data-hl]"); if (hl) hl.onclick = () => { HD.lock = !HD.lock; loc(); };
+  const wk = $("#hdWeak"); if (wk) wk.onclick = () => { haptic();
+    if (HD.src === "kurs") HD.ds = mineW.map(w => +w.rk.slice(2)); else { HD.pick = "unit"; HD.us = mineW.map(w => w.rk); }
+    hdClean(L); if (!(HD.src === "kurs" ? HD.ds : HD.us).length) toast(`Zaif joylaringizdan ${L.op_name || "raqib"} o‘tganlari yo‘q`);
+    loc(); };
   const hb = $("#hdB"); if (hb) hb.onchange = () => { HD.b = +hb.value; };
-  document.querySelectorAll("[data-dm]").forEach(b => b.onclick = async () => { haptic("medium"); const r = await act({ action:"invite", mode:b.dataset.dm }); if (!r) return;
-    if (r.mode === "async") return dAsyncPlay(r.id); toast("⚔️ Taklif yuborildi"); renderHDuel(); });
+  document.querySelectorAll("[data-hn]").forEach(b => b.onclick = () => { HD.n = +b.dataset.hn; haptic(); loc(); });
+  document.querySelectorAll("[data-hv]").forEach(b => b.onclick = () => { HD.lv = b.dataset.hv; haptic(); loc(); });
+  document.querySelectorAll("[data-dm]").forEach(b => b.onclick = () => sendInv(b.dataset.dm));
+  document.querySelectorAll("[data-tv]").forEach(b => b.onclick = () => { S.duelVs = +b.dataset.tv; HD.us = []; HD.ds = []; HD.tp = ""; HD.lb = null; haptic(); renderHDuel().then(() => window.scrollTo(0, 0)); });
+  document.querySelectorAll("[data-rk]").forEach(b => b.onclick = () => { const rk = b.dataset.rk; haptic();
+    if (rk.startsWith("k:")) { HD.src = "kurs"; HD.ds = [+rk.slice(2)]; }
+    else { const [bb, uu] = rk.split(":").map(Number), B = (L.lg || []).find(x => x.b === bb), U = B && (B.u || []).find(x => x[0] === uu);
+      HD.src = U && (U[4] & 2) && !(U[4] & 1) ? "gram" : U && (U[4] & 1) ? "lugat" : "gram"; HD.pick = "unit"; HD.lb = bb; HD.us = [rk]; }
+    hdClean(L); if (!(HD.src === "kurs" ? HD.ds : HD.us).length) toast(`🔒 ${L.op_name || "Raqib"} bu qismni hali ${P}% dan oshirmagan`);
+    loc(); setTimeout(() => { const m = $("#hdMode"); if (m) m.scrollIntoView({ behavior:"smooth", block:"center" }); }, 50); });
+  document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const h = L.hist.find(x => x.id === +b.dataset.rm); if (!h) return;
+    const ask = sheet(`<h3>🔁 ${h.winner === me ? "Yana bellashish" : "Revansh"} · ${esc(h.op_name)}</h3><p class="note">${esc(h.label || "")}</p><div class="hdmode">${Object.entries(DM).map(([k, v]) => `<button data-rmm="${k}"><b>${v[0]}</b>${esc(v[1])}</button>`).join("")}</div>`);
+    ask.querySelectorAll("[data-rmm]").forEach(x => x.onclick = () => { closeSheet(); sendInv(x.dataset.rmm, { ...h.req, vs:h.op_id }); }); });
   document.querySelectorAll("[data-dok]").forEach(b => b.onclick = async () => { haptic("heavy"); const r = await act({ action:"accept", match:+b.dataset.dok }); if (r) { S.hdM = r.id; renderHDuel(); } });
   document.querySelectorAll("[data-dno]").forEach(b => b.onclick = async () => { await act({ action:"decline", match:+b.dataset.dno }); renderHDuel(); });
   document.querySelectorAll("[data-dpl]").forEach(b => b.onclick = () => dAsyncPlay(+b.dataset.dpl));
@@ -1751,12 +1913,13 @@ async function renderDuelMatch(d){
     const w = M.winner, vs = v => M.mode === "ball" ? nf(v) : v;
     $("#dTm").textContent = ""; $("#dQn").textContent = "Yakun"; $("#dBar").style.width = "100%";
     $("#dStage").innerHTML = `<div class="kgend"><div class="kbig">${w === S.me.id ? "🏆" : w === 0 ? "🤝" : "💪"}</div><b>${w === S.me.id ? "Siz yutdingiz!" : w === 0 ? "Durang!" : `${esc(M.op_name)} yutdi`}</b>
-      <p>${vs(M.score)} : ${vs(M.op_score)}${M.coin_n ? ` · +${M.coin_n} 🪙` : ""}</p></div>
-      <div class="card dtab"><div class="dth"><span>${DSRC.book ? "Savol" : "So‘z"}</span><span>Siz</span><span>${esc(M.op_name)}</span></div>${M.rows.map(r => `<div class="dtr${M.mode === "first" && r.win === S.me.id ? " win" : ""}"><span><b class="${DSRC.book ? "dqs" : ""}" ${DSRC.book ? "" : `data-nolat lang="en"`}>${esc(r.w)}</b><small>${esc(r.right)}</small></span>
+      <p>${vs(M.score)} : ${vs(M.op_score)}${M.coin_n ? ` · +${M.coin_n} 🪙` : ""}</p>${M.elo ? `<p class="hdelo">🏅 Reyting: ${M.elo[0]} → <b>${M.elo[1]}</b> <span class="${M.elo[1] >= M.elo[0] ? "okc" : "bdc"}">${M.elo[1] >= M.elo[0] ? "+" : ""}${M.elo[1] - M.elo[0]}</span></p>` : ""}${M.cfg && M.cfg.label ? `<small class="muted">${esc(M.cfg.label)}</small>` : ""}</div>
+      ${(() => { const bad = M.rows.filter(r => !r.my || !r.my.ok).length; return bad ? `<p class="hdbad">❗ ${bad} ta savolda xato yoki javob berilmadi — pastda to‘g‘ri javob va qaysi qismdan ekani</p>` : `<p class="hdbad ok">🎯 Hamma savolga to‘g‘ri javob berdingiz!</p>`; })()}
+      <div class="card dtab"><div class="dth"><span>${DSRC.book ? "Savol" : "So‘z"}</span><span>Siz</span><span>${esc(M.op_name)}</span></div>${M.rows.map(r => `<div class="dtr${M.mode === "first" && r.win === S.me.id ? " win" : ""}${r.my && r.my.ok ? "" : " miss"}"><span><b class="${DSRC.book ? "dqs" : ""}" ${DSRC.book ? "" : `data-nolat lang="en"`}>${esc(r.w)}</b><small>${esc(r.right)}</small>${r.tag && !(r.my && r.my.ok) ? `<small class="hdtag">📍 ${esc(r.tag)}</small>` : ""}</span>
         <span>${r.my ? (r.my.ok ? `<b class="okc">✓ ${r.my.t} s</b>` : `<b class="bdc">✗</b>`) : "—"}</span><span>${r.op ? (r.op.ok ? `<b class="okc">✓ ${r.op.t} s</b>` : `<b class="bdc">✗</b>`) : "—"}</span></div>`).join("")}</div>
-      <div class="two"><button class="btn ghost" id="dBk">‹ Duel sahifasi</button><button class="btn" id="dAg">⚔️ Yana bellashish</button></div>`;
+      <div class="two"><button class="btn ghost" id="dBk">‹ Duel sahifasi</button><button class="btn" id="dAg">${w !== S.me.id && w !== 0 ? "🔁 Revansh" : "⚔️ Yana bellashish"}</button></div>`;
     $("#dBk").onclick = () => { DSRC.setM(null); render(); window.scrollTo(0, 0); };
-    $("#dAg").onclick = async () => { try { await dPost({ action:"invite", mode:M.mode, ...(M.bi != null ? { b:M.bi } : {}) }); toast("⚔️ Taklif yuborildi"); } catch(e){ toast(e.message); } DSRC.setM(null); render(); };
+    $("#dAg").onclick = async () => { try { await dPost({ action:"invite", mode:M.mode, ...(M.cfg && M.cfg.req ? { ...M.cfg.req, vs:M.op } : M.bi != null ? { b:M.bi } : {}) }); toast("⚔️ Taklif yuborildi"); } catch(e){ toast(e.message); } DSRC.setM(null); render(); };
   };
   DK.live = M; draw(M);
   const tick = () => { const M = DK.live; if (!M || !$("#dStage")) return;
@@ -1779,7 +1942,7 @@ async function renderDuelMatch(d){
 async function dAsyncPlay(mid){
   let M; try { M = await dPost({ action:"start", match:mid }); } catch(e){ return toast(e.message); }
   const Q = M.qs, N = Q.length; let over = false, i = (M.my || []).findIndex(x => !x); if (i < 0) i = N;
-  const el = sheet(`<h3><span>📨 Chaqiruv · ${esc(M.op_name)}</span><span class="kdt" id="kdT">60</span></h3><div class="kgbar"><i id="kdB"></i></div><div id="kdQ"></div>`, { full:true });
+  const el = sheet(`<h3><span>📨 Chaqiruv · ${esc(M.op_name)}</span><span class="kdt" id="kdT">${Math.round(M.dur || 60)}</span></h3><div class="kgbar"><i id="kdB"></i></div><div id="kdQ"></div>`, { full:true });
   el.querySelector(".pn").classList.add("kpn");
   const tm = setInterval(() => { const l = M.deadline - dNow(), e = $("#kdT"); if (!e) return clearInterval(tm); e.textContent = Math.max(0, Math.ceil(l)); if (l <= 0) finish(); }, 250);
   const draw = () => { if (i >= N) return finish(); const q = Q[i];
@@ -1794,7 +1957,7 @@ async function dAsyncPlay(mid){
       setTimeout(() => { i++; M.my_fin ? finish() : draw(); }, a.ok ? 350 : 800); }); };
   async function finish(){ if (over) return; over = true; clearInterval(tm);
     try { M = await dPost({ action:"finish", match:mid }); } catch(e){}
-    const q = $("#kdQ"); if (!q) return; const f = M.my_fin || { ok:0, ms:60000 }, o = M.op_fin;
+    const q = $("#kdQ"); if (!q) return; const f = M.my_fin || { ok:0, ms:(M.dur || 60) * 1000 }, o = M.op_fin;
     q.innerHTML = `<div class="kgend"><div class="kbig">${M.state === "done" ? (M.winner === S.me.id ? "🏆" : M.winner === 0 ? "🤝" : "💪") : "📨"}</div><b>${f.ok} / ${N} · ${Math.round(f.ms / 1000)} s</b>
       <p>${M.state === "done" ? (M.winner === S.me.id ? `Siz yutdingiz! ${esc(M.op_name)}: ${o.ok}/${N} · ${Math.round(o.ms / 1000)} s` : M.winner === 0 ? "Durang!" : `${esc(M.op_name)} yutdi: ${o.ok}/${N} · ${Math.round(o.ms / 1000)} s`) : `Chaqiruv ${esc(M.op_name)}ga yuborildi — u aynan shu savollarni yechadi`}</p></div>
       <div class="acts"><button class="btn" id="kdOk">Yopish</button></div>`;
@@ -2723,6 +2886,7 @@ function ikbMount(ins, o = {}){
 function ruRun(x, k){
   const Q = k.items.filter(i => !i.ex), EX = k.items.filter(i => i.ex); let i = 0, ok = 0;
   const used = [];          // 🧩 to'g'ri ishlatilgan so'zlar — keyingi savollarda ro'yxatdan chiqadi (noto'g'risi qoladi)
+  let exSeen = !EX.length, prev = null;      // 📋 namuna avval ko'rsatiladi · ↩ oldingi savol natijasi — tepada ixcham qatorda
   const wordsLeft = () => { const u = [...used]; return (k.words || []).filter(w => { const j = u.findIndex(x => x === w.toLowerCase()); if (j < 0) return true; u.splice(j, 1); return false; }); };
   const long = ["rewrite", "answer", "order", "free"].includes(k.type);
   /* 👆 yozish o'rniga bosish: javoblar 2–6 ta qisqa variantdan iborat bo'lsa (a/an, is/are, some/any…) — tugmalar;
@@ -2739,25 +2903,34 @@ function ruRun(x, k){
     <p class="ruinst">${ruInst(k)}</p>${ruPics(x.b, k.pics)}
     ${(k.listen || []).length ? `<div class="card" style="margin:6px 0">🎧 <b>Tinglang</b>${apHtml(0.9)}</div>` : ""}
     ${k.text ? `<details class="rutext" ${(k.listen || []).length ? "" : "open"}><summary>📄 ${(k.listen || []).length ? "Matn (tinglab bo‘lgach oching)" : "Matn"}</summary><p class="rut" data-nolat lang="en">${ruTxt(k.text)}</p></details>` : ""}
-    ${EX.length ? `<div class="ruexm"><small>Namuna:</small>${EX.map(e => `<div data-nolat lang="en">${e.pic ? ruImg(x.b, e.pic) : ""}<span>${ruTxt(e.q)}</span> → <b>${esc(e.a.map(g => g[0]).join(" / "))}</b></div>`).join("")}</div>` : ""}
+    ${EX.length ? `<div class="ruexm" id="ruEx"><small>Namuna:</small>${EX.map(e => `<div data-nolat lang="en">${e.pic ? ruImg(x.b, e.pic) : ""}<span>${ruTxt(e.q)}</span> → <b>${esc(e.a.map(g => g[0]).join(" / "))}</b></div>`).join("")}<button class="btn" id="ruExOk" style="width:100%;margin-top:8px">✓ Tanishib chiqdim</button></div>` : ""}
     <div id="ruC"></div>`, { full:true });
   if ((k.listen || []).length) apMount(el, k.listen.map(l => ({ v:l.v || "female", t:l.t })), { rate:0.9 });
+  const exEl = el.querySelector("#ruEx"), exOk = el.querySelector("#ruExOk");
+  if (exOk) exOk.onclick = () => { exEl.hidden = true; const f = !exSeen; exSeen = true; haptic(); if (f) draw(); };
+  /* oldingi savol natijasi: bir qator, yangi savolga xalaqit bermaydi; bosilsa — to'liq ochiladi */
+  const lastHtml = () => !prev ? "" : `<div class="rulast ${prev.good ? "ok" : "no"}" id="ruL"><span>${prev.good ? `✓ <i data-nolat lang="en">${esc(prev.q)}</i> — to‘g‘ri${prev.over ? " (hisoblandi)" : ""}`
+      : `✗ <i data-nolat lang="en">${esc(prev.q)}</i> → <b data-nolat lang="en">${prev.a.map(g => esc(g[0])).join(" · ")}</b>${prev.a.some(g => g.length > 1) ? ` <small data-nolat lang="en">(yoki: ${esc(prev.a.map(g => g.slice(1).join(" / ")).filter(Boolean).join(" · "))})</small>` : ""}`}</span>${prev.canOver && !prev.over ? `<button id="ruOv">Javobim ham to‘g‘ri</button>` : ""}</div>`;
+  const bindLast = box => { const L = box.querySelector("#ruL"); if (!L) return; L.onclick = e => { if (e.target.id !== "ruOv") L.classList.toggle("open"); };
+    const ov = box.querySelector("#ruOv"); if (ov) ov.onclick = () => { ok++; prev.over = true; prev.good = true; haptic("medium"); draw(); }; };
   const draw = () => { const box = el.querySelector("#ruC"); if (!box) return; el.querySelector("#ruB").style.width = `${Math.round(100 * i / Math.max(1, Q.length))}%`;
+    if (!exSeen) { box.innerHTML = ""; return; }
     if (i >= Q.length) { const pct = Math.round(100 * ok / Math.max(1, Q.length));
-      box.innerHTML = `<div class="kgend"><div class="kbig">${pct >= 80 ? "🎉" : pct >= 50 ? "👍" : "💪"}</div><b>${ok} / ${Q.length} · ${pct}%</b><p>${pct >= 80 ? "Barakalla! Mashq bajarildi." : "≥ 80% bo‘lsa — mashq bajarilgan hisoblanadi. Qayta urinib ko‘ring."}</p><p class="note" id="ruCo"></p>
+      box.innerHTML = lastHtml() + `<div class="kgend"><div class="kbig">${pct >= 80 ? "🎉" : pct >= 50 ? "👍" : "💪"}</div><b>${ok} / ${Q.length} · ${pct}%</b><p>${pct >= 80 ? "Barakalla! Mashq bajarildi." : "≥ 80% bo‘lsa — mashq bajarilgan hisoblanadi. Qayta urinib ko‘ring."}</p><p class="note" id="ruCo"></p>
         <div class="acts"><button class="btn ghost" id="ruAg">↻ Qayta</button><button class="btn" id="ruDn">Tayyor</button></div></div>`;
       api("/fapi/lugat/done", { b:x.b, u:x.u, ex:k.id, score:ok, total:Math.max(1, Q.length) }).then(r => { MEM.clear(); x.best = { ...(x.best || {}), [k.id]:r.best }; const c = el.querySelector("#ruCo"); if (c && r.coins && r.coins.got) c.textContent = `🪙 +${r.coins.got}`; }).catch(e => toast(e.message));
-      box.querySelector("#ruAg").onclick = () => { i = 0; ok = 0; used.length = 0; draw(); };
+      bindLast(box); box.querySelector("#ruAg").onclick = () => { i = 0; ok = 0; used.length = 0; prev = null; draw(); };
       box.querySelector("#ruDn").onclick = () => { closeSheet(); const y = scrollY; ruOpen(x); scrollTo(0, y); }; return; }
     const it = Q[i], opts = it.opts || k.opts || (k.type === "match" ? k.right : null) || (AUTO && AUTO.opts && it.a.length === 1 && !it.free ? AUTO.opts : null),
       choice = opts && it.a.length === 1 && !it.free, n = Math.max(1, it.a.length), tapOnly = !choice && AUTO && AUTO.art && (k.words || []).length;
-    box.innerHTML = `<small class="muted" style="display:block;margin:8px 0 2px">${i + 1} / ${Q.length}</small><div class="card ruit">${it.pic ? ruImg(x.b, it.pic) : ""}${qHtml(it)}
+    box.innerHTML = lastHtml() + `<div class="ruhd"><small class="muted">${i + 1} / ${Q.length}</small>${EX.length ? `<button class="rumini" id="ruExS">📋 Namuna</button>` : ""}</div><div class="card ruit">${it.pic ? ruImg(x.b, it.pic) : ""}${qHtml(it)}
       ${choice ? `<div class="ruopts">${opts.map((o, j) => `<button data-ro="${j}" data-nolat lang="en">${esc(o)}</button>`).join("")}</div>`
         : Array.from({ length:n }, (_, j) => long ? `<textarea class="ruin" data-ri="${j}" rows="2" autocapitalize="sentences" autocomplete="off" spellcheck="false" placeholder="${n > 1 ? j + 1 + "." : "Javobingiz…"}"></textarea>` : `<input class="ruin" data-ri="${j}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${n > 1 ? j + 1 + "-bo‘sh joy" : "Javob"}">`).join("")}
       ${!choice && AUTO && AUTO.art ? `<div class="chips ruw ruart">${AUTO.art.map(a => `<button data-rw="${esc(a)}" data-nolat lang="en">${esc(a)}</button>`).join("")}</div>` : ""}
       ${!choice && (k.words || []).length && wordsLeft().length ? `<div class="chips ruw">${wordsLeft().map(w => `<button data-rw="${esc(w)}" data-nolat lang="en">${esc(w)}</button>`).join("")}</div>` : ""}
       <div id="ruR"></div></div>
       ${choice ? "" : `<div class="acts"><button class="btn" id="ruCk">${it.free ? "Namunani ko‘rish" : "Tekshirish"}</button></div>`}`;
+    bindLast(box); const exS = box.querySelector("#ruExS"); if (exS) exS.onclick = () => { exEl.hidden = !exEl.hidden; if (!exEl.hidden) exEl.scrollIntoView({ behavior:"smooth", block:"nearest" }); };
     const res = box.querySelector("#ruR"), ins = [...box.querySelectorAll("[data-ri]")]; let last = ins[0];
     ins.forEach(e => e.onfocus = () => last = e);
     if (!choice && ins.length && !it.free) ikbMount(ins, { words:wordsLeft(), long, onOk:() => { const ck = box.querySelector("#ruCk"); if (ck) ck.click(); } });   // ⌨️ ilova klaviaturasi
@@ -2773,6 +2946,7 @@ function ruRun(x, k){
     const fin = (good, canOver) => { ikbClose(); if (good) ok++; haptic(good ? "medium" : "light");
       if (good && (k.words || []).length) { const txt = ins.map(e => e.value.toLowerCase()).join(" ");      // to'g'ri ishlatilgan bank so'zlari
         wordsLeft().forEach(w => { const re = new RegExp(`(^|[^a-z'])${w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z'])`); if (re.test(txt)) used.push(w.toLowerCase()); }); }
+      if (!it.free) { prev = { q:String(it.q || "").replace(/^\s*\d+[.)]?\s*/, "").replace(/_{2,}/g, "___").slice(0, 70), good, a:it.a, canOver }; i++; return draw(); }
       res.innerHTML = `<div class="rures ${good ? "ok" : "no"}">${good ? "✓ To‘g‘ri" : it.free ? "Namunaviy javob:" : "✗ To‘g‘ri javob:"}${good && !it.free ? "" : `<b data-nolat lang="en">${it.a.map(g => esc(g[0])).join("<br>")}</b>`}${!good && it.a.some(g => g.length > 1) ? `<small data-nolat lang="en">yoki: ${esc(it.a.map(g => g.slice(1).join(" / ")).filter(Boolean).join(" · "))}</small>` : ""}</div>
         <div class="acts">${canOver ? `<button class="btn ghost" id="ruOv">✓ Javobim ham to‘g‘ri</button>` : ""}<button class="btn" id="ruNe">Keyingi ›</button></div>`;
       box.querySelectorAll("[data-ro],[data-ri],[data-rw]").forEach(e => e.disabled = true); const ck = box.querySelector("#ruCk"); if (ck) ck.remove();
@@ -6839,7 +7013,18 @@ function demo(path, b){
       week:{ w:2, l:1, d:0 }, op_name:"Madina", vs:+(q.get("vs") || D.sp), people:[{ id:D.sp, name:"Madina" }, { id:777, name:"Namuna" }],
       src_list:{ kurs:"🎓 IELTS kurs", lugat:"📖 Darsliklar", gram:"🧩 Grammatika", book:"📚 Kitob testi", mix:"🎲 Umumiy" },
       game_list:{ meaning:"🔤 Ma’nosini top", listen:"🎧 Eshitib top", fill:"✍️ Gapni to‘ldir", gram:"🧩 Grammatika", mix:"🎮 Aralash o‘yinlar" },
-      books:[{ b:0, title:"O‘tkan kunlar" }, { b:1, title:"Kichik shahzoda" }], board:[{ id:D.me, name:"Shaxboz", wins:12 }, { id:D.sp, name:"Madina", wins:9 }, { id:777, name:"Namuna", wins:3 }] }); }
+      books:[{ b:0, title:"O‘tkan kunlar" }, { b:1, title:"Kichik shahzoda" }], pass:50, n_list:[5, 10, 15, 20], lv_list:{ easy:"🙂 Oson", mid:"⚖️ O‘rta", hard:"🔥 Qiyin" },
+      board:[{ id:D.me, name:"Shaxboz", wins:12, r:1084, n:21, lvl:"🛡 Usta" }, { id:D.sp, name:"Madina", wins:9, r:1031, n:18, lvl:"⚔️ Jangchi" }, { id:777, name:"Namuna", wins:3, r:962, n:7, lvl:"⚔️ Jangchi" }],
+      lg:[{ b:11, t:"Round-Up 1", s:"ru", w:false, g:true, nu:17, u:[[1, "1. A - An", 100, 100, 2], [2, "2. Plural Forms", 90, 100, 2], [3, "3. Personal Pronouns", 30, 80, 2], [4, "4. The verb \"to be\"", 0, 75, 2], [6, "5. This - These / That - Those", 0, 20, 2], [7, "6. There is - There are", 0, 0, 2], [8, "7. \"Have got\"", 0, 0, 2], [9, "8. Possessives", 0, 0, 2]] },
+        { b:1, t:"4000 EEW 1", s:"eew", w:true, g:false, nu:30, u:[[1, "The Lion and the Rabbit", 90, 95, 1], [2, "The Laboratory", 70, 85, 1], [3, "The Friendly Ghost", 0, 60, 1], [4, "The Dog's Bell", 0, 40, 1], [5, "The Stars", 0, 0, 1], [6, "The Poor Man", 0, 0, 1]] },
+        { b:12, t:"Round-Up 2", s:"ru", w:false, g:true, nu:19 }, { b:17, t:"Grammarway 1", s:"gw", w:false, g:true, nu:20 }, { b:7, t:"Vocabulary in Use · Elementary", s:"evu", w:true, g:false, nu:60 }],
+      topics:[{ k:"art", t:"Artikllar: a · an · the", kind:"g", n:12, open:1, both:1, from:["Round-Up 1"] }, { k:"noun", t:"Otlar: ko‘plik, sanaladigan", kind:"g", n:14, open:1, both:1, from:["Round-Up 1"] },
+        { k:"be", t:"To be · There is · Have got", kind:"g", n:9, open:1, both:0, from:["Round-Up 1"] }, { k:"pres_s", t:"Present Simple", kind:"g", n:16, open:0, both:0, from:[] }, { k:"v_food", t:"Ovqat va oshxona", kind:"w", n:16, open:0, both:0, from:[] }],
+      kurs:{ days:[[1, "Diagnostika va Present Simple", 100, 100], [2, "Present Continuous va skimming", 100, 100], [3, "Past Simple va scanning", 40, 100], [4, "Present Perfect va TRUE/FALSE/NOT GIVEN", 0, 60], [5, "Artikllar va qisqa javobli savollar", 0, 0], [6, "Sanaladigan/sanalmaydigan otlar", 0, 0], [7, "Haftalik test: Oila va uy", 0, 0], [8, "Sifatlar va qiyoslash", 0, 0]] },
+      weak:[{ rk:"11:3", acc:55 }, { rk:"k:3", acc:60 }],
+      stats:[{ rk:"11:1", label:"Round-Up 1 · 1. A - An", n:18, ok:16, duels:3, wins:2, acc:89 }, { rk:"11:3", label:"Round-Up 1 · 3. Personal Pronouns", n:11, ok:6, duels:2, wins:0, acc:55 }, { rk:"k:3", label:"🎓 IELTS · 3-kun: Past Simple va scanning", n:10, ok:6, duels:1, wins:1, acc:60 }],
+      tour:{ from:D.today, to:D.today, left:1, total:3, champ:{ id:D.sp, name:"Madina" }, table:[{ id:D.me, name:"Shaxboz", p:4, w:1, d:1, l:0 }, { id:D.sp, name:"Madina", p:1, w:0, d:1, l:1 }, { id:777, name:"Namuna", p:3, w:1, d:0, l:1 }],
+        pairs:[{ a:D.me, b:D.sp, an:"Shaxboz", bn:"Madina", played:true, w:0 }, { a:D.me, b:777, an:"Shaxboz", bn:"Namuna", played:false, w:null }, { a:D.sp, b:777, an:"Madina", bn:"Namuna", played:true, w:777 }]} }); }
   if (p === "/fapi/roster") {
     if (!D.ros) D.ros = [{ id:D.me, name:D.members[0].name, rel:"er", mgr:DUAL || MGR, fam:true, me:true, opened:true }, { id:D.sp, name:(D.members[1] || {}).name || "Xotin", rel:"xotin", mgr:false, fam:true, me:false, opened:true }];
     const RF = { er:"Er", xotin:"Xotin" }, RO = { ota:"Ota", ona:"Ona", qaynota:"Qaynota", qaynona:"Qaynona", aka:"Aka", uka:"Uka", opa:"Opa", singil:"Singil", ogil:"O‘g‘il", qiz:"Qiz", boshqa:"Boshqa" };
