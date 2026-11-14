@@ -1264,6 +1264,15 @@ async function apiCore(path, body){
   if (!body) {
     const m = MEM.get(path);
     if (m && Date.now() - m.t < MEM_TTL) { if (Date.now() - m.t > MEM_FRESH) memRefresh(path); return overlay(path, m.j); }
+    /* ⚡ Ilova qayta ochilganda: shu kungi saqlangan javob darhol ko'rsatiladi, yangisi orqada yuklanadi (o'zgargan bo'lsa — sahifa o'zi yangilanadi).
+       Oxirgi yozuvdan oldingi eski nusxa ishlatilmaydi — belgilagan narsangiz «qaytib qolmaydi». */
+    if (!m && !NET.off && !/^\/fapi\/(motiv|kurs\/duel|bduel|hduel|lduel|presence)/.test(path)) {
+      const c = ls.get(CK() + path), lw = ls.get("oila_lw") || 0;
+      if (c && c.j && c.t > lw && iso(new Date(c.t)) === iso(new Date())) {
+        MEM.set(path, { j:c.j, txt:JSON.stringify(c.j), t:Date.now() - MEM_FRESH - 1, busy:false }); memRefresh(path);
+        return overlay(path, c.j);
+      }
+    }
   }
   let r;
   try { r = await rawFetch(path, body); }
@@ -1289,7 +1298,7 @@ async function apiCore(path, body){
   NET.tf = 0;
   if (NET.off) { NET.off = false; NET.at = null; netBar(); flushQ(); }
   if (!body) { cachePut(path, j); MEM.set(path, { j, txt:JSON.stringify(j), t:Date.now(), busy:false }); return overlay(path, j); }
-  MEM.clear();   // yozuvdan keyin hamma bo'lim yangidan o'qiladi
+  MEM.clear(); ls.set("oila_lw", Date.now());   // yozuvdan keyin hamma bo'lim yangidan o'qiladi (eski saqlangan nusxalar ham ishlatilmaydi)
   return j;
 }
 if (!DEMO && "serviceWorker" in navigator) { try { navigator.serviceWorker.register("/oila-sw.js", { scope:"/oila" }).catch(() => {}); } catch(e){} }

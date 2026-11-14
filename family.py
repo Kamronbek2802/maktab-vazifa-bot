@@ -302,7 +302,7 @@ class FamDB:
                 tabs = self._tabs[sql] = tuple(sorted(set(re.findall(r"\b(?:FROM|JOIN)\s+([a-z_]+)", sql, re.I))))
             v0 = tuple(self._tv.get(t_, 0) for t_ in tabs)
             e = self._qc.get(k)
-            if e and e[0] == v0 and time.time() - e[1] < 120:
+            if e and e[0] == v0 and time.time() - e[1] < 1800:
                 return [dict(r) for r in e[2]]
         if self.pg:
             rows = [dict(r) for r in await self._pgdo("fetch", sql, *a)]
@@ -426,12 +426,35 @@ async def migrate_qazo_rak():
     await kv_set("qazo_rak_v1", "1")
 
 
+_KV: dict = {}
+_KV_OK = [False]
+
+
+async def _kv_all() -> dict:
+    """⚡ kv jadvali server xotirasida: ishga tushganda bir marta o'qiladi, keyin har yozuv xotirani ham yangilaydi.
+    Oldin har kv o'zgarganda (duel, yutuq, video…) butun jadval Neon'dan qayta yuklanardi — hamma sahifa sekinlashardi."""
+    if not _KV_OK[0]:
+        rows = await db.fetch("SELECT key, value FROM kv")
+        if not _KV_OK[0]:
+            d = {r["key"]: r["value"] for r in rows}
+            d.update(_KV)                 # o'qish paytida yozilganlar ustun
+            _KV.clear(); _KV.update(d)
+            _KV_OK[0] = True
+    return _KV
+
+
 async def kv_get(key):
-    # butun kv jadvali bitta so'rovda olinadi va baza o'zgarmaguncha xotirada turadi (db.fetch keshi)
-    for r in await db.fetch("SELECT key, value FROM kv"):
-        if r["key"] == key:
-            return r["value"]
-    return None
+    return (await _kv_all()).get(key)
+
+
+async def kv_like(prefix) -> dict:
+    """kv kalitlari prefiks bo'yicha (LIKE 'prefix%' o'rniga) — xotiradan."""
+    return {k: v for k, v in (await _kv_all()).items() if k.startswith(prefix)}
+
+
+async def kv_del(key):
+    await db.execute("DELETE FROM kv WHERE key=?", key)
+    _KV.pop(key, None)
 
 
 # --- foydalanuvchi jurnallari: bitta so'rovda olinadi (db.fetch keshi), sana oralig'i Python'da filtrlanadi.
@@ -460,8 +483,11 @@ async def _pok(uid, a=None, b=None) -> list:
     return [{"day": k, "c": v} for k, v in c.items()]
 
 
-async def kv_set(key, value):
-    await db.execute("INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, value)
+async def kv_set(key, value, quiet=False):
+    """quiet=True — hisob keshi (yutuqlar, o'tgan oy indeksi): GET javoblar keshini eskirtirmaydi."""
+    sql = "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+    await (db.execute_quiet(sql, key, value) if quiet else db.execute(sql, key, value))
+    _KV[key] = value
 
 
 async def seed_defaults():
@@ -644,7 +670,7 @@ class FamError(Exception):
 _rc: dict = {}
 _last_req = [0.0]
 RC_TTL = 300
-RC_SKIP = ("/fapi/motiv", "/fapi/kurs/duel", "/fapi/bduel", "/fapi/presence", "/fapi/apptime")
+RC_SKIP = ("/fapi/streaks", "/fapi/motiv", "/fapi/kurs/duel", "/fapi/bduel", "/fapi/presence", "/fapi/apptime")
 
 
 def api(fn):
@@ -1644,7 +1670,7 @@ NAV_KEYS = ("today", "spirit", "books", "money", "goals", "work", "stats")
 async def _save_nav(uid, nav):
     """nav: [{key, hidden, label, icon}] tartib bilan; None — standart holatga qaytarish."""
     if nav is None:
-        await db.execute("DELETE FROM kv WHERE key=?", f"nav:{uid}")
+        await kv_del(f"nav:{uid}")
         return {"ok": True, "nav": None}
     if not isinstance(nav, list):
         raise FamError("Menyu noto‘g‘ri.")
@@ -4139,7 +4165,7 @@ async def month_index(ym: str) -> dict:
     fam["money"] = money
     out = {"month": ym, "label": f"{MONTHS_T[a.month][:3]}", "family": {**fam, "score": _score(fam)}, "people": people}
     if not cur and a < today():
-        await kv_set(f"idx:{ym}", json.dumps(out))
+        await kv_set(f"idx:{ym}", json.dumps(out), quiet=True)
     return out
 
 
@@ -6823,7 +6849,7 @@ async def achievements_of(viewer, person, streaks: dict) -> dict:
     full_days = sum(1 for x in (await heat_data(viewer, person, "all", t.year))["days"] if x[1] >= 3)
     if t.month <= 6:
         full_days += sum(1 for x in (await heat_data(viewer, person, "all", t.year - 1))["days"] if x[1] >= 3)
-    reviews = (await db.fetchrow("SELECT COUNT(*) AS n FROM kv WHERE key LIKE ?", f"wreview:{person}:%"))["n"] if viewer == person else 0
+    reviews = len(await kv_like(f"wreview:{person}:")) if viewer == person else 0
     exps = (await db.fetchrow("SELECT COUNT(*) AS n FROM expenses WHERE user_id=? OR created_by=?", person, person))["n"]
     cfg_b = await budget_cfg()
     bm = 0
@@ -6888,15 +6914,46 @@ async def achievements_of(viewer, person, streaks: dict) -> dict:
             items.append({"key": k, "icon": icon, "name": f"{name}: {lv} kun", "desc": f"{lv} kun ketma-ket", "got": got, "on": earned.get(k),
                           "value": s_["best"], "target": lv, "pct": min(100, round(s_["best"] * 100 / lv)), "group": "seriya"})
     if new:
-        await kv_set(f"ach:{person}", json.dumps(earned))
+        await kv_set(f"ach:{person}", json.dumps(earned), quiet=True)
     items.sort(key=lambda x: (not x["got"], -(x["pct"] or 0)))
     return {"items": items, "earned": sum(1 for x in items if x["got"]), "total": len(items), "new": new, "groups": ACH_GROUPS}
 
 
+_STK: dict = {}          # (ko'ruvchi, kimniki, kun) -> (db.ver, vaqt, javob)
+_STK_BUSY: set = set()
+
+
+async def _streaks_calc(uid, person):
+    k = (uid, person, d_iso(today()))
+    try:
+        v0 = db.ver
+        r = await _streaks_build(uid, person)
+        _STK[k] = (v0, time.time(), r)
+        if len(_STK) > 200:
+            for k_ in sorted(_STK, key=lambda x: _STK[x][1])[:100]:
+                _STK.pop(k_, None)
+        return r
+    finally:
+        _STK_BUSY.discard(k)
+
+
 @api
 async def f_streaks(request, body):
+    """Seriyalar va yutuqlar: keshda bo'lsa darhol qaytadi; baza o'zgargan bo'lsa — fonda qayta hisoblanadi (ilova o'zi yangilaydi)."""
     uid = request["uid"]
     person = _person(uid, request.query.get("user"))
+    k = (uid, person, d_iso(today()))
+    e = _STK.get(k)
+    if e and time.time() - e[1] < 6 * 3600:
+        if (e[0] != db.ver or time.time() - e[1] > 600) and k not in _STK_BUSY:
+            _STK_BUSY.add(k)
+            asyncio.get_running_loop().create_task(_streaks_calc(uid, person))
+        return e[2]
+    _STK_BUSY.add(k)
+    return await _streaks_calc(uid, person)
+
+
+async def _streaks_build(uid, person):
     st = await streaks_of(uid, person)
     ach = await achievements_of(uid, person, st)
     rows = [{"key": k, "icon": i, "name": nm_, **st[k]} for k, i, nm_ in streak_defs(person) if st.get(k)]
@@ -8215,7 +8272,7 @@ async def f_kurs_video(request, body):
         raise FamError("Bunday kun yo‘q.")
     url = str(body.get("url") or "").strip()
     if not url:
-        await db.execute("DELETE FROM kv WHERE key=?", f"kvideo:{key}:{day}")
+        await kv_del(f"kvideo:{key}:{day}")
         return {"ok": True, "url": ""}
     ch, pid = vid_norm(url)
     await kv_set(f"kvideo:{key}:{day}", vid_url(ch, pid))
@@ -8365,7 +8422,7 @@ def aud_schedule(course, name, info, bot=None):
 async def aud_registered() -> dict:
     """{(course, name): info} — kv'dagi kanal audio yozuvlari."""
     out = {}
-    for r in await db.fetch("SELECT key, value FROM kv WHERE key LIKE ?", "kaudio:%"):
+    for r in [{"key": k, "value": v} for k, v in (await kv_like("kaudio:")).items()]:
         try:
             _, course, name = r["key"].split(":", 2)
             out[(course, name)] = json.loads(r["value"])
@@ -11009,8 +11066,7 @@ def lg_book_work(bk, pb) -> tuple:
     tot, got = 0, []
     for u, x in bk["units"].items():
         bp = pb.get(u, {})
-        ids = [k["id"] for k in x.get("blocks", []) or [] if k.get("k") == "ex"] if bk["series"] in LG_GRAM \
-            else LG_VOC_EX + (["story"] if x.get("story") else [])
+        ids = [k["id"] for k in x.get("blocks", []) or [] if k.get("k") == "ex"] if bk["series"] in LG_GRAM             else LG_VOC_EX + (["story"] if x.get("story") else [])
         tot += len(ids)
         got += [bp[i] for i in ids if i in bp]
     return tot, got
