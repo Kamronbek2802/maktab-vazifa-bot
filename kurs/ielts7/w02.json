@@ -139,6 +139,132 @@
       "q": "Students who work at weekends can ___ some extra money.",
       "a": "earn",
       "why": "earn money — pul ishlab topmoq. «win money» — yutib olmoq, bu yerda mos emas."
+     },
+     {
+      "t": "mcq",
+      "q": "Many university students have a ___ job in a shop or café to pay their rent.",
+      "opts": [
+       "part-time",
+       "full-time",
+       "retired",
+       "salary"
+      ],
+      "a": "part-time",
+      "why": "O‘qish bilan birga qisqa soatlik ish — part-time job (yarim stavkali ish)."
+     },
+     {
+      "t": "gap",
+      "q": "After graduating, she found a ___ job and now works forty hours a week.",
+      "a": "full-time|full time",
+      "why": "Haftasiga 40 soat — to‘liq stavkali ish: full-time job."
+     },
+     {
+      "t": "mcq",
+      "q": "The ___ pays for all its staff to do a first-aid course.",
+      "opts": [
+       "employer",
+       "employee",
+       "colleague",
+       "candidate"
+      ],
+      "a": "employer",
+      "why": "Xodimlarga pul to‘laydigan tomon — employer (ish beruvchi)."
+     },
+     {
+      "t": "gap",
+      "q": "Teachers in this country receive a monthly ___ rather than an hourly wage.",
+      "a": "salary",
+      "why": "Oyiga belgilangan maosh — salary; soatbay haq — wage."
+     },
+     {
+      "t": "mcq",
+      "q": "My ___ helped me a lot when I was new; we all work in the same team.",
+      "opts": [
+       "colleagues",
+       "employers",
+       "wages",
+       "shifts"
+      ],
+      "a": "colleagues",
+      "why": "Bir jamoada birga ishlaydigan odamlar — colleagues (hamkasblar)."
+     },
+     {
+      "t": "gap",
+      "q": "Many employers prefer candidates with some work ___, not just a degree.",
+      "a": "experience",
+      "why": "work experience — ish tajribasi."
+     },
+     {
+      "t": "mcq",
+      "q": "Every year the company ___ more than two hundred young people.",
+      "opts": [
+       "employs",
+       "employee",
+       "employer",
+       "employment"
+      ],
+      "a": "employs",
+      "why": "Gapga fe’l kerak: employ — ishga olmoq; uchinchi shaxs birlik: employs."
+     },
+     {
+      "t": "mcq",
+      "q": "She’s applying ___ a job as a receptionist.",
+      "opts": [
+       "for",
+       "to",
+       "on",
+       "at"
+      ],
+      "a": "for",
+      "why": "apply for a job — ishga ariza topshirmoq; predlog for."
+     },
+     {
+      "t": "gap",
+      "q": "He works on a ___-time basis, just fifteen hours a week, while he studies.",
+      "a": "part",
+      "why": "Haftasiga atigi 15 soat — part-time (yarim stavka)."
+     },
+     {
+      "t": "mcq",
+      "q": "Nurses often work long ___, sometimes twelve hours at a time.",
+      "opts": [
+       "shifts",
+       "deadlines",
+       "salaries",
+       "employers"
+      ],
+      "a": "shifts",
+      "why": "Belgilangan ish vaqti bo‘lagi — shift (smena); long shifts — uzun smenalar."
+     },
+     {
+      "t": "gap",
+      "q": "More than three hundred people sent ___ (apply) for the job.",
+      "a": "applications",
+      "why": "apply — fe’l; ot shakli application, ko‘plikda applications (arizalar)."
+     },
+     {
+      "t": "mcq",
+      "q": "Students who miss the ___ for their essay may lose marks.",
+      "opts": [
+       "deadline",
+       "shift",
+       "wage",
+       "colleague"
+      ],
+      "a": "deadline",
+      "why": "Topshirishning oxirgi muddati — deadline; miss the deadline — muddatni o‘tkazib yubormoq."
+     },
+     {
+      "t": "gap",
+      "q": "The company has more than three hundred ___ (employ) — people who work for it.",
+      "a": "employees",
+      "why": "Kompaniyada ishlaydigan odamlar — employees (xodimlar)."
+     },
+     {
+      "t": "gap",
+      "q": "I asked a ___ to check my report before I sent it to the manager.",
+      "a": "colleague",
+      "why": "Birga ishlaydigan odam — colleague (hamkasb)."
      }
     ]
    },
@@ -226,6 +352,144 @@
       "q": "The students were taking notes while the lecturer ___ (speak).",
       "a": "was speaking|spoke",
       "why": "Ikki uzun ish bir vaqtda — was speaking eng tabiiy; spoke ham xato emas."
+     },
+     {
+      "t": "gap",
+      "q": "It ___ (rain) when we left the office, so we took a taxi.",
+      "a": "was raining",
+      "why": "Biz chiqqan paytda yomg‘ir davom etayotgan edi — fon holat: was raining."
+     },
+     {
+      "t": "mcq",
+      "q": "What ___ at seven o’clock this morning? Your phone was off.",
+      "opts": [
+       "were you doing",
+       "did you doing",
+       "you were doing",
+       "was you doing"
+      ],
+      "a": "were you doing",
+      "why": "Aniq o‘tmish paytidagi ish haqida so‘roq: were + you + -ing."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (not / work) at the time of the accident — she was on holiday.",
+      "a": "wasn't working|wasn’t working|was not working",
+      "why": "O‘sha paytda davom etmagan ish — Past Continuous inkori: wasn’t working."
+     },
+     {
+      "t": "mcq",
+      "q": "While they ___ dinner, the guests arrived.",
+      "opts": [
+       "were cooking",
+       "cooked",
+       "are cooking",
+       "was cooking"
+      ],
+      "a": "were cooking",
+      "why": "while + uzun ish → Past Continuous; they bilan were."
+     },
+     {
+      "t": "gap",
+      "q": "I ___ (see) an old friend while I was waiting for the bus.",
+      "a": "saw",
+      "why": "Qisqa, tugagan voqea — Past Simple: see → saw."
+     },
+     {
+      "t": "mcq",
+      "q": "At 5 pm yesterday they ___ football in the park.",
+      "opts": [
+       "were playing",
+       "was playing",
+       "were play",
+       "playing"
+      ],
+      "a": "were playing",
+      "why": "they bilan were + fe’l-ing; was yoki -ing siz shakl xato."
+     },
+     {
+      "t": "gap",
+      "q": "___ (you / sleep) when I called you last night?",
+      "a": "Were you sleeping",
+      "why": "So‘roqda were oldinga chiqadi: Were you sleeping ...?"
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ my keys while I was running for the train.",
+      "opts": [
+       "dropped",
+       "was dropping",
+       "drop",
+       "have dropped"
+      ],
+      "a": "dropped",
+      "why": "Yugurish — uzun ish, kalitni tushirib yuborish — qisqa voqea: Past Simple dropped."
+     },
+     {
+      "t": "gap",
+      "q": "When I arrived at the meeting, my colleagues ___ (discuss) the new budget.",
+      "a": "were discussing",
+      "why": "Men kelganimda muhokama allaqachon davom etayotgan edi → were discussing."
+     },
+     {
+      "t": "mcq",
+      "q": "___ I was living in London, I worked part-time in a bookshop.",
+      "opts": [
+       "While",
+       "During",
+       "Then",
+       "At"
+      ],
+      "a": "While",
+      "why": "while dan keyin gap (ega + fe’l) keladi; during dan keyin faqat ot keladi (during my stay)."
+     },
+     {
+      "t": "gap",
+      "q": "There was a power cut during the night, but nobody noticed — everyone ___ (sleep).",
+      "a": "was sleeping",
+      "why": "everyone birlikda — was; o‘sha paytda davom etgan holat: was sleeping."
+     },
+     {
+      "t": "mcq",
+      "q": "At this time last year, I ___ for a big IT company in Tashkent.",
+      "opts": [
+       "was working",
+       "am working",
+       "have worked",
+       "work"
+      ],
+      "a": "was working",
+      "why": "«At this time last year» — o‘tmishdagi aniq payt, davom etayotgan ish → was working."
+     },
+     {
+      "t": "gap",
+      "q": "The number of unemployed people ___ (rise) steadily when the government introduced the new policy.",
+      "a": "was rising",
+      "why": "Uzoq davom etgan jarayon (o‘sish) fon vazifasida — Past Continuous: was rising."
+     },
+     {
+      "t": "mcq",
+      "q": "When the phone rang, I ___ it immediately.",
+      "opts": [
+       "answered",
+       "was answering",
+       "answer",
+       "am answering"
+      ],
+      "a": "answered",
+      "why": "Ketma-ket ikki qisqa voqea: telefon jiringladi → darhol javob berdim; ikkalasi Past Simple."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ that my manager was in the room, so I kept talking about him.",
+      "opts": [
+       "didn’t realise",
+       "wasn’t realising",
+       "didn’t realised",
+       "not realised"
+      ],
+      "a": "didn’t realise",
+      "why": "realise — holat fe’li, -ing olmaydi; did dan keyin fe’lning 1-shakli: didn’t realise."
      }
     ]
    },
@@ -598,6 +862,132 @@
       "q": "The head teacher was unhappy because ___ was low: many pupils stayed at home.",
       "a": "attendance",
       "why": "Davomat — attendance (otdir); attend — fe’l."
+     },
+     {
+      "t": "mcq",
+      "q": "At the age of eleven or twelve, pupils move up to ___.",
+      "opts": [
+       "secondary school",
+       "primary school",
+       "nursery",
+       "kindergarten"
+      ],
+      "a": "secondary school",
+      "why": "11–12 yoshdan keyin o‘rta maktab — secondary school."
+     },
+     {
+      "t": "mcq",
+      "q": "Each teacher in this primary school has about twenty-five ___ in the class.",
+      "opts": [
+       "pupils",
+       "employees",
+       "colleagues",
+       "candidates"
+      ],
+      "a": "pupils",
+      "why": "Maktab o‘quvchisi — pupil; ko‘plikda pupils."
+     },
+     {
+      "t": "gap",
+      "q": "My favourite ___ at school was history; I hated maths.",
+      "a": "subject",
+      "why": "O‘quv fani — subject."
+     },
+     {
+      "t": "mcq",
+      "q": "Music is ___ in Year 10: you can choose it or study art instead.",
+      "opts": [
+       "optional",
+       "compulsory",
+       "strict",
+       "vocational"
+      ],
+      "a": "optional",
+      "why": "Tanlash mumkin bo‘lgan fan — optional (ixtiyoriy)."
+     },
+     {
+      "t": "gap",
+      "q": "All pupils must wear a school ___: a white shirt and a dark blue jacket.",
+      "a": "uniform",
+      "why": "Hamma bir xil kiyadigan maktab kiyimi — uniform."
+     },
+     {
+      "t": "mcq",
+      "q": "Over ninety per cent of children in the country ___ secondary school.",
+      "opts": [
+       "attend",
+       "attend to",
+       "visit",
+       "participate"
+      ],
+      "a": "attend",
+      "why": "attend school — maktabga qatnamoq; attend dan keyin predlog kerak emas."
+     },
+     {
+      "t": "gap",
+      "q": "Taking part in sport is ___ (option), but most pupils join a club.",
+      "a": "optional",
+      "why": "option — ot; sifat shakli optional (ixtiyoriy)."
+     },
+     {
+      "t": "gap",
+      "q": "Pupils who ___ every lesson usually get better marks.",
+      "a": "attend",
+      "why": "Darsga qatnashmoq — attend (predlogsiz)."
+     },
+     {
+      "t": "mcq",
+      "q": "Maths is ___ — every pupil has to take it until the age of sixteen.",
+      "opts": [
+       "compulsory",
+       "optional",
+       "strict",
+       "punctual"
+      ],
+      "a": "compulsory",
+      "why": "«every pupil has to» — majburiy: compulsory."
+     },
+     {
+      "t": "gap",
+      "q": "She is a ___ of Tashkent State University. (graduate)",
+      "a": "graduate",
+      "why": "graduate ot sifatida ham ishlatiladi: bitiruvchi — a graduate of ..."
+     },
+     {
+      "t": "mcq",
+      "q": "My parents were very ___ about homework: no TV until it was finished.",
+      "opts": [
+       "strict",
+       "optional",
+       "compulsory",
+       "punctual"
+      ],
+      "a": "strict",
+      "why": "Qoidaga qattiq talab qo‘yadigan — strict; strict about something."
+     },
+     {
+      "t": "gap",
+      "q": "Our ___ has changed this term: we now have PE on Mondays.",
+      "a": "timetable",
+      "why": "Qaysi kuni qaysi dars bo‘lishini ko‘rsatadigan jadval — timetable."
+     },
+     {
+      "t": "mcq",
+      "q": "In the UK, children usually start ___ school at the age of four or five.",
+      "opts": [
+       "primary",
+       "secondary",
+       "high",
+       "vocational"
+      ],
+      "a": "primary",
+      "why": "Kichik yoshdagi bolalar maktabi — primary school."
+     },
+     {
+      "t": "gap",
+      "q": "The new head teacher wants to improve ___ (attend) because too many pupils miss school.",
+      "a": "attendance",
+      "why": "attend — fe’l; ot shakli attendance (davomat)."
      }
     ]
    },
@@ -697,6 +1087,144 @@
       "q": "This building ___ (be) a cinema, but now it’s a library.",
       "a": "used to be|was",
       "why": "Endi mavjud bo‘lmagan holat — used to be."
+     },
+     {
+      "t": "gap",
+      "q": "I ___ (not / enjoy) reading as a child, but now I read a book a week.",
+      "a": "didn't use to enjoy|didn’t use to enjoy|did not use to enjoy",
+      "why": "Inkor: didn’t use to + fe’l (use ‑d siz)."
+     },
+     {
+      "t": "mcq",
+      "q": "When we were children, my brother and I ___ fight all the time.",
+      "opts": [
+       "would",
+       "used",
+       "use to",
+       "were used to"
+      ],
+      "a": "would",
+      "why": "Takrorlangan o‘tmish harakati — would fight; «used» yolg‘iz to siz noto‘g‘ri."
+     },
+     {
+      "t": "gap",
+      "q": "Where ___ (you / use to / live) before you moved to Tashkent?",
+      "a": "did you use to live",
+      "why": "So‘roq: Where + did + you + use to + fe’l?"
+     },
+     {
+      "t": "mcq",
+      "q": "My father ___ smoke, but he gave up ten years ago.",
+      "opts": [
+       "used to",
+       "use to",
+       "would to",
+       "was used to"
+      ],
+      "a": "used to",
+      "why": "Hozir yo‘q odat — used to + fe’l; was used to «o‘rganib qolgan» degani."
+     },
+     {
+      "t": "gap",
+      "q": "In the past, people ___ (write) letters by hand; now they send emails.",
+      "a": "used to write|would write",
+      "why": "Takrorlangan o‘tmish odati: used to write (harakat bo‘lgani uchun would write ham to‘g‘ri)."
+     },
+     {
+      "t": "mcq",
+      "q": "When I was a child, we ___ in a small village.",
+      "opts": [
+       "used to live",
+       "would live",
+       "use to live",
+       "were used to live"
+      ],
+      "a": "used to live",
+      "why": "live — holat fe’li, would bilan ishlatilmaydi; ijobiy gapda used to live."
+     },
+     {
+      "t": "gap",
+      "q": "My grandmother ___ (have) long hair when she was young.",
+      "a": "used to have|had",
+      "why": "have (ega bo‘lmoq) — holat, would mumkin emas: used to have (yoki had)."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ to school by bus, but now I cycle.",
+      "opts": [
+       "used to go",
+       "use to go",
+       "was going to",
+       "am used to go"
+      ],
+      "a": "used to go",
+      "why": "Endi qilinmaydigan o‘tmish odati — used to go; ijobiy gapda used (‑d bilan)."
+     },
+     {
+      "t": "gap",
+      "q": "There ___ (be) many more trees in this street when I was a child.",
+      "a": "used to be|were",
+      "why": "be — holat fe’li: used to be (yoki oddiy were); would be bu ma’noda xato."
+     },
+     {
+      "t": "mcq",
+      "q": "He ___ to work at weekends, but now he has to.",
+      "opts": [
+       "didn’t use",
+       "didn’t used",
+       "doesn’t use",
+       "wouldn’t"
+      ],
+      "a": "didn’t use",
+      "why": "Inkorda did bor → use (‑d siz): didn’t use to work."
+     },
+     {
+      "t": "mcq",
+      "q": "Every evening my mother ___ us a story before bed.",
+      "opts": [
+       "would read",
+       "used read",
+       "would reading",
+       "use to read"
+      ],
+      "a": "would read",
+      "why": "Takrorlangan harakat — would + fe’lning 1-shakli: would read."
+     },
+     {
+      "t": "gap",
+      "q": "When I was a student, I ___ (stay) up late before exams. (use would)",
+      "a": "would stay|'d stay|’d stay",
+      "why": "Takrorlangan o‘tmish harakati, would bilan: would stay."
+     },
+     {
+      "t": "mcq",
+      "q": "In the 1990s, most families in the region ___ own a car.",
+      "opts": [
+       "didn’t use to",
+       "wouldn’t",
+       "didn’t used to",
+       "weren’t used to"
+      ],
+      "a": "didn’t use to",
+      "why": "own — holat fe’li, would mumkin emas; inkor: didn’t use to."
+     },
+     {
+      "t": "gap",
+      "q": "What games ___ (you / use to / play) as a child?",
+      "a": "did you use to play",
+      "why": "So‘roq: did + you + use to + play (use ‑d siz)."
+     },
+     {
+      "t": "mcq",
+      "q": "Did you ___ walk to school when you were little?",
+      "opts": [
+       "use to",
+       "used to",
+       "using to",
+       "uses to"
+      ],
+      "a": "use to",
+      "why": "Did bilan so‘roqda use to (‑d siz) ishlatiladi."
      }
     ]
    },
@@ -1034,6 +1562,132 @@
       "q": "Most people in this country ___ at the age of sixty or sixty-five.",
       "a": "retire",
       "why": "Nafaqaga chiqmoq — retire."
+     },
+     {
+      "t": "mcq",
+      "q": "She wants a ___ in medicine, so she is studying to become a doctor.",
+      "opts": [
+       "career",
+       "salary",
+       "shift",
+       "candidate"
+      ],
+      "a": "career",
+      "why": "Uzoq muddatli kasbiy yo‘l — career; a career in medicine."
+     },
+     {
+      "t": "gap",
+      "q": "Teaching is a respected ___ that requires a university degree.",
+      "a": "profession",
+      "why": "Maxsus ta’lim talab qiladigan kasb — profession."
+     },
+     {
+      "t": "mcq",
+      "q": "I have a job ___ on Monday, so I’m preparing answers to common questions.",
+      "opts": [
+       "interview",
+       "internship",
+       "promotion",
+       "qualification"
+      ],
+      "a": "interview",
+      "why": "Ishga qabul suhbati — job interview; savollarga javob tayyorlanadi."
+     },
+     {
+      "t": "gap",
+      "q": "Good communication is an important ___ for any manager.",
+      "a": "skill",
+      "why": "Ko‘nikma — skill: communication skills."
+     },
+     {
+      "t": "mcq",
+      "q": "Do you have any ___ in accounting, such as a diploma or certificate?",
+      "opts": [
+       "qualifications",
+       "promotions",
+       "careers",
+       "interviews"
+      ],
+      "a": "qualifications",
+      "why": "Diplom yoki sertifikat — qualification (malaka)."
+     },
+     {
+      "t": "gap",
+      "q": "The new factory will provide ___ (employ) for two thousand local people.",
+      "a": "employment",
+      "why": "employ — fe’l; ot shakli employment (ish bilan ta’minlash, bandlik)."
+     },
+     {
+      "t": "mcq",
+      "q": "Language ___ are very useful if you want to work in tourism.",
+      "opts": [
+       "skills",
+       "careers",
+       "retirements",
+       "CVs"
+      ],
+      "a": "skills",
+      "why": "Til bilish — ko‘nikma: language skills."
+     },
+     {
+      "t": "gap",
+      "q": "My aunt is a ___ (profession) photographer — she earns her living from it.",
+      "a": "professional",
+      "why": "profession — ot; sifat shakli professional (kasbiy, professional)."
+     },
+     {
+      "t": "mcq",
+      "q": "My grandfather ___ last year after forty years as an engineer.",
+      "opts": [
+       "retired",
+       "promoted",
+       "employed",
+       "applied"
+      ],
+      "a": "retired",
+      "why": "40 yil ishlagandan keyin nafaqaga chiqdi — retired."
+     },
+     {
+      "t": "gap",
+      "q": "Her ___ (ambitious) is to work for the United Nations one day.",
+      "a": "ambition",
+      "why": "ambitious — sifat; ot shakli ambition (orzu, katta maqsad)."
+     },
+     {
+      "t": "mcq",
+      "q": "There were five ___ for the job, but only one was successful.",
+      "opts": [
+       "candidates",
+       "colleagues",
+       "employers",
+       "professions"
+      ],
+      "a": "candidates",
+      "why": "Ishga da’vogarlar — candidates (nomzodlar)."
+     },
+     {
+      "t": "gap",
+      "q": "If you work hard, you might get a ___ to senior manager.",
+      "a": "promotion",
+      "why": "Yuqori lavozimga ko‘tarilish — promotion; promotion to ..."
+     },
+     {
+      "t": "gap",
+      "q": "You need a teaching ___ to work in a state school.",
+      "a": "qualification",
+      "why": "Rasmiy diplom/sertifikat — qualification: a teaching qualification."
+     },
+     {
+      "t": "mcq",
+      "q": "Before the interview, she checked her ___ for spelling mistakes.",
+      "opts": [
+       "CV",
+       "career",
+       "skill",
+       "employment"
+      ],
+      "a": "CV",
+      "why": "Imlo xatosi tekshiriladigan hujjat — CV (rezyume)."
      }
     ]
    },
@@ -1139,6 +1793,144 @@
       "q": "A: I can’t open this file. B: Give it to me — I ___ (have) a look. (use will)",
       "a": "'ll have|’ll have|will have",
       "why": "Yordam taklifi, shu paytdagi qaror — I’ll have a look."
+     },
+     {
+      "t": "gap",
+      "q": "A: We’ve run out of milk. B: Really? I ___ (buy) some on my way home. (use will)",
+      "a": "'ll buy|’ll buy|will buy",
+      "why": "Gapirayotgan paytda qabul qilingan qaror — will: I’ll buy."
+     },
+     {
+      "t": "mcq",
+      "q": "He has saved enough money. He ___ buy a car next month.",
+      "opts": [
+       "is going to",
+       "will",
+       "would",
+       "goes"
+      ],
+      "a": "is going to",
+      "why": "Pul yig‘ilgan — oldindan rejalashtirilgan niyat → is going to."
+     },
+     {
+      "t": "gap",
+      "q": "Watch out! That glass ___ (fall) off the table! (use going to)",
+      "a": "is going to fall|'s going to fall|’s going to fall",
+      "why": "Hozir ko‘rinib turgan dalilga asoslangan bashorat — is going to fall."
+     },
+     {
+      "t": "mcq",
+      "q": "I promise I ___ send you the report by Friday.",
+      "opts": [
+       "will",
+       "am going",
+       "would",
+       "am"
+      ],
+      "a": "will",
+      "why": "Va’da — will + fe’l."
+     },
+     {
+      "t": "gap",
+      "q": "I’m sure you ___ (pass) the exam — you’ve studied so hard. (use will)",
+      "a": "will pass|'ll pass|’ll pass",
+      "why": "«I’m sure» bilan fikrga asoslangan bashorat — will pass."
+     },
+     {
+      "t": "mcq",
+      "q": "___ you going to apply for that job?",
+      "opts": [
+       "Are",
+       "Will",
+       "Do",
+       "Is"
+      ],
+      "a": "Are",
+      "why": "going to so‘rog‘ida be oldinga chiqadi: Are you going to ...?"
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (not / move) to a new office this year — the plan was cancelled. (use going to)",
+      "a": "aren't going to move|aren’t going to move|are not going to move|'re not going to move|’re not going to move",
+      "why": "going to inkori: are not going to move."
+     },
+     {
+      "t": "mcq",
+      "q": "I’m sure she ___ to a good university — her grades are excellent.",
+      "opts": [
+       "will go",
+       "will goes",
+       "wills go",
+       "will going"
+      ],
+      "a": "will go",
+      "why": "will dan keyin fe’lning 1-shakli: will go (-s yoki -ing qo‘shilmaydi)."
+     },
+     {
+      "t": "gap",
+      "q": "In my opinion, more people ___ (work) from home in the future. (use will)",
+      "a": "will work|'ll work|’ll work",
+      "why": "Shaxsiy fikrga asoslangan bashorat — will work."
+     },
+     {
+      "t": "mcq",
+      "q": "A: Why are you wearing a suit? B: I ___ have a job interview this afternoon.",
+      "opts": [
+       "’m going to",
+       "’ll",
+       "would",
+       "’d"
+      ],
+      "a": "’m going to",
+      "why": "Suhbat oldindan rejalashtirilgan — going to; will shu paytdagi qaror uchun."
+     },
+     {
+      "t": "gap",
+      "q": "What ___ (you / do) after you graduate? Have you decided? (use going to)",
+      "a": "are you going to do",
+      "why": "Oldindan qilingan reja haqida so‘roq: What are you going to do?"
+     },
+     {
+      "t": "mcq",
+      "q": "A: I don’t understand this exercise. B: Don’t worry, I ___ explain it again.",
+      "opts": [
+       "’ll",
+       "’m going to",
+       "would",
+       "am"
+      ],
+      "a": "’ll",
+      "why": "Yordam taklifi, shu paytdagi qaror — will: I’ll explain."
+     },
+     {
+      "t": "gap",
+      "q": "Experts predict that the world’s population ___ (reach) ten billion by 2060. (use will)",
+      "a": "will reach",
+      "why": "Rasmiy bashorat (IELTS uslubi) — will reach."
+     },
+     {
+      "t": "mcq",
+      "q": "The bus is very late. We ___ miss the start of the lecture — it’s already 9.55!",
+      "opts": [
+       "are going to",
+       "will to",
+       "would",
+       "go to"
+      ],
+      "a": "are going to",
+      "why": "Hozirgi dalil (avtobus kechikdi, vaqt 9.55) asosida bashorat → are going to."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ it will rain today — the sky is completely clear.",
+      "opts": [
+       "don’t think",
+       "think not",
+       "not think",
+       "am not thinking"
+      ],
+      "a": "don’t think",
+      "why": "Inkor bashoratda odatda I don’t think ... will ishlatiladi."
      }
     ]
    },
@@ -1577,6 +2369,132 @@
       "q": "The essay is a written ___ that we must hand in on Monday.",
       "a": "assignment",
       "why": "Yozma topshiriq — assignment."
+     },
+     {
+      "t": "mcq",
+      "q": "I have a very busy ___ this week, with meetings every day.",
+      "opts": [
+       "schedule",
+       "lecture",
+       "commute",
+       "seminar"
+      ],
+      "a": "schedule",
+      "why": "Ish jadvali, reja — schedule: a busy schedule."
+     },
+     {
+      "t": "gap",
+      "q": "Today’s ___ on economics is in the main hall, and about two hundred students will attend.",
+      "a": "lecture",
+      "why": "Katta zalda ko‘p talabaga o‘qiladigan ma’ruza — lecture."
+     },
+     {
+      "t": "mcq",
+      "q": "In a ___, a small group of students discusses a topic with the tutor.",
+      "opts": [
+       "seminar",
+       "lecture",
+       "timetable",
+       "workload"
+      ],
+      "a": "seminar",
+      "why": "Kichik guruhda muhokama — seminar."
+     },
+     {
+      "t": "gap",
+      "q": "I usually eat a sandwich at my desk during my lunch ___.",
+      "a": "break",
+      "why": "Tushlik tanaffusi — lunch break."
+     },
+     {
+      "t": "mcq",
+      "q": "My ___ has doubled since my colleague left — I have far too much to do.",
+      "opts": [
+       "workload",
+       "lunch break",
+       "appointment",
+       "rush hour"
+      ],
+      "a": "workload",
+      "why": "Bajarilishi kerak bo‘lgan ish hajmi — workload."
+     },
+     {
+      "t": "gap",
+      "q": "The company offers flexible ___, so I can start at 7 and leave at 3.",
+      "a": "hours",
+      "why": "Moslashuvchan ish vaqti — flexible hours."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ to work by train — it takes about forty minutes.",
+      "opts": [
+       "commute",
+       "attend",
+       "appoint",
+       "schedule"
+      ],
+      "a": "commute",
+      "why": "Har kuni ishga borib-kelmoq — commute (fe’l)."
+     },
+     {
+      "t": "gap",
+      "q": "Working from home is more ___ (flexibility) than working in an office.",
+      "a": "flexible",
+      "why": "flexibility — ot; sifat shakli flexible (moslashuvchan)."
+     },
+     {
+      "t": "mcq",
+      "q": "The meeting is ___ for 3 pm on Wednesday.",
+      "opts": [
+       "scheduled",
+       "appointed",
+       "lectured",
+       "commuted"
+      ],
+      "a": "scheduled",
+      "why": "schedule fe’l sifatida — rejalashtirmoq: be scheduled for + vaqt."
+     },
+     {
+      "t": "gap",
+      "q": "In the weekly ___, eight students sit round a table and discuss the reading with their tutor.",
+      "a": "seminar",
+      "why": "Kichik guruh muhokamasi — seminar (lecture da esa ko‘p talaba tinglaydi)."
+     },
+     {
+      "t": "mcq",
+      "q": "A heavy ___ is one of the main causes of stress at work.",
+      "opts": [
+       "workload",
+       "lunch break",
+       "flexible hours",
+       "lecture"
+      ],
+      "a": "workload",
+      "why": "Haddan tashqari ko‘p ish — heavy workload."
+     },
+     {
+      "t": "gap",
+      "q": "I need to make an ___ to see my tutor about my essay.",
+      "a": "appointment",
+      "why": "make an appointment — uchrashuv (qabul) belgilamoq."
+     },
+     {
+      "t": "mcq",
+      "q": "We have a one-hour ___ at 1 pm, so the office is quiet then.",
+      "opts": [
+       "lunch break",
+       "rush hour",
+       "workload",
+       "overtime"
+      ],
+      "a": "lunch break",
+      "why": "Soat 1 dagi bir soatlik tanaffus — lunch break."
+     },
+     {
+      "t": "gap",
+      "q": "Buses are very crowded during the morning rush ___.",
+      "a": "hour",
+      "why": "rush hour — ishga borish-kelish vaqtidagi tirbandlik payti."
      }
     ]
    },
@@ -1682,6 +2600,144 @@
       ],
       "a": "at",
       "why": "Britaniya inglizchasida: at the weekend. (Amerikada «on the weekend» ham deyiladi.)"
+     },
+     {
+      "t": "gap",
+      "q": "I ___ (fly) to Dubai on Saturday — I’ve already booked the tickets.",
+      "a": "am flying|'m flying|’m flying|am going to fly|'m going to fly|’m going to fly",
+      "why": "Chipta olingan, kelishilgan reja — Present Continuous: I’m flying."
+     },
+     {
+      "t": "mcq",
+      "q": "The train to Samarkand ___ at 7.15 tomorrow morning.",
+      "opts": [
+       "leaves",
+       "leave",
+       "will leaving",
+       "is leave"
+      ],
+      "a": "leaves",
+      "why": "Jadval bo‘yicha voqea — Present Simple: leaves."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (not / go) to the conference next week — it was cancelled.",
+      "a": "aren't going|aren’t going|are not going|'re not going|’re not going",
+      "why": "Kelishuv inkori — are not going."
+     },
+     {
+      "t": "mcq",
+      "q": "___ you coming to the seminar on Friday?",
+      "opts": [
+       "Are",
+       "Do",
+       "Will",
+       "Is"
+      ],
+      "a": "Are",
+      "why": "Present Continuous so‘rog‘i: Are you coming ...?"
+     },
+     {
+      "t": "gap",
+      "q": "My brother ___ (get) married in June — the wedding hall is already booked.",
+      "a": "is getting|'s getting|’s getting|is going to get|'s going to get|’s going to get",
+      "why": "Joy band qilingan, kelishilgan voqea — is getting married."
+     },
+     {
+      "t": "mcq",
+      "q": "I’m meeting my tutor ___ Monday afternoon.",
+      "opts": [
+       "on",
+       "in",
+       "at",
+       "next"
+      ],
+      "a": "on",
+      "why": "Hafta kuni uchun on: on Monday afternoon."
+     },
+     {
+      "t": "mcq",
+      "q": "I’m seeing the dentist ___ 6 pm.",
+      "opts": [
+       "at",
+       "on",
+       "in",
+       "by"
+      ],
+      "a": "at",
+      "why": "Soat uchun at: at 6 pm."
+     },
+     {
+      "t": "gap",
+      "q": "Sorry, I can’t help you tomorrow — I ___ (work) late.",
+      "a": "am working|'m working|’m working",
+      "why": "Ertangi aniq reja — Present Continuous: I’m working."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ Aziz tomorrow — we’ve booked a table for lunch.",
+      "opts": [
+       "’m meeting",
+       "meeting",
+       "’m meet",
+       "am meet"
+      ],
+      "a": "’m meeting",
+      "why": "Kelishilgan reja — am + fe’l-ing; am yoki -ing tushib qolsa xato."
+     },
+     {
+      "t": "gap",
+      "q": "What time ___ (the film / start) tonight? I want to check the cinema timetable.",
+      "a": "does the film start",
+      "why": "Kino jadvali bo‘yicha voqea — Present Simple so‘rog‘i: does the film start."
+     },
+     {
+      "t": "mcq",
+      "q": "The new office opens the week ___ next.",
+      "opts": [
+       "after",
+       "before",
+       "from",
+       "of"
+      ],
+      "a": "after",
+      "why": "the week after next — keyingi haftadan keyingi hafta."
+     },
+     {
+      "t": "gap",
+      "q": "___ (she / come) to the meeting this afternoon? I need to know.",
+      "a": "Is she coming",
+      "why": "Kelishilgan reja haqida so‘roq: Is she coming ...?"
+     },
+     {
+      "t": "mcq",
+      "q": "A: Are you free on Thursday evening? B: Sorry, I ___ my cousin for dinner.",
+      "opts": [
+       "’m meeting",
+       "meet",
+       "’ll meet",
+       "met"
+      ],
+      "a": "’m meeting",
+      "why": "Oldindan kelishilgan uchrashuv — Present Continuous: I’m meeting."
+     },
+     {
+      "t": "gap",
+      "q": "According to the programme, the conference ___ (begin) at 9 am on 3 March.",
+      "a": "begins",
+      "why": "Rasmiy dastur bo‘yicha voqea — Present Simple: begins."
+     },
+     {
+      "t": "mcq",
+      "q": "I’m starting my new job ___ two days.",
+      "opts": [
+       "in",
+       "after",
+       "on",
+       "for"
+      ],
+      "a": "in",
+      "why": "«...dan keyin» ma’nosida in: in two days."
      }
     ]
    },
@@ -2049,6 +3105,132 @@
       "q": "You need the manager’s ___ to take a day off.",
       "a": "permission",
       "why": "Ruxsat — permission."
+     },
+     {
+      "t": "mcq",
+      "q": "It’s a school ___ that pupils must turn off their phones in class.",
+      "opts": [
+       "rule",
+       "permission",
+       "distraction",
+       "code"
+      ],
+      "a": "rule",
+      "why": "Majburiy tartib — rule (qoida)."
+     },
+     {
+      "t": "gap",
+      "q": "Our company has a strict ___ on using social media at work.",
+      "a": "policy",
+      "why": "Tashkilotning rasmiy tartibi — policy; a policy on something."
+     },
+     {
+      "t": "mcq",
+      "q": "Visitors are not ___ to take photos inside the museum.",
+      "opts": [
+       "allowed",
+       "permission",
+       "let",
+       "forbid"
+      ],
+      "a": "allowed",
+      "why": "be allowed to + fe’l — ruxsat berilgan bo‘lmoq; inkor: are not allowed to."
+     },
+     {
+      "t": "gap",
+      "q": "Since 2020, ___ work has become common: many people work from their kitchen table.",
+      "a": "remote",
+      "why": "Uydan ishlash — remote work (masofaviy ish)."
+     },
+     {
+      "t": "mcq",
+      "q": "I’m much more ___ in the morning — I get twice as much done.",
+      "opts": [
+       "productive",
+       "punctual",
+       "hybrid",
+       "forbidden"
+      ],
+      "a": "productive",
+      "why": "Ko‘p ish bajaradigan, samarali — productive."
+     },
+     {
+      "t": "gap",
+      "q": "In an ___-plan office, everyone works in one big room without walls.",
+      "a": "open",
+      "why": "Devorsiz umumiy ofis — open-plan office."
+     },
+     {
+      "t": "mcq",
+      "q": "Many managers worry that working from home reduces ___.",
+      "opts": [
+       "productivity",
+       "productive",
+       "product",
+       "produce"
+      ],
+      "a": "productivity",
+      "why": "reduces dan keyin ot kerak: productive → productivity (unumdorlik)."
+     },
+     {
+      "t": "gap",
+      "q": "Were you ___ to use a dictionary in the exam?",
+      "a": "allowed",
+      "why": "So‘roqda: Were you allowed to ...? — ruxsat bormidi?"
+     },
+     {
+      "t": "mcq",
+      "q": "Smoking is strictly ___ in all parts of the building.",
+      "opts": [
+       "forbidden",
+       "allowed",
+       "productive",
+       "punctual"
+      ],
+      "a": "forbidden",
+      "why": "strictly forbidden — qat’iyan taqiqlangan."
+     },
+     {
+      "t": "gap",
+      "q": "Staff need written ___ (permit) to work from home.",
+      "a": "permission",
+      "why": "permit — fe’l; ot shakli permission (ruxsat)."
+     },
+     {
+      "t": "mcq",
+      "q": "In an open-plan office, colleagues’ conversations can be a constant ___.",
+      "opts": [
+       "distraction",
+       "permission",
+       "policy",
+       "rule"
+      ],
+      "a": "distraction",
+      "why": "Diqqatni bo‘ladigan narsa — distraction."
+     },
+     {
+      "t": "gap",
+      "q": "Some people feel lonely when they do ___ work because they never see their colleagues.",
+      "a": "remote",
+      "why": "Hamkasblarni ko‘rmay uydan ishlash — remote work."
+     },
+     {
+      "t": "mcq",
+      "q": "Employees ___ to leave early on Fridays in summer.",
+      "opts": [
+       "are allowed",
+       "allow",
+       "are allowing",
+       "have allowed"
+      ],
+      "a": "are allowed",
+      "why": "Ruxsat berilgan — be allowed to: are allowed to leave."
+     },
+     {
+      "t": "gap",
+      "q": "Please be ___: the train leaves at exactly 8.05 and won’t wait.",
+      "a": "punctual",
+      "why": "Vaqtga aniq rioya qiluvchi — punctual."
      }
     ]
    },
@@ -2154,6 +3336,144 @@
       ],
       "a": "can’t",
       "why": "Ruxsat yo‘q — can’t."
+     },
+     {
+      "t": "mcq",
+      "q": "Passengers ___ fasten their seat belts during take-off.",
+      "opts": [
+       "must",
+       "mustn’t",
+       "don’t have to",
+       "can’t"
+      ],
+      "a": "must",
+      "why": "Yozma qoida, majburiyat — must + fe’l."
+     },
+     {
+      "t": "gap",
+      "q": "___ (you / have to) work at weekends in your new job?",
+      "a": "Do you have to",
+      "why": "So‘roq: Do + you + have to ...?"
+     },
+     {
+      "t": "mcq",
+      "q": "She ___ arrive at eight — the meeting starts at a quarter past.",
+      "opts": [
+       "must",
+       "musts",
+       "must to",
+       "has to arriving"
+      ],
+      "a": "must",
+      "why": "must -s olmaydi va undan keyin to qo‘yilmaydi: must arrive."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (not / have to) pay for the course last year — the company paid for it.",
+      "a": "didn't have to|didn’t have to|did not have to",
+      "why": "O‘tgan zamonda «shart emas edi» — didn’t have to."
+     },
+     {
+      "t": "mcq",
+      "q": "You ___ tell anyone the password — it’s secret.",
+      "opts": [
+       "mustn’t",
+       "don’t have to",
+       "can",
+       "have to"
+      ],
+      "a": "mustn’t",
+      "why": "Taqiq — mustn’t (aytish mumkin emas)."
+     },
+     {
+      "t": "gap",
+      "q": "___ (she / have to) wear a uniform when she worked at the hotel?",
+      "a": "Did she have to",
+      "why": "O‘tgan zamon so‘rog‘i: Did + she + have to ...?"
+     },
+     {
+      "t": "mcq",
+      "q": "In my last job I ___ start work at 6 am every day.",
+      "opts": [
+       "had to",
+       "must",
+       "musted",
+       "have to"
+      ],
+      "a": "had to",
+      "why": "must ning o‘tgan zamoni yo‘q — had to."
+     },
+     {
+      "t": "gap",
+      "q": "Employees ___ (can / not) park in the director’s space.",
+      "a": "can't|can’t|cannot|can not",
+      "why": "Ruxsat yo‘q — can’t."
+     },
+     {
+      "t": "mcq",
+      "q": "You ___ bring food — lunch is provided, but you can if you want.",
+      "opts": [
+       "don’t have to",
+       "mustn’t",
+       "can’t",
+       "have to"
+      ],
+      "a": "don’t have to",
+      "why": "Majburiy emas, ixtiyoriy — don’t have to."
+     },
+     {
+      "t": "gap",
+      "q": "My brother ___ (not / have to) get up early — he works from home.",
+      "a": "doesn't have to|doesn’t have to|does not have to",
+      "why": "Uchinchi shaxs birlik inkori — doesn’t have to (✗ don’t has to)."
+     },
+     {
+      "t": "mcq",
+      "q": "A: Can I use my laptop in the lecture? B: Yes, you ___.",
+      "opts": [
+       "can",
+       "must",
+       "have",
+       "do"
+      ],
+      "a": "can",
+      "why": "Ruxsat haqidagi savolga qisqa javob — Yes, you can."
+     },
+     {
+      "t": "gap",
+      "q": "Under the new policy, each employee ___ (have to) complete safety training every year.",
+      "a": "has to|must",
+      "why": "Uchinchi shaxs birlik — has to (✗ have to)."
+     },
+     {
+      "t": "mcq",
+      "q": "Mobile phones ___ be used in the exam hall.",
+      "opts": [
+       "must not",
+       "don’t have to",
+       "haven’t to",
+       "not must"
+      ],
+      "a": "must not",
+      "why": "Rasmiy taqiq — must not (mustn’t)."
+     },
+     {
+      "t": "gap",
+      "q": "When I was at school, we ___ (can / not) leave the building at lunchtime.",
+      "a": "couldn't|couldn’t|could not",
+      "why": "O‘tmishda ruxsat yo‘q edi — can’t ning o‘tgan zamoni: couldn’t."
+     },
+     {
+      "t": "mcq",
+      "q": "A: Do you have to work on Sundays? B: No, I ___.",
+      "opts": [
+       "don’t",
+       "mustn’t",
+       "haven’t",
+       "can’t"
+      ],
+      "a": "don’t",
+      "why": "Do I have to ...? savoliga qisqa javob — No, I don’t."
      }
     ]
    },
@@ -2533,6 +3853,132 @@
       "q": "This year the course has six ___, including statistics and marketing.",
       "a": "modules",
       "why": "Kurs ichidagi alohida fanlar — modules."
+     },
+     {
+      "t": "mcq",
+      "q": "She has a ___ in economics from a university in London.",
+      "opts": [
+       "degree",
+       "campus",
+       "tutor",
+       "scholarship"
+      ],
+      "a": "degree",
+      "why": "Universitet diplomi — degree: a degree in economics."
+     },
+     {
+      "t": "gap",
+      "q": "In the UK, ___ fees for international students can be very high.",
+      "a": "tuition",
+      "why": "O‘qish narxi — tuition fees."
+     },
+     {
+      "t": "mcq",
+      "q": "My ___ is computer science, but I also take some business modules.",
+      "opts": [
+       "major",
+       "campus",
+       "tutor",
+       "scholarship"
+      ],
+      "a": "major",
+      "why": "Asosiy mutaxassislik — major."
+     },
+     {
+      "t": "gap",
+      "q": "The university library is in the centre of the ___, next to the student café.",
+      "a": "campus",
+      "why": "Universitet hududi — campus."
+     },
+     {
+      "t": "mcq",
+      "q": "Each student meets their personal ___ once a month to discuss their progress.",
+      "opts": [
+       "tutor",
+       "candidate",
+       "colleague",
+       "employer"
+      ],
+      "a": "tutor",
+      "why": "Talabaning o‘qishini kuzatadigan o‘qituvchi — tutor."
+     },
+     {
+      "t": "gap",
+      "q": "IELTS has two versions: General Training and ___ (academy).",
+      "a": "Academic",
+      "why": "academy — ot; sifat shakli academic (akademik)."
+     },
+     {
+      "t": "mcq",
+      "q": "Students who prefer practical work often choose ___ courses.",
+      "opts": [
+       "vocational",
+       "compulsory",
+       "academic",
+       "strict"
+      ],
+      "a": "vocational",
+      "why": "Amaliy kasbga o‘rgatuvchi kurs — vocational."
+     },
+     {
+      "t": "gap",
+      "q": "Living on ___ is convenient because everything is within walking distance.",
+      "a": "campus",
+      "why": "on campus — universitet hududida."
+     },
+     {
+      "t": "mcq",
+      "q": "He couldn’t afford the ___ fees, so he applied for a scholarship.",
+      "opts": [
+       "tuition",
+       "entry",
+       "gap",
+       "campus"
+      ],
+      "a": "tuition",
+      "why": "O‘qish uchun to‘lov — tuition fees."
+     },
+     {
+      "t": "gap",
+      "q": "She is studying for a master’s ___ in public health.",
+      "a": "degree",
+      "why": "Magistr darajasi — master’s degree."
+     },
+     {
+      "t": "mcq",
+      "q": "This university is famous for its high ___ standards and excellent research.",
+      "opts": [
+       "academic",
+       "vocational",
+       "optional",
+       "flexible"
+      ],
+      "a": "academic",
+      "why": "Ilmiy-nazariy saviya — academic standards."
+     },
+     {
+      "t": "gap",
+      "q": "If you are worried about your essay, talk to your ___.",
+      "a": "tutor",
+      "why": "Yordam beradigan kurator o‘qituvchi — tutor."
+     },
+     {
+      "t": "mcq",
+      "q": "Before applying, check the entry ___ carefully: some courses need IELTS 7.0.",
+      "opts": [
+       "requirements",
+       "fees",
+       "modules",
+       "majors"
+      ],
+      "a": "requirements",
+      "why": "Qabul talablari — entry requirements."
+     },
+     {
+      "t": "gap",
+      "q": "The university offers ___ (accommodate) for all first-year students.",
+      "a": "accommodation",
+      "why": "accommodate — fe’l; ot shakli accommodation (turar joy)."
      }
     ]
    },
@@ -2638,6 +4084,144 @@
       "q": "This exercise ___ (could) be difficult at first, but it gets easier.",
       "a": "could",
       "why": "Ehtimollik — could + be."
+     },
+     {
+      "t": "gap",
+      "q": "You ___ (should / not) spend all your scholarship money in the first month.",
+      "a": "shouldn't|shouldn’t|should not",
+      "why": "Salbiy maslahat — shouldn’t + fe’l."
+     },
+     {
+      "t": "mcq",
+      "q": "If you want to improve your speaking, you ___ practise with a partner every day.",
+      "opts": [
+       "should",
+       "ought",
+       "might to",
+       "would to"
+      ],
+      "a": "should",
+      "why": "Maslahat — should + fe’l; ought dan keyin to kerak, might/would dan keyin to qo‘yilmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "What ___ (I / should / do) if I miss the deadline?",
+      "a": "should I do",
+      "why": "Maslahat so‘rash: What + should + I + fe’l?"
+     },
+     {
+      "t": "mcq",
+      "q": "The weather ___ be better tomorrow, but I’m not sure.",
+      "opts": [
+       "may",
+       "must",
+       "should to",
+       "has to"
+      ],
+      "a": "may",
+      "why": "«not sure» — noaniq ehtimol: may."
+     },
+     {
+      "t": "gap",
+      "q": "You ___ (ought / not) to leave your application until the last minute.",
+      "a": "ought not|oughtn't|oughtn’t",
+      "why": "ought inkori: ought not to + fe’l."
+     },
+     {
+      "t": "mcq",
+      "q": "A: I can’t decide which university to choose. B: You ___ visit both campuses and then decide.",
+      "opts": [
+       "could",
+       "might to",
+       "ought",
+       "musts"
+      ],
+      "a": "could",
+      "why": "Variant sifatida yumshoq taklif — could + fe’l."
+     },
+     {
+      "t": "gap",
+      "q": "The exam results ___ (may / not) be ready until next week.",
+      "a": "may not",
+      "why": "Ehtimollik inkori — may not («balki ... bo‘lmas»)."
+     },
+     {
+      "t": "mcq",
+      "q": "She ___ study harder if she wants to pass the exam.",
+      "opts": [
+       "should",
+       "shoulds",
+       "should to",
+       "should to be"
+      ],
+      "a": "should",
+      "why": "Modal fe’l -s olmaydi, undan keyin fe’lning 1-shakli keladi: should study."
+     },
+     {
+      "t": "gap",
+      "q": "I think you ___ (should / talk) to a careers advisor before you decide.",
+      "a": "should talk|ought to talk",
+      "why": "I think you should ... — yumshoq maslahat."
+     },
+     {
+      "t": "mcq",
+      "q": "I’m not certain, but she ___ be at the library.",
+      "opts": [
+       "might",
+       "must to",
+       "should to",
+       "ought"
+      ],
+      "a": "might",
+      "why": "Aniq bilmaganda ehtimol — might + fe’l."
+     },
+     {
+      "t": "gap",
+      "q": "In my opinion, schools ___ (should / teach) more practical skills.",
+      "a": "should teach|ought to teach",
+      "why": "IELTS fikr gapi: should + fe’l — should teach."
+     },
+     {
+      "t": "mcq",
+      "q": "A: I’ve got a terrible headache. B: You ___ see a doctor.",
+      "opts": [
+       "should",
+       "may",
+       "might to",
+       "could to"
+      ],
+      "a": "should",
+      "why": "Kuchli maslahat — should; may — ehtimollik, maslahat emas."
+     },
+     {
+      "t": "gap",
+      "q": "___ (we / should) book accommodation now, or is it too early?",
+      "a": "Should we",
+      "why": "Maslahat so‘rash: Should + we + fe’l?"
+     },
+     {
+      "t": "mcq",
+      "q": "Students ___ use their phones during lectures — it’s rude to the lecturer.",
+      "opts": [
+       "shouldn’t",
+       "ought",
+       "might",
+       "mightn’t to"
+      ],
+      "a": "shouldn’t",
+      "why": "Salbiy maslahat — shouldn’t."
+     },
+     {
+      "t": "mcq",
+      "q": "Some experts believe that online learning ___ replace traditional universities in the future.",
+      "opts": [
+       "might",
+       "should to",
+       "ought",
+       "must to"
+      ],
+      "a": "might",
+      "why": "Kelajakdagi noaniq ehtimol — might + fe’l."
      }
     ]
    },

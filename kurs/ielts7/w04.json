@@ -138,6 +138,126 @@
       "q": "How much water do you ___ (iste’mol qilmoq) every day?",
       "a": "consume|drink",
       "why": "«consume» — rasmiyroq «iste’mol qilmoq»; bu yerda «drink» ham to‘g‘ri."
+     },
+     {
+      "t": "mcq",
+      "q": "Rates of ___ have risen sharply as people eat more and move less.",
+      "opts": [
+       "obesity",
+       "appetite",
+       "nutrient",
+       "portion"
+      ],
+      "a": "obesity",
+      "why": "Obesity — semizlik; ko‘p yeb, kam harakat qilish natijasi."
+     },
+     {
+      "t": "gap",
+      "q": "Spinach is full of important ___ such as iron and vitamin C. (ozuqa moddalari, ko‘plik)",
+      "a": "nutrients",
+      "why": "Nutrient — ozuqa moddasi; ko‘plikda nutrients."
+     },
+     {
+      "t": "gap",
+      "q": "Crisps and biscuits are not very ___. (nutrition → sifat)",
+      "a": "nutritious",
+      "why": "nutrition (ot) → nutritious (sifat) — to‘yimli, foydali."
+     },
+     {
+      "t": "mcq",
+      "q": "After months of eating in the university canteen, I really missed my mother's ___ food.",
+      "opts": [
+       "home-cooked",
+       "processed",
+       "junk",
+       "fast"
+      ],
+      "a": "home-cooked",
+      "why": "Home-cooked — uyda pishirilgan; onaning ovqati uchun mos."
+     },
+     {
+      "t": "gap",
+      "q": "Always read the list of ___ on the packet if you have a food allergy.",
+      "a": "ingredients",
+      "why": "Ingredients — masalliqlar, mahsulot tarkibi."
+     },
+     {
+      "t": "mcq",
+      "q": "___ bread and brown rice contain more fibre than white bread.",
+      "opts": [
+       "Wholegrain",
+       "Processed",
+       "Home-cooked",
+       "Balanced"
+      ],
+      "a": "Wholegrain",
+      "why": "Wholegrain — to‘liq donli, kletchatkaga boy."
+     },
+     {
+      "t": "gap",
+      "q": "If you feel hungry between meals, have a healthy ___ such as an apple or some nuts.",
+      "a": "snack",
+      "why": "Snack — asosiy ovqatlar orasidagi yengil tamaddi."
+     },
+     {
+      "t": "gap",
+      "q": "Doctors are worried about the growing number of ___ children. (obesity → sifat)",
+      "a": "obese",
+      "why": "obesity (ot) → obese (sifat) — semiz."
+     },
+     {
+      "t": "mcq",
+      "q": "I've decided to cut ___ on fizzy drinks.",
+      "opts": [
+       "down",
+       "off",
+       "up",
+       "out"
+      ],
+      "a": "down",
+      "why": "cut down on — kamaytirmoq; to‘g‘ri yuklama: down."
+     },
+     {
+      "t": "mcq",
+      "q": "To ___ food or drink means to eat or drink it.",
+      "opts": [
+       "consume",
+       "cultivate",
+       "preserve",
+       "harvest"
+      ],
+      "a": "consume",
+      "why": "Consume — iste’mol qilmoq, ya’ni yemoq yoki ichmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Sugar ___ has doubled in the last fifty years. (consume → ot)",
+      "a": "consumption",
+      "why": "consume (fe’l) → consumption (ot) — iste’mol."
+     },
+     {
+      "t": "mcq",
+      "q": "Large restaurant ___ encourage people to eat more than they need.",
+      "opts": [
+       "portions",
+       "nutrients",
+       "appetites",
+       "ingredients"
+      ],
+      "a": "portions",
+      "why": "Portion — bir kishiga beriladigan ovqat miqdori."
+     },
+     {
+      "t": "gap",
+      "q": "My little brother has a huge ___ — he can eat three plates of plov!",
+      "a": "appetite",
+      "why": "Appetite — ishtaha; huge appetite — juda katta ishtaha."
+     },
+     {
+      "t": "gap",
+      "q": "Eating a balanced ___ is the best way to stay healthy.",
+      "a": "diet",
+      "why": "Balanced diet — muvozanatli ovqatlanish (turg‘un birikma)."
      }
     ]
    },
@@ -222,6 +342,138 @@
       "q": "They ___ (try) to eat more healthily since the start of the year, and they feel much better.",
       "a": "have been trying|'ve been trying|have tried|'ve tried",
       "why": "Yil boshidan hozirgacha davom etayotgan harakat — PPC eng tabiiy (have tried ham qabul qilinadi)."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (cook) all morning, so the house smells wonderful.",
+      "a": "has been cooking|'s been cooking",
+      "why": "Ertalabdan davom etgan jarayon, natijasi hozir sezilyapti — PPC."
+     },
+     {
+      "t": "mcq",
+      "q": "How long ___ for this company?",
+      "opts": [
+       "have you been working",
+       "are you working",
+       "do you work",
+       "did you work"
+      ],
+      "a": "have you been working",
+      "why": "How long…? + hozirgacha davom etayotgan ish — PPC so‘rog‘i: have you been + V-ing."
+     },
+     {
+      "t": "gap",
+      "q": "I ___ (not / sleep) well lately because of the heat.",
+      "a": "haven't been sleeping|have not been sleeping|haven't slept|have not slept",
+      "why": "«lately» — yaqin vaqtdan hozirgacha; inkor: haven't been sleeping (haven't slept ham to‘g‘ri)."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ English for three years, and I still enjoy it.",
+      "opts": [
+       "have been learning",
+       "am learning",
+       "learn",
+       "was learning"
+      ],
+      "a": "have been learning",
+      "why": "O‘zbekchadagi «3 yildan beri o‘rganyapman» ingliz tilida Present emas, PPC bilan aytiladi; davomiylikda for ishlatiladi."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (eat) four pizzas this week!",
+      "a": "have eaten|'ve eaten",
+      "why": "Son (four pizzas) — natija, shuning uchun Present Perfect."
+     },
+     {
+      "t": "mcq",
+      "q": "She ___ to give up sugar since January, but it's hard.",
+      "opts": [
+       "has been trying",
+       "is trying",
+       "tries",
+       "was trying"
+      ],
+      "a": "has been trying",
+      "why": "«since January» — o‘tmishdan hozirgacha davom etayotgan harakat: PPC."
+     },
+     {
+      "t": "gap",
+      "q": "___ (you / exercise)? You look hot and out of breath.",
+      "a": "Have you been exercising",
+      "why": "Natijasi ko‘rinib turgan, hozirgina tugagan harakat — PPC so‘rog‘i: Have you been + V-ing?"
+     },
+     {
+      "t": "mcq",
+      "q": "I've been drinking more water ___ I read that article.",
+      "opts": [
+       "since",
+       "for",
+       "during",
+       "ago"
+      ],
+      "a": "since",
+      "why": "Boshlanish nuqtasi (I read that article) oldidan — since."
+     },
+     {
+      "t": "gap",
+      "q": "My parents have been eating less meat ___ about two years.",
+      "a": "for",
+      "why": "Davomiylik (about two years) oldidan — for."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ this blender for ages — it still works perfectly.",
+      "opts": [
+       "have had",
+       "have been having",
+       "am having",
+       "had been having"
+      ],
+      "a": "have had",
+      "why": "«have» (egalik ma’nosida) — stative fe’l, continuous bo‘lmaydi: have had."
+     },
+     {
+      "t": "gap",
+      "q": "How many cups of tea ___ (you / drink) today?",
+      "a": "have you drunk",
+      "why": "How many — son so‘ralyapti: Present Perfect so‘rog‘i, drink → drunk."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ the report on school meals. You can read it now.",
+      "opts": [
+       "have written",
+       "have been writing",
+       "am writing",
+       "write"
+      ],
+      "a": "have written",
+      "why": "Ish tugagan, natija tayyor (o‘qish mumkin) — Present Perfect."
+     },
+     {
+      "t": "gap",
+      "q": "Her blood pressure ___ (rise) steadily over the past few months. (PPC)",
+      "a": "has been rising|'s been rising",
+      "why": "«over the past few months» + davom etayotgan o‘zgarish — PPC."
+     },
+     {
+      "t": "mcq",
+      "q": "Over the last decade, the number of fast-food outlets in cities ___ steadily.",
+      "opts": [
+       "has been increasing",
+       "have been increasing",
+       "is increasing",
+       "was increasing"
+      ],
+      "a": "has been increasing",
+      "why": "Ega — «the number» (birlik), shuning uchun has; «over the last decade» — PPC."
+     },
+     {
+      "t": "gap",
+      "q": "Recently, more and more people ___ (choose) plant-based meals in restaurants.",
+      "a": "have been choosing|'ve been choosing|have chosen|'ve chosen",
+      "why": "«Recently» + hozirgacha davom etayotgan tendensiya — PPC (have chosen ham to‘g‘ri)."
      }
     ]
    },
@@ -607,6 +859,132 @@
       ],
       "a": "shortage",
       "why": "Yetishmovchilik — shortage of something."
+     },
+     {
+      "t": "mcq",
+      "q": "Wheat is the most important ___ in the north of the country.",
+      "opts": [
+       "crop",
+       "flavour",
+       "famine",
+       "fibre"
+      ],
+      "a": "crop",
+      "why": "Crop — dalada yetishtiriladigan ekin."
+     },
+     {
+      "t": "gap",
+      "q": "Farmers usually ___ grapes in late summer and early autumn. (hosilni yig‘ib olmoq)",
+      "a": "harvest|pick",
+      "why": "Harvest — hosilni yig‘ib olmoq (fe’l sifatida)."
+     },
+     {
+      "t": "mcq",
+      "q": "Potatoes ___ from South America to Europe in the sixteenth century.",
+      "opts": [
+       "spread",
+       "digested",
+       "preserved",
+       "harvested"
+      ],
+      "a": "spread",
+      "why": "Spread — tarqalmoq; spread–spread–spread."
+     },
+     {
+      "t": "gap",
+      "q": "Fruit and vegetables are much more ___ than crisps and biscuits. (nutrition → sifat)",
+      "a": "nutritious",
+      "why": "nutrition → nutritious — to‘yimli, foydali."
+     },
+     {
+      "t": "mcq",
+      "q": "Babies cannot ___ solid food until they are a few months old.",
+      "opts": [
+       "digest",
+       "cultivate",
+       "spread",
+       "harvest"
+      ],
+      "a": "digest",
+      "why": "Digest — hazm qilmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Ginger tea is said to help ___. (digest → ot)",
+      "a": "digestion",
+      "why": "digest (fe’l) → digestion (ot) — hazm qilish."
+     },
+     {
+      "t": "mcq",
+      "q": "This soup has very little ___ — it needs more salt and herbs.",
+      "opts": [
+       "flavour",
+       "fibre",
+       "crop",
+       "harvest"
+      ],
+      "a": "flavour",
+      "why": "Flavour — ta’m, maza (British spelling)."
+     },
+     {
+      "t": "gap",
+      "q": "Cumin gives plov its special ___. (ta’m)",
+      "a": "flavour|flavor|taste",
+      "why": "Flavour — ta’m; ziravorlar taomga ta’m beradi."
+     },
+     {
+      "t": "mcq",
+      "q": "A poor ___ can push up the price of bread.",
+      "opts": [
+       "harvest",
+       "flavour",
+       "staple",
+       "fibre"
+      ],
+      "a": "harvest",
+      "why": "Poor harvest — yomon hosil, natijada narx oshadi."
+     },
+     {
+      "t": "gap",
+      "q": "Rice has been ___ (cultivate) in Asia for thousands of years.",
+      "a": "cultivated|grown",
+      "why": "Passiv: has been + V3 — cultivated (yetishtirilgan)."
+     },
+     {
+      "t": "mcq",
+      "q": "Before fridges were invented, people used salt to ___ meat.",
+      "opts": [
+       "preserve",
+       "digest",
+       "spread",
+       "cultivate"
+      ],
+      "a": "preserve",
+      "why": "Preserve — buzilmasligi uchun saqlamoq."
+     },
+     {
+      "t": "gap",
+      "q": "During the war, a severe ___ of food meant that bread was rationed.",
+      "a": "shortage|lack",
+      "why": "Shortage of something — biror narsaning tanqisligi."
+     },
+     {
+      "t": "mcq",
+      "q": "A ___ is a basic food that people eat regularly, like bread or rice.",
+      "opts": [
+       "staple",
+       "crop",
+       "famine",
+       "shortage"
+      ],
+      "a": "staple",
+      "why": "Staple — har kuni yeyiladigan asosiy oziq-ovqat."
+     },
+     {
+      "t": "gap",
+      "q": "In the 1840s, a terrible ___ killed about a million people in Ireland after the potato crop failed.",
+      "a": "famine",
+      "why": "Famine — ocharchilik; hosil nobud bo‘lganda yuz beradi."
      }
     ]
    },
@@ -698,6 +1076,138 @@
       ],
       "a": "I finished my homework yesterday.",
       "why": "Ikkinchi o‘tmish voqea yo‘q va «yesterday» bor — oddiy Past Simple yetarli."
+     },
+     {
+      "t": "gap",
+      "q": "By the time we arrived at the market, the farmers ___ (sell) all their tomatoes.",
+      "a": "had sold|'d sold",
+      "why": "«By the time» + o‘tmish — biz kelishimizdan oldin sotib bo‘lishgan: had + V3."
+     },
+     {
+      "t": "mcq",
+      "q": "She was nervous because she ___ a speech in English before.",
+      "opts": [
+       "had never given",
+       "has never given",
+       "never gives",
+       "was never giving"
+      ],
+      "a": "had never given",
+      "why": "«never … before» + o‘tmishdagi nuqta — Past Perfect."
+     },
+     {
+      "t": "gap",
+      "q": "We couldn't make the cake because we ___ (not / buy) any eggs.",
+      "a": "hadn't bought|had not bought",
+      "why": "Tort pishira olmaslikdan oldingi holat — Past Perfect inkori: hadn't + V3."
+     },
+     {
+      "t": "mcq",
+      "q": "___ the potatoes before you put them in the oven?",
+      "opts": [
+       "Had you washed",
+       "Have you washed",
+       "Did you washed",
+       "Were you washed"
+      ],
+      "a": "Had you washed",
+      "why": "Pechga qo‘yishdan OLDIN — Past Perfect so‘rog‘i: Had + ega + V3."
+     },
+     {
+      "t": "gap",
+      "q": "The film ___ (already / start) when we got to the cinema.",
+      "a": "had already started|'d already started",
+      "why": "Biz kelishimizdan oldin boshlangan — had + already + V3."
+     },
+     {
+      "t": "mcq",
+      "q": "After he ___ his meal, he paid the bill and left.",
+      "opts": [
+       "had finished",
+       "has finished",
+       "had finish",
+       "finishing"
+      ],
+      "a": "had finished",
+      "why": "had dan keyin V3 keladi (finished); o‘tmish hikoyasida has ishlatilmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "I recognised the dish because I ___ (eat) it in Samarkand years before.",
+      "a": "had eaten|'d eaten",
+      "why": "Tanishdan oldin yegan — oldingi o‘tmish: had eaten."
+     },
+     {
+      "t": "mcq",
+      "q": "We had just ___ dinner when the lights went out.",
+      "opts": [
+       "eaten",
+       "ate",
+       "eat",
+       "eating"
+      ],
+      "a": "eaten",
+      "why": "Past Perfect: had + V3; eat → ate → eaten."
+     },
+     {
+      "t": "gap",
+      "q": "How long ___ (they / know) each other before they opened the restaurant?",
+      "a": "had they known",
+      "why": "«know» — stative fe’l; oldingi o‘tmishdagi davomiylik so‘rog‘i: had they known."
+     },
+     {
+      "t": "mcq",
+      "q": "The farmers were worried. It ___ for weeks, and the fields were dry.",
+      "opts": [
+       "hadn't rained",
+       "didn't rain",
+       "hasn't rained",
+       "wasn't raining"
+      ],
+      "a": "hadn't rained",
+      "why": "Dalalar qurishidan oldingi uzoq davr — Past Perfect inkori."
+     },
+     {
+      "t": "gap",
+      "q": "Until 1492, Europeans ___ (never / see) a tomato.",
+      "a": "had never seen|'d never seen",
+      "why": "O‘tmishdagi nuqtagacha (1492) hech qachon — had never + V3."
+     },
+     {
+      "t": "mcq",
+      "q": "When we reached the stop, the bus ___, so we had to walk home.",
+      "opts": [
+       "had left",
+       "has left",
+       "leaves",
+       "was leave"
+      ],
+      "a": "had left",
+      "why": "had left — avtobus biz yetib kelishimizdan oldin ketib bo‘lgan."
+     },
+     {
+      "t": "gap",
+      "q": "Before tea ___ (arrive) in Britain, people mostly drank beer and water.",
+      "a": "arrived|had arrived",
+      "why": "«before» ketma-ketlikni aniq ko‘rsatgani uchun Past Simple ham, Past Perfect ham to‘g‘ri."
+     },
+     {
+      "t": "mcq",
+      "q": "By 1900, the potato ___ one of the most important crops in Europe.",
+      "opts": [
+       "had become",
+       "has become",
+       "becomes",
+       "was becoming"
+      ],
+      "a": "had become",
+      "why": "«By 1900» — o‘tmishdagi nuqtagacha bo‘lib bo‘lgan o‘zgarish: Past Perfect."
+     },
+     {
+      "t": "gap",
+      "q": "Nobody at the table ___ (taste) camel milk before that evening.",
+      "a": "had tasted|'d tasted",
+      "why": "«before that evening» — o‘tmishdagi nuqtadan oldin: had + V3."
      }
     ]
    },
@@ -1031,6 +1541,144 @@
       "q": "The doctor wrote me a ___ for antibiotics.",
       "a": "prescription",
       "why": "Shifokor yozib bergan dori qog‘ozi — prescription."
+     },
+     {
+      "t": "mcq",
+      "q": "I've got a ___ throat, so it hurts when I swallow.",
+      "opts": [
+       "sore",
+       "ill",
+       "sick",
+       "hurt"
+      ],
+      "a": "sore",
+      "why": "Sore throat — tomoq og‘rig‘i (turg‘un birikma)."
+     },
+     {
+      "t": "gap",
+      "q": "The baby's temperature is 39°C — she's got a high ___. (isitma)",
+      "a": "fever|temperature",
+      "why": "Fever — isitma; high fever — yuqori isitma."
+     },
+     {
+      "t": "mcq",
+      "q": "It took him three months to fully ___ from the operation.",
+      "opts": [
+       "recover",
+       "get over",
+       "treat",
+       "prescribe"
+      ],
+      "a": "recover",
+      "why": "recover from — …dan tuzalmoq; «get over» dan keyin from kelmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "She made a full ___ after the accident. (recover → ot)",
+      "a": "recovery",
+      "why": "recover (fe’l) → recovery (ot); make a full recovery — to‘liq tuzalmoq."
+     },
+     {
+      "t": "gap",
+      "q": "I took a ___ because my tooth was hurting badly. (og‘riq qoldiruvchi dori)",
+      "a": "painkiller",
+      "why": "Painkiller — og‘riq qoldiruvchi dori."
+     },
+     {
+      "t": "mcq",
+      "q": "You should go for a regular ___ even if you feel healthy.",
+      "opts": [
+       "check-up",
+       "check-in",
+       "check-out",
+       "checkpoint"
+      ],
+      "a": "check-up",
+      "why": "Check-up — tibbiy ko‘rik; check-in esa mehmonxona/aeroportda ro‘yxatdan o‘tish."
+     },
+     {
+      "t": "gap",
+      "q": "Vitamin C and good sleep help to strengthen your immune ___.",
+      "a": "system",
+      "why": "Immune system — immunitet tizimi."
+     },
+     {
+      "t": "mcq",
+      "q": "It took me two weeks to get ___ my cold.",
+      "opts": [
+       "over",
+       "out",
+       "off",
+       "up"
+      ],
+      "a": "over",
+      "why": "get over — kasallikdan tuzalmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "This medicine can only be bought with a ___ from your doctor.",
+      "opts": [
+       "prescription",
+       "symptom",
+       "check-up",
+       "fever"
+      ],
+      "a": "prescription",
+      "why": "Prescription — shifokor yozib bergan retsept."
+     },
+     {
+      "t": "gap",
+      "q": "I always ___ a cold when the weather suddenly changes. (shamollamoq, present simple)",
+      "a": "catch",
+      "why": "catch a cold — shamollamoq; I always → catch."
+     },
+     {
+      "t": "mcq",
+      "q": "Headaches, tiredness and a runny nose are typical ___ of a cold.",
+      "opts": [
+       "symptoms",
+       "side effects",
+       "prescriptions",
+       "painkillers"
+      ],
+      "a": "symptoms",
+      "why": "Symptoms — kasallik belgilari."
+     },
+     {
+      "t": "gap",
+      "q": "Always read about possible side ___ before taking a new medicine.",
+      "a": "effects",
+      "why": "Side effects — dorining nojo‘ya ta’sirlari."
+     },
+     {
+      "t": "mcq",
+      "q": "People with a weak ___ catch colds and flu more easily.",
+      "opts": [
+       "immune system",
+       "body clock",
+       "side effect",
+       "check-up"
+      ],
+      "a": "immune system",
+      "why": "Immunitet zaif bo‘lsa, kasallik tez yuqadi — immune system."
+     },
+     {
+      "t": "gap",
+      "q": "After drinking hot tea with honey, my ___ felt much better. (2 so‘z: tomoq og‘rig‘i)",
+      "a": "sore throat",
+      "why": "Sore throat — tomoq og‘rig‘i."
+     },
+     {
+      "t": "mcq",
+      "q": "The child was hot and shivering, so his mother thought he had a ___.",
+      "opts": [
+       "fever",
+       "posture",
+       "prescription",
+       "check-up"
+      ],
+      "a": "fever",
+      "why": "Issiq bo‘lish va titrash — isitma (fever) belgisi."
      }
     ]
    },
@@ -1123,6 +1771,138 @@
       "q": "Her eyes were tired because she ___ (read) on her phone all night. (had been + V-ing)",
       "a": "had been reading|'d been reading",
       "why": "Ko‘zning charchashidan oldin uzoq davom etgan harakat."
+     },
+     {
+      "t": "gap",
+      "q": "The sun ___ (shine) and the birds were singing when I left the house.",
+      "a": "was shining",
+      "why": "Hikoyaning foni — Past Continuous."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ my keys, so I couldn't get into the flat.",
+      "opts": [
+       "had lost",
+       "was losing",
+       "have lost",
+       "lose"
+      ],
+      "a": "had lost",
+      "why": "Kalitni yo‘qotish kira olmaslikdan oldin bo‘lgan — Past Perfect."
+     },
+     {
+      "t": "gap",
+      "q": "I ___ (not / feel) well, so I left the meeting early.",
+      "a": "wasn't feeling|was not feeling|didn't feel|did not feel",
+      "why": "O‘tmishdagi holat inkori: wasn't feeling (fon) yoki didn't feel — ikkalasi ham to‘g‘ri."
+     },
+     {
+      "t": "mcq",
+      "q": "While I ___ for the bus, I started to feel dizzy.",
+      "opts": [
+       "was waiting",
+       "waited",
+       "had waited",
+       "have waited"
+      ],
+      "a": "was waiting",
+      "why": "«While» + davomli fon harakati — Past Continuous."
+     },
+     {
+      "t": "gap",
+      "q": "What ___ (you / do) when the accident happened?",
+      "a": "were you doing",
+      "why": "Qisqa voqea paytida davom etayotgan harakat so‘rog‘i — were you + V-ing."
+     },
+     {
+      "t": "mcq",
+      "q": "She ___ to the gym for months, so she was very fit.",
+      "opts": [
+       "had been going",
+       "was going",
+       "has been going",
+       "goes"
+      ],
+      "a": "had been going",
+      "why": "O‘tmishdagi nuqtagacha uzoq davom etgan harakat — Past Perfect Continuous."
+     },
+     {
+      "t": "gap",
+      "q": "I opened the cupboard, ___ (take) out the medicine and read the label.",
+      "a": "took",
+      "why": "Ketma-ket asosiy voqealar — hammasi Past Simple: opened, took, read."
+     },
+     {
+      "t": "mcq",
+      "q": "When I arrived, she ___ left, so I went home alone.",
+      "opts": [
+       "had already",
+       "has already",
+       "already was",
+       "was already"
+      ],
+      "a": "had already",
+      "why": "U men kelishimdan OLDIN ketgan — had already left; «already» bilan Past Simple bu ma’noni bermaydi."
+     },
+     {
+      "t": "gap",
+      "q": "The ambulance came quickly because a neighbour ___ (call) it as soon as she heard the noise.",
+      "a": "had called|'d called|called",
+      "why": "Qo‘ng‘iroq tez yordam kelishidan oldin — Past Perfect eng aniq (called ham qabul qilinadi)."
+     },
+     {
+      "t": "mcq",
+      "q": "My leg hurt that evening because I ___ football all afternoon.",
+      "opts": [
+       "had been playing",
+       "was playing",
+       "have played",
+       "play"
+      ],
+      "a": "had been playing",
+      "why": "Kechqurundan oldin uzoq davom etgan harakat — had been + V-ing."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (watch) TV when the power suddenly went off.",
+      "a": "were watching",
+      "why": "Davomli fon + «when» bilan qisqa voqea — Past Continuous."
+     },
+     {
+      "t": "mcq",
+      "q": "When I woke up, my throat was sore and I ___ a temperature.",
+      "opts": [
+       "had",
+       "was having",
+       "have had",
+       "have"
+      ],
+      "a": "had",
+      "why": "«have a temperature» — holat (stative), Past Simple: had."
+     },
+     {
+      "t": "gap",
+      "q": "Before he went to the doctor, he ___ (try) several home remedies. (Past Perfect)",
+      "a": "had tried|'d tried",
+      "why": "Shifokorga borishdan OLDIN — had + V3."
+     },
+     {
+      "t": "mcq",
+      "q": "I will never forget the day I broke my arm. It ___ heavily all morning, and the streets were wet.",
+      "opts": [
+       "had been raining",
+       "has been raining",
+       "rains",
+       "is raining"
+      ],
+      "a": "had been raining",
+      "why": "Asosiy voqeadan oldin uzoq davom etgan yomg‘ir — Past Perfect Continuous."
+     },
+     {
+      "t": "gap",
+      "q": "I didn't recognise my old teacher because she ___ (change) so much.",
+      "a": "had changed|'d changed",
+      "why": "O‘zgarish tanimay qolishdan oldin bo‘lgan — Past Perfect."
      }
     ]
    },
@@ -1512,6 +2292,132 @@
       ],
       "a": "posture",
       "why": "Posture — gavdani tutish holati."
+     },
+     {
+      "t": "mcq",
+      "q": "An hour of fast walking can ___ about 300 calories.",
+      "opts": [
+       "burn",
+       "lose",
+       "spend",
+       "waste"
+      ],
+      "a": "burn",
+      "why": "burn calories — kaloriya yoqmoq (turg‘un birikma)."
+     },
+     {
+      "t": "gap",
+      "q": "Doctors recommend at least 30 minutes of physical ___ every day.",
+      "a": "activity|exercise",
+      "why": "Physical activity — jismoniy faollik."
+     },
+     {
+      "t": "mcq",
+      "q": "Being ___ increases the risk of diabetes and heart disease.",
+      "opts": [
+       "overweight",
+       "overtime",
+       "overseas",
+       "overnight"
+      ],
+      "a": "overweight",
+      "why": "Overweight — ortiqcha vaznli."
+     },
+     {
+      "t": "gap",
+      "q": "Burgers, chips and fizzy drinks are often called ___ food.",
+      "a": "junk|fast",
+      "why": "Junk food — zararli ovqat."
+     },
+     {
+      "t": "mcq",
+      "q": "Long-distance runners need a lot of ___.",
+      "opts": [
+       "stamina",
+       "posture",
+       "insomnia",
+       "obesity"
+      ],
+      "a": "stamina",
+      "why": "Stamina — chidamlilik, uzoq kuch sarflash qobiliyati."
+     },
+     {
+      "t": "gap",
+      "q": "Air pollution can contribute ___ breathing problems.",
+      "a": "to",
+      "why": "contribute to — sabablardan biri bo‘lmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Office workers should take regular breaks to stay ___ active. (physical → ravish)",
+      "a": "physically",
+      "why": "physical (sifat) → physically (ravish): physically active."
+     },
+     {
+      "t": "mcq",
+      "q": "Stress at work can ___ to poor sleep and headaches.",
+      "opts": [
+       "contribute",
+       "prevent",
+       "cause",
+       "result"
+      ],
+      "a": "contribute",
+      "why": "contribute to — hissa qo‘shmoq; cause va result dan keyin «to» kelmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "___ is better than cure. (prevent → ot)",
+      "a": "Prevention",
+      "why": "prevent (fe’l) → prevention (ot) — oldini olish; mashhur maqol."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ out at the gym before work, so I have more energy during the day.",
+      "opts": [
+       "work",
+       "make",
+       "do",
+       "take"
+      ],
+      "a": "work",
+      "why": "work out — sport zalida shug‘ullanmoq."
+     },
+     {
+      "t": "gap",
+      "q": "My fitness watch shows how many calories I ___ every day. (yoqmoq)",
+      "a": "burn",
+      "why": "burn calories — kaloriya yoqmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "Children who eat too much ___ food often lack important vitamins.",
+      "opts": [
+       "junk",
+       "organic",
+       "home-cooked",
+       "wholegrain"
+      ],
+      "a": "junk",
+      "why": "Junk food — vitaminga kambag‘al zararli ovqat."
+     },
+     {
+      "t": "gap",
+      "q": "High blood pressure is a major risk ___ for strokes.",
+      "a": "factor",
+      "why": "Risk factor — xavf omili."
+     },
+     {
+      "t": "mcq",
+      "q": "Spending too much time on screens can ___ to eye problems.",
+      "opts": [
+       "lead",
+       "cause",
+       "make",
+       "result"
+      ],
+      "a": "lead",
+      "why": "lead to — olib kelmoq; cause/make/result dan keyin «to» kelmaydi."
      }
     ]
    },
@@ -1617,6 +2523,144 @@
       ],
       "a": "due to",
       "why": "«repairs» — ot; due to + ot."
+     },
+     {
+      "t": "mcq",
+      "q": "She stayed at home ___ she had a bad cold.",
+      "opts": [
+       "because",
+       "because of",
+       "due to",
+       "therefore"
+      ],
+      "a": "because",
+      "why": "Keyin to‘liq gap (she had a bad cold) — because."
+     },
+     {
+      "t": "gap",
+      "q": "The school banned fizzy drinks. ___, children are drinking more water. (3 so‘z)",
+      "a": "As a result",
+      "why": "Yangi gap boshida natija: As a result,"
+     },
+     {
+      "t": "mcq",
+      "q": "___ he was tired after the long run, he went to bed early.",
+      "opts": [
+       "Because",
+       "Because of",
+       "Due to",
+       "So"
+      ],
+      "a": "Because",
+      "why": "Gap oldidan because; «because … so» birga ishlatilmaydi (o‘zbekchadagi «chunki… shuning uchun» xatosi)."
+     },
+     {
+      "t": "gap",
+      "q": "It was raining heavily, ___ we did yoga at home instead. (1 so‘z)",
+      "a": "so",
+      "why": "Natija + gap, vergul bilan bir gap ichida — so."
+     },
+     {
+      "t": "mcq",
+      "q": "Too much screen time can result ___ poor sleep.",
+      "opts": [
+       "in",
+       "from",
+       "to",
+       "of"
+      ],
+      "a": "in",
+      "why": "result in — …ga olib kelmoq (result from — …dan kelib chiqmoq)."
+     },
+     {
+      "t": "gap",
+      "q": "___ to the heat, the marathon started at 6 a.m. (1 so‘z)",
+      "a": "Due|Owing",
+      "why": "Due to + ot (the heat)."
+     },
+     {
+      "t": "mcq",
+      "q": "___ he works at a desk all day, he goes for a walk every evening.",
+      "opts": [
+       "Since",
+       "Due to",
+       "Because of",
+       "Therefore"
+      ],
+      "a": "Since",
+      "why": "Since (= because) + to‘liq gap."
+     },
+     {
+      "t": "gap",
+      "q": "She was exhausted because of ___ (work) late every night.",
+      "a": "working",
+      "why": "because of dan keyin ot yoki -ing keladi: working."
+     },
+     {
+      "t": "mcq",
+      "q": "Junk food is cheap and easy to find. ___, many teenagers eat it every day.",
+      "opts": [
+       "Consequently",
+       "Because",
+       "Due to",
+       "Although"
+      ],
+      "a": "Consequently",
+      "why": "Yangi gap boshida natija, vergul bilan: Consequently,"
+     },
+     {
+      "t": "gap",
+      "q": "The number of cyclists has increased; ___, there are fewer cars in the city centre. (1 so‘z, natija)",
+      "a": "therefore|consequently|thus",
+      "why": "Natija bog‘lovchisi: therefore (consequently, thus ham to‘g‘ri)."
+     },
+     {
+      "t": "mcq",
+      "q": "The children weren't allowed to play outside ___ the air pollution.",
+      "opts": [
+       "because of",
+       "because",
+       "so",
+       "as a result"
+      ],
+      "a": "because of",
+      "why": "«the air pollution» — ot; because of + ot."
+     },
+     {
+      "t": "gap",
+      "q": "As a ___ of the new cycle lanes, more people now ride to work. (1 so‘z)",
+      "a": "result",
+      "why": "As a result of + ot — …ning natijasida."
+     },
+     {
+      "t": "mcq",
+      "q": "Sedentary jobs have become more common. This has ___ to a rise in back problems.",
+      "opts": [
+       "led",
+       "caused",
+       "resulted",
+       "made"
+      ],
+      "a": "led",
+      "why": "lead to → has led to; caused va resulted dan keyin «to» kelmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "Regular exercise can ___ in better sleep and more energy. (1 so‘z: olib kelmoq)",
+      "a": "result",
+      "why": "result in — …ga olib kelmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "The roads were icy. ___, there were many accidents.",
+      "opts": [
+       "As a result",
+       "As a result of",
+       "Due to",
+       "Because of"
+      ],
+      "a": "As a result",
+      "why": "As a result, — yangi gap boshida; due to / as a result of dan keyin gap emas, ot keladi."
      }
     ]
    },
@@ -1955,6 +2999,132 @@
       ],
       "a": "alert",
       "why": "Kofein odamni sergak (alert) qiladi."
+     },
+     {
+      "t": "gap",
+      "q": "I always have a short ___ after lunch on Saturdays. (qisqa kunduzgi uyqu)",
+      "a": "nap",
+      "why": "Nap — kunduzi qisqa uxlab olish."
+     },
+     {
+      "t": "mcq",
+      "q": "Students who stay up all night before exams are often ___ and can't concentrate.",
+      "opts": [
+       "sleep-deprived",
+       "alert",
+       "refreshed",
+       "energetic"
+      ],
+      "a": "sleep-deprived",
+      "why": "Sleep-deprived — uyqusi yetishmagan."
+     },
+     {
+      "t": "gap",
+      "q": "Energy drinks contain a lot of ___, so they can keep you awake.",
+      "a": "caffeine",
+      "why": "Caffeine — kofein, uyquni qochiradi."
+     },
+     {
+      "t": "mcq",
+      "q": "On Sunday mornings I don't set an alarm — I love a long ___.",
+      "opts": [
+       "lie-in",
+       "routine",
+       "insomnia",
+       "bedtime"
+      ],
+      "a": "lie-in",
+      "why": "Lie-in — dam olish kuni ertalab uzoqroq uxlash."
+     },
+     {
+      "t": "gap",
+      "q": "Try drinking ___ coffee in the evening. (caffeine → kofeinsiz)",
+      "a": "decaffeinated|decaf",
+      "why": "Decaffeinated (decaf) — kofeinsiz."
+     },
+     {
+      "t": "mcq",
+      "q": "Spending time in nature is good for your mental ___.",
+      "opts": [
+       "well-being",
+       "routine",
+       "body clock",
+       "lie-in"
+      ],
+      "a": "well-being",
+      "why": "Mental well-being — ruhiy farovonlik."
+     },
+     {
+      "t": "gap",
+      "q": "Having a regular morning ___ helps me start the day calmly.",
+      "a": "routine",
+      "why": "Routine — odatiy kun tartibi."
+     },
+     {
+      "t": "mcq",
+      "q": "Babies usually ___ a nap twice a day.",
+      "opts": [
+       "take",
+       "make",
+       "do",
+       "sleep"
+      ],
+      "a": "take",
+      "why": "take a nap (have a nap) — mizg‘ib olmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Truck drivers must stay ___ on long journeys. (hushyor)",
+      "a": "alert|awake",
+      "why": "Alert — hushyor, sergak."
+     },
+     {
+      "t": "mcq",
+      "q": "Many people ___ lunch when they are busy at work and then feel tired later.",
+      "opts": [
+       "skip",
+       "lose",
+       "jump",
+       "leave"
+      ],
+      "a": "skip",
+      "why": "skip a meal — ovqatni tashlab ketmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Some cold medicines make you feel ___, so don't drive after taking them. (mudroq)",
+      "a": "drowsy|sleepy",
+      "why": "Drowsy — mudroq, uyqusiragan."
+     },
+     {
+      "t": "mcq",
+      "q": "Jet lag happens when your ___ is confused by a new time zone.",
+      "opts": [
+       "body clock",
+       "routine",
+       "lie-in",
+       "well-being"
+      ],
+      "a": "body clock",
+      "why": "Body clock — biologik soat; vaqt mintaqasi o‘zgarsa, buziladi."
+     },
+     {
+      "t": "gap",
+      "q": "Coffee is fine if you drink it ___. (2 so‘z: me’yorida)",
+      "a": "in moderation",
+      "why": "In moderation — me’yorida, haddan oshirmay."
+     },
+     {
+      "t": "mcq",
+      "q": "Chronic ___ can lead to anxiety and depression.",
+      "opts": [
+       "insomnia",
+       "lie-in",
+       "nap",
+       "alertness"
+      ],
+      "a": "insomnia",
+      "why": "Insomnia — uyqusizlik; uzoq davom etsa, ruhiyatga ta’sir qiladi."
      }
     ]
    },
@@ -2054,6 +3224,138 @@
       "q": "Although ___ (I / not / be) hungry, I ate a little to be polite.",
       "a": "I was not|I wasn't",
       "why": "Although + to‘liq gap; o‘tmish: I was not / I wasn't."
+     },
+     {
+      "t": "gap",
+      "q": "___ the noise from the street, I slept very well. (1 so‘z)",
+      "a": "Despite",
+      "why": "«the noise» — ot; Despite + ot."
+     },
+     {
+      "t": "gap",
+      "q": "My brother is a morning person, ___ I prefer to work at night. (1 so‘z, solishtirish)",
+      "a": "whereas|while|but",
+      "why": "Ikki odamni solishtirish — whereas (while ham to‘g‘ri)."
+     },
+     {
+      "t": "mcq",
+      "q": "Although the hotel bed was comfortable, I ___ sleep at all.",
+      "opts": [
+       "couldn't",
+       "but couldn't",
+       "so couldn't",
+       "however couldn't"
+      ],
+      "a": "couldn't",
+      "why": "«Although … but» birga ishlatilmaydi (o‘zbekchadagi «garchi… lekin» xatosi) — although bo‘lsa, but kerak emas."
+     },
+     {
+      "t": "gap",
+      "q": "She drinks coffee every evening even ___ it keeps her awake. (1 so‘z)",
+      "a": "though",
+      "why": "even though + gap — garchi … bo‘lsa ham (kuchli)."
+     },
+     {
+      "t": "mcq",
+      "q": "___ sleeping for nine hours, he still felt exhausted.",
+      "opts": [
+       "In spite of",
+       "Although",
+       "However",
+       "Even though"
+      ],
+      "a": "In spite of",
+      "why": "-ing (sleeping) oldidan — in spite of / despite."
+     },
+     {
+      "t": "gap",
+      "q": "Short naps can be useful. Long naps, ___, can make you feel worse. (1 so‘z, gap o‘rtasida)",
+      "a": "however",
+      "why": "however gap o‘rtasida ham keladi, ikki tomonidan vergul bilan."
+     },
+     {
+      "t": "mcq",
+      "q": "Although she ___ breakfast, she had lots of energy all morning.",
+      "opts": [
+       "didn't have",
+       "hadn't",
+       "wasn't having",
+       "doesn't have"
+      ],
+      "a": "didn't have",
+      "why": "Although + to‘liq gap; o‘tmish inkori: didn't have."
+     },
+     {
+      "t": "gap",
+      "q": "Despite ___ (not / get) enough sleep, she did well in the exam.",
+      "a": "not getting",
+      "why": "Despite + -ing; inkorda «not» -ing dan oldin: not getting."
+     },
+     {
+      "t": "mcq",
+      "q": "Despite ___ that he drinks a lot of coffee, he sleeps well.",
+      "opts": [
+       "the fact",
+       "the fact which",
+       "of the fact",
+       "fact"
+      ],
+      "a": "the fact",
+      "why": "Despite the fact that + gap."
+     },
+     {
+      "t": "gap",
+      "q": "___ he goes to bed at 10 p.m., he never feels rested. (1 so‘z: garchi)",
+      "a": "Although|Though|While",
+      "why": "Although + to‘liq gap — garchi."
+     },
+     {
+      "t": "mcq",
+      "q": "Some people need eight hours of sleep. ___, others feel fine after six.",
+      "opts": [
+       "On the other hand",
+       "Despite",
+       "Although",
+       "Even though"
+      ],
+      "a": "On the other hand",
+      "why": "Yangi gap boshida qarama-qarshi fikr: On the other hand, (However, kabi)."
+     },
+     {
+      "t": "gap",
+      "q": "Coffee contains caffeine; ___, many people drink it before bed. (1 so‘z: shunga qaramay)",
+      "a": "nevertheless|however|nonetheless",
+      "why": "Nevertheless — shunga qaramay; however ham to‘g‘ri."
+     },
+     {
+      "t": "mcq",
+      "q": "___ some experts recommend eight hours of sleep, others argue that the ideal amount varies from person to person.",
+      "opts": [
+       "While",
+       "Despite",
+       "However",
+       "In spite of"
+      ],
+      "a": "While",
+      "why": "While (= although/whereas) + to‘liq gap; IELTS Writing’da ko‘p ishlatiladi."
+     },
+     {
+      "t": "gap",
+      "q": "Why do you feel tired ___ sleeping so much? (1 so‘z)",
+      "a": "despite",
+      "why": "-ing oldidan — despite (in spite of)."
+     },
+     {
+      "t": "mcq",
+      "q": "___ the rain, we went jogging.",
+      "opts": [
+       "In spite of",
+       "In spite",
+       "Despite of",
+       "Although"
+      ],
+      "a": "In spite of",
+      "why": "in spite OF, lekin despite (of siz); although dan keyin to‘liq gap keladi."
      }
     ]
    },
@@ -2403,6 +3705,132 @@
       "q": "Too much plastic ___ is bad for the environment.",
       "a": "packaging",
       "why": "Packaging — qadoq."
+     },
+     {
+      "t": "mcq",
+      "q": "___ vegetables are grown without chemical fertilisers or pesticides.",
+      "opts": [
+       "Organic",
+       "Processed",
+       "Seasonal",
+       "Affordable"
+      ],
+      "a": "Organic",
+      "why": "Organic — kimyoviy o‘g‘itsiz yetishtirilgan."
+     },
+     {
+      "t": "gap",
+      "q": "Buying ___ food helps farmers in your own region. (2 so‘z: mahalliy yetishtirilgan)",
+      "a": "locally grown|locally-grown|locally produced",
+      "why": "Locally grown — mahalliy yetishtirilgan."
+     },
+     {
+      "t": "mcq",
+      "q": "Uzbekistan is a major ___ of cotton and fruit.",
+      "opts": [
+       "producer",
+       "stall",
+       "packaging",
+       "product"
+      ],
+      "a": "producer",
+      "why": "Producer — ishlab chiqaruvchi (mamlakat yoki kompaniya)."
+     },
+     {
+      "t": "gap",
+      "q": "Farmers spray ___ on crops to kill insects. (ko‘plik)",
+      "a": "pesticides",
+      "why": "Pesticides — zararkunandalarga qarshi kimyoviy moddalar."
+     },
+     {
+      "t": "mcq",
+      "q": "___ fishing means not catching more fish than the sea can replace.",
+      "opts": [
+       "Sustainable",
+       "Affordable",
+       "Seasonal",
+       "Organic"
+      ],
+      "a": "Sustainable",
+      "why": "Sustainable — tabiatga zarar yetkazmaydigan, barqaror."
+     },
+     {
+      "t": "gap",
+      "q": "Many supermarkets are trying to improve the ___ of their products. (sustainable → ot)",
+      "a": "sustainability",
+      "why": "sustainable (sifat) → sustainability (ot) — barqarorlik."
+     },
+     {
+      "t": "mcq",
+      "q": "When the supply ___ is long, food passes through many companies before it reaches the shop.",
+      "opts": [
+       "chain",
+       "line",
+       "road",
+       "link"
+      ],
+      "a": "chain",
+      "why": "Supply chain — ta’minot zanjiri."
+     },
+     {
+      "t": "gap",
+      "q": "Organic vegetables are often less ___ than ordinary ones. (afford → sifat)",
+      "a": "affordable",
+      "why": "afford (fe’l) → affordable (sifat) — hamyonbop."
+     },
+     {
+      "t": "mcq",
+      "q": "My uncle has a fruit ___ at Chorsu Bazaar.",
+      "opts": [
+       "stall",
+       "producer",
+       "chain",
+       "package"
+      ],
+      "a": "stall",
+      "why": "Stall — bozordagi rasta."
+     },
+     {
+      "t": "gap",
+      "q": "Small local ___ often sell their cheese and honey directly to customers. (ishlab chiqaruvchilar)",
+      "a": "producers|farmers",
+      "why": "Producers — ishlab chiqaruvchilar."
+     },
+     {
+      "t": "mcq",
+      "q": "Shoppers are increasingly choosing food with less plastic ___.",
+      "opts": [
+       "packaging",
+       "produce",
+       "pesticide",
+       "stall"
+      ],
+      "a": "packaging",
+      "why": "Packaging — qadoq, o‘ram."
+     },
+     {
+      "t": "gap",
+      "q": "Melons and grapes are ___ fruits — they are cheapest in late summer. (mavsumiy)",
+      "a": "seasonal",
+      "why": "Seasonal — mavsumiy."
+     },
+     {
+      "t": "mcq",
+      "q": "Importing food from abroad increases food ___ and pollution.",
+      "opts": [
+       "miles",
+       "chains",
+       "stalls",
+       "producers"
+      ],
+      "a": "miles",
+      "why": "Food miles — oziq-ovqat bosib o‘tgan masofa."
+     },
+     {
+      "t": "gap",
+      "q": "More and more farmers are growing vegetables ___. (organic → ravish)",
+      "a": "organically",
+      "why": "organic (sifat) → organically (ravish)."
      }
     ]
    },
@@ -2508,6 +3936,138 @@
       ],
       "a": "like",
       "why": "Gap ichidagi misollar oldidan — like (yoki such as)."
+     },
+     {
+      "t": "gap",
+      "q": "Seasonal fruit is cheaper. ___, it usually tastes better. (1 so‘z, rasmiy qo‘shimcha)",
+      "a": "Moreover|Furthermore|Additionally|Besides",
+      "why": "Yangi gap boshida fikr qo‘shish: Moreover, / Furthermore,"
+     },
+     {
+      "t": "mcq",
+      "q": "Many vegetables, ___ carrots and onions, can be stored for months.",
+      "opts": [
+       "such as",
+       "moreover",
+       "furthermore",
+       "in addition"
+      ],
+      "a": "such as",
+      "why": "Gap ichida misollar oldidan — such as + ot."
+     },
+     {
+      "t": "gap",
+      "q": "As well as ___ (sell) vegetables, the farm runs cooking classes.",
+      "a": "selling",
+      "why": "as well as gap boshida kelsa, keyin -ing: as well as selling."
+     },
+     {
+      "t": "mcq",
+      "q": "In addition to ___ local food, she grows her own herbs.",
+      "opts": [
+       "buying",
+       "buy",
+       "bought",
+       "buys"
+      ],
+      "a": "buying",
+      "why": "In addition to + -ing; bu yerda «to» — predlog, shuning uchun buy emas, buying."
+     },
+     {
+      "t": "gap",
+      "q": "Local food is fresh. It is cheap, ___. (1 so‘z, gap oxirida: ham)",
+      "a": "too",
+      "why": "too — gap oxirida «ham» ma’nosida."
+     },
+     {
+      "t": "mcq",
+      "q": "Some fruits are imported. ___, bananas are brought from Ecuador.",
+      "opts": [
+       "For instance",
+       "Such as",
+       "In addition to",
+       "Like"
+      ],
+      "a": "For instance",
+      "why": "Yangi gap boshida misol: For instance, + to‘liq gap."
+     },
+     {
+      "t": "gap",
+      "q": "Organic farming avoids chemicals. ___, it often uses less energy. (2 so‘z, qo‘shimcha)",
+      "a": "In addition",
+      "why": "Yangi gap boshida qo‘shimcha fikr: In addition,"
+     },
+     {
+      "t": "mcq",
+      "q": "The stall sells fruit ___ vegetables and herbs.",
+      "opts": [
+       "as well as",
+       "moreover",
+       "for example",
+       "furthermore"
+      ],
+      "a": "as well as",
+      "why": "as well as + ot — …dan tashqari, gap ichida."
+     },
+     {
+      "t": "gap",
+      "q": "Many products, ___ as honey and cheese, come from small producers. (1 so‘z)",
+      "a": "such",
+      "why": "such as + ot — masalan."
+     },
+     {
+      "t": "mcq",
+      "q": "I don't want to go to the supermarket — it's too far. ___, I don't have any money.",
+      "opts": [
+       "Besides",
+       "Such as",
+       "For instance",
+       "As well as"
+      ],
+      "a": "Besides",
+      "why": "Besides, — og‘zaki nutqda yana bir sabab qo‘shish."
+     },
+     {
+      "t": "gap",
+      "q": "There are many ways to reduce food waste. For ___, you can freeze leftover bread. (1 so‘z, «example» emas)",
+      "a": "instance",
+      "why": "For instance, = For example,"
+     },
+     {
+      "t": "mcq",
+      "q": "Urban farms provide fresh food for city residents. ___, they create green spaces and bring communities together.",
+      "opts": [
+       "Moreover",
+       "For instance",
+       "Such as",
+       "Despite"
+      ],
+      "a": "Moreover",
+      "why": "Yana bir afzallik qo‘shilmoqda — Moreover, (IELTS Writing’da rasmiy)."
+     },
+     {
+      "t": "gap",
+      "q": "The supermarket not only sells food ___ also has a café. (1 so‘z)",
+      "a": "but",
+      "why": "not only … but also — nafaqat … balki."
+     },
+     {
+      "t": "mcq",
+      "q": "She ___ honey at the market.",
+      "opts": [
+       "also buys",
+       "buys also",
+       "also is buying",
+       "is buying also"
+      ],
+      "a": "also buys",
+      "why": "also asosiy fe’ldan oldin keladi (also buys); be fe’lidan esa keyin: is also buying."
+     },
+     {
+      "t": "gap",
+      "q": "Local food is fresher; ___ is more, it supports the local economy. (1 so‘z)",
+      "a": "what",
+      "why": "What is more (What's more) — bundan tashqari."
      }
     ]
    },

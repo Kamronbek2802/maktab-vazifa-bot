@@ -140,6 +140,138 @@
       "q": "Many young people today want to be ___ and live on their own.",
       "a": "independent",
       "why": "«live on their own» (o‘zi alohida yashamoq) — mustaqil bo‘lish, ya’ni independent."
+     },
+     {
+      "t": "mcq",
+      "q": "I have two ___: an older brother and a younger sister.",
+      "opts": [
+       "siblings",
+       "relatives",
+       "generations",
+       "households"
+      ],
+      "a": "siblings",
+      "why": "Aka-uka, opa-singil umumiy nomi — siblings."
+     },
+     {
+      "t": "gap",
+      "q": "My cousins, aunts and uncles are all my ___.",
+      "a": "relatives",
+      "why": "Amakivachchalar, xola-ammalar — qarindoshlar, ya’ni relatives."
+     },
+     {
+      "t": "mcq",
+      "q": "A family of just parents and their children is a ___ family.",
+      "opts": [
+       "nuclear",
+       "extended",
+       "close-knit",
+       "independent"
+      ],
+      "a": "nuclear",
+      "why": "Faqat ota-ona va bolalardan iborat kichik oila — nuclear family."
+     },
+     {
+      "t": "gap",
+      "q": "We are a very ___ family — we see each other every day and always help each other.",
+      "a": "close-knit|close knit",
+      "why": "Bir-biriga yaqin, ahil oila — close-knit family."
+     },
+     {
+      "t": "mcq",
+      "q": "Elderly people often ___ their children for help and support.",
+      "opts": [
+       "rely on",
+       "take after",
+       "bring up",
+       "get along"
+      ],
+      "a": "rely on",
+      "why": "«rely on» — tayanmoq, ishonmoq. Keksalar yordam uchun bolalariga tayanadi."
+     },
+     {
+      "t": "gap",
+      "q": "In my country, three ___ often live together under one roof: grandparents, parents and children.",
+      "a": "generations",
+      "why": "Bobo-buvi, ota-ona va bolalar — uch avlod: three generations (ko‘plik)."
+     },
+     {
+      "t": "mcq",
+      "q": "Many students rely ___ their parents until they finish university.",
+      "opts": [
+       "on",
+       "at",
+       "in",
+       "with"
+      ],
+      "a": "on",
+      "why": "Phrasal verb faqat «on» bilan: rely on — tayanmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Young people today value their ___ and prefer to live alone. (independent)",
+      "a": "independence",
+      "why": "Sifat independent → ot independence (mustaqillik). «their» dan keyin ot kerak."
+     },
+     {
+      "t": "mcq",
+      "q": "Do you get along ___ your brother, or do you argue a lot?",
+      "opts": [
+       "with",
+       "to",
+       "at",
+       "for"
+      ],
+      "a": "with",
+      "why": "Ibora: get along with somebody — kimdir bilan chiqishmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "My little son ___ his grandfather — he has the same curly hair.",
+      "opts": [
+       "takes after",
+       "brings up",
+       "relies on",
+       "gets along"
+      ],
+      "a": "takes after",
+      "why": "«take after» — ota-onaga yoki qarindoshga o‘xshamoq; he bilan takes after."
+     },
+     {
+      "t": "gap",
+      "q": "In many countries, the number of people in each ___ is getting smaller.",
+      "a": "household",
+      "why": "Bir uyda yashovchilar — household (xonadon)."
+     },
+     {
+      "t": "mcq",
+      "q": "The ___ gap means that older and younger people often have different opinions.",
+      "opts": [
+       "generation",
+       "household",
+       "sibling",
+       "relative"
+      ],
+      "a": "generation",
+      "why": "Avlodlar o‘rtasidagi farq — generation gap."
+     },
+     {
+      "t": "gap",
+      "q": "Who brought you ___? — My grandmother did, because my parents worked abroad.",
+      "a": "up",
+      "why": "«bring up» — tarbiyalamoq: Who brought you up?"
+     },
+     {
+      "t": "mcq",
+      "q": "Living with grandparents, aunts and cousins in one big ___ family teaches children to share.",
+      "opts": [
+       "extended",
+       "nuclear",
+       "single",
+       "independent"
+      ],
+      "a": "extended",
+      "why": "Bobo-buvi, xola-amakilar ham bor katta oila — extended family."
      }
     ]
    },
@@ -233,6 +365,138 @@
       ],
       "a": "I am never late.",
       "why": "Chastota ravishi «be» fe’lidan keyin turadi: I am never late."
+     },
+     {
+      "t": "gap",
+      "q": "My little brother ___ (study) English three times a week.",
+      "a": "studies",
+      "why": "Undosh + y bilan tugagan fe’l: y → ies. He bilan: studies."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (not / have) a car, so she takes the bus.",
+      "a": "doesn't have|does not have",
+      "why": "She bilan inkor: doesn't + 1-shakl. «doesn't has» deyilmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "He ___ coffee — he always drinks tea.",
+      "opts": [
+       "doesn't likes",
+       "don't like",
+       "doesn't like",
+       "not like"
+      ],
+      "a": "doesn't like",
+      "why": "He bilan doesn't ishlatiladi, undan keyin fe’l -s siz keladi: doesn't like."
+     },
+     {
+      "t": "gap",
+      "q": "___ your parents live near you? — Yes, they do.",
+      "a": "do",
+      "why": "Your parents = they, savol Do bilan boshlanadi."
+     },
+     {
+      "t": "mcq",
+      "q": "My uncle ___ cars for a living.",
+      "opts": [
+       "fix",
+       "fixs",
+       "fixes",
+       "fixing"
+      ],
+      "a": "fixes",
+      "why": "-x bilan tugagan fe’lga -es qo‘shiladi: fixes."
+     },
+     {
+      "t": "gap",
+      "q": "My grandmother ___ (play) chess with me on Sundays.",
+      "a": "plays",
+      "why": "Unli + y bo‘lsa, faqat -s qo‘shiladi: plays (plaies emas)."
+     },
+     {
+      "t": "mcq",
+      "q": "Where ___ your brother work?",
+      "opts": [
+       "do",
+       "does",
+       "is",
+       "are"
+      ],
+      "a": "does",
+      "why": "Your brother = he, savolda does; fe’l «work» -s siz qoladi."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (always / help) her mother in the kitchen.",
+      "a": "always helps",
+      "why": "Chastota ravishi asosiy fe’ldan oldin turadi; she bilan helps."
+     },
+     {
+      "t": "mcq",
+      "q": "My grandfather ___ to bed at 10 p.m.",
+      "opts": [
+       "usually go",
+       "goes usually",
+       "usually goes",
+       "usually going"
+      ],
+      "a": "usually goes",
+      "why": "usually asosiy fe’ldan oldin keladi, he bilan esa goes."
+     },
+     {
+      "t": "gap",
+      "q": "Does your sister speak English? — No, she ___.",
+      "a": "doesn't|does not",
+      "why": "Qisqa javob savoldagi yordamchi fe’l bilan: No, she doesn't."
+     },
+     {
+      "t": "mcq",
+      "q": "In my country, most families ___ dinner together in the evening.",
+      "opts": [
+       "has",
+       "have",
+       "are having",
+       "having"
+      ],
+      "a": "have",
+      "why": "Most families = they, odat: have."
+     },
+     {
+      "t": "gap",
+      "q": "The sun ___ (rise) in the east.",
+      "a": "rises",
+      "why": "Umumiy haqiqat — Present Simple; the sun = it: rises."
+     },
+     {
+      "t": "mcq",
+      "q": "My parents ___ English, but my brother speaks it very well.",
+      "opts": [
+       "doesn't speak",
+       "don't speak",
+       "not speak",
+       "aren't speak"
+      ],
+      "a": "don't speak",
+      "why": "My parents = they, inkor: don't + 1-shakl."
+     },
+     {
+      "t": "gap",
+      "q": "In my family, my father ___ (do) most of the cooking.",
+      "a": "does",
+      "why": "do fe’li he bilan does bo‘ladi (-o bilan tugagan: + es)."
+     },
+     {
+      "t": "mcq",
+      "q": "___ your best friend have any brothers or sisters?",
+      "opts": [
+       "Does",
+       "Do",
+       "Is",
+       "Are"
+      ],
+      "a": "Does",
+      "why": "Your best friend = he/she, savol Does bilan; undan keyin fe’l 1-shaklda: have."
      }
     ]
    },
@@ -588,6 +852,132 @@
       "q": "Many students ___ a flat with two or three friends to save money.",
       "a": "share",
       "why": "Share a flat — kvartirani bo‘lishib yashamoq."
+     },
+     {
+      "t": "mcq",
+      "q": "Many families prefer to live in the ___ because it is quieter than the city centre.",
+      "opts": [
+       "suburbs",
+       "landlords",
+       "tenants",
+       "households"
+      ],
+      "a": "suburbs",
+      "why": "Shahar chekkasi, shahar atrofi — the suburbs."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ a two-bedroom flat near the university for $300 a month.",
+      "a": "rent",
+      "why": "Ijaraga olmoq — rent."
+     },
+     {
+      "t": "mcq",
+      "q": "The ___ must pay the rent on time every month.",
+      "opts": [
+       "tenant",
+       "landlord",
+       "neighbourhood",
+       "suburb"
+      ],
+      "a": "tenant",
+      "why": "Ijara haqini ijarachi to‘laydi — tenant. Landlord pulni oladi."
+     },
+     {
+      "t": "gap",
+      "q": "The flat is fully ___, so you don't need to buy any sofas or beds. (furniture)",
+      "a": "furnished",
+      "why": "Mebel bilan jihozlangan — furnished."
+     },
+     {
+      "t": "mcq",
+      "q": "I love my ___ — there are parks, cafés and friendly people.",
+      "opts": [
+       "neighbourhood",
+       "landlord",
+       "tenant",
+       "rent"
+      ],
+      "a": "neighbourhood",
+      "why": "Atrof-hudud, mahalla — neighbourhood."
+     },
+     {
+      "t": "gap",
+      "q": "My brother lives in a small ___ on the ninth floor of a big building.",
+      "a": "flat|apartment",
+      "why": "Ko‘p qavatli binodagi kvartira — flat (AmE: apartment)."
+     },
+     {
+      "t": "mcq",
+      "q": "How much is the ___ for this flat?",
+      "opts": [
+       "rent",
+       "tenant",
+       "suburb",
+       "landlord"
+      ],
+      "a": "rent",
+      "why": "Ijara haqi — rent (ot)."
+     },
+     {
+      "t": "gap",
+      "q": "The living room is very ___ — it has enough room for twenty guests. (space)",
+      "a": "spacious",
+      "why": "Ot space → sifat spacious (keng)."
+     },
+     {
+      "t": "mcq",
+      "q": "We decided to ___ house because our old flat was too small.",
+      "opts": [
+       "move",
+       "change",
+       "go",
+       "make"
+      ],
+      "a": "move",
+      "why": "Ibora faqat shunday: move house — ko‘chib o‘tmoq."
+     },
+     {
+      "t": "gap",
+      "q": "The ___ of this flat are a young couple who have rented it for two years.",
+      "a": "tenants",
+      "why": "Uyni ijaraga olib yashovchilar — tenants (ko‘plik, chunki «are»)."
+     },
+     {
+      "t": "mcq",
+      "q": "In British English, people say «___» where Americans say «apartment».",
+      "opts": [
+       "flat",
+       "house",
+       "suburb",
+       "tenant"
+      ],
+      "a": "flat",
+      "why": "Kvartira: BrE — flat, AmE — apartment."
+     },
+     {
+      "t": "mcq",
+      "q": "In big cities, many young professionals ___ a flat with friends because rents are high.",
+      "opts": [
+       "share",
+       "join",
+       "split",
+       "part"
+      ],
+      "a": "share",
+      "why": "Ibora: share a flat — kvartirani bo‘lishib yashamoq."
+     },
+     {
+      "t": "gap",
+      "q": "Living in the ___ means you have more space, but you spend more time travelling to work.",
+      "a": "suburbs|suburb",
+      "why": "Shahar chekkasi — the suburbs: uylar kengroq, lekin markazgacha uzoq."
+     },
+     {
+      "t": "gap",
+      "q": "It's a safe and quiet ___, so children can play outside. (neighbour)",
+      "a": "neighbourhood|neighborhood",
+      "why": "neighbour (qo‘shni) → neighbourhood (mahalla, atrof-hudud)."
      }
     ]
    },
@@ -687,6 +1077,138 @@
       ],
       "a": "at the moment",
       "why": "«at the moment» — hozir; qolganlari odatni bildiradi."
+     },
+     {
+      "t": "gap",
+      "q": "Listen! Someone ___ (knock) at the door.",
+      "a": "is knocking|'s knocking",
+      "why": "«Listen!» — hozir bo‘layotgan ish: is knocking."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (not / work) today because she's ill.",
+      "a": "isn't working|is not working|'s not working",
+      "why": "«today» — vaqtinchalik holat; inkor: isn't + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "___ you listening to me?",
+      "opts": [
+       "Do",
+       "Are",
+       "Is",
+       "Does"
+      ],
+      "a": "Are",
+      "why": "«listening» — Present Continuous; you bilan Are."
+     },
+     {
+      "t": "mcq",
+      "q": "My mother usually walks to work, but this week she ___ a taxi because of her bad leg.",
+      "opts": [
+       "takes",
+       "is taking",
+       "take",
+       "taking"
+      ],
+      "a": "is taking",
+      "why": "«this week» — vaqtinchalik holat, Present Continuous: is taking."
+     },
+     {
+      "t": "gap",
+      "q": "Look! The children ___ (swim) in the lake.",
+      "a": "are swimming|'re swimming",
+      "why": "«Look!» — hozirgi jarayon. swim → swimming (m ikkilanadi)."
+     },
+     {
+      "t": "gap",
+      "q": "My cousin usually ___ (live) in London, but this month she is staying with us.",
+      "a": "lives",
+      "why": "«usually» — doimiy holat, Present Simple: lives."
+     },
+     {
+      "t": "mcq",
+      "q": "My uncle ___ two flats in the city centre.",
+      "opts": [
+       "is owning",
+       "owns",
+       "own",
+       "owning"
+      ],
+      "a": "owns",
+      "why": "«own» — holat fe’li, Continuous’da ishlatilmaydi; he bilan owns."
+     },
+     {
+      "t": "gap",
+      "q": "What ___ right now? (you / do)",
+      "a": "are you doing",
+      "why": "«right now» — Present Continuous savoli: What are you doing?"
+     },
+     {
+      "t": "mcq",
+      "q": "Turn off the TV — nobody ___ it.",
+      "opts": [
+       "watches",
+       "is watching",
+       "watch",
+       "are watching"
+      ],
+      "a": "is watching",
+      "why": "Hozir hech kim ko‘rmayapti — Present Continuous; nobody birlik: is watching."
+     },
+     {
+      "t": "gap",
+      "q": "___ your brother usually help with the cleaning?",
+      "a": "does",
+      "why": "«usually» — odat, Present Simple savoli; your brother = he: Does."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ for a new flat at the moment, but I haven't found one yet.",
+      "opts": [
+       "look",
+       "am looking",
+       "looks",
+       "looked"
+      ],
+      "a": "am looking",
+      "why": "«at the moment» — hozirgi vaqtinchalik jarayon: am looking."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ out on weekdays. (not / usually / eat)",
+      "a": "don't usually eat|do not usually eat",
+      "why": "Odat — Present Simple; usually don't dan keyin, fe’ldan oldin turadi."
+     },
+     {
+      "t": "mcq",
+      "q": "My aunt ___ her grandchildren every Sunday.",
+      "opts": [
+       "is visiting",
+       "visits",
+       "visit",
+       "visiting"
+      ],
+      "a": "visits",
+      "why": "«every Sunday» — odat, Present Simple: she visits."
+     },
+     {
+      "t": "gap",
+      "q": "Be quiet, please! I ___ (try) to study.",
+      "a": "am trying|'m trying",
+      "why": "Gapirilayotgan paytda bo‘layotgan ish: am trying."
+     },
+     {
+      "t": "mcq",
+      "q": "___ you understand the question, or shall I explain it again?",
+      "opts": [
+       "Are",
+       "Do",
+       "Does",
+       "Is"
+      ],
+      "a": "Do",
+      "why": "«understand» — holat fe’li, Continuous’da ishlatilmaydi; you bilan Do."
      }
     ]
    },
@@ -1043,6 +1565,132 @@
       ],
       "a": "memorable",
       "why": "Memorable — esda qolarli."
+     },
+     {
+      "t": "mcq",
+      "q": "My cousin's ___ was in a big restaurant, and the bride wore a beautiful white dress.",
+      "opts": [
+       "wedding",
+       "reunion",
+       "anniversary",
+       "generation"
+      ],
+      "a": "wedding",
+      "why": "Kelin oq libosda — nikoh to‘yi: wedding."
+     },
+     {
+      "t": "gap",
+      "q": "Every year we ___ my grandmother's birthday with a big family dinner.",
+      "a": "celebrate",
+      "why": "Tug‘ilgan kunni nishonlamoq — celebrate."
+     },
+     {
+      "t": "mcq",
+      "q": "On holidays, the whole family ___ at my grandparents' house.",
+      "opts": [
+       "gathers",
+       "decorates",
+       "invites",
+       "marries"
+      ],
+      "a": "gathers",
+      "why": "Butun oila bir joyga yig‘iladi — gathers."
+     },
+     {
+      "t": "gap",
+      "q": "They ___ more than 300 people to their wedding. (invite)",
+      "a": "invited",
+      "why": "Taklif qilishdi — o‘tgan zamonda invited."
+     },
+     {
+      "t": "mcq",
+      "q": "The wedding ___ took place in the morning, and the party started in the evening.",
+      "opts": [
+       "ceremony",
+       "guest",
+       "invitation",
+       "anniversary"
+      ],
+      "a": "ceremony",
+      "why": "Rasmiy marosim — ceremony."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ the room with balloons and flowers before the party.",
+      "a": "decorated",
+      "why": "Xonani sharlar va gullar bilan bezadik — decorated."
+     },
+     {
+      "t": "gap",
+      "q": "Thank you for the ___ — we will definitely come to your wedding! (invite)",
+      "a": "invitation",
+      "why": "Fe’l invite → ot invitation (taklif, taklifnoma)."
+     },
+     {
+      "t": "mcq",
+      "q": "The ___ lasted until midnight, and everyone danced.",
+      "opts": [
+       "celebration",
+       "celebrate",
+       "celebrated",
+       "celebrating"
+      ],
+      "a": "celebration",
+      "why": "«The» dan keyin ot kerak: celebrate → celebration (bayram, tantana)."
+     },
+     {
+      "t": "mcq",
+      "q": "When did your parents get ___?",
+      "opts": [
+       "married",
+       "marry",
+       "marriage",
+       "marrying"
+      ],
+      "a": "married",
+      "why": "Ibora: get married — turmush qurmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Weddings are big family ___ in Uzbekistan. (gather)",
+      "a": "gatherings",
+      "why": "Fe’l gather → ot gathering (yig‘in); ko‘plikda gatherings."
+     },
+     {
+      "t": "mcq",
+      "q": "The graduation ceremony will take ___ in the main hall.",
+      "opts": [
+       "place",
+       "part",
+       "time",
+       "care"
+      ],
+      "a": "place",
+      "why": "take place — bo‘lib o‘tmoq. Take part — ishtirok etmoq, bu yerga mos emas."
+     },
+     {
+      "t": "gap",
+      "q": "Our wedding was the most ___ day of my life — I will never forget it. (memory)",
+      "a": "memorable",
+      "why": "memory → memorable (esda qolarli)."
+     },
+     {
+      "t": "mcq",
+      "q": "In my culture, traditional weddings usually have a lot of ___ — sometimes more than five hundred.",
+      "opts": [
+       "guests",
+       "ceremonies",
+       "anniversaries",
+       "reunions"
+      ],
+      "a": "guests",
+      "why": "Besh yuzdan ortiq odam — mehmonlar: guests."
+     },
+     {
+      "t": "gap",
+      "q": "Today is my parents' tenth wedding ___.",
+      "a": "anniversary",
+      "why": "To‘y yilligi — wedding anniversary."
      }
     ]
    },
@@ -1130,6 +1778,138 @@
       ],
       "a": "lived",
       "why": "«two years ago» — aniq o‘tgan vaqt, Past Simple."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (plan) the party for weeks.",
+      "a": "planned",
+      "why": "plan → planned: undosh ikkilanadi."
+     },
+     {
+      "t": "gap",
+      "q": "My grandparents ___ (get) married in 1975.",
+      "a": "got",
+      "why": "get — noto‘g‘ri fe’l: get → got."
+     },
+     {
+      "t": "mcq",
+      "q": "Where ___ you spend your last holiday?",
+      "opts": [
+       "do",
+       "did",
+       "were",
+       "was"
+      ],
+      "a": "did",
+      "why": "«last holiday» — o‘tgan zamon; savol: did + ega + 1-shakl."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (not / come) to the wedding because she was ill.",
+      "a": "didn't come|did not come",
+      "why": "Inkor: didn't + 1-shakl (come)."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ him at the party last night.",
+      "opts": [
+       "didn't saw",
+       "didn't see",
+       "not saw",
+       "don't saw"
+      ],
+      "a": "didn't see",
+      "why": "didn't dan keyin fe’l 1-shaklda: see."
+     },
+     {
+      "t": "gap",
+      "q": "The guests ___ (stop) dancing at midnight.",
+      "a": "stopped",
+      "why": "stop → stopped: undosh ikkilanadi."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ at home yesterday evening.",
+      "opts": [
+       "was",
+       "were",
+       "did",
+       "am"
+      ],
+      "a": "was",
+      "why": "I bilan be → was; «yesterday» — o‘tgan zamon."
+     },
+     {
+      "t": "gap",
+      "q": "___ you enjoy the ceremony? — Yes, I did.",
+      "a": "did",
+      "why": "Javob «I did» — savol Did bilan boshlanadi."
+     },
+     {
+      "t": "mcq",
+      "q": "My parents met ___.",
+      "opts": [
+       "ten years ago",
+       "since ten years",
+       "for ten years ago",
+       "before ten years"
+      ],
+      "a": "ten years ago",
+      "why": "«... oldin» — ago, muddatdan keyin keladi: ten years ago."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (write) invitations to all our relatives last week.",
+      "a": "wrote",
+      "why": "write — noto‘g‘ri fe’l: write → wrote."
+     },
+     {
+      "t": "mcq",
+      "q": "Were you at home last night? — No, I ___.",
+      "opts": [
+       "didn't",
+       "wasn't",
+       "weren't",
+       "don't"
+      ],
+      "a": "wasn't",
+      "why": "Savol «Were you» — javob be bilan: I wasn't."
+     },
+     {
+      "t": "gap",
+      "q": "The ceremony ___ (begin) at exactly 10 a.m.",
+      "a": "began",
+      "why": "begin → began (noto‘g‘ri fe’l)."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ to call you yesterday, but your phone was off.",
+      "opts": [
+       "tryed",
+       "tried",
+       "triyed",
+       "tryied"
+      ],
+      "a": "tried",
+      "why": "Undosh + y: y → ied: tried."
+     },
+     {
+      "t": "gap",
+      "q": "When I was a child, my family ___ (spend) every summer in the village.",
+      "a": "spent|used to spend",
+      "why": "«When I was a child» — o‘tmish; spend → spent."
+     },
+     {
+      "t": "mcq",
+      "q": "In 2010, the number of weddings ___ to its highest level.",
+      "opts": [
+       "rose",
+       "raised",
+       "rised",
+       "has risen"
+      ],
+      "a": "rose",
+      "why": "Aniq o‘tgan yil (2010) — Past Simple; rise → rose. «raise» to‘ldiruvchi talab qiladi."
      }
     ]
    },
@@ -1473,6 +2253,132 @@
       "q": "There was a ___ increase — slow but continuous — over the ten years.",
       "a": "gradual|steady",
       "why": "Sekin, lekin to‘xtovsiz — gradual (yoki steady)."
+     },
+     {
+      "t": "mcq",
+      "q": "The number of students ___ sharply from 2,000 to 500.",
+      "opts": [
+       "decreased",
+       "increased",
+       "rose",
+       "remained stable"
+      ],
+      "a": "decreased",
+      "why": "2 000 dan 500 ga — kamayish: decreased."
+     },
+     {
+      "t": "gap",
+      "q": "Unemployment ___ from 8% to 12% between 2010 and 2015. (rise)",
+      "a": "rose",
+      "why": "O‘sish, o‘tgan zamon: rise → rose."
+     },
+     {
+      "t": "mcq",
+      "q": "The overall ___ was upward: although there were small falls, prices generally increased.",
+      "opts": [
+       "trend",
+       "figure",
+       "period",
+       "peak"
+      ],
+      "a": "trend",
+      "why": "Umumiy yo‘nalish — trend."
+     },
+     {
+      "t": "gap",
+      "q": "Sales grew steadily over a ten-year ___.",
+      "a": "period",
+      "why": "Muddat, davr — period."
+     },
+     {
+      "t": "mcq",
+      "q": "In 2020, the ___ for car sales was 3 million.",
+      "opts": [
+       "figure",
+       "trend",
+       "period",
+       "decrease"
+      ],
+      "a": "figure",
+      "why": "Aniq raqam, ko‘rsatkich — figure."
+     },
+     {
+      "t": "gap",
+      "q": "The population of the city is ___ 2.5 million — the exact number is 2,493,000.",
+      "a": "approximately|about|roughly|around",
+      "why": "Aniq emas, taxminiy raqam — approximately (about)."
+     },
+     {
+      "t": "mcq",
+      "q": "There was a ___ decline in sales — they fell by about 2% every year.",
+      "opts": [
+       "steady",
+       "sudden",
+       "dramatic",
+       "stable"
+      ],
+      "a": "steady",
+      "why": "Har yili bir xil, bir tekis kamayish — steady decline."
+     },
+     {
+      "t": "gap",
+      "q": "House prices rose ___ over the period — slowly, but without stopping. (gradual)",
+      "a": "gradually",
+      "why": "Fe’lni ravish izohlaydi: gradual → gradually."
+     },
+     {
+      "t": "mcq",
+      "q": "Between 2000 and 2010, the percentage of large families ___ from 40% to 25%.",
+      "opts": [
+       "fell",
+       "rose",
+       "increased",
+       "reached a peak"
+      ],
+      "a": "fell",
+      "why": "40% dan 25% ga — pasayish: fell."
+     },
+     {
+      "t": "gap",
+      "q": "In 2019, the figure ___ to 15%. (fall)",
+      "a": "fell",
+      "why": "fall — noto‘g‘ri fe’l: fall → fell."
+     },
+     {
+      "t": "mcq",
+      "q": "The number of tourists ___ in 2018 and then began to decline.",
+      "opts": [
+       "reached a peak",
+       "remained stable",
+       "fell",
+       "decreased"
+      ],
+      "a": "reached a peak",
+      "why": "Eng yuqori nuqtaga yetib, keyin kamaygan — reached a peak."
+     },
+     {
+      "t": "gap",
+      "q": "The chart shows a slight ___ in the birth rate, from 2.1 to 1.9. (decrease)",
+      "a": "decrease|decline|fall|drop",
+      "why": "2.1 dan 1.9 ga — kichik kamayish: a slight decrease (ot)."
+     },
+     {
+      "t": "mcq",
+      "q": "House prices ___ from £100,000 to £150,000 between 2015 and 2020.",
+      "opts": [
+       "rose",
+       "fell",
+       "decreased",
+       "remained stable"
+      ],
+      "a": "rose",
+      "why": "100 000 dan 150 000 ga — o‘sish: rise → rose."
+     },
+     {
+      "t": "gap",
+      "q": "One clear ___ in modern society is that people are getting married later.",
+      "a": "trend",
+      "why": "Jamiyatdagi umumiy yo‘nalish — trend."
      }
     ]
    },
@@ -1572,6 +2478,138 @@
       "q": "My grandmother ___ (not / use) a smartphone yet.",
       "a": "hasn't used|has not used",
       "why": "Inkor + yet: hasn't + V3."
+     },
+     {
+      "t": "gap",
+      "q": "My brother ___ his exams. (just / finish)",
+      "a": "has just finished|'s just finished",
+      "why": "just has va V3 orasida turadi: has just finished."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (know) each other since we were children.",
+      "a": "have known|'ve known",
+      "why": "since — hozirgacha davom etayotgan holat: have known. know holat fe’li."
+     },
+     {
+      "t": "mcq",
+      "q": "___ you ever eaten sushi?",
+      "opts": [
+       "Did",
+       "Have",
+       "Has",
+       "Do"
+      ],
+      "a": "Have",
+      "why": "«ever» + V3 (eaten) — Present Perfect savoli: Have you ever...?"
+     },
+     {
+      "t": "mcq",
+      "q": "I've lived in this neighbourhood ___ I was born.",
+      "opts": [
+       "for",
+       "since",
+       "ago",
+       "yet"
+      ],
+      "a": "since",
+      "why": "Boshlanish nuqtasi (tug‘ilganimdan beri) — since."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (not / see) her cousins for two years.",
+      "a": "hasn't seen|has not seen",
+      "why": "Inkor: hasn't + V3; for two years — hozirgacha."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ in Tashkent since 2015.",
+      "opts": [
+       "live",
+       "have lived",
+       "am living",
+       "lived"
+      ],
+      "a": "have lived",
+      "why": "since bilan hozirgacha davom etayotgan holat — Present Perfect. O‘zbekcha «yashayman»ni to‘g‘ridan-to‘g‘ri tarjima qilmang."
+     },
+     {
+      "t": "gap",
+      "q": "How long ___ you known your best friend?",
+      "a": "have",
+      "why": "How long + Present Perfect: How long have you known...?"
+     },
+     {
+      "t": "mcq",
+      "q": "The price of flats ___ by 20% since 2020.",
+      "opts": [
+       "rose",
+       "has risen",
+       "rises",
+       "has rose"
+      ],
+      "a": "has risen",
+      "why": "since 2020 — Present Perfect; rise → risen (V3)."
+     },
+     {
+      "t": "gap",
+      "q": "I ___ (lose) my keys, so I can't get into the flat.",
+      "a": "have lost|'ve lost",
+      "why": "Natijasi hozir ko‘rinadi (kira olmayapman) — have lost."
+     },
+     {
+      "t": "mcq",
+      "q": "Have you finished your homework? — No, I haven't finished it ___.",
+      "opts": [
+       "already",
+       "just",
+       "yet",
+       "ever"
+      ],
+      "a": "yet",
+      "why": "Inkor gap oxirida «hali» — yet."
+     },
+     {
+      "t": "gap",
+      "q": "She has ___ (write) three books about family life.",
+      "a": "written",
+      "why": "write fe’lining 3-shakli — written."
+     },
+     {
+      "t": "mcq",
+      "q": "My grandmother has never ___ on a plane.",
+      "opts": [
+       "flew",
+       "flown",
+       "fly",
+       "flied"
+      ],
+      "a": "flown",
+      "why": "has + V3: fly → flew → flown. «flew» — 2-shakl, bu yerda xato."
+     },
+     {
+      "t": "gap",
+      "q": "Have you ever been to Bukhara? — Yes, I ___.",
+      "a": "have",
+      "why": "Qisqa javob savoldagi yordamchi fe’l bilan: Yes, I have."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ my grandmother last week.",
+      "opts": [
+       "visited",
+       "have visited",
+       "has visited",
+       "visit"
+      ],
+      "a": "visited",
+      "why": "«last week» — aniq o‘tgan vaqt, Present Perfect emas, Past Simple."
+     },
+     {
+      "t": "gap",
+      "q": "Since 2000, the number of people living alone ___ (double).",
+      "a": "has doubled|'s doubled",
+      "why": "since 2000 — Present Perfect; the number birlik: has doubled."
      }
     ]
    },
@@ -1942,6 +2980,132 @@
       "q": "I'd like to arrange a ___ to see the flat on Saturday.",
       "a": "viewing",
       "why": "Uyni ko‘rishga borish — viewing."
+     },
+     {
+      "t": "mcq",
+      "q": "Before you move in, you must sign a ___ with the landlord.",
+      "opts": [
+       "contract",
+       "deposit",
+       "viewing",
+       "utility"
+      ],
+      "a": "contract",
+      "why": "Imzolanadigan hujjat — contract (shartnoma)."
+     },
+     {
+      "t": "gap",
+      "q": "We can ___ in next Monday, when the previous tenants leave.",
+      "a": "move",
+      "why": "move in — yangi uyga ko‘chib kirmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "If you want to leave the flat, you must give one month's ___.",
+      "opts": [
+       "notice",
+       "deposit",
+       "contract",
+       "viewing"
+      ],
+      "a": "notice",
+      "why": "give notice — oldindan ogohlantirmoq."
+     },
+     {
+      "t": "gap",
+      "q": "The ___ rent is £800, which you pay on the first day of each month.",
+      "a": "monthly",
+      "why": "Har oy to‘lanadigan ijara — monthly rent."
+     },
+     {
+      "t": "mcq",
+      "q": "The landlord promised to ___ the broken window this week.",
+      "opts": [
+       "repair",
+       "rent",
+       "furnish",
+       "deposit"
+      ],
+      "a": "repair",
+      "why": "Singan derazani ta’mirlamoq — repair."
+     },
+     {
+      "t": "gap",
+      "q": "Are the ___ included in the rent, or do I pay for electricity separately?",
+      "a": "bills|utilities",
+      "why": "Kommunal to‘lovlar — bills (utilities)."
+     },
+     {
+      "t": "mcq",
+      "q": "The flat needs a lot of ___ — the kitchen and bathroom are very old.",
+      "opts": [
+       "repairs",
+       "deposits",
+       "contracts",
+       "viewings"
+      ],
+      "a": "repairs",
+      "why": "Eski oshxona va hammom — ta’mir kerak: repairs."
+     },
+     {
+      "t": "gap",
+      "q": "The estate ___ showed us five flats in one afternoon.",
+      "a": "agent",
+      "why": "Rieltor — estate agent."
+     },
+     {
+      "t": "mcq",
+      "q": "When you leave, the landlord will return your ___ if the flat is in good condition.",
+      "opts": [
+       "deposit",
+       "contract",
+       "rent",
+       "bill"
+      ],
+      "a": "deposit",
+      "why": "Ketishda qaytariladigan garov puli — deposit."
+     },
+     {
+      "t": "gap",
+      "q": "I've already given ___ to my landlord — I'm moving out at the end of May.",
+      "a": "notice",
+      "why": "give notice — ketishini oldindan aytmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "Is the flat still ___? I'd like to rent it.",
+      "opts": [
+       "available",
+       "unfurnished",
+       "monthly",
+       "repaired"
+      ],
+      "a": "available",
+      "why": "Hali bo‘shmi, ijaraga olsa bo‘ladimi — available."
+     },
+     {
+      "t": "gap",
+      "q": "There is no furniture in the flat — it is ___. (furnished)",
+      "a": "unfurnished",
+      "why": "Mebelsiz — un- + furnished: unfurnished."
+     },
+     {
+      "t": "mcq",
+      "q": "The ___ is for twelve months, so you can't leave before next June without paying.",
+      "opts": [
+       "contract",
+       "viewing",
+       "deposit",
+       "bill"
+      ],
+      "a": "contract",
+      "why": "12 oylik shartnoma — contract."
+     },
+     {
+      "t": "gap",
+      "q": "Our electricity ___ was very high this month because we used the heater a lot.",
+      "a": "bill",
+      "why": "Elektr uchun hisob-varaqa — electricity bill."
      }
     ]
    },
@@ -2071,6 +3235,162 @@
       ],
       "a": "a",
       "why": "university «ju-» (undosh tovush) bilan boshlanadi — a university."
+     },
+     {
+      "t": "mcq",
+      "q": "Is there ___ supermarket near your flat?",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "a",
+      "why": "Birinchi marta tilga olingan, undosh tovush bilan boshlangan birlikdagi ot — a."
+     },
+     {
+      "t": "mcq",
+      "q": "My uncle is ___ honest man — he never lies.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "an",
+      "why": "honest so‘zida h o‘qilmaydi, unli tovush bilan boshlanadi — an honest man."
+     },
+     {
+      "t": "mcq",
+      "q": "___ rent for this flat is £500 a month.",
+      "opts": [
+       "A",
+       "An",
+       "The",
+       "– (no article)"
+      ],
+      "a": "The",
+      "why": "Aynan shu kvartiraning ijara haqi — aniq narsa: the rent."
+     },
+     {
+      "t": "mcq",
+      "q": "Can you turn off ___ light in the kitchen, please?",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "the",
+      "why": "Ikkala tomon ham qaysi chiroq ekanini biladi — the."
+     },
+     {
+      "t": "mcq",
+      "q": "I don't like ___ coffee — I prefer tea.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "– (no article)",
+      "why": "Umumiy ma’noda sanalmaydigan ot artiklsiz ishlatiladi: I don't like coffee."
+     },
+     {
+      "t": "mcq",
+      "q": "My cousin is studying at ___ European university.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "a",
+      "why": "European «ju-» (undosh tovush) bilan boshlanadi — a European university."
+     },
+     {
+      "t": "mcq",
+      "q": "I saw ___ interesting advert for a flat in the newspaper.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "an",
+      "why": "Birinchi marta tilga olingan; interesting unli tovush bilan boshlanadi — an. O‘zbek tilida artikl yo‘q, shuning uchun uni tushirib qoldirish ko‘p uchraydigan xato."
+     },
+     {
+      "t": "gap",
+      "q": "I usually go ___ at 11 p.m. (to / bed)",
+      "a": "to bed",
+      "why": "Ibora artiklsiz: go to bed."
+     },
+     {
+      "t": "gap",
+      "q": "My grandmother never goes out ___. (at / night)",
+      "a": "at night",
+      "why": "Ibora artiklsiz: at night (lekin in the morning)."
+     },
+     {
+      "t": "gap",
+      "q": "Our flat is ___, so we always use the lift. (on / ninth floor)",
+      "a": "on the ninth floor",
+      "why": "Tartib son (ninth) bilan the: on the ninth floor."
+     },
+     {
+      "t": "gap",
+      "q": "I'll phone the estate agent ___. (in / morning)",
+      "a": "in the morning",
+      "why": "Kun qismlari the bilan: in the morning, in the evening (lekin at night)."
+     },
+     {
+      "t": "mcq",
+      "q": "___ people who live next door are very friendly.",
+      "opts": [
+       "A",
+       "An",
+       "The",
+       "– (no article)"
+      ],
+      "a": "The",
+      "why": "Aniq odamlar — qo‘shnilar (who live next door): the."
+     },
+     {
+      "t": "mcq",
+      "q": "I need ___ umbrella — it's raining.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "an",
+      "why": "umbrella unli tovush bilan boshlanadi — an umbrella."
+     },
+     {
+      "t": "mcq",
+      "q": "___ internet has changed the way people look for flats.",
+      "opts": [
+       "A",
+       "An",
+       "The",
+       "– (no article)"
+      ],
+      "a": "The",
+      "why": "Yagona narsa — the internet."
+     },
+     {
+      "t": "mcq",
+      "q": "In many countries, ___ elderly people live with their children.",
+      "opts": [
+       "a",
+       "an",
+       "the",
+       "– (no article)"
+      ],
+      "a": "– (no article)",
+      "why": "Ko‘plikdagi ot umumiy ma’noda artiklsiz: elderly people."
      }
     ]
    },
@@ -2440,6 +3760,132 @@
       "q": "Please ___ up your toys before bed.",
       "a": "tidy",
       "why": "Tidy up — yig‘ishtirmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "Cooking, cleaning and washing clothes are all household ___.",
+      "opts": [
+       "chores",
+       "appliances",
+       "furniture",
+       "cupboards"
+      ],
+      "a": "chores",
+      "why": "Uy yumushlari — household chores."
+     },
+     {
+      "t": "gap",
+      "q": "I do the ___ on Saturdays — I wash and dry all our clothes.",
+      "a": "laundry",
+      "why": "Kir yuvish — do the laundry."
+     },
+     {
+      "t": "mcq",
+      "q": "Can you ___ the carpet? There's a lot of dust on it.",
+      "opts": [
+       "vacuum",
+       "iron",
+       "tidy",
+       "wash up"
+      ],
+      "a": "vacuum",
+      "why": "Gilamni changyutgich bilan tozalamoq — vacuum."
+     },
+     {
+      "t": "gap",
+      "q": "Please put the plates back in the ___.",
+      "a": "cupboard",
+      "why": "Idishlar saqlanadigan shkaf — cupboard."
+     },
+     {
+      "t": "mcq",
+      "q": "My father always ___ his shirts before work.",
+      "opts": [
+       "irons",
+       "vacuums",
+       "tidies",
+       "washes up"
+      ],
+      "a": "irons",
+      "why": "Ko‘ylakni dazmollamoq — iron; he bilan irons."
+     },
+     {
+      "t": "gap",
+      "q": "In my family, everyone ___ the housework, so nobody has too much to do.",
+      "a": "shares",
+      "why": "share the housework — uy ishlarini bo‘lishib qilmoq; everyone birlik: shares."
+     },
+     {
+      "t": "mcq",
+      "q": "Please don't throw ___ on the street. Put it in the bin.",
+      "opts": [
+       "rubbish",
+       "furniture",
+       "laundry",
+       "cupboards"
+      ],
+      "a": "rubbish",
+      "why": "Axlat qutisiga tashlanadigan narsa — rubbish."
+     },
+     {
+      "t": "gap",
+      "q": "Your room is so ___! There are clothes everywhere! (mess)",
+      "a": "messy",
+      "why": "Ot mess → sifat messy (tartibsiz)."
+     },
+     {
+      "t": "mcq",
+      "q": "Who does the ___ in your house after dinner?",
+      "opts": [
+       "washing-up",
+       "cupboard",
+       "appliance",
+       "furniture"
+      ],
+      "a": "washing-up",
+      "why": "Kechki ovqatdan keyin idish yuvish — do the washing-up."
+     },
+     {
+      "t": "gap",
+      "q": "We bought a dishwasher and a new fridge — modern ___ make housework easier. (appliance)",
+      "a": "appliances",
+      "why": "Maishiy texnika — appliances (ko‘plik)."
+     },
+     {
+      "t": "mcq",
+      "q": "We need to buy some new ___ for the living room — a sofa and two armchairs.",
+      "opts": [
+       "furniture",
+       "furnitures",
+       "appliances",
+       "cupboard"
+      ],
+      "a": "furniture",
+      "why": "Divan va kreslo — mebel: furniture. U sanalmaydi, -s olmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "Be careful — the ___ is very hot! Don't touch it after ironing.",
+      "a": "iron",
+      "why": "Dazmol — iron (ot)."
+     },
+     {
+      "t": "mcq",
+      "q": "Some people think that men and women should ___ the housework equally.",
+      "opts": [
+       "share",
+       "make",
+       "take",
+       "give"
+      ],
+      "a": "share",
+      "why": "Ibora: share the housework — uy ishlarini bo‘lishib qilmoq."
+     },
+     {
+      "t": "gap",
+      "q": "Children should help with simple ___, such as making their beds. (chore)",
+      "a": "chores",
+      "why": "Uy yumushlari — chores (ko‘plik)."
      }
     ]
    },
@@ -2551,6 +3997,144 @@
       ],
       "a": "little",
       "why": "milk — sanalmaydi; yetarli emas (yana sotib olish kerak) — little."
+     },
+     {
+      "t": "mcq",
+      "q": "How ___ luggage do you have?",
+      "opts": [
+       "many",
+       "much",
+       "few",
+       "a few"
+      ],
+      "a": "much",
+      "why": "luggage — sanalmaydi: How much."
+     },
+     {
+      "t": "gap",
+      "q": "Can you give me some ___ about renting a flat? (advice)",
+      "a": "advice",
+      "why": "advice sanalmaydi — ko‘plik -s qo‘shilmaydi: some advice."
+     },
+     {
+      "t": "mcq",
+      "q": "The news ___ very good today.",
+      "opts": [
+       "is",
+       "are",
+       "were",
+       "have"
+      ],
+      "a": "is",
+      "why": "news -s bilan tugasa ham sanalmaydi, fe’l birlikda: is."
+     },
+     {
+      "t": "gap",
+      "q": "There ___ (be) three chairs in the kitchen.",
+      "a": "are|'re",
+      "why": "chairs — sanaladigan, ko‘plik: there are."
+     },
+     {
+      "t": "mcq",
+      "q": "There are ___ apples left — enough for a pie.",
+      "opts": [
+       "a few",
+       "a little",
+       "much",
+       "little"
+      ],
+      "a": "a few",
+      "why": "apples — sanaladigan; ijobiy ma’no (yetarli) — a few."
+     },
+     {
+      "t": "gap",
+      "q": "How ___ people live in your household? (much / many)",
+      "a": "many",
+      "why": "people — sanaladigan, ko‘plik: How many."
+     },
+     {
+      "t": "mcq",
+      "q": "I need ___ about the bus times.",
+      "opts": [
+       "some informations",
+       "an information",
+       "some information",
+       "many information"
+      ],
+      "a": "some information",
+      "why": "information sanalmaydi: -s, an, many bilan ishlatilmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "My grandmother bought two ___ of milk. (bottle)",
+      "a": "bottles",
+      "why": "Sanalmaydigan otni o‘lchov bilan sanaymiz: two bottles of milk."
+     },
+     {
+      "t": "mcq",
+      "q": "Very ___ students in my class live with their grandparents — only two.",
+      "opts": [
+       "few",
+       "little",
+       "much",
+       "a little"
+      ],
+      "a": "few",
+      "why": "students — sanaladigan; juda oz (salbiy) — few."
+     },
+     {
+      "t": "gap",
+      "q": "There ___ much traffic in our street at night. (not / be)",
+      "a": "isn't|is not|'s not",
+      "why": "traffic sanalmaydi — fe’l birlikda: there isn't."
+     },
+     {
+      "t": "mcq",
+      "q": "How many ___ do you have in your living room?",
+      "opts": [
+       "furniture",
+       "furnitures",
+       "pieces of furniture",
+       "piece of furniture"
+      ],
+      "a": "pieces of furniture",
+      "why": "furniture sanalmaydi; many bilan sanash uchun pieces of furniture kerak."
+     },
+     {
+      "t": "gap",
+      "q": "My parents don't do ___ housework at weekends. (much / many)",
+      "a": "much",
+      "why": "housework — sanalmaydi, inkor gap: much."
+     },
+     {
+      "t": "mcq",
+      "q": "I have ___ friends in this city because I moved here only last month.",
+      "opts": [
+       "few",
+       "a few",
+       "little",
+       "a little"
+      ],
+      "a": "few",
+      "why": "friends — sanaladigan; «yaqinda ko‘chib keldim» — juda oz (salbiy): few."
+     },
+     {
+      "t": "gap",
+      "q": "Children today spend too ___ time on their phones. (much / many)",
+      "a": "much",
+      "why": "time — sanalmaydi: too much time."
+     },
+     {
+      "t": "mcq",
+      "q": "There isn't ___ evidence that doing chores makes children more independent.",
+      "opts": [
+       "many",
+       "a few",
+       "much",
+       "several"
+      ],
+      "a": "much",
+      "why": "evidence — sanalmaydi, inkor gap: much."
      }
     ]
    },

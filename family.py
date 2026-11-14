@@ -8801,8 +8801,8 @@ async def f_kurs_ask(request, body):
         return {"ok": True}
     q = str(body.get("q") or "").strip()[:1500]
     await ask_check(uid, key, q)
-    sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q)
-    txt, tok = await claude_call(sysm, msgs, 1200)
+    sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q, body.get("lg"))
+    txt, tok = await claude_call(sysm, msgs, 1600 if body.get("lg") else 1200)
     return await ask_finish(uid, key, c, q, txt, tok, last_a)
 
 
@@ -8814,7 +8814,43 @@ async def ask_check(uid, key, q):
         raise FamError(f"Bugungi savollar tugadi ({lim} ta). Ertaga davom etamiz — yoki 🪙 tangaga +5 savol oling.")
 
 
-async def ask_prepare(uid, key, c, enr, q):
+async def lg_ai_report(uid, lg) -> str:
+    """🧑‍🏫 Ustoz tahlili uchun: qo'shimcha darsliklar natijalari (bitta kitob — batafsil, «all» — hammasi qisqa)."""
+    if not _lg:
+        lg_load()
+    P = await lg_prog(uid)
+    one = int(lg) if str(lg).isdigit() and int(lg) in _lg else None
+    out = []
+    for b, bk in sorted(_lg.items()):
+        pb = P.get(b, {})
+        if (one and b != one) or (not one and not pb):
+            continue
+        tot, got = lg_book_work(bk, pb)
+        out.append(f"- {lg_bname(b)} ({bk.get('level') or ''}): ishlangan {round(100 * len(got) / tot) if tot else 0}% ({len(got)}/{tot} mashq), "
+                   f"to‘g‘ri {round(sum(got) / len(got)) if got else '—'}%")
+        rows = []
+        for u, x in sorted(bk["units"].items()):
+            bp = pb.get(u, {})
+            if bk["series"] in LG_GRAM:
+                for k in x.get("blocks", []) or []:
+                    if k.get("k") == "ex" and k["id"] in bp:
+                        rows.append((bp[k["id"]], f"«{x.get('title') or u}» · {k.get('n')}-mashq: {(k.get('inst') or '')[:70]}"))
+            else:
+                for e, v in bp.items():
+                    if e not in ("learn", "exam"):
+                        rows.append((v, f"{u}-unit «{x.get('title') or u}» · {LG_EX.get(e, e)}"))
+        weak = sorted(r for r in rows if r[0] < 80)
+        for v, t in weak[:(20 if one else 5)]:
+            out.append(f"    zaif: {t} — {v}%")
+        if one:
+            good = sorted((r for r in rows if r[0] >= 90), reverse=True)
+            out += [f"    yaxshi: {t} — {v}%" for v, t in good[:8]]
+    if not out:
+        return "Qo‘shimcha darsliklarda hali natija yo‘q."
+    return "\n".join(out[:90])
+
+
+async def ask_prepare(uid, key, c, enr, q, lg=None):
     prog = await kurs_prog(uid, key)
     s = kurs_summary(c, prog, enr)
     st = await kurs_stats(uid, key, c)
@@ -8823,6 +8859,11 @@ async def ask_prepare(uid, key, c, enr, q):
                                  exam=enr["exam"], day=s["cur"], title=L.get("title", ""),
                                  stats=json.dumps({"aniqlik_%": st["acc"], "savol_turlari_%": {k: v["pct"] for k, v in st["qtypes"].items()},
                                                    "haftalik_testlar": st["tests"][-3:], "writing_band": st["writing_band"]}, ensure_ascii=False))
+    if lg:                          # 📚 qo'shimcha darsliklar bo'yicha tahlil so'raldi
+        sysm += ("\n\nO‘quvchi QO‘SHIMCHA DARSLIKLARDAGI natijalarini tahlil qilishni so‘radi. Ma’lumotlar (foiz — har mashqdagi eng yaxshi natija):\n"
+                 + await lg_ai_report(uid, lg)
+                 + "\nTahlil qiling: kuchli va zaif tomonlari, aniq qaysi unit/mashqlarni qayta ishlash kerak (nomi bilan), ishlanish va aniqlik muvozanati, "
+                   "keyingi 7 kunga qisqa reja. Zaif mavzu bo‘yicha 2–3 ta misol bilan qoidani eslatib, oxirida qisqa mini mashq bering.")
     hist = await db.fetch("SELECT id, role, text FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant') ORDER BY id DESC LIMIT 8", uid, key)
     last_a = next((r for r in hist if r["role"] == "assistant"), None)          # ustozning oxirgi xabari (mashq shu yerda)
     msgs = [{"role": r["role"], "content": r["text"]} for r in reversed(hist)]
@@ -8906,7 +8947,8 @@ async def f_kurs_ask_stream(request):
             raise FamError("Avval kursga yoziling.", 403)
         q = str(body.get("q") or "").strip()[:1500]
         await ask_check(uid, key, q)
-        sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q)
+        sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q, body.get("lg"))
+        mx = 1600 if body.get("lg") else 1200
     except FamError as e:
         return web.json_response({"error": str(e)}, status=getattr(e, "status", 400))
     except Exception:
@@ -8916,7 +8958,7 @@ async def f_kurs_ask_stream(request):
     await resp.prepare(request)
     full, sent, usage = "", 0, {}
     try:
-        async for ch in claude_stream(sysm, msgs, 1200, usage):
+        async for ch in claude_stream(sysm, msgs, mx, usage):
             full += ch
             vis = full.split("[[")[0]                     # texnik belgilar ([[EX]], [[SCORE]]) ko'rsatilmaydi
             if vis.endswith("["):

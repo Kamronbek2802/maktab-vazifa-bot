@@ -144,6 +144,138 @@
       ],
       "a": "hobby",
       "why": "pastime — bo‘sh vaqtda qilinadigan mashg‘ulot, ya’ni hobbi. «O‘tgan zamon» degani emas."
+     },
+     {
+      "t": "mcq",
+      "q": "Most people in my town spend their ___ time watching TV or meeting friends.",
+      "opts": [
+       "spare",
+       "empty",
+       "extra",
+       "spared"
+      ],
+      "a": "spare",
+      "why": "spare time — bo‘sh vaqt; doimiy birikma."
+     },
+     {
+      "t": "gap",
+      "q": "The city has built a new ___ centre with a pool and a gym. (1 so‘z, «dam olish»)",
+      "a": "leisure|sports",
+      "why": "leisure centre — dam olish markazi (sports centre ham to‘g‘ri)."
+     },
+     {
+      "t": "mcq",
+      "q": "Annual gym ___ costs £300, but students get a discount.",
+      "opts": [
+       "membership",
+       "member",
+       "facility",
+       "equipment"
+      ],
+      "a": "membership",
+      "why": "Klubga a’zo bo‘lish uchun to‘lov — membership (a’zolik)."
+     },
+     {
+      "t": "gap",
+      "q": "If you want to use the pool, you have to become a ___ of the club first. (membership → shaxs)",
+      "a": "member",
+      "why": "membership — a’zolik, member — a’zo (shaxs)."
+     },
+     {
+      "t": "mcq",
+      "q": "We played basketball on the outdoor ___ behind the school.",
+      "opts": [
+       "court",
+       "pool",
+       "track",
+       "course"
+      ],
+      "a": "court",
+      "why": "Basketbol va tennis maydoni — court. track — yugurish yo‘lagi."
+     },
+     {
+      "t": "gap",
+      "q": "After a long week, I find gardening very ___. (relax → sifat)",
+      "a": "relaxing",
+      "why": "Narsa haqida: relaxing — tinchlantiruvchi."
+     },
+     {
+      "t": "mcq",
+      "q": "I always feel ___ after a hot bath.",
+      "opts": [
+       "relaxed",
+       "relaxing",
+       "relax",
+       "relaxation"
+      ],
+      "a": "relaxed",
+      "why": "Odamning holati: relaxed. relaxing esa narsani tasvirlaydi (a relaxing bath)."
+     },
+     {
+      "t": "mcq",
+      "q": "Fishing is a popular ___ among older men in Uzbekistan.",
+      "opts": [
+       "pastime",
+       "equipment",
+       "membership",
+       "court"
+      ],
+      "a": "pastime",
+      "why": "Bo‘sh vaqtni o‘tkazish usuli — pastime."
+     },
+     {
+      "t": "gap",
+      "q": "My favourite ___ is collecting old coins. (1 so‘z, «sevimli mashg‘ulot»)",
+      "a": "hobby|pastime",
+      "why": "hobby — sevimli mashg‘ulot (pastime ham to‘g‘ri)."
+     },
+     {
+      "t": "mcq",
+      "q": "Since I retired, I've ___ painting, and I love it.",
+      "opts": [
+       "taken up",
+       "taken off",
+       "given up",
+       "worked out"
+      ],
+      "a": "taken up",
+      "why": "Yangi mashg‘ulotni boshladi — take up (Present Perfect: have taken up)."
+     },
+     {
+      "t": "gap",
+      "q": "I try to work ___ at the gym three times a week. (1 so‘z)",
+      "a": "out",
+      "why": "work out — sport zalida mashq qilmoq."
+     },
+     {
+      "t": "gap",
+      "q": "The sports centre has excellent ___ for disabled visitors. (facility → ko‘plik)",
+      "a": "facilities",
+      "why": "facility → facilities (y → ies): inshootlar, qulayliklar."
+     },
+     {
+      "t": "mcq",
+      "q": "How ___ equipment do you need to start skiing?",
+      "opts": [
+       "much",
+       "many",
+       "a few",
+       "several"
+      ],
+      "a": "much",
+      "why": "equipment sanalmaydigan ot, shuning uchun how much."
+     },
+     {
+      "t": "mcq",
+      "q": "The tennis courts are very popular, so it's best to ___ one in advance.",
+      "opts": [
+       "book",
+       "take up",
+       "work out",
+       "hire out"
+      ],
+      "a": "book",
+      "why": "Oldindan band qilmoq — book (in advance)."
      }
     ]
    },
@@ -231,6 +363,138 @@
       "q": "Swimming is a bit ___ (expensive) than cycling.",
       "a": "more expensive",
       "why": "expensive — uzun sifat; a bit + more expensive."
+     },
+     {
+      "t": "gap",
+      "q": "My new gym is ___ (large) than my old one.",
+      "a": "larger",
+      "why": "e bilan tugagan sifatga faqat -r qo‘shiladi: large → larger."
+     },
+     {
+      "t": "gap",
+      "q": "Cycling to work is ___ (healthy) than driving.",
+      "a": "healthier",
+      "why": "y bilan tugagan: healthy → healthier (y → i)."
+     },
+     {
+      "t": "mcq",
+      "q": "Is tennis ___ than badminton?",
+      "opts": [
+       "more difficult",
+       "difficulter",
+       "more difficulter",
+       "most difficult"
+      ],
+      "a": "more difficult",
+      "why": "difficult — uzun sifat: more difficult. Savolda ham shakl o‘zgarmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "My brother is ___ me.",
+      "opts": [
+       "taller than",
+       "more tall than",
+       "taller that",
+       "more taller than"
+      ],
+      "a": "taller than",
+      "why": "tall — qisqa sifat: taller; undan keyin than (that emas)."
+     },
+     {
+      "t": "gap",
+      "q": "The park is ___ (far) from my house than the sports centre.",
+      "a": "farther|further",
+      "why": "far → farther/further (noto‘g‘ri shakl)."
+     },
+     {
+      "t": "mcq",
+      "q": "Football is ___ golf.",
+      "opts": [
+       "more exciting than",
+       "excitinger than",
+       "more exciting that",
+       "exciting than"
+      ],
+      "a": "more exciting than",
+      "why": "exciting — uzun sifat: more exciting + than (that emas)."
+     },
+     {
+      "t": "gap",
+      "q": "Our flat is ___ (small) than our neighbours' flat, but it has a garden.",
+      "a": "smaller",
+      "why": "small — bir bo‘g‘inli sifat: smaller."
+     },
+     {
+      "t": "gap",
+      "q": "Yoga is ___ (relaxing) than boxing.",
+      "a": "more relaxing",
+      "why": "relaxing — uzun sifat, more bilan: more relaxing."
+     },
+     {
+      "t": "mcq",
+      "q": "Golf isn't ___ than tennis in my country — far fewer people play it.",
+      "opts": [
+       "more popular",
+       "popularer",
+       "more popularer",
+       "most popular"
+      ],
+      "a": "more popular",
+      "why": "Inkor gapda ham qoida bir xil: isn't + more popular + than."
+     },
+     {
+      "t": "mcq",
+      "q": "Today's training was ___ than yesterday's — I'm really tired.",
+      "opts": [
+       "a lot harder",
+       "a lot more hard",
+       "very harder",
+       "a lot hardest"
+      ],
+      "a": "a lot harder",
+      "why": "hard — qisqa sifat: harder. Kuchaytirish a lot bilan, very bilan emas."
+     },
+     {
+      "t": "gap",
+      "q": "There are ___ (many) people in the gym in January than in December.",
+      "a": "more",
+      "why": "many → more (noto‘g‘ri shakl)."
+     },
+     {
+      "t": "gap",
+      "q": "I have ___ (little) free time now than I had at university.",
+      "a": "less",
+      "why": "little → less (noto‘g‘ri shakl)."
+     },
+     {
+      "t": "mcq",
+      "q": "Bowling is ___ than skiing, so more families can afford it.",
+      "opts": [
+       "far cheaper",
+       "far more cheap",
+       "far cheapest",
+       "far more cheaper"
+      ],
+      "a": "far cheaper",
+      "why": "cheap → cheaper; far bilan kuchaytiriladi. «more cheaper» — xato."
+     },
+     {
+      "t": "mcq",
+      "q": "The percentage of teenagers who played video games was slightly ___ in 2020 than in 2010.",
+      "opts": [
+       "higher",
+       "more high",
+       "highest",
+       "more higher"
+      ],
+      "a": "higher",
+      "why": "high — qisqa sifat: higher. slightly — biroz farqni bildiradi."
+     },
+     {
+      "t": "gap",
+      "q": "The roads are much ___ (busy) at weekends than on weekdays.",
+      "a": "busier",
+      "why": "busy → busier (y → i); much bilan kuchaytirilgan."
      }
     ]
    },
@@ -591,6 +855,138 @@
       "q": "Messi ___ a beautiful goal in the last minute. (score, Past Simple)",
       "a": "scored",
       "why": "score — gol urmoq; o‘tgan zamonda scored."
+     },
+     {
+      "t": "mcq",
+      "q": "Wimbledon is the oldest tennis ___ in the world.",
+      "opts": [
+       "tournament",
+       "referee",
+       "governing body",
+       "spectator"
+      ],
+      "a": "tournament",
+      "why": "Ko‘p o‘yinlardan iborat musobaqa — tournament (turnir)."
+     },
+     {
+      "t": "gap",
+      "q": "There is strong ___ between the two clubs. (compete → ot)",
+      "a": "competition",
+      "why": "compete (fe’l) → competition (ot): raqobat, musobaqa."
+     },
+     {
+      "t": "mcq",
+      "q": "Usain Bolt is one of the most famous ___ in history.",
+      "opts": [
+       "athletes",
+       "spectators",
+       "referees",
+       "opponents"
+      ],
+      "a": "athletes",
+      "why": "Yugurish bilan shug‘ullanadigan sportchi — athlete."
+     },
+     {
+      "t": "mcq",
+      "q": "FIFA is the ___ of world football; it makes the rules.",
+      "opts": [
+       "governing body",
+       "tournament",
+       "opponent",
+       "competition"
+      ],
+      "a": "governing body",
+      "why": "Qoidalarni belgilaydigan tashkilot — governing body (boshqaruv organi)."
+     },
+     {
+      "t": "gap",
+      "q": "The team ___ every day for six hours before the World Cup. (train, Past Simple)",
+      "a": "trained",
+      "why": "train — mashg‘ulot qilmoq; o‘tgan zamonda trained."
+     },
+     {
+      "t": "mcq",
+      "q": "She won the gold medal and became world ___.",
+      "opts": [
+       "champion",
+       "championship",
+       "opponent",
+       "amateur"
+      ],
+      "a": "champion",
+      "why": "Birinchi o‘rinni olgan odam — champion. championship — musobaqaning o‘zi."
+     },
+     {
+      "t": "gap",
+      "q": "He plays football at weekends for fun, not for money. He's an ___ player. (1 so‘z, «havaskor»)",
+      "a": "amateur",
+      "why": "Pul olmasdan o‘ynaydigan — amateur (havaskor)."
+     },
+     {
+      "t": "mcq",
+      "q": "What was the final ___? — Three–one to Barcelona.",
+      "opts": [
+       "score",
+       "scorer",
+       "goal",
+       "referee"
+      ],
+      "a": "score",
+      "why": "Hisob — score. scorer — gol urgan o‘yinchi."
+     },
+     {
+      "t": "mcq",
+      "q": "The ___ bought their tickets months before the final.",
+      "opts": [
+       "spectators",
+       "referees",
+       "opponents",
+       "governing bodies"
+      ],
+      "a": "spectators",
+      "why": "Chipta sotib olib o‘yinni tomosha qiladiganlar — spectators."
+     },
+     {
+      "t": "gap",
+      "q": "The ___ blew his whistle to end the match. (1 so‘z)",
+      "a": "referee",
+      "why": "Hushtak chalib o‘yinni boshqaradigan — referee (hakam)."
+     },
+     {
+      "t": "mcq",
+      "q": "They ___ against a strong team from Japan in the semi-final.",
+      "opts": [
+       "competed",
+       "competition",
+       "scored",
+       "trained"
+      ],
+      "a": "competed",
+      "why": "compete against — kimga qarshi bellashmoq; fe’l kerak: competed."
+     },
+     {
+      "t": "gap",
+      "q": "Our team won the ___ and got a cup and medals. (1 so‘z, «musobaqa / turnir»)",
+      "a": "competition|tournament|championship",
+      "why": "Kubok beriladigan musobaqa — competition yoki tournament."
+     },
+     {
+      "t": "mcq",
+      "q": "The boxer shook hands with his ___ before the fight.",
+      "opts": [
+       "opponent",
+       "spectator",
+       "governing body",
+       "tournament"
+      ],
+      "a": "opponent",
+      "why": "Qarshi tomonda bellashadigan odam — opponent (raqib)."
+     },
+     {
+      "t": "gap",
+      "q": "Athletes need professional ___ to reach the top. (train → ot)",
+      "a": "training",
+      "why": "train (fe’l) → training (ot): mashg‘ulot, tayyorgarlik."
      }
     ]
    },
@@ -690,6 +1086,144 @@
       ],
       "a": "almost as high as",
       "why": "Deyarli bir xil, lekin biroz kamroq: almost/nearly as + oddiy sifat + as. 2015-yildagi 300 soni 2025-yildagi 320 ga «deyarli teng»."
+     },
+     {
+      "t": "gap",
+      "q": "Usain Bolt is the ___ (fast) runner in the world.",
+      "a": "fastest",
+      "why": "Qisqa sifat: fast → the fastest."
+     },
+     {
+      "t": "gap",
+      "q": "This is the ___ (good) match I have ever seen.",
+      "a": "best",
+      "why": "good → better → the best; the + superlative + I have ever…"
+     },
+     {
+      "t": "mcq",
+      "q": "Basketball is one of the ___ sports in the USA.",
+      "opts": [
+       "most popular",
+       "more popular",
+       "popularest",
+       "most popularest"
+      ],
+      "a": "most popular",
+      "why": "one of the + superlative + ko‘plik ot; popular — uzun sifat: most popular."
+     },
+     {
+      "t": "mcq",
+      "q": "In your opinion, what is the ___ sport to watch on TV?",
+      "opts": [
+       "most boring",
+       "boringest",
+       "more boring",
+       "most boringest"
+      ],
+      "a": "most boring",
+      "why": "boring — uzun sifat: the most boring."
+     },
+     {
+      "t": "gap",
+      "q": "Tennis is ___ as golf in our town — both cost £20 an hour. (expensive, 2 so‘z)",
+      "a": "as expensive",
+      "why": "Bir xil daraja: as + sifat + as."
+     },
+     {
+      "t": "mcq",
+      "q": "The pool wasn't ___ the gym last Saturday — the gym had twice as many visitors.",
+      "opts": [
+       "as busy as",
+       "as busier as",
+       "so busy than",
+       "busy as"
+      ],
+      "a": "as busy as",
+      "why": "Qolip: not as + oddiy sifat + as."
+     },
+     {
+      "t": "mcq",
+      "q": "She is the ___ player in the team.",
+      "opts": [
+       "most talented",
+       "talentedest",
+       "more talented",
+       "most talentedest"
+      ],
+      "a": "most talented",
+      "why": "talented — uzun sifat: the most talented; joy/guruh oldidan in."
+     },
+     {
+      "t": "gap",
+      "q": "Which is the ___ (large) stadium in Europe?",
+      "a": "largest",
+      "why": "e bilan tugagan: large → the largest."
+     },
+     {
+      "t": "gap",
+      "q": "Everest is the ___ (high) mountain in the world.",
+      "a": "highest",
+      "why": "Qisqa sifat: high → the highest."
+     },
+     {
+      "t": "mcq",
+      "q": "That was the ___ race of the three.",
+      "opts": [
+       "easiest",
+       "most easy",
+       "easier",
+       "most easiest"
+      ],
+      "a": "easiest",
+      "why": "Uchtasidan biri: the + superlative + of; easy → easiest."
+     },
+     {
+      "t": "mcq",
+      "q": "The final wasn't nearly ___ the semi-final.",
+      "opts": [
+       "as exciting as",
+       "as more exciting as",
+       "so exciting than",
+       "as exciting than"
+      ],
+      "a": "as exciting as",
+      "why": "not nearly as + oddiy sifat + as — umuman yaqin emas."
+     },
+     {
+      "t": "gap",
+      "q": "Which runner travelled the ___ (far) to get to the race?",
+      "a": "farthest|furthest",
+      "why": "far → the farthest/furthest (noto‘g‘ri shakl)."
+     },
+     {
+      "t": "mcq",
+      "q": "In 2020, cycling was ___ activity among teenagers, at just 5%.",
+      "opts": [
+       "the least common",
+       "the less common",
+       "the most less common",
+       "least common than"
+      ],
+      "a": "the least common",
+      "why": "Eng kam: the least + sifat."
+     },
+     {
+      "t": "gap",
+      "q": "Football was just ___ popular as basketball in 2010 — both had 40%. (1 so‘z)",
+      "a": "as",
+      "why": "just as … as — xuddi o‘sha darajada."
+     },
+     {
+      "t": "mcq",
+      "q": "The figure for women (10%) was ___ as high as the figure for men (45%).",
+      "opts": [
+       "not nearly",
+       "nearly",
+       "just",
+       "not near"
+      ],
+      "a": "not nearly",
+      "why": "Katta farq bor: not nearly as … as — umuman yaqin emas."
      }
     ]
    },
@@ -1074,6 +1608,138 @@
       "q": "Each yoga ___ lasts 45 minutes. (1 so‘z)",
       "a": "session|class|lesson",
       "why": "Bir martalik mashg‘ulot — session (class ham to‘g‘ri)."
+     },
+     {
+      "t": "mcq",
+      "q": "I joined a gym because I want to ___ before the summer.",
+      "opts": [
+       "get fit",
+       "give up",
+       "let down",
+       "keep going"
+      ],
+      "a": "get fit",
+      "why": "Formaga kirmoq — get fit."
+     },
+     {
+      "t": "gap",
+      "q": "I was very tired, but my coach shouted, ‘Don't stop! Keep ___!’ (go → -ing)",
+      "a": "going",
+      "why": "keep going — to‘xtamasdan davom etmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "My ___ for this year is to run 5 km without stopping.",
+      "opts": [
+       "goal",
+       "muscle",
+       "session",
+       "routine"
+      ],
+      "a": "goal",
+      "why": "Erishmoqchi bo‘lgan narsa — goal (maqsad)."
+     },
+     {
+      "t": "gap",
+      "q": "Always ___ for five minutes before you run so that you don't get injured. (1 so‘z, «cho‘zilish mashqi qilmoq»)",
+      "a": "stretch",
+      "why": "stretch — cho‘zilish mashqi qilmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "Lifting weights helps you build ___.",
+      "opts": [
+       "muscle",
+       "motivation",
+       "routine",
+       "goal"
+      ],
+      "a": "muscle",
+      "why": "Og‘irlik ko‘tarish mushakni o‘stiradi — build muscle."
+     },
+     {
+      "t": "mcq",
+      "q": "My friend promised to come to training with me, but she didn't. She let me ___.",
+      "opts": [
+       "down",
+       "up",
+       "off",
+       "out"
+      ],
+      "a": "down",
+      "why": "let someone down — umidini puchga chiqarmoq."
+     },
+     {
+      "t": "gap",
+      "q": "I don't want to ___ my team down, so I never miss a match. (1 so‘z)",
+      "a": "let",
+      "why": "let someone down — jamoaning ishonchini oqlamaslik."
+     },
+     {
+      "t": "mcq",
+      "q": "The last kilometre was hard, but I ___ going and finished the race.",
+      "opts": [
+       "kept",
+       "gave",
+       "let",
+       "got"
+      ],
+      "a": "kept",
+      "why": "keep going — to‘xtamaslik; o‘tgan zamonda kept going."
+     },
+     {
+      "t": "gap",
+      "q": "She's very ___ and wants to win an Olympic medal one day. (ambition → sifat)",
+      "a": "ambitious",
+      "why": "ambition (ot) → ambitious (sifat): katta orzuli."
+     },
+     {
+      "t": "mcq",
+      "q": "It's hard to stay ___ when the weather is cold and dark.",
+      "opts": [
+       "motivated",
+       "motivation",
+       "motivate",
+       "motivating"
+      ],
+      "a": "motivated",
+      "why": "stay + sifat: motivated — ishtiyoqli. motivation esa ot."
+     },
+     {
+      "t": "gap",
+      "q": "He ___ up smoking last year and started running. (give, Past Simple)",
+      "a": "gave",
+      "why": "give up — tashlamoq; o‘tgan zamonda gave up."
+     },
+     {
+      "t": "mcq",
+      "q": "I have two training ___ a week: on Tuesdays and Fridays.",
+      "opts": [
+       "sessions",
+       "routines",
+       "goals",
+       "muscles"
+      ],
+      "a": "sessions",
+      "why": "Bir martalik mashg‘ulot — session."
+     },
+     {
+      "t": "gap",
+      "q": "It's important to set realistic ___ when you start exercising. (goal, ko‘plik)",
+      "a": "goals|targets",
+      "why": "set goals — maqsad qo‘ymoq."
+     },
+     {
+      "t": "mcq",
+      "q": "Yoga ___ your muscles and makes your body more flexible.",
+      "opts": [
+       "stretches",
+       "exhausts",
+       "lets down",
+       "gives up"
+      ],
+      "a": "stretches",
+      "why": "stretch — mushaklarni cho‘zmoq; yoga uchun he/she/it shakli stretches."
      }
     ]
    },
@@ -1167,6 +1833,138 @@
       ],
       "a": "I hope seeing you at the match.",
       "why": "hope faqat to-infinitive oladi: hope to see. like esa ikkalasini ham oladi."
+     },
+     {
+      "t": "gap",
+      "q": "Do you mind ___ (open) the window? It's hot in here.",
+      "a": "opening",
+      "why": "mind + -ing."
+     },
+     {
+      "t": "gap",
+      "q": "He keeps ___ (forget) his gym card at home.",
+      "a": "forgetting",
+      "why": "keep + -ing (doim takrorlanadigan ish)."
+     },
+     {
+      "t": "mcq",
+      "q": "They agreed ___ the match until next week.",
+      "opts": [
+       "to postpone",
+       "postponing",
+       "postpone",
+       "postponed"
+      ],
+      "a": "to postpone",
+      "why": "agree + to-infinitive."
+     },
+     {
+      "t": "mcq",
+      "q": "My doctor suggested ___ more vegetables.",
+      "opts": [
+       "eating",
+       "to eat",
+       "eat",
+       "ate"
+      ],
+      "a": "eating",
+      "why": "suggest + -ing. «suggested to eat» — xato."
+     },
+     {
+      "t": "gap",
+      "q": "She refused ___ (pay) for the expensive membership.",
+      "a": "to pay",
+      "why": "refuse + to-infinitive."
+     },
+     {
+      "t": "gap",
+      "q": "Have you considered ___ (join) a yoga class?",
+      "a": "joining",
+      "why": "consider + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "I'm thinking about ___ a new hobby.",
+      "opts": [
+       "taking up",
+       "to take up",
+       "take up",
+       "took up"
+      ],
+      "a": "taking up",
+      "why": "Predlogdan (about) keyin har doim -ing."
+     },
+     {
+      "t": "gap",
+      "q": "We're planning ___ (go) hiking next weekend.",
+      "a": "to go",
+      "why": "plan + to-infinitive."
+     },
+     {
+      "t": "mcq",
+      "q": "I can't stand ___ in the rain.",
+      "opts": [
+       "running",
+       "to running",
+       "run",
+       "ran"
+      ],
+      "a": "running",
+      "why": "can't stand + -ing."
+     },
+     {
+      "t": "gap",
+      "q": "She's very good at ___ (dance).",
+      "a": "dancing",
+      "why": "Predlogdan (at) keyin -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "I don't mind ___ for you after training.",
+      "opts": [
+       "waiting",
+       "to wait",
+       "wait",
+       "waited"
+      ],
+      "a": "waiting",
+      "why": "mind faqat -ing oladi: don't mind waiting. «mind to wait» — xato."
+     },
+     {
+      "t": "gap",
+      "q": "He finally managed ___ (finish) the marathon in under four hours.",
+      "a": "to finish",
+      "why": "manage + to-infinitive."
+     },
+     {
+      "t": "mcq",
+      "q": "She promised ___ to every training session.",
+      "opts": [
+       "to come",
+       "coming",
+       "come",
+       "came"
+      ],
+      "a": "to come",
+      "why": "promise + to-infinitive."
+     },
+     {
+      "t": "mcq",
+      "q": "Thank you for ___ me with my training plan.",
+      "opts": [
+       "helping",
+       "to help",
+       "help",
+       "helped"
+      ],
+      "a": "helping",
+      "why": "Predlogdan (for) keyin -ing."
+     },
+     {
+      "t": "gap",
+      "q": "I decided not ___ (go) to the gym today because I was ill.",
+      "a": "to go",
+      "why": "decide + not + to-infinitive: inkor shaklida not to oldiga qo‘yiladi."
      }
     ]
    },
@@ -1609,6 +2407,138 @@
       "q": "Cycling and hiking are popular ___ activities. (1 so‘z, «ochiq havodagi»)",
       "a": "outdoor",
       "why": "outdoor (sifat) — ochiq havodagi. outdoors — ravish (go outdoors)."
+     },
+     {
+      "t": "mcq",
+      "q": "Cities need more ___, such as parks and gardens.",
+      "opts": [
+       "green spaces",
+       "playgrounds",
+       "benches",
+       "paths"
+      ],
+      "a": "green spaces",
+      "why": "Park, bog‘, maysazor — green spaces."
+     },
+     {
+      "t": "gap",
+      "q": "Let's follow this ___ — it goes down to the lake. (1 so‘z, «yo‘lak»)",
+      "a": "path",
+      "why": "path — yo‘lak, so‘qmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "My grandfather likes sitting on a ___ in the park and feeding the birds.",
+      "opts": [
+       "bench",
+       "path",
+       "shade",
+       "litter"
+      ],
+      "a": "bench",
+      "why": "Parkda o‘tiradigan joy — bench (skameyka)."
+     },
+     {
+      "t": "gap",
+      "q": "It's a sunny day — let's take some sandwiches and have a ___ in the park. (1 so‘z)",
+      "a": "picnic",
+      "why": "have a picnic — ochiq havoda ovqatlanmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "The park is in poor condition because the city spends very little on ___.",
+      "opts": [
+       "maintenance",
+       "litter",
+       "residents",
+       "decline"
+      ],
+      "a": "maintenance",
+      "why": "Parkni saqlab turish xarajati — maintenance."
+     },
+     {
+      "t": "gap",
+      "q": "The number of visitors to the park has ___ since 2015. (decline, Present Perfect)",
+      "a": "declined",
+      "why": "decline — pasaymoq; Present Perfect: has declined."
+     },
+     {
+      "t": "mcq",
+      "q": "The graph shows a sharp ___ in the number of people using public parks.",
+      "opts": [
+       "decline",
+       "declining",
+       "maintenance",
+       "resident"
+      ],
+      "a": "decline",
+      "why": "a sharp decline in … — keskin pasayish (IELTS grafiklarida ko‘p uchraydi)."
+     },
+     {
+      "t": "gap",
+      "q": "Dropping ___ in public places is against the law in many countries. (1 so‘z, «axlat»)",
+      "a": "litter|rubbish",
+      "why": "Ko‘chaga tashlangan axlat — litter (sanalmaydi)."
+     },
+     {
+      "t": "mcq",
+      "q": "In summer, we spend most of our time ___.",
+      "opts": [
+       "outdoors",
+       "outdoor",
+       "outdoorsy",
+       "an outdoor"
+      ],
+      "a": "outdoors",
+      "why": "Fe’ldan keyin ravish kerak: outdoors. outdoor — otdan oldin keladigan sifat."
+     },
+     {
+      "t": "gap",
+      "q": "Many local ___ use the park every morning for walking. (resident, ko‘plik)",
+      "a": "residents",
+      "why": "residents — shu joyda yashovchilar."
+     },
+     {
+      "t": "mcq",
+      "q": "Can I ___ a boat on the lake for an hour?",
+      "opts": [
+       "hire",
+       "lend",
+       "employ",
+       "borrow"
+      ],
+      "a": "hire",
+      "why": "Pul to‘lab qisqa muddatga olish — hire. borrow — tekinga olish, lend — berib turish."
+     },
+     {
+      "t": "gap",
+      "q": "There are no trees here, so there is no ___ from the sun. (1 so‘z)",
+      "a": "shade",
+      "why": "Daraxt beradigan soya — shade."
+     },
+     {
+      "t": "mcq",
+      "q": "The new ___ has swings and a slide for young children.",
+      "opts": [
+       "playground",
+       "bench",
+       "path",
+       "green space"
+      ],
+      "a": "playground",
+      "why": "Arg‘imchoq va tepalik bor joy — playground."
+     },
+     {
+      "t": "mcq",
+      "q": "Regular ___ of the paths and benches keeps the park safe.",
+      "opts": [
+       "maintenance",
+       "maintain",
+       "maintained",
+       "maintaining"
+      ],
+      "a": "maintenance",
+      "why": "Ot kerak: maintain (fe’l) → maintenance (ot)."
      }
     ]
    },
@@ -1720,6 +2650,144 @@
       ],
       "a": "She stopped walking so that she could talk.",
       "why": "stop + to = boshqa ish (gaplashish) uchun to‘xtadi."
+     },
+     {
+      "t": "gap",
+      "q": "I remember ___ (visit) this park with my grandmother when I was five.",
+      "a": "visiting",
+      "why": "O‘tmishdagi xotira — remember + -ing."
+     },
+     {
+      "t": "gap",
+      "q": "Remember ___ (take) some water — it's going to be hot.",
+      "a": "to take",
+      "why": "Kelajakdagi vazifa — remember + to."
+     },
+     {
+      "t": "mcq",
+      "q": "We were tired, so we stopped ___ a rest on a bench.",
+      "opts": [
+       "to have",
+       "having",
+       "have",
+       "had"
+      ],
+      "a": "to have",
+      "why": "Dam olish UCHUN to‘xtadik — stop + to."
+     },
+     {
+      "t": "mcq",
+      "q": "The children stopped ___ when the teacher came in.",
+      "opts": [
+       "talking",
+       "to talk",
+       "talk",
+       "talked"
+      ],
+      "a": "talking",
+      "why": "Gaplashishni to‘xtatdilar — stop + -ing."
+     },
+     {
+      "t": "gap",
+      "q": "Did you remember ___ (lock) the bike?",
+      "a": "to lock",
+      "why": "Qilinishi kerak bo‘lgan ish haqida — remember + to."
+     },
+     {
+      "t": "mcq",
+      "q": "I didn't forget ___ the tickets — they're in my bag.",
+      "opts": [
+       "to buy",
+       "buying",
+       "buy",
+       "bought"
+      ],
+      "a": "to buy",
+      "why": "Qilishi kerak bo‘lgan ishni unutmadi — forget + to."
+     },
+     {
+      "t": "gap",
+      "q": "If the park is too busy, try ___ (go) early in the morning.",
+      "a": "going",
+      "why": "Maslahat, sinab ko‘rish — try + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "I tried ___ the heavy bench, but I wasn't strong enough.",
+      "opts": [
+       "to lift",
+       "lifting",
+       "lift",
+       "lifted"
+      ],
+      "a": "to lift",
+      "why": "Urindi, lekin qila olmadi — try + to."
+     },
+     {
+      "t": "gap",
+      "q": "He stopped ___ (eat) fast food and lost 10 kg.",
+      "a": "eating",
+      "why": "Fast foodni tashladi — stop + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "I'm sure I closed the window — I remember ___ it.",
+      "opts": [
+       "closing",
+       "to close",
+       "close",
+       "closed"
+      ],
+      "a": "closing",
+      "why": "Oldin qilgan ishni eslash — remember + -ing."
+     },
+     {
+      "t": "gap",
+      "q": "I'll never forget ___ (win) my first tennis match.",
+      "a": "winning",
+      "why": "Unutilmas o‘tmish voqeasi — never forget + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "Don't forget ___ off your phone during the film.",
+      "opts": [
+       "to switch",
+       "switching",
+       "switch",
+       "to switching"
+      ],
+      "a": "to switch",
+      "why": "Kelajakdagi vazifa — forget + to + fe’lning 1-shakli."
+     },
+     {
+      "t": "gap",
+      "q": "Your plant looks dry. Try ___ (give) it more water.",
+      "a": "giving",
+      "why": "Natija berarmikan deb sinab ko‘rish — try + -ing."
+     },
+     {
+      "t": "mcq",
+      "q": "Halfway up the hill, we stopped ___ at the view.",
+      "opts": [
+       "to look",
+       "looking",
+       "look",
+       "looked"
+      ],
+      "a": "to look",
+      "why": "Manzaraga qarash UCHUN to‘xtadik — stop + to."
+     },
+     {
+      "t": "mcq",
+      "q": "Do you remember ___ the park for the first time?",
+      "opts": [
+       "seeing",
+       "to see",
+       "see",
+       "saw"
+      ],
+      "a": "seeing",
+      "why": "O‘tmishdagi voqeani eslash — remember + -ing."
      }
     ]
    },
@@ -2132,6 +3200,138 @@
       "q": "Football is a good way for children to learn ___ . (1 so‘z, «jamoaviy ish»)",
       "a": "teamwork",
       "why": "teamwork — jamoada ishlash."
+     },
+     {
+      "t": "mcq",
+      "q": "Monopoly and chess are popular ___.",
+      "opts": [
+       "board games",
+       "brochures",
+       "documentaries",
+       "series"
+      ],
+      "a": "board games",
+      "why": "Stol ustida o‘ynaladigan o‘yinlar — board games."
+     },
+     {
+      "t": "gap",
+      "q": "Winning the lottery is just ___ — there's no skill in it. (1 so‘z, «omad»)",
+      "a": "luck",
+      "why": "luck — omad (sanalmaydi)."
+     },
+     {
+      "t": "mcq",
+      "q": "Before you start, read the ___ carefully so that you know how to play.",
+      "opts": [
+       "rules",
+       "luck",
+       "strategy",
+       "brochure"
+      ],
+      "a": "rules",
+      "why": "O‘yinni qanday o‘ynashni qoidalar (rules) aytadi."
+     },
+     {
+      "t": "gap",
+      "q": "The museum gives every visitor a free ___ with a map and opening times. (1 so‘z)",
+      "a": "brochure|leaflet",
+      "why": "Ma’lumot va xarita bor kichik buklet — brochure."
+     },
+     {
+      "t": "mcq",
+      "q": "There isn't much ___ in my village — no cinema and no theatre.",
+      "opts": [
+       "entertainment",
+       "teamwork",
+       "strategy",
+       "comeback"
+      ],
+      "a": "entertainment",
+      "why": "Kino, teatr — ko‘ngilochar (entertainment)."
+     },
+     {
+      "t": "gap",
+      "q": "My favourite TV ___ has five seasons. (1 so‘z, «serial»)",
+      "a": "series|show",
+      "why": "series — serial; birlik va ko‘plikda bir xil."
+     },
+     {
+      "t": "mcq",
+      "q": "This TV ___ is very popular in Uzbekistan.",
+      "opts": [
+       "series",
+       "serie",
+       "serieses",
+       "seri"
+      ],
+      "a": "series",
+      "why": "series birlikda ham -s bilan tugaydi: this series is."
+     },
+     {
+      "t": "mcq",
+      "q": "Good ___! I hope you win the match.",
+      "opts": [
+       "luck",
+       "strategy",
+       "rules",
+       "teamwork"
+      ],
+      "a": "luck",
+      "why": "Good luck! — Omad!"
+     },
+     {
+      "t": "gap",
+      "q": "Chess requires a lot of ___. (concentrate → ot)",
+      "a": "concentration",
+      "why": "concentrate (fe’l) → concentration (ot): diqqat."
+     },
+     {
+      "t": "mcq",
+      "q": "The team won because of good ___: everyone helped each other.",
+      "opts": [
+       "teamwork",
+       "luck",
+       "entertainment",
+       "brochure"
+      ],
+      "a": "teamwork",
+      "why": "Hamma bir-biriga yordam berdi — teamwork."
+     },
+     {
+      "t": "gap",
+      "q": "Vinyl records have made a big ___ in recent years. (1 so‘z, «qaytish»)",
+      "a": "comeback",
+      "why": "make a comeback — yana mashhur bo‘lmoq."
+     },
+     {
+      "t": "mcq",
+      "q": "The two players had to ___ to solve the puzzle together.",
+      "opts": [
+       "cooperate",
+       "compete",
+       "concentrate",
+       "entertain"
+      ],
+      "a": "cooperate",
+      "why": "Birgalikda ishlamoq — cooperate."
+     },
+     {
+      "t": "gap",
+      "q": "She watched a ___ about wild animals in Africa. (1 so‘z, «hujjatli film»)",
+      "a": "documentary",
+      "why": "Haqiqiy hayot haqidagi film — documentary."
+     },
+     {
+      "t": "mcq",
+      "q": "Streaming services offer many types of ___, from films to live sport.",
+      "opts": [
+       "entertainment",
+       "entertain",
+       "entertainer",
+       "entertaining"
+      ],
+      "a": "entertainment",
+      "why": "of dan keyin ot kerak: entertainment."
      }
     ]
    },
@@ -2243,6 +3443,144 @@
       ],
       "a": "Who called Sara?",
       "why": "Ali — ega. Subject savolda did yo‘q: Who called Sara?"
+     },
+     {
+      "t": "gap",
+      "q": "Where ___ you usually watch football matches? (1 so‘z)",
+      "a": "do",
+      "why": "Wh- savol, Present Simple, you: Where do you …?"
+     },
+     {
+      "t": "mcq",
+      "q": "How long ___ you been a member of this club?",
+      "opts": [
+       "have",
+       "did",
+       "are",
+       "do"
+      ],
+      "a": "have",
+      "why": "been — Present Perfect: How long have you been …?"
+     },
+     {
+      "t": "mcq",
+      "q": "Who ___ you to play chess?",
+      "opts": [
+       "taught",
+       "did teach",
+       "teach did",
+       "did taught"
+      ],
+      "a": "taught",
+      "why": "Who — ega (kim o‘rgatdi?), shuning uchun did ishlatilmaydi."
+     },
+     {
+      "t": "mcq",
+      "q": "What ___ you do last weekend?",
+      "opts": [
+       "did",
+       "do",
+       "were",
+       "have"
+      ],
+      "a": "did",
+      "why": "last weekend — o‘tgan zamon: What did you do?"
+     },
+     {
+      "t": "gap",
+      "q": "Which team ___ (score) the first goal yesterday? (1 so‘z)",
+      "a": "scored",
+      "why": "Subject savol: did yo‘q, fe’l o‘tgan zamonda — scored."
+     },
+     {
+      "t": "mcq",
+      "q": "Could you tell me ___?",
+      "opts": [
+       "when the next match starts",
+       "when does the next match start",
+       "when starts the next match",
+       "when the next match does start"
+      ],
+      "a": "when the next match starts",
+      "why": "Indirect savol: ega + fe’l, does yo‘qoladi, fe’lga -s qo‘shiladi."
+     },
+     {
+      "t": "gap",
+      "q": "Direct: Where is the stadium? → Could you tell me where the stadium ___? (1 so‘z)",
+      "a": "is",
+      "why": "Indirect savolda ega + fe’l tartibi: where the stadium is."
+     },
+     {
+      "t": "mcq",
+      "q": "Who ___ to the cinema with last night?",
+      "opts": [
+       "did you go",
+       "you went",
+       "went you",
+       "did you went"
+      ],
+      "a": "did you go",
+      "why": "Object savol (kim bilan bording?): did + ega + fe’lning 1-shakli."
+     },
+     {
+      "t": "gap",
+      "q": "What ___ your brother do in his free time? (1 so‘z)",
+      "a": "does",
+      "why": "Present Simple, your brother (u): does."
+     },
+     {
+      "t": "mcq",
+      "q": "«Lola invited Aziz.» A question about Aziz: ___?",
+      "opts": [
+       "Who did Lola invite",
+       "Who invited Aziz",
+       "Who did invite Aziz",
+       "Who Lola invited"
+      ],
+      "a": "Who did Lola invite",
+      "why": "Aziz — obyekt, shuning uchun did kerak: Who did Lola invite?"
+     },
+     {
+      "t": "gap",
+      "q": "___ often do you play board games? (1 so‘z)",
+      "a": "how",
+      "why": "Chastota haqida so‘rash — How often …?"
+     },
+     {
+      "t": "mcq",
+      "q": "Do you know why ___ the game?",
+      "opts": [
+       "they cancelled",
+       "did they cancel",
+       "cancelled they",
+       "did they cancelled"
+      ],
+      "a": "they cancelled",
+      "why": "Indirect savol: did yo‘qoladi, fe’l o‘tgan zamonda — they cancelled."
+     },
+     {
+      "t": "gap",
+      "q": "Who ___ (live) in that house now? (1 so‘z, Present Simple)",
+      "a": "lives",
+      "why": "Subject savol: who + fe’l-s (does ishlatilmaydi)."
+     },
+     {
+      "t": "mcq",
+      "q": "In the interview, the examiner said: ‘I'd like to know ___.’",
+      "opts": [
+       "what kind of games you enjoy",
+       "what kind of games do you enjoy",
+       "what kind of games you do enjoy",
+       "what do you enjoy kind of games"
+      ],
+      "a": "what kind of games you enjoy",
+      "why": "I'd like to know … dan keyin oddiy gap tartibi: ega + fe’l."
+     },
+     {
+      "t": "gap",
+      "q": "Why ___ you come to training yesterday? (1 so‘z, inkor)",
+      "a": "didn't|did not",
+      "why": "O‘tgan zamon inkor savoli: Why didn't you come …?"
      }
     ]
    },
@@ -2585,6 +3923,138 @@
       "q": "Making bread at home is very ___ — you can eat the result! (1 so‘z, «qoniqarli»)",
       "a": "satisfying",
       "why": "satisfying — qoniqish beradigan."
+     },
+     {
+      "t": "mcq",
+      "q": "My grandmother taught me how to ___ a scarf.",
+      "opts": [
+       "knit",
+       "bake",
+       "dig",
+       "fry"
+      ],
+      "a": "knit",
+      "why": "Ip bilan sharf to‘qimoq — knit."
+     },
+     {
+      "t": "gap",
+      "q": "She's a cycling ___ — she rides 100 km every weekend. (1 so‘z, «ishqiboz»)",
+      "a": "enthusiast|fan",
+      "why": "enthusiast — ishqiboz, havasmand."
+     },
+     {
+      "t": "mcq",
+      "q": "We stayed in a small family ___ near the mountains.",
+      "opts": [
+       "guesthouse",
+       "playground",
+       "pottery",
+       "craft"
+      ],
+      "a": "guesthouse",
+      "why": "Kichik oilaviy mehmonxona — guesthouse."
+     },
+     {
+      "t": "gap",
+      "q": "Take a ___ jacket — it's going to rain all day. (1 so‘z, «suv o‘tkazmaydigan»)",
+      "a": "waterproof",
+      "why": "waterproof — suv o‘tkazmaydigan."
+     },
+     {
+      "t": "mcq",
+      "q": "Some people think board games are ___, but they are popular again.",
+      "opts": [
+       "old-fashioned",
+       "waterproof",
+       "patient",
+       "muddy"
+      ],
+      "a": "old-fashioned",
+      "why": "Eskirgan — old-fashioned."
+     },
+     {
+      "t": "gap",
+      "q": "Local ___ such as embroidery and woodcarving are popular with tourists. (craft, ko‘plik)",
+      "a": "crafts",
+      "why": "craft — hunarmandchilik; ko‘plikda crafts."
+     },
+     {
+      "t": "mcq",
+      "q": "My boots got really ___ after the walk through the fields.",
+      "opts": [
+       "muddy",
+       "mud",
+       "waterproof",
+       "patient"
+      ],
+      "a": "muddy",
+      "why": "get + sifat: muddy — loy bo‘lgan. mud — ot."
+     },
+     {
+      "t": "gap",
+      "q": "Making pots and bowls from clay is called ___. (1 so‘z)",
+      "a": "pottery|ceramics",
+      "why": "Loydan idish yasash — pottery (kulolchilik)."
+     },
+     {
+      "t": "mcq",
+      "q": "Gardening is very ___: you see your plants grow week by week.",
+      "opts": [
+       "satisfying",
+       "satisfied",
+       "satisfy",
+       "satisfaction"
+      ],
+      "a": "satisfying",
+      "why": "Narsa haqida: satisfying — qoniqish beradigan. satisfied — odamning holati."
+     },
+     {
+      "t": "gap",
+      "q": "My grandmother ___ me a warm hat last winter. (knit, Past Simple)",
+      "a": "knitted|knit",
+      "why": "knit — to‘qimoq; o‘tgan zamonda knitted."
+     },
+     {
+      "t": "mcq",
+      "q": "You need to be ___ to do pottery — it can take hours to make one bowl.",
+      "opts": [
+       "patient",
+       "patience",
+       "patiently",
+       "impatient"
+      ],
+      "a": "patient",
+      "why": "be + sifat: patient — sabrli. patience — ot."
+     },
+     {
+      "t": "gap",
+      "q": "Social media can be very ___ — it's hard to stop scrolling. (addict → sifat)",
+      "a": "addictive",
+      "why": "addictive — o‘ziga qaram qiladigan."
+     },
+     {
+      "t": "mcq",
+      "q": "I need a ___ bike for the trip — one that won't break down.",
+      "opts": [
+       "reliable",
+       "addictive",
+       "old-fashioned",
+       "muddy"
+      ],
+      "a": "reliable",
+      "why": "Buzilmaydigan, ishonchli — reliable."
+     },
+     {
+      "t": "mcq",
+      "q": "Thousands of craft ___ visit the Margilan festival every year.",
+      "opts": [
+       "enthusiasts",
+       "enthusiastic",
+       "enthusiasm",
+       "enthusiastically"
+      ],
+      "a": "enthusiasts",
+      "why": "Ko‘plikdagi ot kerak: enthusiasts — ishqibozlar."
      }
     ]
    },
@@ -2696,6 +4166,144 @@
       ],
       "a": "The bag is too heavy to carry.",
       "why": "too — biror ishga to‘sqinlik qiladi: ko‘tarib bo‘lmaydi."
+     },
+     {
+      "t": "gap",
+      "q": "She ___ (often / go) to pottery classes at the weekend. (2 so‘z, to‘g‘ri tartibda)",
+      "a": "often goes",
+      "why": "Ravish asosiy fe’ldan oldin; she uchun goes."
+     },
+     {
+      "t": "mcq",
+      "q": "___ to the theatre?",
+      "opts": [
+       "Do you often go",
+       "Do often you go",
+       "Often do you go",
+       "You do often go"
+      ],
+      "a": "Do you often go",
+      "why": "So‘roqda: Do + ega + ravish + fe’l."
+     },
+     {
+      "t": "mcq",
+      "q": "The paths in the forest ___ muddy in spring.",
+      "opts": [
+       "are often",
+       "often are",
+       "is often",
+       "often be"
+      ],
+      "a": "are often",
+      "why": "to be dan keyin: are often."
+     },
+     {
+      "t": "gap",
+      "q": "You can ___ (always / call) me if you need help. (2 so‘z, to‘g‘ri tartibda)",
+      "a": "always call",
+      "why": "Yordamchi fe’l (can) va asosiy fe’l orasida: can always call."
+     },
+     {
+      "t": "mcq",
+      "q": "Is the water warm ___ to swim?",
+      "opts": [
+       "enough",
+       "too",
+       "very",
+       "so"
+      ],
+      "a": "enough",
+      "why": "sifat + enough: warm enough — yetarlicha iliq."
+     },
+     {
+      "t": "gap",
+      "q": "He isn't ___ (tall / enough) to play basketball. (2 so‘z)",
+      "a": "tall enough",
+      "why": "enough sifatdan keyin: tall enough."
+     },
+     {
+      "t": "mcq",
+      "q": "I don't have ___ to finish this scarf before winter.",
+      "opts": [
+       "enough time",
+       "enough of time",
+       "time too",
+       "too many time"
+      ],
+      "a": "enough time",
+      "why": "enough otdan oldin: enough time."
+     },
+     {
+      "t": "gap",
+      "q": "This guesthouse is ___ expensive for us. Let's find a cheaper one. (1 so‘z)",
+      "a": "too",
+      "why": "Haddan tashqari qimmat, ololmaymiz — too."
+     },
+     {
+      "t": "mcq",
+      "q": "She has ___ hobbies — she never has time to rest.",
+      "opts": [
+       "too many",
+       "too much",
+       "enough much",
+       "many too"
+      ],
+      "a": "too many",
+      "why": "hobbies sanaladigan ko‘plik — too many."
+     },
+     {
+      "t": "gap",
+      "q": "We ___ (seldom / eat) out because restaurants are expensive here. (2 so‘z, to‘g‘ri tartibda)",
+      "a": "seldom eat",
+      "why": "Ravish asosiy fe’ldan oldin: seldom eat."
+     },
+     {
+      "t": "mcq",
+      "q": "I ___ hiking in winter.",
+      "opts": [
+       "never go",
+       "don't never go",
+       "go never",
+       "never don't go"
+      ],
+      "a": "never go",
+      "why": "never o‘zi inkor; don't bilan birga ishlatilmaydi, fe’ldan oldin keladi."
+     },
+     {
+      "t": "gap",
+      "q": "My grandmother has ___ (always / love) knitting. (2 so‘z, to‘g‘ri tartibda)",
+      "a": "always loved",
+      "why": "has va asosiy fe’l orasida: has always loved."
+     },
+     {
+      "t": "mcq",
+      "q": "The film was ___ boring, so we left early.",
+      "opts": [
+       "too",
+       "enough",
+       "too much",
+       "many"
+      ],
+      "a": "too",
+      "why": "Haddan tashqari zerikarli, oxirigacha ko‘ra olmadik — too + sifat."
+     },
+     {
+      "t": "gap",
+      "q": "Many young people say they do not have ___ free time for hobbies. (1 so‘z)",
+      "a": "enough",
+      "why": "enough otdan oldin: enough free time."
+     },
+     {
+      "t": "mcq",
+      "q": "It's ___ cold today, but we can still go for a walk.",
+      "opts": [
+       "very",
+       "too",
+       "enough",
+       "too much"
+      ],
+      "a": "very",
+      "why": "very — juda (to‘sqinlik yo‘q). too bo‘lsa, sayr qila olmasdik."
      }
     ]
    },

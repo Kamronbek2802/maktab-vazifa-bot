@@ -853,7 +853,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .rures.no{background:color-mix(in srgb,#D04040 10%,transparent)}.rures b{display:block;font-size:15.5px;margin-top:2px}.rures small{display:block;color:var(--ink-3);margin-top:2px}
 .lgbooks button.on{border-color:var(--me);background:var(--me-soft)}.lgbooks.evu{grid-template-columns:repeat(4,1fr)}.lgbooks button small.lgbd{font-size:11px;font-weight:700;color:var(--ink-2)}.lgbooks button small.lgba{font-size:9.5px}
 .lgst{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 10px}.lgst>div{background:var(--paper);border-radius:12px;padding:8px 10px}.lgst small{display:block;font-size:11.5px;color:var(--ink-2)}
-.lgst b{display:block;font:600 22px var(--display);margin:1px 0}.lgst span{display:block;font-size:11px;color:var(--ink-3);margin-bottom:5px}.lgst .bar.acc i{background:var(--both)}.lgbooks.evu b{font-size:15px}
+.lgai{margin:-2px 0 10px}.lgai .btn{font-size:13px;padding:9px 6px}.lgst b{display:block;font:600 22px var(--display);margin:1px 0}.lgst span{display:block;font-size:11px;color:var(--ink-3);margin-bottom:5px}.lgst .bar.acc i{background:var(--both)}.lgbooks.evu b{font-size:15px}
 .lgser{margin:8px 0 0}.lgser button{display:flex;flex-direction:column;align-items:center;padding:7px 4px}.lgser b{font-size:13px}.lgser small{font-size:10.5px;color:var(--ink-3);font-weight:400}.lgser,.lgser button{border-radius:14px}.lgser button[aria-pressed="true"] small{color:inherit;opacity:.8}
 .lgbh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px}.lgbh span{font-size:12.5px;color:var(--ink-3)}
 .lggrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:10px}
@@ -2010,7 +2010,7 @@ async function renderKursUstoz(d){
     <div class="kcomp"><textarea id="kQx" rows="1" maxlength="1500" placeholder="Savol yozing…"></textarea><button id="kQs" aria-label="Yuborish">➤</button></div>
     <p class="note" style="margin:6px 2px 0" id="kLeft">Bugun yana ${A.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching</p>`;
   kBackBind();
-  const ch = $("#kCh"), tx = $("#kQx"); window.scrollTo(0, document.body.scrollHeight);
+  const ch = $("#kCh"), tx = $("#kQx"); let auto = null; window.scrollTo(0, document.body.scrollHeight);
   tx.oninput = () => { tx.style.height = "auto"; tx.style.height = Math.min(160, tx.scrollHeight) + "px"; };
   document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { tx.value = b.dataset.q + (b.dataset.q.endsWith(":") ? "\n" : ""); tx.focus(); tx.oninput(); if (!b.dataset.q.endsWith(":")) $("#kQs").click(); });
   $("#kQs").onclick = async () => {
@@ -2019,12 +2019,13 @@ async function renderKursUstoz(d){
     const tip = ch.querySelector(".ktip"); if (tip) tip.remove();
     ch.insertAdjacentHTML("beforeend", kMsg("user", q) + `<div class="kmsg a ktyping" id="kTy"><i></i><i></i><i></i></div>`); tx.value = ""; tx.oninput();
     window.scrollTo(0, document.body.scrollHeight);
-    const sb = $("#kQs"); sb.disabled = true;
-    try { const r = await kAskStream(q, $("#kTy"), document.scrollingElement); const t = $("#kTy"); if (t) t.removeAttribute("id"); const lf = $("#kLeft"); if (lf) lf.textContent = `Bugun yana ${r.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching`; if (r.coins && r.coins.got) coinToast(r.coins); MEM.clear(); }
+    const sb = $("#kQs"); sb.disabled = true; const ext = auto; auto = null;
+    try { const r = await kAskStream(q, $("#kTy"), document.scrollingElement, ext); const t = $("#kTy"); if (t) t.removeAttribute("id"); const lf = $("#kLeft"); if (lf) lf.textContent = `Bugun yana ${r.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching`; if (r.coins && r.coins.got) coinToast(r.coins); MEM.clear(); }
     catch(e){ const t = $("#kTy"); if (t) t.remove(); toast(e.message); }
     finally { sb.disabled = false; }
   };
   const cl = $("#kClr"); if (cl) cl.onclick = async () => { if (!await confirmBox("Suhbat tozalansinmi?")) return; await api("/fapi/kurs/ask", { c:S.kc, clear:true }); MEM.clear(); render(); };
+  if (S.ustozAuto) { const a = S.ustozAuto; S.ustozAuto = null; auto = { lg:a.lg }; tx.value = a.q; tx.oninput(); $("#kQs").click(); }   // 📚 darsliklardan: «Ustoz tahlili»
 }
 
 async function renderKurs(){
@@ -2601,9 +2602,9 @@ async function kAsk(){
 }
 const kMsg = (r, t) => `<div class="kmsg ${r === "user" ? "u" : "a"}">${kmd(t)}</div>`;
 /* Ustoz javobi oqim bilan keladi va silliq «yozilib» ochiladi */
-async function kAskStream(q, el, ch){
+async function kAskStream(q, el, ch, extra){
   if (DEMO) throw new Error("Telegram ichida ishlaydi");
-  const r = await fetch("/fapi/kurs/ask_stream", { method:"POST", headers:{ "X-Init-Data":tg.initData, "Content-Type":"application/json" }, body:JSON.stringify({ c:S.kc, q }) });
+  const r = await fetch("/fapi/kurs/ask_stream", { method:"POST", headers:{ "X-Init-Data":tg.initData, "Content-Type":"application/json" }, body:JSON.stringify({ c:S.kc, q, ...(extra || {}) }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || "Xatolik"); }
   let target = "", shown = "", fin = null, err = null, ended = false, started = false;
   const near = () => ch.scrollHeight - ch.scrollTop - ch.clientHeight < 80;
@@ -2934,6 +2935,7 @@ async function renderLugat(){
     <div class="card"><div class="lgbh"><b>${esc(lgBk(B))} · ${esc(B.level)}</b><span>${B.passed} / ${B.total} ${lgGr(B.series) ? `bo‘lim · ${B.units.reduce((a, y) => a + (y.nex || 0), 0)} mashq` : `unit · ${B.words} so‘z`}</span></div>
       <div class="lgst"><div><small>📊 Ishlangan</small><b>${B.done_pct || 0}%</b><span>${B.ex_done || 0} / ${B.ex_total || 0} mashq</span><div class="bar"><i style="width:${B.done_pct || 0}%"></i></div></div>
         <div><small>🎯 To‘g‘ri</small><b class="${B.acc_pct >= 80 ? "okc" : B.acc_pct != null && B.acc_pct < 60 ? "bdc" : ""}">${B.acc_pct != null ? B.acc_pct + "%" : "—"}</b><span>${B.ex_done ? "bajarilgan mashqlarda" : "hali mashq yo‘q"}</span><div class="bar acc"><i style="width:${B.acc_pct || 0}%"></i></div></div></div>
+      <div class="two lgai"><button class="btn ghost" data-lgai="${B.b}">🧑‍🏫 Shu kitob tahlili</button><button class="btn ghost" data-lgai="all">📚 Hamma darsliklar</button></div>
       ${lgGr(B.series) ? `<div class="rulist">${B.units.map(y => `<button class="ruu ${lgPct(y.test)}${c && c.b === B.b && c.u === y.u ? " cur" : ""}" data-lu="${y.u}"><i>${esc(y.pic)}</i><div><b data-nolat lang="en">${esc(y.title)}</b><small>${y.nex} mashq${y.kind === "rev" ? " · takrorlash" : y.kind === "pre" || y.kind === "prog" ? " · test" : ""}</small></div><em>${y.test ? y.test + "%" : "›"}</em></button>`).join("")}</div>
       <p class="note" style="margin:8px 2px 0">Hamma bo‘lim ochiq — kitobdagi tartibda. Bo‘lim foizi — ≥ 80% bajarilgan mashqlar ulushi.</p>`
       : `<div class="lggrid">${tiles.join("")}</div>
@@ -2945,6 +2947,13 @@ async function renderLugat(){
       <div class="rowx"><span>🎓 Kitob to‘liq tugadi</span><b>+50</b></div><p class="note" style="margin:6px 0 0">Har biri bir marta beriladi — natijani yaxshilash uchun qayta ishlash mumkin.</p></div>`;
   lgBackBind();
   document.querySelectorAll("[data-lb]").forEach(b => b.onclick = () => { LG.b = +b.dataset.lb; haptic(); renderLugat(); });
+  document.querySelectorAll("[data-lgai]").forEach(b => b.onclick = () => { const v = b.dataset.lgai, all = v === "all";
+    if (!S.kc) return toast("Ustoz IELTS kursiga yozilganlar uchun — avval «Kurs»ga yoziling");
+    if (!all && !B.ex_done) return toast("Bu kitobda hali mashq ishlanmagan");
+    if (all && !d.books.some(x => x.ex_done)) return toast("Qo‘shimcha darsliklarda hali mashq ishlanmagan");
+    S.ustozAuto = { lg:v, q:all ? "Ustoz, qo‘shimcha darsliklardagi natijalarimni tahlil qilib bering: qayerda zaifman va nimani takrorlashim kerak?"
+      : `Ustoz, «${lgBk(B)}» darsligi bo‘yicha natijalarimni tahlil qilib bering: qaysi unit va mashqlarni qayta ishlashim kerak?` };
+    haptic(); S.kView = "ustoz"; render(); window.scrollTo(0, 0); });
   document.querySelectorAll("[data-ls]").forEach(b => b.onclick = () => { const k = b.dataset.ls, mine = d.books.filter(x => x.series === k), at = c && mine.find(x => x.b === c.b); LG.b = (at || mine.find(x => x.passed) || mine[0]).b; haptic(); renderLugat(); });
   document.querySelectorAll("[data-lu]").forEach(b => b.onclick = () => { const u = +b.dataset.lu, x = B.units[u - 1]; haptic();
     if (!x.open) return lgLocked(B.b, u); lgOpen(B.b, u); });
