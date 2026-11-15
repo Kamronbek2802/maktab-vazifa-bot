@@ -908,6 +908,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .dgrid button.key::after,.dgrid button.gok::after,.dgrid button.ok::after{content:"✓";position:absolute;top:8px;right:10px;font-size:20px}
 .dgrid button.gno::after,.dgrid button.no::after{content:"✗";position:absolute;top:8px;right:10px;font-size:20px}
 .dgrid.long button.key::after,.dgrid.long button.gok::after,.dgrid.long button.ok::after,.dgrid.long button.gno::after,.dgrid.long button.no::after{position:static;margin-left:auto}
+.lgaud{margin:0 2px 6px;font-size:12px;color:var(--ink-3)}.lgaud:empty{display:none}.lgaud.ok{color:var(--ok-ink)}
 .lgai{margin:-2px 0 10px}.lgai .btn{font-size:13px;padding:9px 6px}.lgst b{display:block;font:600 22px var(--display);margin:1px 0}.lgst span{display:block;font-size:11px;color:var(--ink-3);margin-bottom:5px}.lgst .bar.acc i{background:var(--both)}.lgbooks.evu b{font-size:15px}
 .lgser{margin:8px 0 0}.lgser button{display:flex;flex-direction:column;align-items:center;padding:7px 4px}.lgser b{font-size:13px}.lgser small{font-size:10.5px;color:var(--ink-3);font-weight:400}.lgser,.lgser button{border-radius:14px}.lgser button[aria-pressed="true"] small{color:inherit;opacity:.8}
 .lgbh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px}.lgbh span{font-size:12.5px;color:var(--ink-3)}
@@ -2518,7 +2519,7 @@ function kVoices(){
   return { female:f, male:m };
 }
 /* 🔊 Ovoz: avval oldindan tayyorlangan audio (kurs/<kurs>/audio/*.m4a — har qanday telefonda ishlaydi), bo'lmasa telefon ovozi */
-const AUD = { idx:{}, el:{}, packs:null, tok:0, stop:null, pend:new Set(), mv:+(ls.get("oila_mv") || 1), bust:{} };
+const AUD = { idx:{}, el:{}, packs:null, tok:0, stop:null, pend:new Set(), mv:+(ls.get("oila_mv") || 1), bust:{}, blob:{} };
 /* 🎙 Erkak ovozi: 1 — asosiy paket; 4, 5, 6 — alohida paketlar (w01_v4 …, faqat erkak gaplari). Tanlov telefonda eslab qolinadi */
 const AUD_MV = [[1, "🇬🇧", "Ryan"], [4, "🇺🇸", "Andrew"], [5, "🇺🇸", "Brian"], [6, "🇺🇸", "Christopher"]];     // pend — server hali kanaldan yuklayotgan paketlar (503)
 const audNorm = t => String(t || "").trim().split(/\s+/).join(" ");
@@ -2541,7 +2542,8 @@ function audFind(v, t){ const k = audNorm(t);
 async function audHas(lines){ try { await audInit(); } catch(e){} return (lines || []).length > 0 && lines.every(l => audFind(l.v, l.t)); }
 function audPlay(c, rate){
   return new Promise(res => {
-    let a = AUD.el[c.n]; if (!a) { const j = AUD.idx[c.n]; a = AUD.el[c.n] = new Audio(audUrl(c.n, "m4a") + `?v=${(j && j.duration) || 0}&r=2${AUD.bust[c.n] ? `&nc=${AUD.bust[c.n]}` : ""}`); a.preload = "auto"; }
+    let a = AUD.el[c.n]; if (!a) { a = AUD.el[c.n] = new Audio(audSrcP(c.n)); a.preload = "auto"; }
+    if (!AUD.blob[c.n]) audCache(c.n);          // 💾 birinchi ishlatilganda — fonda telefonga yuklab qo'yiladi
     const id = ++AUD.tok; let done = false, to = null, guard = null, ok = true;
     const bad = () => { ok = false; if (AUD.el[c.n] === a) delete AUD.el[c.n]; fin(); };   // fayl hali yuklanmagan (503) — keyingi safar qayta uriniladi
     a.addEventListener("error", bad, { once:true });
@@ -2574,6 +2576,44 @@ function speakOne(l, rate){ return new Promise(res => { const V = kVoices(), u =
   u.onstart = () => { AUD.on = Date.now(); }; u.onend = () => res(); u.onerror = () => res(); speechSynthesis.speak(u); }); }
 /* 🎧 Duel audiosini oldindan tayyorlash: paket ro'yxatlari + har so'zning joyiga surib (bufer) qo'yish */
 const audSrc = n => { const j = AUD.idx[n]; return audUrl(n, "m4a") + `?v=${(j && j.duration) || 0}&r=2${AUD.bust[n] ? `&nc=${AUD.bust[n]}` : ""}`; };
+/* 💾 Audio telefonda: paket (.m4a) bir marta to'liq yuklanib brauzer keshida (Cache Storage) saqlanadi va o'sha yerdan chalinadi —
+   darhol, internetsiz ham, server qayta ishga tushayotganda ham. Versiya (?v=uzunlik) o‘zgarsa — yangisi olinadi (eskisi o‘chadi). */
+const AUDC = { name:"oila-audio-v1", run:{}, prog:{}, max:500 };
+const audSrcP = n => AUD.blob[n] || audSrc(n);
+function audProgPaint(){ const e = document.getElementById("lgAudSt"); if (!e || !e.dataset.pk) return; const n = e.dataset.pk, p = AUDC.prog[n];
+  e.textContent = AUD.blob[n] ? "🔊 Audio telefonda ✓ — internetsiz ham ishlaydi" : p == null ? "" : p < 0 ? "🔊 Audio internetdan chalinadi" : `🔊 Audio telefonga yuklanmoqda… ${p}%`;
+  e.classList.toggle("ok", !!AUD.blob[n]); }
+async function audUse(n){ try { const L = (ls.get("oila_audc") || []).filter(x => x !== n); L.unshift(n); ls.set("oila_audc", L.slice(0, 50)); return L; } catch(e){ return [n]; } }
+function audCache(n){
+  if (AUD.blob[n] || AUDC.run[n] || !("caches" in window) || DEMO) return AUDC.run[n] || Promise.resolve(false);
+  return AUDC.run[n] = (async () => {
+    try {
+      if (!(AUD.idx[n] && AUD.idx[n].duration)) { const j = await audIdx(n, 99); if (j) AUD.idx[n] = j; }
+      const j = AUD.idx[n]; if (!j || !j.duration) return false;
+      const key = audUrl(n, "m4a") + `?v=${j.duration}&r=2`, cache = await caches.open(AUDC.name);
+      let res = await cache.match(key);
+      if (!res) {
+        AUDC.prog[n] = 0; audProgPaint();
+        const r = await fetch(key); if (!r.ok || !r.body) { AUDC.prog[n] = -1; audProgPaint(); return false; }
+        const tot = +r.headers.get("content-length") || 0, rd = r.body.getReader(), parts = []; let got = 0, last = 0;
+        for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length;
+          const pc = tot ? Math.floor(100 * got / tot) : 0; if (pc - last >= 5) { last = pc; AUDC.prog[n] = pc; audProgPaint(); } }
+        const blob = new Blob(parts, { type:"audio/mp4" });
+        if (tot && blob.size < tot * 0.98) { AUDC.prog[n] = -1; audProgPaint(); return false; }
+        await cache.put(key, new Response(blob, { headers:{ "Content-Type":"audio/mp4", "Content-Length":String(blob.size) } }));
+        res = await cache.match(key);
+        for (const k of await cache.keys()) { const u = new URL(k.url); if (u.pathname.endsWith(`/${n}.m4a`) && k.url !== new URL(key, location.href).href) await cache.delete(k); }   // eski versiya
+        const L = await audUse(n);      // 🧹 eng ko'pi bilan 10 ta paket — eng eskisi o'chiriladi
+        for (const k of await cache.keys()) { const pk = new URL(k.url).pathname.split("/").pop().replace(/\.m4a$/, ""); if (L.indexOf(pk) >= AUDC.max || L.indexOf(pk) < 0) await cache.delete(k); }
+      } else audUse(n);
+      const blob = await res.blob(); if (!blob.size) return false;
+      AUD.blob[n] = URL.createObjectURL(blob); AUDC.prog[n] = 100;
+      const a = AUD.el[n]; if (!a || a.paused) { if (a) try { a.removeAttribute("src"); a.load(); } catch(e){} delete AUD.el[n]; }      // keyingi ijro — telefondan
+      audProgPaint(); return true;
+    } catch(e){ AUDC.prog[n] = -1; audProgPaint(); return false; }
+    finally { delete AUDC.run[n]; }
+  })();
+}
 function audWarm(c){ return new Promise(res => { let a = AUD.el[c.n]; if (!a) { a = AUD.el[c.n] = new Audio(audSrc(c.n)); a.preload = "auto"; }
   let tm = null; const fin = () => { clearTimeout(tm); a.removeEventListener("seeked", fin); a.removeEventListener("error", fin); res(); }; tm = setTimeout(fin, 3000);
   const go = () => { a.addEventListener("seeked", fin, { once:true }); a.addEventListener("error", fin, { once:true }); try { if (a.paused) a.currentTime = c.s; else fin(); } catch(e){ fin(); } };
@@ -2927,7 +2967,7 @@ const lgTitled = s => s === "evu" || s === "col" || s === "ivo" || s === "gsb" |
 const lgGr = s => s === "ru" || s === "gw" || s === "dst" || s === "mf";          // grammatika seriyalari
 const lgBk = x => lgTitled(x.series) ? x.title : `${x.b}-kitob`;
 const lgShort = { Elementary:"Elem.", "Pre-Intermediate":"Pre-Int.", "Upper-Intermediate":"Upper", Advanced:"Adv." };
-async function lgAud(b, u){ const n = lgPack(b, u); try { if (!AUD.idx[n]) AUD.idx[n] = await audIdx(n); } catch(e){} }
+async function lgAud(b, u){ const n = lgPack(b, u); try { if (!AUD.idx[n]) AUD.idx[n] = await audIdx(n); } catch(e){} audCache(n).then(audProgPaint); [300, 1500].forEach(t => setTimeout(audProgPaint, t)); }      // 💾 unit ochilganda — paket telefonga
 const lgSay = (t, v = "female", r = 0.9) => say([{ t, v }], r);
 const lgPos = { n:"ot", v:"fe’l", adj:"sifat", adv:"ravish", prep:"predlog", conj:"bog‘lovchi", pron:"olmosh", interj:"undov", phr:"ibora", pv:"phrasal verb", idiom:"idioma" };
 const lgPct = p => p >= 80 ? "ok" : p >= 50 ? "mid" : p > 0 ? "low" : "";
@@ -3145,6 +3185,7 @@ async function lgOpen(b, u){
   const bt = x.best || {}, seen = bt.learn != null, done = k => (bt[k] || 0) >= 80;
   const coinTag = (k, n) => bt[k] >= (k === "story" ? 60 : 80) ? `<em class="lgok">✓ ${bt[k]}%</em>` : `<em class="lgc">${bt[k] ? bt[k] + "% · " : ""}+${n}🪙</em>`;
   $("#app").innerHTML = kBack(`📚 ${esc(lgTitled(x.series) ? x.book_title : `${b}-kitob`)} · Unit ${u}`, "lgBk") + `
+    <p class="lgaud" id="lgAudSt" data-pk="${lgPack(b, u)}"></p>
     <div class="lguh"><div><small>${esc(x.level)} · ${x.words.length} so‘z</small><b>${esc(x.title)}</b></div>
       <div class="lgring ${lgPct(bt.test || 0)}"><b>${bt.test || 0}%</b><small>test</small></div></div>
     <button class="btn kgo" id="lgL">${seen ? "📖 So‘zlarni qayta ko‘rish" : "📖 1-qadam: 20 so‘z bilan tanishish · +2🪙"}</button>
@@ -3185,6 +3226,7 @@ async function gsOpen(x){
   const coinTag = (k, n) => bt[k] >= (k === "story" ? 60 : 80) ? `<em class="lgok">✓ ${bt[k]}%</em>` : `<em class="lgc">${bt[k] ? bt[k] + "% · " : ""}+${n}🪙</em>`;
   const gdone = GSX.filter(([k]) => done(k)).length;
   $("#app").innerHTML = kBack(`📖 ${esc(x.book_title)} · ${u}-hikoya`, "lgBk") + `
+    <p class="lgaud" id="lgAudSt" data-pk="${lgPack(b, u)}"></p>
     <div class="gshero"><img src="${gsImg(b, G.cover)}" alt=""><div><small>${esc(x.level)} · ${G.pages.length} sahifa · ${x.words.length} so‘z</small>
       <b data-nolat lang="en">${esc(x.title)}</b><span>${esc(G.uz_title || "")}</span></div>
       <div class="lgring ${lgPct(bt.test || 0)}"><b>${bt.test || 0}%</b><small>test</small></div></div>
