@@ -9726,28 +9726,62 @@ async def f_kurs_coins(request, body):
         await db.execute("INSERT INTO kurs_coins(user_id, course, at, d, kind, ref, amount, note) VALUES(?, ?, ?, ?, 'shop', NULL, ?, ?)",
                          uid, key, now().isoformat(timespec="seconds"), d_iso(today()), -it["price"], it["title"])
         return {"ok": True, "balance": await coin_balance(uid, key)}
-    if body.get("reward_add") or "reward_del" in body:          # 🎁 sovg'ani faqat Menejer belgilaydi / o'chiradi
-        if not can_manage(uid):
-            raise FamError("Sovg‘alarni faqat Menejer belgilaydi.", 403)
-        tgt = int(body.get("for") or uid)
+    mgr = can_manage(uid)
+    if body.get("reward_add") or "reward_del" in body or body.get("reward_price"):   # 🎁 a'zo sovg'a taklif qiladi, narxini faqat Menejer qo'yadi
+        tgt = int(body.get("for") or uid) if mgr else uid
         if tgt not in ALL_IDS:
             raise FamError("Bunday a’zo yo‘q.")
         rw = _rjson(await kv_get(f"kursr:{tgt}"), None) or []
     if body.get("reward_add"):
         x = body["reward_add"]
         t_ = str(x.get("title") or "").strip()[:60]
+        if not t_:
+            raise FamError("Sovg‘a nomini yozing.")
+        if not mgr:                                             # a'zo: narxsiz taklif — Menejer narx qo'ygach «Olish» ochiladi
+            if sum(1 for r in rw if r.get("pend")) >= 5:
+                raise FamError("Narx kutayotgan 5 ta taklif bor — Menejer narx qo‘yishini kuting.")
+            rw = (rw + [{"title": t_, "price": 0, "pend": True}])[-20:]
+            await kv_set(f"kursr:{tgt}", json.dumps(rw, ensure_ascii=False))
+            bot = request.app.get("fam_bot")
+            if bot and (await notify_cfg()).get("rwreq"):
+                for m in (MANAGER_IDS or FAMILY_IDS):
+                    if m != uid:
+                        await _notify(bot, m, f"💡 <b>{esc(member_name(uid))}</b> yangi sovg‘a taklif qildi: «{esc(t_)}».\nNarxini qo‘ying: 🪙 Tangalar → ⚙️ Menejer.", app_kb())
+            return {"ok": True, "rewards": rw}
         try:
             p_ = max(10, min(100000, int(x.get("price") or 0)))
         except (TypeError, ValueError):
             p_ = 0
-        if not t_ or not p_:
+        if not p_:
             raise FamError("Sovg‘a nomi va narxini yozing.")
         rw = (rw + [{"title": t_, "price": p_}])[-20:]
         await kv_set(f"kursr:{tgt}", json.dumps(rw, ensure_ascii=False))
         return {"ok": True, "rewards": rw}
+    if body.get("reward_price"):                                # ⚙️ Menejer taklifga narx qo'yadi
+        if not mgr:
+            raise FamError("Sovg‘a narxini faqat Menejer belgilaydi.", 403)
+        x = body["reward_price"]
+        i = int(x.get("i", -1))
+        if not 0 <= i < len(rw):
+            raise FamError("Sovg‘a topilmadi.")
+        try:
+            p_ = max(10, min(100000, int(x.get("price") or 0)))
+        except (TypeError, ValueError):
+            p_ = 0
+        if not int(x.get("price") or 0):
+            raise FamError("Narxni yozing (kamida 10 🪙).")
+        was_pend = rw[i].get("pend")
+        rw[i] = {"title": rw[i]["title"], "price": p_}
+        await kv_set(f"kursr:{tgt}", json.dumps(rw, ensure_ascii=False))
+        bot = request.app.get("fam_bot")
+        if bot and was_pend and tgt != uid and (await notify_cfg()).get("rwreq"):
+            await _notify(bot, tgt, f"🎁 Menejer «{esc(rw[i]['title'])}» sovg‘angizga narx qo‘ydi: <b>{p_} 🪙</b>.\nTanga yig‘ilsa — 🪙 Tangalar → «Olish».", app_kb())
+        return {"ok": True, "rewards": rw}
     if "reward_del" in body:
         i = int(body["reward_del"])
         if 0 <= i < len(rw):
+            if not mgr and not rw[i].get("pend"):
+                raise FamError("Narxi qo‘yilgan sovg‘ani faqat Menejer o‘chiradi.", 403)
             rw.pop(i)
             await kv_set(f"kursr:{tgt}", json.dumps(rw, ensure_ascii=False))
         return {"ok": True, "rewards": rw}
@@ -9755,6 +9789,8 @@ async def f_kurs_coins(request, body):
         i = int(body["redeem"])
         if not 0 <= i < len(rw):
             raise FamError("Sovg‘a topilmadi.")
+        if rw[i].get("pend") or not rw[i].get("price"):
+            raise FamError("Bu sovg‘aga hali Menejer narx qo‘ymagan.")
         if bal < rw[i]["price"]:
             raise FamError(f"Tanga yetmaydi: kerak {rw[i]['price']}, sizda {bal}.")
         await db.execute("INSERT INTO kurs_coins(user_id, course, at, d, kind, ref, amount, note) VALUES(?, ?, ?, ?, 'reward', NULL, ?, ?)",
