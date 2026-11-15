@@ -10770,6 +10770,24 @@ def _dqt(d) -> float:
     return float(((d or {}).get("cfg") or {}).get("qt") or DUEL_QT)
 
 
+def duel_qtime(q, lv="mid") -> float:
+    """⏱ Bitta savol vaqti: savol va variantlar uzunligi + turi (eshitish — kamida 11 s, kitob/hikoya savoli +2 s), qiyinlik bo'yicha.
+    So'z ma'nosi ≈ 7 s, uzun grammatika gapi ≈ 11–14 s, hikoya savoli ≈ 13–16 s; 5–25 s oralig'ida."""
+    w, o = str(q.get("w") or ""), sum(len(str(x)) for x in q.get("opts") or [])
+    t = 5.5 + len(w) / 14 + o / 45
+    if q.get("kind") == "listen":
+        t = max(t, 11.0)
+    elif q.get("kind") == "book":
+        t += 2
+    t *= {"easy": 1.3, "mid": 1.0, "hard": 0.7}.get(lv, 1.0)
+    return round(min(25.0, max(5.0, t)) * 2) / 2
+
+
+def _qtq(d, q) -> float:
+    """Shu savolning vaqti (savolda saqlangan; eski duellarda — umumiy)."""
+    return float((q or {}).get("t") or _dqt(d))
+
+
 def _dat(d) -> float:
     """Chaqiruvning umumiy vaqti — savollar soni va qiyinlikka qarab."""
     return float(((d or {}).get("cfg") or {}).get("at") or DUEL_ASYNC_T)
@@ -10852,8 +10870,8 @@ def duel_tick(m: dict, d: dict, t: float) -> bool:
         else:
             res = aa is not None and ab is not None
             r_at = max(aa["at"], ab["at"]) if res else None
-        if not res and t >= q0 + _dqt(d):
-            res, r_at = True, q0 + _dqt(d)
+        if not res and t >= q0 + _qtq(d, qs[qi]):
+            res, r_at = True, q0 + _qtq(d, qs[qi])
         if not res:
             break
         d["qi"] = qi + 1
@@ -10878,8 +10896,8 @@ def duel_scores(m, d) -> dict:
         return {A: f.get(A, {}).get("ok", 0), B: f.get(B, {}).get("ok", 0)}
     if m["mode"] == "first":
         return {u: sum(1 for w in d["win"] if w == int(u)) for u in (A, B)}
-    qt = _dqt(d)
-    return {u: sum((100 + round(50 * max(0.0, (qt - x["t"]) / qt))) for x in d["ans"][u] if x and x["ok"]) for u in (A, B)}
+    qs = json.loads(m["qs"])            # tezlik bonusi — har savolning o'z vaqtiga nisbatan
+    return {u: sum((100 + round(50 * max(0.0, (_qtq(d, qs[i]) - x["t"]) / _qtq(d, qs[i])))) for i, x in enumerate(d["ans"][u]) if x and x["ok"]) for u in (A, B)}
 
 
 def duel_winner(m, d):
@@ -10982,7 +11000,7 @@ def duel_pub(m, d, uid, t) -> dict:
     if m["state"] == "live":
         qi = d["qi"]
         q0 = d["qs_t"][qi]
-        x.update({"qi": qi, "q_start": q0, "q_end": q0 + _dqt(d)})
+        x.update({"qi": qi, "q_start": q0, "q_end": q0 + _qtq(d, qs[qi])})
         if t >= q0:
             q = qs[qi]
             x["q"] = {"w": q["w"], "pos": q["pos"], "opts": q["opts"], "tag": q.get("tag"), "say": q.get("say"), "kind": q.get("kind"), "pk": q.get("pk"), "alt": q.get("alt")}
@@ -12322,8 +12340,12 @@ async def duel_api(request, body, uid, sp, key, like, make_qs, title="", cfg=Non
         import random
         seed = random.randint(1, 10 ** 9)
         qs = await make_qs(seed, mode)
+        lv_ = (cfg or {}).get("lv") or "mid"
+        for q in qs:                      # ⏱ har savolga o'z vaqti — ikkala o'yinchi uchun bir xil
+            q["t"] = duel_qtime(q, lv_)
         d = {"created_t": t, "ans": {str(uid): [None] * len(qs), str(sp): [None] * len(qs)}}
         if cfg:
+            cfg["at"] = max(20, round(sum(q["t"] for q in qs) * 0.65))      # 📨 chaqiruvning umumiy vaqti — savollarga qarab
             d["cfg"] = cfg
         st = "async" if mode == "async" else "invite"
         if mode == "async":
@@ -12388,7 +12410,7 @@ async def duel_api(request, body, uid, sp, key, like, make_qs, title="", cfg=Non
                 if qi != d["qi"] or t < d["qs_t"][qi]:
                     raise FamError("Bu savol yopilgan.", 409)
                 q0 = d["qs_t"][qi]
-                if d["ans"][me][qi] is None and t < q0 + _dqt(d) and not (m["mode"] == "first" and d["win"][qi] is not None):
+                if d["ans"][me][qi] is None and t < q0 + _qtq(d, qs[qi]) and not (m["mode"] == "first" and d["win"][qi] is not None):
                     d["ans"][me][qi] = {"c": ch, "ok": ok, "t": round(t - q0, 2), "at": t}
                     if m["mode"] == "first" and ok and d["win"][qi] is None:
                         d["win"][qi] = uid

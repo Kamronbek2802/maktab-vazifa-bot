@@ -1768,7 +1768,7 @@ async function renderHDuel(fetch = true){
   const P = L.pass || 50, op = esc(L.op_name || "Raqib"), opI = esc((L.op_name || "R")[0].toUpperCase()), K = hdKind(), lgSrc = HD.src === "lugat" || HD.src === "gram";
   const SI = { kurs:"kunlar bo‘yicha", lugat:"darslik · unit · mavzu", gram:"Round-Up, Grammarway…", book:"o‘qilgan kitoblar", mix:"hamma manbadan aralash" };
   const GI = { meaning:"so‘z → tarjima", listen:"tinglab, to‘g‘risini tanlash", fill:"bo‘sh joyga mos so‘z", gram:"to‘g‘ri shaklni tanlash", mix:"har savol — boshqa o‘yin turi" };
-  const LVI = { easy:"3 ta variant · 13 s", mid:"4 ta variant · 10 s", hard:"4 ta variant · 6 s" };
+  const LVI = { easy:"3 ta variant · vaqt +30%", mid:"4 ta variant · savolga qarab 6–20 s", hard:"4 ta variant · vaqt −30%" };
   const legend = `<div class="hdk"><span><i class="g"></i>ikkalangiz o‘tgansiz</span><span><i class="y"></i>faqat ${op}</span><span><i class="b"></i>faqat siz</span><span><i class="n"></i>hali hech kim</span></div>
     <p class="note hdkn">Istalgan kitob va unitni tanlang. «O‘tilgan» — ${P}% dan ortiq ishlangan. Raqamlar: <b class="m">siz</b> · <b class="o">${op}</b>.</p>`;
   const pct = (me, o) => `<small class="hdp"><b class="m">${me}%</b> · <b class="o">${o}%</b></small>`;
@@ -1859,7 +1859,7 @@ async function renderHDuel(fetch = true){
     <div class="hdgame">${Object.entries(L.game_list).filter(([k]) => gameOk(k)).map(([k, tt]) => `<button class="hdg" data-hg="${k}" aria-pressed="${HD.game === k}"><i>${tt.split(" ")[0]}</i><span><b>${esc(tt.split(" ").slice(1).join(" "))}</b><small>${GI[k]}</small></span></button>`).join("")}</div>`}
     <div class="hdset"><div><span class="lbl">Savollar</span><div class="seg">${(L.n_list || [5, 10, 15, 20]).map(n => `<button data-hn="${n}" aria-pressed="${HD.n === n}">${n}</button>`).join("")}</div></div>
       <div><span class="lbl">Qiyinlik</span><div class="seg">${Object.entries(L.lv_list || {}).map(([k, t]) => `<button data-hv="${k}" aria-pressed="${HD.lv === k}" title="${LVI[k]}">${esc(t)}</button>`).join("")}</div></div></div>
-    <p class="note hdkn">${esc((L.lv_list || {})[HD.lv] || "")}: ${LVI[HD.lv]} har savolga · 📨 chaqiruvda — ${Math.round(HD.n * ({ easy:8, mid:6, hard:4 })[HD.lv])} s</p>
+    <p class="note hdkn">${esc((L.lv_list || {})[HD.lv] || "")}: ${LVI[HD.lv]} · ⏱ har savolga o‘z vaqti: qisqa so‘zga kam, uzun gap va hikoya savoliga ko‘proq</p>
     <span class="lbl" id="hdMode">Qanday</span>
     <div class="hdmode">${Object.entries(DM).map(([k, v]) => `<button data-dm="${k}"><b>${v[0]}</b>${esc(v[1])}</button>`).join("")}</div>
     <p class="note" style="margin:8px 2px 0">Rejimni bossangiz — taklif yuboriladi. 📨 Chaqiruv — raqib keyinroq aynan shu savollarni yechadi.</p>
