@@ -2233,7 +2233,9 @@ function kVideo(day, v, title){
     if (!SK.dragging) { SK.value = d ? Math.round(1000 * V.currentTime / d) : 0; SK.style.setProperty("--p", `${SK.value / 10}%`); }
     $("#vpT0").textContent = fmtS(V.currentTime || 0); $("#vpT1").textContent = fmtS(d); };
   const seek = dt => { V.currentTime = Math.max(0, Math.min((V.duration || 1e9) - 0.2, V.currentTime + dt)); draw(); };
-  api("/fapi/kurs/video", { c:S.kc, day, prep:true }).then(r => { if (!V.isConnected) return; if (!r.src) return toIframe(); V.src = r.src; }).catch(() => toIframe());
+  api("/fapi/kurs/video", { c:S.kc, day, prep:true }).then(async r => { if (!V.isConnected) return; if (!r.src) return toIframe();
+    const loc = await vidCached(r.src); if (!V.isConnected) return;          // 💾 telefonda bo'lsa — o'sha yerdan, darhol
+    V.src = loc || r.src; if (!loc) vidStore(r.src, r.size, r.ready); }).catch(() => toIframe());
   V.addEventListener("loadedmetadata", () => { if (ifr) return; const l = $("#vpL"); if (l) l.remove(); UI.hidden = false; showUI(true); draw(); });
   V.addEventListener("error", () => { if (V.getAttribute("src")) toIframe(); });
   V.addEventListener("play", () => { draw(); showUI(); }); V.addEventListener("pause", () => { draw(); showUI(true); });
@@ -2580,6 +2582,24 @@ const audSrc = n => { const j = AUD.idx[n]; return audUrl(n, "m4a") + `?v=${(j &
    darhol, internetsiz ham, server qayta ishga tushayotganda ham. Versiya (?v=uzunlik) o‘zgarsa — yangisi olinadi (eskisi o‘chadi). */
 const AUDC = { name:"oila-audio-v1", run:{}, prog:{}, max:500 };
 const audSrcP = n => AUD.blob[n] || audSrc(n);
+/* 💾 Video darslar ham telefonda (Cache Storage «oila-video-v1»): birinchi ko'rishda fonda to'liq yuklanadi, keyingi safar telefondan ochiladi */
+const VIDC = { name:"oila-video-v1", run:{}, url:{} };
+async function vidCached(src){ if (VIDC.url[src]) return VIDC.url[src]; if (!("caches" in window) || DEMO) return null;
+  try { const c = await caches.open(VIDC.name), r = await c.match(src); if (!r) return null; const b = await r.blob(); if (!b.size) return null;
+    return VIDC.url[src] = URL.createObjectURL(b); } catch(e){ return null; } }
+function vidStore(src, size, ready, tries = 0){
+  if (VIDC.run[src] || !("caches" in window) || DEMO) return;
+  VIDC.run[src] = (async () => {
+    try {
+      const r = await fetch(src, { priority:"low" });
+      if (r.status === 503 || !r.ok || !r.body) { delete VIDC.run[src]; if (tries < 20) setTimeout(() => vidStore(src, size, ready, tries + 1), 15000); return; }   // server hali kanaldan olyapti
+      const tot = +r.headers.get("content-length") || size || 0, rd = r.body.getReader(), parts = []; let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; }
+      const blob = new Blob(parts, { type:r.headers.get("content-type") || "video/mp4" });
+      if (!blob.size || (tot && blob.size < tot * 0.98)) return;
+      const c = await caches.open(VIDC.name); await c.put(src, new Response(blob, { headers:{ "Content-Type":blob.type, "Content-Length":String(blob.size) } }));
+      toast("💾 Video telefonga saqlandi — keyingi safar darhol, internetsiz ochiladi");
+    } catch(e){} finally { delete VIDC.run[src]; } })(); }
 function audProgPaint(){ const e = document.getElementById("lgAudSt"); if (!e || !e.dataset.pk) return; const n = e.dataset.pk, p = AUDC.prog[n];
   e.textContent = AUD.blob[n] ? "🔊 Audio telefonda ✓ — internetsiz ham ishlaydi" : p == null ? "" : p < 0 ? "🔊 Audio internetdan chalinadi" : `🔊 Audio telefonga yuklanmoqda… ${p}%`;
   e.classList.toggle("ok", !!AUD.blob[n]); }
