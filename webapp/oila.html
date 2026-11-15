@@ -1768,7 +1768,7 @@ async function renderHDuel(fetch = true){
   const P = L.pass || 50, op = esc(L.op_name || "Raqib"), opI = esc((L.op_name || "R")[0].toUpperCase()), K = hdKind(), lgSrc = HD.src === "lugat" || HD.src === "gram";
   const SI = { kurs:"kunlar bo‘yicha", lugat:"darslik · unit · mavzu", gram:"Round-Up, Grammarway…", book:"o‘qilgan kitoblar", mix:"hamma manbadan aralash" };
   const GI = { meaning:"so‘z → tarjima", listen:"tinglab, to‘g‘risini tanlash", fill:"bo‘sh joyga mos so‘z", gram:"to‘g‘ri shaklni tanlash", mix:"har savol — boshqa o‘yin turi" };
-  const LVI = { easy:"3 ta variant · vaqt +30%", mid:"4 ta variant · savolga qarab 6–20 s", hard:"4 ta variant · vaqt −30%" };
+  const LVI = { easy:"3 ta variant · so‘z 15 s, eshitish 18 s, gap 18–45 s", mid:"4 ta variant · so‘z 12,5 s, eshitish 15 s, gap 15–37 s", hard:"4 ta variant · so‘z 10 s, eshitish 12 s, gap 12–30 s" };
   const legend = `<div class="hdk"><span><i class="g"></i>ikkalangiz o‘tgansiz</span><span><i class="y"></i>faqat ${op}</span><span><i class="b"></i>faqat siz</span><span><i class="n"></i>hali hech kim</span></div>
     <p class="note hdkn">Istalgan kitob va unitni tanlang. «O‘tilgan» — ${P}% dan ortiq ishlangan. Raqamlar: <b class="m">siz</b> · <b class="o">${op}</b>.</p>`;
   const pct = (me, o) => `<small class="hdp"><b class="m">${me}%</b> · <b class="o">${o}%</b></small>`;

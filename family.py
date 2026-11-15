@@ -10771,16 +10771,18 @@ def _dqt(d) -> float:
 
 
 def duel_qtime(q, lv="mid") -> float:
-    """⏱ Bitta savol vaqti: savol va variantlar uzunligi + turi (eshitish — kamida 11 s, kitob/hikoya savoli +2 s), qiyinlik bo'yicha.
-    So'z ma'nosi ≈ 7 s, uzun grammatika gapi ≈ 11–14 s, hikoya savoli ≈ 13–16 s; 5–25 s oralig'ida."""
-    w, o = str(q.get("w") or ""), sum(len(str(x)) for x in q.get("opts") or [])
-    t = 5.5 + len(w) / 14 + o / 45
-    if q.get("kind") == "listen":
-        t = max(t, 11.0)
-    elif q.get("kind") == "book":
-        t += 2
-    t *= {"easy": 1.3, "mid": 1.0, "hard": 0.7}.get(lv, 1.0)
-    return round(min(25.0, max(5.0, t)) * 2) / 2
+    """⏱ Bitta savol vaqti. Qiyin rejimda: so'z ma'nosi — 10 s, eshitib top — 12 s, grammatika / gapni to'ldirish / hikoya va kitob
+    savollari — uzunligiga qarab 12–30 s (savol + variantlarning yarmi ~30 belgigacha 12 s, har ~10 belgiga +1 s).
+    O'rta — +25%, oson — +50%. Ikkala o'yinchi uchun bir xil."""
+    k, w, o = q.get("kind"), str(q.get("w") or ""), sum(len(str(x)) for x in q.get("opts") or [])
+    if k == "listen":
+        t = 12.0
+    elif k in ("gram", "fill", "book") or len(w) > 40:          # gap / savol matni — uzunligiga qarab
+        t = min(30.0, 12 + max(0.0, len(w) + o * 0.5 - 30) * 0.106)
+    else:                                                       # so'z ma'nosi (va boshqa qisqa so'z savollari)
+        t = 10.0
+    t *= {"hard": 1.0, "mid": 1.25, "easy": 1.5}.get(lv, 1.25)
+    return round(t * 2) / 2
 
 
 def _qtq(d, q) -> float:
