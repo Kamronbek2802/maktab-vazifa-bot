@@ -855,6 +855,23 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .lgst{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 10px}.lgst>div{background:var(--paper);border-radius:12px;padding:8px 10px}.lgst small{display:block;font-size:11.5px;color:var(--ink-2)}
 .apvo{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px}.apvo::-webkit-scrollbar{display:none}.apvo small{flex:none;font-size:11px;color:var(--ink-3)}
 .apvo button{flex:none;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);font-size:12px;color:var(--ink-2)}.apvo button[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.gslist{display:flex;flex-direction:column;gap:7px}.gsu{display:flex;align-items:center;gap:10px;text-align:left;background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:7px 10px 7px 7px;color:inherit;font:inherit}
+.gsu img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;background:var(--paper)}.gsu div{flex:1;min-width:0}.gsu b{display:block;font-size:14px}.gsu small{font-size:11.5px;color:var(--ink-3)}.gsu em{font-style:normal;font-weight:700;color:var(--ink-2)}
+.gsu.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}.gsu.ok em{color:var(--ok-ink)}
+.gshero{display:flex;gap:12px;align-items:center;margin:4px 0 10px}.gshero img{width:84px;height:84px;border-radius:14px;object-fit:cover;flex:none}.gshero>div{flex:1;min-width:0}
+.gshero small{font-size:11.5px;color:var(--ink-3)}.gshero b{display:block;font:600 19px/1.2 var(--display)}.gshero span{font-size:13px;color:var(--ink-2)}
+.gspg{display:block;width:100%;max-width:420px;margin:0 auto 8px;border-radius:14px;aspect-ratio:1;object-fit:cover;background:var(--paper)}
+.gstx{font-size:18px;line-height:1.55;margin:10px 2px 6px;color:var(--ink)}.gsw{cursor:pointer;border-radius:4px}.gsw:active{background:var(--both-soft)}
+.gsuz{font-size:14.5px;line-height:1.5;color:var(--ink-2);background:var(--paper);border-radius:10px;padding:8px 10px;margin:0 0 6px}
+.gsnav{display:flex;align-items:center;gap:6px;margin-top:8px}.gsnav small{flex:1;text-align:center;color:var(--ink-3)}.gsnav .btn{padding:9px 14px}
+.gscred{font-size:11.5px;color:var(--ink-3);text-align:center;margin:14px 0 4px;line-height:1.5}.gscred a{color:inherit}
+.gsq{display:block;width:100%;max-width:300px;margin:0 auto 6px;border-radius:12px;aspect-ratio:1;object-fit:cover}.gsq.sm{max-width:150px}
+.gsqq{font-size:16.5px;color:var(--ink);line-height:1.45;margin:4px 0}.gsopt button{font-size:14px;line-height:1.35;text-align:left}
+.gsord{display:grid;grid-template-columns:1fr 1fr;gap:7px}.gsord button{position:relative;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:5px;text-align:left;color:inherit;font:inherit}
+.gsord img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}.gsord span{display:block;font-size:11.5px;line-height:1.3;margin-top:4px;color:var(--ink-2)}
+.gsord em{position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:var(--accent);color:var(--paper);opacity:0}
+.gsord button.on{border-color:var(--ink)}.gsord button.on em{opacity:1}
+.apvo[hidden]{display:none}
 .lgai{margin:-2px 0 10px}.lgai .btn{font-size:13px;padding:9px 6px}.lgst b{display:block;font:600 22px var(--display);margin:1px 0}.lgst span{display:block;font-size:11px;color:var(--ink-3);margin-bottom:5px}.lgst .bar.acc i{background:var(--both)}.lgbooks.evu b{font-size:15px}
 .lgser{margin:8px 0 0}.lgser button{display:flex;flex-direction:column;align-items:center;padding:7px 4px}.lgser b{font-size:13px}.lgser small{font-size:10.5px;color:var(--ink-3);font-weight:400}.lgser,.lgser button{border-radius:14px}.lgser button[aria-pressed="true"] small{color:inherit;opacity:.8}
 .lgbh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px}.lgbh span{font-size:12.5px;color:var(--ink-3)}
@@ -2795,8 +2812,8 @@ const LGX = [ // [kalit, emoji, nomi, izoh]
   ["col","🧩","Birikmalar","make a choice…"],["tf","✅","To‘g‘rimi, xatomi?","so‘z gapda to‘g‘ri ishlatilganmi"],["fam","🌳","So‘z oilasi","decide → decision"],
   ["match","⚡","Juftlash","tezlikka, 4 raund"]];
 const lgPack = (b, u) => b <= 6 ? `l${b}${u <= 15 ? "a" : "b"}` : `l${b}k${Math.floor((u - 1) / 15) + 1}`;
-const LGS = { eew:["4000 Essential","6 kitob · A1 → C1"], evu:["Vocabulary in Use","4 kitob · mavzular bo‘yicha"], ru:["Round-Up","grammatika · qoida va mashqlar"], gw:["Grammarway","grammatika · 4 kitob"], dst:["Destination","grammatika + lug‘at · A1 → C2"], col:["Collocations","so‘z birikmalari · B1 → C2"], ivo:["IELTS Vocabulary","IELTS mavzulari · 5 to‘plam"], mf:["Mindset for IELTS","Reading · Listening · Writing · Speaking"] };
-const lgTitled = s => s === "evu" || s === "col" || s === "ivo" || lgGr(s);   // kitob nomi bilan ko‘rsatiladigan seriyalar
+const LGS = { eew:["4000 Essential","6 kitob · A1 → C1"], evu:["Vocabulary in Use","4 kitob · mavzular bo‘yicha"], ru:["Round-Up","grammatika · qoida va mashqlar"], gw:["Grammarway","grammatika · 4 kitob"], dst:["Destination","grammatika + lug‘at · A1 → C2"], col:["Collocations","so‘z birikmalari · B1 → C2"], ivo:["IELTS Vocabulary","IELTS mavzulari · 5 to‘plam"], mf:["Mindset for IELTS","Reading · Listening · Writing · Speaking"], gsb:["Storybooks","40 ta rasmli hikoya · 5 daraja"] };
+const lgTitled = s => s === "evu" || s === "col" || s === "ivo" || s === "gsb" || lgGr(s);   // kitob nomi bilan ko‘rsatiladigan seriyalar
 const lgGr = s => s === "ru" || s === "gw" || s === "dst" || s === "mf";          // grammatika seriyalari
 const lgBk = x => lgTitled(x.series) ? x.title : `${x.b}-kitob`;
 const lgShort = { Elementary:"Elem.", "Pre-Intermediate":"Pre-Int.", "Upper-Intermediate":"Upper", Advanced:"Adv." };
@@ -2957,22 +2974,24 @@ async function renderLugat(){
   const B = d.books.find(x => x.b === LG.b) || d.books[0], c = d.cur, SER = [...new Set(d.books.map(x => x.series))], cb = c && d.books.find(x => x.b === c.b);
   const tiles = []; B.units.forEach(x => {
     tiles.push(`<button class="lgu ${x.open ? lgPct(x.test) : "lock"}${c && c.b === B.b && c.u === x.u ? " cur" : ""}" data-lu="${x.u}"><small>${x.u}</small><i>${x.open ? esc(x.pic) : "🔒"}</i><b>${x.test ? x.test + "%" : x.n ? `${x.n} mashq` : ""}</b></button>`);
-    if (x.u % 5 === 0 && !lgGr(B.series)) { const r = B.units.slice(x.u - 5, x.u).every(y => y.test >= 60);
+    if (x.u % 5 === 0 && !lgGr(B.series) && B.series !== "gsb") { const r = B.units.slice(x.u - 5, x.u).every(y => y.test >= 60);
       tiles.push(`<button class="lgu ex ${r ? lgPct(x.exam || 0) : "lock"}" data-lg="${x.u}"><small>${x.u - 4}–${x.u}</small><i>${r ? "🏆" : "🔒"}</i><b>${x.exam ? x.exam + "%" : "imtihon"}</b></button>`); } });
+  const gsl = B.series === "gsb" ? `<div class="gslist">${B.units.map(y => `<button class="gsu ${lgPct(y.test)}" data-lu="${y.u}"><img src="${gsImg(B.b, y.cover)}" alt="" loading="lazy"><div><b data-nolat lang="en">${esc(y.title)}</b><small>${y.n ? `${y.n} mashq ishlangan` : "yangi hikoya"}</small></div><em>${y.test ? y.test + "%" : "›"}</em></button>`).join("")}</div>
+      <p class="note" style="margin:8px 2px 0">Har bir hikoya — rasmli kitob: o‘qing, tinglang, so‘zlarini o‘rganing va o‘yinlarda mustahkamlang. Hikoyalar: Global Storybooks (CC BY 4.0).</p>` : "";
   $("#app").innerHTML = kBack("📚 Qo‘shimcha darsliklar", "lgBk") + `
     <div class="lghero"><div><small>${d.srs.total} ta so‘z o‘rganilmoqda · ${d.srs.learned} tasi mustahkam</small>
       ${c ? `<b>Davom etish: ${esc(lgBk(cb))} · Unit ${c.u}</b><span>${esc(c.title)}</span>` : `<b>Kitobni tanlang va boshlang</b><span>Har unit — 20 so‘z, 12 xil mashq, hikoya va test</span>`}</div>
       <button class="kcoin" id="kCoin" aria-label="Tangalar">🪙 <b>${d.coins}</b></button></div>
     <div class="k3t"><button id="lgGo"${c ? "" : " disabled"}><i>▶</i><b>Davom etish</b></button><button id="lgSrs"><i>🔁</i><b>Takrorlash</b>${d.srs.due ? `<em>${d.srs.due}</em>` : ""}</button><button id="lgDuel"><i>⚔️</i><b>${lgGr(B.series) ? "Grammatika dueli" : "Lug‘at dueli"}</b></button></div>
     ${SER.length > 1 ? `<div class="seg lgser">${SER.map(k => `<button data-ls="${k}" aria-pressed="${k === B.series}"><b>${esc(LGS[k] ? LGS[k][0] : k)}</b><small>${esc(LGS[k] ? LGS[k][1] : "")}</small></button>`).join("")}</div>` : ""}
-    <div class="lgbooks${B.series === "evu" ? " evu" : ""}">${d.books.filter(x => x.series === B.series).map(x => `<button data-lb="${x.b}" class="${x.b === B.b ? "on" : ""}"><b>${x.series === "col" ? (/Adv/.test(x.title) ? "Adv." : "Int.") : x.series === "ivo" ? x.b - 27 : x.series === "evu" ? esc(lgShort[x.title] || x.title) : x.series === "ru" ? x.b - 10 : x.series === "gw" ? x.b - 16 : x.series === "dst" ? esc(x.level) : x.series === "mf" ? (x.b === 33 ? "F" : x.b - 33) : x.b}</b>${x.ex_done ? `<small class="lgbd">${x.done_pct}%</small><small class="lgba ${x.acc_pct >= 80 ? "okc" : x.acc_pct < 60 ? "bdc" : ""}">✓${x.acc_pct}%</small>` : `<small>${esc(x.level)}</small>`}<i style="width:${x.done_pct || 0}%"></i></button>`).join("")}</div>
+    <div class="lgbooks${B.series === "evu" ? " evu" : ""}">${d.books.filter(x => x.series === B.series).map(x => `<button data-lb="${x.b}" class="${x.b === B.b ? "on" : ""}"><b>${x.series === "col" ? (/Adv/.test(x.title) ? "Adv." : "Int.") : x.series === "ivo" ? x.b - 27 : x.series === "evu" ? esc(lgShort[x.title] || x.title) : x.series === "ru" ? x.b - 10 : x.series === "gw" ? x.b - 16 : x.series === "dst" ? esc(x.level) : x.series === "mf" ? (x.b === 33 ? "F" : x.b - 33) : x.series === "gsb" ? x.b - 36 : x.b}</b>${x.ex_done ? `<small class="lgbd">${x.done_pct}%</small><small class="lgba ${x.acc_pct >= 80 ? "okc" : x.acc_pct < 60 ? "bdc" : ""}">✓${x.acc_pct}%</small>` : `<small>${esc(x.level)}</small>`}<i style="width:${x.done_pct || 0}%"></i></button>`).join("")}</div>
     <div class="card"><div class="lgbh"><b>${esc(lgBk(B))} · ${esc(B.level)}</b><span>${B.passed} / ${B.total} ${lgGr(B.series) ? `bo‘lim · ${B.units.reduce((a, y) => a + (y.nex || 0), 0)} mashq` : `unit · ${B.words} so‘z`}</span></div>
       <div class="lgst"><div><small>📊 Ishlangan</small><b>${B.done_pct || 0}%</b><span>${B.ex_done || 0} / ${B.ex_total || 0} mashq</span><div class="bar"><i style="width:${B.done_pct || 0}%"></i></div></div>
         <div><small>🎯 To‘g‘ri</small><b class="${B.acc_pct >= 80 ? "okc" : B.acc_pct != null && B.acc_pct < 60 ? "bdc" : ""}">${B.acc_pct != null ? B.acc_pct + "%" : "—"}</b><span>${B.ex_done ? "bajarilgan mashqlarda" : "hali mashq yo‘q"}</span><div class="bar acc"><i style="width:${B.acc_pct || 0}%"></i></div></div></div>
       <div class="two lgai"><button class="btn ghost" data-lgai="${B.b}">🧑‍🏫 Shu kitob tahlili</button><button class="btn ghost" data-lgai="all">📚 Hamma darsliklar</button></div>
       ${lgGr(B.series) ? `<div class="rulist">${B.units.map(y => `<button class="ruu ${lgPct(y.test)}${c && c.b === B.b && c.u === y.u ? " cur" : ""}" data-lu="${y.u}"><i>${esc(y.pic)}</i><div><b data-nolat lang="en">${esc(y.title)}</b><small>${y.nex} mashq${y.kind === "rev" ? " · takrorlash" : y.kind === "pre" || y.kind === "prog" ? " · test" : ""}</small></div><em>${y.test ? y.test + "%" : "›"}</em></button>`).join("")}</div>
       <p class="note" style="margin:8px 2px 0">Hamma bo‘lim ochiq — kitobdagi tartibda. Bo‘lim foizi — ≥ 80% bajarilgan mashqlar ulushi.</p>`
-      : `<div class="lggrid">${tiles.join("")}</div>
+      : gsl ? gsl : `<div class="lggrid">${tiles.join("")}</div>
       <p class="note" style="margin:8px 2px 0">Keyingi unit oldingisining testi ≥ 60% bo‘lganda ochiladi. Bilsangiz — yopiq unitni bosib, darhol testini topshiring.</p>`}</div>
     <div class="card lgcoins"><b>🪙 Tanga qanday olinadi</b>
       <div class="rowx"><span>📖 Yangi 20 so‘z bilan tanishish</span><b>+2</b></div><div class="rowx"><span>Har mashq ≥ 80%</span><b>+3</b></div>
@@ -3010,6 +3029,7 @@ async function lgOpen(b, u){
   LG.b = b; LG.u = u; lgAud(b, u);
   const x = LG.unit = await api(`/fapi/lugat?b=${b}&u=${u}`);
   if (x.blocks) { ruOpen(x); window.scrollTo(0, 0); return; }          // Round-Up — grammatika bo'limi
+  if (x.gs) return gsOpen(x);                                             // 📖 Global Storybooks — rasmli hikoya
   const bt = x.best || {}, seen = bt.learn != null, done = k => (bt[k] || 0) >= 80;
   const coinTag = (k, n) => bt[k] >= (k === "story" ? 60 : 80) ? `<em class="lgok">✓ ${bt[k]}%</em>` : `<em class="lgc">${bt[k] ? bt[k] + "% · " : ""}+${n}🪙</em>`;
   $("#app").innerHTML = kBack(`📚 ${esc(lgTitled(x.series) ? x.book_title : `${b}-kitob`)} · Unit ${u}`, "lgBk") + `
@@ -3033,6 +3053,142 @@ async function lgOpen(b, u){
   const nx = $("#lgNx"); if (nx) nx.onclick = () => { if (!(bt.test >= 60)) return lgLocked(b, u + 1); lgOpen(b, u + 1); window.scrollTo(0, 0); };
   window.scrollTo(0, 0);
 }
+/* ================= 📖 Global Storybooks: rasmli hikoya · o'qish (audio + tarjima) · hikoya o'yinlari ================= */
+const gsImg = (b, f) => f ? `${window.RU_IMG_BASE || "/oila/ru/"}${b}/${encodeURIComponent(f)}` : "";
+const gsSent = t => String(t || "").split(/(?<=[.!?…”"])\s+(?=[A-Z“"‘'(])/).map(s => s.trim()).filter(Boolean);
+const gsNorm = s => String(s || "").toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
+const GSX = [["gs_pic", "🖼", "Rasm va gap", "rasmga mos gapni top"], ["gs_order", "🔢", "Voqealar tartibi", "nima avval, nima keyin"],
+  ["gs_build", "🧩", "Gap yig‘ish", "so‘zlardan gap tuz"], ["gs_listen", "🎧", "Eshitib top", "qaysi gap o‘qildi?"],
+  ["gs_qa", "❓", "Tushunish", "hikoya bo‘yicha savollar"], ["gs_tf", "✅", "To‘g‘rimi?", "to‘g‘ri / noto‘g‘ri"]];
+/* bosilgan so'z — hikoya lug'atida bo'lsa tarjimasi; bo'lmasa faqat talaffuzi */
+function gsWord(x, raw){ const t = gsNorm(raw); if (!t) return;
+  const w = x.words.find(w => { const a = w.w.toLowerCase(); return a === t || (a.length >= 3 && (t.startsWith(a) && t.length - a.length <= 3 || a.startsWith(t) && a.length - t.length <= 2)); });
+  lgSay(w ? w.w : t); toast(w ? `${w.w} — ${w.uz}` : `🔊 ${t}`); haptic(); }
+const gsWords = t => esc(t).replace(/([A-Za-z][A-Za-z’'-]*)/g, `<span class="gsw">$1</span>`);
+
+async function gsOpen(x){
+  const G = x.gs, bt = x.best || {}, b = x.b, u = x.u, done = k => (bt[k] || 0) >= 80;
+  const coinTag = (k, n) => bt[k] >= (k === "story" ? 60 : 80) ? `<em class="lgok">✓ ${bt[k]}%</em>` : `<em class="lgc">${bt[k] ? bt[k] + "% · " : ""}+${n}🪙</em>`;
+  const gdone = GSX.filter(([k]) => done(k)).length;
+  $("#app").innerHTML = kBack(`📖 ${esc(x.book_title)} · ${u}-hikoya`, "lgBk") + `
+    <div class="gshero"><img src="${gsImg(b, G.cover)}" alt=""><div><small>${esc(x.level)} · ${G.pages.length} sahifa · ${x.words.length} so‘z</small>
+      <b data-nolat lang="en">${esc(x.title)}</b><span>${esc(G.uz_title || "")}</span></div>
+      <div class="lgring ${lgPct(bt.test || 0)}"><b>${bt.test || 0}%</b><small>test</small></div></div>
+    <button class="btn kgo" id="gsRd">📖 ${bt.read != null ? "Hikoyani qayta o‘qish" : "1-qadam: hikoyani o‘qing va tinglang · +2🪙"}</button>
+    <h2 class="lgh">🎭 Hikoya o‘yinlari <small>${gdone} / ${GSX.length}</small></h2>
+    <div class="kgm lgx">${GSX.map(([k, i, t, s]) => `<button data-gx="${k}"><i>${i}</i><b>${t}</b><small>${s}</small>${coinTag(k, 3)}</button>`).join("")}</div>
+    <div class="bento2" style="margin-top:8px">
+      <button class="bt" id="lgSt"${x.story ? "" : " disabled"}><i>📚</i><b style="font-size:15px">Bo‘sh joylar</b><span>hikoyani so‘zlar bilan to‘ldiring</span>${coinTag("story", 5)}</button>
+      <button class="bt gold" id="lgT"><i>🎯</i><b style="font-size:15px">Hikoya testi</b><span>so‘zlar bo‘yicha, aralash</span>${coinTag("test", 10)}</button></div>
+    <h2 class="lgh">🔤 So‘z o‘yinlari <small>${LGX.filter(([k]) => done(k)).length} / ${LGX.length}</small></h2>
+    <button class="btn ghost" id="lgL" style="width:100%;margin:0 0 8px">📖 Hikoya so‘zlari bilan tanishish${bt.learn != null ? "" : " · +2🪙"}</button>
+    <div class="kgm lgx">${LGX.map(([k, i, t, s]) => `<button data-lx="${k}"><i>${i}</i><b>${t}</b><small>${s}</small>${coinTag(k, 3)}</button>`).join("")}</div>
+    <h2 class="lgh">📋 So‘zlar</h2>
+    <div class="lgws">${x.words.map((w, i) => `<button class="lgw" data-wi="${i}"><i>${esc(w.pic)}</i><div><b data-nolat lang="en">${esc(w.w)}</b><small data-nolat>/${esc(w.ipa)}/ · ${esc(lgPos[w.pos] || w.pos)}</small><span>${esc(w.uz)}</span></div></button>`).join("")}</div>
+    <p class="gscred">✍️ ${esc(G.author || "—")} · 🎨 ${esc(G.illustrator || "—")}<br>Hikoya: <a href="https://globalstorybooks.net" target="_blank" rel="noopener">Global Storybooks</a> · CC BY 4.0</p>
+    <div class="two" style="margin-top:6px">${u > 1 ? `<button class="btn ghost" id="lgPv">‹ Oldingi</button>` : "<span></span>"}${u < x.n_units ? `<button class="btn ghost" id="lgNx">Keyingi ›</button>` : "<span></span>"}</div>`;
+  lgBackBind();
+  $("#gsRd").onclick = () => gsRead(x);
+  $("#lgL").onclick = () => lgLearn(x);
+  document.querySelectorAll("[data-gx]").forEach(e => e.onclick = () => { haptic(); gsGame(x, e.dataset.gx); });
+  document.querySelectorAll("[data-lx]").forEach(e => e.onclick = () => { haptic(); e.dataset.lx === "match" ? lgMatch(x) : lgRun(x, e.dataset.lx); });
+  document.querySelectorAll("[data-wi]").forEach(e => e.onclick = () => lgWord(x.words[+e.dataset.wi], x));
+  const st = $("#lgSt"); if (st && x.story) st.onclick = () => lgStory(x);
+  $("#lgT").onclick = () => lgRun(x, "test");
+  const pv = $("#lgPv"), nx = $("#lgNx"); if (pv) pv.onclick = () => lgOpen(b, u - 1); if (nx) nx.onclick = () => lgOpen(b, u + 1);
+  window.scrollTo(0, 0);
+}
+
+/* 📖 O'qish: sahifa — rasm, matn (so'zni bosing → tarjima), 🇺🇿 tarjima, 🔊 audio; oxirida «O'qib bo'ldim» */
+function gsRead(x){
+  const G = x.gs, N = G.pages.length; let i = 0, uz = false;
+  const el = sheet(`<h3><span>📖 ${esc(x.title)}</span><button data-close aria-label="Yopish">✕</button></h3><div class="kgbar"><i id="gsB"></i></div><div id="gsP"></div>`, { full:true });
+  const draw = () => { const p = G.pages[i], box = el.querySelector("#gsP"); if (!box) return; stopSay();
+    el.querySelector("#gsB").style.width = `${Math.round(100 * (i + 1) / N)}%`;
+    box.innerHTML = `${p.img ? `<img class="gspg" src="${gsImg(x.b, p.img)}" alt="">` : ""}
+      ${apHtml(K.rate || 0.9)}
+      <p class="gstx" data-nolat lang="en">${gsWords(p.t)}</p>
+      ${uz ? `<p class="gsuz">${esc(p.uz || "")}</p>` : ""}
+      <div class="gsnav"><button class="btn ghost" id="gsPv" ${i ? "" : "disabled"}>‹</button><button class="btn ghost" id="gsUz">${uz ? "🇬🇧 Faqat inglizcha" : "🇺🇿 Tarjima"}</button><small>${i + 1} / ${N}</small>
+        ${i < N - 1 ? `<button class="btn" id="gsNx">›</button>` : `<button class="btn" id="gsDn">✓ O‘qib bo‘ldim</button>`}</div>
+      <p class="note" style="margin:6px 2px 0">So‘zni bosing — talaffuzi va tarjimasi.</p>`;
+    apMount(box, gsSent(p.t).map(t => ({ v:"female", t })), { rate:K.rate || 0.9 });
+    box.querySelectorAll(".gsw").forEach(s => s.onclick = () => gsWord(x, s.textContent));
+    box.querySelector("#gsUz").onclick = () => { uz = !uz; haptic(); draw(); };
+    const pv = box.querySelector("#gsPv"); if (pv) pv.onclick = () => { i--; haptic(); draw(); };
+    const nx = box.querySelector("#gsNx"); if (nx) nx.onclick = () => { i++; haptic(); draw(); el.querySelector(".pn").scrollTo(0, 0); };
+    const dn = box.querySelector("#gsDn"); if (dn) dn.onclick = () => { stopSay(); x.best = { ...(x.best || {}), read:100 }; lgSave({ b:x.b, u:x.u, ex:"read", score:1, total:1 }).catch(e => toast(e.message)); haptic("medium");
+      box.innerHTML = `<div class="kgend"><div class="kbig">📖</div><b>Hikoya o‘qildi!</b><p>Endi hikoya o‘yinlarida mustahkamlang.</p><div class="acts"><button class="btn ghost" id="gsAg">↻ Qayta o‘qish</button><button class="btn" id="gsOk">Tayyor</button></div></div>`;
+      box.querySelector("#gsAg").onclick = () => { i = 0; draw(); }; box.querySelector("#gsOk").onclick = () => closeSheet(); };
+  };
+  draw();
+}
+
+/* 🎭 Hikoya o'yinlari: savollar tayyorlanadi → bitta ijrochi (javobdan keyin darhol keyingisi, oldingi natija tepada) */
+function gsQs(x, mode){
+  const G = x.gs, P = G.pages.map((p, k) => ({ ...p, k })), sents = P.flatMap(p => gsSent(p.t).map(s => ({ s, k:p.k })));
+  const short = t => t.length > 150 ? t.slice(0, 147).replace(/\s+\S*$/, "") + "…" : t;
+  if (mode === "gs_pic") return shuffle(P.filter(p => p.img)).slice(0, 8).map(p => {
+    const oth = shuffle(P.filter(o => o.k !== p.k && gsNorm(o.t) !== gsNorm(p.t))).slice(0, 3).map(o => short(o.t));
+    return { kind:"choice", prompt:`<img class="gsq" src="${gsImg(x.b, p.img)}" alt=""><p>Bu rasm qaysi sahifaga tegishli?</p>`, ans:short(p.t), opts:shuffle([short(p.t), ...oth]), en:true, fb:esc(p.uz || "") }; }).filter(q => q.opts.length >= 3);
+  if (mode === "gs_listen") { const pool = sents.filter(s => s.s.split(" ").length >= 3 && s.s.length <= 160);
+    return shuffle(pool).slice(0, 8).map(s => { const oth = shuffle(pool.filter(o => gsNorm(o.s) !== gsNorm(s.s))).slice(0, 3).map(o => o.s);
+      return { kind:"choice", say:s.s, auto:true, prompt:`<button class="kbigsay" data-sayq>🔊</button><p>Qaysi gap o‘qildi?</p>`, ans:s.s, opts:shuffle([s.s, ...oth]), en:true, fb:"" }; }).filter(q => q.opts.length >= 3); }
+  if (mode === "gs_build") return shuffle(sents.filter(s => { const n = s.s.split(/\s+/).length; return n >= 4 && n <= 11; })).slice(0, 6).map(s => {
+    const ws = s.s.split(/\s+/); let t = shuffle(ws.slice()); if (t.join(" ") === ws.join(" ")) t = t.reverse();
+    return { kind:"build", prompt:`<p>So‘zlardan hikoyadagi gapni tuzing</p>${P[s.k].img ? `<img class="gsq sm" src="${gsImg(x.b, P[s.k].img)}" alt="">` : ""}`, tiles:t, ans:s.s, fb:"" }; });
+  if (mode === "gs_qa") return shuffle(G.qa || []).map(q => ({ kind:"choice", prompt:`<p class="gsqq" data-nolat lang="en">${esc(q.q)}</p>`, ans:q.o[q.a], opts:shuffle(q.o.slice()), en:true, fb:esc(q.why || "") }));
+  if (mode === "gs_tf") return shuffle(G.tf || []).map(q => ({ kind:"tf", prompt:`<p class="gsqq" data-nolat lang="en">${esc(q.s)}</p><p>Hikoyaga ko‘ra to‘g‘rimi?</p>`, ans:q.a ? "yes" : "no", fb:esc(q.why || "") }));
+  if (mode === "gs_order") { const idx = P.map(p => p.k), R = [];      // 2 raund × 4 sahifa (hikoya bo'ylab teng tarqalgan)
+    for (let r = 0; r < 2 && idx.length >= 4; r++) { const step = idx.length / 4, sel = [0, 1, 2, 3].map(j => idx[Math.min(idx.length - 1, Math.floor(j * step + (r ? step / 2 : 0)))]);
+      const uniq = [...new Set(sel)]; if (uniq.length === 4) R.push({ kind:"order", items:uniq.map(k => P[k]) }); }
+    return R; }
+  return [];
+}
+function gsGame(x, mode){
+  const Q = gsQs(x, mode), meta = GSX.find(g => g[0] === mode);
+  if (Q.length < (mode === "gs_order" ? 1 : 3)) return toast("Bu hikoyada bu o‘yin uchun material yetarli emas");
+  let i = 0, ok = 0, tot = 0, prev = null; const t0 = Date.now();
+  sheet(`<h3><span>${meta[1]} ${esc(meta[2])}</span><button data-close aria-label="Yopish">✕</button></h3><div class="kgbar"><i id="kGb"></i></div><div id="kG"></div>`, { full:mode !== "gs_qa" && mode !== "gs_tf" });
+  const draw = () => { const box = $("#kG"); if (!box) return; $("#kGb").style.width = `${Math.round(100 * i / Q.length)}%`;
+    if (i >= Q.length) { const pct = Math.round(100 * ok / Math.max(1, tot)); x.best = { ...(x.best || {}), [mode]:Math.max(pct, (x.best || {})[mode] ?? -1) };
+      box.innerHTML = kLast(prev) + `<div class="kgend"><div class="kbig">${pct === 100 ? "🏆" : pct >= 80 ? "🎉" : pct >= 60 ? "👍" : "💪"}</div><b>${ok} / ${tot}</b><p>${pct}% · ⏱ ${Math.round((Date.now() - t0) / 1000)} s</p><div id="lgCo"></div>
+        <div class="acts"><button class="btn ghost" id="kGr">↻ Yana</button><button class="btn" id="kGh">Tayyor</button></div></div>`;
+      kLastBind(box); $("#kGr").onclick = () => gsGame(x, mode); $("#kGh").onclick = () => closeSheet();
+      lgSave({ b:x.b, u:x.u, ex:mode, score:ok, total:Math.max(1, tot) }).then(r => { const c = $("#lgCo"); if (c) c.innerHTML = r.coins && r.coins.got ? `<p class="lgwin">🪙 +${r.coins.got} tanga!</p>` : `<p class="note">Eng yaxshi natijangiz: ${r.best}%</p>`; }).catch(e => toast(e.message));
+      return; }
+    const q = Q[i], fin = (good, html) => { tot++; if (good) ok++; haptic(good ? "light" : "heavy"); prev = { good, html }; i++; draw(); };
+    if (q.kind === "order") { const items = shuffle(q.items.slice()), pick = [];
+      box.innerHTML = kLast(prev) + `<div class="kgq"><small>${i + 1} / ${Q.length}-raund</small><p>Voqealarni to‘g‘ri tartibda bosing: 1 → 4</p></div>
+        <div class="gsord">${items.map((p, j) => `<button data-od="${j}">${p.img ? `<img src="${gsImg(x.b, p.img)}" alt="">` : ""}<span data-nolat lang="en">${esc(p.t.length > 90 ? p.t.slice(0, 87) + "…" : p.t)}</span><em></em></button>`).join("")}</div>
+        <div class="acts"><button class="btn ghost" id="gsOu">⌫</button><button class="btn" id="gsOc" disabled>Tekshirish</button></div>`;
+      kLastBind(box);
+      const upd = () => { box.querySelectorAll("[data-od]").forEach(b => { const n = pick.indexOf(+b.dataset.od); b.querySelector("em").textContent = n >= 0 ? n + 1 : ""; b.classList.toggle("on", n >= 0); }); box.querySelector("#gsOc").disabled = pick.length < items.length; };
+      box.querySelectorAll("[data-od]").forEach(b => b.onclick = () => { const j = +b.dataset.od; if (pick.includes(j)) return; pick.push(j); haptic(); upd(); });
+      box.querySelector("#gsOu").onclick = () => { pick.pop(); upd(); };
+      box.querySelector("#gsOc").onclick = () => { const order = pick.map(j => items[j].k), right = order.filter((k, n) => k === q.items[n].k).length;
+        tot += items.length - 1; ok += right; tot++; const good = right === items.length; if (good) {} haptic(good ? "light" : "heavy");
+        prev = { good, html:good ? "tartib to‘g‘ri" : `${right} / ${items.length} to‘g‘ri · to‘g‘ri tartib: ${q.items.map(p => `«${esc(p.t.split(/\s+/).slice(0, 4).join(" "))}…»`).join(" → ")}` }; i++; draw(); };
+      return; }
+    box.innerHTML = kLast(prev) + `<div class="kgq"><small>${i + 1} / ${Q.length}</small>${q.prompt}</div>`
+      + (q.kind === "choice" ? `<div class="kopts gsopt" ${q.en ? `data-nolat lang="en"` : ""}>${q.opts.map(v => `<button data-a="${esc(v)}">${esc(v)}</button>`).join("")}</div>`
+      : q.kind === "tf" ? `<div class="qbtns"><button data-tf="no" style="height:54px">❌ Noto‘g‘ri</button><button data-tf="yes" class="p" style="height:54px">✅ To‘g‘ri</button></div>`
+      : `<div class="kslot" id="kSl" data-nolat lang="en"></div><div class="ktiles2" data-nolat lang="en">${q.tiles.map((t, j) => `<button data-tl="${j}">${esc(t)}</button>`).join("")}</div><div class="acts"><button class="btn ghost" id="kGu">⌫</button><button class="btn" id="kGc">Tekshirish</button></div>`);
+    kLastBind(box);
+    const sq = box.querySelector("[data-sayq]"); if (sq) sq.onclick = () => lgSay(q.say, "female", 0.85);
+    if (q.auto) setTimeout(() => lgSay(q.say, "female", 0.85), 250);
+    const fbx = q.fb ? ` · ${q.fb}` : "";
+    if (q.kind === "choice") box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const g = b.dataset.a === q.ans; fin(g, g ? `to‘g‘ri${fbx}` : `to‘g‘ri javob: <b data-nolat lang="en">${esc(q.ans)}</b>${fbx}`); });
+    if (q.kind === "tf") box.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => { const g = b.dataset.tf === q.ans; fin(g, `${g ? "to‘g‘ri" : `javob: ${q.ans === "yes" ? "✅ to‘g‘ri" : "❌ noto‘g‘ri"}`}${fbx}`); });
+    if (q.kind === "build") { const sel = [], upd = () => { $("#kSl").innerHTML = sel.map(j => `<span>${esc(q.tiles[j])}</span>`).join(" "); box.querySelectorAll("[data-tl]").forEach(b => b.disabled = sel.includes(+b.dataset.tl)); };
+      box.querySelectorAll("[data-tl]").forEach(b => b.onclick = () => { sel.push(+b.dataset.tl); haptic(); upd(); });
+      $("#kGu").onclick = () => { sel.pop(); upd(); };
+      $("#kGc").onclick = () => { if (sel.length < q.tiles.length) return toast("Hamma so‘zlarni joylang"); const g = gsNorm(sel.map(j => q.tiles[j]).join(" ")) === gsNorm(q.ans);
+        fin(g, g ? "to‘g‘ri" : `to‘g‘ri gap: <b data-nolat lang="en">${esc(q.ans)}</b>`); }; upd(); }
+  };
+  draw();
+}
+
 function lgCardHtml(w){
   return `<div class="lgcard"><div class="kbig">${esc(w.pic)}</div><b class="lgcw" data-nolat lang="en">${esc(w.w)}</b>
     <div class="lgip" data-nolat>/${esc(w.ipa)}/ · ${esc(lgPos[w.pos] || w.pos)} <button class="ksay" data-sw>🔊</button></div>

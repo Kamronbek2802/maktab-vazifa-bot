@@ -8155,7 +8155,7 @@ async def page_ru_img(request):
     if not _lg:
         lg_load()
     ser = (_lg.get(int(b)) or {}).get("series")
-    if ser not in LG_GRAM:
+    if ser not in LG_GRAM and ser != "gsb":
         raise web.HTTPNotFound()
     f = LG_DIR.parent / ser / "img" / f"b{int(b)}" / name
     if not f.is_file():
@@ -10953,7 +10953,11 @@ LG_DIR = Path(__file__).parent / "lugat" / "eew"
 LG_KEY = "lugat"                                    # tangalar shu kalit bilan (kursdan chiqilsa ham saqlanadi)
 LG_LEVEL = {1: "A1–A2", 2: "A2", 3: "A2–B1", 4: "B1", 5: "B1–B2", 6: "B2–C1"}
 # 2-seriya: English Vocabulary in Use (lugat/evu/b7.json … b10.json) — mavzular bo'yicha unitlar, har unitdan 20 ta asosiy so'z/ibora
-LG_SERIES = {"eew": "4000 Essential English Words", "evu": "English Vocabulary in Use", "ru": "Round-Up Grammar", "gw": "Grammarway", "dst": "Destination", "col": "Collocations in Use", "ivo": "IELTS Vocabulary", "mf": "Mindset for IELTS"}
+LG_SERIES = {"eew": "4000 Essential English Words", "evu": "English Vocabulary in Use", "ru": "Round-Up Grammar", "gw": "Grammarway", "dst": "Destination", "col": "Collocations in Use", "ivo": "IELTS Vocabulary", "mf": "Mindset for IELTS",
+             "gsb": "Global Storybooks"}
+# 📖 Global Storybooks (lugat/gsb/b37 … b41 — 1–5-daraja): har unit — rasmli hikoya (sahifalar + tarjima) + so'zlar (13 lug'at o'yini) + hikoya o'yinlari.
+# Hikoyalar: globalstorybooks.net, CC BY 4.0 — muallif va rassom ilovada ko'rsatiladi. Rasmlar: lugat/gsb/img/b<B>/p<bet>_<unit>.jpg
+LG_GS_EX = ["read", "gs_pic", "gs_order", "gs_build", "gs_listen", "gs_qa", "gs_tf"]
 LG_GRAM = ("ru", "gw", "dst", "mf")                            # grammatika seriyalari (Round-Up: b11–16, Grammarway: b17–20)
 # 3-seriya: Round-Up (lugat/ru/b11.json … b16.json) — GRAMMATIKA: har bo'lim — qoidalar (uz/en) + kitobdagi mashqlar (rasmlari lugat/ru/img/b<B>/).
 # So'z yo'q (words=[]); mashq kaliti — "e1", "e2"…; bo'lim natijasi («test») — ≥80% bajarilgan mashqlar ulushi; hamma bo'lim ochiq.
@@ -10966,7 +10970,8 @@ def lg_pack(b, u) -> str:
 
 
 def lg_dirs():
-    return [LG_DIR, LG_DIR.parent / "evu", LG_DIR.parent / "ru", LG_DIR.parent / "gw", LG_DIR.parent / "dst", LG_DIR.parent / "col", LG_DIR.parent / "ivo", LG_DIR.parent / "mf"]
+    return [LG_DIR, LG_DIR.parent / "evu", LG_DIR.parent / "ru", LG_DIR.parent / "gw", LG_DIR.parent / "dst", LG_DIR.parent / "col", LG_DIR.parent / "ivo", LG_DIR.parent / "mf",
+            LG_DIR.parent / "gsb"]
 
 
 def lg_name(b) -> str:
@@ -10975,7 +10980,9 @@ def lg_name(b) -> str:
 LG_EX = {"learn": "📖 So‘zlar bilan tanishuv", "pic": "🖼 Rasmga qarab", "uz_en": "🇺🇿 So‘zni top", "en_uz": "🇬🇧 Ma’nosini top",
          "def": "📖 Ta’rifdan top", "cloze": "✍️ Gapni to‘ldir", "listen": "🎧 Eshitib top", "scramble": "🔤 Harflardan yig‘",
          "spell": "⌨️ Yozib ber", "syn": "🔁 Sinonim / antonim", "col": "🧩 Birikmalar", "tf": "✅❌ To‘g‘rimi, xatomi?",
-         "fam": "🌳 So‘z oilasi", "match": "⚡ Juftlash", "story": "📚 Hikoya", "test": "🎯 Unit testi", "exam": "🏆 Bosqich imtihoni"}
+         "fam": "🌳 So‘z oilasi", "match": "⚡ Juftlash", "story": "📚 Hikoya", "test": "🎯 Unit testi", "exam": "🏆 Bosqich imtihoni",
+         "read": "📖 Hikoyani o‘qish", "gs_pic": "🖼 Rasm va gap", "gs_order": "🔢 Voqealar tartibi", "gs_build": "🧩 Gap yig‘ish",
+         "gs_listen": "🎧 Eshitib top", "gs_qa": "❓ Tushunish", "gs_tf": "✅ To‘g‘rimi?"}
 LG_COIN = {"story": 5, "test": 10, "exam": 20}     # qolgan mashqlar ≥80% → 3
 LG_BOX_DAYS = [1, 2, 4, 8, 16, 30]
 LG_SRS_DAY = 10                                     # kuniga shuncha so'z takrorlansa → +2
@@ -11100,7 +11107,7 @@ def lg_ru_pct(x, bp) -> int:
     return round(100 * sum(1 for i in ids if bp.get(i, 0) >= 80) / len(ids)) if ids else 0
 
 
-LG_VOC_EX = [k for k in LG_EX if k not in ("learn", "story", "test", "exam")] + ["test"]     # lug'at unitidagi mashqlar (13 o'yin + test; hikoya — bo'lsa)
+LG_VOC_EX = [k for k in LG_EX if k not in ("learn", "story", "test", "exam") and k not in LG_GS_EX] + ["test"]     # lug'at unitidagi mashqlar (13 o'yin + test; hikoya — bo'lsa)
 
 
 def lg_book_work(bk, pb) -> tuple:
@@ -11108,7 +11115,7 @@ def lg_book_work(bk, pb) -> tuple:
     tot, got = 0, []
     for u, x in bk["units"].items():
         bp = pb.get(u, {})
-        ids = [k["id"] for k in x.get("blocks", []) or [] if k.get("k") == "ex"] if bk["series"] in LG_GRAM             else LG_VOC_EX + (["story"] if x.get("story") else [])
+        ids = [k["id"] for k in x.get("blocks", []) or [] if k.get("k") == "ex"] if bk["series"] in LG_GRAM             else LG_VOC_EX + (["story"] if x.get("story") else []) + (LG_GS_EX if x.get("gs") else [])
         tot += len(ids)
         got += [bp[i] for i in ids if i in bp]
     return tot, got
@@ -11116,7 +11123,7 @@ def lg_book_work(bk, pb) -> tuple:
 
 def lg_open(P, b, u) -> bool:
     """Unit ochiqmi: 1-unit, oldingi unit testi ≥60%, yoki bu unitda allaqachon ish qilingan."""
-    if lg_is_ru(b):
+    if lg_is_ru(b) or (_lg.get(int(b)) or {}).get("series") == "gsb":      # hikoyalar — hammasi ochiq
         return True
     pb = P.get(b, {})
     return u == 1 or pb.get(u - 1, {}).get("test", 0) >= 60 or bool(pb.get(u))
@@ -11147,7 +11154,8 @@ async def f_lugat(request, body):
         boxes = {r["w"]: r["box"] for r in await db.fetch("SELECT w, box FROM lugat_srs WHERE user_id=? AND b=? AND u=?", uid, b, u)}
         return {"b": b, "u": u, "title": x.get("title") or f"Unit {u}", "level": lg_book(b)["level"], "book_title": lg_book(b)["title"], "series": lg_book(b)["series"], "words": x.get("words", []), "story": x.get("story"),
                 "best": P.get(b, {}).get(u, {}), "open": lg_open(P, b, u), "boxes": boxes, "n_units": len(lg_book(b)["units"]),
-                "blocks": x.get("blocks"), "kind": x.get("kind"), "titles": {k: v.get("title") for k, v in lg_book(b)["units"].items()} if x.get("blocks") else None}
+                "blocks": x.get("blocks"), "kind": x.get("kind"), "titles": {k: v.get("title") for k, v in lg_book(b)["units"].items()} if x.get("blocks") else None,
+                "gs": x.get("gs")}
     if not _lg:
         lg_load()
     books = []
@@ -11156,6 +11164,7 @@ async def f_lugat(request, body):
         for u in sorted(bk["units"]):
             x, bp = bk["units"][u], pb.get(u, {})
             units.append({"u": u, "title": x.get("title") or f"Unit {u}", "pic": x.get("pic") or (x["words"][0].get("pic") if x.get("words") else "") or "📘",
+                          "cover": (x.get("gs") or {}).get("cover"),
                           "kind": x.get("kind"), "nex": sum(1 for k in x.get("blocks", []) if k.get("k") == "ex"),
                           "test": lg_ru_pct(x, bp) if bk["series"] in LG_GRAM else bp.get("test", 0), "n": len([k for k in bp if k not in ("test", "exam")]), "open": lg_open(P, b, u),
                           "exam": bp.get("exam") if u % 5 == 0 else None})
@@ -11185,7 +11194,7 @@ async def f_lugat(request, body):
 async def f_lugat_done(request, body):
     """POST {b, u, ex, score, total, wrong:[so'zlar]} — eng yaxshi natija, tangalar, xato so'zlar takrorlashga."""
     uid = request["uid"]
-    b = _pint(body.get("b"), "Kitob", 1, 20)
+    b = _pint(body.get("b"), "Kitob", 1, 60)
     u = _pint(body.get("u"), "Unit", 1, 120)
     ex = str(body.get("ex") or "")
     x = lg_unit(b, u)
@@ -11235,7 +11244,9 @@ async def f_lugat_done(request, body):
     got = []
     lbl = f"{lg_name(b)}, {u}-unit"
     if ex == "learn":
-        await coin(uid, LG_KEY, "lugat", f"lg:{b}:{u}:learn", 2, f"📖 Yangi 20 so‘z: {lbl}", got)
+        await coin(uid, LG_KEY, "lugat", f"lg:{b}:{u}:learn", 2, f"📖 Yangi so‘zlar: {lbl}", got)
+    elif ex == "read":
+        await coin(uid, LG_KEY, "lugat", f"lg:{b}:{u}:read", 2, f"📖 Hikoya o‘qildi: {lbl}", got)
     elif ex == "exam":
         if pct >= 80:
             await coin(uid, LG_KEY, "lugat", f"lg:{b}:exam:{u}", LG_COIN["exam"], f"🏆 Bosqich imtihoni: {lg_name(b)}, {u - 4}–{u}-unitlar", got)
@@ -11268,7 +11279,7 @@ async def f_lugat_srs(request, body):
                 items.append(dict(wd, b=r["b"], u=r["u"], box=r["box"]))
         done = int(await kv_get(f"lgsrs:{uid}:{d_iso(today())}") or 0)
         return {"items": items, "due": len(rows), "done_today": done, "goal": LG_SRS_DAY}
-    b = _pint(body.get("b"), "Kitob", 1, 20)
+    b = _pint(body.get("b"), "Kitob", 1, 60)
     w = str(body.get("w") or "")
     r = await db.fetchrow("SELECT box FROM lugat_srs WHERE user_id=? AND b=? AND w=?", uid, b, w)
     if not r:
@@ -11508,7 +11519,7 @@ HD_LV = {"easy": ("🙂 Oson", 13.0, 8.0), "mid": ("⚖️ O‘rta", 10.0, 6.0),
 HD_NS = (5, 10, 15, 20)
 HD_PASS = 50                                         # unit / kun «o'tilgan» — shu foizdan
 HD_SER = {"eew": "4000 EEW", "evu": "Vocabulary in Use", "ru": "Round-Up", "gw": "Grammarway", "dst": "Destination", "col": "Collocations",
-          "ivo": "IELTS Vocabulary", "mf": "Mindset"}
+          "ivo": "IELTS Vocabulary", "mf": "Mindset", "gsb": "Storybooks"}
 LG_SKIP = re.compile(r"^\s*(review|revision|test\b|pre-test|progress test|practice test|english in use)", re.I)
 # Mavzular: bir nechta kitobdagi bir xil mavzuli unitlar birlashadi. kind: g — grammatika savollari, w — so'zlar
 HD_TOPICS = [
@@ -11601,7 +11612,7 @@ def hd_index() -> dict:
                 continue
             t = re.sub(r"\s+", " ", x.get("title") or f"Unit {u}").strip()
             units[(b, u)] = (t, hw, hg)
-            if LG_SKIP.match(t) or bk["series"] == "eew":      # 4000 EEW unitlari — hikoya nomlari, mavzu emas
+            if LG_SKIP.match(t) or bk["series"] in ("eew", "gsb"):      # 4000 EEW / Storybooks unitlari — hikoya nomlari, mavzu emas
                 continue
             tl = t.lower()
             for k, _lab, kind, rx in HD_TOPICS:
