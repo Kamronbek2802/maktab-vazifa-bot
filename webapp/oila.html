@@ -2472,7 +2472,7 @@ function kVoices(){
   return { female:f, male:m };
 }
 /* 🔊 Ovoz: avval oldindan tayyorlangan audio (kurs/<kurs>/audio/*.m4a — har qanday telefonda ishlaydi), bo'lmasa telefon ovozi */
-const AUD = { idx:{}, el:{}, packs:null, tok:0, stop:null, pend:new Set(), mv:+(ls.get("oila_mv") || 1) };
+const AUD = { idx:{}, el:{}, packs:null, tok:0, stop:null, pend:new Set(), mv:+(ls.get("oila_mv") || 1), bust:{} };
 /* 🎙 Erkak ovozi: 1 — asosiy paket; 4, 5, 6 — alohida paketlar (w01_v4 …, faqat erkak gaplari). Tanlov telefonda eslab qolinadi */
 const AUD_MV = [[1, "🇬🇧", "Ryan"], [4, "🇺🇸", "Andrew"], [5, "🇺🇸", "Brian"], [6, "🇺🇸", "Christopher"]];     // pend — server hali kanaldan yuklayotgan paketlar (503)
 const audNorm = t => String(t || "").trim().split(/\s+/).join(" ");
@@ -2495,7 +2495,7 @@ function audFind(v, t){ const k = audNorm(t);
 async function audHas(lines){ try { await audInit(); } catch(e){} return (lines || []).length > 0 && lines.every(l => audFind(l.v, l.t)); }
 function audPlay(c, rate){
   return new Promise(res => {
-    let a = AUD.el[c.n]; if (!a) { const j = AUD.idx[c.n]; a = AUD.el[c.n] = new Audio(audUrl(c.n, "m4a") + (j && j.duration ? `?v=${j.duration}` : "")); a.preload = "auto"; }
+    let a = AUD.el[c.n]; if (!a) { const j = AUD.idx[c.n]; a = AUD.el[c.n] = new Audio(audUrl(c.n, "m4a") + `?v=${(j && j.duration) || 0}&r=2${AUD.bust[c.n] ? `&nc=${AUD.bust[c.n]}` : ""}`); a.preload = "auto"; }
     const id = ++AUD.tok; let done = false, to = null, guard = null, ok = true;
     const bad = () => { ok = false; if (AUD.el[c.n] === a) delete AUD.el[c.n]; fin(); };   // fayl hali yuklanmagan (503) — keyingi safar qayta uriniladi
     a.addEventListener("error", bad, { once:true });
@@ -2508,7 +2508,13 @@ function audPlay(c, rate){
     const start = () => { if (done || started) return; started = true; a.playbackRate = rate; try { a.preservesPitch = true; } catch(e){}
       a.play().then(() => { clearTimeout(to); const left = Math.max(0.12, c.s + c.d - Math.max(c.s, a.currentTime)); to = setTimeout(fin, left / rate * 1000 + 80); })
         .catch(() => { if (a.error) bad(); else fin(); }); };
-    const go = () => { if (done) return; a.pause();
+    /* 🩺 ovoz fayli vaqtlar ro'yxatiga mos kelmasa (telefondagi eski kesh yoki eski versiya) — keshni chetlab qayta olinadi */
+    const jd = (AUD.idx[c.n] || {}).duration, stale = () => jd && isFinite(a.duration) && a.duration > 1 && Math.abs(a.duration - jd) > 2;
+    const go = () => { if (done) return;
+      if (stale()) { done = true; clearTimeout(guard); a.removeEventListener("timeupdate", tu); a.removeEventListener("error", bad); a.pause();
+        if (AUD.el[c.n] === a) delete AUD.el[c.n]; AUD.bust[c.n] = Date.now();
+        return c._re ? res(false) : audPlay({ ...c, _re:1 }, rate).then(res); }
+      a.pause();
       if (Math.abs(a.currentTime - c.s) < 0.03 && !a.seeking) return start();
       a.addEventListener("seeked", start, { once:true }); try { a.currentTime = c.s; } catch(e){ return start(); }
       setTimeout(() => { if (started || done) return; if (Math.abs(a.currentTime - c.s) > 0.3) try { a.currentTime = c.s; } catch(e){} start(); }, 1500); };     // «seeked» kelmasa (eski WebView)

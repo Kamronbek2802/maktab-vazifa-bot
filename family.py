@@ -7720,8 +7720,9 @@ async def page_audio(request):
     info = await _kvj(f"kaudio:{course}:{stem}.{ext}", None)
     if info and not aud_is_current(course, f"{stem}.{ext}", info):
         aud_schedule(course, f"{stem}.{ext}", info, request.app.get("fam_bot"))   # kanaldagi fayl ustun — fonda yuklanadi
-        if not f.is_file():
-            raise web.HTTPServiceUnavailable(headers={"Retry-After": "5"}, text="Audio yuklanmoqda")
+        # yangi versiya yuklanguncha ESKI faylni bermaymiz: aks holda yangi .json vaqtlari eski ovozga tushib, boshqa so'z eshitilardi
+        # (telefon esa eski faylni yangi manzil ostida 7 kunga keshlab olardi)
+        raise web.HTTPServiceUnavailable(headers={"Retry-After": "5", "Cache-Control": "no-store"}, text="Audio yuklanmoqda")
     if not f.is_file():
         raise web.HTTPNotFound()
     if ext == "json" and (stem[:1] in ("l", "k") or "_v" in stem):      # Lug‘at unit / kitob audiosi ochildi — ovoz faylini oldindan tayyorlab qo'yamiz
