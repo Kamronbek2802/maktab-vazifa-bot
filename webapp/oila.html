@@ -1670,7 +1670,9 @@ const DM = { ball:["⚡","Jonli duel","Bir vaqtda bir xil savollar — to‘g‘
 const DK = { off:0, t:null, live:null };
 async function rawJ(p, body, opt){ const r = await rawFetch(p, body, opt); const j = await r.json().catch(() => ({ error:"Server javob bermadi" })); if (!r.ok) { const e = new Error(j.error || "Xatolik"); e.status = r.status; throw e; } return j; }
 const dNow = () => Date.now() / 1000 + DK.off;
-const dSync = (j, t0) => { if (j && j.now) DK.off = j.now - (t0 + Date.now() / 1000) / 2; };
+/* ⏱ server soatiga moslash — faqat tez kelgan javobdan (sekin javob soatni buzib, vaqt yo'qolib, duel «qotib» qolardi) */
+const dSync = (j, t0) => { if (!j || !j.now) return; const t1 = Date.now() / 1000, rtt = t1 - t0, off = j.now - (t0 + t1) / 2;
+  if (DK.rtt == null || rtt <= Math.max(1.2, DK.rtt * 1.5) || Math.abs(off - DK.off) > 30) { DK.off = off; DK.rtt = DK.rtt == null ? rtt : Math.min(DK.rtt * 1.2, Math.max(rtt, 0.05)); } };
 /* duel manbasi: kurs so'zlari yoki kitob testi — bitta o'yin ekrani */
 const dvq = () => S.duelVs ? `&vs=${S.duelVs}` : "", dvb = () => S.duelVs ? { vs:S.duelVs } : {};      // ⚔️ tanlangan raqib
 /* ⚔️ «Kim bilan?» — duel uchun istalgan a'zoni tanlash (2+ a'zo bo'lsa) */
@@ -2018,19 +2020,22 @@ async function renderDuelMatch(d){
     $("#dAg").onclick = async () => { try { await dPost({ action:"invite", mode:M.mode, ...(M.cfg && M.cfg.req ? { ...M.cfg.req, vs:M.op } : M.bi != null ? { b:M.bi } : {}) }); toast("⚔️ Taklif yuborildi"); } catch(e){ toast(e.message); } DSRC.setM(null); render(); };
   };
   DK.live = M; draw(M);
-  const tick = () => { const M = DK.live; if (!M || !$("#dStage")) return;
+  const tick = () => { const M = DK.live; if (!$("#dStage")) return; if (!M) { DK.raf = requestAnimationFrame(tick); return; }
     const t = dNow();
     if (M.state === "live") {
       const cd = $("#dCd"); if (cd) cd.textContent = Math.max(1, Math.ceil(M.q_start - t));
-      const on = t >= M.q_start, left = on ? M.q_end - t : M.q_start - t, tot = on ? M.q_end - M.q_start : 1;
+      const on = t >= M.q_start || !!M.q, left = on ? M.q_end - t : M.q_start - t, tot = on ? M.q_end - M.q_start : 1;
       $("#dTm").textContent = on ? `${Math.max(0, left).toFixed(1)} s` : ""; $("#dBar").style.width = on ? `${Math.max(0, Math.min(100, 100 * left / tot))}%` : "0%";
+      /* 🛡 savol vaqti tugaganiga 4 s bo'ldi, natija hali yo'q — foydalanuvchiga aytamiz va darhol qayta so'raymiz */
+      const st_ = $(".dst"); if (on && t > M.q_end + 4 && st_ && !st_.dataset.wait) { st_.dataset.wait = 1; st_.textContent = DK.fails > 2 ? "⚠️ Aloqa sekin — qayta ulanmoqda…" : "⏳ Natija hisoblanmoqda…"; DK.need = true; }
       if (on && !M.q) DK.need = true;
     }
     DK.raf = requestAnimationFrame(tick); };
   DK.raf = requestAnimationFrame(tick);
   dLoop(async () => {
     if (!$("#dStage") || !DSRC.alive()) return dStop();
-    const j = await dGet(`&m=${mid}`, DPO); if (!$("#dStage")) return; DK.live = j; draw(j);
+    let j; try { j = await dGet(`&m=${mid}`, DPO); DK.fails = 0; } catch(e){ DK.fails = (DK.fails || 0) + 1; throw e; }
+    if (!$("#dStage")) return; DK.live = j; draw(j);
   }, M.mode === "first" ? 700 : 900);
 }
 

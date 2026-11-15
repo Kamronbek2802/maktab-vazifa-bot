@@ -10968,7 +10968,12 @@ async def duel_load(mid) -> tuple:
     d = _dj(m)
     if duel_tick(m, d, duel_clock()):
         if m["state"] == "done":
-            await duel_finish(m, d)
+            try:                      # 🛡 tangalar / reyting / statistika xatosi duelni oxirgi savolda qotirib qo'ymasin
+                await duel_finish(m, d)
+            except Exception:
+                log.exception("duel_finish %s", m["id"])
+                d["paid"] = True
+                d.setdefault("winner", duel_winner(m, d))
         await duel_save(m, d)
     return m, d
 
