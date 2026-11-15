@@ -882,6 +882,31 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .dtin b{display:block;font-size:14.5px;line-height:1.3}.dtin small{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}.dtin .dtw{color:var(--both-ink)}.dtin .dtt{color:var(--sp-ink);font-weight:600}
 .dtb{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:8px}.dtb .btn{padding:9px 6px;font-size:13.5px}
 .dcd .daud{display:block;margin-top:10px;font-size:12.5px;color:var(--ink-3)}.dcd .daud.ok{color:var(--ok-ink);font-weight:600}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.dgrid button{position:relative;min-height:86px;border:0;border-radius:16px;color:#fff;font:inherit;font-weight:700;font-size:15.5px;line-height:1.25;text-align:left;padding:10px 12px 12px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 4px 0 rgba(0,0,0,.2);transition:transform .08s,box-shadow .08s,opacity .2s;cursor:pointer;overflow-wrap:anywhere}
+.dgrid button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.dgrid em{font-style:normal;flex:none;width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.28);display:grid;place-items:center;font-size:13px;font-weight:800}
+.dgrid .c0{background:#E5484D}.dgrid .c1{background:#3B82F6}.dgrid .c2{background:#D99A0B}.dgrid .c3{background:#22A06B}
+.dgrid button:disabled{opacity:.38;cursor:default}.dgrid button.pick,.dgrid button.right,.dgrid button.wrong{opacity:1}
+.dgrid button.right{box-shadow:0 0 0 4px var(--sheet),0 0 0 7px var(--ok)}.dgrid button.wrong{box-shadow:0 0 0 4px var(--sheet),0 0 0 7px var(--bad)}
+.dgrid button.right::after,.dgrid button.wrong::after{position:absolute;top:8px;right:10px;font-size:20px;line-height:1}
+.dgrid button.right::after{content:"✓"}.dgrid button.wrong::after{content:"✗"}
+.dgrid.long{grid-template-columns:1fr;gap:8px}.dgrid.long button{min-height:0;flex-direction:row;align-items:center;gap:11px;padding:12px;background:var(--sheet);color:var(--ink);
+  font-weight:600;font-size:15px;border:1.5px solid var(--line);box-shadow:0 2px 0 rgba(0,0,0,.05)}
+.dgrid.long em{width:30px;height:30px;color:#fff}.dgrid.long .c0 em{background:#E5484D}.dgrid.long .c1 em{background:#3B82F6}.dgrid.long .c2 em{background:#D99A0B}.dgrid.long .c3 em{background:#22A06B}
+.dgrid.long button.right{border-color:var(--ok);background:var(--ok-soft);box-shadow:none}.dgrid.long button.wrong{border-color:var(--bad);background:var(--bad-soft);box-shadow:none}
+.dgrid.long button.right::after,.dgrid.long button.wrong::after{position:static;margin-left:auto}
+.dgrid.long button{justify-content:flex-start}.dgrid.long button span{flex:1}
+.dgrid button[aria-pressed="true"]{box-shadow:0 0 0 4px var(--sheet),0 0 0 7px var(--ink);transform:translateY(2px)}
+.dgrid.long button[aria-pressed="true"]{border-color:var(--ink);background:var(--paper);box-shadow:0 0 0 2px var(--ink) inset;transform:none}
+.dgrid button.key,.dgrid button.gok,.dgrid button.ok{opacity:1;box-shadow:0 0 0 4px var(--sheet),0 0 0 7px var(--ok)}
+.dgrid button.gno,.dgrid button.no{opacity:1;box-shadow:0 0 0 4px var(--sheet),0 0 0 7px var(--bad)}
+.dgrid.long button.key,.dgrid.long button.gok,.dgrid.long button.ok{border-color:var(--ok);background:var(--ok-soft);box-shadow:none}
+.dgrid.long button.gno,.dgrid.long button.no{border-color:var(--bad);background:var(--bad-soft);box-shadow:none}
+.dgrid button.key::after,.dgrid button.gok::after,.dgrid button.ok::after{content:"✓";position:absolute;top:8px;right:10px;font-size:20px}
+.dgrid button.gno::after,.dgrid button.no::after{content:"✗";position:absolute;top:8px;right:10px;font-size:20px}
+.dgrid.long button.key::after,.dgrid.long button.gok::after,.dgrid.long button.ok::after,.dgrid.long button.gno::after,.dgrid.long button.no::after{position:static;margin-left:auto}
 .lgai{margin:-2px 0 10px}.lgai .btn{font-size:13px;padding:9px 6px}.lgst b{display:block;font:600 22px var(--display);margin:1px 0}.lgst span{display:block;font-size:11px;color:var(--ink-3);margin-bottom:5px}.lgst .bar.acc i{background:var(--both)}.lgbooks.evu b{font-size:15px}
 .lgser{margin:8px 0 0}.lgser button{display:flex;flex-direction:column;align-items:center;padding:7px 4px}.lgser b{font-size:13px}.lgser small{font-size:10.5px;color:var(--ink-3);font-weight:400}.lgser,.lgser button{border-radius:14px}.lgser button[aria-pressed="true"] small{color:inherit;opacity:.8}
 .lgbh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px}.lgbh span{font-size:12.5px;color:var(--ink-3)}
@@ -1926,6 +1951,13 @@ async function renderHDuel(fetch = true){
       if (lv) { S.hdM = lv.id; dStop(); haptic("heavy"); return renderHDuel(); }
       if (JSON.stringify(j.open.map(m => [m.id, m.state, !!m.op_fin])) !== sig) { dStop(); renderHDuel(); } } catch(e){} }, 1000);
 }
+/* 🟥🟦🟨🟩 Rangli variantlar (butun ilova): 2×2 kafellar A B C D; variant uzun bo'lsa — bir ustunli rangli harfli ro'yxat.
+   attrs(o, i) → { attr, cls, dis } — tugma atributlari (data-…, aria-pressed), qo'shimcha klass, o'chirilganmi */
+const dLong = opts => opts.some(o => String(o).length > 22) || opts.join("").length > 72;
+function tilesHtml(opts, attrs, ext = ""){ return `<div class="dgrid${dLong(opts) ? " long" : ""}"${ext}>${opts.map((o, i) => { const a = attrs(o, i) || {};
+  return `<button ${a.attr || ""} class="c${i % 4}${a.cls ? " " + a.cls : ""}" ${a.dis ? "disabled" : ""}><em>${"ABCD"[i] || i + 1}</em><span>${esc(o)}</span></button>`; }).join("")}</div>`; }
+function dOpts(opts, attr, my){ const long = opts.some(o => String(o).length > 22) || opts.join("").length > 72;
+  return `<div class="dgrid${long ? " long" : ""}">${opts.map((o, i) => `<button data-${attr}="${i}" class="c${i % 4}${my && my.c === i ? (my.ok ? " right" : " wrong") : ""}" ${my ? "disabled" : ""}><em>${"ABCD"[i] || i + 1}</em><span>${esc(o)}</span></button>`).join("")}</div>`; }
 /* ---------- Jonli o'yin ekrani ---------- */
 async function renderDuelMatch(d){
   const mid = DSRC.getM(), ini = n => esc((n || "?")[0].toUpperCase());
@@ -1962,7 +1994,7 @@ async function renderDuelMatch(d){
     const my = M.my_ans, lock = M.mode === "first" && my && !my.ok;
     const big = M.q.kind ? M.q.kind === "meaning" : !DSRC.book;
     st.innerHTML = `<div class="kgq"><small>${M.q.tag ? esc(M.q.tag) : M.mode === "first" ? "Kim birinchi topadi?" : (DSRC.book ? "Savol" : "Ma’nosini toping")}</small><div class="${big ? "kbigw" : "dqp"}" ${big || M.q.kind === "fill" ? `data-nolat lang="en"` : ""}>${esc(M.q.w)}</div>${M.q.say ? `<button class="btn ghost dsay" data-say="${esc(M.q.say)}" aria-label="Qayta eshitish">🔊 Qayta eshitish</button>` : ""}${M.q.pos ? `<p class="muted" style="margin:0">${esc(M.q.pos)}</p>` : ""}</div>
-      <div class="kopts">${M.q.opts.map((o, i) => `<button data-do="${i}" class="${my && my.c === i ? (my.ok ? "right" : "wrong") : ""}" ${my ? "disabled" : ""}>${esc(o)}</button>`).join("")}</div>
+      ${dOpts(M.q.opts, "do", my)}
       <p class="dst">${lock ? "🔒 Xato — bu savolda navbat raqibda" : my ? (my.ok ? "✓ To‘g‘ri!" : "✗ Xato") + (M.mode === "ball" ? (M.op_answered ? ` · ${esc(M.op_name)} ham javob berdi` : ` · ${esc(M.op_name)} o‘ylayapti…`) : "")
         : M.op_locked ? `🔒 ${esc(M.op_name)} xato qildi — shoshilmang!` : M.op_answered && M.mode === "ball" ? `⚡ ${esc(M.op_name)} javob berdi!` : ""}</p>`;
     if (M.q.say && M.q.alt) dListenGuard(st, M.q);
@@ -2013,7 +2045,7 @@ async function dAsyncPlay(mid){
     $("#kdB").style.width = `${Math.round(100 * i / N)}%`;
     const big = q.kind ? q.kind === "meaning" : !DSRC.book;
     $("#kdQ").innerHTML = `<div class="kgq"><small>${i + 1} / ${N}${q.tag ? ` · ${esc(q.tag)}` : ""}</small><div class="${big ? "kbigw" : "dqp"}" ${big || q.kind === "fill" ? `data-nolat lang="en"` : ""}>${esc(q.w)}</div>${q.say ? `<button class="btn ghost dsay" data-say="${esc(q.say)}">🔊 Qayta eshitish</button>` : ""}<p>${q.kind === "listen" ? "Eshitgan so‘zingizni tanlang" : q.kind === "fill" ? "Bo‘sh joyga mos so‘z" : big ? "Ma’nosini toping" : "To‘g‘ri javobni tanlang"}</p></div>
-      <div class="kopts">${q.opts.map((o, j) => `<button data-o="${j}">${esc(o)}</button>`).join("")}</div>`;
+      ${dOpts(q.opts, "o", null)}`;
     if (q.say && q.alt) dListenGuard($("#kdQ"), q);
     $("#kdQ").querySelectorAll("[data-o]").forEach(b => b.onclick = async () => { if (over) return; $("#kdQ").querySelectorAll("[data-o]").forEach(x => x.disabled = true);
       try { M = await dPost({ action:"answer", match:mid, qi:i, choice:+b.dataset.o }); } catch(e){ toast(e.message); return finish(); }
@@ -2040,7 +2072,7 @@ function kDuelPlay(B){
   const draw = () => { const w = W[i], others = pick(B.filter(x => x.w !== w.w && x.uz && x.uz !== w.uz), 3).map(x => x.uz), opts = shuffle([w.uz, ...others]);
     $("#kdB").style.width = `${Math.round(100 * i / N)}%`;
     $("#kdQ").innerHTML = `<div class="kgq"><small>${i + 1} / ${N} · ✓ ${ok}</small><div class="kbigw" data-nolat lang="en">${esc(w.w)}</div><p>Ma’nosini toping</p></div>
-      <div class="kopts">${opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+      ${tilesHtml(opts, o => ({ attr:`data-o="${esc(o)}"` }))}`;
     $("#kdQ").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { if (over) return; const good = b.dataset.o === w.uz; if (good) ok++;
       b.classList.add(good ? "right" : "wrong"); if (!good) $("#kdQ").querySelectorAll("[data-o]").forEach(x => { if (x.dataset.o === w.uz) x.classList.add("right"); });
       $("#kdQ").querySelectorAll("[data-o]").forEach(x => x.disabled = true); haptic(good ? "light" : "heavy");
@@ -2397,7 +2429,8 @@ function kQuiz(L, i, box){
     const g = given[j] ?? "", ok = oks ? oks[j] : null;
     return `<div class="kqq${ok === 1 ? " right" : ok === 0 ? " wrong" : ""}" data-q="${j}"><div class="kqn"><span>${j + 1}</span><div data-nolat lang="en">${kmd(q.q)}</div></div>
       ${q.t === "gap" || q.t === "short" ? `<input data-in="${j}" value="${esc(g)}" ${R ? "readonly" : ""} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="javob">`
-        : `<div class="kopts${q.t === "mcq" ? "" : " row"}" data-nolat lang="en">${opt(q).map(o => `<button data-o="${j}" data-v="${esc(o)}" aria-pressed="${g === o}" ${R ? "disabled" : ""} class="${R && o === q.a ? "key" : ""}">${esc(o)}</button>`).join("")}</div>`}
+        : q.t === "mcq" ? tilesHtml(opt(q), o => ({ attr:`data-o="${j}" data-v="${esc(o)}" aria-pressed="${g === o}"`, dis:R, cls:R && o === q.a ? "key" : "" }), ` data-nolat lang="en"`)
+        : `<div class="kopts row" data-nolat lang="en">${opt(q).map(o => `<button data-o="${j}" data-v="${esc(o)}" aria-pressed="${g === o}" ${R ? "disabled" : ""} class="${R && o === q.a ? "key" : ""}">${esc(o)}</button>`).join("")}</div>`}
       ${R ? `<div class="kwhy">${ok ? "✅" : `❌ To‘g‘ri javob: <b data-nolat>${esc(String(q.a).split("|")[0])}</b>`}${q.why ? ` — ${kmd(q.why)}` : ""}</div>` : ""}</div>`;
   }).join("") + (R ? `<div class="kscore"><b>${R.score}/${R.total}</b> to‘g‘ri${L.test && (b.kind === "reading" || b.kind === "listening") ? ` · taxminiy ball <b>${bandTxt(bandOf(100 * R.score / R.total))}</b>` : ""}<button class="btn ghost" id="kAgain">↻ Qayta yechish</button></div>`
     : `<button class="btn" id="kSub" style="width:100%;margin-top:12px">Tekshirish</button>`);
@@ -2854,7 +2887,8 @@ async function kMistQuiz(o){
     return `<div class="kqq" data-mi="${j}"><div class="kqn"><span>${j + 1}</span><div><small class="muted">${it.day < 0 ? "Mock" : `${it.day}-kun`}${cx ? ` · ${esc(cx.title)}` : ""}</small><div data-nolat lang="en">${kmd(q.q)}</div></div></div>
       ${cx && !shown.has(it.ctx) && shown.add(it.ctx) ? `<details class="kdet"><summary>${cx.kind === "reading" ? "📖 Matnni ko‘rish" : "📄 Suhbat matni"}</summary><div class="ktext" style="margin-top:8px;font-size:14px" data-nolat lang="en">${esc(cx.text).replace(/\n/g, "<br>")}</div></details>` : ""}
       ${q.t === "gap" || q.t === "short" ? `<input data-in="${j}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="javob">`
-        : `<div class="kopts${q.t === "mcq" ? "" : " row"}" data-nolat lang="en">${opt(q).map(x => `<button data-o="${j}" data-v="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join("")}</div>`}
+        : q.t === "mcq" ? tilesHtml(opt(q), x => ({ attr:`data-o="${j}" data-v="${esc(x)}" aria-pressed="false"` }), ` data-nolat lang="en"`)
+        : `<div class="kopts row" data-nolat lang="en">${opt(q).map(x => `<button data-o="${j}" data-v="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join("")}</div>`}
       <p class="note" style="margin:6px 0 0">Avvalgi javobingiz: <s data-nolat>${esc(it.wrong || "—")}</s></p><div class="kwhy" hidden></div></div>`; }).join("") + `<button class="btn" id="kMs" style="width:100%;margin-top:10px">Tekshirish</button>`;
   box.querySelectorAll("[data-o]").forEach(x => x.onclick = () => { box.querySelectorAll(`[data-o="${x.dataset.o}"]`).forEach(y => y.setAttribute("aria-pressed", y === x)); haptic(); });
   $("#kMs").onclick = async () => {
@@ -3002,7 +3036,7 @@ function ruRun(x, k){
     const it = Q[i], opts = it.opts || k.opts || (k.type === "match" ? k.right : null) || (AUTO && AUTO.opts && it.a.length === 1 && !it.free ? AUTO.opts : null),
       choice = opts && it.a.length === 1 && !it.free, n = Math.max(1, it.a.length), tapOnly = !choice && AUTO && AUTO.art && (k.words || []).length;
     box.innerHTML = lastHtml() + `<div class="ruhd"><small class="muted">${i + 1} / ${Q.length}</small>${EX.length ? `<button class="rumini" id="ruExS">📋 Namuna</button>` : ""}</div><div class="card ruit">${it.pic ? ruImg(x.b, it.pic) : ""}${qHtml(it)}
-      ${choice ? `<div class="ruopts">${opts.map((o, j) => `<button data-ro="${j}" data-nolat lang="en">${esc(o)}</button>`).join("")}</div>`
+      ${choice ? tilesHtml(opts, (o, j) => ({ attr:`data-ro="${j}"` }), ` data-nolat lang="en"`)
         : Array.from({ length:n }, (_, j) => long ? `<textarea class="ruin" data-ri="${j}" rows="2" autocapitalize="sentences" autocomplete="off" spellcheck="false" placeholder="${n > 1 ? j + 1 + "." : "Javobingiz…"}"></textarea>` : `<input class="ruin" data-ri="${j}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${n > 1 ? j + 1 + "-bo‘sh joy" : "Javob"}">`).join("")}
       ${!choice && AUTO && AUTO.art ? `<div class="chips ruw ruart">${AUTO.art.map(a => `<button data-rw="${esc(a)}" data-nolat lang="en">${esc(a)}</button>`).join("")}</div>` : ""}
       ${!choice && (k.words || []).length && wordsLeft().length ? `<div class="chips ruw">${wordsLeft().map(w => `<button data-rw="${esc(w)}" data-nolat lang="en">${esc(w)}</button>`).join("")}</div>` : ""}
@@ -3245,7 +3279,7 @@ function gsGame(x, mode){
         prev = { good, html:good ? "tartib to‘g‘ri" : `${right} / ${items.length} to‘g‘ri · to‘g‘ri tartib: ${q.items.map(p => `«${esc(p.t.split(/\s+/).slice(0, 4).join(" "))}…»`).join(" → ")}` }; i++; draw(); };
       return; }
     box.innerHTML = kLast(prev) + `<div class="kgq"><small>${i + 1} / ${Q.length}</small>${q.prompt}</div>`
-      + (q.kind === "choice" ? `<div class="kopts gsopt" ${q.en ? `data-nolat lang="en"` : ""}>${q.opts.map(v => `<button data-a="${esc(v)}">${esc(v)}</button>`).join("")}</div>`
+      + (q.kind === "choice" ? tilesHtml(q.opts, v => ({ attr:`data-a="${esc(v)}"` }), q.en ? ` data-nolat lang="en"` : "")
       : q.kind === "tf" ? `<div class="qbtns"><button data-tf="no" style="height:54px">❌ Noto‘g‘ri</button><button data-tf="yes" class="p" style="height:54px">✅ To‘g‘ri</button></div>`
       : `<div class="kslot" id="kSl" data-nolat lang="en"></div><div class="ktiles2" data-nolat lang="en">${q.tiles.map((t, j) => `<button data-tl="${j}">${esc(t)}</button>`).join("")}</div><div class="acts"><button class="btn ghost" id="kGu">⌫</button><button class="btn" id="kGc">Tekshirish</button></div>`);
     kLastBind(box);
@@ -3367,7 +3401,7 @@ function lgRun(x, mode, o = {}){
       return; }
     const q = Q[i];
     box.innerHTML = kLast(prev) + `<div class="kgq"><small>${i + 1} / ${Q.length}${run >= 3 ? ` · 🔥 ${run} ketma-ket` : ""}${mode === "test" || mode === "exam" ? ` · ${(LGX.find(g => g[0] === q.m) || ["","",""])[2]}` : ""}</small>${q.prompt}</div>`
-      + (q.kind === "choice" ? `<div class="kopts" ${q.en ? `data-nolat lang="en"` : ""}>${q.opts.map(v => `<button data-a="${esc(v)}">${esc(v)}</button>`).join("")}</div>`
+      + (q.kind === "choice" ? tilesHtml(q.opts, v => ({ attr:`data-a="${esc(v)}"` }), q.en ? ` data-nolat lang="en"` : "")
       : q.kind === "tf" ? `<div class="qbtns"><button data-tf="no" style="height:54px">❌ Xato</button><button data-tf="yes" class="p" style="height:54px">✅ To‘g‘ri</button></div>`
       : q.kind === "type" ? `<input id="kGi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yozing…" data-nolat><button class="btn" id="kGc" style="width:100%;margin-top:8px">Tekshirish</button>`
       : `<div class="kslot" id="kSl" data-nolat lang="en"></div><div class="ktiles2" data-nolat lang="en">${q.tiles.map((t, j) => `<button data-tl="${j}">${esc(t)}</button>`).join("")}</div><div class="acts"><button class="btn ghost" id="kGu">⌫</button><button class="btn" id="kGc">Tekshirish</button></div>`) + `<div id="kGf"></div>`;
@@ -3443,7 +3477,7 @@ function lgStory(x){
           .then(r => { MEM.clear(); const c = $("#lgCo"); if (c && r.coins && r.coins.got) c.innerHTML = `<p class="lgwin">🪙 +${r.coins.got} tanga!</p>`; }).catch(e => toast(e.message));
         return; }
       const q0 = S0.qs[qi], ord = shuffle(q0.o.map((_, k) => k)), q = { q:q0.q, o:ord.map(k => q0.o[k]), a:ord.indexOf(q0.a) };
-      box.innerHTML = kLast(prevQ) + `<div class="kgq" style="margin-top:12px"><small>Savol ${qi + 1} / ${S0.qs.length} · bo‘sh joylar: ${okB}/${blanks.length}</small><p data-nolat lang="en" style="font-size:16px;color:var(--ink)">${esc(q.q)}</p></div><div class="kopts" data-nolat lang="en">${q.o.map((v, k) => `<button data-qo="${k}">${esc(v)}</button>`).join("")}</div><div id="kGf"></div>`;
+      box.innerHTML = kLast(prevQ) + `<div class="kgq" style="margin-top:12px"><small>Savol ${qi + 1} / ${S0.qs.length} · bo‘sh joylar: ${okB}/${blanks.length}</small><p data-nolat lang="en" style="font-size:16px;color:var(--ink)">${esc(q.q)}</p></div>${tilesHtml(q.o, (v, k) => ({ attr:`data-qo="${k}"` }), ` data-nolat lang="en"`)}<div id="kGf"></div>`;
       kLastBind(box); box.querySelectorAll("[data-qo]").forEach(b => b.onclick = () => { const g = +b.dataset.qo === q.a; if (g) okQ++; haptic(g ? "light" : "heavy");
         prevQ = { good:g, html:g ? "to‘g‘ri" : `to‘g‘ri javob: <b data-nolat lang="en">${esc(q.o[q.a])}</b>` }; qi++; qd(); });
       box.scrollIntoView({ behavior:"smooth", block:"start" }); };
@@ -3572,7 +3606,7 @@ function kGame(B, mode, n, o = {}){
       kLastBind(box); if (o.done) $("#kGn").onclick = () => o.done(Q.length, ok); else { $("#kGr").onclick = () => kGame(B, mode, n); $("#kGh").onclick = kGameHub; }
       return; }
     const q = Q[i]; t0 = Date.now();
-    box.innerHTML = kLast(prev) + `<div class="kgq"><small>${i + 1} / ${Q.length}${run >= 3 ? ` · 🔥 ${run} ketma-ket` : ""}</small>${q.prompt}</div>` + (q.kind === "choice" ? `<div class="kopts" ${q.m === "en_uz" ? "" : `data-nolat lang="en"`}>${q.opts.map(x => `<button data-a="${esc(x)}">${esc(x)}</button>`).join("")}</div>`
+    box.innerHTML = kLast(prev) + `<div class="kgq"><small>${i + 1} / ${Q.length}${run >= 3 ? ` · 🔥 ${run} ketma-ket` : ""}</small>${q.prompt}</div>` + (q.kind === "choice" ? tilesHtml(q.opts, x => ({ attr:`data-a="${esc(x)}"` }), q.m === "en_uz" ? "" : ` data-nolat lang="en"`)
       : q.kind === "type" ? `<input id="kGi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yozing…" data-nolat><button class="btn" id="kGc" style="width:100%;margin-top:8px">Tekshirish</button>`
       : `<div class="kslot" id="kSl" data-nolat lang="en"></div><div class="ktiles2" data-nolat lang="en">${q.tiles.map((t, j) => `<button data-tl="${j}">${esc(t)}</button>`).join("")}</div><div class="acts"><button class="btn ghost" id="kGu">⌫</button><button class="btn" id="kGc">Tekshirish</button></div>`) + `<div id="kGf"></div>`;
     kLastBind(box); const sq = box.querySelector("[data-sayq]"); if (sq) { sq.onclick = () => say([{ t:q.say, v:"female" }], 0.85); setTimeout(() => say([{ t:q.say, v:"female" }], 0.85), 250); }
@@ -3694,7 +3728,8 @@ async function renderMockPart(){
     const qHtml = (q, j) => { const g = A.ans[j] ?? "", ok = done ? (A.ok || [])[j] : null, opt = q.t === "tfng" ? ["TRUE","FALSE","NOT GIVEN"] : q.t === "ynng" ? ["YES","NO","NOT GIVEN"] : q.opts || [];
       return `<div class="kqq${ok === 1 ? " right" : ok === 0 ? " wrong" : ""}"><div class="kqn"><span>${j + 1}</span><div data-nolat lang="en">${kmd(q.q)}</div></div>
         ${q.t === "gap" || q.t === "short" ? `<input data-mi="${j}" value="${esc(g)}" ${done ? "readonly" : ""} autocomplete="off" autocapitalize="off" spellcheck="false">`
-          : `<div class="kopts${q.t === "mcq" && opt.join("").length > 40 ? "" : " row"}" data-nolat lang="en">${opt.map(o => `<button data-mo="${j}" data-v="${esc(o)}" aria-pressed="${g === o}" ${done ? "disabled" : ""} class="${done && o === q.a ? "key" : ""}">${esc(o)}</button>`).join("")}</div>`}
+          : q.t === "mcq" ? tilesHtml(opt, o => ({ attr:`data-mo="${j}" data-v="${esc(o)}" aria-pressed="${g === o}"`, dis:done, cls:done && o === q.a ? "key" : "" }), ` data-nolat lang="en"`)
+          : `<div class="kopts row" data-nolat lang="en">${opt.map(o => `<button data-mo="${j}" data-v="${esc(o)}" aria-pressed="${g === o}" ${done ? "disabled" : ""} class="${done && o === q.a ? "key" : ""}">${esc(o)}</button>`).join("")}</div>`}
         ${done ? `<div class="kwhy">${ok ? "✅" : `❌ <b data-nolat>${esc(String(q.a).split("|")[0])}</b>`}${q.why ? ` — ${kmd(q.why)}` : ""}</div>` : ""}</div>`; };
     if (p === "L") h += C.sections.map((s, si) => { const played = ls.get(`${lk}:p${si}`);
       return `<div class="msec"><h4 class="kh">${esc(s.title)}</h4>${s.tip ? `<div class="ktip">💡 ${kmd(s.tip)}</div>` : ""}
@@ -4136,7 +4171,7 @@ async function bqTake(b){
     const q = Q[i], a = A[i], box = $("#bqQ"); if (!box) return;
     $("#bqB").style.width = `${Math.round(100 * Q.filter((_, j) => answered(j)).length / Q.length)}%`;
     let body = "";
-    if (q.kind === "single") body = `<div class="kopts">${q.perm.map(j => `<button data-o="${j}" aria-pressed="${a === j}">${esc(q.options[j])}</button>`).join("")}</div>`;
+    if (q.kind === "single") body = tilesHtml(q.perm.map(j => q.options[j]), (o, k) => ({ attr:`data-o="${q.perm[k]}" aria-pressed="${a === q.perm[k]}"` }));
     if (q.kind === "multi") body = `<p class="note" style="margin:0 2px 6px">Bir nechta to‘g‘ri javob bo‘lishi mumkin</p><div class="kopts">${q.perm.map(j => `<button data-m="${j}" aria-pressed="${(a || []).includes(j)}">${(a || []).includes(j) ? "☑" : "☐"} ${esc(q.options[j])}</button>`).join("")}</div>`;
     if (q.kind === "tf") body = `<div class="kopts row" style="grid-template-columns:1fr 1fr"><button data-tf="1" aria-pressed="${a === true}">✅ To‘g‘ri</button><button data-tf="0" aria-pressed="${a === false}">❌ Noto‘g‘ri</button></div>`;
     if (q.kind === "blank" || q.kind === "text") body = `<input id="bqI" value="${esc(a || "")}" autocomplete="off" placeholder="Javobingiz">`;
