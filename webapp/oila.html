@@ -881,6 +881,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 @keyframes dtin{from{transform:translateY(-120%);opacity:0}to{transform:none;opacity:1}}
 .dtin b{display:block;font-size:14.5px;line-height:1.3}.dtin small{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}.dtin .dtw{color:var(--both-ink)}.dtin .dtt{color:var(--sp-ink);font-weight:600}
 .dtb{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:8px}.dtb .btn{padding:9px 6px;font-size:13.5px}
+.dcd .daud{display:block;margin-top:10px;font-size:12.5px;color:var(--ink-3)}.dcd .daud.ok{color:var(--ok-ink);font-weight:600}
 .lgai{margin:-2px 0 10px}.lgai .btn{font-size:13px;padding:9px 6px}.lgst b{display:block;font:600 22px var(--display);margin:1px 0}.lgst span{display:block;font-size:11px;color:var(--ink-3);margin-bottom:5px}.lgst .bar.acc i{background:var(--both)}.lgbooks.evu b{font-size:15px}
 .lgser{margin:8px 0 0}.lgser button{display:flex;flex-direction:column;align-items:center;padding:7px 4px}.lgser b{font-size:13px}.lgser small{font-size:10.5px;color:var(--ink-3);font-weight:400}.lgser,.lgser button{border-radius:14px}.lgser button[aria-pressed="true"] small{color:inherit;opacity:.8}
 .lgbh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px}.lgbh span{font-size:12.5px;color:var(--ink-3)}
@@ -1916,7 +1917,7 @@ async function renderHDuel(fetch = true){
   const okWarn = id => { const m = L.open.find(x => x.id === id), w = m && !m.mine && m.cfg && m.cfg.warn; if (!w) return Promise.resolve(true);
     return confirmBox(w.all === 1 ? `⚠️ Siz bu unitdan hali ${w.pass || 50}% ishlamagansiz (${w.names[0]}). Shunda ham qabul qilasizmi?`
       : `⚠️ Siz bu qismlarning ${w.n} tasini hali ${w.pass || 50}% ishlamagansiz: ${w.names.join(", ")}${w.n > 3 ? " …" : ""}. Shunda ham qabul qilasizmi?`); };
-  document.querySelectorAll("[data-dok]").forEach(b => b.onclick = async () => { if (!await okWarn(+b.dataset.dok)) return; haptic("heavy"); const r = await act({ action:"accept", match:+b.dataset.dok }); if (r) { S.hdM = r.id; renderHDuel(); } });
+  document.querySelectorAll("[data-dok]").forEach(b => b.onclick = async () => { if (!await okWarn(+b.dataset.dok)) return; haptic("heavy"); audUnlock((L.open.find(x => x.id === +b.dataset.dok) || {}).says); const r = await act({ action:"accept", match:+b.dataset.dok }); if (r) { S.hdM = r.id; renderHDuel(); } });
   document.querySelectorAll("[data-dno]").forEach(b => b.onclick = async () => { await act({ action:"decline", match:+b.dataset.dno }); renderHDuel(); });
   document.querySelectorAll("[data-dpl]").forEach(b => b.onclick = async () => { if (!await okWarn(+b.dataset.dpl)) return; dAsyncPlay(+b.dataset.dpl); });
   const sig = JSON.stringify(L.open.map(m => [m.id, m.state, !!m.op_fin]));
@@ -1949,7 +1950,9 @@ async function renderDuelMatch(d){
     if (k === key) return; key = k;
     const st = $("#dStage");
     if (!active) {
-      if (M.qi === 0) { st.innerHTML = `<div class="dcd"><small>Tayyorlaning!</small><b id="dCd">3</b><span>${esc(M.op_name)} bilan · ${M.n} savol</span></div>`; return; }
+      if (M.qi === 0) { st.innerHTML = `<div class="dcd"><small>Tayyorlaning!</small><b id="dCd">10</b><span>${esc(M.op_name)} bilan · ${M.n} savol</span>${(M.says || []).length ? `<small class="daud" id="dAud">🔊 Audio tayyorlanmoqda…</small>` : ""}</div>`;
+        if ((M.says || []).length) { DK.prep = DK.prep || {}; const pr = DK.prep[M.id] = DK.prep[M.id] || dPrep(M.says); pr.then(s => { const e = $("#dAud"); if (e) { e.textContent = s; e.classList.add("ok"); } }); }
+        return; }
       const p = M.prev, r = x => !x ? `<span class="muted">—</span>` : x.ok ? `<b class="okc">✓ ${x.t} s</b>` : `<b class="bdc">✗</b>`;
       st.innerHTML = `<div class="drev"><small>${p.qi + 1}-savol</small><b class="${DSRC.book ? "dqs" : ""}" ${DSRC.book ? "" : `data-nolat lang="en"`}>${esc(p.w)}</b><span>= ${esc(p.right)}</span>
         <div class="drr"><div><small>Siz</small>${r(p.my)}</div><div><small>${esc(M.op_name)}</small>${r(p.op)}</div></div>
@@ -1962,6 +1965,7 @@ async function renderDuelMatch(d){
       <div class="kopts">${M.q.opts.map((o, i) => `<button data-do="${i}" class="${my && my.c === i ? (my.ok ? "right" : "wrong") : ""}" ${my ? "disabled" : ""}>${esc(o)}</button>`).join("")}</div>
       <p class="dst">${lock ? "🔒 Xato — bu savolda navbat raqibda" : my ? (my.ok ? "✓ To‘g‘ri!" : "✗ Xato") + (M.mode === "ball" ? (M.op_answered ? ` · ${esc(M.op_name)} ham javob berdi` : ` · ${esc(M.op_name)} o‘ylayapti…`) : "")
         : M.op_locked ? `🔒 ${esc(M.op_name)} xato qildi — shoshilmang!` : M.op_answered && M.mode === "ball" ? `⚡ ${esc(M.op_name)} javob berdi!` : ""}</p>`;
+    if (M.q.say && M.q.alt) dListenGuard(st, M.q);
     st.querySelectorAll("[data-do]").forEach(b => b.onclick = async () => {
       if (busy) return; busy = true; const c = +b.dataset.do; st.querySelectorAll("[data-do]").forEach(x => x.disabled = true); b.classList.add("pick");
       try { const r = await dPost({ action:"answer", match:mid, qi:M.qi, choice:c }); haptic(r.my_ans && r.my_ans.ok ? "medium" : "heavy"); DK.live = r; draw(r); }
@@ -2010,6 +2014,7 @@ async function dAsyncPlay(mid){
     const big = q.kind ? q.kind === "meaning" : !DSRC.book;
     $("#kdQ").innerHTML = `<div class="kgq"><small>${i + 1} / ${N}${q.tag ? ` · ${esc(q.tag)}` : ""}</small><div class="${big ? "kbigw" : "dqp"}" ${big || q.kind === "fill" ? `data-nolat lang="en"` : ""}>${esc(q.w)}</div>${q.say ? `<button class="btn ghost dsay" data-say="${esc(q.say)}">🔊 Qayta eshitish</button>` : ""}<p>${q.kind === "listen" ? "Eshitgan so‘zingizni tanlang" : q.kind === "fill" ? "Bo‘sh joyga mos so‘z" : big ? "Ma’nosini toping" : "To‘g‘ri javobni tanlang"}</p></div>
       <div class="kopts">${q.opts.map((o, j) => `<button data-o="${j}">${esc(o)}</button>`).join("")}</div>`;
+    if (q.say && q.alt) dListenGuard($("#kdQ"), q);
     $("#kdQ").querySelectorAll("[data-o]").forEach(b => b.onclick = async () => { if (over) return; $("#kdQ").querySelectorAll("[data-o]").forEach(x => x.disabled = true);
       try { M = await dPost({ action:"answer", match:mid, qi:i, choice:+b.dataset.o }); } catch(e){ toast(e.message); return finish(); }
       const a = M.my[i]; if (!a) return finish();
@@ -2506,7 +2511,7 @@ function audPlay(c, rate){
     const tu = () => { if (started && !a.seeking && a.currentTime >= c.s + c.d) fin(); };
     a.addEventListener("timeupdate", tu);
     const start = () => { if (done || started) return; started = true; a.playbackRate = rate; try { a.preservesPitch = true; } catch(e){}
-      a.play().then(() => { clearTimeout(to); const left = Math.max(0.12, c.s + c.d - Math.max(c.s, a.currentTime)); to = setTimeout(fin, left / rate * 1000 + 80); })
+      a.play().then(() => { AUD.on = Date.now(); clearTimeout(to); const left = Math.max(0.12, c.s + c.d - Math.max(c.s, a.currentTime)); to = setTimeout(fin, left / rate * 1000 + 80); })
         .catch(() => { if (a.error) bad(); else fin(); }); };
     /* 🩺 ovoz fayli vaqtlar ro'yxatiga mos kelmasa (telefondagi eski kesh yoki eski versiya) — keshni chetlab qayta olinadi */
     const jd = (AUD.idx[c.n] || {}).duration, stale = () => jd && isFinite(a.duration) && a.duration > 1 && Math.abs(a.duration - jd) > 2;
@@ -2525,7 +2530,26 @@ function audPlay(c, rate){
 }
 function stopSay(){ K.sayId = (K.sayId || 0) + 1; try { speechSynthesis.cancel(); } catch(e){} if (AUD.stop) AUD.stop(); }
 function speakOne(l, rate){ return new Promise(res => { const V = kVoices(), u = new SpeechSynthesisUtterance(l.t); u.lang = "en-GB"; u.rate = rate; const vv = V[l.v] || V.female; if (vv) u.voice = vv;
-  u.onend = () => res(); u.onerror = () => res(); speechSynthesis.speak(u); }); }
+  u.onstart = () => { AUD.on = Date.now(); }; u.onend = () => res(); u.onerror = () => res(); speechSynthesis.speak(u); }); }
+/* 🎧 Duel audiosini oldindan tayyorlash: paket ro'yxatlari + har so'zning joyiga surib (bufer) qo'yish */
+const audSrc = n => { const j = AUD.idx[n]; return audUrl(n, "m4a") + `?v=${(j && j.duration) || 0}&r=2${AUD.bust[n] ? `&nc=${AUD.bust[n]}` : ""}`; };
+function audWarm(c){ return new Promise(res => { let a = AUD.el[c.n]; if (!a) { a = AUD.el[c.n] = new Audio(audSrc(c.n)); a.preload = "auto"; }
+  let tm = null; const fin = () => { clearTimeout(tm); a.removeEventListener("seeked", fin); a.removeEventListener("error", fin); res(); }; tm = setTimeout(fin, 3000);
+  const go = () => { a.addEventListener("seeked", fin, { once:true }); a.addEventListener("error", fin, { once:true }); try { if (a.paused) a.currentTime = c.s; else fin(); } catch(e){ fin(); } };
+  if (a.readyState >= 1) go(); else { a.addEventListener("loadedmetadata", go, { once:true }); try { a.load(); } catch(e){} } }); }
+async function dPrep(says){
+  const pk = [...new Set(says.map(s => s[0]).filter(Boolean))];
+  try { await audInit(); } catch(e){}
+  await Promise.all(pk.map(async n => { for (let k = 0; k < 6 && !(AUD.idx[n] && AUD.idx[n].clips); k++) { const j = await audIdx(n, 99); if (j) { AUD.idx[n] = j; AUD.pend.delete(n); } else await new Promise(r => setTimeout(r, 1200)); } }));
+  for (const [, t] of says) { const c = audFind("female", t); if (c) await audWarm(c); }
+  const miss = says.filter(([, t]) => !audFind("female", t)).length;
+  return !miss ? "🔊 Audio tayyor ✓" : miss < says.length ? "🔊 Audio qisman tayyor" : "🔊 Ovoz telefon orqali o‘qiladi"; }
+/* 🍏 iPhone: «Qabul qilish» bosilganda — duel audiosi «ochiladi» (keyin avtomatik ijro bloklanmasin) */
+function audUnlock(says){ [...new Set((says || []).map(s => s[0]).filter(Boolean))].forEach(n => { let a = AUD.el[n]; if (!a) { a = AUD.el[n] = new Audio(audSrc(n)); a.preload = "auto"; }
+  try { a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.muted = false; }).catch(() => { a.muted = false; }); else { a.pause(); a.muted = false; } } catch(e){ a.muted = false; } }); }
+/* 🛟 ovoz 2,5 s ichida chiqmasa — savol tarjimadan topishga almashadi (javob o'sha so'z, hisob buzilmaydi) */
+function dListenGuard(box, q){ const t0 = Date.now(); setTimeout(() => { if (!box.isConnected || (AUD.on || 0) >= t0) return; const p = box.querySelector(".kgq"); if (!p || !p.querySelector(".dsay, [data-say]")) return;
+  stopSay(); p.innerHTML = `<small>🔤 Ovoz chiqmadi — tarjimadan toping</small><div class="kbigu">${esc(q.alt)}</div><p>Inglizchasi qaysi?</p>`; }, 2500); }
 /* ⏳ server audioni kanaldan qayta yuklayotgan bo'lsa (har yangilanishdan keyin) — telefon ovoziga o'tmay, tayyor bo'lishini kutamiz */
 async function audWait(id, ok, sec = 60){
   let shown = false;
@@ -7593,7 +7617,7 @@ function dbxPaint(items){
     if (!live) { DBX.hide.add(it.id); el.remove(); return dbxOpen(it, false); }
     if (w && !await confirmBox(w.all === 1 ? `⚠️ Siz bu unitdan hali ${w.pass || 50}% ishlamagansiz (${w.names[0]}). Shunda ham qabul qilasizmi?`
       : `⚠️ Siz bu qismlarning ${w.n} tasini hali ${w.pass || 50}% ishlamagansiz: ${w.names.join(", ")}. Shunda ham qabul qilasizmi?`)) return;
-    haptic("heavy"); el.querySelectorAll("button").forEach(b => b.disabled = true);
+    haptic("heavy"); audUnlock(it.says); el.querySelectorAll("button").forEach(b => b.disabled = true);
     try { const r = await api("/fapi/duel/inbox", { action:"accept", match:it.id }); DBX.joined.add(it.id); el.remove(); dbxOpen({ ...it, view:r.view || it.view }, true); }
     catch(e){ toast(e.message); el.remove(); DBX.hide.add(it.id); } };
 }

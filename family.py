@@ -10755,7 +10755,7 @@ def add_routes(app: web.Application, bot):
 
 
 # ---------------------------- ⚔️ So'z dueli: jonli (ball / kim birinchi) va chaqiruv (navbatma-navbat) ----------------------------
-DUEL_N, DUEL_QT, DUEL_GAP, DUEL_START, DUEL_INV, DUEL_ASYNC_T = 10, 10.0, 2.5, 4.0, 600, 60.0
+DUEL_N, DUEL_QT, DUEL_GAP, DUEL_START, DUEL_INV, DUEL_ASYNC_T = 10, 10.0, 2.5, 10.0, 600, 60.0      # DUEL_START — 10 s: shu orada telefon audioni tayyorlaydi
 DUEL_MODES = {"ball": "Jonli duel", "first": "Kim birinchi", "async": "Chaqiruv"}
 _duel_locks: dict = {}
 
@@ -10961,6 +10961,8 @@ def duel_pub(m, d, uid, t) -> dict:
     x = {"id": m["id"], "mode": m["mode"], "mode_t": DUEL_MODES[m["mode"]], "state": m["state"], "now": t, "n": len(qs),
          "from": m["a"], "from_name": member_name(m["a"]), "op": opid, "op_name": member_name(opid), "mine": uid == m["a"],
          "expires": d.get("created_t", t) + DUEL_INV if m["state"] == "invite" else None, "book": duel_book(m)}
+    if m["state"] in ("invite", "live", "async"):        # 🎧 eshitish savollari — telefon oldindan yuklab qo'yishi uchun
+        x["says"] = [[q.get("pk") or "", q["say"]] for q in qs if q.get("say")]
     cf = d.get("cfg") or {}
     if cf.get("req"):
         x["cfg"] = {"req": cf["req"], "label": cf.get("label") or "", "lv": cf.get("lv"), "warn": cf.get("warn") if uid != m["a"] else None}
@@ -10973,7 +10975,7 @@ def duel_pub(m, d, uid, t) -> dict:
         x["my_fin"], x["op_fin"] = fin.get(me), fin.get(op)
         x["started"] = st.get(me)
         mine = d.get("ans", {}).get(me, [])
-        x["qs"] = [{"w": q["w"], "pos": q["pos"], "opts": q["opts"], "tag": q.get("tag"), "say": q.get("say"), "kind": q.get("kind")} for q in qs] if me in st else None
+        x["qs"] = [{"w": q["w"], "pos": q["pos"], "opts": q["opts"], "tag": q.get("tag"), "say": q.get("say"), "kind": q.get("kind"), "pk": q.get("pk"), "alt": q.get("alt")} for q in qs] if me in st else None
         x["my"] = [{"c": a["c"], "ok": a["ok"], "a": qs[i]["a"]} if a else None for i, a in enumerate(mine)]
         x["deadline"] = st[me] + _dat(d) if me in st else None
         x["dur"] = _dat(d)
@@ -10983,7 +10985,7 @@ def duel_pub(m, d, uid, t) -> dict:
         x.update({"qi": qi, "q_start": q0, "q_end": q0 + _dqt(d)})
         if t >= q0:
             q = qs[qi]
-            x["q"] = {"w": q["w"], "pos": q["pos"], "opts": q["opts"], "tag": q.get("tag"), "say": q.get("say"), "kind": q.get("kind")}
+            x["q"] = {"w": q["w"], "pos": q["pos"], "opts": q["opts"], "tag": q.get("tag"), "say": q.get("say"), "kind": q.get("kind"), "pk": q.get("pk"), "alt": q.get("alt")}
         my = d["ans"][me][qi]
         x["my_ans"] = {"c": my["c"], "ok": my["ok"]} if my else None
         oa = d["ans"][op][qi]
@@ -11414,7 +11416,7 @@ async def lduel_pool(a, b_) -> list:
         for w in ws:
             if w["w"].lower() not in seen:
                 seen.add(w["w"].lower())
-                out.append(w)
+                out.append({**w, "pk": lg_pack(b, u)})
     return out
 
 
@@ -11762,7 +11764,7 @@ def kurs_day_words(c, n) -> list:
         for w in bl.get("words") if isinstance(bl.get("words"), list) else []:
             if isinstance(w, dict) and w.get("w") and w.get("uz"):
                 out.append({"w": w["w"], "uz": w["uz"], "pos": w.get("pos") or "", "def": w.get("def") or "", "ex": w.get("ex") or "",
-                            "exf": w.get("exf") or "", "src": f"🎓 {n}-kun" + (f": {t[:40]}" if t else ""), "ref": f"k:{n}"})
+                            "exf": w.get("exf") or "", "src": f"🎓 {n}-kun" + (f": {t[:40]}" if t else ""), "ref": f"k:{n}", "pk": f"w{(n - 1) // 7 + 1:02d}"})
     return out
 
 
@@ -11793,7 +11795,7 @@ def hd_words(units) -> list:
             if w.get("w") and w.get("uz") and w["w"].lower() not in seen:
                 seen.add(w["w"].lower())
                 out.append({"w": w["w"], "uz": w["uz"], "pos": w.get("pos") or "", "def": w.get("def") or "", "ex": w.get("ex") or "",
-                            "exf": w.get("exf") or "", "src": src, "ref": f"{b}:{u}"})
+                            "exf": w.get("exf") or "", "src": src, "ref": f"{b}:{u}", "pk": lg_pack(b, u)})
     return out
 
 
@@ -11826,7 +11828,7 @@ async def hd_words_old(src, uid, sp) -> list:
                 break
     if src in ("lugat", "mix"):
         try:
-            out += [{"w": w["w"], "uz": w["uz"], "def": w.get("def") or "", "ex": w.get("ex") or "", "exf": w.get("exf") or "", "src": "📖 Darslik"}
+            out += [{"w": w["w"], "uz": w["uz"], "def": w.get("def") or "", "ex": w.get("ex") or "", "exf": w.get("exf") or "", "src": "📖 Darslik", "pk": w.get("pk") or ""}
                     for w in await lduel_pool(uid, sp) if w.get("w") and w.get("uz")]
         except Exception:
             log.exception("hduel lugat")
@@ -11854,7 +11856,7 @@ def hd_story_qs(units, rnd) -> list:
 
 def hd_word_q(rnd, w, pool, game):
     """Bitta so'z savoli: meaning (so'z → o'zbekcha) · listen (eshitib — so'zni top) · fill (gapda bo'sh joy)."""
-    ex = {k: w[k] for k in ("ref", "src") if w.get(k)}
+    ex = {k: w[k] for k in ("ref", "src", "pk") if w.get(k)}
     if game == "fill" and w.get("ex") and w.get("exf") and w["exf"] in w["ex"]:
         others = sorted({x["exf"] for x in pool if x.get("exf") and x["exf"] != w["exf"]}) or sorted({x["w"] for x in pool if x["w"] != w["w"]})
         if len(others) >= 3:
@@ -11868,7 +11870,7 @@ def hd_word_q(rnd, w, pool, game):
             opts = rnd.sample(others, 3) + [w["w"]]
             rnd.shuffle(opts)
             return {"w": "🎧 Tinglang va toping", "pos": "", "opts": opts, "a": opts.index(w["w"]), "kind": "listen", "say": w["w"],
-                    "tag": f"🎧 Eshitib top · {w['src']}", **ex}
+                    "alt": w.get("uz") or "", "tag": f"🎧 Eshitib top · {w['src']}", **ex}
     others = sorted({x["uz"] for x in pool if x["uz"] != w["uz"]})
     if len(others) < 3:
         return None
@@ -12196,7 +12198,12 @@ async def f_hduel(request, body):
                      else f"\n⚠️ Siz bu qismlarning {warn['n']} tasini hali {HD_PASS}% ishlamagansiz — shunda ham qabul qilasizmi?")
 
     async def mk(seed, mode):
-        return await hd_make(src, game, uid, sp, seed, book, scope, n, lv)
+        qs_ = await hd_make(src, game, uid, sp, seed, book, scope, n, lv)
+        try:
+            await aud_warm({q["pk"] for q in qs_ if q.get("say") and q.get("pk")}, request.app.get("fam_bot"))
+        except Exception:
+            log.exception("duel audio tayyorlash")
+        return qs_
     x = await duel_api(request, body, uid, sp, key, "hub:%", mk, title, cfg=cfg, note=note)
     if request.method == "GET" and not request.query.get("m") and not request.query.get("lite"):
         books = []
@@ -12216,6 +12223,15 @@ async def f_hduel(request, body):
                   "board": sorted(board, key=lambda y: (-y["r"], -y["wins"])), "tour": await hd_tour(),
                   **await hd_info(uid, sp)})
     return x
+
+
+async def aud_warm(names, bot=None):
+    """🎧 Duel audiosini oldindan tayyorlash: ro'yxatdagi paketlar (.json + .m4a) diskda eskirgan / yo'q bo'lsa — kanaldan fonda yuklanadi."""
+    if not names:
+        return
+    for (course, name), info in (await aud_registered()).items():
+        if name.rsplit(".", 1)[0] in names and not aud_is_current(course, name, info):
+            aud_schedule(course, name, info, bot or _AUD.get("bot"))
 
 
 def duel_view(course) -> str:
@@ -12248,7 +12264,7 @@ async def f_duel_inbox(request, body):
         cf = x.get("cfg") or {}
         items.append({"id": m["id"], "state": m["state"], "mode": m["mode"], "mode_t": x["mode_t"], "from_name": x["from_name"], "op_name": x["op_name"],
                       "mine": x["mine"], "label": cf.get("label") or (f"📚 {x['book']}" if x.get("book") else ""), "warn": cf.get("warn"),
-                      "expires": x.get("expires"), "view": duel_view(m["course"]), "course": m["course"]})
+                      "expires": x.get("expires"), "view": duel_view(m["course"]), "course": m["course"], "says": x.get("says")})
     return {"now": t, "items": items}
 
 
