@@ -2500,10 +2500,18 @@ function audPlay(c, rate){
     const bad = () => { ok = false; if (AUD.el[c.n] === a) delete AUD.el[c.n]; fin(); };   // fayl hali yuklanmagan (503) — keyingi safar qayta uriniladi
     a.addEventListener("error", bad, { once:true });
     const fin = () => { if (done) return; done = true; clearTimeout(to); clearTimeout(guard); a.removeEventListener("timeupdate", tu); a.removeEventListener("error", bad); if (AUD.tok === id) a.pause(); res(ok); };
-    const tu = () => { if (a.currentTime >= c.s + c.d) fin(); };
+    /* 🎯 Kerakli joyga surish tugaguncha (seeked) ijro boshlanmaydi — aks holda Android'da bir lahza eski joydan (boshqa so'z) o'ynab,
+       to'xtash vaqti ham eski pozitsiyadan hisoblanib, to'g'ri so'z eshitilmay qolardi. To'xtash — klip uzunligidan hisoblanadi. */
+    let started = false;
+    const tu = () => { if (started && !a.seeking && a.currentTime >= c.s + c.d) fin(); };
     a.addEventListener("timeupdate", tu);
-    const go = () => { if (done) return; try { a.currentTime = c.s; } catch(e){} a.playbackRate = rate; try { a.preservesPitch = true; } catch(e){}
-      a.play().then(() => { clearTimeout(to); to = setTimeout(fin, Math.max(200, (c.s + c.d - a.currentTime) / rate * 1000 + 60)); }).catch(() => { if (a.error) bad(); else fin(); }); };
+    const start = () => { if (done || started) return; started = true; a.playbackRate = rate; try { a.preservesPitch = true; } catch(e){}
+      a.play().then(() => { clearTimeout(to); const left = Math.max(0.12, c.s + c.d - Math.max(c.s, a.currentTime)); to = setTimeout(fin, left / rate * 1000 + 80); })
+        .catch(() => { if (a.error) bad(); else fin(); }); };
+    const go = () => { if (done) return; a.pause();
+      if (Math.abs(a.currentTime - c.s) < 0.03 && !a.seeking) return start();
+      a.addEventListener("seeked", start, { once:true }); try { a.currentTime = c.s; } catch(e){ return start(); }
+      setTimeout(() => { if (started || done) return; if (Math.abs(a.currentTime - c.s) > 0.3) try { a.currentTime = c.s; } catch(e){} start(); }, 1500); };     // «seeked» kelmasa (eski WebView)
     if (a.readyState >= 1) go(); else { a.addEventListener("loadedmetadata", go, { once:true }); try { a.load(); } catch(e){} }
     guard = setTimeout(fin, 20000 + c.d / rate * 1000);
     AUD.stop = fin;
