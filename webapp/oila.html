@@ -3724,7 +3724,11 @@ async function kCoins(tab){
       <button class="ico" data-rpdel="${i}" aria-label="O‘chirish" style="width:30px;height:30px;font-size:13px">✕</button></div>` : `<div class="item"><span style="font-size:20px">🎁</span><div class="body"><div class="t">${esc(r.title)}</div><div class="meta">${r.price} 🪙${d.balance < r.price ? ` · yana ${r.price - d.balance} kerak` : ""}</div><div class="bar" style="margin:6px 0 0;height:5px"><i style="width:${Math.min(100, Math.round(100 * d.balance / r.price))}%"></i></div></div>
       <button class="btn ${d.balance >= r.price ? "" : "ghost"}" data-red="${i}" ${d.balance >= r.price ? "" : "disabled"} style="padding:8px 11px">Olish</button></div>`).join("") : `<div class="item"><div class="body"><div class="meta">Hali sovg‘a yo‘q${d.can_set ? "" : " — pastda o‘zingiz qo‘shing"}</div></div></div>`}</div>
     ${d.can_set ? "" : `<div class="add"><input id="cRwT" maxlength="60" placeholder="Qanday sovg‘a xohlaysiz? (masalan: Kino kechasi)"><button class="btn" id="cRwA">＋</button></div>`}
-    ${d.reqs.length ? `<div class="card" style="margin-top:8px"><b class="s">So‘rovlarim</b>${d.reqs.slice().reverse().map(q => `<div class="rowx"><span>🎁 ${esc(q.title)} <small class="muted">· ${q.price} 🪙</small></span><small>${RS[q.st]}</small></div>`).join("")}</div>` : ""}
+    ${(d.rewards_all || []).length ? `<h4 class="kh">👪 Umumiy sovg‘alar</h4>
+    <p class="note" style="margin:-4px 2px 8px">Hamma uchun ochiq — kim birinchi olsa, o‘shaniki!</p>
+    <div class="list">${d.rewards_all.map((r, i) => `<div class="item"><span style="font-size:20px">👪</span><div class="body"><div class="t">${esc(r.title)}</div><div class="meta">${r.price} 🪙${d.balance < r.price ? ` · yana ${r.price - d.balance} kerak` : ""}</div><div class="bar" style="margin:6px 0 0;height:5px"><i style="width:${Math.min(100, Math.round(100 * d.balance / r.price))}%"></i></div></div>
+      <button class="btn ${d.balance >= r.price ? "" : "ghost"}" data-reda="${i}" ${d.balance >= r.price ? "" : "disabled"} style="padding:8px 11px">Olish</button></div>`).join("")}</div>` : ""}
+    ${d.reqs.length ? `<div class="card" style="margin-top:8px"><b class="s">So‘rovlarim</b>${d.reqs.slice().reverse().map(q => `<div class="rowx"><span>${q.common ? "👪" : "🎁"} ${esc(q.title)} <small class="muted">· ${q.price} 🪙</small></span><small>${RS[q.st]}</small></div>`).join("")}</div>` : ""}
     <h4 class="kh">🛒 Do‘kon</h4>
     <div class="list">${Object.entries(d.shop).map(([k, x]) => `<div class="item"><div class="body"><div class="t">${esc(x.title)}</div><div class="meta">${esc(x.note)}</div></div>
       <button class="btn ${d.balance >= x.price && (k !== "freeze" || d.can_freeze) ? "" : "ghost"}" data-buy="${k}" ${d.balance >= x.price && (k !== "freeze" || d.can_freeze) ? "" : "disabled"} style="padding:8px 11px">${x.price} 🪙</button></div>`).join("")}</div>
@@ -3748,11 +3752,13 @@ async function kCoins(tab){
       <div class="card"><b class="s">Shu hafta qayerdan keldi</b>${st.src.length ? st.src.sort((a, b) => b.v - a.v).map(x => `<div class="rowx"><span>${esc(x.t)}</span><b>${x.v} 🪙</b></div><div class="bar" style="height:5px;margin:2px 0 8px"><i style="width:${Math.round(100 * x.v / Math.max(...st.src.map(y => y.v)))}%"></i></div>`).join("") : `<p class="note">Bu hafta hali tanga yo‘q</p>`}</div>`; },
     mgr: () => `
     ${nPend ? `<div class="card"><b class="s">💡 Narx kutayotgan takliflar</b>${d.rw_members.flatMap(m => m.rewards.map((r, i) => r.pend ? `<div class="rqi"><div><b>${esc(m.name)}</b> · 🎁 ${esc(r.title)}</div>
+      <select data-pto="${m.id}:${i}" style="margin-top:6px">${d.rw_members.map(x => `<option value="${x.id}" ${x.id === m.id ? "selected" : ""}>${x.id ? `🎁 ${esc(x.name)}ga atash${x.id === m.id ? " (taklif egasi)" : ""}` : "👪 Umumiy — kim birinchi olsa"}</option>`).join("")}</select>
       <div class="add" style="margin-top:6px"><input type="number" inputmode="numeric" min="10" placeholder="Narxi 🪙" data-pp="${m.id}:${i}"><button class="btn" data-ppy="${m.id}:${i}">Narx qo‘yish</button><button class="btn ghost" data-ppn="${m.id}:${i}" aria-label="Rad etish">✕</button></div></div>` : "")).join("")}</div>` : ""}
-    ${d.reqs_all.length ? `<div class="card"><b class="s">⏳ Sovg‘a so‘rovlari</b>${d.reqs_all.map(q => `<div class="rqi"><div><b>${esc(q.name)}</b> · 🎁 ${esc(q.title)} <small class="muted">· ${q.price} 🪙 · ${esc(String(q.at).slice(5, 16).replace("T", " "))}</small></div>
+    ${d.reqs_all.length ? `<div class="card"><b class="s">⏳ Sovg‘a so‘rovlari</b>${d.reqs_all.map(q => `<div class="rqi"><div><b>${esc(q.name)}</b> · ${q.common ? "👪 umumiy:" : "🎁"} ${esc(q.title)} <small class="muted">· ${q.price} 🪙 · ${esc(String(q.at).slice(5, 16).replace("T", " "))}</small></div>
       <div class="two"><button class="btn ghost" data-rqn="${esc(q.id)}">Rad etish</button><button class="btn" data-rqy="${esc(q.id)}">✅ Berildi</button></div></div>`).join("")}</div>` : ""}
     <h4 class="kh">🎁 Sovg‘alarni belgilash</h4>
-    <div class="seg" id="kRwM">${d.rw_members.map(m => `<button data-rwm="${m.id}" aria-pressed="${m.id === (K.rwFor || d.rw_members[0].id)}">${esc(m.name)}${m.me ? " (siz)" : ""}</button>`).join("")}</div>
+    <div class="seg" id="kRwM">${d.rw_members.map(m => `<button data-rwm="${m.id}" aria-pressed="${m.id === (K.rwFor ?? d.rw_members[0].id)}">${esc(m.name)}${m.me ? " (siz)" : ""}</button>`).join("")}</div>
+    <p class="note" style="margin:4px 2px 8px">Sovg‘a kimga atalganini tanlang. «👪 Umumiy» — hammaga ochiq, kim birinchi olsa, o‘shaniki.</p>
     <div class="list" id="kRwL"></div>
     <div class="add"><input id="kRwT" maxlength="60" placeholder="Sovg‘a nomi"><input id="kRwP" type="number" inputmode="numeric" min="10" placeholder="🪙" style="width:90px"><button class="btn" id="kRwA">＋</button></div>
     <h4 class="kh">🏦 Oila xazinasi maqsadi</h4>
@@ -3773,6 +3779,9 @@ async function kCoins(tab){
     if (!(await confirmBox(`Haqiqatan olasizmi?\n\n🎁 «${r.title}» — ${r.price} 🪙\nBalans: ${d.balance} → ${d.balance - r.price} 🪙\n\nSo‘rov Menejerga boradi; u sovg‘ani bergach «Berildi»ni bosadi.`))) return;
     haptic("heavy"); act({ redeem:+b.dataset.red }, "🎁 So‘rov Menejerga yuborildi"); });
   el.querySelectorAll("[data-rpdel]").forEach(b => b.onclick = async () => { if (await confirmBox(`«${d.rewards[+b.dataset.rpdel].title}» taklifi o‘chirilsinmi?`)) act({ reward_del:+b.dataset.rpdel }, "O‘chirildi"); });
+  el.querySelectorAll("[data-reda]").forEach(b => b.onclick = async () => { const r = d.rewards_all[+b.dataset.reda];
+    if (!(await confirmBox(`Haqiqatan olasizmi?\n\n👪 «${r.title}» — ${r.price} 🪙\nBalans: ${d.balance} → ${d.balance - r.price} 🪙\n\nBu umumiy sovg‘a — siz olsangiz, boshqalar ro‘yxatidan yo‘qoladi. So‘rov Menejerga boradi.`))) return;
+    haptic("heavy"); act({ redeem_all:+b.dataset.reda, title:r.title }, "👪 Sovg‘a sizniki! So‘rov Menejerga yuborildi"); });
   const ra = $("#cRwA"); if (ra) ra.onclick = () => { const t = $("#cRwT").value.trim(); if (!t) return toast("Sovg‘a nomini yozing"); act({ reward_add:{ title:t } }, "💡 Taklif Menejerga yuborildi — narxini u qo‘yadi"); };
   const ch = $("#cChest"); if (ch) ch.onclick = async () => { ch.disabled = true; ch.textContent = "…"; const r = await act({ chest_open:true }); if (r) { haptic("heavy"); toast(r.gold ? `👑 Oltin sandiq: +${r.amt} 🪙!` : `🧰 Sandiqdan +${r.amt} 🪙!`); } };
   const gb = $("#cGift"); if (gb) gb.onclick = () => coinGift(d);
@@ -3782,13 +3791,14 @@ async function kCoins(tab){
     if (!d.rw_members.some(m => m.id === K.rwFor)) K.rwFor = d.rw_members[0] && d.rw_members[0].id;
     const drawRw = () => { const m = d.rw_members.find(x => x.id === K.rwFor) || { rewards:[] };
       $("#kRwL").innerHTML = m.rewards.length ? m.rewards.map((r, i) => `<div class="item"><span style="font-size:20px">🎁</span><div class="body"><div class="t">${esc(r.title)}</div><div class="meta">${r.pend ? "⏳ narx qo‘yilmagan (a’zo taklifi)" : `${r.price} 🪙`}</div></div><button class="ico" data-rdel="${i}" aria-label="O‘chirish" style="width:30px;height:30px;font-size:13px">✕</button></div>`).join("")
-        : `<div class="item"><div class="body"><div class="meta">${esc(m.name || "")} uchun hali sovg‘a yo‘q</div></div></div>`;
+        : `<div class="item"><div class="body"><div class="meta">${m.id === 0 ? "Hali umumiy sovg‘a yo‘q" : `${esc(m.name || "")} uchun hali sovg‘a yo‘q`}</div></div></div>`;
       el.querySelectorAll("[data-rdel]").forEach(b => b.onclick = () => act({ reward_del:+b.dataset.rdel, for:K.rwFor })); };
     el.querySelectorAll("[data-rwm]").forEach(b => b.onclick = () => { K.rwFor = +b.dataset.rwm; el.querySelectorAll("[data-rwm]").forEach(y => y.setAttribute("aria-pressed", y === b)); haptic(); drawRw(); });
     drawRw();
     $("#kRwA").onclick = () => act({ reward_add:{ title:$("#kRwT").value, price:$("#kRwP").value }, for:K.rwFor }, "🎁 Sovg‘a qo‘shildi");
     el.querySelectorAll("[data-ppy]").forEach(b => b.onclick = () => { const [m, i] = b.dataset.ppy.split(":").map(Number), v = +el.querySelector(`[data-pp="${b.dataset.ppy}"]`).value;
-      if (!(v >= 10)) return toast("Narxni yozing (kamida 10 🪙)"); act({ reward_price:{ i, price:v }, for:m }, "🎁 Narx qo‘yildi"); });
+      if (!(v >= 10)) return toast("Narxni yozing (kamida 10 🪙)"); const to = +el.querySelector(`[data-pto="${b.dataset.ppy}"]`).value;
+      act({ reward_price:{ i, price:v, to }, for:m }, to === m ? "🎁 Narx qo‘yildi" : to ? "🎁 Narx qo‘yildi va atab qo‘yildi" : "👪 Umumiy sovg‘alarga qo‘shildi"); });
     el.querySelectorAll("[data-ppn]").forEach(b => b.onclick = async () => { const [m, i] = b.dataset.ppn.split(":").map(Number); if (await confirmBox("Bu taklif rad etilib o‘chirilsinmi?")) act({ reward_del:i, for:m }, "O‘chirildi"); });
     el.querySelectorAll("[data-rqy]").forEach(b => b.onclick = async () => { if (await confirmBox("Sovg‘a berildimi? «Berildi» deb belgilanadi.")) act({ req_give:b.dataset.rqy }, "✅ Berildi"); });
     el.querySelectorAll("[data-rqn]").forEach(b => b.onclick = async () => { if (await confirmBox("So‘rov rad etilsinmi? Tangalar egasiga qaytadi.")) act({ req_reject:b.dataset.rqn }, "↩️ Rad etildi, tanga qaytdi"); });
