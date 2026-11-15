@@ -458,6 +458,8 @@ CREATE TABLE IF NOT EXISTS ehson_in (group_id INTEGER NOT NULL, child_id INTEGER
 CREATE TABLE IF NOT EXISTS ehson_out (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount INTEGER NOT NULL DEFAULT 0, note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS weekly_reports (week TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by INTEGER, exported_at TEXT);
 CREATE TABLE IF NOT EXISTS quarter_reports (qkey TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by INTEGER, exported_at TEXT);
+CREATE TABLE IF NOT EXISTS roster_moves (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id BIGINT NOT NULL, child_id INTEGER, name TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, why TEXT, by_id BIGINT, at TEXT, active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS class_moves (group_id BIGINT NOT NULL, week TEXT NOT NULL, first_at TEXT, upd_at TEXT, by_id BIGINT, PRIMARY KEY (group_id, week));
 CREATE TABLE IF NOT EXISTS class_incidents (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'fight', note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS class_bonus (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, points REAL NOT NULL, reason TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS olympiads (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, level TEXT, result TEXT, child_ids TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_by INTEGER, created_at TEXT, decided_by INTEGER, decided_at TEXT, review TEXT);
@@ -573,6 +575,8 @@ CREATE TABLE IF NOT EXISTS ehson_in (group_id BIGINT NOT NULL, child_id INTEGER 
 CREATE TABLE IF NOT EXISTS ehson_out (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount BIGINT NOT NULL DEFAULT 0, note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS weekly_reports (week TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by BIGINT, exported_at TEXT);
 CREATE TABLE IF NOT EXISTS quarter_reports (qkey TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by BIGINT, exported_at TEXT);
+CREATE TABLE IF NOT EXISTS roster_moves (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER, name TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, why TEXT, by_id BIGINT, at TEXT, active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS class_moves (group_id BIGINT NOT NULL, week TEXT NOT NULL, first_at TEXT, upd_at TEXT, by_id BIGINT, PRIMARY KEY (group_id, week));
 CREATE TABLE IF NOT EXISTS class_incidents (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'fight', note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS class_bonus (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, points REAL NOT NULL, reason TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS olympiads (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, title TEXT NOT NULL, day TEXT NOT NULL, level TEXT, result TEXT, child_ids TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_by BIGINT, created_at TEXT, decided_by BIGINT, decided_at TEXT, review TEXT);
@@ -1896,6 +1900,7 @@ async def scheduler_loop(bot: Bot):
             await pending_tick(bot, now_local())
             await errors_tick(bot, now_local())
             await wb_remind_tick(bot, now_local())
+            await mv_tick(bot, now_local())
             await quarter_end_tick(bot, now_local())
             await events_tick(bot, now_local())
         except Exception:
@@ -9189,6 +9194,8 @@ async def api_wreport_get(request: web.Request):
         a0 = await _wr_auto(data["from"], data["to"])
         data["students"] = str(a0["students"] or "")
         data["attendance"] = str(a0["attendance"]) if a0["attendance"] is not None else ""
+    mv = await mv_for_wreport(week)
+    _wr_apply_moves(data, mv, fresh=not r)
     saved = [{"week": x["week"], "name": (json.loads(x["data"]).get("doc_name") or ""), "updated_at": x["updated_at"], "exported_at": x["exported_at"]}
              for x in await db.fetch("SELECT week, data, updated_at, exported_at FROM weekly_reports ORDER BY week DESC LIMIT 60")]
     cur = week_start(now_local().date())
@@ -9196,7 +9203,7 @@ async def api_wreport_get(request: web.Request):
     return web.json_response({"week": week, "data": data, "saved": bool(r), "updated_at": r["updated_at"] if r else None,
                               "exported_at": r["exported_at"] if r else None, "list": saved, "weeks": weeks, "this_week": cur.isoformat(),
                               "auto": await _wr_auto(data["from"] or week, data["to"] or week), "suggest": await _wr_suggest(data["from"] or week, data["to"] or week),
-                              "heads": {k: v[1] for k, v in WR_HEADS.items()}, "can_edit": is_director(request["user"].id)})
+                              "heads": {k: v[1] for k, v in WR_HEADS.items()}, "can_edit": is_director(request["user"].id), "moves": mv})
 
 
 async def api_wreport_save(request: web.Request):
@@ -9342,6 +9349,7 @@ async def api_wreport_export(request: web.Request):
     if not r:
         raise ApiError("Avval hisobotni saqlang.")
     d = _wr_clean(json.loads(r["data"]), await _wr_defaults(week))
+    _wr_apply_moves(d, await mv_for_wreport(week), fresh=False)
     try:
         data = build_wreport_docx(d)
     except Exception:
@@ -9355,6 +9363,224 @@ async def api_wreport_export(request: web.Request):
         raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
     await db.execute("UPDATE weekly_reports SET exported_at=? WHERE week=?", now_local().strftime("%Y-%m-%d %H:%M"), week)
     return web.json_response({"ok": True, "file": fname})
+
+
+# ---------------------------- 🚸 Maktabga kelgan / ketgan o'quvchilar (har hafta, sinf koordinatorlari) ----------------------------
+# Bot o'zi yig'adi: koordinator ro'yxatga «🆕 yangi qabul qilingan» deb qo'shsa — kelgan, «🚪 maktabdan ketdi» deb o'chirsa — ketgan.
+# Haftalik topshiriq: juma 18:00 dan shanba 10:00 gacha koordinator shu ro'yxatni tekshiradi (tuzatadi, qo'shadi) va tasdiqlaydi.
+# Natija bosh koordinatorning «🚸 Kelgan-ketgan» bo'limiga va haftalik hisobotning 1-bo'limiga o'zi tushadi.
+MV_START = "2026-11-16"          # shu haftadan boshlab (oldingi haftalar uchun yozuv yo'q)
+MV_OPEN = (4, "18:00")           # juma 18:00 — belgilash ochiladi
+MV_DUE = (5, "10:00")            # shanba 10:00 — muddat
+MV_REMIND = "08:30"              # shanba: tasdiqlamaganlarga eslatma
+MV_WHY = 150
+
+
+def mv_times(week: str):
+    ws = datetime.strptime(week, "%Y-%m-%d").date()
+    o = f"{(ws + timedelta(days=MV_OPEN[0])).isoformat()} {MV_OPEN[1]}"
+    d = f"{(ws + timedelta(days=MV_DUE[0])).isoformat()} {MV_DUE[1]}"
+    return o, d
+
+
+def mv_cur_week(n: datetime = None) -> str:
+    """Hozir belgilanadigan hafta: juma 18:00 dan — shu hafta, undan oldin — o'tgan hafta."""
+    n = n or now_local()
+    ws = week_start(n.date())
+    if n.strftime("%Y-%m-%d %H:%M") < mv_times(ws.isoformat())[0]:
+        ws -= timedelta(days=7)
+    return ws.isoformat()
+
+
+def mv_weeks(n: datetime = None) -> list:
+    """Shu hafta (ro'yxat yig'ilmoqda, juma 18:00 dan tasdiqlanadi) va oldingi haftalar."""
+    cur = week_start((n or now_local()).date())
+    return [w for w in ((cur - timedelta(days=7 * i)).isoformat() for i in range(12)) if w >= MV_START]
+
+
+async def mv_log(gid, cid, name, kind, why, uid, day=None):
+    await db.execute("INSERT INTO roster_moves(group_id, child_id, name, kind, day, why, by_id, at, active) VALUES(?, ?, ?, ?, ?, ?, ?, ?, 1)",
+                     gid, cid, str(name)[:80], kind, day or now_local().date().isoformat(), str(why or "").strip()[:MV_WHY] or None, uid,
+                     now_local().strftime("%Y-%m-%d %H:%M"))
+
+
+async def mv_items(week: str, gids=None) -> list:
+    ws = datetime.strptime(week, "%Y-%m-%d").date()
+    rows = await db.fetch("SELECT * FROM roster_moves WHERE active=1 AND day BETWEEN ? AND ? ORDER BY day, id", ws.isoformat(), (ws + timedelta(days=6)).isoformat())
+    return [dict(r) for r in rows if gids is None or r["group_id"] in gids]
+
+
+async def mv_state(week: str, gids: list) -> dict:
+    """{gid: {"in": [...], "out": [...], "done": bool, "late": bool, "at": ...}}"""
+    o, due = mv_times(week)
+    conf = {r["group_id"]: r for r in await db.fetch("SELECT * FROM class_moves WHERE week=?", week)}
+    out = {g: {"in": [], "out": [], "done": g in conf, "at": (conf.get(g) or {}).get("first_at") if g in conf else None} for g in gids}
+    for r in await mv_items(week, set(gids)):
+        out[r["group_id"]]["in" if r["kind"] == "in" else "out"].append(
+            {"id": r["id"], "name": r["name"], "why": r["why"] or "", "day": r["day"], "auto": bool(r["child_id"])})
+    for g, x in out.items():
+        x["late"] = bool(x["at"] and x["at"] > due)
+    return out
+
+
+async def mv_for_wreport(week: str):
+    if week < MV_START:
+        return None
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    st = await mv_state(week, list(groups))
+    if not any(x["done"] or x["in"] or x["out"] for x in st.values()):
+        return None
+    nm = lambda x, g: f"{x['name']} ({groups[g]})"
+    order = sorted(groups, key=lambda g: title_key(groups[g]))
+    return {"done": sum(1 for x in st.values() if x["done"]), "total": len(groups),
+            "new": [nm(x, g) for g in order for x in st[g]["in"]], "left": [nm(x, g) for g in order for x in st[g]["out"]],
+            "missing": [groups[g] for g in order if not st[g]["done"]]}
+
+
+def _wr_apply_moves(data: dict, mv, fresh: bool):
+    """Haftalik hisobotga koordinatorlar belgilagan kelgan/ketganlar: yangi hisobotda — darhol; saqlanganda — faqat bo'sh qolgan bo'lsa."""
+    if not mv:
+        return
+    for nk, lk, src in (("new_n", "new_names", mv["new"]), ("left_n", "left_names", mv["left"])):
+        if fresh or (not str(data.get(nk) or "").strip() and not data.get(lk)):
+            if src or mv["done"]:
+                data[nk] = str(len(src))
+                data[lk] = list(src)[:40]
+
+
+async def _mv_groups(request) -> dict:
+    uid = request["user"].id
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    if is_director(uid):
+        return titles
+    own = {r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid)}
+    return {g: t for g, t in titles.items() if g in own}
+
+
+def _mv_week(q) -> str:
+    ws, cw = mv_weeks(), mv_cur_week()
+    w = str(q.get("week") or "") or (cw if cw in ws else (ws[0] if ws else ""))
+    if w not in ws:
+        raise ApiError("Bu hafta uchun belgilash hali ochilmagan yoki juda eski.")
+    return w
+
+
+async def api_moves(request: web.Request):
+    """GET ?week=[&all=1] — kelgan/ketgan o'quvchilar; POST {group_id, week, action: add|del|confirm, kind, name, why, id}."""
+    uid = request["user"].id
+    own = await _mv_groups(request)
+    viewer = is_viewer(uid)
+    if not own and not viewer:
+        raise ApiError("Bu bo‘lim sinf koordinatorlari uchun.", 403)
+    n = now_local()
+    q = dict(request.query)
+    if request.method == "POST":
+        body = await request.json()
+        gid = _int(body.get("group_id"))
+        if gid not in own:
+            raise ApiError("Bu sinf sizga biriktirilmagan.", 403)
+        week = _mv_week(body)
+        act = body.get("action")
+        now_s = n.strftime("%Y-%m-%d %H:%M")
+        if act == "add":
+            kind = "in" if body.get("kind") == "in" else "out"
+            nm = " ".join(str(body.get("name") or "").split())
+            if not 2 <= len(nm) <= 60:
+                raise ApiError("O‘quvchining familiyasi va ismini yozing.")
+            ws = datetime.strptime(week, "%Y-%m-%d").date()
+            day = min(n.date(), ws + timedelta(days=5)).isoformat()
+            await mv_log(gid, None, nm, kind, body.get("why"), uid, day)
+        elif act == "del":
+            await db.execute("UPDATE roster_moves SET active=0 WHERE id=? AND group_id=?", _int(body.get("id")), gid)
+        elif act == "why":
+            await db.execute("UPDATE roster_moves SET why=? WHERE id=? AND group_id=?", str(body.get("why") or "").strip()[:MV_WHY] or None, _int(body.get("id")), gid)
+        elif act == "confirm":
+            if now_s < mv_times(week)[0]:
+                raise ApiError("Tasdiqlash juma soat 18:00 da ochiladi.")
+            await db.execute("INSERT INTO class_moves(group_id, week, first_at, upd_at, by_id) VALUES(?, ?, ?, ?, ?) "
+                             "ON CONFLICT(group_id, week) DO UPDATE SET upd_at=excluded.upd_at, by_id=excluded.by_id", gid, week, now_s, now_s, uid)
+        else:
+            raise ApiError("Noma’lum amal.")
+        q["week"] = week
+    weeks = mv_weeks(n)
+    cw = mv_cur_week(n)
+    week = str(q.get("week") or "") or (cw if cw in weeks else (weeks[0] if weeks else MV_START))
+    if weeks and week not in weeks:
+        week = weeks[0]
+    o, due = mv_times(week)
+    allv = (is_director(uid) or viewer) and q.get("all")
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()} if allv else own
+    gids = sorted(titles, key=lambda g: title_key(titles[g]))
+    st = await mv_state(week, gids)
+    coords = {r["group_id"]: r["name"] or "" for r in await db.fetch("SELECT group_id, name FROM coordinators")}
+    now_s = n.strftime("%Y-%m-%d %H:%M")
+    return web.json_response({
+        "week": week, "weeks": weeks, "open_at": o, "due_at": due, "is_open": bool(weeks) and now_s >= o, "late_now": now_s > due,
+        "first_open": mv_times(MV_START)[0], "can_edit": not viewer,
+        "groups": [{"id": g, "title": titles[g], "coord": coords.get(g, ""), "edit": g in own, **st[g]} for g in gids],
+        "tot": {"in": sum(len(x["in"]) for x in st.values()), "out": sum(len(x["out"]) for x in st.values()), "done": sum(1 for x in st.values() if x["done"]), "total": len(gids)}})
+
+
+def _mv_who(x: dict) -> str:
+    return ", ".join(esc(i["name"]) + (f" — {esc(i['why'])}" if i["why"] else "") for i in x) or "yo‘q"
+
+
+async def mv_tick(bot: Bot, n: datetime):
+    """Juma 18:00 — koordinatorlarga «ochildi»; shanba 08:30 — tasdiqlamaganlarga eslatma; shanba 10:00 — bosh koordinatorga xulosa."""
+    wd, hm = n.weekday(), n.strftime("%H:%M")
+    if not ((wd == MV_OPEN[0] and hm >= MV_OPEN[1]) or wd == MV_DUE[0]):
+        return
+    week = week_start(n.date()).isoformat()
+    if week < MV_START:
+        return
+    day = n.date().isoformat()
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    coords = [r for r in await db.fetch("SELECT group_id, user_id FROM coordinators") if r["group_id"] in groups]
+    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("🚸 Belgilash")]]) if BASE_URL else None
+    _, due = mv_times(week)
+    dd = datetime.strptime(week, "%Y-%m-%d").date() + timedelta(days=MV_DUE[0])
+    due_txt = f"{dd.day}-{MONTHS[dd.month].lower()}, shanba soat {MV_DUE[1]}"
+    job = "mvopen" if wd == MV_OPEN[0] else ("mvrem" if hm >= MV_REMIND and n.strftime("%Y-%m-%d %H:%M") < due else "")
+    if job:
+        done = await db.jobs_done_set(job, day)
+        st = await mv_state(week, [r["group_id"] for r in coords])
+        by_user: dict = {}
+        for r in coords:
+            if job == "mvrem" and st[r["group_id"]]["done"]:
+                continue
+            by_user.setdefault(r["user_id"], []).append(r["group_id"])
+        for u, gs in by_user.items():
+            if u in done:
+                continue
+            await db.mark_job(job, u, day)
+            lines = [f"<b>{esc(groups[g])}</b>: 🆕 kelgan — {_mv_who(st[g]['in'])}; 🚪 ketgan — {_mv_who(st[g]['out'])}" for g in gs]
+            head = ("🚸 <b>Haftalik topshiriq: maktabga kelgan va ketgan o‘quvchilar</b>\n\nBot shu hafta ro‘yxatga qo‘shilgan va o‘chirilganlardan yig‘di:"
+                    if job == "mvopen" else "⏰ <b>Eslatma: kelgan-ketgan o‘quvchilar hali tasdiqlanmagan</b>\n\nBot yig‘gan ro‘yxat:")
+            txt = (head + "\n" + "\n".join(lines) + f"\n\nTekshiring: kimdir tushib qolgan bo‘lsa — qo‘shing, ortiqchasini o‘chiring va «✅ Tasdiqlayman» ni bosing."
+                   f"\n<b>Muddat: {due_txt}.</b> O‘zgarish bo‘lmasa ham tasdiqlang.")
+            try:
+                await bot.send_message(u, txt, reply_markup=kb)
+            except Exception as e:
+                logging.info("Kelgan-ketgan eslatmasi %s ga yetmadi: %s", u, e)
+            await asyncio.sleep(0.05)
+    if wd == MV_DUE[0] and n.strftime("%Y-%m-%d %H:%M") >= due and DIRECTOR_IDS:
+        done = await db.jobs_done_set("mvsum", day)
+        todo = [u for u in DIRECTOR_IDS if u not in done]
+        if not todo:
+            return
+        mv = await mv_for_wreport(week) or {"done": 0, "total": len(groups), "new": [], "left": [], "missing": [groups[g] for g in sorted(groups, key=lambda g: title_key(groups[g]))]}
+        txt = (f"🚸 <b>Maktabga kelgan va ketgan o‘quvchilar</b> (shu hafta)\n\n🆕 Kelgan: <b>{len(mv['new'])}</b>"
+               + (f" — {esc(', '.join(mv['new']))}" if mv["new"] else "") + f"\n🚪 Ketgan: <b>{len(mv['left'])}</b>"
+               + (f" — {esc(', '.join(mv['left']))}" if mv["left"] else "")
+               + f"\n\n✅ Tasdiqlagan sinflar: {mv['done']}/{mv['total']}"
+               + (f"\n❌ Tasdiqlamagan: {esc(', '.join(mv['missing']))}" if mv["missing"] else "")
+               + "\n\nMa’lumot haftalik hisobotning 1-bo‘limiga o‘zi tushdi (Hisobot → 🚸 Kelgan-ketgan).")
+        for u in todo:
+            await db.mark_job("mvsum", u, day)
+            try:
+                await bot.send_message(u, txt, reply_markup=kb)
+            except Exception as e:
+                logging.info("Kelgan-ketgan xulosasi %s ga yetmadi: %s", u, e)
 
 
 # ---------------------------- 🗓 Choraklik hisobot (Word) — bosh koordinator ----------------------------
@@ -12188,9 +12414,12 @@ async def coord_pending(uid: int, gids: list) -> dict:
         wn = await wb_need(gid)
         if wn:
             x["wbk"] = wn
+        mvw = mv_cur_week()
+        if mvw >= MV_START and not await db.fetchrow("SELECT 1 AS x FROM class_moves WHERE group_id=? AND week=?", gid, mvw):
+            x["mv"] = {"week": mvw, "late": now_s > mv_times(mvw)[1]}
         if len(x) > 2:
             out["groups"].append(x)
-    out["total"] = out["tasks"] + (1 if out["fb"] else 0) + sum(sum(1 for k in ("att", "grades", "requests", "attn", "wbk") if k in g) for g in out["groups"])
+    out["total"] = out["tasks"] + (1 if out["fb"] else 0) + sum(sum(1 for k in ("att", "grades", "requests", "attn", "wbk", "mv") if k in g) for g in out["groups"])
     return out
 
 
@@ -12227,7 +12456,8 @@ async def school_morning_lines(uid, d) -> list:
         for g in c["groups"]:
             bits = [x for x in (("davomat kiritilmagan" if g.get("att") else ""), (f"{g['grades']} o‘quvchiga haftalik baho qo‘yilmagan" if g.get("grades") else ""),
                                 (f"{g['requests']} ta qo‘shilish so‘rovi" if g.get("requests") else ""), (f"«E’tibor kerak»: {g['attn']} bola" if g.get("attn") else ""),
-                                ("; ".join(f"{w['title']} kitoblari: {w['covered']}/{w['total']} hafta" for w in g["wbk"]) if g.get("wbk") else "")) if x]
+                                ("; ".join(f"{w['title']} kitoblari: {w['covered']}/{w['total']} hafta" for w in g["wbk"]) if g.get("wbk") else ""),
+                                (("kelgan-ketganlar tasdiqlanmagan" + (" (muddati o‘tgan)" if g["mv"]["late"] else "")) if g.get("mv") else "")) if x]
             if bits:
                 rows.append(f"🏫 {esc(g['title'])}: " + ", ".join(bits))
     return (["🏫 <b>Maktab</b>"] + rows) if rows else []
@@ -14495,6 +14725,7 @@ async def api_roster_add(request: web.Request):
     lines = raw if isinstance(raw, list) else str(raw or "").splitlines()
     have = {_norm_name(c["name"]) for c in await db.group_children(gid)}
     added, skipped = [], []
+    is_new = bool(body.get("new"))
     for ln in lines[:200]:
         nm = re.sub(r"^\s*\d+[.)]\s*", "", " ".join(str(ln).split()))   # "1. Aliyev Sardor" -> "Aliyev Sardor"
         if not nm:
@@ -14502,9 +14733,11 @@ async def api_roster_add(request: web.Request):
         if not 2 <= len(nm) <= 60 or _norm_name(nm) in have:
             skipped.append(nm)
             continue
-        await db.add_child(0, gid, nm)
+        ch = await db.add_child(0, gid, nm)
         have.add(_norm_name(nm))
         added.append(nm)
+        if is_new:
+            await mv_log(gid, ch["id"], nm, "in", "", request["user"].id)
     return web.json_response({"added": len(added), "skipped": skipped})
 
 
@@ -14540,6 +14773,8 @@ async def api_roster_delete(request: web.Request):
     child = await _roster_child(request, request.match_info["child_id"])
     await audit(request, "child_delete", "child", child["id"], child["name"], child["group_id"], await child_snapshot(child["id"]))
     await db.delete_child_full(child["id"])
+    if request.query.get("why") == "left":
+        await mv_log(child["group_id"], child["id"], child["name"], "out", request.query.get("note") or "", request["user"].id)
     return web.json_response({"ok": True})
 
 
@@ -16049,6 +16284,7 @@ async def api_audit_restore(request: web.Request):
         await _put_rows("children", d["children"])
         for t in ("reports", "weekly_grades", "books", "book_log", "child_parents", "attendance"):
             await _put_rows(t, d.get(t) or [], "")
+        await db.execute("UPDATE roster_moves SET active=0 WHERE child_id=? AND kind='out'", ch["id"])
         for p_ in d.get("child_parents") or []:
             await db.link_parent_group(p_["user_id"], ch["group_id"])
     elif a == "report_edit":
@@ -18800,6 +19036,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/staff/reading", api_staff_reading)
     app.router.add_post("/api/wreport", api_wreport_save)
     app.router.add_post("/api/wreport/export", api_wreport_export)
+    app.router.add_get("/api/moves", api_moves)
+    app.router.add_post("/api/moves", api_moves)
     app.router.add_get("/api/qreport", api_qreport_get)
     app.router.add_post("/api/qreport", api_qreport_save)
     app.router.add_post("/api/qreport/export", api_qreport_export)
