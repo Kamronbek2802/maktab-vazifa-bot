@@ -853,6 +853,8 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .rures.no{background:color-mix(in srgb,#D04040 10%,transparent)}.rures b{display:block;font-size:15.5px;margin-top:2px}.rures small{display:block;color:var(--ink-3);margin-top:2px}
 .lgbooks button.on{border-color:var(--me);background:var(--me-soft)}.lgbooks.evu{grid-template-columns:repeat(4,1fr)}.lgbooks button small.lgbd{font-size:11px;font-weight:700;color:var(--ink-2)}.lgbooks button small.lgba{font-size:9.5px}
 .lgst{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 10px}.lgst>div{background:var(--paper);border-radius:12px;padding:8px 10px}.lgst small{display:block;font-size:11.5px;color:var(--ink-2)}
+.apvo{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px}.apvo::-webkit-scrollbar{display:none}.apvo small{flex:none;font-size:11px;color:var(--ink-3)}
+.apvo button{flex:none;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);font-size:12px;color:var(--ink-2)}.apvo button[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
 .lgai{margin:-2px 0 10px}.lgai .btn{font-size:13px;padding:9px 6px}.lgst b{display:block;font:600 22px var(--display);margin:1px 0}.lgst span{display:block;font-size:11px;color:var(--ink-3);margin-bottom:5px}.lgst .bar.acc i{background:var(--both)}.lgbooks.evu b{font-size:15px}
 .lgser{margin:8px 0 0}.lgser button{display:flex;flex-direction:column;align-items:center;padding:7px 4px}.lgser b{font-size:13px}.lgser small{font-size:10.5px;color:var(--ink-3);font-weight:400}.lgser,.lgser button{border-radius:14px}.lgser button[aria-pressed="true"] small{color:inherit;opacity:.8}
 .lgbh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px}.lgbh span{font-size:12.5px;color:var(--ink-3)}
@@ -2423,12 +2425,14 @@ function kVoices(){
   return { female:f, male:m };
 }
 /* 🔊 Ovoz: avval oldindan tayyorlangan audio (kurs/<kurs>/audio/*.m4a — har qanday telefonda ishlaydi), bo'lmasa telefon ovozi */
-const AUD = { idx:{}, el:{}, packs:null, tok:0, stop:null, pend:new Set() };     // pend — server hali kanaldan yuklayotgan paketlar (503)
+const AUD = { idx:{}, el:{}, packs:null, tok:0, stop:null, pend:new Set(), mv:+(ls.get("oila_mv") || 1) };
+/* 🎙 Erkak ovozi: 1 — asosiy paket; 4, 5, 6 — alohida paketlar (w01_v4 …, faqat erkak gaplari). Tanlov telefonda eslab qolinadi */
+const AUD_MV = [[1, "🇬🇧", "Ryan"], [4, "🇺🇸", "Andrew"], [5, "🇺🇸", "Brian"], [6, "🇺🇸", "Christopher"]];     // pend — server hali kanaldan yuklayotgan paketlar (503)
 const audNorm = t => String(t || "").trim().split(/\s+/).join(" ");
 const audUrl = (n, ext) => `/oila/audio/${encodeURIComponent(S.kc || "ielts7")}/${n}.${ext}`;
 async function audInit(){
   if (!AUD.packs) AUD.packs = fetch(audUrl("packs", "json")).then(r => r.ok ? r.json() : { packs:[] }).then(j => j.packs || []).catch(() => []);
-  const P = (await AUD.packs).filter(n => !/^[lk]\d/.test(n));
+  const all = await AUD.packs, P = all.filter(n => !/^[lk]\d/.test(n) && !/_v\d$/.test(n) || AUD.mv > 1 && n.endsWith(`_v${AUD.mv}`));
   await Promise.all(P.map(n => AUD.idx[n] || (AUD.idx[n] = audIdx(n))));
   for (const n of P) if (AUD.idx[n] instanceof Promise) AUD.idx[n] = await AUD.idx[n];
 }
@@ -2438,7 +2442,8 @@ function audIdx(n, tries = 0){
     AUD.pend.delete(n); return r.ok ? r.json() : null; }).catch(() => null);
 }
 function audFind(v, t){ const k = audNorm(t);
-  for (const vv of [v || "female", "female", "male"]) for (const [n, j] of Object.entries(AUD.idx)) { const c = j && j.clips && j.clips[`${vv}|${k}`]; if (c) return { n, s:c[0], d:c[1] }; }
+  if ((v || "female") === "male" && AUD.mv > 1) for (const [n, j] of Object.entries(AUD.idx)) if (n.endsWith(`_v${AUD.mv}`)) { const c = j && j.clips && j.clips[`male|${k}`]; if (c) return { n, s:c[0], d:c[1] }; }
+  for (const vv of [v || "female", "female", "male"]) for (const [n, j] of Object.entries(AUD.idx)) { if (/_v\d$/.test(n)) continue; const c = j && j.clips && j.clips[`${vv}|${k}`]; if (c) return { n, s:c[0], d:c[1] }; }
   return null; }
 async function audHas(lines){ try { await audInit(); } catch(e){} return (lines || []).length > 0 && lines.every(l => audFind(l.v, l.t)); }
 function audPlay(c, rate){
@@ -2487,7 +2492,7 @@ async function say(lines, rate, onp){
   if (onp && id === K.sayId) onp(lines.length, lines.length);
 }
 /* 🎧 Audio pleyer: ⏯ pauza/davom (gap o'rtasidan), ⏮/⏭ gap bo'yicha, ±5 s, tezlik, «5/12-gap» */
-function apHtml(rate){ return `<div class="ap" data-ap><div class="apsk"><small data-ap="t0">0:00</small><input type="range" class="apseek" min="0" max="1000" value="0" step="1" aria-label="Audioni surish"><small data-ap="t1">–:––</small><button class="apmore" data-apm aria-label="Tezlik va holat" aria-expanded="false">⋯</button></div><div class="apr"><button class="btn ghost" data-ap="prev" aria-label="Oldingi gap">⏮</button><button class="btn ghost" data-ap="back" aria-label="5 soniya ortga">↺5</button>
+function apHtml(rate){ return `<div class="ap" data-ap><div class="apvo" data-apvo><small>🎙 Erkak ovozi</small>${AUD_MV.map(([n, f, nm]) => `<button data-apv="${n}" aria-pressed="${AUD.mv === n}">${f} ${nm}</button>`).join("")}</div><div class="apsk"><small data-ap="t0">0:00</small><input type="range" class="apseek" min="0" max="1000" value="0" step="1" aria-label="Audioni surish"><small data-ap="t1">–:––</small><button class="apmore" data-apm aria-label="Tezlik va holat" aria-expanded="false">⋯</button></div><div class="apr"><button class="btn ghost" data-ap="prev" aria-label="Oldingi gap">⏮</button><button class="btn ghost" data-ap="back" aria-label="5 soniya ortga">↺5</button>
   <button class="btn" data-ap="pp" aria-label="Tinglash / pauza">▶</button><button class="btn ghost" data-ap="fwd" aria-label="5 soniya oldinga">5↻</button><button class="btn ghost" data-ap="next" aria-label="Keyingi gap">⏭</button></div>
   <div class="apr2 apmenu" hidden><small data-ap="st">▶ bosing</small><div class="seg aps">${[0.75, 0.9, 1, 1.25].map(r => `<button data-apr="${r}" aria-pressed="${r === rate}">${r}×</button>`).join("")}</div></div></div>`; }
 /* ⋯ — tezlik va holat menyusi (pleyer ixcham turishi uchun yashirin) */
@@ -2554,6 +2559,15 @@ function apMount(root, lines, o = {}){
       else if (c && np > c.d - 0.3 && P.i < lines.length - 1) { P.i++; np = 0; }
       P.off = Math.max(0, np); if (was || !c) loop(); else upd(`⏸ ${fmtS(P.off)}`); }
   });
+  /* 🎙 erkak ovozini almashtirish — qaysi biri yaxshi eshitilsa (tanlov hamma mashqlarga qo'llanadi) */
+  const vo = box.querySelector("[data-apvo]"), hasM = lines.some(l => l.v === "male");
+  if (vo) { vo.hidden = !hasM;
+    vo.querySelectorAll("[data-apv]").forEach(b => b.onclick = async () => { const n = +b.dataset.apv; if (n === AUD.mv) return; haptic(); const was = P.playing; halt();
+      AUD.mv = n; ls.set("oila_mv", n); document.querySelectorAll("[data-apv]").forEach(y => y.setAttribute("aria-pressed", String(+y.dataset.apv === n)));
+      upd("⏳ Ovoz yuklanmoqda…"); try { await audInit(); } catch(e){}
+      const got = () => lines.some(l => l.v === "male" && ((audFind(l.v, l.t) || {}).n || "").endsWith(`_v${n}`));
+      if (n > 1 && !got()) { if (AUD.pend.size) await audWait(K.sayId, got, 40); if (!got()) toast("Bu ovoz hali serverga yuklanmagan — hozircha 🇬🇧 Ryan o‘qiydi"); }
+      P.off = 0; if (was) loop(); else upd(); }); }
   box.querySelectorAll("[data-apr]").forEach(b => b.onclick = () => { P.rate = +b.dataset.apr; K.rate = P.rate; box.querySelectorAll("[data-apr]").forEach(y => y.setAttribute("aria-pressed", y === b)); haptic(); if (P.playing) { halt(); loop(); } });
   apMoreBind(box);
   /* 📌 Kichik pleyer: asosiy pleyer ekrandan chiqib ketsa (pastga surilganda) — pastki menyu ustida ⏯ va ±5 s */

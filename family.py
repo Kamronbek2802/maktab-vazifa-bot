@@ -7724,7 +7724,7 @@ async def page_audio(request):
             raise web.HTTPServiceUnavailable(headers={"Retry-After": "5"}, text="Audio yuklanmoqda")
     if not f.is_file():
         raise web.HTTPNotFound()
-    if ext == "json" and stem[:1] in ("l", "k"):      # Lug‘at unit / kitob audiosi ochildi — ovoz faylini oldindan tayyorlab qo'yamiz
+    if ext == "json" and (stem[:1] in ("l", "k") or "_v" in stem):      # Lug‘at unit / kitob audiosi ochildi — ovoz faylini oldindan tayyorlab qo'yamiz
         mi = await _kvj(f"kaudio:{course}:{stem}.m4a", None)
         if mi and not aud_is_current(course, f"{stem}.m4a", mi):
             aud_schedule(course, f"{stem}.m4a", mi, request.app.get("fam_bot") or _AUD["bot"])
@@ -8339,7 +8339,7 @@ async def ch_ok_auto(m) -> dict:
 
 # --- 🔊 Kanal — audio fayllar ombori: w01.m4a, w01.json … m04.json kanalga *fayl* qilib tashlanadi, bot serverga yuklab oladi.
 # Render diski vaqtinchalik — server qayta ishga tushganda ro'yxatdagi fayllar Telegram'dan qayta yuklanadi (file_id orqali).
-AUD_FILE_RX = re.compile(r"^((?:w|m)\d{2}|l[1-6][ab]|l\d{1,2}k\d{1,2}|k\d{1,2}[a-h])\.(m4a|json)$", re.I)       # l1a … l6b — Lug‘at (4000 Essential Words); k11a — kitobning asl audiosi (📀)
+AUD_FILE_RX = re.compile(r"^((?:w|m)\d{2}(?:_v\d)?|l[1-6][ab]|l\d{1,2}k\d{1,2}|k\d{1,2}[a-h])\.(m4a|json)$", re.I)       # l1a … l6b — Lug‘at (4000 Essential Words); k11a — kitobning asl audiosi (📀)
 _AUD = {"bot": None, "busy": set(), "lock": None, "fail": {}}
 
 
@@ -8447,7 +8447,7 @@ async def aud_restore(bot=None):
         # Lug‘at audiosi (l*.m4a, ~10 MB dan, 74 ta) ishga tushishda yuklanmaydi — server sekinlashmasin;
         # ilova so'raganda (unit ochilganda) o'sha bitta fayl yuklanadi. Kichik .json lar va kurs audiosi — darhol.
         for (course, name), info in sorted(reg.items(), key=lambda kv: (not kv[0][1].endswith(".json"), kv[0][1])):
-            if name[:1] in ("l", "k") and name.endswith(".m4a"):      # katta fayllar — faqat so'ralganda yuklanadi
+            if (name[:1] in ("l", "k") or "_v" in name) and name.endswith(".m4a"):      # katta fayllar va ovoz variantlari — faqat so'ralganda
                 continue
             if not aud_is_current(course, name, info):
                 await aud_download(course, name, info, bot)
