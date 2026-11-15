@@ -9372,7 +9372,7 @@ async def api_wreport_export(request: web.Request):
 MV_START = "2026-11-16"          # shu haftadan boshlab (oldingi haftalar uchun yozuv yo'q)
 MV_OPEN = (4, "18:00")           # juma 18:00 — belgilash ochiladi
 MV_DUE = (5, "10:00")            # shanba 10:00 — muddat
-MV_REMIND = "08:30"              # shanba: tasdiqlamaganlarga eslatma
+MV_REMINDS = ((4, "20:30"), (5, "08:00"), (5, "09:30"))   # tasdiqlamaganlarga 3 marta eslatma: juma 20:30, shanba 08:00 va 09:30
 MV_WHY = 150
 
 
@@ -9526,7 +9526,7 @@ def _mv_who(x: dict) -> str:
 
 
 async def mv_tick(bot: Bot, n: datetime):
-    """Juma 18:00 — koordinatorlarga «ochildi»; shanba 08:30 — tasdiqlamaganlarga eslatma; shanba 10:00 — bosh koordinatorga xulosa."""
+    """Juma 18:00 — koordinatorlarga «ochildi»; tasdiqlamaganlarga 3 marta eslatma (MV_REMINDS); shanba 10:00 — bosh koordinatorga xulosa."""
     wd, hm = n.weekday(), n.strftime("%H:%M")
     if not ((wd == MV_OPEN[0] and hm >= MV_OPEN[1]) or wd == MV_DUE[0]):
         return
@@ -9540,22 +9540,29 @@ async def mv_tick(bot: Bot, n: datetime):
     _, due = mv_times(week)
     dd = datetime.strptime(week, "%Y-%m-%d").date() + timedelta(days=MV_DUE[0])
     due_txt = f"{dd.day}-{MONTHS[dd.month].lower()}, shanba soat {MV_DUE[1]}"
-    job = "mvopen" if wd == MV_OPEN[0] else ("mvrem" if hm >= MV_REMIND and n.strftime("%Y-%m-%d %H:%M") < due else "")
+    now_s = n.strftime("%Y-%m-%d %H:%M")
+    ws_d = datetime.strptime(week, "%Y-%m-%d").date()
+    # navbatdagi eslatma — vaqti kelgan eng oxirgisi (server uxlab qolgan bo'lsa, o'tib ketganlari birdaniga yuborilmaydi)
+    slot = max((i for i, (d_, t_) in enumerate(MV_REMINDS) if f"{(ws_d + timedelta(days=d_)).isoformat()} {t_}" <= now_s), default=-1)
+    job = "" if now_s >= due else (f"mvrem{slot + 1}" if slot >= 0 else ("mvopen" if wd == MV_OPEN[0] else ""))
     if job:
-        done = await db.jobs_done_set(job, day)
+        done = await db.jobs_done_set(job, week)
         st = await mv_state(week, [r["group_id"] for r in coords])
         by_user: dict = {}
         for r in coords:
-            if job == "mvrem" and st[r["group_id"]]["done"]:
+            if job != "mvopen" and st[r["group_id"]]["done"]:
                 continue
             by_user.setdefault(r["user_id"], []).append(r["group_id"])
+        k = slot + 1
+        left_min = int((datetime.strptime(due, "%Y-%m-%d %H:%M") - n.replace(tzinfo=None)).total_seconds() // 60)
         for u, gs in by_user.items():
             if u in done:
                 continue
-            await db.mark_job(job, u, day)
+            await db.mark_job(job, u, week)
             lines = [f"<b>{esc(groups[g])}</b>: 🆕 kelgan — {_mv_who(st[g]['in'])}; 🚪 ketgan — {_mv_who(st[g]['out'])}" for g in gs]
             head = ("🚸 <b>Haftalik topshiriq: maktabga kelgan va ketgan o‘quvchilar</b>\n\nBot shu hafta ro‘yxatga qo‘shilgan va o‘chirilganlardan yig‘di:"
-                    if job == "mvopen" else "⏰ <b>Eslatma: kelgan-ketgan o‘quvchilar hali tasdiqlanmagan</b>\n\nBot yig‘gan ro‘yxat:")
+                    if job == "mvopen" else f"⏰ <b>{k}-eslatma ({k}/{len(MV_REMINDS)}): kelgan-ketgan o‘quvchilar hali tasdiqlanmagan</b>"
+                    + (f"\n❗️ Oxirgi eslatma — muddatgacha {left_min} daqiqa qoldi." if k == len(MV_REMINDS) else "") + "\n\nBot yig‘gan ro‘yxat:")
             txt = (head + "\n" + "\n".join(lines) + f"\n\nTekshiring: kimdir tushib qolgan bo‘lsa — qo‘shing, ortiqchasini o‘chiring va «✅ Tasdiqlayman» ni bosing."
                    f"\n<b>Muddat: {due_txt}.</b> O‘zgarish bo‘lmasa ham tasdiqlang.")
             try:
