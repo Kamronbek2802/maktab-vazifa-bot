@@ -11832,6 +11832,25 @@ async def hd_words_old(src, uid, sp) -> list:
     return out
 
 
+def hd_story_qs(units, rnd) -> list:
+    """📖 Storybooks unitlari: hikoyani tushunish savollari (4 variantli) — duelga qo'shimcha."""
+    out = []
+    for b, u in units:
+        try:
+            x = lg_unit(b, u)
+        except FamError:
+            continue
+        for q in (x.get("gs") or {}).get("qa") or []:
+            o = list(q.get("o") or [])
+            if len(o) != 4 or not isinstance(q.get("a"), int) or not 0 <= q["a"] < 4:
+                continue
+            right = o[q["a"]]
+            rnd.shuffle(o)
+            out.append({"w": q["q"], "pos": "", "opts": o, "a": o.index(right), "kind": "book", "tag": f"📖 {x.get('title') or ''}"[:60],
+                        "ref": f"{b}:{u}", "src": f"{lg_bname(b)} · {x.get('title') or ''}"[:60]})
+    return out
+
+
 def hd_word_q(rnd, w, pool, game):
     """Bitta so'z savoli: meaning (so'z → o'zbekcha) · listen (eshitib — so'zni top) · fill (gapda bo'sh joy)."""
     ex = {k: w[k] for k in ("ref", "src") if w.get(k)}
@@ -11880,7 +11899,7 @@ async def hd_make(src, game, uid, sp, seed, book=None, scope=None, n=DUEL_N, lv=
             qs = [{**q, "kind": "gram", "tag": f"🧩 {q.get('src') or 'Grammatika'}"} for q in gduel_qs(hd_gram(scope["units"]), seed, n)]
             return hd_level(qs, lv, rnd)
         words = hd_words(scope["units"]) if scope["kind"] == "w" else [w for d_ in scope["days"] for w in kurs_day_words(scope["c"], d_)]
-        extra = []
+        extra = hd_story_qs(scope["units"], rnd) if scope["kind"] == "w" else []
     elif src == "gram" or (game == "gram" and src != "mix"):
         return hd_level([{**q, "kind": "gram", "tag": "🧩 Grammatika"} for q in gduel_qs(await gduel_pool(uid, sp), seed, n)], lv, rnd)
     else:
@@ -11920,7 +11939,7 @@ async def hd_make(src, game, uid, sp, seed, book=None, scope=None, n=DUEL_N, lv=
         if q:
             qs.append(q)
     if extra:
-        k = min(len(extra), n // 2 if qs else n)
+        k = min(len(extra), n // (3 if scope else 2) if qs else n)       # hikoya savollari — duelning uchdan biri
         qs = rnd.sample(qs, min(len(qs), n - k)) + rnd.sample(extra, k)
     rnd.shuffle(qs)
     return hd_level(qs[:n], lv, rnd)
