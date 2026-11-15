@@ -10962,7 +10962,7 @@ def duel_pub(m, d, uid, t) -> dict:
          "expires": d.get("created_t", t) + DUEL_INV if m["state"] == "invite" else None, "book": duel_book(m)}
     cf = d.get("cfg") or {}
     if cf.get("req"):
-        x["cfg"] = {"req": cf["req"], "label": cf.get("label") or "", "lv": cf.get("lv")}
+        x["cfg"] = {"req": cf["req"], "label": cf.get("label") or "", "lv": cf.get("lv"), "warn": cf.get("warn") if uid != m["a"] else None}
     if x["book"]:
         x["bi"] = next((i for i, q in enumerate(bq_load()) if q["book_title"] == x["book"] and not q.get("cid")), None)
     sc = duel_scores(m, d) if m["state"] in ("live", "done") or m["mode"] == "async" else {me: 0, op: 0}
@@ -11954,24 +11954,41 @@ def _bus(v, lim=60) -> list:
     return [(int(a), int(b)) for a, b in re.findall(r"(\d+):(\d+)", str(v or ""))][:lim]
 
 
+async def hd_warn(sp, scope) -> dict:
+    """Raqib (taklif qabul qiluvchi) 50% dan kam ishlagan qismlar: {"n", "all", "names"} yoki None."""
+    if not scope:
+        return None
+    low = []
+    if scope["kind"] == "kurs":
+        key = next((k for k, c in _kurs.items() if c is scope["c"]), None)
+        op_ = await kurs_dpct(sp, key, scope["c"]) if key else {}
+        low = [(f"{n}-kun", op_.get(n, 0)) for n in scope["days"] if op_.get(n, 0) < HD_PASS]
+        tot = len(scope["days"])
+    else:
+        Po = await lg_prog(sp)
+        X = await asyncio.to_thread(hd_index)
+        low = [(f"{lg_bname(b)} · {X['units'].get((b, u), (f'{u}-unit',))[0]}", lg_upct(b, u, Po)) for b, u in scope["units"] if lg_upct(b, u, Po) < HD_PASS]
+        tot = len(scope["units"])
+    if not low:
+        return None
+    return {"n": len(low), "all": tot, "names": [f"{t} ({p}%)" for t, p in low[:3]], "pass": HD_PASS}
+
+
 async def hd_scope(src, uid, sp, us, tp, ds):
-    """Tanlangan qism (raqib ≥50% ishlagan bo'lishi shart) → (scope, nomi)."""
-    nm = member_name(sp)
+    """Tanlangan qism → (scope, nomi). Istalgan kitob / unit / kun / mavzu tanlanadi (kim o'tgani faqat rang bilan ko'rsatiladi);
+    hech narsa tanlanmasa — kamida bittangiz o'tgan qismlar."""
     if src == "kurs":
         key, c = await hd_kurs(uid, sp)
         if not c:
             raise FamError("IELTS kursiga hali hech kim yozilmagan.")
-        op = await kurs_dpct(sp, key, c)
-        days = _ints(ds) or [n for n in sorted(op) if op[n] >= HD_PASS]
+        days = [n for n in _ints(ds) if n in c["days"]]
         if not days:
-            raise FamError(f"{nm} IELTS kursida hali birorta kunni {HD_PASS}% dan oshirmagan.")
-        for n in days:
-            if n not in c["days"]:
-                raise FamError("Bunday kun yo‘q.")
-            if op.get(n, 0) < HD_PASS:
-                raise FamError(f"{nm} {n}-kunga hali yetmagan ({op.get(n, 0)}%).")
+            om, op_ = await kurs_dpct(uid, key, c), await kurs_dpct(sp, key, c)
+            days = [n for n in sorted(c["days"]) if max(om.get(n, 0), op_.get(n, 0)) >= HD_PASS and len(kurs_day_words(c, n)) >= 4]
+            if not days:
+                raise FamError("Hali birorta kun o‘tilmagan — kunni pastdan tanlang.")
         if not ds:
-            lab = "raqib o‘tgan hamma kunlar"
+            lab = "o‘tilgan hamma kunlar"
         elif len(days) == 1:
             lab = f"{days[0]}-kun: {(c['days'][days[0]].get('title') or '')[:50]}"
         else:
@@ -11981,23 +11998,20 @@ async def hd_scope(src, uid, sp, us, tp, ds):
         return None, ""
     kind = "g" if src == "gram" else "w"
     X = await asyncio.to_thread(hd_index)
-    Po = await lg_prog(sp)
     ok_ = lambda b, u: (b, u) in X["units"] and X["units"][(b, u)][2 if kind == "g" else 1]
+    Pm, Po = await lg_prog(uid), await lg_prog(sp)
+    seen = lambda b, u: max(lg_upct(b, u, Pm), lg_upct(b, u, Po)) >= HD_PASS
     if tp:
         t = HD_TOP.get(tp)
-        if not t or t[2] != kind:
+        if not t or t[2] != kind or not X["topics"].get(tp):
             raise FamError("Mavzu topilmadi.")
-        units = [(b, u) for b, u in X["topics"].get(tp, []) if lg_upct(b, u, Po) >= HD_PASS]
-        if not units:
-            raise FamError(f"{nm} «{t[1]}» mavzusidagi birorta unitni hali {HD_PASS}% dan oshirmagan.")
+        allu = X["topics"][tp]
+        units = [k for k in allu if seen(*k)] or allu           # avval o'tilganlari; hech biri o'tilmagan bo'lsa — hammasi
         return {"kind": kind, "units": units}, f"🏷 {t[1]}"
-    units = _bus(us)
+    units = [k for k in _bus(us) if ok_(*k)]
+    if _bus(us) and not units:
+        raise FamError("Bu unitda duel uchun savol yo‘q — boshqa unitni tanlang.")
     if units:
-        for b, u in units:
-            if not ok_(b, u):
-                raise FamError("Bu unitda duel uchun savol yo‘q.")
-            if lg_upct(b, u, Po) < HD_PASS:
-                raise FamError(f"{nm} «{X['units'][(b, u)][0]}» unitiga hali yetmagan ({lg_upct(b, u, Po)}%).")
         bs = sorted({b for b, _ in units})
         if len(units) == 1:
             lab = f"{lg_bname(bs[0])} · {X['units'][units[0]][0]}"
@@ -12006,10 +12020,10 @@ async def hd_scope(src, uid, sp, us, tp, ds):
         else:
             lab = f"{len(units)} ta unit · {len(bs)} ta darslik"
         return {"kind": kind, "units": units}, ("📖 " if kind == "w" else "🧩 ") + lab
-    units = [k for k in X["units"] if ok_(*k) and lg_upct(k[0], k[1], Po) >= HD_PASS]
+    units = [k for k in X["units"] if ok_(*k) and seen(*k)]
     if not units:
-        raise FamError(f"{nm} hali birorta {'grammatika ' if kind == 'g' else ''}unitni {HD_PASS}% dan oshirmagan — darslik va unitni pastdan tanlang.")
-    return {"kind": kind, "units": units}, ("📖 " if kind == "w" else "🧩 ") + "raqib o‘tgan hamma unitlar"
+        raise FamError("Hali birorta unit o‘tilmagan — darslik va unitni pastdan tanlang.")
+    return {"kind": kind, "units": units}, ("📖 " if kind == "w" else "🧩 ") + "o‘tilgan hamma unitlar"
 
 
 # ---------- 🏅 Reyting (ELO) · 🏆 haftalik turnir ----------
@@ -12110,8 +12124,8 @@ async def hd_info(uid, sp) -> dict:
         if not us:
             continue
         it = {"b": b, "t": lg_bname(b), "s": bk["series"], "w": any(v[1] for _, v in us), "g": any(v[2] for _, v in us), "nu": len(us)}
-        if Pm.get(b) or Po.get(b):
-            it["u"] = [[u, v[0][:70], lg_upct(b, u, Pm), lg_upct(b, u, Po), (1 if v[1] else 0) + (2 if v[2] else 0)] for u, v in us]
+        # hamma kitobning unitlari — istalganini tanlash mumkin (foizlar: siz · raqib)
+        it["u"] = [[u, v[0][:52], lg_upct(b, u, Pm), lg_upct(b, u, Po), (1 if v[1] else 0) + (2 if v[2] else 0)] for u, v in us]
         books.append(it)
     tops = []
     for k, lab, kind, _rx in HD_TOPICS:
@@ -12121,6 +12135,7 @@ async def hd_info(uid, sp) -> dict:
         op_ = [x for x in us if lg_upct(x[0], x[1], Po) >= HD_PASS]
         both = [x for x in op_ if lg_upct(x[0], x[1], Pm) >= HD_PASS]
         tops.append({"k": k, "t": lab, "kind": kind, "n": len(us), "open": len(op_), "both": len(both),
+                     "me": sum(1 for x in us if lg_upct(x[0], x[1], Pm) >= HD_PASS),
                      "from": sorted({lg_bname(b) for b, _ in op_})[:3]})
     kd = None
     key, c = await hd_kurs(uid, sp)
@@ -12173,6 +12188,11 @@ async def f_hduel(request, body):
         cfg = {"req": {"src": src, "game": game, "b": book or "", "us": us, "tp": tp, "ds": ds, "n": n, "lv": lv},
                "label": label, "lv": lv, "n": n, "qt": HD_LV[lv][1], "at": round(n * HD_LV[lv][2])}
         note = f"{label} · {n} savol · {HD_LV[lv][0]}"
+        warn = await hd_warn(sp, scope)
+        if warn:                       # ⚠️ qabul qiluvchi bu qismlarni hali 50% ishlamagan — taklifda va bot xabarida aytiladi
+            cfg["warn"] = warn
+            note += (f"\n⚠️ Siz bu unitdan hali {HD_PASS}% ishlamagansiz — shunda ham qabul qilasizmi?" if warn["all"] == 1
+                     else f"\n⚠️ Siz bu qismlarning {warn['n']} tasini hali {HD_PASS}% ishlamagansiz — shunda ham qabul qilasizmi?")
 
     async def mk(seed, mode):
         return await hd_make(src, game, uid, sp, seed, book, scope, n, lv)
