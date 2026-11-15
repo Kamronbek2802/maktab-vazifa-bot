@@ -670,7 +670,7 @@ class FamError(Exception):
 _rc: dict = {}
 _last_req = [0.0]
 RC_TTL = 300
-RC_SKIP = ("/fapi/streaks", "/fapi/motiv", "/fapi/kurs/duel", "/fapi/bduel", "/fapi/presence", "/fapi/apptime")
+RC_SKIP = ("/fapi/streaks", "/fapi/motiv", "/fapi/kurs/duel", "/fapi/bduel", "/fapi/hduel", "/fapi/lduel", "/fapi/duel/inbox", "/fapi/presence", "/fapi/apptime")
 
 
 def api(fn):
@@ -10733,7 +10733,7 @@ def add_routes(app: web.Application, bot):
                      ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
                      ("kurs", f_kurs), ("kurs/day", f_kurs_day), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask), ("kurs/report", f_kurs_report),
                      ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("hduel", f_hduel), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence), ("kurs/wcards", f_kurs_wcards), ("apptime", f_apptime), ("kurs/video", f_kurs_video), ("lugat", f_lugat), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("hduel", f_hduel), ("duel/inbox", f_duel_inbox), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence), ("kurs/wcards", f_kurs_wcards), ("apptime", f_apptime), ("kurs/video", f_kurs_video), ("lugat", f_lugat), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
         app.router.add_get(f"/fapi/{path}", fn)
     app.router.add_post("/fapi/presence", f_presence)
     app.router.add_post("/fapi/clientlog", f_clientlog)
@@ -10749,7 +10749,7 @@ def add_routes(app: web.Application, bot):
                      ("work/focus", f_work_focus), ("work/note", f_work_note), ("work/review", f_work_review), ("audit", f_audit), ("recipe", f_recipe_save), ("hikmat", f_hikmat), ("report", f_report), ("contact", f_contact_save),
                      ("kurs", f_kurs_save), ("kurs/answer", f_kurs_answer), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask),
                      ("kurs/mist", f_kurs_mist), ("kurs/log", f_kurs_log), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
-                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("hduel", f_hduel), ("bquiz/gen", f_bquiz_gen), ("bquiz/custom", f_bquiz_custom), ("kurs/wcards", f_kurs_wcards), ("kurs/speak", f_kurs_speak), ("kurs/video", f_kurs_video), ("lugat/done", f_lugat_done), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
+                     ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("booksession", f_booksession), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("hduel", f_hduel), ("duel/inbox", f_duel_inbox), ("bquiz/gen", f_bquiz_gen), ("bquiz/custom", f_bquiz_custom), ("kurs/wcards", f_kurs_wcards), ("kurs/speak", f_kurs_speak), ("kurs/video", f_kurs_video), ("lugat/done", f_lugat_done), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
         app.router.add_post(f"/fapi/{path}", fn)
 
 
@@ -12215,6 +12215,40 @@ async def f_hduel(request, body):
                   "board": sorted(board, key=lambda y: (-y["r"], -y["wins"])), "tour": await hd_tour(),
                   **await hd_info(uid, sp)})
     return x
+
+
+def duel_view(course) -> str:
+    """Duel qaysi sahifaga tegishli: hub (Duel markazi) · kurs · lg (lug'at/grammatika) · book (kitob testi)."""
+    return "hub" if course.startswith("hub:") else "book" if course.startswith("bk:") else "lg" if course.startswith(("lg:", "gr:")) else "kurs"
+
+
+@api
+async def f_duel_inbox(request, body):
+    """📬 Duel qutisi — ilova ochiq turganda har ~3 s: menga kelgan takliflar / chaqiruvlar va boshlangan jonli duellar (hamma turdagi).
+    POST {action: accept|decline, match} — qaysi sahifada bo'lishidan qat'i nazar qabul qilish."""
+    uid = request["uid"]
+    t = duel_clock()
+    if request.method == "POST":
+        m = await db.fetchrow("SELECT a, b, course FROM kurs_duel_match WHERE id=?", int(body.get("match") or 0))
+        if not m or uid not in (m["a"], m["b"]):
+            raise FamError("Duel topilmadi.", 404)
+        x = await duel_api(request, body, uid, m["a"] if uid == m["b"] else m["b"], m["course"], m["course"], None)
+        return {**x, "view": duel_view(m["course"]), "course": m["course"]}
+    rows = await db.fetch("SELECT id FROM kurs_duel_match WHERE (b=? AND state IN ('invite', 'async')) OR ((a=? OR b=?) AND state='live') ORDER BY id DESC LIMIT 8",
+                          uid, uid, uid)
+    items = []
+    for r in rows:
+        m, d = await duel_load(r["id"])
+        if m["state"] == "async" and (str(uid) in d.get("st", {}) or str(uid) in d.get("fin", {})):
+            continue
+        if m["state"] not in ("invite", "async", "live") or (m["state"] != "live" and m["b"] != uid):
+            continue
+        x = duel_pub(m, d, uid, t)
+        cf = x.get("cfg") or {}
+        items.append({"id": m["id"], "state": m["state"], "mode": m["mode"], "mode_t": x["mode_t"], "from_name": x["from_name"], "op_name": x["op_name"],
+                      "mine": x["mine"], "label": cf.get("label") or (f"📚 {x['book']}" if x.get("book") else ""), "warn": cf.get("warn"),
+                      "expires": x.get("expires"), "view": duel_view(m["course"]), "course": m["course"]})
+    return {"now": t, "items": items}
 
 
 def duel_opp(uid, v=None):

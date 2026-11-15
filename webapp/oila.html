@@ -876,6 +876,11 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .hdu .b,.hdtp.b{background:color-mix(in srgb,#3B82F6 12%,transparent);border-color:color-mix(in srgb,#3B82F6 35%,transparent)}.hdu .n,.hdtp.n{background:var(--sheet);border-color:var(--line)}
 .hdwarn{margin:6px 0 0;font-size:12.5px;line-height:1.4;color:var(--both-ink);background:var(--both-soft);border-radius:9px;padding:6px 9px}
 .hdgo{width:100%;margin-top:10px;border-color:color-mix(in srgb,var(--sp) 40%,var(--line))}.hdall{margin:0 0 8px}.hdall button[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.dtop{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top, 0px));z-index:9500;background:var(--sheet);border:2px solid var(--sp);border-radius:16px;
+  padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:dtin .35s cubic-bezier(.2,.9,.3,1.2);max-width:520px;margin:0 auto}
+@keyframes dtin{from{transform:translateY(-120%);opacity:0}to{transform:none;opacity:1}}
+.dtin b{display:block;font-size:14.5px;line-height:1.3}.dtin small{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}.dtin .dtw{color:var(--both-ink)}.dtin .dtt{color:var(--sp-ink);font-weight:600}
+.dtb{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:8px}.dtb .btn{padding:9px 6px;font-size:13.5px}
 .lgai{margin:-2px 0 10px}.lgai .btn{font-size:13px;padding:9px 6px}.lgst b{display:block;font:600 22px var(--display);margin:1px 0}.lgst span{display:block;font-size:11px;color:var(--ink-3);margin-bottom:5px}.lgst .bar.acc i{background:var(--both)}.lgbooks.evu b{font-size:15px}
 .lgser{margin:8px 0 0}.lgser button{display:flex;flex-direction:column;align-items:center;padding:7px 4px}.lgser b{font-size:13px}.lgser small{font-size:10.5px;color:var(--ink-3);font-weight:400}.lgser,.lgser button{border-radius:14px}.lgser button[aria-pressed="true"] small{color:inherit;opacity:.8}
 .lgbh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px}.lgbh span{font-size:12.5px;color:var(--ink-3)}
@@ -7542,7 +7547,56 @@ async function presPing(body){
   if (DEMO || !tg || !tg.initData) return null;
   try { const r = await rawFetch("/fapi/presence", { tab:S.tab, ...(body || {}) }); if (!r.ok) return null; PRES.j = await r.json(); presPaint(); return PRES.j; } catch(e){ return null; }
 }
-function presStart(){ clearInterval(PRES.tm); presPing(); PRES.tm = setInterval(() => { if (document.visibilityState !== "hidden") presPing(); }, 45000); }
+/* ================= 📬 Duel qutisi: taklif ilovaning istalgan joyida — tepada banner; qabul qilinsa to'g'ri duelga; boshlangan duelga avtomatik kirish ================= */
+const DBX = { tm:null, seen:new Set(), joined:new Set(), hide:new Set(), busy:false, last:null };
+function dbxHere(it){            // foydalanuvchi shu duelning o'z sahifasida turibdimi (u yerda o'z banneri bor)
+  return it.view === "hub" ? S.tab === "kurs" && S.kView === "hduel" : it.view === "kurs" ? S.tab === "kurs" && S.kView === "duel"
+    : it.view === "lg" ? S.tab === "kurs" && S.kView === "lgduel" : S.tab === "books" && !!S.bkDuel; }
+function dbxOpen(it, live){      // o'sha duelning sahifasiga o'tish (live — darhol o'yin ekrani)
+  closeSheet(); dStop(); const id = live ? it.id : null;
+  if (it.view === "hub") { S.tab = "kurs"; S.kView = "hduel"; S.hdM = id; }
+  else if (it.view === "kurs") { S.tab = "kurs"; S.kView = "duel"; S.kDuelM = id; }
+  else if (it.view === "lg") { S.tab = "kurs"; S.kView = "lgduel"; S.lgDuel = { m:id, g:String(it.course || "").startsWith("gr:") ? 1 : 0 }; }
+  else { S.tab = "books"; S.bkDuel = { b:null, m:id }; }
+  S.kDay = null; render(); window.scrollTo(0, 0); }
+function dbxPaint(items){
+  let el = document.getElementById("duelTop");
+  const it = items.find(x => (x.state === "invite" || x.state === "async") && !DBX.hide.has(x.id) && !dbxHere(x));
+  if (!it) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "duelTop"; el.className = "dtop"; document.body.appendChild(el); }
+  if (!DBX.seen.has(it.id)) { DBX.seen.add(it.id); try { tg.HapticFeedback.notificationOccurred("warning"); } catch(e){ haptic("heavy"); } try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch(e){} }
+  const live = it.state === "invite", w = it.warn;
+  el.dataset.id = it.id;
+  el.innerHTML = `<div class="dtin"><b>${live ? `${DM[it.mode] ? DM[it.mode][0] : "⚔️"} ${esc(it.from_name)} sizni ${esc((DM[it.mode] || ["", "duel"])[1].toLowerCase())}ga chaqiryapti!` : `📨 ${esc(it.from_name)} sizga chaqiruv yubordi`}</b>
+      ${it.label ? `<small>${esc(it.label)}</small>` : ""}${w ? `<small class="dtw">⚠️ ${w.all === 1 ? "Siz bu unitdan" : `Siz ${w.n} ta qismdan`} hali ${w.pass || 50}% ishlamagansiz</small>` : ""}
+      ${live && it.expires ? `<small class="dtt" data-exp="${it.expires}"></small>` : ""}</div>
+    <div class="dtb"><button class="btn ghost" data-dtx>${live ? "Rad etish" : "Keyinroq"}</button><button class="btn" data-dty>${live ? "⚔️ Qabul qilish" : "▶ Javob berish"}</button></div>`;
+  const tick = () => { const e = el.querySelector("[data-exp]"); if (e) e.textContent = `⏳ ${fmtS(+e.dataset.exp - dNow())} ichida javob bering`; };
+  tick(); clearInterval(DBX.tt); DBX.tt = setInterval(() => { if (!el.isConnected) return clearInterval(DBX.tt); tick(); }, 1000);
+  el.querySelector("[data-dtx]").onclick = async () => { haptic(); DBX.hide.add(it.id); el.remove();
+    if (live) { try { await api("/fapi/duel/inbox", { action:"decline", match:it.id }); } catch(e){} } };
+  el.querySelector("[data-dty]").onclick = async () => {
+    if (!live) { DBX.hide.add(it.id); el.remove(); return dbxOpen(it, false); }
+    if (w && !await confirmBox(w.all === 1 ? `⚠️ Siz bu unitdan hali ${w.pass || 50}% ishlamagansiz (${w.names[0]}). Shunda ham qabul qilasizmi?`
+      : `⚠️ Siz bu qismlarning ${w.n} tasini hali ${w.pass || 50}% ishlamagansiz: ${w.names.join(", ")}. Shunda ham qabul qilasizmi?`)) return;
+    haptic("heavy"); el.querySelectorAll("button").forEach(b => b.disabled = true);
+    try { const r = await api("/fapi/duel/inbox", { action:"accept", match:it.id }); DBX.joined.add(it.id); el.remove(); dbxOpen({ ...it, view:r.view || it.view }, true); }
+    catch(e){ toast(e.message); el.remove(); DBX.hide.add(it.id); } };
+}
+async function dbxPoll(){
+  if (DBX.busy || DEMO || !tg || !tg.initData || document.visibilityState === "hidden" || !S.me) return;
+  DBX.busy = true;
+  try { const t0 = Date.now() / 1000, j = await rawJ("/fapi/duel/inbox", null, { timeout:6000 }); dSync(j, t0); const items = j.items || [];
+    /* taklifim qabul qilindi — qayerda bo'lsam ham o'yinga o'taman (bir marta; o'zim chiqib ketsam majburlamaymiz) */
+    const lv = items.find(x => x.state === "live" && !DBX.joined.has(x.id));
+    if (lv) { DBX.joined.add(lv.id); const inMatch = (lv.view === "hub" && S.hdM === lv.id) || (lv.view === "kurs" && S.kDuelM === lv.id) || (lv.view === "lg" && S.lgDuel && S.lgDuel.m === lv.id) || (lv.view === "book" && S.bkDuel && S.bkDuel.m === lv.id);
+      if (!inMatch) { try { tg.HapticFeedback.notificationOccurred("success"); } catch(e){} toast(`⚔️ ${lv.op_name} bilan duel boshlandi!`); dbxOpen(lv, true); } }
+    dbxPaint(items); }
+  catch(e){} finally { DBX.busy = false; }
+}
+function dbxStart(){ clearInterval(DBX.tm); dbxPoll(); DBX.tm = setInterval(dbxPoll, 3000); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") dbxPoll(); });
+function presStart(){ dbxStart(); clearInterval(PRES.tm); presPing(); PRES.tm = setInterval(() => { if (document.visibilityState !== "hidden") presPing(); }, 45000); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.me) presPing(); });
 const presOf = id => PRES.j && PRES.j.items ? PRES.j.items[String(id)] || null : null;
 function presTxt(p){
