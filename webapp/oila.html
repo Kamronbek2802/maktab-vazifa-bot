@@ -882,6 +882,7 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .dtin b{display:block;font-size:14.5px;line-height:1.3}.dtin small{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}.dtin .dtw{color:var(--both-ink)}.dtin .dtt{color:var(--sp-ink);font-weight:600}
 .dtb{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:8px}.dtb .btn{padding:9px 6px;font-size:13.5px}
 .dcd .daud{display:block;margin-top:10px;font-size:12.5px;color:var(--ink-3)}.dcd .daud.ok{color:var(--ok-ink);font-weight:600}
+.kbigw.dpic{font-size:64px;line-height:1.1}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 .dgrid button{position:relative;min-height:86px;border:0;border-radius:16px;color:#fff;font:inherit;font-weight:700;font-size:15.5px;line-height:1.25;text-align:left;padding:10px 12px 12px;
   display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 4px 0 rgba(0,0,0,.2);transition:transform .08s,box-shadow .08s,opacity .2s;cursor:pointer;overflow-wrap:anywhere}
@@ -1794,7 +1795,9 @@ async function renderHDuel(fetch = true){
   hdClean(L);
   const P = L.pass || 50, op = esc(L.op_name || "Raqib"), opI = esc((L.op_name || "R")[0].toUpperCase()), K = hdKind(), lgSrc = HD.src === "lugat" || HD.src === "gram";
   const SI = { kurs:"kunlar bo‘yicha", lugat:"darslik · unit · mavzu", gram:"Round-Up, Grammarway…", book:"o‘qilgan kitoblar", mix:"hamma manbadan aralash" };
-  const GI = { meaning:"so‘z → tarjima", listen:"tinglab, to‘g‘risini tanlash", fill:"bo‘sh joyga mos so‘z", gram:"to‘g‘ri shaklni tanlash", mix:"har savol — boshqa o‘yin turi" };
+  const GI = { uz_en:"tarjima → inglizcha so‘z", pic:"emoji → so‘z", def:"inglizcha ta’rif → so‘z", col:"make a ___ → so‘z", syn:"ma’nodosh / zid so‘z",
+    fam:"decide → decision", tf:"so‘z gapda to‘g‘ri ishlatilganmi", spell:"4 xil yozilishdan to‘g‘risi",
+    meaning:"so‘z → tarjima", listen:"tinglab, to‘g‘risini tanlash", fill:"bo‘sh joyga mos so‘z", gram:"to‘g‘ri shaklni tanlash", mix:"har savol — boshqa o‘yin turi" };
   const LVI = { easy:"3 ta variant · so‘z 15 s, eshitish 18 s, gap 18–45 s", mid:"4 ta variant · so‘z 12,5 s, eshitish 15 s, gap 15–37 s", hard:"4 ta variant · so‘z 10 s, eshitish 12 s, gap 12–30 s" };
   const legend = `<div class="hdk"><span><i class="g"></i>ikkalangiz o‘tgansiz</span><span><i class="y"></i>faqat ${op}</span><span><i class="b"></i>faqat siz</span><span><i class="n"></i>hali hech kim</span></div>
     <p class="note hdkn">Istalgan kitob va unitni tanlang. «O‘tilgan» — ${P}% dan ortiq ishlangan. Raqamlar: <b class="m">siz</b> · <b class="o">${op}</b>.</p>`;
@@ -1994,8 +1997,8 @@ async function renderDuelMatch(d){
       return;
     }
     const my = M.my_ans, lock = M.mode === "first" && my && !my.ok;
-    const big = M.q.kind ? M.q.kind === "meaning" : !DSRC.book;
-    st.innerHTML = `<div class="kgq"><small>${M.q.tag ? esc(M.q.tag) : M.mode === "first" ? "Kim birinchi topadi?" : (DSRC.book ? "Savol" : "Ma’nosini toping")}</small><div class="${big ? "kbigw" : "dqp"}" ${big || M.q.kind === "fill" ? `data-nolat lang="en"` : ""}>${esc(M.q.w)}</div>${M.q.say ? `<button class="btn ghost dsay" data-say="${esc(M.q.say)}" aria-label="Qayta eshitish">🔊 Qayta eshitish</button>` : ""}${M.q.pos ? `<p class="muted" style="margin:0">${esc(M.q.pos)}</p>` : ""}</div>
+    const big = M.q.kind ? ["meaning", "pic", "syn", "fam"].includes(M.q.kind) : !DSRC.book;
+    st.innerHTML = `<div class="kgq"><small>${M.q.tag ? esc(M.q.tag) : M.mode === "first" ? "Kim birinchi topadi?" : (DSRC.book ? "Savol" : "Ma’nosini toping")}</small><div class="${big ? "kbigw" : "dqp"}${M.q.kind === "pic" ? " dpic" : ""}" ${big || ["fill", "def", "col", "tf"].includes(M.q.kind) ? `data-nolat lang="en"` : ""}>${esc(M.q.w)}</div>${M.q.say ? `<button class="btn ghost dsay" data-say="${esc(M.q.say)}" aria-label="Qayta eshitish">🔊 Qayta eshitish</button>` : ""}${M.q.pos ? `<p class="muted" style="margin:0">${esc(M.q.pos)}</p>` : ""}</div>
       ${dOpts(M.q.opts, "do", my)}
       <p class="dst">${lock ? "🔒 Xato — bu savolda navbat raqibda" : my ? (my.ok ? "✓ To‘g‘ri!" : "✗ Xato") + (M.mode === "ball" ? (M.op_answered ? ` · ${esc(M.op_name)} ham javob berdi` : ` · ${esc(M.op_name)} o‘ylayapti…`) : "")
         : M.op_locked ? `🔒 ${esc(M.op_name)} xato qildi — shoshilmang!` : M.op_answered && M.mode === "ball" ? `⚡ ${esc(M.op_name)} javob berdi!` : ""}</p>`;
@@ -2048,8 +2051,8 @@ async function dAsyncPlay(mid){
   const tm = setInterval(() => { const l = M.deadline - dNow(), e = $("#kdT"); if (!e) return clearInterval(tm); e.textContent = Math.max(0, Math.ceil(l)); if (l <= 0) finish(); }, 250);
   const draw = () => { if (i >= N) return finish(); const q = Q[i];
     $("#kdB").style.width = `${Math.round(100 * i / N)}%`;
-    const big = q.kind ? q.kind === "meaning" : !DSRC.book;
-    $("#kdQ").innerHTML = `<div class="kgq"><small>${i + 1} / ${N}${q.tag ? ` · ${esc(q.tag)}` : ""}</small><div class="${big ? "kbigw" : "dqp"}" ${big || q.kind === "fill" ? `data-nolat lang="en"` : ""}>${esc(q.w)}</div>${q.say ? `<button class="btn ghost dsay" data-say="${esc(q.say)}">🔊 Qayta eshitish</button>` : ""}<p>${q.kind === "listen" ? "Eshitgan so‘zingizni tanlang" : q.kind === "fill" ? "Bo‘sh joyga mos so‘z" : big ? "Ma’nosini toping" : "To‘g‘ri javobni tanlang"}</p></div>
+    const big = q.kind ? ["meaning", "pic", "syn", "fam"].includes(q.kind) : !DSRC.book;
+    $("#kdQ").innerHTML = `<div class="kgq"><small>${i + 1} / ${N}${q.tag ? ` · ${esc(q.tag)}` : ""}</small><div class="${big ? "kbigw" : "dqp"}${q.kind === "pic" ? " dpic" : ""}" ${big || ["fill", "def", "col", "tf"].includes(q.kind) ? `data-nolat lang="en"` : ""}>${esc(q.w)}</div>${q.say ? `<button class="btn ghost dsay" data-say="${esc(q.say)}">🔊 Qayta eshitish</button>` : ""}<p>${q.kind === "listen" ? "Eshitgan so‘zingizni tanlang" : q.kind === "fill" ? "Bo‘sh joyga mos so‘z" : q.kind === "meaning" || (!q.kind && big) ? "Ma’nosini toping" : "To‘g‘ri javobni tanlang"}</p></div>
       ${dOpts(q.opts, "o", null)}`;
     if (q.say && q.alt) dListenGuard($("#kdQ"), q);
     $("#kdQ").querySelectorAll("[data-o]").forEach(b => b.onclick = async () => { if (over) return; $("#kdQ").querySelectorAll("[data-o]").forEach(x => x.disabled = true);

@@ -11640,7 +11640,11 @@ async def f_bduel(request, body):
 # ---------------------------- ⚔️ Duel markazi: kim bilan · nimadan (manba → darslik → unit / mavzu) · qaysi o'yin · qanday ----------------------------
 # Qoida: tanlash mumkin bo'lgan qism — RAQIB ≥50% ishlagan unit / kun. 🟢 ikkalasi ham o'tgan · 🟡 faqat raqib o'tgan · 🔒 raqib hali yetmagan.
 HD_SRC = {"kurs": "🎓 IELTS kurs", "lugat": "📖 Darsliklar", "gram": "🧩 Grammatika", "book": "📚 Kitob testi", "mix": "🎲 Umumiy"}
-HD_GAME = {"meaning": "🔤 Ma’nosini top", "listen": "🎧 Eshitib top", "fill": "✍️ Gapni to‘ldir", "gram": "🧩 Grammatika", "mix": "🎮 Aralash o‘yinlar"}
+HD_GAME = {"meaning": "🔤 Ma’nosini top", "uz_en": "📝 So‘zni top", "listen": "🎧 Eshitib top", "pic": "🖼 Rasmga qarab", "def": "📖 Ta’rifdan top",
+           "fill": "✍️ Gapni to‘ldir", "col": "🧩 Birikmalar", "syn": "🔁 Sinonim · antonim", "fam": "🌳 So‘z oilasi", "tf": "✅ To‘g‘rimi, xatomi?",
+           "spell": "🔤 To‘g‘ri yozilishi", "gram": "🧩 Grammatika", "mix": "🎮 Aralash o‘yinlar"}
+HD_WORD_GAMES = ["meaning", "uz_en", "listen", "pic", "def", "fill", "col", "syn", "fam", "tf", "spell"]      # 🎮 «Aralash»da navbatma-navbat
+HD_POS_UZ = {"n": "ot", "v": "fe’l", "adj": "sifat", "adv": "ravish", "prep": "predlog", "phr": "ibora"}
 HD_LV = {"easy": ("🙂 Oson", 13.0, 8.0), "mid": ("⚖️ O‘rta", 10.0, 6.0), "hard": ("🔥 Qiyin", 6.0, 4.0)}   # (nomi, jonli: 1 savol s, chaqiruv: 1 savolga s)
 HD_NS = (5, 10, 15, 20)
 HD_PASS = 50                                         # unit / kun «o'tilgan» — shu foizdan
@@ -11820,7 +11824,8 @@ def hd_words(units) -> list:
             if w.get("w") and w.get("uz") and w["w"].lower() not in seen:
                 seen.add(w["w"].lower())
                 out.append({"w": w["w"], "uz": w["uz"], "pos": w.get("pos") or "", "def": w.get("def") or "", "ex": w.get("ex") or "",
-                            "exf": w.get("exf") or "", "src": src, "ref": f"{b}:{u}", "pk": lg_pack(b, u)})
+                            "exf": w.get("exf") or "", "src": src, "ref": f"{b}:{u}", "pk": lg_pack(b, u),
+                            **{k: w[k] for k in ("pic", "syn", "ant", "col", "colf", "fam", "bad") if w.get(k)}})
     return out
 
 
@@ -11853,7 +11858,8 @@ async def hd_words_old(src, uid, sp) -> list:
                 break
     if src in ("lugat", "mix"):
         try:
-            out += [{"w": w["w"], "uz": w["uz"], "def": w.get("def") or "", "ex": w.get("ex") or "", "exf": w.get("exf") or "", "src": "📖 Darslik", "pk": w.get("pk") or ""}
+            out += [{"w": w["w"], "uz": w["uz"], "def": w.get("def") or "", "ex": w.get("ex") or "", "exf": w.get("exf") or "", "src": "📖 Darslik", "pk": w.get("pk") or "",
+                     **{k: w[k] for k in ("pic", "syn", "ant", "col", "colf", "fam", "bad") if w.get(k)}}
                     for w in await lduel_pool(uid, sp) if w.get("w") and w.get("uz")]
         except Exception:
             log.exception("hduel lugat")
@@ -11879,9 +11885,97 @@ def hd_story_qs(units, rnd) -> list:
     return out
 
 
+def _hd_missp(word, rnd) -> list:
+    """🔤 «To'g'ri yozilishi» uchun 3 ta ishonarli xato yozilish (harflar o'rni, qo'sh harf, tushib qolgan harf, unli almashishi)."""
+    w0, vow, outs = word.lower(), "aeiou", set()
+    for _ in range(60):
+        if len(outs) >= 3:
+            break
+        s, k, opn = list(w0), rnd.randrange(len(w0)), rnd.randrange(4)
+        if opn == 0 and k < len(s) - 1 and s[k] != s[k + 1]:
+            s[k], s[k + 1] = s[k + 1], s[k]
+        elif opn == 1 and s[k].isalpha():
+            s.insert(k, s[k])
+        elif opn == 2 and len(s) > 4:
+            del s[k]
+        elif opn == 3 and s[k] in vow:
+            s[k] = rnd.choice([c for c in vow if c != s[k]])
+        else:
+            continue
+        m = "".join(s)
+        if m != w0:
+            outs.add(m)
+    return list(outs)
+
+
+def _hd_fam(w) -> list:
+    """«decision (n) · decisive (adj)» → [(shakl, so'z turkumi)]"""
+    out = []
+    for part in str(w.get("fam") or "").split("·"):
+        m = re.match(r"^\s*(.+?)\s*\((\w+)\.?\)\s*$", part)
+        if m and m.group(1).lower() != str(w.get("w") or "").lower():
+            out.append((m.group(1).strip(), m.group(2)))
+    return out
+
+
 def hd_word_q(rnd, w, pool, game):
-    """Bitta so'z savoli: meaning (so'z → o'zbekcha) · listen (eshitib — so'zni top) · fill (gapda bo'sh joy)."""
+    """Bitta so'z savoli (unitdagi mashq turlari): meaning · uz_en · listen · pic · def · fill · col · syn · fam · tf · spell.
+    Kerakli ma'lumot bo'lmasa — None (chaqiruvchi «ma'nosini top»ga o'tadi)."""
     ex = {k: w[k] for k in ("ref", "src", "pk") if w.get(k)}
+    words_ = lambda: sorted({x["w"] for x in pool if x["w"].lower() != w["w"].lower()})
+
+    def ch(prompt, right, others, kind, tag, **more):
+        others = [o for o in dict.fromkeys(others) if o and o.lower() != str(right).lower()]
+        if len(others) < 3:
+            return None
+        opts = rnd.sample(others, 3) + [right]
+        rnd.shuffle(opts)
+        return {"w": prompt, "pos": "", "opts": opts, "a": opts.index(right), "kind": kind, "tag": f"{tag} · {w['src']}", **more, **ex}
+    if game == "uz_en":
+        q = ch(w["uz"], w["w"], words_(), "uz_en", "📝 Inglizchasi qaysi?")
+        if q:
+            return q
+    if game == "pic" and w.get("pic"):
+        q = ch(w["pic"], w["w"], words_(), "pic", "🖼 Rasmga mos so‘z")
+        if q:
+            return q
+    if game == "def" and w.get("def"):
+        q = ch(w["def"], w["w"], words_(), "def", "📖 Ta’rifga mos so‘z")
+        if q:
+            return q
+    if game == "syn" and (w.get("syn") or w.get("ant")):
+        use_ant = bool(w.get("ant")) and (not w.get("syn") or rnd.random() < 0.4)
+        right = rnd.choice(w["ant"] if use_ant else w["syn"])
+        bad = {x.lower() for x in (w.get("syn") or []) + (w.get("ant") or [])}
+        q = ch(w["w"], right, [o for o in words_() if o.lower() not in bad], "syn", "🔁 Antonimi (zid ma’nolisi) qaysi?" if use_ant else "🔁 Sinonimi (ma’nodoshi) qaysi?")
+        if q:
+            return q
+    if game == "col" and w.get("col"):
+        f = w.get("colf") or w["w"]
+        if f.lower() in w["col"].lower():
+            i = w["col"].lower().index(f.lower())
+            q = ch(w["col"][:i] + "_____" + w["col"][i + len(f):], w["col"][i:i + len(f)], words_(), "col", "🧩 Birikmaga mos so‘z")
+            if q:
+                return q
+    if game == "fam":
+        fs = _hd_fam(w)
+        if fs:
+            f, p = rnd.choice(fs)
+            pool_f = [x for o in pool if o is not w for x, _ in _hd_fam(o)] + words_()
+            q = ch(f"{w['w']} → {HD_POS_UZ.get(p, p)}", f, [x for x, _ in fs if x != f] + pool_f, "fam", f"🌳 {HD_POS_UZ.get(p, p).capitalize()} shakli qaysi?")
+            if q:
+                return q
+    if game == "tf" and w.get("ex"):
+        bad = bool(w.get("bad")) and rnd.random() < 0.5
+        opts = ["✅ To‘g‘ri", "❌ Noto‘g‘ri"]
+        return {"w": w["bad"] if bad else w["ex"], "pos": "", "opts": opts, "a": 1 if bad else 0, "kind": "tf",
+                "tag": f"✅ «{w['w']}» to‘g‘ri ishlatilganmi? · {w['src']}", **ex}
+    if game == "spell" and re.fullmatch(r"[A-Za-z]{4,14}", w["w"]):
+        ms = _hd_missp(w["w"], rnd)
+        if len(ms) >= 3:
+            opts = ms[:3] + [w["w"].lower()]
+            rnd.shuffle(opts)
+            return {"w": w["uz"], "pos": "", "opts": opts, "a": opts.index(w["w"].lower()), "kind": "spell", "tag": f"🔤 To‘g‘ri yozilishi qaysi? · {w['src']}", **ex}
     if game == "fill" and w.get("ex") and w.get("exf") and w["exf"] in w["ex"]:
         others = sorted({x["exf"] for x in pool if x.get("exf") and x["exf"] != w["exf"]}) or sorted({x["w"] for x in pool if x["w"] != w["w"]})
         if len(others) >= 3:
@@ -11945,7 +12039,7 @@ async def hd_make(src, game, uid, sp, seed, book=None, scope=None, n=DUEL_N, lv=
                     extra += [{**q, "kind": "book", "tag": f"📚 {qz['book_title']}"} for q in bduel_qs(qz, seed, n)]
             except Exception:
                 pass
-    games = ["meaning", "listen", "fill"] if game in ("mix", "gram") else [game]
+    games = HD_WORD_GAMES if game in ("mix", "gram") else [game]
     qs = []
     # so'zlar unitlar bo'yicha teng taqsimlanadi (bitta katta unit boshqalarini «yutib» yubormasin)
     by: dict = {}
