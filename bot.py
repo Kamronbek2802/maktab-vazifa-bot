@@ -666,7 +666,7 @@ class DB:
                     await con.execute("ALTER TABLE timetable RENAME TO timetable_old_" + str(int(time.time())))
                 await con.execute(PG_SCHEMA)
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS message_chat BIGINT")
-                for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'BIGINT')]:   # kitob javoni: holat, betlar, muddat, baho
+                for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'BIGINT'), ('verify_status', 'TEXT'), ('verify_note', 'TEXT')]:   # kitob javoni: holat, betlar, muddat, baho
                     await con.execute(f"ALTER TABLE books ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS at TEXT")
@@ -739,7 +739,7 @@ class DB:
                 if col not in td_cols:
                     await self.lite.execute(f"ALTER TABLE todos ADD COLUMN {col} {typ}")
             b_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(books)")).fetchall()}
-            for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'INTEGER')]:
+            for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'INTEGER'), ('verify_status', 'TEXT'), ('verify_note', 'TEXT')]:
                 if col not in b_cols:
                     await self.lite.execute(f"ALTER TABLE books ADD COLUMN {col} {typ}")
             g_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(groups)")).fetchall()}
@@ -1493,6 +1493,32 @@ async def save_viewers():
 
 def is_director(user_id: int) -> bool:
     return user_id in DIRECTOR_IDS
+
+
+# 📚 Kitobxonlik Ustozlari: bosh koordinator tayinlaydi, har biriga sinflar biriktiriladi (settings 'mentors').
+# Ustoz o'z sinflarida tugatilgan kitoblarni belgilaydi (✅ / 🔁 qayta o'qisin / ❌) — bu faqat belgi, reytingga ta'sir qilmaydi.
+MENTORS: dict = {}          # user_id -> {"name": ism, "groups": [group_id, ...]}
+
+
+def is_mentor(user_id: int, group_id=None) -> bool:
+    m = MENTORS.get(user_id)
+    return bool(m) and (group_id is None or int(group_id) in m["groups"])
+
+
+async def load_mentors():
+    MENTORS.clear()
+    row = await db.fetchrow("SELECT value FROM settings WHERE key='mentors'")
+    if row:
+        try:
+            for v in json.loads(row["value"]):
+                MENTORS[int(v["id"])] = {"name": str(v.get("name") or ""), "groups": [int(g) for g in v.get("groups") or []]}
+        except Exception:
+            logging.exception("Kitobxonlik ustozlari ro'yxatini o'qib bo'lmadi")
+
+
+async def save_mentors():
+    await db.execute("INSERT INTO settings(key, value) VALUES('mentors', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     json.dumps([{"id": k, **v} for k, v in MENTORS.items()], ensure_ascii=False))
 
 
 async def teacher_groups(bot: Bot, user_id: int) -> list:
@@ -2666,13 +2692,14 @@ async def api_me(request: web.Request):
         "teacher_groups": [{**g, "kind": gkind(g["id"]), } for g in await view_groups(request.app["bot"], user.id)],
         "viewer": is_viewer(user.id),
         "viewer_role": VIEWERS[user.id]["role"] if is_viewer(user.id) else "",
+        "mentor_groups": await _mentor_groups_out(user.id),
         "fb_admin": await feedback_unanswered("admin") if (is_director(user.id) or is_viewer(user.id)) else 0,
         "pending": (await director_pending(counts_only=True)) if is_director(user.id) else None,
         "quarters": [{k: q[k] for k in ("n", "start", "end", "state", "label", "range", "open")} for q in quarters()],
         "quarter": quarter_key("q"),
         "sunrise": sunrise_str(), "sunrise_city": UZ_GEO[_geo["key"]][0], "wake_step": WAKE_STEP_MIN,
         # o'zi koordinator bo'lgan sinflar (direktor/kuzatuvchi bir vaqtda koordinator ham bo'lsa — rollarni ajratish uchun)
-        "reader": is_director(user.id) or is_viewer(user.id) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
+        "reader": is_director(user.id) or is_viewer(user.id) or is_mentor(user.id) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
         "coord_groups": [r["group_id"] for r in await db.fetch(
             "SELECT c.group_id FROM coordinators c JOIN groups g ON g.chat_id = c.group_id AND g.status = 'approved' "
             "WHERE c.user_id=?", user.id)],
@@ -4473,6 +4500,7 @@ def book_out(b: dict, pace: float = 0) -> dict:
     x = {"id": b["id"], "title": b["title"], "author": b.get("author") or "", "status": st, "status_name": BOOK_ST[st],
          "started": b.get("started"), "finished": b.get("finished"), "pages": pages, "current": cur if st != "done" else (pages or cur),
          "due": b.get("due"), "rating": b.get("rating"), "note": b.get("note") or "", "verified": bool(b.get("verified_at")),
+         "vstatus": "ok" if b.get("verified_at") else (b.get("verify_status") or ""), "vnote": b.get("verify_note") or "",
          "need_summary": st == "reading" and bool(pages) and cur >= (pages or 0)}
     if pages:
         x["pct"] = 100 if st == "done" else min(100, round(cur * 100 / pages))
@@ -10576,22 +10604,147 @@ async def api_book_reached(request: web.Request):
 
 
 async def api_book_verify(request: web.Request):
-    """Koordinator (yoki bosh koordinator): o'quvchi bilan gaplashib, o'qilgan kitobni tasdiqlaydi {ok: true|false}."""
+    """Koordinator, bosh koordinator yoki 📚 Kitobxonlik Ustozi: o'quvchi bilan gaplashib, o'qilgan kitobni belgilaydi.
+    {status: ok | redo | bad | "" (bekor), note} — eski mijozlar {ok: true|false} yuboradi. Faqat belgi: reytingga ta'sir qilmaydi."""
     bid = _int(request.match_info["book_id"], "kitob")
-    b = await db.fetchrow("SELECT b.*, c.group_id FROM books b JOIN children c ON c.id = b.child_id WHERE b.id=?", bid)
+    b = await db.fetchrow("SELECT b.*, c.group_id, c.name AS child_name FROM books b JOIN children c ON c.id = b.child_id WHERE b.id=?", bid)
     if not b:
         raise ApiError("Kitob topilmadi.", 404)
-    await _teacher_group(request, b["group_id"])
-    if is_viewer(request["user"].id) and not is_director(request["user"].id) and not await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=? AND group_id=?", request["user"].id, b["group_id"]):
-        raise ApiError("Faqat koordinator tasdiqlaydi.", 403)
+    uid = request["user"].id
+    mentor = is_mentor(uid, b["group_id"])
+    if not mentor:
+        await _teacher_group(request, b["group_id"])
+        if is_viewer(uid) and not is_director(uid) and not await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=? AND group_id=?", uid, b["group_id"]):
+            raise ApiError("Faqat koordinator yoki kitobxonlik ustozi tasdiqlaydi.", 403)
     body = await request.json()
-    if body.get("ok", True):
-        if bk_status(b) != "done":
-            raise ApiError("Faqat o‘qib tugatilgan kitobni tasdiqlash mumkin.")
-        await db.execute("UPDATE books SET verified_at=?, verified_by=? WHERE id=?", now_local().strftime("%Y-%m-%d %H:%M"), request["user"].id, bid)
+    st = body.get("status")
+    if st is None:
+        st = "ok" if body.get("ok", True) else ""
+    st = str(st)
+    if st not in ("ok", "redo", "bad", ""):
+        raise ApiError("Holat noto‘g‘ri.")
+    note = " ".join(str(body.get("note") or "").split())[:300] or None
+    if st and bk_status(b) != "done":
+        raise ApiError("Faqat o‘qib tugatilgan kitobni belgilash mumkin.")
+    if st in ("redo", "bad") and not note:
+        raise ApiError("Sababini qisqa yozing — ota-ona va o‘quvchi nimani to‘g‘rilashni bilsin.")
+    old = "ok" if b["verified_at"] else (b["verify_status"] or "")
+    at = now_local().strftime("%Y-%m-%d %H:%M")
+    if st == "ok":
+        await db.execute("UPDATE books SET verified_at=?, verified_by=?, verify_status='ok', verify_note=? WHERE id=?", at, uid, note, bid)
+    elif st:
+        await db.execute("UPDATE books SET verified_at=NULL, verified_by=?, verify_status=?, verify_note=? WHERE id=?", uid, st, note, bid)
     else:
-        await db.execute("UPDATE books SET verified_at=NULL, verified_by=NULL WHERE id=?", bid)
-    return web.json_response({"ok": True, "verified": bool(body.get("ok", True))})
+        await db.execute("UPDATE books SET verified_at=NULL, verified_by=NULL, verify_status=NULL, verify_note=NULL WHERE id=?", bid)
+    if st and body.get("notify", True) and (st != old or note != b["verify_note"]):
+        who = "Kitobxonlik ustozi" if mentor else "Koordinator"
+        head = {"ok": f"✅ {who} «{esc(b['title'])}» kitobini tasdiqladi",
+                "redo": f"🔁 {who} «{esc(b['title'])}» kitobini qayta o‘qishni so‘radi",
+                "bad": f"❌ {who} «{esc(b['title'])}» kitobini tasdiqlamadi"}[st]
+        txt = f"📚 <b>{esc(b['child_name'])}</b>\n{head}." + (f"\n💬 {esc(note)}" if note else "")
+        for r in await db.fetch("SELECT user_id FROM child_parents WHERE child_id=?", b["child_id"]):
+            try:
+                await request.app["bot"].send_message(r["user_id"], txt)
+            except Exception as e:
+                logging.info("Kitob tasdig'i haqida ota-onaga xabar yetmadi: %s", e)
+    return web.json_response({"ok": True, "verified": st == "ok", "status": st})
+
+
+async def _mentor_groups_out(uid: int) -> list:
+    m = MENTORS.get(uid)
+    if not m or not m["groups"]:
+        return []
+    mk = ",".join("?" * len(m["groups"]))
+    rows = await db.fetch(f"SELECT chat_id, title FROM groups WHERE status='approved' AND chat_id IN ({mk})", *m["groups"])
+    return sorted([{"id": r["chat_id"], "title": r["title"], "kind": gkind(r["chat_id"])} for r in rows], key=lambda x: title_key(x["title"]))
+
+
+async def api_mentor_books(request: web.Request):
+    """📚 Kitobxonlik Ustozi (yoki bosh koordinator / koordinator): sinfda shu o'quv yilida tugatilgan kitoblar va ularning belgisi.
+    ?group_id= — shu sinf; javobda ustozning har sinfi bo'yicha kutilayotganlar soni ham bor."""
+    uid = request["user"].id
+    gid = _int(request.query.get("group_id"), "guruh")
+    if not is_mentor(uid, gid):
+        await _teacher_group(request, gid)
+    sy = school_year_start(now_local().date()).isoformat()
+    kids = {c["id"]: c for c in await db.group_children(gid)}
+    rows = [r for r in await db.fetch(
+        "SELECT b.*, c.name AS child_name FROM books b JOIN children c ON c.id = b.child_id "
+        "WHERE c.group_id=? AND b.finished IS NOT NULL AND b.finished >= ? ORDER BY b.finished DESC, b.id DESC", gid, sy)
+        if r["child_id"] in kids and bk_status(r) == "done"]
+    ids = [r["id"] for r in rows]
+    sm, _qs = await _book_notes(ids)
+    by = sorted({r["verified_by"] for r in rows if r["verified_by"]})
+    names = {}
+    if by:
+        names = {r["user_id"]: r["name"] for r in await db.fetch(
+            f"SELECT user_id, name FROM users WHERE user_id IN ({','.join('?' * len(by))})", *by)}
+    logged = {}
+    if ids:
+        logged = {r["book_id"]: r["s"] for r in await db.fetch(
+            f"SELECT book_id, SUM(pages) AS s FROM book_log WHERE book_id IN ({','.join('?' * len(ids))}) GROUP BY book_id", *ids)}
+    items = []
+    for r in rows:
+        st = "ok" if r["verified_at"] else (r["verify_status"] or "")
+        vb = r["verified_by"]
+        items.append({"id": r["id"], "child_id": r["child_id"], "child": r["child_name"], "title": r["title"], "author": r["author"] or "",
+                      "started": r["started"], "finished": r["finished"], "pages": r["pages"], "logged": int(logged.get(r["id"]) or 0),
+                      "rating": r["rating"], "note": r["note"] or "", "summary": sm.get(r["id"], ""),
+                      "status": st, "vnote": r["verify_note"] or "", "vat": r["verified_at"] or "",
+                      "vby": ((MENTORS.get(vb) or {}).get("name") or names.get(vb) or "") if vb else ""})
+    groups = []
+    for g in await _mentor_groups_out(uid):
+        if g["id"] == gid:
+            n = sum(1 for x in items if not x["status"])
+        else:
+            n = (await db.fetchrow("SELECT COUNT(*) AS n FROM books b JOIN children c ON c.id = b.child_id WHERE c.group_id=? AND b.finished >= ? "
+                                   "AND b.verified_at IS NULL AND b.verify_status IS NULL", g["id"], sy))["n"]
+        groups.append({**g, "pending": n})
+    return web.json_response({"group_id": gid, "items": items, "groups": groups, "pupils": len(kids),
+                              "readers": len({r["child_id"] for r in rows}),
+                              "counts": {k or "wait": sum(1 for x in items if x["status"] == k) for k in ("", "ok", "redo", "bad")}})
+
+
+async def api_mentors_get(request: web.Request):
+    _require_director(request)
+    names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")} if MENTORS else {}
+    return web.json_response({"items": [{"id": k, "name": v["name"] or names.get(k) or f"ID {k}", "groups": v["groups"]}
+                                        for k, v in MENTORS.items()]})
+
+
+async def api_mentors_set(request: web.Request):
+    """Faqat bosh koordinator: 📚 Kitobxonlik Ustozini qo'shish / sinflarini o'zgartirish / olib tashlash (Telegram ID bilan, /myid)."""
+    if not is_director(request["user"].id):
+        raise ApiError("Kitobxonlik ustozini faqat bosh koordinator tayinlaydi.", 403)
+    body = await request.json()
+    uid = _int(body.get("id"), "Telegram ID")
+    if body.get("remove"):
+        MENTORS.pop(uid, None)
+        await save_mentors()
+        return web.json_response({"ok": True})
+    groups = body.get("groups")
+    if not isinstance(groups, list) or not groups:
+        raise ApiError("Kamida bitta sinfni tanlang.")
+    ok_g = {r["chat_id"] for r in await db.fetch("SELECT chat_id FROM groups WHERE status='approved'")}
+    groups = [g for g in dict.fromkeys(_int(x, "sinf") for x in groups) if g in ok_g]
+    if not groups:
+        raise ApiError("Tanlangan sinflar topilmadi.")
+    name = " ".join(str(body.get("name") or "").split())[:60]
+    if not name:
+        row = await db.fetchrow("SELECT name FROM users WHERE user_id=?", uid)
+        name = row["name"] if row else ""
+    is_new = uid not in MENTORS
+    MENTORS[uid] = {"name": name, "groups": groups}
+    await save_mentors()
+    if is_new:
+        try:
+            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+            await request.app["bot"].send_message(uid, f"📚 Siz <b>Kitobxonlik Ustozi</b> etib tayinlandingiz ({len(groups)} ta sinf). "
+                                                  "Ilovadagi «📚 Ustoz» bo‘limida o‘quvchilar tugatgan kitoblarni ko‘rasiz va "
+                                                  "o‘quvchi bilan gaplashgach belgilaysiz.", reply_markup=kb)
+        except Exception as e:
+            logging.info("Kitobxonlik ustoziga xabar yetmadi: %s", e)
+    return web.json_response({"ok": True})
 
 
 def _prev_week(t=None):
@@ -16552,11 +16705,11 @@ async def api_child_profile(request: web.Request):
             lates["month"]["min"] += int(r["minutes"])
         if len(lates["items"]) < 10:
             lates["items"].append({"day": r["day"], "at": r["arrived"], "min": int(r["minutes"])})
-    _bk = await db.fetch("SELECT id, title, author, started, finished, status, pages, current, verified_at FROM books WHERE child_id=? "
+    _bk = await db.fetch("SELECT id, title, author, started, finished, status, pages, current, verified_at, verify_status, verify_note FROM books WHERE child_id=? "
                          "ORDER BY COALESCE(finished, '9999-12-31') DESC, started DESC", cid)
     _sm, _qs = await _book_notes([b["id"] for b in _bk])
     books = [{"id": b["id"], "title": b["title"], "author": b["author"] or "", "started": b["started"], "finished": b["finished"], "status": bk_status(b),
-              "pages": b["pages"], "current": b["current"], "verified": bool(b["verified_at"]), "summary": _sm.get(b["id"], ""),
+              "pages": b["pages"], "current": b["current"], "verified": bool(b["verified_at"]), "vstatus": "ok" if b["verified_at"] else (b["verify_status"] or ""), "vnote": b["verify_note"] or "", "summary": _sm.get(b["id"], ""),
               "quotes": _qs.get(b["id"], [])[:3]} for b in _bk]
     changes = [{"day": r["day"], "at": r["at"], "before": json.loads(r["before"] or "{}"), "after": json.loads(r["after"] or "{}")}
                for r in await db.fetch("SELECT * FROM report_changes WHERE child_id=? AND day >= ? ORDER BY id DESC LIMIT 20",
@@ -19192,6 +19345,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/books/{book_id}/notes", api_book_notes)
     app.router.add_post("/api/books/{book_id}/reached", api_book_reached)
     app.router.add_post("/api/books/{book_id}/verify", api_book_verify)
+    app.router.add_get("/api/mentor/books", api_mentor_books)
+    app.router.add_get("/api/mentors", api_mentors_get)
+    app.router.add_post("/api/mentors", api_mentors_set)
     app.router.add_post("/api/spotcheck", api_spot_check)
     app.router.add_get("/api/contest", api_contest_get)
     app.router.add_get("/api/quizzes", api_quizzes)
@@ -19262,6 +19418,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await load_names()
     await load_group_kinds()
     await load_viewers()
+    await load_mentors()
     await seen_load()
     await load_bk_distinct()
     await load_quarters()
