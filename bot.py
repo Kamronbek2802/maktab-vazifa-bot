@@ -494,6 +494,7 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (id INTEGER PRIMARY KEY, quiz_id INTEGE
 CREATE TABLE IF NOT EXISTS contests (id INTEGER PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, target INTEGER NOT NULL, note TEXT, created_by BIGINT, created_at TEXT, stopped_at TEXT);
 CREATE TABLE IF NOT EXISTS contest_help (id INTEGER PRIMARY KEY, contest_id INTEGER NOT NULL, from_child INTEGER NOT NULL, to_child INTEGER NOT NULL, pages INTEGER NOT NULL, credit INTEGER NOT NULL, by_user BIGINT, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
+CREATE TABLE IF NOT EXISTS reading_stars (group_id BIGINT NOT NULL, ym TEXT NOT NULL, child_id INTEGER NOT NULL, note TEXT, by_user BIGINT, at TEXT, PRIMARY KEY (group_id, ym));
 CREATE TABLE IF NOT EXISTS report_changes (id INTEGER PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
@@ -611,6 +612,7 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (id SERIAL PRIMARY KEY, quiz_id INTEGER
 CREATE TABLE IF NOT EXISTS contests (id SERIAL PRIMARY KEY, title TEXT NOT NULL, start_day TEXT NOT NULL, end_day TEXT NOT NULL, target INTEGER NOT NULL, note TEXT, created_by BIGINT, created_at TEXT, stopped_at TEXT);
 CREATE TABLE IF NOT EXISTS contest_help (id SERIAL PRIMARY KEY, contest_id INTEGER NOT NULL, from_child INTEGER NOT NULL, to_child INTEGER NOT NULL, pages INTEGER NOT NULL, credit INTEGER NOT NULL, by_user BIGINT, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
+CREATE TABLE IF NOT EXISTS reading_stars (group_id BIGINT NOT NULL, ym TEXT NOT NULL, child_id INTEGER NOT NULL, note TEXT, by_user BIGINT, at TEXT, PRIMARY KEY (group_id, ym));
 CREATE TABLE IF NOT EXISTS report_changes (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id SERIAL PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
@@ -5388,6 +5390,10 @@ async def child_extras(child: dict, year: int, month: int) -> dict:
         {"key": "top", "icon": "🏅", "title": f"{MONTHS[pm]} oyining a’lochisi (sinfda 1-o‘rin)", "got": top_last,
          "progress": 100 if top_last else 0, "have": int(top_last), "need": 1},
     ]
+    _st = await db.fetch("SELECT ym FROM reading_stars WHERE child_id=? ORDER BY ym DESC", child["id"])
+    badges.append({"key": "star", "icon": "🌟", "title": ("Oy kitobxoni: " + ", ".join(f"{MONTHS[int(r['ym'][5:7])]} {r['ym'][:4]}" for r in _st[:3]))
+                   if _st else "Oy kitobxoni (Kitobxonlik ustozi tanlaydi)", "got": bool(_st), "progress": 100 if _st else 0,
+                   "have": len(_st), "need": 1})
     # zaif tomonlar: tanlangan oy bo'yicha har bir faol vazifa
     m_days = month_days(year, month)
     m_rows = [r for r in rows if r["day"].startswith(f"{year:04d}-{month:02d}-")]
@@ -7639,7 +7645,7 @@ async def api_reading_child(request: web.Request):
 async def _require_staff(request):
     """Bosh koordinator, ko'ruvchi yoki koordinator (o'z sinfi bor o'qituvchi) — faqat ko'rish uchun."""
     uid = request["user"].id
-    if is_director(uid) or is_viewer(uid):
+    if is_director(uid) or is_viewer(uid) or is_mentor(uid):
         return
     if await teacher_groups(request.app["bot"], uid):
         return
@@ -10705,6 +10711,324 @@ async def api_mentor_books(request: web.Request):
                               "counts": {k or "wait": sum(1 for x in items if x["status"] == k) for k in ("", "ok", "redo", "bad")}})
 
 
+# ---------------------------- 📚 Kitobxonlik Ustozi: betlar, tekshiruv, panel, oy kitobxoni, ota-onaga xabar, Word hisobot ----------------------------
+MENTOR_EDIT_DAYS = 14        # ustoz shuncha kun orqaga kitob betlarini tuzata oladi
+
+
+async def _mentor_access(request, group_id) -> int:
+    """Ustoz — o'z sinflarida; aks holda koordinator / bosh koordinator tekshiruvi (kuzatuvchi — faqat ko'rish)."""
+    gid = _int(group_id, "guruh")
+    if is_mentor(request["user"].id, gid):
+        return gid
+    return await _teacher_group(request, gid)
+
+
+async def api_mentor_pages(request: web.Request):
+    """📄 So'nggi 14 kunda kitob betlari: shubhali yozuvlar (bir kunda juda ko'p, kitobning katta qismi) va 🔍 bet bo'yicha shubhalar."""
+    gid = await _mentor_access(request, request.query.get("group_id"))
+    t = now_local().date()
+    d0 = (t - timedelta(days=MENTOR_EDIT_DAYS - 1)).isoformat()
+    kids = {c["id"]: c for c in await db.group_children(gid)}
+    if not kids:
+        return web.json_response({"flagged": [], "all": [], "median": 0, "susp": [], "days": MENTOR_EDIT_DAYS})
+    ids = list(kids)
+    rows = await db.fetch(f"SELECT l.child_id, l.day, l.book_id, l.pages, b.title, b.pages AS total FROM book_log l JOIN books b ON b.id = l.book_id "
+                          f"WHERE l.child_id IN ({','.join('?' * len(ids))}) AND l.day >= ? ORDER BY l.day DESC, l.child_id", *ids, d0)
+    vals = sorted(int(r["pages"] or 0) for r in rows)
+    med = vals[len(vals) // 2] if vals else 0
+    lim = max(50, 3 * med)
+    items = []
+    for r in rows:
+        n, tot = int(r["pages"] or 0), r["total"]
+        why = []
+        if n >= lim:
+            why.append(f"bir kunda {n} bet — sinfda odatda {med} bet")
+        if tot and tot >= 40 and n >= tot * 0.6:
+            why.append(f"kitobning {round(n * 100 / tot)}% bir kunda")
+        items.append({"child_id": r["child_id"], "child": kids[r["child_id"]]["name"], "day": r["day"], "book_id": r["book_id"],
+                      "title": r["title"], "pages": n, "total": tot, "flag": why})
+    susp = [x for x in await suspicious(gid) if set(x["kinds"]) & {"same", "pages"}]
+    return web.json_response({"flagged": [x for x in items if x["flag"]][:80], "all": items[:400], "median": med, "susp": susp,
+                              "days": MENTOR_EDIT_DAYS})
+
+
+async def api_mentor_pages_fix(request: web.Request):
+    """📄 Ustoz bir kunlik kitob betini tuzatadi: {child_id, day, book_id, pages, note?}. Kun yig'indisi, «Kitob o'qish» vazifasi,
+    kitobning joriy beti va guruhdagi xabar ham yangilanadi; ota-onaga xabar boradi."""
+    body = await request.json()
+    child = await db.get_child_any(_int(body.get("child_id"), "o‘quvchi"))
+    if not child:
+        raise ApiError("O‘quvchi topilmadi.", 404)
+    await _mentor_access(request, child["group_id"])
+    day = str(body.get("day") or "")
+    try:
+        d = datetime.strptime(day, "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sana noto‘g‘ri.")
+    t = now_local().date()
+    if d > t or (t - d).days >= MENTOR_EDIT_DAYS:
+        raise ApiError(f"Faqat oxirgi {MENTOR_EDIT_DAYS} kunni tuzatish mumkin.")
+    bid = _int(body.get("book_id"), "kitob")
+    n = _int(body.get("pages"), "bet soni") if body.get("pages") not in (None, "") else 0
+    if not 0 <= n <= 2000:
+        raise ApiError("Bet soni 0 dan 2000 gacha bo‘lishi kerak.")
+    cid = child["id"]
+    logged = {r["book_id"]: int(r["pages"] or 0) for r in await db.fetch("SELECT book_id, pages FROM book_log WHERE child_id=? AND day=?", cid, day)}
+    if bid not in logged:
+        raise ApiError("Bu kunda shu kitob bo‘yicha bet yozilmagan.")
+    old = logged[bid]
+    if old == n:
+        return web.json_response({"ok": True, "changed": False})
+    before = await db.fetchrow("SELECT * FROM reports WHERE child_id=? AND day=?", cid, day)
+    await audit(request, "report_edit", "report", f"{cid}:{day}", f"{child['name']} — {pretty_date(day)} (kitob beti)", child["group_id"],
+                {"child_id": cid, "day": day, "before": dict(before) if before else None})
+    logged[bid] = n
+    rep = await db.get_report(cid, day)
+    await _book_day(child, day, rep, {"book_pages": {str(k): v for k, v in logged.items()}}, False, admin=True)
+    if rep.get("submitted_at"):
+        try:
+            rep = await publish_report(request.app["bot"], child, day, rep, allow_new=False)
+        except Exception:
+            logging.exception("Ustoz tuzatishi: guruh xabarini yangilab bo'lmadi")
+    await db.save_report(cid, day, rep)
+    b = await db.fetchrow("SELECT title FROM books WHERE id=?", bid)
+    note = " ".join(str(body.get("note") or "").split())[:300]
+    txt = (f"📄 Kitobxonlik ustozi <b>{esc(child['name'])}</b>ning {pretty_date(day)} kungi betini tuzatdi:\n"
+           f"«{esc(b['title'] if b else 'kitob')}» — {old} bet → <b>{n} bet</b>." + (f"\n💬 {esc(note)}" if note else ""))
+    for pid in await db.child_parent_ids(cid):
+        try:
+            await request.app["bot"].send_message(pid, txt)
+        except Exception as e:
+            logging.info("Bet tuzatilgani haqida ota-onaga xabar yetmadi: %s", e)
+    return web.json_response({"ok": True, "changed": True, "day_pages": rep.get("pages") or 0})
+
+
+async def api_mentor_spot(request: web.Request):
+    gid = await _mentor_access(request, request.query.get("group_id"))
+    return web.json_response(await spot_checks(gid))
+
+
+def _ym_ok(ym) -> tuple:
+    pm = parse_month(str(ym or ""))
+    if not pm:
+        raise ApiError("Oy noto‘g‘ri.")
+    t = now_local().date()
+    if (pm[0], pm[1]) > (t.year, t.month):
+        raise ApiError("Kelajak oy bo‘lmaydi.")
+    return pm
+
+
+async def _mentor_panel(uid: int, ym) -> dict:
+    """📊 Ustozning sinflari: oy bo'yicha o'qilgan betlar, kitobxonlar, tugatilgan / tasdiqlangan kitoblar, 7 kun o'qimaganlar,
+    eng faol kitobxonlar, 🌟 oy kitobxoni; sinflar bellashuvi — o'quvchi boshiga bet."""
+    y, m = _ym_ok(ym)
+    key = f"{y:04d}-{m:02d}"
+    t = now_local().date()
+    m0, m1 = month_range(y, m)
+    m1 = min(m1, t)
+    w7 = (t - timedelta(days=6)).isoformat()
+    sy = school_year_start(t).isoformat()
+    stars = {r["group_id"]: r for r in await db.fetch("SELECT * FROM reading_stars WHERE ym=?", key)}
+    classes = []
+    for g in await _mentor_groups_out(uid):
+        kids = await db.group_children(g["id"])
+        ids = [k["id"] for k in kids]
+        pg, recent, fin, ver, pending = {}, set(), {}, 0, 0
+        if ids:
+            mk = ",".join("?" * len(ids))
+            pg = {r["child_id"]: int(r["s"] or 0) for r in await db.fetch(
+                f"SELECT child_id, SUM(pages) AS s FROM book_log WHERE child_id IN ({mk}) AND day BETWEEN ? AND ? GROUP BY child_id", *ids, m0.isoformat(), m1.isoformat())}
+            recent = {r["child_id"] for r in await db.fetch(f"SELECT DISTINCT child_id FROM book_log WHERE child_id IN ({mk}) AND day >= ? AND pages > 0", *ids, w7)}
+            for r in await db.fetch(f"SELECT child_id, verified_at FROM books WHERE child_id IN ({mk}) AND finished BETWEEN ? AND ?", *ids, m0.isoformat(), m1.isoformat()):
+                fin[r["child_id"]] = fin.get(r["child_id"], 0) + 1
+                ver += 1 if r["verified_at"] else 0
+            pending = (await db.fetchrow(f"SELECT COUNT(*) AS n FROM books WHERE child_id IN ({mk}) AND finished >= ? "
+                                         "AND verified_at IS NULL AND verify_status IS NULL", *ids, sy))["n"]
+        name = {k["id"]: k["name"] for k in kids}
+        top = sorted((k for k in kids if pg.get(k["id"]) or fin.get(k["id"])), key=lambda k: (-pg.get(k["id"], 0), -fin.get(k["id"], 0), k["name"]))[:5]
+        st = stars.get(g["id"])
+        pages = sum(pg.values())
+        classes.append({"id": g["id"], "title": g["title"], "pupils": len(kids), "readers": sum(1 for v in pg.values() if v), "pages": pages,
+                        "per_pupil": round(pages / len(kids), 1) if kids else 0, "finished": sum(fin.values()), "verified": ver, "pending": pending,
+                        "idle": [{"id": k["id"], "name": k["name"]} for k in kids if k["id"] not in recent],
+                        "top": [{"id": k["id"], "name": k["name"], "pages": pg.get(k["id"], 0), "books": fin.get(k["id"], 0)} for k in top],
+                        "star": {"child_id": st["child_id"], "name": name.get(st["child_id"], "—"), "note": st["note"] or ""} if st else None})
+    order = sorted(classes, key=lambda c: (-c["per_pupil"], -c["readers"], c["title"]))
+    place, prev = 0, None
+    for i, c in enumerate(order, 1):
+        if c["per_pupil"] != prev:
+            place, prev = i, c["per_pupil"]
+        c["place"] = place
+    months = []
+    yy, mm = t.year, t.month
+    for _ in range(6):
+        months.append({"ym": f"{yy:04d}-{mm:02d}", "label": f"{MONTHS[mm]} {yy}"})
+        yy, mm = prev_month(yy, mm)
+    return {"ym": key, "label": f"{MONTHS[m]} {y}", "classes": classes, "months": months,
+            "can_star": (y, m) in {(t.year, t.month), prev_month(t.year, t.month)}, "name": (MENTORS.get(uid) or {}).get("name", "")}
+
+
+async def api_mentor_panel(request: web.Request):
+    uid = request["user"].id
+    if not is_mentor(uid):
+        raise ApiError("Bu bo‘lim Kitobxonlik Ustozi uchun.", 403)
+    return web.json_response(await _mentor_panel(uid, request.query.get("ym", "")))
+
+
+async def api_mentor_star(request: web.Request):
+    """🌟 Oy kitobxoni: {group_id, ym, child_id, note?} — sinf guruhiga va ota-onaga e'lon qilinadi; {group_id, ym, remove: true}."""
+    body = await request.json()
+    gid = await _mentor_access(request, body.get("group_id"))
+    y, m = _ym_ok(body.get("ym"))
+    t = now_local().date()
+    if (y, m) not in {(t.year, t.month), prev_month(t.year, t.month)}:
+        raise ApiError("Oy kitobxonini faqat shu yoki o‘tgan oy uchun tanlash mumkin.")
+    key = f"{y:04d}-{m:02d}"
+    if body.get("remove"):
+        await db.execute("DELETE FROM reading_stars WHERE group_id=? AND ym=?", gid, key)
+        return web.json_response({"ok": True})
+    child = await db.get_child_any(_int(body.get("child_id"), "o‘quvchi"))
+    if not child or child["group_id"] != gid:
+        raise ApiError("O‘quvchi bu sinfda emas.", 404)
+    note = " ".join(str(body.get("note") or "").split())[:300] or None
+    await db.execute("DELETE FROM reading_stars WHERE group_id=? AND ym=?", gid, key)
+    await db.execute("INSERT INTO reading_stars(group_id, ym, child_id, note, by_user, at) VALUES(?, ?, ?, ?, ?, ?)",
+                     gid, key, child["id"], note, request["user"].id, now_local().strftime("%Y-%m-%d %H:%M"))
+    sent = 0
+    if body.get("announce", True):
+        txt = (f"🌟 <b>{MONTHS[m]} oyining kitobxoni — {esc(child['name'])}!</b>\n"
+               f"Kitobxonlik ustozi uni sinfning eng yaxshi kitobxoni deb tanladi. Barakalla! 📚" + (f"\n💬 {esc(note)}" if note else ""))
+        for chat in [gid] + list(await db.child_parent_ids(child["id"])):
+            try:
+                await request.app["bot"].send_message(chat, txt)
+                sent += 1
+            except Exception as e:
+                logging.info("Oy kitobxoni e'loni yetmadi (%s): %s", chat, e)
+    return web.json_response({"ok": True, "sent": sent})
+
+
+async def api_mentor_note(request: web.Request):
+    """💬 Ustoz ota-onaga bola o'qishi haqida qisqa izoh yuboradi: {child_id, text}."""
+    body = await request.json()
+    child = await db.get_child_any(_int(body.get("child_id"), "o‘quvchi"))
+    if not child:
+        raise ApiError("O‘quvchi topilmadi.", 404)
+    await _mentor_access(request, child["group_id"])
+    text = str(body.get("text") or "").strip()[:1000]
+    if len(text) < 3:
+        raise ApiError("Xabar matnini yozing.")
+    who = (MENTORS.get(request["user"].id) or {}).get("name") or NAMES.get(request["user"].id) or request["user"].first_name
+    msg = f"📚 <b>Kitobxonlik ustozidan</b> ({esc(who)})\n👤 {esc(child['name'])}\n\n{esc(text)}"
+    sent = 0
+    for pid in await db.child_parent_ids(child["id"]):
+        try:
+            await request.app["bot"].send_message(pid, msg)
+            sent += 1
+        except Exception as e:
+            logging.info("Ustoz xabari ota-onaga yetmadi: %s", e)
+    if not sent:
+        raise ApiError("Ota-onaga yetkazib bo‘lmadi: ota-ona ulanmagan yoki botni to‘xtatgan.", 404)
+    return web.json_response({"ok": True, "sent": sent})
+
+
+async def api_mentor_remind(request: web.Request):
+    """🔔 So'nggi 7 kunda kitob o'qimagan (bet yozilmagan) bolalarning ota-onalariga eslatma. Har sinfga kuniga bir marta."""
+    body = await request.json()
+    gid = await _mentor_access(request, body.get("group_id"))
+    t = now_local().date()
+    k_ = f"mrem:{gid}"
+    row = await db.fetchrow("SELECT value FROM settings WHERE key=?", k_)
+    if row and row["value"] == t.isoformat():
+        raise ApiError("Bu sinfga bugun eslatma yuborilgan. Ertaga yana yuborish mumkin.", 429)
+    kids = await db.group_children(gid)
+    if not kids:
+        return web.json_response({"ok": True, "sent": 0, "kids": 0})
+    ids = [k["id"] for k in kids]
+    recent = {r["child_id"] for r in await db.fetch(f"SELECT DISTINCT child_id FROM book_log WHERE child_id IN ({','.join('?' * len(ids))}) "
+                                                    "AND day >= ? AND pages > 0", *ids, (t - timedelta(days=6)).isoformat())}
+    idle = [k for k in kids if k["id"] not in recent]
+    sent = 0
+    for k in idle:
+        msg = (f"📚 <b>{esc(k['name'])}</b> so‘nggi 7 kunda kitob o‘qimadi — kundalikda bet yozilmagan.\n"
+               f"Iltimos, har kuni kamida {BOOK_MIN_PAGES} bet o‘qishiga yordam bering va «Kitob o‘qish» vazifasida qaysi betga yetganini yozing.\n"
+               f"— Kitobxonlik ustozi")
+        for pid in await db.child_parent_ids(k["id"]):
+            try:
+                await request.app["bot"].send_message(pid, msg)
+                sent += 1
+            except Exception as e:
+                logging.info("Kitob eslatmasi ota-onaga yetmadi: %s", e)
+            await asyncio.sleep(0.05)
+    await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", k_, t.isoformat())
+    return web.json_response({"ok": True, "sent": sent, "kids": len(idle)})
+
+
+def build_mentor_docx(d: dict) -> bytes:
+    """📄 Kitobxonlik ustozining oylik hisoboti (Word)."""
+    import io
+    from docx import Document
+    from docx.shared import Pt
+    doc = Document()
+    st = doc.styles["Normal"]
+    st.font.name, st.font.size = "Times New Roman", Pt(12)
+    doc.add_heading(f"Kitobxonlik hisoboti — {d['label']}", level=1)
+    doc.add_paragraph(f"Kitobxonlik Ustozi: {d['name'] or '—'}.  Tuzilgan sana: {now_local().strftime('%d.%m.%Y')}.")
+    C = d["classes"]
+    tot = {k: sum(c[k] for c in C) for k in ("pupils", "readers", "pages", "finished", "verified", "pending")}
+    doc.add_paragraph(f"Jami: {len(C)} ta sinf, {tot['pupils']} o‘quvchi; oy davomida {tot['readers']} nafari kitob o‘qidi, "
+                      f"{tot['pages']} bet o‘qildi, {tot['finished']} ta kitob tugatildi ({tot['verified']} tasi suhbat orqali tasdiqlandi). "
+                      f"Tasdiqlash kutayotgan kitoblar: {tot['pending']} ta.")
+    doc.add_heading("1. Sinflar bellashuvi (o‘quvchi boshiga bet)", level=2)
+    tb = doc.add_table(rows=1, cols=8)
+    tb.style = "Table Grid"
+    for i, h in enumerate(["O‘rin", "Sinf", "O‘quvchi", "Kitobxon", "Bet", "Bola boshiga", "Tugatildi", "Tasdiqlandi"]):
+        tb.rows[0].cells[i].text = h
+    for c in sorted(C, key=lambda x: x["place"]):
+        r = tb.add_row().cells
+        for i, v in enumerate([c["place"], c["title"], c["pupils"], c["readers"], c["pages"], c["per_pupil"], c["finished"], c["verified"]]):
+            r[i].text = str(v)
+    doc.add_heading("2. Oy kitobxonlari", level=2)
+    stars = [c for c in C if c["star"]]
+    if stars:
+        for c in stars:
+            doc.add_paragraph(f"{c['title']}: {c['star']['name']}" + (f" — {c['star']['note']}" if c["star"]["note"] else ""), style="List Bullet")
+    else:
+        doc.add_paragraph("Bu oy uchun hali tanlanmagan.")
+    doc.add_heading("3. Eng faol kitobxonlar", level=2)
+    for c in C:
+        if c["top"]:
+            doc.add_paragraph(f"{c['title']}: " + "; ".join(f"{x['name']} ({x['pages']} bet" + (f", {x['books']} kitob" if x["books"] else "") + ")" for x in c["top"][:3]),
+                              style="List Bullet")
+    doc.add_heading("4. So‘nggi 7 kunda kitob o‘qimaganlar", level=2)
+    for c in C:
+        doc.add_paragraph(f"{c['title']}: {len(c['idle'])} nafar" + (f" — {', '.join(x['name'] for x in c['idle'][:15])}" + (" va boshqalar" if len(c["idle"]) > 15 else "") if c["idle"] else ""),
+                          style="List Bullet")
+    bio = io.BytesIO()
+    doc.save(bio)
+    return bio.getvalue()
+
+
+async def api_mentor_report(request: web.Request):
+    from aiogram.types import BufferedInputFile
+    uid = request["user"].id
+    if not is_mentor(uid):
+        raise ApiError("Bu bo‘lim Kitobxonlik Ustozi uchun.", 403)
+    body = await request.json()
+    d = await _mentor_panel(uid, body.get("ym", ""))
+    try:
+        data = await asyncio.to_thread(build_mentor_docx, d)
+    except Exception:
+        logging.exception("Kitobxonlik hisobotini tuzib bo'lmadi")
+        raise ApiError("Word faylni tayyorlab bo‘lmadi.", 500)
+    fname = f"Kitobxonlik_hisoboti_{d['ym']}.docx"
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(data, filename=fname), caption=f"📚 Kitobxonlik hisoboti — {d['label']}")
+    except Exception:
+        logging.exception("Kitobxonlik hisobotini yuborib bo'lmadi")
+        raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True, "file": fname})
+
+
 async def api_mentors_get(request: web.Request):
     _require_director(request)
     names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")} if MENTORS else {}
@@ -10789,9 +11113,9 @@ async def spot_checks(gid: int) -> dict:
 
 
 async def api_spot_check(request: web.Request):
-    """Koordinator: {group_id, child_id, result: ok|bad|skip, note?} — haftalik tekshiruv natijasi."""
+    """Koordinator yoki 📚 Kitobxonlik Ustozi: {group_id, child_id, result: ok|bad|skip, note?} — haftalik tekshiruv natijasi."""
     body = await request.json()
-    gid = await _teacher_group(request, body.get("group_id"))
+    gid = await _mentor_access(request, body.get("group_id"))
     if body.get("result") not in ("ok", "bad", "skip"):
         raise ApiError("Natijani tanlang.")
     ws, _ = _prev_week()
@@ -19346,6 +19670,14 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/books/{book_id}/reached", api_book_reached)
     app.router.add_post("/api/books/{book_id}/verify", api_book_verify)
     app.router.add_get("/api/mentor/books", api_mentor_books)
+    app.router.add_get("/api/mentor/pages", api_mentor_pages)
+    app.router.add_post("/api/mentor/pages", api_mentor_pages_fix)
+    app.router.add_get("/api/mentor/spot", api_mentor_spot)
+    app.router.add_get("/api/mentor/panel", api_mentor_panel)
+    app.router.add_post("/api/mentor/star", api_mentor_star)
+    app.router.add_post("/api/mentor/note", api_mentor_note)
+    app.router.add_post("/api/mentor/remind", api_mentor_remind)
+    app.router.add_post("/api/mentor/report", api_mentor_report)
     app.router.add_get("/api/mentors", api_mentors_get)
     app.router.add_post("/api/mentors", api_mentors_set)
     app.router.add_post("/api/spotcheck", api_spot_check)
