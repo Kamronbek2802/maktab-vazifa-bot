@@ -2229,7 +2229,8 @@ function kVideo(day, v, title){
   /* boshqaruv: bir bosish — ko'rsatish/yashirish; o'ynayotganda 3 s dan keyin o'zi yashirinadi */
   let hideT = null;
   const showUI = (stay) => { UI.classList.add("on"); clearTimeout(hideT); if (!stay && !V.paused) hideT = setTimeout(() => UI.classList.remove("on"), 3000); };
-  const draw = () => { $("#vpP").textContent = V.paused ? "▶" : "⏸"; const d = V.duration || 0;
+  const draw = () => { const pb = $("#vpP"); if (!pb || !$("#vpT0")) return;     // pleyer yopilgan / iframe'ga almashgan
+    pb.textContent = V.paused ? "▶" : "⏸"; const d = V.duration || 0;
     if (!SK.dragging) { SK.value = d ? Math.round(1000 * V.currentTime / d) : 0; SK.style.setProperty("--p", `${SK.value / 10}%`); }
     $("#vpT0").textContent = fmtS(V.currentTime || 0); $("#vpT1").textContent = fmtS(d); };
   const seek = dt => { V.currentTime = Math.max(0, Math.min((V.duration || 1e9) - 0.2, V.currentTime + dt)); draw(); };
