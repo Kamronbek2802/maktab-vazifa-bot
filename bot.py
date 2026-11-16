@@ -6984,6 +6984,7 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
         ids = by_g.get(gid, [])
         if not ids:
             continue
+        await asyncio.sleep(0)                 # har sinfdan keyin boshqa so'rovlarga ham navbat (server qotmasin)
         kind = gkind(gid)
         F, info = {}, {}
         n = len(ids)
@@ -7164,6 +7165,8 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
 
 COORD_BANDS = [("A’lo", 85, 100), ("Yaxshi", 70, 84), ("O‘rta", 50, 69), ("Past", 0, 49)]
 _rating_cache: dict = {}
+_rating_prev: dict = {}        # o'tgan davr natijasi (kam o'zgaradi) — 15 daqiqa
+_rating_locks: dict = {}       # bir vaqtda kelgan so'rovlar bitta hisobni kutadi
 
 
 async def _att_first_seen() -> dict:
@@ -7263,8 +7266,17 @@ async def coord_rating_pro(period: str = "month", fresh: bool = True) -> dict:
     rr = parse_range(period) if is_range(period) else None
     period = period if rr or qn or period in ("week", "month") else "month"
     hit = _rating_cache.get(period)
-    if not fresh and hit and time.time() - hit[0] < 120:
+    if hit and time.time() - hit[0] < (120 if not fresh else 30):
         return hit[1]
+    lock = _rating_locks.setdefault(period, asyncio.Lock())
+    async with lock:
+        hit = _rating_cache.get(period)
+        if hit and time.time() - hit[0] < (120 if not fresh else 30):
+            return hit[1]
+        return await _coord_rating_pro(period, qn, rr)
+
+
+async def _coord_rating_pro(period, qn, rr) -> dict:
     if qn:                       # chorak: oldingi chorak bilan solishtiriladi (1-chorak — o'tgan shunday uzunlikdagi davr)
         start, end, lbl = quarter_bounds(qn)
         cur = await coord_rating(period, rng=(start, end, work_days(start, end), lbl))
@@ -7287,7 +7299,15 @@ async def coord_rating_pro(period: str = "month", fresh: bool = True) -> dict:
         ps = start - timedelta(days=7) if period == "week" else (start - timedelta(days=1)).replace(day=1)
         pe = min(ps + timedelta(days=span), start - timedelta(days=1))
         prev_label = "o‘tgan hafta" if period == "week" else "o‘tgan oy"
-    prev = await coord_rating(period, rng=(ps, pe, work_days(ps, pe), prev_label))
+    pk = (ps, pe, prev_label)
+    ph = _rating_prev.get(pk)
+    if ph and time.time() - ph[0] < 900:
+        prev = ph[1]
+    else:
+        prev = await coord_rating(period, rng=(ps, pe, work_days(ps, pe), prev_label))
+        _rating_prev[pk] = (time.time(), prev)
+        if len(_rating_prev) > 20:
+            _rating_prev.pop(next(iter(_rating_prev)))
     pmap = {x["coordinator"]["id"]: x for x in prev["items"]}
     items = cur["items"]
     n = len(items)
@@ -12721,6 +12741,7 @@ async def api_rate_cfg(request: web.Request):
                              json.dumps({"points": pts, "rules": rules}))
         await rate_cfg(fresh=True)
         _rating_cache.clear()
+        _rating_prev.clear()
         await audit(request, "rate_cfg", "rating", None, "Koordinatorlar reytingi ball tizimi o‘zgardi", None)
     elif not (is_director(uid) or is_viewer(uid)):
         await _require_staff(request)

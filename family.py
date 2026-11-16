@@ -11135,12 +11135,22 @@ def lg_load():
 
 
 # ---------------------------- 🩺 Server qotishini kuzatish ----------------------------
-_HB = {"t": time.monotonic(), "stall": None, "sent": {}, "day": "", "n": 0}
+_HB = {"t": time.monotonic(), "stall": None, "sent": {}, "day": "", "n": 0, "gc": 0.0, "gc0": 0.0}
+
+
+def _hb_gc(phase, info):
+    """Xotira tozalash (GC) qancha vaqt olayotganini o'lchaydi — qotish sababini aniqlash uchun."""
+    if phase == "start":
+        _HB["gc0"] = time.perf_counter()
+    elif _HB["gc0"]:
+        _HB["gc"] += time.perf_counter() - _HB["gc0"]
+        _HB["gc0"] = 0.0
 
 
 def _hb_watch(main_ident):
     """Alohida oqim: asosiy tsikl 4 s dan ko'p javob bermasa — o'sha paytdagi kod joyini eslab qoladi."""
     import sys
+    import threading
     import traceback
     while True:
         time.sleep(1)
@@ -11149,17 +11159,32 @@ def _hb_watch(main_ident):
             fr = sys._current_frames().get(main_ident)
             st = traceback.extract_stack(fr) if fr else []
             own = [x for x in st if "site-packages" not in x.filename and "lib" + os.sep + "python" not in x.filename.lower()] or st
-            _HB["stall"] = {"lag": lag, "where": [f"{os.path.basename(x.filename)}:{x.lineno} {x.name}" for x in own[-6:]]}
+            lib = st[-1] if st and st[-1] not in own else None
+            # boshqa oqimlar (to_thread) — ular ham protsessorni band qilishi mumkin
+            oth = []
+            for tid, f2 in sys._current_frames().items():
+                if tid in (main_ident, threading.get_ident()):
+                    continue
+                s2 = traceback.extract_stack(f2)
+                o2 = [x for x in s2 if "site-packages" not in x.filename and "lib" + os.sep + "python" not in x.filename.lower()]
+                if o2:
+                    oth.append(f"{os.path.basename(o2[-1].filename)}:{o2[-1].lineno} {o2[-1].name}")
+            _HB["stall"] = {"lag": lag, "where": [f"{os.path.basename(x.filename)}:{x.lineno} {x.name}" for x in own[-6:]],
+                            "lib": f"{os.path.basename(lib.filename)}:{lib.lineno} {lib.name}" if lib else "", "oth": oth[:3]}
 
 
 async def _hb_loop(bot):
     import threading
+    import gc
     threading.Thread(target=_hb_watch, args=(threading.main_thread().ident,), daemon=True).start()
+    if _hb_gc not in gc.callbacks:
+        gc.callbacks.append(_hb_gc)
     start = time.monotonic()
     while True:
-        t0 = time.monotonic()
+        t0, c0, g0 = time.monotonic(), time.process_time(), _HB["gc"]
         await asyncio.sleep(1)
         lag = time.monotonic() - t0 - 1
+        cpu, gct = time.process_time() - c0, _HB["gc"] - g0
         _HB["t"] = time.monotonic()
         s, _HB["stall"] = _HB["stall"], None
         if lag < 4:
@@ -11176,6 +11201,13 @@ async def _hb_loop(bot):
         _HB["sent"][sig] = time.time()
         _HB["n"] += 1
         txt = f"🩺 Server {lag:.0f} s qotib qoldi (ikkala bot ham).\nQaysi joyda:\n" + "\n".join(html.escape(w) for w in reversed(where))
+        if (s or {}).get("lib"):
+            txt += f"\n↳ kutubxona: {html.escape(s['lib'])}"
+        txt += f"\n⚙️ CPU: {cpu:.1f} s · GC: {gct:.1f} s"
+        if cpu < 0.35 * (lag + 1):
+            txt += " → kod hisoblamagan: server protsessori to‘xtatilgan (Render cheklovi) yoki sinxron kutish"
+        if (s or {}).get("oth"):
+            txt += "\nBoshqa oqimlar: " + html.escape(", ".join(s["oth"]))
         for m in (MANAGER_IDS or FAMILY_IDS):
             await _notify(bot, m, txt)
 
