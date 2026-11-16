@@ -90,6 +90,8 @@ body.kbon #nav{display:none}
 .rankcard p{font-size:14.5px;opacity:.85}
 .seg.full{display:flex;width:100%}
 .seg.full button{flex:1;padding:7px 4px;font-size:14px}
+.rkseg button{padding:7px 2px;font-size:13px;white-space:nowrap}
+.rkrange{margin:10px 0 0}.rkpre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.rkpre .chip{background:var(--sheet);border:1px solid var(--mist);font-size:13px;padding:6px 12px}.rkpre .chip[aria-pressed="true"]{background:var(--saffron-soft);border-color:var(--saffron)}.rkrange input{width:100%;margin-top:3px;padding:10px 12px;border-radius:var(--radius-m);border:1px solid var(--mist);background:var(--sheet);color:var(--ink);font:inherit;box-sizing:border-box}
 .medal{font-size:17px}
 .annb{background:var(--sheet);border:1px solid var(--saffron);border-radius:var(--radius-m);padding:12px 14px;margin:0 0 12px}
 .annh{font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:8px}
@@ -1835,15 +1837,36 @@ async function renderStats(){
   loadRank({ child_id:S.childId });
 }
 
-const PERIODS = [["day","Kunlik"],["week","Haftalik"],["month","Oylik"],["all","Umumiy"]];
+const PERIODS = [["day","Kunlik"],["week","Haftalik"],["month","Oylik"],["all","Umumiy"],["range","📅 Oraliq"]];
+/* 📅 Oraliq: istalgan ikki sana orasidagi reyting (masalan o'tgan hafta — guruh sardorini tanlash uchun) */
+const rkIso = d => d.toISOString().slice(0, 10);
+const rkDay = s => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const rkAdd = (s, n) => { const d = rkDay(s); d.setUTCDate(d.getUTCDate() + n); return rkIso(d); };
+function rkPresets(){
+  const t = S.me.today || rkIso(new Date()), wd = (rkDay(t).getUTCDay() + 6) % 7, mon = rkAdd(t, -wd);
+  const [y, m] = t.split("-").map(Number), pm = new Date(Date.UTC(y, m - 2, 1));
+  return [["pw", "O‘tgan hafta", rkAdd(mon, -7), rkAdd(mon, -1)], ["p2w", "2 hafta oldin", rkAdd(mon, -14), rkAdd(mon, -8)],
+          ["l7", "Oxirgi 7 kun", rkAdd(t, -6), t], ["pm", "O‘tgan oy", rkIso(pm), rkIso(new Date(Date.UTC(y, m - 1, 0)))]];
+}
 async function loadRank(q){
   const box = $("#rankbox"); if (!box) return;
   S.rankPeriod = S.rankPeriod || "week";
-  box.innerHTML = `<div class="seg full" role="group" aria-label="Reyting davri">${PERIODS.map(([k,l]) =>
-      `<button data-period="${k}" aria-pressed="${S.rankPeriod===k}">${l}</button>`).join("")}</div><div id="rankbody"><p class="note">Yuklanmoqda…</p></div>`;
+  const isR = S.rankPeriod === "range";
+  if (isR && !S.rankFrom) { const p = rkPresets()[0]; S.rankFrom = p[2]; S.rankTo = p[3]; }
+  const today = S.me.today || rkIso(new Date());
+  box.innerHTML = `<div class="seg full rkseg" role="group" aria-label="Reyting davri">${PERIODS.map(([k,l]) =>
+      `<button data-period="${k}" aria-pressed="${S.rankPeriod===k}">${l}</button>`).join("")}</div>
+    ${isR ? `<div class="rkrange"><div class="rkpre">${rkPresets().map(([k, l, a, b]) => `<button class="chip" data-rkp="${a}..${b}" aria-pressed="${S.rankFrom === a && S.rankTo === b}">${l}</button>`).join("")}</div>
+      <div class="two2"><label>Boshlanishi<input id="rkS" type="date" max="${today}" value="${S.rankFrom}"></label><label>Tugashi<input id="rkE" type="date" max="${today}" value="${S.rankTo}"></label></div></div>` : ""}
+    <div id="rankbody"><p class="note">Yuklanmoqda…</p></div>`;
   box.querySelectorAll("[data-period]").forEach(b => b.onclick = () => { S.rankPeriod = b.dataset.period; haptic(); loadRank(q); });
+  if (isR) {
+    box.querySelectorAll("[data-rkp]").forEach(b => b.onclick = () => { [S.rankFrom, S.rankTo] = b.dataset.rkp.split(".."); haptic(); loadRank(q); });
+    const ch = () => { const a = $("#rkS").value, b = $("#rkE").value; if (!a || !b) return; [S.rankFrom, S.rankTo] = a <= b ? [a, b] : [b, a]; loadRank(q); };
+    $("#rkS").onchange = ch; $("#rkE").onchange = ch;
+  }
   let cr;
-  try { cr = await api(`/api/rank?${new URLSearchParams({ ...q, period:S.rankPeriod, ym:S.ym })}`); }
+  try { cr = await api(`/api/rank?${new URLSearchParams({ ...q, period: isR ? `${S.rankFrom}..${S.rankTo}` : S.rankPeriod, ym:S.ym })}`); }
   catch(e){ $("#rankbody").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   if (!$("#rankbody")) return;
   const isDay = cr.period === "day";
@@ -1923,7 +1946,7 @@ async function renderClass(){
       ${c.birthdays.map(x => `<div class="arow2"><span>${esc(x.name)}</span><span class="tnote">${x.when === 0 ? "<b>bugun</b>" : x.when === 1 ? "ertaga" : `${x.when} kundan keyin`} · ${x.age} yosh</span></div>`).join("")}</section>` : ""}
     <div class="klgrid">
       <button class="kltile" id="openToday"><i>📋</i><b>Bugun</b><span>${t.submitted}/${t.total} yubordi · ${pct}%</span><em class="klbar"><u style="width:${pct}%"></u></em></button>
-      <button class="kltile" id="openRank"><i>🏆</i><b>Reytinglar</b><span>kunlik, haftalik, oylik, umumiy</span></button>
+      <button class="kltile" id="openRank"><i>🏆</i><b>Reytinglar</b><span>kunlik, haftalik, oylik, umumiy, istalgan oraliq</span></button>
     </div>
     <button class="btn2" id="openRoster" style="margin:4px 0 6px">👥 O‘quvchilar ro‘yxati${c.roster && c.roster.pending ? ` <span class="badge-n">${c.roster.pending} so‘rov</span>` : ""}</button>
     ${hasHubs() ? "" : `<button class="btn2" id="openGrades" style="margin:0 0 6px">${wItems().includes("insho") ? "✍️" : "🤝"} Haftalik baholar: ${wPhrase()}</button>`}
@@ -7906,14 +7929,14 @@ function demoApi(path, opts){
     return wait({ ym, days:lim, full, submitted:sub, pages, pct:Math.round(full*100/lim), calendar, weeks, streak:12, best_streak:15, badges, task_stats:ts });
   }
   if (p === "/api/rank") {
-    const per = q.get("period"), days = {day:1, week:2, month:27, all:57}[per];
+    const per0 = q.get("period"), rng = per0.includes("..") ? per0.split("..") : null, per = rng ? "month" : per0, days = rng ? 5 : {day:1, week:2, month:27, all:57}[per];
     const me = D.kids.find(k => k.id === +q.get("child_id"));
     const base = [["Aliyeva Nodira",[100,100,87,84]],["Karimov Sardor",[83,50,81,79]],["Nazarova Zebo",[67,100,62,70]],["Rahimov Bekzod",[50,50,55,58]],["Umarov Jasur",[0,0,22,31]],["Joxongirov Shohinur",[83,100,74,77]]];
     const ix = {day:0, week:1, month:2, all:3}[per];
     const list = base.map(([n,a],i) => ({ name:n, pct:a[ix], full:Math.round(a[ix]*days/100), submitted:Math.min(days, Math.round(a[ix]*days/100)+1), done:Math.round(a[ix]*6/100), pages:(i+2)*7*days, me: !!me && n===me.name }))
       .sort((a,b) => b.pct-a.pct || b.pages-a.pages).map((r,i) => ({ ...r, place:i+1 }));
     const label = { day:"Bugun", week:"Shu hafta", month:"Oktabr 2026", all:"Umumiy, 1-sentabrdan beri" }[per];
-    return wait({ period:per, label, days, total:list.length, avg:63, pages:list.reduce((a,b)=>a+b.pages,0), place: me ? (list.find(r=>r.me)||{}).place : null, list });
+    return wait({ period:per0, label: rng ? `${fmtD(rng[0])} – ${fmtD(rng[1])}` : label, days, total:list.length, avg:63, pages:list.reduce((a,b)=>a+b.pages,0), place: me ? (list.find(r=>r.me)||{}).place : null, list });
   }
   if (p === "/api/quizzes" || p.startsWith("/api/quiz")) {
     D.qz = D.qz || [{ id:1, book_title:"O‘tkan kunlar", book_author:"Abdulla Qodiriy", title:"", age_from:14, author:"Tursunov Azizbek", mine:true, questions:[
