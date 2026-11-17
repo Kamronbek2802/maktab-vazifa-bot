@@ -474,6 +474,8 @@ CREATE TABLE IF NOT EXISTS kb_books (id INTEGER PRIMARY KEY AUTOINCREMENT, group
 CREATE TABLE IF NOT EXISTS kb_sales (book_id INTEGER NOT NULL, child_id INTEGER NOT NULL, created_at TEXT, PRIMARY KEY (book_id, child_id));
 CREATE TABLE IF NOT EXISTS kb_pay (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS kb_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, by_id INTEGER, by_name TEXT, months TEXT, total INTEGER, data TEXT);
+CREATE TABLE IF NOT EXISTS kb_pay_log (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount_before INTEGER NOT NULL DEFAULT 0, amount_after INTEGER NOT NULL DEFAULT 0, by_id INTEGER, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS kb_receipts (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, user_id INTEGER NOT NULL, file_id TEXT NOT NULL, kind TEXT, note TEXT, debt INTEGER, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by INTEGER, decided_at TEXT);
 CREATE TABLE IF NOT EXISTS week_books (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, week TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 1, note TEXT, created_by INTEGER, created_at TEXT, month TEXT);
 CREATE TABLE IF NOT EXISTS todo_focus (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS todo_notes (user_id INTEGER NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
@@ -593,6 +595,8 @@ CREATE TABLE IF NOT EXISTS kb_books (id SERIAL PRIMARY KEY, group_id BIGINT NOT 
 CREATE TABLE IF NOT EXISTS kb_sales (book_id INTEGER NOT NULL, child_id INTEGER NOT NULL, created_at TEXT, PRIMARY KEY (book_id, child_id));
 CREATE TABLE IF NOT EXISTS kb_pay (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS kb_orders (id SERIAL PRIMARY KEY, at TEXT NOT NULL, by_id BIGINT, by_name TEXT, months TEXT, total INTEGER, data TEXT);
+CREATE TABLE IF NOT EXISTS kb_pay_log (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount_before BIGINT NOT NULL DEFAULT 0, amount_after BIGINT NOT NULL DEFAULT 0, by_id BIGINT, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS kb_receipts (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, user_id BIGINT NOT NULL, file_id TEXT NOT NULL, kind TEXT, note TEXT, debt BIGINT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by BIGINT, decided_at TEXT);
 CREATE TABLE IF NOT EXISTS week_books (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, week TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 1, note TEXT, created_by BIGINT, created_at TEXT, month TEXT);
 CREATE TABLE IF NOT EXISTS todo_focus (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS todo_notes (user_id BIGINT NOT NULL, day TEXT NOT NULL, done TEXT, learned TEXT, plan TEXT, PRIMARY KEY (user_id, day));
@@ -1934,6 +1938,7 @@ async def scheduler_loop(bot: Bot):
             await quarter_end_tick(bot, now_local())
             await events_tick(bot, now_local())
             await late_ask_tick(bot, now_local())
+            await sl_tick(bot, now_local())
         except Exception:
             logging.exception("«Sizni kutmoqda» eslatmasi xatosi")
         try:
@@ -8769,6 +8774,7 @@ async def api_kb_marks(request: web.Request):
         if had_p.get(cid, 0) == a:
             continue
         p_before[str(cid)] = had_p.get(cid, 0)
+        await _kb_log(g["id"], cid, month, had_p.get(cid, 0), a, request["user"].id, now_s)
         await db.execute("DELETE FROM kb_pay WHERE group_id=? AND child_id=? AND month=?", g["id"], cid, month)
         if a:
             await db.execute("INSERT INTO kb_pay(group_id, child_id, month, amount, updated_at, updated_by) VALUES(?, ?, ?, ?, ?, ?)",
@@ -8888,8 +8894,14 @@ async def api_seller_get(request: web.Request):
            "due": sum(p["due"] for p in allp), "paid": sum(min(p["paid"], p["due"]) for p in allp),
            "debtors_all": sum(1 for v in acc.values() if _sl_debt(v) > 0)}
     tot["part_n"] = tot["pupils"] - tot["paid_n"] - tot["none_n"]
+    rc = await _sl_receipts_out(titles, kids, acc)
+    pend = {r["child_id"] for r in rc}
+    for c in classes:
+        for p_ in c["pupils"]:
+            p_["receipt"] = p_["id"] in pend
     return web.json_response({"month": month, "months": sorted(set(mw) | {month}), "this_month": cur, "classes": classes, "totals": tot,
-                              "no_books": len(titles) - len(classes), "director": is_director(request["user"].id)})
+                              "no_books": len(titles) - len(classes), "director": is_director(request["user"].id),
+                              "cfg": await sl_cfg(), "receipts": rc, "weekdays": WEEKDAYS_UZ_SL})
 
 
 async def _sl_due(gid: int, cid: int, month: str) -> int:
@@ -8898,7 +8910,16 @@ async def _sl_due(gid: int, cid: int, month: str) -> int:
     return int(r["s"] or 0)
 
 
+async def _kb_log(gid: int, cid: int, month: str, before: int, after: int, uid, now_s: str):
+    """💳 To'lov tarixi (kunlik hisobot uchun: bugun kim qancha to'ladi)."""
+    if before != after:
+        await db.execute("INSERT INTO kb_pay_log(group_id, child_id, month, amount_before, amount_after, by_id, at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                         gid, cid, month, before, after, uid, now_s)
+
+
 async def _sl_put(gid: int, cid: int, month: str, amount: int, uid: int, now_s: str):
+    old = await db.fetchrow("SELECT amount FROM kb_pay WHERE group_id=? AND child_id=? AND month=?", gid, cid, month)
+    await _kb_log(gid, cid, month, int(old["amount"]) if old else 0, amount, uid, now_s)
     await db.execute("DELETE FROM kb_pay WHERE group_id=? AND child_id=? AND month=?", gid, cid, month)
     if amount:
         await db.execute("INSERT INTO kb_pay(group_id, child_id, month, amount, updated_at, updated_by) VALUES(?, ?, ?, ?, ?, ?)",
@@ -9015,13 +9036,45 @@ def _sl_remind_text(name: str, title: str, v: dict) -> str:
             for m in sorted(set(v["due"]) | set(v["paid"])) if v["due"].get(m, 0) > v["paid"].get(m, 0)]
     return (f"💳 <b>Kitob to‘lovi eslatmasi</b>\n\n👤 {esc(name)} · {esc(title)}\n" + "\n".join(rows) +
             f"\n\n<b>Jami qarz: {_som(_sl_debt(v))} so‘m</b>" +
-            "\n\nIltimos, to‘lovni amalga oshiring. To‘lagan bo‘lsangiz, bu xabarga e’tibor bermang.\n— Sotuvchi")
+            "\n\nIltimos, to‘lovni amalga oshiring. To‘lagan bo‘lsangiz — pastdagi tugmani bosib, chek rasmini yuboring.\n— Sotuvchi")
+
+
+def _sl_rkb(gid: int, cid: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🧾 To‘ladim — chekni yuborish", callback_data=f"kbr:{gid}:{cid}")]])
+
+
+async def _sl_remind_core(gid=None, cid=None, auto: bool = False) -> tuple:
+    """Qarzdorlar (o'quv yili bo'yicha) ota-onalariga yuboriladigan xabarlar: (todo [(ota-ona, matn, tugma)], bolalar soni, ota-onasi ulanmaganlar).
+    Har bolaga kuniga bir marta (jobs_done 'kb_rem'). Tasdiq kutayotgan cheki bor bola o'tkazib yuboriladi."""
+    m0, m1 = _sl_range()
+    acc = await _sl_data(m0, m1, gid, cid)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    day = today()
+    rem = await db.jobs_done_set("kb_rem", day)
+    if cid is not None and cid in rem:
+        raise ApiError("Bu o‘quvchining ota-onasiga bugun eslatilgan. Ertaga yana yuborish mumkin.", 429)
+    pend = {r["child_id"] for r in await db.fetch("SELECT child_id FROM kb_receipts WHERE status='pending'")}
+    kids = {r["id"]: r["name"] for r in await db.fetch("SELECT id, name FROM children")}
+    todo, n_kids, no_par = [], 0, 0
+    for (g, c), v in acc.items():
+        if g not in titles or c in rem or _sl_debt(v) <= 0 or c in pend:
+            continue
+        pids = await db.child_parent_ids(c)
+        if not pids:
+            no_par += 1
+            continue
+        msg = _sl_remind_text(kids.get(c, "O‘quvchi"), titles[g], v)
+        todo += [(p_, msg, _sl_rkb(g, c)) for p_ in pids]
+        n_kids += 1
+        rem.add(c)
+        await db.mark_job("kb_rem", c, day)
+    return todo, n_kids, no_par
 
 
 async def _sl_remind_send(bot, todo: list):
-    for pid, msg in todo:
+    for pid, msg, kb in todo:
         try:
-            await bot.send_message(pid, msg)
+            await bot.send_message(pid, msg, reply_markup=kb)
         except Exception as e:
             logging.info("To'lov eslatmasi ota-onaga yetmadi: %s", e)
         await asyncio.sleep(0.05)
@@ -9032,31 +9085,13 @@ async def api_seller_remind(request: web.Request):
     Qarz — o'quv yili davomidagi barcha oylar. Har bolaga kuniga bir marta."""
     _require_seller(request)
     body = await request.json()
-    m0, m1 = _sl_range()
     gid = _int(body["group_id"], "sinf") if body.get("group_id") else None
     cid = _int(body["child_id"], "o‘quvchi") if body.get("child_id") else None
     if gid is None and not body.get("all"):
         raise ApiError("Kimga eslatishni tanlang.")
-    acc = await _sl_data(m0, m1, gid, cid)
-    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
-    day = today()
-    rem = await db.jobs_done_set("kb_rem", day)
-    if cid is not None and cid in rem:
-        raise ApiError("Bu o‘quvchining ota-onasiga bugun eslatilgan. Ertaga yana yuborish mumkin.", 429)
-    kids = {r["id"]: r["name"] for r in await db.fetch("SELECT id, name FROM children")}
-    todo, n_kids, no_par = [], 0, 0
-    for (g, c), v in acc.items():
-        if g not in titles or c in rem or _sl_debt(v) <= 0:
-            continue
-        pids = await db.child_parent_ids(c)
-        if not pids:
-            no_par += 1
-            continue
-        msg = _sl_remind_text(kids.get(c, "O‘quvchi"), titles[g], v)
-        todo += [(p, msg) for p in pids]
-        n_kids += 1
-        rem.add(c)
-        await db.mark_job("kb_rem", c, day)
+    if cid is not None and await db.fetchrow("SELECT 1 AS x FROM kb_receipts WHERE child_id=? AND status='pending'", cid):
+        raise ApiError("Ota-onasi chek yuborgan — avval «🧾 Cheklar»da tasdiqlang yoki rad eting.")
+    todo, n_kids, no_par = await _sl_remind_core(gid, cid)
     if cid is not None and not todo:
         raise ApiError("Ota-onasi botga ulanmagan." if no_par else "Bu o‘quvchida qarz yo‘q.")
     if todo:
@@ -9106,6 +9141,263 @@ async def api_seller_export(request: web.Request):
         logging.exception("Sotuvchi Excel yuborib bo'lmadi")
         raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
     return web.json_response({"ok": True})
+
+
+# ---- 💳 Sotuvchi, 2-bosqich: ⚙️ avtomatik eslatma (haftada bir kun), 📊 kunlik hisobot sotuvchiga, 🧾 ota-ona cheki ----
+WEEKDAYS_UZ_SL = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
+SL_CFG_DEF = {"auto": True, "wd": 0, "time": "10:00", "rep": True, "rep_time": "18:00"}
+_sl_cfg_cache: dict = {}
+_kb_wait: dict = {}         # ota-ona -> (sinf, bola, muddat): «To'ladim» bosgach chek rasmini kutamiz (30 daqiqa)
+
+
+async def sl_cfg() -> dict:
+    if "v" not in _sl_cfg_cache:
+        row = await db.fetchrow("SELECT value FROM settings WHERE key='sl_cfg'")
+        v = dict(SL_CFG_DEF)
+        if row:
+            try:
+                v.update({k: x for k, x in json.loads(row["value"]).items() if k in SL_CFG_DEF})
+            except Exception:
+                logging.exception("Sotuvchi sozlamasini o'qib bo'lmadi")
+        _sl_cfg_cache["v"] = v
+    return dict(_sl_cfg_cache["v"])
+
+
+async def api_seller_cfg(request: web.Request):
+    """{auto, wd (0=dushanba), time, rep, rep_time} — avtomatik eslatma va kunlik hisobot."""
+    _require_seller(request)
+    body = await request.json()
+    v = await sl_cfg()
+    for k in ("auto", "rep"):
+        if k in body:
+            v[k] = bool(body[k])
+    if "wd" in body:
+        v["wd"] = _int(body["wd"], "kun")
+        if not 0 <= v["wd"] <= 6:
+            raise ApiError("Kunni tanlang.")
+    for k in ("time", "rep_time"):
+        if k in body:
+            if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(body[k])):
+                raise ApiError("Vaqtni tanlang (masalan 10:00).")
+            v[k] = str(body[k])
+    await db.execute("INSERT INTO settings(key, value) VALUES('sl_cfg', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(v))
+    _sl_cfg_cache["v"] = v
+    return web.json_response({"ok": True, "cfg": v})
+
+
+async def _sl_report_text(day: str) -> str:
+    m0, m1 = _sl_range()
+    acc = await _sl_data(m0, m1)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kids = {r["id"]: r["name"] for r in await db.fetch("SELECT id, name FROM children")}
+    net: dict = {}
+    for r in await db.fetch("SELECT group_id, child_id, amount_before, amount_after FROM kb_pay_log WHERE at >= ? AND at <= ?", day, day + " 23:59"):
+        k = (r["group_id"], r["child_id"])
+        net[k] = net.get(k, 0) + int(r["amount_after"]) - int(r["amount_before"])
+    paid = sorted([(kids.get(c, "O‘quvchi"), titles.get(g, ""), a) for (g, c), a in net.items() if a > 0], key=lambda x: x[0])
+    debt = [v for (g, _), v in acc.items() if g in titles and _sl_debt(v) > 0]
+    cur = now_local().strftime("%Y-%m")
+    mdue = sum(v["due"].get(cur, 0) for (g, _), v in acc.items() if g in titles)
+    mpaid = sum(min(v["paid"].get(cur, 0), v["due"].get(cur, 0)) for (g, _), v in acc.items() if g in titles)
+    pend = (await db.fetchrow("SELECT COUNT(*) AS n FROM kb_receipts WHERE status='pending'"))["n"]
+    lines = [f"📊 <b>Kitob to‘lovlari — {_uz_day(datetime.strptime(day, '%Y-%m-%d').date())}</b>", ""]
+    if paid:
+        lines.append(f"✅ Bugun to‘laganlar: <b>{len(paid)}</b> · {_som(sum(x[2] for x in paid))} so‘m")
+        lines += [f"• {esc(n)} · {esc(t)} — {_som(a)}" for n, t, a in paid[:20]]
+        if len(paid) > 20:
+            lines.append(f"… yana {len(paid) - 20} nafar")
+    else:
+        lines.append("Bugun to‘lov kiritilmadi.")
+    lines += ["", f"📅 {_eh_mtitle(cur)}: yig‘ildi {_som(mpaid)} / {_som(mdue)} so‘m",
+              f"💳 Jami qarz: <b>{_som(sum(_sl_debt(v) for v in debt))} so‘m</b> · qarzdorlar: {len(debt)}"]
+    if pend:
+        lines.append(f"🧾 Tasdiq kutayotgan cheklar: <b>{pend}</b>")
+    return "\n".join(lines)
+
+
+async def sl_tick(bot, now: datetime):
+    """Har daqiqa: haftaning tanlangan kuni — qarzdorlarga avtomatik eslatma; har kuni tanlangan soatda — sotuvchiga hisobot."""
+    if not SELLERS:
+        return
+    day, hm = now.date().isoformat(), now.strftime("%H:%M")
+    if ("sl_tick", day) in _done_mem and ("sl_rep", day) in _done_mem:
+        return
+    cfg = await sl_cfg()
+    if ("sl_tick", day) not in _done_mem and hm >= cfg["time"]:
+        _done_mem.add(("sl_tick", day))
+        if cfg["auto"] and now.weekday() == cfg["wd"] and not holiday(day) and not await db.jobs_done_set("sl_auto", day):
+            await db.mark_job("sl_auto", 0, day)
+            todo, n, _ = await _sl_remind_core(auto=True)
+            if todo:
+                t = asyncio.create_task(_sl_remind_send(bot, todo))
+                _sl_tasks.add(t)
+                t.add_done_callback(_sl_tasks.discard)
+                for u in SELLERS:
+                    try:
+                        await bot.send_message(u, f"🔔 Haftalik avtomatik eslatma yuborildi: {n} o‘quvchining ota-onasiga ({len(todo)} xabar).")
+                    except Exception as e:
+                        logging.info("Sotuvchiga xabar yetmadi: %s", e)
+    if ("sl_rep", day) not in _done_mem and hm >= cfg["rep_time"]:
+        _done_mem.add(("sl_rep", day))
+        if cfg["rep"] and now.weekday() < 6 and not holiday(day) and not await db.jobs_done_set("sl_rep", day):
+            await db.mark_job("sl_rep", 0, day)
+            txt = await _sl_report_text(day)
+            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+            for u in SELLERS:
+                try:
+                    await bot.send_message(u, txt, reply_markup=kb)
+                except Exception as e:
+                    logging.info("Sotuvchiga hisobot yetmadi: %s", e)
+
+
+async def _sl_receipts_out(titles: dict, kids: dict, acc: dict) -> list:
+    out = []
+    for r in await db.fetch("SELECT * FROM kb_receipts WHERE status='pending' ORDER BY id"):
+        k = kids.get(r["child_id"])
+        out.append({"id": r["id"], "group_id": r["group_id"], "child_id": r["child_id"], "name": k["name"] if k else "O‘quvchi",
+                    "cls": titles.get(r["group_id"], ""), "at": r["created_at"] or "", "note": r["note"] or "",
+                    "debt": _sl_debt(acc.get((r["group_id"], r["child_id"]), {"due": {}, "paid": {}}))})
+    return out
+
+
+@router.callback_query(F.data.startswith("kbr:"))
+async def cb_kb_receipt_start(call: CallbackQuery):
+    """Ota-ona eslatmadagi «🧾 To'ladim» tugmasini bosdi — chek rasmini kutamiz."""
+    try:
+        _, g, c = call.data.split(":")
+        gid, cid = int(g), int(c)
+    except ValueError:
+        await call.answer("Xatolik", show_alert=True)
+        return
+    uid = call.from_user.id
+    if uid not in await db.child_parent_ids(cid):
+        await call.answer("Bu o‘quvchi sizga bog‘lanmagan.", show_alert=True)
+        return
+    if await db.fetchrow("SELECT 1 AS x FROM kb_receipts WHERE child_id=? AND status='pending'", cid):
+        await call.answer("Chekingiz sotuvchiga yuborilgan — tasdiqlanishini kuting.", show_alert=True)
+        return
+    _kb_wait[uid] = (gid, cid, time.time() + 1800)
+    await call.answer()
+    await call.message.answer("🧾 To‘lov chekining rasmini (yoki skrinshotini) shu yerga yuboring.\n"
+                              "Izoh kerak bo‘lsa — rasm ostiga yozing (masalan: «Click orqali, 45 000»).")
+
+
+def _kbw_ok(uid: int) -> bool:
+    w = _kb_wait.get(uid)
+    if w and w[2] < time.time():
+        _kb_wait.pop(uid, None)
+        return False
+    return bool(w)
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.photo | F.document, F.func(lambda m: bool(m.from_user) and _kbw_ok(m.from_user.id)))
+async def kb_receipt_photo(message: Message, bot: Bot):
+    uid = message.from_user.id
+    gid, cid, _ = _kb_wait.pop(uid)
+    if message.photo:
+        fid, kind = message.photo[-1].file_id, "photo"
+    else:
+        fid, kind = message.document.file_id, "doc"
+    m0, m1 = _sl_range()
+    v = (await _sl_data(m0, m1, gid, cid)).get((gid, cid), {"due": {}, "paid": {}})
+    debt = _sl_debt(v)
+    note = (message.caption or "").strip()[:300] or None
+    rid = (await db.insert_returning("INSERT INTO kb_receipts(group_id, child_id, user_id, file_id, kind, note, debt, status, created_at) "
+                                     "VALUES(?, ?, ?, ?, ?, ?, ?, 'pending', ?) RETURNING id", gid, cid, uid, fid, kind, note, debt,
+                                     now_local().strftime("%Y-%m-%d %H:%M")))["id"]
+    await message.answer("✅ Chek sotuvchiga yuborildi. Tasdiqlangach sizga xabar keladi.")
+    k = await db.fetchrow("SELECT name FROM children WHERE id=?", cid)
+    g = await db.get_group(gid)
+    cap = (f"🧾 <b>To‘lov cheki</b>\n\n👤 {esc(k['name'] if k else 'O‘quvchi')} · {esc(g['title'] if g else '')}\n"
+           f"Qarz: <b>{_som(debt)} so‘m</b>\nYubordi: {esc(uname(message.from_user))}" + (f"\nIzoh: {esc(note)}" if note else "") +
+           "\n\n✅ — qarz to‘liq to‘landi deb yoziladi. Qisman bo‘lsa — ilovada summani yozing.")
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=f"✅ Tasdiqlash ({_som(debt)})", callback_data=f"kbc:{rid}:ok"),
+                                                InlineKeyboardButton(text="❌ Rad etish", callback_data=f"kbc:{rid}:no")]])
+    for u in (list(SELLERS) or list(DIRECTOR_IDS)):
+        try:
+            if kind == "photo":
+                await bot.send_photo(u, fid, caption=cap, reply_markup=kb)
+            else:
+                await bot.send_document(u, fid, caption=cap, reply_markup=kb)
+        except Exception as e:
+            logging.info("Chek sotuvchiga yetmadi: %s", e)
+
+
+async def _kb_receipt_decide(bot, rid: int, ok: bool, uid: int, who: str) -> dict:
+    r = await db.fetchrow("SELECT * FROM kb_receipts WHERE id=?", rid)
+    if not r:
+        raise ApiError("Chek topilmadi.", 404)
+    if r["status"] != "pending":
+        raise ApiError("Bu chek allaqachon ko‘rib chiqilgan.")
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    gid, cid = r["group_id"], r["child_id"]
+    total = 0
+    if ok:
+        m0, m1 = _sl_range()
+        v = (await _sl_data(m0, m1, gid, cid)).get((gid, cid), {"due": {}, "paid": {}})
+        for m in sorted(v["due"]):
+            if v["due"][m] > v["paid"].get(m, 0):
+                total += v["due"][m] - v["paid"].get(m, 0)
+                await _sl_put(gid, cid, m, v["due"][m], uid, now_s)
+    await db.execute("UPDATE kb_receipts SET status=?, decided_by=?, decided_at=? WHERE id=?", "ok" if ok else "rejected", uid, now_s, rid)
+    k = await db.fetchrow("SELECT name FROM children WHERE id=?", cid)
+    nm = k["name"] if k else "O‘quvchi"
+    msg = (f"✅ <b>To‘lovingiz tasdiqlandi</b>\n\n👤 {esc(nm)}\n📕 Kitob to‘lovi: {_som(total)} so‘m qabul qilindi. Qarz qolmadi. Rahmat!" if ok and total else
+           f"✅ <b>Chekingiz ko‘rildi</b>\n\n👤 {esc(nm)}\nQarz qolmagan. Rahmat!" if ok else
+           f"❌ <b>Chek tasdiqlanmadi</b>\n\n👤 {esc(nm)}\nIltimos, sotuvchi yoki sinf koordinatori bilan bog‘laning.")
+    if bot:
+        try:
+            await bot.send_message(r["user_id"], msg)
+        except Exception as e:
+            logging.info("Chek javobi ota-onaga yetmadi: %s", e)
+    try:
+        await db.execute("INSERT INTO audit(at, user_id, user_name, action, entity, entity_id, title, group_id, data) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         now_s, uid, who[:60], "kb_edit", "kb", str(rid), f"🧾 Chek {'tasdiqlandi' if ok else 'rad etildi'}: {nm} — {_som(total)} so‘m", gid, None)
+    except Exception:
+        logging.exception("Chek tarixga yozilmadi")
+    return {"total": total, "name": nm}
+
+
+@router.callback_query(F.data.startswith("kbc:"))
+async def cb_kb_receipt_decide(call: CallbackQuery, bot: Bot):
+    uid = call.from_user.id
+    if not (is_seller(uid) or is_director(uid)):
+        await call.answer("Chekni sotuvchi tasdiqlaydi.", show_alert=True)
+        return
+    try:
+        _, rid, act = call.data.split(":")
+        res = await _kb_receipt_decide(bot, int(rid), act == "ok", uid, uname(call.from_user))
+    except (ApiError, ValueError) as e:
+        await call.answer(str(e) if isinstance(e, ApiError) else "Xatolik", show_alert=True)
+        return
+    mark = f"✅ Tasdiqlandi ({_som(res['total'])} so‘m)" if act == "ok" else "❌ Rad etildi"
+    await call.answer(mark)
+    try:
+        await call.message.edit_caption(caption=(call.message.html_text or "") + f"\n\n<b>{mark}</b> — {esc(uname(call.from_user))}", reply_markup=None)
+    except Exception as e:
+        logging.info("Chek xabarini tahrirlab bo'lmadi: %s", e)
+
+
+async def api_seller_receipt(request: web.Request):
+    """{id, ok: true|false} — ilovadan chekni tasdiqlash / rad etish."""
+    uid = _require_seller(request)
+    body = await request.json()
+    res = await _kb_receipt_decide(request.app.get("bot"), _int(body.get("id"), "chek"), bool(body.get("ok")), uid, uname(request["user"]))
+    return web.json_response({"ok": True, **res})
+
+
+async def api_seller_receipt_file(request: web.Request):
+    """Chek rasmi (ilovada ko'rish uchun) — Telegram'dan olinadi."""
+    _require_seller(request)
+    r = await db.fetchrow("SELECT file_id, kind FROM kb_receipts WHERE id=?", _int(request.match_info["rid"], "chek"))
+    if not r:
+        raise ApiError("Chek topilmadi.", 404)
+    bot = request.app["bot"]
+    f = await bot.get_file(r["file_id"])
+    buf = await bot.download_file(f.file_path)
+    ext = (f.file_path or "").rsplit(".", 1)[-1].lower()
+    ct = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "pdf": "application/pdf"}.get(ext, "application/octet-stream")
+    return web.Response(body=buf.read(), content_type=ct, headers={"Cache-Control": "private, max-age=3600"})
 
 
 async def api_sellers_get(request: web.Request):
@@ -20217,6 +20509,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/seller/remind", api_seller_remind)
     app.router.add_get("/api/seller/att", api_seller_att)
     app.router.add_post("/api/seller/export", api_seller_export)
+    app.router.add_post("/api/seller/cfg", api_seller_cfg)
+    app.router.add_post("/api/seller/receipt", api_seller_receipt)
+    app.router.add_get("/api/seller/receipt/{rid}/file", api_seller_receipt_file)
     app.router.add_post("/api/spotcheck", api_spot_check)
     app.router.add_get("/api/contest", api_contest_get)
     app.router.add_get("/api/quizzes", api_quizzes)

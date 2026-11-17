@@ -970,7 +970,7 @@ details > summary.tnote, details > summary.note{padding-block:8px}
 .slact{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.slact .hwsave{margin:0;flex:1 1 100%;padding:12px 14px;border-radius:var(--radius-m);font-weight:600}.kpi4.slk{grid-template-columns:repeat(3,1fr)}.kpi4.slk b{font-size:clamp(16px,5vw,21px)}.kpi4.slk small{font-size:11.5px;opacity:.75}
 .slrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid rgba(0,0,0,.06)}.slc summary+.slrow,.tcard>.slrow:first-child{border-top:0}.sln{flex:1;min-width:0;text-align:left;font-size:15px;color:var(--ink);overflow-wrap:anywhere}.sln small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:1px}.slprev{color:var(--pom)}
 .slb{flex:none;width:40px;height:36px;border-radius:10px;border:1px solid var(--mist);background:var(--sheet);font-size:16px;opacity:.45}.slb[aria-pressed="true"]{opacity:1}.slb[data-slp="1"][aria-pressed="true"]{background:#E3F4E6;border-color:var(--leaf)}.slb[data-slp="0"][aria-pressed="true"]{background:var(--pom-soft);border-color:var(--pom)}
-.sl-part .sln small{color:#B35800}.slc summary{cursor:pointer;list-style:none}.slc summary::-webkit-details-marker{display:none}.slc[open] summary{margin-bottom:4px}
+.sl-part .sln small{color:#B35800}.slrc{color:#B35800;font-weight:600}.slrcb{border-color:var(--saffron)}.slrcr{padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}.slrcb .slrcr:first-of-type{border-top:0}.slc summary{cursor:pointer;list-style:none}.slc summary::-webkit-details-marker{display:none}.slc[open] summary{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -7377,18 +7377,19 @@ async function renderSeller(){
 function slDraw(){
   const d = S.slD, box = $("#slbody"); if (!box) return;
   if (!d.classes.length) {
-    box.innerHTML = `${slMonths(d)}<div class="empty"><b>${esc(ehM(d.month))}: kitob olganlar yo‘q</b>Koordinatorlar «Kitob sotuvi» bo‘limida shu oy kitoblarini va kim olganini belgilagach, shu yerda chiqadi.</div>`;
-    slMonthsBind(box); return;
+    box.innerHTML = `${slMonths(d)}${slReceipts(d)}<div class="empty"><b>${esc(ehM(d.month))}: kitob olganlar yo‘q</b>Koordinatorlar «Kitob sotuvi» bo‘limida shu oy kitoblarini va kim olganini belgilagach, shu yerda chiqadi.</div>${slCfgHtml(d)}`;
+    slMonthsBind(box); slReceiptsBind(box); slCfgBind(box); return;
   }
-  box.innerHTML = `${slMonths(d)}<div id="slkpi"></div>
+  box.innerHTML = `${slMonths(d)}${slReceipts(d)}<div id="slkpi"></div>
     <div class="slact"><button class="hwsave" id="slAllOk">✅ Butun maktab — hammasi to‘ladi</button>
       <button class="minibtn" id="slRemAll">🔔 Qarzdorlarga eslatish</button><button class="minibtn" id="slXls">📊 Excel</button></div>
     <div class="seg full" role="group" aria-label="Ko‘rinish" style="margin:12px 0 8px"><button data-slm="cls" aria-pressed="${S.slMode === "cls"}">🏫 Sinflab</button><button data-slm="flat" aria-pressed="${S.slMode === "flat"}">📋 Umumiy ro‘yxat</button></div>
     <input class="tin" id="slQ" placeholder="🔍 O‘quvchi ismi yoki sinf" value="${esc(S.slQ || "")}" autocomplete="off">
     <div class="rkpre" id="slFl" style="margin:8px 0 6px"></div><div id="sllist"></div>
     <p class="tnote" style="margin:12px 0 0">✅ — shu oy summasi to‘liq to‘landi deb yoziladi, ❌ — to‘lanmadi. Qisman to‘lagan bo‘lsa — ismiga bosib summani yozing.
-      Ota-onaga 1 daqiqadan keyin «To‘lov qabul qilindi» xabari boradi (adashib bosib, darhol qaytarsangiz — bormaydi).${d.no_books ? ` Bu oy kitob olmagan sinflar: ${d.no_books} ta.` : ""}</p>`;
-  slMonthsBind(box);
+      Ota-onaga 1 daqiqadan keyin «To‘lov qabul qilindi» xabari boradi (adashib bosib, darhol qaytarsangiz — bormaydi).${d.no_books ? ` Bu oy kitob olmagan sinflar: ${d.no_books} ta.` : ""}</p>
+    ${slCfgHtml(d)}`;
+  slMonthsBind(box); slReceiptsBind(box); slCfgBind(box);
   box.querySelectorAll("[data-slm]").forEach(b => b.onclick = () => { S.slMode = b.dataset.slm; haptic(); slDraw(); });
   $("#slQ").oninput = e => { S.slQ = e.target.value; slList(); };
   $("#slAllOk").onclick = () => slPayAll(null);
@@ -7414,7 +7415,7 @@ function slKpi(){
 }
 function slRow(p, flat){
   const st = slSt(p), note = [flat ? esc(p.cls) : "", `${som(p.due)} so‘m`, st === "part" ? `to‘ladi ${som(p.paid)}` : "",
-    p.prev ? `<span class="slprev">oldingi oylar qarzi ${som(p.prev)}</span>` : "", !p.parents ? "ota-ona ulanmagan" : p.rem ? "🔔 bugun eslatildi" : "", p.left ? "sinfdan ketgan" : ""].filter(Boolean).join(" · ");
+    p.prev ? `<span class="slprev">oldingi oylar qarzi ${som(p.prev)}</span>` : "", p.receipt ? `<b class="slrc">🧾 chek yubordi</b>` : "", !p.parents ? "ota-ona ulanmagan" : p.rem ? "🔔 bugun eslatildi" : "", p.left ? "sinfdan ketgan" : ""].filter(Boolean).join(" · ");
   return `<div class="slrow sl-${st}" data-sl="${p.gid}|${p.id}"><button class="sln" data-slx>${esc(p.name)}<small>${note}</small></button>
     <button class="slb" data-slp="1" aria-pressed="${st === "ok"}" aria-label="To‘ladi">✅</button><button class="slb" data-slp="0" aria-pressed="${st === "no"}" aria-label="To‘lamadi">❌</button></div>`;
 }
@@ -7476,6 +7477,55 @@ async function slRemind(body, msg){
   try { const r = await api("/api/seller/remind", { method:"POST", body }); haptic("medium");
     toast(r.kids ? `🔔 ${r.kids} o‘quvchi · ${r.sent} ota-onaga${r.no_parents ? ` (${r.no_parents} tasining ota-onasi ulanmagan)` : ""}` : r.no_parents ? `Qarzdorlarning ota-onasi botga ulanmagan (${r.no_parents})` : "Eslatiladigan qarzdor yo‘q (bugun eslatilganlar qayta yuborilmaydi)");
     renderSeller(); } catch(e){ toast(e.message); }
+}
+/* 🧾 Ota-ona yuborgan cheklar: ota-ona eslatmadagi «To'ladim» tugmasini bosib chek rasmini yuboradi; sotuvchi ✅ tasdiqlasa — qarz to'liq yopiladi */
+function slReceipts(d){
+  const R = d.receipts || [];
+  if (!R.length) return "";
+  return `<section class="tcard slrcb"><b>🧾 Kelgan cheklar <small class="h2s">${R.length}</small></b>
+    <p class="tnote" style="margin:2px 0 6px">✅ — qarz to‘liq to‘landi deb yoziladi va ota-onaga xabar boradi. Qisman to‘lagan bo‘lsa — rad etmang, o‘quvchi ismiga bosib summani yozing.</p>
+    ${R.map(r => `<div class="slrcr" data-rc="${r.id}"><div class="sln">${esc(r.name)}<small>${esc(r.cls)} · ${esc(r.at.slice(5).replace("-", "."))} · qarz ${som(r.debt)} so‘m${r.note ? ` · «${esc(r.note)}»` : ""}</small></div>
+      <div class="hwrow" style="margin-top:6px"><button class="minibtn" data-rcv="${r.id}">🖼 Chek</button><button class="minibtn" data-rcok="${r.id}">✅ Tasdiqlash</button>
+      <button class="minibtn" data-rcno="${r.id}" style="color:var(--pom);border-color:var(--pom)">❌ Rad etish</button></div></div>`).join("")}</section>`;
+}
+function slReceiptsBind(box){
+  box.querySelectorAll("[data-rcv]").forEach(b => b.onclick = async () => {
+    if (DEMO) { toast("Namuna rejimida chek rasmi yo‘q"); return; }
+    b.disabled = true;
+    try { const r = await rawFetch(`/api/seller/receipt/${b.dataset.rcv}/file`, { timeout:30000 }); if (!r.ok) throw new Error("Chekni ochib bo‘lmadi");
+      const bl = await r.blob(), url = URL.createObjectURL(bl);
+      sheetOpen("🧾 Chek", bl.type === "application/pdf" ? `<a class="btn2 ghost" href="${url}" target="_blank" rel="noopener">PDF faylni ochish</a>` : `<img src="${url}" alt="Chek" style="width:100%;border-radius:12px">`); }
+    catch(e){ toast(e.message); } b.disabled = false; });
+  const go = async (id, ok, b) => {
+    const r0 = (S.slD.receipts || []).find(x => x.id === id);
+    if (!(await confirmBox(ok ? `${r0.name}: chek tasdiqlansinmi? ${som(r0.debt)} so‘m qarz to‘liq to‘landi deb yoziladi.` : `${r0.name}: chek rad etilsinmi? Ota-onaga «tasdiqlanmadi» xabari boradi.`))) return;
+    b.disabled = true;
+    try { const r = await api("/api/seller/receipt", { method:"POST", body:{ id, ok } }); haptic("medium");
+      toast(ok ? `✅ Tasdiqlandi · ${som(r.total)} so‘m` : "❌ Rad etildi"); renderSeller(); } catch(e){ toast(e.message); b.disabled = false; } };
+  box.querySelectorAll("[data-rcok]").forEach(b => b.onclick = () => go(+b.dataset.rcok, true, b));
+  box.querySelectorAll("[data-rcno]").forEach(b => b.onclick = () => go(+b.dataset.rcno, false, b));
+}
+/* ⚙️ Avtomatik eslatma (haftada bir kun, qarzdorlarga) va kunlik hisobot (sotuvchiga) */
+function slCfgHtml(d){
+  const c = d.cfg; if (!c) return "";
+  return `<details class="tcard" id="slCfg" style="margin-top:14px"><summary><b>⚙️ Avtomatik eslatma va hisobot</b><div class="tnote">${c.auto ? `🔔 har ${esc((d.weekdays || [])[c.wd] || "").toLowerCase()} ${c.time}` : "🔔 o‘chiq"} · ${c.rep ? `📊 har kuni ${c.rep_time}` : "📊 o‘chiq"}</div></summary>
+    <div class="hdrow"><div><b>🔔 Qarzdorlarga avtomatik eslatma</b><small>Haftada bir marta, o‘quv yili bo‘yicha qarzi bor o‘quvchilarning ota-onalariga. Ular «To‘ladim» bosib chek yuboradi.</small></div><label class="hsw"><input type="checkbox" id="slcA" ${c.auto ? "checked" : ""}><span></span></label></div>
+    <div class="hwrow" style="margin-top:8px;align-items:center"><select class="tin" id="slcW" style="flex:1">${(d.weekdays || []).map((w, i) => `<option value="${i}" ${i === c.wd ? "selected" : ""}>${esc(w)}</option>`).join("")}</select>
+      <input class="tin" type="time" id="slcT" value="${c.time}" style="flex:none;width:150px"></div>
+    <div class="hdrow" style="margin-top:14px"><div><b>📊 Kunlik hisobot</b><small>Har ish kuni shu soatda botga: bugun kim to‘ladi, jami tushum, qolgan qarz, kutayotgan cheklar.</small></div><label class="hsw"><input type="checkbox" id="slcR" ${c.rep ? "checked" : ""}><span></span></label></div>
+    <div class="hwrow" style="margin-top:8px"><input class="tin" type="time" id="slcRT" value="${c.rep_time}" style="flex:none;width:150px"></div></details>`;
+}
+function slCfgBind(box){
+  const el = box.querySelector("#slCfg"); if (!el) return;
+  el.open = !!S.slCfgOpen; el.ontoggle = () => { S.slCfgOpen = el.open; };
+  const save = async body => { try { const r = await api("/api/seller/cfg", { method:"POST", body }); S.slD.cfg = r.cfg; haptic("light"); toast("Saqlandi");
+      const sm = el.querySelector("summary .tnote"), c = r.cfg; sm.textContent = `${c.auto ? `🔔 har ${((S.slD.weekdays || [])[c.wd] || "").toLowerCase()} ${c.time}` : "🔔 o‘chiq"} · ${c.rep ? `📊 har kuni ${c.rep_time}` : "📊 o‘chiq"}`; }
+    catch(e){ toast(e.message); } };
+  el.querySelector("#slcA").onchange = e => save({ auto:e.target.checked });
+  el.querySelector("#slcR").onchange = e => save({ rep:e.target.checked });
+  el.querySelector("#slcW").onchange = e => save({ wd:+e.target.value });
+  el.querySelector("#slcT").onchange = e => e.target.value && save({ time:e.target.value });
+  el.querySelector("#slcRT").onchange = e => e.target.value && save({ rep_time:e.target.value });
 }
 /* 💳 Sotuvchi → 📋 Davomat: tanlangan kun sinflar davomati — keldi, kelmaganlar (sababli/sababsiz), kechikkanlar */
 async function renderSellerAtt(){
@@ -8187,7 +8237,7 @@ function onbSteps(r){
   if (r === "seller") return [
     ["💳", "To‘lovlarni belgilang", "«To‘lovlar» bo‘limida butun maktab bitta sahifada: ✅ — to‘ladi, ❌ — to‘lamadi. Qisman to‘lagan bo‘lsa — ismiga bosib summani yozing."],
     ["⚡", "Bir bosishda", "«Hammasi to‘ladi» — sinf yoki butun maktab birdaniga. Keyin to‘lamaganlarga ❌ qo‘yasiz. «Umumiy ro‘yxat» va qidiruv bilan istalgan o‘quvchini tez topasiz."],
-    ["🔔", "Eslatma va davomat", "Qarzdor ota-onaga 🔔 eslatma yuboring. «Davomat»da sinflarda kim kelmaganini ko‘rasiz."]];
+    ["🔔", "Eslatma, chek va davomat", "Qarzdor ota-onaga 🔔 eslatma yuboring — u «To‘ladim» bosib chek yuboradi, siz ✅ tasdiqlaysiz. Har kuni kechqurun botga hisobot keladi. «Davomat»da sinflarda kim kelmaganini ko‘rasiz."]];
   if (r === "mentor") return [
     ["📗", "Tugatilgan kitoblar", "«Kitoblar» bo‘limida o‘quvchi tugatgan kitoblar chiqadi. U bilan gaplashib, ✅ tasdiqlang, 🔁 qayta o‘qishni so‘rang yoki ❌ rad eting — ota-onaga xabar boradi."],
     ["📅", "Haftalik kitoblar", "«Haftalik» bo‘limida har o‘quvchi nechanchi betgacha o‘qiganini yozing. Kitobni tugatgan bo‘lsa — «✓ Tugatdi»."],
@@ -9261,13 +9311,19 @@ function demoApi(path, opts){
     if (p === "/api/seller/pay_all") { let n = 0, sum = 0; Object.entries(D.slp).forEach(([k, x]) => { const [g, , m] = k.split("|"); if (m === b.month && (!b.group_id || +g === b.group_id) && x[1] < x[0]) { n++; sum += x[0] - x[1]; x[1] = x[0]; } }); return wait({ ok:true, n, sum }); }
     if (p === "/api/seller/remind") { const kids = b.child_id ? 1 : 3; if (b.child_id) D.slrem.add(b.child_id); return wait({ ok:true, kids, sent:kids * 2, no_parents:b.child_id ? 0 : 1 }); }
     if (p === "/api/seller/export") return wait({ ok:true });
+    if (p === "/api/seller/cfg") { D.slcfg = { ...(D.slcfg || { auto:true, wd:0, time:"10:00", rep:true, rep_time:"18:00" }), ...b }; return wait({ ok:true, cfg:D.slcfg }); }
+    if (p === "/api/seller/receipt") { const r = (D.slrc || []).find(x => x.id === b.id); D.slrc = (D.slrc || []).filter(x => x.id !== b.id);
+      if (b.ok && r) D.slp[key(-1, r.child_id, M)][1] = D.slp[key(-1, r.child_id, M)][0]; return wait({ ok:true, total:b.ok && r ? r.debt : 0, name:r ? r.name : "" }); }
     if (p.startsWith("/api/seller/att")) return wait({ day:q.get("day") || D.today, off:"", classes:[
       { id:-1, title:"5-A sinf", total:5, taken:true, present:4, absent:[{ name:"Karimov Sardor", st:"excused", note:"Shamollagan" }], late:[{ name:"Tursunov Bekzod", at:"09:20" }] },
       { id:-2, title:"3-B sinf", total:4, taken:true, present:4, absent:[], late:[] }, { id:-3, title:"Quyoshcha guruhi", total:6, taken:false, present:0, absent:[], late:[] }] });
     const mo = q.get("month") || M, debt = (g, c, upto) => [PM, M].filter(m => !upto || m <= upto).reduce((s, m) => { const x = D.slp[key(g, c, m)]; return s + (x ? Math.max(0, x[0] - x[1]) : 0); }, 0);
     const classes = CL.map(c => ({ id:c.id, title:c.title, coordinator:c.coordinator, pupils:c.kids.map(([id, name], i) => { const x = D.slp[key(c.id, id, mo)] || [0, 0];
       return { id, name, left:false, due:x[0], paid:x[1], prev:mo === M ? debt(c.id, id, PM) : 0, debt:debt(c.id, id), parents:i === 3 ? 0 : 2, rem:D.slrem.has(id) }; }) }));
-    return wait({ month:mo, months:[PM, M], this_month:M, classes, totals:{}, no_books:1, director:true });
+    if (!D.slrc) D.slrc = [{ id:1, group_id:-1, child_id:12, name:"Joxongirov Shohruh", cls:"5-A sinf", at:`${D.today} 14:32`, note:"Click orqali", debt:75000 }];
+    classes.forEach(c => c.pupils.forEach(x => { x.receipt = D.slrc.some(r => r.child_id === x.id); }));
+    return wait({ month:mo, months:[PM, M], this_month:M, classes, totals:{}, no_books:1, director:true, receipts:D.slrc,
+      cfg:D.slcfg || { auto:true, wd:0, time:"10:00", rep:true, rep_time:"18:00" }, weekdays:["Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba","Yakshanba"] });
   }
   if (p === "/api/mentors" && (opts.method||"GET") === "GET") { D.ment = D.ment || [{ id:5557654321, name:"Saidova Malika", groups:[-1,-2] }]; return wait({ items:D.ment }); }
   if (p === "/api/mentors") { const b = opts.body; D.ment = (D.ment || []).filter(x => x.id !== b.id); if (!b.remove) D.ment.push({ id:b.id, name:b.name || `ID ${b.id}`, groups:b.groups }); return wait({ ok:true }); }
