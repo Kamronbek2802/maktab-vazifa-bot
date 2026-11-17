@@ -1931,6 +1931,7 @@ async def scheduler_loop(bot: Bot):
             await mv_tick(bot, now_local())
             await quarter_end_tick(bot, now_local())
             await events_tick(bot, now_local())
+            await late_ask_tick(bot, now_local())
         except Exception:
             logging.exception("«Sizni kutmoqda» eslatmasi xatosi")
         try:
@@ -15593,6 +15594,46 @@ async def api_attendance_late(request: web.Request):
     return web.json_response({"ok": True, "late": _late_out(r) if r else None, "msg_updated": sent})
 
 
+# ---- ⏰ «Kechikkan o'quvchilar yo'qmi?!» — sinf koordinatoriga alohida eslatma (davomat olinadigan kunda bir marta).
+# Faqat bugun «kelmadi» deb belgilangan o'quvchisi bor sinfga: kechikib keldi tugmasi aynan shularda chiqadi.
+# Davomat hali olinmagan sinf belgilanmaydi — olingach (LATE_ASK_UNTIL gacha) so'raladi.
+LATE_ASK_AT = "10:30"
+LATE_ASK_UNTIL = "15:00"
+
+
+async def late_ask_tick(bot: Bot, n: datetime):
+    hm = n.strftime("%H:%M")
+    if not (LATE_ASK_AT <= hm < LATE_ASK_UNTIL) or not COORD_MSG_ON:
+        return
+    day = n.date().isoformat()
+    if att_off(day):
+        return
+    done = await db.jobs_done_set("late_ask", day)
+    coords = {r["group_id"]: r["user_id"] for r in await db.fetch("SELECT group_id, user_id FROM coordinators") if r["group_id"] not in done}
+    if not coords:
+        return
+    taken = {r["group_id"] for r in await db.fetch("SELECT DISTINCT group_id FROM attendance WHERE day=?", day)}
+    coords = {g: u for g, u in coords.items() if g in taken}
+    if not coords:
+        return
+    absent: dict = {}
+    for r in await db.fetch("SELECT a.group_id, ch.name FROM attendance a JOIN children ch ON ch.id = a.child_id "
+                            "WHERE a.day=? AND a.status != 'present' ORDER BY ch.name", day):
+        absent.setdefault(r["group_id"], []).append(r["name"])
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+    for gid, uid in coords.items():
+        await db.mark_job("late_ask", gid, day)
+        names = absent.get(gid)
+        if not names or gid not in titles:
+            continue
+        more = f"\n… yana {len(names) - 15} nafar" if len(names) > 15 else ""
+        await _coord_send(bot, uid, f"⏰ <b>Kechikkan o‘quvchilar yo‘qmi?!</b>\n\n🏫 {esc(titles[gid])} — bugun kelmagan deb belgilanganlar ({len(names)}):\n"
+                                    + "\n".join(f"• {esc(x)}" for x in names[:15]) + more +
+                                    "\n\nUlardan kimdir keyinroq kelgan bo‘lsa, ilovada «Davomat» bo‘limida o‘quvchi ostidagi "
+                                    "«⏰ Kechikib keldi» tugmasini bosib, kelgan vaqtini kiriting.", kb)
+
+
 # ---------------------------- Sinf koordinatorlari ----------------------------
 # Har bir guruhda ma'lumotlarni faqat BITTA koordinator tahrirlaydi; uni direktor tayinlaydi. Direktor hammasini tahrirlaydi.
 async def get_coordinator(gid: int):
@@ -18479,7 +18520,14 @@ async def cb_meeting(call: CallbackQuery):
     except (ApiError, ValueError) as e:
         await call.answer(str(e) if isinstance(e, ApiError) else "Xatolik", show_alert=True)
         return
-    await call.answer("✅ Qayd etildi" if ans == "yes" else "Qayd etildi. Sababini ilovada yozib qo‘ying.")
+    await call.answer("✅ Belgilandi" if ans == "yes" else "Belgilandi. Sababini ilovada yozib qo‘ying.")
+    mark = "✅ <b>Belgilandi:</b> boraman" if ans == "yes" else "❌ <b>Belgilandi:</b> bora olmayman. Sababini ilovada yozib qo‘ying."
+    try:                                    # tugmalar o'rniga «Belgilandi» yozuvi
+        t = call.message.html_text or ""
+        t = t.replace("Iltimos, qatnashishingizni belgilang.", mark) if "Iltimos, qatnashishingizni belgilang." in t else t.split("\n\n✅ <b>Belgilandi")[0].split("\n\n❌ <b>Belgilandi")[0] + "\n\n" + mark
+        await call.message.edit_text(t, reply_markup=None)
+    except Exception as e:
+        logging.info("Majlis xabarini tahrirlab bo'lmadi: %s", e)
 
 
 CT_GROUP_BEFORE_ON = False   # muddatga 1 soat qolganda guruhda bajarmaganlarni belgilash — matn tasdiqlanishi kutilmoqda
