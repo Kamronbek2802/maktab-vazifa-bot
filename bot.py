@@ -495,6 +495,7 @@ CREATE TABLE IF NOT EXISTS contests (id INTEGER PRIMARY KEY, title TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS contest_help (id INTEGER PRIMARY KEY, contest_id INTEGER NOT NULL, from_child INTEGER NOT NULL, to_child INTEGER NOT NULL, pages INTEGER NOT NULL, credit INTEGER NOT NULL, by_user BIGINT, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
 CREATE TABLE IF NOT EXISTS reading_stars (group_id BIGINT NOT NULL, ym TEXT NOT NULL, child_id INTEGER NOT NULL, note TEXT, by_user BIGINT, at TEXT, PRIMARY KEY (group_id, ym));
+CREATE TABLE IF NOT EXISTS wb_pages (wb_id INTEGER NOT NULL, child_id INTEGER NOT NULL, page INTEGER NOT NULL, by_user BIGINT, at TEXT, PRIMARY KEY (wb_id, child_id));
 CREATE TABLE IF NOT EXISTS report_changes (id INTEGER PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
@@ -613,6 +614,7 @@ CREATE TABLE IF NOT EXISTS contests (id SERIAL PRIMARY KEY, title TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS contest_help (id SERIAL PRIMARY KEY, contest_id INTEGER NOT NULL, from_child INTEGER NOT NULL, to_child INTEGER NOT NULL, pages INTEGER NOT NULL, credit INTEGER NOT NULL, by_user BIGINT, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
 CREATE TABLE IF NOT EXISTS reading_stars (group_id BIGINT NOT NULL, ym TEXT NOT NULL, child_id INTEGER NOT NULL, note TEXT, by_user BIGINT, at TEXT, PRIMARY KEY (group_id, ym));
+CREATE TABLE IF NOT EXISTS wb_pages (wb_id INTEGER NOT NULL, child_id INTEGER NOT NULL, page INTEGER NOT NULL, by_user BIGINT, at TEXT, PRIMARY KEY (wb_id, child_id));
 CREATE TABLE IF NOT EXISTS report_changes (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id SERIAL PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
@@ -10804,6 +10806,120 @@ async def api_mentor_pages_fix(request: web.Request):
     return web.json_response({"ok": True, "changed": True, "day_pages": rep.get("pages") or 0})
 
 
+async def api_mentor_wb(request: web.Request):
+    """📅 Haftalik kitoblar (shu va o'tgan oy): har o'quvchi nechanchi betgacha o'qigani — ustoz kiritgani va ota-ona javonidagi bet.
+    Ustoz kiritgani faqat holat: kunlik hisobot, reyting va javondagi bet o'zgarmaydi."""
+    gid = await _mentor_access(request, request.query.get("group_id"))
+    cur = now_local().strftime("%Y-%m")
+    items = [x for x in await _wb_plan(gid, cur) if not x.get("replaced") and x["month"] in (cur, _ym_prev(cur))]
+    items.sort(key=lambda x: (x["month"] != cur, x["id"]))
+    kids = await db.group_children(gid)
+    ids = [k["id"] for k in kids]
+    shelf, mp = {}, {}
+    if ids and items:
+        cat = await book_catalog()
+        mk = ",".join("?" * len(ids))
+        for b in await db.fetch(f"SELECT child_id, title, author, status, finished, current, pages FROM books WHERE child_id IN ({mk}) ORDER BY id", *ids):
+            shelf[(b["child_id"], _bk_key(canon_of(cat, b["title"], b["author"])[0]))] = dict(b)
+        wids = [x["id"] for x in items]
+        mp = {(r["wb_id"], r["child_id"]): r for r in await db.fetch(
+            f"SELECT wb_id, child_id, page, at FROM wb_pages WHERE wb_id IN ({','.join('?' * len(wids))})", *wids)}
+        for x in items:
+            k = _bk_key(canon_of(cat, x["title"], x["author"])[0])
+            rows = []
+            for c in kids:
+                b, m = shelf.get((c["id"], k)), mp.get((x["id"], c["id"]))
+                st = bk_status(b) if b else None
+                rows.append({"child_id": c["id"], "name": c["name"], "page": m["page"] if m else None, "at": m["at"] if m else None,
+                             "shelf": st, "cur": ((b["pages"] or b["current"]) if st == "done" else (b["current"] or 0)) if b and st != "want" else None})
+            x["kids"] = rows
+            x["entered"] = sum(1 for r in rows if r["page"])
+    for x in items:
+        x.setdefault("kids", [])
+        x.setdefault("entered", 0)
+    return web.json_response({"items": items, "this_month": cur})
+
+
+async def api_mentor_wb_set(request: web.Request):
+    """📅 Ustoz haftalik kitob bo'yicha betlarni kiritadi: {group_id, wb_id, items: [{child_id, page}]}; bo'sh yoki 0 — o'chiriladi."""
+    body = await request.json()
+    gid = await _mentor_access(request, body.get("group_id"))
+    wb = await db.fetchrow("SELECT * FROM week_books WHERE id=?", _int(body.get("wb_id"), "kitob"))
+    if not wb or wb["group_id"] not in (0, gid):
+        raise ApiError("Bu kitob sinfning haftalik kitoblarida yo‘q.", 404)
+    rows = body.get("items")
+    if not isinstance(rows, list) or not rows:
+        raise ApiError("Betlarni kiriting.")
+    kids = {c["id"] for c in await db.group_children(gid)}
+    total = wb["pages"] or 0
+    want = {}
+    for it in rows[:300]:
+        cid = _int((it or {}).get("child_id"), "o‘quvchi")
+        if cid not in kids:
+            raise ApiError("O‘quvchi bu sinfda emas.", 403)
+        v = it.get("page")
+        p = 0 if v in (None, "") else _int(v, "bet")
+        if p < 0 or p > (total or 5000):
+            raise ApiError(f"«{wb['title']}» {total} betlik — {total}-betdan oshmasin." if total else "Bet soni noto‘g‘ri.")
+        want[cid] = p
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    uid = request["user"].id
+    old = {r["child_id"]: r["page"] for r in await db.fetch("SELECT child_id, page FROM wb_pages WHERE wb_id=?", wb["id"])}
+    n = 0
+    for cid, p in want.items():
+        if old.get(cid) == (p or None):
+            continue
+        await db.execute("DELETE FROM wb_pages WHERE wb_id=? AND child_id=?", wb["id"], cid)
+        if p:
+            await db.execute("INSERT INTO wb_pages(wb_id, child_id, page, by_user, at) VALUES(?, ?, ?, ?, ?)", wb["id"], cid, p, uid, now_s)
+        n += 1
+    return web.json_response({"ok": True, "saved": n})
+
+
+async def api_mentor_wb_finish(request: web.Request):
+    """📅 Ustoz: «o'quvchi shu haftalik kitobni tugatdi» — {group_id, wb_id, child_id}. Kitob bolaning javonida «O'qigan»ga o'tadi
+    (javonda bo'lmasa — qo'shiladi), ustoz tasdig'i (✅) bilan; kunlik betlar va reyting o'zgarmaydi. Ota-onaga xabar boradi."""
+    body = await request.json()
+    gid = await _mentor_access(request, body.get("group_id"))
+    wb = await db.fetchrow("SELECT * FROM week_books WHERE id=?", _int(body.get("wb_id"), "kitob"))
+    if not wb or wb["group_id"] not in (0, gid):
+        raise ApiError("Bu kitob sinfning haftalik kitoblarida yo‘q.", 404)
+    child = await db.get_child_any(_int(body.get("child_id"), "o‘quvchi"))
+    if not child or child["group_id"] != gid:
+        raise ApiError("O‘quvchi bu sinfda emas.", 403)
+    cid, uid = child["id"], request["user"].id
+    cat = await book_catalog()
+    k = _bk_key(canon_of(cat, wb["title"], wb["author"])[0])
+    mine = [dict(b) for b in await db.fetch("SELECT * FROM books WHERE child_id=? ORDER BY id", cid)
+            if _bk_key(canon_of(cat, b["title"], b["author"])[0]) == k]
+    if any(b["finished"] for b in mine):
+        return web.json_response({"ok": True, "already": True})
+    now_s, day = now_local().strftime("%Y-%m-%d %H:%M"), today()
+    b = next((x for x in mine if x["status"] != "want"), None) or (mine[0] if mine else None)
+    if b:
+        total = b["pages"] or wb["pages"]
+        await db.execute("UPDATE books SET status='done', finished=?, pages=?, current=?, due=NULL, verified_at=?, verified_by=?, "
+                         "verify_status='ok', verify_note=? WHERE id=?", day, total, total or b["current"], now_s, uid, "Kitobxonlik ustozi belgiladi", b["id"])
+        bid = b["id"]
+    else:
+        total = wb["pages"]
+        bid = (await db.insert_returning(
+            "INSERT INTO books(child_id, title, author, started, finished, status, pages, current, verified_at, verified_by, verify_status, verify_note) "
+            "VALUES(?, ?, ?, ?, ?, 'done', ?, ?, ?, ?, 'ok', ?) RETURNING id",
+            cid, wb["title"], wb["author"] or None, day, day, total, total, now_s, uid, "Kitobxonlik ustozi belgiladi"))["id"]
+    if total:
+        await db.execute("DELETE FROM wb_pages WHERE wb_id=? AND child_id=?", wb["id"], cid)
+        await db.execute("INSERT INTO wb_pages(wb_id, child_id, page, by_user, at) VALUES(?, ?, ?, ?, ?)", wb["id"], cid, total, uid, now_s)
+    txt = (f"📚 Kitobxonlik ustozi: <b>{esc(child['name'])}</b> «{esc(wb['title'])}» kitobini tugatdi ✅\n"
+           "Kitob «O‘qigan kitoblari» ro‘yxatiga qo‘shildi.")
+    for pid in await db.child_parent_ids(cid):
+        try:
+            await request.app["bot"].send_message(pid, txt)
+        except Exception as e:
+            logging.info("Kitob tugatilgani haqida ota-onaga xabar yetmadi: %s", e)
+    return web.json_response({"ok": True, "book_id": bid})
+
+
 async def api_mentor_spot(request: web.Request):
     gid = await _mentor_access(request, request.query.get("group_id"))
     return web.json_response(await spot_checks(gid))
@@ -19721,6 +19837,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/mentor/pages", api_mentor_pages)
     app.router.add_post("/api/mentor/pages", api_mentor_pages_fix)
     app.router.add_get("/api/mentor/spot", api_mentor_spot)
+    app.router.add_get("/api/mentor/wb", api_mentor_wb)
+    app.router.add_post("/api/mentor/wb", api_mentor_wb_set)
+    app.router.add_post("/api/mentor/wb/finish", api_mentor_wb_finish)
     app.router.add_get("/api/mentor/panel", api_mentor_panel)
     app.router.add_post("/api/mentor/star", api_mentor_star)
     app.router.add_post("/api/mentor/note", api_mentor_note)

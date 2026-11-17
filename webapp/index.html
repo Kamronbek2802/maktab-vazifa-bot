@@ -93,7 +93,7 @@ body.kbon #nav{display:none}
 .mgch{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.mgch .chip{flex:none;background:var(--sheet);border:1px solid var(--mist)}.mgch .chip[aria-pressed="true"]{background:var(--saffron-soft);border-color:var(--saffron)}.mgch sup{background:var(--pom);color:#fff;border-radius:999px;padding:0 5px;font-size:10.5px;margin-left:4px}
 .mbk .mbt{font-weight:600;margin:4px 0 2px}.mbk .bsum{margin-top:6px}.mbk .mbst{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--sheet);font-size:14px}.mbk .mbst.ok{background:#E8F4EC}.mbk .mbst.redo{background:#FFF1DC}.mbk .mbst.bad{background:var(--pom-soft)}
 .mseg{flex-wrap:nowrap}.mbk .two2 input{width:100%;box-sizing:border-box}.mbk .mbact{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mbk textarea{width:100%;box-sizing:border-box;margin-top:8px;padding:9px 11px;border:1px solid var(--mist);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink);min-height:62px}
-.mseg button{font-size:13px;padding:7px 2px}.mgl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px}.mgl label{display:flex;gap:6px;align-items:center;font-size:14px}
+.mseg button{font-size:13px;padding:7px 2px}.mseg button{font-size:12px;padding:7px 1px;white-space:nowrap;letter-spacing:-.2px}.mwr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--mist)}.mwr:last-child{border-bottom:0}.mwr>span{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.mwr input{width:84px;flex:none;text-align:center;box-sizing:border-box}.mwfin{align-self:flex-start;padding:2px 0;font-size:12.5px}.mwbar{display:block;height:4px;border-radius:4px;background:var(--mist);overflow:hidden;margin-top:3px}.mwbar b{display:block;height:100%;background:var(--leaf)}.mgl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px}.mgl label{display:flex;gap:6px;align-items:center;font-size:14px}
 .rkseg button{padding:7px 2px;font-size:13px;white-space:nowrap}
 .rkrange{margin:10px 0 0}.rkpre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.rkpre .chip{background:var(--sheet);border:1px solid var(--mist);font-size:13px;padding:6px 12px}.rkpre .chip[aria-pressed="true"]{background:var(--saffron-soft);border-color:var(--saffron)}.rkrange input{width:100%;margin-top:3px;padding:10px 12px;border-radius:var(--radius-m);border:1px solid var(--mist);background:var(--sheet);color:var(--ink);font:inherit;box-sizing:border-box}
 .medal{font-size:17px}
@@ -7121,6 +7121,7 @@ async function renderMentor(){
     <div id="mbody"><p class="note">Yuklanmoqda…</p></div>`;
   v.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { S.mView = b.dataset.mv; haptic(); renderMentor(); });
   if (S.mView === "pages") return mPages(gs);
+  if (S.mView === "wb") return mWb(gs);
   if (S.mView === "spot") return mSpot(gs);
   if (S.mView === "panel") return mPanel();
   let d; try { d = await api(`/api/mentor/books?group_id=${S.mGid}`); }
@@ -7168,7 +7169,7 @@ async function renderMentor(){
   box.querySelectorAll("[data-mchg]").forEach(b => b.onclick = () => form(+b.dataset.mchg, ""));
   box.querySelectorAll("[data-mpar]").forEach(b => b.onclick = () => mNote(b.closest("section").querySelector(".mbform"), +b.dataset.mpar, b.dataset.nm));
 }
-const M_VIEWS = [["books","📗 Kitoblar"],["pages","📄 Betlar"],["spot","🎯 Tekshiruv"],["panel","📊 Panel"]];
+const M_VIEWS = [["books","📗 Kitoblar"],["wb","📅 Haftalik"],["pages","📄 Betlar"],["spot","🎯 Tekshiruv"],["panel","📊 Panel"]];
 const mChips = gs => gs.length > 1 ? `<div class="mgch" role="group" aria-label="Sinf">${gs.map(g => `<button class="chip" data-mg="${g.id}" aria-pressed="${g.id === S.mGid}">${esc(g.title)}</button>`).join("")}</div>`
   : `<p class="tnote" style="margin:0 0 6px"><b>${esc(gs[0].title)}</b></p>`;
 const mBindChips = box => box.querySelectorAll("[data-mg]").forEach(b => b.onclick = () => { S.mGid = +b.dataset.mg; haptic(); renderMentor(); });
@@ -7182,6 +7183,42 @@ function mNote(f, cid, name){
     if (t.length < 3) { toast("Xabar matnini yozing"); return; }
     try { const r = await api("/api/mentor/note", { method:"POST", body:{ child_id:cid, text:t } }); haptic("medium"); toast(`💬 Yuborildi · ${r.sent} ota-ona`); f.innerHTML = ""; } catch(e){ toast(e.message); } };
   f.querySelector("textarea").focus();
+}
+/* 📅 Haftalik kitoblar: har o'quvchi nechanchi betgacha o'qigani (faqat holat — reytingga ta'sir qilmaydi) */
+async function mWb(gs){
+  const box = $("#mbody");
+  let d; try { d = await api(`/api/mentor/wb?group_id=${S.mGid}`); } catch(e){ return mFail(box, e); }
+  if (S.tab !== "mentor" || S.mView !== "wb") return;
+  const head = `${mChips(gs)}<p class="note" style="margin:0 0 10px">Sinfning shu va o‘tgan oydagi haftalik kitoblari. Har o‘quvchi nechanchi betgacha o‘qiganini yozing. Bu faqat holat: kunlik hisobot, reyting va ota-ona javoni o‘zgarmaydi.</p>`;
+  if (!d.items.length) { box.innerHTML = head + `<div class="empty"><b>Haftalik kitob kiritilmagan</b>Sinf koordinatori shu oy kitoblarini «Kitob → Haftalik kitoblar»da kiritadi.</div>`; mBindChips(box); return; }
+  if (!d.items.some(x => x.id === S.mWb)) S.mWb = d.items[0].id;
+  const x = d.items.find(i => i.id === S.mWb), tot = x.pages || 0;
+  const shelf = k => k.shelf === "done" ? "javonda: tugatgan ✓" : k.shelf === "reading" ? `javonda: ${k.cur}-bet` : k.shelf === "want" ? "javonda: o‘qimoqchi" : "javonda yo‘q";
+  const bar = p => tot && p ? `<i class="mwbar"><b style="width:${Math.min(100, Math.round(p * 100 / tot))}%"></b></i>` : "";
+  box.innerHTML = head + `<div class="mgch" role="group" aria-label="Kitob">${d.items.map(i => `<button class="chip" data-mw="${i.id}" aria-pressed="${i.id === S.mWb}">📖 ${esc(i.title)}${i.month !== d.this_month ? ` · ${esc(i.label)}` : ""}</button>`).join("")}</div>
+    <section class="tcard"><div class="toprow"><b>📖 ${esc(x.title)}</b><span class="tnote">${esc(x.label)}</span></div>
+      <div class="tnote">${x.author ? esc(x.author) + " · " : ""}${tot ? `${tot} bet` : "necha betligi kiritilmagan"} · kiritildi: <b>${x.entered}/${x.kids.length}</b></div>
+      <div class="mwl">${x.kids.map(k => `<div class="mwr"><span><b>${esc(k.name)}</b><small class="tnote">${shelf(k)}${k.at ? ` · siz: ${fmtDT(k.at)}` : ""}</small>${bar(k.page)}
+          ${k.shelf === "done" ? "" : `<button class="linkbtn mwfin" data-wfin="${k.child_id}">✓ Tugatdi</button>`}</span>
+        <input class="tin" type="number" min="0"${tot ? ` max="${tot}"` : ""} inputmode="numeric" placeholder="bet" aria-label="${esc(k.name)} — nechanchi betgacha o‘qidi" data-cid="${k.child_id}" value="${k.page || ""}"></div>`).join("") || `<p class="tnote">Sinfda o‘quvchi yo‘q.</p>`}</div>
+      <div class="hwrow" style="align-items:center"><button class="hwsave" data-wgo>Saqlash</button><span class="tnote" data-wn></span></div></section>`;
+  mBindChips(box);
+  box.querySelectorAll("[data-mw]").forEach(b => b.onclick = () => { S.mWb = +b.dataset.mw; haptic(); renderMentor(); });
+  const ins = [...box.querySelectorAll("[data-cid]")];
+  const was = i => (x.kids.find(k => k.child_id === +i.dataset.cid) || {}).page || null;
+  const changed = () => ins.filter(i => (i.value === "" ? null : +i.value) !== was(i));
+  ins.forEach(i => i.oninput = () => { const n = changed().length; box.querySelector("[data-wn]").textContent = n ? `${n} ta o‘zgarish saqlanmagan` : ""; });
+  box.querySelector("[data-wgo]").onclick = async () => { const ch = changed();
+    if (!ch.length) { toast("O‘zgarish yo‘q"); return; }
+    const bad = ch.find(i => i.value !== "" && (!(+i.value >= 0) || (tot && +i.value > tot)));
+    if (bad) { toast(tot ? `Kitob ${tot} betlik — ${tot}-betdan oshmasin` : "Bet soni noto‘g‘ri"); bad.focus(); return; }
+    try { const r = await api("/api/mentor/wb", { method:"POST", body:{ group_id:S.mGid, wb_id:x.id, items:ch.map(i => ({ child_id:+i.dataset.cid, page:i.value === "" ? 0 : +i.value })) } });
+      haptic("medium"); toast(`Saqlandi · ${r.saved} o‘quvchi`); renderMentor(); } catch(e){ toast(e.message); } };
+  box.querySelectorAll("[data-wfin]").forEach(b => b.onclick = async () => { const k = x.kids.find(y => y.child_id === +b.dataset.wfin);
+    if (changed().length && !(await confirmBox("Kiritilgan betlar hali saqlanmagan — ular yo‘qoladi. Davom etasizmi?"))) return;
+    if (!(await confirmBox(`Rostdan ham ${k.name} «${x.title}» kitobini tugatdimi?\n\nKitob uning «O‘qigan kitoblari» ro‘yxatiga o‘tadi (✅ ustoz tasdig‘i bilan), ota-onasiga xabar boradi.`))) return;
+    try { const r = await api("/api/mentor/wb/finish", { method:"POST", body:{ group_id:S.mGid, wb_id:x.id, child_id:k.child_id } });
+      haptic("medium"); toast(r.already ? "Bu kitob allaqachon tugatilganlar ro‘yxatida" : `✅ ${k.name} — «${x.title}» tugatilganlarga o‘tdi`); renderMentor(); } catch(e){ toast(e.message); } });
 }
 /* 📄 Betlar: shubhali yozuvlar va tuzatish (so'nggi 14 kun) */
 async function mPages(gs){
@@ -7967,6 +8004,10 @@ function onbSteps(r){
     ["☀️", "Belgilang", "«Bugun» bo‘limida farzandingiz bugun bajargan vazifalarni belgilang. Kitob o‘qigan bo‘lsa — qaysi kitob va nechanchi betga yetganini kiriting (kamida 10 bet)."],
     ["📤", "Guruhga yuboring", `Pastdagi «Guruhga yuborish» tugmasini bosing — natija sinf guruhiga boradi. Soat ${dl} gacha tuzatib, qayta yuborish mumkin.`],
     ["📈", "O‘sishni kuzating", "«Natija» — kunlar va oylar bo‘yicha o‘sish. «Kitob» — javon, o‘qish bashorati va testlar. «Profil» — o‘quvchi kartasi va farzandlar."]];
+  if (r === "mentor") return [
+    ["📗", "Tugatilgan kitoblar", "«Kitoblar» bo‘limida o‘quvchi tugatgan kitoblar chiqadi. U bilan gaplashib, ✅ tasdiqlang, 🔁 qayta o‘qishni so‘rang yoki ❌ rad eting — ota-onaga xabar boradi."],
+    ["📅", "Haftalik kitoblar", "«Haftalik» bo‘limida har o‘quvchi nechanchi betgacha o‘qiganini yozing. Kitobni tugatgan bo‘lsa — «✓ Tugatdi»."],
+    ["📊", "Panel va tekshiruv", "«Betlar»da shubhali yozuvlar, «Tekshiruv»da haftalik so‘rov, «Panel»da sinflar bellashuvi, 🌟 Oy kitobxoni va Word hisobot."]];
   if (r === "coord") return [
     ["🏫", "Sinfni ko‘ring", "«Sinf» bo‘limida bugun kim yuborgani va kim yubormagani bir qarashda ko‘rinadi. O‘quvchi ismiga bossangiz — kartasi ochiladi."],
     ["📋", "Davomatni belgilang", "«Davomat» bo‘limida har kuni darsga kelmagan yoki kechikkan o‘quvchilarni belgilang."],
@@ -9036,6 +9077,16 @@ function demoApi(path, opts){
         top:[{ id:1, name:"Aliyeva Nodira", pages:320, books:2 },{ id:3, name:"Joxongirov Shohinur", pages:290, books:1 },{ id:2, name:"Karimov Sardor", pages:240, books:1 }], idle:[{ id:5, name:"Umarov Jasur" },{ id:6, name:"Rahimov Bekzod" }] },
         { id:-2, title:"3-B sinf", pupils:25, readers:12, pages:900, per_pupil:36, finished:4, verified:1, pending:3, place:2, star:null, top:[{ id:11, name:"Ergasheva Laylo", pages:210, books:1 }], idle:[{ id:12, name:"Valiyev Sanjar" }] }] }); }
   if (p === "/api/mentor/star") { D.star = opts.body.remove ? null : { child_id:opts.body.child_id, name:"Aliyeva Nodira", note:opts.body.note || "" }; return wait({ ok:true }); }
+  if (p === "/api/mentor/wb" && (opts.method||"GET") === "GET") {
+    D.wbp = D.wbp || { "1":85, "2":40 };
+    const kids = [["Aliyeva Nodira","reading",90],["Karimov Sardor","reading",40],["Joxongirov Shohinur","done",null],["Nazarova Zebo",null,null],["Umarov Jasur","want",null],["Rahimov Bekzod","reading",12]];
+    const mk = (id, t, a, pg, lbl, m) => ({ id, title:t, author:a, pages:pg, label:lbl, month:m, entered:0,
+      kids:kids.map(([n, sh, c], i) => (D.wbf && D.wbf[id + ":" + (i+1)] ? (sh = "done") : 0, { child_id:i+1, name:n, shelf:sh, cur:sh === "done" ? pg : c, page:id === 901 ? (D.wbp[i+1] || null) : null, at:id === 901 && D.wbp[i+1] ? "2026-11-16 09:40" : null })) });
+    const items = [mk(901,"Alpomish","Xalq dostoni",120,"Noyabr 2026","2026-11"), mk(902,"Shum bola","G‘afur G‘ulom",160,"Noyabr 2026","2026-11"), mk(903,"Kichkina shahzoda","Antuan de Sent-Ekzyuperi",96,"Oktabr 2026","2026-10")];
+    items.forEach(x => x.entered = x.kids.filter(k => k.page).length);
+    return wait({ items, this_month:"2026-11" }); }
+  if (p === "/api/mentor/wb/finish") { D.wbf = D.wbf || {}; D.wbf[opts.body.wb_id + ":" + opts.body.child_id] = 1; return wait({ ok:true, book_id:1 }); }
+  if (p === "/api/mentor/wb") { opts.body.items.forEach(i => { D.wbp = D.wbp || {}; if (i.page) D.wbp[i.child_id] = i.page; else delete D.wbp[i.child_id]; }); return wait({ ok:true, saved:opts.body.items.length }); }
   if (p === "/api/mentor/note") return wait({ ok:true, sent:2 });
   if (p === "/api/mentor/remind") return wait({ ok:true, sent:3, kids:2 });
   if (p === "/api/mentor/report") return wait({ ok:true });
