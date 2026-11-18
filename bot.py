@@ -1972,6 +1972,7 @@ def group_keyboard(gid: int) -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="✅ 1–11 sinf", callback_data=f"grp:ok:{gid}:main"),
          InlineKeyboardButton(text="🧸 0-sinf", callback_data=f"grp:ok:{gid}:zero")],
         [InlineKeyboardButton(text="👔 Koordinatorlar guruhi", callback_data=f"grp:ok:{gid}:coord")],
+        [InlineKeyboardButton(text="📊 Umumiy davomat guruhi", callback_data=f"grp:ok:{gid}:atthub")],
         [InlineKeyboardButton(text="❌ Rad etish", callback_data=f"grp:no:{gid}")]])
 
 
@@ -1979,6 +1980,7 @@ def coord_group_keyboard(gid: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="👔 Ha, koordinatorlar guruhi", callback_data=f"grp:ok:{gid}:coord")],
         [InlineKeyboardButton(text="🎒 Yo‘q, bu sinf guruhi", callback_data=f"grp:cls:{gid}")],
+        [InlineKeyboardButton(text="📊 Umumiy davomat guruhi", callback_data=f"grp:ok:{gid}:atthub")],
         [InlineKeyboardButton(text="❌ Rad etish", callback_data=f"grp:no:{gid}")]])
 
 
@@ -2012,7 +2014,7 @@ async def set_coord_group(bot, gid: int, title: str) -> str:
 async def request_group(bot: Bot, chat, user) -> str:
     """Guruhni ro'yxatga oladi. Direktor bor bo'lsa — yangi guruh tasdiqlashni kutadi va direktorga so'rov ketadi.
     Natija: 'approved' yoki 'pending' ('coord' — koordinatorlar guruhi, sinf emas)."""
-    if chat.id == await coord_group_id():
+    if chat.id == await coord_group_id() or chat.id == await att_hub_id():
         return "coord"
     row = await db.get_group_any(chat.id)
     if row:
@@ -2077,6 +2079,10 @@ async def decide_group(bot: Bot, gid: int, ok: bool, kind: str = "main") -> str:
         if g["status"] == "approved" and await db.fetchrow("SELECT 1 AS x FROM children WHERE group_id=?", gid):
             raise ApiError("Bu guruh allaqachon sinf sifatida ishlayapti (o‘quvchilari bor).")
         return await set_coord_group(bot, gid, g["title"])
+    if ok and kind == "atthub":
+        if g["status"] == "approved" and await db.fetchrow("SELECT 1 AS x FROM children WHERE group_id=?", gid):
+            raise ApiError("Bu guruh allaqachon sinf sifatida ishlayapti (o‘quvchilari bor).")
+        return await set_att_hub(bot, gid, g["title"])
     if ok:
         kind = kind if kind in GROUP_KINDS else "main"
         if g["status"] == "approved":
@@ -2174,6 +2180,29 @@ async def group_link(message: Message, bot: Bot):
         await post_group_button(bot, message.chat.id, message.chat.title or "Guruh")
     elif st != "coord":
         await message.reply(GROUP_PENDING_TEXT)
+
+
+@router.message(Command("davomat_guruhi", "davomat_guruhi_uzish"), F.chat.type.in_(GROUP_TYPES))
+async def att_hub_cmd(message: Message, bot: Bot):
+    """Bosh koordinator guruhda yozadi: shu guruh butun maktab davomati (sinflar kesimida) yuboriladigan guruh bo'ladi."""
+    if not (message.from_user and is_director(message.from_user.id)):
+        await message.reply("Bu buyruqni faqat bosh koordinator ishlata oladi.")
+        return
+    if (message.text or "").split()[0].split("@")[0].lower() == "/davomat_guruhi_uzish":
+        if await att_hub_id() == message.chat.id:
+            await db.execute("DELETE FROM settings WHERE key='att_hub'")
+            await message.reply("Bu guruhga umumiy davomat endi yuborilmaydi.")
+        else:
+            await message.reply("Bu guruh umumiy davomat guruhi emas.")
+        return
+    if await att_hub_id() == message.chat.id:
+        await message.reply("Bu guruh allaqachon umumiy davomat guruhi ✅")
+        return
+    g = await db.get_group_any(message.chat.id)
+    if g and g["status"] == "approved" and await db.fetchrow("SELECT 1 AS x FROM children WHERE group_id=?", message.chat.id):
+        await message.reply("Bu guruh sinf sifatida ishlayapti (o‘quvchilari bor) — umumiy davomat uchun alohida guruh oching.")
+        return
+    await set_att_hub(bot, message.chat.id, message.chat.title or "Davomat")
 
 
 @router.callback_query(F.data.startswith("grp:"))
@@ -16112,6 +16141,7 @@ async def attendance_text(gid: int, day: str) -> str:
 async def publish_attendance(bot: Bot, gid: int, day: str) -> bool:
     """Guruhga davomat xabari: shu kun uchun avval yuborilgan bo'lsa — o'sha xabar yangilanadi."""
     text = await attendance_text(gid, day)
+    _att_hub_soon(bot, day)
     prev = await db.fetchrow("SELECT message_id FROM attendance_msgs WHERE group_id=? AND day=?", gid, day)
     async with group_lock(gid):
         if prev and prev["message_id"]:
@@ -16126,6 +16156,210 @@ async def publish_attendance(bot: Bot, gid: int, day: str) -> bool:
         msg = await bot.send_message(gid, text)
     await db.execute("INSERT INTO attendance_msgs(group_id, day, message_id) VALUES(?, ?, ?) "
                      "ON CONFLICT(group_id, day) DO UPDATE SET message_id=excluded.message_id", gid, day, msg.message_id)
+    return True
+
+
+# ---- 📊 Umumiy davomat guruhi: butun maktab davomati sinflar kesimida, bitta xabarda (settings 'att_hub').
+# Har sinf davomat yuborganda (yoki kechikib kelgan qo'shilganda) xabar tahrirlanadi; kunning birinchi xabari pin qilinadi.
+ATT_HUB_LIMIT = 3900
+_hub_lock = asyncio.Lock()
+_hub_due: set = set()
+
+
+async def att_hub_id():
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='att_hub'")
+    try:
+        return int(json.loads(r["value"])["id"]) if r else None
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
+async def set_att_hub(bot, gid: int, title: str) -> str:
+    """Guruhni umumiy davomat guruhi qilib ulash: sinflar ro'yxatiga kirmaydi."""
+    old = await att_hub_id()
+    await db.execute("INSERT INTO settings(key, value) VALUES('att_hub', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     json.dumps({"id": gid, "title": title or "Davomat"}, ensure_ascii=False))
+    g = await db.get_group_any(gid)
+    if g and not await db.fetchrow("SELECT 1 AS x FROM children WHERE group_id=?", gid):
+        await db.execute("DELETE FROM groups WHERE chat_id=?", gid)
+    elif g:
+        await db.execute("UPDATE groups SET status='removed' WHERE chat_id=?", gid)
+    try:
+        await bot.send_message(gid, "✅ Bu guruh <b>umumiy davomat guruhi</b> sifatida ulandi.\n\n"
+                                    "Har kuni barcha sinflar davomati shu yerga bitta xabarda keladi. Sinflar davomat yuborgan sari "
+                                    "xabar yangilanib boradi va pin qilinadi.\n\n"
+                                    "ℹ️ Pin qilish uchun botni guruhda admin qiling.")
+    except Exception as e:
+        logging.info("Davomat guruhiga xabar yetmadi: %s", e)
+    if not att_off(today()):
+        _att_hub_soon(bot, today(), 1.0)
+    return f"«{title}» umumiy davomat guruhi sifatida ulandi" + (" (oldingisining o‘rniga)" if old and old != gid else "")
+
+
+def _hub_cls(title) -> str:
+    """Sinf guruhi nomidan qisqa nom: «5-A sinf ota-onalari» → «5-A»."""
+    t = str(title or "").strip()
+    m = re.search(r"(\d{1,2})\s*[-–—]?\s*[\"«]?([A-Za-zА-Яа-яЁёЎўҚқҒғҲҳ])(?![A-Za-zА-Яа-яЁёЎўҚқҒғҲҳ‘’ʻ'])", t)
+    if m:
+        return f"{m.group(1)}-{m.group(2).upper()}"
+    return t[:8] or "?"
+
+
+async def att_hub_text(day: str) -> str:
+    groups = sorted(await db.all_groups(), key=lambda g: title_key(g["title"]))
+    ids = [g["chat_id"] for g in groups]
+    if not ids:
+        return ""
+    marks = ",".join("?" * len(ids))
+    kids: dict = {}
+    for r in await db.fetch(f"SELECT id, name, group_id FROM children WHERE group_id IN ({marks}) ORDER BY name", *ids):
+        kids.setdefault(r["group_id"], []).append(r)
+    att = {r["child_id"]: r for r in await db.fetch(
+        f"SELECT child_id, status, note FROM attendance WHERE day=? AND group_id IN ({marks})", day, *ids)}
+    late = {r["child_id"]: r for r in await db.fetch(
+        f"SELECT child_id, arrived, minutes FROM att_late WHERE day=? AND group_id IN ({marks})", day, *ids)}
+    sick = {r["child_id"] for r in await db.fetch("SELECT child_id FROM att_ext WHERE day=? AND kind='kasal'", day)}
+    names = {g["chat_id"]: _hub_cls(g["title"]) for g in groups}
+    if len(set(names.values())) < len(names):          # qisqa nomlar to'qnashsa — to'liq nom
+        names = {g["chat_id"]: str(g["title"])[:14] for g in groups}
+    rows, pend = [], []
+    for g in groups:
+        ks = kids.get(g["chat_id"]) or []
+        if not ks:
+            continue
+        nm = names[g["chat_id"]]
+        if not any(c["id"] in att for c in ks):
+            pend.append(nm)
+            continue
+        un, ex, lt = [], [], []
+        present = 0
+        for c in ks:
+            a = att.get(c["id"])
+            if not a:
+                continue
+            if a["status"] == "present":
+                present += 1
+                if c["id"] in late:
+                    lt.append((c["name"], late[c["id"]]))
+            elif a["status"] == "unexcused":
+                un.append((c["name"], a["note"]))
+            else:
+                ex.append((c["name"], a["note"] or ("kasal" if c["id"] in sick else "")))
+        rows.append({"nm": nm, "key": title_key(g["title"]), "total": len(ks), "present": present, "un": un, "ex": ex, "lt": lt})
+    if not rows and not pend:
+        return ""
+    T = sum(r["total"] for r in rows)
+    P = sum(r["present"] for r in rows)
+    EX = sum(len(r["ex"]) for r in rows)
+    UN = sum(len(r["un"]) for r in rows)
+    LT = sum(len(r["lt"]) for r in rows)
+    when = f"🕘 {now_local().strftime('%H:%M')} holati" if day == today() else "yakuniy"
+    head = ["📊 <b>Maktab davomati — sinflar kesimida</b>", f"📅 {_uz_long_date(day)} · {when}", "",
+            f"🏫 Sinflar: <b>{len(rows)}</b> / {len(rows) + len(pend)} yubordi"]
+    if T:
+        head += [f"✅ Keldi: <b>{P}</b> / {T} ({P * 100 / T:.1f}%)",
+                 f"❌ Kelmadi: <b>{EX + UN}</b> (sababli {EX}, sababsiz {UN})", f"⏰ Kechikdi: <b>{LT}</b>"]
+    w = max([len(r["nm"]) for r in rows] + [len(p) for p in pend] + [4])
+    tab = []
+    for r in sorted(rows, key=lambda r: (-(r["present"] / r["total"]), r["key"])):
+        p = r["present"] * 100 / r["total"]
+        b = max(0, min(10, round((p - 80) / 2)))
+        mark = "✅" if not (r["un"] or r["ex"]) else ("🔴" if r["un"] else "🟡")
+        tab.append(f"{esc(r['nm'].ljust(w))} {'█' * b}{'░' * (10 - b)} {p:>3.0f}% {r['present']:>2}/{r['total']:<2} {mark}")
+    for p in pend:
+        tab.append(f"{esc(p.ljust(w))} {'·' * 10}  ⏳ kutilmoqda")
+    text = "\n".join(head) + "\n\n<pre>" + "\n".join(tab) + "</pre>"
+    blocks = []
+    for r in rows:
+        if not (r["un"] or r["ex"] or r["lt"]):
+            continue
+        L = [f"   • {esc(n)} — <i>sababsiz</i> ❗" + (f" ({esc(note)})" if note else "") for n, note in r["un"]]
+        L += [f"   • {esc(n)} — <i>sababli</i>" + (f" ({esc(note)})" if note else "") for n, note in r["ex"]]
+        L += [f"   ⏰ {esc(n)} — kechikdi, {esc(x['arrived'])} ({late_txt(x['minutes'])})" for n, x in r["lt"]]
+        blocks.append(f"<b>{esc(r['nm'])}:</b>\n" + "\n".join(L))
+    tail = ""
+    if pend:
+        tail += f"\n\n⏳ <b>Hali yubormagan ({len(pend)}):</b> {esc(', '.join(pend))}"
+    tail += "\n\n✅ hammasi keldi · 🟡 faqat sababli · 🔴 sababsiz bor"
+    if blocks:
+        text += f"\n<b>❌ Kelmaganlar ({EX + UN}) va ⏰ kechikkanlar ({LT}):</b>"
+        room = ATT_HUB_LIMIT - len(text) - len(tail) - 120
+        for i, bl in enumerate(blocks):
+            if len(bl) + 1 > room:
+                text += f"\n… yana {len(blocks) - i} sinf — to‘liq ro‘yxat ilovada, «Davomat» bo‘limida"
+                break
+            text += "\n" + bl
+            room -= len(bl) + 1
+    return signed(text + tail)
+
+
+def _att_hub_soon(bot, day: str, wait: float = 4.0):
+    """Umumiy xabarni bir necha soniyadan keyin yangilash: bir vaqtda bir nechta sinf yuborsa — bitta tahrir."""
+    if day in _hub_due:
+        return
+    _hub_due.add(day)
+
+    async def run():
+        try:
+            await asyncio.sleep(wait)
+            _hub_due.discard(day)
+            await publish_att_hub(bot, day)
+        except Exception:
+            logging.exception("Umumiy davomat xabarini yangilab bo'lmadi (%s)", day)
+        finally:
+            _hub_due.discard(day)
+    t = asyncio.create_task(run())
+    _bg_tasks.add(t)
+    t.add_done_callback(_bg_tasks.discard)
+
+
+async def _hub_setting(key: str, value=None):
+    if value is None:
+        r = await db.fetchrow("SELECT value FROM settings WHERE key=?", key)
+        try:
+            return json.loads(r["value"]) if r else None
+        except ValueError:
+            return None
+    await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     key, json.dumps(value))
+
+
+@as_kind("att")
+async def publish_att_hub(bot: Bot, day: str) -> bool:
+    """Umumiy davomat guruhidagi kunlik xabar: bor bo'lsa — tahrirlanadi, yo'q bo'lsa — yuboriladi va pin qilinadi."""
+    hid = await att_hub_id()
+    if not hid or att_off(day):
+        return False
+    async with _hub_lock:
+        text = await att_hub_text(day)
+        if not text:
+            return False
+        key = f"att_hub_msg:{day}"
+        prev = await _hub_setting(key)
+        if prev and prev.get("chat") == hid and prev.get("mid"):
+            try:
+                await bot.edit_message_text(text, chat_id=hid, message_id=prev["mid"])
+                return True
+            except TelegramBadRequest as e:
+                if "not modified" in str(e).lower():
+                    return True
+                logging.info("Umumiy davomat xabarini tahrirlab bo'lmadi, yangisi yuboriladi: %s", e)
+        msg = await bot.send_message(hid, text)
+        await _hub_setting(key, {"chat": hid, "mid": msg.message_id})
+        old = (datetime.strptime(day, "%Y-%m-%d").date() - timedelta(days=14)).isoformat()
+        await db.execute("DELETE FROM settings WHERE key LIKE 'att_hub_msg:%' AND key < ?", f"att_hub_msg:{old}")
+        if day == today():
+            pin = await _hub_setting("att_hub_pin")
+            try:
+                await bot.pin_chat_message(hid, msg.message_id, disable_notification=True)
+                if pin and pin.get("chat") == hid and pin.get("mid") and pin["mid"] != msg.message_id:
+                    try:
+                        await bot.unpin_chat_message(hid, message_id=pin["mid"])
+                    except Exception:
+                        pass
+                await _hub_setting("att_hub_pin", {"chat": hid, "mid": msg.message_id})
+            except Exception as e:
+                logging.info("Umumiy davomat xabarini pin qilib bo'lmadi (bot admin emasmi?): %s", e)
     return True
 
 

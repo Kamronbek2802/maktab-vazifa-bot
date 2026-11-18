@@ -7056,7 +7056,7 @@ async function renderCoord(){
         ${g.by ? `<p class="tnote" style="margin-top:4px">Qo‘shgan: ${esc(g.by)}</p>` : ""}
         ${g.coord_like ? `<p class="tnote" style="margin-top:4px">👔 Nomiga qaraganda — koordinatorlar guruhi.</p>` : ""}
         <div class="hwrow">${g.coord_like ? `<button class="hwsave" data-gok="${g.group_id}" data-gk="coord">👔 Koordinatorlar guruhi</button>` : ""}<button class="hwsave" data-gok="${g.group_id}" data-gk="main">✅ 1–11 sinf</button><button class="hwsave zero" data-gok="${g.group_id}" data-gk="zero">🧸 0-sinf</button>
-          ${g.coord_like ? "" : `<button class="hwsave" data-gok="${g.group_id}" data-gk="coord">👔 Koordinatorlar</button>`}<button class="hwdel" data-gno="${g.group_id}">Rad etish</button></div></section>`).join("")}` : ""}`;
+          ${g.coord_like ? "" : `<button class="hwsave" data-gok="${g.group_id}" data-gk="coord">👔 Koordinatorlar</button>`}<button class="hwsave" data-gok="${g.group_id}" data-gk="atthub">📊 Davomat guruhi</button><button class="hwdel" data-gno="${g.group_id}">Rad etish</button></div></section>`).join("")}` : ""}`;
   $("#coordbody").innerHTML = pos ? `
     ${free ? `<div class="status admin" style="margin-bottom:12px"><i>!</i><div>${free} ta sinfga hali koordinator tayinlanmagan.</div></div>` : ""}
     ${byTitle(d.items).map(g => `<section class="tcard crd" data-g="${g.group_id}">
@@ -7111,7 +7111,7 @@ async function renderCoord(){
   });
   document.querySelectorAll("[data-gok],[data-gno]").forEach(b => b.onclick = async () => {
     const ok = !!b.dataset.gok, gid = +(b.dataset.gok || b.dataset.gno), g = pend.items.find(x => x.group_id === gid), kind = b.dataset.gk || "main";
-    if (!(await confirmBox(ok ? (kind === "coord" ? `«${g.title}» koordinatorlar guruhi sifatida ulansinmi? Sinflar ro‘yxatiga kirmaydi.` : `«${g.title}» — ${kind === "zero" ? "0-sinf" : "1–11 sinf"} guruhi sifatida tasdiqlansinmi?`) : `«${g.title}» rad etilsinmi? Bot guruhdan chiqib ketadi.`))) return;
+    if (!(await confirmBox(ok ? (kind === "coord" ? `«${g.title}» koordinatorlar guruhi sifatida ulansinmi? Sinflar ro‘yxatiga kirmaydi.` : kind === "atthub" ? `«${g.title}» umumiy davomat guruhi sifatida ulansinmi? Har kuni barcha sinflar davomati shu guruhga bitta xabarda boradi.` : `«${g.title}» — ${kind === "zero" ? "0-sinf" : "1–11 sinf"} guruhi sifatida tasdiqlansinmi?`) : `«${g.title}» rad etilsinmi? Bot guruhdan chiqib ketadi.`))) return;
     try { const r = await api(`/api/groups/${gid}/decide`, { method:"POST", body:{ ok, kind } }); haptic("medium"); toast(r.result); renderCoord(); }
     catch(e){ toast(e.message); }
   });
