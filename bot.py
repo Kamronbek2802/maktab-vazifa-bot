@@ -16179,6 +16179,8 @@ async def set_att_hub(bot, gid: int, title: str) -> str:
     old = await att_hub_id()
     await db.execute("INSERT INTO settings(key, value) VALUES('att_hub', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                      json.dumps({"id": gid, "title": title or "Davomat"}, ensure_ascii=False))
+    known = [k for k in (await _hub_setting("att_hub_known") or []) if k.get("id") != gid]       # ilovada qayta tanlash uchun
+    await _hub_setting("att_hub_known", (known + [{"id": gid, "title": title or "Davomat"}])[-10:])
     g = await db.get_group_any(gid)
     if g and not await db.fetchrow("SELECT 1 AS x FROM children WHERE group_id=?", gid):
         await db.execute("DELETE FROM groups WHERE chat_id=?", gid)
@@ -16666,6 +16668,73 @@ async def api_groups_pending(request: web.Request):
                           "LEFT JOIN users u ON u.user_id = g.requested_by WHERE g.status='pending' ORDER BY g.requested_at", )
     return web.json_response({"items": [{"group_id": r["chat_id"], "title": r["title"], "requested_at": r["requested_at"],
                                          "by": r["name"], "coord_like": looks_coord_group(r["title"])} for r in rows]})
+
+
+async def api_atthub(request: web.Request):
+    """Bosh koordinator: umumiy davomat guruhi — holati, boshqa guruhga almashtirish, hozir yangilash, uzish."""
+    _require_director(request)
+    bot = request.app["bot"]
+    hid = await att_hub_id()
+    coord = await coord_group_id()
+
+    async def candidates():
+        out = []
+        if coord:
+            r_ = await db.fetchrow("SELECT value FROM settings WHERE key='coord_group'")
+            out.append({"id": coord, "title": ((json.loads(r_["value"]).get("title") if r_ else "") or "Koordinatorlar guruhi"), "src": "coord"})
+        for r in await db.fetch("SELECT g.chat_id, g.title FROM groups g WHERE g.status='pending' "
+                                "AND NOT EXISTS (SELECT 1 FROM children c WHERE c.group_id = g.chat_id) ORDER BY g.requested_at"):
+            out.append({"id": r["chat_id"], "title": r["title"] or "Guruh", "src": "pending"})
+        for k in reversed(await _hub_setting("att_hub_known") or []):          # avval davomat guruhi bo'lganlar
+            if k.get("id") and all(x["id"] != k["id"] for x in out):
+                out.append({"id": int(k["id"]), "title": k.get("title") or "Guruh", "src": "old"})
+        return [c for c in out if c["id"] != hid]
+
+    if request.method == "POST":
+        body = await request.json()
+        if body.get("unlink"):
+            await db.execute("DELETE FROM settings WHERE key='att_hub'")
+            await audit(request, "atthub_unlink", "atthub", None, "Umumiy davomat guruhi uzildi", None)
+            return web.json_response({"ok": True})
+        if body.get("refresh"):
+            if not hid:
+                raise ApiError("Umumiy davomat guruhi tanlanmagan.")
+            if att_off(today()):
+                raise ApiError("Bugun davomat olinmaydi (dam olish kuni).")
+            try:
+                sent = await publish_att_hub(bot, today())
+            except Exception as e:
+                logging.exception("Umumiy davomat: qo'lda yangilab bo'lmadi")
+                raise ApiError(f"Guruhga yuborib bo‘lmadi: {e}. Bot guruhda va admin ekanini tekshiring.", 502)
+            return web.json_response({"ok": True, "sent": sent})
+        if body.get("set") is not None:
+            gid = _int(body.get("set"), "guruh")
+            c = next((x for x in await candidates() if x["id"] == gid), None)
+            if not c:
+                raise ApiError("Bu guruhni tanlab bo‘lmaydi. Botni o‘sha guruhga qo‘shing — u ro‘yxatda paydo bo‘ladi.", 404)
+            res = await set_att_hub(bot, gid, c["title"])
+            await audit(request, "atthub_set", "atthub", None, res, None)
+            return web.json_response({"ok": True, "result": res})
+        raise ApiError("Noma’lum amal.")
+    g = None
+    if hid:
+        r_ = await db.fetchrow("SELECT value FROM settings WHERE key='att_hub'")
+        title = (json.loads(r_["value"]).get("title") or "") if r_ else ""
+        alive, admin, members = True, False, None
+        try:
+            ch = await bot.get_chat(hid)
+            title = ch.title or title
+            me = await bot.get_chat_member(hid, bot.id)
+            alive = me.status not in ("left", "kicked")
+            admin = me.status in ("administrator", "creator")
+            members = await bot.get_chat_member_count(hid)
+        except TelegramBadRequest:
+            alive = False
+        except Exception as e:
+            logging.info("Umumiy davomat guruhi holatini olib bo'lmadi: %s", e)
+        sent = bool(await _hub_setting(f"att_hub_msg:{today()}"))
+        g = {"id": hid, "title": title or "Davomat", "alive": alive, "admin": admin, "members": members, "sent_today": sent}
+    return web.json_response({"group": g, "candidates": await candidates(), "off": bool(att_off(today()))})
 
 
 async def api_coordgroup(request: web.Request):
@@ -20586,6 +20655,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/qreport", api_qreport_get)
     app.router.add_post("/api/qreport", api_qreport_save)
     app.router.add_post("/api/qreport/export", api_qreport_export)
+    app.router.add_get("/api/atthub", api_atthub)
+    app.router.add_post("/api/atthub", api_atthub)
     app.router.add_get("/api/coordgroup", api_coordgroup)
     app.router.add_post("/api/coordgroup", api_coordgroup)
     app.router.add_get("/api/broadcast/perms", api_bc_perms)
@@ -20821,6 +20892,11 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     except Exception:
         logging.exception("Tayyor testlarni qo'shib bo'lmadi")
     asyncio.create_task(scheduler_loop(bot))
+    try:
+        if await att_hub_id() and await _hub_setting(f"att_hub_msg:{today()}"):
+            _att_hub_soon(bot, today(), 15.0)
+    except Exception:
+        logging.exception("Umumiy davomat xabarini ishga tushishda yangilab bo'lmadi")
     if BASE_URL:
         await bot.set_webhook(f"{BASE_URL}/webhook", secret_token=WEBHOOK_SECRET,
                               allowed_updates=dispatcher.resolve_used_update_types())

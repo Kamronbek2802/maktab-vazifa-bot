@@ -7027,6 +7027,37 @@ function rjForm(x, d){
 }
 
 /* ---------------- Bosh koordinator: Lavozim (koordinatorlar) va Sinflar (tasdiqlash, tur, o'chirish) ---------------- */
+/* 📊 Umumiy davomat guruhi: butun maktab davomati sinflar kesimida bitta xabarda boradigan guruh — tanlash, almashtirish, yangilash. */
+async function renderHub(){
+  const box = $("#hubbox"); if (!box) return;
+  let r; try { r = await api("/api/atthub"); } catch(e){ box.innerHTML = ""; return; }
+  const g = r.group, ed = !!S.me.director, cands = r.candidates || [];
+  box.innerHTML = `<h2>📊 Umumiy davomat guruhi</h2>
+    <section class="tcard">
+    ${g ? `<div class="toprow"><b>${esc(g.title)}</b><span class="tnote">${g.members ? g.members + " kishi" : ""}</span></div>
+      ${!g.alive ? `<p class="tnote rt" style="margin:6px 0 0">⚠️ Bot bu guruhda yo‘q. Botni qayta qo‘shing yoki boshqa guruhni tanlang.</p>`
+        : !g.admin ? `<p class="tnote rt" style="margin:6px 0 0">⚠️ Bot guruhda admin emas — xabarni pin qila olmaydi. Botni admin qiling.</p>`
+        : `<p class="tnote" style="margin:6px 0 0">✅ Har kuni barcha sinflar davomati shu guruhga bitta xabarda boradi, yangilanib turadi va pin qilinadi.${g.sent_today ? " Bugungi xabar yuborilgan." : ""}</p>`}
+      ${ed ? `<div class="hwrow" style="margin-top:8px">${r.off ? "" : `<button class="hwsave" id="hubRf">🔄 Hozir yangilash</button>`}<button class="hwdel" id="hubUn">Uzish</button></div>` : ""}`
+    : `<p class="tnote" style="margin:0">Hali tanlanmagan. Butun maktab davomati (sinflar kesimida) har kuni bitta xabarda boradigan guruhni tanlang.</p>`}
+    ${ed ? `<p class="tnote" style="margin:12px 0 6px"><b>${g ? "Boshqa guruhga almashtirish" : "Guruhni tanlash"}:</b></p>
+      ${cands.length ? `<div class="hwrow" style="flex-wrap:wrap">${cands.map(c => `<button class="hwsave" data-hub="${c.id}">${c.src === "coord" ? "👔 " : c.src === "old" ? "📊 " : "💬 "}${esc(c.title)}</button>`).join("")}</div>`
+        : `<p class="tnote" style="margin:0">Tanlash mumkin bo‘lgan guruh yo‘q.</p>`}
+      <p class="tnote" style="margin:6px 0 0">Kerakli guruh ro‘yxatda bo‘lmasa: botni o‘sha guruhga qo‘shing va admin qiling — guruh shu yerda paydo bo‘ladi.</p>` : ""}
+    </section>`;
+  box.querySelectorAll("[data-hub]").forEach(b => b.onclick = async () => {
+    const c = cands.find(x => x.id === +b.dataset.hub);
+    if (!(await confirmBox(`Umumiy davomat endi «${c.title}» guruhiga yuborilsinmi?${g ? ` «${g.title}» guruhiga boshqa bormaydi.` : ""}`))) return;
+    try { const x = await api("/api/atthub", { method:"POST", body:{ set:c.id } }); haptic("medium"); toast(x.result); renderCoord(); } catch(e){ toast(e.message); }
+  });
+  if ($("#hubRf")) $("#hubRf").onclick = async () => { const b = $("#hubRf"); b.disabled = true;
+    try { const x = await api("/api/atthub", { method:"POST", body:{ refresh:true } }); haptic("medium"); toast(x.sent ? "📊 Guruhdagi xabar yangilandi" : "Hali yuboradigan ma’lumot yo‘q"); }
+    catch(e){ toast(e.message); } b.disabled = false; };
+  if ($("#hubUn")) $("#hubUn").onclick = async () => {
+    if (!(await confirmBox(`«${g.title}» uzilsinmi? Umumiy davomat endi hech qayerga yuborilmaydi.`))) return;
+    try { await api("/api/atthub", { method:"POST", body:{ unlink:true } }); haptic("medium"); toast("Uzildi"); renderHub(); } catch(e){ toast(e.message); }
+  };
+}
 async function renderCoord(){
   S.curKind = "main";
   const pos = S.tab !== "grp";     // "pos" — Lavozim (tayinlash/ozod qilish), "grp" — Sinflar (tasdiqlash, tur, o'chirish)
@@ -7069,6 +7100,7 @@ async function renderCoord(){
     <p class="note">Kerakli odam ro‘yxatda bo‘lmasa: sinf guruhida uning istalgan xabariga <b>javob</b> qilib <code>/koordinator</code> deb yozing.</p>
     ${dirMode() ? `<div id="mentbox"></div><div id="sellbox"></div><div id="viewbox"></div>` : ""}`
   : `${pendHtml}
+    ${dirMode() ? `<div id="hubbox"></div>` : ""}
     <h2>Barcha sinflar <small class="h2s">${d.items.length}</small></h2>
     <button class="btn2 ghost" id="qrAll" style="margin:0 0 12px">▣ Barcha sinflar uchun QR plakatlar</button>
     ${byTitle(d.items).map(g => `<section class="tcard crd" data-g="${g.group_id}">
@@ -7076,6 +7108,7 @@ async function renderCoord(){
       <div class="kindsw" role="group" aria-label="Sinf turi"><button data-kind="${g.group_id}:main" aria-pressed="${g.kind !== "zero"}">1–11 sinf</button><button data-kind="${g.group_id}:zero" aria-pressed="${g.kind === "zero"}">🧸 0-sinf</button></div>
       <button class="grm" data-grm="${g.group_id}">🗑 Guruhni o‘chirish</button></section>`).join("") || `<p class="note">Hali guruhlar yo‘q. Botni sinf guruhiga qo‘shing.</p>`}`;
   if (pos && dirMode()) { renderViewers(); if (S.me.director) { renderMentors(d.items); renderSellers(); } }
+  if (!pos && dirMode()) renderHub();
   document.querySelectorAll("[data-bd]").forEach(b => b.onclick = () => {
     const g = d.items.find(x => x.group_id === +b.dataset.bd), box = b.closest(".crd").querySelector(".cbox");
     box.innerHTML = `<div class="hwrow" style="align-items:center"><input class="tin" type="date" value="${g.coordinator.birthday || ""}" max="${S.me.today}" style="flex:1">
@@ -8850,6 +8883,7 @@ function demoApi(path, opts){
     return wait({ i, title:S.me.tasks[i], label:"Shu hafta, 26-oktabr – 1-noyabr", days_n:6, rate:72, prev:66, delta:6, done:612, submitted:850, did:120, never:9, silent:14, pupils_n:162, full:38,
       days, weekdays:days.map(x => ({ wd:x.wd, pct:x.pct })), kind:i === S.me.book_idx ? "book" : i === S.me.wake_idx ? "wake" : "count", ...(i === S.me.book_idx ? { pages:14820 } : {}),
       classes:[["5-A sinf",86,28],["7-B sinf",79,24],["1-A sinf",74,25],["3-B sinf",68,26],["9-A sinf",61,30],["11-B sinf",55,29]].map(([title, pct, n], k) => ({ id:-1 - k, title, pupils:n, did:n - 3, pct, me:k === 0 })), pupils }); }
+  if (p === "/api/atthub") { if ((opts.method || "GET") === "POST") return wait({ ok:true, sent:true, result:"Ulandi" }); return wait({ group:{ id:-77, title:"Maktab davomati", alive:true, admin:true, members:12, sent_today:true }, candidates:[{ id:-8, title:"Faqat koordinatorlar", src:"coord" }], off:false }); }
   if (p === "/api/coordgroup") { if ((opts.method || "GET") === "POST") { D.cgOff = true; return wait({ ok:true }); }
     return wait({ group:D.cgOff ? null : { id:-900, title:"Faqat koordinatorlar", members:15, missing:["Sobirov Anvar"], alive:true } }); }
   if (p === "/api/broadcast/perms") { D.bcp = D.bcp || [12]; if ((opts.method || "GET") === "POST") { D.bcp = opts.body.ids; return wait({ ok:true, ids:D.bcp }); }
