@@ -16196,15 +16196,6 @@ async def set_att_hub(bot, gid: int, title: str) -> str:
     return f"«{title}» umumiy davomat guruhi sifatida ulandi" + (" (oldingisining o‘rniga)" if old and old != gid else "")
 
 
-def _hub_cls(title) -> str:
-    """Sinf guruhi nomidan qisqa nom: «5-A sinf ota-onalari» → «5-A»."""
-    t = str(title or "").strip()
-    m = re.search(r"(\d{1,2})\s*[-–—]?\s*[\"«]?([A-Za-zА-Яа-яЁёЎўҚқҒғҲҳ])(?![A-Za-zА-Яа-яЁёЎўҚқҒғҲҳ‘’ʻ'])", t)
-    if m:
-        return f"{m.group(1)}-{m.group(2).upper()}"
-    return t[:8] or "?"
-
-
 async def att_hub_text(day: str) -> str:
     groups = sorted(await db.all_groups(), key=lambda g: title_key(g["title"]))
     ids = [g["chat_id"] for g in groups]
@@ -16219,9 +16210,7 @@ async def att_hub_text(day: str) -> str:
     late = {r["child_id"]: r for r in await db.fetch(
         f"SELECT child_id, arrived, minutes FROM att_late WHERE day=? AND group_id IN ({marks})", day, *ids)}
     sick = {r["child_id"] for r in await db.fetch("SELECT child_id FROM att_ext WHERE day=? AND kind='kasal'", day)}
-    names = {g["chat_id"]: _hub_cls(g["title"]) for g in groups}
-    if len(set(names.values())) < len(names):          # qisqa nomlar to'qnashsa — to'liq nom
-        names = {g["chat_id"]: str(g["title"])[:14] for g in groups}
+    names = {g["chat_id"]: " ".join(str(g["title"] or "Sinf").split()) for g in groups}   # to'liq nom (ulug' insonlar nomi — qisqartirilmaydi)
     rows, pend = [], []
     for g in groups:
         ks = kids.get(g["chat_id"]) or []
@@ -16259,15 +16248,14 @@ async def att_hub_text(day: str) -> str:
     if T:
         head += [f"✅ Keldi: <b>{P}</b> / {T} ({P * 100 / T:.1f}%)",
                  f"❌ Kelmadi: <b>{EX + UN}</b> (sababli {EX}, sababsiz {UN})", f"⏰ Kechikdi: <b>{LT}</b>"]
-    w = max([len(r["nm"]) for r in rows] + [len(p) for p in pend] + [4])
     tab = []
     for r in sorted(rows, key=lambda r: (-(r["present"] / r["total"]), r["key"])):
         p = r["present"] * 100 / r["total"]
         b = max(0, min(10, round((p - 80) / 2)))
         mark = "✅" if not (r["un"] or r["ex"]) else ("🔴" if r["un"] else "🟡")
-        tab.append(f"{esc(r['nm'].ljust(w))} {'█' * b}{'░' * (10 - b)} {p:>3.0f}% {r['present']:>2}/{r['total']:<2} {mark}")
-    for p in pend:
-        tab.append(f"{esc(p.ljust(w))} {'·' * 10}  ⏳ kutilmoqda")
+        tab.append(f"{'█' * b}{'░' * (10 - b)} {p:>3.0f}% {r['present']:>2}/{r['total']:<2} {mark} {esc(r['nm'])}")
+    for p in pend:              # nom qator oxirida: uzun bo'lsa ham chiziqlar tekis turadi
+        tab.append(f"{'·' * 10}   —  —/—  ⏳ {esc(p)}")
     text = "\n".join(head) + "\n\n<pre>" + "\n".join(tab) + "</pre>"
     blocks = []
     for r in rows:
