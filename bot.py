@@ -1938,6 +1938,7 @@ async def scheduler_loop(bot: Bot):
             await quarter_end_tick(bot, now_local())
             await events_tick(bot, now_local())
             await late_ask_tick(bot, now_local())
+            await hub_tick(bot, now_local())
             await sl_tick(bot, now_local())
         except Exception:
             logging.exception("«Sizni kutmoqda» eslatmasi xatosi")
@@ -16164,6 +16165,8 @@ async def publish_attendance(bot: Bot, gid: int, day: str) -> bool:
 ATT_HUB_LIMIT = 3900
 _hub_lock = asyncio.Lock()
 _hub_due: set = set()
+_hub_last: dict = {}          # kun -> (guruh, matn vaqtsiz): o'zgarmagan bo'lsa xabar qayta tahrirlanmaydi
+HUB_TICK_FROM, HUB_TICK_UNTIL = "07:00", "19:00"
 
 
 async def att_hub_id():
@@ -16283,6 +16286,16 @@ async def att_hub_text(day: str) -> str:
     return signed(text + tail)
 
 
+async def hub_tick(bot, n: datetime):
+    """Har 5 daqiqada: bugungi umumiy xabar bor bo'lsa — ma'lumot o'zgargan bo'lsa yangilanadi (o'zgarmasa tahrir yo'q)."""
+    if n.minute % 5 or not (HUB_TICK_FROM <= n.strftime("%H:%M") < HUB_TICK_UNTIL):
+        return
+    day = n.date().isoformat()
+    if att_off(day) or not await att_hub_id() or not await _hub_setting(f"att_hub_msg:{day}"):
+        return
+    _att_hub_soon(bot, day, 1.0)
+
+
 def _att_hub_soon(bot, day: str, wait: float = 4.0):
     """Umumiy xabarni bir necha soniyadan keyin yangilash: bir vaqtda bir nechta sinf yuborsa — bitta tahrir."""
     if day in _hub_due:
@@ -16326,15 +16339,22 @@ async def publish_att_hub(bot: Bot, day: str) -> bool:
             return False
         key = f"att_hub_msg:{day}"
         prev = await _hub_setting(key)
+        body = re.sub(r"🕘 \d{1,2}:\d{2} holati", "", text)
         if prev and prev.get("chat") == hid and prev.get("mid"):
+            if _hub_last.get(day) == (hid, body):
+                return True
             try:
                 await bot.edit_message_text(text, chat_id=hid, message_id=prev["mid"])
+                _hub_last[day] = (hid, body)
                 return True
             except TelegramBadRequest as e:
                 if "not modified" in str(e).lower():
                     return True
                 logging.info("Umumiy davomat xabarini tahrirlab bo'lmadi, yangisi yuboriladi: %s", e)
         msg = await bot.send_message(hid, text)
+        _hub_last[day] = (hid, body)
+        for d_ in [d_ for d_ in _hub_last if d_ < day]:
+            _hub_last.pop(d_, None)
         await _hub_setting(key, {"chat": hid, "mid": msg.message_id})
         old = (datetime.strptime(day, "%Y-%m-%d").date() - timedelta(days=14)).isoformat()
         await db.execute("DELETE FROM settings WHERE key LIKE 'att_hub_msg:%' AND key < ?", f"att_hub_msg:{old}")

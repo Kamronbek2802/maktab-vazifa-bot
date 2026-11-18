@@ -7037,8 +7037,8 @@ async function renderHub(){
     ${g ? `<div class="toprow"><b>${esc(g.title)}</b><span class="tnote">${g.members ? g.members + " kishi" : ""}</span></div>
       ${!g.alive ? `<p class="tnote rt" style="margin:6px 0 0">⚠️ Bot bu guruhda yo‘q. Botni qayta qo‘shing yoki boshqa guruhni tanlang.</p>`
         : !g.admin ? `<p class="tnote rt" style="margin:6px 0 0">⚠️ Bot guruhda admin emas — xabarni pin qila olmaydi. Botni admin qiling.</p>`
-        : `<p class="tnote" style="margin:6px 0 0">✅ Har kuni barcha sinflar davomati shu guruhga bitta xabarda boradi, yangilanib turadi va pin qilinadi.${g.sent_today ? " Bugungi xabar yuborilgan." : ""}</p>`}
-      ${ed ? `<div class="hwrow" style="margin-top:8px">${r.off ? "" : `<button class="hwsave" id="hubRf">🔄 Hozir yangilash</button>`}<button class="hwdel" id="hubUn">Uzish</button></div>` : ""}`
+        : `<p class="tnote" style="margin:6px 0 0">✅ Har kuni barcha sinflar davomati shu guruhga bitta xabarda boradi, o‘zi yangilanib turadi va pin qilinadi.${g.sent_today ? " Bugungi xabar yuborilgan." : ""}</p>`}
+      ${ed ? `<div class="hwrow" style="margin-top:8px"><button class="hwdel" id="hubUn">Uzish</button></div>` : ""}`
     : `<p class="tnote" style="margin:0">Hali tanlanmagan. Butun maktab davomati (sinflar kesimida) har kuni bitta xabarda boradigan guruhni tanlang.</p>`}
     ${ed ? `<p class="tnote" style="margin:12px 0 6px"><b>${g ? "Boshqa guruhga almashtirish" : "Guruhni tanlash"}:</b></p>
       ${cands.length ? `<div class="hwrow" style="flex-wrap:wrap">${cands.map(c => `<button class="hwsave" data-hub="${c.id}">${c.src === "coord" ? "👔 " : c.src === "old" ? "📊 " : "💬 "}${esc(c.title)}</button>`).join("")}</div>`
@@ -7050,9 +7050,6 @@ async function renderHub(){
     if (!(await confirmBox(`Umumiy davomat endi «${c.title}» guruhiga yuborilsinmi?${g ? ` «${g.title}» guruhiga boshqa bormaydi.` : ""}`))) return;
     try { const x = await api("/api/atthub", { method:"POST", body:{ set:c.id } }); haptic("medium"); toast(x.result); renderCoord(); } catch(e){ toast(e.message); }
   });
-  if ($("#hubRf")) $("#hubRf").onclick = async () => { const b = $("#hubRf"); b.disabled = true;
-    try { const x = await api("/api/atthub", { method:"POST", body:{ refresh:true } }); haptic("medium"); toast(x.sent ? "📊 Guruhdagi xabar yangilandi" : "Hali yuboradigan ma’lumot yo‘q"); }
-    catch(e){ toast(e.message); } b.disabled = false; };
   if ($("#hubUn")) $("#hubUn").onclick = async () => {
     if (!(await confirmBox(`«${g.title}» uzilsinmi? Umumiy davomat endi hech qayerga yuborilmaydi.`))) return;
     try { await api("/api/atthub", { method:"POST", body:{ unlink:true } }); haptic("medium"); toast("Uzildi"); renderHub(); } catch(e){ toast(e.message); }
