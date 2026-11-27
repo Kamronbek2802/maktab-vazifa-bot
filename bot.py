@@ -516,6 +516,7 @@ CREATE TABLE IF NOT EXISTS att_fix (group_id INTEGER NOT NULL, day TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS staff_read_fix (user_id INTEGER NOT NULL, day TEXT NOT NULL, pages INTEGER NOT NULL, by_id INTEGER, at TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS school_events (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, day TEXT NOT NULL, group_id INTEGER, note TEXT, status TEXT NOT NULL DEFAULT 'plan', report TEXT, photos TEXT, rating INTEGER, rate_note TEXT, created_by INTEGER, created_at TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS event_costs (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER NOT NULL, item TEXT NOT NULL, qty INTEGER, amount INTEGER NOT NULL DEFAULT 0, note TEXT, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS child_work (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, by_user INTEGER, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NULL, book_id INTEGER NOT NULL, pages INTEGER NOT NULL, at TEXT, PRIMARY KEY (child_id, day, book_id));
@@ -639,6 +640,7 @@ CREATE TABLE IF NOT EXISTS att_fix (group_id BIGINT NOT NULL, day TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS staff_read_fix (user_id BIGINT NOT NULL, day TEXT NOT NULL, pages INTEGER NOT NULL, by_id BIGINT, at TEXT, PRIMARY KEY (user_id, day));
 CREATE TABLE IF NOT EXISTS school_events (id SERIAL PRIMARY KEY, title TEXT NOT NULL, day TEXT NOT NULL, group_id BIGINT, note TEXT, status TEXT NOT NULL DEFAULT 'plan', report TEXT, photos TEXT, rating INTEGER, rate_note TEXT, created_by BIGINT, created_at TEXT NOT NULL, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS event_costs (id SERIAL PRIMARY KEY, event_id INTEGER NOT NULL, item TEXT NOT NULL, qty INTEGER, amount BIGINT NOT NULL DEFAULT 0, note TEXT, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS child_work (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, by_user BIGINT, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NULL, book_id INTEGER NOT NULL, pages INTEGER NOT NULL, at TEXT, PRIMARY KEY (child_id, day, book_id));
@@ -15229,7 +15231,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari", "child_work": "Alohida ishlangan o‘quvchilar",
 }
 
 
@@ -21728,6 +21730,218 @@ async def api_bus_report(request: web.Request):
     return web.json_response({"ok": True, "totals": T})
 
 
+# ---------------------------- 🧑‍🏫 Alohida ishlash: koordinator qaysi o'quvchi bilan alohida ishlaganini yozadi ----------------------------
+# Yozuv: sana, o'quvchi(lar), yo'nalish, nima qilindi, natija, keyingi qadam, davomiyligi. Koordinator — o'z sinflari; bosh koordinator —
+# hamma sinflar (ko'ruvchi — faqat ko'rish). Hisobot: tanlangan davr — jami, yo'nalishlar, sinflar / o'quvchilar kesimi, hali ishlanmaganlar; Excel.
+CW_KINDS = {"read": "📖 Kitob o‘qish", "study": "📚 Darslar, uy vazifasi", "behav": "🤝 Xulq-odob", "att": "🕘 Davomat, kechikish",
+            "parent": "👨‍👩‍👧 Ota-ona bilan suhbat", "talk": "💬 Shaxsiy suhbat", "talent": "⭐ Iqtidor, olimpiada", "other": "📌 Boshqa"}
+CW_RES = {"better": "✅ Yaxshilandi", "same": "➖ O‘zgarmadi", "watch": "⚠️ E’tibor kerak"}
+CW_BACK_DAYS = 60
+
+
+async def _cw_access(request) -> tuple:
+    """(uid, is_dir, o'z sinflari {id: title}). Bosh koordinator «Koordinator» rejimida — koordinator ko'rinishi."""
+    uid = request["user"].id
+    own = {g["id"]: g["title"] for g in await teacher_groups(request.app["bot"], uid)} if not is_viewer(uid) or is_director(uid) else {}
+    is_dir = (is_director(uid) or is_viewer(uid)) and not (_as_coord(request) and await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
+    if not is_dir:
+        own = {r["id"]: r["title"] for r in await db.fetch(
+            "SELECT c.group_id AS id, g.title FROM coordinators c JOIN groups g ON g.chat_id = c.group_id AND g.status='approved' WHERE c.user_id=?", uid)}
+        if not own:
+            raise ApiError("Bu bo‘lim koordinatorlar uchun.", 403)
+    return uid, is_dir, own
+
+
+def _cw_range(q) -> tuple:
+    t = now_local().date()
+    f, to = str(q.get("from") or ""), str(q.get("to") or "")
+    for x in (f, to):
+        if x and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", x):
+            raise ApiError("Sana noto‘g‘ri.")
+    return f or school_year_start(t).isoformat(), to or t.isoformat()
+
+
+async def _cw_data(gids: list, f: str, t: str) -> dict:
+    """Davrdagi yozuvlar va qamrov: {items, kids, by_kind, by_group, by_child, idle}."""
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    gids = [g for g in gids if g in titles]
+    if not gids:
+        return {"items": [], "kids": [], "by_kind": {}, "by_group": [], "by_child": [], "idle": [], "pupils": 0, "covered": 0}
+    mk = ",".join("?" * len(gids))
+    kids = await db.fetch(f"SELECT id, name, group_id FROM children WHERE group_id IN ({mk}) ORDER BY name", *gids)
+    kname = {k["id"]: k for k in kids}
+    rows = await db.fetch(f"SELECT * FROM child_work WHERE group_id IN ({mk}) AND day BETWEEN ? AND ? ORDER BY day DESC, id DESC", *gids, f, t)
+    items = [{"id": r["id"], "group_id": r["group_id"], "group": titles.get(r["group_id"], ""), "child_id": r["child_id"],
+              "child": (kname.get(r["child_id"]) or {}).get("name") or "O‘quvchi (sinfdan chiqqan)", "day": r["day"], "kind": r["kind"],
+              "note": r["note"] or "", "result": r["result"] or "", "next_step": r["next_step"] or "", "minutes": r["minutes"],
+              "by_user": r["by_user"], "by": r["by_name"] or ""} for r in rows]
+    by_kind: dict = {}
+    by_child: dict = {}
+    for x in items:
+        by_kind[x["kind"]] = by_kind.get(x["kind"], 0) + 1
+        c = by_child.setdefault(x["child_id"], {"child_id": x["child_id"], "child": x["child"], "group": x["group"], "n": 0, "last": x["day"],
+                                                "kinds": {}, "result": x["result"]})
+        c["n"] += 1
+        c["kinds"][x["kind"]] = c["kinds"].get(x["kind"], 0) + 1
+    covered = {x["child_id"] for x in items}
+    by_group = []
+    for g in sorted(gids, key=lambda g: title_key(titles[g])):
+        gk = [k for k in kids if k["group_id"] == g]
+        gi = [x for x in items if x["group_id"] == g]
+        by_group.append({"id": g, "title": titles[g], "records": len(gi), "pupils": len(gk), "covered": len({x["child_id"] for x in gi if x["child_id"] in kname}),
+                         "better": sum(1 for x in gi if x["result"] == "better"), "watch": sum(1 for x in gi if x["result"] == "watch")})
+    idle = [{"id": k["id"], "name": k["name"], "group": titles.get(k["group_id"], "")} for k in kids if k["id"] not in covered]
+    return {"items": items, "kids": [{"id": k["id"], "name": k["name"], "group_id": k["group_id"]} for k in kids], "by_kind": by_kind,
+            "by_group": by_group, "by_child": sorted(by_child.values(), key=lambda c: (-c["n"], c["child"])), "idle": idle,
+            "pupils": len(kids), "covered": len(covered & set(kname))}
+
+
+async def api_cwork_get(request: web.Request):
+    """?group_id (bosh koordinator: bo'sh — hamma sinflar)&from&to."""
+    uid, is_dir, own = await _cw_access(request)
+    f, t = _cw_range(request.query)
+    gq = request.query.get("group_id")
+    if is_dir:
+        gids = [_int(gq, "sinf")] if gq not in (None, "", "all") else [g["chat_id"] for g in await db.all_groups() if gkind(g["chat_id"]) != "coord"]
+    else:
+        g_ = _int(gq, "sinf") if gq not in (None, "", "all") else None
+        gids = [g_] if g_ in own else list(own)
+    d = await _cw_data(gids, f, t)
+    return web.json_response({**d, "from": f, "to": t, "kinds": CW_KINDS, "results": CW_RES, "role": "dir" if is_dir else "coord",
+                              "can_edit": is_director(uid) or not is_dir, "groups": [{"id": k, "title": v} for k, v in own.items()] if not is_dir else
+                              [{"id": g["chat_id"], "title": g["title"]} for g in sorted(await db.all_groups(), key=lambda g: title_key(g["title"]))],
+                              "today": now_local().date().isoformat(), "back_days": CW_BACK_DAYS})
+
+
+async def api_cwork_save(request: web.Request):
+    """{group_id, child_ids:[...], day, kind, note, result?, next_step?, minutes?} — bir nechta o'quvchi bilan birga ishlangan bo'lsa,
+    har biriga alohida yozuv; {id, ...} — tahrir; {id, delete:true}."""
+    uid, is_dir, own = await _cw_access(request)
+    if is_dir and not is_director(uid):
+        raise ApiError("Ko‘rish rejimida o‘zgartirib bo‘lmaydi.", 403)
+    body = await request.json()
+    if body.get("id"):
+        old = await db.fetchrow("SELECT * FROM child_work WHERE id=?", _int(body["id"], "yozuv"))
+        if not old:
+            raise ApiError("Yozuv topilmadi.", 404)
+        if not is_dir and (old["group_id"] not in own or (old["by_user"] and old["by_user"] != uid)):
+            raise ApiError("Faqat o‘zingiz kiritgan yozuvni o‘zgartirasiz.", 403)
+        if body.get("delete"):
+            await db.execute("DELETE FROM child_work WHERE id=?", old["id"])
+            await audit(request, "cwork_del", "cwork", old["id"], "🧑‍🏫 Alohida ishlash — yozuv o‘chirildi", old["group_id"], {"before": dict(old)})
+            return web.json_response({"ok": True})
+    gid = _int(body.get("group_id"), "sinf")
+    if not is_dir and gid not in own:
+        raise ApiError("Faqat o‘z sinfingiz o‘quvchilari.", 403)
+    try:
+        d = datetime.strptime(str(body.get("day") or ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sanani tanlang.")
+    t = now_local().date()
+    if d > t or (t - d).days > CW_BACK_DAYS:
+        raise ApiError(f"Sana bugundan oldin, oxirgi {CW_BACK_DAYS} kun ichida bo‘lsin.")
+    kind = body.get("kind") if body.get("kind") in CW_KINDS else None
+    if not kind:
+        raise ApiError("Yo‘nalishni tanlang.")
+    note = str(body.get("note") or "").strip()[:1500]
+    if len(note) < 5:
+        raise ApiError("Nima qilinganini qisqacha yozing.")
+    result = body.get("result") if body.get("result") in CW_RES else None
+    nxt = " ".join(str(body.get("next_step") or "").split())[:300] or None
+    mins = _int(body.get("minutes"), "daqiqa") if body.get("minutes") not in (None, "", 0, "0") else None
+    if mins is not None and not 1 <= mins <= 600:
+        raise ApiError("Davomiyligi 1–600 daqiqa.")
+    kids = {r["id"] for r in await db.fetch("SELECT id FROM children WHERE group_id=?", gid)}
+    stamp = now_local().strftime("%Y-%m-%d %H:%M")
+    name = uname(request["user"])[:60]
+    if body.get("id"):
+        cid = _int(body.get("child_id") or (body.get("child_ids") or [old["child_id"]])[0], "o‘quvchi")
+        if cid not in kids and cid != old["child_id"]:
+            raise ApiError("O‘quvchi bu sinfda emas.")
+        await db.execute("UPDATE child_work SET group_id=?, child_id=?, day=?, kind=?, note=?, result=?, next_step=?, minutes=? WHERE id=?",
+                         gid, cid, d.isoformat(), kind, note, result, nxt, mins, old["id"])
+        await audit(request, "cwork_edit", "cwork", old["id"], f"🧑‍🏫 Alohida ishlash — {CW_KINDS[kind]}", gid, {"before": dict(old)})
+        return web.json_response({"ok": True, "n": 1})
+    ids = [_int(x, "o‘quvchi") for x in (body.get("child_ids") or [])][:60]
+    ids = list(dict.fromkeys(i for i in ids if i in kids))
+    if not ids:
+        raise ApiError("Kamida bitta o‘quvchini tanlang.")
+    for cid in ids:
+        await db.execute("INSERT INTO child_work(group_id, child_id, day, kind, note, result, next_step, minutes, by_user, by_name, created_at) "
+                         "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", gid, cid, d.isoformat(), kind, note, result, nxt, mins, uid, name, stamp)
+    await audit(request, "cwork_add", "cwork", None, f"🧑‍🏫 Alohida ishlash — {len(ids)} o‘quvchi, {CW_KINDS[kind]}", gid)
+    return web.json_response({"ok": True, "n": len(ids)})
+
+
+def build_cwork_excel(d: dict, title: str, multi: bool, kinds: dict, results: dict) -> bytes:
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.utils import get_column_letter
+    F = "Arial"
+    hf, fill = Font(name=F, bold=True, color="FFFFFF"), PatternFill("solid", fgColor="C25F00")
+    wb = Workbook()
+
+    def sheet(ws, head, rows, widths, r0=3):
+        for j, (h, w) in enumerate(zip(head, widths), 1):
+            c = ws.cell(r0, j, h); c.font, c.fill = hf, fill
+            ws.column_dimensions[get_column_letter(j)].width = w
+        for i, row in enumerate(rows, r0 + 1):
+            for j, v in enumerate(row, 1):
+                if isinstance(v, str) and v[:1] in "=+-@":
+                    v = "'" + v
+                c = ws.cell(i, j, v); c.font = Font(name=F); c.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.freeze_panes = ws.cell(r0 + 1, 1)
+
+    ws = wb.active
+    ws.title = "Jami"
+    ws["A1"] = title; ws["A1"].font = Font(name=F, bold=True, size=14)
+    ws["A2"] = (f"Yozuvlar: {len(d['items'])} · ishlangan o‘quvchilar: {d['covered']} / {d['pupils']} · "
+                + " · ".join(f"{kinds[k]}: {v}" for k, v in sorted(d["by_kind"].items(), key=lambda x: -x[1])))
+    ws["A2"].font = Font(name=F, italic=True, color="666666", size=9)
+    if multi:
+        sheet(ws, ["Sinf", "Yozuvlar", "Ishlangan o‘quvchi", "Jami o‘quvchi", "Qamrov %", "✅ Yaxshilandi", "⚠️ E’tibor kerak"],
+              [[g["title"], g["records"], g["covered"], g["pupils"], round(g["covered"] * 100 / g["pupils"]) if g["pupils"] else 0, g["better"], g["watch"]]
+               for g in d["by_group"]], [22, 11, 16, 13, 10, 13, 15])
+    else:
+        sheet(ws, ["O‘quvchi", "Yozuvlar", "Oxirgi sana", "Yo‘nalishlar", "Oxirgi natija"],
+              [[c["child"], c["n"], c["last"], ", ".join(f"{kinds.get(k, k)} ({v})" for k, v in c["kinds"].items()), results.get(c["result"], "")]
+               for c in d["by_child"]], [28, 10, 12, 50, 16])
+    sheet(wb.create_sheet("Yozuvlar"), ["Sana", "Sinf", "O‘quvchi", "Yo‘nalish", "Nima qilindi", "Natija", "Keyingi qadam", "Daqiqa", "Kim kiritdi"],
+          [[x["day"], x["group"], x["child"], kinds.get(x["kind"], x["kind"]), x["note"], results.get(x["result"], ""), x["next_step"], x["minutes"], x["by"]]
+           for x in d["items"]], [11, 14, 24, 20, 50, 15, 30, 8, 18])
+    sheet(wb.create_sheet("Ishlanmagan o‘quvchilar"), ["O‘quvchi", "Sinf"], [[k["name"], k["group"]] for k in d["idle"]], [30, 18])
+    out = BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+async def api_cwork_report(request: web.Request):
+    """📥 {group_id?, from, to, label?} — Excel bot chatiga. Koordinator — o'z sinfi; bosh koordinator — tanlangan sinf yoki hamma sinflar."""
+    uid, is_dir, own = await _cw_access(request)
+    body = await request.json()
+    f, t = _cw_range(body)
+    gq = body.get("group_id")
+    if is_dir:
+        gids = [_int(gq, "sinf")] if gq not in (None, "", "all") else [g["chat_id"] for g in await db.all_groups() if gkind(g["chat_id"]) != "coord"]
+    else:
+        g_ = _int(gq, "sinf") if gq not in (None, "", "all") else None
+        gids = [g_] if g_ in own else list(own)
+    d = await _cw_data(gids, f, t)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    scope = titles.get(gids[0], "") if len(gids) == 1 else "Butun maktab"
+    label = " ".join(str(body.get("label") or "").split())[:60] or f"{pretty_date(f)} – {pretty_date(t)}"
+    from aiogram.types import BufferedInputFile
+    xls = await asyncio.to_thread(build_cwork_excel, d, f"Alohida ishlangan o‘quvchilar — {scope}, {label}", len(gids) > 1, CW_KINDS, CW_RES)
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(xls, filename=f"alohida_ishlash_{f}_{t}.xlsx"),
+                                               caption=f"🧑‍🏫 Alohida ishlash — {esc(scope)}, {esc(label)}\n{len(d['items'])} ta yozuv · "
+                                                       f"{d['covered']}/{d['pupils']} o‘quvchi bilan ishlangan")
+    except Exception:
+        raise ApiError("Bot sizga yoza olmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True})
+
+
 # ---------------------------- QR plakat (ota-onalar ulanishi uchun) ----------------------------
 def render_qr_poster(title: str, link: str) -> bytes:
     """A4 nisbatidagi plakat: logo, sinf nomi, QR kod va qisqa yo'riqnoma."""
@@ -22277,6 +22491,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/events", api_events_save)
     app.router.add_post("/api/events/act", api_events_act)
     app.router.add_post("/api/events/cost", api_events_cost)
+    app.router.add_get("/api/cwork", api_cwork_get)
+    app.router.add_post("/api/cwork", api_cwork_save)
+    app.router.add_post("/api/cwork/report", api_cwork_report)
     app.router.add_post("/api/events/xibdo", api_events_xibdo_year)
     app.router.add_get("/api/child/profile", api_child_profile)
     app.router.add_get("/api/child/apptime", api_child_apptime)
