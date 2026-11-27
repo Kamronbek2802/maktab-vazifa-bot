@@ -482,6 +482,7 @@ CREATE TABLE IF NOT EXISTS staff_birthdays (user_id INTEGER PRIMARY KEY, birthda
 CREATE TABLE IF NOT EXISTS coord_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, note TEXT, due_at TEXT NOT NULL, scope TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS coord_task_users (task_id INTEGER NOT NULL, user_id INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', done_at TEXT, report TEXT, r30 INTEGER NOT NULL DEFAULT 0, warned_at TEXT, PRIMARY KEY (task_id, user_id));
 CREATE TABLE IF NOT EXISTS meetings (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, at TEXT NOT NULL, place TEXT, agenda TEXT, scope TEXT, created_by INTEGER, created_at TEXT, cancelled INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS bus_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, dep_place TEXT, dep_time TEXT, stops TEXT, ret_place TEXT, ret_time TEXT, pupils INTEGER, teachers INTEGER, buses INTEGER, resp_name TEXT, resp_phone TEXT, note TEXT, status TEXT, created_by INTEGER, created_at TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS meeting_users (meeting_id INTEGER NOT NULL, user_id INTEGER NOT NULL, answer TEXT, reason TEXT, attended TEXT, r30 INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (meeting_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS ehson_in (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
@@ -603,6 +604,7 @@ CREATE TABLE IF NOT EXISTS staff_birthdays (user_id BIGINT PRIMARY KEY, birthday
 CREATE TABLE IF NOT EXISTS coord_tasks (id SERIAL PRIMARY KEY, title TEXT NOT NULL, note TEXT, due_at TEXT NOT NULL, scope TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS coord_task_users (task_id INTEGER NOT NULL, user_id BIGINT NOT NULL, status TEXT NOT NULL DEFAULT 'open', done_at TEXT, report TEXT, r30 INTEGER NOT NULL DEFAULT 0, warned_at TEXT, PRIMARY KEY (task_id, user_id));
 CREATE TABLE IF NOT EXISTS meetings (id SERIAL PRIMARY KEY, title TEXT NOT NULL, at TEXT NOT NULL, place TEXT, agenda TEXT, scope TEXT, created_by BIGINT, created_at TEXT, cancelled INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS bus_orders (id SERIAL PRIMARY KEY, day TEXT NOT NULL, dep_place TEXT, dep_time TEXT, stops TEXT, ret_place TEXT, ret_time TEXT, pupils INTEGER, teachers INTEGER, buses INTEGER, resp_name TEXT, resp_phone TEXT, note TEXT, status TEXT, created_by BIGINT, created_at TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS meeting_users (meeting_id INTEGER NOT NULL, user_id BIGINT NOT NULL, answer TEXT, reason TEXT, attended TEXT, r30 INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (meeting_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS ehson_in (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
@@ -15211,7 +15213,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari",
 }
 
 
@@ -20849,6 +20851,321 @@ async def cb_todo_done(call: CallbackQuery):
         logging.exception("Rejani belgilab bo'lmadi")
 
 
+# ---------------------------- 🚌 Avtobus buyurtmasi (bosh koordinator) ----------------------------
+# Sana, qayerdan va qachon jo'nash, 1–3 manzil (har birida yetib borish va u yerdan chiqish vaqti), qayerga qaytish,
+# nechta o'quvchi / ustoz / avtobus, mas'ul va izoh. Har buyurtmani PNG qilib (haydovchi yoki avtobus egasiga yuborish uchun)
+# bot chatiga olish mumkin; tanlangan davr bo'yicha hisobot — Excel.
+BUS_MAX_STOPS = 3
+BUS_ST = {"plan": "Rejada", "done": "Bajarildi", "cancel": "Bekor qilindi"}
+
+
+def _bus_time(v, what: str, need: bool = False):
+    v = str(v or "").strip()
+    if not v:
+        if need:
+            raise ApiError(f"{what}ni yozing.")
+        return None
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", v)
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        raise ApiError(f"{what} noto‘g‘ri (masalan 08:30).")
+    return f"{int(m.group(1)):02d}:{m.group(2)}"
+
+
+def _bus_txt(v, n: int) -> str:
+    return " ".join(str(v or "").split())[:n]
+
+
+def _bus_num(v, what: str, lo: int, hi: int) -> int:
+    n = _int(v, what) if v not in (None, "") else 0
+    if not lo <= n <= hi:
+        raise ApiError(f"{what}: {lo} dan {hi} gacha.")
+    return n
+
+
+def bus_out(r: dict) -> dict:
+    try:
+        stops = json.loads(r.get("stops") or "[]")
+    except Exception:
+        stops = []
+    return {"id": r["id"], "day": r["day"], "dep_place": r["dep_place"] or "", "dep_time": r["dep_time"] or "",
+            "stops": stops, "ret_place": r["ret_place"] or "", "ret_time": r["ret_time"] or "",
+            "pupils": r["pupils"] or 0, "teachers": r["teachers"] or 0, "buses": r["buses"] or 0,
+            "lead": r["resp_name"] or "", "phone": r["resp_phone"] or "", "note": r["note"] or "", "status": r["status"] or "plan",
+            "created_at": r["created_at"] or "", "updated_at": r["updated_at"] or ""}
+
+
+def _bus_range(request_or_body) -> tuple:
+    g = request_or_body.get
+    f, t = str(g("from") or ""), str(g("to") or "")
+    for x in (f, t):
+        if x and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", x):
+            raise ApiError("Sana noto‘g‘ri.")
+    return f or "0000-01-01", t or "9999-12-31"
+
+
+def bus_totals(items: list) -> dict:
+    live = [x for x in items if x["status"] != "cancel"]
+    return {"orders": len(live), "buses": sum(x["buses"] for x in live), "pupils": sum(x["pupils"] for x in live),
+            "teachers": sum(x["teachers"] for x in live), "done": sum(1 for x in live if x["status"] == "done"),
+            "cancelled": len(items) - len(live), "stops": sum(len(x["stops"]) for x in live)}
+
+
+async def api_bus_get(request: web.Request):
+    """Bosh koordinator (ko'ruvchi — faqat ko'rish): ?from&to — shu davrdagi buyurtmalar va jami."""
+    _require_director(request)
+    f, t = _bus_range(request.query)
+    rows = [bus_out(r) for r in await db.fetch("SELECT * FROM bus_orders WHERE day BETWEEN ? AND ? ORDER BY day, dep_time, id", f, t)]
+    return web.json_response({"items": rows, "totals": bus_totals(rows), "max_stops": BUS_MAX_STOPS, "statuses": BUS_ST,
+                              "can_edit": is_director(request["user"].id)})
+
+
+async def api_bus_save(request: web.Request):
+    """{id?, day, dep_place, dep_time, stops:[{place, arrive?, leave}], ret_place?, ret_time?, pupils, teachers, buses, lead?, phone?, note?, status?}
+    yoki {id, delete: true}."""
+    _require_director(request)
+    body = await request.json()
+    bid = _int(body["id"], "buyurtma") if body.get("id") else None
+    old = await db.fetchrow("SELECT * FROM bus_orders WHERE id=?", bid) if bid else None
+    if bid and not old:
+        raise ApiError("Buyurtma topilmadi.", 404)
+    if body.get("delete"):
+        await db.execute("DELETE FROM bus_orders WHERE id=?", bid)
+        await audit(request, "bus_delete", "bus", bid, f"🚌 {pretty_date(old['day'])} — {old['dep_place']}", None, {"before": dict(old)})
+        return web.json_response({"ok": True})
+    day = str(body.get("day") or "")
+    try:
+        datetime.strptime(day, "%Y-%m-%d")
+    except ValueError:
+        raise ApiError("Sanani tanlang.")
+    dep_place = _bus_txt(body.get("dep_place"), 120) or "Maktab"
+    dep_time = _bus_time(body.get("dep_time"), "Jo‘nash vaqti", True)
+    stops = []
+    for s_ in (body.get("stops") or [])[:BUS_MAX_STOPS]:
+        if not isinstance(s_, dict):
+            continue
+        place = _bus_txt(s_.get("place"), 120)
+        if not place:
+            continue
+        n_ = len(stops) + 1
+        stops.append({"place": place, "arrive": _bus_time(s_.get("arrive"), f"{n_}-manzilga yetib borish vaqti"),
+                      "leave": _bus_time(s_.get("leave"), f"{n_}-manzildan chiqish vaqti")})
+    if not stops:
+        raise ApiError("Qayerga borilishini yozing (kamida bitta manzil).")
+    if not stops[-1]["leave"]:
+        raise ApiError("Oxirgi manzildan qachon qaytilishini yozing.")
+    ret_place = _bus_txt(body.get("ret_place"), 120) or dep_place
+    ret_time = _bus_time(body.get("ret_time"), "Qaytib kelish vaqti")
+    pupils = _bus_num(body.get("pupils"), "O‘quvchilar soni", 0, 3000)
+    teachers = _bus_num(body.get("teachers"), "Ustozlar soni", 0, 300)
+    buses = _bus_num(body.get("buses"), "Avtobuslar soni", 1, 100)
+    if not pupils and not teachers:
+        raise ApiError("Nechta o‘quvchi va ustoz borishini yozing.")
+    status = body.get("status") if body.get("status") in BUS_ST else (old["status"] if old else "plan")
+    vals = (day, dep_place, dep_time, json.dumps(stops, ensure_ascii=False), ret_place, ret_time, pupils, teachers, buses,
+            _bus_txt(body.get("lead"), 80) or None, _bus_txt(body.get("phone"), 30) or None,
+            str(body.get("note") or "").strip()[:1000] or None, status)
+    at = now_local().strftime("%Y-%m-%d %H:%M")
+    if old:
+        await db.execute("UPDATE bus_orders SET day=?, dep_place=?, dep_time=?, stops=?, ret_place=?, ret_time=?, pupils=?, teachers=?, buses=?, "
+                         "resp_name=?, resp_phone=?, note=?, status=?, updated_at=? WHERE id=?", *vals, at, bid)
+    else:
+        row = await db.insert_returning("INSERT INTO bus_orders(day, dep_place, dep_time, stops, ret_place, ret_time, pupils, teachers, buses, resp_name, resp_phone, "
+                                        "note, status, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                                        *vals, request["user"].id, at)
+        bid = row["id"]
+    r = await db.fetchrow("SELECT * FROM bus_orders WHERE id=?", bid)
+    await audit(request, "bus_edit" if old else "bus_add", "bus", bid,
+                f"🚌 {pretty_date(day)} — {dep_place} → {' → '.join(s_['place'] for s_ in stops)} ({buses} avtobus)", None,
+                {"before": dict(old) if old else None})
+    return web.json_response({"ok": True, "item": bus_out(r)})
+
+
+def _bus_day_label(day: str) -> str:
+    d = datetime.strptime(day, "%Y-%m-%d").date()
+    return f"{d.day}-{UZ_MONTHS_GEN[d.month]} {d.year}, {WEEKDAYS_GEN[d.weekday()]}"
+
+
+def render_bus_png(x: dict) -> bytes:
+    """Buyurtma kartasi (haydovchi / avtobus egasiga yuborish uchun): sana, yo'nalish vaqtlari bilan, sonlar, mas'ul."""
+    import io
+    from PIL import Image, ImageDraw
+    W = 1080
+    orange, dark, grey, line, paper, soft = "#FB8204", "#1E1E22", "#5F5F66", "#E4E0D8", "#FFFFFF", "#FFF4E8"
+    pts = [("Jo‘nash", x["dep_place"], x["dep_time"], None)]
+    for i, s_ in enumerate(x["stops"], 1):
+        pts.append((f"{i}-manzil" if len(x["stops"]) > 1 else "Manzil", s_["place"], s_.get("arrive"), s_.get("leave")))
+    pts.append(("Qaytish", x["ret_place"] or x["dep_place"], x["ret_time"], None))
+    note_lines = []
+    if x.get("note"):
+        f_ = _font("sans", 30)
+        words, cur = x["note"].split(), ""
+        tmp = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        for w_ in words:
+            t_ = (cur + " " + w_).strip()
+            if tmp.textlength(t_, font=f_) > W - 160:
+                note_lines.append(cur)
+                cur = w_
+            else:
+                cur = t_
+        if cur:
+            note_lines.append(cur)
+        note_lines = note_lines[:6]
+    H = 330 + len(pts) * 150 + 230 + (90 if x.get("lead") or x.get("phone") else 0) + (60 + 42 * len(note_lines) if note_lines else 0) + 90
+    img = Image.new("RGB", (W, H), paper)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W, 210], fill=orange)
+    d.text((60, 52), "AVTOBUS BUYURTMASI", font=_font("sans", 54, 800), fill="#FFFFFF")
+    d.text((60, 128), SCHOOL_NAME, font=_font("sans", 34, 500), fill="#FFF1E0")
+    st = BUS_ST.get(x["status"], "")
+    if x["status"] != "plan":
+        tw = d.textlength(st, font=_font("sans", 30, 700))
+        d.rounded_rectangle([W - 90 - tw, 136, W - 50, 186], 25, fill="#FFFFFF")
+        d.text((W - 70 - tw, 142), st, font=_font("sans", 30, 700), fill=orange if x["status"] == "done" else "#C0392B")
+    d.text((60, 240), _bus_day_label(x["day"]), font=_font("sans", 46, 700), fill=dark)
+    y = 330
+    for i, (lab, place, t1, t2) in enumerate(pts):
+        cx = 96
+        if i < len(pts) - 1:
+            d.line([cx, y + 20, cx, y + 150], fill=line, width=6)
+        d.ellipse([cx - 18, y + 2, cx + 18, y + 38], fill=orange if i in (0, len(pts) - 1) else paper, outline=orange, width=6)
+        d.text((150, y - 4), lab.upper(), font=_font("sans", 24, 700), fill=grey)
+        d.text((150, y + 28), place[:44], font=_font("sans", 40, 700), fill=dark)
+        tt = []
+        if i == 0 and t1:
+            tt.append(f"soat {t1}")
+        elif i == len(pts) - 1 and t1:
+            tt.append(f"taxminan soat {t1}")
+        elif i not in (0, len(pts) - 1):
+            if t1:
+                tt.append(f"yetib borish {t1}")
+            if t2:
+                tt.append(f"chiqish {t2}")
+        if tt:
+            d.text((150, y + 82), " · ".join(tt), font=_font("sans", 32, 500), fill=orange)
+        y += 150
+    y += 10
+    bw = (W - 120 - 40) // 3
+    for j, (n, lab) in enumerate(((x["pupils"], "o‘quvchi"), (x["teachers"], "ustoz"), (x["buses"], "avtobus"))):
+        x0 = 60 + j * (bw + 20)
+        d.rounded_rectangle([x0, y, x0 + bw, y + 170], 28, fill=soft)
+        d.text((x0 + 34, y + 22), str(n), font=_font("sans", 70, 800), fill=dark)
+        d.text((x0 + 36, y + 112), lab, font=_font("sans", 32, 500), fill=grey)
+    y += 220
+    if x.get("lead") or x.get("phone"):
+        d.text((60, y), "Mas’ul: " + " · ".join(v for v in (x.get("lead"), x.get("phone")) if v), font=_font("sans", 34, 600), fill=dark)
+        y += 90
+    if note_lines:
+        d.text((60, y), "Izoh:", font=_font("sans", 30, 700), fill=grey)
+        y += 46
+        for ln in note_lines:
+            d.text((60, y), ln, font=_font("sans", 30), fill=dark)
+            y += 42
+    out = io.BytesIO()
+    img.save(out, "PNG", optimize=True)
+    return out.getvalue()
+
+
+async def api_bus_png(request: web.Request):
+    """🖼 Buyurtma kartasi PNG qilib bot chatiga (haydovchiga yoki avtobus egasiga uzatish uchun)."""
+    _require_director(request)
+    r = await db.fetchrow("SELECT * FROM bus_orders WHERE id=?", _int(request.match_info["bid"], "buyurtma"))
+    if not r:
+        raise ApiError("Buyurtma topilmadi.", 404)
+    from aiogram.types import BufferedInputFile
+    await ensure_fonts()
+    x = bus_out(r)
+    png = await asyncio.to_thread(render_bus_png, x)
+    route = " → ".join([x["dep_place"]] + [s_["place"] for s_ in x["stops"]] + [x["ret_place"] or x["dep_place"]])
+    try:
+        await request.app["bot"].send_document(request["user"].id, BufferedInputFile(png, filename=f"avtobus_{x['day']}.png"),
+                                               caption=f"🚌 <b>{esc(_bus_day_label(x['day']))}</b>\n{esc(route)}\n"
+                                                       f"👦 {x['pupils']} o‘quvchi · 👩‍🏫 {x['teachers']} ustoz · 🚌 {x['buses']} avtobus")
+    except Exception:
+        logging.exception("Avtobus PNG yuborilmadi")
+        raise ApiError("Bot sizga yoza olmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True})
+
+
+def build_bus_excel(items: list, f: str, t: str, label: str) -> bytes:
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.utils import get_column_letter
+    F = "Arial"
+    hf, fill = Font(name=F, bold=True, color="FFFFFF"), PatternFill("solid", fgColor="C25F00")
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Jami"
+    T = bus_totals(items)
+    ws["A1"] = f"Avtobus buyurtmalari — {label}"; ws["A1"].font = Font(name=F, bold=True, size=14)
+    ws["A2"] = f"{SCHOOL_NAME} · tayyorlandi {now_local().strftime('%d.%m.%Y %H:%M')}"; ws["A2"].font = Font(name=F, italic=True, color="666666", size=9)
+    rows = [("Buyurtmalar (bekor qilinganlarsiz)", T["orders"]), ("Shundan bajarilgan", T["done"]), ("Bekor qilingan", T["cancelled"]),
+            ("Avtobuslar", T["buses"]), ("O‘quvchilar", T["pupils"]), ("Ustozlar", T["teachers"]), ("Jami odam", T["pupils"] + T["teachers"]),
+            ("Manzillar", T["stops"])]
+    for i, (k, v) in enumerate(rows, 4):
+        ws.cell(i, 1, k).font = Font(name=F); ws.cell(i, 2, v).font = Font(name=F, bold=True)
+    ws.column_dimensions["A"].width, ws.column_dimensions["B"].width = 36, 12
+    # oylar kesimida
+    by: dict = {}
+    for x in items:
+        if x["status"] == "cancel":
+            continue
+        k = x["day"][:7]
+        a = by.setdefault(k, [0, 0, 0, 0])
+        a[0] += 1; a[1] += x["buses"]; a[2] += x["pupils"]; a[3] += x["teachers"]
+    r0 = len(rows) + 6
+    for j, h in enumerate(("Oy", "Buyurtma", "Avtobus", "O‘quvchi", "Ustoz"), 1):
+        c = ws.cell(r0, j, h); c.font, c.fill = hf, fill
+    for i, (k, a) in enumerate(sorted(by.items()), r0 + 1):
+        y_, m_ = k.split("-")
+        ws.cell(i, 1, f"{UZ_MONTHS_GEN[int(m_)].capitalize()} {y_}")
+        for j, v in enumerate(a, 2):
+            ws.cell(i, j, v)
+    ws2 = wb.create_sheet("Buyurtmalar")
+    head = ["Sana", "Hafta kuni", "Qayerdan", "Jo‘nash", "Manzillar (yetib borish – chiqish)", "Qayerga qaytish", "Qaytib kelish",
+            "O‘quvchi", "Ustoz", "Avtobus", "Mas’ul", "Telefon", "Holati", "Izoh"]
+    widths = [12, 12, 18, 9, 52, 18, 11, 9, 8, 9, 20, 15, 13, 40]
+    for j, h in enumerate(head, 1):
+        c = ws2.cell(1, j, h); c.font, c.fill = hf, fill
+        ws2.column_dimensions[get_column_letter(j)].width = widths[j - 1]
+    for i, x in enumerate(items, 2):
+        d_ = datetime.strptime(x["day"], "%Y-%m-%d").date()
+        stops = "\n".join(f"{n}. {s_['place']} ({s_.get('arrive') or '—'} – {s_.get('leave') or '—'})" for n, s_ in enumerate(x["stops"], 1))
+        vals = [d_.strftime("%d.%m.%Y"), WEEKDAYS_GEN[d_.weekday()], x["dep_place"], x["dep_time"], stops, x["ret_place"] or x["dep_place"],
+                x["ret_time"], x["pupils"], x["teachers"], x["buses"], x["lead"], x["phone"], BUS_ST.get(x["status"], ""), x["note"]]
+        for j, v in enumerate(vals, 1):
+            if isinstance(v, str) and v[:1] in "=+-@":
+                v = "'" + v
+            c = ws2.cell(i, j, v); c.font = Font(name=F, color="999999" if x["status"] == "cancel" else "000000")
+            c.alignment = Alignment(wrap_text=True, vertical="top")
+    ws2.freeze_panes = "A2"
+    out = BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+async def api_bus_report(request: web.Request):
+    """📥 {from, to, label} — davr bo'yicha hisobot: Excel bot chatiga."""
+    _require_director(request)
+    body = await request.json()
+    f, t = _bus_range(body)
+    label = _bus_txt(body.get("label"), 80) or f"{pretty_date(f)} – {pretty_date(t)}"
+    items = [bus_out(r) for r in await db.fetch("SELECT * FROM bus_orders WHERE day BETWEEN ? AND ? ORDER BY day, dep_time, id", f, t)]
+    if not items:
+        raise ApiError("Bu davrda avtobus buyurtmasi yo‘q.")
+    from aiogram.types import BufferedInputFile
+    xls = await asyncio.to_thread(build_bus_excel, items, f, t, label)
+    T = bus_totals(items)
+    try:
+        await request.app["bot"].send_document(request["user"].id, BufferedInputFile(xls, filename=f"avtobus_{f}_{t}.xlsx"),
+                                               caption=f"🚌 Avtobus buyurtmalari — {esc(label)}\n{T['orders']} ta buyurtma · {T['buses']} avtobus · "
+                                                       f"{T['pupils']} o‘quvchi · {T['teachers']} ustoz")
+    except Exception:
+        logging.exception("Avtobus hisobot yuborilmadi")
+        raise ApiError("Bot sizga yoza olmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True, "totals": T})
+
+
 # ---------------------------- QR plakat (ota-onalar ulanishi uchun) ----------------------------
 def render_qr_poster(title: str, link: str) -> bytes:
     """A4 nisbatidagi plakat: logo, sinf nomi, QR kod va qisqa yo'riqnoma."""
@@ -21414,6 +21731,10 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/ctasks", api_ctasks_save)
     app.router.add_post("/api/ctasks/{task_id}/done", api_ctask_done)
     app.router.add_get("/api/meetings", api_meetings_get)
+    app.router.add_get("/api/bus", api_bus_get)
+    app.router.add_post("/api/bus", api_bus_save)
+    app.router.add_post("/api/bus/report", api_bus_report)
+    app.router.add_post("/api/bus/{bid}/png", api_bus_png)
     app.router.add_post("/api/meetings", api_meetings_save)
     app.router.add_post("/api/meetings/{meeting_id}/answer", api_meeting_answer)
     app.router.add_post("/api/todos/focus", api_todos_focus)
