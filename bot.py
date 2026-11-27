@@ -15276,6 +15276,323 @@ async def restore_backup(path: str):
     print("Tiklandi:", {k: len(v) for k, v in data["tables"].items()})
 
 
+# ---------------------------- ♻️ Eski zaxirani hozirgi bazaga QO'SHISH (hech narsa o'chirilmaydi) ----------------------------
+# Baza qaytadan boshlangan bo'lsa (yangi id lar), eski zaxiradagi yozuvlar hozirgi o'quvchilarga sinf + ism bo'yicha bog'lanadi,
+# eski id lar yangilariga almashtiriladi, bazada bor yozuvlar (bir xil kalit) o'zgarmaydi — yangi ma'lumot har doim ustun.
+MERGE_SETTINGS = ("viewers", "tasks", "quarters", "book_distinct", "bc_perm", "ct_board")
+
+
+def _mspec(t, serial=False, key=None, refs=None, kids=(), opt=(), gfix=False, newpar=False, fix=None):
+    return {"t": t, "serial": serial, "key": key, "refs": refs or {}, "kids": kids, "opt": opt, "gfix": gfix, "newpar": newpar, "fix": fix}
+
+
+def _mfix_audit(r, _kid):
+    r["restored_at"] = r.get("restored_at") or "eski zaxiradan"     # eski id lar bilan «Tiklash» tugmasi ishlamasin
+
+
+def _mfix_olymp(r, kid):
+    try:
+        r["child_ids"] = json.dumps([kid[int(i)] for i in json.loads(r.get("child_ids") or "[]") if int(i) in kid])
+    except Exception:
+        r["child_ids"] = "[]"
+
+
+MERGE_SPEC = [
+    *[_mspec(t) for t in ("users", "user_profile", "parent_groups", "parents", "late_marks", "holidays", "book_alias",
+                          "monthly_sent", "jobs_done", "attendance_msgs", "staff_read_fix", "att_fix", "todo_notes", "todo_review",
+                          "weekly_reports", "quarter_reports", "class_moves", "staff_birthdays", "timetable", "group_topics",
+                          "topics_seen", "settings")],
+    _mspec("reports", kids=("child_id",)), _mspec("weekly_grades", kids=("child_id",)),
+    _mspec("attendance", kids=("child_id",), gfix=True), _mspec("att_ext", kids=("child_id",)),
+    _mspec("att_late", kids=("child_id",), gfix=True), _mspec("attention_acks", kids=("child_id",)),
+    _mspec("susp_acks", kids=("child_id",)), _mspec("ehson_in", kids=("child_id",), gfix=True),
+    _mspec("kb_pay", kids=("child_id",), gfix=True), _mspec("spot_checks", kids=("child_id",), gfix=True),
+    _mspec("app_time", kids=("child_id",)), _mspec("child_parents", kids=("child_id",)),
+    _mspec("books", serial=True, key=("child_id", "title", "started"), kids=("child_id",)),
+    _mspec("book_log", kids=("child_id",), refs={"book_id": "books"}),
+    _mspec("book_summary", refs={"book_id": "books"}),
+    _mspec("book_quotes", serial=True, key=("book_id", "text"), refs={"book_id": "books"}),
+    _mspec("report_changes", serial=True, key=("child_id", "day", "at"), kids=("child_id",)),
+    _mspec("announcements", serial=True, key=("group_id", "created_at", "text")),
+    _mspec("ann_reads", refs={"ann_id": "announcements"}),
+    _mspec("coord_tasks", serial=True, key=("title", "created_at")),
+    _mspec("coord_task_users", refs={"task_id": "coord_tasks"}),
+    _mspec("essay_topics", serial=True, key=("group_id", "week", "title")),
+    _mspec("week_books", serial=True, key=("group_id", "week", "title")),
+    _mspec("kb_books", serial=True, key=("group_id", "month", "title")),
+    _mspec("kb_sales", kids=("child_id",), refs={"book_id": "kb_books"}),
+    _mspec("rec_books", serial=True, key=("list", "title")),
+    _mspec("rec_votes", refs={"rec_id": "rec_books"}),
+    _mspec("rec_comments", serial=True, key=("rec_id", "user_id", "created_at"), refs={"rec_id": "rec_books"}),
+    _mspec("rec_ratings", refs={"rec_id": "rec_books"}),
+    _mspec("coord_chat", serial=True, key=("thread_id", "msg_id", "at")),
+    _mspec("broadcasts", serial=True, key=("created_at", "text")),
+    _mspec("bc_msgs", refs={"bc_id": "broadcasts"}), _mspec("bc_reads", refs={"bc_id": "broadcasts"}),
+    _mspec("contests", serial=True, key=("title", "start_day")),
+    _mspec("contest_help", serial=True, key=("contest_id", "from_child", "to_child", "at"), refs={"contest_id": "contests"},
+           kids=("from_child", "to_child")),
+    _mspec("quizzes", serial=True, key=("book_title", "title")),
+    _mspec("quiz_questions", serial=True, key=("quiz_id", "pos"), refs={"quiz_id": "quizzes"}, newpar=True),
+    _mspec("quiz_attempts", serial=True, key=("user_id", "created_at"), refs={"quiz_id": "quizzes"}, opt=("child_id",)),
+    _mspec("feedback", serial=True, key=("user_id", "created_at")),
+    _mspec("ehson_out", serial=True, key=("group_id", "day", "kind", "created_at")),
+    _mspec("olympiads", serial=True, key=("group_id", "title", "day"), fix=_mfix_olymp),
+    _mspec("audit", serial=True, key=("at", "user_id", "action", "entity"), fix=_mfix_audit),
+]
+
+
+def _mnorm(s) -> str:
+    s = str(s or "").lower()
+    for a in "ʻʼ‘’`'":
+        s = s.replace(a, "")
+    return re.sub(r"[^0-9a-zа-яёқғўҳ]+", "", s)
+
+
+async def _mcols(t: str) -> dict:
+    """Jadvalning hozirgi ustunlari va turi: {ustun: 'int' | 'float' | 'text'}."""
+    if db.pg:
+        rows = await db.fetch("SELECT column_name AS c, data_type AS d FROM information_schema.columns WHERE table_name=?", t)
+        rows = [(r["c"], r["d"]) for r in rows]
+    else:
+        rows = [(r["name"], r["type"]) for r in await db.fetch(f"PRAGMA table_info({t})")]
+    out = {}
+    for c, d in rows:
+        d = str(d or "").lower()
+        out[c] = "int" if "int" in d or d == "serial" else ("float" if d in ("real", "double precision", "numeric") else "text")
+    return out
+
+
+def _mcast(v, kind):
+    if v is None:
+        return None
+    try:
+        if kind == "int":
+            return int(v)
+        if kind == "float":
+            return float(v)
+    except (TypeError, ValueError):
+        return None
+    if isinstance(v, str):
+        return v
+    return json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else str(v)
+
+
+async def _malloc(t: str, n: int, dry: bool) -> list:
+    """Yangi qatorlar uchun n ta id (hisoblagich bazadagi eng katta id dan orqada bo'lsa — avval suriladi)."""
+    if not n:
+        return []
+    if dry:
+        return list(range(-1, -n - 1, -1))
+    if db.pg:
+        async with db.pg.acquire() as con:
+            seq = await con.fetchval(f"SELECT pg_get_serial_sequence('{t}', 'id')")
+            await con.execute(f"SELECT setval('{seq}', GREATEST(COALESCE((SELECT MAX(id) FROM {t}), 0), "
+                              f"(SELECT last_value FROM {seq}), 1), true)")
+            return [r["id"] for r in await con.fetch(f"SELECT nextval('{seq}') AS id FROM generate_series(1, {int(n)})")]
+    row = await db.fetchrow(f"SELECT COALESCE(MAX(id), 0) AS m FROM {t}")
+    return list(range(row["m"] + 1, row["m"] + 1 + n))
+
+
+async def _minsert(t: str, rows: list, types: dict, dry: bool) -> int:
+    """ON CONFLICT DO NOTHING bilan ommaviy qo'shish; nechta yangi qator qo'shilganini qaytaradi."""
+    if not rows:
+        return 0
+    if dry:
+        return len(rows)
+    cols = [c for c in rows[0] if c in types]
+    vals = [tuple(_mcast(r.get(c), types[c]) for c in cols) for r in rows]
+    before = (await db.fetchrow(f"SELECT COUNT(*) AS n FROM {t}"))["n"]
+    sql = f"INSERT INTO {t}({', '.join(cols)}) VALUES({', '.join('?' * len(cols))}) ON CONFLICT DO NOTHING"
+    if db.pg:
+        async with db.pg.acquire() as con:
+            for i in range(0, len(vals), 500):
+                await con.executemany(db._pg_sql(sql), vals[i:i + 500])
+    else:
+        await db.lite.executemany(sql, vals)
+        await db.lite.commit()
+    return (await db.fetchrow(f"SELECT COUNT(*) AS n FROM {t}"))["n"] - before
+
+
+async def merge_backup(data: dict, dry: bool = False) -> dict:
+    """Eski zaxirani hozirgi bazaga qo'shadi (dry=True — faqat hisoblaydi).
+    Qaytaradi: {"kids": (bog'landi, jami), "tables": {jadval: (qo'shildi, o'tkazildi)}}."""
+    T = data.get("tables") or {}
+    live = {r["id"]: r for r in await db.fetch("SELECT id, group_id, name FROM children")}
+    by_gn, by_n = {}, {}
+    for c in live.values():
+        by_gn[(int(c["group_id"]), _mnorm(c["name"]))] = c["id"]
+        by_n.setdefault(_mnorm(c["name"]), []).append(c["id"])
+    kid = {}
+    for c in T.get("children") or []:
+        k = by_gn.get((int(c["group_id"]), _mnorm(c["name"])))
+        if k is None and len(by_n.get(_mnorm(c["name"]), [])) == 1:
+            k = by_n[_mnorm(c["name"])][0]
+        if k is not None:
+            kid[int(c["id"])] = k
+    res = {"kids": (len(kid), len(T.get("children") or [])), "tables": {}}
+    idmap, fresh = {}, {}
+    for sp in MERGE_SPEC:
+        t = sp["t"]
+        rows = T.get(t) or []
+        if t == "settings":
+            rows = [r for r in rows if r.get("key") in MERGE_SETTINGS]
+        if not rows:
+            continue
+        types = await _mcols(t)
+        if not types:
+            continue
+        out, skip = [], 0
+        for r0 in rows:
+            r = {k: v for k, v in r0.items() if k in types}
+            ok = True
+            for c in sp["kids"]:
+                v = r.get(c)
+                if v in (None, 0, "0"):
+                    continue
+                n = kid.get(int(v))
+                if n is None:
+                    ok = False
+                    break
+                r[c] = n
+            for c in sp["opt"]:
+                if r.get(c) not in (None, 0, "0"):
+                    r[c] = kid.get(int(r[c]))
+            for c, p in sp["refs"].items():
+                v = r.get(c)
+                n = idmap.get(p, {}).get(int(v)) if v is not None else None
+                if n is None or (sp["newpar"] and int(v) not in fresh.get(p, set())):
+                    ok = False
+                    break
+                r[c] = n
+            if not ok:
+                skip += 1
+                continue
+            if sp["gfix"] and sp["kids"] and r.get(sp["kids"][0]) in live:
+                r["group_id"] = live[r[sp["kids"][0]]]["group_id"]
+            if sp["fix"]:
+                sp["fix"](r, kid)
+            out.append(r)
+        if sp["serial"]:
+            key = sp["key"]
+            have = {}
+            for e in await db.fetch(f"SELECT id, {', '.join(key)} FROM {t}"):
+                have[tuple(str(_mcast(e[k], types.get(k, "text"))) for k in key)] = e["id"]
+            m, first, new_rows, alias = idmap.setdefault(t, {}), {}, [], []
+            for r in out:
+                old = int(r.pop("id"))
+                kk = tuple(str(_mcast(r.get(k), types.get(k, "text"))) for k in key)
+                if kk in have:
+                    m[old] = have[kk]
+                    skip += 1
+                elif kk in first:
+                    alias.append((old, first[kk]))
+                    skip += 1
+                else:
+                    first[kk] = old
+                    new_rows.append((old, r))
+            ids = await _malloc(t, len(new_rows), dry)
+            for (old, r), nid in zip(new_rows, ids):
+                r["id"] = nid
+                m[old] = nid
+                fresh.setdefault(t, set()).add(old)
+            for old, o2 in alias:
+                m[old] = m[o2]
+            out = [r for _o, r in new_rows]
+        n_ins = await _minsert(t, out, types, dry)
+        res["tables"][t] = (n_ins, skip + (len(out) - n_ins))
+        await asyncio.sleep(0)
+    return res
+
+
+def _merge_text(res: dict, dry: bool) -> str:
+    names = {**BACKUP_SHEETS, "settings": "Sozlamalar", "jobs_done": "Bajarilgan ishlar belgisi", "app_time": "Ilovadagi vaqt"}
+    main = ("reports", "attendance", "weekly_grades", "books", "book_log", "book_summary", "kb_books", "kb_sales", "kb_pay",
+            "ehson_in", "essay_topics", "week_books", "child_parents", "users", "audit")
+    k, n = res["kids"]
+    pre = "≈" if dry else ""
+    lines = [("🔎 <b>Tekshiruv — hali hech narsa qo‘shilmadi</b>" if dry else "✅ <b>Eski ma’lumotlar qo‘shildi</b>"),
+             f"👦 O‘quvchilar bog‘landi: {k} / {n} (qolganlari hozir bazada yo‘q — o‘chirilgan sinflar yoki nomi o‘zgargan)", ""]
+    tb = res["tables"]
+    for t in main:
+        if t in tb:
+            lines.append(f"• {names.get(t, t)}: {pre}{tb[t][0]} ta" + (f" (o‘tkazildi: {tb[t][1]})" if tb[t][1] else ""))
+    rest = sum(v[0] for t, v in tb.items() if t not in main)
+    lines.append(f"• Boshqa jadvallar: {pre}{rest} ta yozuv")
+    if dry:
+        lines += ["", "Bazadagi hozirgi ma’lumotlar o‘zgarmaydi va o‘chirilmaydi — faqat yo‘qlari qo‘shiladi.",
+                  "Bir xil yozuv (masalan, o‘sha kunning natijasi) hozir bazada bo‘lsa — hozirgisi qoladi."]
+    return "\n".join(lines)
+
+
+_merge_wait: dict = {}
+
+
+def _is_merge_file(m: Message) -> bool:
+    fn = ((m.document.file_name if m.document else "") or "").lower()
+    return bool(m.from_user) and is_director(m.from_user.id) and bool(re.match(r"(tiklash|zaxira)[^/]*\.json(\.gz)?$", fn))
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.document, F.func(_is_merge_file))
+async def merge_file_msg(message: Message, bot: Bot):
+    """Bosh koordinator zaxira faylini (tiklash_*.json / zaxira_*.json.gz) botga yuboradi → avval tekshiruv, keyin «Qo'shish»."""
+    import gzip
+    if (message.document.file_size or 0) > 19 * 1024 * 1024:
+        await message.answer("Fayl juda katta (20 MB dan ortiq) — Telegram bot uni yuklab ololmaydi.")
+        return
+    wait = await message.answer("⏳ Fayl o‘qilmoqda va hozirgi baza bilan solishtirilmoqda…")
+    try:
+        buf = await bot.download(message.document)
+        raw = buf.read()
+
+        def _parse(b):
+            if b[:2] == b"\x1f\x8b":
+                b = gzip.decompress(b)
+            return json.loads(b.decode("utf-8"))
+        data = await asyncio.to_thread(_parse, raw)
+        if not isinstance(data, dict) or not isinstance(data.get("tables"), dict):
+            raise ValueError("bu zaxira fayli emas")
+        res = await merge_backup(data, dry=True)
+    except Exception as e:
+        logging.exception("Zaxirani o'qib bo'lmadi")
+        await wait.edit_text(f"❌ Faylni o‘qib bo‘lmadi: {html.escape(str(e))[:300]}")
+        return
+    _merge_wait[message.from_user.id] = data
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Qo‘shish", callback_data="mrg:go"),
+                                                InlineKeyboardButton(text="❌ Bekor qilish", callback_data="mrg:no")]])
+    await wait.edit_text(_merge_text(res, True), reply_markup=kb)
+
+
+@router.callback_query(F.data.in_({"mrg:go", "mrg:no"}))
+async def merge_file_cb(cb: CallbackQuery, bot: Bot):
+    uid = cb.from_user.id
+    data = _merge_wait.pop(uid, None) if is_director(uid) else None
+    if cb.data == "mrg:no" or data is None:
+        await cb.answer("Bekor qilindi" if cb.data == "mrg:no" else "Faylni qayta yuboring")
+        try:
+            await cb.message.edit_reply_markup(reply_markup=None)
+        except Exception:
+            pass
+        return
+    await cb.answer("Boshlandi")
+    await cb.message.edit_text("⏳ Eski ma’lumotlar qo‘shilmoqda… (bir necha daqiqa). Tugagach xabar beraman.")
+
+    async def run():
+        try:
+            res = await merge_backup(data)
+            await load_settings()
+            await load_viewers()
+            await load_quarters()
+            _rating_cache.clear()
+            _rating_prev.clear()
+            logging.warning("♻️ Eski zaxira qo'shildi (%s): %s", uid, res)
+            await bot.send_message(uid, _merge_text(res, False))
+        except Exception as e:
+            logging.exception("Zaxirani qo'shib bo'lmadi")
+            await bot.send_message(uid, f"❌ Qo‘shishda xato: {html.escape(str(e))[:300]}\n"
+                                        "Qo‘shilgan qismi joyida qoladi; faylni qayta yuborsangiz, qolgani qo‘shiladi.")
+    asyncio.create_task(run())
+
+
 # ---------------------------- Haftalik shaxsiy hisobot (ota-onaga) ----------------------------
 WEEKLY_REPORT_WEEKDAY = 6    # yakshanba
 WEEKLY_REPORT_HOUR = 20      # kunlik natijalar e'lon qilingandan so'ng
