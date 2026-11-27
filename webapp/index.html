@@ -722,6 +722,12 @@ body.compact .minibar{transform:translate(-50%,0);pointer-events:auto}
 .busp b{display:block;font-weight:600;line-height:1.3}.busp small{color:var(--saffron);font-size:12.5px;font-weight:600}
 .busn{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}.busn span{background:var(--paper);border:1px solid var(--mist);border-radius:999px;padding:4px 10px;font-size:13px}
 .busf{border:1px dashed var(--line);border-radius:14px;padding:8px 10px;margin:6px 0}
+.evcost{border:1px solid var(--mist);border-radius:14px;padding:2px 10px;margin:0 0 6px}
+.evci{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--mist);font-size:14px}
+.evci:last-child{border-bottom:0}.evci span{flex:1;min-width:0}.evci small{display:block;color:var(--ink-3);font-size:12px}
+.evci.tot{font-weight:700}.evci.tot i{width:18px}
+.evcadd{display:grid;grid-template-columns:1fr 70px 1fr;gap:6px;margin:4px 0}.evcadd .full{grid-column:1/-1}
+.evh small.gt,.evh small.yt,.evh small.rt{display:block}
 .seclab{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:6px 2px 6px}
 .sum{gap:8px}.sum div{min-width:0;flex:1 1 0}.sum b{font-size:clamp(16px,5.2vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi4{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#FFDDB8;border:1px solid #FFDDB8;border-radius:var(--radius-l);overflow:hidden;margin-bottom:12px}
@@ -5001,15 +5007,25 @@ async function renderEvents(){
       <p class="note" style="margin:4px 0 10px" id="evSub">Yillik reja: har tadbirni bitta sinf tashkil qiladi.</p></div><div id="evb"><p class="note">Yuklanmoqda…</p></div>`;
   $("#evBack").onclick = () => { S.tab = back[0]; render(); };
   let d; try { d = await api(`/api/events${S.evYear ? `?year=${S.evYear}` : ""}`); } catch(e){ $("#evb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
-  $("#evSub").textContent = `${d.label}: har tadbirni bitta sinf tashkil qiladi. ${d.can_edit ? "Siz rejani tuzasiz va hisobotlarni baholaysiz." : "Sinfingizga topshirilgan tadbirning holati va hisobotini belgilaysiz."}`;
+  $("#evSub").textContent = `${d.label}: har tadbirga mas’ul sinf va koordinator. ${d.can_edit ? "Siz rejani tuzasiz, xarajatlarni tasdiqlaysiz va hisobotlarni baholaysiz." : "Sizga topshirilgan tadbirning holati, xarajatlari va hisobotini belgilaysiz."}`;
+  const som = n => `${Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ")} so‘m`;
+  const CST = { "":["✏️","Kiritilmoqda",""], sent:["⏳","Tasdiq kutmoqda","yt"], ok:["✅","Tasdiqlangan","gt"], rej:["↩️","Qaytarilgan","rt"] };
   S.evOpen = S.evOpen || null;
   const mine = d.items.filter(x => x.mine), free = d.groups.filter(g => g.kind !== "zero" && !g.events.length);
   const pill = x => `<span class="evst ${x.status}">${esc(d.status[x.status] || "")}</span>`;
   const left = x => x.status === "done" ? "" : x.days_left > 0 ? `<small class="evleft${x.days_left <= 14 ? " soon" : ""}">${x.days_left} kun qoldi</small>` : x.days_left === 0 ? `<small class="evleft soon">bugun</small>` : `<small class="evleft late">${-x.days_left} kun o‘tdi</small>`;
   const card = (x, top) => { const op = S.evOpen === x.id && (top || !x.mine || d.can_edit);          // koordinator: o'z tadbiri faqat tepada ochiladi
-    return `<section class="tcard evc${x.mine ? " mine" : ""}" data-ev="${x.id}"><button class="evh" data-evt="${x.id}" aria-expanded="${op}"><div><b>${esc(x.title)}</b><small>📅 ${esc(x.day_label)} · 🏫 ${esc(x.group_title)}</small></div><div class="evr">${pill(x)}${left(x)}${x.rating ? `<small>${"⭐".repeat(x.rating)}</small>` : ""}</div></button>
+    return `<section class="tcard evc${x.mine ? " mine" : ""}" data-ev="${x.id}"><button class="evh" data-evt="${x.id}" aria-expanded="${op}"><div><b>${esc(x.title)}</b><small>📅 ${esc(x.day_label)} · 🏫 ${esc(x.group_title)}${x.resp_name ? ` · 👤 ${esc(x.resp_name)}` : ""}</small>${x.costs.length ? `<small class="${CST[x.cost_state][2]}">💰 ${som(x.cost_total)} · ${CST[x.cost_state][0]} ${CST[x.cost_state][1]}</small>` : ""}</div><div class="evr">${pill(x)}${left(x)}${x.rating ? `<small>${"⭐".repeat(x.rating)}</small>` : ""}</div></button>
       ${op ? `<div class="evbody">${x.note ? `<p class="tnote" style="margin:0 0 8px">${esc(x.note)}</p>` : ""}
         ${x.can_report ? `<div class="seg full evseg" role="group" aria-label="Holat">${Object.entries(d.status).map(([k, t]) => `<button data-evs="${k}" aria-pressed="${x.status === k}">${t}</button>`).join("")}</div>` : ""}
+        <b class="evlbl">💰 Xarajatlar ${x.costs.length ? `<small class="${CST[x.cost_state][2]}">${CST[x.cost_state][0]} ${CST[x.cost_state][1]}</small>` : ""}</b>
+        ${x.cost_state === "rej" && x.cost_note ? `<p class="tnote rt" style="margin:0 0 6px">💬 ${esc(x.cost_note)}</p>` : ""}
+        ${x.costs.length ? `<div class="evcost">${x.costs.map(c => `<div class="evci"><span><b>${esc(c.item)}</b>${c.qty ? ` × ${c.qty}` : ""}${c.note ? `<small>${esc(c.note)}</small>` : ""}</span><b>${som(c.amount)}</b>${x.can_cost ? `<button class="lnk" data-evcd="${c.id}" aria-label="O‘chirish">✕</button>` : ""}</div>`).join("")}
+          <div class="evci tot"><span>Jami</span><b>${som(x.cost_total)}</b>${x.can_cost ? "<i></i>" : ""}</div></div>` : `<p class="tnote" style="margin:0 0 6px">${x.can_cost ? "Tadbir uchun nima kerak — yozing: nima, nechta, qancha so‘m." : "Mas’ul koordinator hali xarajat kiritmagan."}</p>`}
+        ${x.can_cost ? `<div class="evcadd"><input id="evCi" maxlength="120" placeholder="Nima xarajat (masalan: sharlar)"><input id="evCq" inputmode="numeric" maxlength="6" placeholder="Soni">
+          <input id="evCa" inputmode="numeric" maxlength="13" placeholder="Summa, so‘m"><input id="evCn" maxlength="200" placeholder="Izoh (ixtiyoriy)" class="full"><button class="btn2 ghost full" id="evCadd">＋ Xarajat qo‘shish</button></div>
+          ${!d.can_edit && x.costs.length && x.cost_state !== "sent" ? `<button class="btn2" id="evCsend" style="margin:6px 0 0">📨 Bosh koordinatorga tasdiqqa yuborish</button>` : ""}` : ""}
+        ${d.can_edit && x.cost_state === "sent" ? `<div class="two" style="margin-top:6px"><button class="btn2" id="evCok">✅ Xarajatni tasdiqlash</button><button class="btn2 ghost" id="evCrej">↩️ Qaytarish</button></div>` : ""}
         ${x.status === "done" || x.report || x.n_photos ? `<b class="evlbl">📝 Hisobot</b>
           ${x.can_report ? `<textarea id="evRep" rows="3" maxlength="2000" placeholder="Tadbir qanday o‘tdi? Kimlar qatnashdi, nima qilindi…">${esc(x.report)}</textarea>` : `<p class="evrep">${x.report ? esc(x.report) : "<span class='tnote'>Hisobot hali yozilmagan</span>"}</p>`}
           <div class="evph">${Array.from({ length:x.n_photos }, (_, i) => `<div class="evimg" data-evi="${i}"></div>`).join("")}${x.can_report && x.n_photos < 6 ? `<button class="evadd" id="evAddPh" aria-label="Rasm qo‘shish">📷<small>Rasm</small></button>` : ""}</div>
@@ -5023,12 +5039,14 @@ async function renderEvents(){
   const form = d.can_edit ? `<section class="tcard" id="evForm"><b>${ed ? "✏️ Tadbirni o‘zgartirish" : "➕ Yangi tadbir"}</b>
       <input id="evT" maxlength="120" placeholder="Tadbir nomi (masalan: Navro‘z bayrami)" value="${esc(ed ? ed.title : "")}" style="margin-top:8px">
       <div class="two" style="margin-top:6px"><input id="evD" type="date" value="${ed ? ed.day : ""}" aria-label="Sana"><select id="evG" aria-label="Mas’ul sinf"><option value="">— mas’ul sinf —</option>${d.groups.filter(g => g.kind !== "zero").map(g => `<option value="${g.id}" ${ed && ed.group_id === g.id ? "selected" : ""}>${esc(g.title)}${g.events.length && !(ed && ed.group_id === g.id) ? ` · band (${g.events.length})` : ""}</option>`).join("")}</select></div>
+      <select id="evR" aria-label="Mas’ul koordinator" style="margin-top:6px"><option value="">— mas’ul koordinator (sinf koordinatori) —</option>${(d.coords || []).map(c => `<option value="${c.id}" ${ed && ed.resp_id === c.id ? "selected" : ""}>👤 ${esc(c.name)}${c.classes.length ? ` · ${esc(c.classes.join(", "))}` : ""}</option>`).join("")}</select>
       <textarea id="evN" rows="2" maxlength="1000" placeholder="Izoh: talablar, joy, mehmonlar (ixtiyoriy)" style="margin-top:6px">${esc(ed ? ed.note : "")}</textarea>
       <div class="two" style="margin-top:8px">${ed ? `<button class="btn2 ghost" id="evCancel">Bekor qilish</button>` : "<span></span>"}<button class="btn2" id="evSave">${ed ? "Saqlash" : "Qo‘shish"}</button></div>
-      <p class="tnote" style="margin:6px 0 0">Sinf koordinatoriga bot xabar beradi; 14 va 3 kun oldin eslatadi. ${free.length ? `Hali tadbir olmagan sinflar: ${free.length} ta.` : "Hamma sinfga tadbir berilgan."}</p></section>` : "";
+      <p class="tnote" style="margin:6px 0 0">Mas’ul koordinatorga bot xabar beradi; 30, 14, 7, 3 va 1 kun oldin «tayyorlanyapsizmi?» deb so‘raydi, xarajatlarni u kiritib sizga tasdiqqa yuboradi. ${free.length ? `Hali tadbir olmagan sinflar: ${free.length} ta.` : "Hamma sinfga tadbir berilgan."}</p></section>` : "";
   const yr = d.year;
   $("#evb").innerHTML = `<div class="month"><button data-evy="${yr - 1}" aria-label="Oldingi o‘quv yili">‹</button><b>${esc(d.label)}</b><button data-evy="${yr + 1}" aria-label="Keyingi o‘quv yili">›</button></div>
-    ${!d.can_edit && mine.length ? `<h2>Sinfingiz tadbiri</h2>${mine.map(x => card(x, true)).join("")}<h2>Butun maktab rejasi</h2>` : ""}
+    ${d.can_edit && (d.budget || {}).total ? `<div class="akpi" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:10px">${kpi(som(d.budget.total), "jami xarajat")}${kpi(som(d.budget.ok), "tasdiqlangan", "g")}${kpi(d.budget.wait, "tasdiq kutmoqda", d.budget.wait ? "r" : "")}</div>` : ""}
+    ${!d.can_edit && mine.length ? `<h2>Sizga topshirilgan tadbirlar</h2>${mine.map(x => card(x, true)).join("")}<h2>Butun maktab rejasi</h2>` : ""}
     ${form}
     ${d.items.length ? Object.entries(byMonth).map(([m, L]) => `<h2 class="evm">${MN[+m.slice(5) - 1]} ${m.slice(0, 4)} <small class="h2s">${L.length}</small></h2>${L.map(x => card(x, false)).join("")}`).join("")
       : `<div class="empty"><b>Bu o‘quv yilida tadbir yo‘q</b>${d.can_edit ? "Yuqoridagi forma orqali qo‘shing." : "Bosh koordinator reja tuzgach shu yerda ko‘rinadi."}</div>`}
@@ -5046,15 +5064,27 @@ async function renderEvents(){
         ap.disabled = true; ap.innerHTML = "⏳";
         try { const rep = $("#evRep"); await api("/api/events/act", { method:"POST", body:{ id:op.id, image:du, ...(rep ? { report:rep.value } : {}) } }); toast("📷 Rasm qo‘shildi"); renderEvents(); } catch(e){ toast(e.message); ap.disabled = false; ap.innerHTML = "📷<small>Rasm</small>"; } };
       inp.click(); };
+    const cpost = async (body, msg) => { try { await api("/api/events/cost", { method:"POST", body:{ event_id:op.id, ...body } }); haptic("medium"); if (msg) toast(msg); renderEvents(); } catch(e){ toast(e.message); } };
+    const ca = $("#evCadd"); if (ca) ca.onclick = () => { const item = $("#evCi").value.trim(), amount = $("#evCa").value.replace(/\D/g, "");
+      if (item.length < 2) { toast("Nima xarajat ekanini yozing"); return $("#evCi").focus(); } if (!+amount) { toast("Qancha kerakligini so‘mda yozing"); return $("#evCa").focus(); }
+      cpost({ item, qty:$("#evCq").value.replace(/\D/g, "") || null, amount, note:$("#evCn").value.trim() }, "Xarajat qo‘shildi"); };
+    const caI = $("#evCa"); if (caI) caI.oninput = () => { const n = caI.value.replace(/\D/g, ""); caI.value = n ? Number(n).toLocaleString("ru-RU").replace(/,/g, " ") : ""; };
+    b.querySelectorAll("[data-evcd]").forEach(x => x.onclick = () => { if (!confirmTwice(x, "✓?")) return; cpost({ id:+x.dataset.evcd, delete:true }); });
+    const cs = $("#evCsend"); if (cs) cs.onclick = () => cpost({ send:true }, "📨 Bosh koordinatorga yuborildi");
+    const cok = $("#evCok"); if (cok) cok.onclick = () => cpost({ decide:"ok" }, "✅ Xarajat tasdiqlandi — koordinatorga xabar ketdi");
+    const crj = $("#evCrej"); if (crj) crj.onclick = () => { sheetOpen("↩️ Xarajatni qaytarish", `<label>Sababi *</label><textarea class="anntext" id="evCrN" rows="3" maxlength="300" placeholder="Masalan: sharlar qimmat, 2 baravar kamaytiring"></textarea><div class="acts"><button class="pri" id="evCrS">Qaytarish</button></div>`);
+      $("#evCrS").onclick = async () => { closeSheet(); await cpost({ decide:"rej", note:$("#evCrN") ? $("#evCrN").value : "" }, "Koordinatorga qaytarildi"); }; };
     b.querySelectorAll("[data-evr]").forEach(x => x.onclick = async () => { try { await api("/api/events/act", { method:"POST", body:{ id:op.id, rating:+x.dataset.evr, rate_note:($("#evRn") || {}).value || "" } }); haptic("medium"); toast("Baho qo‘yildi"); renderEvents(); } catch(e){ toast(e.message); } });
   }
   b.querySelectorAll("[data-eve]").forEach(x => x.onclick = () => { S.evEdit = +x.dataset.eve; renderEvents(); setTimeout(() => { const f = $("#evForm"); if (f) f.scrollIntoView({ block:"start", behavior:"smooth" }); }, 50); });
   b.querySelectorAll("[data-evd]").forEach(x => x.onclick = async () => { if (!confirmTwice(x, "Rostdan o‘chirilsinmi? Yana bosing")) return;
     try { await api("/api/events", { method:"POST", body:{ id:+x.dataset.evd, delete:true } }); toast("O‘chirildi"); S.evOpen = null; renderEvents(); } catch(e){ toast(e.message); } });
   const cc = $("#evCancel"); if (cc) cc.onclick = () => { S.evEdit = null; renderEvents(); };
+  const eg = $("#evG"), er = $("#evR"); if (eg && er) eg.onchange = () => { const g = d.groups.find(x => x.id === +eg.value); if (g && g.coord && !er.dataset.touched) er.value = String(g.coord); };
+  if (er) er.onchange = () => { er.dataset.touched = "1"; };
   const sv = $("#evSave");
   if (sv) sv.onclick = async () => {
-    const body = { title:$("#evT").value.trim(), day:$("#evD").value, group_id:$("#evG").value || null, note:$("#evN").value.trim(), ...(ed ? { id:ed.id } : {}) };
+    const body = { title:$("#evT").value.trim(), day:$("#evD").value, group_id:$("#evG").value || null, resp_id:$("#evR").value || null, note:$("#evN").value.trim(), ...(ed ? { id:ed.id } : {}) };
     if (!body.title) return toast("Tadbir nomini yozing"); if (!body.day) return toast("Sanani tanlang");
     sv.disabled = true;
     try { let r = await api("/api/events", { method:"POST", body });
@@ -9725,7 +9755,15 @@ function demoApi(path, opts){
       { id:2, title:"Kitobxonlar bayrami", day:iso(10), group_id:-1001, note:"Har sinfdan 2 tadan kitobxon.", status:"prep", report:"", n_photos:0, rating:null, rate_note:"" },
       { id:3, title:"Mustaqillik kuni (tarix viktorinasi)", day:iso(-73), group_id:-1005, note:"", status:"done", report:"", n_photos:0, rating:null, rate_note:"" },
       { id:4, title:"Navro‘z bayrami", day:iso(126), group_id:-1003, note:"Sumalak, milliy o‘yinlar.", status:"plan", report:"", n_photos:0, rating:null, rate_note:"" }];
-    const dir = !!S.me.director, own = new Set((S.me.teacher_groups || []).map(g => g.id));
+    const dir = !!S.me.director && S.role !== "coord", own = new Set((S.me.teacher_groups || []).map(g => g.id));
+    D.evc = D.evc || { 2:[{ id:1, item:"Sovg‘a kitoblar", qty:10, amount:450000, note:"g‘oliblarga" }, { id:2, item:"Sharlar va bezak", qty:null, amount:180000, note:"" }, { id:3, item:"Diplom chop etish", qty:20, amount:60000, note:"" }] };
+    D.evs = D.evs || { 2:"sent" }; D.evr = D.evr || { 2:900, 4:901 };
+    const CO = [{ id:900, name:"Tursunov Azizbek", classes:["5-A sinf"] }, { id:901, name:"Karimova Dilnoza", classes:["7-A sinf"] }];
+    if (opts.body && p === "/api/events/cost") { const b = opts.body, L = D.evc[b.event_id] = D.evc[b.event_id] || [];
+      if (b.decide) { D.evs[b.event_id] = b.decide; return wait({ ok:true }); }
+      if (b.send) { D.evs[b.event_id] = "sent"; return wait({ ok:true }); }
+      if (b.delete) D.evc[b.event_id] = L.filter(c => c.id !== b.id); else L.push({ id:Date.now(), item:b.item, qty:b.qty ? +b.qty : null, amount:+b.amount, note:b.note || "" });
+      if (D.evs[b.event_id] !== "ok") D.evs[b.event_id] = ""; return wait({ ok:true }); }
     if (opts.body && p === "/api/events/act") { const e = D.ev.find(x => x.id === opts.body.id); if (e) { if (opts.body.status) e.status = opts.body.status; if (opts.body.report != null) e.report = opts.body.report; if (opts.body.image) e.n_photos++; if (opts.body.rating) { e.rating = opts.body.rating; e.rate_note = opts.body.rate_note || ""; } } return wait({ ok:true }); }
     if (opts.body && p === "/api/events") { const b = opts.body; if (b.delete) { D.ev = D.ev.filter(x => x.id !== b.id); return wait({ ok:true }); }
       const gid = b.group_id ? +b.group_id : null;
@@ -9733,9 +9771,12 @@ function demoApi(path, opts){
       if (b.id) Object.assign(D.ev.find(x => x.id === b.id), { title:b.title, day:b.day, group_id:gid, note:b.note }); else { const id = Math.max(0, ...D.ev.map(x => x.id)) + 1; D.ev.push({ id, title:b.title, day:b.day, group_id:gid, note:b.note, status:"plan", report:"", n_photos:0, rating:null, rate_note:"" }); return wait({ ok:true, id }); }
       return wait({ ok:true, id:b.id }); }
     const T = Object.fromEntries(G);
-    const items = [...D.ev].sort((a, b) => a.day < b.day ? -1 : 1).map(e => ({ ...e, day_label:lab(e.day), group_title:T[e.group_id] || "— sinf tanlanmagan", days_left:Math.round((new Date(e.day) - new Date(iso(0))) / 864e5), mine:own.has(e.group_id), can_report:dir || own.has(e.group_id) }));
+    const items = [...D.ev].sort((a, b) => a.day < b.day ? -1 : 1).map(e => { const C = D.evc[e.id] || [], rs = D.evr[e.id] || null, st = D.evs[e.id] || "";
+      return { ...e, day_label:lab(e.day), group_title:T[e.group_id] || "— sinf tanlanmagan", days_left:Math.round((new Date(e.day) - new Date(iso(0))) / 864e5), mine:own.has(e.group_id), can_report:dir || own.has(e.group_id),
+        resp_id:rs, resp_name:(CO.find(c => c.id === rs) || {}).name || "", costs:C, cost_total:C.reduce((a, c) => a + c.amount, 0), cost_state:st, cost_note:"", can_cost:dir || (st !== "ok" && own.has(e.group_id)) }; });
     const y = new Date().getMonth() >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1;
-    return wait({ items, groups:G.map(([id, title]) => ({ id, title, kind:"main", events:D.ev.filter(x => x.group_id === id).map(x => x.title) })), year:y, label:`${y}–${y + 1} o‘quv yili`, can_edit:dir,
+    return wait({ items, groups:G.map(([id, title]) => ({ id, title, kind:"main", coord:id === -1001 ? 900 : id === -1003 ? 901 : null, events:D.ev.filter(x => x.group_id === id).map(x => x.title) })), year:y, label:`${y}–${y + 1} o‘quv yili`, can_edit:dir,
+      coords:CO, budget:{ total:items.reduce((a, x) => a + x.cost_total, 0), ok:items.filter(x => x.cost_state === "ok").reduce((a, x) => a + x.cost_total, 0), wait:items.filter(x => x.cost_state === "sent").length },
       status:{ plan:"🗓 Rejalashtirildi", prep:"🛠 Tayyorlanmoqda", done:"✅ O‘tkazildi" } });
   }
   if (p === "/api/grades" && (opts.method||"GET") === "GET") {
