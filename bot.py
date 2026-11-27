@@ -488,6 +488,10 @@ CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id INTEGER
 CREATE TABLE IF NOT EXISTS ehson_in (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS ehson_out (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount INTEGER NOT NULL DEFAULT 0, note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS weekly_reports (week TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by INTEGER, exported_at TEXT);
+CREATE TABLE IF NOT EXISTS doc_tpl (id INTEGER PRIMARY KEY AUTOINCREMENT, bkey TEXT, title TEXT NOT NULL, cat TEXT, prefix TEXT, body TEXT, sign TEXT, per TEXT, head TEXT, docx TEXT, created_by INTEGER, created_at TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS doc_log (id INTEGER PRIMARY KEY AUTOINCREMENT, tpl TEXT, title TEXT, prefix TEXT, no_from INTEGER, no_to INTEGER, n INTEGER, names TEXT, fname TEXT, file TEXT, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS doc_seq (k TEXT PRIMARY KEY, n INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS child_info (child_id INTEGER PRIMARY KEY, data TEXT);
 CREATE TABLE IF NOT EXISTS quarter_reports (qkey TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by INTEGER, exported_at TEXT);
 CREATE TABLE IF NOT EXISTS roster_moves (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id BIGINT NOT NULL, child_id INTEGER, name TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, why TEXT, by_id BIGINT, at TEXT, active INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS class_moves (group_id BIGINT NOT NULL, week TEXT NOT NULL, first_at TEXT, upd_at TEXT, by_id BIGINT, PRIMARY KEY (group_id, week));
@@ -612,6 +616,10 @@ CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id BIGINT 
 CREATE TABLE IF NOT EXISTS ehson_in (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS ehson_out (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER, amount BIGINT NOT NULL DEFAULT 0, note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS weekly_reports (week TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by BIGINT, exported_at TEXT);
+CREATE TABLE IF NOT EXISTS doc_tpl (id SERIAL PRIMARY KEY, bkey TEXT, title TEXT NOT NULL, cat TEXT, prefix TEXT, body TEXT, sign TEXT, per TEXT, head TEXT, docx TEXT, created_by BIGINT, created_at TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS doc_log (id SERIAL PRIMARY KEY, tpl TEXT, title TEXT, prefix TEXT, no_from INTEGER, no_to INTEGER, n INTEGER, names TEXT, fname TEXT, file TEXT, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS doc_seq (k TEXT PRIMARY KEY, n INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS child_info (child_id INTEGER PRIMARY KEY, data TEXT);
 CREATE TABLE IF NOT EXISTS quarter_reports (qkey TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT, updated_by BIGINT, exported_at TEXT);
 CREATE TABLE IF NOT EXISTS roster_moves (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER, name TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, why TEXT, by_id BIGINT, at TEXT, active INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS class_moves (group_id BIGINT NOT NULL, week TEXT NOT NULL, first_at TEXT, upd_at TEXT, by_id BIGINT, PRIMARY KEY (group_id, week));
@@ -10424,6 +10432,792 @@ async def mv_tick(bot: Bot, n: datetime):
 
 
 # ---------------------------- 🗓 Choraklik hisobot (Word) — bosh koordinator ----------------------------
+# ---------------------------- 📁 Hujjatlar: shablonlar, ko'p o'quvchiga avtomatik Word hujjat, jurnal ----------------------------
+# Shablon — matn (ilovada yoziladi; tayyorlari DOC_BUILTIN) yoki Word (.docx, {{maydon}} belgilari bilan). Bir necha o'quvchi
+# tanlansa — bitta Word fayl, har o'quvchiga alohida sahifa, raqamlar ketma-ket. Har yaratilgan fayl jurnalda saqlanadi (doc_log).
+from io import BytesIO  # noqa: E402  (📁 hujjatlar)
+from aiogram.types import BufferedInputFile  # noqa: E402
+DOC_FIELD_RE = re.compile(r"\{\{\s*([^{}]{1,40}?)\s*\}\}")
+DOC_AUTO = {"maktab": "Maktab nomi", "maktab_manzil": "Maktab manzili", "maktab_tel": "Maktab telefoni", "direktor": "Direktor",
+            "mmibdo": "MMIBDO‘", "sana": "Sana", "yil": "Yil", "raqam": "Hujjat raqami"}
+DOC_PUPIL = {"fio": "O‘quvchi F.I.Sh.", "familiya": "Familiyasi", "ism": "Ismi", "sinf": "Sinfi", "tugilgan_sana": "Tug‘ilgan sanasi",
+             "ota_ona": "Ota-onasi", "koordinator": "Sinf rahbari"}
+DOC_SAVED = {"otasi": "Otasi (F.I.Sh.)", "onasi": "Onasi (F.I.Sh.)", "manzil": "Yashash manzili", "telefon": "Ota-ona telefoni"}
+DOC_LABELS = {**DOC_AUTO, **DOC_PUPIL, **DOC_SAVED, "qayerga": "Qayerga (masalan: tuman XTBga)", "tavsif": "Tavsif (o‘quvchi haqida)",
+              "sabab": "Sabab", "uchrashuv_vaqti": "Uchrashuv sanasi va vaqti", "davr": "Davr (masalan: noyabr oyi)",
+              "holat": "Holat (nima bo‘ldi)", "komissiya": "Komissiya a’zolari", "tashrif_sanasi": "Tashrif sanasi", "maqsad": "Tashrif maqsadi",
+              "aniqlandi": "Aniqlandi", "xulosa": "Xulosa va tavsiyalar", "majlis_nomi": "Majlis nomi", "majlis_sanasi": "Majlis sanasi",
+              "qatnashdi": "Qatnashganlar soni", "rais": "Rais", "kotib": "Kotib", "kun_tartibi": "Kun tartibi", "eshitildi": "Eshitildi",
+              "qaror": "Qaror qilindi", "mavzu": "Buyruq mavzusi", "asos": "Asos", "bandlar": "Buyuraman (bandlar)", "nazorat": "Nazorat kimga",
+              "kimga": "Kimga", "mazmun": "Mazmuni", "hodisa": "Nima bo‘ldi (masalan: darsga kechikdim)", "hodisa_sanasi": "Qachon",
+              "yangi_maktab": "Qaysi maktabga", "tadbir": "Tadbir / safar nomi", "tadbir_sanasi": "Tadbir sanasi", "tadbir_joyi": "Tadbir joyi",
+              "majburiyat": "Majburiyat mazmuni", "masul": "Mas’ul (F.I.Sh.)", "lavozim": "Lavozimi", "xodim": "Xodim (F.I.Sh.)", "pasport": "Pasport seriyasi va raqami",
+              "vakolat": "Nima uchun ishonch bildiriladi", "muddat": "Amal qilish muddati", "ishga_kirgan_sana": "Ishga kirgan sanasi",
+              "ishtirokchilar": "Kimlar ishtirok etdi", "natija": "Natija", "dalolat_sanasi": "Dalolatnoma sanasi", "ilova": "Ilova",
+              "tanishdi": "Tanishganlar (F.I.Sh.)", "farzand_fio": "Farzandning F.I.Sh.", "farzand_tugilgan_sana": "Farzandning tug‘ilgan sanasi",
+              "sinf_raqami": "Qaysi sinfga (raqam)", "ariza_beruvchi": "Ariza beruvchi (F.I.Sh.)", "yashash_manzili": "Yashash manzili",
+              "aloqa_tel": "Telefoni", "chiqish_sanasi": "Chiqarilgan sana"}
+DOC_LONG = {"tavsif", "aniqlandi", "xulosa", "kun_tartibi", "eshitildi", "qaror", "bandlar", "mazmun", "holat", "asos", "natija", "majburiyat", "hodisa", "vakolat"}
+DOC_BLANK_FILE = Path(__file__).with_name("doc_blank.docx")      # 🏫 blank: logotip va maktab rekvizitlari (Buxoro buyrug'i sarlavhasidan)
+DOC_ALIAS = {"fish": "fio", "f_i_sh": "fio", "ism_familiya": "fio", "familiya_ism": "fio", "oquvchi": "fio", "sinfi": "sinf",
+             "tugilgan_kun": "tugilgan_sana", "tugilgan": "tugilgan_sana", "sinf_rahbari": "koordinator", "ota_onasi": "ota_ona",
+             "raqami": "raqam", "nomer": "raqam", "sanasi": "sana", "bugun": "sana"}
+DOC_BUILTIN = {
+    "malumotnoma": {"title": "Ma’lumotnoma (o‘qishi haqida)", "cat": "pupil", "prefix": "M", "per": [], "body":
+        "# MA’LUMOTNOMA\nUshbu ma’lumotnoma {{fio}}ga ({{tugilgan_sana}} yilda tug‘ilgan) berildi. U haqiqatan ham {{maktab}}ning {{sinf}} o‘quvchisi hisoblanadi.\n"
+        "Ma’lumotnoma {{qayerga}} taqdim etish uchun berildi.", "sign": "Maktab direktori | {{direktor}}"},
+    "tavsifnoma": {"title": "Tavsifnoma", "cat": "pupil", "prefix": "T", "per": ["tavsif"], "body":
+        "# TAVSIFNOMA\n{{maktab}}ning {{sinf}} o‘quvchisi {{fio}}ga ({{tugilgan_sana}} yilda tug‘ilgan)\n{{tavsif}}\n"
+        "Tavsifnoma {{qayerga}} taqdim etish uchun berildi.",
+        "sign": "Sinf rahbari | {{koordinator}}\nDirektorning ma’naviy-ma’rifiy ishlar bo‘yicha o‘rinbosari | {{mmibdo}}"},
+    "chaqiruv": {"title": "Ota-onaga taklifnoma (maktabga chaqiruv)", "cat": "pupil", "prefix": "CH", "per": [], "body":
+        "# TAKLIFNOMA\nHurmatli {{ota_ona}}!\nFarzandingiz {{fio}} ({{sinf}}) bilan bog‘liq {{sabab}} masalasini muhokama qilish uchun "
+        "{{uchrashuv_vaqti}}da maktabga kelishingizni so‘raymiz.\nMurojaat uchun telefon: {{maktab_tel}}.",
+        "sign": "Direktorning ma’naviy-ma’rifiy ishlar bo‘yicha o‘rinbosari | {{mmibdo}}"},
+    "ogohlantirish": {"title": "Ogohlantirish xati (ota-onaga)", "cat": "pupil", "prefix": "OG", "per": [], "body":
+        "# OGOHLANTIRISH XATI\nHurmatli {{ota_ona}}!\nFarzandingiz {{fio}} ({{sinf}}) {{davr}} davomida {{holat}}.\n"
+        "Voyaga yetmagan farzandning ta’lim olishi va tarbiyasi uchun ota-ona mas’uldir. Vaziyatni bartaraf etish choralarini ko‘rishingizni "
+        "so‘raymiz. Aks holda masala belgilangan tartibda ko‘rib chiqiladi.",
+        "sign": "Direktorning ma’naviy-ma’rifiy ishlar bo‘yicha o‘rinbosari | {{mmibdo}}"},
+    "tashakkurnoma": {"title": "Tashakkurnoma (ota-onaga)", "cat": "pupil", "prefix": "TSH", "per": [], "body":
+        "# TASHAKKURNOMA\nHurmatli {{ota_ona}}!\nFarzandingiz {{fio}} ({{sinf}}) {{sabab}} uchun maktab ma’muriyati nomidan Sizga chuqur "
+        "minnatdorchilik bildiramiz. Farzandingizni munosib tarbiyalayotganingiz uchun rahmat!", "sign": "Maktab direktori | {{direktor}}"},
+    "tashrif": {"title": "Dalolatnoma (o‘quvchi oilasiga tashrif)", "cat": "pupil", "prefix": "D", "per": ["aniqlandi", "xulosa"], "body":
+        "# DALOLATNOMA\n# (o‘quvchi oilasiga tashrif haqida)\nBiz, quyida imzo chekuvchilar — {{komissiya}} — {{tashrif_sanasi}} kuni {{sinf}} o‘quvchisi "
+        "{{fio}}ning oilasiga ({{manzil}}) tashrif buyurdik.\nTashrif maqsadi: {{maqsad}}.\nAniqlandi: {{aniqlandi}}\nXulosa va tavsiyalar: {{xulosa}}",
+        "sign": "Sinf rahbari | {{koordinator}}\nDirektorning ma’naviy-ma’rifiy ishlar bo‘yicha o‘rinbosari | {{mmibdo}}\nOta-ona | {{ota_ona}}"},
+    "tushuntirish_oquvchi": {"title": "Tushuntirish xati (o‘quvchidan)", "cat": "pupil", "prefix": "TX", "head": "plain", "per": ["hodisa", "sabab"], "body":
+        ">> {{maktab}} direktori\n>> {{direktor}}ga\n>> {{sinf}} o‘quvchisi\n>> {{fio}}dan\n# TUSHUNTIRISH XATI\nMen, {{fio}}, {{hodisa_sanasi}} kuni {{hodisa}}.\n"
+        "Buning sababi: {{sabab}}.\nKelgusida bunday holat takrorlanmasligiga va maktab ichki tartib qoidalariga rioya qilishga va’da beraman.",
+        "sign": "Sana: {{sana}} | {{fio}}"},
+    "tushuntirish_otaona": {"title": "Tushuntirish xati (ota-onadan)", "cat": "pupil", "prefix": "TXO", "head": "plain", "per": ["sabab"], "body":
+        ">> {{maktab}} direktori\n>> {{direktor}}ga\n>> {{sinf}} o‘quvchisi {{fio}}ning\n>> ota-onasi {{ota_ona}}dan\n# TUSHUNTIRISH XATI\n"
+        "Farzandim {{fio}} ({{sinf}}) {{davr}} {{hodisa}}. Buning sababi: {{sabab}}.\nKelgusida farzandimning maktab tartib-qoidalariga rioya qilishini nazorat qilaman.",
+        "sign": "Sana: {{sana}} | {{ota_ona}}"},
+    "ariza_ozod": {"title": "Ariza: darslardan ozod qilish (ota-onadan)", "cat": "pupil", "prefix": "AR", "head": "plain", "per": [], "body":
+        ">> {{maktab}} direktori\n>> {{direktor}}ga\n>> {{sinf}} o‘quvchisi {{fio}}ning\n>> ota-onasi {{ota_ona}}dan\n# ARIZA\n"
+        "Farzandim {{fio}}ni ({{sinf}}) {{davr}} {{sabab}} sababli darslardan ozod qilishingizni so‘rayman.\n"
+        "Farzandimning shu kunlardagi mavzularni o‘zlashtirishi uchun mas’uliyatni o‘z zimmamga olaman.", "sign": "Sana: {{sana}} | {{ota_ona}}"},
+    "ariza_chiqish": {"title": "Ariza: boshqa maktabga o‘tkazish (ota-onadan)", "cat": "pupil", "prefix": "ACH", "head": "plain", "per": [], "body":
+        ">> {{maktab}} direktori\n>> {{direktor}}ga\n>> {{sinf}} o‘quvchisi {{fio}}ning\n>> ota-onasi {{ota_ona}}dan\n# ARIZA\n"
+        "Farzandim {{fio}}ni ({{sinf}}) {{sabab}} sababli {{yangi_maktab}}ga o‘tkazish uchun maktabdan chiqarishingizni va shaxsiy hujjatlarini "
+        "berishingizni so‘rayman.", "sign": "Sana: {{sana}} | {{ota_ona}}"},
+    "ariza_qabul": {"title": "Ariza: maktabga qabul qilish (ota-onadan)", "cat": "general", "prefix": "AQ", "head": "plain", "per": [], "body":
+        ">> {{maktab}} direktori\n>> {{direktor}}ga\n>> {{yashash_manzili}}da yashovchi\n>> {{ariza_beruvchi}}dan\n>> tel.: {{aloqa_tel}}\n# ARIZA\n"
+        "Farzandim {{farzand_fio}}ni ({{farzand_tugilgan_sana}} yilda tug‘ilgan) {{maktab}}ning {{sinf_raqami}}-sinfiga qabul qilishingizni so‘rayman.\n"
+        "Maktab ustavi va ichki tartib qoidalari bilan tanishdim.", "sign": "Sana: {{sana}} | {{ariza_beruvchi}}"},
+    "rozilik": {"title": "Ota-ona roziligi (sayohat, tadbir uchun ruxsatnoma)", "cat": "pupil", "prefix": "RZ", "head": "plain", "per": [], "body":
+        ">> {{maktab}} direktori\n>> {{direktor}}ga\n>> {{sinf}} o‘quvchisi {{fio}}ning\n>> ota-onasi {{ota_ona}}dan\n# ROZILIK XATI\n"
+        "Men, {{ota_ona}}, farzandim {{fio}}ning ({{sinf}}) {{tadbir}}ga ({{tadbir_sanasi}}, {{tadbir_joyi}}) borishiga roziman.\n"
+        "Farzandimga safar davomida guruh rahbarlarining ko‘rsatmalariga va xavfsizlik qoidalariga rioya qilishi kerakligini tushuntirdim.\n"
+        "Bog‘lanish uchun telefon: {{telefon}}.", "sign": "Sana: {{sana}} | {{ota_ona}}"},
+    "majburiyatnoma": {"title": "Majburiyatnoma (ota-onadan)", "cat": "pupil", "prefix": "MJ", "head": "plain", "per": [], "body":
+        ">> {{maktab}} direktori\n>> {{direktor}}ga\n>> {{sinf}} o‘quvchisi {{fio}}ning\n>> ota-onasi {{ota_ona}}dan\n# MAJBURIYATNOMA\n"
+        "Men, {{ota_ona}}, farzandim {{fio}} ({{sinf}}) bo‘yicha quyidagi majburiyatni olaman: {{majburiyat}}.\n"
+        "Majburiyat bajarilmasa, masala belgilangan tartibda ko‘rib chiqilishiga roziman.", "sign": "Sana: {{sana}} | {{ota_ona}}"},
+    "maqtov": {"title": "Maqtov yorlig‘i (o‘quvchiga)", "cat": "pupil", "prefix": "MQ", "per": [], "body":
+        "# MAQTOV YORLIG‘I\n{{maktab}}ning {{sinf}} o‘quvchisi {{fio}} {{sabab}} uchun maqtov yorlig‘i bilan taqdirlanadi.\nKelgusi ishlaringizda omad tilaymiz!",
+        "sign": "Maktab direktori | {{direktor}}"},
+    "yollanma": {"title": "Yo‘llanma (tanlov, olimpiada, tadbirga)", "cat": "pupil", "prefix": "YO", "per": [], "body":
+        "# YO‘LLANMA\n{{maktab}}ning {{sinf}} o‘quvchisi {{fio}} ({{tugilgan_sana}} yilda tug‘ilgan) {{tadbir}}da ({{tadbir_sanasi}}, {{tadbir_joyi}}) "
+        "ishtirok etish uchun yuboriladi.\nMas’ul: {{masul}}.", "sign": "Maktab direktori | {{direktor}}"},
+    "chiqish_malumotnoma": {"title": "Ma’lumotnoma (boshqa maktabga o‘tishi haqida)", "cat": "pupil", "prefix": "CHM", "per": [], "body":
+        "# MA’LUMOTNOMA\n{{fio}} ({{tugilgan_sana}} yilda tug‘ilgan) {{maktab}}ning {{sinf}} o‘quvchisi bo‘lib, ota-onasining arizasiga ko‘ra "
+        "{{chiqish_sanasi}}dan boshlab {{yangi_maktab}}ga o‘tkazish uchun maktabdan chiqarildi.\nShaxsiy hujjatlari ota-onasiga topshirildi.",
+        "sign": "Maktab direktori | {{direktor}}"},
+    "tadbir_malumotnoma": {"title": "Tadbir ma’lumotnomasi", "cat": "general", "prefix": "TM", "per": [], "body":
+        "# MA’LUMOTNOMA\n# «{{tadbir}}» tadbiri to‘g‘risida\n{{tadbir_sanasi}} kuni {{tadbir_joyi}}da «{{tadbir}}» mavzusida tadbir o‘tkazildi. "
+        "Tadbirda {{ishtirokchilar}} ishtirok etdi.\nTadbir maqsadi: {{maqsad}}.\nTadbir davomida: {{mazmun}}\nNatija: {{natija}}",
+        "sign": "Direktorning ma’naviy-ma’rifiy ishlar bo‘yicha o‘rinbosari | {{mmibdo}}"},
+    "dalolatnoma": {"title": "Dalolatnoma (umumiy)", "cat": "general", "prefix": "DL", "per": [], "body":
+        "# DALOLATNOMA\n# {{mavzu}}\nBiz, quyida imzo chekuvchilar — {{komissiya}} — {{dalolat_sanasi}} kuni ushbu dalolatnomani tuzdik:\n{{mazmun}}",
+        "sign": "Komissiya raisi | {{rais}}\nA’zolar | {{komissiya}}"},
+    "bildirgi": {"title": "Bildirgi (xodimdan direktorga)", "cat": "general", "prefix": "BL", "head": "plain", "per": [], "body":
+        ">> {{maktab}} direktori\n>> {{direktor}}ga\n>> {{lavozim}}\n>> {{xodim}}dan\n# BILDIRGI\n{{mazmun}}", "sign": "Sana: {{sana}} | {{xodim}}"},
+    "ariza_xodim": {"title": "Ariza (xodimdan: ta’til, ishga qabul va b.)", "cat": "general", "prefix": "AX", "head": "plain", "per": [], "body":
+        ">> {{maktab}} direktori\n>> {{direktor}}ga\n>> {{lavozim}}\n>> {{xodim}}dan\n# ARIZA\n{{mazmun}}", "sign": "Sana: {{sana}} | {{xodim}}"},
+    "tushuntirish_xodim": {"title": "Tushuntirish xati (xodimdan)", "cat": "general", "prefix": "TXX", "head": "plain", "per": [], "body":
+        ">> {{maktab}} direktori\n>> {{direktor}}ga\n>> {{lavozim}}\n>> {{xodim}}dan\n# TUSHUNTIRISH XATI\n{{mazmun}}", "sign": "Sana: {{sana}} | {{xodim}}"},
+    "xodim_malumotnoma": {"title": "Ma’lumotnoma (xodimga, ish joyidan)", "cat": "general", "prefix": "XM", "per": [], "body":
+        "# MA’LUMOTNOMA\nUshbu ma’lumotnoma {{xodim}}ga berildi. U haqiqatan ham {{maktab}}da {{ishga_kirgan_sana}}dan buyon {{lavozim}} lavozimida ishlab kelmoqda.\n"
+        "Ma’lumotnoma {{qayerga}} taqdim etish uchun berildi.", "sign": "Maktab direktori | {{direktor}}"},
+    "ishonchnoma": {"title": "Ishonchnoma", "cat": "general", "prefix": "IS", "per": [], "body":
+        "# ISHONCHNOMA\n{{maktab}} ushbu ishonchnoma bilan {{lavozim}} {{xodim}}ga (pasport: {{pasport}}) {{vakolat}} ishonch bildiradi.\n"
+        "Ishonchnoma {{muddat}}gacha amal qiladi.", "sign": "Maktab direktori | {{direktor}}"},
+    "bayonnoma": {"title": "Majlis bayonnomasi", "cat": "general", "prefix": "B", "per": [], "body":
+        "# {{majlis_nomi}} BAYONNOMASI\nSana: {{majlis_sanasi}}. Qatnashdi: {{qatnashdi}} nafar.\nRaislik qildi: {{rais}}. Kotib: {{kotib}}.\n"
+        "# KUN TARTIBI:\n{{kun_tartibi}}\n# ESHITILDI:\n{{eshitildi}}\n# QAROR QILINDI:\n{{qaror}}", "sign": "Rais | {{rais}}\nKotib | {{kotib}}"},
+    "buyruq": {"title": "Buyruq loyihasi", "cat": "general", "prefix": "BQ", "per": [], "body":
+        "# BUYRUQ\n# {{mavzu}} to‘g‘risida\n{{asos}}\n# BUYURAMAN:\n{{bandlar}}\nUshbu buyruq ijrosini nazorat qilish {{nazorat}} zimmasiga yuklansin.\nIlova: {{ilova}}",
+        "sign": "Maktab direktori | {{direktor}}\nBuyruq bilan tanishdim | {{tanishdi}}"},
+    "xizmat_xati": {"title": "Xizmat xati", "cat": "general", "prefix": "X", "per": [], "body":
+        ">> {{kimga}}ga\n{{mazmun}}", "sign": "Maktab direktori | {{direktor}}"},
+}
+
+
+def doc_key(raw: str) -> str:
+    k = str(raw).lower().replace("ʻ", "").replace("‘", "").replace("’", "").replace("'", "").replace("`", "")
+    k = re.sub(r"[\s.\-]+", "_", k.strip())
+    k = re.sub(r"[^a-z0-9_]", "", k).strip("_")[:40]
+    return DOC_ALIAS.get(k, k)
+
+
+def doc_label(k: str) -> str:
+    return DOC_LABELS.get(k) or k.replace("_", " ").capitalize()
+
+
+def _docx_paragraphs(doc):
+    """Word hujjatdagi barcha xatboshilar: asosiy matn, jadvallar (ichma-ich), sarlavha va pastki qism."""
+    def walk(container):
+        for p in container.paragraphs:
+            yield p
+        for t in getattr(container, "tables", []):
+            for row in t.rows:
+                for cell in row.cells:
+                    yield from walk(cell)
+    yield from walk(doc)
+    for s in doc.sections:
+        for part in (s.header, s.footer, s.first_page_header, s.first_page_footer):
+            try:
+                if not part.is_linked_to_previous:
+                    yield from walk(part)
+            except Exception:
+                pass
+
+
+def doc_fields_docx(data: bytes) -> list:
+    from docx import Document
+    doc = Document(BytesIO(data))
+    seen = []
+    for p in _docx_paragraphs(doc):
+        for m in DOC_FIELD_RE.finditer("".join(r.text for r in p.runs)):
+            k = doc_key(m.group(1))
+            if k and k not in seen:
+                seen.append(k)
+    return seen
+
+
+def doc_fields_text(*parts) -> list:
+    seen = []
+    for t in parts:
+        for m in DOC_FIELD_RE.finditer(t or ""):
+            k = doc_key(m.group(1))
+            if k and k not in seen:
+                seen.append(k)
+    return seen
+
+
+def _doc_sub(text: str, vals: dict, blank="__________") -> str:
+    return DOC_FIELD_RE.sub(lambda m: str(vals.get(doc_key(m.group(1))) or blank), text or "")
+
+
+def _doc_text_one(doc, tpl: dict, vals: dict, mode: str):
+    """mode: blank — logotipli blank (oldindan qo'yilgan) + № va sana; own — blank yo'q: maktab nomi matn bilan; plain — sarlavhasiz (ariza, tushuntirish xati)."""
+    from docx.enum.table import WD_TABLE_ALIGNMENT
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Cm, Pt
+    def para(text="", align=None, bold=False, size=None, indent=False, before=0, after=4, page_break=False):
+        p = doc.add_paragraph()
+        if page_break:
+            p.paragraph_format.page_break_before = True
+        if align is not None:
+            p.alignment = align
+        if indent:
+            p.paragraph_format.first_line_indent = Cm(1.25)
+        p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(before), Pt(after)
+        r = p.add_run(text)
+        r.bold = bold
+        if size:
+            r.font.size = Pt(size)
+        return p
+    def no_borders(table):
+        tbl = table._tbl
+        pr = tbl.tblPr
+        b = OxmlElement("w:tblBorders")
+        for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
+            e = OxmlElement(f"w:{side}")
+            e.set(qn("w:val"), "nil")
+            b.append(e)
+        pr.append(b)
+    if mode == "own":
+        head = para((vals.get("maktab") or "").upper(), WD_ALIGN_PARAGRAPH.CENTER, True, 12, after=0)
+        sub = " · ".join(x for x in (vals.get("maktab_manzil"), f"tel.: {vals['maktab_tel']}" if vals.get("maktab_tel") else "") if x)
+        line = para(sub, WD_ALIGN_PARAGRAPH.CENTER, False, 10, after=6) if sub else head
+        pbdr = OxmlElement("w:pBdr")
+        bot = OxmlElement("w:bottom")
+        for k_, v_ in (("w:val", "single"), ("w:sz", "8"), ("w:space", "4"), ("w:color", "444444")):
+            bot.set(qn(k_), v_)
+        pbdr.append(bot)
+        line._p.get_or_add_pPr().append(pbdr)
+    if mode != "plain":
+        t = doc.add_table(rows=1, cols=2)
+        no_borders(t)
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        c0, c1 = t.rows[0].cells
+        c0.paragraphs[0].add_run(f"№ {vals.get('raqam') or '____'}").font.size = Pt(12)
+        c1.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        c1.paragraphs[0].add_run(f"{vals.get('sana') or ''}-yil" if vals.get("sana") else "").font.size = Pt(12)
+        para("", after=6)
+    for ln in _doc_sub(tpl.get("body") or "", vals).split("\n"):
+        s = ln.rstrip()
+        if not s.strip():
+            continue
+        if s.startswith("# "):
+            para(s[2:].strip(), WD_ALIGN_PARAGRAPH.CENTER, True, before=6, after=6)
+        elif s.startswith(">>"):
+            p_ = para(s[2:].strip(), WD_ALIGN_PARAGRAPH.LEFT, False, after=0)          # murojaat bloki: o'ng yarimda, chapdan tekislangan
+            p_.paragraph_format.left_indent = Cm(8.5)
+        else:
+            para(s.strip(), WD_ALIGN_PARAGRAPH.JUSTIFY, indent=True)
+    sign = [x for x in _doc_sub(tpl.get("sign") or "", vals, "").split("\n") if x.strip()]
+    if sign:
+        para("", after=10)
+        st = doc.add_table(rows=len(sign), cols=2)
+        no_borders(st)
+        for i, ln in enumerate(sign):
+            a, _, b = ln.partition("|")
+            st.rows[i].cells[0].paragraphs[0].add_run(a.strip()).bold = True
+            cp = st.rows[i].cells[1].paragraphs[0]
+            cp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            cp.add_run(f"________  {b.strip()}")
+            cp.paragraph_format.space_after = Pt(10)
+
+
+def doc_build_text(tpl: dict, items: list, blank: bytes = None) -> bytes:
+    """Matn shablon → Word. Blank (logotipli sarlavha) har sahifa boshida takrorlanadi; «plain» (ariza, tushuntirish xati) — blanksiz."""
+    from copy import deepcopy
+    from docx import Document
+    from docx.enum.text import WD_BREAK
+    from docx.oxml.ns import qn
+    from docx.shared import Cm, Pt
+    mode = "plain" if tpl.get("head") == "plain" else "blank" if blank else "own"
+    doc = Document(BytesIO(blank)) if mode == "blank" else Document()
+    body = doc.element.body
+    head_els = [deepcopy(e) for e in body if not e.tag.endswith("}sectPr")] if mode == "blank" else []
+    if mode != "blank":
+        for s in doc.sections:
+            s.top_margin, s.bottom_margin, s.left_margin, s.right_margin = Cm(2), Cm(2), Cm(3), Cm(1.5)
+    st = doc.styles["Normal"]
+    st.font.name, st.font.size = "Times New Roman", Pt(14)
+    st.element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), "Times New Roman")
+    for i, vals in enumerate(items):
+        if i:
+            doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+            for e in head_els:
+                body.insert(len(body) - 1, deepcopy(e))
+        _doc_text_one(doc, tpl, vals, mode)
+    out = BytesIO()
+    doc.save(out)
+    return out.getvalue()
+
+
+def _docx_fill(doc, vals: dict):
+    for p in _docx_paragraphs(doc):
+        runs = p.runs
+        full = "".join(r.text for r in runs)
+        if "{{" not in full:
+            continue
+        new = _doc_sub(full, vals)
+        if new != full and runs:
+            runs[0].text = new
+            for r in runs[1:]:
+                r.text = ""
+
+
+def doc_build_docx(data: bytes, items: list) -> bytes:
+    """Yuklangan Word shablon: har o'quvchiga nusxa to'ldiriladi va bitta faylga yangi sahifadan qo'shiladi."""
+    from copy import deepcopy
+    from docx import Document
+    from docx.enum.text import WD_BREAK
+    master = None
+    for vals in items:
+        d = Document(BytesIO(data))
+        _docx_fill(d, vals)
+        if master is None:
+            master = d
+            continue
+        master.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+        body = master.element.body
+        for el in list(d.element.body):
+            if el.tag.endswith("}sectPr"):
+                continue
+            body.insert(len(body) - 1, deepcopy(el))
+    out = BytesIO()
+    master.save(out)
+    return out.getvalue()
+
+
+async def doc_blank() -> bytes:
+    """Logotipli blank: Rekvizitlarda yuklangan bo'lsa — o'sha, bo'lmasa — doc_blank.docx (maktab blanki)."""
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='doc_blank'")
+    if r:
+        try:
+            return base64.b64decode(json.loads(r["value"]))
+        except Exception:
+            pass
+    try:
+        return DOC_BLANK_FILE.read_bytes()
+    except OSError:
+        return None
+
+
+async def doc_req() -> dict:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='doc_req'")
+    d = json.loads(r["value"]) if r else {}
+    if not d.get("mmibdo"):
+        w = await db.fetchrow("SELECT data FROM weekly_reports ORDER BY week DESC LIMIT 1")
+        if w:
+            try:
+                d["mmibdo"] = json.loads(w["data"]).get("mmibdo") or ""
+            except Exception:
+                pass
+    return {"maktab": d.get("maktab") or SCHOOL_NAME, "maktab_manzil": d.get("maktab_manzil") or "", "maktab_tel": d.get("maktab_tel") or "",
+            "direktor": d.get("direktor") or "", "mmibdo": d.get("mmibdo") or ""}
+
+
+async def doc_templates() -> list:
+    """Tayyor shablonlar (o'zgartirilgan bo'lsa — o'zgartirilgani) va o'zingizniki."""
+    rows = await db.fetch("SELECT * FROM doc_tpl ORDER BY id")
+    over = {r["bkey"]: r for r in rows if r["bkey"]}
+    out = []
+    for k, b in DOC_BUILTIN.items():
+        r = over.get(k)
+        t = {"id": f"b:{k}", "title": (r and r["title"]) or b["title"], "cat": b["cat"], "prefix": (r and r["prefix"]) or b["prefix"],
+             "body": (r and r["body"]) if r and r["body"] is not None else b["body"], "sign": (r and r["sign"]) if r and r["sign"] is not None else b["sign"],
+             "per": json.loads(r["per"]) if r and r["per"] else b["per"], "docx": None, "builtin": True, "changed": bool(r),
+             "head": (r and r["head"]) or b.get("head") or "blank"}
+        out.append(t)
+    for r in rows:
+        if r["bkey"]:
+            continue
+        out.append({"id": str(r["id"]), "title": r["title"], "cat": r["cat"] or "general", "prefix": r["prefix"] or "H", "body": r["body"] or "",
+                    "sign": r["sign"] or "", "per": json.loads(r["per"]) if r["per"] else [], "docx": r["docx"], "builtin": False, "changed": False,
+                    "head": r["head"] or "blank"})
+    return out
+
+
+def doc_tpl_fields(t: dict) -> list:
+    keys = t.get("fields_cache")
+    if keys is None:
+        keys = doc_fields_docx(base64.b64decode(t["docx"])) if t.get("docx") else doc_fields_text(t["body"], t["sign"])
+    pupil = t["cat"] == "pupil" or any(k in DOC_PUPIL or k in DOC_SAVED for k in keys)
+    return [{"k": k, "label": doc_label(k), "auto": k in DOC_AUTO or k in DOC_PUPIL, "per": k in DOC_SAVED or k in (t.get("per") or []),
+             "long": k in DOC_LONG} for k in keys], pupil
+
+
+def _doc_need(request):
+    if not is_director(request["user"].id):
+        raise ApiError("Hujjatlar bo‘limi — bosh koordinator uchun.", 403)
+
+
+async def _doc_tpl_get(tid: str) -> dict:
+    t = next((x for x in await doc_templates() if x["id"] == str(tid)), None)
+    if not t:
+        raise ApiError("Shablon topilmadi.", 404)
+    return t
+
+
+async def api_docs(request: web.Request):
+    _doc_need(request)
+    tpls = await doc_templates()
+    out = []
+    for t in tpls:
+        try:
+            fields, pupil = await asyncio.to_thread(doc_tpl_fields, t) if t.get("docx") else doc_tpl_fields(t)
+        except Exception:
+            fields, pupil = [], False
+        out.append({k: t[k] for k in ("id", "title", "cat", "prefix", "builtin", "changed", "head")} | {"kind": "docx" if t.get("docx") else "text",
+                    "fields": fields, "pupil": pupil, "body": t["body"] if not t.get("docx") else "", "sign": t["sign"] if not t.get("docx") else "",
+                    "per": t["per"]})
+    groups = [{"id": r["chat_id"], "title": r["title"]} for r in await db.fetch(
+        "SELECT chat_id, title FROM groups WHERE chat_id IN (SELECT DISTINCT group_id FROM children WHERE group_id != ?)", READER_GID)]
+    log = [{"id": r["id"], "tpl": r["tpl"], "title": r["title"], "prefix": r["prefix"], "from": r["no_from"], "to": r["no_to"], "n": r["n"],
+            "names": r["names"] or "", "at": r["created_at"], "by": NAMES.get(r["created_by"]) or ""}
+           for r in await db.fetch("SELECT id, tpl, title, prefix, no_from, no_to, n, names, created_by, created_at FROM doc_log ORDER BY id DESC LIMIT 100")]
+    own_blank = bool(await db.fetchrow("SELECT 1 AS x FROM settings WHERE key='doc_blank'"))
+    return web.json_response({"templates": out, "groups": groups, "log": log, "req": await doc_req(), "blank": "own" if own_blank else "school" if DOC_BLANK_FILE.exists() else "",
+                              "labels": {**DOC_AUTO, **DOC_PUPIL, **DOC_SAVED}, "today": now_local().date().isoformat()})
+
+
+async def api_docs_req(request: web.Request):
+    """{maktab, …} — rekvizitlar; {blank: base64} — logotipli blank (.docx); {blank_reset}; {blank_get} — hozirgi blankni botga."""
+    _doc_need(request)
+    b = await request.json()
+    if b.get("blank_get"):
+        data = await doc_blank()
+        if not data:
+            raise ApiError("Blank yo‘q.")
+        await request.app["bot"].send_document(request["user"].id, BufferedInputFile(data, filename="Blank.docx"),
+                                               caption="🏫 Hujjatlar blanki. Word’da o‘zgartirib (logotip, manzil), ilovada «📤 Yangi blank» bilan yuklang.")
+        return web.json_response({"ok": True})
+    if b.get("blank_reset"):
+        await db.execute("DELETE FROM settings WHERE key='doc_blank'")
+        return web.json_response({"ok": True})
+    if b.get("blank"):
+        try:
+            data = base64.b64decode(str(b["blank"]).split(",")[-1])
+            from docx import Document
+            await asyncio.to_thread(Document, BytesIO(data))
+        except Exception:
+            raise ApiError("Bu Word (.docx) fayl emas.")
+        if len(data) > 2_000_000:
+            raise ApiError("Blank 2 MB dan katta bo‘lmasin.")
+        await db.execute("INSERT INTO settings(key, value) VALUES('doc_blank', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                         json.dumps(base64.b64encode(data).decode()))
+        return web.json_response({"ok": True})
+    d = {k: " ".join(str(b.get(k) or "").split())[:160] for k in ("maktab", "maktab_manzil", "maktab_tel", "direktor", "mmibdo")}
+    await db.execute("INSERT INTO settings(key, value) VALUES('doc_req', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(d, ensure_ascii=False))
+    return web.json_response({"ok": True})
+
+
+async def api_docs_tpl(request: web.Request):
+    """POST {id?, title, cat, prefix, body, sign, per} — matn shablon; {id, reset} — tayyor shablonni asliga; {id, delete};
+    {upload: base64, title, cat, prefix} — Word fayldan; {id, download} — shablonni Word qilib botga yuborish."""
+    _doc_need(request)
+    uid = request["user"].id
+    b = await request.json()
+    tid = str(b.get("id") or "")
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    if b.get("download"):
+        t = await _doc_tpl_get(tid)
+        data = base64.b64decode(t["docx"]) if t.get("docx") else await asyncio.to_thread(doc_build_text, t, [{**await doc_req(), "raqam": "____", "sana": ""}], await doc_blank())
+        await request.app["bot"].send_document(uid, BufferedInputFile(data, filename=re.sub(r"[^\w\- ]+", "", t["title"])[:60] + " (shablon).docx"),
+                                               caption="📁 Shablon. Word’da o‘zgartirib, {{fio}}, {{sinf}} kabi maydonlarni qoldiring va ilovaga «📤 Word fayldan» qayta yuklang.")
+        return web.json_response({"ok": True})
+    if b.get("delete"):
+        if tid.startswith("b:"):
+            raise ApiError("Tayyor shablonni o‘chirib bo‘lmaydi — «Asliga qaytarish» mumkin.")
+        await db.execute("DELETE FROM doc_tpl WHERE id=? AND bkey IS NULL", _int(tid, "shablon"))
+        await audit(request, "delete", "doc_tpl", _int(tid, "shablon"), "📁 shablon o‘chirildi")
+        return web.json_response({"ok": True})
+    if b.get("reset") and tid.startswith("b:"):
+        await db.execute("DELETE FROM doc_tpl WHERE bkey=?", tid[2:])
+        return web.json_response({"ok": True})
+    title = " ".join(str(b.get("title") or "").split())[:120]
+    if len(title) < 2:
+        raise ApiError("Shablon nomini yozing.")
+    prefix = re.sub(r"[^A-Za-zА-Яа-яЎўҚқҒғҲҳ0-9]", "", str(b.get("prefix") or ""))[:6].upper() or "H"
+    cat = "pupil" if b.get("cat") == "pupil" else "general"
+    per = [doc_key(x) for x in (b.get("per") or []) if doc_key(x)][:20]
+    head = "plain" if b.get("head") == "plain" else "blank"
+    if b.get("upload"):
+        try:
+            data = base64.b64decode(str(b["upload"]).split(",")[-1], validate=False)
+        except (binascii.Error, ValueError):
+            raise ApiError("Faylni o‘qib bo‘lmadi.")
+        if len(data) > 3_000_000:
+            raise ApiError("Fayl 3 MB dan katta bo‘lmasin.")
+        try:
+            keys = await asyncio.to_thread(doc_fields_docx, data)
+        except Exception:
+            raise ApiError("Bu Word (.docx) fayl emas yoki buzilgan. Faqat .docx yuklang (.doc emas).")
+        if not keys:
+            raise ApiError("Faylda {{maydon}} topilmadi. O‘zgaradigan joylarga {{fio}}, {{sinf}}, {{sana}} kabi yozing.")
+        if any(k in DOC_PUPIL or k in DOC_SAVED for k in keys):
+            cat = "pupil"
+        r = await db.fetchrow("INSERT INTO doc_tpl(title, cat, prefix, per, docx, created_by, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                              title, cat, prefix, json.dumps(per), base64.b64encode(data).decode(), uid, now_s, now_s)
+        await audit(request, "create", "doc_tpl", r["id"], f"📁 Word shablon: {title}")
+        return web.json_response({"ok": True, "id": str(r["id"]), "fields": [doc_label(k) for k in keys]})
+    if b.get("rename") and tid and not tid.startswith("b:"):          # Word shablon: faqat nomi, turi, raqam belgisi
+        await db.execute("UPDATE doc_tpl SET title=?, cat=?, prefix=?, updated_at=? WHERE id=? AND bkey IS NULL", title, cat, prefix, now_s, _int(tid, "shablon"))
+        return web.json_response({"ok": True, "id": tid})
+    body, sign = str(b.get("body") or "")[:8000], str(b.get("sign") or "")[:1000]
+    if not body.strip():
+        raise ApiError("Shablon matnini yozing.")
+    if tid.startswith("b:"):
+        k = tid[2:]
+        if k not in DOC_BUILTIN:
+            raise ApiError("Shablon topilmadi.", 404)
+        await db.execute("DELETE FROM doc_tpl WHERE bkey=?", k)
+        await db.execute("INSERT INTO doc_tpl(bkey, title, cat, prefix, body, sign, per, head, created_by, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         k, title, DOC_BUILTIN[k]["cat"], prefix, body, sign, json.dumps(per), head, uid, now_s, now_s)
+        return web.json_response({"ok": True, "id": tid})
+    if tid:
+        await db.execute("UPDATE doc_tpl SET title=?, cat=?, prefix=?, body=?, sign=?, per=?, head=?, updated_at=? WHERE id=? AND bkey IS NULL",
+                         title, cat, prefix, body, sign, json.dumps(per), head, now_s, _int(tid, "shablon"))
+        return web.json_response({"ok": True, "id": tid})
+    r = await db.fetchrow("INSERT INTO doc_tpl(title, cat, prefix, body, sign, per, head, created_by, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                          title, cat, prefix, body, sign, json.dumps(per), head, uid, now_s, now_s)
+    await audit(request, "create", "doc_tpl", r["id"], f"📁 shablon: {title}")
+    return web.json_response({"ok": True, "id": str(r["id"])})
+
+
+async def _doc_child_info(ids: list) -> dict:
+    if not ids:
+        return {}
+    q = ",".join("?" * len(ids))
+    return {r["child_id"]: json.loads(r["data"] or "{}") for r in await db.fetch(f"SELECT child_id, data FROM child_info WHERE child_id IN ({q})", *ids)}
+
+
+async def api_docs_pupils(request: web.Request):
+    _doc_need(request)
+    gid = _int(request.query.get("group_id"), "sinf")
+    rows = await db.fetch("SELECT id, name, birthday FROM children WHERE group_id=? ORDER BY name", gid)
+    info = await _doc_child_info([r["id"] for r in rows])
+    return web.json_response({"items": [{"id": r["id"], "name": r["name"], "birthday": r["birthday"] or "", "saved": info.get(r["id"], {})} for r in rows]})
+
+
+def _doc_dmy(iso: str) -> str:
+    try:
+        return datetime.strptime(iso[:10], "%Y-%m-%d").strftime("%d.%m.%Y")
+    except (ValueError, TypeError):
+        return iso or ""
+
+
+async def _doc_pupil_vals(ids: list) -> dict:
+    """{child_id: {fio, familiya, ism, sinf, tugilgan_sana, ota_ona, koordinator, otasi, onasi, manzil, telefon}}"""
+    if not ids:
+        return {}
+    q = ",".join("?" * len(ids))
+    kids = await db.fetch(f"SELECT c.id, c.name, c.birthday, c.group_id, g.title FROM children c LEFT JOIN groups g ON g.chat_id = c.group_id WHERE c.id IN ({q})", *ids)
+    par: dict = {}
+    for r in await db.fetch(f"SELECT cp.child_id, cp.user_id, u.name FROM child_parents cp LEFT JOIN users u ON u.user_id = cp.user_id WHERE cp.child_id IN ({q})", *ids):
+        par.setdefault(r["child_id"], []).append(NAMES.get(r["user_id"]) or r["name"] or "")
+    coords = {r["group_id"]: r["name"] for r in await db.fetch("SELECT group_id, name FROM coordinators")}
+    info = await _doc_child_info(ids)
+    out = {}
+    for k in kids:
+        nm = " ".join((k["name"] or "").split())
+        parts = nm.split(" ")
+        sv = info.get(k["id"], {})
+        ota_ona = ", ".join(x for x in (sv.get("otasi"), sv.get("onasi")) if x) or ", ".join(x for x in par.get(k["id"], []) if x)
+        out[k["id"]] = {"fio": nm, "familiya": parts[0] if parts else "", "ism": " ".join(parts[1:]) if len(parts) > 1 else nm,
+                        "sinf": k["title"] or "", "tugilgan_sana": _doc_dmy(k["birthday"] or ""), "ota_ona": ota_ona,
+                        "koordinator": coords.get(k["group_id"]) or "", **{x: sv.get(x, "") for x in DOC_SAVED}}
+    return out
+
+
+async def _doc_next(prefix: str, n: int) -> int:
+    """Raqamlash: har prefiks uchun har yili 1 dan. Birinchi raqamni qaytaradi va hisoblagichni n ga suradi."""
+    k = f"{prefix}:{now_local().year}"
+    r = await db.fetchrow("SELECT n FROM doc_seq WHERE k=?", k)
+    first = (r["n"] if r else 0) + 1
+    await db.execute("INSERT INTO doc_seq(k, n) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET n=excluded.n", k, first + n - 1)
+    return first
+
+
+def _doc_norm_name(n: str) -> str:
+    return " ".join(str(n or "").lower().replace("ʻ", "").replace("‘", "").replace("’", "").replace("'", "").replace("`", "").split())
+
+
+def doc_xlsx_rows(data: bytes) -> list:
+    """Excel: 1-qator — ustun nomlari (maydon nomi yoki {{kalit}}), keyingi har qator — bitta hujjat. → [{kalit: qiymat}]"""
+    from datetime import date as _d
+    from openpyxl import load_workbook
+    rev = {doc_key(v): k for k, v in DOC_LABELS.items()}
+    wb = load_workbook(BytesIO(data), read_only=True, data_only=True)
+    rows = list(wb.worksheets[0].iter_rows(values_only=True))
+    hi = next((i for i, r in enumerate(rows) if any(c not in (None, "") for c in r)), None)
+    if hi is None:
+        return []
+    keys = []
+    for h in rows[hi]:
+        h = str(h or "").strip()
+        m = DOC_FIELD_RE.search(h)
+        k = doc_key(m.group(1)) if m else doc_key(h)
+        keys.append(rev.get(k, k) if k else "")
+    def fmt(c):
+        if isinstance(c, (datetime, _d)):
+            return c.strftime("%d.%m.%Y")
+        if isinstance(c, float) and c.is_integer():
+            return str(int(c))
+        return str(c).strip()
+    out = []
+    for r in rows[hi + 1:]:
+        d = {k: fmt(c) for k, c in zip(keys, r) if k and c not in (None, "") and fmt(c)}
+        if d:
+            out.append(d)
+    return out[:300]
+
+
+def doc_xlsx_sample(title: str, cols: list, prefill: list) -> bytes:
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Hujjatlar"
+    ws.append([lbl for _, lbl in cols])
+    for c in ws[1]:
+        c.font, c.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="F08A1C")
+        c.alignment = Alignment(wrap_text=True, vertical="center")
+    for row in prefill:
+        ws.append([row.get(k, "") for k, _ in cols])
+    for i, (k, lbl) in enumerate(cols, 1):
+        ws.column_dimensions[ws.cell(1, i).column_letter].width = 40 if k in DOC_LONG else max(14, min(30, len(lbl) + 4))
+    ws.freeze_panes = "A2"
+    h = wb.create_sheet("Yo‘riqnoma")
+    for ln in (f"«{title}» — har qatorga bitta hujjat.", "1-qatordagi ustun nomlarini o‘zgartirmang. Bo‘sh katak hujjatda «____» bo‘lib qoladi.",
+               "O‘quvchi F.I.Sh. maktab ro‘yxatidagidek yozilsa — sinfi, tug‘ilgan sanasi, ota-onasi o‘zi to‘ladi.",
+               "Tayyor faylni ilovada «📤 Excel yuklash» bilan yuboring — bot hamma hujjatni bitta Word faylda qaytaradi."):
+        h.append([ln])
+    h.column_dimensions["A"].width = 110
+    out = BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+async def _doc_match_children(names: list) -> dict:
+    """Excel'dagi F.I.Sh. → o'quvchi id (Familiya Ism yoki Ism Familiya tartibida)."""
+    want = {_doc_norm_name(n) for n in names if n}
+    if not want:
+        return {}
+    out = {}
+    for r in await db.fetch("SELECT id, name FROM children WHERE group_id != ?", READER_GID):
+        n = _doc_norm_name(r["name"])
+        parts = n.split(" ")
+        for v in (n, " ".join(parts[1:] + parts[:1]), " ".join(parts[::-1])):
+            if v in want and v not in out:
+                out[v] = r["id"]
+    return out
+
+
+async def api_docs_xlsx(request: web.Request):
+    """{tpl, children?} — shu shablon uchun namuna Excel (tanlangan o'quvchilar bilan to'ldirilgan) botga."""
+    _doc_need(request)
+    b = await request.json()
+    t = await _doc_tpl_get(str(b.get("tpl") or ""))
+    fields, pupil = await asyncio.to_thread(doc_tpl_fields, t) if t.get("docx") else doc_tpl_fields(t)
+    keys = [f["k"] for f in fields if f["k"] not in DOC_AUTO]
+    if pupil:
+        keys = ["fio", "sinf", "tugilgan_sana"] + [k for k in keys if k not in ("fio", "sinf", "tugilgan_sana", "familiya", "ism")]
+    cols = [(k, doc_label(k)) for k in keys] + [("sana", "Hujjat sanasi (bo‘sh — bugun)")]
+    ids = [int(x) for x in (b.get("children") or [])[:300] if str(x).lstrip("-").isdigit()]
+    pv = await _doc_pupil_vals(ids) if pupil and ids else {}
+    data = await asyncio.to_thread(doc_xlsx_sample, t["title"], cols, [pv[i] for i in ids if i in pv])
+    await request.app["bot"].send_document(request["user"].id, BufferedInputFile(data, filename=re.sub(r"[^\w\- ]+", "", t["title"])[:50].strip() + " — Excel namuna.xlsx"),
+                                           caption="📊 Har qatorga bitta hujjat. To‘ldirib, ilovada «📤 Excel yuklash» bilan yuboring.")
+    return web.json_response({"ok": True})
+
+
+async def api_docs_make(request: web.Request):
+    """{tpl, children: [id], common: {k: v}, per: {child_id: {k: v}}} → bitta Word fayl botga + jurnalga."""
+    _doc_need(request)
+    uid = request["user"].id
+    b = await request.json()
+    t = await _doc_tpl_get(str(b.get("tpl") or ""))
+    fields, pupil = await asyncio.to_thread(doc_tpl_fields, t) if t.get("docx") else doc_tpl_fields(t)
+    common = {doc_key(k): str(v)[:4000] for k, v in (b.get("common") or {}).items() if doc_key(k)}
+    per_in = {str(k): {doc_key(a): str(c)[:4000] for a, c in (v or {}).items() if doc_key(a)} for k, v in (b.get("per") or {}).items()}
+    ids = []
+    for x in (b.get("children") or [])[:300]:
+        try:
+            ids.append(int(x))
+        except (TypeError, ValueError):
+            pass
+    xrows = None
+    if b.get("xlsx"):                                  # 📊 Excel: har qator — bitta hujjat
+        try:
+            xrows = await asyncio.to_thread(doc_xlsx_rows, base64.b64decode(str(b["xlsx"]).split(",")[-1]))
+        except Exception:
+            raise ApiError("Excel faylni o‘qib bo‘lmadi. .xlsx formatda yuboring.")
+        if not xrows:
+            raise ApiError("Excel’da ma’lumot yo‘q: 1-qator — ustun nomlari, keyingi qatorlar — hujjatlar.")
+        if pupil:
+            mt = await _doc_match_children([r.get("fio") for r in xrows])
+            for r in xrows:
+                cid = mt.get(_doc_norm_name(r.get("fio")))
+                if cid:
+                    r["_cid"] = cid
+            ids = [r["_cid"] for r in xrows if r.get("_cid")]
+    if pupil and not ids and not xrows:
+        raise ApiError("O‘quvchilarni tanlang.")
+    req = await doc_req()
+    today = now_local().date()
+    base = {**req, "sana": common.pop("sana", "") or today.strftime("%d.%m.%Y"), "yil": str(today.year)}
+    pv = await _doc_pupil_vals(ids) if pupil else {}
+    order = list(range(len(xrows))) if xrows else [i for i in ids if i in pv] if pupil else [0]
+    if pupil and not order:
+        raise ApiError("O‘quvchilar topilmadi.")
+    first = await _doc_next(t["prefix"], len(order))
+    items, names = [], []
+    for j, cid in enumerate(order):
+        if xrows:
+            row = xrows[cid]
+            cid = row.pop("_cid", None)
+            v = {**base, **(pv.get(cid) or {})}
+            v.update({k: x for k, x in common.items() if x})
+            v.update(row)
+            v["raqam"] = f"{t['prefix']}-{first + j}"
+            items.append(v)
+            if v.get("fio"):
+                names.append(v["fio"])
+            continue
+        v = {**base, **(pv.get(cid) or {})}
+        v.update({k: x for k, x in common.items() if x})
+        own = per_in.get(str(cid), {})
+        v.update({k: x for k, x in own.items() if x})
+        v["raqam"] = f"{t['prefix']}-{first + j}"
+        items.append(v)
+        if pupil:
+            names.append(v["fio"])
+            keep = {k: own[k] for k in DOC_SAVED if own.get(k)}
+            if keep:                                   # o'quvchi kartasiga eslab qolinadi — keyingi safar o'zi to'ladi
+                old = (await _doc_child_info([cid])).get(cid, {})
+                await db.execute("INSERT INTO child_info(child_id, data) VALUES(?, ?) ON CONFLICT(child_id) DO UPDATE SET data=excluded.data",
+                                 cid, json.dumps({**old, **keep}, ensure_ascii=False))
+    try:
+        data = await asyncio.to_thread(doc_build_docx, base64.b64decode(t["docx"]), items) if t.get("docx") else await asyncio.to_thread(doc_build_text, t, items, await doc_blank())
+    except Exception:
+        logging.exception("Hujjatni tuzib bo'lmadi")
+        raise ApiError("Word faylni tayyorlab bo‘lmadi. Shablonni tekshiring.", 500)
+    last = first + len(order) - 1
+    nums = f"{t['prefix']}-{first}" + (f"–{last}" if last > first else "")
+    fname = re.sub(r"[^\w\- ]+", "", t["title"])[:50].strip() + f" {nums}" + (f" ({names[0]})" if len(names) == 1 else f" ({len(names)} ta)" if names else "") + ".docx"
+    await db.execute("INSERT INTO doc_log(tpl, title, prefix, no_from, no_to, n, names, fname, file, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     t["id"], t["title"], t["prefix"], first, last, len(order), ", ".join(names)[:2000], fname, base64.b64encode(data).decode(), uid,
+                     now_local().strftime("%Y-%m-%d %H:%M"))
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(data, filename=fname), caption=f"📁 {t['title']} · № {nums}")
+    except Exception:
+        logging.exception("Hujjatni yuborib bo'lmadi")
+        raise ApiError("Fayl tayyor (jurnalda bor), lekin yuborib bo‘lmadi. Botga /start yozib, jurnaldan qayta yuboring.", 502)
+    return web.json_response({"ok": True, "file": fname, "nums": nums, "n": len(order)})
+
+
+async def api_docs_log(request: web.Request):
+    """POST {id, resend} — jurnaldagi faylni qayta yuborish; {from, to} — shu davrdagi hamma hujjat bitta ZIP (tekshiruv papkasi)."""
+    _doc_need(request)
+    uid = request["user"].id
+    b = await request.json()
+    if b.get("resend"):
+        r = await db.fetchrow("SELECT fname, file FROM doc_log WHERE id=?", _int(b.get("id"), "hujjat"))
+        if not r:
+            raise ApiError("Hujjat topilmadi.", 404)
+        await request.app["bot"].send_document(uid, BufferedInputFile(base64.b64decode(r["file"]), filename=r["fname"]))
+        return web.json_response({"ok": True})
+    a, z = str(b.get("from") or "")[:10], str(b.get("to") or "")[:10]
+    if not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", a) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", z)) or a > z:
+        raise ApiError("Davrni tanlang.")
+    rows = await db.fetch("SELECT id, title, fname, file, created_at FROM doc_log WHERE created_at >= ? AND created_at <= ? ORDER BY id", a, z + " 23:59")
+    if not rows:
+        raise ApiError("Bu davrda hujjat yaratilmagan.")
+    def pack():
+        import zipfile
+        out = BytesIO()
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+            used = set()
+            lines = ["№;Sana;Hujjat;Fayl"]
+            for i, r in enumerate(rows, 1):
+                folder = re.sub(r"[^\w\- ]+", "", r["title"])[:40].strip() or "Hujjat"
+                nm = f"{folder}/{r['fname']}"
+                if nm in used:
+                    nm = f"{folder}/{r['id']}_{r['fname']}"
+                used.add(nm)
+                zf.writestr(nm, base64.b64decode(r["file"]))
+                lines.append(f"{i};{r['created_at']};{r['title']};{nm}")
+            zf.writestr("Ro'yxat.csv", "﻿" + "\n".join(lines))
+        return out.getvalue()
+    data = await asyncio.to_thread(pack)
+    if len(data) > 45_000_000:
+        raise ApiError("Papka juda katta — davrni qisqartiring.")
+    await request.app["bot"].send_document(uid, BufferedInputFile(data, filename=f"Hujjatlar {_doc_dmy(a)}–{_doc_dmy(z)}.zip"),
+                                           caption=f"📦 Tekshiruv papkasi: {len(rows)} ta hujjat")
+    return web.json_response({"ok": True, "n": len(rows)})
+
+
 # «Bosh koordinatorning choraklik hisoboti» namunasi: 8 bo'lim. Ilovada to'ldiriladi, saqlanadi va Word (.docx) bo'lib
 # botga yuboriladi. Raqamlarning bir qismini bot o'zi taklif qiladi (🤖): kitobxonlik, insholar, ehson.
 # Kalit — o'quv yili + chorak: «2026-q1». Chorak sanalari quarters() dan (dam olish kunlari / qo'lda belgilangan).
@@ -22316,6 +23110,13 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/announce", api_announce_create)
     app.router.add_get("/api/broadcast", api_bc_list)
     app.router.add_get("/api/wreport", api_wreport_get)
+    app.router.add_get("/api/docs", api_docs)
+    app.router.add_post("/api/docs/req", api_docs_req)
+    app.router.add_post("/api/docs/tpl", api_docs_tpl)
+    app.router.add_get("/api/docs/pupils", api_docs_pupils)
+    app.router.add_post("/api/docs/make", api_docs_make)
+    app.router.add_post("/api/docs/xlsx", api_docs_xlsx)
+    app.router.add_post("/api/docs/log", api_docs_log)
     app.router.add_get("/api/staff/reading", api_staff_reading)
     app.router.add_post("/api/wreport", api_wreport_save)
     app.router.add_post("/api/wreport/export", api_wreport_export)

@@ -63,6 +63,7 @@ button{cursor:pointer;border:0;background:none}
 .rkrow .tnote{display:block}
 .rkrow .sc{font-family:var(--display);font-weight:700;font-size:17px;text-align:right;white-space:nowrap}
 .rkd .rkb{padding:0 12px 10px}
+textarea.tin{font-family:inherit;line-height:1.4}
 .xlfile{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.xlfile button{padding:7px 12px;border-radius:99px;background:var(--mist);font-weight:600;font-size:13.5px}.xlfile button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 
 /* top bar */
@@ -2449,6 +2450,7 @@ function SECS(){
     { go:"grp", ic:"🏫", bg:"#E1F5EE", t:"Sinflar", short:"Sinflar", n:S.me.pending_groups || 0, sub:S.me.pending_groups ? "tasdiq kutmoqda" : "tur, tasdiqlash" },
     { go:"set", ic:"⚙️", bg:"#F1EFE8", t:"Sozlamalar", short:"Sozlama", n:0, sub:"vazifalar, ta’til" },
     ...(dirMode() ? [{ go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", short:"Rejalar", n:0, sub:"1 kun, 1 soat oldin" }] : []),
+    ...(dirMode() ? [{ go:"docs", ic:"📁", bg:"#E6F1FB", t:"Hujjatlar", short:"Hujjatlar", n:0, sub:"shablonlar, ko‘p o‘quvchiga avtomatik" }] : []),
     { go:"ctask", ic:"📌", bg:"#FCE8E3", t:"Topshiriqlar", short:"Topshiriq", n:pendC("tasks"), sub:pendC("tasks") ? "tasdiq kutmoqda" : "koordinatorlarga, reytingda 30%" },
     { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", short:"Majlis", n:0, sub:"belgilash, javoblar, davomat" },
     { go:"cwork", ic:"🧑‍🏫", bg:"#E1F5EE", t:"Alohida ishlash", short:"Alohida", n:0, sub:"koordinatorlar qaysi o‘quvchi bilan ishlagani" },
@@ -2487,7 +2489,7 @@ function STATS(){
 const qSub = () => { const q = qGet("q" + S.me.quarter); return q ? (q.state === "now" ? `${q.n}-chorak davom etmoqda` : `${q.n}-chorak yakunlandi`) : "eng yaxshi sinf, o‘quvchilar, koordinatorlar"; };
 /* Bo'limlar guruhlari: sarlavha qoladi, ichidagi qismlar kartochkalarga ko'chadi */
 const SEC_GROUPS = [
-  { k:"mgmt", ic:"🧭", t:"Boshqaruv", gos:["grp","ctask","inbox","meet","cwork","todo","set","audit"] },
+  { k:"mgmt", ic:"🧭", t:"Boshqaruv", gos:["grp","ctask","docs","inbox","meet","cwork","todo","set","audit"] },
   { k:"comm", ic:"📣", t:"Aloqa va tadbirlar", gos:["bus","bcast","essay","events","dates","ehson"] },
   { k:"stat", ic:"🏆", t:"Reyting va statistika", gos:null }];
 function secGroups(){
@@ -2549,7 +2551,7 @@ async function schoolData(force){
 const perSeg = () => `<div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) => `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div>${rngBtn("sp", S.schoolPeriod, true)}`;
 const bindPerSeg = (v, again) => { v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); again(); }); bindRng(v, "sp", S.schoolPeriod, p => { S.schoolPeriod = p; again(); }, "week"); };
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
-function goSec(go){ S.schFrom = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "dates") S.datesFrom = "school"; if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; if (go === "cwork") { S.cwFrom = "school"; S.cwG = null; S.cwAll = false; } S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
+function goSec(go){ S.schFrom = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "dates") S.datesFrom = "school"; if (go === "docs") { S.docMk = null; S.docTab = "tpl"; } if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; if (go === "cwork") { S.cwFrom = "school"; S.cwG = null; S.cwAll = false; } S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
 function drawSecBar(){
   let bar = $("#secbar");
   if (S.tab !== "school") { if (bar) bar.remove(); return; }
@@ -3587,6 +3589,161 @@ async function renderKitob(){
   if (par) { bindKids(); loadBooks(); loadReadChart(); wbBanner(); }
 }
 
+/* ---------------- 📁 Hujjatlar: shablonlar → ko'p o'quvchiga avtomatik Word hujjat, jurnal, tekshiruv papkasi ---------------- */
+const DOC_CAT = { pupil:["👥", "O‘quvchi uchun"], general:["📄", "Umumiy hujjatlar"] };
+const DOC_CHIPS = ["fio", "sinf", "tugilgan_sana", "ota_ona", "koordinator", "manzil", "sana", "raqam", "maktab", "direktor", "mmibdo"];
+async function renderDocs(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  if (S.docMk) return renderDocMake();
+  S.docTab = S.docTab || "tpl";
+  v.innerHTML = `<button class="back" id="dcBack" style="margin-top:12px">‹ Maktab</button><h2 style="margin:0 0 8px">📁 Hujjatlar</h2>
+    <div class="seg full" role="group" aria-label="Bo‘lim" style="margin:0 0 10px">${[["tpl","📄 Shablonlar"],["log","🗂 Jurnal"],["req","⚙️ Rekvizitlar"]].map(([k, l]) => `<button data-dt="${k}" aria-pressed="${S.docTab === k}">${l}</button>`).join("")}</div>
+    <div id="dcb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#dcBack").onclick = () => { S.tab = "school"; haptic(); render(); };
+  v.querySelectorAll("[data-dt]").forEach(b => b.onclick = () => { S.docTab = b.dataset.dt; haptic(); renderDocs(); });
+  let d; try { d = await api("/api/docs"); } catch(e){ $("#dcb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "docs" || S.docMk) return;
+  S.docD = d;
+  const box = $("#dcb");
+  if (S.docTab === "req") {
+    const R = d.req, F = [["maktab","Maktab nomi","Uchtepa Yuksalish maktabi"],["maktab_manzil","Manzili","Toshkent sh., Uchtepa tumani, …"],["maktab_tel","Telefoni","+998 …"],["direktor","Direktor (F.I.Sh.)","A. Karimov"],["mmibdo","MMIBDO‘ (F.I.Sh.)","K. Miyassarov"]];
+    box.innerHTML = `<section class="tcard"><p class="tnote" style="margin:0 0 8px">Hujjatlarning sarlavhasi va imzo qismiga o‘zi qo‘yiladi.</p>
+      ${F.map(([k, l, ph]) => `<label class="tnote rjlbl">${l}</label><input class="tin" data-rq="${k}" value="${esc(R[k] || "")}" placeholder="${esc(ph)}" maxlength="160">`).join("")}
+      <button class="hwsave" id="rqS" style="margin-top:10px">💾 Saqlash</button></section>
+      <section class="tcard"><b>🏫 Blank (logotipli sarlavha)</b><p class="tnote" style="margin:2px 0 8px">${d.blank === "own" ? "Siz yuklagan blank ishlatilmoqda." : d.blank === "school" ? "Maktab blanki (direktor buyrug‘idagi logotip va rekvizitlar) ishlatilmoqda." : "Blank yo‘q — maktab nomi matn bilan yoziladi."}
+        Har hujjat sahifasining boshiga qo‘yiladi. O‘zgartirish: «📥 Hozirgi blank»ni olib, Word’da tahrirlang (faqat sarlavha qolsin) va qayta yuklang.</p>
+        <div class="trow" style="flex-wrap:wrap"><button class="btn2 ghost" id="blG" style="margin:0">📥 Hozirgi blank</button><button class="btn2" id="blU" style="margin:0">📤 Yangi blank</button>${d.blank === "own" ? `<button class="btn2 ghost" id="blR" style="margin:0">↺ Maktab blankiga qaytish</button>` : ""}</div>
+        <input type="file" id="blF" accept=".docx" hidden></section>`;
+    $("#blG").onclick = async () => { try { await api("/api/docs/req", { method:"POST", body:{ blank_get:true } }); toast("Blank botga yuborildi"); } catch(e){ toast(e.message); } };
+    $("#blU").onclick = () => $("#blF").click();
+    $("#blF").onchange = () => { const f = $("#blF").files[0]; if (!f) return; const rd = new FileReader();
+      rd.onload = async () => { try { await api("/api/docs/req", { method:"POST", body:{ blank:rd.result } }); haptic("medium"); toast("Yangi blank saqlandi"); renderDocs(); } catch(e){ toast(e.message); } }; rd.readAsDataURL(f); };
+    const blr = $("#blR"); if (blr) blr.onclick = async () => { try { await api("/api/docs/req", { method:"POST", body:{ blank_reset:true } }); toast("Maktab blankiga qaytildi"); renderDocs(); } catch(e){ toast(e.message); } };
+    $("#rqS").onclick = async () => { const b = {}; box.querySelectorAll("[data-rq]").forEach(i => b[i.dataset.rq] = i.value);
+      try { await api("/api/docs/req", { method:"POST", body:b }); haptic("medium"); toast("Saqlandi"); } catch(e){ toast(e.message); } };
+    return;
+  }
+  if (S.docTab === "log") {
+    const t0 = d.today.slice(0, 8) + "01";
+    box.innerHTML = `<section class="tcard"><b>📦 Tekshiruv papkasi</b><p class="tnote" style="margin:2px 0 8px">Tanlangan davrda yaratilgan hamma hujjat bitta ZIP faylda, turlari bo‘yicha papkalarda, ro‘yxati bilan.</p>
+        <div class="trow" style="align-items:center"><input class="tin" type="date" id="zpA" value="${t0}" max="${d.today}"><span>—</span><input class="tin" type="date" id="zpB" value="${d.today}" max="${d.today}"></div>
+        <button class="btn2" id="zpGo" style="margin:8px 0 0">📦 ZIP qilib botga yuborish</button></section>
+      ${d.log.length ? `<div class="hlist"><div class="hl">${d.log.map(x => `<button data-lgr="${x.id}"><i style="background:#E6F1FB">📄</i><span><b style="display:block;font-size:14.5px">${esc(x.title)}</b>
+          <small class="tnote">№ ${esc(x.prefix)}-${x.from}${x.to > x.from ? `–${x.to}` : ""} · ${esc(x.at.slice(8, 10))}.${esc(x.at.slice(5, 7))} ${esc(x.at.slice(11, 16))}${x.n > 1 ? ` · ${x.n} ta` : ""}${x.names ? ` · ${esc(x.names.length > 60 ? x.names.slice(0, 60) + "…" : x.names)}` : ""}</small></span><em title="Qayta yuborish">↻</em></button>`).join("")}</div></div>`
+        : `<div class="empty"><b>Hali hujjat yaratilmagan</b>«Shablonlar»dan birini tanlang.</div>`}`;
+    $("#zpGo").onclick = async () => { const b = $("#zpGo"); b.disabled = true;
+      try { const r = await api("/api/docs/log", { method:"POST", body:{ from:$("#zpA").value, to:$("#zpB").value } }); haptic("medium"); toast(`📦 ${r.n} ta hujjat botga yuborildi`); } catch(e){ toast(e.message); } finally { b.disabled = false; } };
+    box.querySelectorAll("[data-lgr]").forEach(b => b.onclick = async () => { try { await api("/api/docs/log", { method:"POST", body:{ id:+b.dataset.lgr, resend:true } }); haptic(); toast("Fayl botga yuborildi"); } catch(e){ toast(e.message); } });
+    return;
+  }
+  const own = d.templates.filter(t => !t.builtin), bi = d.templates.filter(t => t.builtin);
+  const row = t => `<button data-dmk="${esc(t.id)}"><i style="background:${t.pupil ? "#E1F5EE" : "#E6F1FB"}">${t.kind === "docx" ? "📝" : t.pupil ? "👥" : "📄"}</i><span><b style="display:block;font-size:14.5px">${esc(t.title)}</b>
+      <small class="tnote">${t.pupil ? "har o‘quvchiga alohida" : "bitta hujjat"} · № ${esc(t.prefix)}-…${t.changed ? " · ✏️ o‘zgartirilgan" : ""}${t.kind === "docx" ? " · Word" : ""}</small></span><em data-dte="${esc(t.id)}" role="button" aria-label="Tahrirlash" style="font-size:16px;padding:4px">✏️</em></button>`;
+  box.innerHTML = `<div class="trow" style="margin:0 0 6px"><button class="btn2" id="dcNew" style="margin:0">＋ Yangi shablon</button><button class="btn2 ghost" id="dcUp" style="margin:0">📤 Word fayldan</button></div>
+    <input type="file" id="dcFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+    <details class="cmpd"><summary>❓ Shablon qanday tuziladi ⌄</summary><p class="tnote" style="margin:4px 0 8px">O‘zgaradigan joylarga qo‘sh qavsda maydon yozing: <b>{{fio}}</b> — o‘quvchi F.I.Sh., <b>{{sinf}}</b>, <b>{{tugilgan_sana}}</b>, <b>{{ota_ona}}</b>, <b>{{koordinator}}</b>, <b>{{manzil}}</b>, <b>{{sana}}</b>, <b>{{raqam}}</b>, <b>{{direktor}}</b>, <b>{{mmibdo}}</b>. Bular o‘zi to‘ladi. Boshqa har qanday so‘z ham bo‘ladi, masalan <b>{{sabab}}</b> — hujjat yaratishda so‘raladi.
+      Shablonda o‘quvchi maydoni bo‘lsa — bir necha o‘quvchini tanlab, har biriga alohida sahifa bitta faylda yaratiladi. Istalgan hujjatingizni Word’da shunday belgilab, «📤 Word fayldan» yuklang.</p></details>
+    ${own.length ? `<div class="hlist"><div class="hlab">Mening shablonlarim</div><div class="hl">${own.map(row).join("")}</div></div>` : ""}
+    ${["pupil", "general"].map(c => { const L = bi.filter(t => t.cat === c); return L.length ? `<div class="hlist"><div class="hlab">${DOC_CAT[c][1]}</div><div class="hl">${L.map(row).join("")}</div></div>` : ""; }).join("")}`;
+  box.querySelectorAll("[data-dmk]").forEach(b => b.onclick = e => { const id = b.dataset.dmk;
+    if (e.target.closest("[data-dte]")) { e.stopPropagation(); return docEdit(d.templates.find(t => t.id === id)); }
+    S.docMk = id; S.docSel = new Map(); S.docPer = {}; S.docCom = {}; S.docPerK = null; haptic(); renderDocs(); window.scrollTo(0, 0); });
+  $("#dcNew").onclick = () => docEdit(null);
+  $("#dcUp").onclick = () => $("#dcFile").click();
+  $("#dcFile").onchange = () => { const f = $("#dcFile").files[0]; if (!f) return;
+    if (!/\.docx$/i.test(f.name)) { toast("Faqat .docx fayl (Word 2007+)"); return; }
+    const rd = new FileReader();
+    rd.onload = async () => { const pf = (f.name.replace(/\.docx$/i, "").match(/[A-Za-z]/g) || ["H"]).slice(0, 2).join("").toUpperCase();
+      try { const r = await api("/api/docs/tpl", { method:"POST", body:{ upload:rd.result, title:f.name.replace(/\.docx$/i, ""), prefix:pf } }); haptic("medium");
+        toast(`Shablon qo‘shildi: ${r.fields.length} ta maydon`); renderDocs(); } catch(e){ toast(e.message); } };
+    rd.readAsDataURL(f); };
+}
+/* Shablon yaratish/tahrirlash (matn shablon) */
+function docEdit(t){
+  const isB = t && t.builtin, isW = t && t.kind === "docx";
+  const el = sheetOpen(t ? "✏️ Shablon" : "＋ Yangi shablon", `
+    <label class="tnote rjlbl">Nomi</label><input class="tin" id="deT" maxlength="120" value="${esc(t ? t.title : "")}" placeholder="masalan: Ma’lumotnoma (sport maktabiga)">
+    <div class="trow"><div style="flex:1"><label class="tnote rjlbl">Turi</label><select class="tin" id="deC" ${isB ? "disabled" : ""}><option value="pupil" ${!t || t.cat === "pupil" ? "selected" : ""}>👥 O‘quvchi uchun</option><option value="general" ${t && t.cat === "general" ? "selected" : ""}>📄 Umumiy</option></select></div>
+      <div style="width:110px"><label class="tnote rjlbl">Raqam belgisi</label><input class="tin" id="deP" maxlength="6" value="${esc(t ? t.prefix : "H")}"></div></div>
+    ${isW ? "" : `<label class="tnote rjlbl">Sarlavha</label><select class="tin" id="deH"><option value="blank" ${!t || t.head !== "plain" ? "selected" : ""}>🏫 Maktab blanki (logotip) + № va sana</option><option value="plain" ${t && t.head === "plain" ? "selected" : ""}>✍️ Blanksiz — ariza, tushuntirish xati (direktorga murojaat)</option></select>`}
+    ${isW ? `<p class="tnote" style="margin:8px 0">Bu Word shablon. Matnini o‘zgartirish uchun «📥 Word qilib olish», Word’da tahrirlab, qayta yuklang. Maydonlar: ${t.fields.map(f => esc(f.label)).join(", ") || "—"}.</p>` : `
+    <label class="tnote rjlbl">Matn <small>(# — sarlavha o‘rtada, &gt;&gt; — o‘ng tomondagi murojaat bloki, har qator — xatboshi)</small></label>
+    <div class="pchips" style="margin:0 0 6px">${DOC_CHIPS.map(k => `<button class="pchip" data-dch="${k}">{{${k}}}</button>`).join("")}<button class="pchip o" data-dch="?">＋ o‘z maydoni</button></div>
+    <textarea class="tin" id="deB" rows="10" style="font-size:14px">${esc(t ? t.body : "# SARLAVHA\nUshbu hujjat {{sinf}} o‘quvchisi {{fio}}ga berildi.")}</textarea>
+    <label class="tnote rjlbl">Imzo qismi <small>(har qator: Lavozim | Ism)</small></label>
+    <textarea class="tin" id="deS" rows="3" style="font-size:14px">${esc(t ? t.sign : "Maktab direktori | {{direktor}}")}</textarea>`}
+    <div class="hwrow" style="margin-top:12px;flex-wrap:wrap"><button class="hwsave" id="deSv">💾 Saqlash</button>${t ? `<button class="hwsave" id="deDl" style="background:var(--mist);color:var(--ink)">📥 Word qilib olish</button>` : ""}
+      ${isB && t.changed ? `<button class="hwdel" id="deRs">↺ Asliga</button>` : ""}${t && !isB ? `<button class="hwdel" id="deX">🗑 O‘chirish</button>` : ""}</div>`);
+  const ta = $("#deB");
+  el.querySelectorAll("[data-dch]").forEach(b => b.onclick = () => { let k = b.dataset.dch;
+    const own = k === "?"; if (own) k = "maydon_nomi";               // o'z maydoni: «maydon_nomi» belgilanadi — ustidan yozasiz
+    const ins = `{{${k}}}`, a = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, a) + ins + ta.value.slice(ta.selectionEnd ?? a); ta.focus();
+    if (own) { ta.selectionStart = a + 2; ta.selectionEnd = a + 2 + k.length; toast("Maydon nomini yozing, masalan: sabab"); } else ta.selectionStart = ta.selectionEnd = a + ins.length; });
+  $("#deSv").onclick = async () => { const body = { id:t ? t.id : "", title:$("#deT").value, cat:$("#deC").value, prefix:$("#deP").value, per:t ? t.per : [], head:$("#deH") ? $("#deH").value : "blank" };
+    if (!isW) { body.body = ta.value; body.sign = $("#deS").value; }
+    else { try { await api("/api/docs/tpl", { method:"POST", body:{ ...body, rename:true } }); closeSheet(); haptic("medium"); toast("Saqlandi"); renderDocs(); } catch(e){ toast(e.message); } return; }
+    try { await api("/api/docs/tpl", { method:"POST", body }); closeSheet(); haptic("medium"); toast("Shablon saqlandi"); renderDocs(); } catch(e){ toast(e.message); } };
+  const dl = $("#deDl"); if (dl) dl.onclick = async () => { try { await api("/api/docs/tpl", { method:"POST", body:{ id:t.id, download:true } }); toast("Shablon botga yuborildi"); } catch(e){ toast(e.message); } };
+  const rs = $("#deRs"); if (rs) rs.onclick = async () => { if (!await confirmBox("Shablon asl holiga qaytarilsinmi?")) return; try { await api("/api/docs/tpl", { method:"POST", body:{ id:t.id, reset:true } }); closeSheet(); renderDocs(); } catch(e){ toast(e.message); } };
+  const x = $("#deX"); if (x) x.onclick = async () => { if (!await confirmBox("Shablon o‘chirilsinmi? Jurnaldagi hujjatlar qoladi.")) return; try { await api("/api/docs/tpl", { method:"POST", body:{ id:t.id, delete:true } }); closeSheet(); renderDocs(); } catch(e){ toast(e.message); } };
+}
+/* Hujjat yaratish: o'quvchilarni tanlash, maydonlar (umumiy / har o'quvchiga alohida) → bitta Word fayl botga */
+async function renderDocMake(){
+  const v = $("#view"), d = S.docD, t = d && d.templates.find(x => x.id === S.docMk);
+  if (!t) { S.docMk = null; return renderDocs(); }
+  const ask = t.fields.filter(f => !f.auto && f.k !== "sana" && f.k !== "raqam");
+  S.docPerK = S.docPerK || new Set(ask.filter(f => f.per).map(f => f.k));
+  const perF = ask.filter(f => S.docPerK.has(f.k)), comF = ask.filter(f => !S.docPerK.has(f.k));
+  const sel = S.docSel, auto = t.fields.filter(f => f.auto).map(f => f.label);
+  const inp = (f, val, attr) => f.long ? `<textarea class="tin" ${attr} rows="3" placeholder="${esc(f.label)}">${esc(val || "")}</textarea>` : `<input class="tin" ${attr} value="${esc(val || "")}" placeholder="${esc(f.label)}">`;
+  v.innerHTML = `<button class="back" id="dmBack" style="margin-top:12px">‹ Hujjatlar</button><h2 style="margin:0 0 4px">${esc(t.title)}</h2>
+    <p class="tnote" style="margin:0 0 10px">${auto.length ? `O‘zi to‘ladi: ${auto.map(esc).join(", ")}.` : ""} Raqam: ${esc(t.prefix)}-… (avtomatik).</p>
+    ${t.pupil ? `<section class="tcard"><b>👥 O‘quvchilar <span class="badge-n" id="dmN" ${sel.size ? "" : "hidden"}>${sel.size}</span></b>
+      <select class="tin" id="dmG" style="margin:8px 0"><option value="">— Sinfni tanlang —</option>${byTitle(d.groups).map(g => `<option value="${g.id}" ${S.docG === g.id ? "selected" : ""}>${esc(g.title)}</option>`).join("")}</select>
+      <div id="dmP"></div>${sel.size ? `<p class="tnote" style="margin:6px 0 0">Tanlangan: ${[...sel.values()].map(p => esc(p.name)).join(", ")}</p>` : ""}</section>` : ""}
+    ${comF.length ? `<section class="tcard"><b>✍️ Maydonlar</b>${comF.map(f => `<div style="margin-top:8px"><div class="toprow"><label class="tnote">${esc(f.label)}</label>${t.pupil ? `<button class="linkbtn" data-dpk="${f.k}" style="font-size:12.5px">👥 har kimga alohida</button>` : ""}</div>${inp(f, S.docCom[f.k], `data-dc="${f.k}"`)}</div>`).join("")}</section>` : ""}
+    ${perF.length && t.pupil ? `<section class="tcard"><b>👤 Har o‘quvchiga alohida</b>${sel.size ? [...sel.values()].map(p => `<div class="dmper" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--mist)"><b style="font-size:14px">${esc(p.name)}</b>
+        ${perF.map(f => `<div style="margin-top:6px"><label class="tnote">${esc(f.label)}${S.docPerK.has(f.k) && !f.per ? ` <button class="linkbtn" data-dpk="${f.k}" style="font-size:12px">↩ hammaga bir xil</button>` : ""}</label>${inp(f, (S.docPer[p.id] || {})[f.k] ?? (p.saved || {})[f.k], `data-dp="${p.id}|${f.k}"`)}</div>`).join("")}</div>`).join("") : `<p class="tnote" style="margin:6px 0 0">Avval o‘quvchilarni tanlang.</p>`}</section>` : ""}
+    <section class="tcard"><label class="tnote">Hujjat sanasi</label><input class="tin" id="dmS" value="${esc(S.docCom.sana || "")}" placeholder="bugun (avtomatik)"></section>
+    <section class="tcard"><b>📊 Excel orqali — ko‘p hujjat bir yo‘la</b><p class="tnote" style="margin:2px 0 8px">Har qatorga bitta ${t.pupil ? "o‘quvchi" : "hujjat"}: ism, sana va boshqa ustunlar. Bot hammasini bitta Word faylda qaytaradi.${t.pupil ? " Namunaga tanlangan o‘quvchilar o‘zi yoziladi." : ""}</p>
+      <div class="trow"><button class="btn2 ghost" id="dmXs" style="margin:0">📥 Namuna Excel</button><button class="btn2" id="dmXu" style="margin:0">📤 Excel yuklash</button></div>
+      <input type="file" id="dmXf" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>
+    <button class="hwsave" id="dmGo" style="width:100%;margin:4px 0 16px">📄 Yaratish${t.pupil ? ` (${sel.size} ta)` : ""} — botga yuborish</button>`;
+  const keep = () => { v.querySelectorAll("[data-dc]").forEach(i => S.docCom[i.dataset.dc] = i.value); v.querySelectorAll("[data-dp]").forEach(i => { const [c, k] = i.dataset.dp.split("|"); (S.docPer[c] = S.docPer[c] || {})[k] = i.value; });
+    if ($("#dmS")) S.docCom.sana = $("#dmS").value; };
+  $("#dmBack").onclick = () => { S.docMk = null; haptic(); renderDocs(); };
+  v.querySelectorAll("[data-dpk]").forEach(b => b.onclick = () => { keep(); const k = b.dataset.dpk; S.docPerK.has(k) ? S.docPerK.delete(k) : S.docPerK.add(k); haptic(); renderDocMake(); });
+  const loadP = async () => { const box = $("#dmP"); if (!box || !S.docG) { if (box) box.innerHTML = ""; return; }
+    box.innerHTML = `<p class="note">Yuklanmoqda…</p>`;
+    let r; try { r = await api(`/api/docs/pupils?group_id=${S.docG}`); } catch(e){ box.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+    const all = r.items.length && r.items.every(p => sel.has(p.id));
+    box.innerHTML = `<label class="arow2" style="cursor:pointer"><span><b>Butun sinf</b> <small class="tnote">${r.items.length} nafar</small></span><input type="checkbox" id="dmAll" ${all ? "checked" : ""}></label>
+      ${r.items.map(p => `<label class="arow2" style="cursor:pointer"><span>${esc(p.name)}${p.birthday ? ` <small class="tnote">${esc(p.birthday.slice(8, 10))}.${esc(p.birthday.slice(5, 7))}.${esc(p.birthday.slice(0, 4))}</small>` : ""}</span><input type="checkbox" data-dpp="${p.id}" ${sel.has(p.id) ? "checked" : ""}></label>`).join("")}`;
+    const upd = () => { keep(); renderDocMake(); };
+    $("#dmAll").onchange = e => { r.items.forEach(p => e.target.checked ? sel.set(p.id, p) : sel.delete(p.id)); upd(); };
+    box.querySelectorAll("[data-dpp]").forEach(c => c.onchange = () => { const p = r.items.find(x => x.id === +c.dataset.dpp); c.checked ? sel.set(p.id, p) : sel.delete(p.id); upd(); });
+  };
+  const g = $("#dmG"); if (g) { g.onchange = () => { keep(); S.docG = +g.value || null; loadP(); }; loadP(); }
+  $("#dmXs").onclick = async () => { keep(); try { await api("/api/docs/xlsx", { method:"POST", body:{ tpl:t.id, children:[...sel.keys()] } }); haptic(); toast("📥 Namuna Excel botga yuborildi"); } catch(e){ toast(e.message); } };
+  $("#dmXu").onclick = () => $("#dmXf").click();
+  $("#dmXf").onchange = () => { const f = $("#dmXf").files[0]; if (!f) return; keep();
+    if (!/\.xlsx$/i.test(f.name)) { toast("Faqat .xlsx fayl"); return; }
+    const rd = new FileReader();
+    rd.onload = async () => { const b = $("#dmXu"); b.disabled = true; b.textContent = "⏳ Tayyorlanmoqda…";
+      const common = { ...S.docCom }; ask.forEach(f_ => { if (S.docPerK.has(f_.k)) delete common[f_.k]; });
+      try { const r = await api("/api/docs/make", { method:"POST", body:{ tpl:t.id, xlsx:rd.result, common } }); haptic("heavy"); toast(`📄 Excel’dan ${r.n} ta hujjat: № ${r.nums} — botga yuborildi`); }
+      catch(e){ toast(e.message); } finally { b.disabled = false; b.textContent = "📤 Excel yuklash"; $("#dmXf").value = ""; } };
+    rd.readAsDataURL(f); };
+  $("#dmGo").onclick = async () => { keep();
+    if (t.pupil && !sel.size) return toast("O‘quvchilarni tanlang");
+    const common = { ...S.docCom }, per = {};
+    perF.forEach(f => delete common[f.k]);
+    sel.forEach((p, id) => { per[id] = {}; perF.forEach(f => { const val = (S.docPer[id] || {})[f.k] ?? (p.saved || {})[f.k]; if (val) per[id][f.k] = val; }); });
+    const b = $("#dmGo"); b.disabled = true; b.textContent = "⏳ Tayyorlanmoqda…";
+    try { const r = await api("/api/docs/make", { method:"POST", body:{ tpl:t.id, children:[...sel.keys()], common, per } }); haptic("heavy");
+      toast(`📄 Tayyor: № ${r.nums}${r.n > 1 ? ` (${r.n} ta)` : ""} — botga yuborildi`); b.textContent = "✅ Yuborildi — yana yaratish"; }
+    catch(e){ toast(e.message); b.textContent = "📄 Yaratish — botga yuborish"; } finally { b.disabled = false; } };
+}
 /* ---------------- Excel ---------------- */
 async function exportXls(body, btn){
   const old = btn.textContent; btn.disabled = true; btn.textContent = "⏳ Tayyorlanmoqda…";
@@ -8658,6 +8815,7 @@ async function render(){
     else if (S.tab === "dyn") await renderDyn();
     else if (S.tab === "coord" || S.tab === "pos" || S.tab === "grp") await renderCoord();
     else if (S.tab === "rep") await renderRep();
+    else if (S.tab === "docs") await renderDocs();
     else if (S.tab === "set") await renderSet();
     else if (S.tab === "poll") await renderPolls();
     else if (S.tab === "todo") await renderTodo();
@@ -9614,6 +9772,22 @@ function demoApi(path, opts){
     { name:"Tursunov Azizbek", role:"Koordinator", classes:["3-B sinf","5-A sinf"], director:false, today:20, month_pages:81, month_days:4, finished:3, last:[{ title:"O‘tkan kunlar", author:"Abdulla Qodiriy" }],
       reading:[{ title:"Zukkolar va landovurlar", author:"Malkolm Gladuell", pages:320, current:64, pct:20 }, { title:"Ota", author:"Hamdam", pages:180, current:150, pct:83 }] },
     { name:"Karimova Dilnoza", role:"Koordinator", classes:["7-B sinf"], director:false, today:0, month_pages:38, month_days:2, finished:1, last:[], reading:[{ title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", pages:96, current:58, pct:60 }] }] }));
+  if (p === "/api/docs") {           // 📁 namuna: tayyor shablonlar, jurnal
+    const T = [["b:malumotnoma","Ma’lumotnoma (o‘qishi haqida)","pupil","M",["qayerga"]],["b:tavsifnoma","Tavsifnoma","pupil","T",["tavsif","qayerga"]],["b:chaqiruv","Ota-onaga taklifnoma (maktabga chaqiruv)","pupil","CH",["sabab","uchrashuv_vaqti"]],
+      ["b:ogohlantirish","Ogohlantirish xati (ota-onaga)","pupil","OG",["davr","holat"]],["b:tashakkurnoma","Tashakkurnoma (ota-onaga)","pupil","TSH",["sabab"]],["b:tashrif","Dalolatnoma (o‘quvchi oilasiga tashrif)","pupil","D",["komissiya","tashrif_sanasi","manzil","maqsad","aniqlandi","xulosa"]],
+      ["b:bayonnoma","Majlis bayonnomasi","general","B",["majlis_nomi","majlis_sanasi","qatnashdi","rais","kotib","kun_tartibi","eshitildi","qaror"]],["b:buyruq","Buyruq loyihasi","general","BQ",["mavzu","asos","bandlar","nazorat"]],["b:xizmat_xati","Xizmat xati","general","X",["kimga","mazmun"]]];
+    const LB = { qayerga:"Qayerga (masalan: tuman XTBga)", tavsif:"Tavsif (o‘quvchi haqida)", sabab:"Sabab", uchrashuv_vaqti:"Uchrashuv sanasi va vaqti", davr:"Davr", holat:"Holat", komissiya:"Komissiya a’zolari", tashrif_sanasi:"Tashrif sanasi", manzil:"Yashash manzili", maqsad:"Tashrif maqsadi", aniqlandi:"Aniqlandi", xulosa:"Xulosa va tavsiyalar" };
+    const LONG = ["tavsif","aniqlandi","xulosa","kun_tartibi","eshitildi","qaror","bandlar","mazmun","holat","asos"];
+    return wait({ templates:T.map(([id, title, cat, prefix, f]) => ({ id, title, cat, prefix, builtin:true, changed:id === "b:tavsifnoma", kind:"text", head:"blank", pupil:cat === "pupil", per:id === "b:tavsifnoma" ? ["tavsif"] : id === "b:tashrif" ? ["aniqlandi","xulosa"] : [],
+        body:"# SARLAVHA\n…", sign:"Maktab direktori | {{direktor}}",
+        fields:[...(cat === "pupil" ? [["fio","O‘quvchi F.I.Sh."],["sinf","Sinfi"],["tugilgan_sana","Tug‘ilgan sanasi"]] : []).map(([k, l]) => ({ k, label:l, auto:true, per:false, long:false })),
+          ...f.map(k => ({ k, label:LB[k] || k, auto:false, per:k === "manzil" || (id === "b:tavsifnoma" && k === "tavsif") || (id === "b:tashrif" && (k === "aniqlandi" || k === "xulosa")), long:LONG.includes(k) }))] })),
+      blank:"school", groups:D.groups.filter(g => g.id !== -3), today:D.today, req:{ maktab:"Uchtepa Yuksalish maktabi", maktab_manzil:"", maktab_tel:"", direktor:"", mmibdo:"Miyassarov Kamronbek" },
+      log:[{ id:3, tpl:"b:tavsifnoma", title:"Tavsifnoma", prefix:"T", from:4, to:9, n:6, names:"Aliyev Sardor, Karimova Zebo, Nazarova Zebo, …", at:D.today + " 10:12", by:"" },
+        { id:2, tpl:"b:chaqiruv", title:"Ota-onaga taklifnoma (maktabga chaqiruv)", prefix:"CH", from:1, to:1, n:1, names:"Umarov Jasur", at:D.today + " 09:40", by:"" }] });
+  }
+  if (p === "/api/docs/pupils") return wait({ items:[["Aliyev Sardor","2015-03-12"],["Karimova Zebo","2015-07-01"],["Nazarova Zebo",""],["Rahimov Bekzod","2014-12-20"],["Umarov Jasur","2015-02-02"]].map(([name, birthday], i) => ({ id:100 + i, name, birthday, saved:i === 0 ? { manzil:"Uchtepa, 12-mavze, 5-uy" } : {} })) });
+  if (p.startsWith("/api/docs/")) return wait({ ok:true, nums:"T-10–12", n:3, fields:["F.I.Sh.","Sinfi"], id:"9" });
   if (p === "/api/my/reading") {
     const base = new Date(D.today + "T00:00:00"), days = [...Array(14)].map((_, i) => { const t = new Date(base); t.setDate(t.getDate() - 13 + i); const ds = t.toISOString().slice(0, 10), hol = t.getDay() === 0;
       return { day:ds, pages:hol ? 0 : [22,18,25,20,0,24,21,30,12,20,26,22,20,14][i], holiday:hol, before:false }; });
