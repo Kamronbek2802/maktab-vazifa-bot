@@ -1611,7 +1611,7 @@ const voterLinks = (b, n) => (b.voters || []).slice(0, n).map((v, i) => ulink((b
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("a.ulink")) { e.stopPropagation(); haptic(); } }, true);
 const RB = r => r.reading || [];
 const BOOK_MIN = 10;     // «Kitob o'qish» — kamida shuncha bet yozilsa bajarilgan hisoblanadi (guruhda bosh koordinator o'chirishi mumkin)
-const AUDIO_MPP = 3;     // 🎧 audio kitob: 3 daqiqa eshitish = 1 bet
+const AUDIO_MPP = 2;     // 🎧 audio kitob: 2 daqiqa eshitish = 1 bet
 const bmin = r => r && r.book_min != null ? r.book_min : BOOK_MIN;
 const AU = b => !!b && b.fmt === "audio";
 const UN = b => AU(b) ? { one:"daqiqa", at:"daqiqaga", lik:"daqiqalik", dan:"daqiqadan", ico:"🎧" } : { one:"bet", at:"betga", lik:"betlik", dan:"betdan", ico:"📖" };
@@ -6976,11 +6976,11 @@ function renderFamShelf(sh){
   const box = $("#booksbox"); if (!box) return;
   S.fshelf = S.fshelf || "reading";
   const all = [...sh.reading, ...sh.want, ...sh.done], find = id => all.find(b => b.id === +id);
-  const lock = b => b.private ? `<span class="tnote" title="Shaxsiy">🔒</span> ` : "";
+  const lock = b => (b.private ? `<span class="tnote" title="Shaxsiy">🔒</span> ` : "") + (AU(b) ? "🎧 " : "");
   const card = b => {
     if (b.status === "reading") return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b>${b.author ? `<div class="tnote">${esc(b.author)}</div>` : ""}</div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
-      ${b.pages ? `<div class="meter" style="margin:8px 0 4px"><i style="width:${Math.min(100, b.pct || 0)}%"></i></div><div class="tnote">${b.current} / ${b.pages} bet · ${b.pct || 0}%${b.today_read ? ` · bugun +${b.today_read}` : ""}${b.need_per_day ? ` · muddatgacha kuniga ${b.need_per_day} bet` : ""}${b.overdue ? ` · <span class="rt">muddat o‘tdi</span>` : ""}</div>` : ""}
-      <div class="wbact"><button class="chip" data-fbp="${b.id}">📖 Qaysi betga yetdim?</button><button class="chip" data-fbf="${b.id}">✓ Tugatdim</button></div></section>`;
+      ${b.pages ? `<div class="meter" style="margin:8px 0 4px"><i style="width:${Math.min(100, b.pct || 0)}%"></i></div><div class="tnote">${b.current} / ${b.pages} ${UN(b).one} · ${b.pct || 0}%${b.today_read ? ` · bugun +${b.today_read}${AU(b) ? " daqiqa" : ""}` : ""}${b.need_per_day ? ` · muddatgacha kuniga ${b.need_per_day} ${UN(b).one}` : ""}${b.overdue ? ` · <span class="rt">muddat o‘tdi</span>` : ""}</div>` : ""}
+      <div class="wbact"><button class="chip" data-fbp="${b.id}">${AU(b) ? "🎧 Qaysi daqiqaga yetdim?" : "📖 Qaysi betga yetdim?"}</button><button class="chip" data-fbf="${b.id}">✓ Tugatdim</button></div></section>`;
     if (b.status === "want") return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b>${b.author ? `<div class="tnote">${esc(b.author)}</div>` : ""}</div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
       <div class="wbact"><button class="chip" data-fbs="${b.id}">▶ O‘qishni boshlash</button></div></section>`;
     return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b><div class="tnote">${b.author ? `${esc(b.author)} · ` : ""}${b.finished ? `tugatildi ${fmtD(b.finished)}` : ""}${b.rating ? ` · ${"★".repeat(b.rating)}` : ""}</div></div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
@@ -6995,33 +6995,39 @@ function renderFamShelf(sh){
   $("#fbAdd").onclick = () => fbForm(null, again);
   box.querySelectorAll("[data-fbe]").forEach(b => b.onclick = () => fbForm(find(b.dataset.fbe), again));
   box.querySelectorAll("[data-fbp]").forEach(x => x.onclick = () => { const b = find(x.dataset.fbp);
-    const el = sheetOpen(`📖 ${esc(b.title)}`, `<p class="tnote" style="margin:0 0 8px">Hozir <b>${b.current}-betda</b>${b.pages ? `, kitob ${b.pages} bet` : ""}. Bugun qaysi betga yetdingiz?</p>
+    const el = sheetOpen(`${UN(b).ico} ${esc(b.title)}`, `${AU(b) ? `<p class="tnote" style="margin:0 0 8px">Hozir <b>${b.current}-daqiqada</b>${b.pages ? `, audio ${b.pages} daqiqalik` : ""}. Bugun nechanchi daqiqaga yetdingiz? ${AUDIO_MPP} daqiqa = 1 bet.</p>`
+      : `<p class="tnote" style="margin:0 0 8px">Hozir <b>${b.current}-betda</b>${b.pages ? `, kitob ${b.pages} bet` : ""}. Bugun qaysi betga yetdingiz?</p>`}
       <input id="fbPg" class="tin" inputmode="numeric" maxlength="5" placeholder="${(b.current || 0) + 1}+" style="font-size:22px;font-weight:600"><div class="hwrow" style="margin-top:10px"><button class="hwsave" id="fbPs">Saqlash</button></div>`);
     setTimeout(() => { const i = $("#fbPg"); if (i) i.focus(); }, 250);
     $("#fbPs").onclick = async () => { try { const r = await fbApi({ id:b.id, page:$("#fbPg").value }); closeSheet(); haptic("medium"); toast(r.done ? "🎉 Barakalla! Kitob tugadi" : "Yozildi"); again(); } catch(e){ toast(e.message); } }; });
   box.querySelectorAll("[data-fbf]").forEach(x => x.onclick = async () => { if (!await confirmBox("Kitob o‘qib tugatildimi?")) return;
     try { await fbApi({ id:+x.dataset.fbf, finish:true }); haptic("medium"); toast("🎉 Barakalla! Kitob o‘qilganlar ro‘yxatiga qo‘shildi"); again(); } catch(e){ toast(e.message); } });
   box.querySelectorAll("[data-fbs]").forEach(x => x.onclick = () => { const b = find(x.dataset.fbs);
-    sheetOpen(`▶ ${esc(b.title)}`, `<label class="tnote rjlbl">Kitob necha bet?</label><input id="fbSp" class="tin" inputmode="numeric" maxlength="5" value="${b.pages || ""}">
+    sheetOpen(`▶ ${esc(b.title)}`, `<label class="tnote rjlbl">${AU(b) ? "Audio necha daqiqalik?" : "Kitob necha bet?"}</label><input id="fbSp" class="tin" inputmode="numeric" maxlength="5" value="${b.pages || ""}">
       <label class="tnote rjlbl">Qachongacha o‘qib tugatmoqchisiz? (ixtiyoriy)</label><input id="fbSd" class="tin" type="date"><div class="hwrow" style="margin-top:10px"><button class="hwsave" id="fbSs">Boshlash</button></div>`);
     $("#fbSs").onclick = async () => { try { await fbApi({ id:b.id, start:true, pages:$("#fbSp").value, due:$("#fbSd").value }); closeSheet(); haptic("medium"); S.fshelf = "reading"; again(); } catch(e){ toast(e.message); } }; });
   box.querySelectorAll("[data-fbn]").forEach(x => x.onclick = () => fbNotes(+x.dataset.fbn, again));
 }
 function fbForm(b, done){
-  const isNew = !b, stt = { status:b ? b.status : (S.fshelf === "want" ? "want" : "reading"), priv:!!(b && b.private) };
+  const isNew = !b, stt = { status:b ? b.status : (S.fshelf === "want" ? "want" : "reading"), priv:!!(b && b.private), fmt:b ? (b.fmt || "") : (S.fbFmt || "") };
   const el = sheetOpen(isNew ? "＋ Kitob qo‘shish" : "✏️ Kitob", `<input class="tin" id="fbT" maxlength="150" placeholder="Kitob nomi" value="${esc(b ? b.title : "")}">
     <input class="tin" id="fbA" maxlength="100" placeholder="Muallif" value="${esc(b ? b.author : "")}" style="margin-top:6px">
+    <div class="seg full" style="margin-top:8px" role="group" aria-label="Kitob turi">${[["", "📖 Kitob"], ["audio", "🎧 Audio kitob"]].map(([k, l]) => `<button data-fbfm="${k}" aria-pressed="${stt.fmt === k}">${l}</button>`).join("")}</div>
     ${isNew ? `<div class="seg full" style="margin-top:8px">${[["reading","📖 O‘qiyapman"],["want","🔖 O‘qimoqchiman"]].map(([k, l]) => `<button data-fbst="${k}" aria-pressed="${stt.status === k}">${l}</button>`).join("")}</div>` : ""}
-    <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1">Necha bet<input class="tin" id="fbN" inputmode="numeric" maxlength="5" value="${b && b.pages ? b.pages : ""}"></label>
-      ${isNew ? `<label class="tnote" style="flex:1" id="fbCw">Hozirgi bet<input class="tin" id="fbC" inputmode="numeric" maxlength="5" placeholder="0"></label>` : ""}</div>
+    <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1"><span id="fbNl">${stt.fmt === "audio" ? "Necha daqiqalik" : "Necha bet"}</span><input class="tin" id="fbN" inputmode="numeric" maxlength="5" value="${b && b.pages ? b.pages : ""}"></label>
+      ${isNew ? `<label class="tnote" style="flex:1" id="fbCw"><span id="fbCl">${stt.fmt === "audio" ? "Hozirgi daqiqa" : "Hozirgi bet"}</span><input class="tin" id="fbC" inputmode="numeric" maxlength="5" placeholder="0"></label>` : ""}</div>
+    <p class="tnote" id="fbAu" style="margin:4px 0 0;${stt.fmt === "audio" ? "" : "display:none"}">🎧 ${AUDIO_MPP} daqiqa eshitish = 1 bet (kunlik me’yor va reytingda shunday hisoblanadi).</p>
     <label class="tnote rjlbl" id="fbDw" style="${stt.status === "reading" ? "" : "display:none"}">Qachongacha tugatmoqchisiz? (ixtiyoriy)<input class="tin" id="fbD" type="date" value="${b && b.due ? b.due : ""}"></label>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="fbPv" ${stt.priv ? "checked" : ""} style="width:20px;height:20px;flex:none"><span>🔒 Shaxsiy — nomi «Ustozlar nima o‘qiyapti»da ko‘rinmasin</span></label>
     <div class="hwrow" style="margin-top:10px">${isNew ? "" : `<button class="hwdel" id="fbX">O‘chirish</button>`}<button class="hwsave" id="fbSv">Saqlash</button></div>`);
+  el.querySelectorAll("[data-fbfm]").forEach(x => x.onclick = () => { stt.fmt = x.dataset.fbfm; haptic(); el.querySelectorAll("[data-fbfm]").forEach(y => y.setAttribute("aria-pressed", y === x));
+    $("#fbNl").textContent = stt.fmt === "audio" ? "Necha daqiqalik" : "Necha bet"; if ($("#fbCl")) $("#fbCl").textContent = stt.fmt === "audio" ? "Hozirgi daqiqa" : "Hozirgi bet";
+    $("#fbAu").style.display = stt.fmt === "audio" ? "" : "none"; });
   el.querySelectorAll("[data-fbst]").forEach(x => x.onclick = () => { stt.status = x.dataset.fbst; el.querySelectorAll("[data-fbst]").forEach(y => y.setAttribute("aria-pressed", y === x));
     $("#fbDw").style.display = $("#fbCw").style.display = stt.status === "reading" ? "" : "none"; });
   if (isNew) setTimeout(() => { const t = $("#fbT"); if (t) t.focus(); }, 250);
   $("#fbSv").onclick = async () => {
-    const body = { title:$("#fbT").value, author:$("#fbA").value, pages:$("#fbN").value, due:$("#fbD").value, private:$("#fbPv").checked };
+    const body = { title:$("#fbT").value, author:$("#fbA").value, pages:$("#fbN").value, due:$("#fbD").value, private:$("#fbPv").checked, fmt:stt.fmt };
     try {
       if (isNew) { const r = await withDupes(force => fbApi({ ...body, status:stt.status, current:$("#fbC").value, force })); if (!r) return; S.fshelf = stt.status; }
       else await withDupes(force => fbApi({ id:b.id, ...body, force }));

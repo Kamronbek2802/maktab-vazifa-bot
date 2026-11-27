@@ -68,7 +68,8 @@ INDEXES = (("ix_tasks_owner", "tasks(owner_id)"), ("ix_done_day", "done(day)"), 
 MIGRATE = (("expenses", "area TEXT"), ("expenses", "private INTEGER"), ("tasks", "private INTEGER"), ("books", "rating INTEGER"),
            ("books", "summary TEXT"), ("goals", "kind TEXT"), ("fdates", "private INTEGER"),
            ("work_tasks", "checklist TEXT"), ("work_tasks", "est INTEGER"), ("work_tasks", "repeat TEXT"), ("work_tasks", "top TEXT"),
-           ("work_tasks", "waiting TEXT"), ("work_tasks", "scope TEXT"), ("books", "private INTEGER"), ("spirit_log", "qazo_rak INTEGER"))
+           ("work_tasks", "waiting TEXT"), ("work_tasks", "scope TEXT"), ("books", "private INTEGER"), ("spirit_log", "qazo_rak INTEGER"),
+           ("books", "fmt TEXT"))       # 🎧 fmt='audio' — pages/current/book_log.page daqiqada
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS members (user_id BIGINT PRIMARY KEY, name TEXT, emoji TEXT, morning TEXT, evening TEXT, remind_before INTEGER);
 CREATE TABLE IF NOT EXISTS tasks (id {pk}, title TEXT NOT NULL, note TEXT, owner_id BIGINT, start_date TEXT NOT NULL, end_date TEXT,
@@ -1853,9 +1854,19 @@ async def norms_of(person) -> dict:
             "qazo_total": r.get("qazo_total") or 0, "quran_start": r.get("quran_start") or 1, "book_pages": r.get("book_pages") or 0}
 
 
+AUDIO_MIN_PER_PAGE = 2      # 🎧 audio kitob: shuncha daqiqa eshitish = 1 bet (maktab boti bilan bir xil)
+
+
+def audio_eq(mins) -> int:
+    return (int(mins or 0) + AUDIO_MIN_PER_PAGE // 2) // AUDIO_MIN_PER_PAGE
+
+
 async def book_daily(person) -> dict:
-    """{kun: o'sha kuni barcha kitoblardan o'qilgan betlar} — bitta so'rov bilan (uzoq davr statistikasi uchun)."""
-    starts = {r["id"]: r["start_page"] or 0 for r in await db.fetch("SELECT id, start_page FROM books WHERE user_id=?", person)}
+    """{kun: o'sha kuni barcha kitoblardan o'qilgan betlar} — bitta so'rov bilan (uzoq davr statistikasi uchun).
+    🎧 audio kitobda yozuvlar daqiqada — betga aylantiriladi (2 daqiqa = 1 bet)."""
+    rows = await db.fetch("SELECT id, start_page, fmt FROM books WHERE user_id=?", person)
+    starts = {r["id"]: r["start_page"] or 0 for r in rows}
+    audio = {r["id"] for r in rows if r["fmt"] == "audio"}
     out: dict = {}
     if not starts:
         return out
@@ -1864,6 +1875,8 @@ async def book_daily(person) -> dict:
                             "ORDER BY l.book_id, l.day", person):
         inc = max(0, r["page"] - prev.get(r["book_id"], 0))
         prev[r["book_id"]] = max(prev.get(r["book_id"], 0), r["page"])
+        if inc and r["book_id"] in audio:
+            inc = audio_eq(inc)
         if inc:
             out[r["day"]] = out.get(r["day"], 0) + inc
     return out
@@ -1921,6 +1934,7 @@ async def books_of(person) -> dict:
     out = {"reading": [], "want": [], "done": []}
     for b in rows:
         x = {k: b[k] for k in ("id", "title", "author", "pages", "current", "status", "started", "due", "finished", "rating")}
+        x["fmt"] = b["fmt"] or ""
         x["private"] = bool(b["private"])
         x["created"] = (b["created_at"] or "")[:10]
         x["has_notes"] = bool(b["summary"])
@@ -2160,6 +2174,10 @@ async def f_book(request, body):
             if d_:
                 raise _dupe_error(d_)
         await db.execute("UPDATE books SET title=?, author=?, pages=?, due=?, finished=? WHERE id=?", title, author or None, pages, due, fin, b["id"])
+        if "fmt" in body and (body.get("fmt") == "audio") != (b["fmt"] == "audio"):       # 📖 ↔ 🎧 — faqat hali bet/daqiqa yozilmagan kitobda
+            if (b["current"] or 0) > (b["start_page"] or 0):
+                raise FamError("Bu kitob bo‘yicha bet/daqiqa yozilgan — turini o‘zgartirib bo‘lmaydi. Yangi kitob sifatida qo‘shing.")
+            await db.execute("UPDATE books SET fmt=? WHERE id=?", "audio" if body.get("fmt") == "audio" else None, b["id"])
         if "private" in body:
             await db.execute("UPDATE books SET private=? WHERE id=?", 1 if body.get("private") else None, b["id"])
         await audit(uid, "edit", "book", b["id"], title, before=b, after=await db.fetchrow("SELECT * FROM books WHERE id=?", b["id"]))
@@ -2174,7 +2192,8 @@ async def f_book(request, body):
     status = body.get("status") if body.get("status") in ("reading", "want", "done") else "reading"
     pages = _pint(body.get("pages"), "Kitob necha bet", 1, 20000, None)
     if status == "reading" and not pages:
-        raise FamError("Kitob necha betligini yozing — kuniga qancha o‘qish kerakligi shundan hisoblanadi.")
+        raise FamError("Audio kitob necha daqiqaligini yozing." if body.get("fmt") == "audio" else
+                       "Kitob necha betligini yozing — kuniga qancha o‘qish kerakligi shundan hisoblanadi.")
     cur = _pint(body.get("current"), "Hozirgi bet", 0, 20000, 0) if status == "reading" else 0
     if pages and cur > pages:
         raise FamError("Hozirgi bet kitob betidan ko‘p bo‘lmasin.")
@@ -2185,10 +2204,10 @@ async def f_book(request, body):
         d_ = await book_dupes(person, title, author or None)
         if d_:
             raise _dupe_error(d_)
-    bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at, private) "
-                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", person, title, author or None, pages, cur, cur, status,
+    bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at, private, fmt) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", person, title, author or None, pages, cur, cur, status,
                           t if status == "reading" else None, due, t if status == "done" else None, now().strftime("%Y-%m-%d %H:%M"),
-                          1 if body.get("private") else None)
+                          1 if body.get("private") else None, "audio" if body.get("fmt") == "audio" else None)
     if status == "reading":
         await _log_page(bid, cur)
     return {"ok": True, "id": bid}
@@ -10608,6 +10627,7 @@ async def f_bookpage(request, body):
     for r in await db.fetch("SELECT page FROM book_log WHERE book_id=? AND day < ? ORDER BY day", b["id"], d_iso(t)):
         base = r["page"]
     x = {k: b[k] for k in ("id", "title", "author", "pages", "current", "status", "started", "due", "finished", "rating")}
+    x["fmt"] = b["fmt"] or ""
     x.update({"author": b["author"] or "", "summary": b["summary"] or "", "user": b["user_id"], "can_edit": can_edit_person(uid, b["user_id"])})
     if b["status"] == "reading":
         x.update(_book_calc(b, base or (b["start_page"] or 0)))

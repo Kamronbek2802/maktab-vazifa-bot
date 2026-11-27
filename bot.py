@@ -281,7 +281,7 @@ def task_mask(kind: str = "main") -> list:
 #   nomin — «kamida BOOK_MIN_PAGES bet» talabi yo'q (1 bet / 1 daqiqa ham bajarilgan);
 #   nosum — kitob «O'qigan» bo'lishi uchun xulosa shart emas (oxirgi betga yetsa o'zi tugaydi).
 _book_rules: dict = {}      # guruh -> {"nomin": bool, "nosum": bool}; settings 'book_rules' dan yuklanadi
-AUDIO_MIN_PER_PAGE = 3      # 🎧 audio kitob: shuncha daqiqa eshitish = 1 bet (reyting, sertifikat, kunlik bet)
+AUDIO_MIN_PER_PAGE = 2      # 🎧 audio kitob: shuncha daqiqa eshitish = 1 bet (reyting, sertifikat, kunlik bet)
 
 
 def bk_rule(gid, key: str) -> bool:
@@ -293,7 +293,7 @@ def book_min_for(gid) -> int:
 
 
 def audio_eq(mins) -> int:
-    """Eshitilgan daqiqa -> bet hisobi (3 daqiqa = 1 bet, yaxlitlab)."""
+    """Eshitilgan daqiqa -> bet hisobi (2 daqiqa = 1 bet, yaxlitlab)."""
     return (int(mins or 0) + AUDIO_MIN_PER_PAGE // 2) // AUDIO_MIN_PER_PAGE
 
 
