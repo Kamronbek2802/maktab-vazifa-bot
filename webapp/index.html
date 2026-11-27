@@ -5025,7 +5025,10 @@ async function renderEvents(){
         ${x.can_cost ? `<div class="evcadd"><input id="evCi" maxlength="120" placeholder="Nima xarajat (masalan: sharlar)"><input id="evCq" inputmode="numeric" maxlength="6" placeholder="Soni">
           <input id="evCa" inputmode="numeric" maxlength="13" placeholder="Summa, so‘m"><input id="evCn" maxlength="200" placeholder="Izoh (ixtiyoriy)" class="full"><button class="btn2 ghost full" id="evCadd">＋ Xarajat qo‘shish</button></div>
           ${!d.can_edit && x.costs.length && x.cost_state !== "sent" ? `<button class="btn2" id="evCsend" style="margin:6px 0 0">📨 Bosh koordinatorga tasdiqqa yuborish</button>` : ""}` : ""}
-        ${d.can_edit && x.cost_state === "sent" ? `<div class="two" style="margin-top:6px"><button class="btn2" id="evCok">✅ Xarajatni tasdiqlash</button><button class="btn2 ghost" id="evCrej">↩️ Qaytarish</button></div>` : ""}
+        ${d.can_edit && x.cost_state === "sent" ? `<div class="two" style="margin-top:6px"><button class="btn2" id="evCok">✅ Tasdiqlash</button><button class="btn2 ghost" id="evCrej">↩️ Qaytarish</button></div>
+          <button class="btn2 ghost" id="evCokX" style="margin-top:6px">✅ Tasdiqlash va 🏗 XIBDO‘ uchun PNG + Excel olish</button>` : ""}
+        ${d.can_edit && x.cost_state === "ok" ? `<button class="btn2 ghost" id="evXib" style="margin-top:6px">🏗 XIBDO‘ uchun: PNG + Excel bot chatiga</button>
+          ${x.xib_at ? `<p class="tnote" style="margin:4px 0 0">Oxirgi marta olingan: ${esc(x.xib_at)}</p>` : ""}` : ""}
         ${x.status === "done" || x.report || x.n_photos ? `<b class="evlbl">📝 Hisobot</b>
           ${x.can_report ? `<textarea id="evRep" rows="3" maxlength="2000" placeholder="Tadbir qanday o‘tdi? Kimlar qatnashdi, nima qilindi…">${esc(x.report)}</textarea>` : `<p class="evrep">${x.report ? esc(x.report) : "<span class='tnote'>Hisobot hali yozilmagan</span>"}</p>`}
           <div class="evph">${Array.from({ length:x.n_photos }, (_, i) => `<div class="evimg" data-evi="${i}"></div>`).join("")}${x.can_report && x.n_photos < 6 ? `<button class="evadd" id="evAddPh" aria-label="Rasm qo‘shish">📷<small>Rasm</small></button>` : ""}</div>
@@ -5045,7 +5048,8 @@ async function renderEvents(){
       <p class="tnote" style="margin:6px 0 0">Mas’ul koordinatorga bot xabar beradi; 30, 14, 7, 3 va 1 kun oldin «tayyorlanyapsizmi?» deb so‘raydi, xarajatlarni u kiritib sizga tasdiqqa yuboradi. ${free.length ? `Hali tadbir olmagan sinflar: ${free.length} ta.` : "Hamma sinfga tadbir berilgan."}</p></section>` : "";
   const yr = d.year;
   $("#evb").innerHTML = `<div class="month"><button data-evy="${yr - 1}" aria-label="Oldingi o‘quv yili">‹</button><b>${esc(d.label)}</b><button data-evy="${yr + 1}" aria-label="Keyingi o‘quv yili">›</button></div>
-    ${d.can_edit && (d.budget || {}).total ? `<div class="akpi" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:10px">${kpi(som(d.budget.total), "jami xarajat")}${kpi(som(d.budget.ok), "tasdiqlangan", "g")}${kpi(d.budget.wait, "tasdiq kutmoqda", d.budget.wait ? "r" : "")}</div>` : ""}
+    ${d.can_edit && (d.budget || {}).total ? `<div class="akpi" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:6px">${kpi(som(d.budget.total), "jami xarajat")}${kpi(som(d.budget.ok), "tasdiqlangan", "g")}${kpi(d.budget.wait, "tasdiq kutmoqda", d.budget.wait ? "r" : "")}</div>
+      ${d.budget.ok ? `<button class="btn2 ghost" id="evXibY" style="margin:0 0 10px">🏗 XIBDO‘ uchun: yil bo‘yicha tasdiqlangan xarajatlar (PNG + Excel)</button>` : ""}` : ""}
     ${!d.can_edit && mine.length ? `<h2>Sizga topshirilgan tadbirlar</h2>${mine.map(x => card(x, true)).join("")}<h2>Butun maktab rejasi</h2>` : ""}
     ${form}
     ${d.items.length ? Object.entries(byMonth).map(([m, L]) => `<h2 class="evm">${MN[+m.slice(5) - 1]} ${m.slice(0, 4)} <small class="h2s">${L.length}</small></h2>${L.map(x => card(x, false)).join("")}`).join("")
@@ -5072,6 +5076,8 @@ async function renderEvents(){
     b.querySelectorAll("[data-evcd]").forEach(x => x.onclick = () => { if (!confirmTwice(x, "✓?")) return; cpost({ id:+x.dataset.evcd, delete:true }); });
     const cs = $("#evCsend"); if (cs) cs.onclick = () => cpost({ send:true }, "📨 Bosh koordinatorga yuborildi");
     const cok = $("#evCok"); if (cok) cok.onclick = () => cpost({ decide:"ok" }, "✅ Xarajat tasdiqlandi — koordinatorga xabar ketdi");
+    const cokx = $("#evCokX"); if (cokx) cokx.onclick = () => cpost({ decide:"ok", to_xibdo:true }, "✅ Tasdiqlandi — PNG va Excel bot chatingizga keldi, XIBDO‘ga uzating");
+    const xb = $("#evXib"); if (xb) xb.onclick = () => { xb.disabled = true; cpost({ to_xibdo:true }, "🏗 PNG va Excel bot chatingizga keldi — XIBDO‘ga uzating"); };
     const crj = $("#evCrej"); if (crj) crj.onclick = () => { sheetOpen("↩️ Xarajatni qaytarish", `<label>Sababi *</label><textarea class="anntext" id="evCrN" rows="3" maxlength="300" placeholder="Masalan: sharlar qimmat, 2 baravar kamaytiring"></textarea><div class="acts"><button class="pri" id="evCrS">Qaytarish</button></div>`);
       $("#evCrS").onclick = async () => { closeSheet(); await cpost({ decide:"rej", note:$("#evCrN") ? $("#evCrN").value : "" }, "Koordinatorga qaytarildi"); }; };
     b.querySelectorAll("[data-evr]").forEach(x => x.onclick = async () => { try { await api("/api/events/act", { method:"POST", body:{ id:op.id, rating:+x.dataset.evr, rate_note:($("#evRn") || {}).value || "" } }); haptic("medium"); toast("Baho qo‘yildi"); renderEvents(); } catch(e){ toast(e.message); } });
@@ -5080,6 +5086,8 @@ async function renderEvents(){
   b.querySelectorAll("[data-evd]").forEach(x => x.onclick = async () => { if (!confirmTwice(x, "Rostdan o‘chirilsinmi? Yana bosing")) return;
     try { await api("/api/events", { method:"POST", body:{ id:+x.dataset.evd, delete:true } }); toast("O‘chirildi"); S.evOpen = null; renderEvents(); } catch(e){ toast(e.message); } });
   const cc = $("#evCancel"); if (cc) cc.onclick = () => { S.evEdit = null; renderEvents(); };
+  const xy = $("#evXibY"); if (xy) xy.onclick = async () => { xy.disabled = true;
+    try { const r = await api("/api/events/xibdo", { method:"POST", body:{ year:d.year } }); haptic("medium"); toast(`🏗 ${r.events} ta tadbir: PNG va Excel bot chatingizga keldi — XIBDO‘ga uzating`); } catch(e){ toast(e.message); } xy.disabled = false; };
   const eg = $("#evG"), er = $("#evR"); if (eg && er) eg.onchange = () => { const g = d.groups.find(x => x.id === +eg.value); if (g && g.coord && !er.dataset.touched) er.value = String(g.coord); };
   if (er) er.onchange = () => { er.dataset.touched = "1"; };
   const sv = $("#evSave");
@@ -9759,8 +9767,10 @@ function demoApi(path, opts){
     D.evc = D.evc || { 2:[{ id:1, item:"Sovg‘a kitoblar", qty:10, amount:450000, note:"g‘oliblarga" }, { id:2, item:"Sharlar va bezak", qty:null, amount:180000, note:"" }, { id:3, item:"Diplom chop etish", qty:20, amount:60000, note:"" }] };
     D.evs = D.evs || { 2:"sent" }; D.evr = D.evr || { 2:900, 4:901 };
     const CO = [{ id:900, name:"Tursunov Azizbek", classes:["5-A sinf"] }, { id:901, name:"Karimova Dilnoza", classes:["7-A sinf"] }];
+    if (opts.body && p === "/api/events/xibdo") return wait({ ok:true, events:1, total:690000 });
     if (opts.body && p === "/api/events/cost") { const b = opts.body, L = D.evc[b.event_id] = D.evc[b.event_id] || [];
       if (b.decide) { D.evs[b.event_id] = b.decide; return wait({ ok:true }); }
+      if (b.to_xibdo) return wait({ ok:true });
       if (b.send) { D.evs[b.event_id] = "sent"; return wait({ ok:true }); }
       if (b.delete) D.evc[b.event_id] = L.filter(c => c.id !== b.id); else L.push({ id:Date.now(), item:b.item, qty:b.qty ? +b.qty : null, amount:+b.amount, note:b.note || "" });
       if (D.evs[b.event_id] !== "ok") D.evs[b.event_id] = ""; return wait({ ok:true }); }

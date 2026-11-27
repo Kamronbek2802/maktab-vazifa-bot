@@ -715,7 +715,7 @@ class DB:
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS mins INTEGER")
                 for col, typ in (("group_id", "BIGINT"), ("approval", "TEXT"), ("approved_by", "BIGINT"), ("approved_at", "TEXT"), ("review", "TEXT")):
                     await con.execute(f"ALTER TABLE bus_orders ADD COLUMN IF NOT EXISTS {col} {typ}")     # 🚌 koordinator so'rovi — tasdiq
-                for col, typ in (("resp_id", "BIGINT"), ("cost_state", "TEXT"), ("cost_note", "TEXT")):
+                for col, typ in (("resp_id", "BIGINT"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT")):
                     await con.execute(f"ALTER TABLE school_events ADD COLUMN IF NOT EXISTS {col} {typ}")  # 🎉 mas'ul koordinator, xarajat holati     # 🎧 audio: eshitilgan daqiqa (pages — bet hisobi)
                 for col, typ in (("repeat", "TEXT"), ("spawned", "INTEGER")):
                     await con.execute(f"ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS {col} {typ}")
@@ -760,7 +760,7 @@ class DB:
                 if col not in bl_cols:
                     await self.lite.execute(f"ALTER TABLE book_log ADD COLUMN {col} {typ}")
             se_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(school_events)")).fetchall()}
-            for col, typ in (("resp_id", "INTEGER"), ("cost_state", "TEXT"), ("cost_note", "TEXT")):
+            for col, typ in (("resp_id", "INTEGER"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT")):
                 if col not in se_cols:
                     await self.lite.execute(f"ALTER TABLE school_events ADD COLUMN {col} {typ}")
             bo_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(bus_orders)")).fetchall()}
@@ -17859,6 +17859,7 @@ def _ev_out(r, titles, uid, is_dir, own, people=None, costs=None) -> dict:
             "days_left": (d - now_local().date()).days, "mine": mine, "can_report": is_dir or mine,
             "resp_id": resp, "resp_name": ((people or {}).get(resp) or {}).get("name", "") if resp else "",
             "costs": C, "cost_total": sum(c["amount"] for c in C), "cost_state": cst, "cost_note": r.get("cost_note") or "",
+            "xib_at": r.get("xib_at") or "",
             # xarajatni mas'ul koordinator kiritadi (mas'ul tanlanmagan bo'lsa — sinf koordinatori); tasdiqlangach — faqat bosh koordinator
             "can_cost": is_dir or (cst != "ok" and ((resp == uid) if resp else r["group_id"] in own))}
 
@@ -18069,6 +18070,14 @@ async def api_events_cost(request: web.Request):
     stamp = now_local().strftime("%Y-%m-%d %H:%M")
     bot = request.app["bot"]
     kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+    if body.get("to_xibdo") and not body.get("decide"):
+        if not is_director(uid):
+            raise ApiError("XIBDO‘ uchun faylni bosh koordinator oladi.", 403)
+        if st != "ok":
+            raise ApiError("Avval xarajatlarni tasdiqlang.")
+        await ev_xibdo_pack(bot, r, uid)
+        await audit(request, "event_xibdo", "event", r["id"], f"🎉 {r['title']} — xarajatlar XIBDO‘ uchun olindi", r["group_id"])
+        return web.json_response({"ok": True})
     if body.get("decide"):
         if not is_director(uid):
             raise ApiError("Xarajatlarni bosh koordinator tasdiqlaydi.", 403)
@@ -18085,6 +18094,9 @@ async def api_events_cost(request: web.Request):
                                        ("<b>tasdiqlandi</b> ✅" if ok else f"<b>qaytarildi</b> ↩️\n💬 {esc(note)}\nTuzatib, qayta yuboring."), reply_markup=kb)
             except Exception:
                 pass
+        if ok and body.get("to_xibdo"):
+            await ev_xibdo_pack(bot, await _ev_row(r["id"]), uid)
+            await audit(request, "event_xibdo", "event", r["id"], f"🎉 {r['title']} — xarajatlar XIBDO‘ uchun olindi", r["group_id"])
         return web.json_response({"ok": True})
     if not can:
         raise ApiError("Tasdiqlangan xarajatni bosh koordinator o‘zgartiradi." if st == "ok" else "Xarajatlarni tadbirga mas’ul koordinator kiritadi.", 403)
@@ -18129,6 +18141,192 @@ async def api_events_cost(request: web.Request):
     if st in ("sent", "rej") and not is_dir:                  # o'zgartirildi — yana yuborish kerak
         await db.execute("UPDATE school_events SET cost_state=NULL WHERE id=?", r["id"])
     return web.json_response({"ok": True, "costs": (await _ev_costs([r["id"]])).get(r["id"], [])})
+
+
+# 🏗 XIBDO' (xo'jalik ishlari bo'yicha direktor o'rinbosari) uchun: tasdiqlangan xarajatlar bosh koordinatorning bot chatiga — uzatishga tayyor
+# matn va Excel (bitta tadbir yoki yil bo'yicha hammasi). Alohida rol/bo'lim yo'q: fayl XIBDO'ga qo'lda uzatiladi.
+def build_ev_cost_excel(events: list, title: str) -> bytes:
+    """events: [{r, costs, resp, group}] — har tadbir bloki (№, nima, soni, summa, izoh) va jami; ko'p tadbir bo'lsa — «Jami» varag'i ham."""
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    F = "Arial"
+    hf, fill = Font(name=F, bold=True, color="FFFFFF"), PatternFill("solid", fgColor="C25F00")
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Xarajatlar"
+    ws["A1"] = title; ws["A1"].font = Font(name=F, bold=True, size=14)
+    ws["A2"] = f"{SCHOOL_NAME} · bosh koordinator tasdiqlagan · tayyorlandi {now_local().strftime('%d.%m.%Y %H:%M')}"
+    ws["A2"].font = Font(name=F, italic=True, color="666666", size=9)
+    for col, w in zip("ABCDE", (5, 36, 8, 16, 34)):
+        ws.column_dimensions[col].width = w
+    row, grand = 4, 0
+    for e in events:
+        r = e["r"]
+        d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+        ws.cell(row, 1, f"🎉 {r['title']} — {_uz_day(d)}" + (f" · {e['group']}" if e["group"] else "") + (f" · mas’ul: {e['resp']}" if e["resp"] else "")).font = Font(name=F, bold=True)
+        row += 1
+        for j, h in enumerate(("№", "Nima kerak", "Soni", "Summa, so‘m", "Izoh"), 1):
+            c = ws.cell(row, j, h); c.font, c.fill = hf, fill
+        row += 1
+        for i, c in enumerate(e["costs"], 1):
+            for j, v in enumerate((i, c["item"], c["qty"], c["amount"], c["note"]), 1):
+                if isinstance(v, str) and v[:1] in "=+-@":
+                    v = "'" + v
+                cell = ws.cell(row, j, v); cell.font = Font(name=F)
+                if j == 4:
+                    cell.number_format = "# ##0"
+            row += 1
+        tot = sum(c["amount"] for c in e["costs"])
+        grand += tot
+        ws.cell(row, 2, "Jami").font = Font(name=F, bold=True)
+        c = ws.cell(row, 4, tot); c.font = Font(name=F, bold=True); c.number_format = "# ##0"
+        row += 2
+    if len(events) > 1:
+        ws2 = wb.create_sheet("Jami", 0)
+        ws2["A1"] = title; ws2["A1"].font = Font(name=F, bold=True, size=14)
+        for j, (h, w) in enumerate((("Sana", 12), ("Tadbir", 36), ("Sinf", 16), ("Mas’ul", 22), ("Summa, so‘m", 16)), 1):
+            c = ws2.cell(3, j, h); c.font, c.fill = hf, fill
+            ws2.column_dimensions["ABCDE"[j - 1]].width = w
+        for i, e in enumerate(events, 4):
+            r = e["r"]
+            for j, v in enumerate((datetime.strptime(r["day"], "%Y-%m-%d").strftime("%d.%m.%Y"), r["title"], e["group"], e["resp"], sum(c["amount"] for c in e["costs"])), 1):
+                cell = ws2.cell(i, j, v); cell.font = Font(name=F)
+                if j == 5:
+                    cell.number_format = "# ##0"
+        t = len(events) + 4
+        ws2.cell(t, 2, "Jami").font = Font(name=F, bold=True)
+        c = ws2.cell(t, 5, grand); c.font = Font(name=F, bold=True); c.number_format = "# ##0"
+    out = BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+def render_ev_cost_png(title: str, sub: str, head: tuple, rows: list, total: int) -> bytes:
+    """Xarajatlar jadvali rasmi (XIBDO'ga uzatish uchun): sarlavha, satrlar (chap matn, izoh, o'ng summa), jami."""
+    import io
+    from PIL import Image, ImageDraw
+    W, pad = 1080, 60
+    orange, dark, grey, line, paper, soft = "#FB8204", "#1E1E22", "#6B6B73", "#E6E2DA", "#FFFFFF", "#FFF4E8"
+    f_t, f_s, f_r, f_n, f_b = _font("sans", 50, 800), _font("sans", 30, 500), _font("sans", 34, 600), _font("sans", 26), _font("sans", 34, 800)
+    tmp = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+
+    def wrap(t, f, w):
+        out, cur = [], ""
+        for w_ in str(t).split():
+            x = (cur + " " + w_).strip()
+            if tmp.textlength(x, font=f) > w and cur:
+                out.append(cur); cur = w_
+            else:
+                cur = x
+        return out + ([cur] if cur else [])
+
+    title_l = wrap(title, f_t, W - 2 * pad)[:3]
+    sub_l = wrap(sub, f_s, W - 2 * pad)[:3]
+    amt_w = 300
+    body = []
+    for left, note, amt in rows:
+        L = wrap(left, f_r, W - 2 * pad - amt_w - 20)[:3]
+        N = wrap(note, f_n, W - 2 * pad - amt_w - 20)[:2] if note else []
+        body.append((L, N, amt, 18 + 44 * len(L) + 34 * len(N) + 18))
+    H = 70 + 62 * len(title_l) + 42 * len(sub_l) + 40 + 64 + sum(b[3] for b in body) + 120 + 60
+    img = Image.new("RGB", (W, H), paper)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W, 14], fill=orange)
+    y = 56
+    for ln in title_l:
+        d.text((pad, y), ln, font=f_t, fill=dark); y += 62
+    for ln in sub_l:
+        d.text((pad, y), ln, font=f_s, fill=grey); y += 42
+    y += 24
+    d.rounded_rectangle([pad - 16, y, W - pad + 16, y + 56], 16, fill=soft)
+    d.text((pad, y + 12), head[0], font=_font("sans", 28, 700), fill="#8A4500")
+    tw = d.textlength(head[1], font=_font("sans", 28, 700))
+    d.text((W - pad - tw, y + 12), head[1], font=_font("sans", 28, 700), fill="#8A4500")
+    y += 64
+    for L, N, amt, h in body:
+        yy = y + 18
+        for ln in L:
+            d.text((pad, yy), ln, font=f_r, fill=dark); yy += 44
+        for ln in N:
+            d.text((pad, yy), ln, font=f_n, fill=grey); yy += 34
+        a_ = _ev_som(amt)
+        d.text((W - pad - d.textlength(a_, font=f_r), y + 18), a_, font=f_r, fill=dark)
+        y += h
+        d.line([pad, y, W - pad, y], fill=line, width=2)
+    y += 26
+    d.rounded_rectangle([pad - 16, y, W - pad + 16, y + 84], 20, fill=orange)
+    d.text((pad + 8, y + 20), "JAMI", font=f_b, fill="#FFFFFF")
+    t_ = _ev_som(total)
+    d.text((W - pad - 8 - d.textlength(t_, font=f_b), y + 20), t_, font=f_b, fill="#FFFFFF")
+    out = io.BytesIO()
+    img.save(out, "PNG", optimize=True)
+    return out.getvalue()
+
+
+async def _ev_pack_rows(rows) -> list:
+    people = {p_["id"]: p_ for p_ in await coord_people()}
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    costs = await _ev_costs([r["id"] for r in rows])
+    return [{"r": dict(r), "costs": costs.get(r["id"], []), "group": titles.get(r["group_id"], "") if r["group_id"] else "",
+             "resp": (people.get(r.get("resp_id")) or {}).get("name", "") if r.get("resp_id") else ""} for r in rows]
+
+
+async def ev_xibdo_pack(bot, r, uid):
+    """Bitta tadbir: XIBDO'ga uzatishga tayyor xabar (ro'yxat) + Excel — bosh koordinatorning o'z chatiga."""
+    from aiogram.types import BufferedInputFile
+    e = (await _ev_pack_rows([r]))[0]
+    if not e["costs"]:
+        raise ApiError("Xarajatlar ro‘yxati bo‘sh.")
+    d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+    lines = "\n".join(f"{i}. {esc(c['item'])}" + (f" × {c['qty']}" if c["qty"] else "") + f" — {_ev_som(c['amount'])}" + (f" <i>({esc(c['note'])})</i>" if c["note"] else "")
+                      for i, c in enumerate(e["costs"], 1))
+    txt = (f"🏗 <b>XIBDO‘ga: tadbir xarajatlari</b>\n\n🎉 <b>{esc(r['title'])}</b>\n📅 {_uz_day(d)}" + (f"\n🏫 {esc(e['group'])}" if e["group"] else "")
+           + (f"\n👤 Mas’ul: {esc(e['resp'])}" if e["resp"] else "") + f"\n\n{lines}\n\n<b>Jami: {_ev_som(sum(c['amount'] for c in e['costs']))}</b>\n✅ Bosh koordinator tasdiqlagan.")
+    xls = await asyncio.to_thread(build_ev_cost_excel, [e], f"Tadbir xarajatlari — {r['title']}")
+    await ensure_fonts()
+    sub = " · ".join(x for x in (_uz_day(d), e["group"], f"mas’ul: {e['resp']}" if e["resp"] else "", "bosh koordinator tasdiqlagan") if x)
+    png = await asyncio.to_thread(render_ev_cost_png, r["title"], sub, ("Nima kerak", "Summa"),
+                                  [(f"{i}. {c['item']}" + (f" × {c['qty']}" if c["qty"] else ""), c["note"], c["amount"]) for i, c in enumerate(e["costs"], 1)],
+                                  sum(c["amount"] for c in e["costs"]))
+    try:
+        await bot.send_message(uid, txt)
+        await bot.send_document(uid, BufferedInputFile(png, filename=f"XIBDO_tadbir_{r['day']}_{r['id']}.png"), caption="🖼 Rasm (PNG)")
+        await bot.send_document(uid, BufferedInputFile(xls, filename=f"XIBDO_tadbir_{r['day']}_{r['id']}.xlsx"),
+                                caption="📗 Excel — xabar, rasm va faylni XIBDO‘ga uzating (Forward).")
+    except Exception:
+        logging.exception("XIBDO paketi yuborilmadi")
+        raise ApiError("Bot sizga yoza olmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
+    await db.execute("UPDATE school_events SET xib_at=? WHERE id=?", now_local().strftime("%Y-%m-%d %H:%M"), r["id"])
+
+
+async def api_events_xibdo_year(request: web.Request):
+    """📥 Yil bo'yicha barcha tasdiqlangan tadbir xarajatlari — bitta Excel (XIBDO'ga uzatish uchun) bosh koordinator chatiga. {year?}"""
+    if not is_director(request["user"].id):
+        raise ApiError("Faqat bosh koordinator.", 403)
+    body = await request.json()
+    y0 = date(_int(body["year"], "yil"), 9, 15) if body.get("year") else now_local().date()
+    a, b = _ev_year(y0)
+    rows = await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? AND cost_state='ok' ORDER BY day, id", a.isoformat(), b.isoformat())
+    if not rows:
+        raise ApiError("Bu o‘quv yilida tasdiqlangan xarajat yo‘q.")
+    from aiogram.types import BufferedInputFile
+    ev = [e for e in await _ev_pack_rows(rows) if e["costs"]]
+    tot = sum(c["amount"] for e in ev for c in e["costs"])
+    xls = await asyncio.to_thread(build_ev_cost_excel, ev, f"Tadbir xarajatlari — {a.year}–{a.year + 1} o‘quv yili")
+    await ensure_fonts()
+    png = await asyncio.to_thread(render_ev_cost_png, f"Tadbir xarajatlari — {a.year}–{a.year + 1} o‘quv yili",
+                                  f"{SCHOOL_NAME} · {len(ev)} ta tadbir · bosh koordinator tasdiqlagan", ("Tadbir", "Summa"),
+                                  [(f"{datetime.strptime(e['r']['day'], '%Y-%m-%d').strftime('%d.%m')} — {e['r']['title']}",
+                                    " · ".join(x for x in (e["group"], e["resp"]) if x), sum(c["amount"] for c in e["costs"])) for e in ev[:40]], tot)
+    try:
+        await request.app["bot"].send_document(request["user"].id, BufferedInputFile(png, filename=f"XIBDO_tadbirlar_{a.year}-{a.year + 1}.png"),
+                                               caption="🖼 Rasm (PNG) — yil bo‘yicha jami")
+        await request.app["bot"].send_document(request["user"].id, BufferedInputFile(xls, filename=f"XIBDO_tadbirlar_{a.year}-{a.year + 1}.xlsx"),
+                                               caption=f"🏗 XIBDO‘ga: {len(ev)} ta tadbir, tasdiqlangan xarajatlar jami {_ev_som(tot)}.")
+    except Exception:
+        raise ApiError("Bot sizga yoza olmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True, "events": len(ev), "total": tot})
 
 
 async def api_events_photo(request: web.Request):
@@ -22079,6 +22277,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/events", api_events_save)
     app.router.add_post("/api/events/act", api_events_act)
     app.router.add_post("/api/events/cost", api_events_cost)
+    app.router.add_post("/api/events/xibdo", api_events_xibdo_year)
     app.router.add_get("/api/child/profile", api_child_profile)
     app.router.add_get("/api/child/apptime", api_child_apptime)
     app.router.add_get("/api/my/stats", api_my_stats)
