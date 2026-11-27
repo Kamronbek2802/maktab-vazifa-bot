@@ -169,6 +169,8 @@ body.kbon #nav{display:none}
 .kindsw{display:inline-flex;background:var(--paper);border:1px solid var(--mist);border-radius:999px;padding:2px;margin-top:8px}
 .kindsw button{padding:4px 12px;border-radius:999px;font-size:13px;color:var(--ink-3)}
 .kindsw button[aria-pressed="true"]{background:var(--saffron-soft);color:#8A4500;font-weight:600}
+.kindsw.bkrules{flex-wrap:wrap}
+.kindsw.bkrules button[aria-pressed="false"]{text-decoration:line-through;opacity:.75}
 .hwsave.zero{background:#FB8204;color:#fff}
 .zchk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);margin:6px 0 0 26px}
 .zchk input{width:16px;height:16px;accent-color:#FB8204}
@@ -1582,35 +1584,48 @@ const ulink = (id, name) => id ? `<a class="ulink" href="tg://user?id=${+id}">${
 const voterLinks = (b, n) => (b.voters || []).slice(0, n).map((v, i) => ulink((b.voter_ids || [])[i], v)).join(", ");
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("a.ulink")) { e.stopPropagation(); haptic(); } }, true);
 const RB = r => r.reading || [];
-const BOOK_MIN = 10;     // «Kitob o'qish» — kamida shuncha bet yozilsa bajarilgan hisoblanadi
+const BOOK_MIN = 10;     // «Kitob o'qish» — kamida shuncha bet yozilsa bajarilgan hisoblanadi (guruhda bosh koordinator o'chirishi mumkin)
+const AUDIO_MPP = 3;     // 🎧 audio kitob: 3 daqiqa eshitish = 1 bet
+const bmin = r => r && r.book_min != null ? r.book_min : BOOK_MIN;
+const AU = b => !!b && b.fmt === "audio";
+const UN = b => AU(b) ? { one:"daqiqa", at:"daqiqaga", lik:"daqiqalik", dan:"daqiqadan", ico:"🎧" } : { one:"bet", at:"betga", lik:"betlik", dan:"betdan", ico:"📖" };
+const eqOf = (b, n) => AU(b) ? Math.floor(((n || 0) + 1) / AUDIO_MPP) : (n || 0);
+const bkDone = r => bmin(r) ? (r.pages || 0) >= bmin(r) : !!(r.pages || r.heard);
+const minTxt = r => bmin(r) ? `kamida ${bmin(r)} bet (🎧 ${bmin(r) * AUDIO_MPP} daqiqa) — vazifa bajarildi` : "1 bet yoki 1 daqiqa ham — vazifa bajarildi";
 const bkStep = (id, val, dis, label) => `<span class="step"><button type="button" data-bstep="${id}" data-d="-1" ${dis} aria-label="1 bet kamaytirish">−</button><input data-bp="${id}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" ${dis} value="${val || ""}" placeholder="0" aria-label="${esc(label)}"><button type="button" data-bstep="${id}" data-d="1" ${dis} aria-label="1 bet qo‘shish">+</button></span>`;
 /* yetib kelgan bet: o'qilgan = yetgan − oldingi bet; kamaytirib/qayta sanab bo'lmaydi; 10 daqiqadan keyin — qulf */
 function brNote(b, v, lk){
-  if (lk) return `🔒 ${b.reached}-betga yetgan (+${b.read} bet). 10 daqiqadan keyin faqat koordinator o‘zgartiradi`;
-  if (!v) return `<span class="tnote">${b.base + 1}-betdan katta betni yozing</span>`;
-  if (v <= b.base) return `<span class="rt">${b.base + 1}-betdan katta bo‘lsin — oldin ${b.base}-betga yetgan</span>`;
-  if (b.pages && v > b.pages) return `<span class="rt">Kitob ${b.pages} betlik</span>`;
-  return `<span class="gt">+${v - b.base} bet o‘qildi</span>${b.pages && v >= b.pages ? " · 🎉 kitob tugaydi" : ""}`;
+  const u = UN(b);
+  if (lk) return `🔒 ${b.reached}-${u.at} yetgan (+${b.read} ${u.one}). 10 daqiqadan keyin faqat koordinator o‘zgartiradi`;
+  if (!v) return `<span class="tnote">${b.base + 1}-${u.dan} katta ${AU(b) ? "daqiqani" : "betni"} yozing</span>`;
+  if (v <= b.base) return `<span class="rt">${b.base + 1}-${u.dan} katta bo‘lsin — oldin ${b.base}-${u.at} yetgan</span>`;
+  if (b.pages && v > b.pages) return `<span class="rt">${AU(b) ? "Audio" : "Kitob"} ${b.pages} ${u.lik}</span>`;
+  return `<span class="gt">+${v - b.base} ${AU(b) ? `daqiqa eshitildi (= ${eqOf(b, v - b.base)} bet)` : "bet o‘qildi"}</span>${b.pages && v >= b.pages ? " · 🎉 kitob tugaydi" : ""}`;
 }
 function brCalc(r){
-  r.book_pages = {};
+  r.book_pages = {}; r.heard = 0;
   for (const b of RB(r)) { const v = (r.book_reached || {})[b.id]; if (v && v > b.base && !(b.pages && v > b.pages)) r.book_pages[b.id] = v - b.base; }
-  r.pages = Object.values(r.book_pages).reduce((a, x) => a + x, 0) || null;
+  r.pages = 0;
+  for (const b of RB(r)) { const n = r.book_pages[b.id] || 0; r.pages += eqOf(b, n); if (AU(b)) r.heard += n; }
+  r.pages = r.pages || null;
 }
 function bookExtra(r, dis){
   const L = RB(r);
   if (r.simpleBook) return `<div class="extra"><label>O‘qilgan bet</label>${bkStep("new", r.pages, dis, "O‘qilgan bet")}</div>`;     // koordinator tuzatishi
-  if (!L.length) return `<div class="extra bkx"><div class="bkxh">📖 Qaysi kitobni o‘qiyapti? <b class="rt">*</b></div>
+  if (!L.length) { const au = S.nbFmt === "audio";
+    return `<div class="extra bkx"><div class="bkxh">${au ? "🎧 Qaysi audio kitobni eshityapti?" : "📖 Qaysi kitobni o‘qiyapti?"} <b class="rt">*</b></div>
+      <div class="seg full" role="group" aria-label="Kitob turi" style="margin:0 0 6px"><button type="button" data-nbf="" aria-pressed="${!au}" ${dis}>📖 Kitob</button><button type="button" data-nbf="audio" aria-pressed="${au}" ${dis}>🎧 Audio kitob</button></div>
       <input id="nbT" maxlength="120" placeholder="Kitob nomi" ${dis} autocomplete="off"><input id="nbA" maxlength="80" placeholder="Muallif" ${dis} autocomplete="off">
-      <div class="bkxr"><label for="nbP">Kitob necha bet? <b class="rt">*</b></label><input id="nbP" inputmode="numeric" maxlength="4" placeholder="240" ${dis}></div>
-      <div class="bkxr"><label>Bugun qaysi betga yetdi? <b class="rt">*</b></label>${bkStep("new", r.pages, dis, "Bugun qaysi betga yetdi")}</div>
-      <p class="tnote" style="margin:0">Kamida ${BOOK_MIN} bet o‘qisa — vazifa bajarilgan hisoblanadi. Kitob «Kitob» bo‘limidagi javonga qo‘shiladi, keyingi kunlari faqat qaysi betga yetgani yoziladi.</p></div>`;
-  return `<div class="extra bkx"><div class="bkxh">📖 Bugun qaysi betga yetdi?</div>${L.map(b => { const lk = b.locked && !r.admin, v = (r.book_reached || {})[b.id];
-      return `<div class="bkxr"><label><b>${esc(b.title)}</b><small>oldin: ${b.base ? `${b.base}-bet` : "boshlanmagan"}${b.pages ? ` · ${b.pages} betlik` : ""}</small></label>
-        <input class="brin" data-br="${b.id}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" ${dis} ${lk ? "disabled" : ""} value="${v || ""}" placeholder="${b.base + 1}+" aria-label="${esc(b.title)} — qaysi betga yetdi"></div>
+      <div class="bkxr"><label for="nbP">${au ? "Audio necha daqiqalik?" : "Kitob necha bet?"} <b class="rt">*</b></label><input id="nbP" inputmode="numeric" maxlength="4" placeholder="${au ? "360" : "240"}" ${dis}></div>
+      <div class="bkxr"><label>${au ? "Bugun nechanchi daqiqaga yetdi?" : "Bugun qaysi betga yetdi?"} <b class="rt">*</b></label>${bkStep("new", r.newRaw ?? r.pages, dis, au ? "Bugun nechanchi daqiqaga yetdi" : "Bugun qaysi betga yetdi")}</div>
+      <p class="tnote" style="margin:0">${bmin(r) ? `Kamida ${bmin(r)} bet o‘qisa (yoki 🎧 ${bmin(r) * AUDIO_MPP} daqiqa eshitsa)` : "Bir oz o‘qisa yoki eshitsa ham"} — vazifa bajarilgan hisoblanadi. ${AUDIO_MPP} daqiqa eshitish = 1 bet. Kitob «Kitob» bo‘limidagi javonga qo‘shiladi, keyingi kunlari faqat qaysi ${au ? "daqiqaga" : "betga"} yetgani yoziladi.</p></div>`; }
+  const anyAu = L.some(AU), anyBk = L.some(b => !AU(b));
+  return `<div class="extra bkx"><div class="bkxh">${anyAu && anyBk ? "📖🎧 Bugun qaysi betga (daqiqaga) yetdi?" : anyAu ? "🎧 Bugun nechanchi daqiqaga yetdi?" : "📖 Bugun qaysi betga yetdi?"}</div>${L.map(b => { const lk = b.locked && !r.admin, v = (r.book_reached || {})[b.id], u = UN(b);
+      return `<div class="bkxr"><label><b>${AU(b) ? "🎧 " : ""}${esc(b.title)}</b><small>oldin: ${b.base ? `${b.base}-${u.one}` : "boshlanmagan"}${b.pages ? ` · ${b.pages} ${u.lik}` : ""}</small></label>
+        <input class="brin" data-br="${b.id}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" ${dis} ${lk ? "disabled" : ""} value="${v || ""}" placeholder="${b.base + 1}+" aria-label="${esc(b.title)} — qaysi ${u.at} yetdi"></div>
       <div class="bkxd" data-brd="${b.id}">${brNote(b, v, lk)}</div>`; }).join("")}${L.map(b =>
-      !b.pages ? `<div class="bkxr bkxs"><label>«${esc(b.title)}» necha bet? <b class="rt">*</b></label><input data-bt="${b.id}" inputmode="numeric" maxlength="4" placeholder="240" ${dis} value="${(r.book_totals || {})[b.id] || ""}"></div>` : "").join("")}
-    <div class="bkxt">${L.length > 1 ? `Jami: <b id="bkTot">${r.pages || 0}</b> bet · ` : ""}<span class="${(r.pages || 0) >= BOOK_MIN ? "gt" : ""}" id="bkMin">kamida ${BOOK_MIN} bet — vazifa bajarildi</span></div></div>`;
+      !b.pages ? `<div class="bkxr bkxs"><label>«${esc(b.title)}» ${AU(b) ? "necha daqiqalik" : "necha bet"}? <b class="rt">*</b></label><input data-bt="${b.id}" inputmode="numeric" maxlength="4" placeholder="${AU(b) ? "360" : "240"}" ${dis} value="${(r.book_totals || {})[b.id] || ""}"></div>` : "").join("")}
+    <div class="bkxt">${L.length > 1 || anyAu ? `Jami: <b id="bkTot">${r.pages || 0}</b> bet${anyAu ? ` <span id="bkHd">${r.heard ? `(🎧 ${r.heard} daqiqa)` : ""}</span>` : ""} · ` : ""}<span class="${bkDone(r) ? "gt" : ""}" id="bkMin">${minTxt(r)}</span></div></div>`;
 }
 /* ☀️ Uyg'onish bali: quyoshdan oldin — to'liq; keyin har 30 daqiqa — chorak ball kam (bot bilan bir xil qoida) */
 const hm2 = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : null; };
@@ -1648,9 +1663,10 @@ function syncTaskList(root, r){
   const wake = root.querySelector("#wake");
   if (wake && document.activeElement !== wake) wake.value = r.wake_time ? r.wake_time.padStart(5,"0") : "";
   const wn = root.querySelector("#wakeNote"); if (wn) wn.innerHTML = wakeNote(r.wake_time);
-  root.querySelectorAll("[data-bp]").forEach(x => { if (document.activeElement !== x) x.value = (x.dataset.bp === "new" ? r.pages : (r.book_pages || {})[x.dataset.bp]) || ""; });
+  root.querySelectorAll("[data-bp]").forEach(x => { if (document.activeElement !== x) x.value = (x.dataset.bp === "new" ? (r.newRaw ?? r.pages) : (r.book_pages || {})[x.dataset.bp]) || ""; });
   const tot = root.querySelector("#bkTot"); if (tot) tot.textContent = r.pages || 0;
-  const mn = root.querySelector("#bkMin"); if (mn) mn.className = (r.pages || 0) >= BOOK_MIN ? "gt" : "";
+  const hd = root.querySelector("#bkHd"); if (hd) hd.textContent = r.heard ? `(🎧 ${r.heard} daqiqa)` : "";
+  const mn = root.querySelector("#bkMin"); if (mn) mn.className = bkDone(r) ? "gt" : "";
 }
 function bindTaskList(root, r, changed){
   const wi = S.me.wake_idx, bi = S.me.book_idx;
@@ -1658,7 +1674,8 @@ function bindTaskList(root, r, changed){
   root.querySelectorAll(".task").forEach(b => b.onclick = () => { const i = +b.dataset.i;
     if (i === bi) {           // kitob — bet soni yozilgandagina bajarilgan (kamida 10 bet)
       haptic(); const x = root.querySelector("[data-br]:not([disabled])") || root.querySelector("[data-bp]") || root.querySelector("#nbT");
-      toast((r.pages || 0) >= BOOK_MIN ? `Bajarildi: ${r.pages} bet. O‘zgartirish uchun bet sonini tahrirlang` : `Necha bet o‘qiganini yozing — kamida ${BOOK_MIN} bet bo‘lsa, vazifa bajarilgan hisoblanadi`);
+      toast(bkDone(r) ? `Bajarildi: ${r.pages || 0} bet${r.heard ? ` (🎧 ${r.heard} daqiqa)` : ""}. O‘zgartirish uchun bet/daqiqani tahrirlang`
+        : bmin(r) ? `Qaysi betga (daqiqaga) yetganini yozing — kamida ${bmin(r)} bet yoki ${bmin(r) * AUDIO_MPP} daqiqa bo‘lsa, vazifa bajarilgan hisoblanadi` : "Qaysi betga (daqiqaga) yetganini yozing — shunda vazifa bajarilgan hisoblanadi");
       if (x) { x.scrollIntoView({ block:"center", behavior:"smooth" }); setTimeout(() => x.focus(), 250); }
       return;
     }
@@ -1676,16 +1693,19 @@ function bindTaskList(root, r, changed){
   r.book_pages = r.book_pages || {};
   const setBp = (id, n) => {
     n = Math.max(0, Math.min(2000, n | 0));
-    if (id === "new") r.pages = n || null;
+    if (id === "new") { r.newRaw = n || null; r.pages = (S.nbFmt === "audio" ? eqOf({ fmt:"audio" }, n) : n) || null; r.heard = S.nbFmt === "audio" ? n : 0; }
     else { if (n) r.book_pages[id] = n; else delete r.book_pages[id]; r.pages = Object.values(r.book_pages).reduce((a, x) => a + x, 0) || null; }
-    r.tasks[bi] = (r.pages || 0) >= BOOK_MIN;
+    r.tasks[bi] = bkDone(r);
     done();
   };
+  root.querySelectorAll("[data-nbf]").forEach(b => b.onclick = () => { haptic(); S.nbFmt = b.dataset.nbf; const keep = { t:($("#nbT") || {}).value, a:($("#nbA") || {}).value };
+    setBp("new", r.newRaw ?? r.pages ?? 0); const host = b.closest(".bkx"); if (host) { host.outerHTML = bookExtra(r, ""); bindTaskList(root, r, changed);
+      if ($("#nbT")) $("#nbT").value = keep.t || ""; if ($("#nbA")) $("#nbA").value = keep.a || ""; } });
   root.querySelectorAll("[data-br]").forEach(x => {
     x.onfocus = () => x.select();
     x.onkeydown = e => { if (e.key === "Enter") x.blur(); };
     x.oninput = () => { x.value = x.value.replace(/\D/g, "").slice(0, 4); const id = x.dataset.br, b = RB(r).find(y => y.id === +id);
-      r.book_reached = { ...(r.book_reached || {}), [id]: +x.value || null }; brCalc(r); r.tasks[bi] = (r.pages || 0) >= BOOK_MIN;
+      r.book_reached = { ...(r.book_reached || {}), [id]: +x.value || null }; brCalc(r); r.tasks[bi] = bkDone(r);
       const n = root.querySelector(`[data-brd="${id}"]`); if (n) n.innerHTML = brNote(b, +x.value || 0, false); done(); };
   });
   root.querySelectorAll("[data-bt]").forEach(x => x.oninput = () => { x.value = x.value.replace(/\D/g, "").slice(0, 4); r.book_totals = { ...(r.book_totals || {}), [x.dataset.bt]: +x.value || null }; });
@@ -1695,27 +1715,29 @@ function bindTaskList(root, r, changed){
     x.onkeydown = e => { if (e.key === "Enter") x.blur(); };
   });
   root.querySelectorAll("[data-bstep]").forEach(b => b.onclick = () => { haptic(); const id = b.dataset.bstep;
-    setBp(id, ((id === "new" ? r.pages : r.book_pages[id]) || 0) + (+b.dataset.d)); });
+    setBp(id, ((id === "new" ? (r.newRaw ?? r.pages) : r.book_pages[id]) || 0) + (+b.dataset.d)); });
   const nbP = root.querySelector("#nbP"); if (nbP) nbP.oninput = () => { nbP.value = nbP.value.replace(/\D/g, "").slice(0, 4); };
 }
 /* Yuborishdan oldin: kitob vazifasi belgilangan bo'lsa — kitob va bet soni majburiy */
 async function bookCheck(r){
   const bi = S.me.book_idx;
-  if (bi == null || !isActive(bi) || !r.pages) return true;      // bet yozilmagan — vazifa bajarilmagan, yuborish mumkin
+  if (bi == null || !isActive(bi) || !(r.pages || r.newRaw || r.heard)) return true;      // bet yozilmagan — vazifa bajarilmagan, yuborish mumkin
   if (!RB(r).length) {
+    const au = S.nbFmt === "audio", raw = r.newRaw ?? r.pages;
     const t = ($("#nbT") || {}).value?.trim() || "", a = ($("#nbA") || {}).value?.trim() || "", pgs = ($("#nbP") || {}).value?.trim() || "";
-    if (t.length < 2) { toast("Qaysi kitobni o‘qiyotganini yozing: kitob nomi va muallifi"); $("#nbT") && $("#nbT").focus(); return false; }
+    if (t.length < 2) { toast(au ? "Qaysi audio kitobni eshitayotganini yozing: nomi va muallifi" : "Qaysi kitobni o‘qiyotganini yozing: kitob nomi va muallifi"); $("#nbT") && $("#nbT").focus(); return false; }
     if (a.length < 2) { toast("Kitob muallifini yozing"); $("#nbA").focus(); return false; }
-    if (!+pgs) { toast("Kitob necha betligini yozing"); $("#nbP").focus(); return false; }
-    try { const b = await api("/api/books", { method:"POST", body:{ child_id:S.childId, title:t, author:a, pages:pgs, status:"reading", force:true } });
-      r.reading = [{ id:b.id, title:t, author:a, pages:+pgs, current:0 }]; r.book_pages = { [b.id]:r.pages }; }
+    if (!+pgs) { toast(au ? "Audio kitob necha daqiqaligini yozing" : "Kitob necha betligini yozing"); $("#nbP").focus(); return false; }
+    if (raw > +pgs) { toast(au ? `Audio ${pgs} daqiqalik — ${pgs} dan oshmasin` : `Kitob ${pgs} betlik — ${pgs}-betdan oshmasin`); return false; }
+    try { const b = await api("/api/books", { method:"POST", body:{ child_id:S.childId, title:t, author:a, pages:pgs, status:"reading", force:true, ...(au ? { fmt:"audio" } : {}) } });
+      r.reading = [{ id:b.id, title:t, author:a, pages:+pgs, current:0, base:0, read:0, fmt:au ? "audio" : "" }]; r.book_reached = { [b.id]:raw }; brCalc(r); r.newRaw = null; }
     catch(e){ toast(e.message); return false; }
     return true;
   }
-  for (const b of RB(r)) { const v = (r.book_reached || {})[b.id];
-    if (v && !(b.locked && !r.admin) && (v <= b.base || (b.pages && v > b.pages))) { toast(`«${b.title}»: ${b.pages && v > b.pages ? `kitob ${b.pages} betlik` : `${b.base + 1}-betdan katta betni yozing`}`); const x = document.querySelector(`[data-br="${b.id}"]`); if (x) x.focus(); return false; } }
+  for (const b of RB(r)) { const v = (r.book_reached || {})[b.id], u = UN(b);
+    if (v && !(b.locked && !r.admin) && (v <= b.base || (b.pages && v > b.pages))) { toast(`«${b.title}»: ${b.pages && v > b.pages ? `${AU(b) ? "audio" : "kitob"} ${b.pages} ${u.lik}` : `${b.base + 1}-${u.dan} katta ${AU(b) ? "daqiqani" : "betni"} yozing`}`); const x = document.querySelector(`[data-br="${b.id}"]`); if (x) x.focus(); return false; } }
   for (const b of RB(r)) if (!b.pages && (r.book_pages || {})[b.id] && !(r.book_totals || {})[b.id]) {
-    toast(`«${b.title}» kitobi necha betligini yozing`); const x = document.querySelector(`[data-bt="${b.id}"]`); if (x) x.focus(); return false; }
+    toast(AU(b) ? `«${b.title}» audio kitobi necha daqiqaligini yozing` : `«${b.title}» kitobi necha betligini yozing`); const x = document.querySelector(`[data-bt="${b.id}"]`); if (x) x.focus(); return false; }
   return true;
 }
 
@@ -2862,6 +2884,7 @@ function taskStatsHtml(list){
 /* ---------------- Kitoblar javoni ---------------- */
 /* ---------- 📚 Kitob javoni (2-botdagidek): o'qiyapti / o'qimoqchi / o'qigan, betlar, tugatish sanasi ---------- */
 const BST = { reading:["📖","O‘qiyapti"], want:["📝","O‘qimoqchi"], done:["📗","O‘qigan"] };
+const sumReq = () => ((S.me.children || []).find(k => k.id === S.childId) || {}).sum_req !== false;     // 📝 guruhda xulosa majburiymi
 async function loadBooks(){
   const box = $("#booksbox"); if (!box) return;
   let d;
@@ -2871,25 +2894,25 @@ async function loadBooks(){
   const hid = b => !(S.bkHide && S.bkHide.has(b.id));
   const L = { reading:d.reading.filter(hid), want:(d.want || []).filter(hid), done:d.finished.filter(hid) };
   const stars = n => n ? `<span class="stars">${"★".repeat(n)}${"☆".repeat(5 - n)}</span>` : "";
-  const prog = b => (b.pages ? `<div class="meter bkm"><i style="width:${b.pct || 0}%"></i></div><div class="bkp"><b>${b.current || 0}</b> / ${b.pages} bet · ${b.pct || 0}%</div>` : "")
-    + (b.reached ? `<div class="tnote">${b.locked ? "🔒" : "✓"} Bugun ${b.reached}-betga yetdi (+${b.read} bet)${b.locked ? " — o‘zgartirish faqat koordinatorda" : ""}</div>` : "");
+  const prog = b => (b.pages ? `<div class="meter bkm"><i style="width:${b.pct || 0}%"></i></div><div class="bkp"><b>${b.current || 0}</b> / ${b.pages} ${UN(b).one} · ${b.pct || 0}%</div>` : "")
+    + (b.reached ? `<div class="tnote">${b.locked ? "🔒" : "✓"} Bugun ${b.reached}-${UN(b).at} yetdi (+${b.read} ${UN(b).one})${b.locked ? " — o‘zgartirish faqat koordinatorda" : ""}</div>` : "");
   const info = b => {
     if (b.status === "reading") {
       const a = [];
-      if (b.due) a.push(b.overdue ? `<span class="rt">⏰ ${fmtD(b.due)}da tugashi kerak edi</span>` : `🎯 ${fmtD(b.due)}gacha${b.need_per_day ? ` — kuniga <b>${b.need_per_day} bet</b>` : ""} · ${b.days_left} kun qoldi`);
-      if (b.eta) a.push(`shu sur’atda ${fmtD(b.eta)}da tugaydi${b.on_track === false ? " <span class=\"rt\">(muddatdan kech)</span>" : b.on_track ? " ✓" : ""}`);
+      if (b.due) a.push(b.overdue ? `<span class="rt">⏰ ${fmtD(b.due)}da tugashi kerak edi</span>` : `🎯 ${fmtD(b.due)}gacha${b.need_per_day ? ` — kuniga <b>${b.need_per_day} ${UN(b).one}</b>` : ""} · ${b.days_left} kun qoldi`);
+      if (b.eta && !AU(b)) a.push(`shu sur’atda ${fmtD(b.eta)}da tugaydi${b.on_track === false ? " <span class=\"rt\">(muddatdan kech)</span>" : b.on_track ? " ✓" : ""}`);
       if (!b.due) a.push(`<span class="tnote">Tugatish sanasi belgilanmagan</span>`);
       return a.length ? `<div class="bki">${a.join("<br>")}</div>` : "";
     }
-    if (b.status === "done") return `<div class="meta">tugatildi ${fmtD(b.finished)}${b.pages ? ` · ${b.pages} bet` : ""} ${stars(b.rating)}</div>${b.note ? `<div class="tnote">“${esc(b.note)}”</div>` : ""}`;
-    return `<div class="meta">${b.pages ? `${b.pages} bet` : ""}</div>`;
+    if (b.status === "done") return `<div class="meta">tugatildi ${fmtD(b.finished)}${b.pages ? ` · ${b.pages} ${UN(b).one}` : ""} ${stars(b.rating)}</div>${b.note ? `<div class="tnote">“${esc(b.note)}”</div>` : ""}`;
+    return `<div class="meta">${b.pages ? `${b.pages} ${UN(b).one}` : ""}</div>`;
   };
-  const row = b => `<div class="row book bkrow"><span class="bico">${BST[b.status][0]}</span>
-      <div style="flex:1;min-width:0"><div class="name">${esc(b.title)}</div>${b.author ? `<div class="meta">${esc(b.author)}</div>` : ""}
+  const row = b => `<div class="row book bkrow"><span class="bico">${AU(b) && b.status === "reading" ? "🎧" : BST[b.status][0]}</span>
+      <div style="flex:1;min-width:0"><div class="name">${AU(b) && b.status !== "reading" ? "🎧 " : ""}${esc(b.title)}</div>${b.author ? `<div class="meta">${esc(b.author)}</div>` : ""}
         ${b.status === "reading" ? prog(b) : ""}${info(b)}${notesHtml(b, 2)}
         ${b.need_summary ? `<div class="needsum">📝 Kitob oxiriga yetdi! «O‘qigan» bo‘lishi uchun qisqa xulosa yozing.<button class="minibtn" data-bsumf="${b.id}">Xulosa yozish</button></div>` : ""}
         ${b.status === "done" ? (b.verified ? `<div class="tnote"><b class="gt">✓ Tasdiqlangan</b>${b.vnote ? ` · ${esc(b.vnote)}` : ""}</div>` : vstTxt(b) || `<div class="tnote">Hali tasdiqlanmagan — ustoz yoki koordinator kitob haqida suhbatlashadi</div>`) : ""}
-        <div class="bka">${b.status === "reading" ? `<button class="minibtn" data-bpg="${b.id}">${b.locked ? "🔒 " : ""}Qaysi betga yetdi?</button><button class="minibtn" data-bfin="${b.id}">✓ Tugatdi</button>` : ""}
+        <div class="bka">${b.status === "reading" ? `<button class="minibtn" data-bpg="${b.id}">${b.locked ? "🔒 " : ""}${AU(b) ? "Qaysi daqiqaga yetdi?" : "Qaysi betga yetdi?"}</button><button class="minibtn" data-bfin="${b.id}">✓ Tugatdi</button>` : ""}
           ${b.status === "want" ? `<button class="minibtn" data-bst="${b.id}|reading">▶ O‘qishni boshlash</button>` : ""}
           ${b.status !== "want" ? `<button class="minibtn" data-bnote="${b.id}">📝 Xulosa va iqtibos</button>` : ""}
           <button class="minibtn ghost" data-bed="${b.id}">✏️</button></div></div></div>`;
@@ -2902,25 +2925,29 @@ async function loadBooks(){
     <section class="tcard bkadd"><b>＋ Kitob qo‘shish</b>
       <input id="btitle" placeholder="Kitob nomi" maxlength="120" aria-label="Kitob nomi">
       <input id="bauthor" placeholder="Muallif" maxlength="80" aria-label="Muallif">
+      <div class="seg full" role="group" aria-label="Kitob turi" style="margin:8px 0 0">${[["", "📖 Kitob"], ["audio", "🎧 Audio kitob"]].map(([k, l]) => `<button data-bfmt="${k}" aria-pressed="${(S.bfmt || "") === k}">${l}</button>`).join("")}</div>
       <div class="seg full" role="group" aria-label="Holati" style="margin:8px 0">${[["reading","📖 O‘qiyapti"],["want","📝 O‘qimoqchi"],["done","📗 O‘qigan"]].map(([k, l]) => `<button data-bnst="${k}" aria-pressed="${(S.bnst || "reading") === k}">${l}</button>`).join("")}</div>
-      <div class="two2"><label>Betlar soni<input id="bpages" inputmode="numeric" maxlength="4" placeholder="masalan 320"></label>
+      <div class="two2"><label><span id="bpagesL">${S.bfmt === "audio" ? "Necha daqiqalik" : "Betlar soni"}</span><input id="bpages" inputmode="numeric" maxlength="4" placeholder="${S.bfmt === "audio" ? "masalan 360" : "masalan 320"}"></label>
         <label id="bdueL">Qachon tugatish<input id="bdue" type="date" min="${S.me.today}"></label></div>
-      <div id="bsumW"><label class="tnote" style="display:block;margin-top:8px">Qisqa xulosa * — kitob nima haqida, nimani o‘rgatdi (kamida 3 gap)</label>
+      <div id="bsumW"><label class="tnote" style="display:block;margin-top:8px">Qisqa xulosa${sumReq() ? " *" : " (ixtiyoriy)"} — kitob nima haqida, nimani o‘rgatdi (kamida 3 gap)</label>
         <textarea id="bsum" maxlength="1500" rows="3" placeholder="Masalan: Kitob … haqida. Qahramon … . Men undan … o‘rgandim." style="width:100%;margin-top:4px"></textarea></div>
       <button class="hwsave" id="badd" style="width:100%;margin-top:8px">Javonga qo‘shish</button></section>`;
   bookSuggest($("#btitle"), $("#bauthor"), S.childId);
   const syncNst = () => { $("#bdueL").style.display = (S.bnst || "reading") === "reading" ? "" : "none"; $("#bsumW").style.display = S.bnst === "done" ? "" : "none"; };
   syncNst();
   box.querySelectorAll("[data-bnst]").forEach(b => b.onclick = () => { S.bnst = b.dataset.bnst; box.querySelectorAll("[data-bnst]").forEach(x => x.setAttribute("aria-pressed", x === b)); syncNst(); });
+  box.querySelectorAll("[data-bfmt]").forEach(b => b.onclick = () => { S.bfmt = b.dataset.bfmt; haptic(); box.querySelectorAll("[data-bfmt]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("#bpagesL").textContent = S.bfmt === "audio" ? "Necha daqiqalik" : "Betlar soni"; $("#bpages").placeholder = S.bfmt === "audio" ? "masalan 360" : "masalan 320"; });
   box.querySelectorAll("[data-shelf]").forEach(b => b.onclick = () => { S.shelf = b.dataset.shelf; haptic(); loadBooks(); });
   if ($("#shPg")) bindPager($("#shPg"), () => loadBooks(), "#shRows");
   $("#badd").onclick = async () => {
     const title = $("#btitle").value.trim();
     if (title.length < 2) { toast("Kitob nomini yozing"); return; }
     const st = S.bnst || "reading";
-    if (st === "done" && !sumOk($("#bsum").value)) { toast(`Qisqa xulosa yozing — kamida ${SUM_MIN} gap`); $("#bsum").focus(); return; }
+    if (st === "done" && sumReq() && !sumOk($("#bsum").value)) { toast(`Qisqa xulosa yozing — kamida ${SUM_MIN} gap`); $("#bsum").focus(); return; }
+    if (st === "done" && !sumReq() && $("#bsum").value.trim() && !sumOk($("#bsum").value)) { toast(`Xulosa kamida ${SUM_MIN} gap bo‘lsin (yoki bo‘sh qoldiring)`); $("#bsum").focus(); return; }
     try { const r = await withDupes(force => api("/api/books", { method:"POST", body:{ child_id:S.childId, title, author:$("#bauthor").value.trim(), status:st,
-        pages:$("#bpages").value.trim() || null, due:st === "reading" ? $("#bdue").value || null : null, ...(st === "done" ? { summary:$("#bsum").value } : {}), force } }));
+        pages:$("#bpages").value.trim() || null, due:st === "reading" ? $("#bdue").value || null : null, ...(st === "done" ? { summary:$("#bsum").value } : {}), ...(S.bfmt === "audio" ? { fmt:"audio" } : {}), force } }));
       if (r) { haptic("medium"); S.shelf = st; toast(st === "want" ? "«O‘qimoqchi»ga qo‘shildi" : st === "done" ? "«O‘qigan»ga qo‘shildi" : "Javonga qo‘shildi"); loadBooks(); } }
     catch(err){ toast(err.message); }
   };
@@ -2947,27 +2974,27 @@ function sheetOpen(title, inner){
 }
 function pageSheet(b){
   if (!b) return;
-  const base = b.base ?? (b.current || 0);
+  const base = b.base ?? (b.current || 0), u = UN(b);
   if (b.locked) {
-    sheetOpen(`📖 ${esc(b.title)}`, `<div class="status lock" style="margin:0"><i>🔒</i><div>Bugun ${b.reached ? `<b>${b.reached}-betga</b> yetgani (+${b.read} bet) yozilgan` : "bet yozilgan"}.
-      Yetib kelgan bet kiritilgach 10 daqiqa o‘tgach uni faqat sinf koordinatori o‘zgartira oladi.</div></div>`);
+    sheetOpen(`${u.ico} ${esc(b.title)}`, `<div class="status lock" style="margin:0"><i>🔒</i><div>Bugun ${b.reached ? `<b>${b.reached}-${u.at}</b> yetgani (+${b.read} ${u.one}) yozilgan` : `${u.one} yozilgan`}.
+      Kiritilgach 10 daqiqa o‘tgach uni faqat sinf koordinatori o‘zgartira oladi.</div></div>`);
     return;
   }
-  sheetOpen(`📖 ${esc(b.title)}`, `<p class="tnote" style="margin:0 0 8px">${base ? `Oldin <b>${base}-betga</b> yetgan` : "Hali boshlanmagan"}. Bugun qaysi betga yetganini yozing — ${base + 1}-betdan katta bo‘lishi kerak${b.pages ? `, ${b.pages}-betdan oshmasin` : ""}.
-      Kiritilgach 10 daqiqa ichida tuzatish mumkin, keyin — faqat sinf koordinatori. Soat 20:00 dan keyin ham kiritsa bo‘ladi.</p>
-    <label>Bugun qaysi betga yetdi?</label>
+  sheetOpen(`${u.ico} ${esc(b.title)}`, `<p class="tnote" style="margin:0 0 8px">${base ? `Oldin <b>${base}-${u.at}</b> yetgan` : "Hali boshlanmagan"}. Bugun qaysi ${u.at} yetganini yozing — ${base + 1}-${u.dan} katta bo‘lishi kerak${b.pages ? `, ${b.pages} dan oshmasin` : ""}.
+      ${AU(b) ? `${AUDIO_MPP} daqiqa eshitish = 1 bet. ` : ""}Kiritilgach 10 daqiqa ichida tuzatish mumkin, keyin — faqat sinf koordinatori. Soat 20:00 dan keyin ham kiritsa bo‘ladi.</p>
+    <label>${AU(b) ? "Bugun nechanchi daqiqaga yetdi?" : "Bugun qaysi betga yetdi?"}</label>
     <input id="pgC" inputmode="numeric" maxlength="4" value="${b.reached || ""}" placeholder="${base + 1}+" style="font-size:22px;font-weight:600">
     <div id="pgN" class="tnote" style="margin:4px 0 8px"></div>
-    ${b.pages ? "" : `<label>Kitob necha betlik? *</label><input id="pgP" inputmode="numeric" maxlength="4" placeholder="masalan 320">`}
+    ${b.pages ? "" : `<label>${AU(b) ? "Audio necha daqiqalik? *" : "Kitob necha betlik? *"}</label><input id="pgP" inputmode="numeric" maxlength="4" placeholder="${AU(b) ? "masalan 360" : "masalan 320"}">`}
     <div class="acts"><button class="pri" id="pgS">Saqlash</button></div>`);
   setTimeout(() => $("#pgC").focus(), 200);
   const note = () => { const v = +$("#pgC").value.replace(/\D/g, ""); $("#pgN").innerHTML = brNote({ ...b, base }, v, false); };
   $("#pgC").oninput = () => { $("#pgC").value = $("#pgC").value.replace(/\D/g, "").slice(0, 4); note(); }; note();
   $("#pgS").onclick = async () => {
     const v = +$("#pgC").value, tot = $("#pgP") ? +$("#pgP").value : b.pages;
-    if (!v || v <= base) { toast(`${base + 1}-betdan katta betni yozing`); return; }
-    if (!tot) { toast("Kitob necha betligini yozing"); return; }
-    if (v > tot) { toast(`Kitob ${tot} betlik`); return; }
+    if (!v || v <= base) { toast(`${base + 1}-${u.dan} katta ${AU(b) ? "daqiqani" : "betni"} yozing`); return; }
+    if (!tot) { toast(AU(b) ? "Audio necha daqiqaligini yozing" : "Kitob necha betligini yozing"); return; }
+    if (v > tot) { toast(`${AU(b) ? "Audio" : "Kitob"} ${tot} ${u.lik}`); return; }
     try { const r = await api(`/api/books/${b.id}/reached`, { method:"POST", body:{ page:v, ...($("#pgP") ? { pages:tot } : {}) } }); closeSheet(); haptic("medium");
       toast(r.finished_now ? "🎉 Barakalla! Kitob tugatildi" : `Saqlandi · bugun ${r.pages_today || 0} bet${r.task_done ? " — «Kitob o‘qish» bajarildi ✓" : ""}`); if (r.finished_now) S.shelf = "done"; loadBooks();
       if (r.book && r.book.need_summary) setTimeout(() => notesSheet({ ...b, ...r.book }, { finish:true }), 500); }
@@ -2981,18 +3008,20 @@ function bookEdit(b, justStarted){
     ${justStarted ? `<p class="tnote" style="margin:0 0 8px">Necha betligi va qachon tugatishni belgilang — kuniga necha bet o‘qish kerakligi o‘zi hisoblanadi.</p>` : ""}
     <label>Kitob nomi</label><input id="eT" maxlength="120" value="${esc(b.title)}">
     <label>Muallif</label><input id="eA" maxlength="80" value="${esc(b.author)}">
-    <div class="two2"><label>Betlar soni<input id="eP" inputmode="numeric" maxlength="4" value="${b.pages || ""}"></label>
-      ${b.status === "want" ? `<label>Qaysi betdan boshlaydi<input id="eC" inputmode="numeric" maxlength="4" value="${b.current || ""}"></label>` : `<label>Joriy bet<input value="${b.current || 0}" disabled title="«Qaysi betga yetdi?» orqali yoziladi"></label>`}</div>
+    <label>Turi</label><div class="seg full" style="margin:4px 0 8px">${[["", "📖 Kitob"], ["audio", "🎧 Audio kitob"]].map(([k, l]) => `<button data-efmt="${k}" aria-pressed="${(b.fmt || "") === k}">${l}</button>`).join("")}</div>
+    <div class="two2"><label><span id="ePL">${AU(b) ? "Necha daqiqalik" : "Betlar soni"}</span><input id="eP" inputmode="numeric" maxlength="4" value="${b.pages || ""}"></label>
+      ${b.status === "want" ? `<label>Qaysi ${AU(b) ? "daqiqadan" : "betdan"} boshlaydi<input id="eC" inputmode="numeric" maxlength="4" value="${b.current || ""}"></label>` : `<label>Joriy ${UN(b).one}<input value="${b.current || 0}" disabled title="«Qaysi betga yetdi?» orqali yoziladi"></label>`}</div>
     ${b.status !== "done" ? `<label>Qachon tugatish</label><input id="eD" type="date" min="${S.me.today}" value="${b.due || ""}">` : ""}
     <label>Holati</label><div class="seg full" style="margin:4px 0 8px">${Object.keys(BST).map(k => `<button data-est="${k}" aria-pressed="${b.status === k}">${BST[k][0]} ${BST[k][1]}</button>`).join("")}</div>
     ${b.status === "done" ? `<label>Baho</label><div class="rate" id="eR">${[1,2,3,4,5].map(n => `<button data-rt="${n}" aria-label="${n} yulduz">${n <= rating ? "★" : "☆"}</button>`).join("")}</div>
       <label>Taassurot (ixtiyoriy)</label><textarea id="eN" maxlength="500" rows="3">${esc(b.note)}</textarea>` : ""}
     <div class="acts"><button id="eDel" class="dang">🗑 O‘chirish</button><button class="pri" id="eS">Saqlash</button></div>`);
-  let st = b.status;
+  let st = b.status, fmt = b.fmt || "";
+  el.querySelectorAll("[data-efmt]").forEach(x => x.onclick = () => { fmt = x.dataset.efmt; el.querySelectorAll("[data-efmt]").forEach(y => y.setAttribute("aria-pressed", y === x)); $("#ePL").textContent = fmt === "audio" ? "Necha daqiqalik" : "Betlar soni"; });
   el.querySelectorAll("[data-est]").forEach(x => x.onclick = () => { st = x.dataset.est; el.querySelectorAll("[data-est]").forEach(y => y.setAttribute("aria-pressed", y === x)); });
   el.querySelectorAll("[data-rt]").forEach(x => x.onclick = () => { rating = +x.dataset.rt; el.querySelectorAll("[data-rt]").forEach(y => y.textContent = +y.dataset.rt <= rating ? "★" : "☆"); haptic(); });
   $("#eS").onclick = async () => {
-    const body = { title:$("#eT").value, author:$("#eA").value, pages:$("#eP").value.trim() || null, status:st };
+    const body = { title:$("#eT").value, author:$("#eA").value, pages:$("#eP").value.trim() || null, status:st, ...(fmt !== (b.fmt || "") ? { fmt } : {}) };
     if ($("#eC")) body.current = $("#eC").value.trim() || null;
     if ($("#eD")) body.due = $("#eD").value || null;
     if ($("#eN")) { body.note = $("#eN").value; body.rating = rating || null; }
@@ -7103,6 +7132,7 @@ async function renderCoord(){
     ${byTitle(d.items).map(g => `<section class="tcard crd" data-g="${g.group_id}">
       <div class="toprow"><b>${esc(g.title)}</b><span class="tnote">${g.coordinator ? ulink(g.coordinator.id, g.coordinator.name) : "koordinator yo‘q"}</span></div>
       <div class="kindsw" role="group" aria-label="Sinf turi"><button data-kind="${g.group_id}:main" aria-pressed="${g.kind !== "zero"}">1–11 sinf</button><button data-kind="${g.group_id}:zero" aria-pressed="${g.kind === "zero"}">🧸 0-sinf</button></div>
+      <div class="kindsw bkrules" role="group" aria-label="Kitob o‘qish talablari"><button data-bkr="${g.group_id}:nomin" aria-pressed="${!g.bk_nomin}" title="Yoqilgan bo‘lsa — «Kitob o‘qish» kamida ${BOOK_MIN} bet bo‘lganda bajarilgan">📏 Kamida ${BOOK_MIN} bet</button><button data-bkr="${g.group_id}:nosum" aria-pressed="${!g.bk_nosum}" title="Yoqilgan bo‘lsa — kitob xulosa yozilgandagina «O‘qigan» bo‘ladi">📝 Xulosa majburiy</button></div>
       <button class="grm" data-grm="${g.group_id}">🗑 Guruhni o‘chirish</button></section>`).join("") || `<p class="note">Hali guruhlar yo‘q. Botni sinf guruhiga qo‘shing.</p>`}`;
   if (pos && dirMode()) { renderViewers(); if (S.me.director) { renderMentors(d.items); renderSellers(); } }
   if (!pos && dirMode()) renderHub();
@@ -7137,6 +7167,16 @@ async function renderCoord(){
     if (!(await confirmBox(`«${g.title}» endi ${kind === "zero" ? "0-sinf (Badantarbiya, Ehson va insho yo‘q)" : "1–11 sinf (barcha vazifalar)"} bo‘lsinmi?`))) return;
     try { await api(`/api/groups/${gid}/kind`, { method:"POST", body:{ kind } }); haptic("medium"); toast("Sinf turi o‘zgartirildi");
       const tg_ = (S.me.teacher_groups || []).find(x => x.id === +gid); if (tg_) tg_.kind = kind; renderCoord(); }
+    catch(e){ toast(e.message); }
+  });
+  document.querySelectorAll("[data-bkr]").forEach(b => b.onclick = async () => {     // 📏📝 guruhda kitob talablari (faqat bosh koordinator)
+    const [gid, key] = b.dataset.bkr.split(":"), g = d.items.find(x => x.group_id === +gid), off = !g["bk_" + key];   // off — talabni o'chirish
+    const what = key === "nomin" ? `«kamida ${BOOK_MIN} bet» talabi` : "«xulosa majburiy» talabi";
+    const why = key === "nomin" ? (off ? `Kitob o‘qish vazifasi 1 bet (yoki 1 daqiqa audio) yozilsa ham bajarilgan hisoblanadi.` : `Vazifa yana kamida ${BOOK_MIN} bet (yoki ${BOOK_MIN * AUDIO_MPP} daqiqa audio) bo‘lganda bajarilgan hisoblanadi.`)
+      : (off ? "Kitob oxirgi betga (daqiqaga) yetsa, xulosasiz ham «O‘qigan» bo‘ladi. Xulosa yozish ixtiyoriy qoladi." : "Kitob yana qisqa xulosa yozilgandagina «O‘qigan» bo‘ladi.");
+    if (!(await confirmBox(`«${g.title}»: ${what} ${off ? "o‘chirilsinmi" : "qayta yoqilsinmi"}? ${why}`))) return;
+    try { const r = await api(`/api/groups/${gid}/bookrules`, { method:"POST", body:{ [key]:off } }); haptic("medium");
+      g.bk_nomin = r.nomin; g.bk_nosum = r.nosum; toast(off ? "Talab o‘chirildi" : "Talab yoqildi"); renderCoord(); }
     catch(e){ toast(e.message); }
   });
   document.querySelectorAll("[data-gok],[data-gno]").forEach(b => b.onclick = async () => {
@@ -8407,8 +8447,9 @@ function demoApi(path, opts){
   if (p === "/api/report" && (opts.method||"GET") === "GET") {
     const k = q.get("child_id")+q.get("day");
     const first = +q.get("child_id") === (D.kids[0] || {}).id;
-    const reading = first ? (D.books ? D.books.filter(b => b.status === "reading").map(b => ({ id:b.id, title:b.title, author:b.author, pages:b.pages, current:b.current || 0 }))
-      : [{ id:2, title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", pages:96, current:58 }, { id:4, title:"Shum bola", author:"G‘afur G‘ulom", pages:220, current:40 }]) : (D.rd2 || []);
+    const reading = first ? (D.books ? D.books.filter(b => b.status === "reading").map(b => ({ id:b.id, title:b.title, author:b.author, pages:b.pages, current:b.current || 0, fmt:b.fmt || "" }))
+      : [{ id:2, title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", pages:96, current:58 }, { id:4, title:"Shum bola", author:"G‘afur G‘ulom", pages:220, current:40 },
+         { id:6, title:"Ufq", author:"Said Ahmad", pages:540, current:120, fmt:"audio" }]) : (D.rd2 || []);
     const R = (D.br = D.br || {})[k] || {};
     const BD = D.bkDay || {};
     reading.forEach(b => { const t = BD[b.id]; b.base = t ? t.base : (b.current || 0); b.reached = t ? t.reached : (R[b.id] || null); b.read = b.reached ? b.reached - b.base : 0;
@@ -9242,6 +9283,7 @@ function demoApi(path, opts){
         summary:"Sadoqat va or-nomus haqida. Otabek va Kumushning muhabbati orqali o‘sha davr hayoti ko‘rsatilgan.", quotes:[{ id:11, text:"Kecha va kunduzning almashinuvi kabi, hayot ham o‘zgarib turadi", page:112 }] },
       { id:2, title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", started:"2026-10-21", finished:null, status:"reading", pages:96, current:58, due:"2026-11-05" },
       { id:4, title:"Shum bola", author:"G‘afur G‘ulom", started:"2026-10-25", finished:null, status:"reading", pages:220, current:40, due:"2026-11-03" },
+      { id:6, title:"Ufq", author:"Said Ahmad", started:"2026-11-20", finished:null, status:"reading", pages:540, current:120, fmt:"audio" },
       { id:5, title:"Alkimyogar", author:"Paulo Koelo", started:null, finished:null, status:"want", pages:180 },
       { id:3, title:"Sariq devni minib", author:"Xudoyberdi To‘xtaboyev", started:"2026-09-10", finished:"2026-09-30", status:"done", pages:240, rating:4 }];
     D.bkDay = D.bkDay || {};      // namuna: bugungi yozuvlar {id: {base, reached, at}}
@@ -9250,13 +9292,13 @@ function demoApi(path, opts){
       return x; });
     return wait({ reading:o.filter(b => b.status === "reading"), want:o.filter(b => b.status === "want"), finished:o.filter(b => b.status === "done"),
       finished_year:o.filter(b => b.status === "done").length, pages_year:624, pace:18,
-      forecast_all:(() => { const R = o.filter(b => b.status === "reading" && b.pages); if (!R.length) return null; const left = R.reduce((a, b) => a + (b.left || 0), 0), days = Math.ceil(left / 18);
+      forecast_all:(() => { const R = o.filter(b => b.status === "reading" && b.pages && !AU(b)); if (!R.length) return null; const left = R.reduce((a, b) => a + (b.left || 0), 0), days = Math.ceil(left / 18);
         const e = new Date(D.today); e.setDate(e.getDate() + days); const dues = R.map(b => b.due).filter(Boolean).sort(), last = dues.pop() || null, eta = e.toISOString().slice(0, 10);
         return { books:R.length, left, pace:18, eta, days, last_due:last, on_track:last ? eta <= last : undefined, need_per_day:last ? Math.ceil(left / Math.max(1, (new Date(last) - new Date(D.today)) / 864e5 + 1)) : undefined,
           late:R.filter(b => b.on_track === false).map(b => b.title), no_pages:o.filter(b => b.status === "reading" && !b.pages).length }; })(), statuses:{ want:"o‘qimoqchi", reading:"o‘qiyapti", done:"o‘qigan" } });
   }
-  if (p === "/api/books" && opts.method === "POST" && opts.body.child_id !== (D.kids[0] || {}).id) { const b = opts.body, id = Date.now(); D.rd2 = [{ id, title:b.title, author:b.author, pages:b.pages ? +b.pages : null, current:0 }]; return wait({ id }); }
-  if (p === "/api/books" && opts.method === "POST") { const b = opts.body; D.books = D.books || []; D.books.unshift({ id:Date.now(), title:b.title, author:b.author, status:b.status || "reading", pages:b.pages ? +b.pages : null, current:0, due:b.due || null, started:b.status === "want" ? null : D.today, finished:null }); return wait({ ok:true }); }
+  if (p === "/api/books" && opts.method === "POST" && opts.body.child_id !== (D.kids[0] || {}).id) { const b = opts.body, id = Date.now(); D.rd2 = [{ id, title:b.title, author:b.author, pages:b.pages ? +b.pages : null, current:0, fmt:b.fmt || "" }]; return wait({ id }); }
+  if (p === "/api/books" && opts.method === "POST") { const b = opts.body; D.books = D.books || []; D.books.unshift({ id:Date.now(), title:b.title, author:b.author, status:b.status || "reading", pages:b.pages ? +b.pages : null, current:0, fmt:b.fmt || "", due:b.due || null, started:b.status === "want" ? null : D.today, finished:null }); return wait({ ok:true }); }
   if (p.startsWith("/api/books/") && p.endsWith("/reached")) { const b = D.books.find(x => x.id === +p.split("/")[3]), o = opts.body; D.bkDay = D.bkDay || {};
     const t = D.bkDay[b.id], base = t ? t.base : (b.current || 0), v = +o.page, err = m => Promise.reject(Object.assign(new Error(m), { status:400, data:{} }));
     if (t && Date.now() - t.at > 600e3) return Promise.reject(Object.assign(new Error(`«${b.title}» uchun bugun ${t.reached}-betga yetgani yozilgan. 10 daqiqadan keyin o‘zgartirib bo‘lmaydi — sinf koordinatoriga murojaat qiling.`), { status:403, data:{} }));
@@ -9396,12 +9438,14 @@ function demoApi(path, opts){
   if (p === "/api/viewers") { const b = opts.body; D.viewers = (D.viewers || []).filter(x => x.id !== b.id); if (!b.remove) D.viewers.push({ id:b.id, name:b.name || `ID ${b.id}`, role:b.role || "" }); return wait({ ok:true }); }
   if (p === "/api/groups/pending") { D.pg = D.pg || [{ group_id:-8, title:"Faqat koordinatorlar", requested_at:"2026-11-02 14:48", by:"Kamronbek", coord_like:true }, { group_id:-9, title:"8-V sinf ota-onalari", requested_at:"2026-10-29 15:31", by:"Sobirov Anvar", coord_like:false }]; return wait({ items:D.pg }); }
   if (p.endsWith("/remove")) { const gid = p.split("/")[3]; D.removed = D.removed || []; D.removed.push(gid); return wait({ ok:true, result:"Guruh o‘chirildi" }); }
+  if (p.endsWith("/bookrules")) { const gid = +p.split("/")[3]; D.bkr = D.bkr || {}; const c = D.bkr[gid] = { nomin:false, nosum:false, ...(D.bkr[gid] || {}), ...opts.body }; return wait({ ok:true, ...c }); }
   if (p.endsWith("/kind")) { D.kinds = D.kinds || {}; D.kinds[p.split("/")[3]] = opts.body.kind; return wait({ ok:true, kind:opts.body.kind }); }
   if (p.startsWith("/api/groups/")) { const gid = +p.split("/")[3]; const g = D.pg.find(x => x.group_id === gid); D.pg = D.pg.filter(x => x.group_id !== gid);
     return wait({ ok:true, result: opts.body.ok ? `«${g.title}» tasdiqlandi` : `«${g.title}» rad etildi, bot guruhdan chiqdi` }); }
   if (p === "/api/coordinators" && (opts.method||"GET") === "GET") {
     D.coord = D.coord || { "-1": { id:900, name:"Tursunov Azizbek", birthday:"1988-11-04" }, "-3": { id:901, name:"Karimova Dilnoza" } };
-    D.kinds = D.kinds || { "-4":"zero" }; return wait({ directors:1, items:[["-1","5-A sinf"],["-2","3-B sinf"],["-3","7-B sinf"],["-4","Quyoshcha guruhi"]].filter(([id]) => !(D.removed || []).includes(id)).map(([id,t]) => ({ group_id:+id, title:t, kind:D.kinds[id] || "main", coordinator:D.coord[id] || null })) });
+    D.kinds = D.kinds || { "-4":"zero" }; return wait({ directors:1, items:[["-1","5-A sinf"],["-2","3-B sinf"],["-3","7-B sinf"],["-4","Quyoshcha guruhi"]].filter(([id]) => !(D.removed || []).includes(id)).map(([id,t]) => ({ group_id:+id, title:t, kind:D.kinds[id] || "main", coordinator:D.coord[id] || null,
+      bk_nomin:!!((D.bkr || {})[id] || {}).nomin, bk_nosum:!!((D.bkr || {})[id] || {}).nosum })) });
   }
   if (p === "/api/coordinators/candidates") return wait({ current:(D.coord[q.get("group_id")] || {}).id || null, items:[
     { id:900, name:"Tursunov Azizbek", role:"Guruh admini" }, { id:902, name:"Rahimov Botir", role:"Guruh admini" },

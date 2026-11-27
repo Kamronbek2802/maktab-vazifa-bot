@@ -277,6 +277,36 @@ def task_mask(kind: str = "main") -> list:
     return [TASK_ACTIVE[i] and (kind != "zero" or TASK_ZERO[i]) for i in range(len(TASKS))]
 
 
+# 📏📝 Guruh bo'yicha kitob qoidalari (faqat bosh koordinator o'zgartiradi; sukut — ikkalasi ham majburiy):
+#   nomin — «kamida BOOK_MIN_PAGES bet» talabi yo'q (1 bet / 1 daqiqa ham bajarilgan);
+#   nosum — kitob «O'qigan» bo'lishi uchun xulosa shart emas (oxirgi betga yetsa o'zi tugaydi).
+_book_rules: dict = {}      # guruh -> {"nomin": bool, "nosum": bool}; settings 'book_rules' dan yuklanadi
+AUDIO_MIN_PER_PAGE = 3      # 🎧 audio kitob: shuncha daqiqa eshitish = 1 bet (reyting, sertifikat, kunlik bet)
+
+
+def bk_rule(gid, key: str) -> bool:
+    return bool((_book_rules.get(gid) or {}).get(key))
+
+
+def book_min_for(gid) -> int:
+    return 0 if bk_rule(gid, "nomin") else BOOK_MIN_PAGES
+
+
+def audio_eq(mins) -> int:
+    """Eshitilgan daqiqa -> bet hisobi (3 daqiqa = 1 bet, yaxlitlab)."""
+    return (int(mins or 0) + AUDIO_MIN_PER_PAGE // 2) // AUDIO_MIN_PER_PAGE
+
+
+async def load_book_rules():
+    _book_rules.clear()
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='book_rules'")
+    try:
+        for k, v in (json.loads(r["value"]) if r else {}).items():
+            _book_rules[int(k)] = {"nomin": bool(v.get("nomin")), "nosum": bool(v.get("nosum"))}
+    except Exception:
+        logging.exception("book_rules sozlamasini o'qib bo'lmadi")
+
+
 # ---------------------------- ☀️ Quyosh chiqishi va uyg'onish bali ----------------------------
 # Ota-ona uyg'onish vaqtini yozadi. Quyoshdan oldin — to'liq ball; quyoshdan keyin har 30 daqiqa — chorak ball kamayadi:
 # 0–30 daqiqa kech — 0.75, 30–60 — 0.5, 60–90 — 0.25, 90 daqiqadan kech — 0. Quyosh chiqishi maktab joylashgan shahar bo'yicha hisoblanadi.
@@ -674,10 +704,11 @@ class DB:
                     await con.execute("ALTER TABLE timetable RENAME TO timetable_old_" + str(int(time.time())))
                 await con.execute(PG_SCHEMA)
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS message_chat BIGINT")
-                for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'BIGINT'), ('verify_status', 'TEXT'), ('verify_note', 'TEXT')]:   # kitob javoni: holat, betlar, muddat, baho
+                for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'BIGINT'), ('verify_status', 'TEXT'), ('verify_note', 'TEXT'), ('fmt', 'TEXT')]:   # kitob javoni: holat, betlar, muddat, baho
                     await con.execute(f"ALTER TABLE books ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS at TEXT")
+                await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS mins INTEGER")     # 🎧 audio: eshitilgan daqiqa (pages — bet hisobi)
                 for col, typ in (("repeat", "TEXT"), ("spawned", "INTEGER")):
                     await con.execute(f"ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS {col} {typ}")
                 for col, typ in (("approved_at", "TEXT"), ("approved_by", "BIGINT"), ("review", "TEXT"), ("rejected_at", "TEXT")):
@@ -716,8 +747,10 @@ class DB:
             for col, typ in (("pages", "INTEGER"), ("submitted_at", "TEXT"), ("message_chat", "INTEGER"), ("parent_name", "TEXT")):
                 if col not in cols:
                     await self.lite.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
-            if "at" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(book_log)")).fetchall()}:
-                await self.lite.execute("ALTER TABLE book_log ADD COLUMN at TEXT")
+            bl_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(book_log)")).fetchall()}
+            for col, typ in (("at", "TEXT"), ("mins", "INTEGER")):
+                if col not in bl_cols:
+                    await self.lite.execute(f"ALTER TABLE book_log ADD COLUMN {col} {typ}")
             wb_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(week_books)")).fetchall()}
             if "month" not in wb_cols:
                 await self.lite.execute("ALTER TABLE week_books ADD COLUMN month TEXT")
@@ -747,7 +780,7 @@ class DB:
                 if col not in td_cols:
                     await self.lite.execute(f"ALTER TABLE todos ADD COLUMN {col} {typ}")
             b_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(books)")).fetchall()}
-            for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'INTEGER'), ('verify_status', 'TEXT'), ('verify_note', 'TEXT')]:
+            for col, typ in [('status', 'TEXT'), ('pages', 'INTEGER'), ('current', 'INTEGER'), ('due', 'TEXT'), ('rating', 'INTEGER'), ('note', 'TEXT'), ('verified_at', 'TEXT'), ('verified_by', 'INTEGER'), ('verify_status', 'TEXT'), ('verify_note', 'TEXT'), ('fmt', 'TEXT')]:
                 if col not in b_cols:
                     await self.lite.execute(f"ALTER TABLE books ADD COLUMN {col} {typ}")
             g_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(groups)")).fetchall()}
@@ -1246,8 +1279,9 @@ def format_report(child_name: str, parent_name: str, day: str, rep: dict, kind: 
         extra = ""
         if i == WAKE_TASK_INDEX and rep["wake_time"]:
             extra = f" {esc(rep['wake_time'])}"
-        if i == BOOK_TASK_INDEX and rep["pages"]:
-            extra = f" ({rep['pages']} bet)"
+        if i == BOOK_TASK_INDEX and (rep["pages"] or rep.get("heard")):
+            hd = rep.get("heard")      # 🎧 audio — eshitilgan daqiqa (bet hisobiga ham qo'shilgan)
+            extra = f" ({rep['pages'] or 0} bet{f' · 🎧 {hd} daqiqa' if hd else ''})"
         lines += [f"{prefix}{num}. {esc(task)}{extra} {mark}", ""]
     done, total = task_counts(tasks_scored(rep), kind)
     lines.append(f"📊 Natija: {done}/{total} ({percent(done, total)}%)")
@@ -1276,7 +1310,10 @@ async def send_long(bot: Bot, chat_id: int, text: str):
 async def publish_report(bot: Bot, child: dict, day: str, rep: dict, allow_new: bool = True) -> dict:
     """Guruhga yuboradi yoki shu kungi eski xabarni yangilaydi.
     allow_new=False (admin tuzatishi): faqat mavjud xabarni yangilaydi, yangisini yubormaydi."""
-    text = format_report(child["name"], rep.get("parent_name") or "—", day, rep, gkind(child["group_id"]))
+    hd = None
+    if BOOK_TASK_INDEX is not None:
+        hd = (await db.fetchrow("SELECT SUM(mins) AS m FROM book_log WHERE child_id=? AND day=?", child["id"], day) or {}).get("m")
+    text = format_report(child["name"], rep.get("parent_name") or "—", day, {**rep, "heard": int(hd or 0)}, gkind(child["group_id"]))
     group_id = child["group_id"]
     # Xabarni faqat o'sha guruhda tahrirlaymiz. Farzand boshqa guruhga ko'chgan bo'lsa — yangisini yuboramiz.
     same_chat = rep.get("message_chat") in (None, group_id)
@@ -1717,12 +1754,18 @@ async def scheduler_tick(bot: Bot):
             and ("monthly", now.year, now.month) not in _done_mem:
         await send_monthly(bot, now.year, now.month)
         _done_mem.add(("monthly", now.year, now.month))
-    # haftalik zaxira nusxa: yakshanba 21:00 dan keyin direktor(lar)ga
-    if now.weekday() == 6 and now.hour >= 21 and DIRECTOR_IDS and ("backup", day) not in _done_mem:
+    # kunlik zaxira nusxa: har kuni 21:00 dan keyin bosh koordinator(lar)ga
+    if now.hour >= 21 and DIRECTOR_IDS and ("backup", day) not in _done_mem:
         if not await db.jobs_done_set("backup", day):
             await send_backup(bot, DIRECTOR_IDS)
             await db.mark_job("backup", 0, day)
         _done_mem.add(("backup", day))
+    # ota-onalarga o'z farzandining haftalik zaxirasi: yakshanba 21:30 dan keyin (orqa fonda)
+    if now.weekday() == 6 and (now.hour, now.minute) >= (PARENT_BACKUP_HOUR, PARENT_BACKUP_MIN) and ("pbackup", day) not in _done_mem:
+        _done_mem.add(("pbackup", day))
+        t_ = asyncio.create_task(send_parent_backups(bot, day))
+        _bg_tasks.add(t_)
+        t_.add_done_callback(_bg_tasks.discard)
     # zaxira: server oy oxirida ishlamay qolgan bo'lsa — keyingi oyning boshida yuboriladi
     py, pm = prev_month(now.year, now.month)
     if now.day <= 7 and now.hour >= MONTHLY_SEND_HOUR and ("monthly", py, pm) not in _done_mem:
@@ -2708,7 +2751,8 @@ async def api_me(request: web.Request):
     user = request["user"]
     await remember_user(user)
     groups = await db.parent_groups(user.id)
-    children = [{**c, "kind": gkind(c["group_id"])} for c in await db.children_of(user.id)]
+    children = [{**c, "kind": gkind(c["group_id"]), "book_min": book_min_for(c["group_id"]), "sum_req": not bk_rule(c["group_id"], "nosum")}
+                for c in await db.children_of(user.id)]
     return web.json_response({
         "user": {"id": user.id, "name": NAMES.get(user.id) or user.first_name},
         "today": today(),
@@ -2789,6 +2833,7 @@ async def api_get_report(request: web.Request):
     out["reading"] = await _book_state(child["id"], day)
     out["book_pages"] = {str(x["id"]): x["read"] for x in out["reading"] if x["read"]}
     out["lock_min"] = BOOK_LOCK_MIN
+    out["book_min"], out["sum_req"], out["audio_mpp"] = book_min_for(child["group_id"]), not bk_rule(child["group_id"], "nosum"), AUDIO_MIN_PER_PAGE
     return web.json_response(out)
 
 
@@ -2798,13 +2843,13 @@ BOOK_LOCK_MIN = 10           # yetib kelgan bet kiritilgach, ota-ona shuncha daq
 async def _book_state(cid: int, day: str) -> list:
     """Shu kun uchun kitoblar: o'qilayotgan yoki shu kuni yozilgan. base — kun boshidagi bet (oldingi kunlar bo'yicha),
     reached — shu kuni yetib kelgan bet, locked — ota-ona endi o'zgartira olmaydi."""
-    logs = {r["book_id"]: r for r in await db.fetch("SELECT book_id, pages, at FROM book_log WHERE child_id=? AND day=?", cid, day)}
+    logs = {r["book_id"]: r for r in await db.fetch("SELECT book_id, COALESCE(mins, pages) AS pages, at FROM book_log WHERE child_id=? AND day=?", cid, day)}
     rows = await db.fetch(f"SELECT * FROM books WHERE child_id=? AND ((finished IS NULL AND {BK_READING}) OR id IN "
                           f"(SELECT book_id FROM book_log WHERE child_id=? AND day=?)) ORDER BY id", cid, cid, day)
     now = now_local()
     out = []
     for b in rows:
-        later = (await db.fetchrow("SELECT COALESCE(SUM(pages), 0) AS s FROM book_log WHERE book_id=? AND day >= ?", b["id"], day))["s"] or 0
+        later = (await db.fetchrow("SELECT COALESCE(SUM(COALESCE(mins, pages)), 0) AS s FROM book_log WHERE book_id=? AND day >= ?", b["id"], day))["s"] or 0
         base = max(0, (b["current"] or 0) - later)
         lg = logs.get(b["id"])
         locked = False
@@ -2829,8 +2874,10 @@ async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool, 
     if bi is None:
         return []
     cid = child["id"]
-    logged = {r["book_id"]: r["pages"] for r in await db.fetch("SELECT book_id, pages FROM book_log WHERE child_id=? AND day=?", cid, day)}
+    logged = {r["book_id"]: r["pages"] for r in await db.fetch("SELECT book_id, COALESCE(mins, pages) AS pages FROM book_log WHERE child_id=? AND day=?", cid, day)}
     reading = await db.fetch(f"SELECT * FROM books WHERE child_id=? AND finished IS NULL AND {BK_READING} ORDER BY id", cid)
+    # 🎧 audio kitoblarda birlik — daqiqa (yetgan daqiqa, eshitilgan daqiqa); kunlik bet hisobi = daqiqa / AUDIO_MIN_PER_PAGE
+    audio = {r["id"] for r in await db.fetch("SELECT id FROM books WHERE child_id=? AND fmt='audio'", cid)}
     allowed = {b["id"] for b in reading} | set(logged)
     for k, v in (body.get("book_totals") or {}).items() if isinstance(body.get("book_totals"), dict) else []:
         bid = _int(k, "kitob")
@@ -2852,6 +2899,12 @@ async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool, 
             n = _int(v, "bet")
             st = state[bid]
             total = (await db.fetchrow("SELECT pages FROM books WHERE id=?", bid))["pages"]
+            if bid in audio:
+                if n <= st["base"]:
+                    raise ApiError(f"🎧 «{st['title']}»: oldin {st['base']}-daqiqaga yetgan. Bugun yetib kelgan daqiqani yozing — "
+                                   f"{st['base'] + 1} dan katta bo‘lsin.", 400, {"book_id": bid, "min": st["base"] + 1})
+                if total and n > total:
+                    raise ApiError(f"🎧 «{st['title']}» {total} daqiqalik — {total} dan oshmasin.", 400, {"book_id": bid})
             if n <= st["base"]:
                 raise ApiError(f"«{st['title']}»: oldin {st['base']}-betga yetgan. Bugun yetib kelgan betini yozing — "
                                f"{st['base'] + 1}-betdan katta bo‘lsin.", 400, {"book_id": bid, "min": st["base"] + 1})
@@ -2880,8 +2933,9 @@ async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool, 
                     raise ApiError(f"«{x['title']}» uchun bugun {x['reached']}-betga yetgani yozilgan. "
                                    f"{BOOK_LOCK_MIN} daqiqadan keyin o‘zgartirib bo‘lmaydi — sinf koordinatoriga murojaat qiling.",
                                    403, {"locked": bid})
-        rep["pages"] = sum(want.values()) or None
+        rep["pages"] = sum(audio_eq(v) if b_ in audio else v for b_, v in want.items()) or None
     pages = rep["pages"] or 0
+    heard = sum(v for b_, v in (want or {}).items() if b_ in audio)       # bugun eshitilgan daqiqa
     if submit and pages and not admin:
         if not allowed:
             raise ApiError("Kitob o‘qigan bo‘lsa, qaysi kitobni o‘qiyotganini yozing: kitob nomi, muallifi va necha betligi.", 400, {"need_book": True})
@@ -2892,9 +2946,11 @@ async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool, 
         for bid in want:
             b = await db.fetchrow("SELECT title, pages FROM books WHERE id=?", bid)
             if b and not b["pages"]:
-                raise ApiError(f"«{b['title']}» kitobi necha betligini yozing.", 400, {"need_total": bid})
+                raise ApiError(f"🎧 «{b['title']}» audio kitobi necha daqiqaligini yozing." if bid in audio else
+                               f"«{b['title']}» kitobi necha betligini yozing.", 400, {"need_total": bid})
     if bi < len(rep["tasks"]):
-        rep["tasks"][bi] = pages >= BOOK_MIN_PAGES
+        need = book_min_for(child["group_id"])
+        rep["tasks"][bi] = pages >= need if need else bool(pages or heard)
     if want is None:
         return []
     finished = []
@@ -2908,7 +2964,7 @@ async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool, 
             st, fin = b["status"], b["finished"]
             if b["pages"] and cur >= b["pages"]:
                 cur = b["pages"]
-                if await has_summary(bid):             # xulosasiz «O'qigan» bo'lmaydi
+                if await has_summary(bid):             # xulosasiz «O'qigan» bo'lmaydi (guruhda xulosa shart bo'lmasa — o'zi tugaydi)
                     st = "done"
                     if not fin:
                         fin = day
@@ -2916,13 +2972,14 @@ async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool, 
             elif fin == day and st == "done":         # shu kuni tugagan deb belgilangan edi — qaytadi
                 st, fin = "reading", None
             await db.execute("UPDATE books SET current=?, status=?, finished=? WHERE id=?", cur, st, fin, bid)
+        eq, mins = (audio_eq(new), new) if bid in audio else (new, None)    # pages — har doim bet hisobi (statistika uchun)
         if not new:
             await db.execute("DELETE FROM book_log WHERE child_id=? AND day=? AND book_id=?", cid, day, bid)
         elif old:
-            await db.execute("UPDATE book_log SET pages=? WHERE child_id=? AND day=? AND book_id=?", new, cid, day, bid)   # vaqti — birinchi kiritilgan payt
+            await db.execute("UPDATE book_log SET pages=?, mins=? WHERE child_id=? AND day=? AND book_id=?", eq, mins, cid, day, bid)   # vaqti — birinchi kiritilgan payt
         else:
-            await db.execute("INSERT INTO book_log(child_id, day, book_id, pages, at) VALUES(?, ?, ?, ?, ?) "   # ikki marta bosilsa ham xato bermasin
-                             "ON CONFLICT(child_id, day, book_id) DO UPDATE SET pages=excluded.pages", cid, day, bid, new,
+            await db.execute("INSERT INTO book_log(child_id, day, book_id, pages, mins, at) VALUES(?, ?, ?, ?, ?, ?) "   # ikki marta bosilsa ham xato bermasin
+                             "ON CONFLICT(child_id, day, book_id) DO UPDATE SET pages=excluded.pages, mins=excluded.mins", cid, day, bid, eq, mins,
                              now_local().strftime("%Y-%m-%d %H:%M"))
     return finished
 
@@ -3015,6 +3072,7 @@ async def api_admin_get_report(request: web.Request):
     return web.json_response({**_public(rep), "kind": gkind(child["group_id"]), "child": {"id": child["id"], "name": child["name"],
                                                         "group_title": child["group_title"]},
                               "parent_name": rep.get("parent_name"), "reading": await _book_state(child["id"], day),
+                              "book_min": book_min_for(child["group_id"]), "audio_mpp": AUDIO_MIN_PER_PAGE,
                               "changes": [{"at": r["at"], "before": json.loads(r["before"] or "{}"), "after": json.loads(r["after"] or "{}")}
                                           for r in await db.fetch("SELECT * FROM report_changes WHERE child_id=? AND day=? ORDER BY id", child["id"], day)]})
 
@@ -4512,7 +4570,7 @@ async def child_pace(child_id: int) -> float:
 
 def _all_forecast(reading: list, pace: float):
     """O'qilayotgan barcha kitoblar bo'yicha umumiy bashorat: jami qolgan bet, shu sur'atda hammasi qachon tugaydi."""
-    L = [x for x in reading if x.get("pages")]
+    L = [x for x in reading if x.get("pages") and x.get("fmt") != "audio"]     # 🎧 audio — daqiqada, bet bashoratiga qo'shilmaydi
     if not L:
         return None
     left = sum(x.get("left") or 0 for x in L)
@@ -4542,7 +4600,8 @@ def book_out(b: dict, pace: float = 0) -> dict:
          "started": b.get("started"), "finished": b.get("finished"), "pages": pages, "current": cur if st != "done" else (pages or cur),
          "due": b.get("due"), "rating": b.get("rating"), "note": b.get("note") or "", "verified": bool(b.get("verified_at")),
          "vstatus": "ok" if b.get("verified_at") else (b.get("verify_status") or ""), "vnote": b.get("verify_note") or "",
-         "need_summary": st == "reading" and bool(pages) and cur >= (pages or 0)}
+         "need_summary": st == "reading" and bool(pages) and cur >= (pages or 0), "fmt": b.get("fmt") or "",
+         "eq_pages": (audio_eq(pages) if b.get("fmt") == "audio" else pages) if pages else None}
     if pages:
         x["pct"] = 100 if st == "done" else min(100, round(cur * 100 / pages))
         x["left"] = max(0, pages - cur) if st != "done" else 0
@@ -4588,7 +4647,7 @@ async def api_books_get(request: web.Request):
         "want": [x for x in out if x["status"] == "want"],
         "finished": done,
         "finished_year": sum(1 for x in done if (x["finished"] or "") >= sy),
-        "pages_year": sum(x["pages"] or 0 for x in done if (x["finished"] or "") >= sy),
+        "pages_year": sum(x["eq_pages"] or 0 for x in done if (x["finished"] or "") >= sy),
         "pace": pace, "statuses": BOOK_ST, "forecast_all": _all_forecast([x for x in out if x["status"] == "reading"], pace),
     })
 
@@ -4622,13 +4681,14 @@ async def api_books_add(request: web.Request):
         if n and n["n"] >= 50:
             raise ApiError("«O‘qimoqchi» ro‘yxatida ko‘pi bilan 50 ta kitob.")
     summary = str(body.get("summary") or "").strip()[:1500]
-    if st == "done" and not summary_ok(summary):          # avval o'qigan kitob ham — xulosa bilan
+    if st == "done" and not summary_ok(summary) and not bk_rule(child["group_id"], "nosum"):   # avval o'qigan kitob ham — xulosa bilan
         raise ApiError(NEED_SUMMARY, 400, {"need_summary": True})
     fin = today() if st == "done" else None
+    fmt = "audio" if body.get("fmt") == "audio" else None           # 🎧 audio kitob: pages/current — daqiqada
     row = await db.insert_returning(
-        "INSERT INTO books(child_id, title, author, started, finished, status, pages, current, due) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) "
-        "RETURNING id, title, author, started, finished",
-        child["id"], title, author or None, today(), fin, st, pages, pages if st == "done" else cur, due if st != "done" else None)
+        "INSERT INTO books(child_id, title, author, started, finished, status, pages, current, due, fmt) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        "RETURNING id, title, author, started, finished, fmt",
+        child["id"], title, author or None, today(), fin, st, pages, pages if st == "done" else cur, due if st != "done" else None, fmt)
     if summary and summary_ok(summary):
         await db.execute("INSERT INTO book_summary(book_id, text, updated_at) VALUES(?, ?, ?)", row["id"], summary, now_local().strftime("%Y-%m-%d %H:%M"))
     return web.json_response(row)
@@ -5350,6 +5410,11 @@ async def api_books_edit(request: web.Request):
         if rating is not None and not 1 <= rating <= 5:
             raise ApiError("Baho 1 dan 5 gacha.")
     note = str(body.get("note", book["note"] or "")).strip()[:500]
+    fmt = book.get("fmt")
+    if "fmt" in body and (body.get("fmt") == "audio") != (fmt == "audio"):     # 📖 ↔ 🎧: faqat hali bet/daqiqa yozilmagan kitobda
+        if await db.fetchrow("SELECT 1 AS x FROM book_log WHERE book_id=?", book["id"]):
+            raise ApiError("Bu kitob bo‘yicha bet/daqiqa yozilgan — turini o‘zgartirib bo‘lmaydi. Yangi kitob sifatida qo‘shing.")
+        fmt = "audio" if body.get("fmt") == "audio" else None
     old = bk_status(book)
     st = body.get("status") if body.get("status") in BOOK_ST else old
     if "current" in body and st == "reading" and pages and cur and cur >= pages and await has_summary(book["id"]):
@@ -5373,8 +5438,8 @@ async def api_books_edit(request: web.Request):
                 cur = pages
         elif st == "want":
             finished = None
-    await db.execute("UPDATE books SET title=?, author=?, pages=?, current=?, due=?, rating=?, note=?, status=?, started=?, finished=? WHERE id=?",
-                     title, author or None, pages, cur, due if st != "done" else None, rating, note or None, st, started, finished, book["id"])
+    await db.execute("UPDATE books SET title=?, author=?, pages=?, current=?, due=?, rating=?, note=?, status=?, started=?, finished=?, fmt=? WHERE id=?",
+                     title, author or None, pages, cur, due if st != "done" else None, rating, note or None, st, started, finished, fmt, book["id"])
     r = await db.fetchrow("SELECT * FROM books WHERE id=?", book["id"])
     return web.json_response({"ok": True, "book": book_out(r, await child_pace(book["child_id"])), "finished_now": st == "done" and old != "done"})
 
@@ -6511,7 +6576,7 @@ async def _duty_extra(gid: int, ids: list, start, end) -> tuple:
     for w in weeks:
         wp = w - timedelta(days=7)                  # tekshiruv shu hafta davomida o'tgan haftani so'raydi
         mk = ",".join("?" * len(ids))
-        readers = await db.fetchrow(f"SELECT COUNT(DISTINCT child_id) AS n FROM book_log WHERE child_id IN ({mk}) AND day BETWEEN ? AND ? AND pages > 0",
+        readers = await db.fetchrow(f"SELECT COUNT(DISTINCT child_id) AS n FROM book_log WHERE child_id IN ({mk}) AND day BETWEEN ? AND ? AND (pages > 0 OR mins > 0)",
                                     *ids, wp.isoformat(), (wp + timedelta(days=6)).isoformat())
         n = min(3, (readers or {}).get("n") or 0)
         if not n:
@@ -11213,6 +11278,11 @@ def summary_ok(text: str) -> bool:
 
 
 async def has_summary(book_id: int) -> bool:
+    """Kitob «O'qigan» bo'lishi mumkinmi: xulosa yozilgan — yoki guruhda xulosa shart emas (📝 bosh koordinator o'chirgan)."""
+    if _book_rules:
+        g = await db.fetchrow("SELECT c.group_id FROM books b JOIN children c ON c.id = b.child_id WHERE b.id=?", book_id)
+        if g and bk_rule(g["group_id"], "nosum"):
+            return True
     r = await db.fetchrow("SELECT text FROM book_summary WHERE book_id=?", book_id)
     return bool(r and summary_ok(r["text"]))
 
@@ -11419,21 +11489,22 @@ async def api_mentor_pages(request: web.Request):
     if not kids:
         return web.json_response({"flagged": [], "all": [], "median": 0, "susp": [], "days": MENTOR_EDIT_DAYS})
     ids = list(kids)
-    rows = await db.fetch(f"SELECT l.child_id, l.day, l.book_id, l.pages, b.title, b.pages AS total FROM book_log l JOIN books b ON b.id = l.book_id "
+    rows = await db.fetch(f"SELECT l.child_id, l.day, l.book_id, l.pages, COALESCE(l.mins, l.pages) AS raw, b.fmt, b.title, b.pages AS total FROM book_log l JOIN books b ON b.id = l.book_id "
                           f"WHERE l.child_id IN ({','.join('?' * len(ids))}) AND l.day >= ? ORDER BY l.day DESC, l.child_id", *ids, d0)
     vals = sorted(int(r["pages"] or 0) for r in rows)
     med = vals[len(vals) // 2] if vals else 0
     lim = max(50, 3 * med)
     items = []
     for r in rows:
-        n, tot = int(r["pages"] or 0), r["total"]
+        n, tot, raw, au = int(r["pages"] or 0), r["total"], int(r["raw"] or 0), r["fmt"] == "audio"
         why = []
         if n >= lim:
-            why.append(f"bir kunda {n} bet — sinfda odatda {med} bet")
-        if tot and tot >= 40 and n >= tot * 0.6:
-            why.append(f"kitobning {round(n * 100 / tot)}% bir kunda")
+            why.append(f"bir kunda {n} bet — sinfda odatda {med} bet" + (f" (🎧 {raw} daqiqa)" if au else ""))
+        if tot and tot >= 40 and raw >= tot * 0.6:
+            why.append(f"kitobning {round(raw * 100 / tot)}% bir kunda")
+        # pages/total — kitob birligida (🎧 audio — daqiqa); tuzatish ham shu birlikda yuboriladi
         items.append({"child_id": r["child_id"], "child": kids[r["child_id"]]["name"], "day": r["day"], "book_id": r["book_id"],
-                      "title": r["title"], "pages": n, "total": tot, "flag": why})
+                      "title": ("🎧 " if au else "") + r["title"], "pages": raw, "total": tot, "flag": why, "fmt": r["fmt"] or ""})
     susp = [x for x in await suspicious(gid) if set(x["kinds"]) & {"same", "pages"}]
     return web.json_response({"flagged": [x for x in items if x["flag"]][:80], "all": items[:400], "median": med, "susp": susp,
                               "days": MENTOR_EDIT_DAYS})
@@ -11460,7 +11531,7 @@ async def api_mentor_pages_fix(request: web.Request):
     if not 0 <= n <= 2000:
         raise ApiError("Bet soni 0 dan 2000 gacha bo‘lishi kerak.")
     cid = child["id"]
-    logged = {r["book_id"]: int(r["pages"] or 0) for r in await db.fetch("SELECT book_id, pages FROM book_log WHERE child_id=? AND day=?", cid, day)}
+    logged = {r["book_id"]: int(r["pages"] or 0) for r in await db.fetch("SELECT book_id, COALESCE(mins, pages) AS pages FROM book_log WHERE child_id=? AND day=?", cid, day)}
     if bid not in logged:
         raise ApiError("Bu kunda shu kitob bo‘yicha bet yozilmagan.")
     old = logged[bid]
@@ -11639,7 +11710,7 @@ async def _mentor_panel(uid: int, ym) -> dict:
             mk = ",".join("?" * len(ids))
             pg = {r["child_id"]: int(r["s"] or 0) for r in await db.fetch(
                 f"SELECT child_id, SUM(pages) AS s FROM book_log WHERE child_id IN ({mk}) AND day BETWEEN ? AND ? GROUP BY child_id", *ids, m0.isoformat(), m1.isoformat())}
-            recent = {r["child_id"] for r in await db.fetch(f"SELECT DISTINCT child_id FROM book_log WHERE child_id IN ({mk}) AND day >= ? AND pages > 0", *ids, w7)}
+            recent = {r["child_id"] for r in await db.fetch(f"SELECT DISTINCT child_id FROM book_log WHERE child_id IN ({mk}) AND day >= ? AND (pages > 0 OR mins > 0)", *ids, w7)}
             for r in await db.fetch(f"SELECT child_id, verified_at FROM books WHERE child_id IN ({mk}) AND finished BETWEEN ? AND ?", *ids, m0.isoformat(), m1.isoformat()):
                 fin[r["child_id"]] = fin.get(r["child_id"], 0) + 1
                 ver += 1 if r["verified_at"] else 0
@@ -11746,13 +11817,15 @@ async def api_mentor_remind(request: web.Request):
         return web.json_response({"ok": True, "sent": 0, "kids": 0})
     ids = [k["id"] for k in kids]
     recent = {r["child_id"] for r in await db.fetch(f"SELECT DISTINCT child_id FROM book_log WHERE child_id IN ({','.join('?' * len(ids))}) "
-                                                    "AND day >= ? AND pages > 0", *ids, (t - timedelta(days=6)).isoformat())}
+                                                    "AND day >= ? AND (pages > 0 OR mins > 0)", *ids, (t - timedelta(days=6)).isoformat())}
     idle = [k for k in kids if k["id"] not in recent]
     sent = 0
     for k in idle:
         msg = (f"📚 <b>{esc(k['name'])}</b> so‘nggi 7 kunda kitob o‘qimadi — kundalikda bet yozilmagan.\n"
-               f"Iltimos, har kuni kamida {BOOK_MIN_PAGES} bet o‘qishiga yordam bering va «Kitob o‘qish» vazifasida qaysi betga yetganini yozing.\n"
-               f"— Kitobxonlik ustozi")
+               + (f"Iltimos, har kuni kamida {book_min_for(gid)} bet o‘qishiga (yoki 🎧 audio kitob eshitishiga) yordam bering"
+                  if book_min_for(gid) else "Iltimos, har kuni kitob o‘qishiga (yoki 🎧 audio kitob eshitishiga) yordam bering")
+               + " va «Kitob o‘qish» vazifasida qaysi betga (daqiqaga) yetganini yozing.\n"
+               "— Kitobxonlik ustozi")
         for pid in await db.child_parent_ids(k["id"]):
             try:
                 await request.app["bot"].send_message(pid, msg)
@@ -11886,7 +11959,7 @@ async def spot_checks(gid: int) -> dict:
     if not kids:
         return {"week": ws.isoformat(), "items": []}
     mk = ",".join("?" * len(kids))
-    logs = await db.fetch(f"SELECT child_id, book_id, SUM(pages) AS s FROM book_log WHERE child_id IN ({mk}) AND day BETWEEN ? AND ? "
+    logs = await db.fetch(f"SELECT child_id, book_id, SUM(COALESCE(mins, pages)) AS s FROM book_log WHERE child_id IN ({mk}) AND day BETWEEN ? AND ? "
                           f"GROUP BY child_id, book_id", *kids, ws.isoformat(), we.isoformat())
     by: dict = {}
     for r in logs:
@@ -11901,12 +11974,13 @@ async def spot_checks(gid: int) -> dict:
     for cid in pick[:3]:
         books = []
         for r in by[cid]:
-            b = await db.fetchrow("SELECT title, author, current FROM books WHERE id=?", r["book_id"])
+            b = await db.fetchrow("SELECT title, author, current, fmt FROM books WHERE id=?", r["book_id"])
             if not b:
                 continue
-            after = (await db.fetchrow("SELECT COALESCE(SUM(pages), 0) AS s FROM book_log WHERE book_id=? AND day > ?", r["book_id"], we.isoformat()))["s"] or 0
+            after = (await db.fetchrow("SELECT COALESCE(SUM(COALESCE(mins, pages)), 0) AS s FROM book_log WHERE book_id=? AND day > ?", r["book_id"], we.isoformat()))["s"] or 0
             end = max(0, (b["current"] or 0) - after)
-            books.append({"title": b["title"], "author": b["author"] or "", "from": max(1, end - r["s"] + 1), "to": end, "pages": r["s"]})
+            books.append({"title": ("🎧 " if b["fmt"] == "audio" else "") + b["title"], "author": b["author"] or "", "from": max(1, end - r["s"] + 1),
+                          "to": end, "pages": r["s"], "unit": "daqiqa" if b["fmt"] == "audio" else "bet"})
         d_ = done.get(cid)
         items.append({"child_id": cid, "name": kids[cid]["name"], "books": books,
                       "result": d_["result"] if d_ else None, "note": (d_["note"] or "") if d_ else ""})
@@ -15237,6 +15311,135 @@ async def send_backup(bot: Bot, user_ids) -> int:
     return sent
 
 
+# ---------------------------- 💾 Ota-onaga o'z farzandining zaxirasi (haftalik, Excel) ----------------------------
+# Har yakshanba kechqurun (haftalik hisobotdan keyin) har ota-onaga faqat O'Z farzandining ma'lumotlari: kunlik vazifalar,
+# davomat, kitoblar (xulosa bilan), kitob betlari / 🎧 daqiqalar, haftalik baholar. Fayl kichik; server og'irlashmasligi uchun
+# Excel alohida oqimda tayyorlanadi, yuborishlar orasida tanaffus bor, bola bo'yicha belgi qo'yiladi (qayta ishga tushsa ham takrorlanmaydi).
+PARENT_BACKUP_HOUR = 21      # yakshanba shu soatdan keyin
+PARENT_BACKUP_MIN = 30
+
+
+async def _child_backup_data(c: dict) -> dict:
+    cid = c["id"]
+    books = await db.fetch("SELECT * FROM books WHERE child_id=? ORDER BY id", cid)
+    summ, _qs = await _book_notes([b["id"] for b in books])
+    return {
+        "child": c, "created": now_local().strftime("%Y-%m-%d %H:%M"), "kind": gkind(c["group_id"]),
+        "reports": await db.fetch("SELECT day, tasks, wake_time, pages, submitted_at FROM reports WHERE child_id=? ORDER BY day", cid),
+        "att": await db.fetch("SELECT day, status, note FROM attendance WHERE child_id=? ORDER BY day", cid),
+        "late": {r["day"]: r["minutes"] for r in await db.fetch("SELECT day, minutes FROM att_late WHERE child_id=?", cid)},
+        "books": books, "summ": summ,
+        "log": await db.fetch("SELECT l.day, l.pages, l.mins, b.title FROM book_log l LEFT JOIN books b ON b.id = l.book_id "
+                              "WHERE l.child_id=? ORDER BY l.day, b.title", cid),
+        "grades": await db.fetch("SELECT week, insho, xulq FROM weekly_grades WHERE child_id=? ORDER BY week", cid),
+    }
+
+
+def build_child_backup_excel(d: dict) -> bytes:
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    F = "Arial"
+    hf, fill = Font(name=F, bold=True, color="FFFFFF"), PatternFill("solid", fgColor="C25F00")
+    wb = Workbook()
+    c = d["child"]
+
+    def sheet(title, head, rows, widths=None, first=False):
+        ws = wb.active if first else wb.create_sheet()
+        ws.title = title[:31]
+        for j, h in enumerate(head, 1):
+            x = ws.cell(1, j, h); x.font, x.fill = hf, fill
+            ws.column_dimensions[get_column_letter(j)].width = (widths or {}).get(j, 14)
+        for i, row in enumerate(rows, 2):
+            for j, v in enumerate(row, 1):
+                if isinstance(v, str) and v[:1] in "=+-@":
+                    v = "'" + v
+                ws.cell(i, j, v).font = Font(name=F)
+        ws.freeze_panes = "A2"
+        return ws
+
+    mask = task_mask(d["kind"])
+    tix = [i for i in range(len(TASKS)) if mask[i]]
+    rows = []
+    for r in d["reports"]:
+        try:
+            tk = [bool(x) for x in json.loads(r["tasks"])] if isinstance(r["tasks"], str) else list(r["tasks"] or [])
+        except Exception:
+            tk = []
+        tk = (tk + [False] * len(TASKS))[:len(TASKS)]
+        done = sum(1 for i in tix if tk[i])
+        rows.append([r["day"]] + ["✅" if tk[i] else "—" for i in tix] +
+                    [r["wake_time"] or "", r["pages"] or 0, f"{done}/{len(tix)}", r["submitted_at"] or "yuborilmagan"])
+    ws = sheet("Kunlik vazifalar", ["Sana"] + [f"{n}. {TASKS[i]}"[:40] for n, i in enumerate(tix, 1)] +
+               ["Uyg‘ongan", "Bet", "Natija", "Yuborilgan"], rows, {1: 12}, first=True)
+    ws.insert_rows(1, 2)
+    ws["A1"] = f"{c['name']} — {c.get('group_title') or ''} · zaxira {d['created']}"
+    ws["A1"].font = Font(name=F, bold=True, size=13)
+    ws.freeze_panes = "A4"
+    sheet("Davomat", ["Sana", "Holat", "Izoh", "Kechikkan (daqiqa)"],
+          [[r["day"], ATT_STATUS.get(r["status"], r["status"]), r["note"] or "", d["late"].get(r["day"]) or ""] for r in d["att"]],
+          {1: 12, 3: 30})
+    bk = []
+    for b in d["books"]:
+        au = b.get("fmt") == "audio"
+        bk.append([b["title"], b["author"] or "", "🎧 audio" if au else "📖 kitob",
+                   f"{b['pages']} {'daqiqa' if au else 'bet'}" if b["pages"] else "", b["current"] or 0, BOOK_ST[bk_status(b)],
+                   b["started"] or "", b["finished"] or "", b["rating"] or "", (d["summ"].get(b["id"]) or "")[:32000]])
+    sheet("Kitoblar", ["Kitob", "Muallif", "Turi", "Hajmi", "Yetgan bet/daqiqa", "Holati", "Boshlangan", "Tugatilgan", "Baho", "Xulosa"],
+          bk, {1: 30, 2: 20, 10: 60})
+    sheet("Kitob betlari", ["Sana", "Kitob", "Bet (hisob)", "🎧 Daqiqa"],
+          [[r["day"], r["title"] or "", r["pages"] or 0, r["mins"] or ""] for r in d["log"]], {1: 12, 2: 34})
+    sheet("Haftalik baholar", ["Hafta", "Insho", "Xulq"], [[r["week"], r["insho"], r["xulq"]] for r in d["grades"]], {1: 12})
+    out = BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+_pbk_running = {"on": False}
+
+
+async def send_parent_backups(bot: Bot, key: str):
+    """Har bir ota-onaga o'z farzandining zaxirasi (bir bola — bitta fayl). Orqa fonda, sekin-asta."""
+    if _pbk_running["on"]:
+        return
+    _pbk_running["on"] = True
+    from aiogram.types import BufferedInputFile
+    try:
+        already = await db.jobs_done_set("pbackup", key)
+        rows = await _children_with_groups("WHERE g.status='approved' AND c.group_id != 0")
+        by: dict = {}
+        for r in rows:
+            if r["id"] not in already:
+                by.setdefault(r["id"], []).append(r)
+        sent = 0
+        for cid, rs in by.items():
+            try:
+                blob = await asyncio.to_thread(build_child_backup_excel, await _child_backup_data(rs[0]))
+            except Exception:
+                logging.exception("Ota-ona zaxirasi: %s ni tayyorlab bo'lmadi", cid)
+                await db.mark_job("pbackup", cid, key)
+                continue
+            safe = re.sub(r"[^\w\-]+", "_", rs[0]["name"]).strip("_")[:40] or "farzand"
+            for r in rs:
+                try:
+                    await bot.send_document(r["parent_id"], BufferedInputFile(blob, filename=f"{safe}_{key}.xlsx"),
+                                            caption=f"💾 <b>{esc(rs[0]['name'])}</b> — haftalik zaxira: kunlik vazifalar, davomat, kitoblar va xulosalar, "
+                                                    "haftalik baholar. Faylni saqlab qo‘ying.", disable_notification=True)
+                    sent += 1
+                except TelegramRetryAfter as e:
+                    await asyncio.sleep(e.retry_after + 1)
+                except Exception as e:
+                    logging.info("Ota-ona zaxirasi %s ga yetmadi: %s", r["parent_id"], e)
+                await asyncio.sleep(0.2)
+            await db.mark_job("pbackup", cid, key)
+        logging.info("💾 Ota-onalarga zaxira: %s ta fayl yuborildi", sent)
+    except Exception:
+        logging.exception("Ota-onalar zaxirasi to'xtadi")
+    finally:
+        _pbk_running["on"] = False
+
+
 async def api_backup(request: web.Request):
     """Bosh koordinator: zaxira nusxani (json.gz + Excel) hozir bot chatiga olish. Ko'ruvchilarga berilmaydi."""
     if not is_director(request["user"].id):
@@ -15580,6 +15783,7 @@ async def merge_file_cb(cb: CallbackQuery, bot: Bot):
         try:
             res = await merge_backup(data)
             await load_settings()
+            await load_book_rules()
             await load_viewers()
             await load_quarters()
             _rating_cache.clear()
@@ -17128,6 +17332,32 @@ async def api_groups_kind(request: web.Request):
         raise ApiError("Tur noto‘g‘ri.")
     await db.set_group_kind(gid, kind)
     return web.json_response({"ok": True, "kind": kind})
+
+
+async def api_groups_bookrules(request: web.Request):
+    """Bosh koordinator: guruhda 📏 «kamida 10 bet» va 📝 «xulosa majburiy» talablarini yoqish/o'chirish. {nomin?, nosum?}"""
+    _require_director(request)
+    gid = _int(request.match_info["gid"])
+    g = await db.get_group(gid)
+    if not g:
+        raise ApiError("Guruh topilmadi.", 404)
+    body = await request.json()
+    cur = dict(_book_rules.get(gid) or {"nomin": False, "nosum": False})
+    before = dict(cur)
+    for k in ("nomin", "nosum"):
+        if k in body:
+            cur[k] = bool(body[k])
+    rules = {**_book_rules, gid: cur}
+    rules = {k: v for k, v in rules.items() if v.get("nomin") or v.get("nosum")}
+    await db.execute("INSERT INTO settings(key, value) VALUES('book_rules', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     json.dumps({str(k): v for k, v in rules.items()}))
+    _book_rules.clear()
+    _book_rules.update(rules)
+    word = lambda v: "yo‘q" if v else "majburiy"
+    await audit(request, "bookrules_edit", "group", str(gid),
+                f"{g['title']}: kamida {BOOK_MIN_PAGES} bet — {word(cur['nomin'])}, xulosa — {word(cur['nosum'])}", gid,
+                {"before": before, "after": cur})
+    return web.json_response({"ok": True, "nomin": cur["nomin"], "nosum": cur["nosum"]})
 
 
 async def api_class_overview(request: web.Request):
@@ -20707,6 +20937,7 @@ async def api_coord_list(request: web.Request):
     for g in sorted(await db.all_groups(), key=lambda g: g["title"]):
         c = rows.get(g["chat_id"])
         out.append({"group_id": g["chat_id"], "title": g["title"], "kind": gkind(g["chat_id"]),
+                    "bk_nomin": bk_rule(g["chat_id"], "nomin"), "bk_nosum": bk_rule(g["chat_id"], "nosum"),
                     "coordinator": {"id": c["user_id"], "name": c["name"], "birthday": staff_bd.get(c["user_id"])} if c else None})
     names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")} if DIRECTOR_IDS else {}
     heads = [{"id": i, "name": names.get(i) or f"ID {i}"} for i in sorted(DIRECTOR_IDS)]
@@ -21058,6 +21289,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/groups/pending", api_groups_pending)
     app.router.add_post("/api/groups/{gid}/decide", api_groups_decide)
     app.router.add_post("/api/groups/{gid}/kind", api_groups_kind)
+    app.router.add_post("/api/groups/{gid}/bookrules", api_groups_bookrules)
     app.router.add_post("/api/groups/{gid}/remove", api_groups_remove)
     app.router.add_get("/api/topics", api_topics_get)
     app.router.add_get("/api/class/overview", api_class_overview)
@@ -21211,6 +21443,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await load_topics()
     await load_names()
     await load_group_kinds()
+    await load_book_rules()
     await load_viewers()
     await load_mentors()
     await load_sellers()
