@@ -69,7 +69,7 @@ MIGRATE = (("expenses", "area TEXT"), ("expenses", "private INTEGER"), ("tasks",
            ("books", "summary TEXT"), ("goals", "kind TEXT"), ("fdates", "private INTEGER"),
            ("work_tasks", "checklist TEXT"), ("work_tasks", "est INTEGER"), ("work_tasks", "repeat TEXT"), ("work_tasks", "top TEXT"),
            ("work_tasks", "waiting TEXT"), ("work_tasks", "scope TEXT"), ("books", "private INTEGER"), ("spirit_log", "qazo_rak INTEGER"),
-           ("books", "fmt TEXT"))       # 🎧 fmt='audio' — pages/current/book_log.page daqiqada
+           ("books", "fmt TEXT"), ("library", "returned TEXT"))       # 🎧 fmt='audio' — pages/current/book_log.page daqiqada
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS members (user_id BIGINT PRIMARY KEY, name TEXT, emoji TEXT, morning TEXT, evening TEXT, remind_before INTEGER);
 CREATE TABLE IF NOT EXISTS tasks (id {pk}, title TEXT NOT NULL, note TEXT, owner_id BIGINT, start_date TEXT NOT NULL, end_date TEXT,
@@ -2110,6 +2110,34 @@ async def _log_page(bid, page):
                      bid, d_iso(today()), page)
 
 
+async def _book_set_day(b, d: date, val: int) -> dict:
+    """✏️ O'tgan kun: shu kitobdan o'sha kuni o'qilgan bet (audio — daqiqa) `val` bo'ladi.
+    book_log — yig'ma bet: o'sha kundan keyingi yozuvlar ham farq qadar suriladi, books.current ham."""
+    bid, di = b["id"], d_iso(d)
+    rows = await db.fetch("SELECT day, page FROM book_log WHERE book_id=? ORDER BY day", bid)
+    before = max([b["start_page"] or 0] + [r["page"] for r in rows if r["day"] < di])
+    at = next((r["page"] for r in rows if r["day"] == di), None)
+    old = max(0, at - before) if at is not None else 0
+    delta = val - old
+    if b["pages"]:
+        delta = min(delta, b["pages"] - (b["current"] or 0))
+    if delta:
+        await db.execute("UPDATE book_log SET page = page + ? WHERE book_id=? AND day > ?", delta, bid, di)
+        await db.execute("INSERT INTO book_log(book_id, day, page) VALUES(?, ?, ?) ON CONFLICT(book_id, day) DO UPDATE SET page=excluded.page",
+                         bid, di, before + old + delta)
+        cur = max(0, (b["current"] or 0) + delta)
+        done = bool(b["pages"]) and cur >= b["pages"]
+        last = (await db.fetchrow("SELECT MAX(day) AS m FROM book_log WHERE book_id=?", bid) or {}).get("m") or di
+        await db.execute("UPDATE books SET current=?, status=?, finished=? WHERE id=?", cur, "done" if done else b["status"],
+                         (b["finished"] or last) if done else b["finished"], bid)
+    return {"day": di, "pages": old + delta, "delta": delta}
+
+
+async def _book_history(b) -> list:
+    """Kitobning kunlik yozuvlari (yangisi birinchi): [{day, pages}]."""
+    return [{"day": k, "pages": v} for k, v in sorted((await book_daily_one(b["id"])).items(), reverse=True)]
+
+
 @api
 async def f_book(request, body):
     """{user, title, author, pages, status: reading|want, current, due} — yangi; {id, page} — qaysi betga yetdi;
@@ -2126,6 +2154,20 @@ async def f_book(request, body):
             await db.execute("DELETE FROM book_log WHERE book_id=?", b["id"])
             await db.execute("DELETE FROM book_quotes WHERE book_id=?", b["id"])
             return {"ok": True}
+        if body.get("history") or "day_pages" in body:     # ✏️ kitobning o'tgan kunlari — Menejer (oila) / bosh koordinator (maktab)
+            if not (can_manage(uid) or request.get("school_dir")):
+                raise FamError("O‘tgan kunlarni faqat Menejer tuzatadi.", 403)
+            if "day_pages" in body:
+                d = _date(body.get("day"))
+                if d > today():
+                    raise FamError("Kelajakdagi kunni yozib bo‘lmaydi.")
+                if d < today() - timedelta(days=800):
+                    raise FamError("Sana juda eski.")
+                r = await _book_set_day(b, d, _pint(body.get("day_pages"), "Bet", 0, 20000, 0))
+                await audit(uid, "edit", "book", b["id"], f"{b['title']}: {r['day']} — {r['pages']}")
+                b = await db.fetchrow("SELECT * FROM books WHERE id=?", b["id"])
+            return {"ok": True, "days": await _book_history(b), "current": b["current"], "pages": b["pages"], "status": b["status"],
+                    "started": b["started"], "fmt": b["fmt"], "today": d_iso(today())}
         if set(body) <= {"id", "private"}:          # 🔒 shaxsiy: maktabdagi «Ustozlar nima o'qiyapti»da nomi ko'rinmaydi (betlari hisobga kiradi)
             await db.execute("UPDATE books SET private=? WHERE id=?", 1 if body.get("private") else None, b["id"])
             return {"ok": True}
@@ -2365,6 +2407,9 @@ async def f_fixed_log(request, body):
         if not can_edit_person(uid, person):
             raise FamError("Faqat o‘zingiznikini belgilaysiz.", 403)
         reading = (await books_of(person))["reading"]
+        past = d < today()                                     # o'tgan kun: betlar o'sha kunga yoziladi (bugunga emas)
+        if past and d < today() - timedelta(days=7) and not can_manage(uid):
+            raise FamError("Faqat oxirgi 7 kunni tuzatish mumkin.")
         if isinstance(body.get("books"), list):                # bir kunda bir nechta kitob: [{book_id, delta}]
             res, any_ = [], False
             for it in body["books"][:20]:
@@ -2374,6 +2419,12 @@ async def f_fixed_log(request, body):
                 b = next((x for x in reading if str(x["id"]) == str(it.get("book_id"))), None)
                 if not b:
                     raise FamError("Kitob topilmadi — ro‘yxatni yangilang.", 404)
+                if past:
+                    await _book_set_day(b, d, max(0, await _book_day_pages(b["id"], d) + dl))
+                    b2 = await db.fetchrow("SELECT current, status FROM books WHERE id=?", b["id"])
+                    res.append({"id": b["id"], "page": b2["current"], "done": b2["status"] == "done"})
+                    any_ = True
+                    continue
                 page = min(b["pages"] or 100000, max(0, b["current"] + dl))
                 done = bool(b["pages"]) and page >= b["pages"]
                 await db.execute("UPDATE books SET current=?, status=?, finished=? WHERE id=?", page, "done" if done else "reading",
@@ -2388,7 +2439,12 @@ async def f_fixed_log(request, body):
         if not b:
             raise FamError("Qaysi kitobni o‘qiganingizni tanlang (Kitob bo‘limida «Qaysi betga yetdim?»)." if reading else
                            "Avval Kitob bo‘limida o‘qilayotgan kitob qo‘shing.")
-        page = min(b["pages"] or 100000, max(0, b["current"] + _pint(body.get("delta"), "Bet", -20000, 20000, 0)))
+        dl = _pint(body.get("delta"), "Bet", -20000, 20000, 0)
+        if past:
+            await _book_set_day(b, d, max(0, await _book_day_pages(b["id"], d) + dl))
+            b2 = await db.fetchrow("SELECT current, status FROM books WHERE id=?", b["id"])
+            return {"ok": True, "value": b2["current"], "done": b2["status"] == "done"}
+        page = min(b["pages"] or 100000, max(0, b["current"] + dl))
         done = bool(b["pages"]) and page >= b["pages"]
         await db.execute("UPDATE books SET current=?, status=?, finished=? WHERE id=?", page, "done" if done else "reading",
                          d_iso(today()) if done else None, b["id"])
@@ -2933,7 +2989,8 @@ async def f_exptpl(request, body):
 
 
 # ---------------------------- Kutubxona: Ustoz tavsiyasi va uy kutubxonasi ----------------------------
-LIB_LISTS = {"ustoz": "Ustoz Muhammadali Eshonqulov tavsiyasi", "home": "Oila kutubxonasi"}
+LIB_LISTS = {"ustoz": "Ustoz Muhammadali Eshonqulov tavsiyasi", "home": "Oila kutubxonasi", "borrowed": "Qarzga olingan kitoblar"}
+# 🤝 borrowed — boshqalarniki (qarzga olingan): place = kimniki, returned = qaytarilgan sana
 
 
 _CYR = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюяўқғҳ",
@@ -3136,7 +3193,7 @@ async def f_library(request, body):  # oila kutubxonasi — qarindosh-a'zo faqat
             us = uix.first(r["title"], r["author"]) if lst != "ustoz" else None
             items.append({"id": r["id"], "title": r["title"], "author": r["author"] or "", "pages": r["pages"], "note": r["note"] or "",
                           "place": r["place"] or "", "who": who, "by": r["created_by"], "can_del": is_manager(uid) or r["created_by"] == uid,
-                          "created": (r["created_at"] or "")[:10], "pos": r["pos"] or 0,
+                          "created": (r["created_at"] or "")[:10], "pos": r["pos"] or 0, "returned": r["returned"] or "",
                           "can_edit": uid in ALL_IDS and not is_relative(uid), "home": bool(hm) if lst != "home" else None, "home_place": (hm["place"] or "") if hm else "",
                           "home_id": hm["id"] if hm else None, "ustoz": bool(us) if lst != "ustoz" else None, "ustoz_id": us["id"] if us else None})
         out[lst] = items
@@ -3147,6 +3204,7 @@ async def f_library(request, body):  # oila kutubxonasi — qarindosh-a'zo faqat
                         "pct": round(w.count("done") * 100 / len(w)) if w else 0}
     if is_relative(uid) and uid not in _ROSTER_LIB:          # 📚 oila kutubxonasi — Menejer ruxsat bermaguncha yopiq
         out["home"] = []
+        out["borrowed"] = []
         for lst in out:
             for x in out[lst]:
                 x.update({"home": False if x.get("home") is not None else None, "home_place": "", "home_id": None})
@@ -3185,7 +3243,7 @@ async def f_suggest(request, body):
         for r in await db.fetch("SELECT project FROM work_tasks WHERE user_id=? AND project IS NOT NULL", uid):
             add(r["project"])
     elif kind == "place":
-        for r in await db.fetch("SELECT place FROM library WHERE place IS NOT NULL"):
+        for r in await db.fetch("SELECT place FROM library WHERE place IS NOT NULL AND list=?", request.query.get("list") or "home"):
             add(r["place"])
     else:
         raise FamError("Noma’lum tur.")
@@ -3248,6 +3306,12 @@ async def f_library_save(request, body):
                 raise FamError("Kitobni kiritgan odam yoki Menejer o‘chiradi.", 403)
             await audit(uid, "delete", "library", r["id"], r["title"], {"row": r})
             await db.execute("DELETE FROM library WHERE id=?", r["id"])
+            return {"ok": True}
+        if "returned" in body and set(body) <= {"id", "returned"}:      # 🤝 qarzga olingan kitob egasiga qaytarildi / qaytarish bekor
+            if uid not in ALL_IDS or is_relative(uid) or r["list"] != "borrowed":
+                raise FamError("Faqat qarzga olingan kitobni belgilaysiz.", 403)
+            await db.execute("UPDATE library SET returned=? WHERE id=?", d_iso(today()) if body.get("returned") else None, r["id"])
+            await audit(uid, "edit", "library", r["id"], f"{r['title']}: {'qaytarildi' if body.get('returned') else 'qaytarish bekor'}")
             return {"ok": True}
         if body.get("edit"):
             if uid not in ALL_IDS:
@@ -4720,7 +4784,7 @@ async def _prayer_mark(uid, person, body):
     d = _date(body.get("day"))
     if d > today():
         raise FamError("Kelajakdagi namozni belgilab bo‘lmaydi.")
-    if d < today() - timedelta(days=7):
+    if d < today() - timedelta(days=7) and not can_manage(uid):      # Menejer — istalgan o'tgan kunni
         raise FamError("Faqat oxirgi 7 kunni tuzatish mumkin.")
     pr = body.get("prayer")
     if pr not in RAK:

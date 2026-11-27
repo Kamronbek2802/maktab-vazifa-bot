@@ -7101,7 +7101,24 @@ async function renderMyBooks(){
       <p class="tnote" style="margin:6px 0 0">${d.family ? `🏠 Javon oila boti bilan umumiy: bir joyda «qaysi betga yetdim» desangiz, ikkinchisida ham ko‘rinadi. 🔒 belgili kitob nomi «Ustozlar nima o‘qiyapti»da ko‘rinmaydi, betlari esa hisobga kiradi. Kuniga ${d.norm} bet.` : `Kuniga ${d.norm} bet majburiy — o‘quvchilardagidek: «Qaysi betga yetdingiz?» orqali yozing (10 daqiqadan keyin qulflanadi), kitob tugaganda xulosa yozasiz.`} Har kun: ${d.norm} va undan ko‘p bet — to‘liq, kamroq — ulushiga qarab. Bu javon faqat sizniki; o‘quvchilar ro‘yxatiga qo‘shilmaydi.</p></section>
     <h2>Kitoblar javoni</h2>`;
   if (d.family) return renderFamShelf(d.shelf);
+  if (dirMode()) { const h = $("#mbHead"); if (h) { h.insertAdjacentHTML("beforeend", `<button class="btn2 ghost" id="mbFix" style="margin:0 0 10px">✏️ Boshqa kunlardagi betlarni tuzatish</button>`); $("#mbFix").onclick = () => readFix(S.me.id); } }
   await loadBooks();
+}
+/* ✏️ Bosh koordinator: o'z kitobining o'tgan kunlari — istalgan kunga o'sha kuni o'qilgan bet (audio — daqiqa) yoziladi / tuzatiladi */
+async function fbDays(b, after){
+  let d; try { d = await fbApi({ id:b.id, history:true }); } catch(e){ return toast(e.message); }
+  const u = UN(b).one, lbl = x => { const t = new Date(x + "T00:00"); return `${t.getDate()}.${String(t.getMonth() + 1).padStart(2, "0")}.${t.getFullYear()}${x === d.today ? " · bugun" : ""}`; };
+  const row = x => `<div class="rfrow" data-rd="${x.day}"><div><b>${lbl(x.day)}</b><small class="tnote">${x.pages} ${u} yozilgan</small></div>
+    <input type="number" inputmode="numeric" min="0" max="20000" value="${x.pages}" aria-label="${lbl(x.day)}: ${u}"><button class="btn2" data-rs aria-label="Saqlash">✓</button><span></span></div>`;
+  sheetOpen(`📅 ${esc(b.title)} — kunlar`, `<p class="tnote" style="margin:0 0 8px">Har kunga <b>o‘sha kuni ${AU(b) ? "eshitilgan daqiqa" : "o‘qilgan bet"}</b> yoziladi. O‘zgartirsangiz, keyingi kunlar va «${b.current}-${AU(b) ? "daqiqa" : "bet"}» holati ham shunga moslab suriladi. 0 — o‘sha kunni o‘chirish.${d.pages ? ` Kitob: ${d.pages} ${u}, hozir ${d.current}.` : ""}</p>
+    <div class="rfrow rfother"><div><b>📅 Boshqa kun</b><small class="tnote">istalgan o‘tgan kun</small><input type="date" id="fdD" max="${d.today}" aria-label="Sana"></div>
+      <input type="number" inputmode="numeric" min="0" max="20000" id="fdP" placeholder="${u}" aria-label="${u}"><button class="btn2" id="fdS" aria-label="Saqlash">✓</button><span></span></div>
+    <div class="rflist">${d.days.map(row).join("") || `<p class="note">Bu kitob bo‘yicha hali kunlik yozuv yo‘q.</p>`}</div>`);
+  const box = $("#gsheet");
+  const save = async (day, v) => { if (!day) return toast("Sanani tanlang"); if (v === "" || +v < 0) return toast(`${u} sonini yozing`);
+    try { await fbApi({ id:b.id, day, day_pages:+v }); haptic("medium"); toast(`Saqlandi: ${lbl(day)} — ${v} ${u}`); closeSheet(); after(); } catch(e){ toast(e.message); } };
+  $("#fdS").onclick = () => save($("#fdD").value, $("#fdP").value.trim());
+  box.querySelectorAll("[data-rd]").forEach(r => { r.querySelector("[data-rs]").onclick = () => save(r.dataset.rd, r.querySelector("input").value.trim()); });
 }
 /* Oila boti bilan umumiy javon (ikkala botda ham bor odam): amallar /api/my/fbook orqali oila botidagi javonga yoziladi */
 const fbApi = body => api("/api/my/fbook", { method:"POST", body });
@@ -7113,11 +7130,11 @@ function renderFamShelf(sh){
   const card = b => {
     if (b.status === "reading") return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b>${b.author ? `<div class="tnote">${esc(b.author)}</div>` : ""}</div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
       ${b.pages ? `<div class="meter" style="margin:8px 0 4px"><i style="width:${Math.min(100, b.pct || 0)}%"></i></div><div class="tnote">${b.current} / ${b.pages} ${UN(b).one} · ${b.pct || 0}%${b.today_read ? ` · bugun +${b.today_read}${AU(b) ? " daqiqa" : ""}` : ""}${b.need_per_day ? ` · muddatgacha kuniga ${b.need_per_day} ${UN(b).one}` : ""}${b.overdue ? ` · <span class="rt">muddat o‘tdi</span>` : ""}</div>` : ""}
-      <div class="wbact"><button class="chip" data-fbp="${b.id}">${AU(b) ? "🎧 Qaysi daqiqaga yetdim?" : "📖 Qaysi betga yetdim?"}</button><button class="chip" data-fbf="${b.id}">✓ Tugatdim</button></div></section>`;
+      <div class="wbact"><button class="chip" data-fbp="${b.id}">${AU(b) ? "🎧 Qaysi daqiqaga yetdim?" : "📖 Qaysi betga yetdim?"}</button><button class="chip" data-fbf="${b.id}">✓ Tugatdim</button>${dirMode() ? `<button class="chip" data-fbd="${b.id}">📅 Boshqa kunlar</button>` : ""}</div></section>`;
     if (b.status === "want") return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b>${b.author ? `<div class="tnote">${esc(b.author)}</div>` : ""}</div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
       <div class="wbact"><button class="chip" data-fbs="${b.id}">▶ O‘qishni boshlash</button></div></section>`;
     return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b><div class="tnote">${b.author ? `${esc(b.author)} · ` : ""}${b.finished ? `tugatildi ${fmtD(b.finished)}` : ""}${b.rating ? ` · ${"★".repeat(b.rating)}` : ""}</div></div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
-      <div class="wbact"><button class="chip" data-fbn="${b.id}">📝 ${b.has_notes ? "Xulosa va iqtiboslar" : "Xulosa yozish"}</button></div></section>`;
+      <div class="wbact"><button class="chip" data-fbn="${b.id}">📝 ${b.has_notes ? "Xulosa va iqtiboslar" : "Xulosa yozish"}</button>${dirMode() ? `<button class="chip" data-fbd="${b.id}">📅 Kunlar</button>` : ""}</div></section>`;
   };
   const L = sh[S.fshelf] || [];
   box.innerHTML = `<div class="kchips" style="margin:0 0 8px">${[["reading","📖 O‘qiyapman"],["want","🔖 O‘qimoqchiman"],["done","✅ O‘qilgan"]].map(([k, l]) => `<button data-fsh="${k}" aria-pressed="${S.fshelf === k}">${l} ${sh[k].length}</button>`).join("")}</div>
@@ -7140,6 +7157,7 @@ function renderFamShelf(sh){
       <label class="tnote rjlbl">Qachongacha o‘qib tugatmoqchisiz? (ixtiyoriy)</label><input id="fbSd" class="tin" type="date"><div class="hwrow" style="margin-top:10px"><button class="hwsave" id="fbSs">Boshlash</button></div>`);
     $("#fbSs").onclick = async () => { try { await fbApi({ id:b.id, start:true, pages:$("#fbSp").value, due:$("#fbSd").value }); closeSheet(); haptic("medium"); S.fshelf = "reading"; again(); } catch(e){ toast(e.message); } }; });
   box.querySelectorAll("[data-fbn]").forEach(x => x.onclick = () => fbNotes(+x.dataset.fbn, again));
+  box.querySelectorAll("[data-fbd]").forEach(x => x.onclick = () => fbDays(find(x.dataset.fbd), again));
 }
 function fbForm(b, done){
   const isNew = !b, stt = { status:b ? b.status : (S.fshelf === "want" ? "want" : "reading"), priv:!!(b && b.private), fmt:b ? (b.fmt || "") : (S.fbFmt || "") };

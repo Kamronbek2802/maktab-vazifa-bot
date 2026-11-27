@@ -749,7 +749,8 @@ body:has(.kcomp) .cpill.fx,body:has(#dStage) .cpill.fx,body:has(#kCoin) .cpill.f
 .mtl.m1{grid-column:span 2;min-height:104px;background:linear-gradient(135deg,#C9962B,#E3BC5C)}.mtl.m1 b{font-size:30px}
 .mtl .mbar{height:7px;background:rgba(255,255,255,.35);border-radius:4px;margin-top:9px;position:relative;z-index:1;max-width:78%}.mtl .mbar em{display:block;height:100%;background:#fff;border-radius:4px}
 .mtl.m2{background:linear-gradient(135deg,#1F8A70,#2FA889)}.mtl.m3{background:linear-gradient(135deg,#B4485F,#D06A80)}.mtl.m4{background:linear-gradient(135deg,#2B3A42,#4A5C66)}
-.mtl.m5{background:linear-gradient(135deg,#6A5AA8,#8B7CC4)}.mtl.m6{background:linear-gradient(135deg,#4F6BA8,#7290CC)}.mtl.m7{background:linear-gradient(135deg,#7A6A55,#A08D73)}.mtl.w2{grid-column:span 2}
+.mtl.m5{background:linear-gradient(135deg,#6A5AA8,#8B7CC4)}.mtl.m6{background:linear-gradient(135deg,#4F6BA8,#7290CC)}.mtl.m7{background:linear-gradient(135deg,#7A6A55,#A08D73)}
+.m8{background:linear-gradient(135deg,#B26B2E,#D08B4C)}.mtl.w2{grid-column:span 2}
 .mtl>i img{width:58px;height:58px;border-radius:50%}
 
 .ctabs{margin:-4px 0 10px;overflow-x:auto}.ctabs button{font-size:12.5px;padding:7px 8px}
@@ -4332,8 +4333,9 @@ async function renderBookHome(){
       ${mt("done", "📗", B.done.length, "📗 o‘qilgan", "m3")}
       ${mt("want", "📝", B.want.length, "📝 o‘qimoqchi", "m4")}
       ${mt("ustoz", USTOZ_AV, lib.ustoz.length, `Ustoz tavsiyasi${lib.ustoz_home ? ` · ${lib.ustoz_home} tasi uyda` : ""}`, "m5")}
-      ${lib.home_denied ? "" : mt("home", "🏠", lib.home.length, "🏠 oila kutubxonasi", buy ? "m6" : "m6 w2")}
-      ${buy ? mt("buy", "🛒", buy.items.length, `🛒 sotib olish${buy.stats && buy.stats.sum ? ` · ≈ ${Number(buy.stats.sum).toLocaleString("ru-RU")} so‘m` : ""}`, "m7") : ""}
+      ${lib.home_denied ? "" : mt("home", "🏠", lib.home.length, "🏠 oila kutubxonasi", "m6")}
+      ${lib.home_denied ? "" : mt("borrowed", "🤝", (lib.borrowed || []).filter(x => !x.returned).length, "🤝 qarzga olingan", "m8")}
+      ${buy ? mt("buy", "🛒", buy.items.length, `🛒 sotib olish${buy.stats && buy.stats.sum ? ` · ≈ ${Number(buy.stats.sum).toLocaleString("ru-RU")} so‘m` : ""}`, "m7 w2") : ""}
     </div>
     ${R.length > 1 ? `<div class="sec2"><b>📖 O‘qilmoqda</b><button data-bk="reading">Hammasi ›</button></div><div class="bshelf">${R.map(b => `<button data-bopen="${b.id}">${bCover(b)}<span><i style="width:${b.pct || 0}%"></i></span></button>`).join("")}</div>` : ""}
     ${B.done.length ? `<div class="sec2"><b>📗 Yaqinda o‘qilgan</b><button data-bk="done">${B.done.length} ›</button></div><div class="bshelf">${B.done.slice(0, 8).map(b => `<button data-bopen="${b.id}">${bCover(b)}${b.rating ? `<small class="bst">${"★".repeat(b.rating)}</small>` : ""}</button>`).join("")}</div>` : ""}`;
@@ -5101,18 +5103,18 @@ async function renderBooks(){
     S.bkTab === "quiz" ? api(`/fapi/bquiz${S.spUser && S.spUser !== S.me.id ? `?user=${S.spUser}` : ""}`).catch(() => null) : null]);
   const ed = d.can_edit, B = d.books;
   const TABS_ = [["reading", `📖 O‘qilmoqda ${B.reading.length}`], ["want", `📝 O‘qimoqchi ${B.want.length}`], ["done", `📗 O‘qilgan ${B.done.length}`], ["quiz", "🧠 Kitob testlari"],
-    ["ustoz", `${USTOZ_AV} Ustoz tavsiyasi ${lib.ustoz.length}`], ...(lib.home_denied ? [] : [["home", `🏠 Oila kutubxonasi ${lib.home.length}`]]), ...(buy ? [["buy", `🛒 Sotib olish ${buy.items.length}`]] : [])];
+    ["ustoz", `${USTOZ_AV} Ustoz tavsiyasi ${lib.ustoz.length}`], ...(lib.home_denied ? [] : [["home", `🏠 Oila kutubxonasi ${lib.home.length}`], ["borrowed", `🤝 Qarzga olingan ${(lib.borrowed || []).filter(x => !x.returned).length}`]]), ...(buy ? [["buy", `🛒 Sotib olish ${buy.items.length}`]] : [])];
   const bkK = t => String(t || "").toLowerCase().replace(/[‘’'ʻʼ`´"«»“”]/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
   const inBuy = new Set(buy ? buy.items.map(x => bkK(x.title)) : []);
   /* tartiblash: ro'yxat bo'yicha tanlov saqlanadi */
   S.bkSort = S.bkSort || ls.get("oila_bksort") || {};
   const SORTS = { newest:"⬇ Yangi", oldest:"⬆ Eski", title:"A–Ya", author:"Muallif", pages:"Bet", pos:"Ro‘yxat tartibi", progress:"Jarayon", finished:"Tugatilgan sana", rating:"Baho" };
-  const sortKeys = { reading:["progress", "newest", "title", "author", "pages"], want:["newest", "oldest", "title", "author", "pages"], done:["finished", "rating", "title", "author", "pages"], ustoz:["pos", "title", "author", "pages", "newest"], home:["newest", "title", "author", "pages", "place"] };
-  SORTS.place = "Javon";
+  const sortKeys = { reading:["progress", "newest", "title", "author", "pages"], want:["newest", "oldest", "title", "author", "pages"], done:["finished", "rating", "title", "author", "pages"], ustoz:["pos", "title", "author", "pages", "newest"], home:["newest", "title", "author", "pages", "place"], borrowed:["newest", "owner", "title", "author"] };
+  SORTS.place = "Javon"; SORTS.owner = "Kimniki";
   const cmpT = (a, b) => String(a || "").localeCompare(String(b || ""), "uz");
   const sortBy = (L, k) => { const A = [...L];
     const f = { newest:(a, b) => cmpT(b.created, a.created) || b.id - a.id, oldest:(a, b) => cmpT(a.created, b.created) || a.id - b.id, title:(a, b) => cmpT(a.title, b.title), author:(a, b) => cmpT(a.author || "я", b.author || "я") || cmpT(a.title, b.title),
-      pages:(a, b) => (b.pages || 0) - (a.pages || 0), pos:(a, b) => (a.pos || 0) - (b.pos || 0) || a.id - b.id, progress:(a, b) => (b.pct || 0) - (a.pct || 0), finished:(a, b) => cmpT(b.finished, a.finished), rating:(a, b) => (b.rating || 0) - (a.rating || 0) || cmpT(b.finished, a.finished), place:(a, b) => cmpT(a.place || "я", b.place || "я") || cmpT(a.title, b.title) }[k];
+      pages:(a, b) => (b.pages || 0) - (a.pages || 0), pos:(a, b) => (a.pos || 0) - (b.pos || 0) || a.id - b.id, owner:(a, b) => cmpT(a.place || "я", b.place || "я") || cmpT(a.title, b.title), progress:(a, b) => (b.pct || 0) - (a.pct || 0), finished:(a, b) => cmpT(b.finished, a.finished), rating:(a, b) => (b.rating || 0) - (a.rating || 0) || cmpT(b.finished, a.finished), place:(a, b) => cmpT(a.place || "я", b.place || "я") || cmpT(a.title, b.title) }[k];
     return f ? A.sort(f) : A; };
   const sortBar = key => { const cur = S.bkSort[key] || sortKeys[key][0]; return `<div class="chips srt"><span class="note" style="margin:0 2px 0 0;align-self:center">Tartib:</span>${sortKeys[key].map(k => `<button data-srt="${key}|${k}" aria-pressed="${cur === k}">${SORTS[k]}</button>`).join("")}</div>`; };
   const sorted = (key, L) => sortBy(L, S.bkSort[key] || sortKeys[key][0]);
@@ -5126,20 +5128,21 @@ async function renderBooks(){
         <br><span style="color:var(--ink-2)">Bugun: <b style="font-size:14px">${b.today_read} ${bkU(b)}</b>${bkAU(b) && b.today_read ? ` (= ${Math.floor((b.today_read + 1) / BK_MPP)} bet)` : ""}${b.pace ? ` · o‘rtacha ${b.pace} ${bkU(b)}/kun` : ""}${b.eta ? ` · shu sur’atda ${fmtD(b.eta)}da tugaydi` : ""}</span></div>
       ${ed ? `<div class="qbtns"><button class="p" data-bpage="${b.id}">${bkAU(b) ? "Qaysi daqiqaga yetdim?" : "Qaysi betga yetdim?"}</button><button data-bfin="${b.id}">Tugatdim</button></div>` : ""}</div>`).join("");
   const libList = lst => {
-    const L0 = sorted(lst, lib[lst]), L = lst === "ustoz" && S.libHome ? L0.filter(x => x.home) : L0;
+    const L0 = lst === "borrowed" ? [...sorted(lst, lib[lst]).filter(x => !x.returned), ...sorted(lst, lib[lst]).filter(x => x.returned)] : sorted(lst, lib[lst]), L = lst === "ustoz" && S.libHome ? L0.filter(x => x.home) : L0;
     const st = { want:"📝 o‘qimoqchi", reading:"📖 o‘qiyapti", done:"📗 o‘qigan" };
     return `${lst === "ustoz" ? `<div class="ustozh"><img src="${USTOZ_IMG}" alt=""><div><b>Ustoz Muhammadali Eshonqulov</b><span>tavsiya qilgan kitoblar</span></div></div>
       ${lib.ustoz_progress && L.length ? `<div class="card upg">${S.members.map(m => { const g = lib.ustoz_progress[String(m.id)] || { done:0, reading:0, total:L.length, pct:0 };
         return `<div class="ixr"><span>${esc(m.name)}</span><span class="fbar"><i style="width:${g.pct}%;background:var(--both)"></i></span><b>${g.done}/${g.total}</b></div>`; }).join("")}<p class="note" style="margin:4px 0 0">O‘qilgan / jami tavsiya${lib.ustoz_home ? ` · 🏠 uyda bor: ${lib.ustoz_home} ta` : ""}</p></div>` : ""}
-      ${lib.can_edit ? `<button class="btn ghost" id="lOneU" style="width:100%;margin-bottom:10px">＋ Tavsiyaga kitob qo‘shish</button>` : ""}` : `<p class="note" style="margin:0 0 8px">Oilamizdagi kitoblar — ikkalangiz ham qo‘shasiz. Qaysi birini kim o‘qigani ko‘rinib turadi.</p>
+      ${lib.can_edit ? `<button class="btn ghost" id="lOneU" style="width:100%;margin-bottom:10px">＋ Tavsiyaga kitob qo‘shish</button>` : ""}` : `<p class="note" style="margin:0 0 8px">${lst === "borrowed" ? "Boshqalardan qarzga olib kelgan kitoblarimiz: kimniki ekanini yozing, egasiga qaytargach «✅ Qaytarildi»ni bosing." : "Oilamizdagi kitoblar — ikkalangiz ham qo‘shasiz. Qaysi birini kim o‘qigani ko‘rinib turadi."}</p>
       <button class="btn" id="lOne" style="width:100%;margin-bottom:10px">＋ Kitob qo‘shish</button>`}
       ${sortBar(lst)}
       ${lst === "ustoz" && lib.ustoz_home ? `<div class="chips"><button data-lh="0" aria-pressed="${!S.libHome}">Hammasi ${L0.length}</button><button data-lh="1" aria-pressed="${!!S.libHome}">🏠 Kutubxonamizda bor ${lib.ustoz_home}</button></div>` : ""}
       ${L.length ? `<div class="list">${L.slice(pgOff(lst, L.length), pgOff(lst, L.length) + PG_N).map((x, i) => { const w = x.who || {}; const mine = w[String(S.spUser)];
-        return `<div class="item"><span class="recn">${pgOff(lst, L.length) + i + 1}</span><div class="body"><div class="t">${esc(x.title)}</div>
-          <div class="meta">${x.author ? esc(x.author) : ""}${x.pages ? `<span>${x.pages} bet</span>` : ""}${x.place ? `<span>📍 ${esc(x.place)}</span>` : ""}${x.home ? `<span class="tag home">🏠 uyda bor${x.home_place ? ` · ${esc(x.home_place)}` : ""}</span>` : ""}${x.ustoz ? `<span class="tag ust">${USTOZ_AV} Ustoz tavsiyasi</span>` : ""}${lst === "home" && x.by ? `<span>kiritdi: ${esc(nameOf(x.by))}${x.created ? ` · ${fmtD(x.created)}` : ""}</span>` : ""}${Object.entries(w).map(([u, s]) => `<span class="tag ${who(+u)}">${esc(label(+u))}: ${st[s] || s}</span>`).join("")}</div></div>
+        return `<div class="item"${x.returned ? ' style="opacity:.55"' : ""}><span class="recn">${pgOff(lst, L.length) + i + 1}</span><div class="body"><div class="t">${esc(x.title)}</div>
+          <div class="meta">${x.author ? esc(x.author) : ""}${x.pages ? `<span>${x.pages} bet</span>` : ""}${x.place ? `<span>${lst === "borrowed" ? "👤" : "📍"} ${esc(x.place)}</span>` : ""}${lst === "borrowed" ? (x.returned ? `<span class="tag">✅ qaytarildi · ${fmtD(x.returned)}</span>` : `<span class="tag over">🤝 bizda${x.created ? ` · ${fmtD(x.created)} dan` : ""}</span>`) : ""}${x.home ? `<span class="tag home">🏠 uyda bor${x.home_place ? ` · ${esc(x.home_place)}` : ""}</span>` : ""}${x.ustoz ? `<span class="tag ust">${USTOZ_AV} Ustoz tavsiyasi</span>` : ""}${lst === "home" && x.by ? `<span>kiritdi: ${esc(nameOf(x.by))}${x.created ? ` · ${fmtD(x.created)}` : ""}</span>` : ""}${Object.entries(w).map(([u, s]) => `<span class="tag ${who(+u)}">${esc(label(+u))}: ${st[s] || s}</span>`).join("")}</div></div>
           ${ed && !mine ? `<div style="display:flex;flex-direction:column;gap:4px"><button class="btn ghost sm" data-lw="${x.id}">＋ O‘qimoqchi</button><button class="btn ghost sm" data-lr="${x.id}">📗 O‘qigan</button></div>` : ""}
           ${buy && lst === "ustoz" && !x.home ? (inBuy.has(bkK(x.title)) ? `<span class="tag buyt" title="Sotib olish ro‘yxatida">🛒</span>` : `<button data-lbuy="${x.id}" style="padding:6px" aria-label="Sotib olish ro‘yxatiga">🛒</button>`) : ""}
+          ${lst === "borrowed" && lib.can_edit ? `<button class="btn ghost sm" data-lret="${x.id}" data-v="${x.returned ? 0 : 1}" ${x.returned ? 'aria-label="Qaytarishni bekor qilish"' : ""}>${x.returned ? "↺" : "✅ Qaytarildi"}</button>` : ""}
           ${x.can_edit ? `<button data-le="${x.id}" style="padding:6px" aria-label="Tahrirlash">✏️</button>` : ""}${x.can_del !== false ? `<button data-ld="${x.id}" style="color:var(--ink-3);padding:6px" aria-label="O‘chirish">✕</button>` : ""}</div>`; }).join("")}</div>${pager(lst, L.length)}`
         : `<div class="empty"><b>Ro‘yxat bo‘sh</b>Pastdan bir yo‘la kiriting.</div>`}
       <details class="card" ${L.length ? "" : "open"}><summary style="font-weight:600;cursor:pointer">＋ Ro‘yxat bilan kiritish</summary>
@@ -5195,8 +5198,11 @@ async function renderBooks(){
   document.querySelectorAll("[data-lh]").forEach(b => b.onclick = () => { S.libHome = b.dataset.lh === "1"; if (S.libPage) S.libPage.ustoz = 1; haptic(); render(); });
   document.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { const [l, n] = b.dataset.pg.split("|"); S.libPage = S.libPage || {}; S.libPage[l] = +n; haptic();
     render().then(() => { const el = document.querySelector(".list"); if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 120) }); }); });
-  document.querySelectorAll("[data-le]").forEach(b => b.onclick = () => { const x = [...lib.ustoz, ...lib.home].find(y => y.id === +b.dataset.le); libForm(x, lib.ustoz.includes(x) ? "ustoz" : "home"); });
-  const lo = $("#lOne"); if (lo) lo.onclick = () => libForm(null, "home");
+  document.querySelectorAll("[data-le]").forEach(b => b.onclick = () => { const x = [...lib.ustoz, ...lib.home, ...(lib.borrowed || [])].find(y => y.id === +b.dataset.le); libForm(x, lib.ustoz.includes(x) ? "ustoz" : (lib.borrowed || []).includes(x) ? "borrowed" : "home"); });
+  const lo = $("#lOne"); if (lo) lo.onclick = () => libForm(null, S.bkTab === "borrowed" ? "borrowed" : "home");
+  document.querySelectorAll("[data-lret]").forEach(b => b.onclick = async () => { const on = b.dataset.v === "1";
+    if (on && !await confirmBox("Kitob egasiga qaytarildimi?")) return;
+    try { await api("/fapi/library", { id:+b.dataset.lret, returned:on }); haptic("medium"); toast(on ? "✅ Qaytarildi" : "Qaytarish bekor qilindi"); render(); } catch(e){ toast(e.message); } });
   const lou = $("#lOneU"); if (lou) lou.onclick = () => libForm(null, "ustoz");
   const la = $("#lAdd"); if (la) la.onclick = async () => { try { const r = await api("/fapi/library", { list:la.dataset.list, text:$("#lT").value }); toast(`${r.added} ta qo‘shildi${r.skipped ? `, ${r.skipped} tasi bor edi` : ""}`); render(); } catch(e){ toast(e.message); } };
   document.querySelectorAll("[data-lbuy]").forEach(b => b.onclick = async () => { try { await api("/fapi/bookbuy", { from_lib:+b.dataset.lbuy }); haptic("medium"); toast("🛒 Sotib olish ro‘yxatiga qo‘shildi"); render(); } catch(e){ toast(e.message); } });
@@ -6664,11 +6670,12 @@ async function openNotes(id){
 
 /* ---------- Kutubxona: qo'shish / tahrirlash — Ustoz tavsiyasidan tayyor variantlar bilan ---------- */
 function libForm(x, lst){
-  const isU = lst === "ustoz";
-  const el = sheet(`<h3>${x ? "✏️ " : "＋ "}${isU ? `${USTOZ_AV} Ustoz tavsiyasi` : "🏠 Oila kutubxonasi"}<button data-close aria-label="Yopish">✕</button></h3>
+  const isU = lst === "ustoz", isB = lst === "borrowed";
+  const el = sheet(`<h3>${x ? "✏️ " : "＋ "}${isU ? `${USTOZ_AV} Ustoz tavsiyasi` : isB ? "🤝 Qarzga olingan kitob" : "🏠 Oila kutubxonasi"}<button data-close aria-label="Yopish">✕</button></h3>
     <input id="loT" maxlength="150" placeholder="Kitob nomi" value="${esc(x ? x.title : "")}" autocomplete="off"><div id="loS"></div>
     <div class="two"><div><span class="lbl">Muallif</span><input id="loA" maxlength="100" placeholder="ixtiyoriy" value="${esc(x ? x.author : "")}"></div><div><span class="lbl">Necha bet</span><input id="loP" type="number" inputmode="numeric" min="1" placeholder="ixtiyoriy" value="${x && x.pages ? x.pages : ""}"></div></div>
-    ${isU ? "" : `<span class="lbl">Qayerda turibdi</span><input id="loL" maxlength="60" placeholder="masalan: zal, 2-javon (ixtiyoriy)" value="${esc(x ? x.place : "")}">`}
+    ${isU ? "" : isB ? `<span class="lbl">Kimniki</span><input id="loL" maxlength="60" placeholder="masalan: Akmal aka (qo‘shni)" value="${esc(x ? x.place : "")}">`
+      : `<span class="lbl">Qayerda turibdi</span><input id="loL" maxlength="60" placeholder="masalan: zal, 2-javon (ixtiyoriy)" value="${esc(x ? x.place : "")}">`}
     <span class="lbl">Izoh</span><input id="loN" maxlength="300" placeholder="ixtiyoriy" value="${esc(x ? x.note : "")}">
     <div class="acts"><button class="btn" id="loS2">${x ? "Saqlash" : "Qo‘shish"}</button></div>`);
   const t = $("#loT"), a = $("#loA"), box = $("#loS");
@@ -6683,11 +6690,11 @@ function libForm(x, lst){
   };
   const deb = () => { clearTimeout(t._t); t._t = setTimeout(run, 250); };
   t.addEventListener("input", deb); a.addEventListener("input", deb);
-  suggestFor(a, "author"); suggestFor($("#loL"), "place");
+  suggestFor(a, "author"); suggestFor($("#loL"), isB ? "place&list=borrowed" : "place");
   if (!x) setTimeout(() => t.focus(), 250); else run();
   $("#loS2").onclick = async (force) => {
     const body = { title:t.value, author:a.value, pages:$("#loP").value, place:$("#loL") ? $("#loL").value : "", note:$("#loN").value, force:force === true };
-    try { await api("/fapi/library", x ? { id:x.id, edit:true, ...body } : { list:lst, ...body }); closeSheet(); haptic("medium"); toast(x ? "Saqlandi" : (isU ? "Ustoz tavsiyasiga qo‘shildi" : "Oila kutubxonasiga qo‘shildi")); render(); }
+    try { await api("/fapi/library", x ? { id:x.id, edit:true, ...body } : { list:lst, ...body }); closeSheet(); haptic("medium"); toast(x ? "Saqlandi" : (isU ? "Ustoz tavsiyasiga qo‘shildi" : isB ? "🤝 Qarzga olinganlarga qo‘shildi" : "Oila kutubxonasiga qo‘shildi")); render(); }
     catch(e){ if (e.status === 409 && await confirmBox(e.message + " Baribir saqlansinmi?")) $("#loS2").onclick(true); else toast(e.message); }
   };
 }
@@ -6972,7 +6979,7 @@ async function prayerCard(user){
   return `<div class="card prc"><div class="ch"><b>🕌 Bugungi namozlar</b><span class="note" style="margin:0">${esc(p.cities[p.city])}${p.can_manage ? ` <button class="lnk" id="cityBtn" aria-label="Shahar">⚙️</button>` : ""}</span></div>
     ${p.excused ? `<p class="note" style="margin:4px 0 0">🌸 Bugun namozni ${user === S.me.id ? "o‘qimasligingiz" : "o‘qimasligi"} kerak — qazoga yozilmaydi.</p>` : `
     <div class="prg">${p.items.map(x => `<button class="pb${x.ok ? " on" : ""}" data-pb="${x.key}" ${ed ? "" : "disabled"}><b>${x.ok ? "✓ " : ""}${x.name}</b><small>${x.start}${x.end ? "–" + x.end : ""}</small><i>${x.rak} rakat</i></button>`).join("")}</div>
-    <p class="note" style="margin:6px 0 0">Vaqtlar taxminiy (hisob-kitob, Hanafiy asr). Belgilanmagan namoz ertasi bomdod kirganda qazoga qo‘shiladi. Kechagisini 7 kun ichida tuzatish mumkin.</p>`}</div>`;
+    <p class="note" style="margin:6px 0 0">Vaqtlar taxminiy (hisob-kitob, Hanafiy asr). Belgilanmagan namoz ertasi bomdod kirganda qazoga qo‘shiladi. ${p.can_manage ? "Menejer istalgan o‘tgan kunni tuzata oladi (bosh sahifada kunni orqaga suring)." : "Kechagisini 7 kun ichida tuzatish mumkin."}</p>`}</div>`;
 }
 function bindPrayerCard(user){
   document.querySelectorAll("[data-pb]").forEach(b => b.onclick = async () => { const on = !b.classList.contains("on");
@@ -7373,11 +7380,14 @@ function demo(path, b){
     const src = lst === "home" ? D.lib.ustoz.map(x => ({ ...x, src:"Ustoz Muhammadali Eshonqulov tavsiyasi" })) : D.lib.home.map(x => ({ ...x, src:"Oila kutubxonasi" }));
     return w({ dupes:(lst === "home" ? D.lib.home : D.lib.ustoz).filter(x => k(x.title).includes(t) && t.length >= 3).map(x => ({ id:x.id, title:x.title, author:x.author, place:x.place || "" })),
       suggest:src.filter(x => k(x.title).startsWith(t) || k(x.title).includes(t)).slice(0, 6).map(x => ({ title:x.title, author:x.author, pages:x.pages, src:x.src })) }); }
-  if (p === "/fapi/library" && b && b.edit) { const x = [...D.lib.ustoz, ...D.lib.home].find(y => y.id === b.id); Object.assign(x, { title:b.title, author:b.author, pages:+b.pages || null, place:b.place, note:b.note }); return w({ ok:true }); }
+  if (p === "/fapi/library" && b && b.edit) { const x = [...D.lib.ustoz, ...D.lib.home, ...(D.lib.borrowed || [])].find(y => y.id === b.id); Object.assign(x, { title:b.title, author:b.author, pages:+b.pages || null, place:b.place, note:b.note }); return w({ ok:true }); }
   if (p === "/fapi/library" && !b) { const k = t => String(t || "").toLowerCase().replace(/[‘’'ʻ`]/g, ""); const H = {}; D.lib.home.forEach(x => H[k(x.title)] = x.place || ""); const U = new Set(D.lib.ustoz.map(x => k(x.title)));
     const us = D.lib.ustoz.map(x => ({ ...x, can_edit:true, home:k(x.title) in H, home_place:H[k(x.title)] || "" })), hm = D.lib.home.map(x => ({ ...x, can_edit:true, ustoz:U.has(k(x.title)) }));
-    return w({ lists:{}, ustoz:us, home:hm, can_edit:true, ustoz_home:us.filter(x => x.home).length }); }
-  if (p === "/fapi/library" && b.title != null && !b.text) { D.lib.home.push({ id:D.next++, title:b.title, author:b.author || "", pages:+b.pages || null, place:b.place || "", who:{}, by:D.me, can_del:true }); return w({ ok:true, added:1, skipped:0 }); }
+    D.lib.borrowed = D.lib.borrowed || [{ id:880, title:"Yulduzli tunlar", author:"Pirimqul Qodirov", pages:400, note:"", place:"Akmal aka (qo‘shni)", who:{ [D.me]:"reading" }, created:addDays(D.today, -12), returned:"" },
+      { id:881, title:"Ufq", author:"Said Ahmad", pages:520, note:"", place:"Dilnoza opa", who:{}, created:addDays(D.today, -40), returned:addDays(D.today, -5) }];
+    return w({ lists:{}, ustoz:us, home:hm, borrowed:D.lib.borrowed.map(x => ({ ...x, can_edit:true, can_del:true })), can_edit:true, ustoz_home:us.filter(x => x.home).length }); }
+  if (p === "/fapi/library" && b && "returned" in b) { const x = (D.lib.borrowed || []).find(y => y.id === b.id); if (x) x.returned = b.returned ? D.today : ""; return w({ ok:true }); }
+  if (p === "/fapi/library" && b.title != null && !b.text) { (b.list === "borrowed" ? (D.lib.borrowed = D.lib.borrowed || []) : D.lib.home).push({ id:D.next++, title:b.title, author:b.author || "", pages:+b.pages || null, place:b.place || "", who:{}, by:D.me, can_del:true }); return w({ ok:true, added:1, skipped:0 }); }
   if (p === "/fapi/library") { if (b.delete) { D.lib.ustoz = D.lib.ustoz.filter(x => x.id !== b.id); D.lib.home = D.lib.home.filter(x => x.id !== b.id); }
     else if (b.want || b.read) { const x = [...D.lib.ustoz, ...D.lib.home].find(y => y.id === b.id); x.who[b.user] = b.read ? "done" : "want"; D.sp_[b.user].books.push({ id:D.next++, title:x.title, author:x.author, pages:x.pages, current:0, status:b.read ? "done" : "want", finished:D.today }); }
     else { const L = b.text.split("\n").map(t => t.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(t => t.length > 1); L.forEach(t => { const [ti, au] = t.split(/\s+[—–-]\s+/); D.lib[b.list].push({ id:D.next++, title:ti, author:au || "", pages:null, who:{} }); }); return w({ ok:true, added:L.length, skipped:0 }); }

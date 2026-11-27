@@ -6670,13 +6670,15 @@ class _FamReq(dict):
         self.app, self.query, self.method, self.path, self.path_qs = app, query or {}, method, "", ""
 
 
-async def fam_call(request, fn_name: str, body=None, query=None):
+async def fam_call(request, fn_name: str, body=None, query=None, extra=None):
     m = fam_mod(request["user"].id)
     if not m:
         raise ApiError("Oila boti ulanmagan.", 404)
     fn = getattr(getattr(m, fn_name), "inner")
+    rq = _FamReq(request.app, request["user"].id, query, "POST" if body is not None else "GET")
+    rq.update(extra or {})                  # faqat server qo'yadi (masalan school_dir) — mijoz yubora olmaydi
     try:
-        return await fn(_FamReq(request.app, request["user"].id, query, "POST" if body is not None else "GET"), body or {})
+        return await fn(rq, body or {})
     except m.FamError as e:
         raise ApiError(str(e), e.status, e.data)
 
@@ -6738,6 +6740,12 @@ async def api_my_fbook(request: web.Request):
     if isinstance(body.get("notes"), dict):
         return web.json_response(await fam_call(request, "f_book_notes_save", body["notes"]))
     body.pop("user", None)
+    if body.get("history") or "day_pages" in body:          # ✏️ kitobning o'tgan kunlari — faqat bosh koordinator
+        if not is_director(request["user"].id):
+            raise ApiError("O‘tgan kunlarni faqat bosh koordinator tuzatadi.", 403)
+        res = await fam_call(request, "f_book", body, extra={"school_dir": True})
+        _rating_cache.clear()
+        return web.json_response(res)
     res = await fam_call(request, "f_book", body)
     _rating_cache.clear()
     return web.json_response(res)
