@@ -482,7 +482,7 @@ CREATE TABLE IF NOT EXISTS staff_birthdays (user_id INTEGER PRIMARY KEY, birthda
 CREATE TABLE IF NOT EXISTS coord_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, note TEXT, due_at TEXT NOT NULL, scope TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS coord_task_users (task_id INTEGER NOT NULL, user_id INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', done_at TEXT, report TEXT, r30 INTEGER NOT NULL DEFAULT 0, warned_at TEXT, PRIMARY KEY (task_id, user_id));
 CREATE TABLE IF NOT EXISTS meetings (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, at TEXT NOT NULL, place TEXT, agenda TEXT, scope TEXT, created_by INTEGER, created_at TEXT, cancelled INTEGER NOT NULL DEFAULT 0);
-CREATE TABLE IF NOT EXISTS bus_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, dep_place TEXT, dep_time TEXT, stops TEXT, ret_place TEXT, ret_time TEXT, pupils INTEGER, teachers INTEGER, buses INTEGER, resp_name TEXT, resp_phone TEXT, note TEXT, status TEXT, created_by INTEGER, created_at TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS bus_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, approval TEXT, approved_by INTEGER, approved_at TEXT, review TEXT, day TEXT NOT NULL, dep_place TEXT, dep_time TEXT, stops TEXT, ret_place TEXT, ret_time TEXT, pupils INTEGER, teachers INTEGER, buses INTEGER, resp_name TEXT, resp_phone TEXT, note TEXT, status TEXT, created_by INTEGER, created_at TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS meeting_users (meeting_id INTEGER NOT NULL, user_id INTEGER NOT NULL, answer TEXT, reason TEXT, attended TEXT, r30 INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (meeting_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS ehson_in (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
@@ -604,7 +604,7 @@ CREATE TABLE IF NOT EXISTS staff_birthdays (user_id BIGINT PRIMARY KEY, birthday
 CREATE TABLE IF NOT EXISTS coord_tasks (id SERIAL PRIMARY KEY, title TEXT NOT NULL, note TEXT, due_at TEXT NOT NULL, scope TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS coord_task_users (task_id INTEGER NOT NULL, user_id BIGINT NOT NULL, status TEXT NOT NULL DEFAULT 'open', done_at TEXT, report TEXT, r30 INTEGER NOT NULL DEFAULT 0, warned_at TEXT, PRIMARY KEY (task_id, user_id));
 CREATE TABLE IF NOT EXISTS meetings (id SERIAL PRIMARY KEY, title TEXT NOT NULL, at TEXT NOT NULL, place TEXT, agenda TEXT, scope TEXT, created_by BIGINT, created_at TEXT, cancelled INTEGER NOT NULL DEFAULT 0);
-CREATE TABLE IF NOT EXISTS bus_orders (id SERIAL PRIMARY KEY, day TEXT NOT NULL, dep_place TEXT, dep_time TEXT, stops TEXT, ret_place TEXT, ret_time TEXT, pupils INTEGER, teachers INTEGER, buses INTEGER, resp_name TEXT, resp_phone TEXT, note TEXT, status TEXT, created_by BIGINT, created_at TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS bus_orders (id SERIAL PRIMARY KEY, group_id BIGINT, approval TEXT, approved_by BIGINT, approved_at TEXT, review TEXT, day TEXT NOT NULL, dep_place TEXT, dep_time TEXT, stops TEXT, ret_place TEXT, ret_time TEXT, pupils INTEGER, teachers INTEGER, buses INTEGER, resp_name TEXT, resp_phone TEXT, note TEXT, status TEXT, created_by BIGINT, created_at TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS meeting_users (meeting_id INTEGER NOT NULL, user_id BIGINT NOT NULL, answer TEXT, reason TEXT, attended TEXT, r30 INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (meeting_id, user_id));
 CREATE TABLE IF NOT EXISTS rec_ratings (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, stars INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
 CREATE TABLE IF NOT EXISTS ehson_in (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
@@ -710,7 +710,9 @@ class DB:
                     await con.execute(f"ALTER TABLE books ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS parent_name TEXT")
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS at TEXT")
-                await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS mins INTEGER")     # 🎧 audio: eshitilgan daqiqa (pages — bet hisobi)
+                await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS mins INTEGER")
+                for col, typ in (("group_id", "BIGINT"), ("approval", "TEXT"), ("approved_by", "BIGINT"), ("approved_at", "TEXT"), ("review", "TEXT")):
+                    await con.execute(f"ALTER TABLE bus_orders ADD COLUMN IF NOT EXISTS {col} {typ}")     # 🚌 koordinator so'rovi — tasdiq     # 🎧 audio: eshitilgan daqiqa (pages — bet hisobi)
                 for col, typ in (("repeat", "TEXT"), ("spawned", "INTEGER")):
                     await con.execute(f"ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS {col} {typ}")
                 for col, typ in (("approved_at", "TEXT"), ("approved_by", "BIGINT"), ("review", "TEXT"), ("rejected_at", "TEXT")):
@@ -753,6 +755,10 @@ class DB:
             for col, typ in (("at", "TEXT"), ("mins", "INTEGER")):
                 if col not in bl_cols:
                     await self.lite.execute(f"ALTER TABLE book_log ADD COLUMN {col} {typ}")
+            bo_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(bus_orders)")).fetchall()}
+            for col, typ in (("group_id", "INTEGER"), ("approval", "TEXT"), ("approved_by", "INTEGER"), ("approved_at", "TEXT"), ("review", "TEXT")):
+                if col not in bo_cols:
+                    await self.lite.execute(f"ALTER TABLE bus_orders ADD COLUMN {col} {typ}")
             wb_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(week_books)")).fetchall()}
             if "month" not in wb_cols:
                 await self.lite.execute("ALTER TABLE week_books ADD COLUMN month TEXT")
@@ -13711,7 +13717,8 @@ async def director_pending(counts_only: bool = False) -> dict:
     # Ma'lumot qatorlari (ishni koordinatorlar qiladi): har biri raqamda 1 ta; «Ko'rish» bosilsa — shu kun raqamdan chiqadi, ertaga qaytadi
     seen = await pend_seen()
     out["seen"] = [k for k in PEND_INFO if out.get(k) and seen.get(k) == t.isoformat()]
-    out["total"] = out["tasks"] + out["oly"] + fb + pg + out["wreport"] + sum(1 for k in PEND_INFO if out.get(k) and k not in out["seen"])
+    out["bus"] = (await db.fetchrow("SELECT COUNT(*) AS n FROM bus_orders WHERE approval='wait'"))["n"]
+    out["total"] = out["bus"] + out["tasks"] + out["oly"] + fb + pg + out["wreport"] + sum(1 for k in PEND_INFO if out.get(k) and k not in out["seen"])
     if counts_only:
         return out
     people = {x["id"]: x for x in await coord_people()}
@@ -20891,7 +20898,9 @@ def bus_out(r: dict) -> dict:
             "stops": stops, "ret_place": r["ret_place"] or "", "ret_time": r["ret_time"] or "",
             "pupils": r["pupils"] or 0, "teachers": r["teachers"] or 0, "buses": r["buses"] or 0,
             "lead": r["resp_name"] or "", "phone": r["resp_phone"] or "", "note": r["note"] or "", "status": r["status"] or "plan",
-            "created_at": r["created_at"] or "", "updated_at": r["updated_at"] or ""}
+            "created_at": r["created_at"] or "", "updated_at": r["updated_at"] or "", "created_by": r.get("created_by"),
+            "group_id": r.get("group_id"), "approval": r.get("approval") or "ok", "review": r.get("review") or "",
+            "approved_at": r.get("approved_at") or ""}
 
 
 def _bus_range(request_or_body) -> tuple:
@@ -20904,31 +20913,82 @@ def _bus_range(request_or_body) -> tuple:
 
 
 def bus_totals(items: list) -> dict:
+    """Jami — faqat bosh koordinator tasdiqlagan (yoki o'zi yozgan) va bekor qilinmagan buyurtmalar."""
+    items = [x for x in items if x.get("approval", "ok") == "ok"]
     live = [x for x in items if x["status"] != "cancel"]
     return {"orders": len(live), "buses": sum(x["buses"] for x in live), "pupils": sum(x["pupils"] for x in live),
             "teachers": sum(x["teachers"] for x in live), "done": sum(1 for x in live if x["status"] == "done"),
             "cancelled": len(items) - len(live), "stops": sum(len(x["stops"]) for x in live)}
 
 
+BUS_APPR = {"ok": "Tasdiqlangan", "wait": "Tasdiq kutmoqda", "rej": "Qaytarilgan"}
+
+
+async def _bus_who(request) -> tuple:
+    """('dir', None) — bosh koordinator / ko'ruvchi; ('coord', {guruhlar}) — koordinator (o'z sinflari uchun so'rov yuboradi)."""
+    uid = request["user"].id
+    mine = {r["group_id"] for r in await db.fetch(
+        "SELECT c.group_id FROM coordinators c JOIN groups g ON g.chat_id = c.group_id AND g.status = 'approved' WHERE c.user_id=?", uid)}
+    if (is_director(uid) or is_viewer(uid)) and not (_as_coord(request) and mine):
+        return "dir", None
+    if not mine:
+        raise ApiError("Avtobus buyurtmasi bosh koordinator va sinf koordinatorlari uchun.", 403)
+    return "coord", mine
+
+
+async def _bus_titles() -> dict:
+    return {g["chat_id"]: g["title"] for g in await db.all_groups()}
+
+
 async def api_bus_get(request: web.Request):
-    """Bosh koordinator (ko'ruvchi — faqat ko'rish): ?from&to — shu davrdagi buyurtmalar va jami."""
-    _require_director(request)
+    """?from&to — shu davrdagi buyurtmalar va jami (jami — faqat tasdiqlanganlar). Bosh koordinatorga yana barcha
+    tasdiq kutayotgan so'rovlar (davrdan qat'i nazar); koordinatorga — faqat o'z sinflari va o'zi yozganlar."""
+    who, mine = await _bus_who(request)
+    uid = request["user"].id
     f, t = _bus_range(request.query)
     rows = [bus_out(r) for r in await db.fetch("SELECT * FROM bus_orders WHERE day BETWEEN ? AND ? ORDER BY day, dep_time, id", f, t)]
-    return web.json_response({"items": rows, "totals": bus_totals(rows), "max_stops": BUS_MAX_STOPS, "statuses": BUS_ST,
-                              "can_edit": is_director(request["user"].id)})
+    if who == "coord":
+        rows = [x for x in rows if x["group_id"] in mine or x["created_by"] == uid]
+    titles, people = await _bus_titles(), {p["id"]: p["name"] for p in await coord_people()}
+    wait = []
+    if who == "dir":
+        wait = [bus_out(r) for r in await db.fetch("SELECT * FROM bus_orders WHERE approval='wait' ORDER BY day, id")]
+    for x in rows + wait:
+        x["group"] = titles.get(x["group_id"], "") if x["group_id"] else ""
+        x["by"] = people.get(x["created_by"], "") if x["created_by"] and not is_director(x["created_by"]) else ""
+    return web.json_response({"items": rows, "pending": wait, "totals": bus_totals(rows), "max_stops": BUS_MAX_STOPS, "statuses": BUS_ST,
+                              "role": who, "can_edit": is_director(uid) if who == "dir" else True, "approvals": BUS_APPR,
+                              "groups": [{"id": g, "title": titles.get(g, "Sinf")} for g in sorted(mine, key=lambda g: title_key(titles.get(g, "")))] if mine else []})
 
 
 async def api_bus_save(request: web.Request):
     """{id?, day, dep_place, dep_time, stops:[{place, arrive?, leave}], ret_place?, ret_time?, pupils, teachers, buses, lead?, phone?, note?, status?}
     yoki {id, delete: true}."""
-    _require_director(request)
+    who, mine = await _bus_who(request)
+    uid = request["user"].id
+    if who == "dir" and not is_director(uid):
+        raise ApiError("Ko‘rish rejimida o‘zgartirib bo‘lmaydi.", 403)
     body = await request.json()
     bid = _int(body["id"], "buyurtma") if body.get("id") else None
     old = await db.fetchrow("SELECT * FROM bus_orders WHERE id=?", bid) if bid else None
     if bid and not old:
         raise ApiError("Buyurtma topilmadi.", 404)
+    gid = None
+    if who == "coord":
+        if old and not (old["group_id"] in mine or old["created_by"] == uid):
+            raise ApiError("Bu buyurtma sizning sinfingizniki emas.", 403)
+        if old and (old["approval"] or "ok") == "ok":
+            raise ApiError("Tasdiqlangan buyurtmani bosh koordinator o‘zgartiradi — unga yozing.", 403)
+        gid = _int(body.get("group_id"), "sinf") if body.get("group_id") not in (None, "") else (next(iter(mine)) if len(mine) == 1 else None)
+        if gid not in mine:
+            raise ApiError("Qaysi sinf uchun ekanini tanlang.")
+    elif body.get("group_id") not in (None, ""):
+        gid = _int(body.get("group_id"), "sinf")
+    elif old:
+        gid = old["group_id"]
     if body.get("delete"):
+        if who == "coord" and old and (old["approval"] or "ok") == "ok":
+            raise ApiError("Tasdiqlangan buyurtmani bosh koordinator o‘chiradi.", 403)
         await db.execute("DELETE FROM bus_orders WHERE id=?", bid)
         await audit(request, "bus_delete", "bus", bid, f"🚌 {pretty_date(old['day'])} — {old['dep_place']}", None, {"before": dict(old)})
         return web.json_response({"ok": True})
@@ -20961,23 +21021,64 @@ async def api_bus_save(request: web.Request):
     if not pupils and not teachers:
         raise ApiError("Nechta o‘quvchi va ustoz borishini yozing.")
     status = body.get("status") if body.get("status") in BUS_ST else (old["status"] if old else "plan")
+    if who == "coord":
+        status = "cancel" if body.get("status") == "cancel" else "plan"
+    approval = "wait" if who == "coord" else ((old["approval"] or "ok") if old else "ok")      # koordinator o'zgartirsa — qayta tasdiqqa
     vals = (day, dep_place, dep_time, json.dumps(stops, ensure_ascii=False), ret_place, ret_time, pupils, teachers, buses,
             _bus_txt(body.get("lead"), 80) or None, _bus_txt(body.get("phone"), 30) or None,
             str(body.get("note") or "").strip()[:1000] or None, status)
     at = now_local().strftime("%Y-%m-%d %H:%M")
     if old:
         await db.execute("UPDATE bus_orders SET day=?, dep_place=?, dep_time=?, stops=?, ret_place=?, ret_time=?, pupils=?, teachers=?, buses=?, "
-                         "resp_name=?, resp_phone=?, note=?, status=?, updated_at=? WHERE id=?", *vals, at, bid)
+                         "resp_name=?, resp_phone=?, note=?, status=?, updated_at=?, group_id=?, approval=? WHERE id=?", *vals, at, gid, approval, bid)
     else:
         row = await db.insert_returning("INSERT INTO bus_orders(day, dep_place, dep_time, stops, ret_place, ret_time, pupils, teachers, buses, resp_name, resp_phone, "
-                                        "note, status, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
-                                        *vals, request["user"].id, at)
+                                        "note, status, created_by, created_at, group_id, approval) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                                        *vals, request["user"].id, at, gid, approval)
         bid = row["id"]
+    if who == "coord" and (not old or (old["approval"] or "") != "wait"):        # bosh koordinatorga xabar (yangi yoki qayta yuborilgan so'rov)
+        g_ = (await _bus_titles()).get(gid, "Sinf")
+        txt = (f"🚌 <b>Avtobus so‘rovi</b> — {esc(g_)}\n{esc(uname(request['user']))} · {esc(_bus_day_label(day))}\n"
+               f"{esc(dep_place)} {dep_time} → {esc(' → '.join(s_['place'] for s_ in stops))}\n"
+               f"👦 {pupils} o‘quvchi · 👩‍🏫 {teachers} ustoz · 🚌 {buses} avtobus\nIlovada: Maktab → Avtobus buyurtmasi → tasdiqlang.")
+        for d_ in DIRECTOR_IDS:
+            try:
+                await request.app["bot"].send_message(d_, txt)
+            except Exception as e:
+                logging.info("Avtobus so'rovi %s ga yetmadi: %s", d_, e)
     r = await db.fetchrow("SELECT * FROM bus_orders WHERE id=?", bid)
     await audit(request, "bus_edit" if old else "bus_add", "bus", bid,
                 f"🚌 {pretty_date(day)} — {dep_place} → {' → '.join(s_['place'] for s_ in stops)} ({buses} avtobus)", None,
                 {"before": dict(old) if old else None})
     return web.json_response({"ok": True, "item": bus_out(r)})
+
+
+async def api_bus_decide(request: web.Request):
+    """Bosh koordinator: koordinator so'rovini {ok: true} tasdiqlaydi — hisobotga qo'shiladi; {ok: false, note} — qaytaradi."""
+    if not is_director(request["user"].id):
+        raise ApiError("Faqat bosh koordinator tasdiqlaydi.", 403)
+    bid = _int(request.match_info["bid"], "buyurtma")
+    old = await db.fetchrow("SELECT * FROM bus_orders WHERE id=?", bid)
+    if not old:
+        raise ApiError("Buyurtma topilmadi.", 404)
+    body = await request.json()
+    ok, note = bool(body.get("ok")), " ".join(str(body.get("note") or "").split())[:300]
+    if not ok and not note:
+        raise ApiError("Nima uchun qaytarilayotganini yozing.")
+    at = now_local().strftime("%Y-%m-%d %H:%M")
+    await db.execute("UPDATE bus_orders SET approval=?, approved_by=?, approved_at=?, review=? WHERE id=?",
+                     "ok" if ok else "rej", request["user"].id, at, note or None, bid)
+    x = bus_out(await db.fetchrow("SELECT * FROM bus_orders WHERE id=?", bid))
+    await audit(request, "bus_ok" if ok else "bus_rej", "bus", bid, f"🚌 {pretty_date(x['day'])} — {'tasdiqlandi' if ok else 'qaytarildi'}", x["group_id"],
+                {"note": note})
+    if x["created_by"] and x["created_by"] != request["user"].id:
+        try:
+            await request.app["bot"].send_message(x["created_by"], (
+                f"🚌 {esc(_bus_day_label(x['day']))} kungi avtobus so‘rovingiz " +
+                ("<b>tasdiqlandi</b> ✅" if ok else f"<b>qaytarildi</b> ↩️\n💬 {esc(note)}\nIlovada tuzatib, qayta yuborishingiz mumkin.")))
+        except Exception as e:
+            logging.info("Avtobus javobi %s ga yetmadi: %s", x["created_by"], e)
+    return web.json_response({"ok": True, "item": x})
 
 
 def _bus_day_label(day: str) -> str:
@@ -21067,9 +21168,9 @@ def render_bus_png(x: dict) -> bytes:
 
 async def api_bus_png(request: web.Request):
     """🖼 Buyurtma kartasi PNG qilib bot chatiga (haydovchiga yoki avtobus egasiga uzatish uchun)."""
-    _require_director(request)
+    who, mine = await _bus_who(request)
     r = await db.fetchrow("SELECT * FROM bus_orders WHERE id=?", _int(request.match_info["bid"], "buyurtma"))
-    if not r:
+    if not r or (who == "coord" and not (r["group_id"] in mine or r["created_by"] == request["user"].id)):
         raise ApiError("Buyurtma topilmadi.", 404)
     from aiogram.types import BufferedInputFile
     await ensure_fonts()
@@ -21123,8 +21224,8 @@ def build_bus_excel(items: list, f: str, t: str, label: str) -> bytes:
             ws.cell(i, j, v)
     ws2 = wb.create_sheet("Buyurtmalar")
     head = ["Sana", "Hafta kuni", "Qayerdan", "Jo‘nash", "Manzillar (yetib borish – chiqish)", "Qayerga qaytish", "Qaytib kelish",
-            "O‘quvchi", "Ustoz", "Avtobus", "Mas’ul", "Telefon", "Holati", "Izoh"]
-    widths = [12, 12, 18, 9, 52, 18, 11, 9, 8, 9, 20, 15, 13, 40]
+            "O‘quvchi", "Ustoz", "Avtobus", "Mas’ul", "Telefon", "Holati", "Izoh", "Sinf (koordinator so‘rovi)"]
+    widths = [12, 12, 18, 9, 52, 18, 11, 9, 8, 9, 20, 15, 13, 40, 22]
     for j, h in enumerate(head, 1):
         c = ws2.cell(1, j, h); c.font, c.fill = hf, fill
         ws2.column_dimensions[get_column_letter(j)].width = widths[j - 1]
@@ -21132,7 +21233,7 @@ def build_bus_excel(items: list, f: str, t: str, label: str) -> bytes:
         d_ = datetime.strptime(x["day"], "%Y-%m-%d").date()
         stops = "\n".join(f"{n}. {s_['place']} ({s_.get('arrive') or '—'} – {s_.get('leave') or '—'})" for n, s_ in enumerate(x["stops"], 1))
         vals = [d_.strftime("%d.%m.%Y"), WEEKDAYS_GEN[d_.weekday()], x["dep_place"], x["dep_time"], stops, x["ret_place"] or x["dep_place"],
-                x["ret_time"], x["pupils"], x["teachers"], x["buses"], x["lead"], x["phone"], BUS_ST.get(x["status"], ""), x["note"]]
+                x["ret_time"], x["pupils"], x["teachers"], x["buses"], x["lead"], x["phone"], BUS_ST.get(x["status"], ""), x["note"], x.get("group") or ""]
         for j, v in enumerate(vals, 1):
             if isinstance(v, str) and v[:1] in "=+-@":
                 v = "'" + v
@@ -21150,9 +21251,13 @@ async def api_bus_report(request: web.Request):
     body = await request.json()
     f, t = _bus_range(body)
     label = _bus_txt(body.get("label"), 80) or f"{pretty_date(f)} – {pretty_date(t)}"
-    items = [bus_out(r) for r in await db.fetch("SELECT * FROM bus_orders WHERE day BETWEEN ? AND ? ORDER BY day, dep_time, id", f, t)]
+    items = [x for x in (bus_out(r) for r in await db.fetch("SELECT * FROM bus_orders WHERE day BETWEEN ? AND ? ORDER BY day, dep_time, id", f, t))
+             if x["approval"] == "ok"]           # koordinator so'rovlari — faqat bosh koordinator tasdiqlagach hisobotga kiradi
     if not items:
-        raise ApiError("Bu davrda avtobus buyurtmasi yo‘q.")
+        raise ApiError("Bu davrda tasdiqlangan avtobus buyurtmasi yo‘q.")
+    titles = await _bus_titles()
+    for x in items:
+        x["group"] = titles.get(x["group_id"], "") if x["group_id"] else ""
     from aiogram.types import BufferedInputFile
     xls = await asyncio.to_thread(build_bus_excel, items, f, t, label)
     T = bus_totals(items)
@@ -21735,6 +21840,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/bus", api_bus_save)
     app.router.add_post("/api/bus/report", api_bus_report)
     app.router.add_post("/api/bus/{bid}/png", api_bus_png)
+    app.router.add_post("/api/bus/{bid}/decide", api_bus_decide)
     app.router.add_post("/api/meetings", api_meetings_save)
     app.router.add_post("/api/meetings/{meeting_id}/answer", api_meeting_answer)
     app.router.add_post("/api/todos/focus", api_todos_focus)

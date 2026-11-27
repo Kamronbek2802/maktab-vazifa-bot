@@ -1466,7 +1466,7 @@ function renderNav(){
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").classList.toggle("eight", t.length >= 8);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass", sch_pup:"school", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:hubBack("tools"), ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", qsum:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", secall:"school", bus:"school", ehpub:"school", staffrd:"kitob", olymp:S.olyFrom === "sch_cls" ? "school" : (inNav("tools") ? "tools" : "klass"), moves:S.mvFrom === "klass" ? "klass" : (inNav("tools") ? "tools" : "klass"), bcast:S.bcFrom === "ann" ? hubBack("par") : S.bcFrom === "tools" ? hubBack("tools") : "school", kbuy:S.kbFrom === "kitob" ? "kitob" : S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), events:S.evFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}${k === "school" && pendN() ? `<span class="navb">${pendN()}</span>` : ""}</button>`).join("") : "";
+    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass", sch_pup:"school", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:hubBack("tools"), ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", qsum:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", secall:"school", bus:S.ctFrom === "school" ? "school" : "ish", ehpub:"school", staffrd:"kitob", olymp:S.olyFrom === "sch_cls" ? "school" : (inNav("tools") ? "tools" : "klass"), moves:S.mvFrom === "klass" ? "klass" : (inNav("tools") ? "tools" : "klass"), bcast:S.bcFrom === "ann" ? hubBack("par") : S.bcFrom === "tools" ? hubBack("tools") : "school", kbuy:S.kbFrom === "kitob" ? "kitob" : S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), events:S.evFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}${k === "school" && pendN() ? `<span class="navb">${pendN()}</span>` : ""}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.klView = null; S.schView = null; haptic(); render(); });
 }
 
@@ -2410,7 +2410,7 @@ function SECS(){
     { go:"ctask", ic:"📌", bg:"#FCE8E3", t:"Topshiriqlar", short:"Topshiriq", n:pendC("tasks"), sub:pendC("tasks") ? "tasdiq kutmoqda" : "koordinatorlarga, reytingda 30%" },
     { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", short:"Majlis", n:0, sub:"belgilash, javoblar, davomat" },
     ...(dirMode() ? [{ go:"ehson", ic:"🤲", bg:"#E1F5EE", t:"Ehson hisobi", short:"Ehson", n:0, sub:"yig‘ilgan pul, ehsonlar, qoldiq" }] : []),
-    ...(isAdm() ? [{ go:"bus", ic:"🚌", bg:"#E6F1FB", t:"Avtobus buyurtmasi", short:"Avtobus", n:0, sub:"sayohat, tadbir: manzil, vaqt, odamlar" }] : []),
+    ...(isAdm() ? [{ go:"bus", ic:"🚌", bg:"#E6F1FB", t:"Avtobus buyurtmasi", short:"Avtobus", n:pendC("bus"), sub:pendC("bus") ? "so‘rov tasdiq kutmoqda" : "sayohat, tadbir: manzil, vaqt, odamlar" }] : []),
     ...(dirMode() ? [{ go:"bcast", ic:"📢", bg:"#FAEEDA", t:"Maktabga e’lon", short:"E’lon", n:0, sub:"hamma guruh va ota-onalarga" }] : []),
     { go:"inbox", ic:"💬", bg:"#E6F1FB", t:"Murojaatlar", short:"Murojaat", n:S.me.fb_admin || 0, sub:S.me.fb_admin ? "javob kutmoqda" : "taklif, shikoyat" },
     { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", short:"Insho", n:0, sub:"butun maktab va sinflar" },
@@ -2495,7 +2495,7 @@ async function schoolData(force){
 const perSeg = () => `<div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) => `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div>${rngBtn("sp", S.schoolPeriod, true)}`;
 const bindPerSeg = (v, again) => { v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); again(); }); bindRng(v, "sp", S.schoolPeriod, p => { S.schoolPeriod = p; again(); }, "week"); };
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
-function goSec(go){ S.schFrom = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "dates") S.datesFrom = "school"; if (go === "ctask" || go === "meet") S.ctFrom = "school"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
+function goSec(go){ S.schFrom = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "dates") S.datesFrom = "school"; if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
 function drawSecBar(){
   let bar = $("#secbar");
   if (S.tab !== "school") { if (bar) bar.remove(); return; }
@@ -2540,7 +2540,7 @@ async function pendBox(){
   let d; try { d = await api("/api/pending"); } catch(e){ return; }
   if (S.tab !== "school" || !$("#pendBox")) return;
   const was = S.me.pending && S.me.pending.total;
-  S.me.pending = { tasks:d.tasks, oly:d.oly, late:d.late, late_total:d.late_total, fb:d.fb, groups:d.groups, attn:d.attn, wreport:d.wreport, wbk:d.wbk, qnag:d.qnag, seen:d.seen || [], oldest_h:d.oldest_h, total:d.total };
+  S.me.pending = { bus:d.bus || 0, tasks:d.tasks, oly:d.oly, late:d.late, late_total:d.late_total, fb:d.fb, groups:d.groups, attn:d.attn, wreport:d.wreport, wbk:d.wbk, qnag:d.qnag, seen:d.seen || [], oldest_h:d.oldest_h, total:d.total };
   const SEEN = new Set(d.seen || []), sn = k => SEEN.has(k) ? " seen" : "", snote = k => SEEN.has(k) ? `<div class="tnote">👁 Ko‘rildi — raqamdan chiqdi, ertaga hali bo‘lsa yana eslatiladi</div>` : "";
   if (was !== d.total) { renderNav(); const g = $("#secwrap"); if (g) { g.querySelectorAll(".secgrid")[0].innerHTML = SECS().map(secTile).join(""); g.querySelectorAll(".secgrid")[1].innerHTML = STATS().map(secTile).join(""); g.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goSec(b.dataset.go)); } drawSecBar(); }
   const age = h => h >= 48 ? `<span class="rt">${Math.floor(h / 24)} kundan beri</span>` : h >= 24 ? "1 kundan beri" : h ? `${h} soat oldin` : "hozirgina";
@@ -2554,6 +2554,7 @@ async function pendBox(){
       <div class="wbact"><button class="chip" data-pd="oly|${x.id}||approve">✅ Tasdiqlash</button><button class="chip" data-pd="oly|${x.id}||reject">↩️ Rad etish</button></div></div>`).join("")}` : ""}
 
     ${d.fb ? `<div class="pdi in"><div><b>💬 Murojaatlar</b><div class="tnote">${d.fb} tasiga javob berilmagan</div></div><div class="wbact"><button class="chip" data-pgo="inbox">Ochish</button></div></div>` : ""}
+    ${d.bus ? `<div class="pdi in"><div><b>🚌 Avtobus so‘rovlari</b><div class="tnote">${d.bus} tasi tasdiq kutmoqda</div></div><div class="wbact"><button class="chip" data-pgo="bus">Ochish</button></div></div>` : ""}
     ${d.groups ? `<div class="pdi in"><div><b>🏫 Yangi sinflar</b><div class="tnote">${d.groups} tasi tasdiq kutmoqda</div></div><div class="wbact"><button class="chip" data-pgo="grp">Ochish</button></div></div>` : ""}
     ${d.attn ? `<div class="pdi in${sn("attn")}"><div><b>⚠️ E’tibor kerak bolalar</b><div class="tnote">${d.attn} nafariga koordinator 2 kundan beri e’tibor bermagan</div>${snote("attn")}</div><div class="wbact"><button class="chip" data-prep="main" data-pseen="attn">Ochish</button></div></div>` : ""}
     ${d.wreport ? `<div class="pdi in"><div><b>📝 Haftalik hisobot (Word)</b><div class="tnote">shu hafta uchun hali tayyorlanmagan</div></div><div class="wbact"><button class="chip" data-prep="wrep">Tayyorlash</button></div></div>` : ""}
@@ -5919,6 +5920,7 @@ async function renderIsh(){
       { go:"ctask", ic:"📌", bg:"#FCE8E3", t:`Topshiriqlar${st.open + st.overdue ? ` <span class="badge-n">${st.open + st.overdue}</span>` : ""}`, sub:st.overdue ? `⏰ ${st.overdue} tasi muddati o‘tgan` : st.open ? `${st.open} ta bajarilmagan` : "bosh koordinatordan" },
       { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", sub:next ? `${ctWhen(next.at)}${next.my_answer ? "" : " · javob bering"}` : "hozircha yo‘q" },
       { go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", sub:"shaxsiy ishlar, fokus, kundalik" },
+      ...((S.me.coord_groups || []).length ? [{ go:"bus", ic:"🚌", bg:"#E6F1FB", t:"Avtobus so‘rash", sub:"sayohat, tadbir — bosh koordinator tasdiqlaydi" }] : []),
 ])}
     ${open.length ? `<h2>📌 Bajarilishi kerak</h2><section class="tcard">${open.slice(0, 5).map(x => `<div class="arow2"><span><b>${esc(x.title)}</b><br><small class="tnote ${x.state === "overdue" ? "rt" : ""}">⏰ ${ctWhen(x.due_at)}${x.state === "overdue" ? " · muddati o‘tdi" : ` · ${ctLeft(x.due_at, t.now)}`}</small></span>
       <button class="minibtn" data-ishd="${x.id}">✅ Bajardim</button></div>`).join("")}</section>` : ""}
@@ -6126,47 +6128,61 @@ async function renderBus(){
   S.busPer = S.busPer || "next";
   const R = busRange();
   const PER = [["next","Kelgusi"],["month","Bu oy"],["prev","O‘tgan oy"],["q","Chorak"],["year","O‘quv yili"],["range","Oraliq"]];
-  v.innerHTML = `<div class="top"><button class="back" id="busBack">‹ Maktab</button><h2 style="margin:0 0 2px">🚌 Avtobus buyurtmalari</h2>
+  const back = ctBack();
+  v.innerHTML = `<div class="top"><button class="back" id="busBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">🚌 Avtobus buyurtmalari</h2>
       <p class="note" style="margin:0">Sayohat yoki tadbirga borish uchun avtobus: qayerdan, qachon, qaysi manzillarga, nechta odam.</p></div>
     <div class="kchips" role="group" aria-label="Davr" style="margin-top:10px">${PER.map(([k, l]) => `<button data-bper="${k}" aria-pressed="${S.busPer === k}">${l}</button>`).join("")}</div>
     ${S.busPer === "range" ? `<div class="trow" style="margin:8px 0 0"><label class="tnote" style="flex:1">dan<input class="tin" type="date" id="busF" value="${R.from}"></label><label class="tnote" style="flex:1">gacha<input class="tin" type="date" id="busT" value="${R.to}"></label></div>` : ""}
     <div id="busb"><p class="note">Yuklanmoqda…</p></div>`;
-  $("#busBack").onclick = () => { S.tab = "school"; haptic(); render(); };
+  $("#busBack").onclick = () => { S.tab = back[0]; haptic(); render(); };
   v.querySelectorAll("[data-bper]").forEach(b => b.onclick = () => { S.busPer = b.dataset.bper; haptic(); renderBus(); });
   ["#busF", "#busT"].forEach(id => { const x = $(id); if (x) x.onchange = () => { S.busFrom = $("#busF").value; S.busTo = $("#busT").value; renderBus(); }; });
-  let d; try { d = await api(`/api/bus?from=${R.from}&to=${R.to}`); } catch(e){ $("#busb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  let d; try { d = await api(`/api/bus?from=${R.from}&to=${R.to}` + (asC() ? "&as=coord" : "")); } catch(e){ $("#busb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (S.tab !== "bus") return;
-  const T = d.totals, ed = d.can_edit;
+  const T = d.totals, ed = d.can_edit, isDir = d.role === "dir";
+  const AP = { wait:["⏳","Tasdiq kutmoqda","yt"], rej:["↩️","Qaytarilgan","rt"] };
   const card = x => `<section class="tcard bus${x.status === "cancel" ? " mtx" : ""}">
-      <div class="toprow"><b>📅 ${busDay(x.day)}</b><span class="tnote">${BUS_ST[x.status][0]} ${BUS_ST[x.status][1]}</span></div>
+      <div class="toprow"><b>📅 ${busDay(x.day)}</b><span class="tnote">${AP[x.approval] ? `<b class="${AP[x.approval][2]}">${AP[x.approval][0]} ${AP[x.approval][1]}</b>` : `${BUS_ST[x.status][0]} ${BUS_ST[x.status][1]}`}</span></div>
+      ${x.group || x.by ? `<div class="tnote">🏫 ${esc([x.group, x.by].filter(Boolean).join(" · "))}</div>` : ""}
+      ${x.approval === "rej" && x.review ? `<p class="tnote rt" style="margin:4px 0 0">💬 ${esc(x.review)}</p>` : ""}
       ${busRoute(x)}
       <div class="busn"><span>👦 <b>${x.pupils}</b> o‘quvchi</span><span>👩‍🏫 <b>${x.teachers}</b> ustoz</span><span>🚌 <b>${x.buses}</b> avtobus</span></div>
       ${x.lead || x.phone ? `<div class="tnote">👤 Mas’ul: ${esc([x.lead, x.phone].filter(Boolean).join(" · "))}</div>` : ""}
       ${x.note ? `<p class="tnote" style="margin:4px 0 0;white-space:pre-wrap">💬 ${esc(x.note)}</p>` : ""}
-      <div class="bka" style="margin-top:8px"><button class="minibtn" data-bpng="${x.id}">🖼 PNG</button>${ed ? `<button class="minibtn" data-bed="${x.id}">✏️ Tahrirlash</button>
-        ${x.status === "plan" && x.day <= S.me.today ? `<button class="minibtn" data-bdone="${x.id}">✓ Bajarildi</button>` : ""}` : ""}</div></section>`;
-  const up = d.items.filter(x => x.day >= S.me.today), past = d.items.filter(x => x.day < S.me.today).reverse();
+      <div class="bka" style="margin-top:8px">${isDir && x.approval === "wait" && ed ? `<button class="minibtn" data-bok="${x.id}">✅ Tasdiqlash</button><button class="minibtn" data-brej="${x.id}">↩️ Qaytarish</button>` : ""}
+        <button class="minibtn" data-bpng="${x.id}">🖼 PNG</button>${ed && (isDir || x.approval !== "ok") ? `<button class="minibtn" data-bed="${x.id}">✏️ ${isDir ? "Tahrirlash" : "Tuzatish"}</button>` : ""}
+        ${isDir && ed && x.approval === "ok" && x.status === "plan" && x.day <= S.me.today ? `<button class="minibtn" data-bdone="${x.id}">✓ Bajarildi</button>` : ""}</div></section>`;
+  const pend = isDir ? (d.pending || []) : [], pids = new Set(pend.map(x => x.id));
+  const up = d.items.filter(x => x.day >= S.me.today && !pids.has(x.id)), past = d.items.filter(x => x.day < S.me.today && !pids.has(x.id)).reverse();
   $("#busb").innerHTML = `<div class="akpi" style="margin-top:10px;grid-template-columns:1fr 1fr">${kpi(T.orders, "buyurtma")}${kpi(T.buses, "avtobus")}${kpi(T.pupils, "o‘quvchi")}${kpi(T.teachers, "ustoz")}</div>
-    <div class="xlrow"><p class="note" style="margin:0">${esc(R.label)}${T.cancelled ? ` · ${T.cancelled} ta bekor qilingan` : ""}</p><button class="xlbtn" id="busXl">📥 Excel hisobot</button></div>
-    ${ed ? `<button class="btn2" id="busNew" style="margin:10px 0">＋ Yangi buyurtma</button>` : ""}
+    <div class="xlrow"><p class="note" style="margin:0">${esc(R.label)}${T.cancelled ? ` · ${T.cancelled} ta bekor qilingan` : ""} · faqat tasdiqlanganlar</p>${isDir ? `<button class="xlbtn" id="busXl">📥 Excel hisobot</button>` : ""}</div>
+    ${ed ? `<button class="btn2" id="busNew" style="margin:10px 0">${isDir ? "＋ Yangi buyurtma" : "＋ Avtobus so‘rash"}</button>` : ""}
+    ${!isDir ? `<p class="note" style="margin:0 0 8px">So‘rovingiz bosh koordinatorga boradi. U tasdiqlagach buyurtma hisobotga qo‘shiladi; qaytarsa — sababini ko‘rib, tuzatib qayta yuborasiz.</p>` : ""}
+    ${pend.length ? `<p class="seclab" style="color:var(--pom)">⏳ Tasdiq kutmoqda · ${pend.length}</p>${pend.map(card).join("")}` : ""}
     ${up.length ? `<p class="seclab">Kelgusi</p>${up.map(card).join("")}` : ""}
     ${past.length ? `<p class="seclab">O‘tgan</p>${past.map(card).join("")}` : ""}
     ${d.items.length ? "" : `<div class="empty" style="padding:20px"><b>Buyurtma yo‘q</b>${S.busPer === "next" ? "Yangi sayohat yoki tadbir uchun «＋ Yangi buyurtma» ni bosing." : "Bu davrda avtobus buyurtma qilinmagan."}</div>`}`;
-  const find = id => d.items.find(x => x.id === +id);
-  const nb = $("#busNew"); if (nb) nb.onclick = () => busForm(null, d.max_stops);
-  $("#busXl").onclick = async () => { const b = $("#busXl"); b.disabled = true; b.textContent = "⏳ Tayyorlanmoqda…";
+  const find = id => d.items.concat(pend).find(x => x.id === +id);
+  const nb = $("#busNew"); if (nb) nb.onclick = () => busForm(null, d.max_stops, d);
+  v.querySelectorAll("[data-bok]").forEach(b => b.onclick = async () => {
+    try { await api(`/api/bus/${b.dataset.bok}/decide`, { method:"POST", body:{ ok:true } }); haptic("medium"); toast("✅ Tasdiqlandi — hisobotga qo‘shildi"); renderBus(); } catch(e){ toast(e.message); } });
+  v.querySelectorAll("[data-brej]").forEach(b => b.onclick = () => { const el = sheetOpen("↩️ So‘rovni qaytarish", `<label>Sababi *</label><textarea class="anntext" id="brN" rows="3" maxlength="300" placeholder="Masalan: shu kuni avtobus yo‘q, sanani o‘zgartiring"></textarea>
+      <div class="acts"><button class="pri" id="brS">Qaytarish</button></div>`);
+    $("#brS").onclick = async () => { try { await api(`/api/bus/${b.dataset.brej}/decide`, { method:"POST", body:{ ok:false, note:$("#brN").value } }); closeSheet(); toast("Koordinatorga qaytarildi"); renderBus(); } catch(e){ toast(e.message); } }; });
+  const xl = $("#busXl"); if (xl) xl.onclick = async () => { const b = $("#busXl"); b.disabled = true; b.textContent = "⏳ Tayyorlanmoqda…";
     try { await api("/api/bus/report", { method:"POST", body:{ from:R.from, to:R.to, label:R.label } }); haptic("medium"); toast("Excel hisobot bot chatiga yuborildi"); }
     catch(e){ toast(e.message); } b.disabled = false; b.textContent = "📥 Excel hisobot"; };
   v.querySelectorAll("[data-bpng]").forEach(b => b.onclick = async () => { b.disabled = true;
-    try { await api(`/api/bus/${b.dataset.bpng}/png`, { method:"POST" }); haptic("medium"); toast("🖼 PNG bot chatiga yuborildi — haydovchiga uzatishingiz mumkin"); }
+    try { await api(`/api/bus/${b.dataset.bpng}/png` + (asC() ? "?as=coord" : ""), { method:"POST" }); haptic("medium"); toast("🖼 PNG bot chatiga yuborildi — haydovchiga uzatishingiz mumkin"); }
     catch(e){ toast(e.message); } b.disabled = false; });
-  v.querySelectorAll("[data-bed]").forEach(b => b.onclick = () => busForm(find(b.dataset.bed), d.max_stops));
+  v.querySelectorAll("[data-bed]").forEach(b => b.onclick = () => busForm(find(b.dataset.bed), d.max_stops, d));
   v.querySelectorAll("[data-bdone]").forEach(b => b.onclick = async () => { const x = find(b.dataset.bdone);
     try { await api("/api/bus", { method:"POST", body:{ ...x, lead:x.lead, phone:x.phone, status:"done" } }); haptic("medium"); toast("Bajarildi deb belgilandi"); renderBus(); }
     catch(e){ toast(e.message); } });
 }
-function busForm(x, maxStops){
+function busForm(x, maxStops, D_){
   maxStops = maxStops || 3;
+  const isDir = !D_ || D_.role === "dir", G = (D_ && D_.groups) || [];
   const t = new Date(S.me.today + "T00:00"); t.setDate(t.getDate() + 1);
   const o = x || { day:busIso(t), dep_place:"Maktab", dep_time:"08:00", stops:[{ place:"", arrive:"", leave:"" }], ret_place:"", ret_time:"", pupils:"", teachers:"", buses:1, lead:"", phone:"", note:"", status:"plan" };
   let stops = o.stops.map(s => ({ ...s })), st = o.status;
@@ -6176,7 +6192,9 @@ function busForm(x, maxStops){
       <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1">Yetib borish<input class="tin" type="time" data-sa="${i}" value="${s.arrive || ""}"></label>
         <label class="tnote" style="flex:1">U yerdan chiqish${i === stops.length - 1 ? " *" : ""}<input class="tin" type="time" data-sl="${i}" value="${s.leave || ""}"></label></div></div>`).join("")
     + (stops.length < maxStops ? `<button class="linkbtn" id="sAdd" style="margin:6px 0 2px">＋ Yana manzil qo‘shish (${stops.length}/${maxStops})</button>` : "");
-  const el = sheetOpen(x ? "✏️ Avtobus buyurtmasi" : "🚌 Yangi avtobus buyurtmasi", `
+  const el = sheetOpen(x ? "✏️ Avtobus buyurtmasi" : isDir ? "🚌 Yangi avtobus buyurtmasi" : "🚌 Avtobus so‘rash", `
+    ${!isDir && G.length > 1 ? `<label>Sinf *</label><select class="tin" id="bG">${G.map(g => `<option value="${g.id}" ${(o.group_id || G[0].id) === g.id ? "selected" : ""}>${esc(g.title)}</option>`).join("")}</select>` : ""}
+    ${!isDir && G.length === 1 ? `<p class="tnote" style="margin:0 0 6px">🏫 ${esc(G[0].title)}</p>` : ""}
     <label>Sana *</label><input class="tin" type="date" id="bD" value="${o.day}">
     <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1.6">Qayerdan *<input class="tin" id="bFp" maxlength="120" value="${esc(o.dep_place)}"></label>
       <label class="tnote" style="flex:1">Jo‘nash *<input class="tin" type="time" id="bFt" value="${o.dep_time || ""}"></label></div>
@@ -6189,8 +6207,9 @@ function busForm(x, maxStops){
     <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1.4">Mas’ul<input class="tin" id="bL" maxlength="80" value="${esc(o.lead || "")}" placeholder="Ism"></label>
       <label class="tnote" style="flex:1">Telefon<input class="tin" id="bPh" inputmode="tel" maxlength="30" value="${esc(o.phone || "")}" placeholder="+998"></label></div>
     <label style="margin-top:6px">Izoh</label><textarea class="anntext" id="bN" rows="2" maxlength="1000" placeholder="Masalan: 5-A va 5-B sinflar, tushlik o‘zimizdan">${esc(o.note || "")}</textarea>
-    ${x ? `<label>Holati</label><div class="seg full" style="margin:4px 0 8px">${Object.keys(BUS_ST).map(k => `<button data-bst="${k}" aria-pressed="${st === k}">${BUS_ST[k][0]} ${BUS_ST[k][1]}</button>`).join("")}</div>` : ""}
-    <div class="acts">${x ? `<button id="bDel" class="dang">🗑 O‘chirish</button>` : ""}<button class="pri" id="bS">Saqlash</button></div>`);
+    ${x && isDir ? `<label>Holati</label><div class="seg full" style="margin:4px 0 8px">${Object.keys(BUS_ST).map(k => `<button data-bst="${k}" aria-pressed="${st === k}">${BUS_ST[k][0]} ${BUS_ST[k][1]}</button>`).join("")}</div>` : ""}
+    ${!isDir ? `<p class="tnote" style="margin:6px 0 0">Bosh koordinator tasdiqlagach buyurtma hisobotga qo‘shiladi.</p>` : ""}
+    <div class="acts">${x ? `<button id="bDel" class="dang">🗑 O‘chirish</button>` : ""}<button class="pri" id="bS">${isDir ? "Saqlash" : "📨 So‘rov yuborish"}</button></div>`);
   const sync = () => { el.querySelectorAll("[data-sp]").forEach(i_ => stops[+i_.dataset.sp].place = i_.value);
     el.querySelectorAll("[data-sa]").forEach(i_ => stops[+i_.dataset.sa].arrive = i_.value); el.querySelectorAll("[data-sl]").forEach(i_ => stops[+i_.dataset.sl].leave = i_.value); };
   const bindStops = () => {
@@ -6202,11 +6221,13 @@ function busForm(x, maxStops){
   ["#bP", "#bT", "#bB"].forEach(id => $(id).oninput = () => { $(id).value = $(id).value.replace(/\D/g, ""); });
   $("#bS").onclick = async () => { sync();
     const body = { id:x ? x.id : null, day:$("#bD").value, dep_place:$("#bFp").value, dep_time:$("#bFt").value, stops, ret_place:$("#bRp").value, ret_time:$("#bRt").value,
-      pupils:$("#bP").value, teachers:$("#bT").value, buses:$("#bB").value, lead:$("#bL").value, phone:$("#bPh").value, note:$("#bN").value, status:st };
-    try { await api("/api/bus", { method:"POST", body }); closeSheet(); haptic("medium"); toast(x ? "Saqlandi" : "Buyurtma qo‘shildi — «🖼 PNG» bilan haydovchiga yuborishingiz mumkin"); renderBus(); }
+      pupils:$("#bP").value, teachers:$("#bT").value, buses:$("#bB").value, lead:$("#bL").value, phone:$("#bPh").value, note:$("#bN").value, status:st,
+      group_id:$("#bG") ? +$("#bG").value : (G.length === 1 ? G[0].id : (x && x.group_id) || null) };
+    try { await api("/api/bus" + (asC() ? "?as=coord" : ""), { method:"POST", body }); closeSheet(); haptic("medium");
+      toast(!isDir ? "📨 So‘rov bosh koordinatorga yuborildi" : x ? "Saqlandi" : "Buyurtma qo‘shildi — «🖼 PNG» bilan haydovchiga yuborishingiz mumkin"); renderBus(); }
     catch(e){ toast(e.message); } };
   const del = $("#bDel"); if (del) del.onclick = async () => { if (!(await confirmBox(`${busDay(x.day)} kungi buyurtma o‘chirilsinmi?`))) return;
-    try { await api("/api/bus", { method:"POST", body:{ id:x.id, delete:true } }); closeSheet(); toast("O‘chirildi"); renderBus(); } catch(e){ toast(e.message); } };
+    try { await api("/api/bus" + (asC() ? "?as=coord" : ""), { method:"POST", body:{ id:x.id, delete:true } }); closeSheet(); toast("O‘chirildi"); renderBus(); } catch(e){ toast(e.message); } };
 }
 async function renderMeet(){
   const v = $("#view"); $("#cta").classList.add("hidden");
@@ -9611,11 +9632,16 @@ function demoApi(path, opts){
     D.bus = D.bus || [{ id:1, day:"2026-11-28", dep_place:"Maktab", dep_time:"08:30", stops:[{ place:"Amir Temur muzeyi", arrive:"09:30", leave:"12:00" }, { place:"Yangi O‘zbekiston bog‘i", arrive:"12:30", leave:"15:00" }],
         ret_place:"Maktab", ret_time:"16:00", pupils:52, teachers:5, buses:2, lead:"Karimova Dilnoza", phone:"+998 90 123 45 67", note:"5-A va 5-B sinflar. Tushlik bog‘da.", status:"plan" },
       { id:2, day:"2026-11-20", dep_place:"Maktab", dep_time:"09:00", stops:[{ place:"Navoiy teatri", arrive:"09:40", leave:"12:30" }], ret_place:"", ret_time:"13:15", pupils:30, teachers:3, buses:1, lead:"", phone:"", note:"", status:"done" }];
-    const f = q.get("from") || "0000", t = q.get("to") || "9999", it = D.bus.filter(x => x.day >= f && x.day <= t).sort((a, b) => a.day < b.day ? -1 : 1), L = it.filter(x => x.status !== "cancel");
-    return wait({ items:it, can_edit:true, max_stops:3, totals:{ orders:L.length, buses:L.reduce((a, x) => a + x.buses, 0), pupils:L.reduce((a, x) => a + (+x.pupils), 0), teachers:L.reduce((a, x) => a + (+x.teachers), 0), cancelled:it.length - L.length } }); }
+    const f = q.get("from") || "0000", t = q.get("to") || "9999", it = D.bus.filter(x => x.day >= f && x.day <= t).sort((a, b) => a.day < b.day ? -1 : 1), L = it.filter(x => x.status !== "cancel" && (x.approval || "ok") === "ok");
+    const coord = q.get("as") === "coord" || S.role === "coord";
+    D.bus.some(x => x.id === 3) || D.bus.push({ id:3, day:"2026-12-03", dep_place:"Maktab", dep_time:"09:00", stops:[{ place:"Hayvonot bog‘i", arrive:"09:45", leave:"13:00" }], ret_place:"", ret_time:"13:45",
+      pupils:24, teachers:2, buses:1, lead:"Tursunov Azizbek", phone:"", note:"", status:"plan", approval:"wait", group:"5-A sinf", by:"Tursunov Azizbek", group_id:-1 });
+    const pend = coord ? [] : D.bus.filter(x => x.approval === "wait");
+    return wait({ items:it, pending:pend, role:coord ? "coord" : "dir", groups:coord ? [{ id:-1, title:"5-A sinf" }] : [], can_edit:true, max_stops:3, totals:{ orders:L.length, buses:L.reduce((a, x) => a + x.buses, 0), pupils:L.reduce((a, x) => a + (+x.pupils), 0), teachers:L.reduce((a, x) => a + (+x.teachers), 0), cancelled:it.length - L.length } }); }
   if (p === "/api/bus") { const b = opts.body; D.bus = D.bus || []; if (b.delete) { D.bus = D.bus.filter(x => x.id !== b.id); return wait({ ok:true }); }
     const x = { ...b, pupils:+b.pupils || 0, teachers:+b.teachers || 0, buses:+b.buses || 1, stops:(b.stops || []).filter(s => s.place) }; if (!x.stops.length) return Promise.reject(Object.assign(new Error("Qayerga borilishini yozing (kamida bitta manzil)."), { status:400, data:{} }));
     if (b.id) D.bus = D.bus.map(y => y.id === b.id ? { ...y, ...x } : y); else D.bus.push({ ...x, id:Date.now(), status:"plan" }); return wait({ ok:true }); }
+  if (p.endsWith("/decide") && p.startsWith("/api/bus/")) { const id = +p.split("/")[3]; D.bus = D.bus.map(x => x.id === id ? { ...x, approval:opts.body.ok ? "ok" : "rej", review:opts.body.note || "" } : x); return wait({ ok:true }); }
   if (p.startsWith("/api/bus/")) return wait({ ok:true });
   if (p.endsWith("/bookrules")) { const gid = +p.split("/")[3]; D.bkr = D.bkr || {}; const c = D.bkr[gid] = { nomin:false, nosum:false, ...(D.bkr[gid] || {}), ...opts.body }; return wait({ ok:true, ...c }); }
   if (p.endsWith("/kind")) { D.kinds = D.kinds || {}; D.kinds[p.split("/")[3]] = opts.body.kind; return wait({ ok:true, kind:opts.body.kind }); }
