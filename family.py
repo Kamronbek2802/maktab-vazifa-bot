@@ -4457,6 +4457,208 @@ async def send_period_backups(bot: Bot, uid: int, dd: date):
                           (d_iso(dd.replace(day=1)), d_iso(dd)), f"oilaviy-reja-oy-{dd:%Y-%m}.xlsx")
 
 
+# ---------------------------- 💾 To'liq zaxira (JSON) va tiklash — Menejerga ----------------------------
+# Bazadagi hamma jadval (sxemadan olinadi — yangi jadval qo'shilsa, o'zi tushadi). Menejer faylni botga yuborsa —
+# avval tekshiruv (nechta yozuv qo'shiladi), «✅ Qo'shish» dan keyin yo'q yozuvlar qo'shiladi; hozirgilar o'chirilmaydi va o'zgarmaydi.
+FBK_TABLES = list(dict.fromkeys(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", SCHEMA)))
+FBK_SERIAL = set(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(id \{pk\}", SCHEMA))
+FBK_PARENTS = ("shop", "tasks", "books", "habits", "work_tasks", "contacts", "recipes", "expenses")     # avval — ularga bog'langanlar keyin
+FBK_FK = {("done", "task_id"): "tasks", ("skips", "task_id"): "tasks", ("book_log", "book_id"): "books",
+          ("book_quotes", "book_id"): "books", ("book_session", "book_id"): "books", ("habit_log", "habit_id"): "habits",
+          ("expenses", "shop_id"): "shop", ("work_focus", "task_id"): "work_tasks", ("contact_log", "contact_id"): "contacts",
+          ("contact_log", "expense_id"): "expenses", ("recipe_log", "recipe_id"): "recipes", ("meal_plan", "recipe_id"): "recipes"}
+FBK_FK_OPT = {("expenses", "shop_id"), ("work_focus", "task_id"), ("contact_log", "expense_id")}    # topilmasa — bo'sh qoladi
+FBK_NOKEY = {"id", "created_at", "updated_at"}          # takrorni aniqlashda e'tiborga olinmaydi
+FBK_NAMES = {"tasks": "Vazifalar", "done": "Bajarilganlar", "books": "Kitoblar", "book_log": "Kitob betlari", "spirit_log": "Ruhiyat",
+             "quran_log": "Qur’on betlari", "prayer_log": "Namozlar", "qazo_mark": "Qazo daftari", "qazo_done": "Qazo o‘qilgan", "fasts": "Ro‘za",
+             "hifz": "Hifz", "expenses": "Xarajatlar", "goals": "Maqsadlar", "fdates": "Muhim sanalar", "contacts": "Kontaktlar",
+             "recipes": "Retseptlar", "library": "Kutubxona", "book_buy": "Sotib olinadigan kitoblar", "habit_log": "Odatlar",
+             "work_tasks": "Ish", "kurs_prog": "Kurs natijalari", "kurs_coins": "Tangalar", "kurs_words": "Kurs so‘zlari", "kv": "Sozlamalar",
+             "members": "A’zolar", "norms": "Me’yorlar", "book_quotes": "Iqtiboslar", "book_session": "Kitob o‘qish vaqtlari"}
+_fbk_pending: dict = {}         # uid -> zaxira (tasdiqlanguncha)
+
+
+def fbk_recipients() -> list:
+    return list(MANAGER_IDS or COUPLE_IDS)
+
+
+async def fbk_data() -> dict:
+    data = {"kind": "oila", "created": now().isoformat(timespec="seconds"), "tables": {}}
+    for t_ in FBK_TABLES:
+        try:
+            data["tables"][t_] = await db.fetch(f"SELECT * FROM {t_}")
+        except Exception:
+            log.exception("Zaxira: %s jadvalini o'qib bo'lmadi", t_)
+    return data
+
+
+async def fbk_send(bot: Bot, uids, label: str = None) -> int:
+    import gzip
+    from aiogram.types import BufferedInputFile
+    data = await fbk_data()
+    blob = await asyncio.to_thread(lambda: gzip.compress(json.dumps(data, ensure_ascii=False, default=str).encode()))
+    sent = 0
+    for uid in uids:
+        try:
+            await bot.send_document(uid, BufferedInputFile(blob, filename=f"oila-zaxira-{d_iso(today())}.json.gz"),
+                                    caption=(label or "💾 To‘liq zaxira (JSON)") + " — oila botining hamma ma’lumoti. Faylni saqlab qo‘ying, "
+                                            "hech kimga bermang. Kerak bo‘lsa shu faylni botga yuborsangiz, yo‘qolgan yozuvlar qayta qo‘shiladi.")
+            sent += 1
+        except Exception:
+            log.exception("JSON zaxira %s ga yuborilmadi", uid)
+    return sent
+
+
+async def _fbk_cols(t_) -> list:
+    if db.pg:
+        rows = await db.fetch("SELECT column_name FROM information_schema.columns WHERE table_name=?", t_)
+        return [r["column_name"] for r in rows]
+    return [r["name"] for r in await db.fetch(f"PRAGMA table_info({t_})")]
+
+
+def _fbk_pk(t_) -> list:
+    m = re.search(rf"CREATE TABLE IF NOT EXISTS {t_} \((.*?)\);", SCHEMA, re.S)
+    body = m.group(1) if m else ""
+    p = re.search(r"PRIMARY KEY \(([^)]*)\)", body)
+    if p:
+        return [c.strip() for c in p.group(1).split(",")]
+    p = re.search(r"(\w+) \w+ PRIMARY KEY", body)
+    return [p.group(1)] if p else []
+
+
+def _fbk_norm(v):
+    return None if v is None else str(v)
+
+
+async def fbk_merge(data: dict, dry: bool = False) -> dict:
+    """Eski zaxiradagi, hozirgi bazada yo'q yozuvlarni qo'shadi (dry=True — faqat sanaydi). {jadval: qo'shilgan soni}."""
+    tabs = data.get("tables") or {}
+    idmap = {t_: {} for t_ in FBK_SERIAL}
+    fake = [0]
+    added = {}
+    order = [t_ for t_ in FBK_PARENTS if t_ in tabs] + [t_ for t_ in tabs if t_ not in FBK_PARENTS]
+    for t_ in order:
+        rows = tabs.get(t_) or []
+        if t_ not in FBK_TABLES or not rows:
+            continue
+        cur_cols = set(await _fbk_cols(t_))
+        cols = [c for c in rows[0].keys() if c in cur_cols]
+        if not cols:
+            continue
+        existing = await db.fetch(f"SELECT * FROM {t_}")
+        serial = t_ in FBK_SERIAL and "id" in cols
+        kcols = [c for c in cols if c not in FBK_NOKEY] if serial else (_fbk_pk(t_) or [c for c in cols if c not in FBK_NOKEY])
+        kcols = [c for c in kcols if c in cols]
+        seen = {}
+        for e in existing:
+            seen.setdefault(tuple(_fbk_norm(e.get(c)) for c in kcols), e.get("id"))
+        n = 0
+        for r in rows:
+            r = {c: r.get(c) for c in cols}
+            skip = False
+            for c in cols:
+                ref = FBK_FK.get((t_, c))
+                if ref and r[c] is not None:
+                    nv = idmap.get(ref, {}).get(r[c])
+                    if nv is None and not any(x.get("id") == r[c] for x in tabs.get(ref) or []):
+                        if (t_, c) in FBK_FK_OPT:
+                            r[c] = None
+                        else:
+                            skip = True
+                    else:
+                        r[c] = nv if nv is not None else r[c]
+            if skip:
+                continue
+            if t_ == "audit":
+                r["restored"] = r.get("restored") or "eski zaxiradan"     # eski id lar bilan «Tiklash» tugmasi ishlamasin
+            key = tuple(_fbk_norm(r.get(c)) for c in kcols)
+            if key in seen:
+                if serial:
+                    idmap[t_][r["id"]] = seen[key]
+                continue
+            if dry:
+                fake[0] -= 1
+                nid = fake[0]
+            elif serial:
+                ic = [c for c in cols if c != "id"]
+                nid = await db.insert(f"INSERT INTO {t_}({', '.join(ic)}) VALUES({', '.join('?' for _ in ic)}) RETURNING id",
+                                      *[r[c] for c in ic])
+            else:
+                await db.execute(f"INSERT INTO {t_}({', '.join(cols)}) VALUES({', '.join('?' for _ in cols)}) ON CONFLICT DO NOTHING",
+                                 *[r[c] for c in cols])
+                nid = None
+            if serial:
+                idmap[t_][r["id"]] = nid
+            seen[key] = nid
+            n += 1
+        if n:
+            added[t_] = n
+    return added
+
+
+def _fbk_summary(res: dict) -> str:
+    if not res:
+        return "Qo‘shiladigan yangi yozuv yo‘q — hammasi bazada bor."
+    top = sorted(res.items(), key=lambda x: -x[1])
+    return "\n".join(f"• {FBK_NAMES.get(t_, t_)}: <b>{n}</b>" for t_, n in top[:25]) + \
+        (f"\n• boshqa {len(top) - 25} ta jadval: {sum(n for _, n in top[25:])}" if len(top) > 25 else "") + \
+        f"\n\nJami: <b>{sum(res.values())}</b> ta yozuv."
+
+
+@router.message(F.document, F.chat.type == ChatType.PRIVATE,
+                F.func(lambda m: bool(m.from_user) and m.from_user.id in fbk_recipients()
+                       and bool(re.match(r"oila-zaxira[^/]*\.json(\.gz)?$", (m.document.file_name or "").lower()))))
+async def fbk_doc(message: Message, bot: Bot):
+    import gzip
+    from io import BytesIO
+    uid = message.from_user.id
+    try:
+        bio = BytesIO()
+        await bot.download(message.document, destination=bio)
+        raw = bio.getvalue()
+        if raw[:2] == b"\x1f\x8b":
+            raw = await asyncio.to_thread(gzip.decompress, raw)
+        data = json.loads(raw.decode("utf-8"))
+        if data.get("kind") != "oila" or not isinstance(data.get("tables"), dict):
+            raise ValueError("bu oila botining zaxirasi emas")
+        res = await fbk_merge(data, dry=True)
+    except Exception as e:
+        log.exception("Oila zaxirasini o'qib bo'lmadi")
+        await message.answer(f"⚠️ Faylni o‘qib bo‘lmadi: {esc(str(e))[:200]}")
+        return
+    _fbk_pending[uid] = data
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Qo‘shish", callback_data="fbk:ok"),
+                                                InlineKeyboardButton(text="✖️ Bekor", callback_data="fbk:no")]]) if res else None
+    await message.answer(f"💾 <b>Zaxira tekshirildi</b> ({esc(str(data.get('created') or '')[:16].replace('T', ' '))})\n\n"
+                         f"Hozirgi bazada yo‘q, qo‘shiladigan yozuvlar:\n{_fbk_summary(res)}\n\n"
+                         + ("Hozirgi ma’lumotlar o‘chirilmaydi va o‘zgarmaydi. Qayta yuborilsa — takrorlanmaydi." if res else ""), reply_markup=kb)
+
+
+@router.callback_query(F.data.startswith("fbk:"))
+async def fbk_cb(call: CallbackQuery):
+    uid = call.from_user.id
+    data = _fbk_pending.pop(uid, None) if uid in fbk_recipients() else None
+    await call.answer()
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+    if call.data != "fbk:ok" or not data:
+        if call.data == "fbk:ok":
+            await call.message.answer("Fayl topilmadi — zaxirani qaytadan yuboring.")
+        return
+    await call.message.answer("⏳ Qo‘shilmoqda…")
+    try:
+        res = await fbk_merge(data)
+        _KV.clear(); _KV_OK[0] = False
+        await load_cache()
+        log.warning("♻️ Oila zaxirasi qo'shildi (%s): %s", uid, res)
+        await call.message.answer("✅ <b>Zaxira qo‘shildi</b>\n\n" + _fbk_summary(res))
+    except Exception as e:
+        log.exception("Oila zaxirasini qo'shib bo'lmadi")
+        await call.message.answer(f"⚠️ Qo‘shishda xato: {esc(str(e))[:200]}. Qo‘shilgan qismi saqlandi — faylni qayta yuborsangiz, qolgani qo‘shiladi.")
+
+
 @api
 async def f_backup(request, body):
     uid = request["uid"]
@@ -4464,6 +4666,8 @@ async def f_backup(request, body):
     if not bot:
         raise FamError("Bot ulanmagan.", 503)
     await send_backup(bot, uid, f"🗄 Oilaviy reja — zaxira nusxa, {uz_day(today())} {today().year}")
+    if uid in fbk_recipients():
+        await fbk_send(bot, [uid])
     return {"ok": True}
 
 
@@ -5402,6 +5606,12 @@ async def tick(bot: Bot):
                 await send_period_backups(bot, uid, dd)
             except Exception:
                 log.exception("Haftalik/oylik zaxira %s ga yuborilmadi", uid)
+            if uid in fbk_recipients() and f"bj:{uid}:{d_iso(dd)}" not in _sent:     # 💾 to'liq JSON — faqat Menejerga
+                await _mark(f"bj:{uid}:{d_iso(dd)}")
+                try:
+                    await fbk_send(bot, [uid], f"💾 Kunlik to‘liq zaxira (JSON) — {uz_day(dd)} {dd.year}")
+                except Exception:
+                    log.exception("JSON zaxira %s ga yuborilmadi", uid)
     # oila kuni yakuni — turmush o'rtog'iga ham (Menejer bo'lmagan a'zoga, o'z kun yakunidan keyin)
     for uid in FAMILY_IDS:
         if uid in MANAGER_IDS:
