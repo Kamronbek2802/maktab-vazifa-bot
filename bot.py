@@ -1786,6 +1786,19 @@ async def scheduler_tick(bot: Bot):
             await send_backup(bot, DIRECTOR_IDS)
             await db.mark_job("backup", 0, day)
         _done_mem.add(("backup", day))
+    # 📅 haftalik (yakshanba) va 🗓 oylik (oyning oxirgi kuni) zaxira — kunlikdan keyin; server o'sha kecha ishlamagan bo'lsa, ertasi kuni 12:00 gacha
+    if DIRECTOR_IDS:
+        for kind_, d1_, d2_ in _period_backups_due(now):
+            k_ = (kind_, d2_)
+            if k_ in _done_mem:
+                continue
+            _done_mem.add(k_)
+            if not await db.jobs_done_set(kind_, d2_):
+                await db.mark_job(kind_, 0, d2_)
+                try:
+                    await send_period_backup(bot, DIRECTOR_IDS, kind_, d1_, d2_)
+                except Exception:
+                    logging.exception("%s zaxira yuborilmadi", kind_)
     # ota-onalarga o'z farzandining haftalik zaxirasi: yakshanba 21:30 dan keyin (orqa fonda)
     if now.weekday() == 6 and (now.hour, now.minute) >= (PARENT_BACKUP_HOUR, PARENT_BACKUP_MIN) and ("pbackup", day) not in _done_mem:
         _done_mem.add(("pbackup", day))
@@ -16130,6 +16143,75 @@ async def send_backup(bot: Bot, user_ids) -> int:
                                         caption="📗 Xuddi shu ma’lumotlar Excel ko‘rinishida — ochib ko‘rish uchun.")
             except Exception:
                 logging.exception("Zaxira Excelini %s ga yuborib bo'lmadi", uid)
+    return sent
+
+
+# 📅 Haftalik / 🗓 oylik zaxira (Excel): kunlik yozuvlar (natijalar, davomat, kitob betlari, to'lovlar…) faqat shu davrdan,
+# ro'yxatlar (sinflar, o'quvchilar, ota-onalar, kitoblar…) to'liq. To'liq tiklash fayli (.json.gz) — kunlik zaxirada.
+PERIOD_SKIP = {"jobs_done", "live_status", "attendance_msgs", "app_time", "app_seen", "msg_rotation", "monthly_sent", "settings",
+               "topics_seen", "doc_seq"}
+PERIOD_FULL = {"books", "kb_books", "rec_books", "quizzes", "doc_tpl", "book_alias", "staff_birthdays", "holidays", "key_dates",
+               "timetable", "user_profile", "users", "coordinators", "child_parents", "contests", "essay_topics", "week_books",
+               "school_events", "child_info", "child_photos"}
+
+
+def _period_backups_due(n) -> list:
+    """[(tur, boshi, oxiri)] — yakshanba/oy oxiri 21:00 dan keyin yoki ertasi kuni 12:00 gacha."""
+    out = []
+    for back in (0, 1):
+        d = n.date() - timedelta(days=back)
+        if (back == 0 and n.hour < 21) or (back == 1 and n.hour >= 12):
+            continue
+        if d.weekday() == 6:
+            out.append(("wbackup", (d - timedelta(days=6)).isoformat(), d.isoformat()))
+        if (d + timedelta(days=1)).day == 1:
+            out.append(("mbackup", d.replace(day=1).isoformat(), d.isoformat()))
+    return out
+
+
+def _period_data(data: dict, d1: str, d2: str) -> dict:
+    w1 = (date.fromisoformat(d1) - timedelta(days=6)).isoformat()      # hafta kaliti (dushanba sanasi) davr boshidan oldin bo'lishi mumkin
+    tables = {}
+    for tname, rows in data["tables"].items():
+        if tname in PERIOD_SKIP:
+            continue
+        if tname in PERIOD_FULL or not rows:
+            tables[tname] = rows
+            continue
+        cols = rows[0].keys()
+        col = next((c for c in ("day", "at", "created_at", "week", "month") if c in cols), None)
+        if not col:
+            tables[tname] = rows
+            continue
+
+        def ok(v, col=col):
+            v = str(v or "")
+            if col == "month":
+                return d1[:7] <= v[:7] <= d2[:7]
+            if not re.match(r"\d{4}-\d\d-\d\d", v):
+                return False
+            return (w1 if col == "week" else d1) <= v[:10] <= d2
+        tables[tname] = [r for r in rows if ok(r[col])]
+    return {"created": data["created"], "tables": tables}
+
+
+async def send_period_backup(bot: Bot, user_ids, kind: str, d1: str, d2: str) -> int:
+    from aiogram.types import BufferedInputFile
+    pdata = _period_data(await _backup_data(), d1, d2)
+    xls = await asyncio.to_thread(build_backup_excel, pdata)
+    a, b = date.fromisoformat(d1), date.fromisoformat(d2)
+    if kind == "wbackup":
+        fn, cap = f"zaxira_hafta_{d1}_{d2}.xlsx", f"📅 Haftalik zaxira — {a:%d.%m} – {b:%d.%m.%Y}"
+    else:
+        fn, cap = f"zaxira_oy_{b:%Y-%m}.xlsx", f"🗓 Oylik zaxira — {b:%m.%Y}"
+    cap += ". Shu davrdagi natijalar, davomat, kitob betlari, to‘lovlar va boshqa yozuvlar; ro‘yxatlar (sinflar, o‘quvchilar…) to‘liq."
+    sent = 0
+    for uid in user_ids:
+        try:
+            await bot.send_document(uid, BufferedInputFile(xls, filename=fn), caption=cap)
+            sent += 1
+        except Exception:
+            logging.exception("Davr zaxirasini %s ga yuborib bo'lmadi", uid)
     return sent
 
 

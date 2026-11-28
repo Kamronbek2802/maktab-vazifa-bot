@@ -4362,7 +4362,7 @@ def _xlsx(sheets: list) -> bytes:
     return bio.getvalue()
 
 
-async def build_backup(viewer) -> bytes:
+async def build_backup(viewer, rng=None) -> bytes:
     nm = lambda u: member_name(u) if u else "Ikkalasi"
     vis = lambda r: not r.get("private") or r.get("created_by") == viewer
     see = lambda u: can_view(viewer, u)          # a'zo o'zinikini, er-xotin bir-birinikini, Menejer hammanikini
@@ -4427,13 +4427,34 @@ async def build_backup(viewer) -> bytes:
         keep = {"Vazifalar", "Bajarilganlar", "Ruhiyat", "Qur’on betlari", "Qazo daftari", "Ro‘za", "Hifz", "Kitoblar", "Iqtiboslar",
                 "Namozlar", "Qazo o‘qilgan", "Ish (shaxsiy)", "Odatlar"} | ({"Kutubxona"} if viewer in _ROSTER_LIB else set())
         sheets = [x for x in sheets if x[0] in keep]
+    if rng:      # 📅 haftalik / oylik zaxira: kunlik yozuvlar (namoz, Qur'on, xarajat…) faqat shu davrdan; ro'yxatlar to'liq qoladi
+        out = []
+        for name, cols, rows in sheets:
+            dc = next((i for i, c in enumerate(cols) if c in ("Kun", "Belgilangan kun", "Kun/hafta")), None)
+            if dc is not None:
+                rows = [r for r in rows if not re.match(r"\d{4}-\d\d-\d\d", str(r[dc] or "")) or rng[0] <= str(r[dc])[:10] <= rng[1]]
+            out.append((name, cols, rows))
+        sheets = out
     return await asyncio.to_thread(_xlsx, sheets)
 
 
-async def send_backup(bot: Bot, uid: int, caption: str):
+async def send_backup(bot: Bot, uid: int, caption: str, rng=None, fname=None):
     from aiogram.types import BufferedInputFile
-    data = await build_backup(uid)
-    await bot.send_document(uid, BufferedInputFile(data, filename=f"oilaviy-reja-{d_iso(today())}.xlsx"), caption=caption)
+    data = await build_backup(uid, rng)
+    await bot.send_document(uid, BufferedInputFile(data, filename=fname or f"oilaviy-reja-{d_iso(today())}.xlsx"), caption=caption)
+
+
+async def send_period_backups(bot: Bot, uid: int, dd: date):
+    """Kunlik zaxiradan keyin: yakshanba — haftalik, oyning oxirgi kuni — oylik (faqat shu davr yozuvlari)."""
+    if dd.weekday() == 6 and f"bw:{uid}:{d_iso(dd)}" not in _sent:
+        await _mark(f"bw:{uid}:{d_iso(dd)}")
+        a = dd - timedelta(days=6)
+        await send_backup(bot, uid, f"📅 Haftalik zaxira nusxa — {a.day}-{MONTHS[a.month]} – {dd.day}-{MONTHS[dd.month]} {dd.year}",
+                          (d_iso(a), d_iso(dd)), f"oilaviy-reja-hafta-{d_iso(a)}_{d_iso(dd)}.xlsx")
+    if (dd + timedelta(days=1)).day == 1 and f"bm:{uid}:{dd:%Y-%m}" not in _sent:
+        await _mark(f"bm:{uid}:{dd:%Y-%m}")
+        await send_backup(bot, uid, f"🗓 Oylik zaxira nusxa — {MONTHS_T[dd.month]} {dd.year}",
+                          (d_iso(dd.replace(day=1)), d_iso(dd)), f"oilaviy-reja-oy-{dd:%Y-%m}.xlsx")
 
 
 @api
@@ -5377,6 +5398,10 @@ async def tick(bot: Bot):
                 await send_backup(bot, uid, f"🗄 Kunlik zaxira nusxa — {uz_day(dd)} {dd.year}")
             except Exception:
                 log.exception("Zaxira nusxa %s ga yuborilmadi", uid)
+            try:
+                await send_period_backups(bot, uid, dd)
+            except Exception:
+                log.exception("Haftalik/oylik zaxira %s ga yuborilmadi", uid)
     # oila kuni yakuni — turmush o'rtog'iga ham (Menejer bo'lmagan a'zoga, o'z kun yakunidan keyin)
     for uid in FAMILY_IDS:
         if uid in MANAGER_IDS:
