@@ -2197,6 +2197,8 @@ async def f_book(request, body):
             if due and due < t:
                 raise FamError("Tugatish sanasi bugundan oldin bo‘lmasin.")
             await db.execute("UPDATE books SET status='reading', started=?, due=?, pages=?, current=0, start_page=0 WHERE id=?", t, due, pages, b["id"])
+            if "fmt" in body:            # 📖 / 🎧 — boshlashda tanlanadi (hali bet/daqiqa yozilmagan)
+                await db.execute("UPDATE books SET fmt=? WHERE id=?", "audio" if body.get("fmt") == "audio" else None, b["id"])
             return {"ok": True}
         title = cur_alpha(" ".join(str(body.get("title") or "").split()))[:150]
         if len(title) < 2:
@@ -2239,7 +2241,13 @@ async def f_book(request, body):
     if status == "reading" and not pages:
         raise FamError("Audio kitob necha daqiqaligini yozing." if body.get("fmt") == "audio" else
                        "Kitob necha betligini yozing — kuniga qancha o‘qish kerakligi shundan hisoblanadi.")
-    cur = _pint(body.get("current"), "Hozirgi bet", 0, 20000, 0) if status == "reading" else 0
+    cur = _pint(body.get("current"), "Hozirgi bet", 0, 20000, 0) if status == "reading" else (pages or 0) if status == "done" else 0
+    fin = t if status == "done" else None
+    if status == "done" and body.get("finished"):          # ✅ avval o'qilgan kitob (audio ham) — tugatilgan sanasi bilan
+        fd = _date(body["finished"])
+        if fd > today():
+            raise FamError("Tugatilgan sana kelajakda bo‘lmasin.")
+        fin = d_iso(fd)
     if pages and cur > pages:
         raise FamError("Hozirgi bet kitob betidan ko‘p bo‘lmasin.")
     due = d_iso(_date(body["due"])) if body.get("due") and status == "reading" else None
@@ -2251,7 +2259,7 @@ async def f_book(request, body):
             raise _dupe_error(d_)
     bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at, private, fmt) "
                           "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", person, title, author or None, pages, cur, cur, status,
-                          t if status == "reading" else None, due, t if status == "done" else None, now().strftime("%Y-%m-%d %H:%M"),
+                          t if status == "reading" else None, due, fin, now().strftime("%Y-%m-%d %H:%M"),
                           1 if body.get("private") else None, "audio" if body.get("fmt") == "audio" else None)
     if status == "reading":
         await _log_page(bid, cur)

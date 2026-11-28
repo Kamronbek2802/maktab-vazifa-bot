@@ -4385,7 +4385,7 @@ async function renderBookPage(){
       <span class="lbl">Fikrim / qisqacha mazmun</span><textarea id="bpSum" rows="6" maxlength="3000" ${mine ? "" : "readonly"} placeholder="Kitob sizga nima berdi? Asosiy g‘oyalar…">${esc(b.summary)}</textarea>
       ${mine ? `<button class="btn" id="bpSave" style="width:100%;margin-top:10px">Saqlash</button>` : ""}</div>`;
   $("#app").innerHTML = `<div class="bpbar"><button class="ico" id="bpBack" aria-label="Orqaga">‹</button><span>${esc(ST[b.status] ? ST[b.status][1] : "")}</span><span style="width:34px"></span></div>
-    <div class="bptop">${bCover(b, "lg")}<div style="flex:1;min-width:0"><h2 class="bph">${esc(b.title)}</h2><div class="muted s">${esc(b.author)}${b.pages ? ` · ${b.pages} bet` : ""}</div>
+    <div class="bptop">${bCover(b, "lg")}<div style="flex:1;min-width:0"><h2 class="bph">${esc(b.title)}</h2><div class="muted s">${esc(b.author)}${b.pages ? ` · ${bkAU(b) ? "🎧 " : ""}${b.pages} ${bkU(b)}` : ""}</div>
       <div style="margin:8px 0">${ST[b.status] ? `<span class="pill ${ST[b.status][0]}">${ST[b.status][1]}</span>` : ""} ${b.rating ? `<span class="pill bo">★ ${b.rating}</span>` : ""}</div>
       ${b.status === "reading" ? `<div class="bar"><i style="width:${b.pct || 0}%"></i></div>` : ""}<div class="bpinfo">${info.join("<br>")}</div></div></div>
     <div class="seg sub">${[["prog","Jarayon"],["quotes",`Iqtiboslar${b.quotes ? ` ${b.quotes}` : ""}`],["quiz","🧠 Test"],["review","Fikrim"]].map(([k, l]) => `<button data-bpt="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>${body}`;
@@ -4393,8 +4393,7 @@ async function renderBookPage(){
   document.querySelectorAll("[data-bpt]").forEach(x => x.onclick = () => { S.bpTab = x.dataset.bpt; haptic(); renderBookPage(); });
   const pg = $("#bpPage"); if (pg) pg.onclick = () => bkPageSheet(b);
   const rdb = $("#bpRead"); if (rdb) rdb.onclick = () => { ls.set(MUT_K, { book:b.id, acc:0, run:0 }); S.bkRead = 1; S.bkBook = null; render(); window.scrollTo(0, 0); };
-  const sb = $("#bpStart"); if (sb) sb.onclick = () => { const el = sheet(`<h3>▶️ O‘qishni boshlash<button data-close aria-label="Yopish">✕</button></h3><span class="lbl" style="margin-top:0">Kitob necha bet?</span><input id="bsP" type="number" inputmode="numeric" value="${b.pages || ""}"><span class="lbl">Qachongacha tugatmoqchisiz? (ixtiyoriy)</span><input id="bsD" type="date"><div class="acts"><button class="btn" id="bsS">Boshlash</button></div>`);
-    $("#bsS").onclick = async () => { try { await api("/fapi/book", { id:b.id, start:true, pages:$("#bsP").value, due:$("#bsD").value || null }); closeSheet(); toast("📖 Omad! Yaxshi mutolaa"); renderBookPage(); } catch(e){ toast(e.message); } }; };
+  const sb = $("#bpStart"); if (sb) sb.onclick = () => openBook(b, "start");
   const qz = $("#bpQuiz"); if (qz) qz.onclick = () => bqTake(b.quiz.b);
   const bdu = $("#bpDuel"); if (bdu) bdu.onclick = () => { S.bkDuel = { b:b.quiz.b }; S.bkBook = null; haptic(); render(); window.scrollTo(0, 0); };
   document.querySelectorAll("[data-rt]").forEach(x => x.onclick = () => { b.rating = +x.dataset.rt; document.querySelectorAll("[data-rt]").forEach(y => y.classList.toggle("on", +y.dataset.rt <= b.rating)); haptic(); });
@@ -5368,8 +5367,9 @@ function openBook(b, mode){
   const el = sheet(`<h3>${mode === "new" ? "Yangi kitob" : mode === "start" ? "O‘qishni boshlash" : "Kitobni o‘zgartirish"}<button data-close aria-label="Yopish">✕</button></h3>
     ${mode === "start" ? `<p style="font-weight:600;margin-bottom:4px">${esc(b.title)}</p>` : `<input id="bT" maxlength="150" placeholder="Kitob nomi" value="${esc(b ? b.title : "")}" style="margin-bottom:8px">
     <input id="bA" maxlength="100" placeholder="Muallif (ixtiyoriy)" value="${esc(b ? b.author : "")}"><div id="bChk"></div>`}
-    ${mode !== "start" ? `<span class="lbl">Turi</span><div class="seg" style="margin:0"><button data-bfm="" aria-pressed="${!fmt}">📖 Kitob</button><button data-bfm="audio" aria-pressed="${fmt === "audio"}">🎧 Audio kitob</button></div>` : ""}
-    ${mode === "new" ? `<span class="lbl">Holati</span><div class="seg" style="margin:0"><button data-bs="reading" aria-pressed="true">Hozir o‘qiyapman</button><button data-bs="want" aria-pressed="false">O‘qimoqchiman</button></div>` : ""}
+    <span class="lbl">Turi</span><div class="seg" style="margin:0"><button data-bfm="" aria-pressed="${!fmt}">📖 Kitob</button><button data-bfm="audio" aria-pressed="${fmt === "audio"}">🎧 Audio kitob</button></div>
+    ${mode === "new" ? `<span class="lbl">Holati</span><div class="seg" style="margin:0"><button data-bs="reading" aria-pressed="true">O‘qiyapman</button><button data-bs="done" aria-pressed="false">✅ O‘qib bo‘ldim</button><button data-bs="want" aria-pressed="false">O‘qimoqchiman</button></div>
+    <div id="bFw" style="display:none"><span class="lbl">Qachon tugatgansiz</span><input id="bF" type="date" max="${S.today}" value="${S.today}"><p class="note" style="margin:4px 2px 0">Avval o‘qilgan kitob — o‘qilgan kitoblar ro‘yxati va sonida chiqadi (bugungi betlarga qo‘shilmaydi).</p></div>` : ""}
     <div class="two"><div><span class="lbl" id="bNl">${fmt === "audio" ? "Necha daqiqalik" : "Kitob necha bet"}</span><input id="bN" type="number" inputmode="numeric" min="1" value="${b && b.pages ? b.pages : ""}" placeholder="${fmt === "audio" ? "360" : "320"}"></div>
       <div id="bCw" ${mode === "new" ? "" : 'style="display:none"'}><span class="lbl" id="bCl">${fmt === "audio" ? "Hozir qaysi daqiqada" : "Hozir qaysi betda"}</span><input id="bC" type="number" inputmode="numeric" min="0" value="0"></div></div>
     <p class="note" id="bAuN" style="margin:6px 2px 0;${fmt === "audio" ? "" : "display:none"}">🎧 ${BK_MPP} daqiqa eshitish = 1 bet — kunlik kitob me’yori va statistikada shunday hisoblanadi.</p>
@@ -5382,18 +5382,20 @@ function openBook(b, mode){
   const upd = () => { $("#bH").textContent = status === "reading" ? dueHint(+$("#bN").value, mode === "new" ? +$("#bC").value : (b ? b.current : 0), $("#bD").value) : ""; };
   el.querySelectorAll("[data-bfm]").forEach(x => x.onclick = () => { fmt = x.dataset.bfm; haptic(); el.querySelectorAll("[data-bfm]").forEach(y => y.setAttribute("aria-pressed", y === x));
     $("#bNl").textContent = fmt === "audio" ? "Necha daqiqalik" : "Kitob necha bet"; $("#bCl").textContent = fmt === "audio" ? "Hozir qaysi daqiqada" : "Hozir qaysi betda";
-    $("#bAuN").style.display = fmt === "audio" ? "" : "none"; });
+    $("#bAuN").style.display = fmt === "audio" ? "" : "none"; $("#bN").placeholder = fmt === "audio" ? "360" : "320"; });
   el.querySelectorAll("[data-bs]").forEach(x => x.onclick = () => { status = x.dataset.bs; el.querySelectorAll("[data-bs]").forEach(y => y.setAttribute("aria-pressed", y === x));
-    $("#bCw").style.display = status === "reading" ? "" : "none"; $("#bDw").style.display = status === "reading" ? "" : "none"; upd(); });
+    $("#bCw").style.display = status === "reading" ? "" : "none"; $("#bDw").style.display = status === "reading" ? "" : "none";
+    const fw = $("#bFw"); if (fw) fw.style.display = status === "done" ? "" : "none"; upd(); });
   el.querySelectorAll("[data-q]").forEach(x => x.onclick = () => { $("#bD").value = addDays(S.today, +x.dataset.q - 1); upd(); });
   ["#bN", "#bC", "#bD"].forEach(s => { const i = $(s); if (i) i.oninput = upd; });
   upd();
   $("#bS").onclick = async () => {
     const body = mode === "start" ? { id:b.id, start:true, pages:$("#bN").value, due:$("#bD").value }
       : mode === "edit" ? { id:b.id, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, due:$("#bD").value, finished:$("#bF") ? $("#bF").value : undefined }
-      : { user:S.spUser, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, status, current:$("#bC").value, due:status === "reading" ? $("#bD").value : "" };
+      : { user:S.spUser, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, status, current:$("#bC").value, due:status === "reading" ? $("#bD").value : "",
+          finished:status === "done" && $("#bF") ? $("#bF").value : undefined };
     if ($("#bPv")) body.private = $("#bPv").checked;
-    if (mode !== "start") body.fmt = fmt;
+    body.fmt = fmt;
     if (mode === "start") { try { await api("/fapi/book", body); } catch(e){ toast(e.message); return; } }
     else if (!await bookSave(body)) return;
     closeSheet(); haptic("medium"); toast("Saqlandi"); render();
