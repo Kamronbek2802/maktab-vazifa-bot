@@ -10460,6 +10460,7 @@ async def mv_log(gid, cid, name, kind, why, uid, day=None):
 
 
 MV_BONUS = 5          # 🚸 har hafta: muddatgacha (shanba 10:00) tasdiqlasa +5, tasdiqlamasa −5 — koordinator reytingida
+MV_BONUS_START = "2026-11-30"     # ball shu haftadan boshlab hisoblanadi (oldingi haftalar reytingga ta'sir qilmaydi)
 
 
 async def mv_rating_bonus(start, end, coords: dict) -> dict:
@@ -10472,7 +10473,7 @@ async def mv_rating_bonus(start, end, coords: dict) -> dict:
     while w <= b_d:
         ws = w.isoformat()
         due = mv_times(ws)[1]
-        if ws >= MV_START and due <= now_s and a_d.isoformat() <= due[:10] <= b_d.isoformat():
+        if ws >= max(MV_START, MV_BONUS_START) and due <= now_s and a_d.isoformat() <= due[:10] <= b_d.isoformat():
             weeks.append((ws, due))
         w += timedelta(days=7)
     if not weeks:
@@ -18376,6 +18377,13 @@ async def api_attendance_get(request: web.Request):
              "sick": (rows.get(c["id"]) or {}).get("status") == "excused" and c["id"] in sick,
              "note": (rows.get(c["id"]) or {}).get("note") or "",
              "late": late.get(c["id"]) if (rows.get(c["id"]) or {}).get("status") == "present" else None} for c in await db.group_children(gid)]
+    par: dict = {}                       # 📞 kelmagan o'quvchi ota-onasiga Telegram orqali to'g'ridan-to'g'ri yozish uchun
+    if kids:
+        for r in await db.fetch(f"SELECT cp.child_id, cp.user_id, u.name FROM child_parents cp LEFT JOIN users u ON u.user_id = cp.user_id "
+                                f"WHERE cp.child_id IN ({','.join('?' for _ in kids)})", *[k["id"] for k in kids]):
+            par.setdefault(r["child_id"], []).append({"id": r["user_id"], "name": NAMES.get(r["user_id"]) or r["name"] or "Ota-ona"})
+    for k in kids:
+        k["parents"] = par.get(k["id"], [])
     sent = bool(await db.fetchrow("SELECT 1 AS x FROM attendance_msgs WHERE group_id=? AND day=?", gid, day))
     d = datetime.strptime(day, "%Y-%m-%d").date()
     start, end = d.replace(day=1).isoformat(), f"{d.year:04d}-{d.month:02d}-31"
