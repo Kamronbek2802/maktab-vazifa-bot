@@ -470,6 +470,7 @@ CREATE TABLE IF NOT EXISTS monthly_sent (group_id INTEGER NOT NULL, ym TEXT NOT 
 CREATE TABLE IF NOT EXISTS jobs_done (job TEXT NOT NULL, scope INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (job, scope, day));
 CREATE TABLE IF NOT EXISTS timetable (group_id INTEGER PRIMARY KEY, data TEXT NOT NULL, year TEXT, updated_at TEXT, updated_by TEXT);
 CREATE TABLE IF NOT EXISTS weekly_grades (child_id INTEGER NOT NULL, week TEXT NOT NULL, insho INTEGER, xulq INTEGER, updated_at TEXT, updated_by TEXT, PRIMARY KEY (child_id, week));
+CREATE TABLE IF NOT EXISTS duty_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, duty TEXT NOT NULL, pkey TEXT NOT NULL, answer TEXT, hint TEXT, asked_at TEXT, answered_at TEXT, remind_at TEXT, chat_id INTEGER, msg_id INTEGER);
 CREATE TABLE IF NOT EXISTS live_status (group_id BIGINT PRIMARY KEY, day TEXT NOT NULL, message_id BIGINT, state TEXT);
 CREATE TABLE IF NOT EXISTS msg_rotation (kind TEXT NOT NULL, scope BIGINT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (kind, scope));
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -598,6 +599,7 @@ CREATE TABLE IF NOT EXISTS monthly_sent (group_id BIGINT NOT NULL, ym TEXT NOT N
 CREATE TABLE IF NOT EXISTS jobs_done (job TEXT NOT NULL, scope BIGINT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (job, scope, day));
 CREATE TABLE IF NOT EXISTS timetable (group_id BIGINT PRIMARY KEY, data TEXT NOT NULL, year TEXT, updated_at TEXT, updated_by TEXT);
 CREATE TABLE IF NOT EXISTS weekly_grades (child_id INTEGER NOT NULL, week TEXT NOT NULL, insho INTEGER, xulq INTEGER, updated_at TEXT, updated_by TEXT, PRIMARY KEY (child_id, week));
+CREATE TABLE IF NOT EXISTS duty_log (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, duty TEXT NOT NULL, pkey TEXT NOT NULL, answer TEXT, hint TEXT, asked_at TEXT, answered_at TEXT, remind_at TEXT, chat_id BIGINT, msg_id BIGINT);
 CREATE TABLE IF NOT EXISTS live_status (group_id BIGINT PRIMARY KEY, day TEXT NOT NULL, message_id BIGINT, state TEXT);
 CREATE TABLE IF NOT EXISTS msg_rotation (kind TEXT NOT NULL, scope BIGINT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (kind, scope));
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -1786,6 +1788,11 @@ async def scheduler_tick(bot: Bot):
             await send_backup(bot, DIRECTOR_IDS)
             await db.mark_job("backup", 0, day)
         _done_mem.add(("backup", day))
+    # 🗂 Ish nazorati: bosh koordinatorga «Bajardingizmi? Ha / Yo'q / Keyinroq» (ish kunlari) + «Keyinroq» eslatmalari
+    try:
+        await duty_tick(bot, now)
+    except Exception:
+        logging.exception("Ish nazorati")
     # 📅 haftalik (yakshanba) va 🗓 oylik (oyning oxirgi kuni) zaxira — kunlikdan keyin; server o'sha kecha ishlamagan bo'lsa, ertasi kuni 12:00 gacha
     if DIRECTOR_IDS:
         for kind_, d1_, d2_ in _period_backups_due(now):
@@ -7454,6 +7461,7 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
     # shaxsiy mezonlar
     cts = await _ct_scores(start, end)
     crd = await coord_reading(start, end)
+    mvb = await mv_rating_bonus(start, end, coords)
     class_keys = [k for k, _t, _p, src in RATE_CRIT if src == "class"]
 
     def total(F):
@@ -7488,12 +7496,15 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
         F["self_read"] = rdx["score"] / 100 if rdx["days"] else None
         info["self_read"] = f"o‘rtacha {rdx['avg']} bet/kun · {rdx['full_days']}/{rdx['days']} kun {COORD_READ_NORM}+" if rdx["days"] else ""
         score, earned, possible = total(F)
+        mb = mvb.get(uid)               # 🚸 kelgan-ketganlarni tasdiqlash: har hafta +5 / −5 (yakuniy ballga ustama, 0–100 oralig'ida)
+        if mb:
+            score = max(0, min(100, score + mb["pts"]))
         crit = {k: {"f": (round(F[k], 3) if F.get(k) is not None else None), "max": PTS[k],
                     "pts": (round(PTS[k] * F[k], 1) if F.get(k) is not None else None), "info": info.get(k, "")} for k, _t, _p, _s in RATE_CRIT}
         row = {"coordinator": p_["coordinator"], "children": sum(x["children"] for x in cl), "linked": sum(x["linked"] for x in cl),
                "classes": [{"group_id": x["group_id"], "title": x["title"], "children": x["children"], "score": x["score"],
                             "students": x["students"], "class_place": x["class_place"]} for x in cl],
-               "best_place": min(x["class_place"] for x in cl), "score": score, "earned": earned, "possible": possible, "crit": crit,
+               "best_place": min(x["class_place"] for x in cl), "score": score, "earned": earned, "possible": possible, "crit": crit, "moves": mb,
                "detail": {"t_total": tk["total"], "t_done": tk["done"], "t_late": tk["late"], "t_missed": tk["missed"], "t_review": tk.get("review", 0)}}
         for k in COORD_PARTS:
             row[k] = round(100 * F[k]) if F.get(k) is not None else None
@@ -10237,6 +10248,23 @@ async def api_wreport_save(request: web.Request):
     return web.json_response({"ok": True, "updated_at": now_s, "data": data})
 
 
+async def cw_brief(a: str, b: str) -> dict:
+    """🧑‍🏫 Alohida ishlash — davr bo'yicha qisqa xulosa (Word hisobotlar uchun, butun maktab)."""
+    d = await _cw_data([g["chat_id"] for g in await db.all_groups()], a, b)
+    items = d["items"]
+    kinds = {}
+    for x in items:
+        kinds[x["kind"]] = kinds.get(x["kind"], 0) + 1
+    kname = lambda k: CW_KINDS.get(k, k).split(" ", 1)[-1].lower()          # «📖 Kitob o'qish» → «kitob o'qish»
+    kinds_txt = ", ".join(f"{kname(k)} — {n}" for k, n in sorted(kinds.items(), key=lambda kv: -kv[1]))
+    watch = sorted({f"{x['child']} ({x['group']})" for x in items if x["result"] == "watch"})
+    kids = len({x["child_id"] for x in items})
+    better = sum(1 for x in items if x["result"] == "better")
+    line = (f"O‘quvchilar bilan alohida ishlash: {kids} nafar o‘quvchi bilan {len(items)} marta ({kinds_txt})"
+            + (f"; {better} holatda yaxshilanish" if better else "") + (f"; e’tibor kerak: {len(watch)} nafar" if watch else "") + ".") if items else         "O‘quvchilar bilan alohida ishlash: shu davrda yozuv yo‘q."
+    return {"n": len(items), "kids": kids, "better": better, "kinds": kinds_txt, "watch": watch, "line": line, "pupils": len(d["kids"])}
+
+
 def build_wreport_docx(d: dict) -> bytes:
     """Namuna Word faylni kiritilgan ma'lumotlar bilan to'ldiradi (shakl, shrift va tartib o'zgarmaydi)."""
     import base64, copy
@@ -10324,7 +10352,16 @@ def build_wreport_docx(d: dict) -> bytes:
         put(cps[0].runs[0], f"{num(d[nk]) or (len(d[lk]) if d[lk] else 0)} nafar")
         names_into(cps[0], cps[1:], d[lk])
     # 3. Tarbiya va maktab muhiti
-    whole("Intizom va tarbiya", f"Intizom va tarbiya bo‘yicha muhim holatlar: {d['discipline']}")
+    ip = whole("Intizom va tarbiya", f"Intizom va tarbiya bo‘yicha muhim holatlar: {d['discipline']}")
+    if d.get("cw_line"):                 # 🧑‍🏫 Alohida ishlash — avtomatik (ilovadagi yozuvlardan)
+        el = copy.deepcopy(ip._p)
+        ip._p.addnext(el)
+        from docx.text.paragraph import Paragraph as _Par
+        cp = _Par(el, ip._parent)
+        put(cp.runs[0], d["cw_line"])
+        for x in cp.runs[1:]:
+            x._r.getparent().remove(x._r)
+        P = doc.paragraphs
     whole("Ota-onalardan kelib", f"Ota-onalardan kelib tushgan murojaatlar: {num(d['appeals']) or 0} ta:")
     whole("ta’limga oid", f"ta’limga oid: {num(d['a_talim']) or 0} ta")
     whole("tarbiyaga oid", f"tarbiyaga oid: {num(d['a_tarbiya']) or 0} ta")
@@ -10364,6 +10401,10 @@ async def api_wreport_export(request: web.Request):
         raise ApiError("Avval hisobotni saqlang.")
     d = _wr_clean(json.loads(r["data"]), await _wr_defaults(week))
     _wr_apply_moves(d, await mv_for_wreport(week), fresh=False)
+    try:
+        d["cw_line"] = (await cw_brief(d["from"] or week, d["to"] or week))["line"]
+    except Exception:
+        logging.exception("Alohida ishlash xulosasi (haftalik)")
     try:
         data = build_wreport_docx(d)
     except Exception:
@@ -10416,6 +10457,45 @@ async def mv_log(gid, cid, name, kind, why, uid, day=None):
     await db.execute("INSERT INTO roster_moves(group_id, child_id, name, kind, day, why, by_id, at, active) VALUES(?, ?, ?, ?, ?, ?, ?, ?, 1)",
                      gid, cid, str(name)[:80], kind, day or now_local().date().isoformat(), str(why or "").strip()[:MV_WHY] or None, uid,
                      now_local().strftime("%Y-%m-%d %H:%M"))
+
+
+MV_BONUS = 5          # 🚸 har hafta: muddatgacha (shanba 10:00) tasdiqlasa +5, tasdiqlamasa −5 — koordinator reytingida
+
+
+async def mv_rating_bonus(start, end, coords: dict) -> dict:
+    """{koordinator_id: {"pts", "ok", "miss", "info"}} — davrda muddati o'tgan haftalar (MV_START dan). Bir nechta sinf — hammasi tasdiqlansa +5."""
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    a_d = datetime.strptime(start, "%Y-%m-%d").date() if isinstance(start, str) else start
+    b_d = datetime.strptime(end, "%Y-%m-%d").date() if isinstance(end, str) else end
+    weeks = []
+    w = week_start(a_d) - timedelta(days=7)          # muddati (shanba) davr ichiga tushgan haftalar
+    while w <= b_d:
+        ws = w.isoformat()
+        due = mv_times(ws)[1]
+        if ws >= MV_START and due <= now_s and a_d.isoformat() <= due[:10] <= b_d.isoformat():
+            weeks.append((ws, due))
+        w += timedelta(days=7)
+    if not weeks:
+        return {}
+    conf = {(r["group_id"], r["week"]): r["first_at"] for r in await db.fetch(
+        f"SELECT group_id, week, first_at FROM class_moves WHERE week IN ({','.join('?' for _ in weeks)})", *[w_ for w_, _d in weeks])}
+    by_c: dict = {}
+    for gid, c in coords.items():
+        by_c.setdefault(c["user_id"], []).append(gid)
+    out = {}
+    for uid, gids in by_c.items():
+        ok = miss = 0
+        bad = []
+        for ws, due in weeks:
+            good = all((conf.get((g, ws)) or "9999") <= due for g in gids)
+            ok += good
+            miss += not good
+            if not good:
+                bad.append(datetime.strptime(ws, "%Y-%m-%d").strftime("%d.%m"))
+        out[uid] = {"pts": MV_BONUS * (ok - miss), "ok": ok, "miss": miss,
+                    "info": f"🚸 Kelgan-ketganlar: {ok}/{ok + miss} hafta muddatida tasdiqlangan ({MV_BONUS * (ok - miss):+d} ball)"
+                            + (f"; tasdiqlanmagan haftalar: {', '.join(bad)}" if bad else "")}
+    return out
 
 
 async def mv_items(week: str, gids=None) -> list:
@@ -10578,7 +10658,8 @@ async def mv_tick(bot: Bot, n: datetime):
                     if job == "mvopen" else f"⏰ <b>{k}-eslatma ({k}/{len(MV_REMINDS)}): kelgan-ketgan o‘quvchilar hali tasdiqlanmagan</b>"
                     + (f"\n❗️ Oxirgi eslatma — muddatgacha {left_min} daqiqa qoldi." if k == len(MV_REMINDS) else "") + "\n\nBot yig‘gan ro‘yxat:")
             txt = (head + "\n" + "\n".join(lines) + f"\n\nTekshiring: kimdir tushib qolgan bo‘lsa — qo‘shing, ortiqchasini o‘chiring va «✅ Tasdiqlayman» ni bosing."
-                   f"\n<b>Muddat: {due_txt}.</b> O‘zgarish bo‘lmasa ham tasdiqlang.")
+                   f"\n<b>Muddat: {due_txt}.</b> O‘zgarish bo‘lmasa ham tasdiqlang."
+                   f"\n🏅 Muddatida tasdiqlasangiz — reytingda +{MV_BONUS} ball, tasdiqlanmasa — −{MV_BONUS} ball.")
             try:
                 await bot.send_message(u, txt, reply_markup=kb)
             except Exception as e:
@@ -11643,7 +11724,15 @@ def build_qreport_docx(d: dict) -> bytes:
     s_ = str(d["ehson_sum"] or "").strip()
     item("Yig‘ilgan ehsonlar summasi", f"{int(s_):,}".replace(",", " ") if s_.isdigit() else s_, "so‘m")
     item_long("Ko‘rsatilgan yordamlar", d["help"])
-    head("8. YAKUNIY XULOSA VA REJALAR")
+    if d.get("cw"):                          # 🧑‍🏫 avtomatik — ilovadagi «Alohida ishlash» yozuvlaridan
+        cw = d["cw"]
+        head("8. O‘QUVCHILAR BILAN ALOHIDA ISHLASH")
+        item("Alohida ishlangan o‘quvchilar", str(cw["kids"]), "nafar")
+        item("Jami alohida ishlash holatlari", str(cw["n"]), "ta")
+        item("Yaxshilanish kuzatilgan holatlar", str(cw["better"]), "ta")
+        item_long("Yo‘nalishlar bo‘yicha", cw["kinds"] or "—")
+        item_long("E’tibor talab qiladigan o‘quvchilar", ", ".join(cw["watch"]) or "—")
+    head(f"{9 if d.get('cw') else 8}. YAKUNIY XULOSA VA REJALAR")
     item_long("Chorak davomidagi yutuqlar", d["achievements"])
     item_long("Mavjud muammolar", d["problems"])
     item_long("Keyingi chorak rejalari", d["plans"])
@@ -11663,6 +11752,12 @@ async def api_qreport_export(request: web.Request):
     if not r:
         raise ApiError("Avval hisobotni saqlang.")
     d = _qr_clean(json.loads(r["data"]), await _qr_defaults(key, n, ys))
+    try:
+        qa, qb, _st = _qr_range(n, ys)
+        if qa:                               # o'tgan yil choraklarida sana noma'lum — bo'lim qo'shilmaydi
+            d["cw"] = await cw_brief(qa.isoformat(), min(qb or now_local().date(), now_local().date()).isoformat())
+    except Exception:
+        logging.exception("Alohida ishlash xulosasi (choraklik)")
     try:
         data = build_qreport_docx(d)
     except Exception:
@@ -14722,6 +14817,291 @@ async def director_pending(counts_only: bool = False) -> dict:
 PEND_INFO = ("wbk", "attn", "qnag")
 
 
+# ---------------------------- 🗂 Ish nazorati: «Bajardingizmi? ✅ Ha / ❌ Yo'q / ⏰ Keyinroq» ----------------------------
+# Ish kunlari (dushanba–juma, bayramsiz) DUTY_TIME da bosh koordinatorga bitta xabar: kunlik ishlar; haftaning oxirgi ish kunida —
+# haftalik ham, oyning oxirgi ish kunida — oylik ham. Tizim «bajarilgan» deb ko'rgan ish so'ralmaydi (masalan, hamma sinf davomat yuborgan).
+# «⏰ Keyinroq» — 2 soatdan keyin (20:00 dan keyin bo'lsa — keyingi ish kuni 09:00) qayta so'raladi; «❌ Yo'q» — keyingi ish kuni 09:00 da.
+# Javoblar duty_log da qoladi (tarix, zaxira).
+DUTY_TIME = "17:00"
+DUTY_SNOOZE_H = 2
+DUTY_KIND = {"d": "Kunlik", "w": "Haftalik", "m": "Oylik", "q": "Choraklik"}
+
+
+async def _duty_att(uid, t):
+    if att_off(t):
+        return None
+    groups = await db.all_groups()
+    sent = {r["group_id"] for r in await db.fetch("SELECT DISTINCT group_id FROM attendance WHERE day=?", t.isoformat())}
+    n = sum(1 for g in groups if g["chat_id"] not in sent)
+    return f"{n} ta sinf hali yubormagan" if n else None
+
+
+def _duty_pend(key):
+    async def f(uid, t):
+        p = await director_pending(counts_only=True)
+        if key == "inbox":
+            n = p["tasks"] + p["oly"] + p["fb"] + p["groups"] + p["bus"]
+            return f"{n} ta: topshiriq hisobotlari, murojaatlar, so‘rovlar" if n else None
+        n = p.get(key) or 0
+        if key == "attn":
+            return f"{n} nafar bola" if n else None
+        if key == "wreport":
+            return "hali yuklab olinmagan" if n else None
+        if key == "wbk":
+            return f"{n} ta sinfda to‘liq emas" if n else None
+        return None
+    return f
+
+
+async def _duty_read(uid, t):
+    p = sum((await _staff_daily(uid, t, t)).values())
+    return f"hozircha {p} bet" if p < COORD_READ_NORM else None
+
+
+async def _duty_quarter(uid, t):
+    return quarter_nag(t)
+
+
+async def _duty_always(uid, t):
+    return ""
+
+
+DUTIES = [   # (kalit, tur, savol, tekshiruv: None qaytarsa — bajarilgan, so'ralmaydi; "" — har doim so'raladi; None — director_pending dan)
+    ("att", "d", "📋 Bugungi davomat to‘liq kelganini tekshirdingizmi?", _duty_att),
+    ("attn", "d", "⚠️ «E’tibor kerak» bolalar bo‘yicha koordinatorlar bilan gaplashdingizmi?", None),
+    ("inbox", "d", "📥 Sizni kutayotgan ishlar ko‘rib chiqildimi?", None),
+    ("read", "d", "📚 Bugun o‘zingiz 20 bet kitob o‘qidingizmi?", _duty_read),
+    ("wreport", "w", "📝 Haftalik Word hisobot tayyorlandimi?", None),
+    ("grades", "w", "🧮 Koordinatorlar haftalik baholarni (insho, xulq) qo‘yganini tekshirdingizmi?", _duty_always),
+    ("moves", "w", "🔁 Kelgan-ketgan o‘quvchilar tasdiqlanganini tekshirdingizmi?", _duty_always),
+    ("rating", "w", "🏅 Koordinatorlar reytingini ko‘rib, orqada qolganlarga fikr bildirdingizmi?", _duty_always),
+    ("plan", "w", "🗓 Keyingi hafta rejasini tuzdingizmi?", _duty_always),
+    ("wbk", "m", "📅 Keyingi oy kitob rejasi hamma sinfda kiritilganmi?", None),
+    ("mreport", "m", "📊 Oylik hisobotni ko‘rib chiqdingizmi?", _duty_always),
+    ("kbpay", "m", "💳 Kitob to‘lovlari tekshirildimi?", _duty_always),
+    ("backup", "m", "💾 Oylik zaxira faylini saqlab qo‘ydingizmi?", _duty_always),
+    ("quarter", "q", "🗂 Chorak sanalari va choraklik hisobot", _duty_quarter),
+]
+DUTY_BY = {k: (kind, q, fn) for k, kind, q, fn in DUTIES}
+DUTY_SYS = {k for k, _kind, _q, fn in DUTIES if fn is None} | {"att", "read"}       # tizim o'zi tekshira oladiganlari
+
+
+async def duty_cfg() -> dict:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='duty_cfg'")
+    try:
+        v = json.loads(r["value"]) if r else {}
+    except ValueError:
+        v = {}
+    return {"on": v.get("on", True), "time": v.get("time") or DUTY_TIME}
+
+
+def _workday(d) -> bool:
+    return not att_off(d)
+
+
+def _last_workday(d, span: str) -> bool:
+    """d — haftaning (span='w') yoki oyning (span='m') oxirgi ish kunimi (dushanba–juma, bayramlar hisobga olinadi)."""
+    if not _workday(d):
+        return False
+    x = d + timedelta(days=1)
+    while (x.month == d.month) if span == "m" else (x.weekday() <= 4 and x.weekday() > d.weekday()):
+        if _workday(x):
+            return False
+        x += timedelta(days=1)
+    return True
+
+
+def _next_work_morning(d) -> str:
+    x = d + timedelta(days=1)
+    for _ in range(30):
+        if _workday(x):
+            break
+        x += timedelta(days=1)
+    return f"{x.isoformat()} 09:00"
+
+
+async def _duty_check(key, uid, t):
+    fn = DUTY_BY[key][2] or _duty_pend(key)
+    return await fn(uid, t)
+
+
+def _duty_pkey(kind, t) -> str:
+    return {"d": f"d:{t.isoformat()}", "w": f"w:{week_start(t).isoformat()}", "m": f"m:{t:%Y-%m}", "q": f"q:{t:%Y-%m}"}[kind]
+
+
+async def _duty_render(chat_id, msg_id, title=None):
+    rows = await db.fetch("SELECT * FROM duty_log WHERE chat_id=? AND msg_id=? ORDER BY id", chat_id, msg_id)
+    ic = {None: "⏳", "yes": "✅", "no": "❌", "later": "⏰"}
+    lines, kb, last = [], [], None
+    for i, r in enumerate(rows, 1):
+        kind, q, _fn = DUTY_BY.get(r["duty"], ("d", r["duty"], None))
+        if kind != last:
+            lines.append(f"\n<b>{DUTY_KIND[kind]}</b>")
+            last = kind
+        lines.append(f"{i}. {ic.get(r['answer'], '⏳')} {esc(q)}" + (f" <i>— {esc(r['hint'])}</i>" if r["hint"] else ""))
+        if not r["answer"]:
+            kb.append([InlineKeyboardButton(text=f"{i}. ✅ Ha", callback_data=f"dty:{r['id']}:y"),
+                       InlineKeyboardButton(text="❌ Yo‘q", callback_data=f"dty:{r['id']}:n"),
+                       InlineKeyboardButton(text="⏰ Keyinroq", callback_data=f"dty:{r['id']}:l")])
+    head = title or "🗂 <b>Ish nazorati</b>"
+    if rows and not kb:
+        c = {a: sum(1 for r in rows if r["answer"] == a) for a in ("yes", "no", "later")}
+        tail = f"\n\nRahmat! ✅ {c['yes']}" + (f" · ❌ {c['no']} — keyingi ish kuni 09:00 da yana so‘rayman" if c["no"] else "") \
+            + (f" · ⏰ {c['later']} — keyinroq eslataman" if c["later"] else "")
+    else:
+        tail = "\n\nHar bir ish uchun javobni bosing."
+    return head + "\n" + "\n".join(lines) + tail, InlineKeyboardMarkup(inline_keyboard=kb + [[app_button()]])
+
+
+async def duty_send(bot: Bot, uid: int, items: list, title: str) -> int:
+    """items: [(duty, pkey, hint)] — bitta xabar."""
+    if not items:
+        return 0
+    at = now_local().strftime("%Y-%m-%d %H:%M")
+    m = await bot.send_message(uid, title + "\n…")
+    for k, pk, h in items:
+        await db.execute("INSERT INTO duty_log(user_id, duty, pkey, hint, asked_at, chat_id, msg_id) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                         uid, k, pk, h or None, at, uid, m.message_id)
+    txt, kb = await _duty_render(uid, m.message_id, title)
+    await bot.edit_message_text(txt, chat_id=uid, message_id=m.message_id, reply_markup=kb)
+    return len(items)
+
+
+async def _duty_open(uid, key, pk) -> bool:
+    """Shu ish shu davrda allaqachon «Ha» deyilgan yoki hali javobsiz turgan bo'lsa — qayta so'ralmaydi."""
+    return bool(await db.fetchrow("SELECT 1 AS x FROM duty_log WHERE user_id=? AND duty=? AND pkey=? AND (answer='yes' OR answer IS NULL)", uid, key, pk))
+
+
+async def duty_items(uid: int, t, force: bool = False) -> list:
+    """Bugun so'raladigan ishlar: [(duty, pkey, hint)] — tizim bajarilgan deb ko'rganlari va javob berilganlari tushib qoladi."""
+    kinds = ["d"]
+    if _last_workday(t, "w") or (force and t.weekday() >= 4):
+        kinds.append("w")
+    if _last_workday(t, "m"):
+        kinds += ["m", "q"]
+    out = []
+    for key, kind, _q, _fn in DUTIES:
+        if kind not in kinds:
+            continue
+        pk = _duty_pkey(kind, t)
+        if await _duty_open(uid, key, pk):
+            continue
+        try:
+            h = await _duty_check(key, uid, t)
+        except Exception:
+            logging.exception("Ish nazorati tekshiruvi: %s", key)
+            h = ""
+        if h is None:
+            continue
+        out.append((key, pk, h))
+    return out
+
+
+async def duty_tick(bot: Bot, n):
+    if not DIRECTOR_IDS:
+        return
+    t = n.date()
+    hm = n.strftime("%H:%M")
+    if _workday(t) and "16:00" <= hm < "21:00" and ("duty", t.isoformat()) not in _done_mem:
+        cfg = await duty_cfg()
+        if cfg["on"] and hm >= cfg["time"]:
+            _done_mem.add(("duty", t.isoformat()))
+            if not await db.jobs_done_set("duty", t.isoformat()):
+                await db.mark_job("duty", 0, t.isoformat())
+                for uid in DIRECTOR_IDS:
+                    try:
+                        items = await duty_items(uid, t)
+                        if items:
+                            await duty_send(bot, uid, items, f"🗂 <b>Ish nazorati — {WEEKDAYS_GEN[t.weekday()].capitalize()}, {t.day}-{MONTHS[t.month].lower()}</b>\nBugungi ishlar bajarildimi?")
+                    except Exception:
+                        logging.exception("Ish nazorati %s ga yuborilmadi", uid)
+        elif not cfg["on"]:
+            _done_mem.add(("duty", t.isoformat()))
+    # ⏰ Keyinroq / ❌ Yo'q — vaqti kelganlari qayta so'raladi (tizim bajarilgan deb ko'rsa — so'ralmaydi)
+    if n.minute % 5 or not ("08:00" <= hm < "21:00"):
+        return
+    due = await db.fetch("SELECT * FROM duty_log WHERE answer IN ('later', 'no') AND remind_at IS NOT NULL AND remind_at <= ? ORDER BY id",
+                         n.strftime("%Y-%m-%d %H:%M"))
+    per: dict = {}
+    for r in due:
+        await db.execute("UPDATE duty_log SET remind_at=NULL WHERE id=?", r["id"])
+        if r["duty"] not in DUTY_BY or r["user_id"] not in DIRECTOR_IDS or await _duty_open(r["user_id"], r["duty"], r["pkey"]):
+            continue
+        try:
+            h = await _duty_check(r["duty"], r["user_id"], t)
+        except Exception:
+            h = ""
+        if h is None:
+            continue
+        per.setdefault(r["user_id"], []).append((r["duty"], r["pkey"], h))
+    for uid, items in per.items():
+        try:
+            await duty_send(bot, uid, items, "⏰ <b>Eslatma — ish nazorati</b>\nOldin «Keyinroq» yoki «Yo‘q» degan ishlaringiz:")
+        except Exception:
+            logging.exception("Ish nazorati eslatmasi %s ga yuborilmadi", uid)
+
+
+@router.callback_query(F.data.startswith("dty:"))
+async def duty_cb(call: CallbackQuery):
+    _p, rid, act = (call.data.split(":") + ["", ""])[:3]
+    r = await db.fetchrow("SELECT * FROM duty_log WHERE id=?", int(rid) if rid.isdigit() else 0)
+    ans = {"y": "yes", "n": "no", "l": "later"}.get(act)
+    if not r or r["user_id"] != call.from_user.id or not ans:
+        await call.answer("Bu so‘rov eskirgan.")
+        return
+    n = now_local()
+    rem = None
+    if ans == "later":
+        x = n + timedelta(hours=DUTY_SNOOZE_H)
+        rem = x.strftime("%Y-%m-%d %H:%M") if x.date() == n.date() and x.strftime("%H:%M") < "20:30" else _next_work_morning(n.date())
+    elif ans == "no":
+        rem = _next_work_morning(n.date())
+    await db.execute("UPDATE duty_log SET answer=?, answered_at=?, remind_at=? WHERE id=?", ans, n.strftime("%Y-%m-%d %H:%M"), rem, r["id"])
+    note = ""
+    if ans == "yes" and r["duty"] in DUTY_SYS:
+        try:
+            h = await _duty_check(r["duty"], r["user_id"], n.date())
+        except Exception:
+            h = None
+        if h:
+            note = f"Rahmat! Lekin tizimda hali: {h}."
+    when = (rem[11:] if rem and rem[:10] == n.date().isoformat() else "Keyingi ish kuni 09:00") if rem else ""
+    await call.answer(note or {"yes": "✅ Rahmat!", "no": "❌ Yozib qo‘ydim — keyingi ish kuni 09:00 da eslataman", "later": f"⏰ {when} da eslataman"}[ans],
+                      show_alert=bool(note))
+    head = (call.message.html_text or "").split("\n")
+    title = "\n".join(head[:2]) if len(head) > 1 else None
+    txt, kb = await _duty_render(r["chat_id"], r["msg_id"], title)
+    try:
+        await call.message.edit_text(txt, reply_markup=kb)
+    except Exception:
+        pass
+
+
+@router.message(Command("nazorat"), F.chat.type == ChatType.PRIVATE)
+async def cmd_duty(message: Message, command: CommandObject, bot: Bot):
+    """Bosh koordinator: ish nazoratini hozir olish; /nazorat off | on | 17:30 — kunlik so'rov sozlamasi."""
+    uid = message.from_user.id
+    if not is_director(uid):
+        await message.answer("Ish nazorati — bosh koordinator uchun.")
+        return
+    arg = (command.args or "").strip().lower()
+    if arg in ("off", "on") or re.fullmatch(r"(1[6-9]|20):[0-5]\d", arg):
+        cfg = await duty_cfg()
+        if arg in ("off", "on"):
+            cfg["on"] = arg == "on"
+        else:
+            cfg["time"], cfg["on"] = arg, True
+        await db.execute("INSERT INTO settings(key, value) VALUES('duty_cfg', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(cfg))
+        await message.answer(f"🗂 Ish nazorati: {'yoqilgan — har ish kuni ' + cfg['time'] + ' da' if cfg['on'] else 'o‘chirilgan'}.")
+        return
+    t = now_local().date()
+    items = await duty_items(uid, t, force=True)
+    if not items:
+        await message.answer("🗂 Hozir so‘raladigan ish yo‘q — hammasi bajarilgan yoki javob berilgan. 👏")
+        return
+    await duty_send(bot, uid, items, f"🗂 <b>Ish nazorati — {WEEKDAYS_GEN[t.weekday()].capitalize()}, {t.day}-{MONTHS[t.month].lower()}</b>\nIshlar bajarildimi?")
+
+
 async def pend_seen() -> dict:
     r = await db.fetchrow("SELECT value FROM settings WHERE key='pend_seen'")
     try:
@@ -15617,6 +15997,7 @@ HUB_SECTIONS = [  # key, belgi, nomi, tavsif, qayerda: c — sinf, s — maktab
     ("ehson", "🤲", "Ehson", "yig‘ilgan pul va ehsonlar", "cs"),
     ("kb", "📕", "Kitob sotuvi", "kitoblar, olganlar, to‘lovlar", "cs"),
     ("life", "⚖️", "Sinf hayoti", "tekshiruvlar, e’tibor belgilari, holatlar, qo‘shimcha ball", "cs"),
+    ("cwork", "🧑‍🏫", "Alohida ishlash", "kim bilan, nima bo‘yicha, natija; qamrab olinmaganlar", "cs"),
     ("roster", "👥", "O‘quvchilar va ota-onalar", "ro‘yxat, ulangan ota-onalar, tug‘ilgan kun", "cs"),
     ("audit", "🕓", "O‘zgarishlar tarixi", "kim, qachon, nimani o‘zgartirdi", "cs"),
     ("school", "🏫", "Maktab reytinglari", "sinflar va o‘quvchilar reytingi, vazifalar", "s"),
@@ -16066,9 +16447,36 @@ async def hub_audit(ctx):
     return f"{len(rows)} ta amal", [ctx.spec("O‘zgarishlar tarixi", "Kim, qachon, nimani o‘zgartirdi", ["Vaqt", "Sinf", "Kim", "Amal", "Nima", "Tiklangan"], rows, [16, 14, 24, 30, 40, 10], wrap_cols=(4,))]
 
 
+async def hub_cwork(ctx):
+    """🧑‍🏫 Alohida ishlash: sinflar kesimi, o'quvchilar kesimi, barcha yozuvlar va hali qamrab olinmaganlar (davr bo'yicha)."""
+    d = await _cw_data(list(ctx.gids), ctx.A, ctx.B)
+    items = d["items"]
+    rec = [[_hd(x["day"])] + ([x["group"]] if ctx.multi else []) + [x["child"], CW_KINDS.get(x["kind"], x["kind"]), x["note"], CW_RES.get(x["result"], x["result"] or ""),
+                                                                  x["next_step"], x["minutes"] or "", x["by"]] for x in items]
+    specs = []
+    if ctx.multi:
+        specs.append(ctx.spec("Alohida — sinflar", "Alohida ishlash — sinflar kesimi", ["Sinf", "Yozuvlar", "O‘quvchilar", "Qamrab olindi", "Qamrov %", "Yaxshilandi", "E’tibor kerak"],
+                              [[g["title"], g["records"], g["pupils"], g["covered"], _hpct(g["covered"], g["pupils"]), g["better"], g["watch"]] for g in d["by_group"]],
+                              [18, 10, 11, 13, 10, 12, 13], pct_cols=(4,), rate_col=4))
+    specs.append(ctx.spec("Alohida — o‘quvchilar", "Alohida ishlash — o‘quvchilar kesimi", ["O‘quvchi"] + (["Sinf"] if ctx.multi else []) + ["Necha marta", "Nimalar bo‘yicha", "Oxirgi", "Oxirgi natija"],
+                          [[c["child"]] + ([c["group"]] if ctx.multi else []) + [c["n"], ", ".join(f"{CW_KINDS.get(k, k)} ({n})" for k, n in c["kinds"].items()), _hd(c["last"]), CW_RES.get(c["result"], c["result"] or "")]
+                           for c in d["by_child"]],
+                          [28] + ([16] if ctx.multi else []) + [11, 50, 12, 16], wrap_cols=(2 + ctx.multi,)))
+    specs.append(ctx.spec("Alohida — yozuvlar", "Alohida ishlash — barcha yozuvlar", ["Sana"] + (["Sinf"] if ctx.multi else []) + ["O‘quvchi", "Nima bo‘yicha", "Nima qilindi", "Natija", "Keyingi qadam", "Daqiqa", "Kim"],
+                          rec, [12] + ([16] if ctx.multi else []) + [26, 22, 44, 16, 34, 8, 20], wrap_cols=(3 + ctx.multi, 5 + ctx.multi)))
+    if d["idle"]:
+        specs.append(ctx.spec("Alohida — qamralmagan", "Shu davrda alohida ishlanmagan o‘quvchilar", ["O‘quvchi"] + (["Sinf"] if ctx.multi else []),
+                              [[k["name"]] + ([k["group"]] if ctx.multi else []) for k in d["idle"]], [30] + ([16] if ctx.multi else [])))
+    better = sum(1 for x in items if x["result"] == "better")
+    summ = (f"{len(items)} ta yozuv · {len({x['child_id'] for x in items})} o‘quvchi bilan" + (f" · yaxshilandi {better}" if better else "")
+            + (f" · qamralmagan {len(d['idle'])}" if d["idle"] else "")) if items else "Shu davrda yozuv yo‘q"
+    return summ, specs
+
+
 HUB_FUNCS = {"tasks": hub_tasks, "reading": hub_reading, "att": hub_att, "grades": hub_grades, "olymp": hub_olymp, "quiz": hub_quiz, "contest": hub_contest,
              "essay": hub_essay, "fb": hub_fb, "polls": hub_polls, "ann": hub_ann, "hw": hub_hw, "ehson": hub_ehson, "kb": hub_kb, "life": hub_life,
-             "roster": hub_roster, "audit": hub_audit}
+             "roster": hub_roster, "audit": hub_audit, "cwork": hub_cwork}
+
 
 
 async def hub_build(sections: list, gids: list, period: str, school: bool) -> "tuple[bytes, str, int]":
@@ -16206,7 +16614,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari", "child_work": "Alohida ishlangan o‘quvchilar",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari", "child_work": "Alohida ishlangan o‘quvchilar", "duty_log": "Ish nazorati (Ha/Yo‘q)",
 }
 
 
