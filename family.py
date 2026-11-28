@@ -408,10 +408,11 @@ async def load_cache():
     log.info("Oila: %s a'zo, %s vazifa (%s)", len(_members), len(_tasks), t)
 
 
-async def migrate_qazo_rak():
+async def migrate_qazo_rak(rows_only: bool = False):
     """Bir marta: qazo me'yori «soni»dan «rakat»ga o'tdi. Eski kunlik yozuvlarga rakat hisoblanadi
-    (qaysi namoz o'qilgani ma'lum bo'lsa — aniq, bo'lmasa o'rtacha 20/6), me'yor ham rakatga aylantiriladi."""
-    if await kv_get("qazo_rak_v1"):
+    (qaysi namoz o'qilgani ma'lum bo'lsa — aniq, bo'lmasa o'rtacha 20/6), me'yor ham rakatga aylantiriladi.
+    rows_only=True — eski zaxiradan qo'shilgan kunlar uchun (faqat rakati yo'q kunlar, me'yorga tegilmaydi)."""
+    if not rows_only and await kv_get("qazo_rak_v1"):
         return
     rak = {}
     for r in await db.fetch("SELECT user_id, day, prayer, cnt FROM qazo_done"):
@@ -422,6 +423,8 @@ async def migrate_qazo_rak():
         exact, n = rak.get((r["user_id"], r["day"]), [0, 0])
         await db.execute("UPDATE spirit_log SET qazo_rak=? WHERE user_id=? AND day=?",
                          exact + round(max(0, r["qazo"] - n) * 20 / 6), r["user_id"], r["day"])
+    if rows_only:
+        return
     for r in await db.fetch("SELECT user_id, qazo_per_day FROM norms WHERE qazo_per_day > 0"):
         await db.execute("UPDATE norms SET qazo_per_day=? WHERE user_id=?", round(r["qazo_per_day"] * 20 / 6), r["user_id"])
     await kv_set("qazo_rak_v1", "1")
@@ -4469,6 +4472,10 @@ FBK_FK = {("done", "task_id"): "tasks", ("skips", "task_id"): "tasks", ("book_lo
           ("contact_log", "expense_id"): "expenses", ("recipe_log", "recipe_id"): "recipes", ("meal_plan", "recipe_id"): "recipes"}
 FBK_FK_OPT = {("expenses", "shop_id"), ("work_focus", "task_id"), ("contact_log", "expense_id")}    # topilmasa — bo'sh qoladi
 FBK_NOKEY = {"id", "created_at", "updated_at"}          # takrorni aniqlashda e'tiborga olinmaydi
+# ro'yxatlar nomi bo'yicha solishtiriladi: keyin o'zgartirilgan kitob/vazifa eski holati bilan ikkinchi marta qo'shilmasin
+FBK_NATKEY = {"books": ("user_id", "title"), "tasks": ("title", "owner_id", "start_date"), "library": ("list", "title"),
+              "book_buy": ("title",), "contacts": ("name", "phone"), "recipes": ("title",), "goals": ("title", "owner_id", "period_start"),
+              "fdates": ("title", "kind"), "work_tasks": ("user_id", "title"), "habits": ("title",), "shop": ("title", "created_at")}
 FBK_NAMES = {"tasks": "Vazifalar", "done": "Bajarilganlar", "books": "Kitoblar", "book_log": "Kitob betlari", "spirit_log": "Ruhiyat",
              "quran_log": "Qur’on betlari", "prayer_log": "Namozlar", "qazo_mark": "Qazo daftari", "qazo_done": "Qazo o‘qilgan", "fasts": "Ro‘za",
              "hifz": "Hifz", "expenses": "Xarajatlar", "goals": "Maqsadlar", "fdates": "Muhim sanalar", "contacts": "Kontaktlar",
@@ -4547,11 +4554,11 @@ async def fbk_merge(data: dict, dry: bool = False) -> dict:
             continue
         existing = await db.fetch(f"SELECT * FROM {t_}")
         serial = t_ in FBK_SERIAL and "id" in cols
-        kcols = [c for c in cols if c not in FBK_NOKEY] if serial else (_fbk_pk(t_) or [c for c in cols if c not in FBK_NOKEY])
+        kcols = (list(FBK_NATKEY.get(t_) or ()) or [c for c in cols if c not in FBK_NOKEY]) if serial else             (_fbk_pk(t_) or [c for c in cols if c not in FBK_NOKEY])
         kcols = [c for c in kcols if c in cols]
         seen = {}
         for e in existing:
-            seen.setdefault(tuple(_fbk_norm(e.get(c)) for c in kcols), e.get("id"))
+            seen.setdefault(tuple(_fbk_norm(e.get(c)) for c in kcols), []).append(e.get("id"))
         n = 0
         for r in rows:
             r = {c: r.get(c) for c in cols}
@@ -4572,9 +4579,9 @@ async def fbk_merge(data: dict, dry: bool = False) -> dict:
             if t_ == "audit":
                 r["restored"] = r.get("restored") or "eski zaxiradan"     # eski id lar bilan «Tiklash» tugmasi ishlamasin
             key = tuple(_fbk_norm(r.get(c)) for c in kcols)
-            if key in seen:
-                if serial:
-                    idmap[t_][r["id"]] = seen[key]
+            if seen.get(key):
+                if serial:       # bazadagi bitta yozuv — zaxiradagi bitta yozuvga mos (ikkita bir xil yozuv bo'lsa — ikkalasi ham qo'shiladi)
+                    idmap[t_][r["id"]] = seen[key].pop(0)
                 continue
             if dry:
                 fake[0] -= 1
@@ -4589,11 +4596,47 @@ async def fbk_merge(data: dict, dry: bool = False) -> dict:
                 nid = None
             if serial:
                 idmap[t_][r["id"]] = nid
-            seen[key] = nid
+            else:
+                seen[key] = [nid]
             n += 1
         if n:
             added[t_] = n
     return added
+
+
+FBK_UCOLS = {"user_id", "owner_id", "by_id", "created_by", "for_id", "marked_by", "bought_by", "added_by", "set_by"}
+
+
+def _fbk_nm(s) -> str:
+    s = str(s or "").lower()
+    for a, b in (("ş", "sh"), ("ç", "ch"), ("ğ", "g‘"), ("ö", "o‘"), ("’", "‘"), ("'", "‘"), ("`", "‘"), ("ʻ", "‘"), ("ʼ", "‘")):
+        s = s.replace(a, b)
+    return " ".join(s.split())
+
+
+def fbk_names(data: dict):
+    """Excel'dan tayyorlangan zaxira: a'zolar id o'rniga ism bilan («names»: {"-1001": "Kamronbek"}) — hozirgi a'zolarga ism bo'yicha bog'lanadi."""
+    names = data.get("names") or {}
+    if not names:
+        return
+    cur = {u: _fbk_nm(member_name(u)) for u in ALL_IDS}
+    mp, miss = {}, []
+    for ph, nm in names.items():
+        n = _fbk_nm(nm)
+        hit = [u for u, c in cur.items() if c == n] or [u for u, c in cur.items() if c and n and c.split()[0] == n.split()[0]]
+        if len(hit) == 1:
+            mp[int(ph)] = hit[0]
+        else:
+            miss.append(nm)
+    if miss:
+        raise ValueError("bu a’zolar topilmadi: " + ", ".join(miss) + ". Hozirgi a’zolar: " + ", ".join(member_name(u) for u in ALL_IDS)
+                         + ". Ilovada a’zo ismini zaxiradagidek qilib, faylni qayta yuboring.")
+    for rows in data["tables"].values():
+        for r in rows:
+            for c in FBK_UCOLS & r.keys():
+                if isinstance(r[c], int) and r[c] in mp:
+                    r[c] = mp[r[c]]
+    data["names"] = {}
 
 
 def _fbk_summary(res: dict) -> str:
@@ -4621,6 +4664,7 @@ async def fbk_doc(message: Message, bot: Bot):
         data = json.loads(raw.decode("utf-8"))
         if data.get("kind") != "oila" or not isinstance(data.get("tables"), dict):
             raise ValueError("bu oila botining zaxirasi emas")
+        fbk_names(data)
         res = await fbk_merge(data, dry=True)
     except Exception as e:
         log.exception("Oila zaxirasini o'qib bo'lmadi")
@@ -4650,6 +4694,8 @@ async def fbk_cb(call: CallbackQuery):
     await call.message.answer("⏳ Qo‘shilmoqda…")
     try:
         res = await fbk_merge(data)
+        if res.get("spirit_log"):
+            await migrate_qazo_rak(rows_only=True)
         _KV.clear(); _KV_OK[0] = False
         await load_cache()
         log.warning("♻️ Oila zaxirasi qo'shildi (%s): %s", uid, res)
