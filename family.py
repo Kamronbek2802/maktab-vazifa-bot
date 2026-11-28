@@ -4365,8 +4365,10 @@ def _xlsx(sheets: list) -> bytes:
 async def build_backup(viewer) -> bytes:
     nm = lambda u: member_name(u) if u else "Ikkalasi"
     vis = lambda r: not r.get("private") or r.get("created_by") == viewer
+    see = lambda u: can_view(viewer, u)          # a'zo o'zinikini, er-xotin bir-birinikini, Menejer hammanikini
+    rel = is_relative(viewer)                    # qarindosh-a'zo: oilaviy bo'limlar (byudjet, sanalar, kontaktlar…) kirmaydi
     tasks = [dict(r) for r in await db.fetch("SELECT * FROM tasks ORDER BY id")]
-    tasks = [r for r in tasks if vis(r)]
+    tasks = [r for r in tasks if visible(r, viewer)]
     tids = {r["id"] for r in tasks}
     sheets = [
         ("Vazifalar", ["ID", "Vazifa", "Kimniki", "Boshlanishi", "Tugashi", "Vaqti", "Takror", "Izoh"],
@@ -4374,21 +4376,22 @@ async def build_backup(viewer) -> bytes:
         ("Bajarilganlar", ["Vazifa ID", "Kun", "Kim belgiladi", "Vaqt"],
          [(r["task_id"], r["day"], nm(r["by_id"]), r["at"]) for r in await db.fetch("SELECT * FROM done ORDER BY day") if r["task_id"] in tids]),
         ("Ruhiyat", ["Kim", "Kun", "Qur’on (bet)", "Qazo (ta)"],
-         [(nm(r["user_id"]), r["day"], r["quran"], r["qazo"]) for r in await db.fetch("SELECT * FROM spirit_log ORDER BY day")]),
+         [(nm(r["user_id"]), r["day"], r["quran"], r["qazo"]) for r in await db.fetch("SELECT * FROM spirit_log ORDER BY day") if see(r["user_id"])]),
         ("Qur’on betlari", ["Kim", "Kun", "Dan", "Gacha", "Bet"],
-         [(nm(r["user_id"]), r["day"], r["p_from"], r["p_to"], r["pages"]) for r in await db.fetch("SELECT * FROM quran_log ORDER BY id")]),
+         [(nm(r["user_id"]), r["day"], r["p_from"], r["p_to"], r["pages"]) for r in await db.fetch("SELECT * FROM quran_log ORDER BY id") if see(r["user_id"])]),
         ("Qazo daftari", ["Kim", "Qazo kuni", "Namoz", "Belgilangan kun"],
-         [(nm(r["user_id"]), r["day"], QAZO_KEYS.get(r["prayer"], r["prayer"]), r["marked_on"]) for r in await db.fetch("SELECT * FROM qazo_mark ORDER BY user_id, day")]),
+         [(nm(r["user_id"]), r["day"], QAZO_KEYS.get(r["prayer"], r["prayer"]), r["marked_on"]) for r in await db.fetch("SELECT * FROM qazo_mark ORDER BY user_id, day") if see(r["user_id"])]),
         ("Ro‘za", ["Kim", "Kun", "Turi", "Holati"],
-         [(nm(r["user_id"]), r["day"], FAST_KINDS.get(r["kind"], r["kind"]), "tutildi" if r["status"] == "kept" else "qoldirildi") for r in await db.fetch("SELECT * FROM fasts ORDER BY day")]),
+         [(nm(r["user_id"]), r["day"], FAST_KINDS.get(r["kind"], r["kind"]), "tutildi" if r["status"] == "kept" else "qoldirildi") for r in await db.fetch("SELECT * FROM fasts ORDER BY day") if see(r["user_id"])]),
         ("Hifz", ["Kim", "Sura", "Holati", "Oyat", "Boshlangan", "Yodlangan", "Keyingi takror"],
          [(nm(r["user_id"]), f"{r['surah']}. {SURAHS[r['surah'] - 1][0]}", "yodlandi" if r["status"] == "done" else "yodlanmoqda", r["ayahs"], r["started"],
-           r["done_on"], r["next_rev"]) for r in await db.fetch("SELECT * FROM hifz ORDER BY user_id, surah")]),
+           r["done_on"], r["next_rev"]) for r in await db.fetch("SELECT * FROM hifz ORDER BY user_id, surah") if see(r["user_id"])]),
         ("Kitoblar", ["Kim", "Kitob", "Muallif", "Bet", "Holati", "Boshlangan", "Tugatilgan", "Baho", "Xulosa"],
          [(nm(r["user_id"]), r["title"], r["author"], r["pages"], r["status"], r["started"], r["finished"], r["rating"], r["summary"])
-          for r in await db.fetch("SELECT * FROM books ORDER BY user_id, id")]),
+          for r in await db.fetch("SELECT * FROM books ORDER BY user_id, id") if see(r["user_id"])]),
         ("Iqtiboslar", ["Kitob", "Bet", "Iqtibos"],
-         [(r["title"], r["page"], r["text"]) for r in await db.fetch("SELECT b.title, q.page, q.text FROM book_quotes q JOIN books b ON b.id = q.book_id ORDER BY q.id")]),
+         [(r["title"], r["page"], r["text"]) for r in await db.fetch("SELECT b.title, b.user_id, q.page, q.text FROM book_quotes q JOIN books b ON b.id = q.book_id ORDER BY q.id")
+          if see(r["user_id"])]),
         ("Kutubxona", ["Ro‘yxat", "Kitob", "Muallif", "Bet", "Joyi", "Kiritdi"],
          [(LIB_LISTS.get(r["list"], r["list"]), r["title"], r["author"], r["pages"], r["place"], nm(r["created_by"])) for r in await db.fetch("SELECT * FROM library ORDER BY list, pos")]),
         ("Sotib olinadigan kitoblar", ["Kitob", "Muallif", "Narx", "Muhimligi", "Kim uchun", "Qayerdan", "Holati", "Sotib olindi", "To‘landi"],
@@ -4396,7 +4399,7 @@ async def build_backup(viewer) -> bytes:
            "sotib olindi" if r["status"] == "bought" else "kerak", (r["bought_at"] or "")[:10], r["paid"]) for r in await db.fetch("SELECT * FROM book_buy ORDER BY status DESC, prio, id")]),
         ("Xarajatlar", ["Kun", "Summa", "Nima", "Soha", "Turi", "To‘lov", "Kim"],
          [(r["day"], r["amount"], r["title"], EXP_AREAS.get(r["area"] or "boshqa", ("", "Boshqa"))[1], EXP_CATS.get(r["category"]), EXP_METHODS.get(r["method"]), nm(r["user_id"]))
-          for r in [dict(x) for x in await db.fetch("SELECT * FROM expenses ORDER BY day")] if vis(r)]),
+          for r in [dict(x) for x in await db.fetch("SELECT * FROM expenses ORDER BY day")] if vis(r) and not rel]),
         ("Maqsadlar", ["Maqsad", "Davr", "Boshlanishi", "Reja", "Bajarildi", "Birlik", "Kimniki"],
          [(r["title"], r["period"], r["period_start"], r["target"], r["progress"], r["unit"], nm(r["owner_id"])) for r in await db.fetch("SELECT * FROM goals ORDER BY period_start")]),
         ("Muhim sanalar", ["Nomi", "Turi", "Sana", "Yili", "Har necha kunda", "Oxirgi ziyorat"],
@@ -4407,9 +4410,9 @@ async def build_backup(viewer) -> bytes:
            r["price"], r["rating"], r["note"], nm(r["created_by"])) for r in await db.fetch("SELECT * FROM contacts ORDER BY soha, name") if _cvis(r, viewer)]),
         ("Namozlar", ["Kim", "Kun", "Namoz", "Holati"],
          [(nm(r["user_id"]), r["day"], PNAME.get(r["prayer"], r["prayer"]), "o‘qildi" if r["status"] == "ok" else "qazo bo‘ldi")
-          for r in await db.fetch("SELECT * FROM prayer_log ORDER BY day, user_id")]),
+          for r in await db.fetch("SELECT * FROM prayer_log ORDER BY day, user_id") if see(r["user_id"])]),
         ("Qazo o‘qilgan", ["Kim", "Kun", "Namoz", "Soni"],
-         [(nm(r["user_id"]), r["day"], PNAME.get(r["prayer"], r["prayer"]), r["cnt"]) for r in await db.fetch("SELECT * FROM qazo_done ORDER BY day")]),
+         [(nm(r["user_id"]), r["day"], PNAME.get(r["prayer"], r["prayer"]), r["cnt"]) for r in await db.fetch("SELECT * FROM qazo_done ORDER BY day") if see(r["user_id"])]),
         ("Ish (shaxsiy)", ["Ish", "Loyiha", "Muhimlik", "Muddat", "Holati", "Bajarildi"],
          [(r["title"], r["project"], WORK_QUADS.get(r["quad"] or 2), r["due"], WORK_STATUS.get(r["status"]), r["done_at"])
           for r in await db.fetch("SELECT * FROM work_tasks WHERE user_id=? ORDER BY id", viewer)]),
@@ -4418,9 +4421,13 @@ async def build_backup(viewer) -> bytes:
            "; ".join(f"{x['n']} {x['q'] or ''} {x['u'] or ''}".strip() for x in _rjson(r["ingredients"], [])), " | ".join(_rjson(r["steps"], [])), r["source"], r["note"])
           for r in await db.fetch("SELECT * FROM recipes ORDER BY pos, id")]),
         ("Odatlar", ["Odat", "Kim", "Kun/hafta", "Soni"],
-         [((_habits.get(r["habit_id"]) or {}).get("title", r["habit_id"]), nm(r["user_id"]), r["pkey"], r["cnt"]) for r in await db.fetch("SELECT * FROM habit_log ORDER BY pkey")]),
+         [((_habits.get(r["habit_id"]) or {}).get("title", r["habit_id"]), nm(r["user_id"]), r["pkey"], r["cnt"]) for r in await db.fetch("SELECT * FROM habit_log ORDER BY pkey") if see(r["user_id"])]),
     ]
-    return _xlsx(sheets)
+    if rel:
+        keep = {"Vazifalar", "Bajarilganlar", "Ruhiyat", "Qur’on betlari", "Qazo daftari", "Ro‘za", "Hifz", "Kitoblar", "Iqtiboslar",
+                "Namozlar", "Qazo o‘qilgan", "Ish (shaxsiy)", "Odatlar"} | ({"Kutubxona"} if viewer in _ROSTER_LIB else set())
+        sheets = [x for x in sheets if x[0] in keep]
+    return await asyncio.to_thread(_xlsx, sheets)
 
 
 async def send_backup(bot: Bot, uid: int, caption: str):
@@ -4448,7 +4455,7 @@ async def notify_cfg() -> dict:
         c = json.loads(await kv_get("notify") or "{}")
     except ValueError:
         c = {}
-    return {k: bool(c.get(k)) for k in NOTIFY_KEYS}
+    return {k: bool(c.get(k, k == "backup")) for k in NOTIFY_KEYS}
 
 
 async def extra_morning_lines(uid, d: date) -> list:
@@ -5360,14 +5367,16 @@ async def tick(bot: Bot):
             if FAMILY_IDS and k not in _sent:
                 await _mark(k)
                 await _notify(bot, uid, await manager_text(dd), app_kb())
-            # haftalik zaxira nusxa: yakshanba, Menejerning kechki vaqtida (yoqilgan bo'lsa)
-            kb_ = f"bk:{uid}:{d_iso(dd)}"
-            if dd.weekday() == 6 and kb_ not in _sent and (await notify_cfg())["backup"]:
-                await _mark(kb_)
-                try:
-                    await send_backup(bot, uid, f"🗄 Haftalik zaxira nusxa — {uz_day(dd)} {dd.year}")
-                except Exception:
-                    log.exception("Zaxira nusxa yuborilmadi")
+    # 🗄 kunlik zaxira nusxa — har a'zoga (er-xotin, qarindosh, Menejer) o'zi ko'radigan ma'lumot, o'z kun yakunidan keyin
+    bk_due = [(uid, dd) for uid in ALL_IDS
+              for dd in due_days(d, _plus((_members.get(uid) or {}).get("evening") or "23:55", 3), hm) if f"bk:{uid}:{d_iso(dd)}" not in _sent]
+    if bk_due and (await notify_cfg())["backup"]:
+        for uid, dd in bk_due:
+            await _mark(f"bk:{uid}:{d_iso(dd)}")
+            try:
+                await send_backup(bot, uid, f"🗄 Kunlik zaxira nusxa — {uz_day(dd)} {dd.year}")
+            except Exception:
+                log.exception("Zaxira nusxa %s ga yuborilmadi", uid)
     # oila kuni yakuni — turmush o'rtog'iga ham (Menejer bo'lmagan a'zoga, o'z kun yakunidan keyin)
     for uid in FAMILY_IDS:
         if uid in MANAGER_IDS:
