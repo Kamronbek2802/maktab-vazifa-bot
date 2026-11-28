@@ -4695,6 +4695,15 @@ async def api_books_get(request: web.Request):
 async def api_books_add(request: web.Request):
     body = await request.json()
     child = await _own_child(request, body.get("child_id"))
+    if child["group_id"] == READER_GID and fam_mod(request["user"].id):       # 📚 umumiy javon: xodimning o'z kitobi — oila botidagi javonga
+        fb = {k: body.get(k) for k in ("title", "author", "pages", "status", "current", "due", "fmt", "force") if body.get(k) not in (None, "")}
+        if fb.get("status") not in ("reading", "want", "done"):
+            fb["status"] = "reading"
+        res = await fam_call(request, "f_book", fb)
+        if isinstance(body.get("summary"), str) and body["summary"].strip() and res.get("id"):
+            await fam_call(request, "f_book_notes_save", {"id": res["id"], "summary": body["summary"].strip()[:1500]})
+        _rating_cache.clear()
+        return web.json_response({"id": res.get("id"), "title": body.get("title"), "author": body.get("author"), "shared": True})
     title = " ".join(str(body.get("title", "")).split())[:120]
     author = " ".join(str(body.get("author", "")).split())[:80]
     if len(title) < 2:
@@ -6770,6 +6779,157 @@ async def api_my_fbook(request: web.Request):
     res = await fam_call(request, "f_book", body)
     _rating_cache.clear()
     return web.json_response(res)
+
+
+# ---------------------------- 🎧 Mutolaa havolasi → audio kitob (maktab boti) ----------------------------
+# Kimgadir Mutolaa kitob havolasini botga yuboradi: o'zining javoni (oila boti bilan umumiy bo'lsa — o'sha yerda) yoki farzandining javoni.
+# Sahifani o'qish oila botidagi mut_fetch bilan bir xil; oila boti ulanmagan bo'lsa ham ishlaydi.
+MUT_RX = re.compile(r"https?://(?:www\.)?mutolaa\.(?:com|uz)/(?:[a-z]{2}/)?book/([A-Za-z0-9\-_%.]+)", re.I)
+_mut_s: dict = {}           # token -> {uid, info, targets, target}
+
+
+async def _mut_info(slug: str) -> dict:
+    import sys
+    fm = sys.modules.get("family")
+    if not fm or not hasattr(fm, "mut_fetch"):
+        raise ApiError("Mutolaa sahifasini o‘qib bo‘lmadi.")
+    return await fm.mut_fetch(slug)
+
+
+async def _mut_targets(uid: int) -> list:
+    out = []
+    if fam_mod(uid):
+        out.append(("fam", 0, "🙋 O‘zim"))
+    elif is_director(uid) or is_viewer(uid) or await db.fetchrow("SELECT 1 FROM coordinators WHERE user_id=? LIMIT 1", uid):
+        out.append(("me", 0, "🙋 O‘zim"))
+    for c in await db.children_of(uid):
+        out.append(("c", c["id"], f"👦 {c['name']}"))
+    return out
+
+
+def _mut_hm(mins) -> str:
+    mins = int(mins or 0)
+    return f"{mins // 60} soat {mins % 60} daqiqa" if mins >= 60 else f"{mins} daqiqa"
+
+
+def _mut_status_kb(tok: str, can_done: bool):
+    row = [InlineKeyboardButton(text="🎧 Eshityapti", callback_data=f"mus:{tok}:r")]
+    if can_done:
+        row.append(InlineKeyboardButton(text="✅ Eshitib bo‘ldi", callback_data=f"mus:{tok}:d"))
+    return InlineKeyboardMarkup(inline_keyboard=[row, [InlineKeyboardButton(text="⏳ Keyin eshitadi", callback_data=f"mus:{tok}:w"),
+                                                        InlineKeyboardButton(text="✖️", callback_data=f"mus:{tok}:x")]])
+
+
+async def _mut_can_done(kind: str, cid: int) -> bool:
+    """Maktab javonida «Eshitib bo'ldi» — xulosa majburiy bo'lmasa (aks holda ilovada xulosa bilan tugatiladi)."""
+    if kind == "fam":
+        return True
+    gid = READER_GID
+    if kind == "c":
+        r = await db.fetchrow("SELECT group_id FROM children WHERE id=?", cid)
+        gid = r["group_id"] if r else 0
+    return bk_rule(gid, "nosum")
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.text, F.func(lambda m: bool(m.from_user) and bool(MUT_RX.search(m.text or ""))))
+async def mut_link_school(message: Message):
+    uid = message.from_user.id
+    targets = await _mut_targets(uid)
+    if not targets:
+        return
+    try:
+        info = await _mut_info(MUT_RX.search(message.text).group(1))
+    except Exception as e:
+        logging.info("Mutolaa: %s", e)
+        await message.answer("⚠️ Mutolaa sahifasini o‘qib bo‘lmadi — birozdan keyin qayta yuboring yoki kitobni ilovada qo‘shing.")
+        return
+    if not info.get("mins"):
+        await message.answer(f"📖 «{esc(info['title'])}» — sahifada audio davomiyligi topilmadi (elektron kitob bo‘lishi mumkin). Kitobni ilovada qo‘shing.")
+        return
+    tok = hashlib.md5(f"{uid}:{info['url']}:{time.time()}".encode()).hexdigest()[:10]
+    _mut_s[tok] = {"uid": uid, "info": info, "targets": targets, "target": targets[0] if len(targets) == 1 else None}
+    head = (f"🎧 <b>{esc(info['title'])}</b>" + (f" — {esc(info['author'])}" if info.get("author") else "")
+            + f"\n⏱ {_mut_hm(info['mins'])} · 2 daqiqa = 1 bet\n\n")
+    if len(targets) > 1:
+        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=lbl, callback_data=f"mut:{tok}:{i}")] for i, (_k, _c, lbl) in enumerate(targets)]
+                                  + [[InlineKeyboardButton(text="✖️ Bekor", callback_data=f"mus:{tok}:x")]])
+        await message.answer(head + "Kimning javoniga qo‘shamiz?", reply_markup=kb)
+        return
+    await message.answer(head + "Javonga qanday qo‘shamiz?", reply_markup=_mut_status_kb(tok, await _mut_can_done(*targets[0][:2])))
+
+
+@router.callback_query(F.data.startswith("mut:"))
+async def mut_target_cb(call: CallbackQuery):
+    _p, tok, i = (call.data.split(":") + ["", ""])[:3]
+    p = _mut_s.get(tok)
+    await call.answer()
+    if not p or p["uid"] != call.from_user.id or not i.isdigit() or int(i) >= len(p["targets"]):
+        if not p:
+            await call.message.answer("Bu havola eskirdi — Mutolaa havolasini qayta yuboring.")
+        return
+    p["target"] = p["targets"][int(i)]
+    try:
+        await call.message.edit_text(call.message.html_text.rsplit("\n\n", 1)[0] + f"\n\n{esc(p['target'][2])} — javonga qanday qo‘shamiz?",
+                                     reply_markup=_mut_status_kb(tok, await _mut_can_done(*p["target"][:2])))
+    except Exception:
+        await call.message.answer("Javonga qanday qo‘shamiz?", reply_markup=_mut_status_kb(tok, await _mut_can_done(*p["target"][:2])))
+
+
+@router.callback_query(F.data.startswith("mus:"))
+async def mut_status_cb(call: CallbackQuery):
+    _p, tok, act = (call.data.split(":") + ["", ""])[:3]
+    p = _mut_s.get(tok)
+    await call.answer()
+    if not p or p["uid"] != call.from_user.id:
+        if not p:
+            await call.message.answer("Bu havola eskirdi — Mutolaa havolasini qayta yuboring.")
+        return
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+    if act == "x" or not p.get("target"):
+        _mut_s.pop(tok, None)
+        return
+    kind, cid, lbl = p["target"]
+    info, uid = p["info"], p["uid"]
+    st = {"r": "reading", "d": "done", "w": "want"}.get(act, "reading")
+    if st == "done" and not await _mut_can_done(kind, cid):
+        st = "reading"
+    try:
+        if kind == "fam":
+            await fam_mod(uid).mut_add(uid, info, st)
+        else:
+            child = await reader_child(uid) if kind == "me" else await db.fetchrow("SELECT * FROM children WHERE id=?", cid)
+            if not child or (kind == "c" and not await db.fetchrow("SELECT 1 FROM child_parents WHERE child_id=? AND user_id=?", cid, uid)):
+                raise ApiError("Javon topilmadi.")
+            title, author = await canon_book(info["title"], info.get("author") or "")
+            if await _child_dupes(child["id"], title, author):
+                await call.message.answer(f"ℹ️ «{esc(title)}» javonda bor — qayta qo‘shilmadi.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]))
+                _mut_s.pop(tok, None)
+                return
+            if st == "reading":
+                n = await db.fetchrow(f"SELECT COUNT(*) AS n FROM books WHERE child_id=? AND finished IS NULL AND {BK_READING}", child["id"])
+                if n and n["n"] >= 5:
+                    st = "want"
+            await db.insert_returning(
+                "INSERT INTO books(child_id, title, author, started, finished, status, pages, current, due, fmt) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                child["id"], title, author or None, today(), today() if st == "done" else None, st, info["mins"], info["mins"] if st == "done" else 0, None, "audio")
+    except ApiError as e:
+        await call.message.answer(f"⚠️ {esc(str(e))}")
+        return
+    except Exception:
+        logging.exception("Mutolaa kitobini qo'shib bo'lmadi")
+        await call.message.answer("⚠️ Kitobni qo‘shib bo‘lmadi — ilovada qo‘shing.")
+        return
+    _mut_s.pop(tok, None)
+    _rating_cache.clear()
+    who = "" if kind in ("fam", "me") else f" ({esc(lbl[2:])})"
+    msg = {"reading": f"🎧 Javonga qo‘shildi{who} — «O‘qiyapti». Qaysi daqiqaga yetgani "
+                      + ("oila botida shu kitob xabariga javob qilib yoki ilovada" if kind == "fam" else "kunlik «Kitob o‘qish» vazifasida")
+                      + " yoziladi.",
+           "done": f"✅ Javonga qo‘shildi{who} — «O‘qigan».", "want": f"⏳ «O‘qimoqchi» ro‘yxatiga qo‘shildi{who}."}[st]
+    await call.message.answer(msg, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]))
 
 
 async def reader_child(uid: int, create: bool = True):

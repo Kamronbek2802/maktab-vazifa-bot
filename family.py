@@ -4468,6 +4468,167 @@ async def send_period_backups(bot: Bot, uid: int, dd: date):
                           (d_iso(dd.replace(day=1)), d_iso(dd)), f"oilaviy-reja-oy-{dd:%Y-%m}.xlsx")
 
 
+# ---------------------------- 🎧 Mutolaa havolasi → audio kitob ----------------------------
+# A'zo Mutolaa'da kitobni «Ulashish» qilib havolasini botga yuboradi: bot ochiq sahifadan nomi, muallifi va davomiyligini oladi,
+# «Eshityapman / Eshitib bo'ldim / Keyin» tugmalari bilan javonga audio kitob qo'shadi (umumiy javon — maktab botida ham chiqadi).
+# Keyin shu xabarga javob qilib daqiqa yozilsa (95 yoki 1:35) — qaysi daqiqaga yetgani yoziladi.
+MUT_RX = re.compile(r"https?://(?:www\.)?mutolaa\.(?:com|uz)/(?:[a-z]{2}/)?book/([A-Za-z0-9\-_%.]+)", re.I)
+_mut_pending: dict = {}         # token -> {uid, title, author, mins, url}
+
+
+async def mut_fetch(slug: str) -> dict:
+    import aiohttp
+    url = f"https://mutolaa.com/uz/book/{slug}"
+    async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=20)) as s:
+        async with s.get(url, headers={"User-Agent": "Mozilla/5.0 (oila-boti)"}) as r:
+            if r.status != 200:
+                raise FamError("Mutolaa sahifasi ochilmadi.")
+            page = await r.text()
+    title = author = None
+    for m in re.finditer(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
+        try:
+            d = json.loads(m.group(1))
+        except ValueError:
+            continue
+        for g in d.get("@graph", [d]):
+            if "Book" in str(g.get("@type")):
+                title = g.get("name") or title
+                a = g.get("author")
+                a = a[0] if isinstance(a, list) and a else a
+                author = (a.get("name") if isinstance(a, dict) else a) or author
+    if not title:
+        m = re.search(r'<meta property="og:title" content="([^"]+)"', page)
+        title = html.unescape(m.group(1)).split(" — ")[0].split(" | ")[0] if m else None
+    mins = None
+    i = page.find("Davomiyligi")
+    if i >= 0:
+        m = re.search(r">\s*(\d{1,3}):(\d{2})(?::(\d{2}))?\s*<", page[i:i + 4000])
+        if m:
+            h_, m_, s_ = (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)) if m.group(3) else (0, int(m.group(1)), int(m.group(2)))
+            mins = max(1, h_ * 60 + m_ + (1 if s_ >= 30 else 0))
+    if not title:
+        raise FamError("Sahifadan kitob nomini olib bo‘lmadi.")
+    return {"title": cur_alpha(html.unescape(title)).strip()[:150], "author": cur_alpha(html.unescape(author or "")).strip()[:100] or None,
+            "mins": mins, "url": url}
+
+
+def _hm(mins) -> str:
+    mins = int(mins or 0)
+    return f"{mins // 60} soat {mins % 60} daqiqa" if mins >= 60 else f"{mins} daqiqa"
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.text,
+                F.func(lambda m: bool(m.from_user) and m.from_user.id in FAMILY_IDS and bool(MUT_RX.search(m.text or ""))))
+async def mut_link(message: Message):
+    uid = message.from_user.id
+    try:
+        info = await mut_fetch(MUT_RX.search(message.text).group(1))
+    except FamError as e:
+        await message.answer(f"⚠️ {esc(e.args[0] if e.args else 'Xato')}")
+        return
+    except Exception:
+        log.exception("Mutolaa sahifasi")
+        await message.answer("⚠️ Mutolaa sahifasini o‘qib bo‘lmadi — birozdan keyin qayta yuboring yoki kitobni ilovada qo‘shing.")
+        return
+    if not info["mins"]:
+        await message.answer(f"📖 «{esc(info['title'])}» — sahifada audio davomiyligi topilmadi (faqat elektron kitob bo‘lishi mumkin). "
+                             "Kitobni ilovada «📖 Kitob» sifatida qo‘shing.", reply_markup=app_kb())
+        return
+    d_ = await book_dupes(uid, info["title"], info["author"])
+    tok = hashlib.md5(f"{uid}:{info['url']}:{time.time()}".encode()).hexdigest()[:10]
+    _mut_pending[tok] = {**info, "uid": uid}
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🎧 Eshityapman", callback_data=f"mut:{tok}:r"), InlineKeyboardButton(text="✅ Eshitib bo‘ldim", callback_data=f"mut:{tok}:d")],
+        [InlineKeyboardButton(text="⏳ Keyin eshitaman", callback_data=f"mut:{tok}:w"), InlineKeyboardButton(text="✖️", callback_data=f"mut:{tok}:x")]])
+    await message.answer(f"🎧 <b>{esc(info['title'])}</b>" + (f" — {esc(info['author'])}" if info["author"] else "")
+                         + f"\n⏱ {_hm(info['mins'])} · {BK_MPP_TXT}"
+                         + (f"\n\n⚠️ Javoningizda bor: {', '.join('«' + esc(x['title']) + '»' for x in d_[:3])}" if d_ else "")
+                         + "\n\nJavonga qanday qo‘shamiz?", reply_markup=kb)
+
+
+BK_MPP_TXT = f"{AUDIO_MIN_PER_PAGE} daqiqa = 1 bet"
+
+
+@router.callback_query(F.data.startswith("mut:"))
+async def mut_cb(call: CallbackQuery):
+    _p, tok, act = (call.data.split(":") + ["", ""])[:3]
+    p = _mut_pending.get(tok)
+    await call.answer()
+    if not p or p["uid"] != call.from_user.id:
+        if not p:
+            await call.message.answer("Bu havola eskirdi — Mutolaa havolasini qayta yuboring.")
+        return
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+    _mut_pending.pop(tok, None)
+    if act == "x":
+        return
+    uid = p["uid"]
+    status = {"r": "reading", "d": "done", "w": "want"}.get(act, "reading")
+    bid = await mut_add(uid, p, status)
+    msg = {"reading": "🎧 Javonga qo‘shildi — «Hozir o‘qiyapman».\n\nQaysi daqiqaga yetganingizni shu xabarga <b>javob qilib</b> yozing "
+                      "(masalan: <code>95</code> yoki <code>1:35</code>) — kunlik kitob me’yoriga qo‘shiladi. Ilovada ham yozsa bo‘ladi.",
+           "done": "✅ Javonga qo‘shildi — «O‘qib bo‘lingan» (bugungi betlarga qo‘shilmaydi). Tugatgan kunni ilovada o‘zgartirsa bo‘ladi.",
+           "want": "⏳ «O‘qimoqchiman» ro‘yxatiga qo‘shildi."}[status]
+    sent = await call.message.answer(msg, reply_markup=app_kb())
+    if status == "reading":
+        await kv_set(f"mutmsg:{sent.chat.id}:{sent.message_id}", str(bid), quiet=True)
+
+
+async def mut_add(uid: int, p: dict, status: str) -> int:
+    """🎧 Mutolaa'dan audio kitob javonga (maktab boti ham shuni chaqiradi — umumiy javon)."""
+    t, mins = d_iso(today()), p["mins"]
+    cur = mins if status == "done" else 0
+    bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at, private, fmt) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", uid, p["title"], p["author"], mins, cur, cur, status,
+                          t if status == "reading" else None, None, t if status == "done" else None, now().strftime("%Y-%m-%d %H:%M"), None, "audio")
+    if status == "reading":
+        await _log_page(bid, 0)
+    await audit(uid, "create", "book", bid, p["title"])
+    return bid
+
+
+def _mut_mins(txt: str):
+    m = re.fullmatch(r"\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*", txt or "")
+    if m:
+        return int(m.group(1)) * 60 + int(m.group(2)) if not m.group(3) else int(m.group(1)) * 60 + int(m.group(2))
+    m = re.fullmatch(r"\s*(\d{1,5})\s*(?:daq(?:iqa)?)?\s*", txt or "", re.I)
+    return int(m.group(1)) if m else None
+
+
+async def _mut_reply_bid(m: Message):
+    r = m.reply_to_message
+    if not r or not r.from_user or not r.from_user.is_bot:
+        return None
+    v = await kv_get(f"mutmsg:{r.chat.id}:{r.message_id}")
+    return int(v) if v and str(v).isdigit() else None
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.text, F.reply_to_message,
+                F.func(lambda m: bool(m.from_user) and m.from_user.id in FAMILY_IDS and _mut_mins(m.text) is not None))
+async def mut_progress(message: Message):
+    bid = await _mut_reply_bid(message)
+    if not bid:
+        return
+    b = await db.fetchrow("SELECT * FROM books WHERE id=?", bid)
+    if not b or b["user_id"] != message.from_user.id:
+        await message.answer("Bu kitob javonda topilmadi.")
+        return
+    page = _mut_mins(message.text)
+    if b["pages"] and page > b["pages"]:
+        page = b["pages"]
+    done = bool(b["pages"]) and page >= b["pages"]
+    await db.execute("UPDATE books SET current=?, status=?, finished=? WHERE id=?", page, "done" if done else b["status"],
+                     d_iso(today()) if done else b["finished"], bid)
+    await _log_page(bid, page)
+    left = (b["pages"] or 0) - page
+    await message.answer(f"📗 Tabriklaymiz — «{esc(b['title'])}» eshitib tugatildi!" if done else
+                         f"🎧 «{esc(b['title'])}» — {_hm(page)} gacha yozildi" + (f", {_hm(left)} qoldi." if left > 0 else ".")
+                         + "\nErtaga ham shu xabarga javob qilib yozavering.")
+
+
 # ---------------------------- 💾 To'liq zaxira (JSON) va tiklash — Menejerga ----------------------------
 # Bazadagi hamma jadval (sxemadan olinadi — yangi jadval qo'shilsa, o'zi tushadi). Menejer faylni botga yuborsa —
 # avval tekshiruv (nechta yozuv qo'shiladi), «✅ Qo'shish» dan keyin yo'q yozuvlar qo'shiladi; hozirgilar o'chirilmaydi va o'zgarmaydi.
