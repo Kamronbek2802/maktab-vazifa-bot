@@ -9062,6 +9062,15 @@ async def f_kurs_video(request, body):
         raise FamError("Video havolasini faqat Menejer qo‘yadi.", 403)
     if body.get("approve") or body.get("reject") or body.get("unlink"):
         return await vid_channel_act(body)
+    if body.get("resync"):                         # 🔄 kanaldagi hamma video va audio fayllarni qayta ulash (baza yangilanganda)
+        bot = request.app.get("fam_bot") or _AUD["bot"]
+        if not bot:
+            raise FamError("Bot hali tayyor emas — birozdan keyin urinib ko‘ring.")
+        if _RESYNC.get("run"):
+            return {"ok": True, "running": True, **_RESYNC}
+        ch = str(body.get("channel") or (sorted(KURS_CHANNELS) or ["english_kurs_er"])[0]).lstrip("@")
+        asyncio.get_running_loop().create_task(ch_resync(bot, uid, ch))
+        return {"ok": True, "started": True}
     if body.get("bulk") is not None:
         lines = [x.strip() for x in str(body.get("bulk") or "").splitlines() if x.strip()]
         VD = vid_days(key)
@@ -9385,6 +9394,91 @@ async def on_channel_post_edit(m: Message, bot: Bot):
         await vid_channel_post(m, bot)
     except Exception:
         log.exception("Kanal postini o'qib bo'lmadi")
+
+
+_RESYNC: dict = {}
+
+
+async def ch_scan_public(ch: str) -> dict:
+    """Ochiq kanalning hamma postlari (t.me/s sahifalari): {post_id: "video" | "doc"}."""
+    import aiohttp
+    out, url = {}, f"https://t.me/s/{ch}"
+    async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=30)) as s:
+        for _ in range(80):
+            async with s.get(url, headers={"User-Agent": "Mozilla/5.0"}) as r:
+                page = await r.text() if r.status == 200 else ""
+            ids = []
+            for b in re.split(r'(?=<div class="tgme_widget_message_wrap)', page):
+                m = re.search(rf'data-post="{re.escape(ch)}/(\d+)"', b, re.I)
+                if not m:
+                    continue
+                n = int(m.group(1))
+                ids.append(n)
+                if "tgme_widget_message_video" in b or "message_video_player" in b:
+                    out[n] = "video"
+                elif "tgme_widget_message_document" in b:
+                    out[n] = "doc"
+            if not ids or min(ids) <= 1:
+                break
+            url = f"https://t.me/s/{ch}?before={min(ids)}"
+            await asyncio.sleep(0.6)
+    return out
+
+
+async def ch_resync(bot, uid: int, ch: str):
+    """Baza yangidan boshlanganda: kanal qayta ro'yxatga olinadi, videolar darslarga tartib bilan ulanadi
+    (faylda raqam bo'lsa — raqami bo'yicha), audio fayllar (w01.m4a, l1a.json …) Telegram'dan qayta yuklanadi.
+    Audio uchun post Menejerga jim forward qilinib, darhol o'chiriladi (file_id olish uchun)."""
+    _RESYNC.update(run=True, at=now().isoformat(timespec="seconds"), vid=0, aud=0, err=0)
+    try:
+        posts = await ch_scan_public(ch)
+        chat = await bot.get_chat(f"@{ch}")
+        un = chat.username or ch
+        ok = await _kvj("kvch_ok", {})
+        o = ok.setdefault(str(chat.id), {"username": un, "title": chat.title or "", "lessons": {}, "pre": True})
+        o.update({"username": un, "title": chat.title or o.get("title", "")})
+        vids = sorted(n for n, k in posts.items() if k == "video")
+        nums = sorted(vid_all_nums())
+        for i, mid in enumerate(vids[:len(nums)]):
+            o["lessons"][str(nums[i])] = mid
+            await vid_link_all(un, mid, nums[i])
+            _RESYNC["vid"] += 1
+        await kv_set("kvch_ok", json.dumps(ok, ensure_ascii=False))
+        pend = await _kvj("kvch_pend", {})
+        if pend.pop(str(chat.id), None) is not None:
+            await kv_set("kvch_pend", json.dumps(pend, ensure_ascii=False))
+        await kv_del("kvch_warn")
+        for mid in sorted(n for n, k in posts.items() if k == "doc"):
+            try:
+                fm = await asyncio.wait_for(bot.forward_message(chat_id=uid, from_chat_id=f"@{ch}", message_id=mid, disable_notification=True), 20)
+            except Exception as e:
+                _RESYNC["err"] += 1
+                log.warning("🔄 kanal posti olinmadi (%s/%s): %s", ch, mid, type(e).__name__)
+                await asyncio.sleep(2)
+                continue
+            try:
+                doc = fm.document or fm.audio
+                m_ = AUD_FILE_RX.match(str(getattr(doc, "file_name", "") or "")) if doc else None
+                if m_:
+                    name = f"{m_.group(1).lower()}.{m_.group(2).lower()}"
+                    await aud_register(name, {"file_id": doc.file_id, "uid": doc.file_unique_id, "size": doc.file_size or 0, "msg": mid, "chat": chat.id}, bot)
+                    _RESYNC["aud"] += 1
+            finally:
+                try:
+                    await bot.delete_message(chat_id=uid, message_id=fm.message_id)
+                except Exception:
+                    pass
+            await asyncio.sleep(1.1)
+        await bot.send_message(uid, f"✅ <b>@{esc(un)}</b> kanali qayta ulandi:\n🎬 {_RESYNC['vid']} ta video darslarga ulandi\n🔊 {_RESYNC['aud']} ta audio fayl yuklanmoqda"
+                               + (f"\n⚠️ {_RESYNC['err']} ta post olinmadi" if _RESYNC["err"] else ""), disable_notification=True)
+    except Exception as e:
+        log.exception("Kanalni qayta ulab bo'lmadi")
+        try:
+            await bot.send_message(uid, f"⚠️ Kanalni qayta ulab bo‘lmadi: {esc(str(e))[:200]}. Botni kanalga admin qilib, qayta urinib ko‘ring.")
+        except Exception:
+            pass
+    finally:
+        _RESYNC["run"] = False
 
 
 async def vid_channels() -> dict:

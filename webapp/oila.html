@@ -992,6 +992,11 @@ html.hide-pres .pdot,html.hide-pres .pbadge,html.hide-pres .presl,html.hide-pres
 .muring{width:100%;height:6px;background:var(--line);border-radius:9px;overflow:hidden}.muring i{display:block;height:100%;background:var(--me);transition:width .6s}
 .mucard .two{width:100%}
 .mutl{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:600;color:#5B4FC9;text-decoration:none}.mutl.big{display:block;text-align:center;margin-top:10px;padding:11px;border-radius:14px;background:#EEEDFE}
+.kvsum{padding:14px}.kvst2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kvst2>div{background:var(--paper,#F6F2EA);border-radius:14px;padding:10px 12px}
+.kvst2 b{display:block;font-size:20px;font-family:var(--serif,inherit)}.kvst2 small{color:var(--muted,#888);font-size:12px}
+.kvset>summary,.kvaud>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.kvset>summary::-webkit-details-marker,.kvaud>summary::-webkit-details-marker{display:none}
+.kvset>summary small{color:var(--muted,#888);font-size:12px;flex:1 1 100%}.kvset[open]>summary{margin-bottom:8px}
+.kvags{display:flex;gap:6px;flex-wrap:wrap}.kvag{font-size:12px;border-radius:99px;padding:2px 9px;background:#FCE8E6;color:#A33}.kvag.full{background:#E3F3EA;color:#2E7D4F}
 </style>
 </head>
 <body>
@@ -2301,7 +2306,8 @@ function kvAudHtml(D){
   const A = D.audio; if (!A || !A.total) return "";
   const fs = n => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n ? `${Math.max(1, Math.round(n / 1024))} KB` : "";
   const ST = { ok:["✓", "kanaldan"], loading:["⏳", "yuklanmoqda"], repo:["✓", "GitHub’dan"], none:["—", "yo‘q"], chan:["✓", "kanalda"] };
-  return `<details class="card kvaud"${A.ready < A.total ? " open" : ""}><summary><b>🔊 Audio: ${A.ready} / ${A.total} ulandi</b>${A.channel ? `<small>${A.channel} tasi kanaldan</small>` : ""}</summary>
+  const grp = (t, L) => { const r = L.filter(f => ["ok", "repo", "chan"].includes(f.state)).length; return `<span class="kvag ${r === L.length ? "full" : ""}">${t}: <b>${r} / ${L.length}</b></span>`; };
+  return `<details class="card kvaud"><summary><b>🔊 Audio fayllar</b><span class="kvags">${grp("Kurs", A.files.filter(f => !f.name.startsWith("l")))}${grp("Lug‘at", A.files.filter(f => f.name.startsWith("l")))}</span></summary>
     <p class="note" style="margin:8px 0">Ilovadagi inglizcha ovoz shu fayllardan chiqadi. <b>w01.m4a, w01.json … m04.json</b> (kurs) va <b>l1a … l6b</b> (Lug‘at) fayllarini kanalga <b>fayl</b> qilib tashlang (siqmasdan: 📎 → Fayl). Bot ularni o‘zi serverga yuklab oladi — GitHub’ga yuklash shart emas.</p>
     ${A.files.some(f => f.err) ? `<div class="kvaerr">${A.files.filter(f => f.err).map(f => `<div><b data-noi18n>${esc(f.name)}</b> <span data-noi18n>${esc(f.err)}</span></div>`).join("")}</div>` : ""}
     <div class="kvaudg">${A.files.map(f => `<div class="${f.state}"><span>${ST[f.state][0]}</span><b data-noi18n>${esc(f.name)}</b><small>${fs(f.size)}${f.state === "loading" ? " · " + (f.err ? `⚠️ ${esc(f.err)} — qayta urinilmoqda` : ST.loading[1]) : f.state === "repo" ? " · " + ST.repo[1] : f.state === "chan" ? " · " + ST.chan[1] : ""}</small></div>`).join("")}</div></details>`;
@@ -2311,18 +2317,25 @@ async function kVideoList(){
   if (!vEditOk()) D.can_edit = false;          // Menejer «A’zo» ko‘rinishida — havolalar o‘zgartirilmaydi
   const rows = D.items.map(x => ({ ...x }));
   const parse = u => { const m = String(u || "").trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:t|telegram)\.me\/(?:s\/)?([^/?#\s]+)\/(\d+)/i); return m ? { ch:m[1], id:+m[2] } : null; };
+  const nv = rows.filter(x => x.url).length, A = D.audio || { ready:0, total:0 }, full = nv === rows.length && A.ready >= A.total;
   const el = sheet(`<h3><span>🎬 Video darslar</span><button data-close aria-label="Yopish">✕</button></h3>
+    <div class="card kvsum"><div class="kvst2"><div><b>${nv} / ${rows.length}</b><small>🎬 video ulangan</small></div><div><b>${A.ready} / ${A.total}</b><small>🔊 audio fayl</small></div></div>
+      ${full ? `<p class="note" style="margin:8px 0 0">✅ Hammasi ulangan.</p>` : D.can_edit ? `<button class="btn" id="kvSync" style="width:100%;margin-top:10px">🔄 Kanaldan qayta ulash</button>
+        <p class="note" style="margin:6px 0 0">@${esc(((D.channels || {}).pre || ["english_kurs_er"])[0])} kanalidagi hamma video va audio fayllar darslarga qayta ulanadi (bot kanalda admin bo‘lishi kerak). 5–7 daqiqa davom etadi — tugagach bot xabar beradi.</p>`
+        : `<p class="note" style="margin:8px 0 0">Videolarni Menejer ulaydi.</p>`}</div>
+    <div class="list kvlist" id="kvL"></div>
+    <details class="card kvset"><summary><b>⚙️ Kanal va fayllar</b><small>ulanish holati, audio ro‘yxati</small></summary>
     ${kvChanHtml(D, rows)}
     ${kvAudHtml(D)}
-    <div class="list kvlist" id="kvL"></div>
-    <details class="kvbulk"${D.channels && D.channels.ok.length ? "" : " open"}><summary>🔗 Havolalarni qo‘lda qo‘yish</summary>
+    </details>
+    <details class="kvbulk"><summary>🔗 Havolalarni qo‘lda qo‘yish</summary>
     <div class="ktip">💡 Videolarni kanalga <b>1-darsdan boshlab tartib bilan, orasiga boshqa post qo‘ymasdan</b> joylang. Kanal ochiq bo‘lishi kerak.</div>
     ${D.can_edit ? `<div class="card kvauto"><b class="s">⚡ Avtomatik to‘ldirish</b><p class="note" style="margin:4px 0 8px">Faqat 1-dars videosining havolasini qo‘ying — qolganlari ketma-ket post raqamlari bilan to‘ldiriladi.</p>
       <div style="display:flex;gap:8px"><input id="kvA" inputmode="url" autocomplete="off" placeholder="https://t.me/kanal_nomi/15" style="margin:0"><button class="btn" id="kvAgo" style="flex:none">To‘ldirish</button></div></div>` : ""}
     ${D.can_edit ? `<details class="kvbulk"><summary>📋 Ro‘yxat qilib qo‘yish (har qatorda bitta havola)</summary><textarea id="kvB" rows="6" placeholder="https://t.me/kanal/15&#10;https://t.me/kanal/16&#10;…"></textarea>
       <button class="btn ghost" id="kvBgo" style="width:100%;margin-top:6px">Ro‘yxatni joylash</button></details>
       <div class="acts"><button class="btn" id="kvAll">💾 Hammasini saqlash</button></div>` : ""}</details>`, { full:true });
-  const manual = () => !(D.channels && D.channels.ok.length) || !!(el.querySelector("details.kvbulk") || {}).open;
+  const manual = () => !!(el.querySelector("details.kvbulk") || {}).open;
   const OPENW = K.kvOpen || (K.kvOpen = new Set());
   const draw = () => { const rowH = (x, i) => `<div class="item kvrow"><div class="body"><div class="t"><span class="kvst ${x.url ? "on" : ""}">${x.url ? "✓" : "—"}</span> ${x.num}-dars → ${x.day}-kun${x.ready === false ? ` <span class="tag">keyingi oylar</span>` : ""} ${x.seen ? `<span class="tag ok">✓ ko‘rildi</span>` : ""}</div><div class="meta"><span data-noi18n>${esc(x.title)}</span></div>
       ${D.can_edit && manual() ? `<div class="kvin"><input data-u="${i}" inputmode="url" autocomplete="off" placeholder="https://t.me/kanal/…" value="${esc(x.url)}">${i < rows.length - 1 ? `<button class="lnk" data-sh="${i}" title="Shu yerdan keyingilarni +1 surish" aria-label="Shu yerdan keyingilarni +1 surish">+1 ↓</button>` : ""}</div>`
@@ -2337,6 +2350,9 @@ async function kVideoList(){
   draw();
   const dt = el.querySelector("details.kvbulk"); if (dt) dt.addEventListener("toggle", draw);
   if (!D.can_edit) return;
+  const sy = $("#kvSync"); if (sy) sy.onclick = async () => { sy.disabled = true;
+    try { const r = await api("/fapi/kurs/video", { c:S.kc, resync:true }); toast(r.running ? "Qayta ulash allaqachon ketmoqda…" : "🔄 Boshlandi — 5–7 daqiqa, tugagach bot xabar beradi"); sy.textContent = "⏳ Ulanmoqda…"; }
+    catch(e){ toast(e.message); sy.disabled = false; } };
   el.querySelectorAll("[data-kch]").forEach(b => b.onclick = async () => { const [act, id] = b.dataset.kch.split(":"); b.disabled = true;
     if (act === "unlink" && !confirmTwice(b, "Rostdan uzilsinmi? Yana bosing")) { b.disabled = false; return; }
     try { const r = await api("/fapi/kurs/video", { c:S.kc, [act]:id }); MEM.clear(); toast(act === "approve" ? `Ulandi: ${r.linked} ta video${r.audio ? `, ${r.audio} ta audio` : ""}` : act === "reject" ? "Rad etildi" : "Kanal uzildi"); kVideoList(); } catch(e){ toast(e.message); b.disabled = false; } });
