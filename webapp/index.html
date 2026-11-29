@@ -1316,6 +1316,58 @@ html.dk .dsl .sec:hover{background:#FDF8F1}
 html.dk .dkbig{display:none}
 html.dk #view .tcard>svg,html.dk #view .tcard .chart svg{display:block;max-width:640px;margin-left:auto;margin-right:auto}
 @media (max-width:1180px){html.dk #dkL .roles button{font-size:11px;padding-left:1px;padding-right:1px}}
+/* ---------- 📱 Planshet ko'rinishi (A · rels): chapda menyu, qolgan joy sahifaniki; bola kartasi o'ngdan chiqadi ---------- */
+#dkBack,#tbLogo{display:none}
+html.tb{--dkr:92px;--sal:env(safe-area-inset-left,0px)}
+html.tb body{padding-bottom:104px}
+html.tb .wrap{max-width:none;margin:0 0 0 calc(var(--dkr) + var(--sal));padding:calc(6px + var(--sat)) 24px 0}
+html.tb #view,html.tb.dsA #view{max-width:940px;margin:0 auto;padding-left:0;padding-right:0}
+html.tb .brand,html.tb.dsA .brand{max-width:940px;margin:6px auto 12px;border-radius:18px;padding:9px 14px;flex-wrap:nowrap;min-height:60px}
+html.tb .brand .logo,html.tb .brand .wm{display:none}
+html.tb .brand .roles{flex:1 1 auto;order:-1;margin:0;max-width:560px}
+html.tb .brand .roles button{font-size:15px;padding:11px 8px}
+html.tb .brand .sub{flex:none}html.tb .rolebtn{font-size:15px;padding:9px 14px}
+html.tb .demo{max-width:940px;margin:0 auto 10px;border-radius:12px;padding:4px 14px}
+html.tb .dhero,html.tb:not(.dsA) .dhero{margin:0 0 16px;border-radius:24px;padding:20px 24px 22px}
+html.tb .dhero h1{font-size:27px}html.tb .dhero .dst b,html.tb.dsA .dhero .dst b{font-size:21px}html.tb .dhero .dst small{font-size:13px}
+html.tb .dock{top:0;right:auto;width:calc(var(--dkr) + var(--sal));background:#FB8204;border:0;padding:calc(18px + var(--sat)) 8px calc(14px + env(safe-area-inset-bottom,0px)) calc(8px + var(--sal));backdrop-filter:none;-webkit-backdrop-filter:none;display:flex;flex-direction:column;z-index:26;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+html.tb #tbLogo{display:block;width:42px;height:26px;margin:0 auto 18px;flex:none;filter:brightness(0) invert(1)}
+html.tb #nav,html.tb body.kbon #nav{display:flex;flex-direction:column;gap:5px;max-width:none;margin:0;width:100%}
+html.tb #nav button,html.tb #nav.six button,html.tb #nav.seven button,html.tb #nav.eight button{flex:none;width:100%;min-height:62px;font-size:12.5px;padding:10px 2px;color:#fff;border-radius:16px;letter-spacing:0}
+html.tb #nav button svg{width:25px;height:25px}
+html.tb #nav button[aria-current="page"]{background:#fff;color:#B85C00}html.tb #nav button[aria-current="page"] svg{color:#FB8204}
+html.tb #dkFs{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:auto;padding:10px 2px;color:#fff;font-size:12px;border-radius:14px;flex:none}
+html.tb .cta{position:fixed;left:calc(var(--dkr) + var(--sal) + 24px);right:24px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:auto;max-width:940px;margin:0 auto;z-index:24;min-height:58px;font-size:17px;box-shadow:0 8px 24px rgba(120,60,0,.25)}
+html.tb.dkKid #dkBack{display:block;position:fixed;inset:0;background:rgba(30,20,10,.34);z-index:32;animation:gsf .16s ease}
+html.tb.dkKid #dkR{display:flex;flex-direction:column;position:fixed;right:0;top:0;bottom:0;width:min(440px,calc(100vw - 150px));background:#FAF8F5;z-index:33;border-radius:26px 0 0 26px;overflow:hidden;box-shadow:-12px 0 40px rgba(60,30,0,.25);animation:tbIn .2s ease}
+@keyframes tbIn{from{transform:translateX(60px);opacity:0}}
+@media (prefers-reduced-motion:reduce){html.tb.dkKid #dkR,html.tb.dkKid #dkBack{animation:none}}
+html.tb #dkR .dkrh button{min-height:44px;padding:9px 16px;font-size:15px}
+html.tb .minibar,html.tb .secbar{display:none!important}
+html.tb .gsheet{justify-content:center;align-items:center;padding:24px}
+html.tb .gsp,html.tb.fs .gsp{width:min(620px,100%);max-height:88vh;border-radius:24px;padding:16px 22px 22px;animation:gsf .16s ease}
+html.tb .gsheet.out .gsp{transform:none;opacity:0}html.tb .gsg,html.tb .dkbig{display:none}
+html.tb .thanks{align-items:center}
+html.tb .dhbar{left:calc(var(--dkr) + var(--sal) + 24px);right:24px;bottom:18px}html.tb .utoast,html.tb .netbar{bottom:24px}
+html.tb #secwrap .dsl{display:grid;grid-template-columns:1fr 1fr}
+html.tb #secwrap .dsl .sec{padding:12px 16px;min-height:64px}html.tb #secwrap .dsl .sec:nth-child(2):before{display:none}html.tb #secwrap .dsl .sec:nth-child(odd){border-right:1px solid #F0ECE6}
+html.tb #view>.dsl:has(>.sec:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}html.tb #view>.dsl:has(>.sec:nth-child(4)) .sec:nth-child(2):before{display:none}html.tb #view>.dsl:has(>.sec:nth-child(4)) .sec:nth-child(odd){border-right:1px solid #F0ECE6}
+html.tb .dsl .sec i{width:42px;height:42px;font-size:20px}html.tb .dsl .sec .t b{font-size:16px}html.tb .dsl .sec .t small{font-size:13px}
+html.tb .list.tiles{grid-template-columns:repeat(3,1fr)}html.tb .list.tiles .task{min-height:108px}html.tb .list.tiles .task .t{font-size:15px}
+html.tb #view .tcard>svg,html.tb #view .tcard .chart svg{display:block;max-width:640px;margin-left:auto;margin-right:auto}
+html.tb .row.rank{gap:14px;padding:12px 18px}html.tb .row.rank .kav{width:44px;height:44px;font-size:15px}html.tb .row.rank .name{font-size:17px}html.tb .rank .pctv{font-size:18px}html.tb .row.rank>.pctv{flex-direction:row;align-items:center;gap:10px}
+html.tb .toast{bottom:40px}
+/* davomat: barmoqqa qulay katakchalar; kelmagan bola katagi to'liq kenglikda ochiladi (sabab, izoh) */
+html.tb .rows:has(>.arow[data-a]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:none;border:0;box-shadow:none;overflow:visible;grid-auto-flow:row dense}
+html.tb .rows>.arow[data-a]{border:0;border-radius:18px;background:var(--leaf-soft);padding:0;min-height:92px;display:flex;flex-direction:column;justify-content:center}
+html.tb .rows>.arow[data-a]>.ahead{min-height:92px;padding:12px 14px;flex-wrap:wrap;gap:10px}
+html.tb .rows>.arow[data-a]:has(>:nth-child(2)){grid-column:1/-1;background:var(--pom-soft);padding-bottom:12px}
+html.tb .rows>.arow[data-a]:has(>.alate){background:var(--saffron-soft)}html.tb .rows>.arow[data-a]:has(>:nth-child(2))>.ahead{min-height:60px}
+html.tb .rows>.arow[data-a]:has(>:nth-child(2))>:nth-child(n+2){margin-left:14px;margin-right:14px}
+html.tb .rows>.arow[data-a]:not(:has(>:nth-child(2)))>.ahead .nm{flex:1 1 60%;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+html.tb .rows>.arow[data-a]>.ahead .kav.kavs{width:40px;height:40px;font-size:14px}
+html.tb .rows>.arow[data-a]>.ahead .st{font-size:13.5px}
+@media (max-height:640px){html.tb #nav button,html.tb #nav.six button,html.tb #nav.seven button,html.tb #nav.eight button{min-height:0;padding:7px 2px}html.tb #tbLogo{margin-bottom:8px}}
 </style>
 </head>
 <body>
@@ -11312,7 +11364,13 @@ function demoApi(path, opts){
    Telefon ko'rinishi o'zgarmaydi: hamma uslublar html.dk ostida, ustunlar shu yerda yasaladi. */
 const DK = { on:false, kid:null, nav:null, ov:null, ovT:0, heads:[] };
 const dkPref = () => { try { return localStorage.getItem("ym_view") || "auto"; } catch(e){ return "auto"; } };
-const dkWant = () => { const p = dkPref(), w = window.innerWidth; return p === "phone" || MOBILE && w < 900 ? false : p === "desk" ? w >= 720 : w >= 900; };
+/* "dk" — kompyuter (uch ustun), "tb" — planshet (A · rels), "" — telefon. Yotiq ushlangan telefon (balandligi kichik) planshet hisoblanmaydi. */
+const dkMode = () => { const p = dkPref(), w = window.innerWidth;
+  if (p === "phone" || w < 700) return "";
+  if (p === "tab") return "tb";
+  if (p === "desk") return w >= 900 ? "dk" : "tb";
+  if (MOBILE) return Math.min(screen.width, screen.height) >= 560 ? "tb" : "";          // ekranning o'zi: klaviatura ochilsa rejim almashib ketmasin
+  return w >= 900 ? "dk" : "tb"; };
 const DK_FS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const dkCanFs = () => !!(TGV8 && !MOBILE && tg.requestFullscreen) || !!(DEMO && document.documentElement.requestFullscreen);
 function dkFull(){
@@ -11324,23 +11382,28 @@ function dkFull(){
 }
 function dkApply(){
   if (!S.me) return;
-  const on = dkWant();
-  if (on !== DK.on) {
-    DK.on = on;
-    document.documentElement.classList.toggle("dk", on);
+  const mode = dkMode(), on = !!mode, tb = mode === "tb";
+  if (mode !== DK.mode) {
+    DK.mode = mode; DK.on = on; DK.tb = tb;
+    document.documentElement.classList.toggle("dk", mode === "dk");
+    document.documentElement.classList.toggle("tb", tb);
+    if (tb) document.documentElement.classList.remove("dkSec", "dkRep");
     const br = document.querySelector(".brand"), wrap = document.querySelector(".wrap");
     if (on) {
       if (!$("#dkL")) { const l = document.createElement("aside"); l.id = "dkL"; l.setAttribute("aria-label", "Ro‘yxat"); l.innerHTML = `<div id="dkList"></div>`; document.body.appendChild(l); }
       if (!$("#dkR")) { const r = document.createElement("aside"); r.id = "dkR"; r.setAttribute("aria-label", "O‘quvchi kartasi"); r.innerHTML = `<div class="dkrh"><b>O‘quvchi</b><button id="dkRo">To‘liq ochish</button><button id="dkRx" aria-label="Yopish">✕</button></div><div id="dkRb"></div>`; document.body.appendChild(r);
         $("#dkRx").onclick = dkKidClose;
         $("#dkRo").onclick = () => { const id = DK.kid; dkKidClose(); S.profFrom = S.tab; S.profId = id; S.tab = "prof"; DK.full = true; haptic(); render(); }; }
+      if (!$("#dkBack")) { const k = document.createElement("div"); k.id = "dkBack"; k.onclick = dkKidClose; document.body.appendChild(k); }
+      if (!$("#tbLogo")) { const g = document.createElement("div"); g.id = "tbLogo"; g.className = "logo"; g.setAttribute("aria-hidden", "true"); document.querySelector(".dock").prepend(g); }
       if (!$("#dkFs") && dkCanFs()) { const b = document.createElement("button"); b.id = "dkFs"; b.innerHTML = `${DK_FS}Ekran`; b.title = "Keng ekran"; b.onclick = dkFull; document.querySelector(".dock").appendChild(b); }
-      if (br) $("#dkL").prepend(br);
+      if (br && !tb) $("#dkL").prepend(br); else if (br && wrap) wrap.prepend(br);
+      const L = $("#dkList"); if (L) L._h = null;
     } else { dkKidClose(); if (br && wrap) wrap.prepend(br); }
     onScroll();
   }
   const big = $("#dkBig");                    // kompyuterdagi Telegram'ning kichik oynasi — keng ekranga o'tish tugmasi
-  const showBig = !on && !DEMO && !MOBILE && TGV8 && dkPref() !== "phone" && ["tdesktop", "macos", "weba", "webk"].includes(tg.platform);
+  const showBig = mode !== "dk" && !DEMO && !MOBILE && TGV8 && dkPref() !== "phone" && ["tdesktop", "macos", "weba", "webk"].includes(tg.platform);
   if (showBig && !big) { const b = document.createElement("button"); b.id = "dkBig"; b.className = "dkbig"; b.innerHTML = `${DK_FS}Keng ekranda ochish`; b.onclick = dkFull; $("#view").before(b); }
   else if (!showBig && big) big.remove();
   dkDraw();
@@ -11357,6 +11420,7 @@ function dkHeads(){
 function dkDraw(){ if (!DK.on) return; clearTimeout(DK._t); DK._t = setTimeout(dkPaint, 60); }
 function dkPaint(){
   const L = $("#dkList"); if (!DK.on || !L || !S.me || !S.tab) return;
+  if (DK.tb) { if (DK.kid && DK.tab0 !== S.tab) dkKidClose(); DK.tab0 = S.tab; return; }          // planshetda ro'yxat ustuni yo'q
   const cb = document.querySelector('#nav [aria-current="page"]'), cur = cb ? cb.dataset.tab : secGroups().some(g => g.items.some(x => x.go === S.tab)) ? "school" : DK.nav || S.tab;
   if (DK.nav !== null && DK.nav !== cur) dkKidClose();
   DK.nav = cur;
@@ -11399,7 +11463,7 @@ function dkPaint(){
 }
 function dkKidClose(){ DK.kid = null; document.documentElement.classList.remove("dkKid"); const b = $("#dkRb"); if (b) b.innerHTML = ""; }
 function dkKidOpen(id){
-  DK.kid = +id; document.documentElement.classList.add("dkKid");
+  DK.kid = +id; DK.tab0 = S.tab; document.documentElement.classList.add("dkKid");
   const b = $("#dkRb"); b.innerHTML = `<p class="note">Yuklanmoqda…</p>`; b.scrollTop = 0;
   const box = document.createElement("div");              // tez almashtirilsa — oldingi bolaning javobi yangisini bosib ketmasin
   b.innerHTML = ""; b.appendChild(box); box.innerHTML = `<p class="note">Yuklanmoqda…</p>`;
@@ -11420,11 +11484,11 @@ document.addEventListener("keydown", e => {
   if (!DK.on) return;
   const inp = e.target.closest && e.target.closest("input,textarea,select,[contenteditable]");
   if (e.key === "Escape" && DK.kid && !document.querySelector(".gsheet:not(.out)") && !inp) dkKidClose();
-  if (e.key === "/" && !inp && S.me && dirMode() && !document.querySelector(".gsheet:not(.out)")) { e.preventDefault(); dSearch(); }
+  if (!DK.tb && e.key === "/" && !inp && S.me && dirMode() && !document.querySelector(".gsheet:not(.out)")) { e.preventDefault(); dSearch(); }
 }, true);
 new MutationObserver(dkDraw).observe($("#view"), { childList:true, subtree:true });
 /* Profil → «Ko'rinish» */
-const dkPrefHtml = () => window.innerWidth < 720 && (MOBILE || dkPref() === "auto") ? "" : `<div class="pfalpha"><span class="tnote">💻 Ko‘rinish</span><div class="seg full" role="group" aria-label="Ko‘rinish">${[["auto","Avtomatik"],["phone","Telefon"],["desk","Kompyuter"]].map(([k, l]) => `<button data-dkp="${k}" aria-pressed="${dkPref() === k}">${l}</button>`).join("")}</div><p class="tnote" style="margin:4px 0 0">Avtomatik: keng ekranda uch ustunli kompyuter ko‘rinishi ochiladi. Tanlov shu qurilmada saqlanadi.</p></div>`;
+const dkPrefHtml = () => window.innerWidth < 700 && dkPref() === "auto" ? "" : `<div class="pfalpha"><span class="tnote">💻 Ko‘rinish</span><div class="seg full" role="group" aria-label="Ko‘rinish">${[["auto","Avtomatik"],["phone","Telefon"],["tab","Planshet"],["desk","Kompyuter"]].map(([k, l]) => `<button data-dkp="${k}" aria-pressed="${dkPref() === k}">${l}</button>`).join("")}</div><p class="tnote" style="margin:4px 0 0">Avtomatik: keng ekranda uch ustunli kompyuter ko‘rinishi ochiladi. Tanlov shu qurilmada saqlanadi.</p></div>`;
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-dkp]"); if (!b) return;
   try { localStorage.setItem("ym_view", b.dataset.dkp); } catch(x){}
   document.querySelectorAll("[data-dkp]").forEach(x => x.setAttribute("aria-pressed", x === b)); haptic("medium"); dkApply(); });
