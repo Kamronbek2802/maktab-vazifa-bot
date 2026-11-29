@@ -5206,7 +5206,7 @@ async def notify_cfg() -> dict:
         c = json.loads(await kv_get("notify") or "{}")
     except ValueError:
         c = {}
-    return {k: bool(c.get(k, k == "backup")) for k in NOTIFY_KEYS}
+    return {k: bool(c.get(k, k in ("backup", "worktime", "work"))) for k in NOTIFY_KEYS}     # 💼 ish eslatmalari ham sukut bo'yicha yoqiq
 
 
 async def extra_morning_lines(uid, d: date) -> list:
@@ -5834,12 +5834,20 @@ async def f_work_note(request, body):
 async def work_line(uid, d: date):
     if uid not in FAMILY_IDS:
         return None
-    rows = await db.fetch("SELECT due FROM work_tasks WHERE user_id=? AND status != 'done' AND due IS NOT NULL AND due <= ?", uid, d_iso(d))
+    rows = await db.fetch("SELECT title, due, due_time FROM work_tasks WHERE user_id=? AND status != 'done' AND due IS NOT NULL AND due <= ? "
+                          "ORDER BY due, due_time", uid, d_iso(d))
     if not rows:
         return None
-    td = sum(1 for r in rows if r["due"] == d_iso(d))
-    od = len(rows) - td
-    return "💼 Ish: " + ", ".join(x for x in (f"bugun muddati — {td} ta" if td else "", f"muddati o‘tgan — {od} ta" if od else "") if x)
+    td = [r for r in rows if r["due"] == d_iso(d)]
+    od = [r for r in rows if r["due"] != d_iso(d)]
+    out = []
+    if td:
+        out.append(f"💼 <b>Bugungi ishlar — {len(td)} ta</b>\n" + "\n".join(f"• {r['due_time'] + ' — ' if r['due_time'] else ''}{esc(r['title'])}" for r in td[:6])
+                   + (f"\n… yana {len(td) - 6} ta" if len(td) > 6 else ""))
+    if od:
+        out.append(f"⚠️ <b>Muddati o‘tgan — {len(od)} ta</b>\n" + "\n".join(f"• {esc(r['title'])} <i>({(d - d_parse(r['due'])).days} kun o‘tdi)</i>" for r in od[:5])
+                   + (f"\n… yana {len(od) - 5} ta" if len(od) > 5 else ""))
+    return "\n".join(out)
 
 
 # ---------------------------- Namoz va kechikkan vazifa eslatmalari (Menejer yoqadi) ----------------------------
@@ -7022,16 +7030,81 @@ async def sw_js(request):
     return web.Response(text=SW_JS, content_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
 
+def work_kb(wid: int, snooze: bool = True):
+    row = [InlineKeyboardButton(text="✅ Bajarildi", callback_data=f"wk:d:{wid}")]
+    if snooze:
+        row.append(InlineKeyboardButton(text="⏰ +1 soat", callback_data=f"wk:h:{wid}"))
+    row.append(InlineKeyboardButton(text="📅 Ertaga", callback_data=f"wk:t:{wid}"))
+    return InlineKeyboardMarkup(inline_keyboard=[row])
+
+
 async def tick_v11(bot: Bot, n: datetime):
-    """Ish muddati vaqtida — faqat egasiga (Menejer «Ish vaqti» bildirishnomasini yoqqan bo'lsa)."""
+    """💼 Uy (shaxsiy) ishlari — faqat egasiga (🏫 maktab ishlarini maktab boti eslatadi):
+    soatli: 1 kun oldin, 1 soat oldin, aynan vaqtida (✅ / +1 soat / ertaga); soatsiz: o'sha kuni 18:00 da «Qildingizmi?»;
+    bajarilmasa — ertasi 09:00 da yana so'raladi. Har eslatma bir marta (muddat o'zgarsa — yangi muddat uchun yana)."""
     if not (await notify_cfg())["worktime"]:
         return
     d, hm = n.date(), n.strftime("%H:%M")
-    for r in await db.fetch("SELECT id, user_id, title, due_time FROM work_tasks WHERE due=? AND due_time IS NOT NULL AND status != 'done'", d_iso(d)):
-        k = f"wt:{r['id']}:{d_iso(d)}"
-        if k not in _sent and r["due_time"] <= hm < _plus(r["due_time"], REMIND_WINDOW):
-            await _mark(k)
-            await _notify(bot, r["user_id"], f"💼 <b>{r['due_time']}</b> — {esc(r['title'])}", app_kb())
+    iso, tmr, yst = d_iso(d), d_iso(d + timedelta(days=1)), d_iso(d - timedelta(days=1))
+    rows = await db.fetch("SELECT id, user_id, title, due, due_time FROM work_tasks WHERE status != 'done' AND due IN (?, ?, ?) "
+                          "AND (scope IS NULL OR scope != 'school')", yst, iso, tmr)
+    for r in rows:
+        if r["user_id"] not in FAMILY_IDS:
+            continue
+        t, tag = r["due_time"], f"{r['id']}:{r['due']} {r['due_time'] or ''}"
+        msg = None
+        win = lambda at: at <= hm < _plus(at, REMIND_WINDOW)
+        if t:
+            if r["due"] == tmr and win(t):
+                msg = ("w1d", f"📅 <b>Ertaga, soat {t}</b>\n\n💼 {esc(r['title'])}", work_kb(r["id"], False))
+            elif r["due"] == iso and _plus(t, -60) < t and win(_plus(t, -60)):
+                msg = ("w1h", f"⏰ <b>1 soat qoldi</b> — soat {t}\n\n💼 {esc(r['title'])}", work_kb(r["id"], False))
+            elif r["due"] == iso and win(t):
+                msg = ("wt", f"💼 <b>Vaqti keldi — {t}</b>\n\n{esc(r['title'])}", work_kb(r["id"]))
+        elif r["due"] == iso and win("18:00"):
+            msg = ("wq", f"❓ <b>Qildingizmi?</b>\n\n💼 {esc(r['title'])}\n🗓 bugun", work_kb(r["id"], False))
+        if not msg and r["due"] == yst and win("09:00"):
+            msg = ("wy", f"❓ <b>Kechagi ish bajarildimi?</b>\n\n💼 {esc(r['title'])}", work_kb(r["id"], False))
+        if not msg:
+            continue
+        k = f"{msg[0]}:{tag}"
+        if k in _sent:
+            continue
+        await _mark(k)
+        await _notify(bot, r["user_id"], msg[1], msg[2])
+
+
+@router.callback_query(F.data.startswith("wk:"))
+async def cb_work(call: CallbackQuery):
+    _p, a, i = (call.data.split(":") + ["", ""])[:3]
+    uid = call.from_user.id
+    r = await db.fetchrow("SELECT * FROM work_tasks WHERE id=?", int(i)) if i.isdigit() else None
+    if not r or r["user_id"] != uid:
+        await call.answer("Ish topilmadi.", show_alert=True)
+        return
+    if r["status"] == "done" and a != "d":
+        await call.answer("Bu ish allaqachon bajarilgan.", show_alert=True)
+        return
+    if a == "d":
+        if r["status"] != "done":
+            await f_work_save.inner({"uid": uid}, {"id": r["id"], "status": "done"})
+        lbl, txt = "✅ Bajarildi", "Bajarildi! 👍"
+    elif a == "t":
+        nd = d_iso(today() + timedelta(days=1))
+        await db.execute("UPDATE work_tasks SET due=? WHERE id=?", nd, r["id"])
+        lbl, txt = "📅 Ertaga ko‘chirildi", "Ertaga ko‘chirildi"
+    elif a == "h":
+        nt = (now() + timedelta(hours=1)).strftime("%H:%M")
+        await db.execute("UPDATE work_tasks SET due=?, due_time=? WHERE id=?", d_iso(today()), nt, r["id"])
+        lbl, txt = f"⏰ {nt} da yana eslataman", f"{nt} da yana eslataman"
+    else:
+        await call.answer()
+        return
+    await call.answer(txt)
+    try:
+        await call.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=lbl, callback_data="wk:x:0")]]))
+    except Exception:
+        pass
 
 
 async def tick_v9(bot: Bot, n: datetime):
@@ -9460,6 +9533,20 @@ async def ch_scan_public(ch: str) -> dict:
             url = f"https://t.me/s/{ch}?before={min(ids)}"
             await asyncio.sleep(0.6)
     return out
+
+
+async def work_notify_on():
+    """Bir marta: «Ish vaqti» va ertalabki «Ish» qatori yoqiladi (avval sukut bo'yicha o'chiq edi). Keyin Menejer xohlasa o'chiradi."""
+    await asyncio.sleep(20)
+    try:
+        if await kv_get("work_notify_v2"):
+            return
+        c = _rjson(await kv_get("notify"), None) or {}
+        c.update({"worktime": True, "work": True})
+        await kv_set("notify", json.dumps(c))
+        await kv_set("work_notify_v2", "1")
+    except Exception:
+        log.exception("Ish eslatmalarini yoqib bo'lmadi")
 
 
 async def ch_resync_auto(bot):
@@ -13638,6 +13725,7 @@ def attach(app: web.Application):
             asyncio.create_task(prog_restore_1129())
             asyncio.create_task(xl_restore_1101())
             asyncio.create_task(ch_resync_auto(bot))
+            asyncio.create_task(work_notify_on())
             if BASE_URL:
                 await bot.set_webhook(f"{BASE_URL}/oila/webhook", secret_token=SECRET,
                                       allowed_updates=["message", "callback_query", "channel_post", "edited_channel_post"])
