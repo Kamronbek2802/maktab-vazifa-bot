@@ -990,6 +990,11 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .esrow .t{flex:1;min-width:0;display:flex;flex-direction:column}.esrow small{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5B4FC9}
 .esrow b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.esrow .t>span{font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .esrow em{font-style:normal;color:#C4C0B9;font-size:20px}.esrow.none i{background:#C6C1E4}
+.crinfo>summary{list-style:none;cursor:pointer}.crinfo>summary::-webkit-details-marker{display:none}.crinfo>summary::after{content:" ›";color:#C4C0B9}
+.edh{font-size:16px;margin:14px 2px 8px;scroll-margin-top:70px}
+.ecal .cal button.d{aspect-ratio:auto;height:38px}
+.row.rank .kav{width:34px;height:34px;font-size:12px;margin-right:2px}
+.kav.kavs{width:24px;height:24px;font-size:9px;vertical-align:middle;margin-right:6px}
 .recprop{padding:12px 14px;margin:0 0 12px}.recprop .rpi{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--mist)}
 .recprop .rpb{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .hikf textarea,.hikf input{width:100%;border:1px solid var(--mist);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);font:inherit;margin:4px 0 8px}
@@ -2905,9 +2910,10 @@ function dPerCollapse(){
 }
 /* 🗂 Maktab ichidagi bo'limlar (Sinflar, Topshiriqlar, Murojaatlar…): har bir sarlavhali qism — alohida tugma, bosilsa shu joyda ochiladi.
    Asl tugunlar ko'chirilmaydi, faqat o'raladi — sahifaning o'z tugmalari va id'lari ishlayveradi. */
-const SCX_TABS = new Set(["grp","ctask","docs","inbox","meet","cwork","todo","set","bus","bcast","events","dates","ehson","audit"]);
+const SCX_ALL = new Set(["sch_pup","sch_cls"]);           // reytinglar — hamma rollarda
+const SCX_TABS = new Set(["sch_pup","sch_cls","grp","ctask","docs","inbox","meet","cwork","todo","set","bus","bcast","events","dates","ehson","audit"]);
 function secCollapse(){
-  if (!S.me || !isAdm() || !SCX_TABS.has(S.tab)) return;
+  if (!S.me || !SCX_TABS.has(S.tab) || (!isAdm() && !SCX_ALL.has(S.tab))) return;
   const v = $("#view"); if (!v) return;
   const title = v.querySelector("h2");
   const hs = [...v.querySelectorAll("h2")].filter(x => x !== title && !x.closest(".scx,.gsheet,details,.tcard,section"));
@@ -2918,6 +2924,7 @@ function secCollapse(){
     if (!list.length) return;
     list.forEach(h2 => {
       const key = S.tab + "|" + h2.textContent.replace(/\d+/g, "").trim();
+      if (S.scxOpen[key] == null && h2.dataset.open) S.scxOpen[key] = true;            // asosiy ro'yxat — ochiq turadi
       const box = document.createElement("div"); box.className = "scx" + (S.scxOpen[key] ? " open" : "");
       const btn = document.createElement("button"); btn.type = "button"; btn.className = "scxh"; btn.setAttribute("aria-expanded", !!S.scxOpen[key]);
       const body = document.createElement("div"); body.className = "scxb";
@@ -3191,12 +3198,12 @@ function renderSchClasses(){
       const grew = C.filter(c => c.delta != null).sort((a, b) => b.delta - a.delta)[0];
       box.innerHTML = `<div class="seg full" style="margin:0 0 10px"><button data-clv="ball">🏅 Ball reytingi</button><button data-clv="pct" aria-pressed="true">📊 Foiz natijalari</button></div>
         <div class="xlrow"><p class="note" style="margin:0">${esc(d.label)} · ${C.length} sinf</p>${schXl()}</div>
-        <div class="akpi">${kpi(`${d.totals.avg}%${dlt(P.delta)}`, "maktab o‘rtachasi")}${kpi(`${P.median ?? "—"}%`, "mediana")}${kpi(`${P.active_pct ?? 0}%`, "o‘quvchilar faolligi", rateCls(P.active_pct))}
+        <h2>📊 Asosiy ko‘rsatkichlar</h2><div class="akpi">${kpi(`${d.totals.avg}%${dlt(P.delta)}`, "maktab o‘rtachasi")}${kpi(`${P.median ?? "—"}%`, "mediana")}${kpi(`${P.active_pct ?? 0}%`, "o‘quvchilar faolligi", rateCls(P.active_pct))}
           ${kpi(best ? `${best.avg}%` : "—", best ? `eng yuqori: ${esc(best.title)}` : "eng yuqori", "g")}${kpi(worst && C.length > 1 ? `${worst.avg}%` : "—", worst && C.length > 1 ? `eng past: ${esc(worst.title)}` : "eng past", C.length > 1 ? "r" : "")}
           ${kpi(grew && grew.delta > 0 ? `▲${grew.delta}%` : "—", grew && grew.delta > 0 ? `eng ko‘p o‘sdi: ${esc(grew.title)}` : "o‘sish (o‘tgan davrga nisbatan)")}</div>
-        ${C.length > 1 ? `<section class="tcard"><b>Sinflar o‘rtachasi</b><p class="tnote" style="margin:2px 0 6px">Chiziq — maktab o‘rtachasi (${d.totals.avg}%)</p>
+        ${C.length > 1 ? `<h2>📈 Sinflar o‘rtachasi</h2><section class="tcard"><b>Sinflar o‘rtachasi</b><p class="tnote" style="margin:2px 0 6px">Chiziq — maktab o‘rtachasi (${d.totals.avg}%)</p>
           <div class="hbars">${C.map(c => `<div class="hb${c.me ? " me" : ""}"><span>${esc(c.title)}</span><div><i style="width:${c.avg}%;background:${c.avg >= 90 ? BANDS[0][2] : c.avg >= 70 ? BANDS[1][2] : c.avg >= 50 ? BANDS[2][2] : BANDS[3][2]}"></i><u style="left:${d.totals.avg}%"></u></div><b>${c.avg}%</b></div>`).join("")}</div></section>` : ""}
-        <div class="seg full" role="group" aria-label="Saralash" style="margin:4px 0 10px">${SORTS.map(([s, l]) => `<button data-cs="${s}" aria-pressed="${k === s}">${l}</button>`).join("")}</div>
+        <h2 data-open="1">🏆 Reyting</h2><div class="seg full" role="group" aria-label="Saralash" style="margin:4px 0 10px">${SORTS.map(([s, l]) => `<button data-cs="${s}" aria-pressed="${k === s}">${l}</button>`).join("")}</div>
         <div class="rows">${list.map(c => `<details class="row rank cdet${c.me ? " me" : ""}"><summary><span class="place medal">${c.place <= 3 ? MEDAL[c.place - 1] : c.place}</span>
           <div style="flex:1;min-width:0"><div class="rk1"><span class="name">${esc(c.title)}</span><span class="pctv">${c.avg}%${dlt(c.delta)}</span></div>
           <div class="meter"><i style="width:${c.avg}%"></i></div>
@@ -3205,12 +3212,13 @@ function renderSchClasses(){
             <div class="akpi">${kpi(`${c.median ?? "—"}%`, "mediana")}${kpi(`${c.min}–${c.max}%`, "eng past – eng yuqori")}${kpi(c.full_pct == null ? "—" : `${c.full_pct}%`, "to‘liq bajarilgan kunlar")}
               ${kpi(c.excellent, "a’lochi (90%+)", c.excellent ? "g" : "")}${kpi(c.low, "50% dan past", c.low ? "r" : "")}${kpi(nf(c.pages), "bet o‘qildi")}</div>
             ${distBar(c.dist)}
-            ${c.best ? `<div class="arow2"><span>🥇 Eng yaxshi o‘quvchi</span><b>${esc(c.best.name)} — ${c.best.pct}%</b></div>` : ""}
+            ${c.best ? `<div class="arow2"><span>🥇 Eng yaxshi o‘quvchi</span><b>${c.best.id ? kav(c.best.id, c.best.name, c.best.pv, "kavs") : ""}${esc(c.best.name)} — ${c.best.pct}%</b></div>` : ""}
             ${c.strong ? `<div class="arow2"><span>💪 Kuchli vazifa</span><b>${esc(c.strong)}</b></div>` : ""}
             ${c.weak ? `<div class="arow2"><span>🎯 Zaif vazifa</span><b>${esc(c.weak)}</b></div>` : ""}
           </div></details>`).join("") || '<div class="row"><span class="meta">Hali ma’lumot yo‘q.</span></div>'}</div>
         <p class="note">Sinfni bosing — batafsil ko‘rsatkichlar ochiladi. Sinf foizi — o‘quvchilar foizining o‘rtachasi; teng natijada faolroq sinf yuqorida. ${P.prev_label ? `▲▼ — ${esc(P.prev_label)}ga nisbatan o‘zgarish (bot bilan ishlagan o‘quvchilar bo‘yicha).` : "O‘zgarish haftalik va oylik davrda ko‘rsatiladi."}</p>`;
       box.querySelectorAll("[data-cs]").forEach(b => b.onclick = () => { S.clsSort = b.dataset.cs; haptic(); draw(); });
+      kavLoad(box);
       box.querySelectorAll("[data-clv]").forEach(b => b.onclick = () => { S.clsView = b.dataset.clv; haptic(); renderSchClasses(); });
       bindSchXl();
     };
@@ -3224,15 +3232,15 @@ function renderSchPupils(){
     S.pupCls = S.pupCls || ""; S.pupQ = S.pupQ || ""; S.pupN = 30;
     const classes = byTitle(d.classes.map(c => ({ id:c.title, title:c.title })));
     box.innerHTML = `<div class="xlrow"><p class="note" style="margin:0">${esc(d.label)} · ${d.totals.active} nafar topshirgan</p>${schXl()}</div>
-      <div class="akpi">${kpi(`${d.totals.active}<small>/${d.totals.pupils}</small>`, `faol o‘quvchi (${P.active_pct ?? 0}%)`)}${kpi(`${P.median ?? "—"}%`, "mediana")}${kpi(P.excellent ?? 0, "a’lochi (90%+)", "g")}
+      <h2>📊 Asosiy ko‘rsatkichlar</h2><div class="akpi">${kpi(`${d.totals.active}<small>/${d.totals.pupils}</small>`, `faol o‘quvchi (${P.active_pct ?? 0}%)`)}${kpi(`${P.median ?? "—"}%`, "mediana")}${kpi(P.excellent ?? 0, "a’lochi (90%+)", "g")}
         ${kpi(P.perfect ?? 0, "100% natija")}${kpi(P.low ?? 0, "50% dan past", P.low ? "r" : "")}${kpi(P.delta != null ? `${P.up}/${P.down}` : "—", "o‘sgan / pasaygan")}</div>
       ${P.dist ? `<section class="tcard"><b>Natijalar taqsimoti</b>${distBar(P.dist)}</section>` : ""}
-      ${d.improved && d.improved.length ? `<h2>📈 Eng ko‘p o‘sganlar <small class="h2s">${esc(prevTxt(d))}</small></h2><section class="tcard">${d.improved.map((p, i) => `<div class="arow2${p.me ? " me" : ""}"><span>${i + 1}. ${esc(p.name)} <small class="tnote">${esc(p.cls)}</small></span><b>${p.pct}% ${dlt(p.delta)}</b></div>`).join("")}</section>` : ""}
-      <h2>To‘liq reyting</h2>
+      ${d.improved && d.improved.length ? `<h2>📈 Eng ko‘p o‘sganlar <small class="h2s">${esc(prevTxt(d))}</small></h2><section class="tcard">${d.improved.map((p, i) => `<div class="arow2${p.me ? " me" : ""}"><span>${i + 1}. ${p.id ? kav(p.id, p.name, p.pv, "kavs") : ""}${esc(p.name)} <small class="tnote">${esc(p.cls)}</small></span><b>${p.pct}% ${dlt(p.delta)}</b></div>`).join("")}</section>` : ""}
+      <h2 data-open="1">🏆 To‘liq reyting</h2>
       <div class="pfilt"><select id="pupCls" aria-label="Sinf"><option value="">🏫 Butun maktab</option>${classes.map(c => `<option ${S.pupCls === c.title ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select>
         <input id="pupQ" type="search" placeholder="Ism bo‘yicha qidirish" value="${esc(S.pupQ)}" aria-label="Qidirish"></div>
       <div id="pupSort"></div><div class="rows" id="pupList"></div><div id="pupMore"></div>
-      ${d.class_best && d.class_best.length ? `<h2>🏅 Har sinfning eng yaxshisi</h2><section class="tcard">${d.class_best.map(x => `<div class="arow2${x.me ? " me" : ""}"><span><b>${esc(x.title)}</b> · ${esc(x.name)}${x.ties ? ` <small class="tnote">va yana ${x.ties} nafar</small>` : ""}</span><b>${x.pct}%</b></div>`).join("")}</section>` : ""}
+      ${d.class_best && d.class_best.length ? `<h2>🏅 Har sinfning eng yaxshisi</h2><section class="tcard">${d.class_best.map(x => `<div class="arow2${x.me ? " me" : ""}"><span><b>${esc(x.title)}</b> · ${x.id ? kav(x.id, x.name, x.pv, "kavs") : ""}${esc(x.name)}${x.ties ? ` <small class="tnote">va yana ${x.ties} nafar</small>` : ""}</span><b>${x.pct}%</b></div>`).join("")}</section>` : ""}
       <p class="note">O‘rin — foiz bo‘yicha, teng foizda ko‘proq kitob o‘qigan yuqorida. Faqat shu davrda kamida bir marta topshirgan o‘quvchilar reytingga kiradi.</p>`;
     const list = () => {
       const q = S.pupQ.trim().toLowerCase();
@@ -3244,16 +3252,17 @@ function renderSchPupils(){
       $("#pupSort").innerHTML = all.length > 1 ? sortChips("pup", [["place","O‘rin"],["name","A–Ya"],["cls","Sinf"],["grow","O‘sish"],["pages","Kitob beti"]], sk) : "";
       bindSort($("#pupSort"), list);
       const stf = isStaff() && !(multiRole() && S.role === "parent");
-      $("#pupList").innerHTML = pgSlice("pup", all).map(p => `<div class="row${p.me ? " me" : ""}${stf && p.id ? " click" : ""}"${stf && p.id ? ` data-pupc="${p.id}" role="button" tabindex="0"` : ""}><span class="place medal">${p.place <= 3 ? MEDAL[p.place - 1] : p.place}</span>
+      $("#pupList").innerHTML = pgSlice("pup", all).map(p => `<div class="row rank${p.me ? " me" : ""}${stf && p.id ? " click" : ""}"${stf && p.id ? ` data-pupc="${p.id}" role="button" tabindex="0"` : ""}>${p.id ? kav(p.id, p.name, p.pv) : ""}<span class="place medal">${p.place <= 3 ? MEDAL[p.place - 1] : p.place}</span>
         <div style="flex:1;min-width:0"><div class="name">${esc(p.name)}</div><div class="meta">${esc(p.cls)} · ${p.submitted} kun topshirgan${p.full ? `, ${p.full} kun to‘liq` : ""}${p.pages ? ` · ${p.pages} bet` : ""}</div></div>
         <span class="pctv">${p.pct}%${dlt(p.delta)}</span></div>`).join("") || `<div class="row"><span class="meta">Hech kim topilmadi.</span></div>`;
       $("#pupList").querySelectorAll("[data-pupc]").forEach(b => b.onclick = () => { S.profId = +b.dataset.pupc; S.profFrom = "sch_pup"; S.tab = "prof"; haptic(); render(); window.scrollTo(0, 0); });
       $("#pupMore").innerHTML = pagerHtml("pup", all.length, "o‘quvchi");
+      kavLoad($("#pupList"));
       bindPager($("#pupMore"), list, "#pupSort");
     };
     $("#pupCls").onchange = e => { S.pupCls = e.target.value; pgReset("pup"); list(); };
     $("#pupQ").oninput = e => { S.pupQ = e.target.value; pgReset("pup"); list(); };
-    list(); bindSchXl();
+    list(); bindSchXl(); kavLoad(box);
   });
 }
 
@@ -6032,7 +6041,11 @@ async function renderEssays(){
     ${nxt.length || past.length ? `<div class="dsl" style="margin-top:4px">${nxt.length ? `<button class="sec" data-esx="next"><i style="background:#EEEDFE">📅</i><div class="t"><b>Kelgusi mavzular · ${nxt.length}</b><small>keyingisi: «${esc(nxt[nxt.length - 1].title)}» · ${esc(nxt[nxt.length - 1].week_label)}</small></div><span class="chv">›</span></button>` : ""}
       ${past.length ? `<button class="sec" data-esx="past"><i style="background:#E1F5EE">✓</i><div class="t"><b>O‘tgan mavzular · ${past.length}</b><small>«${esc(past[0].title)}»${past[0].total ? ` · ✍️ ${past[0].written || 0}/${past[0].total} yozdi` : ""}</small></div><span class="chv">›</span></button>` : ""}</div>` : ""}`;
   $("#esb").querySelectorAll("[data-esx]").forEach(b => b.onclick = () => { haptic(); const nx = b.dataset.esx === "next";
-    const el = sheetOpen(nx ? "📅 Kelgusi mavzular" : "✓ O‘tgan mavzular", `<div class="estl">${(nx ? nxt.slice().reverse() : past).map(x => tl(x, nx ? "next" : "past")).join("")}</div>`);
+    /* o'quv yili tartibida (sentabr → may): hafta bo'yicha o'sib boradi, oylar sarlavhasi bilan */
+    const L = (nx ? nxt : past).slice().sort((x, y) => (x.week || "").localeCompare(y.week || "")), MN = ["", "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"];
+    let lastM = "";
+    const html = L.map(x => { const m = (x.week || "").slice(0, 7), hd = m && m !== lastM ? `<div class="dgh" style="margin-left:-18px">${MN[+m.slice(5)]} ${m.slice(0, 4)}</div>` : ""; lastM = m || lastM; return hd + tl(x, nx ? "next" : "past"); }).join("");
+    const el = sheetOpen(nx ? "📅 Kelgusi mavzular" : "✓ O‘tgan mavzular", `<p class="tnote" style="margin:0 0 6px">O‘quv yili tartibida: sentabr → may</p><div class="estl">${html}</div>`);
     el.querySelectorAll("[data-edel]").forEach(c => c.onclick = async () => { if (!(await confirmBox("Bu mavzu o‘chirilsinmi?"))) return;
       try { await api("/api/essays", { method:"POST", body:{ id:+c.dataset.edel, delete:true } }); toast("O‘chirildi"); closeSheet(); renderEssays(); } catch(e){ toast(e.message); } }); });
   const openForm = () => { sheetOpen("✍️ Yangi mavzu", form); bindForm(); };
@@ -7308,7 +7321,7 @@ async function renderMeet(){
   box.innerHTML = `<p class="note" style="margin:4px 0 10px">${dir ? "Majlis belgilang — koordinatorlar ilovada «Boraman / Bora olmayman» deb javob beradi. Majlisdan keyin davomatni belgilang." : "Bosh koordinator belgilagan majlislar. Qatnashishingizni belgilang."}</p>
     ${d.chat_link ? `<p style="margin:-4px 0 10px"><button class="chip" data-ctchat="${esc(d.chat_link)}">💬 Majlislar muhokamasi (guruhda) ›</button></p>` : ""}
     ${form}${up.length ? `<h2>Kelgusi <small class="h2s">${up.length}</small></h2>${up.map(row).join("")}` : `<div class="empty"><b>Kelgusi majlis yo‘q</b></div>`}
-    ${old.length ? `<details style="margin-top:8px"><summary class="note">O‘tgan majlislar: ${old.length}</summary>${old.map(row).join("")}</details>` : ""}`;
+    ${old.length ? `<h2>🗂 Bo‘lib o‘tgan majlislar <small class="h2s">${old.length}</small></h2>${old.map(row).join("")}` : ""}`;
   box.querySelectorAll("[data-mtw]").forEach(b => b.onclick = () => { S.mtWho = b.dataset.mtw; box.querySelectorAll("[data-mtw]").forEach(y => y.setAttribute("aria-pressed", y === b)); $("#mtU").style.display = S.mtWho === "some" ? "" : "none"; });
   if ($("#mtS")) $("#mtS").onclick = async () => { const users = S.mtWho === "all" ? "all" : [...box.querySelectorAll("[data-mtu]")].filter(x => x.checked).map(x => +x.dataset.mtu);
     try { const r = await api("/api/meetings", { method:"POST", body:{ title:$("#mtT").value, day:$("#mtD").value, time:$("#mtH").value, place:$("#mtP").value, agenda:$("#mtA").value, users } });
@@ -7421,6 +7434,14 @@ function ehOutBind(root, d, o, done){
     try { await api("/api/ehson/out", { method:"POST", body }); haptic("medium"); toast(o ? "Saqlandi" : "Ehson yozildi"); done(); } catch(e){ toast(e.message); btn.disabled = false; }
   };
 }
+/* 🤲 Butun maktab: nima ehson qilingani — oylar bo'yicha (o'quv yili tartibida: sentabr → may) */
+function ehOutsList(outs){
+  if (!outs.length) return `<p class="tnote">Bu davrda ehson yozilmagan.</p>`;
+  const byM = {}; outs.forEach(o => (byM[o.day.slice(0, 7)] = byM[o.day.slice(0, 7)] || []).push(o));
+  return Object.keys(byM).sort().map(m => `<div class="dgh">${ehM(m)} · ${byM[m].length} ta · ${som(byM[m].reduce((a, o) => a + (o.amount || 0), 0))} so‘m</div>
+    ${byM[m].map(o => `<div class="tcard eho"><div class="toprow"><b>${{ family:"🏠", osh:"🍲", other:"🤲" }[o.kind] || "🤲"} ${esc(o.kind_title || "")}</b><b>${som(o.amount)} so‘m</b></div>
+      <div class="tnote">${fmtD(o.day)} · ${esc(o.group_title || "")}${o.people ? ` · ${o.people} ${o.kind === "osh" ? "kishi" : o.kind === "family" ? "oila" : "ta"}` : ""}${o.note ? ` · ${esc(o.note)}` : ""}</div></div>`).join("")}`).join("");
+}
 async function renderEhson(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const fromSchool = S.ehFrom === "school", back = fromSchool ? ["school", "Maktab"] : [hubBack("tools"), hubLabel("tools")];
@@ -7440,7 +7461,8 @@ async function renderEhson(){
     $("#ehb").innerHTML = `${top}<h2 style="margin-top:6px">${esc(d.year_label)} — butun maktab</h2>${ehKpi(d.totals)}
       <h2>Sinflar</h2><div class="ehcls">${C.map(c => `<button class="tcard ehc" data-ehc="${c.id}"><div class="toprow"><b>${esc(c.title)}</b><b class="${c.balance < 0 ? "rt" : ""}">${som(c.balance)}</b></div>
         <span class="tnote">+${som(c.in)} · −${som(c.out)} · ${c.count} ehson · 💰 ${c.donors}/${c.pupils} bola${c.last_out ? ` · oxirgi ehson ${fmtD(c.last_out)}` : ""}</span></button>`).join("") || `<p class="tnote">Sinflar yo‘q.</p>`}</div>
-      <h2>Oylar bo‘yicha</h2>${ehMonths(d.rows)}${xls}`;
+      <h2>Oylar bo‘yicha</h2>${ehMonths(d.rows)}
+      <h2>🤲 Qilingan ehsonlar <small class="h2s">${(d.outs || []).length} ta</small></h2>${ehOutsList(d.outs || [])}${xls}`;
     $("#ehb").querySelectorAll("[data-ehc]").forEach(b => b.onclick = () => { S.ehG = +b.dataset.ehc; haptic(); renderEhson(); window.scrollTo(0, 0); });
   } else {
     S.ehView = S.ehView || "in";
@@ -7738,7 +7760,7 @@ async function renderClassRating(){
         <div class="tnote">${x.coordinator ? esc(x.coordinator) + " · " : ""}${x.children} o‘quvchi</div></div><span class="sc">${f1(x.total)}<small class="tnote">/${f1(M)}</small></span></div>
         <div class="meter" style="margin:6px 0 0"><i style="width:${Math.max(0, Math.min(100, 100 * x.total / M))}%"></i></div>
         ${x.crit ? `<details><summary class="tnote" style="cursor:pointer;margin-top:6px">14 mezon bo‘yicha</summary>${crit(x)}</details>` : ""}</section>`).join("") || `<div class="empty"><b>Hali ma’lumot yo‘q</b></div>`}
-    <p class="note">Ballar: kundalik vazifalar 20 (+ o‘rin uchun 5/4/3, o‘rtachadan yuqori 1), kitobxonlik — 1–3-o‘rin 10/8/6, o‘rtachadan yuqori 5, musobaqa o‘rni 10/8/6/3 va o‘rtachadan yuqori 3, insho va xulq 3/2/1 (+1 o‘rtachadan yuqori), kechikmaslik 5, davomat 3/2, shikoyat kamligi 5/4/3/1, urush bo‘lmasa 10, olimpiadalar 10 gacha, masalalarni tez hal qilish 5, o‘sish 10, qo‘shimcha ball. Teng natijali sinflar bir xil o‘rinni oladi. «O‘rtachadan yuqori» ballari: maktab o‘rtachasi va undan yuqori bo‘lsa — to‘liq, pastroq bo‘lsa — natijasiga qarab ulushi (masalan, o‘rtacha 80%, sinf 60% — ballning 3/4 qismi); hech qachon to‘liq balldan oshmaydi.</p>`;
+    <details class="tcard crinfo"><summary><b>ℹ️ Ballar qanday hisoblanadi</b></summary>    <p class="note" style="margin:8px 0 0">Ballar: kundalik vazifalar 20 (+ o‘rin uchun 5/4/3, o‘rtachadan yuqori 1), kitobxonlik — 1–3-o‘rin 10/8/6, o‘rtachadan yuqori 5, musobaqa o‘rni 10/8/6/3 va o‘rtachadan yuqori 3, insho va xulq 3/2/1 (+1 o‘rtachadan yuqori), kechikmaslik 5, davomat 3/2, shikoyat kamligi 5/4/3/1, urush bo‘lmasa 10, olimpiadalar 10 gacha, masalalarni tez hal qilish 5, o‘sish 10, qo‘shimcha ball. Teng natijali sinflar bir xil o‘rinni oladi. «O‘rtachadan yuqori» ballari: maktab o‘rtachasi va undan yuqori bo‘lsa — to‘liq, pastroq bo‘lsa — natijasiga qarab ulushi (masalan, o‘rtacha 80%, sinf 60% — ballning 3/4 qismi); hech qachon to‘liq balldan oshmaydi.</p></details>`;
   const again = () => { if (S.tab === "sch_cls") renderClassRating(); };
   if ($("#crCfg")) $("#crCfg").onclick = () => clsCfgSheet(again);
   if ($("#crLate")) $("#crLate").onclick = () => lateSheet();
@@ -9135,14 +9157,17 @@ async function renderEdit(){
         ${editCal(data, E)}</div>
       <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} <span id="edone">${done}</span>/${totalCount()} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
       ${(data.changes || []).length ? `<section class="tcard" style="margin:0 0 10px"><b>✎ Ota-ona yuborgandan keyin o‘zgartirgan</b>${data.changes.map(c => `<div class="arow2"><span class="tnote">${esc(c.at.slice(11))}</span><span class="tnote">${chgTxt(c)}</span></div>`).join("")}</section>` : ""}
+      <h2 class="edh" id="edHead">📝 ${esc(fmtDay(E.day))} — vazifalar</h2>
       <div class="list tiles">${taskListHtml(Object.assign(r, { simpleBook:!RB(r).length }), false)}</div>`;
     $("#back").onclick = () => { S.tab = "klass"; render(); };
-    const goDay = d => { if (!d || d === E.day) return; if (E.dirty && !confirm("Saqlanmagan o‘zgarish bor. Boshqa kunga o‘tilsinmi?")) return; E.day = d; E.calYm = d.slice(0, 7); haptic(); renderEdit(); };
+    const goDay = d => { if (!d) return; if (d === E.day) { const hd = $("#edHead"); if (hd) hd.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+      if (E.dirty && !confirm("Saqlanmagan o‘zgarish bor. Boshqa kunga o‘tilsinmi?")) return; E.day = d; E.calYm = d.slice(0, 7); E.jump = true; haptic(); renderEdit(); };
     v.querySelectorAll("[data-eday]").forEach(b => b.onclick = () => goDay(b.dataset.eday));
     v.querySelectorAll("[data-ecm]").forEach(b => b.onclick = () => { const [y, m] = E.calYm.split("-").map(Number), d = new Date(y, m - 1 + (+b.dataset.ecm), 1);
       E.calYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; haptic(); renderEdit(); });
     const ed = $("#eday"); if (ed) ed.onchange = e => goDay(e.target.value);
     bindTaskList(v, r, () => { E.dirty = true; const n = v.querySelector("#edone"); if (n) n.textContent = doneCount(r.tasks); });
+    if (E.jump) { E.jump = false; setTimeout(() => { const hd = $("#edHead"); if (hd) hd.scrollIntoView({ behavior:"smooth", block:"start" }); }, 60); }
     const cta = $("#cta"); cta.classList.remove("hidden"); cta.textContent = "Saqlash"; cta.disabled = false;
     cta.onclick = async () => {
       cta.disabled = true;

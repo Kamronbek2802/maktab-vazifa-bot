@@ -3686,7 +3686,7 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=(), _full
             "excellent": sum(1 for v in vals if v >= 90), "low": sum(1 for v in vals if v < 50),
             "full_pct": percent(sum(p["full"] for p in ps), sub) if sub else None,
             "coordinator": coords.get(c["id"]), "coordinator_id": cids.get(c["id"]),
-            "best": {"name": best_p["name"], "pct": best_p["pct"]} if best_p["submitted"] else None,
+            "best": {"name": best_p["name"], "pct": best_p["pct"], "id": best_p["id"]} if best_p["submitted"] else None,
             "delta": round(sum(cur_cmp) / len(cur_cmp) - sum(prev_vals) / len(prev_vals)) if prev_vals else None,
             "strong": TASKS[max(rated)[1]] if len(rated) > 1 else None,
             "weak": TASKS[min(rated)[1]] if len(rated) > 1 and min(rated)[0] < max(rated)[0] else None,
@@ -3699,17 +3699,21 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=(), _full
                                  key=lambda x: (-x["pct"], title_key(x["title"])))
     ranked = sorted((p for p in pupils if p["submitted"]), key=lambda x: (-x["pct"], -x["pages"], x["name"]))
     top_out, place, prev = [], 0, None
+    pv = {r["child_id"]: r["approved_at"] or "1" for r in await db.fetch("SELECT child_id, approved_at FROM child_photos WHERE file_id IS NOT NULL")}   # 📷
+    for c in classes:
+        if c.get("best"):
+            c["best"]["pv"] = pv.get(c["best"]["id"])
     for j, p in enumerate(ranked, 1):
         if (p["pct"], p["pages"]) != prev:
             place, prev = j, (p["pct"], p["pages"])
         top_out.append({"id": p["id"], "place": place, "name": p["name"], "cls": p["cls"], "pct": p["pct"], "pages": p["pages"],
-                        "full": p["full"], "submitted": p["submitted"], "delta": p["delta"], "me": p["me"]})
+                        "full": p["full"], "submitted": p["submitted"], "delta": p["delta"], "me": p["me"], "pv": pv.get(p["id"])})
     improved = sorted((p for p in pupils if p["delta"] and p["delta"] > 0), key=lambda x: (-x["delta"], -x["pct"], x["name"]))[:10]
     class_best = []
     for c in sorted(classes, key=lambda c: title_key(c["title"])):
         ps = sorted((p for p in pupils if p["group_id"] == c["id"] and p["submitted"]), key=lambda x: (-x["pct"], -x["pages"], x["name"]))
         if ps:
-            class_best.append({"title": c["title"], "name": ps[0]["name"], "pct": ps[0]["pct"], "me": ps[0]["me"],
+            class_best.append({"title": c["title"], "name": ps[0]["name"], "pct": ps[0]["pct"], "me": ps[0]["me"], "id": ps[0]["id"], "pv": pv.get(ps[0]["id"]),
                                "ties": sum(1 for q in ps if q["pct"] == ps[0]["pct"]) - 1})
     all_vals = [p["pct"] for p in pupils]
     cmp_now = [p["pct"] for p in pupils if p["id"] in prev_pct]
@@ -3775,7 +3779,7 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=(), _full
                                         "strong", "weak")} for c in classes],
         "top": top_out, "ranked_total": len(top_out),
         "pro": pro,
-        "improved": [{"name": p["name"], "cls": p["cls"], "pct": p["pct"], "delta": p["delta"], "me": p["me"]} for p in improved],
+        "improved": [{"name": p["name"], "cls": p["cls"], "pct": p["pct"], "delta": p["delta"], "me": p["me"], "id": p["id"], "pv": pv.get(p["id"])} for p in improved],
         "class_best": class_best,
         "tasks": [{k: v for k, v in t.items()} for t in tasks_out],
         "books": book_leaders,
@@ -8769,10 +8773,11 @@ async def api_ehson_get(request: web.Request):
             "groups": [{"id": g["id"], "title": g["title"]} for g in sorted(gs, key=lambda g: title_key(g["title"]))]}
     gid = request.query.get("group_id")
     if is_director(uid) and gid in (None, "", "0"):
-        classes, mon = [], {}
+        classes, mon, outs = [], {}, []
         for g in base["groups"]:
             c = await _eh_class(g["id"], per)
             t = c["totals"]
+            outs += [{**o, "group_title": g["title"]} for o in c["outs"]]
             last = max([o["day"] for o in c["outs"]] or [""])
             classes.append({"id": g["id"], "title": g["title"], **t, "last_out": last})
             for r in c["rows"]:
@@ -8784,7 +8789,8 @@ async def api_ehson_get(request: web.Request):
         for r in rows:
             bal += r["in"] - r["out"]
             r["balance"] = bal
-        return web.json_response({**base, "mode": "school", "classes": classes, "rows": rows, "totals": tot})
+        outs.sort(key=lambda o: (o.get("day") or "", o.get("id") or 0), reverse=True)
+        return web.json_response({**base, "mode": "school", "classes": classes, "rows": rows, "totals": tot, "outs": outs})
     g = await _eh_group(request, gid if gid not in (None, "") else base["groups"][0]["id"])
     return web.json_response({**base, "mode": "class", "group_id": g["id"], "group_title": g["title"], **await _eh_class(g["id"], per)})
 
