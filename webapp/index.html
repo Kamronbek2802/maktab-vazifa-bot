@@ -5395,18 +5395,28 @@ async function renderReadStats(){
   const mxc = Math.max(1, ...d.classes.map(x => x.per_child));
   $("#rsb").innerHTML = `<div class="xlrow"><p class="note" style="margin:0">${esc(d.label)} · ${K.classes} sinf, ${K.children} o‘quvchi.</p>${xlBtn("read")}</div>
     <div class="akpi">${kpi(fmt(K.pages), `bet o‘qildi${K.delta != null ? ` <i class="${K.delta >= 0 ? "gt" : "rt"}">${K.delta >= 0 ? "▲" : "▼"}${Math.abs(K.delta)}%</i>` : ""}`)}${kpi(K.per_child, "bet — o‘quvchi boshiga")}${kpi(pctTxt(K.readers_pct), "o‘quvchi o‘qidi", rateCls(K.readers_pct == null ? null : K.readers_pct + 5))}
-      ${kpi(K.finished, "kitob tugatildi", K.finished ? "g" : "")}${kpi(K.reading_now, "kitob o‘qilmoqda")}${kpi(K.per_reader_day, "bet — kuniga o‘rtacha")}</div>
-    ${chart}
-    <h2>Sinflar</h2>
+      ${kpi(K.finished, "kitob tugatildi", K.finished ? "g" : "")}${kpi(K.reading_now, "kitob o‘qilmoqda")}${kpi(K.per_reader_day, "bet — kuniga o‘rtacha")}</div>`;
+  /* 📚 Har bir qism — alohida tugma; bosilsa ichida to'liq ma'lumot */
+  const SEC = [];
+  if (chart) SEC.push({ ic:"📈", bg:"#E1F5EE", t:"Kunlar bo‘yicha o‘qilgan betlar", sub:(() => { const m = d.days.reduce((a, x) => x.pages > a.pages ? x : a, d.days[0]); return `eng ko‘p: ${m.label} — ${fmt(m.pages)} bet`; })(), html:chart });
+  if (d.classes.length) SEC.push({ ic:"🏫", bg:"#FAEEDA", t:"Sinflar", sub:`1-o‘rin: ${esc(d.classes[0].title)} — o‘quvchi boshiga ${d.classes[0].per_child} bet`, html:`
     <div class="atab rtab"><div class="ah"><span>Sinf</span><span>Boshiga</span><span>Jami bet</span><span>O‘qiganlar</span><span>Kitob</span></div>
       ${d.classes.map(x => `<div class="ar"><span><b>${x.place <= 3 ? MEDAL[x.place - 1] + " " : ""}${esc(x.title)}</b><small>${x.coordinator ? ulink(x.coordinator_id, x.coordinator) : "koordinator yo‘q"} · ${x.children} o‘q.</small></span>
-        <span><b>${x.per_child}</b><div class="pbar" style="margin:3px 0 0"><i style="width:${Math.round(x.per_child * 100 / mxc)}%"></i></div></span><span>${fmt(x.pages)}</span><span class="pill ${rateCls(x.readers_pct == null ? null : x.readers_pct + 5)}">${pctTxt(x.readers_pct)}</span><span>${x.finished || "—"}</span></div>`).join("")}</div>
-    ${d.top.length ? `<h2>Eng faol kitobxonlar</h2><section class="tcard">${d.top.map((x, i) => `<div class="arow2 rdk" data-rd="${x.id}"><span>${i < 3 ? MEDAL[i] : `${i + 1}.`} ${esc(x.name)} <small class="tnote">${esc(x.group)}</small></span>
-        <span class="tnote"><b>${fmt(x.pages)} bet</b> · ${x.days} kun${x.finished ? ` · 📗 ${x.finished}` : ""}</span></div>`).join("")}</section>` : ""}
-    ${d.popular.length ? `<h2>Eng ko‘p o‘qilayotgan kitoblar</h2><section class="tcard">${d.popular.map(x => `<div class="arow2"><span>📖 ${esc(x.title)} <small class="tnote">${esc(x.author)}</small></span>
-        <span class="tnote">${x.readers} o‘quvchi${x.finished ? ` · ${x.finished} tugatdi` : ""}</span></div>`).join("")}</section>` : ""}
-    ${d.recent.length ? `<h2>Yaqinda tugatilgan</h2><section class="tcard">${d.recent.map(x => `<div class="arow2"><span>📗 ${esc(x.title)} <small class="tnote">${esc(x.name)}, ${esc(x.group)}</small></span>
-        <span class="tnote">${fmtD(x.finished)}</span></div>`).join("")}</section>` : ""}`;
+        <span><b>${x.per_child}</b><div class="pbar" style="margin:3px 0 0"><i style="width:${Math.round(x.per_child * 100 / mxc)}%"></i></div></span><span>${fmt(x.pages)}</span><span class="pill ${rateCls(x.readers_pct == null ? null : x.readers_pct + 5)}">${pctTxt(x.readers_pct)}</span><span>${x.finished || "—"}</span></div>`).join("")}</div>` });
+  if (d.top.length) SEC.push({ ic:"🏆", bg:"#FFF4D6", t:"Eng faol kitobxonlar", sub:`${esc(d.top[0].name)} — ${fmt(d.top[0].pages)} bet`, html:`
+    ${d.top.length ? `<section class="tcard">${d.top.map((x, i) => `<div class="arow2 rdk" data-rd="${x.id}"><span>${i < 3 ? MEDAL[i] : `${i + 1}.`} ${esc(x.name)} <small class="tnote">${esc(x.group)}</small></span>
+        <span class="tnote"><b>${fmt(x.pages)} bet</b> · ${x.days} kun${x.finished ? ` · 📗 ${x.finished}` : ""}</span></div>`).join("")}</section>` : ""}` });
+  if (d.popular.length) SEC.push({ ic:"📖", bg:"#EEEDFE", t:"Eng ko‘p o‘qilayotgan kitoblar", sub:`«${esc(d.popular[0].title)}» — ${d.popular[0].readers} o‘quvchi`, html:`
+    ${d.popular.length ? `<section class="tcard">${d.popular.map(x => `<div class="arow2"><span>📖 ${esc(x.title)} <small class="tnote">${esc(x.author)}</small></span>
+        <span class="tnote">${x.readers} o‘quvchi${x.finished ? ` · ${x.finished} tugatdi` : ""}</span></div>`).join("")}</section>` : ""}` });
+  if ((d.authors || []).length) SEC.push({ ic:"✍️", bg:"#E6F1FB", t:"Eng ko‘p o‘qilayotgan mualliflar", sub:`${esc(d.authors[0].author)} — ${d.authors[0].readers} o‘quvchi`,
+    html:`<section class="tcard">${d.authors.map((x, i) => `<div class="arow2"><span>${i < 3 ? MEDAL[i] : `${i + 1}.`} ✍️ ${esc(x.author)} <small class="tnote">${x.books} ta kitobi</small></span>
+      <span class="tnote">${x.readers} o‘quvchi${x.finished ? ` · ${x.finished} tugatdi` : ""}</span></div>`).join("")}</section>` });
+  if (d.recent.length) SEC.push({ ic:"📗", bg:"#E1F5EE", t:"Yaqinda tugatilgan", sub:`«${esc(d.recent[0].title)}» — ${esc(d.recent[0].name)}`, html:`
+    ${d.recent.length ? `<section class="tcard">${d.recent.map(x => `<div class="arow2"><span>📗 ${esc(x.title)} <small class="tnote">${esc(x.name)}, ${esc(x.group)}</small></span>
+        <span class="tnote">${fmtD(x.finished)}</span></div>`).join("")}</section>` : ""}` });
+  $("#rsb").insertAdjacentHTML("beforeend", SEC.length ? `<div class="dsl rssec" style="margin-top:12px">${SEC.map((x, i) => `<button class="sec" data-rsx="${i}"><i style="background:${x.bg}">${x.ic}</i><div class="t"><b>${x.t}</b><small>${x.sub}</small></div><span class="chv">›</span></button>`).join("")}</div>` : "");
+  $("#rsb").querySelectorAll("[data-rsx]").forEach(b => b.onclick = () => { const x = SEC[+b.dataset.rsx]; haptic(); sheetOpen(`${x.ic} ${x.t}`, `<p class="tnote" style="margin:0 0 8px">${esc(d.label)}</p>${x.html}`); });
 }
 
 /* ---------------- Tavsiya etilgan kitoblar (hamma ko'radi, bosh koordinator kiritadi) ---------------- */
@@ -7770,7 +7780,7 @@ async function renderWeekBooks(){
   let d; try { d = await api(url); } catch(e){ $("#wbb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (!par && coordMode()) { asCoordView(d); (d.items || []).forEach(x => { if (x.scope === "school") x.can_edit = false; }); }
   if (S.tab !== "wbk") return;
-  const reload = () => { if (S.tab === "wbk") renderWeekBooks(); };
+  const reload = () => { closeSheet(); if (S.tab === "wbk") renderWeekBooks(); };
   const card = x => {
     const st = WB_ST[x.state], s_ = x.stats;
     return `<div class="tcard wbc ${x.state === "now" ? "mine" : ""} ${x.replaced ? "wbrep" : ""}">
@@ -7791,41 +7801,55 @@ async function renderWeekBooks(){
   const gsel = d.mode !== "parent" && (d.groups.length > 1 || d.can_school)
     ? `<label class="tnote">Ko‘rinish<select class="tin" id="wbG">${d.can_school ? `<option value="0" ${d.mode === "school" ? "selected" : ""}>🏫 Butun maktab (hamma reja)</option>` : ""}${d.groups.map(g => `<option value="${g.id}" ${d.mode === "class" && g.id === d.group_id ? "selected" : ""}>${esc(g.title)}</option>`).join("")}</select></label>` : "";
   const nowX = cur.find(x => x.state === "now" && !x.replaced);
-  const planHtml = (d.plan || []).map((m, i) => `<section class="tcard wbplan${m.need ? " need" : ""}"><div class="toprow"><b>🗓 ${esc(m.title)}</b><span class="tnote">${m.need ? `<span class="rt">kitob kiritilmagan</span>` : `✅ ${m.count} ta kitob`}</span></div>
+  const planHtmlOf = m => { const i = (d.plan || []).indexOf(m); return `<section class="tcard wbplan${m.need ? " need" : ""}"><div class="toprow"><b>🗓 ${esc(m.title)}</b><span class="tnote">${m.need ? `<span class="rt">kitob kiritilmagan</span>` : `✅ ${m.count} ta kitob`}</span></div>
       ${m.books.map((b, k) => `<div class="wbwk" style="justify-content:flex-start;gap:8px"><span class="tnote">${k + 1}.</span><b style="flex:1;text-align:left">«${esc(b.title)}»${b.author ? ` <small class="tnote">${esc(b.author)}</small>` : ""}${b.school ? ` <small class="tnote">🏫</small>` : ""}</b></div>`).join("")}
       ${d.can_edit && !m.past && m.count < m.max ? `<div class="wbwk"><span class="tnote">${m.count ? `yana ${m.max - m.count} tagacha` : `${m.max} tagacha kitob`}</span><button class="chip" data-wbslot="${m.ym}">＋ Kitob</button></div>` : ""}
-      ${i === 1 && m.need && d.can_edit ? `<p class="tnote" style="margin:6px 0 0">Keyingi oy kitoblarini oldindan kiriting — ${d.plan_day}-sanadan eslatib turiladi.</p>` : ""}</section>`).join("");
+      ${i === 1 && m.need && d.can_edit ? `<p class="tnote" style="margin:6px 0 0">Keyingi oy kitoblarini oldindan kiriting — ${d.plan_day}-sanadan eslatib turiladi.</p>` : ""}</section>`; };
   const statusHtml = d.mode === "school" && d.status ? (() => { const L = d.status.filter(g => g.need.length);
     return `<section class="tcard"><b>🗓 Oylik rejalar</b>${L.length ? `<p class="tnote" style="margin:4px 0 6px">Kitoblarni kiritmagan sinflar:</p>${L.map(g => `<div class="arow2"><button class="linkbtn" data-wbgo="${g.id}" style="padding:0;font-weight:600">${esc(g.title)}</button><span class="tnote">${g.need.map(n => `${esc(n.title)}: kiritilmagan`).join(" · ")}</span></div>`).join("")}`
       : `<p class="tnote" style="margin:4px 0 0">✅ Hamma sinflar kitoblarini kiritgan.</p>`}</section>`; })() : "";
-  $("#wbb").innerHTML = `${gsel}${planHtml}${statusHtml}
+  /* 📚 Har bir qism — alohida tugma; bosilsa ichida (pastdan oyna) */
+  const SEC = [];
+  const mons = {}; cur.forEach(x => (mons[x.month] = mons[x.month] || []).push(x));
+  (d.plan || []).forEach(m => { const xs = mons[m.ym] || [], nw = xs.find(x => x.state === "now" && !x.replaced); delete mons[m.ym];      // reja + shu oy kitoblari — bitta tugmada
+    SEC.push({ ic:"🗓", bg:m.need ? "#FCE8E6" : "#E1F5EE", t:esc(m.title), sub:m.need ? `<span class="rt">kitob kiritilmagan</span>` : `${m.count} ta kitob${nw ? ` · hozir: «${esc(nw.title)}»` : m.books[0] ? ` · «${esc(m.books[0].title)}»…` : ""}`,
+      html:() => planHtmlOf(m) + (xs.length ? byMonth(xs).replace(/<h2 class="wbm">[\s\S]*?<\/h2>/, "") : "") }); });
+  if (statusHtml) { const L = d.status.filter(g => g.need.length); SEC.push({ ic:"🏫", bg:"#FAEEDA", t:"Oylik rejalar — sinflar", sub:L.length ? `<span class="rt">${L.length} ta sinf kiritmagan</span>` : "✅ hamma sinflar kiritgan", html:() => statusHtml }); }
+  if (d.can_edit && d.mode === "class") SEC.push({ ic:"＋", bg:"#FFEEDC", t:"Kitob qo‘shish", sub:"nomi, betlari va qaysi oy uchun", form:true });
+  Object.entries(mons).forEach(([k, xs]) => { const nw = xs.find(x => x.state === "now" && !x.replaced);
+    SEC.push({ ic:"📚", bg:"#EEEDFE", t:wbMonth(k), sub:`${xs.filter(x => !x.replaced).length} ta kitob${nw ? ` · hozir: «${esc(nw.title)}»` : ""}`, html:() => byMonth(xs).replace(/<h2 class="wbm">[\s\S]*?<\/h2>/, "") }); });
+  if (past.length) SEC.push({ ic:"📗", bg:"#E1F5EE", t:"O‘qilganlar", sub:`${past.filter(x => !x.replaced).length} ta kitob`, html:() => byMonth(past.slice().reverse()) });
+  $("#wbb").innerHTML = `${gsel}
     ${d.mode === "parent" ? `<p class="tnote" style="margin:0 0 6px">${esc(d.child.name)} · ${esc(d.child.group_title)}</p>` : ""}
     ${!nowX && d.mode !== "school" && !(d.plan || []).length ? `<div class="tcard"><span class="tnote">Shu oy uchun kitob kiritilmagan.</span></div>` : ""}
-    ${d.can_edit && d.mode === "class" ? `<details class="tcard" id="wbF" ${vis.length ? "" : "open"}><summary><b>＋ Kitob qo‘shish</b></summary>${wbForm(d, null)}</details>` : ""}
-    ${cur.length ? byMonth(cur) : `<div class="empty"><b>Reja hali yo‘q</b>${d.can_edit ? "Yuqorida kitob qo‘shing: nomi, betlari va qaysi oy uchun. Oyda 4 tagacha." : "Koordinator haftalik kitoblarni kiritgach, shu yerda ko‘rinadi."}</div>`}
-    ${past.length ? `<details class="wbpast"><summary class="tnote">O‘qilganlar (${past.filter(x => !x.replaced).length})</summary>${byMonth(past.slice().reverse())}</details>` : ""}`;
+    ${SEC.length ? `<div class="dsl">${SEC.map((x, i) => `<button class="sec" data-wbsx="${i}"><i style="background:${x.bg}">${x.ic}</i><div class="t"><b>${x.t}</b><small>${x.sub}</small></div><span class="chv">›</span></button>`).join("")}</div>`
+      : `<div class="empty"><b>Reja hali yo‘q</b>${d.can_edit ? "Kitob qo‘shing: nomi, betlari va qaysi oy uchun. Oyda 4 tagacha." : "Koordinator haftalik kitoblarni kiritgach, shu yerda ko‘rinadi."}</div>`}`;
   if ($("#wbG")) $("#wbG").onchange = () => { S.wbGroup = +$("#wbG").value; reload(); };
-  $("#wbb").querySelectorAll("[data-wbgo]").forEach(b => b.onclick = () => { S.wbGroup = +b.dataset.wbgo; haptic(); reload(); });
-  $("#wbb").querySelectorAll("[data-wbslot]").forEach(b => b.onclick = () => {
-    const el = sheetOpen("＋ Oy ro‘yxatiga kitob", wbForm({ ...d, _preset:b.dataset.wbslot }, null));
-    wbBind(el, d, null, () => { closeSheet(); reload(); });
-  });
-  if ($("#wbF")) wbBind($("#wbF"), d, null, reload);
-  $("#wbb").querySelectorAll("[data-wbed]").forEach(b => b.onclick = () => {
-    const x = vis.find(i => i.id === +b.dataset.wbed), el = sheetOpen(`✏️ ${esc(x.title)}`, wbForm(d, x));
-    wbBind(el, d, x, () => { closeSheet(); reload(); });
-  });
-  $("#wbb").querySelectorAll("[data-wbdel]").forEach(b => b.onclick = async () => {
-    const x = vis.find(i => i.id === +b.dataset.wbdel);
-    if (!(await confirmBox(`«${x.title}» (${x.label}) rejadan o‘chirilsinmi? Kerak bo‘lsa, «O‘zgarishlar tarixi»dan tiklash mumkin.`))) return;
-    try { await api("/api/weekbooks", { method:"POST", body:{ id:x.id, delete:true } }); haptic("medium"); toast("O‘chirildi"); reload(); } catch(e){ toast(e.message); }
-  });
-  $("#wbb").querySelectorAll("[data-wbadd]").forEach(b => b.onclick = async () => {
-    const x = vis.find(i => i.id === +b.dataset.wbadd); b.disabled = true;
-    try { await api("/api/books", { method:"POST", body:{ child_id:S.childId, title:x.title, author:x.author, pages:x.pages || "", status:x.state === "now" ? "reading" : "want", due:x.state === "now" ? x.end : "" } });
-      haptic("medium"); toast(x.state === "now" ? "Javonga qo‘shildi — «O‘qiyapti»" : "«O‘qimoqchi» ro‘yxatiga qo‘shildi"); reload(); }
-    catch(e){ toast(e.message); b.disabled = false; }
-  });
+  $("#wbb").querySelectorAll("[data-wbsx]").forEach(btn => btn.onclick = () => { const x = SEC[+btn.dataset.wbsx]; haptic();
+    if (x.form) { const el = sheetOpen("＋ Kitob qo‘shish", wbForm(d, null)); wbBind(el, d, null, reload); return; }
+    const el = sheetOpen(`${x.ic} ${x.t}`, `<div class="wbsh">${x.html()}</div>`); bindWb(el); });
+  function bindWb(root){
+  root.querySelectorAll("[data-wbgo]").forEach(b => b.onclick = () => { S.wbGroup = +b.dataset.wbgo; haptic(); reload(); });
+    root.querySelectorAll("[data-wbslot]").forEach(b => b.onclick = () => {
+      const el = sheetOpen("＋ Oy ro‘yxatiga kitob", wbForm({ ...d, _preset:b.dataset.wbslot }, null));
+      wbBind(el, d, null, () => { closeSheet(); reload(); });
+    });
+    root.querySelectorAll("[data-wbed]").forEach(b => b.onclick = () => {
+      const x = vis.find(i => i.id === +b.dataset.wbed), el = sheetOpen(`✏️ ${esc(x.title)}`, wbForm(d, x));
+      wbBind(el, d, x, () => { closeSheet(); reload(); });
+    });
+    root.querySelectorAll("[data-wbdel]").forEach(b => b.onclick = async () => {
+      const x = vis.find(i => i.id === +b.dataset.wbdel);
+      if (!(await confirmBox(`«${x.title}» (${x.label}) rejadan o‘chirilsinmi? Kerak bo‘lsa, «O‘zgarishlar tarixi»dan tiklash mumkin.`))) return;
+      try { await api("/api/weekbooks", { method:"POST", body:{ id:x.id, delete:true } }); haptic("medium"); toast("O‘chirildi"); reload(); } catch(e){ toast(e.message); }
+    });
+    root.querySelectorAll("[data-wbadd]").forEach(b => b.onclick = async () => {
+      const x = vis.find(i => i.id === +b.dataset.wbadd); b.disabled = true;
+      try { await api("/api/books", { method:"POST", body:{ child_id:S.childId, title:x.title, author:x.author, pages:x.pages || "", status:x.state === "now" ? "reading" : "want", due:x.state === "now" ? x.end : "" } });
+        haptic("medium"); toast(x.state === "now" ? "Javonga qo‘shildi — «O‘qiyapti»" : "«O‘qimoqchi» ro‘yxatiga qo‘shildi"); reload(); }
+      catch(e){ toast(e.message); b.disabled = false; }
+    });
+  }
 }
 /* ---------------- 👩‍🏫 Ustozlar nima o'qiyapti — ota-onalar va o'quvchilarga ham ko'rinadi ---------------- */
 async function renderStaffRead(){
@@ -9999,6 +10023,7 @@ function demoApi(path, opts){
         .map(([title, coordinator, children, pc, rp, fin], i) => ({ title, coordinator, children, per_child:r(pc), pages:r(pc * children), readers:Math.round(children * rp / 100), readers_pct:rp, finished:r(fin), place:i + 1 })),
       top:[["Nazarova Zebo","5-A sinf",140,5,1],["Toshpo‘latova Malika","7-B sinf",128,5,1],["Aliyev Sardor","5-A sinf",115,4,0],["Joxongirov Shohinur","5-A sinf",105,5,0],["Hakimov Sher","3-B sinf",96,4,1]]
         .map(([name, group, pages, days_, finished], i) => ({ id:60 + i, name, group, pages:r(pages), days:days_, finished })),
+      authors:[{ author:"Abdulla Qodiriy", readers:19, books:2, finished:6 },{ author:"Xudoyberdi To‘xtaboyev", readers:12, books:3, finished:4 },{ author:"A. de Sent-Ekzyuperi", readers:11, books:1, finished:7 },{ author:"G‘afur G‘ulom", readers:8, books:2, finished:3 }],
       popular:[{ title:"O‘tkan kunlar", author:"Abdulla Qodiriy", readers:14, finished:5 },{ title:"Kichik shahzoda", author:"A. de Sent-Ekzyuperi", readers:11, finished:7 },{ title:"Sariq devni minib", author:"X. To‘xtaboyev", readers:9, finished:4 }],
       recent:[{ title:"Kichik shahzoda", author:"", name:"Nazarova Zebo", group:"5-A sinf", finished:"2026-10-29" },{ title:"Alpomish", author:"", name:"Hakimov Sher", group:"3-B sinf", finished:"2026-10-28" }] });
   }

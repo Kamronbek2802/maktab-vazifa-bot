@@ -8040,6 +8040,18 @@ async def reading_stats(period: str, _raw: dict = None) -> dict:
     for b in finished:
         pop[_bk_key(canon_of(cat, b["title"], b["author"])[0])]["finished"] += 1
     popular = sorted(pop.values(), key=lambda x: (-x["readers"], -x["finished"], x["title"]))[:10]
+    au: dict = {}                                # ✍️ eng ko'p o'qilayotgan mualliflar: nechta o'quvchi, nechta kitobi
+    for b, is_fin in [(b, 1) for b in finished] + [(b, 0) for b in reading_now]:
+        ct, ca = canon_of(cat, b["title"], b["author"])
+        ca = " ".join(str(ca or "").split())
+        if len(ca) < 2:
+            continue
+        x = au.setdefault(ca.lower(), {"author": ca, "kids": set(), "books": set(), "finished": 0})
+        x["kids"].add(b["child_id"])
+        x["books"].add(_bk_key(ct))
+        x["finished"] += is_fin
+    authors = sorted(({"author": x["author"], "readers": len(x["kids"]), "books": len(x["books"]), "finished": x["finished"]} for x in au.values()),
+                     key=lambda x: (-x["readers"], -x["finished"], x["author"]))[:10]
     recent = [{"title": b["title"], "author": b["author"] or "", "name": kids[b["child_id"]]["name"],
                "group": groups[kids[b["child_id"]]["group_id"]], "finished": b["finished"]}
               for b in sorted(finished, key=lambda b: b["finished"], reverse=True)[:10]]
@@ -8053,7 +8065,7 @@ async def reading_stats(period: str, _raw: dict = None) -> dict:
                     "per_reader_day": round(total / sum(days_kid.values())) if days_kid else 0,
                     "readers": readers, "children": n_kids, "readers_pct": pct(readers, n_kids),
                     "finished": len(finished), "reading_now": len(reading_now), "days": n_days, "classes": len(classes)},
-            "days": days, "classes": classes, "top": top, "popular": popular, "recent": recent}
+            "days": days, "classes": classes, "top": top, "popular": popular, "authors": authors, "recent": recent}
 
 
 async def api_reading_child(request: web.Request):
