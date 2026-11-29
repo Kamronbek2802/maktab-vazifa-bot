@@ -9325,8 +9325,9 @@ async def aud_status(course) -> dict:
     stems = sorted(p.stem for p in (KURS_DIR / course).glob("*.json") if re.match(r"^[wm]\d{2}$", p.stem)) if (KURS_DIR / course).is_dir() else []
     if not _lg:
         lg_load()
-    for b, bk in sorted(_lg.items()):                  # Lug‘at audiosi: har 15 unitga bitta paket
-        stems += sorted({lg_pack(b, u) for u in bk["units"]}, key=lambda n: (len(n), n))
+    for b, bk in sorted(_lg.items()):                  # Lug‘at audiosi: har 15 unitga bitta paket (so'zi yo'q grammatika kitoblari — audiosiz)
+        has = lambda x: bool((x or {}).get("words")) or '"listen": [' in json.dumps(x or {}, ensure_ascii=False)     # so'z yoki listening matni bor unit
+        stems += sorted({lg_pack(b, u) for u in bk["units"] if has(bk["units"][u])}, key=lambda n: (len(n), n))
     reg = {n: i for (c, n), i in (await aud_registered()).items() if c == course}
     files = []
     for st in stems:
