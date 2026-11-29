@@ -21401,7 +21401,9 @@ async def photo_decide(bot: Bot, cid: int, ok: bool, by: int) -> bool:
 
 async def api_child_photo_get(request: web.Request):
     cid = _int(request.query.get("child_id"), "o‘quvchi")
-    await _photo_access(request, cid)
+    _c, role, _w = await _photo_access(request, cid)
+    if role == "classmate" and request.query.get("pending"):          # kutilayotgan rasm — faqat ota-onasi va xodimlarga
+        raise ApiError("Bu rasm hali tasdiqlanmagan.", 403)
     r = await _photo_row(cid)
     fid = (r["pend_file"] if request.query.get("pending") else r["file_id"]) if r else None
     if not fid:
