@@ -997,6 +997,8 @@ html.hide-pres .pdot,html.hide-pres .pbadge,html.hide-pres .presl,html.hide-pres
 .kvset>summary,.kvaud>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.kvset>summary::-webkit-details-marker,.kvaud>summary::-webkit-details-marker{display:none}
 .kvset>summary small{color:var(--muted,#888);font-size:12px;flex:1 1 100%}.kvset[open]>summary{margin-bottom:8px}
 .kvags{display:flex;gap:6px;flex-wrap:wrap}.kvag{font-size:12px;border-radius:99px;padding:2px 9px;background:#FCE8E6;color:#A33}.kvag.full{background:#E3F3EA;color:#2E7D4F}
+.mfbtn{display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--accent,#C98A3A);background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.mfbtn:disabled{opacity:.5}
+.mflist button{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;width:100%;text-align:left;border:0;border-radius:12px;background:rgba(224,130,30,.09);color:inherit;font:inherit;font-size:14px;padding:9px 12px;margin-top:6px;cursor:pointer}.mflist button small{opacity:.65;font-size:12.5px}.mflist button em{margin-left:auto;font-style:normal;font-size:12px;opacity:.8}.mfnote{margin:8px 2px 0;font-size:13px;opacity:.8}
 </style>
 </head>
 <body>
@@ -5364,6 +5366,28 @@ function suggestFor(inp, kind, after){
   inp.addEventListener("input", () => { clearTimeout(inp._sg); inp._sg = setTimeout(run, 200); });
   inp.addEventListener("focus", run);
 }
+/* 🎧 «Kitob qo'shish»: Mutolaa'dan topish → nomi, muallifi, daqiqasi o'zi to'ladi */
+function mutBind(o){
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "mfbtn"; btn.textContent = "🎧 Mutolaa’dan topish";
+  const box = document.createElement("div"); box.className = "mflist"; o.after.insertAdjacentElement("afterend", box); o.after.insertAdjacentElement("afterend", btn);
+  const hm = m => m >= 60 ? `${Math.floor(m / 60)} soat${m % 60 ? ` ${m % 60} daq` : ""}` : `${m} daq`;
+  const fill = x => { o.t.value = x.title; if (x.author) o.a.value = x.author; if (x.mins) o.audio(x.mins); if (o.link) o.link(x.url || "");
+    box.innerHTML = `<p class="mfnote">✅ «${esc(x.title)}»${x.mins ? ` · 🎧 ${hm(x.mins)}` : ""} — ma’lumotlar to‘ldirildi. Holatini tanlab, saqlang.</p>`; haptic(); };
+  btn.onclick = async () => {
+    const q = o.t.value.trim() || o.a.value.trim();
+    if (q.length < 3) { toast("Avval kitob nomi yoki muallifni yozing"); o.t.focus(); return; }
+    btn.disabled = true; box.innerHTML = `<p class="mfnote">🔎 Mutolaa’dan qidirilmoqda…</p>`;
+    try {
+      const r = await api(`${o.url}?q=${encodeURIComponent(q)}`), L = r.items || [];
+      box.innerHTML = L.length ? `<p class="mfnote">${r.kind === "author" ? "✍️ Muallifning Mutolaa’dagi kitoblari" : "📚 Mutolaa’da topildi"} — keraklisini bosing:</p>`
+        + L.map((x, i) => `<button type="button" data-mu="${i}"><b>${esc(x.title)}</b>${x.author ? `<small>${esc(x.author)}</small>` : ""}${x.mins ? `<em>🎧 ${hm(x.mins)}</em>` : ""}</button>`).join("")
+        : `<p class="mfnote">😕 «${esc(q)}» Mutolaa’da topilmadi — qo‘lda qo‘shsangiz bo‘ladi.</p>`;
+      box.querySelectorAll("[data-mu]").forEach(b => b.onclick = async () => { const x = L[+b.dataset.mu]; if (x.url) return fill(x);
+        b.disabled = true; try { fill((await api(`${o.url}?slug=${encodeURIComponent(x.slug)}`)).item); } catch(e){ toast(e.message); b.disabled = false; } });
+    } catch(e){ box.innerHTML = `<p class="mfnote">${esc(e.message)}</p>`; }
+    btn.disabled = false;
+  };
+}
 function bookCheck(el, user, exclude){
   /* nom yozilayotganda: o'zida bor-yo'qligi va oila kutubxonasi / tavsiyalardan tayyor ma'lumot */
   const t = $("#bT"), a = $("#bA"), box = el.querySelector("#bChk"); if (!t || !box) return;
@@ -5380,7 +5404,7 @@ function bookCheck(el, user, exclude){
   suggestFor(a, "author");
 }
 function openBook(b, mode){
-  let status = mode === "new" ? "reading" : "reading", fmt = b ? (b.fmt || "") : "";
+  let status = mode === "new" ? "reading" : "reading", fmt = b ? (b.fmt || "") : "", muLink = "";
   const quick = [[7,"1 hafta"],[14,"2 hafta"],[30,"1 oy"]];
   const el = sheet(`<h3>${mode === "new" ? "Yangi kitob" : mode === "start" ? "O‘qishni boshlash" : "Kitobni o‘zgartirish"}<button data-close aria-label="Yopish">✕</button></h3>
     ${mode === "start" ? `<p style="font-weight:600;margin-bottom:4px">${esc(b.title)}</p>` : `<input id="bT" maxlength="150" placeholder="Kitob nomi" value="${esc(b ? b.title : "")}" style="margin-bottom:8px">
@@ -5413,13 +5437,14 @@ function openBook(b, mode){
       : { user:S.spUser, title:$("#bT").value, author:$("#bA").value, pages:$("#bN").value, status, current:$("#bC").value, due:status === "reading" ? $("#bD").value : "",
           finished:status === "done" && $("#bF") ? $("#bF").value : undefined };
     if ($("#bPv")) body.private = $("#bPv").checked;
-    body.fmt = fmt;
+    body.fmt = fmt; if (muLink) body.link = muLink;
     if (mode === "start") { try { await api("/fapi/book", body); } catch(e){ toast(e.message); return; } }
     else if (!await bookSave(body)) return;
     closeSheet(); haptic("medium"); toast("Saqlandi"); render();
   };
   if (mode === "edit") $("#bX").onclick = async () => { if (await confirmBox("Kitob o‘chirilsinmi?")) { await api("/fapi/book", { id:b.id, delete:true }); closeSheet(); render(); } };
   if (mode !== "start") bookCheck(el, S.spUser, mode === "edit" ? b.id : null);
+  if (mode === "new") mutBind({ after:el.querySelector("#bChk"), t:$("#bT"), a:$("#bA"), url:"/fapi/mutolaa", link:u => muLink = u, audio:m => { el.querySelector('[data-bfm="audio"]').click(); $("#bN").value = m; upd(); } });
 }
 function openNorms(d){
   const N = d.norms;
@@ -7309,6 +7334,8 @@ function demo(path, b){
   if (p === "/fapi/fixed/log" && b.books) { const R = D.sp_[b.user || D.me]; let done = false;
     b.books.forEach(y => { const bk = R.books.find(z => z.id === y.book_id); bk.current = Math.min(bk.pages, bk.current + y.delta); bk.today_read = (bk.today_read || 0) + y.delta; R.today.book = (R.today.book || 0) + y.delta; done = done || bk.current >= bk.pages; });
     return w({ ok:true, done }); }
+  if (p === "/fapi/mutolaa") return q.get("slug") ? { item:{ slug:"m", title:"Mehrobdan chayon", author:"Abdulla Qodiriy", mins:754, url:"https://mutolaa.com/uz/book/mehrobdan-chayon" } }
+    : { kind:"author", items:[{ slug:"o", title:"O‘tkan kunlar", author:"Abdulla Qodiriy", mins:1134, url:"https://mutolaa.com/uz/book/o-tkan-kunlar" }, { slug:"m", title:"Mehrobdan chayon", author:"Abdulla Qodiriy", mins:null }] };
   if (p === "/fapi/book/check") { const t = (q.get("title") || "").toLowerCase(), all = D.sp_[+q.get("user") || D.me].books;
     const dupes = all.filter(x => x.title.toLowerCase().includes(t) && t.length >= 4).map(x => ({ id:x.id, title:x.title, author:x.author || "", status:x.status, status_name:{ reading:"o‘qilmoqda", want:"o‘qimoqchi", done:"o‘qilgan" }[x.status] }));
     const pool = [["O‘tkan kunlar", "Abdulla Qodiriy", 384], ["Boburnoma", "Zahiriddin Muhammad Bobur", 456], ["Ota", "Hamdam", 180], ["Kecha va kunduz", "Cho‘lpon", 320]];

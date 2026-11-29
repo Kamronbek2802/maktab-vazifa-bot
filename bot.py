@@ -7075,6 +7075,18 @@ async def _mut_info(slug: str) -> dict:
     return await fm.mut_fetch(slug)
 
 
+async def api_mutolaa(request: web.Request):
+    """🎧 «Kitob qo'shish» oynasidagi Mutolaa qidiruvi: ?q=… yoki ?slug=…"""
+    await _rec_reader(request)
+    fm = _fam_any()
+    if not fm or not hasattr(fm, "mut_find"):
+        raise ApiError("Mutolaa qidiruvi hozir ishlamayapti.")
+    try:
+        return web.json_response(await fm.mut_find(request.query.get("q") or "", request.query.get("slug") or ""))
+    except fm.FamError as e:
+        raise ApiError(str(e))
+
+
 async def _mut_targets(uid: int) -> list:
     out = []
     if fam_mod(uid):
@@ -8220,7 +8232,7 @@ async def reading_stats(period: str, _raw: dict = None) -> dict:
         x["finished"] += is_fin
     authors = sorted(({"author": x["author"], "readers": len(x["kids"]), "books": len(x["books"]), "finished": x["finished"]} for x in au.values()),
                      key=lambda x: (-x["readers"], -x["finished"], x["author"]))[:10]
-    recent = [{"title": b["title"], "author": b["author"] or "", "name": kids[b["child_id"]]["name"],
+    recent = [{"child_id": b["child_id"], "title": b["title"], "author": b["author"] or "", "name": kids[b["child_id"]]["name"],
                "group": groups[kids[b["child_id"]]["group_id"]], "finished": b["finished"]}
               for b in sorted(finished, key=lambda b: b["finished"], reverse=True)[:10]]
     n_kids = sum(size.values())
@@ -8651,7 +8663,7 @@ async def api_quarter_summary(request: web.Request):
     for p_ in top:
         L = by_cls.setdefault(p_["cls"], [])
         if len(L) < 3:
-            L.append({"name": p_["name"], "pct": p_["pct"], "pages": p_["pages"]})
+            L.append({"id": p_["id"], "name": p_["name"], "pct": p_["pct"], "pages": p_["pages"]})
     mine = {c["group_id"] for c in await db.children_of(uid)} if not staff else set()
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     coords = []
@@ -8661,10 +8673,10 @@ async def api_quarter_summary(request: web.Request):
                    "total": x.get("score"), "rank": x.get("rank")} for x in (cr.get("items") or [])[:3]]
     readers = sorted(top, key=lambda p_: -(p_.get("pages") or 0))[:5]
     return web.json_response({"n": n, "label": label, "quarter": q, "range": rng, "classes": classes,
-                             "pupils": [{"place": p_["place"], "name": p_["name"], "cls": p_["cls"], "pct": p_["pct"], "pages": p_["pages"],
+                             "pupils": [{"id": p_["id"], "place": p_["place"], "name": p_["name"], "cls": p_["cls"], "pct": p_["pct"], "pages": p_["pages"],
                                          "me": p_["cls"] in {titles.get(g) for g in mine}} for p_ in top[:10]],
                              "by_class": [{"title": k, "top": v} for k, v in sorted(by_cls.items(), key=lambda kv: title_key(kv[0]))],
-                             "readers": [{"name": p_["name"], "cls": p_["cls"], "pages": p_["pages"]} for p_ in readers if p_.get("pages")],
+                             "readers": [{"id": p_["id"], "name": p_["name"], "cls": p_["cls"], "pages": p_["pages"]} for p_ in readers if p_.get("pages")],
                              "coordinators": coords, "staff": staff, "quarters": quarters()})
 
 
@@ -14362,7 +14374,7 @@ async def api_quiz_get(request: web.Request):
     if request.query.get("edit"):
         if not (is_director(uid) or (await _can_quiz(uid) and q["created_by"] == uid)):
             raise ApiError("Testni faqat uni kiritgan koordinator yoki bosh koordinator tahrirlaydi.", 403)
-        res = await db.fetch("SELECT name, score, total, perfect, created_at FROM quiz_attempts WHERE quiz_id=? ORDER BY id DESC LIMIT 100", q["id"])
+        res = await db.fetch("SELECT child_id, name, score, total, perfect, created_at FROM quiz_attempts WHERE quiz_id=? ORDER BY id DESC LIMIT 100", q["id"])
         return web.json_response({**head, "questions": [{"kind": r["kind"], "prompt": r["prompt"], **r["data"]} for r in rows],
                                   "results": [dict(r) for r in res]})
     import random as _r
@@ -15793,7 +15805,7 @@ async def api_olympiads(request: web.Request):
         ids = json.loads(r["child_ids"] or "[]")
         items.append({"id": r["id"], "group_id": r["group_id"], "title_g": titles.get(r["group_id"], "Sinf"), "title": r["title"], "day": r["day"],
                       "level": r["level"], "level_title": OLY_LEVELS.get(r["level"], ""), "result": r["result"], "result_title": OLY_RESULTS.get(r["result"], ""),
-                      "kids": [names.get(i, "O‘quvchi") for i in ids], "count": len(ids), "note": r["note"] or "", "status": r["status"], "review": r["review"] or "",
+                      "kids": [names.get(i, "O‘quvchi") for i in ids], "kid_ids": ids, "count": len(ids), "note": r["note"] or "", "status": r["status"], "review": r["review"] or "",
                       "can_delete": is_director(uid) or (r["group_id"] in own and r["status"] != "approved")})
     groups = [{"id": g, "title": t, "kids": [{"id": c["id"], "name": c["name"]} for c in await db.group_children(g)]} for g, t in sorted(own.items(), key=lambda x: title_key(x[1]))] \
         if not director else []
@@ -17373,13 +17385,45 @@ async def zx_build() -> tuple:
                 z.writestr("oila.json.gz", gzip.compress(json.dumps(fam, ensure_ascii=False, default=str).encode(), mtime=0))
             z.writestr("README.txt", "Yuksalish botlari zaxirasi.\nmaktab.json.gz — maktab boti, oila.json.gz — oila boti (barcha jadvallar).\n"
                                      "Yangi server bo'sh baza bilan ishga tushsa, botlar kanaldagi pin qilingan «Jonli zaxira»dan o'zi tiklaydi.\n")
-        return buf.getvalue()
-    blob = await asyncio.to_thread(_zip)          # siqish — alohida oqimda (bot to'xtab qolmasin)
+        import hashlib as _h
+        hs = _h.md5(json.dumps([sch["tables"], (fam or {}).get("tables")], ensure_ascii=False, default=str).encode()).hexdigest()    # «created» vaqtisiz
+        return buf.getvalue(), hs
+    blob, hs = await asyncio.to_thread(_zip)      # siqish — alohida oqimda (bot to'xtab qolmasin)
     n_s = sum(len(v) for v in sch["tables"].values())
     n_f = sum(len(v) for v in (fam or {}).get("tables", {}).values())
     kids = len(sch["tables"].get("children") or [])
     fmt = lambda x: f"{x:,}".replace(",", " ")
-    return blob, sch, f"🏫 maktab: {fmt(n_s)} yozuv ({kids} o‘quvchi)" + (f" · 🏠 oila: {fmt(n_f)} yozuv" if fam else "")
+    return blob, sch, f"🏫 maktab: {fmt(n_s)} yozuv ({kids} o‘quvchi)" + (f" · 🏠 oila: {fmt(n_f)} yozuv" if fam else ""), hs, (n_s, n_f, kids)
+
+
+async def zx_guard(bot: Bot, chat: int, counts: tuple) -> bool:
+    """Bo'sh yoki keskin kichraygan baza pin qilingan YAXSHI zaxira ustiga yozilmasin. Solishtirish — pin xabari izohidagi sonlar bilan
+    (baza yo'qolsa ham kanalda turadi). Qonuniy kamayish bo'lsa — kanalga «/zaxira_qabul» yoziladi."""
+    n_s, n_f, kids = counts
+    if _ZX.pop("accept", False):
+        return True
+    pm = (await bot.get_chat(chat)).pinned_message          # xato bo'lsa — yozilmaydi (chaqiruvchi ushlaydi)
+    cap = str(getattr(pm, "caption", "") or "") if pm else ""
+    num = lambda rx: int(re.sub(r"\D", "", m_.group(1))) if (m_ := re.search(rx, cap)) else 0
+    ref_s, ref_f = num(r"maktab: ([\d ]+) yozuv"), num(r"oila: ([\d ]+) yozuv")
+    bad = []
+    if not kids or n_s < ref_s * 0.7:
+        bad.append(f"🏫 maktab: {ref_s} → {n_s} yozuv ({kids} o‘quvchi)")
+    if ref_f and n_f < ref_f * 0.7:
+        bad.append(f"🏠 oila: {ref_f} → {n_f} yozuv")
+    if not bad:
+        return True
+    logging.error("🚨 Jonli zaxira to'xtatildi: %s", bad)
+    if time.time() - _ZX.get("warned", 0) > 6 * 3600:
+        _ZX["warned"] = time.time()
+        for uid in DIRECTOR_IDS:
+            try:
+                await bot.send_message(uid, "🚨 <b>Bazadagi yozuvlar keskin kamaygan</b>\n" + "\n".join(bad)
+                                       + "\n\nServer noto‘g‘ri yoki bo‘sh bazaga ulangan bo‘lishi mumkin. Kanaldagi yaxshi zaxira saqlab qolindi — ustiga yozilmadi."
+                                         "\nAgar kamayish to‘g‘ri bo‘lsa, zaxira kanaliga <code>/zaxira_qabul</code> yozing.")
+            except Exception:
+                pass
+    return False
 
 
 ZX_KIND = {"kunlik": "📦 Kunlik", "haftalik": "📅 Haftalik", "oylik": "🗓 Oylik", "yillik": "🎆 Yillik"}
@@ -17390,7 +17434,7 @@ async def zx_post(bot: Bot, kind: str, chat: int = None) -> bool:
     chat = chat or await zx_chat()
     if not chat:
         return False
-    blob, sch, summ = await zx_build()
+    blob, sch, summ, _hs, _cnt = await zx_build()
     d = now_local()
     stamp = d.strftime("%Y-%m-%d")
     cap = f"{ZX_KIND[kind]} zaxira · {d.strftime('%d.%m.%Y %H:%M')}\n{summ}\n#{kind} #zaxira_{d.strftime('%Y_%m')}"
@@ -17412,7 +17456,6 @@ _ZX = {"at": 0.0, "hash": None, "busy": False}
 async def zx_live(bot: Bot, chat: int = None, force: bool = False):
     """🔴 Jonli zaxira: kanalda BITTA pin qilingan xabar — har 10 daqiqada ichidagi fayl yangisiga almashtiriladi
     (o'zgarish bo'lmasa — almashtirilmaydi). Server uzilsa, yo'qotish ko'pi bilan 10 daqiqalik."""
-    import hashlib as _h
     from aiogram.types import BufferedInputFile, InputMediaDocument
     if _ZX["busy"] or (not force and time.time() - _ZX["at"] < ZX_LIVE_MIN * 60):
         return
@@ -17422,9 +17465,10 @@ async def zx_live(bot: Bot, chat: int = None, force: bool = False):
     _ZX["busy"] = True
     try:
         _ZX["at"] = time.time()
-        blob, _sch, summ = await zx_build()
-        hs = _h.md5(blob).hexdigest()
+        blob, _sch, summ, hs, cnt = await zx_build()
         if hs == _ZX["hash"] and not force:
+            return
+        if not await zx_guard(bot, chat, cnt):
             return
         d = now_local()
         cap = (f"🔴 <b>Jonli zaxira</b> — har {ZX_LIVE_MIN} daqiqada yangilanadi\n🕒 Oxirgi: {d.strftime('%d.%m.%Y %H:%M')}\n{summ}\n\n"
@@ -17483,6 +17527,14 @@ async def zx_tick(bot: Bot, now: datetime):
             except Exception:
                 logging.exception("Kanalga %s zaxira yuborilmadi", k)
                 _done_mem.discard(key)
+
+
+@router.channel_post(F.text.regexp(r"^/zaxira_qabul(@\w+)?\s*$"))
+async def zx_accept(m: Message, bot: Bot):
+    if m.chat.id != await zx_chat():
+        return
+    _ZX["accept"] = True
+    await zx_live(bot, m.chat.id, force=True)
 
 
 @router.channel_post(F.text.regexp(r"^/zaxira_kanal(@\w+)?\s*$"))
@@ -19027,7 +19079,7 @@ async def api_attendance_get(request: web.Request):
     month: dict = {}
     for r in await db.fetch("SELECT a.child_id, a.status, c.name FROM attendance a JOIN children c ON c.id = a.child_id "
                             "WHERE a.group_id=? AND a.day BETWEEN ? AND ?", gid, start, end):
-        m = month.setdefault(r["child_id"], {"name": r["name"], "excused": 0, "unexcused": 0, "present": 0})
+        m = month.setdefault(r["child_id"], {"id": r["child_id"], "name": r["name"], "excused": 0, "unexcused": 0, "present": 0})
         m[r["status"]] += 1
     marked_days = (await db.fetchrow("SELECT COUNT(DISTINCT day) AS n FROM attendance WHERE group_id=? AND day BETWEEN ? AND ?",
                                      gid, start, end))["n"]
@@ -20441,7 +20493,7 @@ async def api_events_photo(request: web.Request):
         f = await request.app["bot"].get_file(fid)
         buf = await request.app["bot"].download_file(f.file_path)
         data = buf.read() if hasattr(buf, "read") else bytes(buf)
-        if len(_photo_cache) > 300:
+        if len(_photo_cache) > 600:
             _photo_cache.pop(next(iter(_photo_cache)))
         _photo_cache[fid] = data
     return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
@@ -21360,10 +21412,25 @@ async def api_child_photo_get(request: web.Request):
         f = await bot.get_file(fid)
         buf = await bot.download_file(f.file_path)
         data = buf.read() if hasattr(buf, "read") else bytes(buf)
-        if len(_photo_cache) > 300:
+        if len(_photo_cache) > 600:
             _photo_cache.pop(next(iter(_photo_cache)))
         _photo_cache[fid] = data
     return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
+
+
+async def api_photos(request: web.Request):
+    """{bola: rasm versiyasi} — faqat shu foydalanuvchiga ochiq rasmlar (_photo_access bilan bir xil qoida):
+    xodimlar — hamma, ota-ona — o'z farzandlari guruhidagi o'quvchilar."""
+    uid = request["user"].id
+    q = "SELECT p.child_id, p.approved_at FROM child_photos p JOIN children c ON c.id = p.child_id WHERE p.file_id IS NOT NULL"
+    if is_director(uid) or is_viewer(uid) or await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid):
+        rows = await db.fetch(q)
+    else:
+        gids = {c["group_id"] for c in await db.children_of(uid)} | {g["id"] for g in await teacher_groups(request.app["bot"], uid)}
+        if not gids:
+            return web.json_response({"v": {}})
+        rows = await db.fetch(q + f" AND c.group_id IN ({','.join('?' * len(gids))})", *gids)
+    return web.json_response({"v": {str(r["child_id"]): r["approved_at"] or "1" for r in rows}})
 
 
 async def api_child_photo(request: web.Request):
@@ -24497,6 +24564,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/attendance", api_attendance_save)
     app.router.add_post("/api/attendance/late", api_attendance_late)
     app.router.add_get("/api/child/photo", api_child_photo_get)
+    app.router.add_get("/api/photos", api_photos)
     app.router.add_post("/api/child/photo", api_child_photo)
     app.router.add_get("/api/attendance/ext", api_att_ext)
     app.router.add_post("/api/attendance/ext", api_att_ext)
@@ -24638,6 +24706,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/att/fix", api_att_fix)
     app.router.add_post("/api/staff/readfix", api_staff_readfix)
     app.router.add_get("/api/my/fbook", api_my_fbook)
+    app.router.add_get("/api/mutolaa", api_mutolaa)
     app.router.add_post("/api/my/fbook", api_my_fbook)
     app.router.add_get("/api/ctasks", api_ctasks_get)
     app.router.add_post("/api/ctasks", api_ctasks_save)

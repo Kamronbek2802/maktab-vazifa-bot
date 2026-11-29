@@ -2258,10 +2258,10 @@ async def f_book(request, body):
         d_ = await book_dupes(person, title, author or None)
         if d_:
             raise _dupe_error(d_)
-    bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at, private, fmt) "
-                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", person, title, author or None, pages, cur, cur, status,
+    bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at, private, fmt, link) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", person, title, author or None, pages, cur, cur, status,
                           t if status == "reading" else None, due, fin, now().strftime("%Y-%m-%d %H:%M"),
-                          1 if body.get("private") else None, "audio" if body.get("fmt") == "audio" else None)
+                          1 if body.get("private") else None, "audio" if body.get("fmt") == "audio" else None, mut_url_ok(body.get("link")))
     if status == "reading":
         await _log_page(bid, cur)
     return {"ok": True, "id": bid}
@@ -4791,6 +4791,43 @@ async def mut_search(q: str) -> dict:
     top = [s for *_x, s in sc[:6]]
     res = await asyncio.gather(*[mut_fetch(s) for s in top], return_exceptions=True)
     return {"kind": "book", "items": [dict(r, slug=s) for s, r in zip(top, res) if isinstance(r, dict)]}
+
+
+_mut_qc: dict = {}                # so'rov -> (vaqt, natija): ilovadagi qidiruv (1 soat)
+
+
+async def mut_find(q: str = "", slug: str = "") -> dict:
+    """Ilovadagi «🎧 Mutolaa'dan topish»: q — qidiruv; slug — bitta kitobning to'liq ma'lumoti (daqiqasi, havolasi)."""
+    q, slug = " ".join(str(q or "").split())[:80], str(slug or "").strip()
+    try:
+        if slug:
+            if not re.fullmatch(r"[A-Za-z0-9\-_%.]{1,120}", slug) or ".." in slug:
+                raise FamError("Kitob topilmadi.")
+            return {"item": dict(await mut_fetch(slug), slug=slug)}
+        if len(q) < 3:
+            raise FamError("Kitob nomi yoki muallifni yozing (kamida 3 harf).")
+        k, t = q.lower(), time.time()
+        if k in _mut_qc and t - _mut_qc[k][0] < 3600:
+            return _mut_qc[k][1]
+        r = await mut_search(q)
+        if len(_mut_qc) > 200:
+            _mut_qc.clear()
+        _mut_qc[k] = (t, r)
+        return r
+    except FamError:
+        raise
+    except Exception:
+        log.exception("Mutolaa qidiruvi (ilova)")
+        raise FamError("Mutolaa hozir javob bermayapti — birozdan keyin urinib ko‘ring.")
+
+
+async def f_mutolaa(request, body):
+    return await mut_find(request.query.get("q") or "", request.query.get("slug") or "")
+
+
+def mut_url_ok(v):
+    v = str(v or "").strip()
+    return v if len(v) < 300 and MUT_RX.fullmatch(v) else None
 
 
 def mq_kb(tok: str, items: list, q: str):
@@ -11844,7 +11881,7 @@ def add_routes(app: web.Application, bot):
                      ("fixed", f_fixed), ("habits", f_habits), ("excused", f_excused), ("expenses", f_expenses), ("library", f_library), ("bookbuy", f_bookbuy),
                      ("reminders", f_reminders), ("qazo/days", f_qazo_days), ("fasts", f_fasts), ("hifz", f_hifz), ("dates", f_dates),
                      ("budget", f_budget), ("index", f_index), ("heatmap", f_heatmap), ("book/notes", f_book_notes), ("notify", f_notify),
-                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
+                     ("prayers", f_prayers), ("qazo/summary", f_qazo_summary), ("work", f_work), ("report", f_report), ("book/check", f_book_check), ("mutolaa", f_mutolaa), ("library/check", f_library_check), ("suggest", f_suggest), ("audit", f_audit), ("streaks", f_streaks), ("motiv", f_motiv), ("forecast", f_forecast), ("recipes", f_recipes), ("hikmat", f_hikmat), ("contacts", f_contacts), ("contact", f_contact),
                      ("kurs", f_kurs), ("kurs/day", f_kurs_day), ("kurs/srs", f_kurs_srs), ("kurs/ask", f_kurs_ask), ("kurs/report", f_kurs_report),
                      ("kurs/mist", f_kurs_mist), ("kurs/words", f_kurs_words), ("kurs/mock", f_kurs_mock), ("kurs/notify", f_kurs_notify),
                      ("kurs/coins", f_kurs_coins), ("bquiz", f_bquiz), ("bookstats", f_bookstats), ("bookpage", f_bookpage), ("story", f_story), ("kurs/duel", f_kurs_duel), ("bduel", f_bduel), ("hduel", f_hduel), ("duel/inbox", f_duel_inbox), ("bquiz/custom", f_bquiz_custom), ("presence", f_presence), ("kurs/wcards", f_kurs_wcards), ("apptime", f_apptime), ("kurs/video", f_kurs_video), ("lugat", f_lugat), ("lugat/srs", f_lugat_srs), ("lduel", f_lduel)):
