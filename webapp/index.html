@@ -709,7 +709,11 @@ body.compact .minibar{transform:translate(-50%,0);pointer-events:auto}
 .atab .ar{border-top:1px solid var(--mist)}.atab .ar small{display:block;font-size:11px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill{border-radius:99px;padding:2px 0;font-weight:600}.pill.g{background:#E8F5E9;color:#2E7D32}.pill.y{background:#FFF1DC;color:#9A5A00}.pill.r{background:#FDECEA;color:#C62828}
 .gt{color:#2E7D32;font-weight:600}.yt{color:#B35800;font-weight:600}.rt{color:var(--pom);font-weight:600}
-.rvseg button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;padding:6px 2px}.rvseg button span{font-size:16px;line-height:1.1}
+.seg.full.rvseg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:none;border:0;padding:2px 0 4px;border-radius:0;-webkit-overflow-scrolling:touch}.rvseg::-webkit-scrollbar{display:none}
+.seg.full.rvseg button{flex:none;min-width:auto;display:inline-flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap;font-size:13.5px;font-weight:600;padding:8px 13px;border-radius:99px;background:var(--sheet);border:1px solid var(--mist);color:var(--ink-2)}
+.rvseg button span{font-size:15px;line-height:1}.seg.full.rvseg button[aria-pressed="true"]{background:var(--saffron);border-color:var(--saffron);color:#fff}
+#repbody details.tcard>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}#repbody details.tcard>summary::-webkit-details-marker{display:none}
+#repbody details.tcard>summary::after{content:"›";font-size:22px;color:#C4C0B9;transition:transform .15s;line-height:1}#repbody details.tcard[open]>summary::after{transform:rotate(90deg)}
 .xlrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
 .xlbtn{flex:none;padding:6px 11px;border-radius:99px;border:1px solid #1D6F42;color:#1D6F42;font-weight:600;font-size:13px;background:#fff}
 .xlcard{background:#F3FAF5;border-color:#CDE7D6}
@@ -4979,6 +4983,7 @@ async function renderRep(){
     : `<div class="top"><h2 style="margin:0 0 8px">Hisobot</h2>
       <div class="seg full rvseg" role="group" aria-label="Bo‘lim">${RV.map(([k, i, l]) => `<button data-rv="${k}" aria-pressed="${S.repView === k}"><span>${i}</span>${l}</button>`).join("")}</div></div>
     <div id="repbody"><p class="note">Yuklanmoqda…</p></div>`;
+  { const on = v.querySelector('.rvseg [aria-pressed="true"]'); if (on) on.scrollIntoView({ block:"nearest", inline:"center" }); }
   v.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => { const k = b.dataset.rv; haptic();
     if (k === "hub") { S.hubFrom = "rep"; S.hubScope = "school"; S.hubSel = null; S.tab = "hub"; render(); return; }
     if (k === "dyn") { S.tab = "dyn"; render(); return; }
