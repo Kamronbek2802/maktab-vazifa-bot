@@ -2160,13 +2160,14 @@ async function renderStats(){
     ${taskStatsCard(m.task_stats)}
     <h2>Sinfdagi o‘rni</h2><div id="rankbox"></div>
     ${weeksHtml(m.weeks)}
-    ${badgesHtml(m.badges)}
+    ${badgesCard(m.badges)}
     <h2>Kunlar</h2>
     <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d=>`<span class="h">${d}</span>`).join("")}${cells}</div>
     <div class="legend"><span style="--c:var(--leaf)">hammasi bajarilgan</span><span style="--c:var(--saffron)">qisman</span><span style="--c:var(--mist)">yuborilmagan</span></div>
     </div>
 `;
   bindKids(); bindMonth(renderStats);
+  if ($("#bgCard")) $("#bgCard").onclick = () => { haptic(); const got = m.badges.filter(b => b.got).length; sheetOpen(`🏅 Nishonlar · ${got}/${m.badges.length}`, badgesHtml(m.badges).replace(/^<h2>[\s\S]*?<\/h2>/, "")); };
   if ($("#tsCard")) $("#tsCard").onclick = () => { haptic(); sheetOpen(`📋 Vazifalar bo‘yicha · ${esc(MONTHS[mo])} ${y}`, taskStatsHtml(m.task_stats).replace(/^<h2>[^<]*<\/h2>/, "")); };
   loadRank({ child_id:S.childId });
   statsPhoto();
@@ -3339,6 +3340,13 @@ function badgesHtml(list){
   return `<h2>Nishonlar <small class="h2s">${got}/${list.length}</small></h2><div class="badges">${list.map(b => `
     <div class="badge ${b.got ? "got" : ""}" title="${esc(b.title)}"><div class="bi">${b.icon}</div><div class="bt">${esc(b.title)}</div>
       ${b.got ? `<div class="bs">olindi</div>` : `<div class="bp"><i style="width:${b.progress}%"></i></div><div class="bs">${b.have}/${b.need}</div>`}</div>`).join("")}</div>`;
+}
+/* 🏅 Nishonlar — bitta karta (olinganlar, keyingisi); bosilsa ichida hammasi */
+function badgesCard(list){
+  if (!list || !list.length) return "";
+  const got = list.filter(b => b.got), next = list.filter(b => !b.got).sort((a, b) => (b.progress || 0) - (a.progress || 0))[0];
+  return `<button class="tscard" id="bgCard"><i>🏅</i><div class="t"><b>Nishonlar</b><small>${got.length} / ${list.length} ta olindi${got.length ? ` · ${got.slice(-4).map(b => b.icon).join(" ")}` : ""}</small>
+      ${next ? `<small class="gt">Keyingisi: ${next.icon} ${esc(next.title)} — ${next.have}/${next.need}</small>` : `<small class="gt">Hammasi olindi! 🎉</small>`}</div><span class="chv">›</span></button>`;
 }
 /* 📋 «Vazifalar bo'yicha» — bitta karta; bosilsa ichida to'liq ro'yxat (har vazifa foizi) */
 function taskStatsCard(list){
