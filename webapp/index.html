@@ -964,6 +964,9 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .spd .sph{display:flex;align-items:center;justify-content:space-between}.spd .badge-n.ok{background:var(--leaf)}
 .spd .spn{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;font-size:13px;color:var(--ink-2)}
 .spd[open] .pmore:after{content:" ⌃"}.spd:not([open]) .pmore:after{content:" ⌄"}
+.dgh.qzau{display:flex;align-items:baseline;gap:6px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)}.qzau small{font-weight:500;color:var(--ink-3);font-size:12px}
+.srd>summary{list-style:none;cursor:pointer}.srd>summary::-webkit-details-marker{display:none}.srd .toprow{align-items:center;gap:8px}
+.srd .srchv{color:#C4C0B9;font-size:22px;line-height:1;transition:transform .15s;flex:none}.srd[open] .srchv{transform:rotate(90deg)}.srd[open]>summary{margin-bottom:6px}
 .recprop{padding:12px 14px;margin:0 0 12px}.recprop .rpi{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--mist)}
 .recprop .rpb{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .hikf textarea,.hikf input{width:100%;border:1px solid var(--mist);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);font:inherit;margin:4px 0 8px}
@@ -3552,17 +3555,36 @@ async function renderQuiz(){
   bindKids();
   let d; try { d = await api(`/api/quizzes${quizAsPar() && S.childId ? `?child_id=${S.childId}` : ""}`); } catch(e){ $("#qzb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   S.quizKinds = d.kinds;
-  $("#qzb").innerHTML = `${d.can_create ? `<button class="btn2" id="qzNew" style="margin:0 0 12px">＋ Yangi test kiritish</button>` : ""}
-    ${d.items.length ? `<div class="rows">${d.items.map(q => `<div class="row qzrow"><span class="qzic">${q.best && q.best.perfect ? "🏆" : "🧩"}</span>
+  /* 🔎 qidiruv + tartib: muallif bo'yicha guruhlab (har muallif ichida kitoblar A–Ya) / kitob nomi A–Ya / yangilari */
+  S.qzSort = S.qzSort || "author"; S.qzQ = S.qzQ || "";
+  const qRow = q => `<div class="row qzrow"><span class="qzic">${q.best && q.best.perfect ? "🏆" : "🧩"}</span>
       <div class="qzx"><div class="name">«${esc(q.book_title)}»${q.title ? ` <small class="tnote">${esc(q.title)}</small>` : ""}</div>
         <div class="meta">${q.book_author ? `${esc(q.book_author)} · ` : ""}${q.questions} ta savol${q.age_from ? ` · ${q.age_from}+ yosh` : ""}</div>
         <div class="tnote">${q.best ? (q.best.perfect ? `<b class="gt">✓ Hammasi to‘g‘ri — sertifikat olingan</b>` : `Eng yaxshi natija: <b>${q.best.score}/${q.best.total}</b>`) : "Hali ishlanmagan"} · ${q.attempts} marta ishlangan, ${q.perfect} ta sertifikat</div>
         ${q.author ? `<div class="tnote">Kiritgan: ${esc(q.author)}</div>` : ""}</div>
-      <span class="qzb2"><button class="minibtn" data-qplay="${q.id}">${q.best ? "Qayta ishlash" : "Boshlash"}</button>${q.can_edit ? `<button class="minibtn ghost" data-qedit="${q.id}">✏️</button>` : ""}</span></div>`).join("")}</div>`
-      : `<div class="empty"><b>Hali test yo‘q</b>${d.can_create ? "«Yangi test kiritish» orqali birinchi testni qo‘shing." : "Koordinatorlar tez orada testlar qo‘shadi."}</div>`}`;
+      <span class="qzb2"><button class="minibtn" data-qplay="${q.id}">${q.best ? "Qayta ishlash" : "Boshlash"}</button>${q.can_edit ? `<button class="minibtn ghost" data-qedit="${q.id}">✏️</button>` : ""}</span></div>`;
+  $("#qzb").innerHTML = `${d.can_create ? `<button class="btn2" id="qzNew" style="margin:0 0 12px">＋ Yangi test kiritish</button>` : ""}
+    ${d.items.length ? `<input id="qzQ" type="search" class="recq" placeholder="🔎 Kitob, muallif yoki test nomi" value="${esc(S.qzQ)}" aria-label="Qidirish" autocomplete="off">
+      <div class="kchips" role="group" aria-label="Tartib">${[["author","✍️ Muallif bo‘yicha"],["title","📖 Kitob A–Ya"],["new","🆕 Yangilari"]].map(([k, l]) => `<button data-qzs="${k}" aria-pressed="${S.qzSort === k}">${l}</button>`).join("")}</div>
+      <div id="qzL"></div>` : `<div class="empty"><b>Hali test yo‘q</b>${d.can_create ? "«Yangi test kiritish» orqali birinchi testni qo‘shing." : "Koordinatorlar tez orada testlar qo‘shadi."}</div>`}`;
+  const drawQ = () => {
+    const q_ = fold(S.qzQ.trim()), L = d.items.filter(q => !q_ || fold(q.book_title).includes(q_) || fold(q.book_author || "").includes(q_) || fold(q.title || "").includes(q_));
+    const byT = (x, y) => CMP(x.book_title, y.book_title) || CMP(x.title || "", y.title || "");
+    let html;
+    if (!L.length) html = `<div class="empty"><b>Topilmadi</b>Boshqa so‘z bilan qidiring.</div>`;
+    else if (S.qzSort === "author") {
+      const G = {}; L.forEach(q => { const a = (q.book_author || "").trim() || "Muallifi ko‘rsatilmagan"; (G[a] = G[a] || []).push(q); });
+      html = Object.keys(G).sort((x, y) => (x === "Muallifi ko‘rsatilmagan") - (y === "Muallifi ko‘rsatilmagan") || CMP(x, y))
+        .map(a => `<div class="dgh qzau">✍️ ${esc(a)} <small>${G[a].length} ta test</small></div><div class="rows">${G[a].sort(byT).map(qRow).join("")}</div>`).join("");
+    } else html = `<div class="rows">${L.slice().sort(S.qzSort === "title" ? byT : (x, y) => y.id - x.id).map(qRow).join("")}</div>`;
+    $("#qzL").innerHTML = `<p class="tnote" style="margin:6px 2px">${L.length} ta test${q_ ? ` · «${esc(S.qzQ.trim())}» bo‘yicha` : ""}</p>${html}`;
+    $("#qzL").querySelectorAll("[data-qplay]").forEach(b => b.onclick = () => { S.quizId = +b.dataset.qplay; S.quizView = "play"; haptic(); renderQuiz(); window.scrollTo(0, 0); });
+    $("#qzL").querySelectorAll("[data-qedit]").forEach(b => b.onclick = () => { S.quizId = +b.dataset.qedit; S.quizView = "edit"; haptic(); renderQuiz(); window.scrollTo(0, 0); });
+  };
+  if ($("#qzL")) { drawQ();
+    $("#qzQ").oninput = e => { S.qzQ = e.target.value; drawQ(); };
+    $("#qzb").querySelectorAll("[data-qzs]").forEach(b => b.onclick = () => { S.qzSort = b.dataset.qzs; haptic(); $("#qzb").querySelectorAll("[data-qzs]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawQ(); }); }
   if ($("#qzNew")) $("#qzNew").onclick = () => { S.quizId = null; S.quizView = "edit"; haptic(); renderQuiz(); window.scrollTo(0, 0); };
-  $("#qzb").querySelectorAll("[data-qplay]").forEach(b => b.onclick = () => { S.quizId = +b.dataset.qplay; S.quizView = "play"; haptic(); renderQuiz(); window.scrollTo(0, 0); });
-  $("#qzb").querySelectorAll("[data-qedit]").forEach(b => b.onclick = () => { S.quizId = +b.dataset.qedit; S.quizView = "edit"; haptic(); renderQuiz(); window.scrollTo(0, 0); });
 }
 async function quizPlay(v){
   v.innerHTML = `<button class="back" id="qzBack" style="margin-top:12px">‹ Testlar</button><div id="qzp"><p class="note">Yuklanmoqda…</p></div>`;
@@ -7859,12 +7881,12 @@ async function renderStaffRead(){
   $("#srBack").onclick = () => { S.tab = "kitob"; render(); };
   let d; try { d = await api("/api/staff/reading"); } catch(e){ $("#srb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (S.tab !== "staffrd") return;
-  $("#srb").innerHTML = d.items.map(x => `<section class="tcard">
+  $("#srb").innerHTML = d.items.map(x => `<details class="tcard srd"><summary>
       <div class="toprow"><div><b>${esc(x.name)}</b><div class="tnote">${esc(x.role)}${x.classes.length ? ` · ${x.classes.map(esc).join(", ")}` : ""}</div></div>
-        <span class="pill wbst ${x.today >= d.norm ? "g" : x.today ? "y" : ""}">bugun ${x.today} bet</span></div>
+        <span class="pill wbst ${x.today >= d.norm ? "g" : x.today ? "y" : ""}">bugun ${x.today} bet</span><span class="srchv" aria-hidden="true">›</span></div></summary>
       ${x.reading.map(b => `<div class="srbk"><div>📖 <b>${esc(b.title)}</b>${b.author ? `<small class="tnote"> — ${esc(b.author)}</small>` : ""}</div>
         ${b.pages ? `<div class="pbar"><i style="width:${Math.min(100, b.pct)}%"></i></div><span class="tnote">${b.current} / ${b.pages} bet · ${b.pct}%</span>` : `<span class="tnote">${b.current ? `${b.current}-betda` : "boshlandi"}</span>`}</div>`).join("") || `<p class="tnote" style="margin:6px 0 0">Hozir o‘qilayotgan kitob yozilmagan.</p>`}
-      <p class="tnote" style="margin:8px 0 0">📅 ${esc(d.month)}da: <b>${x.month_pages}</b> bet${x.month_days ? ` · o‘rtacha ${Math.round(x.month_pages / x.month_days)} bet/kun` : ""} · 📗 shu o‘quv yilida ${x.finished} ta kitob tugatdi${x.last.length ? `: ${x.last.map(b => `«${esc(b.title)}»`).join(", ")}` : ""}</p>${x.uid && dirMode() ? `<button class="btn2 ghost" data-rfx="${x.uid}" style="margin:8px 0 0">✏️ Kunlik betlarni tuzatish</button>` : ""}</section>`).join("")
+      <p class="tnote" style="margin:8px 0 0">📅 ${esc(d.month)}da: <b>${x.month_pages}</b> bet${x.month_days ? ` · o‘rtacha ${Math.round(x.month_pages / x.month_days)} bet/kun` : ""} · 📗 shu o‘quv yilida ${x.finished} ta kitob tugatdi${x.last.length ? `: ${x.last.map(b => `«${esc(b.title)}»`).join(", ")}` : ""}</p>${x.uid && dirMode() ? `<button class="btn2 ghost" data-rfx="${x.uid}" style="margin:8px 0 0">✏️ Kunlik betlarni tuzatish</button>` : ""}</details>`).join("")
     || `<div class="empty"><b>Hali ma’lumot yo‘q</b>Ustozlar «Mening kitoblarim» bo‘limida kitob qo‘shgach, shu yerda ko‘rinadi.</div>`;
   $("#srb").querySelectorAll("[data-rfx]").forEach(b => b.onclick = () => readFix(+b.dataset.rfx));
 }
