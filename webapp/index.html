@@ -9000,7 +9000,7 @@ async function renderEdit(){
         ${editCal(data, E)}</div>
       <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} <span id="edone">${done}</span>/${totalCount()} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
       ${(data.changes || []).length ? `<section class="tcard" style="margin:0 0 10px"><b>✎ Ota-ona yuborgandan keyin o‘zgartirgan</b>${data.changes.map(c => `<div class="arow2"><span class="tnote">${esc(c.at.slice(11))}</span><span class="tnote">${chgTxt(c)}</span></div>`).join("")}</section>` : ""}
-      <div class="list">${taskListHtml(Object.assign(r, { simpleBook:!RB(r).length }), false)}</div>`;
+      <div class="list tiles">${taskListHtml(Object.assign(r, { simpleBook:!RB(r).length }), false)}</div>`;
     $("#back").onclick = () => { S.tab = "klass"; render(); };
     const goDay = d => { if (!d || d === E.day) return; if (E.dirty && !confirm("Saqlanmagan o‘zgarish bor. Boshqa kunga o‘tilsinmi?")) return; E.day = d; E.calYm = d.slice(0, 7); haptic(); renderEdit(); };
     v.querySelectorAll("[data-eday]").forEach(b => b.onclick = () => goDay(b.dataset.eday));
