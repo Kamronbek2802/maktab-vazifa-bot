@@ -1242,6 +1242,12 @@ html.dsA #dKlB .essaycard small{color:#D8D5CF}html.dsA #dKlB .essaycard b{font-f
 .dfc .fh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:14.5px}.dfc .fh small{font-weight:600;color:var(--ink-3);font-size:12px}
 .dfc .fb{font-size:12.5px;color:var(--ink-2);margin-top:3px}
 .dfc .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dfc .acts a,.dfc .acts button{padding:7px 12px;border-radius:10px;background:#1E1E22;color:#fff;font-size:12.5px;font-weight:700;text-decoration:none}.dfc .acts .g{background:var(--mist);color:var(--ink)}
+.ecal .d.ldg{animation:ldgp .8s ease-in-out infinite alternate}@keyframes ldgp{to{opacity:.45}}#edHead.ldg{color:var(--ink-3,#9a8f84)}
+/* 🪪 bosh koordinator: bola ismi/rasmi — karta; yig'ilgan qatorlar */
+html.dsA [data-knm]{cursor:pointer}html.dsA #view [data-kav],html.dsA .gsheet [data-kav]{cursor:pointer}
+html.dsA .kfold{cursor:pointer}html.dsA .kfold:not(.kopen) .kx{display:none!important}
+.kchev{display:inline-block;margin-left:6px;color:var(--ink-3,#9a8f84);font-size:12px;transition:transform .15s;vertical-align:middle}
+.kfold.kopen .kchev{transform:rotate(180deg)}
 </style>
 </head>
 <body>
@@ -2016,7 +2022,7 @@ async function bookCheck(r){
 /* 👦 avatar: rasm bo'lsa — rasm (keyin yuklanadi), bo'lmasa — bosh harflar */
 const kIni = n => esc(String(n || "?").split(/\s+/).filter(Boolean).map(x => x[0]).slice(0, 2).join("").toUpperCase());
 const kFirst = n => { const w = String(n || "").split(/\s+/).filter(Boolean); return w[1] || w[0] || ""; };
-const kav = (cid, name, v, cls = "", tag = "span", attrs = "") => `<${tag} class="kav c${cid % 6} ${cls}" data-kav="${cid}" data-kv="${esc(v || "")}" ${attrs}>${kIni(name)}</${tag}>`;
+const kav = (cid, name, v, cls = "", tag = "span", attrs = "") => `<${tag} class="kav c${cid % 6} ${cls}" data-kav="${cid}" data-kn="${esc(name || "")}" data-kv="${esc(v || "")}" ${attrs}>${kIni(name)}</${tag}>`;
 /* 📷 rasm xaritasi: kimning rasmi bor va kimniki shu foydalanuvchiga ochiq. Rasmlar ekranga yaqinlashganda, 4 tadan yuklanadi */
 const kp = (cid, name) => cid ? kav(cid, name, "", "kavs") : "";
 const PH = { map:null, at:0, p:null, q:[], run:0 };
@@ -2969,6 +2975,62 @@ function secCollapse(){
 }
 new MutationObserver(() => { clearTimeout(secCollapse._t); secCollapse._t = setTimeout(secCollapse, 40); }).observe(document.getElementById("view") || document.body, { childList:true, subtree:true });
 new MutationObserver(() => { clearTimeout(dPerCollapse._t); dPerCollapse._t = setTimeout(dPerCollapse, 30); }).observe(document.getElementById("view") || document.body, { childList:true, subtree:true });
+/* 🪪 Bosh koordinator: bola ko'rinadigan hamma joyda rasmi yoki ismi bosilsa — bola kartasi ochiladi.
+   👁 Reyting kabi ro'yxatlarda bola haqidagi qo'shimcha satrlar (sinf, kunlar, betlar, chiziq) yig'iladi — qator bosilsa ochiladi.
+   Har bir ro'yxatni alohida o'zgartirmaslik uchun: rasm (data-kav) bo'yicha qator topiladi. Tugma/kiritish maydoni bor qatorlar yig'ilmaydi. */
+const KF_DET = ".meta,.meter,.tnote,.grp,.sub,small,.bar,.fbar";
+const KF_OWN = /^data-(kav|kn|kv|kd|kmk|knm|kfold|pupc|sprof|edit|tdp|dpup)$/;       // shular — bola kartasini ochadi; boshqa data-* — qatorning o'z vazifasi bor
+const kfOwnAct = row => [row, ...row.querySelectorAll("*")].some(el => [...el.attributes].some(a => a.name.startsWith("data-") && !KF_OWN.test(a.name)));
+function kidRow(av){
+  let r = av, up = av.parentElement;
+  while (up && up.id !== "view" && !up.classList.contains("gsp") && up.querySelectorAll("[data-kav]").length === 1) { r = up; up = up.parentElement; }
+  return r === av ? null : r;
+}
+function kidMark(){
+  if (!S.me || !dirMode()) return;
+  document.querySelectorAll("#view [data-kav]:not([data-kmk]), .gsheet [data-kav]:not([data-kmk])").forEach(av => {
+    av.dataset.kmk = "1";
+    const row = kidRow(av), nm = av.dataset.kn || ""; if (!row || !nm) return;
+    const w = nm.split(/\s+/)[0], own = kfOwnAct(row);
+    if (own) return;                                   // qatorning o'z vazifasi bor (masalan, nimani o'qiyotgani) — faqat rasm kartani ochadi
+    let best = null;                                   // ism yozilgan eng kichik element
+    row.querySelectorAll("*").forEach(el => { if (el === av || av.contains(el) || el.contains(av) || el.closest("button,a,input,select,textarea") !== row.closest("button,a,input,select,textarea")) return;
+      const t = (el.textContent || "").trim(); if (t.startsWith(w) && t.length <= nm.length + 4) best = el; });
+    if (!best) {                                       // ism alohida elementda emas (rasm + ism + sinf bitta qatorda) — ism matni o'raladi
+      const tw = document.createTreeWalker(row, NodeFilter.SHOW_TEXT); let n;
+      while ((n = tw.nextNode())) { const t = n.nodeValue.trim(); if (t.startsWith(w)) {
+        const sp = document.createElement("span"); n.parentNode.insertBefore(sp, n); sp.appendChild(n); best = sp; break; } }
+    }
+    if (best) { best.dataset.knm = av.dataset.kav; best.classList.add("kname"); }
+    if (row.dataset.kfold || row.closest("[data-kfold]")) return;
+    const det = [...row.querySelectorAll(KF_DET)].filter(el => !el.contains(av) && !(best && (el.contains(best) || best.contains(el))) && !el.parentElement.closest(KF_DET)
+      && (el.textContent || "").trim() !== "" || el.classList.contains("meter") || el.classList.contains("bar"));
+    const ctl = [...row.querySelectorAll("button,a,input,select,textarea,details")].some(el => !el.contains(av) && el !== best && !el.contains(best));
+    if (!det.length || ctl) return;
+    det.forEach(el => el.classList.add("kx"));
+    row.dataset.kfold = "1"; row.classList.add("kfold");
+    row.insertAdjacentHTML("beforeend", `<span class="kchev" aria-hidden="true">▾</span>`);
+  });
+}
+function dOpenKid(cid){
+  cid = +cid; if (!cid) return;
+  if (S.tab === "prof" && +S.profId === cid) { closeSheet(); return; }
+  closeSheet();
+  if (S.tab !== "prof") { S.profFrom = S.tab; S._kidY = scrollY; }
+  S.profId = cid; S.tab = "prof"; haptic(); render(); window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => {
+  if (!S.me || !dirMode() || !e.target.closest) return;
+  const t = e.target, kid = t.closest("[data-kav],[data-knm]");
+  if (kid && (t.closest("#view") || t.closest(".gsheet")) && !t.closest("#pfb .pfh")) {
+    e.preventDefault(); e.stopPropagation(); dOpenKid(kid.dataset.kav || kid.dataset.knm); return;
+  }
+  const row = t.closest("[data-kfold]");
+  if (row) { const c = t.closest("button,a,input,select,textarea,label,summary");
+    if (c && c !== row && row.contains(c)) return;
+    e.preventDefault(); e.stopPropagation(); row.classList.toggle("kopen"); haptic(); }
+}, true);
+new MutationObserver(() => { clearTimeout(kidMark._t); kidMark._t = setTimeout(kidMark, 40); }).observe(document.body, { childList:true, subtree:true });
 const bindPerSeg = (v, again) => { v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); again(); }); bindRng(v, "sp", S.schoolPeriod, p => { S.schoolPeriod = p; again(); }, "week"); };
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
 function goSec(go){ S.schFrom = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "dates") S.datesFrom = "school"; if (go === "docs") { S.docMk = null; S.docTab = "tpl"; } if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; if (go === "cwork") { S.cwFrom = "school"; S.cwG = null; S.cwAll = false; } S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
@@ -6117,7 +6179,7 @@ async function renderProfile(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const from = S.profFrom || "klass", parentView = from === "stats" || from === "kids";
   v.innerHTML = `<div class="top"><button class="back" id="pfBack">‹ ${{ klass:"Sinf", roster:"Ro‘yxat", stats:"Natija", kids:"Farzandlar", sch_pup:"Reyting", sch_tdet:"Vazifalar" }[from] || "Orqaga"}</button></div><div id="pfb"><p class="note">Yuklanmoqda…</p></div>`;
-  $("#pfBack").onclick = () => { S.tab = from; render(); };
+  $("#pfBack").onclick = async () => { S.tab = from; const y = S._kidY; S._kidY = null; await render(); if (y) window.scrollTo(0, y); };
   await profileInto($("#pfb"), S.profId, parentView);
 }
 /* ---------- 📷 O'quvchi rasmi: Telegram'da saqlanadi; kim yuklasa ham ota-ona tasdiqlagach profilga qo'shiladi.
@@ -9217,8 +9279,14 @@ function editCal(data, E){
     <p class="tnote" style="margin:4px 0 0">Kunni bosing — o‘sha kun ochiladi. Tanlangan: <b>${fmtD(E.day)}</b></p></section>`;
 }
 async function renderEdit(){
-  const v = $("#view"), E = S.edit;
-  const data = await api(`/api/admin/report?child_id=${E.childId}&day=${E.day}${E.calYm ? `&ym=${E.calYm}` : ""}`);
+  const v = $("#view"), E = S.edit, seq = E.seq = (E.seq || 0) + 1;
+  let data;
+  try { data = await api(`/api/admin/report?child_id=${E.childId}&day=${E.day}${E.calYm ? `&ym=${E.calYm}` : ""}`); }
+  catch(e){ if (seq !== E.seq || S.tab !== "edit") return; if (E.prev) { E.day = E.prev.day; E.calYm = E.prev.ym; E.prev = null; } toast(e.message || "Kunni ochib bo‘lmadi"); const h = $("#edHead"); if (!h) throw e;
+    h.classList.remove("ldg"); h.textContent = `📝 ${fmtDay(E.day)} — vazifalar`; const ls = v.querySelector(".list.tiles"); if (ls) ls.style.opacity = "";
+    v.querySelectorAll("[data-eday]").forEach(x => { x.classList.remove("ldg"); x.classList.toggle("sel", x.dataset.eday === E.day); }); return; }
+  if (seq !== E.seq || S.tab !== "edit") return;          // boshqa kun bosilgan yoki sahifadan chiqilgan
+  E.prev = null;
   E.calYm = data.ym || E.day.slice(0, 7);
   S.curKind = data.kind || "main";
   E.rep = { tasks:data.tasks, wake_time:data.wake_time, pages:data.pages, submitted_at:data.submitted_at, reading:data.reading || [], admin:true };
@@ -9236,7 +9304,13 @@ async function renderEdit(){
       <div class="list tiles">${taskListHtml(Object.assign(r, { simpleBook:!RB(r).length }), false)}</div>`;
     $("#back").onclick = () => { S.tab = "klass"; render(); };
     const goDay = d => { if (!d) return; if (d === E.day) { const hd = $("#edHead"); if (hd) hd.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
-      if (E.dirty && !confirm("Saqlanmagan o‘zgarish bor. Boshqa kunga o‘tilsinmi?")) return; E.day = d; E.calYm = d.slice(0, 7); E.jump = true; haptic(); renderEdit(); };
+      if (E.dirty && !confirm("Saqlanmagan o‘zgarish bor. Boshqa kunga o‘tilsinmi?")) return;
+      E.prev = E.prev || { day:E.day, ym:E.calYm }; E.day = d; E.calYm = d.slice(0, 7); E.jump = true; haptic();
+      v.querySelectorAll("[data-eday]").forEach(x => x.classList.toggle("sel", x.dataset.eday === d));     // darhol: tanlangan kun va «yuklanmoqda»
+      const b = v.querySelector(`[data-eday="${d}"]`); if (b) b.classList.add("ldg");
+      const hd = $("#edHead"); if (hd) { hd.textContent = `⏳ ${fmtDay(d)} — yuklanmoqda…`; hd.classList.add("ldg"); hd.scrollIntoView({ behavior:"smooth", block:"start" }); }
+      const ls = v.querySelector(".list.tiles"); if (ls) ls.style.opacity = ".35";
+      renderEdit(); };
     v.querySelectorAll("[data-eday]").forEach(b => b.onclick = () => goDay(b.dataset.eday));
     v.querySelectorAll("[data-ecm]").forEach(b => b.onclick = () => { const [y, m] = E.calYm.split("-").map(Number), d = new Date(y, m - 1 + (+b.dataset.ecm), 1);
       E.calYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; haptic(); renderEdit(); });
