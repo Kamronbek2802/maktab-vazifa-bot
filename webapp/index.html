@@ -1068,6 +1068,8 @@ html.dsA .tcard,html.dsA .shf,html.dsA .rows,html.dsA .akpi>div{border:0;border-
 .dsl .sec .t{flex:1;min-width:0}.dsl .sec .t b{display:block;font-weight:600;font-size:15px}.dsl .sec .t small{display:block;color:var(--ink-3);font-size:12px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dsl .sec .chv{color:#C4C0B9;font-size:20px;flex:none}
 .dsl .sec input[type=date]{width:auto;max-width:150px;border:0;background:var(--mist);border-radius:10px;padding:6px 8px;font-size:13px;margin:0;flex:none}
+.dpill{display:inline-flex;align-items:center;gap:4px;background:#FFEEDC;color:#B45F00;border-radius:20px;padding:7px 14px;font-weight:700;font-size:13px;border:0}
+.dhero .dact .dpill{background:rgba(255,255,255,.22);color:#fff}
 .dsrch{display:flex;align-items:center;gap:8px;width:100%;background:#fff;border-radius:14px;padding:11px 14px;color:var(--ink-3);font-size:14.5px;box-shadow:0 2px 10px rgba(80,50,10,.06);margin:0 0 12px;text-align:left}
 /* B · «Sizni kutmoqda» — katta zafaron karta */
 html.dsA .pend:not(.ok){background:linear-gradient(150deg,#FB8204,#FF9F3F);color:#fff;border:0;border-radius:24px;box-shadow:0 8px 22px rgba(251,130,4,.28)}
@@ -2632,6 +2634,41 @@ async function schoolData(force){
   return d;
 }
 const perSeg = () => `<div class="seg full" role="group" aria-label="Davr">${PERIODS.map(([k,l]) => `<button data-sp="${k}" aria-pressed="${S.schoolPeriod===k}">${l}</button>`).join("")}</div>${rngBtn("sp", S.schoolPeriod, true)}`;
+/* 🎨 Bosh koordinator: davr — ixcham «📅 Haftalik ▾» tugmasi, bosilsa ro'yxat (kunlik … choraklar, istalgan oraliq) */
+const perLabel = p => isQ(p) ? `${p.slice(1)}-chorak` : isRng(p) ? rngLabel(p) : ((PERIODS.find(x => x[0] === p) || [0, "Haftalik"])[1]).replace("📅 ", "");
+const perPill = () => `<button class="dpill" id="dPer" aria-haspopup="dialog" aria-label="Davr: ${esc(perLabel(S.schoolPeriod))}. Almashtirish">📅 ${esc(perLabel(S.schoolPeriod))} <span aria-hidden="true">▾</span></button>`;
+function bindPerPill(again){
+  const b = $("#dPer"); if (!b) return;
+  b.onclick = () => { haptic(); const cur = S.schoolPeriod;
+    const row = (k, l) => `<button class="sec" data-dp="${k}"><div class="t"><b>${l}</b></div>${cur === k ? `<span style="color:var(--saffron);font-weight:800">✓</span>` : ""}</button>`;
+    const el = sheetOpen("📅 Davr", `<div class="dsl">${PERIODS.filter(x => x[0] !== "range").map(([k, l]) => row(k, l)).join("")}</div>
+      ${qStarted().length ? `<div class="dgh">Choraklar</div><div class="dsl">${qStarted().map(q => row("q" + q.n, `${q.state === "now" ? "⏳" : "🏁"} ${q.n}-chorak`)).join("")}</div>` : ""}
+      <div class="dgh">Boshqa</div><div class="dsl"><button class="sec" id="dpRng"><div class="t"><b>📅 Istalgan oraliq…</b>${isRng(cur) ? `<small>${esc(rngLabel(cur))}</small>` : ""}</div>${isRng(cur) ? `<span style="color:var(--saffron);font-weight:800">✓</span>` : ""}</button></div>`);
+    el.querySelectorAll("[data-dp]").forEach(x => x.onclick = () => { S.schoolPeriod = x.dataset.dp; closeSheet(); haptic(); again(); });
+    $("#dpRng").onclick = () => { closeSheet(); rngPick(cur, p => { S.schoolPeriod = p; again(); }); }; };
+}
+/* 🎨 Hamma sahifalarda (bosh koordinator): «Davr» segmenti va chorak/oraliq tugmalari — bitta ixcham «📅 … ▾» tugmaga yig'iladi.
+   Asl tugmalar joyida qoladi (yashirin) — ro'yxatdan tanlansa o'shasi bosiladi, sahifaning o'z mantig'i ishlayveradi. */
+function dPerCollapse(){
+  if (!document.documentElement.classList.contains("dsA")) return;
+  document.querySelectorAll('#view .seg[aria-label="Davr"]:not([data-dpc])').forEach(seg => {
+    seg.dataset.dpc = "1";
+    const isRr = e => !!e && e.classList.contains("rngrow");
+    let rr = isRr(seg.nextElementSibling) ? seg.nextElementSibling : null;        // chorak/oraliq tugmalari segment yonida yoki bir qavat tashqarida (.xlrow)
+    if (!rr && seg.parentElement && seg.parentElement !== $("#view") && isRr(seg.parentElement.nextElementSibling)) rr = seg.parentElement.nextElementSibling;
+    const opts = () => [...seg.querySelectorAll("button"), ...(rr ? [...rr.querySelectorAll("button:not([data-rngx])")] : [])];
+    const cur = () => (rr && rr.querySelector(".rngchip.on:not([data-rngx])")) || seg.querySelector('[aria-pressed="true"]');
+    const txt = b => (b ? b.textContent : "Davr").replace(/[📅⏳🏁✕]/gu, "").replace(/\s+/g, " ").trim();
+    const pill = document.createElement("button"); pill.type = "button"; pill.className = "dpill"; pill.style.margin = "0 0 10px";
+    const lbl = () => { pill.innerHTML = `📅 ${esc(txt(cur()))} <span aria-hidden="true">▾</span>`; };
+    lbl(); seg.style.display = "none"; if (rr) rr.style.display = "none";
+    seg.parentNode.insertBefore(pill, seg);
+    pill.onclick = () => { haptic(); const L = opts(), c = cur();
+      const el = sheetOpen("📅 Davr", `<div class="dsl">${L.map((b, i) => `<button class="sec" data-dpi="${i}"><div class="t"><b>${esc(b.textContent.replace(/\s+/g, " ").trim())}</b></div>${b === c ? `<span style="color:var(--saffron);font-weight:800">✓</span>` : ""}</button>`).join("")}</div>`);
+      el.querySelectorAll("[data-dpi]").forEach(x => x.onclick = () => { const b = L[+x.dataset.dpi]; closeSheet(); b.click(); setTimeout(() => { if (pill.isConnected) lbl(); }, 80); }); };
+  });
+}
+new MutationObserver(() => { clearTimeout(dPerCollapse._t); dPerCollapse._t = setTimeout(dPerCollapse, 30); }).observe(document.getElementById("view") || document.body, { childList:true, subtree:true });
 const bindPerSeg = (v, again) => { v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); again(); }); bindRng(v, "sp", S.schoolPeriod, p => { S.schoolPeriod = p; again(); }, "week"); };
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
 function goSec(go){ S.schFrom = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "dates") S.datesFrom = "school"; if (go === "docs") { S.docMk = null; S.docTab = "tpl"; } if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; if (go === "cwork") { S.cwFrom = "school"; S.cwG = null; S.cwAll = false; } S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
@@ -2696,7 +2733,7 @@ async function dSearch(){
 }
 function pendCompact(box, d){
   const sec = box.querySelector(".pend"), top = sec && sec.querySelector(".toprow"); if (!top) return;
-  const C = [[d.task_items.length, "topshiriq", "r"], [d.oly_items.length, "olimpiada", "r"], [d.fb, "murojaat", "o"], [d.bus, "avtobus", "o"], [d.groups, "yangi sinf", "o"],
+  const C = [[d.mv || 0, "kelgan-ketgan", "o"], [d.task_items.length, "topshiriq", "r"], [d.oly_items.length, "olimpiada", "r"], [d.fb, "murojaat", "o"], [d.bus, "avtobus", "o"], [d.groups, "yangi sinf", "o"],
     [d.attn, "e’tibor kerak", "o"], [d.wreport ? -1 : 0, "haftalik hisobot", ""], [d.wbk, "sinf kitob rejasi", ""], [d.qnag ? -1 : 0, "chorak", ""]].filter(x => x[0]);
   const det = document.createElement("details"); det.className = "pendc"; det.open = !!S.pendOpen;
   det.innerHTML = `<summary>${top.outerHTML}<div class="pbig">${d.total}<small> ish</small></div><div class="pchips">${C.map(([n, l, c]) => `<span class="pchip ${c}">${n > 0 ? `${n} ` : ""}${l}</span>`).join("")}</div><span class="pmore">Batafsil</span></summary>`;
@@ -2722,6 +2759,7 @@ async function pendBox(){
       <div class="wbact"><button class="chip" data-pd="oly|${x.id}||approve">✅ Tasdiqlash</button><button class="chip" data-pd="oly|${x.id}||reject">↩️ Rad etish</button></div></div>`).join("")}` : ""}
 
     ${d.fb ? `<div class="pdi in"><div><b>💬 Murojaatlar</b><div class="tnote">${d.fb} tasiga javob berilmagan</div></div><div class="wbact"><button class="chip" data-pgo="inbox">Ochish</button></div></div>` : ""}
+    ${d.mv ? `<div class="pdi in"><div><b>🚸 Kelgan-ketgan o‘quvchilar</b><div class="tnote">${d.mv} ta sinfingiz — shanba 10:00 gacha tekshirib, tasdiqlang</div></div><div class="wbact"><button class="chip" id="pdMv">Ochish</button></div></div>` : ""}
     ${d.bus ? `<div class="pdi in"><div><b>🚌 Avtobus so‘rovlari</b><div class="tnote">${d.bus} tasi tasdiq kutmoqda</div></div><div class="wbact"><button class="chip" data-pgo="bus">Ochish</button></div></div>` : ""}
     ${d.groups ? `<div class="pdi in"><div><b>🏫 Yangi sinflar</b><div class="tnote">${d.groups} tasi tasdiq kutmoqda</div></div><div class="wbact"><button class="chip" data-pgo="grp">Ochish</button></div></div>` : ""}
     ${d.attn ? `<div class="pdi in${sn("attn")}"><div><b>⚠️ E’tibor kerak bolalar</b><div class="tnote">${d.attn} nafariga koordinator 2 kundan beri e’tibor bermagan</div>${snote("attn")}</div><div class="wbact"><button class="chip" data-prep="main" data-pseen="attn">Ochish</button></div></div>` : ""}
@@ -2736,6 +2774,7 @@ async function pendBox(){
     api("/api/pending", { method:"POST", body:{ seen:k } }).then(r => { S.me.pending = { ...S.me.pending, total:r.total, seen:r.seen }; renderNav(); drawSecBar(); }).catch(() => {}); }, true));
   box.querySelectorAll("[data-pgo]").forEach(b => b.onclick = () => goSec(b.dataset.pgo));
   box.querySelectorAll("[data-prep]").forEach(b => b.onclick = () => { S.repView = b.dataset.prep; S.tab = "rep"; haptic(); render(); window.scrollTo(0, 0); });
+  if ($("#pdMv")) $("#pdMv").onclick = () => { S.mvWeek = d.mv_week || null; S.repView = "mv"; S.tab = "rep"; haptic(); render(); window.scrollTo(0, 0); };
   if ($("#pdWbk")) $("#pdWbk").onclick = () => { S.wbGroup = 0; S.tab = "wbk"; haptic(); render(); window.scrollTo(0, 0); };
   if ($("#pdLate")) $("#pdLate").onclick = () => lateSheet();
   box.querySelectorAll("[data-pd]").forEach(b => b.onclick = () => {
@@ -2772,11 +2811,11 @@ function bindPendCfg(cfg){
 async function renderSchool(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.schoolPeriod = S.schoolPeriod || "week";
-  v.innerHTML = `${dirMode() ? dHero("Maktab bo‘yicha", "Yuklanmoqda…", [["…", "sinflar"], ["…", "topshirgan"], ["…", "o‘rtacha natija"], ["…", "o‘qilgan bet"]]) + `<div id="pendBox"></div><button class="dsrch" id="dSrch">🔍 Bo‘lim yoki o‘quvchini qidirish</button>` : `<h2 style="margin:14px 0 10px">Maktab bo‘yicha</h2>`}${isAdm() && (S.me.grp_lost || []).length ? S.me.grp_lost.map(x => lostCard(x, x.title)).join("") : ""}<div id="ctBanner"></div>
+  v.innerHTML = `${dirMode() ? dHero("Maktab bo‘yicha", "Yuklanmoqda…", [["…", "sinflar"], ["…", "topshirgan"], ["…", "o‘rtacha natija"], ["…", "o‘qilgan bet"]], perPill()) + `<div id="pendBox"></div><button class="dsrch" id="dSrch">🔍 Bo‘lim yoki o‘quvchini qidirish</button>` : `<h2 style="margin:14px 0 10px">Maktab bo‘yicha</h2>`}${isAdm() && (S.me.grp_lost || []).length ? S.me.grp_lost.map(x => lostCard(x, x.title)).join("") : ""}<div id="ctBanner"></div>
     <div id="secwrap">${secWrapHtml()}</div>
-    <div class="top" style="padding-top:6px">${perSeg()}</div>
+    ${dirMode() ? "" : `<div class="top" style="padding-top:6px">${perSeg()}</div>`}
     <div id="schoolbody"><p class="note">Yuklanmoqda…</p></div>`;
-  bindPerSeg(v, renderSchool);
+  bindPerSeg(v, renderSchool); bindPerPill(renderSchool);
   v.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goSec(b.dataset.go));
   v.querySelectorAll("[data-sall]").forEach(b => b.onclick = () => { S.secAll = b.dataset.sall; S.tab = "secall"; haptic(); render(); window.scrollTo(0, 0); });
   if ($("#dSrch")) $("#dSrch").onclick = dSearch;
@@ -2849,11 +2888,11 @@ async function schScreen(title, desc, draw){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.schoolPeriod = S.schoolPeriod || "week";
   v.innerHTML = `<button class="back" id="schBack" style="margin-top:12px">‹ Maktab</button>
-      <h2 style="margin:0 0 2px">${title}</h2><p class="note" style="margin:0 0 10px">${desc}</p><div class="top" style="padding-top:6px">${perSeg()}</div>
+      <h2 style="margin:0 0 2px">${title}</h2><p class="note" style="margin:0 0 10px">${desc}</p>${dirMode() ? `<div style="margin:0 0 10px">${perPill()}</div>` : `<div class="top" style="padding-top:6px">${perSeg()}</div>`}
     <div id="schb"><p class="note">Yuklanmoqda…</p></div>`;
   if (S.schFrom === "kitob") $("#schBack").textContent = "‹ Kitob";
   $("#schBack").onclick = () => { S.tab = S.schFrom === "kitob" ? "kitob" : "school"; haptic(); render(); };
-  bindPerSeg(v, () => schScreen(title, desc, draw));
+  bindPerSeg(v, () => schScreen(title, desc, draw)); bindPerPill(() => schScreen(title, desc, draw));
   let d;
   try { d = await schoolData(); } catch(e){ $("#schb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (!$("#schb")) return;
@@ -4557,7 +4596,8 @@ function mvDraw(box, d, all){
     : d.late_now ? `<span class="mvst r">❌ tasdiqlanmagan</span>` : d.is_open ? `<span class="mvst y">⏳ kutilmoqda</span>` : "";
   const list = (x, k, ed) => x[k].length ? x[k].map(i => `<div class="mvrow"><div style="flex:1;min-width:0"><b>${esc(i.name)}</b> <span class="tnote">${i.auto ? "🤖 ro‘yxatdan" : "✍️ qo‘lda"} · ${esc(fmtD(i.day))}</span>${i.why ? `<div class="tnote">${esc(i.why)}</div>` : ""}</div>
       ${ed ? `<button class="minibtn" data-mvw="${x.id}:${i.id}" aria-label="Izoh">✎</button><button class="minibtn" data-mvd="${x.id}:${i.id}" aria-label="Olib tashlash">✕</button>` : ""}</div>`).join("") : `<p class="tnote" style="margin:4px 0">— yo‘q</p>`;
-  const card = x => { const ed = !all && x.edit && d.can_edit, empty = !x.in.length && !x.out.length;
+  const own = x => all && dirMode() && (S.me.coord_groups || []).includes(x.id);       // bosh koordinatorning o'z sinfi
+  const card = x => { const ed = (!all || own(x)) && x.edit && d.can_edit, empty = !x.in.length && !x.out.length;
     return `<section class="tcard" data-mvg="${x.id}"><div class="toprow" style="gap:8px;flex-wrap:wrap"><b>${esc(x.title)}</b>${st(x)}</div>${all && x.coord ? `<div class="tnote">🧑‍🏫 ${esc(x.coord)}</div>` : ""}
       ${all && empty ? `<p class="tnote" style="margin:6px 0 0">${x.done ? "O‘zgarish yo‘q" : "Hali hech kim kelmagan / ketmagan"}</p>` : `<div class="mvh"><span>🆕 Kelgan</span><small class="tnote">${x.in.length} nafar</small></div>${list(x, "in", ed)}
       <div class="mvh"><span>🚪 Ketgan</span><small class="tnote">${x.out.length} nafar</small></div>${list(x, "out", ed)}`}
@@ -5313,7 +5353,7 @@ async function renderToolsHub(){
       { go:"cwork", ic:"🧑‍🏫", bg:"#E1F5EE", t:"Alohida ishlash", sub:"qaysi o‘quvchi bilan ishladingiz — yozing" },
       { go:"events", ic:"🎉", bg:"#FCE8E3", t:"Tadbirlar", sub:"sinfingizga topshirilgan tadbir, hisobot" },
       { go:"olymp", ic:"🏅", bg:"#FAEEDA", t:"Olimpiadalar", n:pendC("oly"), sub:pendC("oly") ? "tasdiq kutmoqda" : "qatnashganlarni kiritish — sinf reytingiga" },
-      { go:"moves", ic:"🚸", bg:"#E1F5EE", t:"Kelgan-ketgan", sub:"haftalik: yangi va ketgan o‘quvchilar" },
+      ...(S.me.director ? [] : [{ go:"moves", ic:"🚸", bg:"#E1F5EE", t:"Kelgan-ketgan", sub:"haftalik: yangi va ketgan o‘quvchilar" }]),
       ...(S.me.can_broadcast && !S.me.director ? [{ go:"bcast", ic:"📢", bg:"#FAEEDA", t:"Maktabga e’lon", sub:"hamma guruh va ota-onalarga" }] : []),
       { go:"topics", ic:"🧵", bg:"#E1F5EE", t:"Mavzular", sub:"guruhdagi bo‘limlar" }, { go:"qr", ic:"▣", bg:"#F1EFE8", t:"QR plakat", sub:"ota-onalar ulanishi" },
       { go:"hub", ic:"📊", bg:"#EAF3DE", t:"Hisobotlar", sub:"Excel: hamma bo‘limlar, istalgan davr" }, { go:"audit", ic:"🕓", bg:"#F1EFE8", t:"O‘zgarishlar tarixi", sub:"kim nima qildi, tiklash" }])}`;

@@ -2826,7 +2826,7 @@ async def api_me(request: web.Request):
         "mentor_groups": await _mentor_groups_out(user.id),
         "seller": is_seller(user.id),
         "fb_admin": await feedback_unanswered("admin") if (is_director(user.id) or is_viewer(user.id)) else 0,
-        "pending": (await director_pending(counts_only=True)) if is_director(user.id) else None,
+        "pending": (await director_pending(counts_only=True, uid=user.id)) if is_director(user.id) else None,
         "quarters": [{k: q[k] for k in ("n", "start", "end", "state", "label", "range", "open")} for q in quarters()],
         "quarter": quarter_key("q"),
         "sunrise": sunrise_str(), "sunrise_city": UZ_GEO[_geo["key"]][0], "wake_step": WAKE_STEP_MIN,
@@ -10647,6 +10647,8 @@ async def mv_tick(bot: Bot, n: datetime):
         for r in coords:
             if job != "mvopen" and st[r["group_id"]]["done"]:
                 continue
+            if is_director(r["user_id"]):        # bosh koordinator o'z sinfini Hisobot → 🚸 da tasdiqlaydi («Sizni kutmoqda»da ko'rinadi)
+                continue
             by_user.setdefault(r["user_id"], []).append(r["group_id"])
         k = slot + 1
         left_min = int((datetime.strptime(due, "%Y-%m-%d %H:%M") - n.replace(tzinfo=None)).total_seconds() // 60)
@@ -14767,7 +14769,7 @@ def _hours_since(ts) -> int:
         return 0
 
 
-async def director_pending(counts_only: bool = False) -> dict:
+async def director_pending(counts_only: bool = False, uid: int = None) -> dict:
     t = now_local().date()
     tasks = await db.fetch("SELECT t.id, t.title, u.user_id, u.done_at, u.report FROM coord_task_users u JOIN coord_tasks t ON t.id = u.task_id "
                            "WHERE u.status='done' AND u.approved_at IS NULL ORDER BY u.done_at")
@@ -14800,7 +14802,15 @@ async def director_pending(counts_only: bool = False) -> dict:
     seen = await pend_seen()
     out["seen"] = [k for k in PEND_INFO if out.get(k) and seen.get(k) == t.isoformat()]
     out["bus"] = (await db.fetchrow("SELECT COUNT(*) AS n FROM bus_orders WHERE approval='wait'"))["n"]
-    out["total"] = out["bus"] + out["tasks"] + out["oly"] + fb + pg + out["wreport"] + sum(1 for k in PEND_INFO if out.get(k) and k not in out["seen"])
+    out["mv"] = 0                       # 🚸 o'zi koordinator bo'lgan sinflar: juma 18:00 dan tasdiqlanmagan bo'lsa
+    if uid:
+        mvw = mv_cur_week()
+        if mvw >= MV_START and now_local().strftime("%Y-%m-%d %H:%M") >= mv_times(mvw)[0]:
+            mine = [r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid) if r["group_id"] in {g["chat_id"] for g in groups}]
+            done_ = {r["group_id"] for r in await db.fetch("SELECT group_id FROM class_moves WHERE week=?", mvw)}
+            out["mv"] = sum(1 for g in mine if g not in done_)
+            out["mv_week"] = mvw
+    out["total"] = out["mv"] + out["bus"] + out["tasks"] + out["oly"] + fb + pg + out["wreport"] + sum(1 for k in PEND_INFO if out.get(k) and k not in out["seen"])
     if counts_only:
         return out
     people = {x["id"]: x for x in await coord_people()}
@@ -15123,7 +15133,7 @@ async def api_pending(request: web.Request):
             sv = await pend_seen()
             sv[body["seen"]] = now_local().date().isoformat()
             await db.execute("INSERT INTO settings(key, value) VALUES('pend_seen', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(sv))
-            return web.json_response(await director_pending(counts_only=True))
+            return web.json_response(await director_pending(counts_only=True, uid=uid))
         cfg = await pending_cfg()
         if "on" in body:
             cfg["on"] = bool(body["on"])
@@ -15134,7 +15144,7 @@ async def api_pending(request: web.Request):
             cfg["time"] = tm
         await db.execute("INSERT INTO settings(key, value) VALUES('pending_remind', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(cfg))
         return web.json_response({"ok": True, "cfg": cfg})
-    return web.json_response(await director_pending())
+    return web.json_response(await director_pending(uid=uid))
 
 
 async def coord_pending(uid: int, gids: list) -> dict:
@@ -15170,7 +15180,7 @@ async def coord_pending(uid: int, gids: list) -> dict:
         if wn:
             x["wbk"] = wn
         mvw = mv_cur_week()
-        if mvw >= MV_START and not await db.fetchrow("SELECT 1 AS x FROM class_moves WHERE group_id=? AND week=?", gid, mvw):
+        if mvw >= MV_START and not is_director(uid) and not await db.fetchrow("SELECT 1 AS x FROM class_moves WHERE group_id=? AND week=?", gid, mvw):
             x["mv"] = {"week": mvw, "late": now_s > mv_times(mvw)[1]}
         if len(x) > 2:
             out["groups"].append(x)
