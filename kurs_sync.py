@@ -18,7 +18,7 @@ from aiogram.filters import Command
 
 log = logging.getLogger("oila.kurs_sync")
 CFG = "kurs_sync"
-EVERY, RETRY_ABSENT, CHUNK_ROWS, CHUNK_CHARS = 90, 600, 250, 1_500_000
+EVERY, RETRY_ABSENT, CHUNK_ROWS, CHUNK_CHARS, CONFIRM = 90, 600, 250, 1_500_000, 60
 
 # jadval -> (kalit ustunlar, qolgan ustunlar, qo'shimcha shart)
 TABLES = {
@@ -37,7 +37,7 @@ TABLES = {
 }
 COIN_SEND = ("kurs", "lugat", "kitob")            # duel, vazifa va ruhiyat tangalari ko'chmaydi
 BOOK_TABS = ("books", "book_log", "book_quotes", "book_session")
-BOOK_COLS = ("title", "author", "pages", "current", "start_page", "status", "started", "due", "finished", "created_at", "rating", "summary", "private", "fmt")
+BOOK_COLS = ("title", "author", "pages", "current", "start_page", "status", "started", "due", "finished", "created_at", "rating", "summary", "private", "fmt", "link")
 BOOK_KIDS = (("log", "SELECT l.book_id, l.day, l.page FROM book_log l JOIN books b ON b.id = l.book_id WHERE b.user_id=? ORDER BY l.day"),
              ("quotes", "SELECT q.book_id, q.text, q.page, q.created_at FROM book_quotes q JOIN books b ON b.id = q.book_id WHERE b.user_id=? ORDER BY q.id"),
              ("sess", "SELECT s.book_id, s.day, s.minutes, s.pages, s.at FROM book_session s JOIN books b ON b.id = s.book_id WHERE b.user_id=? ORDER BY s.id"))
@@ -45,6 +45,8 @@ BOOK_KIDS = (("log", "SELECT l.book_id, l.day, l.page FROM book_log l JOIN books
 K = None                 # family moduli
 _sent: dict = {}         # uid -> {jadval: {kalit: hash}}
 _vers: dict = {}         # (uid, jadval) -> oxirgi yuborilgan versiya
+_gone: dict = {}         # (uid, jadval) -> {kalit: qachondan beri yo'q}
+_full: set = set()       # (uid, jadval) — ishga tushgandan beri to'liq solishtirilgan
 _absent: dict = {}       # uid -> qachon qayta so'raladi (English botga hali kirmagan)
 _state = {"ok": None, "err": None, "rows": 0}
 _lock = asyncio.Lock()
@@ -111,36 +113,43 @@ async def _rows(t, uid) -> list:
 
 
 async def _send_table(c, uid, t):
-    """O'zgargan qatorlarni bo'lib yuboradi. None — a'zo hozircha qabul qilinmadi."""
+    """O'zgargan va o'chirilgan qatorlarni yuboradi: (yuborilgan soni, kutayotgan o'chirish bormi). None — a'zo hozircha qabul qilinmadi."""
     have = _sent[uid].setdefault(t, {})
     rows = await _rows(t, uid)
+    cur = {k for k, _ in rows}
     new = [(k, row, h) for k, row in rows for h in (_h(row),) if have.get(k) != h]
-    keep = None
-    if t == "kurs_mist":                          # yechilgan xatolar English botdan ham ketsin
-        cur = {k for k, _ in rows}
-        if set(have) - cur or not have:
-            keep = sorted(cur)
+    # o'chirilgan: ikki tekshiruvda ham yo'q bo'lsa yuboriladi (o'rtada tiklash yoki almashtirish ketayotgan bo'lishi mumkin)
+    at, pend = time.time(), _gone.get((uid, t), {})
+    pend = _gone[(uid, t)] = {k: pend.get(k, at) for k in have if k not in cur}
+    due = [k for k, since in pend.items() if at - since >= CONFIRM]
+    full = (uid, t) not in _full and bool(cur)    # ishga tushgandan keyin birinchi marta: o'chiq paytda o'chirilganlari ham topilsin
     i = total = 0
-    while i < len(new) or keep is not None:
+    first = True
+    while i < len(new) or (first and (due or full)):
         part, size = [], 0
         while i < len(new) and len(part) < CHUNK_ROWS and (not part or size < CHUNK_CHARS):
             part.append(new[i])
             size += len(_js(new[i][1]))
             i += 1
         p = {"uid": uid, "t": t, "rows": [[k, row] for k, row, _ in part]}
-        last = None
-        if i >= len(new) and keep is not None:
-            last = p["keep"] = keep
-            keep = None
+        first = i < len(new)
+        if not first:                             # oxirgi bo'lak
+            if due:
+                p["gone"] = due
+            if full:
+                p["keep"] = sorted(cur)
         r = await _post(c, p)
         if not r.get("ok"):
             return None
         have.update({k: h for k, _, h in part})
-        if last is not None:
-            for k in set(have) - set(last):
-                have.pop(k)
         total += len(part)
-    return total
+        if not first:
+            for k in due:
+                have.pop(k, None)
+                pend.pop(k, None)
+            total += len(due)
+    _full.add((uid, t))
+    return total, bool(pend)
 
 
 async def push() -> int:
@@ -167,17 +176,22 @@ async def push() -> int:
                 if n is None:
                     _sent.pop(uid, None)
                     _absent[uid] = time.time() + RETRY_ABSENT
-                    for k in [k for k in _vers if k[0] == uid]:
-                        _vers.pop(k)
+                    for d in (_vers, _gone):
+                        for k in [k for k in d if k[0] == uid]:
+                            d.pop(k)
+                    _full.difference_update([k for k in _full if k[0] == uid])
                     break
-                total += n
-                _vers[(uid, t)] = v
+                total += n[0]
+                if n[1]:
+                    _vers.pop((uid, t), None)     # o'chirish tasdig'i kutilmoqda — keyingi aylanishda yana qaraladi
+                else:
+                    _vers[(uid, t)] = v
     _state.update(ok=time.time(), err=None, rows=_state["rows"] + total)
     return total
 
 
 def reset():
-    for d in (_sent, _vers, _absent):
+    for d in (_sent, _vers, _absent, _gone, _full):
         d.clear()
 
 
