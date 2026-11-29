@@ -4152,10 +4152,16 @@ ${pfSet}</section>`;
         ${kpi(X.recommended, "kitob tavsiya qildingiz")}${kpi(X.polls, "so‘rovnomada qatnashdingiz")}${kpi(X.ann_read, "e’lon o‘qidingiz")}</div>
       <h2>👨‍👩‍👧 Farzandlarim</h2>
       <section class="tcard">${d.kids.map(k => `<div class="arow2"><span>${kp(k.id, k.name)}${esc(k.name)} <small class="tnote">${esc(k.group_title)}</small></span><span class="tnote">shu oy <b class="${k.month_pct >= 80 ? "gt" : k.month_pct < 50 ? "rt" : ""}">${k.month_pct ?? "—"}%</b>${k.streak >= 2 ? ` · 🔥 ${k.streak}` : ""}</span></div>`).join("")}
-        <div class="trow" style="margin-top:10px"><button class="btn2 ghost" id="pfKids" style="margin:0">👨‍👩‍👧 Qo‘shish / ajratish</button><button class="btn2 ghost" id="pfFb" style="margin:0">💬 Taklif va shikoyat</button></div></section>
+        <div class="trow" style="margin-top:10px"><button class="btn2 ghost" id="pfKids" style="margin:0">👨‍👩‍👧 Qo‘shish / ajratish</button><button class="btn2 ghost" id="pfFb" style="margin:0">💬 Taklif va shikoyat</button></div>
+        ${d.kids.length ? `<button class="btn2 ghost" id="pfBk" style="margin:10px 0 0;width:100%">💾 Zaxira olish</button>
+        <p class="tnote" style="margin:6px 0 0">Farzandingiz ma’lumotlari Excel faylda bot chatiga keladi. Har oyning oxirgi kuni o‘zi ham yuboriladi.</p>` : ""}</section>
       <h2>🎓 O‘quvchi kartasi</h2>${kidsBar()}<div id="pcard"><p class="note">Yuklanmoqda…</p></div>`;
     bindKids(); bindName();
     $("#pfKids").onclick = () => { S.tab = "kids"; haptic(); render(); window.scrollTo(0, 0); };
+    { const take = async (id, b) => { b.disabled = true; try { await api("/api/child/backup", { method:"POST", body:{ child_id:id } }); haptic("medium"); closeSheet(); toast("💾 Zaxira bot chatiga yuborildi"); } catch(e){ toast(e.message); } b.disabled = false; };
+      const bk = $("#pfBk"); if (bk) bk.onclick = () => { haptic(); if (d.kids.length === 1) return take(d.kids[0].id, bk);
+        const el = sheetOpen("💾 Qaysi farzandingizniki?", `<div class="dsl">${d.kids.map(k => `<button class="sec" data-pbk="${k.id}"><div class="t"><b>${esc(k.name)}</b><small>${esc(k.group_title)}</small></div></button>`).join("")}</div>`);
+        el.querySelectorAll("[data-pbk]").forEach(b => b.onclick = () => take(+b.dataset.pbk, b)); }; }
     $("#pfFb").onclick = () => { S.fbAs = "parent"; S.tab = "fb"; haptic(); render(); window.scrollTo(0, 0); };
     if (S.childId) await profileInto($("#pcard"), S.childId, true); else $("#pcard").innerHTML = noKids();
     return;
@@ -10298,6 +10304,7 @@ function demoApi(path, opts){
     return wait({ weeks:W }); }
   if (p.startsWith("/api/signals")) return wait({ drop:5, att_drop:5, items:[{ group_id:-5, title:"9-A sinf", coordinator:"Sobirov Anvar", coordinator_id:7001, reasons:[{ type:"result", values:[74, 66, 58] },{ type:"attendance", values:[96, 86] }] },
     { group_id:-6, title:"2-B sinf", coordinator:"Karimova Dilnoza", coordinator_id:7001, reasons:[{ type:"result", values:[81, 77, 72] }] }] });
+  if (p === "/api/child/backup") return wait({ ok:true });
   if (p === "/api/child/photo" && opts.method === "POST") {         // namuna: rasm holati xotirada
     const b = opts.body, P = D.ph = D.ph || { has:false, v:"", pending:false, pend_v:"", pend_role:"" }, t = String(Date.now());
     if (b.action === "upload") { if (D.phRole === "parent") { D.phImg = b.image; Object.assign(P, { has:true, v:t, pending:false }); } else { D.phPend = b.image; Object.assign(P, { pending:true, pend_v:t, pend_role:"coord" }); } }

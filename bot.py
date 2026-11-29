@@ -1815,12 +1815,7 @@ async def scheduler_tick(bot: Bot):
                     await send_period_backup(bot, DIRECTOR_IDS, kind_, d1_, d2_)
                 except Exception:
                     logging.exception("%s zaxira yuborilmadi", kind_)
-    # ota-onalarga o'z farzandining haftalik zaxirasi: yakshanba 21:30 dan keyin (orqa fonda)
-    if now.weekday() == 6 and (now.hour, now.minute) >= (PARENT_BACKUP_HOUR, PARENT_BACKUP_MIN) and ("pbackup", day) not in _done_mem:
-        _done_mem.add(("pbackup", day))
-        t_ = asyncio.create_task(send_parent_backups(bot, day))
-        _bg_tasks.add(t_)
-        t_.add_done_callback(_bg_tasks.discard)
+    parent_backup_tick(bot, now)          # 💾 ota-onalarga o'z farzandining oylik zaxirasi (oyning oxirgi kuni 21:30, orqa fonda)
     # zaxira: server oy oxirida ishlamay qolgan bo'lsa — keyingi oyning boshida yuboriladi
     py, pm = prev_month(now.year, now.month)
     if now.day <= 7 and now.hour >= MONTHLY_SEND_HOUR and ("monthly", py, pm) not in _done_mem:
@@ -17173,11 +17168,12 @@ async def send_period_backup(bot: Bot, user_ids, kind: str, d1: str, d2: str) ->
     return sent
 
 
-# ---------------------------- 💾 Ota-onaga o'z farzandining zaxirasi (haftalik, Excel) ----------------------------
-# Har yakshanba kechqurun (haftalik hisobotdan keyin) har ota-onaga faqat O'Z farzandining ma'lumotlari: kunlik vazifalar,
+# ---------------------------- 💾 Ota-onaga o'z farzandining zaxirasi (oylik, Excel) ----------------------------
+# Oyning oxirgi kuni kechqurun (shu oyda kamida bir marta topshirgan bolalar) har ota-onaga faqat O'Z farzandining ma'lumotlari: kunlik vazifalar,
 # davomat, kitoblar (xulosa bilan), kitob betlari / 🎧 daqiqalar, haftalik baholar. Fayl kichik; server og'irlashmasligi uchun
 # Excel alohida oqimda tayyorlanadi, yuborishlar orasida tanaffus bor, bola bo'yicha belgi qo'yiladi (qayta ishga tushsa ham takrorlanmaydi).
-PARENT_BACKUP_HOUR = 21      # yakshanba shu soatdan keyin
+PARENT_BACKUP_FROM = "2026-12-01"      # noyabrda haftalik yuborilgan — oylik dekabrdan
+PARENT_BACKUP_HOUR = 21      # oyning oxirgi kuni shu soatdan keyin
 PARENT_BACKUP_MIN = 30
 
 
@@ -17258,48 +17254,130 @@ def build_child_backup_excel(d: dict) -> bytes:
     return out.getvalue()
 
 
-_pbk_running = {"on": False}
+_pbk = {"on": False, "next": 0.0}
+
+
+def parent_backup_due(n):
+    """Oylik ota-ona zaxirasi vaqti kelgan bo'lsa — oyning oxirgi kuni (kalit). Oxirgi kun 21:30 dan; server ishlamay qolgan bo'lsa — keyingi oyning 1–3-kunlari 9–21."""
+    d = n.date()
+    if (d + timedelta(days=1)).day == 1 and (n.hour, n.minute) >= (PARENT_BACKUP_HOUR, PARENT_BACKUP_MIN):
+        key = d
+    elif d.day <= 3 and 9 <= n.hour < 21:
+        key = d.replace(day=1) - timedelta(days=1)
+    else:
+        return None
+    return key.isoformat() if key.isoformat() >= PARENT_BACKUP_FROM else None
+
+
+def parent_backup_tick(bot: Bot, n):
+    key = parent_backup_due(n)
+    if not key or _pbk["on"] or ("pbackup", key) in _done_mem or time.monotonic() < _pbk["next"]:
+        return
+    _pbk["on"] = True
+    t_ = asyncio.create_task(send_parent_backups(bot, key))
+    _bg_tasks.add(t_)
+    t_.add_done_callback(_bg_tasks.discard)
+
+
+def _child_backup_file(c: dict, key: str) -> str:
+    return (re.sub(r"[^\w\-]+", "_", c["name"]).strip("_")[:40] or "farzand") + f"_{key}.xlsx"
+
+
+async def _pb_send(bot: Bot, uid: int, blob: bytes, fname: str, cap: str) -> str:
+    """ok — yuborildi; skip — yuborib bo'lmaydi (botni bloklagan); later — tarmoq yoki Telegram cheklovi, keyinroq qayta uriniladi."""
+    from aiogram.types import BufferedInputFile
+    for n in range(4):
+        try:
+            await bot.send_document(uid, BufferedInputFile(blob, filename=fname), caption=cap, disable_notification=True)
+            return "ok"
+        except TelegramRetryAfter as e:
+            await asyncio.sleep(min(e.retry_after, 120) + 1)
+        except (TelegramForbiddenError, TelegramBadRequest) as e:
+            logging.info("Ota-ona zaxirasi %s ga yetmadi: %s", uid, e)
+            return "skip"
+        except Exception as e:
+            logging.info("Ota-ona zaxirasi %s: %s", uid, e)
+            await asyncio.sleep(3 * (n + 1))
+    return "later"
 
 
 async def send_parent_backups(bot: Bot, key: str):
-    """Har bir ota-onaga o'z farzandining zaxirasi (bir bola — bitta fayl). Orqa fonda, sekin-asta."""
-    if _pbk_running["on"]:
-        return
-    _pbk_running["on"] = True
-    from aiogram.types import BufferedInputFile
+    """Har bir ota-onaga o'z farzandining oylik zaxirasi (bir bola — bitta fayl). Orqa fonda, sekin-asta; faqat shu oyda kamida bir marta
+    topshirgan bolalar. Har ota-ona alohida belgilanadi: server qayta yonsa, qolganidan davom etadi va takror yubormaydi."""
+    _pbk["on"] = True
+    left = 0
     try:
-        already = await db.jobs_done_set("pbackup", key)
-        rows = await _children_with_groups("WHERE g.status='approved' AND c.group_id != 0")
+        d1 = key[:8] + "01"
+        done = await db.jobs_done_set("pbackup", key)
+        got = {(int(r["job"][3:]), r["scope"]) for r in await db.fetch("SELECT job, scope FROM jobs_done WHERE day=? AND job LIKE 'pb:%'", key)}
+        active = {r["child_id"] for r in await db.fetch("SELECT DISTINCT child_id FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL", d1, key)}
         by: dict = {}
-        for r in rows:
-            if r["id"] not in already:
+        for r in await _children_with_groups("WHERE g.status='approved' AND c.group_id != 0"):
+            if r["id"] in active and r["id"] not in done:
                 by.setdefault(r["id"], []).append(r)
         sent = 0
         for cid, rs in by.items():
-            try:
-                blob = await asyncio.to_thread(build_child_backup_excel, await _child_backup_data(rs[0]))
-            except Exception:
-                logging.exception("Ota-ona zaxirasi: %s ni tayyorlab bo'lmadi", cid)
-                await db.mark_job("pbackup", cid, key)
-                continue
-            safe = re.sub(r"[^\w\-]+", "_", rs[0]["name"]).strip("_")[:40] or "farzand"
-            for r in rs:
+            todo = [r for r in rs if (cid, r["parent_id"]) not in got]
+            ok = True
+            if todo:
                 try:
-                    await bot.send_document(r["parent_id"], BufferedInputFile(blob, filename=f"{safe}_{key}.xlsx"),
-                                            caption=f"💾 <b>{esc(rs[0]['name'])}</b> — haftalik zaxira: kunlik vazifalar, davomat, kitoblar va xulosalar, "
-                                                    "haftalik baholar. Faylni saqlab qo‘ying.", disable_notification=True)
-                    sent += 1
-                except TelegramRetryAfter as e:
-                    await asyncio.sleep(e.retry_after + 1)
-                except Exception as e:
-                    logging.info("Ota-ona zaxirasi %s ga yetmadi: %s", r["parent_id"], e)
-                await asyncio.sleep(0.2)
-            await db.mark_job("pbackup", cid, key)
-        logging.info("💾 Ota-onalarga zaxira: %s ta fayl yuborildi", sent)
+                    blob = await asyncio.to_thread(build_child_backup_excel, await _child_backup_data(rs[0]))
+                except Exception:
+                    logging.exception("Ota-ona zaxirasi: %s ni tayyorlab bo'lmadi", cid)
+                    left += 1
+                    continue
+                cap = (f"💾 <b>{esc(rs[0]['name'])}</b> — oylik zaxira: kunlik vazifalar, davomat, kitoblar va xulosalar, haftalik baholar. "
+                       "Faylni saqlab qo‘ying.\nIstalgan payt: ilova → Profil → «💾 Zaxira olish».")
+                for r in todo:
+                    res = await _pb_send(bot, r["parent_id"], blob, _child_backup_file(rs[0], key), cap)
+                    if res == "later":
+                        ok = False
+                    else:
+                        sent += res == "ok"
+                        await db.mark_job(f"pb:{cid}", r["parent_id"], key)
+                    await asyncio.sleep(0.2)
+            if ok:
+                await db.mark_job("pbackup", cid, key)
+            else:
+                left += 1
+        logging.info("💾 Ota-onalarga zaxira: %s ta fayl yuborildi, %s bola qoldi", sent, left)
+        if not left:
+            _done_mem.add(("pbackup", key))
     except Exception:
+        left = 1
         logging.exception("Ota-onalar zaxirasi to'xtadi")
     finally:
-        _pbk_running["on"] = False
+        _pbk["next"] = time.monotonic() + 900 if left else 0.0          # qolganlari 15 daqiqadan keyin
+        _pbk["on"] = False
+
+
+_pbk_own: dict = {}          # (ota-ona, bola) -> oxirgi so'ragan vaqt
+
+
+async def api_child_backup(request: web.Request):
+    """💾 Ota-ona o'z farzandining zaxirasini istalgan payt bot chatiga oladi (har farzandga 10 daqiqada bir marta)."""
+    body = await request.json()
+    own = await _own_child(request, body.get("child_id"))
+    uid, cid = request["user"].id, own["id"]
+    t = time.monotonic()
+    wait = 600 - (t - _pbk_own.get((uid, cid), -1e9))
+    if wait > 0:
+        raise ApiError(f"Zaxira hozirgina so‘ralgan — bot chatini qarang. Qaytadan {int(wait // 60) + 1} daqiqadan keyin olish mumkin.", 429)
+    _pbk_own[(uid, cid)] = t
+    try:
+        c = await db.get_child_any(cid)
+        blob = await asyncio.to_thread(build_child_backup_excel, await _child_backup_data(c))
+        res = await asyncio.wait_for(_pb_send(request.app["bot"], uid, blob, _child_backup_file(c, now_local().date().isoformat()),
+                                              f"💾 <b>{esc(c['name'])}</b> — zaxira: kunlik vazifalar, davomat, kitoblar va xulosalar, haftalik baholar."), 25)
+    except asyncio.TimeoutError:
+        res = "later"
+    except Exception:
+        _pbk_own.pop((uid, cid), None)
+        raise
+    if res != "ok":
+        _pbk_own.pop((uid, cid), None)
+        raise ApiError("Faylni yuborib bo‘lmadi. Botga /start yozing va qayta urinib ko‘ring." if res == "skip" else "Telegram band — birozdan keyin qayta urinib ko‘ring.", 503)
+    return web.json_response({"ok": True})
 
 
 async def api_backup(request: web.Request):
@@ -24568,6 +24646,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/child/photo", api_child_photo_get)
     app.router.add_get("/api/photos", api_photos)
     app.router.add_post("/api/child/photo", api_child_photo)
+    app.router.add_post("/api/child/backup", api_child_backup)
     app.router.add_get("/api/attendance/ext", api_att_ext)
     app.router.add_post("/api/attendance/ext", api_att_ext)
     app.router.add_get("/api/roster", api_roster_for_parent)
