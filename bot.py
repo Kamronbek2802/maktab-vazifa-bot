@@ -3111,7 +3111,27 @@ async def api_admin_get_report(request: web.Request):
     child = await _admin_child(request, request.query.get("child_id"))
     day = _admin_day(request.query.get("day", ""), is_director(request["user"].id))
     rep = await db.get_report(child["id"], day)
-    return web.json_response({**_public(rep), "kind": gkind(child["group_id"]), "child": {"id": child["id"], "name": child["name"],
+    # 📅 kalendar: tanlangan oyning har kuni — to'liq / qisman / yuborilmagan (koordinator qaysi kunni tuzatishni ko'radi)
+    ym = parse_month(request.query.get("ym", "")) or (int(day[:4]), int(day[5:7]))
+    t = now_local().date()
+    lo = date(2020, 1, 1) if is_director(request["user"].id) else t - timedelta(days=ADMIN_EDIT_DAYS)
+    nd = calendar.monthrange(*ym)[1]
+    a_, b_ = f"{ym[0]:04d}-{ym[1]:02d}-01", f"{ym[0]:04d}-{ym[1]:02d}-{nd:02d}"
+    rr = {r["day"]: r for r in await db.fetch("SELECT day, tasks, wake_time FROM reports WHERE child_id=? AND day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
+                                              child["id"], a_, b_)}
+    cal = []
+    for dd in range(1, nd + 1):
+        d_ = date(ym[0], ym[1], dd)
+        iso = d_.isoformat()
+        if d_ > t or d_ < lo:
+            st = "out"
+        elif iso in rr:
+            done_, poss_ = task_counts(tasks_scored(dict(rr[iso])), gkind(child["group_id"]))
+            st = "full" if poss_ and done_ >= poss_ else "part"
+        else:
+            st = "off" if holiday(d_) or d_.weekday() == 6 else "none"
+        cal.append({"day": dd, "iso": iso, "st": st})
+    return web.json_response({**_public(rep), "kind": gkind(child["group_id"]), "cal": cal, "ym": f"{ym[0]:04d}-{ym[1]:02d}", "child": {"id": child["id"], "name": child["name"],
                                                         "group_title": child["group_title"]},
                               "parent_name": rep.get("parent_name"), "reading": await _book_state(child["id"], day),
                               "book_min": book_min_for(child["group_id"]), "audio_mpp": AUDIO_MIN_PER_PAGE,

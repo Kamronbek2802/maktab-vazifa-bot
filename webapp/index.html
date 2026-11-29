@@ -920,7 +920,8 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 /* B · vazifalar plitkalari */
 .list.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-auto-flow:row dense;background:none;border:0;box-shadow:none;padding:0}
 .list.tiles .task{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;min-height:92px;padding:11px 12px;border-radius:16px;background:var(--sheet);border:1px solid var(--mist);text-align:left;position:relative;margin:0}
-.list.tiles .task .em{font-size:24px;line-height:1}
+.task .em{display:none}
+.list.tiles .task .em{display:block;font-size:24px;line-height:1}
 .list.tiles .task .t{font-size:13px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-right:18px}
 .list.tiles .task .n{display:none}
 .list.tiles .task .tick{position:absolute;right:9px;top:9px;width:24px;height:24px;margin:0}
@@ -950,6 +951,15 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .tscard i{width:40px;height:40px;border-radius:12px;background:var(--saffron-soft);display:grid;place-items:center;font-style:normal;font-size:20px;flex:none}
 .tscard .t{flex:1;min-width:0}.tscard b{display:block;font-size:15px}.tscard small{display:block;font-size:12px;color:var(--ink-3);margin-top:1px}
 .tscard small.gt{color:var(--leaf)}.tscard small.rt{color:var(--pom,#C0392B)}.tscard .chv{color:#C4C0B9;font-size:22px;flex:none}
+.ecal{padding:12px;margin:0 0 10px}.ecal .ech{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}.ecal .ech b{font-family:var(--display);font-size:15px}
+.ecal .ecn{width:34px;height:34px;border-radius:50%;border:1px solid var(--mist);background:var(--sheet);font-size:18px;color:var(--ink-2)}.ecal .ecn:disabled{opacity:.3}
+.ecal .cal{gap:5px}.ecal .cal button.d{font:inherit;font-size:13px;font-weight:600;padding:0;cursor:pointer}
+.ecal .cal .offd{opacity:.45;background:var(--paper)}.ecal .cal .sel{box-shadow:0 0 0 3px var(--ink);position:relative;z-index:1}
+.cpc summary .pchips{margin-top:8px}.cpc .pchip{border:0;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600}
+.spd>summary{list-style:none;cursor:pointer}.spd>summary::-webkit-details-marker{display:none}
+.spd .sph{display:flex;align-items:center;justify-content:space-between}.spd .badge-n.ok{background:var(--leaf)}
+.spd .spn{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;font-size:13px;color:var(--ink-2)}
+.spd[open] .pmore:after{content:" ⌃"}.spd:not([open]) .pmore:after{content:" ⌄"}
 .recprop{padding:12px 14px;margin:0 0 12px}.recprop .rpi{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--mist)}
 .recprop .rpb{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .hikf textarea,.hikf input{width:100%;border:1px solid var(--mist);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);font:inherit;margin:4px 0 8px}
@@ -2883,7 +2893,12 @@ async function cpendBox(){
   if (!d.total) { box.innerHTML = ""; return; }
   const one = d.groups.length > 1;
   const row = (ic, t, sub, btn, attr) => `<div class="pdi in"><div><b>${ic} ${t}</b><div class="tnote">${sub}</div></div><div class="wbact"><button class="chip" ${attr}>${btn}</button></div></div>`;
-  box.innerHTML = `<section class="tcard pend"><div class="toprow"><b>📥 Sizni kutmoqda</b><span class="badge-n">${d.total}</span></div>
+  const CH = [[d.tasks, "📌", "topshiriq", `data-cpg="ctask"`], [d.fb, "💬", "murojaat", `data-cpg="inbox"`], ...d.groups.flatMap(g => [
+      [g.att ? 1 : 0, "📋", `davomat${one ? ` · ${esc(g.title)}` : ""}`, `data-cpg="att" data-g="${g.id}"`], [g.grades, "📝", "baho", `data-cpg="grades" data-g="${g.id}" data-w="${g.grades_week}"`],
+      [g.requests, "👥", "so‘rov", `data-cpg="roster" data-g="${g.id}"`], [g.attn, "⚠️", "e’tibor", `data-cpg="attn" data-g="${g.id}"`],
+      [g.wbk ? 1 : 0, "📅", "kitob rejasi", `data-cpg="wbk" data-g="${g.id}"`], [g.mv ? 1 : 0, "🚸", "kelgan-ketgan", `data-cpg="moves" data-g="${g.id}" data-w="${g.mv ? g.mv.week : ""}"`]])].filter(x => x[0]);
+  box.innerHTML = `<section class="tcard pend cpc"><details class="pendc"${S.cpendOpen ? " open" : ""}><summary><div class="toprow"><b>📥 Sizni kutmoqda</b><span class="badge-n">${d.total}</span></div>
+    <div class="pchips">${CH.map(([n, ic, l, at]) => `<button class="pchip o" ${at}>${ic} ${n > 1 ? `${n} ` : ""}${l}</button>`).join("")}</div><span class="pmore">Batafsil</span></summary>
     ${d.tasks ? row("📌", "Topshiriqlar", `${d.tasks} ta bajarilmagan${d.tasks_overdue ? ` · <span class="rt">${d.tasks_overdue} tasining muddati o‘tgan</span>` : ""}`, "Ochish", `data-cpg="ctask"`) : ""}
     ${d.fb ? row("💬", "Murojaatlar", `${d.fb} tasiga javob berilmagan`, "Javob berish", `data-cpg="inbox"`) : ""}
     ${d.groups.map(g => `${one ? `<p class="pdh">${esc(g.title)}</p>` : ""}
@@ -2893,8 +2908,10 @@ async function cpendBox(){
       ${g.attn ? row("⚠️", "E’tibor kerak", `${g.attn} bola — «✅ E’tibor berdim» belgilanmagan`, "Ko‘rish", `data-cpg="attn" data-g="${g.id}"`) : ""}
       ${g.wbk ? row("📅", "Haftalik kitoblar", g.wbk.map(w => `${esc(w.title)} kitoblari kiritilmagan`).join(" · "), "Kiritish", `data-cpg="wbk" data-g="${g.id}"`) : ""}
       ${g.mv ? row("🚸", "Kelgan-ketgan o‘quvchilar", g.mv.late ? `<span class="rt">muddati o‘tgan</span> — tekshirib, tasdiqlang` : "shanba 10:00 gacha tekshirib, tasdiqlang", "Ochish", `data-cpg="moves" data-g="${g.id}" data-w="${g.mv.week}"`) : ""}`).join("")}
-    <p class="tnote" style="margin:8px 0 0">Bularning ko‘pi koordinator reytingiga ta’sir qiladi — vaqtida bajaring.</p></section>`;
-  box.querySelectorAll("[data-cpg]").forEach(b => b.onclick = () => {
+    <p class="tnote" style="margin:8px 0 0">Bularning ko‘pi koordinator reytingiga ta’sir qiladi — vaqtida bajaring.</p></details></section>`;
+  const dt = box.querySelector("details"); if (dt) dt.addEventListener("toggle", () => { S.cpendOpen = dt.open; });
+  box.querySelectorAll("[data-cpg]").forEach(b => b.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
     const go = b.dataset.cpg; haptic();
     if (b.dataset.g) S.groupId = +b.dataset.g;
     if (go === "attn") { const a = document.querySelector("section.attn"); if (a) a.scrollIntoView({ behavior:"smooth", block:"start" }); else renderClass(); return; }
@@ -3676,13 +3693,17 @@ const notesHtml = (b, nq = 3) => (b.summary || (b.quotes || []).length) ? `<div 
   ${(b.quotes || []).length > nq ? `<div class="tnote">yana ${(b.quotes || []).length - nq} ta iqtibos</div>` : ""}</div>` : "";
 /* 🎯 Haftalik tekshiruv: o'tgan hafta o'qiganlardan 3 tasi — mazmunini so'rash */
 function spotHtml(sp){
-  const R = { ok:"✓ Bildi", bad:"✕ Bilmadi", skip:"— So‘ralmadi" };
-  return `<b>🎯 Bu hafta so‘rang</b><p class="tnote" style="margin:3px 0 6px">${esc(sp.week_label || "")} o‘qiganlaridan — darsda yoki tanaffusda mazmunini so‘rang. Bolalar so‘ralishini bilsa, halol yozadi.</p>
+  const R = { ok:"✓ Bildi", bad:"✕ Bilmadi", skip:"— So‘ralmadi" }, IC = { ok:"✅", bad:"❌", skip:"➖" };
+  const asked = sp.items.filter(x => x.result).length;
+  return `<details class="spd"${S.spotOpen ? " open" : ""}><summary><div class="sph"><b>🎯 Bu hafta so‘rang</b><span class="badge-n${asked === sp.items.length ? " ok" : ""}">${asked}/${sp.items.length}</span></div>
+    <div class="spn">${sp.items.map(x => `<span>${x.result ? IC[x.result] : "⏳"} ${esc(x.name.split(/\s+/)[1] || x.name)}</span>`).join("")}</div><span class="pmore">Batafsil</span></summary>
+    <p class="tnote" style="margin:6px 0 6px">${esc(sp.week_label || "")} o‘qiganlaridan — darsda yoki tanaffusda mazmunini so‘rang. Bolalar so‘ralishini bilsa, halol yozadi.</p>
     ${sp.items.map(x => `<div class="sprow" data-spc="${x.child_id}"><div><b>${esc(x.name)}</b></div>
       ${x.books.map(b => `<div class="tnote">📖 «${esc(b.title)}» — ${b.from}–${b.to}-betlar (${b.pages} bet)</div>`).join("")}
-      <div class="spbtn">${Object.entries(R).map(([k, l]) => `<button class="minibtn" data-spr="${k}" aria-pressed="${x.result === k}">${l}</button>`).join("")}</div></div>`).join("")}`;
+      <div class="spbtn">${Object.entries(R).map(([k, l]) => `<button class="minibtn" data-spr="${k}" aria-pressed="${x.result === k}">${l}</button>`).join("")}</div></div>`).join("")}</details>`;
 }
 function bindSpot(box, gid = S.groupId){
+  const dt = box.querySelector("details.spd"); if (dt) dt.addEventListener("toggle", () => { S.spotOpen = dt.open; });
   box.querySelectorAll("[data-spr]").forEach(b => b.onclick = async () => { const cid = +b.closest("[data-spc]").dataset.spc;
     try { const sp = await api("/api/spotcheck", { method:"POST", body:{ group_id:gid, child_id:cid, result:b.dataset.spr } }); haptic("medium"); box.innerHTML = spotHtml(sp); bindSpot(box, gid); toast("Belgilandi"); }
     catch(e){ toast(e.message); } });
@@ -8952,9 +8973,21 @@ async function renderTasksEdit(){
 
 /* ---------------- Admin: tuzatish ---------------- */
 function isoMinusDays(iso, n){ const [y,m,d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y, m-1, d - n)); return t.toISOString().slice(0,10); }
+/* 📅 Koordinator: o'quvchi kunlarini tuzatish — oy kalendari ranglarda (yashil — to'liq, zarg'aldoq — qisman, oq — yubormagan) */
+function editCal(data, E){
+  const C = data.cal || []; if (!C.length) return `<div class="datepick"><input id="eday" type="date" value="${E.day}" max="${S.me.today}"></div>`;
+  const [y, m] = E.calYm.split("-").map(Number), first = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const cnt = k => C.filter(c => c.st === k).length, curM = E.calYm === S.me.today.slice(0, 7);
+  return `<section class="tcard ecal"><div class="ech"><button class="ecn" data-ecm="-1" aria-label="Oldingi oy">‹</button><b>${MONTHS[m]} ${y}</b><button class="ecn" data-ecm="1" ${curM ? "disabled" : ""} aria-label="Keyingi oy">›</button></div>
+    <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d => `<span class="h">${d}</span>`).join("")}${"<span></span>".repeat(first)}${C.map(c =>
+      `<button class="d ${c.st === "out" ? "future" : c.st === "off" ? "offd" : c.st}${c.iso === E.day ? " sel" : ""}${c.iso === S.me.today ? " today" : ""}" data-eday="${c.iso}" ${c.st === "out" ? "disabled" : ""} aria-label="${c.day}: ${{ full:"hammasi bajarilgan", part:"qisman", none:"yuborilmagan", off:"dam olish", out:"tanlab bo‘lmaydi" }[c.st]}">${c.day}</button>`).join("")}</div>
+    <div class="legend"><span style="--c:var(--leaf)">to‘liq ${cnt("full")}</span><span style="--c:var(--saffron)">qisman ${cnt("part")}</span><span style="--c:var(--mist)">yubormagan ${cnt("none")}</span></div>
+    <p class="tnote" style="margin:4px 0 0">Kunni bosing — o‘sha kun ochiladi. Tanlangan: <b>${fmtD(E.day)}</b></p></section>`;
+}
 async function renderEdit(){
   const v = $("#view"), E = S.edit;
-  const data = await api(`/api/admin/report?child_id=${E.childId}&day=${E.day}`);
+  const data = await api(`/api/admin/report?child_id=${E.childId}&day=${E.day}${E.calYm ? `&ym=${E.calYm}` : ""}`);
+  E.calYm = data.ym || E.day.slice(0, 7);
   S.curKind = data.kind || "main";
   E.rep = { tasks:data.tasks, wake_time:data.wake_time, pages:data.pages, submitted_at:data.submitted_at, reading:data.reading || [], admin:true };
   E.rep.book_reached = Object.fromEntries(RB(E.rep).filter(b => b.reached).map(b => [b.id, b.reached]));
@@ -8964,13 +8997,16 @@ async function renderEdit(){
     v.innerHTML = `
       <div class="top"><button class="back" id="back">‹ Sinf</button>
         <h2 style="margin:0 0 2px">${esc(data.child.name)}</h2><p class="note" style="margin:0 0 10px">${esc(data.child.group_title)}${data.parent_name ? `, ota-ona: ${esc(data.parent_name)}` : ""}</p>
-        <div class="datepick"><label for="eday" class="note" style="margin:0">Sana</label>
-          <input id="eday" type="date" value="${E.day}" min="${isoMinusDays(S.me.today, S.me.admin_edit_days)}" max="${S.me.today}"></div></div>
+        ${editCal(data, E)}</div>
       <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} <span id="edone">${done}</span>/${totalCount()} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
       ${(data.changes || []).length ? `<section class="tcard" style="margin:0 0 10px"><b>✎ Ota-ona yuborgandan keyin o‘zgartirgan</b>${data.changes.map(c => `<div class="arow2"><span class="tnote">${esc(c.at.slice(11))}</span><span class="tnote">${chgTxt(c)}</span></div>`).join("")}</section>` : ""}
       <div class="list">${taskListHtml(Object.assign(r, { simpleBook:!RB(r).length }), false)}</div>`;
     $("#back").onclick = () => { S.tab = "klass"; render(); };
-    $("#eday").onchange = e => { if (e.target.value) { E.day = e.target.value; renderEdit(); } };
+    const goDay = d => { if (!d || d === E.day) return; if (E.dirty && !confirm("Saqlanmagan o‘zgarish bor. Boshqa kunga o‘tilsinmi?")) return; E.day = d; E.calYm = d.slice(0, 7); haptic(); renderEdit(); };
+    v.querySelectorAll("[data-eday]").forEach(b => b.onclick = () => goDay(b.dataset.eday));
+    v.querySelectorAll("[data-ecm]").forEach(b => b.onclick = () => { const [y, m] = E.calYm.split("-").map(Number), d = new Date(y, m - 1 + (+b.dataset.ecm), 1);
+      E.calYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; haptic(); renderEdit(); });
+    const ed = $("#eday"); if (ed) ed.onchange = e => goDay(e.target.value);
     bindTaskList(v, r, () => { E.dirty = true; const n = v.querySelector("#edone"); if (n) n.textContent = doneCount(r.tasks); });
     const cta = $("#cta"); cta.classList.remove("hidden"); cta.textContent = "Saqlash"; cta.disabled = false;
     cta.onclick = async () => {
@@ -10805,7 +10841,10 @@ function demoApi(path, opts){
     const k = "a"+q.get("child_id")+q.get("day");
     return wait({ ...(D.reports[k] || { day:q.get("day"), tasks:[true,true,false,true,true,false], wake_time:"6:40", pages:15, submitted_at:"19:12" }),
       child:{ id:+q.get("child_id"), name:"Karimov Sardor", group_title:"5-A sinf" }, parent_name:"Karimova Dilnoza",
-      reading:[{ id:71, title:"Shum bola", author:"G‘afur G‘ulom", pages:220, current:70, base:55, reached:70, read:15, locked:true }] });
+      reading:[{ id:71, title:"Shum bola", author:"G‘afur G‘ulom", pages:220, current:70, base:55, reached:70, read:15, locked:true }],
+      ...(() => { const ym = q.get("ym") || q.get("day").slice(0, 7), [y, m] = ym.split("-").map(Number), n = new Date(y, m, 0).getDate(), T = S.me.today;
+        return { ym, cal:Array.from({ length:n }, (_, i) => { const iso = `${ym}-${String(i + 1).padStart(2, "0")}`, wd = new Date(y, m - 1, i + 1).getDay();
+          return { day:i + 1, iso, st: iso > T ? "out" : wd === 0 ? "off" : [3, 8, 12, 19].includes(i) ? "none" : [5, 14, 22].includes(i) ? "part" : "full" }; }) }; })() });
   }
   if (p === "/api/admin/report") { const b = opts.body; D.reports["a"+b.child_id+b.day] = { day:b.day, tasks:b.tasks, wake_time:b.wake_time, pages:b.pages, submitted_at:"20:41" }; return wait(D.reports["a"+b.child_id+b.day]); }
   const gt = id => (D.groups.find(g => g.id===id) || D.groups[0]).title;
