@@ -946,6 +946,10 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .npod .p.p1 .kav{width:66px;height:66px;box-shadow:0 0 0 3px #F4C430}.npod .p.p1 .st{height:76px;background:var(--saffron);color:#fff}
 .npod .p.p2 .st{height:56px}.npod .p.p3 .st{height:42px}.npod .p.me .nm{color:var(--saffron)}
 .row.rank .kav{width:30px;height:30px;font-size:11px;margin-right:2px}
+.tscard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--sheet);border:0;border-radius:var(--radius-l,18px);padding:12px 14px;margin:12px 0;box-shadow:0 3px 12px rgba(80,50,10,.06);color:var(--ink);font:inherit}
+.tscard i{width:40px;height:40px;border-radius:12px;background:var(--saffron-soft);display:grid;place-items:center;font-style:normal;font-size:20px;flex:none}
+.tscard .t{flex:1;min-width:0}.tscard b{display:block;font-size:15px}.tscard small{display:block;font-size:12px;color:var(--ink-3);margin-top:1px}
+.tscard small.gt{color:var(--leaf)}.tscard small.rt{color:var(--pom,#C0392B)}.tscard .chv{color:#C4C0B9;font-size:22px;flex:none}
 .recprop{padding:12px 14px;margin:0 0 12px}.recprop .rpi{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--mist)}
 .recprop .rpb{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .hikf textarea,.hikf input{width:100%;border:1px solid var(--mist);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);font:inherit;margin:4px 0 8px}
@@ -2153,7 +2157,7 @@ async function renderStats(){
       <div><b>${m.pages}</b><span>o‘qilgan bet</span></div>
     </div>
     ${streakHtml(m)}
-    ${taskStatsHtml(m.task_stats)}
+    ${taskStatsCard(m.task_stats)}
     <h2>Sinfdagi o‘rni</h2><div id="rankbox"></div>
     ${weeksHtml(m.weeks)}
     ${badgesHtml(m.badges)}
@@ -2163,6 +2167,7 @@ async function renderStats(){
     </div>
 `;
   bindKids(); bindMonth(renderStats);
+  if ($("#tsCard")) $("#tsCard").onclick = () => { haptic(); sheetOpen(`📋 Vazifalar bo‘yicha · ${esc(MONTHS[mo])} ${y}`, taskStatsHtml(m.task_stats).replace(/^<h2>[^<]*<\/h2>/, "")); };
   loadRank({ child_id:S.childId });
   statsPhoto();
 }
@@ -3334,6 +3339,14 @@ function badgesHtml(list){
   return `<h2>Nishonlar <small class="h2s">${got}/${list.length}</small></h2><div class="badges">${list.map(b => `
     <div class="badge ${b.got ? "got" : ""}" title="${esc(b.title)}"><div class="bi">${b.icon}</div><div class="bt">${esc(b.title)}</div>
       ${b.got ? `<div class="bs">olindi</div>` : `<div class="bp"><i style="width:${b.progress}%"></i></div><div class="bs">${b.have}/${b.need}</div>`}</div>`).join("")}</div>`;
+}
+/* 📋 «Vazifalar bo'yicha» — bitta karta; bosilsa ichida to'liq ro'yxat (har vazifa foizi) */
+function taskStatsCard(list){
+  if (!list || !list.length || !list.some(x => x.done)) return "";
+  const best = list.find(x => x.strong), weak = list.find(x => x.weak), avg = Math.round(list.reduce((a, x) => a + x.pct, 0) / list.length);
+  const sh = t => esc(t.length > 26 ? t.slice(0, 25) + "…" : t);
+  return `<button class="tscard" id="tsCard"><i>📋</i><div class="t"><b>Vazifalar bo‘yicha</b><small>${list.length} ta vazifa · o‘rtacha ${avg}%</small>
+      ${best ? `<small class="gt">▲ eng yaxshi: ${sh(best.title)} — ${best.pct}%</small>` : ""}${weak ? `<small class="rt">▼ eng past: ${sh(weak.title)} — ${weak.pct}%</small>` : ""}</div><span class="chv">›</span></button>`;
 }
 function taskStatsHtml(list){
   if (!list || !list.length || !list.some(x => x.done)) return "";
