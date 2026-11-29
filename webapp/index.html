@@ -1074,10 +1074,13 @@ html.dsA .tcard,html.dsA .shf,html.dsA .rows,html.dsA .akpi>div{border:0;border-
 .dsl .sec input[type=date]{width:auto;max-width:150px;border:0;background:var(--mist);border-radius:10px;padding:6px 8px;font-size:13px;margin:0;flex:none}
 .dpill{display:inline-flex;align-items:center;gap:4px;background:#FFEEDC;color:#B45F00;border-radius:20px;padding:7px 14px;font-weight:700;font-size:13px;border:0}
 .dhero .dact .dpill{background:rgba(255,255,255,.22);color:#fff}
-.dhero .dper{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dhero .dper::-webkit-scrollbar{display:none}
+.dhero .dperw{margin-top:10px}
+.dhero .dpq{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.24);color:#fff}
+.dhero .dpq i{font-style:normal;font-size:10px;transition:transform .15s}.dhero .dperw.open .dpq i{transform:rotate(180deg)}
+.dhero .dper{display:none;flex-wrap:wrap;gap:6px;margin-top:8px}.dhero .dperw.open .dper{display:flex}
 .dhero .dper button{flex:none;border:0;border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.2);color:#fff;white-space:nowrap}
 .dhero .dper button[aria-pressed=true]{background:#fff;color:#B45F00;box-shadow:0 2px 8px rgba(120,60,0,.15)}
-.dhero .dper+.dst{margin-top:10px}
+.dhero .dperw+.dst{margin-top:12px}
 html:not(.dsA) .dhero{margin:4px 0 14px;border-radius:24px;padding:14px 16px 16px}
 .dsrch{display:flex;align-items:center;gap:8px;width:100%;background:#fff;border-radius:14px;padding:11px 14px;color:var(--ink-3);font-size:14.5px;box-shadow:0 2px 10px rgba(80,50,10,.06);margin:0 0 12px;text-align:left}
 /* B · «Sizni kutmoqda» — katta zafaron karta */
@@ -2649,7 +2652,8 @@ const perPill = () => `<button class="dpill" id="dPer" aria-haspopup="dialog" ar
 /* 📅 «Maktab bo‘yicha» hero: raqamlar qaysi davr uchunligi — hero ichida tugmalar (bosh koordinator va koordinatorlar) */
 const HPER = [["day","Bugun"],["week","Hafta"],["month","Oy"],["all","Umumiy"]];
 const perChips = () => { const p = S.schoolPeriod, other = !HPER.some(x => x[0] === p);
-  return `<div class="dper" role="group" aria-label="Statistika davri">${HPER.map(([k, l]) => `<button data-hp="${k}" aria-pressed="${p === k}">${l}</button>`).join("")}<button id="dPer" aria-haspopup="dialog" aria-pressed="${other}">📅 ${other ? esc(perLabel(p)) : "Chorak / oraliq"} ▾</button></div>`; };
+  return `<div class="dperw" id="dPw"><button class="dpq" id="dPq" aria-expanded="false">📅 ${esc(other ? perLabel(p) : HPER.find(x => x[0] === p)[1])} <i aria-hidden="true">▾</i></button><div class="dper" role="group" aria-label="Statistika davri">${HPER.map(([k, l]) => `<button data-hp="${k}" aria-pressed="${p === k}">${l}</button>`).join("")}<button id="dPer" aria-haspopup="dialog" aria-pressed="${other}">📅 ${other ? esc(perLabel(p)) : "Chorak / oraliq"} ▾</button></div></div>`; };
+const dPwToggle = w => { const o = w.classList.toggle("open"); const q = w.querySelector(".dpq"); if (q) q.setAttribute("aria-expanded", o); haptic(); };
 function bindPerPill(again){
   const b = $("#dPer"); if (!b) return;
   b.onclick = () => { haptic(); const cur = S.schoolPeriod;
@@ -2672,9 +2676,23 @@ function dPerCollapse(){
     const opts = () => [...seg.querySelectorAll("button"), ...(rr ? [...rr.querySelectorAll("button:not([data-rngx])")] : [])];
     const cur = () => (rr && rr.querySelector(".rngchip.on:not([data-rngx])")) || seg.querySelector('[aria-pressed="true"]');
     const txt = b => (b ? b.textContent : "Davr").replace(/[📅⏳🏁✕]/gu, "").replace(/\s+/g, " ").trim();
+    seg.style.display = "none"; if (rr) rr.style.display = "none";
+    /* 📅 sahifada hero bo'lsa — davr hero ichida, yig'ilgan «📅 Shu oy ▾»; bosilsa variantlar shu yerda ochiladi */
+    const hero = $("#dHero"), old = hero && hero.querySelector(".dperw[data-auto]");
+    if (old && !(old._seg && old._seg.isConnected)) old.remove();
+    if (hero && !hero.querySelector(".dperw")) {
+      const w = document.createElement("div"); w.className = "dperw"; w.dataset.auto = "1"; w._seg = seg;
+      const draw = () => { const L = opts(), c = cur();
+        w.innerHTML = `<button type="button" class="dpq" aria-expanded="${w.classList.contains("open")}">📅 ${esc(txt(c))} <i aria-hidden="true">▾</i></button><div class="dper" role="group" aria-label="Davr">${L.map((b, i) => `<button type="button" data-dpi="${i}" aria-pressed="${b === c}">${esc(txt(b))}</button>`).join("")}</div>`;
+        w.querySelector(".dpq").onclick = () => dPwToggle(w);
+        w.querySelectorAll("[data-dpi]").forEach(x => x.onclick = () => { const b = L[+x.dataset.dpi]; w.classList.remove("open"); haptic(); b.click(); setTimeout(() => { if (w.isConnected) draw(); }, 80); }); };
+      draw();
+      const st = hero.querySelector(".dst"); if (st) hero.insertBefore(w, st); else hero.appendChild(w);
+      return;
+    }
     const pill = document.createElement("button"); pill.type = "button"; pill.className = "dpill"; pill.style.margin = "0 0 10px";
     const lbl = () => { pill.innerHTML = `📅 ${esc(txt(cur()))} <span aria-hidden="true">▾</span>`; };
-    lbl(); seg.style.display = "none"; if (rr) rr.style.display = "none";
+    lbl();
     seg.parentNode.insertBefore(pill, seg);
     pill.onclick = () => { haptic(); const L = opts(), c = cur();
       const el = sheetOpen("📅 Davr", `<div class="dsl">${L.map((b, i) => `<button class="sec" data-dpi="${i}"><div class="t"><b>${esc(b.textContent.replace(/\s+/g, " ").trim())}</b></div>${b === c ? `<span style="color:var(--saffron);font-weight:800">✓</span>` : ""}</button>`).join("")}</div>`);
@@ -2830,6 +2848,7 @@ async function renderSchool(){
     ${hm ? "" : `<div class="top" style="padding-top:6px">${perSeg()}</div>`}
     <div id="schoolbody"><p class="note">Yuklanmoqda…</p></div>`;
   bindPerSeg(v, renderSchool); bindPerPill(renderSchool);
+  if ($("#dPq")) $("#dPq").onclick = () => dPwToggle($("#dPw"));
   v.querySelectorAll("[data-hp]").forEach(b => b.onclick = () => { if (S.schoolPeriod === b.dataset.hp) return; S.schoolPeriod = b.dataset.hp; haptic(); renderSchool(); });
   v.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goSec(b.dataset.go));
   v.querySelectorAll("[data-sall]").forEach(b => b.onclick = () => { S.secAll = b.dataset.sall; S.tab = "secall"; haptic(); render(); window.scrollTo(0, 0); });
