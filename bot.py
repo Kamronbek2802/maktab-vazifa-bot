@@ -539,6 +539,7 @@ CREATE TABLE IF NOT EXISTS wb_pages (wb_id INTEGER NOT NULL, child_id INTEGER NO
 CREATE TABLE IF NOT EXISTS report_changes (id INTEGER PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
+CREATE TABLE IF NOT EXISTS rec_props (id INTEGER PRIMARY KEY AUTOINCREMENT, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, age_from INTEGER, note TEXT, user_id INTEGER NOT NULL, name TEXT, created_at TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'wait', done_by INTEGER, done_at TEXT);
 CREATE TABLE IF NOT EXISTS rec_books (id INTEGER PRIMARY KEY AUTOINCREMENT, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, age_from INTEGER, age_to INTEGER, note TEXT, pos INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_id INTEGER, user_name TEXT, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, title TEXT, group_id INTEGER, data TEXT, restored_at TEXT, restored_by INTEGER);
 CREATE TABLE IF NOT EXISTS todos (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, text TEXT NOT NULL, due_at TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, r1d INTEGER NOT NULL DEFAULT 0, r1h INTEGER NOT NULL DEFAULT 0);
@@ -668,6 +669,7 @@ CREATE TABLE IF NOT EXISTS wb_pages (wb_id INTEGER NOT NULL, child_id INTEGER NO
 CREATE TABLE IF NOT EXISTS report_changes (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id SERIAL PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
+CREATE TABLE IF NOT EXISTS rec_props (id SERIAL PRIMARY KEY, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, age_from INTEGER, note TEXT, user_id BIGINT NOT NULL, name TEXT, created_at TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'wait', done_by BIGINT, done_at TEXT);
 CREATE TABLE IF NOT EXISTS rec_books (id SERIAL PRIMARY KEY, list TEXT NOT NULL, title TEXT NOT NULL, author TEXT, age_from INTEGER, age_to INTEGER, note TEXT, pos INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id SERIAL PRIMARY KEY, at TEXT NOT NULL, user_id BIGINT, user_name TEXT, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, title TEXT, group_id BIGINT, data TEXT, restored_at TEXT, restored_by BIGINT);
 CREATE TABLE IF NOT EXISTS todos (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, text TEXT NOT NULL, due_at TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, r1d INTEGER NOT NULL DEFAULT 0, r1h INTEGER NOT NULL DEFAULT 0);
@@ -12193,7 +12195,7 @@ async def api_recbooks_get(request: web.Request):
     for r in rows:
         k = _rec_norm(r["title"])
         st = stat.get(r["id"])
-        V = votes.get(r["id"], [])
+        V = votes.get(r["id"], []) if r["list"] == "jamoa" else []      # Ustoz/Maktab — «Men ham» yo'q (faqat taklif)
         voted = any(v["user_id"] == uid for v in V)
         items.append({"id": r["id"], "list": r["list"], "title": r["title"], "author": r["author"] or "",
                       "by": V[0]["name"] if V and r["list"] == "jamoa" else "", "created": (r["created_at"] or "")[:10],
@@ -12211,7 +12213,11 @@ async def api_recbooks_get(request: web.Request):
              for k, t in REC_LISTS.items()]
     top = sorted([x for x in items if x["votes"]], key=lambda x: (-x["votes"], x["title"]))[:10]
     my = await db.fetchrow("SELECT name FROM rec_votes WHERE user_id=? ORDER BY created_at DESC LIMIT 1", uid)
-    return web.json_response({"lists": lists, "items": items, "can_edit": is_director(uid), "can_recommend": True,
+    pr = await (db.fetch("SELECT * FROM rec_props WHERE state='wait' ORDER BY id") if is_director(uid)
+                else db.fetch("SELECT * FROM rec_props WHERE state='wait' AND user_id=? ORDER BY id", uid))
+    props = [{"id": x["id"], "list": x["list"], "title": x["title"], "author": x["author"] or "", "age_from": x["age_from"], "note": x["note"] or "",
+              "name": x["name"] or "", "at": (x["created_at"] or "")[:10]} for x in pr]
+    return web.json_response({"lists": lists, "items": items, "can_edit": is_director(uid), "can_recommend": True, "props": props,
                               "top": [x["id"] for x in top], "my_name": my["name"] if my else "",
                               "child": ({"id": child["id"], "name": child["name"], "age": age, "age_src": src} if child else None)})
 
@@ -12329,6 +12335,8 @@ def _rec_person(v) -> str:
 
 
 async def _rec_vote(r: dict, uid: int, person: str, note) -> web.Response:
+    if r["list"] != "jamoa" and not is_director(uid):          # Ustoz/Maktab ro'yxatiga — faqat taklif orqali
+        raise ApiError(f"«{REC_LISTS.get(r['list'], '')}» ro‘yxatiga faqat bosh koordinator qo‘shadi. «💡 Taklif berish» orqali yozing.", 403, {"propose": True})
     if await db.fetchrow("SELECT 1 AS x FROM rec_votes WHERE rec_id=? AND user_id=?", r["id"], uid):
         raise ApiError(f"Siz «{r['title']}» kitobini allaqachon tavsiya qilgansiz.", 409, {"voted": True})
     await db.execute("INSERT INTO rec_votes(rec_id, user_id, name, note, created_at) VALUES(?, ?, ?, ?, ?)",
@@ -12380,6 +12388,66 @@ async def api_recbooks_recommend(request: web.Request):
                                     "VALUES('jamoa', ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", title, author, a_from, a_to, note, pos, uid, at)
     await db.execute("INSERT INTO rec_votes(rec_id, user_id, name, note, created_at) VALUES(?, ?, ?, ?, ?)", row["id"], uid, person, note, at)
     return web.json_response({"ok": True, "new": True, "votes": 1})
+
+
+async def api_recbooks_propose(request: web.Request):
+    """💡 «Ustoz buni ham tavsiya qilgan»: istalgan maktab a'zosi Ustoz/Maktab ro'yxatiga TAKLIF beradi
+    {list, name, title, author, age_from, note}; bosh koordinator {id, ok: true|false} — qo'shadi yoki rad etadi."""
+    uid = await _rec_reader(request)
+    body = await request.json()
+    at = now_local().strftime("%Y-%m-%d %H:%M")
+    if body.get("id"):
+        _require_director(request)
+        x = await db.fetchrow("SELECT * FROM rec_props WHERE id=? AND state='wait'", _int(body.get("id"), "taklif"))
+        if not x:
+            raise ApiError("Taklif topilmadi yoki ko‘rib chiqilgan.", 404)
+        lname = REC_LISTS.get(x["list"], "")
+        if body.get("ok"):
+            if not any(_rec_norm(r["title"]) == _rec_norm(x["title"]) for r in await db.fetch("SELECT title FROM rec_books WHERE list=?", x["list"])):
+                if (await db.fetchrow("SELECT COUNT(*) AS n FROM rec_books WHERE list=?", x["list"]))["n"] >= REC_MAX:
+                    raise ApiError(f"Bitta ro‘yxatda ko‘pi bilan {REC_MAX} ta kitob bo‘ladi.")
+                pos = ((await db.fetchrow("SELECT COALESCE(MAX(pos), 0) AS m FROM rec_books WHERE list=?", x["list"]))["m"] or 0) + 1
+                await db.execute("INSERT INTO rec_books(list, title, author, age_from, age_to, note, pos, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                 x["list"], x["title"], x["author"], x["age_from"], None, None, pos, uid, at)
+            await audit(request, "recbook_edit", "recbook", x["id"], f"💡 Taklif qabul qilindi: «{x['title']}» → {lname} ({x['name'] or ''})")
+            txt = f"✅ Taklifingiz qabul qilindi: «{esc(x['title'])}» — {esc(lname)} ro‘yxatiga qo‘shildi. Rahmat!"
+        else:
+            txt = f"Taklifingiz ko‘rib chiqildi: «{esc(x['title'])}» {esc(lname)} ro‘yxatiga qo‘shilmadi. Uni «🤝 Jamoa tavsiyasi»ga tavsiya qilishingiz mumkin."
+        await db.execute("UPDATE rec_props SET state=?, done_by=?, done_at=? WHERE id=?", "ok" if body.get("ok") else "no", uid, at, x["id"])
+        if x["user_id"] != uid:
+            try:
+                await request.app["bot"].send_message(x["user_id"], txt)
+            except Exception:
+                pass
+        return web.json_response({"ok": True})
+    lst = body.get("list") if body.get("list") in ("ustoz", "maktab") else "ustoz"
+    person = _rec_person(body.get("name"))
+    title = " ".join(str(body.get("title") or "").split())[:150]
+    author = " ".join(str(body.get("author") or "").split())[:100]
+    if len(title) < 2:
+        raise ApiError("Kitob nomini yozing.")
+    if len(author) < 2:
+        raise ApiError("Muallifini yozing.")
+    a_from = _rec_age(body.get("age_from"), "Yoshdan")
+    note = str(body.get("note") or "").strip()[:300] or None
+    if any(_rec_norm(r["title"]) == _rec_norm(title) for r in await db.fetch("SELECT title FROM rec_books WHERE list=?", lst)):
+        raise ApiError(f"«{title}» {REC_LISTS[lst]} ro‘yxatida allaqachon bor.", 409)
+    if any(_rec_norm(r["title"]) == _rec_norm(title) for r in await db.fetch("SELECT title FROM rec_props WHERE list=? AND state='wait'", lst)):
+        raise ApiError("Bu kitob bo‘yicha taklif allaqachon yuborilgan — bosh koordinator ko‘rib chiqadi.", 409)
+    if (await db.fetchrow("SELECT COUNT(*) AS n FROM rec_props WHERE user_id=? AND state='wait'", uid))["n"] >= 10:
+        raise ApiError("Ko‘rib chiqilmagan takliflaringiz ko‘p (10 ta). Avval ular ko‘rib chiqilsin.")
+    await remember_user(request["user"])
+    await db.execute("INSERT INTO rec_props(list, title, author, age_from, note, user_id, name, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+                     lst, title, author, a_from, note, uid, person, at)
+    for d_ in DIRECTOR_IDS:
+        if d_ == uid:
+            continue
+        try:
+            await request.app["bot"].send_message(d_, f"💡 <b>{esc(person)}</b> «{esc(REC_LISTS[lst])}» ro‘yxatiga taklif berdi: «{esc(title)}» — {esc(author)}"
+                                                      + (f"\n💬 {esc(note)}" if note else "") + "\nIlovada: Kitob → Tavsiya etilgan kitoblar.")
+        except Exception:
+            pass
+    return web.json_response({"ok": True})
 
 
 async def _rec_comment_counts() -> dict:
@@ -23968,6 +24036,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/recbooks/bulk", api_recbooks_bulk)
     app.router.add_post("/api/recbooks/save", api_recbooks_save)
     app.router.add_post("/api/recbooks/recommend", api_recbooks_recommend)
+    app.router.add_post("/api/recbooks/propose", api_recbooks_propose)
     app.router.add_get("/api/reader", api_reader)
     app.router.add_get("/api/recbooks/{rec_id}/comments", api_rec_comments)
     app.router.add_get("/api/recbooks/{rec_id}/people", api_rec_people)

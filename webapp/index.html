@@ -882,6 +882,8 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .hks .hn button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--mist);background:var(--sheet);font-weight:600;font-size:14px;color:var(--ink-2)}
 .hks .hn button:disabled{opacity:.35}
 .hks .he{display:block;width:100%;margin-top:8px;padding:11px;border-radius:12px;background:#FB8204;color:#fff;font-weight:700;font-size:14px}
+.recprop{padding:12px 14px;margin:0 0 12px}.recprop .rpi{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--mist)}
+.recprop .rpb{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .hikf textarea,.hikf input{width:100%;border:1px solid var(--mist);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);font:inherit;margin:4px 0 8px}
 .hikf textarea{min-height:110px;resize:vertical;font-family:var(--display);font-size:16px}
 .hikf label{font-size:12.5px;color:var(--ink-3)}
@@ -3609,6 +3611,34 @@ function voteForm(b, done){
       recNameSave(who); closeSheet(); haptic("medium"); toast(`Rahmat! Endi ${r.votes} kishi tavsiya qilmoqda 🤝`); if (done) done(); }
     catch(e){ toast(e.message); } };
 }
+/* 💡 Ustoz / Maktab ro'yxatiga to'g'ridan-to'g'ri qo'shilmaydi — taklif beriladi, bosh koordinator tasdiqlaydi */
+function recPropBox(d, cur){
+  const P = (d.props || []).filter(x => x.list === cur.key), U = cur.key === "ustoz";
+  if (d.can_edit) return P.length ? `<section class="tcard recprop"><b>💡 Takliflar — ${P.length} ta</b><p class="tnote" style="margin:2px 0 6px">${U ? "«Ustoz buni ham tavsiya qilgan» deb yuborilgan kitoblar." : "Maktab ro‘yxatiga taklif qilingan kitoblar."} Qo‘shsangiz, taklif bergan kishiga xabar boradi.</p>
+    ${P.map(x => `<div class="rpi"><div style="flex:1;min-width:0"><div class="name">${esc(x.title)}</div><div class="tnote">${esc(x.author)}${x.age_from != null ? ` · ${x.age_from}+ yosh` : ""}</div>
+      <div class="tnote">👤 ${esc(x.name)} · ${fmtD(x.at)}</div>${x.note ? `<div class="tnote rvn">💬 «${esc(x.note)}»</div>` : ""}</div>
+      <div class="rpb"><button class="minibtn" data-rpok="${x.id}">✅ Qo‘shish</button><button class="linkbtn danger" data-rpno="${x.id}">✕ Rad etish</button></div></div>`).join("")}</section>` : "";
+  return `<button class="btn2" id="recProp" style="margin:0 0 10px">💡 ${U ? "Ustoz buni ham tavsiya qilgan — taklif berish" : "Maktab ro‘yxatiga taklif berish"}</button>
+    ${P.length ? `<p class="tnote" style="margin:-4px 0 10px">⏳ Ko‘rib chiqilmoqda: ${P.map(x => `«${esc(x.title)}»`).join(", ")}</p>` : ""}`;
+}
+function recPropForm(cur, done){
+  const U = cur.key === "ustoz";
+  sheetOpen(`💡 ${U ? "Ustoz tavsiyasi — taklif" : "Maktab tavsiyasi — taklif"}`, `<p class="tnote" style="margin:0 0 8px">${U ? "Ustoz Muhammadali Eshonqulov tavsiya qilgan, lekin ro‘yxatda yo‘q kitobni yozing." : "Maktab ro‘yxatiga qo‘shilishi kerak bo‘lgan kitobni yozing."} Bosh koordinator ko‘rib chiqib qo‘shadi — sizga xabar boradi.</p>
+    ${REC_NAME_FIELD()}
+    <label>Kitob nomi *</label><input id="rcT" maxlength="150" placeholder="masalan: Kichkina shahzoda">
+    <label>Muallif *</label><input id="rcA" maxlength="100" placeholder="masalan: Antuan de Sent-Ekzyuperi">
+    <label>Necha yoshdan o‘qish mumkin?</label><div class="recagein"><input id="rcF" inputmode="numeric" maxlength="2" placeholder="10"><span>yoshdan</span></div>
+    <label>${U ? "Ustoz qayerda tavsiya qilgan? (ixtiyoriy)" : "Izoh (ixtiyoriy)"}</label><textarea id="rcN" maxlength="300" rows="2" placeholder="${U ? "masalan: suhbatda, kanalda, kitobida" : "Qisqacha: nimasi foydali"}"></textarea>
+    <div class="acts"><button class="pri" id="rcS">Taklif yuborish</button></div>`);
+  bookSuggest($("#rcT"), $("#rcA"), null, { list:"" });
+  setTimeout(() => ($("#rcWho").value ? $("#rcT") : $("#rcWho")).focus(), 200);
+  $("#rcS").onclick = async () => { const who = recNameGet(); if (!who) return;
+    const t = $("#rcT").value.trim(), a = $("#rcA").value.trim();
+    if (t.length < 2) return toast("Kitob nomini yozing"); if (a.length < 2) return toast("Muallifini yozing");
+    try { await api("/api/recbooks/propose", { method:"POST", body:{ list:cur.key, name:who, title:t, author:a, age_from:$("#rcF").value.trim(), note:$("#rcN").value } });
+      recNameSave(who); closeSheet(); haptic("medium"); toast("Rahmat! Taklifingiz bosh koordinatorga yuborildi 💡"); if (done) done(); }
+    catch(e){ toast(e.message); } };
+}
 function recommendForm(done){
   sheetOpen("✍️ Kitob tavsiya qilish", `<p class="tnote" style="margin:0 0 8px">Tavsiyangiz «🤝 Jamoa tavsiyasi» ro‘yxatiga tushadi — hamma ko‘radi. Ism-familiya, kitob nomi, muallifi va necha yoshdan o‘qilishi majburiy. Kitob jamoa ro‘yxatida bo‘lsa, siz tavsiyachilar qatoriga qo‘shilasiz.</p>
     ${REC_NAME_FIELD()}
@@ -3634,7 +3664,7 @@ function recommendForm(done){
       if (done) done(); }
     catch(e){
       if (e.status === 409 && e.data && e.data.dupes) {
-        $("#rcDup").innerHTML = `<div class="bck"><b>⚠️ Shunga o‘xshash kitob tavsiya qilingan:</b>${e.data.dupes.slice(0, 3).map(x => `<div class="arow2"><span>${esc(x.title)} <small class="tnote">${esc(x.author)} · ${esc(x.list_name)}</small></span><button class="minibtn" data-dv="${x.id}">🤝 Men ham shuni</button></div>`).join("")}
+        $("#rcDup").innerHTML = `<div class="bck"><b>⚠️ Shunga o‘xshash kitob tavsiya qilingan:</b>${e.data.dupes.slice(0, 3).map(x => `<div class="arow2"><span>${esc(x.title)} <small class="tnote">${esc(x.author)} · ${esc(x.list_name)}</small></span>${!x.list || x.list === "jamoa" ? `<button class="minibtn" data-dv="${x.id}">🤝 Men ham shuni</button>` : ""}</div>`).join("")}
           <button class="linkbtn" id="rcForce">Yo‘q, bu boshqa kitob — alohida qo‘shilsin</button></div>`;
         $("#rcDup").querySelectorAll("[data-dv]").forEach(b => b.onclick = () => send({ vote_id:+b.dataset.dv }));
         $("#rcForce").onclick = () => send({ force:true });
@@ -5206,12 +5236,13 @@ async function renderRecBooks(){
     ${C ? `<div class="recme">👦 <b>${esc(C.name)}</b>${C.age != null ? ` — ${C.age} yosh <small>${C.age_src === "birthday" ? "(tug‘ilgan kuni bo‘yicha)" : "(sinfiga qarab taxminan)"}</small>` : " — yoshi noma’lum"}</div>` : ""}
     <div class="top" style="padding-top:6px"><div class="seg full" role="group" aria-label="Ro‘yxat">${lists.map(l => `<button data-rl="${l.key}" aria-pressed="${l.key === cur.key}">${l.key === "ustoz" ? `${DOPPI_ICON} Ustoz` : l.key === "jamoa" ? "🤝 Jamoa" : "🏫 Maktab"} <small>${l.count}</small></button>`).join("")}</div></div>
     ${cur.key === "ustoz" ? `<div class="ustozh"><img src="${USTOZ_IMG}" alt="Ustoz Muhammadali Eshonqulov"><div><b>Ustoz Muhammadali Eshonqulov</b><span>tavsiya qilgan kitoblar</span></div></div>` : `<h3 class="rech">${esc(cur.title)}</h3>`}
+    ${cur.key !== "jamoa" ? recPropBox(d, cur) : ""}
     ${cur.key === "jamoa" ? `<p class="tnote" style="margin:0 0 8px">Bu ro‘yxatga maktabdagi istalgan kishi kitob tavsiya qila oladi. «Ustoz» va «Maktab» ro‘yxatlarini faqat bosh koordinator to‘ldiradi.</p>
       ${d.can_recommend ? `<button class="btn2" id="recRec" style="margin:0 0 12px">✍️ Kitob tavsiya qilish</button>` : ""}
       ${(d.top || []).length ? `<h3 class="rech" style="margin-top:4px">🏆 Eng ko‘p tavsiya qilinganlar</h3><section class="tcard rtop">${d.top.map(id => d.items.find(x => x.id === id)).filter(Boolean).map((b, i) => `<div class="rtr">
         <span class="recn">${i < 3 ? MEDAL[i] : i + 1}</span><div style="flex:1;min-width:0"><div class="name">${esc(b.title)}${b.list !== "jamoa" ? ` <small class="tnote">· ${b.list === "ustoz" ? "Ustoz tavsiyasi" : "Maktab tavsiyasi"}</small>` : ""}</div>
         <div class="tnote">${esc(b.author)}${recAge(b) ? ` · ${recAge(b)}` : ""}</div><div class="tnote">🤝 <b>${b.votes} kishi</b>: ${voterLinks(b, 3)}${b.votes > 3 ? ` va yana ${b.votes - 3}` : ""}</div></div>
-        ${b.voted ? `<span class="shelf">✓ Siz ham</span>` : d.can_recommend ? `<button class="minibtn" data-rvote="${b.id}">🤝 Men ham</button>` : ""}</div>`).join("")}</section>` : ""}
+        ${b.voted ? `<span class="shelf">✓ Siz ham</span>` : d.can_recommend && b.list === "jamoa" ? `<button class="minibtn" data-rvote="${b.id}">🤝 Men ham</button>` : ""}</div>`).join("")}</section>` : ""}
       <h3 class="rech">Barcha jamoa tavsiyalari</h3>` : ""}
     <div class="kchips" role="group" aria-label="Yosh">${[...(C && C.age != null ? [["fit", `🎯 ${C.age} yoshga mos`]] : []), ...REC_AGES].map(([k, l]) => `<button data-ra="${k}" aria-pressed="${S.recAge === k}">${l}</button>`).join("")}</div>
     <input id="recQ" type="search" class="recq" placeholder="Kitob yoki muallif bo‘yicha qidirish" value="${esc(S.recQ)}" aria-label="Qidirish">
@@ -5240,6 +5271,9 @@ Alkimyogar — Paulo Koelo</pre>
   v.querySelectorAll("[data-ra]").forEach(b => b.onclick = () => { S.recAge = b.dataset.ra; pgReset(`rec_${cur.key}`); haptic(); v.querySelectorAll("[data-ra]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
   if (d.my_name && !S.recName) S.recName = d.my_name;
   if ($("#recRec")) $("#recRec").onclick = () => recommendForm(() => { S.recList = "jamoa"; renderRecBooks(); });
+  if ($("#recProp")) $("#recProp").onclick = () => recPropForm(cur, renderRecBooks);
+  v.querySelectorAll("[data-rpok],[data-rpno]").forEach(b => b.onclick = async () => { const ok = !!b.dataset.rpok;
+    try { await api("/api/recbooks/propose", { method:"POST", body:{ id:+(b.dataset.rpok || b.dataset.rpno), ok } }); haptic("medium"); toast(ok ? "Ro‘yxatga qo‘shildi" : "Rad etildi"); renderRecBooks(); } catch(e){ toast(e.message); } });
   v.querySelectorAll(".rtop [data-rvote]").forEach(btn => btn.onclick = () => voteForm(d.items.find(x => x.id === +btn.dataset.rvote), renderRecBooks));
   $("#recQ").oninput = e => { S.recQ = e.target.value; pgReset(`rec_${cur.key}`); draw(); };
   const inRange = (b, lo, hi) => b.age_from != null && b.age_from >= lo && b.age_from <= hi;     // «necha yoshdan» shu oraliqda
@@ -9546,7 +9580,8 @@ function demoApi(path, opts){
     D.rr = D.rr || { 500:[4.8, 12, null], 502:[4.6, 9, 5], 503:[4.9, 7, null], 504:[4.4, 5, null], 513:[4.2, 3, null] };
     items.forEach(x => { const r = D.rr[x.id]; x.rating = r ? r[0] : null; x.rated = r ? r[1] : 0; x.my_stars = r ? r[2] : null; x.want = Math.round(x.readers / 3); x.reading = Math.max(0, x.readers - x.finished); });
     const top = items.filter(x => x.votes).sort((a, b) => b.votes - a.votes || CMP(a.title, b.title)).slice(0, 10).map(x => x.id);
-    return wait({ can_recommend:!DEMO_VIEWER, top, my_name:D.recName || "", lists:[["ustoz","Ustoz Muhammadali Eshonqulov tavsiyasi"],["maktab","Maktab tavsiyasi"],["jamoa","Jamoa tavsiyasi"]].map(([key, title]) => ({ key, title, count:items.filter(x => x.list === key).length, read_by:0 })),
+    D.rprops = D.rprops || [{ id:1, list:"ustoz", title:"Mehrobdan chayon", author:"Abdulla Qodiriy", age_from:14, note:"Ustoz suhbatda aytgan", name:"Karimova Nilufar", at:"2026-11-28" }];
+    return wait({ can_recommend:!DEMO_VIEWER, top, my_name:D.recName || "", props:D.rprops, lists:[["ustoz","Ustoz Muhammadali Eshonqulov tavsiyasi"],["maktab","Maktab tavsiyasi"],["jamoa","Jamoa tavsiyasi"]].map(([key, title]) => ({ key, title, count:items.filter(x => x.list === key).length, read_by:0 })),
       items, can_edit: !!S.me.director && S.role === "dir", child: kid ? { id:kid.id, name:kid.name, age, age_src:"class" } : null });
   }
   if (p === "/api/att/fix") { D.afx = D.afx || {};
@@ -10290,6 +10325,9 @@ function demoApi(path, opts){
       { id:93, title:"Dunyoning ishlari", author:"O‘tkir Hoshimov", status:"done", pages:300, finished:"2026-10-18", rating:5, summary:"Onaga mehr haqida hikoyalar. Har biri yig‘latadi.", quotes:[{ id:21, text:"Ona — dunyodagi eng muqaddas zot", page:47 }] },
       { id:94, title:"Kichkina shahzoda", author:"Antuan de Sent-Ekzyuperi", status:"done", pages:96, finished:"2026-09-30", rating:4 }].map(bkOut);
     return wait({ name:nm, group:"5-A sinf", reading:o.filter(b => b.status === "reading"), want:o.filter(b => b.status === "want"), finished:o.filter(b => b.status === "done"), finished_year:2 }); }
+  if (p === "/api/recbooks/propose") { const b = opts.body; D.rprops = D.rprops || [{ id:1, list:"ustoz", title:"Mehrobdan chayon", author:"Abdulla Qodiriy", age_from:14, note:"Ustoz suhbatda aytgan", name:"Karimova Nilufar", at:"2026-11-28" }];
+    if (b.id) D.rprops = D.rprops.filter(x => x.id !== b.id); else D.rprops.push({ id:Date.now(), list:b.list, title:b.title, author:b.author, age_from:+b.age_from || null, note:b.note, name:b.name, at:"2026-11-29" });
+    return wait({ ok:true }); }
   if (p === "/api/recbooks/recommend") { const b = opts.body; D.recName = b.name;
     const K = t => String(t || "").toLowerCase().replace(/[«»"'‘’ʻʼ]/g, "").trim();
     const ex = b.vote_id ? D.rec.find(x => x.id === b.vote_id) : D.rec.find(x => x.list === "jamoa" && K(x.title) === K(b.title));
