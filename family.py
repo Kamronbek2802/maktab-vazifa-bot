@@ -4548,6 +4548,42 @@ def menu_kb(uid):
 PROG_RESTORE = {"er": {"kurs": 4, "lugat": 3}, "xotin": {"kurs": 6, "lugat": 7}}     # shu kun / unitga kelgan (undan oldingilari o'tilgan)
 
 
+# ♻️ Bir martalik: 1-noyabr Excel zaxirasida bo'lib, keyingi zaxiralarda (va hozirgi bazada) yo'q 10 yozuv —
+# xotinning 2 kitobi va 8 ta «Silai rahm / ziyorat» sanasi. Bor bo'lsa — qo'shilmaydi.
+XL_1101_BOOKS = [("Saodatga eltuvchi ilm", "Abu Homid G‘azzoliy", 352, "reading", "2026-10-31"), ("Ulug‘lar shunday yashashgan", "Ahmad Muhammad Tursun", None, "want", None)]
+XL_1101_VISITS = [("Ayam", 1, "2026-11-01"), ("Abamlar", 1, "2026-11-01"), ("Nozima opamlar", 7, "2026-10-31"), ("Sarvinoz opamlar", 7, "2026-10-31"),
+                  ("Nafisa opamlar", 7, "2026-10-31"), ("Onamlar", 7, "2026-10-31"), ("Zulfiya achamlar", 7, "2026-10-31"), ("Bobo-buvimlar", 7, "2026-10-31")]
+
+
+async def xl_restore_1101():
+    await asyncio.sleep(55)
+    flag = "xl_restore_1101"
+    try:
+        if await kv_get(flag):
+            return
+        rel = {r: u for u, r in _ROSTER_REL.items()}
+        wife, mgr = rel.get("xotin"), (MANAGER_IDS or [None])[0]
+        at, nb, nv = now().strftime("%Y-%m-%d %H:%M"), 0, 0
+        if wife:
+            for t, a, pages, st, started in XL_1101_BOOKS:
+                if await book_dupes(wife, t, a):
+                    continue
+                await db.execute("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, created_at) VALUES(?, ?, ?, ?, 0, 0, ?, ?, ?)",
+                                 wife, t, a, pages, st, started, at)
+                nb += 1
+        have = {_fbk_nm(r["title"]) for r in await db.fetch("SELECT title FROM fdates")}
+        for t, every, last in XL_1101_VISITS:
+            if _fbk_nm(t) in have:
+                continue
+            await db.execute("INSERT INTO fdates(title, kind, month, day, year, every_days, last_done, remind_before, created_by, created_at) VALUES(?, 'visit', NULL, NULL, NULL, ?, ?, NULL, ?, ?)",
+                             t, every, last, mgr, at)
+            nv += 1
+        await kv_set(flag, json.dumps({"books": nb, "visits": nv}))
+        log.warning("♻️ 1-noyabr Excel'dan tiklandi: %s kitob, %s ziyorat", nb, nv)
+    except Exception:
+        log.exception("1-noyabr yozuvlarini tiklab bo'lmadi")
+
+
 async def prog_restore_1129():
     await asyncio.sleep(50)
     flag = "prog_restore_1129"
@@ -13584,6 +13620,7 @@ def attach(app: web.Application):
             asyncio.create_task(_hb_loop(bot))
             asyncio.create_task(menu_announce(bot))
             asyncio.create_task(prog_restore_1129())
+            asyncio.create_task(xl_restore_1101())
             if BASE_URL:
                 await bot.set_webhook(f"{BASE_URL}/oila/webhook", secret_token=SECRET,
                                       allowed_updates=["message", "callback_query", "channel_post", "edited_channel_post"])
