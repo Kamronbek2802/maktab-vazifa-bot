@@ -1792,6 +1792,11 @@ async def scheduler_tick(bot: Bot):
             await send_backup(bot, DIRECTOR_IDS)
             await db.mark_job("backup", 0, day)
         _done_mem.add(("backup", day))
+    # 🗄 zaxira kanali: kunlik / haftalik / oylik / yillik
+    try:
+        await zx_tick(bot, now)
+    except Exception:
+        logging.exception("Zaxira kanali")
     # 🗂 Ish nazorati: bosh koordinatorga «Bajardingizmi? Ha / Yo'q / Keyinroq» (ish kunlari) + «Keyinroq» eslatmalari
     try:
         await duty_tick(bot, now)
@@ -17318,6 +17323,259 @@ async def restore_backup(path: str):
     print("Tiklandi:", {k: len(v) for k, v in data["tables"].items()})
 
 
+# ============================ 🗄 ZAXIRA KANALI: kunlik / haftalik / oylik / yillik + bo'sh bazani avtomatik tiklash ============================
+# Yopiq Telegram kanal — ikkala bot ham admin. Maktab boti har kuni 23:30 da ikkala botning TO'LIQ zaxirasini bitta .zip faylda
+# (maktab.json.gz + oila.json.gz) kanalga tashlaydi va pin qiladi; yakshanba — #haftalik, oy oxiri — #oylik, 31-dekabr — #yillik nusxa
+# (+ o'qish uchun Excel). Server almashib bot BO'SH baza bilan ishga tushsa — har bir bot kanaldagi pin qilingan zaxiradan
+# o'z qismini id'lari bilan aynan tiklaydi va bosh koordinatorga xabar beradi. Kanal: kanalga «/zaxira_kanal» yoziladi
+# (yoki ZAXIRA_KANAL muhit o'zgaruvchisi / quyidagi ZX_CHAT_DEFAULT — baza yo'qolganda ham kanal ma'lum bo'lishi uchun).
+ZX_CHAT_DEFAULT = 0                          # kanal ulangach shu yerga yoziladi (masalan -1001234567890)
+ZX_TIME = (23, 30)
+
+
+async def zx_chat() -> int:
+    env = os.getenv("ZAXIRA_KANAL", "").strip()
+    if env.lstrip("-").isdigit():
+        return int(env)
+    try:
+        r = await db.fetchrow("SELECT value FROM settings WHERE key='zaxira_kanal'")
+        if r and str(r["value"]).lstrip("-").isdigit():
+            return int(r["value"])
+    except Exception:
+        pass
+    return ZX_CHAT_DEFAULT or 0
+
+
+async def zx_build() -> tuple:
+    """(zip bytes, xulosa) — maktab va oila botining to'liq zaxirasi bitta faylda."""
+    import gzip
+    import sys
+    import zipfile
+    from io import BytesIO
+    sch = await _backup_data()
+    fam, fm = None, sys.modules.get("family")
+    if fm and getattr(fm, "TOKEN", "") and (fm.db.pg or fm.db.lite):
+        try:
+            fam = await fm.fbk_data()
+        except Exception:
+            logging.exception("Zaxira: oila bazasini o'qib bo'lmadi")
+    def _zip():
+        buf = BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+            z.writestr("maktab.json.gz", gzip.compress(json.dumps(sch, ensure_ascii=False, default=str).encode(), mtime=0))
+            if fam:
+                z.writestr("oila.json.gz", gzip.compress(json.dumps(fam, ensure_ascii=False, default=str).encode(), mtime=0))
+            z.writestr("README.txt", "Yuksalish botlari zaxirasi.\nmaktab.json.gz — maktab boti, oila.json.gz — oila boti (barcha jadvallar).\n"
+                                     "Yangi server bo'sh baza bilan ishga tushsa, botlar kanaldagi pin qilingan «Jonli zaxira»dan o'zi tiklaydi.\n")
+        return buf.getvalue()
+    blob = await asyncio.to_thread(_zip)          # siqish — alohida oqimda (bot to'xtab qolmasin)
+    n_s = sum(len(v) for v in sch["tables"].values())
+    n_f = sum(len(v) for v in (fam or {}).get("tables", {}).values())
+    kids = len(sch["tables"].get("children") or [])
+    fmt = lambda x: f"{x:,}".replace(",", " ")
+    return blob, sch, f"🏫 maktab: {fmt(n_s)} yozuv ({kids} o‘quvchi)" + (f" · 🏠 oila: {fmt(n_f)} yozuv" if fam else "")
+
+
+ZX_KIND = {"kunlik": "📦 Kunlik", "haftalik": "📅 Haftalik", "oylik": "🗓 Oylik", "yillik": "🎆 Yillik"}
+
+
+async def zx_post(bot: Bot, kind: str, chat: int = None) -> bool:
+    from aiogram.types import BufferedInputFile
+    chat = chat or await zx_chat()
+    if not chat:
+        return False
+    blob, sch, summ = await zx_build()
+    d = now_local()
+    stamp = d.strftime("%Y-%m-%d")
+    cap = f"{ZX_KIND[kind]} zaxira · {d.strftime('%d.%m.%Y %H:%M')}\n{summ}\n#{kind} #zaxira_{d.strftime('%Y_%m')}"
+    await bot.send_document(chat, BufferedInputFile(blob, filename=f"zaxira-{kind}-{stamp}.zip"), caption=cap, disable_notification=True)
+    if kind != "kunlik":
+        try:
+            xls = await asyncio.to_thread(build_backup_excel, sch)
+            await bot.send_document(chat, BufferedInputFile(xls, filename=f"zaxira-{kind}-{stamp}.xlsx"),
+                                    caption=f"📗 {ZX_KIND[kind]} zaxira — Excel (o‘qish uchun)", disable_notification=True)
+        except Exception:
+            logging.exception("Zaxira Excelini kanalga yuborib bo'lmadi")
+    return True
+
+
+ZX_LIVE_MIN = 10
+_ZX = {"at": 0.0, "hash": None, "busy": False}
+
+
+async def zx_live(bot: Bot, chat: int = None, force: bool = False):
+    """🔴 Jonli zaxira: kanalda BITTA pin qilingan xabar — har 10 daqiqada ichidagi fayl yangisiga almashtiriladi
+    (o'zgarish bo'lmasa — almashtirilmaydi). Server uzilsa, yo'qotish ko'pi bilan 10 daqiqalik."""
+    import hashlib as _h
+    from aiogram.types import BufferedInputFile, InputMediaDocument
+    if _ZX["busy"] or (not force and time.time() - _ZX["at"] < ZX_LIVE_MIN * 60):
+        return
+    chat = chat or await zx_chat()
+    if not chat:
+        return
+    _ZX["busy"] = True
+    try:
+        _ZX["at"] = time.time()
+        blob, _sch, summ = await zx_build()
+        hs = _h.md5(blob).hexdigest()
+        if hs == _ZX["hash"] and not force:
+            return
+        d = now_local()
+        cap = (f"🔴 <b>Jonli zaxira</b> — har {ZX_LIVE_MIN} daqiqada yangilanadi\n🕒 Oxirgi: {d.strftime('%d.%m.%Y %H:%M')}\n{summ}\n\n"
+               "📌 Server almashib baza bo‘sh bo‘lsa — botlar shu fayldan o‘zi tiklaydi. Bu xabarni o‘chirmang.")
+        doc = BufferedInputFile(blob, filename=f"zaxira-jonli-{d.strftime('%Y-%m-%d_%H-%M')}.zip")
+        r = await db.fetchrow("SELECT value FROM settings WHERE key=?", f"zx_live:{chat}")
+        mid = int(r["value"]) if r and str(r["value"]).isdigit() else None
+        if mid:
+            try:
+                await bot.edit_message_media(chat_id=chat, message_id=mid, media=InputMediaDocument(media=doc, caption=cap))
+                _ZX["hash"] = hs
+                return
+            except Exception as e:
+                if "not modified" in str(e).lower():
+                    _ZX["hash"] = hs
+                    return
+                logging.warning("Jonli zaxira xabari tahrirlanmadi (%s) — yangisi yuboriladi", e)
+        msg = await bot.send_document(chat, doc, caption=cap, disable_notification=True)
+        await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", f"zx_live:{chat}", str(msg.message_id))
+        try:
+            await bot.pin_chat_message(chat, msg.message_id, disable_notification=True)
+        except Exception as e:
+            logging.warning("Jonli zaxira pin qilinmadi: %s", e)
+        _ZX["hash"] = hs
+    except Exception:
+        logging.exception("Jonli zaxira yangilanmadi")
+    finally:
+        _ZX["busy"] = False
+
+
+async def zx_tick(bot: Bot, now: datetime):
+    """Har daqiqa: jonli zaxira (har 10 daqiqada) + 23:30 dan keyin — kunlik (har kuni), haftalik (yakshanba), oylik (oyning oxirgi kuni),
+    yillik (31-dekabr). Server o'sha payt ishlamagan bo'lsa — ertasi kuni 12:00 gacha yuboriladi."""
+    if not await zx_chat():
+        return
+    if not _ZX["busy"] and time.time() - _ZX["at"] >= ZX_LIVE_MIN * 60:
+        t_ = asyncio.create_task(zx_live(bot))                 # orqa fonda — rejalashtiruvchi to'xtab qolmasin
+        _bg_tasks.add(t_)
+        t_.add_done_callback(_bg_tasks.discard)
+    for back in (0, 1):
+        d = now.date() - timedelta(days=back)
+        if (back == 0 and (now.hour, now.minute) < ZX_TIME) or (back == 1 and now.hour >= 12):
+            continue
+        kinds = ["kunlik"] + (["haftalik"] if d.weekday() == 6 else []) + (["oylik"] if (d + timedelta(days=1)).day == 1 else []) \
+            + (["yillik"] if (d.month, d.day) == (12, 31) else [])
+        for k in kinds:
+            key = (f"zx_{k}", d.isoformat())
+            if key in _done_mem:
+                continue
+            _done_mem.add(key)
+            if await db.jobs_done_set(f"zx_{k}", d.isoformat()):
+                continue
+            try:
+                if await zx_post(bot, k):
+                    await db.mark_job(f"zx_{k}", 0, d.isoformat())
+            except Exception:
+                logging.exception("Kanalga %s zaxira yuborilmadi", k)
+                _done_mem.discard(key)
+
+
+@router.channel_post(F.text.regexp(r"^/zaxira_kanal(@\w+)?\s*$"))
+async def zx_register(m: Message, bot: Bot):
+    import sys
+    await db.execute("INSERT INTO settings(key, value) VALUES('zaxira_kanal', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", str(m.chat.id))
+    fm = sys.modules.get("family")
+    try:
+        if fm and getattr(fm, "TOKEN", ""):
+            await fm.kv_set("zaxira_kanal", str(m.chat.id))
+    except Exception:
+        pass
+    await m.answer(f"✅ <b>Zaxira kanali ulandi</b>\nID: <code>{m.chat.id}</code>\n\n🔴 Jonli zaxira (pin) — har 10 daqiqada yangilanadi.\n"
+                   "📦 Har kuni 23:30 — kunlik, yakshanba — haftalik, oy oxiri — oylik, 31-dekabr — yillik nusxa (to‘liq: maktab + oila).\n⏳ Birinchi zaxira hozir yuboriladi…")
+    for uid in DIRECTOR_IDS:
+        try:
+            await bot.send_message(uid, f"🗄 Zaxira kanali ulandi: <b>{esc(m.chat.title or '')}</b>\nID: <code>{m.chat.id}</code>\n"
+                                        "Bu ID ni dasturchiga yuboring — kodga yozib qo‘yiladi (baza yo‘qolsa ham kanal ma’lum bo‘lishi uchun).")
+        except Exception:
+            pass
+    try:
+        await zx_live(bot, m.chat.id, force=True)
+        await zx_post(bot, "kunlik", m.chat.id)
+    except Exception as e:
+        logging.exception("Birinchi zaxira yuborilmadi")
+        await m.answer(f"⚠️ Zaxirani yuborib bo‘lmadi: {esc(str(e))[:200]}. Botga «Xabar joylash» va «Pin qilish» huquqini bering.")
+
+
+async def zx_pinned(bot: Bot, chat: int):
+    """Kanalda pin qilingan oxirgi zaxira .zip → {nomi: bytes} yoki None."""
+    import zipfile
+    from io import BytesIO
+    ch = await bot.get_chat(chat)
+    pm = ch.pinned_message
+    if not pm or not pm.document or not str(pm.document.file_name or "").endswith(".zip"):
+        return None
+    buf = await bot.download(pm.document)
+    with zipfile.ZipFile(BytesIO(buf.read())) as z:
+        return {n: z.read(n) for n in z.namelist()}, pm
+
+
+async def zx_restore_exact(data: dict):
+    """Bo'sh bazaga: fayldagi jadvallar id'lari bilan aynan yoziladi (bazada hech narsa yo'q — o'chadigan narsa yo'q)."""
+    present = [t_ for t_ in BACKUP_TABLES if t_ in data["tables"]]
+    for tname in reversed(present):
+        await db.execute(f"DELETE FROM {tname}")
+    n = 0
+    for tname in present:
+        cols_now = None
+        for row in data["tables"][tname]:
+            if cols_now is None:
+                cols_now = set(await _db_cols(tname))
+            cols = [c for c in row if c in cols_now]
+            await db.execute(f"INSERT INTO {tname}({', '.join(cols)}) VALUES({', '.join('?' * len(cols))}) ON CONFLICT DO NOTHING", *[row[c] for c in cols])
+            n += 1
+    if db.pg:
+        for tname in SERIAL_TABLES:
+            await db.execute(f"SELECT setval(pg_get_serial_sequence('{tname}', 'id'), COALESCE((SELECT MAX(id) FROM {tname}), 1))")
+    return n
+
+
+async def _db_cols(t_) -> list:
+    if db.pg:
+        return [r["column_name"] for r in await db.fetch("SELECT column_name FROM information_schema.columns WHERE table_name=?", t_)]
+    return [r["name"] for r in await db.fetch(f"PRAGMA table_info({t_})")]
+
+
+async def zx_school_empty() -> bool:
+    for t_ in ("children", "reports", "groups"):
+        r = await db.fetchrow(f"SELECT COUNT(*) AS n FROM {t_}")
+        if r and r["n"]:
+            return False
+    return True
+
+
+async def zx_autorestore(bot: Bot):
+    """Ishga tushishda (keshlar yuklanishidan oldin): maktab bazasi bo'sh va zaxira kanali ma'lum bo'lsa — pin qilingan zaxiradan tiklash."""
+    try:
+        chat = await zx_chat()
+        if not chat or not await zx_school_empty():
+            return
+        got = await zx_pinned(bot, chat)
+        if not got or "maktab.json.gz" not in got[0]:
+            logging.warning("🗄 Baza bo'sh, lekin kanalda pin qilingan zaxira topilmadi")
+            return
+        import gzip
+        data = json.loads(gzip.decompress(got[0]["maktab.json.gz"]).decode("utf-8"))
+        n = await zx_restore_exact(data)
+        logging.warning("🗄 Maktab bazasi kanal zaxirasidan tiklandi: %s yozuv (%s)", n, data.get("created"))
+        for uid in DIRECTOR_IDS:
+            try:
+                await bot.send_message(uid, f"🗄 <b>Baza bo‘sh edi — zaxiradan avtomatik tiklandi</b>\n📦 Zaxira: {esc(str(data.get('created') or '')[:16].replace('T', ' '))}\n"
+                                            f"🏫 {n:,} ta yozuv qaytdi. Zaxiradan keyingi o‘zgarishlar (agar bo‘lsa) qo‘lda tekshirilsin.")
+            except Exception:
+                pass
+    except Exception:
+        logging.exception("🗄 Avtomatik tiklash bajarilmadi")
+
+
 # ---------------------------- ♻️ Eski zaxirani hozirgi bazaga QO'SHISH (hech narsa o'chirilmaydi) ----------------------------
 # Baza qaytadan boshlangan bo'lsa (yangi id lar), eski zaxiradagi yozuvlar hozirgi o'quvchilarga sinf + ism bo'yicha bog'lanadi,
 # eski id lar yangilariga almashtiriladi, bazada bor yozuvlar (bir xil kalit) o'zgarmaydi — yangi ma'lumot har doim ustun.
@@ -24408,6 +24666,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     except Exception:
         logging.exception("Bot username olinmadi")
     await db.connect()
+    await zx_autorestore(bot)                 # 🗄 bo'sh baza — kanaldagi zaxiradan (keshlar yuklanishidan oldin)
     await load_settings()
     await load_live_cache()
     await load_topics()

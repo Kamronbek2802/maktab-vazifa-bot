@@ -4649,6 +4649,66 @@ async def prog_restore_1129():
         log.exception("Kurs jarayonini tiklab bo'lmadi")
 
 
+# 🗄 Zaxira kanali (maktab boti kanalga ikkala botning zaxirasini tashlaydi): oila bazasi BO'SH ishga tushsa —
+# pin qilingan .zip dagi oila.json.gz dan id'lari bilan aynan tiklanadi (oila boti ham kanalda admin bo'lishi kerak).
+async def fam_empty() -> bool:
+    for t_ in ("tasks", "books", "prayer_log", "done", "expenses"):
+        r = await db.fetchrow(f"SELECT COUNT(*) AS n FROM {t_}")
+        if r and r["n"]:
+            return False
+    return True
+
+
+async def fam_autorestore(bot):
+    try:
+        import sys as _sys
+        sm = _sys.modules.get("bot") or _sys.modules.get("__main__")
+        chat = int(os.getenv("ZAXIRA_KANAL", "0") or 0) if os.getenv("ZAXIRA_KANAL", "").lstrip("-").isdigit() else 0
+        if not chat and sm and hasattr(sm, "ZX_CHAT_DEFAULT"):
+            chat = sm.ZX_CHAT_DEFAULT
+        if not chat:
+            v = await kv_get("zaxira_kanal")
+            chat = int(v) if v and str(v).lstrip("-").isdigit() else 0
+        if not chat or not await fam_empty():
+            return
+        import zipfile, gzip
+        from io import BytesIO
+        ch = await bot.get_chat(chat)
+        pm = ch.pinned_message
+        if not pm or not pm.document or not str(pm.document.file_name or "").endswith(".zip"):
+            log.warning("🗄 Oila bazasi bo'sh, lekin kanalda zaxira topilmadi")
+            return
+        buf = await bot.download(pm.document)
+        with zipfile.ZipFile(BytesIO(buf.read())) as z:
+            if "oila.json.gz" not in z.namelist():
+                return
+            data = json.loads(gzip.decompress(z.read("oila.json.gz")).decode("utf-8"))
+        n = 0
+        tabs = data.get("tables") or {}
+        for t_ in reversed([x for x in FBK_TABLES if x in tabs]):
+            await db.execute(f"DELETE FROM {t_}")
+        for t_ in [x for x in FBK_TABLES if x in tabs]:
+            cols_now = set(await _fbk_cols(t_))
+            for row in tabs[t_]:
+                cols = [c for c in row if c in cols_now]
+                await db.execute(f"INSERT INTO {t_}({', '.join(cols)}) VALUES({', '.join('?' * len(cols))}) ON CONFLICT DO NOTHING", *[row[c] for c in cols])
+                n += 1
+        if db.pg:
+            for t_ in FBK_SERIAL:
+                if t_ in tabs:
+                    await db.execute(f"SELECT setval(pg_get_serial_sequence('{t_}', 'id'), COALESCE((SELECT MAX(id) FROM {t_}), 1))")
+        _KV.clear()
+        _KV_OK[0] = False
+        log.warning("🗄 Oila bazasi kanal zaxirasidan tiklandi: %s yozuv", n)
+        for uid in (MANAGER_IDS or COUPLE_IDS):
+            try:
+                await bot.send_message(uid, f"🗄 <b>Oila bazasi bo‘sh edi — zaxiradan avtomatik tiklandi</b>\n📦 {esc(str(data.get('created') or '')[:16].replace('T', ' '))} · {n} ta yozuv")
+            except Exception:
+                pass
+    except Exception:
+        log.exception("🗄 Oila bazasini avtomatik tiklab bo'lmadi")
+
+
 async def menu_announce(bot):
     """Bir marta: a'zolarga pastki menyu tugmalari (📚 Kitob qidirish, ♻️ Zaxirani tiklash) yuboriladi."""
     await asyncio.sleep(60)
@@ -13716,6 +13776,7 @@ def attach(app: web.Application):
             except Exception:
                 log.exception("Oila boti username olinmadi")
             await db.connect()
+            await fam_autorestore(bot)                # 🗄 bo'sh baza — kanaldagi zaxiradan (kesh yuklanishidan oldin)
             await load_cache()
             kurs_load()
             asyncio.create_task(loop(bot))
