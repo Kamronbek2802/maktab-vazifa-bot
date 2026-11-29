@@ -882,6 +882,70 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .hks .hn button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--mist);background:var(--sheet);font-weight:600;font-size:14px;color:var(--ink-2)}
 .hks .hn button:disabled{opacity:.35}
 .hks .he{display:block;width:100%;margin-top:8px;padding:11px;border-radius:12px;background:#FB8204;color:#fff;font-weight:700;font-size:14px}
+.recrow .rtg{display:block;width:100%;text-align:left;padding:0;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.recrow .rtg .name{display:block}.recrow .rtg .meta{display:flex;align-items:center;gap:6px}
+.recrow .rtg .meta i{font-style:normal;font-size:13px;line-height:1;color:#B35800;background:var(--saffron-soft);border-radius:99px;padding:4px 9px;transition:transform .15s;flex:none}
+.recrow .rtg[aria-expanded=true] .meta i{transform:rotate(180deg)}
+.recrow .rdet{margin-top:4px}
+/* 👦 bola rasmi (avatar): rasm bo'lmasa — bosh harflar */
+.kav{border-radius:50%;display:inline-grid;place-items:center;flex:none;color:#fff;font-weight:700;overflow:hidden;background:linear-gradient(140deg,#F6A04D,#E0701A);position:relative}
+.kav img{width:100%;height:100%;object-fit:cover;display:block}
+.kav.c1{background:linear-gradient(140deg,#6FA8DC,#3D6FB6)}.kav.c2{background:linear-gradient(140deg,#93C47D,#4E9A3A)}.kav.c3{background:linear-gradient(140deg,#C27BA0,#8E4A74)}.kav.c4{background:linear-gradient(140deg,#8E7CC3,#5B4A9A)}.kav.c5{background:linear-gradient(140deg,#E06666,#B83B3B)}
+/* C · «Bugun»: rasm natija halqasi ichida */
+.tdh{background:var(--sheet);border-radius:var(--radius-l,18px);padding:14px 14px 12px;margin:0 0 12px;text-align:center;box-shadow:0 4px 14px rgba(80,50,10,.06)}
+.tdh .ring{width:132px;height:132px;border-radius:50%;margin:2px auto 8px;display:grid;place-items:center;position:relative;transition:background .3s}
+.tdh .ring .kav{width:110px;height:110px;border:5px solid var(--sheet);font-size:34px;font-family:var(--display);cursor:pointer;padding:0}
+.tdh .phcam{position:absolute;right:6px;bottom:6px;width:32px;height:32px;border-radius:50%;background:var(--saffron);color:#fff;border:3px solid var(--sheet);display:grid;place-items:center;font-size:14px}
+.tdh h1{font-family:var(--display);font-weight:600;font-size:18px;line-height:1.25;margin:0}
+.tdh .date{font-size:13px;color:var(--ink-3);margin-top:2px}
+.tdh .count{margin-top:8px;font-size:14px;color:var(--ink-2)}.tdh .count b{font-family:var(--display);font-size:22px;color:var(--ink);margin-right:6px}
+.tdh .count .pctb{display:inline-block;font-weight:700;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--saffron-soft);color:#B35800;margin-left:4px}
+.tdh .phoffer{display:flex;align-items:center;gap:10px;text-align:left;background:var(--saffron-soft);border-radius:14px;padding:9px 12px;margin-top:10px;width:100%;border:0;color:var(--ink);font:inherit}
+.tdh .phoffer b{display:block;font-size:13.5px}.tdh .phoffer small{display:block;font-size:12px;color:var(--ink-2)}.tdh .phoffer i{font-style:normal;font-size:22px}
+/* F · sinfdoshlar tasmasi */
+.tcls{display:block;width:100%;text-align:left;background:var(--sheet);border:0;border-radius:16px;padding:10px 12px;margin:0 0 12px;box-shadow:0 2px 10px rgba(80,50,10,.05);color:var(--ink);font:inherit}
+.tcls .h{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink-2)}.tcls .h span{color:var(--leaf)}
+.tcls .avs{display:flex;align-items:center;margin-top:8px;min-height:34px}.tcls .avs .kav{width:34px;height:34px;border:2px solid var(--sheet);margin-right:-8px;font-size:11.5px}
+.tcls .avs .kav.me{box-shadow:0 0 0 2px var(--saffron)}
+.tcls .more{margin-left:14px;font-size:12px;font-weight:700;color:var(--ink-2);background:var(--mist);border-radius:99px;padding:5px 9px}
+.tcls .hint{font-size:12px;color:var(--ink-3);margin-top:6px}
+.clsgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px}.clsgrid div{text-align:center;font-size:11.5px;line-height:1.25;color:var(--ink-2)}
+.clsgrid .kav{width:52px;height:52px;font-size:16px;margin:0 auto 4px}.clsgrid .off .kav{filter:grayscale(1);opacity:.45}.clsgrid .on b{color:var(--leaf)}
+/* 📈 o'sish grafigi */
+.ttr{background:var(--sheet);border-radius:16px;padding:10px 12px 8px;margin:0 0 12px;box-shadow:0 2px 10px rgba(80,50,10,.05)}
+.ttr .h{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.ttr .h b{font-size:12.5px}.ttr .up{color:var(--leaf)}.ttr .dn{color:var(--pom,#C0392B)}
+.ttr svg{display:block;width:100%;height:74px;margin-top:6px}
+.ttr .ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-3)}
+/* B · vazifalar plitkalari */
+.list.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-auto-flow:row dense;background:none;border:0;box-shadow:none;padding:0}
+.list.tiles .task{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;min-height:92px;padding:11px 12px;border-radius:16px;background:var(--sheet);border:1px solid var(--mist);text-align:left;position:relative;margin:0}
+.list.tiles .task .em{font-size:24px;line-height:1}
+.list.tiles .task .t{font-size:13px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-right:18px}
+.list.tiles .task .n{display:none}
+.list.tiles .task .tick{position:absolute;right:9px;top:9px;width:24px;height:24px;margin:0}
+.list.tiles .task[aria-pressed="true"]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.list.tiles .task[aria-pressed="true"] .t{color:#fff}
+.list.tiles .extra{grid-column:1/-1;margin:0;border-radius:16px;background:var(--sheet);border:1px solid var(--mist)}
+/* 3 · «Natija»: muqova rasm */
+.ncov{position:relative;height:190px;border-radius:var(--radius-l,18px);overflow:hidden;margin:0 0 12px;background:linear-gradient(140deg,#F6A04D,#E0701A);color:#fff}
+.ncov .kav{position:absolute;inset:0;width:100%;height:100%;border-radius:0;font-size:64px;font-family:var(--display);background:none;opacity:.9;padding:0}
+.ncov .kav:not(:has(img)){align-items:center;justify-items:end;padding-right:28px;opacity:.55}
+.ncov:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(0,0,0,.08) 70%);pointer-events:none}
+.ncov .tx{position:absolute;left:16px;bottom:14px;right:16px;z-index:1}
+.ncov .tx b{font-family:var(--display);font-size:44px;line-height:1;display:block}
+.ncov .tx small{display:block;font-size:13px;opacity:.95;margin-top:4px}.ncov .tx p{font-size:12px;opacity:.9;margin:4px 0 0;max-width:80%}
+.ncov .ccam{position:absolute;right:12px;top:12px;z-index:2;background:rgba(255,255,255,.25);color:#fff;border:0;border-radius:99px;padding:6px 11px;font-size:12.5px;font-weight:700;backdrop-filter:blur(4px)}
+.nst .facts>div,.nst .rankcard,.nst .rows{background:var(--sheet);border:0;box-shadow:0 3px 12px rgba(80,50,10,.06)}
+/* 4 · shohsupa — sinfdoshlar rasmlari bilan */
+.npod{display:flex;align-items:flex-end;justify-content:center;gap:8px;background:var(--sheet);border-radius:var(--radius-l,18px);padding:14px 8px 0;margin:10px 0;box-shadow:0 3px 12px rgba(80,50,10,.06)}
+.npod .p{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:11.5px;width:30%;min-width:0}
+.npod .p .kav{width:52px;height:52px;font-size:15px;margin-bottom:4px}.npod .p .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.npod .p .pc{font-size:11px;color:var(--ink-3)}
+.npod .p .st{width:100%;border-radius:12px 12px 0 0;background:var(--saffron-soft);color:#B35800;font-family:var(--display);font-size:16px;padding:6px 0;margin-top:4px}
+.npod .p.p1 .kav{width:66px;height:66px;box-shadow:0 0 0 3px #F4C430}.npod .p.p1 .st{height:76px;background:var(--saffron);color:#fff}
+.npod .p.p2 .st{height:56px}.npod .p.p3 .st{height:42px}.npod .p.me .nm{color:var(--saffron)}
+.row.rank .kav{width:30px;height:30px;font-size:11px;margin-right:2px}
 .recprop{padding:12px 14px;margin:0 0 12px}.recprop .rpi{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--mist)}
 .recprop .rpb{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .hikf textarea,.hikf input{width:100%;border:1px solid var(--mist);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);font:inherit;margin:4px 0 8px}
@@ -1788,6 +1852,9 @@ function wakeNote(t){
   const c = wakeCredit(t), nm = { 0.75:"¾ ball", 0.5:"yarim ball", 0.25:"¼ ball", 0:"ball yo‘q" }[c];
   return `${base} · <b class="${c >= 0.5 ? "yt" : "rt"}">quyoshdan ${w - sr} daqiqa keyin — ${nm}</b>`;
 }
+const TASK_EM = [[/uyg.?on/i, "🌅"], [/badantarbiya|yugur|sport|mashq/i, "🏃"], [/xona|tartib|yig.?ishtir/i, "🧹"], [/duo/i, "🤲"], [/kitob|o.?qish|mutolaa/i, "📖"],
+  [/yaxshilik|yordam/i, "💝"], [/ehson|sadaqa/i, "🤝"], [/namoz/i, "🕌"], [/qur.?on/i, "📗"], [/insho/i, "✍️"], [/xulq|odob/i, "😊"], [/tish/i, "🪥"], [/uy ?vazifa|dars/i, "📝"]];
+const taskEmoji = t => (TASK_EM.find(([re]) => re.test(t)) || [0, "✅"])[1];
 function taskListHtml(r, locked){
   const wi = S.me.wake_idx, bi = S.me.book_idx, dis = locked ? "disabled" : "";
   let num = 0;
@@ -1801,7 +1868,7 @@ function taskListHtml(r, locked){
       <div class="wakenote" id="wakeNote">${wakeNote(r.wake_time)}</div></div>`;
     if (i===bi) extra = bookExtra(r, dis);
     return `<button type="button" class="task" data-i="${i}" aria-pressed="${!!r.tasks[i]}" ${dis}>
-      <span class="n">${num}</span><span class="t">${esc(t)}</span>
+      <span class="n">${num}</span><span class="em" aria-hidden="true">${taskEmoji(t)}</span><span class="t">${esc(t)}</span>
       <span class="tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
     </button>${extra}`;
   }).join("");
@@ -1891,6 +1958,49 @@ async function bookCheck(r){
   return true;
 }
 
+/* 👦 avatar: rasm bo'lsa — rasm (keyin yuklanadi), bo'lmasa — bosh harflar */
+const kIni = n => esc(String(n || "?").split(/\s+/).filter(Boolean).map(x => x[0]).slice(0, 2).join("").toUpperCase());
+const kFirst = n => { const w = String(n || "").split(/\s+/).filter(Boolean); return w[1] || w[0] || ""; };
+const kav = (cid, name, v, cls = "", tag = "span", attrs = "") => `<${tag} class="kav c${cid % 6} ${cls}" data-kav="${cid}" data-kv="${esc(v || "")}" ${attrs}>${kIni(name)}</${tag}>`;
+function kavLoad(root){ (root || document).querySelectorAll("[data-kav]").forEach(el => { if (el.dataset.kv && !el.querySelector("img")) photoLoad(el, +el.dataset.kav, false, el.dataset.kv); }); }
+/* 📈 o'sish/tushish grafigi: oxirgi 14 o'quv kuni */
+function trendHtml(T){
+  if (!T || T.length < 2) return "";
+  const W = 300, H = 70, n = T.length, x = i => 6 + i * (W - 12) / (n - 1), y = p => H - 6 - p * (H - 14) / 100;
+  const pts = T.map((d, i) => `${x(i).toFixed(1)},${y(d.pct).toFixed(1)}`).join(" ");
+  const avg = a => a.length ? Math.round(a.reduce((s, d) => s + d.pct, 0) / a.length) : 0;
+  const h2 = Math.floor(n / 2), a1 = avg(T.slice(0, h2)), a2 = avg(T.slice(h2)), dl = a2 - a1;
+  const lbl = s => { const d = new Date(s + "T00:00"); return `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, "0")}`; };
+  return `<div class="ttr"><div class="h"><span>📈 Oxirgi ${n} kun</span>${dl ? `<b class="${dl > 0 ? "up" : "dn"}">${dl > 0 ? "▲ o‘smoqda" : "▼ pasaymoqda"} ${Math.abs(dl)}%</b>` : `<b>— barqaror</b>`}</div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Natija grafigi">
+      <line x1="0" x2="${W}" y1="${y(100)}" y2="${y(100)}" stroke="var(--mist)" stroke-dasharray="3 4"/>
+      <polygon points="${x(0)},${H} ${pts} ${x(n - 1)},${H}" fill="var(--leaf)" opacity=".12"/>
+      <polyline points="${pts}" fill="none" stroke="var(--leaf)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      ${T.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.pct)}" r="${i === n - 1 ? 4 : 2.6}" fill="${d.sent ? "var(--leaf)" : "var(--ink-3)"}" vector-effect="non-scaling-stroke"><title>${lbl(d.day)}: ${d.sent ? d.pct + "%" : "yuborilmagan"}</title></circle>`).join("")}
+    </svg><div class="ax"><span>${lbl(T[0].day)}</span><span>bugun</span></div></div>`;
+}
+/* 👥 sinfdoshlar: bugun kim yubordi (rasmlari bilan) */
+function clsHtml(C){
+  if (!C || !C.total) return "";
+  const on = C.kids.filter(k => k.sent), show = on.slice(0, 8);
+  return `<button class="tcls" id="tdClsB"><div class="h">${esc(C.title)} bugun <span>${C.sent} / ${C.total} yubordi</span></div>
+    <div class="avs">${show.map(k => kav(k.id, k.name, k.v, k.me ? "me" : "")).join("")}${on.length > 8 ? `<span class="more">+${on.length - 8}</span>` : ""}${!on.length ? `<span class="tnote">Hali hech kim yubormadi — birinchi bo‘ling! 💪</span>` : ""}</div>
+    ${on.length && on.length < C.total ? `<div class="hint">Barcha sinfdoshlar ›</div>` : ""}</button>`;
+}
+function clsSheet(C){
+  sheetOpen(`👥 ${esc(C.title)} — bugun`, `<p class="tnote" style="margin:0 0 10px">${C.sent} / ${C.total} o‘quvchi bugungi natijasini yubordi. Yashil — yuborgan.</p>
+    <div class="clsgrid">${C.kids.map(k => `<div class="${k.sent ? "on" : "off"}">${kav(k.id, k.name, k.v)}${k.sent ? "<b>✓</b> " : ""}${esc(kFirst(k.name))}</div>`).join("")}</div>`);
+  kavLoad($("#gsheet"));
+}
+/* 📷 rasm taklifi / almashtirish — «Bugun» va «Natija» dan */
+function kidPhotoSheet(cid, name, P, again){
+  const has = P && P.has;
+  if (!has) return photoPick(cid, "parent", again);
+  sheetOpen(`📷 ${esc(name)}`, `<div class="phprev" style="max-width:320px" id="kpPrev"></div>
+    <div class="acts"><button class="pri" id="kpUp">📷 Rasmni almashtirish</button></div>`);
+  photoLoad($("#kpPrev"), cid, false, P.v);
+  $("#kpUp").onclick = () => { closeSheet(); photoPick(cid, "parent", again); };
+}
 function renderToday(){
   S.curKind = childKind();
   const v = $("#view");
@@ -1910,15 +2020,17 @@ function renderToday(){
         <span class="saved" id="saved"></span></div>
     </div>
     ${annBanner()}
-    <section class="dawn">
+    <section class="tdh" id="tdh">
+      <div class="ring" id="tdRing" style="${ringBg(done, total)}">${kav(child.id, child.name, "", "", "button", `id="tdAva" aria-label="${esc(child.name)} rasmi"`)}<span class="phcam" id="tdCam" hidden aria-hidden="true">📷</span></div>
       <h1>${esc(child.name)}</h1><div class="date">${fmtDay(S.me.today)}, ${esc(child.group_title)}</div>
-      ${dawnSvg(done,total)}
-      <div class="count"><b>${done} / ${total}<small class="pctb">${Math.round(done*100/total)}%</small></b><span>${done===total ? "Barchasi bajarildi" : "vazifa bajarildi"}</span></div>
+      <div class="count" id="tdCount">${countHtml(done, total)}</div>
+      <div id="tdOffer"></div>
     </section>
+    <div id="tdCls"></div><div id="tdTrend"></div>
     ${status}
     <div id="essayCard"></div>
-    <div class="list${locked?" locked":""}">${taskListHtml(r, locked)}</div>`;
-  bindKids(); bindAnn(); loadEssayCard(); placeHik();
+    <div class="list tiles${locked?" locked":""}">${taskListHtml(r, locked)}</div>`;
+  bindKids(); bindAnn(); loadEssayCard(); placeHik(); todayExtra(child);
   if (!locked) bindTaskList(v, r, () => { queueSave(); updateDawn(); });
   const cta = $("#cta");
   if (locked) { cta.classList.add("hidden"); return; }
@@ -1927,11 +2039,31 @@ function renderToday(){
   cta.onclick = submit;
 }
 
+const ringBg = (done, total) => { const p = total ? Math.round(done * 100 / total) : 0; return `background:conic-gradient(${p >= 100 ? "var(--leaf)" : "var(--saffron)"} 0 ${p}%, var(--mist) ${p}% 100%)`; };
+const countHtml = (done, total) => `<b>${done} / ${total}</b>${done === total ? "barchasi bajarildi 🎉" : "vazifa bajarildi"}<span class="pctb">${total ? Math.round(done * 100 / total) : 0}%</span>`;
 function updateDawn(){
   const r = S.report, done = doneCount(r.tasks), total = totalCount();
-  const d = document.querySelector(".dawn"); if (!d) return;
-  d.querySelector("svg").outerHTML = dawnSvg(done, total);
-  d.querySelector(".count").innerHTML = `<b>${done} / ${total}<small class="pctb">${Math.round(done*100/total)}%</small></b><span>${done===total ? "Barchasi bajarildi" : "vazifa bajarildi"}</span>`;
+  const ring = $("#tdRing"); if (ring) ring.setAttribute("style", ringBg(done, total));
+  const c = $("#tdCount"); if (c) c.innerHTML = countHtml(done, total);
+}
+/* «Bugun»: rasm holati (taklif / almashtirish), sinfdoshlar tasmasi, o'sish grafigi */
+async function todayExtra(child){
+  let d; try { d = await api(`/api/today/extra?child_id=${child.id}`); } catch(e){ return; }
+  if (S.tab !== "today" || S.childId !== child.id || !$("#tdh")) return;
+  const P = d.photo || {}, again = () => { if (S.tab === "today") renderToday(); };
+  const ava = $("#tdAva");
+  if (P.has) { ava.dataset.kv = P.v || "1"; kavLoad($("#tdh")); }
+  $("#tdCam").hidden = false;
+  ava.onclick = () => { haptic(); kidPhotoSheet(child.id, child.name, P, again); };
+  $("#tdOffer").innerHTML = P.pending ? `<div class="phoffer"><i>📷</i><div style="flex:1"><b>Koordinator rasm yubordi</b><small>Tasdiqlasangiz — ${esc(kFirst(child.name))}ning rasmi shu yerda chiqadi.</small>
+      <div class="phact" style="margin-top:6px"><button class="minibtn ok" id="tdPhOk">✅ Tasdiqlash</button> <button class="linkbtn" id="tdPhNo">Rad etish</button></div></div></div>`
+    : !P.has ? `<button class="phoffer" id="tdPhUp"><i>📷</i><div><b>${esc(kFirst(child.name))}ning rasmini qo‘ying</b><small>Rasm halqa ichida chiqadi, sinfdoshlar ham ko‘radi — motivatsiya!</small></div></button>` : "";
+  if ($("#tdPhUp")) $("#tdPhUp").onclick = () => photoPick(child.id, "parent", again);
+  if ($("#tdPhOk")) $("#tdPhOk").onclick = () => photoAct(child.id, "approve", "✅ Rasm qo‘shildi", again);
+  if ($("#tdPhNo")) $("#tdPhNo").onclick = () => photoAct(child.id, "reject", "Rasm rad etildi", again);
+  $("#tdCls").innerHTML = clsHtml(d.class); kavLoad($("#tdCls"));
+  if ($("#tdClsB")) $("#tdClsB").onclick = () => { haptic(); clsSheet(d.class); };
+  $("#tdTrend").innerHTML = trendHtml(d.trend);
 }
 function showThanks(){
   const r = S.report, child = S.me.children.find(k => k.id===S.childId);
@@ -2010,8 +2142,11 @@ async function renderStats(){
   const isCur = S.ym === curYm();
   v.innerHTML = `
     <div class="top">${kidsBar()}${monthHead()}</div>
-    <div class="big"><div class="pct">${m.pct}%</div>
-      <p>Vazifalar, ${wPhrase()} bo‘yicha. ${m.full} kun barcha vazifalar bajarildi, ${m.days} kundan.${isCur ? " Hisob bugungi kungacha olinadi." : ""}</p></div>
+    <div class="nst">
+    <div class="ncov" id="nCov">${kav(S.childId, (S.me.children.find(k => k.id === S.childId) || {}).name, "", "", "span")}
+      <button class="ccam" id="nCam">📷 Rasm qo‘yish</button>
+      <div class="tx"><b>${m.pct}%</b><small>${esc(kFirst((S.me.children.find(k => k.id === S.childId) || {}).name))} · ${esc(MONTHS[mo])} ${y}</small>
+      <p>${m.full} kun barcha vazifalar bajarildi, ${m.days} kundan.${isCur ? " Hisob bugungi kungacha." : ""}</p></div></div>
     <div class="facts">
       <div><b>${m.full}</b><span>to‘liq kun</span></div>
       <div><b>${m.submitted}</b><span>yuborilgan kun</span></div>
@@ -2025,11 +2160,23 @@ async function renderStats(){
     <h2>Kunlar</h2>
     <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d=>`<span class="h">${d}</span>`).join("")}${cells}</div>
     <div class="legend"><span style="--c:var(--leaf)">hammasi bajarilgan</span><span style="--c:var(--saffron)">qisman</span><span style="--c:var(--mist)">yuborilmagan</span></div>
+    </div>
 `;
   bindKids(); bindMonth(renderStats);
   loadRank({ child_id:S.childId });
+  statsPhoto();
 }
 
+/* 3 · Natija muqovasi: bola rasmi; rasm bo'lmasa — «📷 Rasm qo'yish», bo'lsa — «📷 Almashtirish» */
+async function statsPhoto(){
+  const cid = S.childId, ch = S.me.children.find(k => k.id === cid) || {};
+  let d; try { d = await api(`/api/today/extra?child_id=${cid}`); } catch(e){ return; }
+  const cov = $("#nCov"); if (!cov || S.childId !== cid) return;
+  const P = d.photo || {}, again = () => { if (S.tab === "stats") renderStats(); };
+  if (P.has) { const k = cov.querySelector(".kav"); k.dataset.kv = P.v || "1"; kavLoad(cov); }
+  const b = $("#nCam"); b.textContent = P.has ? "📷 Almashtirish" : "📷 Rasm qo‘yish";
+  b.onclick = () => { haptic(); P.has ? kidPhotoSheet(cid, ch.name, P, again) : photoPick(cid, "parent", again); };
+}
 const PERIODS = [["day","Kunlik"],["week","Haftalik"],["month","Oylik"],["all","Umumiy"],["range","📅 Oraliq"]];
 /* 📅 Oraliq: istalgan ikki sana orasidagi reyting (masalan o'tgan hafta — guruh sardorini tanlash uchun) */
 const rkIso = d => d.toISOString().slice(0, 10);
@@ -2066,12 +2213,19 @@ async function loadRank(q){
   const head = cr.place
     ? `<div class="rankcard"><div class="pl">${cr.place}</div><p>${cr.place}-o‘rin, ${cr.total} o‘quvchidan. Sinf o‘rtachasi ${cr.avg}%.</p></div>`
     : `<div class="facts"><div><b>${cr.avg}%</b><span>sinf o‘rtachasi</span></div><div><b>${cr.days}</b><span>kun</span></div><div><b>${cr.pages}</b><span>jami bet</span></div></div>`;
-  const rows = cr.list.map(k => `<div class="row rank${k.me?" me":""}"><span class="place">${k.place}</span>
+  const rows = cr.list.map(k => `<div class="row rank${k.me?" me":""}"><span class="place">${k.place}</span>${k.cid ? kav(k.cid, k.name, k.pv) : ""}
       <div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><span class="name">${esc(k.name)}</span><span class="pctv">${k.pct}%</span></div>
       <div class="meter"><i style="width:${k.pct}%"></i></div>
       <div class="meta" style="margin-top:4px">${isDay ? (k.submitted ? `${k.done}/${S.me.tasks.length} vazifa` : "yubormagan") : `${k.full} to‘liq kun, ${k.submitted} yuborilgan`}${k.pages ? `, ${k.pages} bet` : ""}${!isDay && k.insho != null ? `, ✍️ ${k.insho}` : ""}${!isDay && k.xulq != null ? `, 🤝 ${k.xulq}` : ""}</div></div></div>`).join("");
   $("#rankbody").innerHTML = `<p class="note" style="margin:10px 0">${esc(cr.label)}${isDay ? "" : `, ${cr.days} kun`}. ${isDay ? "Foiz — bugun bajarilgan vazifalar ulushi." : `Foiz — har bir vazifa ulushi; ${wPhrase()} (haftalik) ${wItems().length > 1 ? "har biri " : ""}7 kunlik bitta vazifa og‘irligida.`}</p>
-    ${head}<div class="rows">${rows || '<div class="row"><span class="meta">Ma’lumot yo‘q.</span></div>'}</div>`;
+    ${q.child_id ? podHtml(cr.list) : ""}${head}<div class="rows">${rows || '<div class="row"><span class="meta">Ma’lumot yo‘q.</span></div>'}</div>`;
+  kavLoad($("#rankbody"));
+}
+/* 4 · Sinfdagi o'rni: shohsupa — birinchi uchtalik sinfdoshlar rasmlari bilan (bola o'zi ham ko'rinadi) */
+function podHtml(L){
+  const top = L.slice(0, 3); if (top.length < 2) return "";
+  const P = (k, n) => k ? `<div class="p p${n}${k.me ? " me" : ""}">${k.cid ? kav(k.cid, k.name, k.pv) : ""}<span class="nm">${esc(kFirst(k.name))}</span><span class="pc">${k.pct}%</span><div class="st">${k.place}</div></div>` : `<div class="p"></div>`;
+  return `<div class="npod">${P(top[1], 2)}${P(top[0], 1)}${P(top[2], 3)}</div>`;
 }
 
 /* ---------------- Sinf (o'qituvchi) ---------------- */
@@ -5296,8 +5450,10 @@ Alkimyogar — Paulo Koelo</pre>
       + (list.length > 1 ? sortChips(PK, [["pos","Ro‘yxat tartibi"],["title","A–Ya"],["author","Muallif"],["readers","Ko‘p o‘qilgan"],["stars","⭐ Baho"],["age","Yosh"]], sk) : "")
       + (list.length ? `<div class="rows">${page.map((b, i) => `<div class="row recrow" data-rid="${b.id}">
         <span class="recn">${off + i + 1}</span>
-        <div style="flex:1;min-width:0"><div class="name">${esc(b.title)}</div>
-          <div class="meta">${recAge(b) ? `<span class="agebdg${b.fits === true ? " fit" : ""}">${recAge(b)}</span>` : ""}${b.author ? esc(b.author) : ""}</div>
+        <div style="flex:1;min-width:0"><button class="rtg" data-rtg="${b.id}" aria-expanded="${!!(S.recOpen || {})[b.id]}"><span class="name">${esc(b.title)}</span>
+          <span class="meta">${b.author ? esc(b.author) : ""}<i aria-hidden="true">▾</i></span></button>
+          <div class="rdet"${(S.recOpen || {})[b.id] ? "" : " hidden"}>
+          ${recAge(b) ? `<div class="meta"><span class="agebdg${b.fits === true ? " fit" : ""}">${recAge(b)}</span></div>` : ""}
           ${b.note && !(b.list === "jamoa" && (b.vote_notes || []).length) ? `<div class="tnote">${esc(b.note)}</div>` : ""}
           <div class="recst"><span class="stars" role="group" aria-label="Baholash">${[1, 2, 3, 4, 5].map(n => `<button data-rst="${b.id}|${n}" class="${(b.my_stars || 0) >= n ? "on" : ""}" aria-label="${n} yulduz">★</button>`).join("")}</span>
             <span class="tnote">${b.rating != null ? `⭐ <b>${String(b.rating).replace(".", ",")}</b> · ${b.rated} baho` : "hali baholanmagan"}${b.my_stars ? ` · sizniki: ${b.my_stars}` : " · bosib baholang"}</span></div>
@@ -5305,7 +5461,7 @@ Alkimyogar — Paulo Koelo</pre>
           ${b.votes ? `<div class="tnote">🤝 ${b.list === "jamoa" ? "Tavsiya qildi" : "Yana tavsiya qildi"}: ${voterLinks(b, 3)}${b.votes > 3 ? ` va yana ${b.votes - 3} kishi` : ""}${b.list === "jamoa" && b.created ? ` · ${fmtD(b.created)}` : ""}</div>` : ""}
           ${(b.vote_notes || []).slice(0, 2).map(x => `<div class="tnote rvn">💬 «${esc(x.note)}» — ${esc(x.name)}</div>`).join("")}
           <div class="rcbtns"><button class="linkbtn" data-rcm="${b.id}">💬 ${b.comments ? `${b.comments} ta fikr` : "Fikr bildirish"}</button>
-          ${cur.key === "jamoa" && d.can_recommend && !b.voted ? `<button class="linkbtn" data-rvote="${b.id}">🤝 Men ham tavsiya qilaman</button>` : ""}</div></div>
+          ${cur.key === "jamoa" && d.can_recommend && !b.voted ? `<button class="linkbtn" data-rvote="${b.id}">🤝 Men ham tavsiya qilaman</button>` : ""}</div></div></div>
         ${C ? (b.shelf === "finished" ? `<span class="shelf done">📗 O‘qigan</span>` : b.shelf === "reading" ? `<span class="shelf">📖 O‘qiyapti</span>` : b.shelf === "want" ? `<span class="shelf">📝 O‘qimoqchi</span>` : `<button class="minibtn" data-rshelf="${b.id}">＋ O‘qimoqchi</button>`) : ""}
         ${b.voted && !d.can_edit ? `<button class="del" data-rdel="${b.id}" aria-label="Tavsiyamni qaytarib olish">✕</button>` : ""}
         ${d.can_edit ? `<button class="del" data-redit="${b.id}" aria-label="Tahrirlash">✏️</button>` : ""}</div>`).join("")}</div>${pagerHtml(PK, list.length, "ta kitob")}`
@@ -5317,6 +5473,9 @@ Alkimyogar — Paulo Koelo</pre>
       catch(e){ toast(e.message); btn.disabled = false; }
     });
     $("#recList").querySelectorAll("[data-redit]").forEach(btn => btn.onclick = () => editRec(d.items.find(x => x.id === +btn.dataset.redit), lists));
+    /* 📚 ixcham: nomi va muallifi; bosilsa — yosh, baho, o'quvchilar, tavsiya qilganlar, fikrlar ochiladi */
+    $("#recList").querySelectorAll("[data-rtg]").forEach(btn => btn.onclick = () => { const id = +btn.dataset.rtg, o = !(S.recOpen = S.recOpen || {})[id];
+      S.recOpen[id] = o; btn.setAttribute("aria-expanded", o); const det = btn.parentElement.querySelector(".rdet"); if (det) det.hidden = !o; haptic(); });
     $("#recList").querySelectorAll("[data-rdel]").forEach(btn => btn.onclick = () => { const row = btn.closest(".recrow"); if (row) row.style.display = "none";
       undoLater("Tavsiyangiz olib tashlandi", async () => { await api("/api/recbooks/save", { method:"POST", body:{ id:+btn.dataset.rdel, delete:true } }); if (S.tab === "recb") renderRecBooks(); },
         () => { if (row) row.style.display = ""; }); });
@@ -8924,7 +9083,7 @@ async function placeHik(){
   const v = $("#view"); if (!v || !S.me) return;
   if (!v.querySelector("#hikSlot")) {
     const slot = `<div id="hikSlot"></div>`;
-    const a = v.querySelector(".dawn") || v.querySelector(".dsrch") || (S.tab === "klass" ? v.querySelector(".top") : null) || v.querySelector("#dHero") || v.querySelector("h2");
+    const a = v.querySelector("#tdTrend") || v.querySelector(".dawn") || v.querySelector(".dsrch") || (S.tab === "klass" ? v.querySelector(".top") : null) || v.querySelector("#dHero") || v.querySelector("h2");
     if (a) a.insertAdjacentHTML("afterend", slot); else v.insertAdjacentHTML("afterbegin", slot);
     if (presCan() && !isHidden("pres") && (S.tab === "school" || S.tab === "klass") && !v.querySelector("#presBox")) { const hk = v.querySelector("#hikSlot"); if (hk) { hk.insertAdjacentHTML("beforebegin", `<div id="presBox"></div>`); presBox(); } }
     if (TGV8 && MOBILE && tg.checkHomeScreenStatus && !v.querySelector("#hsSch")) { const hk = v.querySelector("#hikSlot"); if (hk) hk.insertAdjacentHTML("afterend", `<div id="hsSch"></div>`); schHome(); }
@@ -9440,12 +9599,20 @@ function demoApi(path, opts){
       B_("pages1000","🏆","1000 bet o‘qidi",449,1000), B_("book1","📗","Birinchi kitobini tugatdi",2,1), B_("book5","📚","5 ta kitob tugatdi",2,5), B_("top","🏅","Sentabr oyining a’lochisi (sinfda 1-o‘rin)",0,1)];
     return wait({ ym, days:lim, full, submitted:sub, pages, pct:Math.round(full*100/lim), calendar, weeks, streak:12, best_streak:15, badges, task_stats:ts });
   }
+  if (p === "/api/today/extra") {
+    const cid = +q.get("child_id"), me = D.kids.find(k => k.id === cid) || { name:"Joxongirov Shohinur" };
+    const nm = ["Aliyeva Nodira","Karimov Sardor","Nazarova Zebo","Rahimov Bekzod","Umarov Jasur","Tursunova Malika","Ergashev Aziz","Qodirova Kamola","Sobirov Otabek","Yusupova Madina"];
+    const kids = [{ id:cid, name:me.name, v:D.phImg !== null ? "1" : null, sent:true, me:true }, ...nm.map((n, i) => ({ id:900 + i, name:n, v:i % 3 ? "1" : null, sent:i < 7, me:false }))];
+    const pc = [62, 71, 0, 57, 86, 71, 100, 43, 71, 86, 100, 0, 86, 100];
+    const T = pc.map((p, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); return { day:d.toISOString().slice(0, 10), pct:p, sent:p > 0 }; });
+    return wait({ photo:{ has:!D.noPhoto, v:"1", pending:false, role:"parent" }, trend:T, class:{ title:"5-A sinf", total:kids.length, sent:kids.filter(k => k.sent).length, kids } });
+  }
   if (p === "/api/rank") {
     const per0 = q.get("period"), rng = per0.includes("..") ? per0.split("..") : null, per = rng ? "month" : per0, days = rng ? 5 : {day:1, week:2, month:27, all:57}[per];
     const me = D.kids.find(k => k.id === +q.get("child_id"));
     const base = [["Aliyeva Nodira",[100,100,87,84]],["Karimov Sardor",[83,50,81,79]],["Nazarova Zebo",[67,100,62,70]],["Rahimov Bekzod",[50,50,55,58]],["Umarov Jasur",[0,0,22,31]],["Joxongirov Shohinur",[83,100,74,77]]];
     const ix = {day:0, week:1, month:2, all:3}[per];
-    const list = base.map(([n,a],i) => ({ name:n, pct:a[ix], full:Math.round(a[ix]*days/100), submitted:Math.min(days, Math.round(a[ix]*days/100)+1), done:Math.round(a[ix]*6/100), pages:(i+2)*7*days, me: !!me && n===me.name }))
+    const list = base.map(([n,a],i) => ({ name:n, pct:a[ix], full:Math.round(a[ix]*days/100), submitted:Math.min(days, Math.round(a[ix]*days/100)+1), done:Math.round(a[ix]*6/100), pages:(i+2)*7*days, me: !!me && n===me.name, cid: !!me && n===me.name ? me.id : 800 + i, pv: i % 2 ? null : "1" }))
       .sort((a,b) => b.pct-a.pct || b.pages-a.pages).map((r,i) => ({ ...r, place:i+1 }));
     const label = { day:"Bugun", week:"Shu hafta", month:"Oktabr 2026", all:"Umumiy, 1-sentabrdan beri" }[per];
     return wait({ period:per0, label: rng ? `${fmtD(rng[0])} – ${fmtD(rng[1])}` : label, days, total:list.length, avg:63, pages:list.reduce((a,b)=>a+b.pages,0), place: me ? (list.find(r=>r.me)||{}).place : null, list });

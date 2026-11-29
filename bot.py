@@ -3139,6 +3139,44 @@ async def api_admin_post_report(request: web.Request):
     return web.json_response(_public(rep))
 
 
+async def api_today_extra(request: web.Request):
+    """«Bugun» sahifasi (ota-ona): bola rasmi holati, 👥 sinfdoshlar — bugun kim yubordi (rasmlari bilan),
+    📈 oxirgi 14 o'quv kuni natijasi (o'sish/tushish grafigi)."""
+    child = await _own_child(request, request.query.get("child_id"))
+    cid, gid = child["id"], child["group_id"]
+    kind = gkind(gid)
+    t = now_local().date()
+    days, d = [], t
+    while len(days) < 14 and d > t - timedelta(days=40):
+        if d.weekday() != 6 and not holiday(d):
+            days.append(d.isoformat())
+        d -= timedelta(days=1)
+    days.reverse()
+    rows = {r["day"]: r for r in await db.fetch("SELECT day, tasks, wake_time FROM reports WHERE child_id=? AND day BETWEEN ? AND ? "
+                                                "AND submitted_at IS NOT NULL", cid, days[0] if days else t.isoformat(), t.isoformat())}
+    trend = []
+    for di in days:
+        r = rows.get(di)
+        if r:
+            done, poss = task_counts(tasks_scored(dict(r)), kind)
+            trend.append({"day": di, "pct": round(100 * done / poss) if poss else 0, "sent": True})
+        else:
+            trend.append({"day": di, "pct": 0, "sent": False})
+    kids = await db.group_children(gid)
+    ids = [k["id"] for k in kids]
+    sent, ph = set(), {}
+    if ids:
+        sent = {r["child_id"] for r in await db.fetch("SELECT r.child_id FROM reports r JOIN children c ON c.id = r.child_id "
+                                                      "WHERE c.group_id=? AND r.day=? AND r.submitted_at IS NOT NULL", gid, t.isoformat())}
+        ph = {r["child_id"]: r["approved_at"] or "1" for r in await db.fetch(
+            "SELECT p.child_id, p.approved_at FROM child_photos p JOIN children c ON c.id = p.child_id WHERE c.group_id=? AND p.file_id IS NOT NULL", gid)}
+    cls = [{"id": k["id"], "name": k["name"], "v": ph.get(k["id"]), "sent": k["id"] in sent, "me": k["id"] == cid} for k in kids]
+    cls.sort(key=lambda x: (not x["sent"], not x["v"], x["name"]))
+    g = await db.get_group(gid)
+    return web.json_response({"photo": await photo_state(cid, "parent"), "trend": trend,
+                              "class": {"title": g["title"] if g else "", "total": len(cls), "sent": len(sent), "kids": cls}})
+
+
 async def api_month(request: web.Request):
     child = await _own_child(request, request.query.get("child_id"))
     ym = parse_month(request.query.get("ym", ""))
@@ -3304,12 +3342,14 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
         items.append({"id": c["id"], "name": c["name"], "pct": pct, **st, **extra})
     items.sort(key=lambda x: (-x["pct"], -x["pages"], x["name"]))
     out, place, prev = [], 0, None
+    pv = {r["child_id"]: r["approved_at"] or "1" for r in await db.fetch(       # 📷 rasmlar (Natija shohsupasi uchun)
+        "SELECT p.child_id, p.approved_at FROM child_photos p JOIN children c ON c.id = p.child_id WHERE c.group_id=? AND p.file_id IS NOT NULL", group_id)}
     for i, x in enumerate(items, 1):
         if (x["pct"], x["pages"]) != prev:   # teng natija — teng o'rin
             place, prev = i, (x["pct"], x["pages"])
         out.append({"place": place, "name": x["name"], "pct": x["pct"], "full": x["full"],
                     "submitted": x["submitted"], "done": x["done"], "pages": x["pages"],
-                    "insho": x.get("insho"), "xulq": x.get("xulq"), "me": x["id"] == highlight})
+                    "insho": x.get("insho"), "xulq": x.get("xulq"), "me": x["id"] == highlight, "cid": x["id"], "pv": pv.get(x["id"])})
     mine = next((x for x in out if x["me"]), None)
     group = await db.get_group(group_id)
     return {"period": period, "label": label, "days": days, "total": len(out),
@@ -20746,6 +20786,8 @@ async def _photo_state_for(request, cid: int):
         _, role, _ = await _photo_access(request, cid)
     except ApiError:
         return None
+    if role == "classmate":
+        return None
     return await photo_state(cid, role)
 
 
@@ -20790,6 +20832,9 @@ async def _photo_access(request, cid: int):
         return child, "staff", (VIEWERS.get(uid) or {}).get("role") or "Maktab xodimi"
     if await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid):
         return child, "staff", "Koordinator"
+    if await db.fetchrow("SELECT 1 AS x FROM child_parents cp JOIN children c ON c.id = cp.child_id WHERE cp.user_id=? AND c.group_id=?",
+                         uid, child["group_id"]):
+        return child, "classmate", "Sinfdosh ota-onasi"          # 👥 shu guruh ota-onasi — faqat ko'radi («Bugun» sinf tasmasi)
     raise ApiError("Bu o‘quvchining rasmi sizga ochiq emas.", 403)
 
 
@@ -20846,6 +20891,8 @@ async def api_child_photo(request: web.Request):
     body = await request.json()
     cid = _int(body.get("child_id"), "o‘quvchi")
     child, role, who = await _photo_access(request, cid)
+    if role == "classmate":
+        raise ApiError("Sinfdoshning rasmini faqat ko‘rish mumkin.", 403)
     uid, bot, act = request["user"].id, request.app["bot"], body.get("action")
     r = await _photo_row(cid)
     if act in ("approve", "reject"):
@@ -23884,6 +23931,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/hikmat", api_hikmat_get)
     app.router.add_post("/api/hikmat", api_hikmat_save)
     app.router.add_get("/api/report", api_get_report)
+    app.router.add_get("/api/today/extra", api_today_extra)
     app.router.add_post("/api/report", api_post_report)
     app.router.add_get("/api/month", api_month)
     app.router.add_post("/api/children", api_add_child)
