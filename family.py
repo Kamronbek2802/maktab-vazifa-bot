@@ -5533,7 +5533,7 @@ def prayer_times(d: date, city: str = None) -> dict:
 
 
 def prayer_windows(d: date) -> dict:
-    """Har namozning boshlanishi va tugashi (eslatma — tugashidan 30 daqiqa oldin)."""
+    """Har namozning boshlanishi va tugashi (savol — kirishi bilan, eslatma — tugashidan 30 daqiqa oldin)."""
     t = prayer_times(d)
     return {"bomdod": (t["bomdod"], t["quyosh"]), "peshin": (t["peshin"], t["asr"]), "asr": (t["asr"], t["shom"]),
             "shom": (t["shom"], t["xufton"]), "xufton": (t["xufton"], "23:59"), "vitr": (t["xufton"], "23:59")}
@@ -5966,6 +5966,15 @@ async def tick_v7(bot, n: datetime):
         if cfg.get("prayer") and not is_excused(uid, d):
             st = await prayer_day(uid, d)
             for k, (a, b) in prayer_windows(d).items():
+                # 🕌 vaqt kirishi bilan — savol (Vitr xufton savolida birga so'raladi)
+                ak = f"pa:{k}:{uid}:{iso}"
+                if k != "vitr" and st.get(k) != "ok" and ak not in _sent and a <= hm < _plus(a, 20):
+                    await _mark(ak)
+                    btns = [InlineKeyboardButton(text="✅ O‘qidim", callback_data=f"pr:{k}:{iso}")]
+                    if k == "xufton" and st.get("vitr") != "ok":
+                        btns.append(InlineKeyboardButton(text="✅ Vitrni o‘qidim", callback_data=f"pr:vitr:{iso}"))
+                    await _notify(bot, uid, f"🕌 <b>{PNAME[k]}</b> vaqti kirdi ({a}). Namozni o‘qidingizmi?\n\n{quote('namoz', ak)}", app_kb(btns))
+                    continue
                 at = "22:30" if k in ("xufton", "vitr") else _plus(b, -30)
                 key = f"p:{k}:{uid}:{iso}"
                 if st.get(k) == "ok" or key in _sent or not (at <= hm < _plus(at, 20)) or hm < a:
@@ -6007,7 +6016,9 @@ async def cb_prayer(call: CallbackQuery):
             pass
     await call.answer("✅ Qabul bo‘lsin!")
     try:
-        await call.message.edit_text(call.message.html_text + f"\n\n✅ <b>{PNAME.get(k, '')} o‘qildi</b>", reply_markup=app_kb())
+        old = call.message.reply_markup.inline_keyboard if call.message.reply_markup else []
+        left = [b for row in old for b in row if (b.callback_data or "").startswith("pr:") and b.callback_data != call.data]     # xufton savolida Vitr tugmasi qoladi
+        await call.message.edit_text(call.message.html_text + f"\n\n✅ <b>{PNAME.get(k, '')} o‘qildi</b>", reply_markup=app_kb(left))
     except Exception:
         pass
 

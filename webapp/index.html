@@ -1256,6 +1256,66 @@ html.dsA [data-knm]{cursor:pointer}html.dsA #view [data-kav],html.dsA .gsheet [d
 html.dsA .kfold{cursor:pointer}html.dsA .kfold:not(.kopen) .kx{display:none!important}
 .kchev{display:inline-block;flex:none;margin-left:0;color:var(--ink-3,#9a8f84);font-size:12px;transition:transform .15s;vertical-align:middle}
 .kfold.kopen .kchev{transform:rotate(180deg)}
+/* ---------- 💻 Kompyuter ko'rinishi (B · uch ustun): chapda menyu, ro'yxat ustuni, o'rtada sahifa, o'ngda bola kartasi ---------- */
+#dkL,#dkR,#dkFs{display:none}
+html.dk{--dkr:84px;--dkw:300px;--dkc:0px}
+html.dk.dkKid{--dkc:380px}
+html.dk body{background:#FAF8F5;padding-bottom:96px}
+html.dk .wrap{max-width:none;margin:0 var(--dkc) 0 calc(var(--dkr) + var(--dkw));padding:22px 28px 0}
+html.dk #view,html.dk.dsA #view{max-width:980px;margin:0 auto;padding-left:0;padding-right:0}
+html.dk .top{background:#FAF8F5}
+html.dk .demo{margin:0 auto 10px;max-width:980px;border-radius:12px;padding:4px 14px}
+html.dk .dhero,html.dk:not(.dsA) .dhero{margin:0 0 16px;border-radius:24px;padding:18px 22px 20px}
+html.dk .dhero .dst b{font-size:20px}html.dk .dhero .dst small{font-size:12px}
+html.dk .dock{top:0;right:auto;width:var(--dkr);background:#FB8204;border:0;padding:calc(14px + var(--sat)) 8px 14px;backdrop-filter:none;-webkit-backdrop-filter:none;display:flex;flex-direction:column;z-index:28;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+html.dk #nav,html.dk body.kbon #nav{display:flex;flex-direction:column;gap:4px;max-width:none;margin:0;width:100%}
+html.dk #nav button,html.dk #nav.six button,html.dk #nav.seven button,html.dk #nav.eight button{flex:none;width:100%;font-size:11.5px;padding:10px 2px;color:#fff;border-radius:14px;letter-spacing:0}
+html.dk #nav button svg{width:23px;height:23px}
+html.dk #nav button:hover{background:rgba(255,255,255,.16)}
+html.dk #nav button[aria-current="page"]{background:#fff;color:#B85C00}
+html.dk #nav button[aria-current="page"] svg{color:#FB8204}
+html.dk .cta{position:fixed;left:calc(var(--dkr) + var(--dkw) + 28px);right:calc(var(--dkc) + 28px);bottom:16px;width:auto;max-width:420px;margin:0 0 0 auto;z-index:24;box-shadow:0 8px 24px rgba(120,60,0,.25)}
+html.dk #dkL{display:flex;flex-direction:column;position:fixed;left:var(--dkr);top:0;bottom:0;width:var(--dkw);background:var(--sheet);border-right:1px solid var(--mist);z-index:27}
+html.dk #dkL .brand{margin:0;border-radius:0;padding:calc(14px + var(--sat)) 14px 14px;flex:none}
+html.dk #dkL .roles button{font-size:12px;padding-left:4px;padding-right:4px;line-height:1.2;white-space:normal;min-width:0}
+#dkList{flex:1;min-height:0;overflow-y:auto;padding:12px 10px 20px;scrollbar-width:thin}
+#dkList .dkh{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:700;margin:14px 8px 4px}
+#dkList .dkh:first-child{margin-top:2px}
+.dkr{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:7px 8px;border-radius:12px;min-height:44px}
+.dkr:hover{background:#F6F2EC}
+.dkr.on{background:var(--saffron-soft)}.dkr.on b{color:#8F4700}
+.dkr i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:16px;font-style:normal;flex:none;background:var(--mist)}
+.dkr>span.t{flex:1;min-width:0}.dkr b{display:block;font-weight:600;font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
+.dkr small{display:block;font-size:12px;color:var(--ink-3);line-height:1.3}
+.dkr.sm{min-height:34px;padding:5px 10px}.dkr.sm b{font-weight:500;font-size:13.5px;color:var(--ink-2)}
+.dkq{display:block;width:100%;text-align:left;background:#F6F2EC;border-radius:12px;padding:10px 12px;color:var(--ink-3);font-size:14px;margin-bottom:8px}
+.dkq kbd{float:right;border:1px solid var(--line);border-radius:5px;padding:0 6px;font:12px var(--text);background:#fff}
+html.dk.dkKid #dkR{display:flex;flex-direction:column;position:fixed;right:0;top:0;bottom:0;width:380px;background:#FAF8F5;border-left:1px solid var(--mist);z-index:27}
+#dkR .dkrh{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--sat)) 12px 8px;flex:none;background:var(--sheet);border-bottom:1px solid var(--mist)}
+#dkR .dkrh b{flex:1}
+#dkR .dkrh button{border-radius:10px;padding:7px 12px;background:var(--mist);font-size:13.5px;font-weight:600}
+#dkRb{flex:1;min-height:0;overflow-y:auto;padding:12px 14px 24px;scrollbar-width:thin}
+html.dk #dkFs{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:auto;padding:10px 2px;color:#fff;font-size:11px;border-radius:14px;flex:none}
+#dkFs svg,.dkbig svg{width:21px;height:21px}
+html.dk #dkFs:hover{background:rgba(255,255,255,.16)}
+html.dk .minibar,html.dk .secbar{display:none!important}
+html.dk.dkSec #secwrap,html.dk.dkSec #dSrch{display:none}
+html.dk.dkRep .rvseg,html.dk.dkRep .dsl:has(>[data-rv]),html.dk.dkRep .icgrid:has(>[data-rv]){display:none}
+html.dk .gsheet{justify-content:center;align-items:center;padding:20px}
+html.dk .gsp,html.dk.fs .gsp{width:min(640px,100%);max-height:88vh;border-radius:22px;padding:14px 20px 20px;animation:gsf .16s ease}
+html.dk .gsheet.out .gsp{transform:none;opacity:0}
+html.dk .gsg{display:none}
+html.dk .thanks{align-items:center}
+html.dk .dhbar{left:calc(var(--dkr) + var(--dkw) + 28px);right:calc(var(--dkc) + 28px);bottom:16px}
+html.dk .utoast{bottom:24px}
+html.dk .netbar{bottom:24px}
+html.dk .dsl .sec:hover{background:#FDF8F1}
+@media (max-width:1180px){html.dk{--dkw:250px}html.dk.dkKid{--dkc:0px}html.dk.dkKid #dkR{box-shadow:-12px 0 40px rgba(60,40,10,.2)}}
+@media (max-width:900px){html.dk{--dkw:210px;--dkr:72px}}
+.dkbig{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:6px 0 10px;padding:10px;border-radius:14px;background:var(--saffron-soft);color:#8F4700;font-weight:600;font-size:14px}
+html.dk .dkbig{display:none}
+html.dk #view .tcard>svg,html.dk #view .tcard .chart svg{display:block;max-width:640px;margin-left:auto;margin-right:auto}
+@media (max-width:1180px){html.dk #dkL .roles button{font-size:11px;padding-left:1px;padding-right:1px}}
 </style>
 </head>
 <body>
@@ -1716,7 +1776,7 @@ document.addEventListener("click", e => {
   DHIDE.has(k) ? DHIDE.delete(k) : DHIDE.add(k); dhSave(); haptic(); dhApply();
 }, true);
 function renderNav(){
-  drawRoles();
+  drawRoles(); dkApply();
   setTimeout(dhApply, 0);
   const t = tabs();
   $("#nav").classList.toggle("six", t.length >= 6);
@@ -1735,6 +1795,7 @@ const byTitle = list => [...list].sort((a, b) => TITLE_CMP.compare(String(a.titl
 function setPicker(list, curId, pick){ S.picker = { list:byTitle(list), curId, pick }; drawBrand(); }
 function openFamBot(){ haptic(); const u = S.me && S.me.family_bot; if (!u) return; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank"); }
 function drawBrand(){
+  dkDraw();
   const sb = document.querySelector(".brand .sub"); if (!sb) return;
   setTimeout(drawMini, 0);
   const P = S.picker;
@@ -4103,7 +4164,7 @@ async function renderProfil(){
   const X = d.stats;
   const pfSet = `      <div class="pfalpha"><span class="tnote">🔤 Alifbo</span><div class="seg full" role="group" aria-label="Alifbo" data-nolat>
         <button data-alpha="old" aria-pressed="${ALPHA === "old"}">Hozirgi · O‘ G‘ Sh Ch</button><button data-alpha="new" aria-pressed="${ALPHA === "new"}">Yangi · Ö Ğ Ş Ç</button></div>
-        <p class="tnote" style="margin:4px 0 0">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p></div>${dirMode() ? `<div class="pfalpha"><span class="tnote">👁 Bo‘limlarni yashirish</span><button class="btn2 ghost" id="dhGo" style="margin:4px 0 0">👁 Bo‘lim va qismlarni yashirish${DHIDE.size ? ` · ${DHIDE.size} ta yashirilgan` : ""}</button>
+        <p class="tnote" style="margin:4px 0 0">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p></div>${dkPrefHtml()}${dirMode() ? `<div class="pfalpha"><span class="tnote">👁 Bo‘limlarni yashirish</span><button class="btn2 ghost" id="dhGo" style="margin:4px 0 0">👁 Bo‘lim va qismlarni yashirish${DHIDE.size ? ` · ${DHIDE.size} ta yashirilgan` : ""}</button>
         <p class="tnote" style="margin:6px 0 0">Keraksiz bo‘limlarni (pastki menyu) va qismlarni (sahifalardagi plitkalar) yashiring — bosh koordinator rejimida, barcha qurilmalaringizda bir xil. Boshqalarga ta’sir qilmaydi.</p></div>` : ""}${(() => { const H = HIDEABLE.filter(h => { try { return h[3](); } catch(e){ return false; } }); return H.length ? `
       <div class="pfalpha"><span class="tnote">👁 Ko‘rinadigan qismlar</span>${H.map(([k, t, sub]) => `<div class="hdrow"><div><b>${t}</b><small>${sub}</small></div><label class="hsw"><input type="checkbox" data-hide="${k}" ${isHidden(k) ? "" : "checked"} aria-label="${t}"><span></span></label></div>`).join("")}
         <p class="tnote" style="margin:6px 0 0">O‘chirsangiz — bu qism faqat sizning ekraningizda bekiladi (shu telefonda). Boshqalarga ta’sir qilmaydi.</p></div>` : ""; })()}`;
@@ -9701,6 +9762,8 @@ async function renderAudit(){
   draw();
 }
 async function render(){
+  if (dkTakeProf()) return;
+  S._shown = S.tab;
   if (S._bfOn && S.tab !== "bkfix" && (S.bfOps || []).length) {        // ✏️ Kitob nomlari: saqlanmagan qoralama — chiqishdan oldin so'raladi
     const to = S.tab; S.tab = "bkfix";
     if (!(await bfLeave())) { renderNav(); return; }
@@ -11243,6 +11306,128 @@ function demoApi(path, opts){
   if (p.startsWith("/api/children/")) { D.kids = D.kids.filter(k => k.id !== +p.split("/").pop()); return wait({ok:true}); }
   return wait({});
 }
+
+/* ---------- 💻 Kompyuter ko'rinishi (B · uch ustun) ----------
+   Ekran kengligiga qarab o'zi yoqiladi (900 px dan keng); Profil → «Ko'rinish»da shu qurilma uchun Avtomatik / Telefon / Kompyuter tanlanadi.
+   Telefon ko'rinishi o'zgarmaydi: hamma uslublar html.dk ostida, ustunlar shu yerda yasaladi. */
+const DK = { on:false, kid:null, nav:null, ov:null, ovT:0, heads:[] };
+const dkPref = () => { try { return localStorage.getItem("ym_view") || "auto"; } catch(e){ return "auto"; } };
+const dkWant = () => { const p = dkPref(), w = window.innerWidth; return p === "phone" || MOBILE && w < 900 ? false : p === "desk" ? w >= 720 : w >= 900; };
+const DK_FS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const dkCanFs = () => !!(TGV8 && !MOBILE && tg.requestFullscreen) || !!(DEMO && document.documentElement.requestFullscreen);
+function dkFull(){
+  haptic();
+  try {
+    if (TGV8 && !DEMO) tg.isFullscreen ? tg.exitFullscreen() : tg.requestFullscreen();
+    else if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+  } catch(e){ toast("Bu Telegram versiyasida keng ekran yo‘q — oynani kattalashtiring"); }
+}
+function dkApply(){
+  if (!S.me) return;
+  const on = dkWant();
+  if (on !== DK.on) {
+    DK.on = on;
+    document.documentElement.classList.toggle("dk", on);
+    const br = document.querySelector(".brand"), wrap = document.querySelector(".wrap");
+    if (on) {
+      if (!$("#dkL")) { const l = document.createElement("aside"); l.id = "dkL"; l.setAttribute("aria-label", "Ro‘yxat"); l.innerHTML = `<div id="dkList"></div>`; document.body.appendChild(l); }
+      if (!$("#dkR")) { const r = document.createElement("aside"); r.id = "dkR"; r.setAttribute("aria-label", "O‘quvchi kartasi"); r.innerHTML = `<div class="dkrh"><b>O‘quvchi</b><button id="dkRo">To‘liq ochish</button><button id="dkRx" aria-label="Yopish">✕</button></div><div id="dkRb"></div>`; document.body.appendChild(r);
+        $("#dkRx").onclick = dkKidClose;
+        $("#dkRo").onclick = () => { const id = DK.kid; dkKidClose(); S.profFrom = S.tab; S.profId = id; S.tab = "prof"; DK.full = true; haptic(); render(); }; }
+      if (!$("#dkFs") && dkCanFs()) { const b = document.createElement("button"); b.id = "dkFs"; b.innerHTML = `${DK_FS}Ekran`; b.title = "Keng ekran"; b.onclick = dkFull; document.querySelector(".dock").appendChild(b); }
+      if (br) $("#dkL").prepend(br);
+    } else { dkKidClose(); if (br && wrap) wrap.prepend(br); }
+    onScroll();
+  }
+  const big = $("#dkBig");                    // kompyuterdagi Telegram'ning kichik oynasi — keng ekranga o'tish tugmasi
+  const showBig = !on && !DEMO && !MOBILE && TGV8 && dkPref() !== "phone" && ["tdesktop", "macos", "weba", "webk"].includes(tg.platform);
+  if (showBig && !big) { const b = document.createElement("button"); b.id = "dkBig"; b.className = "dkbig"; b.innerHTML = `${DK_FS}Keng ekranda ochish`; b.onclick = dkFull; $("#view").before(b); }
+  else if (!showBig && big) big.remove();
+  dkDraw();
+}
+const dkRow = (a, ic, bg, t, sub, n, on) => `<button class="dkr${on ? " on" : ""}" ${a}${on ? ' aria-current="true"' : ""}>${ic ? `<i${bg ? ` style="background:${bg}"` : ""}>${ic}</i>` : ""}<span class="t"><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span>${n ? `<span class="badge-n">${n}</span>` : ""}</button>`;
+const DK_RV = [["main","📊","Umumiy","#FAEEDA"],["wrep","📝","Haftalik","#E6F1FB"],["mv","🚸","Kelgan-ketgan","#FAEEDA"],["qrep","🗓","Choraklik","#EEEDFE"],["att","📋","Davomat","#E1F5EE"],["read","📚","Kitob","#EEEDFE"],["fb","💬","Murojaat","#E6F1FB"],["hub","📊","Hisobotlar markazi","#FAEEDA"],["dyn","📈","Dinamika","#E1F5EE"]];
+function dkHeads(){
+  DK.heads = [...document.querySelectorAll("#view h2, #view .dgh")].filter(h => h.offsetParent && !h.closest(".tcard,.gsheet,details:not([open])") && h.textContent.trim().length > 2).slice(0, 24);
+  if (DK.heads.length < 3) { DK.heads = []; return ""; }
+  return `<div class="dkh">Shu sahifada</div>` + DK.heads.map((h, i) => {
+    const c = h.cloneNode(true); c.querySelectorAll("small,button,.badge-n,.tnote").forEach(x => x.remove());
+    const t = c.textContent.trim(); return t ? `<button class="dkr sm" data-dkh="${i}"><span class="t"><b>${esc(t)}</b></span></button>` : ""; }).join("");
+}
+function dkDraw(){ if (!DK.on) return; clearTimeout(DK._t); DK._t = setTimeout(dkPaint, 60); }
+function dkPaint(){
+  const L = $("#dkList"); if (!DK.on || !L || !S.me || !S.tab) return;
+  const cb = document.querySelector('#nav [aria-current="page"]'), cur = cb ? cb.dataset.tab : secGroups().some(g => g.items.some(x => x.go === S.tab)) ? "school" : DK.nav || S.tab;
+  if (DK.nav !== null && DK.nav !== cur) dkKidClose();
+  DK.nav = cur;
+  let h = "";
+  const sec = cur === "school", rep = cur === "rep" && !!document.querySelector('#nav [data-tab="rep"]');
+  if (sec) {
+    const G = secGroups();
+    h += (dirMode() ? `<button class="dkq" id="dkQ">🔍 Qidirish<kbd>/</kbd></button>` : "") + dkRow(`data-dkgo="school"`, "🏫", "#FFEEDC", "Maktab bo‘yicha", "", 0, S.tab === "school")
+      + G.map(g => `<div class="dkh">${g.t}</div>${g.items.map(x => dkRow(`data-dkgo="${x.go}"`, x.ic, x.bg, x.t, x.sub, x.n, S.tab === x.go)).join("")}`).join("");
+  } else if (rep) {
+    const v = S.tab === "hub" || S.tab === "dyn" ? S.tab : S.repView || "main";
+    h += `<div class="dkh">Hisobotlar</div>` + DK_RV.map(([k, ic, t, bg]) => dkRow(`data-dkrv="${k}"`, ic, bg, t, "", 0, v === k)).join("");
+  }
+  const P = S.picker;
+  if (!sec && P && P.list && P.list.length > 1) {
+    const st = DK.ov || {};
+    h += `<div class="dkh">Sinflar</div>` + P.list.map(g => { const s = st[g.id];
+      return dkRow(`data-dkg="${g.id}"`, g.kind === "zero" ? "🧸" : "👥", "#E1F5EE", esc(g.title), s && s.total ? `bugun ${s.submitted}/${s.total} yubordi` : "", 0, g.id === P.curId); }).join("");
+    if ((S.me.teacher_groups || []).length && Date.now() - DK.ovT > 120000) { DK.ovT = Date.now();
+      api("/api/class/overview").then(d => { DK.ov = {}; d.items.forEach(x => DK.ov[x.id] = x); dkDraw(); }).catch(() => {}); }
+  }
+  { const ks = S.me.children || []; if (cur === "today" && ks.length > 1) h += `<div class="dkh">Farzandlar</div>` + ks.map(k => dkRow(`data-dkk="${k.id}"`, "👤", "#E1F5EE", esc(k.name), esc(k.group_title || ""), 0, k.id === S.childId)).join(""); }
+  const hh = sec || rep ? "" : dkHeads(); h += hh;
+  if (!sec && !rep && !hh && !(P && P.list && P.list.length > 1) && document.querySelector('#nav [data-tab="school"]'))
+    h += secGroups().map(g => `<div class="dkh">${g.t}</div>${g.items.map(x => dkRow(`data-dkgo="${x.go}"`, x.ic, x.bg, x.t, "", x.n, false)).join("")}`).join("");
+  { const pd = sec && document.querySelector("#pendBox .pendc"); if (pd && S.pendOpen === undefined) { S.pendOpen = true; pd.open = true; } }
+  document.documentElement.classList.toggle("dkSec", sec);
+  document.documentElement.classList.toggle("dkRep", rep);
+  if (L._h === h) return;
+  const y = L.scrollTop; L.innerHTML = h; L._h = h; L.scrollTop = y;
+  const leave = f => { haptic(); f(); };
+  L.querySelectorAll("[data-dkgo]").forEach(b => b.onclick = () => leave(() => { if (b.dataset.dkgo === "school") { S.tab = "school"; S.schView = null; render(); } else goSec(b.dataset.dkgo); }));
+  L.querySelectorAll("[data-dkrv]").forEach(b => b.onclick = () => leave(() => { const k = b.dataset.dkrv;
+    if (k === "hub") { S.hubFrom = "rep"; S.hubScope = "school"; S.hubSel = null; S.tab = "hub"; } else if (k === "dyn") S.tab = "dyn"; else { S.tab = "rep"; S.repView = k; }
+    render(); }));
+  L.querySelectorAll("[data-dkg]").forEach(b => b.onclick = () => { const id = +b.dataset.dkg, Q = S.picker; if (Q && id !== Q.curId && Q.list.some(g => g.id === id)) { Q.pick(id); window.scrollTo(0, 0); } });
+  L.querySelectorAll("[data-dkh]").forEach(b => b.onclick = () => { const x = DK.heads[+b.dataset.dkh]; if (x && x.isConnected) { const t = document.querySelector("#view > .top:not(.nostick)"); window.scrollTo({ top:x.getBoundingClientRect().top + scrollY - (t ? t.offsetHeight : 0) - 14, behavior:"smooth" }); } });
+  L.querySelectorAll("[data-dkk]").forEach(b => b.onclick = () => { const id = +b.dataset.dkk; if (id !== S.childId) leave(() => { S.childId = id; render(); }); });
+  if ($("#dkQ")) $("#dkQ").onclick = dSearch;
+}
+function dkKidClose(){ DK.kid = null; document.documentElement.classList.remove("dkKid"); const b = $("#dkRb"); if (b) b.innerHTML = ""; }
+function dkKidOpen(id){
+  DK.kid = +id; document.documentElement.classList.add("dkKid");
+  const b = $("#dkRb"); b.innerHTML = `<p class="note">Yuklanmoqda…</p>`; b.scrollTop = 0;
+  const box = document.createElement("div");              // tez almashtirilsa — oldingi bolaning javobi yangisini bosib ketmasin
+  b.innerHTML = ""; b.appendChild(box); box.innerHTML = `<p class="note">Yuklanmoqda…</p>`;
+  profileInto(box, DK.kid, false);
+}
+/* render() boshida: o'quvchi kartasi keng ekranda o'ng ustunda ochiladi, o'rtadagi sahifa joyida qoladi */
+function dkTakeProf(){
+  if (S.tab !== "prof") return false;
+  if (DK.full) { DK.full = false; return false; }
+  if (!DK.on || !S._shown || S._shown === "prof" || S._shown === "edit" || S.profFrom === "stats" || S.profFrom === "kids") return false;
+  const y = scrollY;
+  S.tab = S._shown; S._kidY = null; dkKidOpen(S.profId); closeSheet();
+  setTimeout(() => window.scrollTo(0, y), 0);
+  return true;
+}
+window.addEventListener("resize", () => { clearTimeout(DK._r); DK._r = setTimeout(dkApply, 120); });
+document.addEventListener("keydown", e => {
+  if (!DK.on) return;
+  const inp = e.target.closest && e.target.closest("input,textarea,select,[contenteditable]");
+  if (e.key === "Escape" && DK.kid && !document.querySelector(".gsheet:not(.out)") && !inp) dkKidClose();
+  if (e.key === "/" && !inp && S.me && dirMode() && !document.querySelector(".gsheet:not(.out)")) { e.preventDefault(); dSearch(); }
+}, true);
+new MutationObserver(dkDraw).observe($("#view"), { childList:true, subtree:true });
+/* Profil → «Ko'rinish» */
+const dkPrefHtml = () => window.innerWidth < 720 && (MOBILE || dkPref() === "auto") ? "" : `<div class="pfalpha"><span class="tnote">💻 Ko‘rinish</span><div class="seg full" role="group" aria-label="Ko‘rinish">${[["auto","Avtomatik"],["phone","Telefon"],["desk","Kompyuter"]].map(([k, l]) => `<button data-dkp="${k}" aria-pressed="${dkPref() === k}">${l}</button>`).join("")}</div><p class="tnote" style="margin:4px 0 0">Avtomatik: keng ekranda uch ustunli kompyuter ko‘rinishi ochiladi. Tanlov shu qurilmada saqlanadi.</p></div>`;
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-dkp]"); if (!b) return;
+  try { localStorage.setItem("ym_view", b.dataset.dkp); } catch(x){}
+  document.querySelectorAll("[data-dkp]").forEach(x => x.setAttribute("aria-pressed", x === b)); haptic("medium"); dkApply(); });
 
 boot();
 </script>
