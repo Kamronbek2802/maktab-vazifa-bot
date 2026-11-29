@@ -3316,6 +3316,20 @@ async def api_today_extra(request: web.Request):
                               "class": {"title": g["title"] if g else "", "total": len(cls), "sent": len(sent), "kids": cls}})
 
 
+async def api_grades_child(request: web.Request):
+    """📝 Ota-ona: farzandining o'quv yili boshidan beri barcha haftalik baholari (insho, xulq)."""
+    child = await _own_child(request, request.query.get("child_id"))
+    t = now_local().date()
+    start = week_start(school_year_start(t))
+    g = {r["week"]: r for r in await db.fetch("SELECT week, insho, xulq FROM weekly_grades WHERE child_id=? AND week>=?", child["id"], start.isoformat())}
+    weeks, w = [], week_start(t)
+    while w >= start:
+        r = g.get(w.isoformat()) or {}
+        weeks.append({"week": w.isoformat(), "label": f"{_uz_day(w)} – {_uz_day(w + timedelta(days=6))}", "insho": r.get("insho"), "xulq": r.get("xulq")})
+        w -= timedelta(days=7)
+    return web.json_response({"weeks": weeks, "items": weekly_items(gkind(child["group_id"]))})
+
+
 async def api_month(request: web.Request):
     child = await _own_child(request, request.query.get("child_id"))
     ym = parse_month(request.query.get("ym", ""))
@@ -20308,7 +20322,24 @@ async def api_essays_get(request: web.Request):
     if request.query.get("child_id"):           # ota-ona: farzandining insho baholari (haftalik)
         grades = [{"week": g["week"], "insho": g["insho"]} for g in await db.fetch(
             "SELECT week, insho FROM weekly_grades WHERE child_id=? AND insho IS NOT NULL ORDER BY week DESC LIMIT 40", child["id"])]
-    return web.json_response({"items": [_essay_out(r, titles, uid, editable) for r in rows], "can_add": can_add,
+    # ✍️ har mavzu: shu hafta insho bahosi qo'yilgan o'quvchilar (yozganlar) / mavzu tegishli o'quvchilar soni
+    kids = [k for k in await db.fetch("SELECT id, group_id FROM children WHERE group_id<>0") if gkind(k["group_id"]) == "main"
+            and (gids is None or k["group_id"] in gids)]
+    kg = {k["id"]: k["group_id"] for k in kids}
+    wk = sorted({r["week"] for r in rows})
+    wrote: dict = {}
+    if wk and kg:
+        for g in await db.fetch(f"SELECT week, child_id FROM weekly_grades WHERE insho IS NOT NULL AND week IN ({','.join('?' * len(wk))})", *wk):
+            if g["child_id"] in kg:
+                wrote.setdefault(g["week"], []).append(kg[g["child_id"]])
+    items = []
+    for r in rows:
+        x = _essay_out(r, titles, uid, editable)
+        scope = [k for k, gg in kg.items() if r["group_id"] is None or gg == r["group_id"]]
+        x["total"] = len(scope)
+        x["written"] = sum(1 for gg in wrote.get(r["week"], []) if r["group_id"] is None or gg == r["group_id"])
+        items.append(x)
+    return web.json_response({"items": items, "can_add": can_add,
                               "can_all": is_director(uid), "this_week": week_start(now_local().date()).isoformat(),
                               "year_week": week_start(school_year_start(now_local().date())).isoformat(),
                               "grades": grades, "grade_avg": round(sum(g["insho"] for g in grades) / len(grades)) if grades else None})
@@ -24116,6 +24147,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/hikmat", api_hikmat_save)
     app.router.add_get("/api/report", api_get_report)
     app.router.add_get("/api/today/extra", api_today_extra)
+    app.router.add_get("/api/grades/child", api_grades_child)
     app.router.add_post("/api/report", api_post_report)
     app.router.add_get("/api/month", api_month)
     app.router.add_post("/api/children", api_add_child)

@@ -2199,7 +2199,7 @@ async function renderStats(){
     ${streakHtml(m)}
     ${taskStatsCard(m.task_stats)}
     <h2>Sinfdagi o‘rni</h2><div id="rankbox"></div>
-    ${weeksCard(m.weeks)}
+    <div id="gwBox"></div>
     ${badgesCard(m.badges)}
     <h2>Kunlar</h2>
     <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d=>`<span class="h">${d}</span>`).join("")}${cells}</div>
@@ -2207,7 +2207,7 @@ async function renderStats(){
     </div>
 `;
   bindKids(); bindMonth(renderStats);
-  if ($("#gwCard")) $("#gwCard").onclick = () => { haptic(); sheetOpen(`📝 Haftalik baholar · ${esc(MONTHS[mo])} ${y}`, weeksHtml(m.weeks).replace(/^<h2>[^<]*<\/h2>/, "")); };
+  gwLoad();
   if ($("#bgCard")) $("#bgCard").onclick = () => { haptic(); const got = m.badges.filter(b => b.got).length; sheetOpen(`🏅 Nishonlar · ${got}/${m.badges.length}`, badgesHtml(m.badges).replace(/^<h2>[\s\S]*?<\/h2>/, "")); };
   if ($("#tsCard")) $("#tsCard").onclick = () => { haptic(); sheetOpen(`📋 Vazifalar bo‘yicha · ${esc(MONTHS[mo])} ${y}`, taskStatsHtml(m.task_stats).replace(/^<h2>[^<]*<\/h2>/, "")); };
   loadRank({ child_id:S.childId });
@@ -3341,10 +3341,19 @@ async function renderSchRead(){
 const WI_ICON = { insho:"✍️ Insho", xulq:"🤝 Xulq" };
 const wItems = () => Object.keys((S.me && S.me.weekly_items) || { insho:1, xulq:1 }).filter(k => !(S.curKind === "zero" && k === "insho"));
 const wPhrase = () => wItems().map(k => k === "insho" ? "insho" : "xulq").join(" va ");
+/* 📝 Haftalik baholar — o'quv yili boshidan beri hammasi (Natija'dagi oydan qat'i nazar) */
+async function gwLoad(){
+  const cid = S.childId; let d; try { d = await api(`/api/grades/child?child_id=${cid}`); } catch(e){ return; }
+  const box = $("#gwBox"); if (!box || S.childId !== cid) return;
+  const W = d.weeks.filter(w => wItems().some(k => w[k] != null));
+  if (!W.length) { box.innerHTML = ""; return; }
+  box.innerHTML = weeksCard(d.weeks).replace("<b>Haftalik baholar</b>", "<b>Haftalik baholar — butun o‘quv yili</b>");
+  $("#gwCard").onclick = () => { haptic(); sheetOpen(`📝 Haftalik baholar · ${W.length} hafta`, `<p class="tnote" style="margin:0 0 8px">1-sentabrdan beri, yangisi tepada.</p>` + weeksHtml(W).replace(/^<h2>[^<]*<\/h2>/, "")); };
+}
 /* 📝 Haftalik baholar (insho, xulq) — bitta karta; bosilsa ichida har hafta */
 function weeksCard(weeks){
   if (!weeks || !weeks.some(w => wItems().some(k => w[k] != null))) return "";
-  const last = weeks.slice().reverse().find(w => wItems().some(k => w[k] != null));
+  const last = weeks.slice().sort((a, b) => (b.week || "").localeCompare(a.week || "")).find(w => wItems().some(k => w[k] != null));
   const avg = k => { const a = weeks.map(w => w[k]).filter(v => v != null); return a.length ? Math.round(a.reduce((s, v) => s + v, 0) / a.length) : null; };
   return `<button class="tscard" id="gwCard"><i>📝</i><div class="t"><b>Haftalik baholar</b><small>${wItems().map(k => `${WI_ICON[k]} o‘rtacha ${avg(k) ?? "—"}`).join(" · ")}</small>
       <small class="gt">Oxirgi hafta (${esc(last.label)}): ${wItems().map(k => `${WI_ICON[k]} ${last[k] ?? "—"}`).join("  ")}</small></div><span class="chv">›</span></button>`;
@@ -6014,13 +6023,18 @@ async function renderEssays(){
       <div class="egrs">${d.grades.slice(0, 12).map(g => `<span><small>${fmtD(g.week)}</small><b class="${g.insho >= 85 ? "gt" : g.insho < 60 ? "rt" : ""}">${g.insho}</b></span>`).join("")}</div></section>` : (from === "today" ? `<p class="note">Insho baholari hali qo‘yilmagan.</p>` : "");
   /* 🎨 A: tepada shu hafta — katta binafsha karta; «＋ Yangi mavzu» — pastdan oynada; ostida haftalar vaqt chizig'ida */
   const hero = x => `<section class="eshero"><small>${esc(x.week_label).toUpperCase()} · SHU HAFTA</small><b>«${esc(x.title)}»</b>${x.note ? `<p>${esc(x.note)}</p>` : ""}
-      <div class="m"><span>${x.group_id ? "👥 " + esc(x.group_title) : "🏫 Butun maktab"}</span>${x.author ? `<span>✍️ ${esc(x.author)}</span>` : ""}${GR[x.week] != null ? `<span>📝 Baho: ${GR[x.week]}</span>` : ""}</div>
+      <div class="m"><span>${x.group_id ? "👥 " + esc(x.group_title) : "🏫 Butun maktab"}</span>${x.total ? `<span>✍️ ${x.written || 0} / ${x.total} yozdi</span>` : ""}${GR[x.week] != null ? `<span>📝 Baho: ${GR[x.week]}</span>` : ""}${x.author ? `<span>👤 ${esc(x.author)}</span>` : ""}</div>
       ${x.can_edit && d.can_add ? `<button class="eshx" data-edel="${x.id}" aria-label="O‘chirish">✕</button>` : ""}</section>`;
   const tl = (x, cls) => `<div class="esit ${cls}"><small>${esc(x.week_label).toUpperCase()}${cls === "next" ? " · KELGUSI" : ""}</small><b>«${esc(x.title)}»</b>${x.group_id ? ` <span class="estag">${esc(x.group_title)}</span>` : ""}
-      ${x.note ? `<div class="tnote">${esc(x.note.slice(0, 140))}</div>` : ""}${GR[x.week] != null ? `<div class="tnote">📝 Baho: <b>${GR[x.week]}</b></div>` : ""}${x.can_edit && d.can_add ? `<button class="iconbtn" data-edel="${x.id}" aria-label="O‘chirish">✕</button>` : ""}</div>`;
+      ${x.note ? `<div class="tnote">${esc(x.note.slice(0, 140))}</div>` : ""}${cls === "past" && x.total ? `<div class="tnote">✍️ <b>${x.written || 0} / ${x.total}</b> o‘quvchi yozdi${x.total ? ` · ${Math.round(100 * (x.written || 0) / x.total)}%` : ""}</div>` : ""}${GR[x.week] != null ? `<div class="tnote">📝 Baho: <b>${GR[x.week]}</b></div>` : ""}${x.can_edit && d.can_add ? `<button class="iconbtn" data-edel="${x.id}" aria-label="O‘chirish">✕</button>` : ""}</div>`;
   $("#esb").innerHTML = `${cur.length ? cur.map(hero).join("") : `<section class="eshero none"><small>SHU HAFTA</small><b>Mavzu hali kiritilmagan</b>${d.can_add && !zero ? "<p>Pastdagi tugma orqali qo‘shing.</p>" : ""}</section>`}
     ${form ? `<button class="btn2 esnew" id="esNew">＋ Yangi mavzu</button>` : ""}${gradeCard}
-    ${nxt.length || past.length ? `<div class="estl">${nxt.slice().reverse().map(x => tl(x, "next")).join("")}${past.map(x => tl(x, "past")).join("")}</div>` : ""}`;
+    ${nxt.length || past.length ? `<div class="dsl" style="margin-top:4px">${nxt.length ? `<button class="sec" data-esx="next"><i style="background:#EEEDFE">📅</i><div class="t"><b>Kelgusi mavzular · ${nxt.length}</b><small>keyingisi: «${esc(nxt[nxt.length - 1].title)}» · ${esc(nxt[nxt.length - 1].week_label)}</small></div><span class="chv">›</span></button>` : ""}
+      ${past.length ? `<button class="sec" data-esx="past"><i style="background:#E1F5EE">✓</i><div class="t"><b>O‘tgan mavzular · ${past.length}</b><small>«${esc(past[0].title)}»${past[0].total ? ` · ✍️ ${past[0].written || 0}/${past[0].total} yozdi` : ""}</small></div><span class="chv">›</span></button>` : ""}</div>` : ""}`;
+  $("#esb").querySelectorAll("[data-esx]").forEach(b => b.onclick = () => { haptic(); const nx = b.dataset.esx === "next";
+    const el = sheetOpen(nx ? "📅 Kelgusi mavzular" : "✓ O‘tgan mavzular", `<div class="estl">${(nx ? nxt.slice().reverse() : past).map(x => tl(x, nx ? "next" : "past")).join("")}</div>`);
+    el.querySelectorAll("[data-edel]").forEach(c => c.onclick = async () => { if (!(await confirmBox("Bu mavzu o‘chirilsinmi?"))) return;
+      try { await api("/api/essays", { method:"POST", body:{ id:+c.dataset.edel, delete:true } }); toast("O‘chirildi"); closeSheet(); renderEssays(); } catch(e){ toast(e.message); } }); });
   const openForm = () => { sheetOpen("✍️ Yangi mavzu", form); bindForm(); };
   if ($("#esNew")) $("#esNew").onclick = () => { haptic(); openForm(); };
   function bindForm(){
@@ -10048,9 +10062,10 @@ function demoApi(path, opts){
   }
   if (p === "/api/report/export" || p === "/api/backup") return wait({ ok:true });
   if (p.startsWith("/api/essays")) {
-    D.es = D.es || [{ id:1, group_id:null, group_title:"Butun maktab", week:"2026-10-26", week_label:"26-oktabr – 1-noyabr", when:"current", title:"Mening ustozim", note:"Hajmi: 1 bet. Juma kuni sinf rahbariga topshiriladi.", author:"Shoxinur", can_edit:true },
+    D.es = D.es || [{ id:1, group_id:null, group_title:"Butun maktab", week:"2026-10-26", week_label:"26-oktabr – 1-noyabr", when:"current", title:"Mening ustozim", note:"Hajmi: 1 bet. Juma kuni sinf rahbariga topshiriladi.", author:"Shoxinur", written:124, total:165, can_edit:true },
       { id:2, group_id:-1, group_title:"5-A sinf", week:"2026-11-02", week_label:"2-noyabr – 8-noyabr", when:"next", title:"Kuz manzaralari", note:"", author:"Tursunov Azizbek", can_edit:true },
-      { id:3, group_id:null, group_title:"Butun maktab", week:"2026-10-19", week_label:"19-oktabr – 25-oktabr", when:"past", title:"Ona yurtim — faxrim", note:"", author:"Shoxinur", can_edit:true }];
+      { id:3, group_id:null, group_title:"Butun maktab", week:"2026-10-19", week_label:"19-oktabr – 25-oktabr", when:"past", title:"Ona yurtim — faxrim", note:"", author:"Shoxinur", written:151, total:165, can_edit:true },
+      { id:4, group_id:null, group_title:"Butun maktab", week:"2026-11-09", week_label:"9-noyabr – 15-noyabr", when:"next", title:"Kitob — eng yaqin do‘st", note:"", author:"Shoxinur", can_edit:true }];
     if ((opts.method||"GET") === "POST") { const b = opts.body;
       if (b.delete) D.es = D.es.filter(x => x.id !== b.id);
       else D.es.unshift({ id:Date.now(), group_id:b.group_id, group_title:b.group_id ? "5-A sinf" : "Butun maktab", week:b.week, week_label:fmtD(b.week) + "dan", when:b.week === "2026-10-26" ? "current" : "next", title:b.title, note:b.note, author:"Shoxinur", can_edit:true });
@@ -10060,6 +10075,10 @@ function demoApi(path, opts){
     if (child) return wait({ items:D.es, can_add:false, can_all:false, this_week:"2026-10-26", grades:[{ week:"2026-10-19", insho:88 },{ week:"2026-10-12", insho:74 },{ week:"2026-10-05", insho:92 }], grade_avg:85, year_week:"2026-08-31" });
     return wait({ items:D.es, can_add:!child && !DEMO_VIEWER, can_all:!q.get("group_id") && !child && !DEMO_VIEWER, this_week:"2026-10-26", year_week:"2026-08-31" });
   }
+  if (p.startsWith("/api/grades/child")) { const W = [], s = new Date("2026-09-01T00:00"); let w = new Date("2026-10-26T00:00"), i = 0;
+    while (w >= s) { const a = w.toISOString().slice(0, 10), e = new Date(w); e.setDate(e.getDate() + 6);
+      W.push({ week:a, label:`${w.getDate()}.${String(w.getMonth() + 1).padStart(2, "0")} – ${e.getDate()}.${String(e.getMonth() + 1).padStart(2, "0")}`, insho:i ? [90, 85, 100, 75, 88, 92, 80, 95][i % 8] : null, xulq:i ? [100, 95, 100, 90][i % 4] : null }); w.setDate(w.getDate() - 7); i++; }
+    return wait({ weeks:W }); }
   if (p.startsWith("/api/signals")) return wait({ drop:5, att_drop:5, items:[{ group_id:-5, title:"9-A sinf", coordinator:"Sobirov Anvar", coordinator_id:7001, reasons:[{ type:"result", values:[74, 66, 58] },{ type:"attendance", values:[96, 86] }] },
     { group_id:-6, title:"2-B sinf", coordinator:"Karimova Dilnoza", coordinator_id:7001, reasons:[{ type:"result", values:[81, 77, 72] }] }] });
   if (p === "/api/child/photo" && opts.method === "POST") {         // namuna: rasm holati xotirada
