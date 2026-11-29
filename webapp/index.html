@@ -3757,7 +3757,9 @@ async function renderKitob(){
   const par = !!(S.me.children && S.me.children.length) && !(multiRole() && S.role !== "parent");
   const staff = isStaff() && !(multiRole() && S.role === "parent");
   const dK = dirMode();
-  v.innerHTML = dK ? `${dHero("Kitobxonlik", "Shu oy · maktab bo‘yicha", [["…", "o‘qilgan bet"], ["…", "tugatildi"], ["…", "o‘qiyapti"], ["…", "kitobxonlar"]])}
+  if (dK) S.kitobPeriod = S.kitobPeriod || "month";
+  v.innerHTML = dK ? `${dHero("Kitobxonlik", "Yuklanmoqda… · maktab bo‘yicha", [["…", "o‘qilgan bet"], ["…", "tugatildi"], ["…", "o‘qiyapti"], ["…", "kitobxonlar"]])}
+    <div id="kPer"><div class="seg full" role="group" aria-label="Davr">${[["day","Bugun"],["week","Shu hafta"],["month","Shu oy"],["year","O‘quv yili"]].map(([k, l]) => `<button data-kp="${k}" aria-pressed="${S.kitobPeriod === k}">${l}</button>`).join("")}</div>${rngBtn("kp", S.kitobPeriod)}</div>
     <div class="dbn" id="dMyBk"></div><input class="dsrch" id="kSrch" type="search" placeholder="🔍 Bo‘lim, kitob yoki o‘quvchi" autocomplete="off" style="display:block">
     <div id="kSrchR"></div><div id="kRows"></div>` : `<h2 style="margin:14px 0 4px">📚 Kitobxonlik</h2>
     <p class="note" style="margin:0 0 10px${isAdm() ? ";display:none" : ""}">${par ? "Farzandingiz javoni, tavsiyalar va maktab kitobxonligi — hammasi shu yerda." : "Tavsiya etilgan kitoblar, maktab kitobxonligi va o‘quvchilar nimani o‘qiyotgani."}</p>
@@ -3827,7 +3829,11 @@ async function dKitob(){
   $("#kSrch").oninput = draw; draw();
   if (!S.dsPup) api("/api/school?period=year").then(d => { S.dsPup = d.top || []; if (S.tab === "kitob" && $("#kSrch") && $("#kSrch").value) draw(); }).catch(() => {});
   let rs = null, my = null;
-  await Promise.all([api("/api/reading/stats?period=month").then(r => rs = r).catch(() => {}), S.me.reader ? api("/api/my/reading").then(r => my = r).catch(() => {}) : null]);
+  /* 📅 hero davri (hero ichida yig'ilgan tugma — dPerCollapse) */
+  const kSet = p => { S.kitobPeriod = p; haptic(); render(); };
+  $("#view").querySelectorAll("[data-kp]").forEach(b => b.onclick = () => kSet(b.dataset.kp));
+  if ($("#kPer")) bindRng($("#kPer"), "kp", S.kitobPeriod, kSet, "month");
+  await Promise.all([api(`/api/reading/stats?period=${encodeURIComponent(S.kitobPeriod || "month")}`).then(r => rs = r).catch(() => {}), S.me.reader ? api("/api/my/reading").then(r => my = r).catch(() => {}) : null]);
   if (S.tab !== "kitob" || !$("#dMyBk")) return;
   const K = rs && rs.kpi;
   if (K) dHfill([[nf(K.pages), "o‘qilgan bet"], [K.finished, "tugatildi"], [K.reading_now, "o‘qiyapti"], [`${K.readers_pct ?? 0}%`, "kitobxonlar"]], `${esc(rs.label || "Shu oy")} · maktab bo‘yicha`);
