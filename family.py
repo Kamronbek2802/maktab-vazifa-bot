@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import re
+import sys
 import time
 from contextvars import ContextVar
 from datetime import date, datetime, timedelta, timezone
@@ -54,6 +55,10 @@ REPEATS = ("none", "daily", "weekdays", "days")
 REMIND_WINDOW = 15            # vaqti o'tib ketgan eslatma shu daqiqagacha yuboriladi (server qayta yongan bo'lsa)
 router = Router()
 log = logging.getLogger("oila")
+try:
+    import kurs_sync
+except ImportError:          # fayl serverga tushmagan bo‘lsa ham bot ishlayveradi
+    kurs_sync = None
 
 # ⚡ Indekslar: so'rovlar jadvalni boshidan oxirigacha o'qimasin (Neon'da har bir so'rov tarmoq orqali — tezlik muhim)
 INDEXES = (("ix_tasks_owner", "tasks(owner_id)"), ("ix_done_day", "done(day)"), ("ix_skips_day", "skips(day)"),
@@ -11852,6 +11857,8 @@ async def f_batch(request):
 
 # ---------------------------- Maktab boti servisiga ulash ----------------------------
 def add_routes(app: web.Application, bot):
+    if kurs_sync:
+        kurs_sync.setup(sys.modules[__name__])
     app["fam_bot"] = bot
     try:
         app.middlewares.append(fam_gzip_mw)
@@ -13824,6 +13831,8 @@ def attach(app: web.Application):
             asyncio.create_task(xl_restore_1101())
             asyncio.create_task(ch_resync_auto(bot))
             asyncio.create_task(work_notify_on())
+            if kurs_sync:
+                asyncio.create_task(kurs_sync.loop())          # 🔗 natijalar English kurs botiga ko‘chadi
             if BASE_URL:
                 await bot.set_webhook(f"{BASE_URL}/oila/webhook", secret_token=SECRET,
                                       allowed_updates=["message", "callback_query", "channel_post", "edited_channel_post"])
