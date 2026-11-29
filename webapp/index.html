@@ -1258,6 +1258,12 @@ html.dsA .kfold{cursor:pointer}html.dsA .kfold:not(.kopen) .kx{display:none!impo
 .kfold.kopen .kchev{transform:rotate(180deg)}
 /* ---------- 💻 Kompyuter ko'rinishi (B · uch ustun): chapda menyu, ro'yxat ustuni, o'rtada sahifa, o'ngda bola kartasi ---------- */
 #dkL,#dkR,#dkFs{display:none}
+#perPin{position:fixed;left:50%;transform:translateX(-50%);z-index:30;max-width:min(560px,calc(100vw - 24px));filter:drop-shadow(0 6px 16px rgba(80,50,10,.22));animation:pinIn .16s ease}
+#perPin[hidden]{display:none}@keyframes pinIn{from{opacity:0;transform:translate(-50%,-8px)}}
+#perPin>.dpill,#perPin>.dpq{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#B45F00;border:0;border-radius:20px;font-weight:700;font-size:14px;padding:9px 16px;min-height:40px}#perPin>.dpq i{font-style:normal;font-size:11px}#perPin>.seg,#perPin>.month{margin:0;background:var(--sheet,#fff);border-radius:99px}
+#perPin>.month{padding:4px 6px}#perPin>.seg{overflow-x:auto;scrollbar-width:none}
+html.dk #perPin{left:calc(var(--dkr) + var(--dkw) + (100vw - var(--dkr) - var(--dkw) - var(--dkc)) / 2)}
+@media (prefers-reduced-motion:reduce){#perPin{animation:none}}
 html.dk{--dkr:84px;--dkw:300px;--dkc:0px}
 html.dk.dkKid{--dkc:380px}
 html.dk body{background:#FAF8F5;padding-bottom:96px}
@@ -1519,13 +1525,16 @@ if (tg) {
 const TGV8 = !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0"));
 const MOBILE = !!(tg && ["ios", "android", "android_x"].includes(tg.platform));
 const fsWanted = () => { try { return localStorage.getItem("ym_fs") !== "0"; } catch(e){ return true; } };
-function fsSync(){ document.documentElement.classList.toggle("fs", !!(tg && tg.isFullscreen)); }
+const PC_FS = "ym_fs_pc";          // 💻 kompyuter: oxirgi marta keng ekranda yopilganmi — keyingi safar shu holatda ochiladi
+function fsSync(){ document.documentElement.classList.toggle("fs", !!(tg && tg.isFullscreen));
+  if (fsSync.ready && tg && !MOBILE) { try { localStorage.setItem(PC_FS, tg.isFullscreen ? "1" : "0"); } catch(e){} } }
 if (TGV8) {
   try {
     if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();   // ro'yxatni pastga surganda ilova yopilib ketmasin
     tg.onEvent("fullscreenChanged", fsSync); tg.onEvent("fullscreenFailed", fsSync);
     if (MOBILE && fsWanted() && !tg.isFullscreen) tg.requestFullscreen();
-    fsSync();
+    else if (!MOBILE && !DEMO && !tg.isFullscreen && (() => { try { return localStorage.getItem(PC_FS) === "1"; } catch(e){ return false; } })()) tg.requestFullscreen();
+    fsSync(); setTimeout(() => { fsSync.ready = true; }, 1500);
   } catch(e){}
 }
 
@@ -1815,6 +1824,32 @@ function onScroll(){
   document.documentElement.style.setProperty("--hdrh", `${stick}px`);
 }
 window.addEventListener("scroll", onScroll, { passive:true });
+const PIN_Q = '#view .dperw, #view .dpill, #view .seg[aria-label="Davr"]:not([data-dpc]), #view .month:has(> [data-gw], > [data-m], > [data-km])';
+function pinPer(){
+  let f = $("#perPin");
+  const src = [...document.querySelectorAll(PIN_Q)].find(e => e.offsetParent && !e.closest(".gsheet"));
+  const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdrh")) || 0;
+  const r = src && src.getBoundingClientRect(), gone = !!src && r.bottom < top + 6 && !document.querySelector(".gsheet:not(.out)");
+  if (!gone) { if (f) f.hidden = true; return; }
+  if (!f) { f = document.createElement("div"); f.id = "perPin"; f.setAttribute("role", "group"); f.setAttribute("aria-label", "Davr"); document.body.appendChild(f); }
+  if (f._src !== src || f._t !== src.textContent) {                // nusxa — bosilganda asl tugma bosiladi (sahifa mantig'i o'zgarmaydi)
+    f._src = src; f._t = src.textContent;
+    const dw = src.classList.contains("dperw"), c = (dw ? src.querySelector(".dpq") : src).cloneNode(true);
+    c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
+    f.innerHTML = ""; f.appendChild(c);
+    if (dw) { c.onclick = e => { e.preventDefault(); haptic();                 // hero ichidagi davr: variantlari oynada (asl tugmalar bosiladi)
+        const L = [...src.querySelectorAll(".dper button")];
+        const el = sheetOpen("📅 Davr", `<div class="dsl">${L.map((b, i) => `<button class="sec" data-ppi="${i}"><div class="t"><b>${esc(b.textContent.replace(/\s+/g, " ").trim())}</b></div>${b.getAttribute("aria-pressed") === "true" || b.classList.contains("on") ? `<span style="color:var(--saffron);font-weight:800">✓</span>` : ""}</button>`).join("")}</div>`);
+        el.querySelectorAll("[data-ppi]").forEach(x => x.onclick = () => { const b = L[+x.dataset.ppi]; closeSheet(); if (b && b.isConnected) b.click(); setTimeout(pinPer, 150); }); };
+      f.style.top = `${top + 8}px`; f.hidden = false; return; }
+    const orig = [...src.querySelectorAll("button")], copy = [...c.querySelectorAll("button")];
+    if (src.tagName === "BUTTON") c.onclick = e => { e.preventDefault(); haptic(); src.click(); };
+    copy.forEach((b, i) => b.onclick = e => { e.preventDefault(); const o = orig[i]; if (o) { o.click(); setTimeout(pinPer, 80); } });
+  }
+  f.style.top = `${top + 8}px`; f.hidden = false;
+}
+window.addEventListener("scroll", () => { if (!pinPer._q) { pinPer._q = 1; requestAnimationFrame(() => { pinPer._q = 0; pinPer(); }); } }, { passive:true });
+new MutationObserver(() => { clearTimeout(pinPer._t); pinPer._t = setTimeout(pinPer, 120); }).observe(document.getElementById("view") || document.body, { childList:true, subtree:true });
 function tabs(){
   if (multiRole()) return ROLE_TABS[S.role] || ROLE_TABS[roles()[0][0]];
   if (mentorOnly()) return ROLE_TABS.mentor;
@@ -3631,7 +3666,27 @@ async function gwLoad(){
   const W = d.weeks.filter(w => wItems().some(k => w[k] != null));
   if (!W.length) { box.innerHTML = ""; return; }
   box.innerHTML = weeksCard(d.weeks).replace("<b>Haftalik baholar</b>", "<b>Haftalik baholar — butun o‘quv yili</b>");
-  $("#gwCard").onclick = () => { haptic(); sheetOpen(`📝 Haftalik baholar · ${W.length} hafta`, `<p class="tnote" style="margin:0 0 8px">1-sentabrdan beri, yangisi tepada.</p>` + weeksHtml(W).replace(/^<h2>[^<]*<\/h2>/, "")); };
+  $("#gwCard").onclick = () => { haptic(); gwSheet(cid, d); };
+}
+/* 📝 Ota-ona: haftalik baholar istalgan davr bo'yicha — oy, chorak, o'quv yili (oldingilari ham), istalgan oraliq */
+function gwSheet(cid, d0, rng){
+  const T = S.me.today, y = +T.slice(0, 4), m = +T.slice(5, 7), sy = m >= 9 ? y : y - 1, pad = n => String(n).padStart(2, "0");
+  const me = (yy, mm) => `${yy}-${pad(mm)}-${pad(new Date(yy, mm, 0).getDate())}`, pmy = m === 1 ? [y - 1, 12] : [y, m - 1];
+  const P = [["y" + sy, "📅 Shu o‘quv yili", `${sy}-09-01`, T], ["m0", "Shu oy", `${y}-${pad(m)}-01`, T], ["m1", "O‘tgan oy", `${pmy[0]}-${pad(pmy[1])}-01`, me(...pmy)],
+    ...qStarted().map(q => ["q" + q.n, `${q.state === "now" ? "⏳" : "🏁"} ${q.n}-chorak`, q.start, q.end && q.end < T ? q.end : T]),
+    ...(d0.years || []).filter(x => x !== sy).map(x => ["y" + x, `${x}–${x + 1} o‘quv yili`, `${x}-09-01`, `${x + 1}-08-31`])];
+  let cur = "y" + sy, d = d0;
+  const el = sheetOpen("📝 Haftalik baholar", `<div class="kchips" id="gwP" style="margin:0 0 8px">${P.map(p => `<button data-gwp="${p[0]}" aria-pressed="${p[0] === cur}">${p[1]}</button>`).join("")}<button data-gwp="rng">📅 Oraliq…</button></div><div id="gwB"></div>`);
+  const draw = () => { const W = d.weeks.filter(w => wItems().some(k => w[k] != null)), b = el.querySelector("#gwB"); if (!b) return;
+    const avg = k => { const a = W.map(w => w[k]).filter(v => v != null); return a.length ? Math.round(a.reduce((s, v) => s + v, 0) / a.length) : "—"; };
+    b.innerHTML = W.length ? `<p class="tnote" style="margin:0 0 8px">${fmtD(d.from)} – ${fmtD(d.to)} · ${W.length} hafta · o‘rtacha ${wItems().map(k => `${WI_ICON[k]} <b>${avg(k)}</b>`).join(" · ")}</p>` + weeksHtml(W).replace(/^<h2>[^<]*<\/h2>/, "")
+      : `<div class="empty"><b>Bu davrda baho yo‘q</b>Boshqa davrni tanlang.</div>`; };
+  const go = async (a, z, k) => { cur = k; el.querySelectorAll("[data-gwp]").forEach(x => x.setAttribute("aria-pressed", x.dataset.gwp === k)); el.querySelector("#gwB").innerHTML = `<p class="note">Yuklanmoqda…</p>`;
+    try { d = await api(`/api/grades/child?child_id=${cid}&from=${a}&to=${z}`); draw(); } catch(e){ toast(e.message); } };
+  el.querySelectorAll("[data-gwp]").forEach(b => b.onclick = () => { haptic(); const k = b.dataset.gwp;
+    if (k === "rng") return rngPick("", p => gwSheet(cid, d0, p.split("..")));          // oraliq oynasi o'rniga ochiladi, keyin shu oyna qaytadi
+    const p = P.find(x => x[0] === k); if (p) go(p[2], p[3], k); });
+  if (rng) go(rng[0], rng[1], "rng"); else draw();
 }
 /* 📝 Haftalik baholar (insho, xulq) — bitta karta; bosilsa ichida har hafta */
 function weeksCard(weeks){
@@ -6469,8 +6524,8 @@ function photoCropSheet(cid, role, after, im){
       closeSheet(); haptic("medium"); toast(par ? "📷 Rasm profilga qo‘shildi" : "📤 Ota-onaga yuborildi — tasdiqlashini kutamiz"); after(); }
     catch(e){ toast(e.message); sb.disabled = false; } };
 }
-async function photoAct(cid, action, msg, after){
-  try { await api("/api/child/photo", { method:"POST", body:{ child_id:cid, action } }); phReset(); haptic("medium"); toast(msg); after(); } catch(e){ toast(e.message); }
+async function photoAct(cid, action, msg, after, extra){
+  try { await api("/api/child/photo", { method:"POST", body:{ child_id:cid, action, ...(extra || {}) } }); phReset(); haptic("medium"); toast(msg); after(); } catch(e){ toast(e.message); }
 }
 function photoBlock(P, C){
   if (!P) return "";
@@ -6478,7 +6533,8 @@ function photoBlock(P, C){
   return `${P.pending ? `<div class="phpend"><span class="phimg" id="phPendImg"></span><div style="flex:1;min-width:0">${par
       ? `<b>📷 ${esc(!P.pend_role || P.pend_role === "coord" ? "Koordinator" : P.pend_role)} rasm yubordi</b><small>Tasdiqlasangiz — ${esc(C.name.split(/\s+/)[1] || C.name)}ning profilida ko‘rinadi.</small><div class="phact"><button class="minibtn ok" id="phOk">✅ Tasdiqlash</button><button class="minibtn" id="phNo">Rad etish</button></div>`
       : `<b>⏳ Ota-ona tasdig‘ini kutmoqda</b><small>Rasm ota-onaga bot orqali yuborildi. Tasdiqlagach, profilga qo‘shiladi.</small>`}</div></div>` : ""}
-    <div class="phbar"><button class="linkbtn" id="phUp">📷 ${P.has ? "Rasmni almashtirish" : "Rasm qo‘yish"}</button>${P.has && P.role !== "staff" ? ` · <button class="linkbtn" id="phDel">O‘chirish</button>` : ""}</div>`;
+    <div class="phbar"><button class="linkbtn" id="phUp">📷 ${P.has ? "Rasmni almashtirish" : "Rasm qo‘yish"}</button>${P.has && P.role !== "staff" ? ` · <button class="linkbtn" id="phDel">O‘chirish</button>` : ""}</div>
+    ${P.has && par ? `<div class="hdrow" style="margin-top:8px"><div><b>🌐 Butun maktab ko‘rsin</b><small>${P.public ? "Rasm maktabdagi hamma ota-onaga reyting va ro‘yxatlarda ko‘rinadi." : "Hozir rasmni sinfdoshlarning ota-onalari va maktab xodimlari ko‘radi."}</small></div><label class="hsw"><input type="checkbox" id="phPub" ${P.public ? "checked" : ""} aria-label="Butun maktab ko‘rsin"><span></span></label></div>` : ""}`;
 }
 function photoBind(P, C, again){
   if (!P) return;
@@ -6486,6 +6542,7 @@ function photoBind(P, C, again){
   if (P.has) { photoLoad(ava, C.id, false, P.v); ava.onclick = () => { const im = ava.querySelector("img"); if (im) sheetOpen(`📷 ${esc(C.name)}`, `<div class="phprev" style="max-width:360px"><img src="${im.src}" alt=""></div>`); }; }
   if (P.pending) photoLoad($("#phPendImg"), C.id, true, P.pend_v);
   $("#phUp").onclick = () => photoPick(C.id, P.role, again);
+  const pub = $("#phPub"); if (pub) pub.onchange = () => photoAct(C.id, "public", pub.checked ? "🌐 Rasm butun maktabga ochildi" : "Rasm faqat sinfda ko‘rinadi", again, { on:pub.checked });
   const del = $("#phDel"); if (del) del.onclick = async () => { if (await confirmBox("Rasm profildan o‘chirilsinmi?")) photoAct(C.id, "delete", "Rasm o‘chirildi", again); };
   const ok = $("#phOk"); if (ok) ok.onclick = () => photoAct(C.id, "approve", "✅ Rasm profilga qo‘shildi", again);
   const no = $("#phNo"); if (no) no.onclick = () => photoAct(C.id, "reject", "Rasm rad etildi", again);
@@ -7395,13 +7452,17 @@ async function renderCtasks(){
     const el = sheetOpen("✏️ Topshiriqni tahrirlash", `<input class="tin" id="ceT" maxlength="200" value="${esc(x.title)}">
       <textarea class="anntext" id="ceN" rows="3" maxlength="1500" style="margin-top:6px" placeholder="Batafsil">${esc(x.note)}</textarea>
       <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1.3">Muddat<input class="tin" type="date" id="ceD" value="${x.due_at.slice(0, 10)}"></label><label class="tnote" style="flex:1">Soat<input class="tin" type="time" id="ceH" value="${x.due_at.slice(11, 16)}"></label></div>
+      ${x.spawned ? `<p class="tnote" style="margin:6px 0 0">🔁 Bu takrorlanuvchi topshiriqning o‘tgan nusxasi — takrorlanishni eng oxirgi nusxasida o‘zgartiring.</p>` : `<div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1.4">Takrorlanadi<select class="tin" id="ceR"><option value="">yo‘q — bir martalik</option>${Object.entries(d.repeats || {}).map(([k, l]) => `<option value="${k}" ${x.repeat === k ? "selected" : ""}>${l}</option>`).join("")}<option value="n" ${(x.repeat || "").startsWith("n:") ? "selected" : ""}>Har N kunda…</option></select></label>
+        <label class="tnote" id="ceNw" style="flex:1;${(x.repeat || "").startsWith("n:") ? "" : "display:none"}">Necha kunda<input class="tin" id="ceNn" inputmode="numeric" maxlength="2" value="${(x.repeat || "").startsWith("n:") ? x.repeat.slice(2) : 10}"></label></div>`}
       <label class="tnote rjlbl">Kimga</label><label class="bkv"><input type="checkbox" id="ceAll" ${x.scope === "all" ? "checked" : ""}><span>👥 Hammaga (yangi koordinatorlar ham)</span></label>
       <div id="ceU">${C.map(c => `<label class="bkv"><input type="checkbox" data-ceu="${c.id}" ${mine.has(c.id) ? "checked" : ""}><span>${esc(c.name)} <small class="tnote">${c.classes.map(esc).join(", ")}</small></span></label>`).join("")}</div>
       <p class="tnote" style="margin:6px 0 0">Ro‘yxatdan olib tashlangan koordinatorning bu topshiriq bo‘yicha belgisi o‘chadi.</p>
       <div class="hwrow" style="margin-top:10px"><button class="hwsave" id="ceS">💾 Saqlash</button></div>`);
     const sync = () => { $("#ceU").style.opacity = $("#ceAll").checked ? .5 : 1; }; $("#ceAll").onchange = sync; sync();
+    if ($("#ceR")) $("#ceR").onchange = () => { $("#ceNw").style.display = $("#ceR").value === "n" ? "" : "none"; };
     $("#ceS").onclick = async () => { const users = $("#ceAll").checked ? "all" : [...el.querySelectorAll("[data-ceu]:checked")].map(c => +c.dataset.ceu);
-      try { const r = await api("/api/ctasks", { method:"POST", body:{ id:x.id, title:$("#ceT").value, note:$("#ceN").value, due:$("#ceD").value, time:$("#ceH").value, users } });
+      try { const r = await api("/api/ctasks", { method:"POST", body:{ id:x.id, title:$("#ceT").value, note:$("#ceN").value, due:$("#ceD").value, time:$("#ceH").value, users,
+          ...($("#ceR") ? { repeat:$("#ceR").value === "n" ? `n:${+$("#ceNn").value || 0}` : $("#ceR").value } : {}) } });
         closeSheet(); haptic("medium"); toast(r.added ? `Saqlandi — ${r.added} kishi qo‘shildi` : "Saqlandi"); renderCtasks(); } catch(e){ toast(e.message); } };
   });
   box.querySelectorAll("[data-ckdel]").forEach(b => b.onclick = async () => { if (await confirmBox("Topshiriq o‘chirilsinmi?")) { try { await api("/api/ctasks", { method:"POST", body:{ id:+b.dataset.ckdel, delete:true } }); toast("O‘chirildi"); renderCtasks(); } catch(e){ toast(e.message); } } });
@@ -10479,7 +10540,7 @@ function demoApi(path, opts){
   if (p.startsWith("/api/grades/child")) { const W = [], s = new Date("2026-09-01T00:00"); let w = new Date("2026-10-26T00:00"), i = 0;
     while (w >= s) { const a = w.toISOString().slice(0, 10), e = new Date(w); e.setDate(e.getDate() + 6);
       W.push({ week:a, label:`${w.getDate()}.${String(w.getMonth() + 1).padStart(2, "0")} – ${e.getDate()}.${String(e.getMonth() + 1).padStart(2, "0")}`, insho:i ? [90, 85, 100, 75, 88, 92, 80, 95][i % 8] : null, xulq:i ? [100, 95, 100, 90][i % 4] : null }); w.setDate(w.getDate() - 7); i++; }
-    return wait({ weeks:W }); }
+    const A0 = q.get("from") || "2026-09-01", Z0 = q.get("to") || "2026-11-01"; return wait({ weeks:W.filter(x => x.week >= A0.slice(0, 10) && x.week <= Z0), from:A0, to:Z0, years:[2026, 2025] }); }
   if (p.startsWith("/api/signals")) return wait({ drop:5, att_drop:5, items:[{ group_id:-5, title:"9-A sinf", coordinator:"Sobirov Anvar", coordinator_id:7001, reasons:[{ type:"result", values:[74, 66, 58] },{ type:"attendance", values:[96, 86] }] },
     { group_id:-6, title:"2-B sinf", coordinator:"Karimova Dilnoza", coordinator_id:7001, reasons:[{ type:"result", values:[81, 77, 72] }] }] });
   if (p === "/api/child/backup") return wait({ ok:true });
@@ -10488,6 +10549,7 @@ function demoApi(path, opts){
     if (b.action === "upload") { if (D.phRole === "parent") { D.phImg = b.image; Object.assign(P, { has:true, v:t, pending:false }); } else { D.phPend = b.image; Object.assign(P, { pending:true, pend_v:t, pend_role:"coord" }); } }
     if (b.action === "approve") { D.phImg = D.phPend; Object.assign(P, { has:true, v:t, pending:false }); }
     if (b.action === "reject") P.pending = false;
+    if (b.action === "public") P.public = !!b.on;
     if (b.action === "delete") { P.has = false; D.phImg = null; }
     return wait({ ok:true, photo:{ ...P, role:D.phRole } });
   }
@@ -11423,10 +11485,9 @@ const dkPref = () => { try { return localStorage.getItem("ym_view") || "auto"; }
 /* "dk" — kompyuter (uch ustun), "tb" — planshet (A · rels), "" — telefon. Yotiq ushlangan telefon (balandligi kichik) planshet hisoblanmaydi. */
 const dkMode = () => { const p = dkPref(), w = window.innerWidth;
   if (p === "phone" || w < 700) return "";
-  if (p === "tab") return "tb";
-  if (p === "desk") return w >= 900 ? "dk" : "tb";
-  if (MOBILE) return Math.min(screen.width, screen.height) >= 560 ? "tb" : "";          // ekranning o'zi: klaviatura ochilsa rejim almashib ketmasin
-  return w >= 900 ? "dk" : "tb"; };
+  if (p === "tab" || p === "desk") return "dk";
+  if (MOBILE) return Math.min(screen.width, screen.height) >= 560 ? "dk" : "";          // planshet ham kompyuterdek; ekranning o'zi — klaviatura ochilsa rejim almashmaydi
+  return "dk"; };
 const DK_FS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const dkCanFs = () => !!(TGV8 && !MOBILE && tg.requestFullscreen) || !!(DEMO && document.documentElement.requestFullscreen);
 function dkFull(){
@@ -11568,7 +11629,7 @@ document.addEventListener("click", e => {
     : dir * (i === 0 ? a[1].localeCompare(b[1], "uz", { numeric:true }) : a[1] - b[1]) || a[2] - b[2]).forEach(x => tb.appendChild(x[0]));
 });
 /* Profil → «Ko'rinish» */
-const dkPrefHtml = () => window.innerWidth < 700 && dkPref() === "auto" ? "" : `<div class="pfalpha"><span class="tnote">💻 Ko‘rinish</span><div class="seg full" role="group" aria-label="Ko‘rinish">${[["auto","Avtomatik"],["phone","Telefon"],["tab","Planshet"],["desk","Kompyuter"]].map(([k, l]) => `<button data-dkp="${k}" aria-pressed="${dkPref() === k}">${l}</button>`).join("")}</div><p class="tnote" style="margin:4px 0 0">Avtomatik: keng ekranda uch ustunli kompyuter ko‘rinishi ochiladi. Tanlov shu qurilmada saqlanadi.</p></div>`;
+const dkPrefHtml = () => window.innerWidth < 700 && dkPref() === "auto" ? "" : `<div class="pfalpha"><span class="tnote">💻 Ko‘rinish</span><div class="seg full" role="group" aria-label="Ko‘rinish">${[["auto","Avtomatik"],["phone","Telefon"],["desk","Keng (kompyuter, planshet)"]].map(([k, l]) => `<button data-dkp="${k}" aria-pressed="${dkPref() === k}">${l}</button>`).join("")}</div><p class="tnote" style="margin:4px 0 0">Avtomatik: keng ekranda uch ustunli kompyuter ko‘rinishi ochiladi. Tanlov shu qurilmada saqlanadi.</p></div>`;
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-dkp]"); if (!b) return;
   try { localStorage.setItem("ym_view", b.dataset.dkp); } catch(x){}
   document.querySelectorAll("[data-dkp]").forEach(x => x.setAttribute("aria-pressed", x === b)); haptic("medium"); dkApply(); });

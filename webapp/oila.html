@@ -999,6 +999,54 @@ html.hide-pres .pdot,html.hide-pres .pbadge,html.hide-pres .presl,html.hide-pres
 .kvags{display:flex;gap:6px;flex-wrap:wrap}.kvag{font-size:12px;border-radius:99px;padding:2px 9px;background:#FCE8E6;color:#A33}.kvag.full{background:#E3F3EA;color:#2E7D4F}
 .mfbtn{display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--accent,#C98A3A);background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.mfbtn:disabled{opacity:.5}
 .mflist button{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;width:100%;text-align:left;border:0;border-radius:12px;background:rgba(224,130,30,.09);color:inherit;font:inherit;font-size:14px;padding:9px 12px;margin-top:6px;cursor:pointer}.mflist button small{opacity:.65;font-size:12.5px}.mflist button em{margin-left:auto;font-style:normal;font-size:12px;opacity:.8}.mfnote{margin:8px 2px 0;font-size:13px;opacity:.8}
+/* ---------- 💻 Kompyuter (html.dk: menyu · ro'yxat · sahifa) va 📱 planshet (html.tb: menyu · sahifa) ----------
+   Telefon ko'rinishi o'zgarmaydi: hamma uslub html.wd (dk yoki tb) ostida. Oynalar o'ngdan chiqadi. */
+#wdL,#wdFs,#wdBig{display:none}
+#perPin{position:fixed;top:calc(8px + max(env(safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));left:50%;transform:translateX(-50%);z-index:30;width:min(520px,calc(100vw - 24px));filter:drop-shadow(0 6px 16px rgba(31,42,46,.18));animation:pinIn .16s ease}
+#perPin[hidden]{display:none}@keyframes pinIn{from{opacity:0;transform:translate(-50%,-8px)}}
+#perPin>*{margin:0!important;background:var(--sheet);border-radius:16px;border:1px solid var(--line)}#perPin>.pnav,#perPin>.stnav,#perPin>.xrhn{padding:4px 8px}
+html.wd #perPin{left:calc(var(--mx) + (100vw - var(--mx)) / 2)}
+@media (prefers-reduced-motion:reduce){#perPin{animation:none}}
+html.wd{--navh:0px!important;--rw:88px;--lw:0px;--sal:env(safe-area-inset-left,0px);--mx:calc(var(--rw) + var(--lw) + var(--sal));--rbg:#1F2A2E;--rfg:#F6F3EE;--ract:#F6F3EE;--ractfg:#1F2A2E}
+html.tb{--rw:92px}html.dk{--lw:264px}
+html.wd body{padding:0 26px 96px calc(var(--mx) + 26px)}
+html.wd #app{max-width:900px;margin:0 auto}
+html.wd #nav{top:0;right:auto;bottom:0;width:calc(var(--rw) + var(--sal));flex-direction:column;justify-content:flex-start;gap:4px;background:var(--rbg);border:0;padding:calc(16px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) 8px 12px calc(8px + var(--sal));overflow-y:auto;overflow-x:hidden;scrollbar-width:none;z-index:24}
+html.wd #nav::-webkit-scrollbar{display:none}
+html.wd #nav button{flex:none;width:100%;min-height:58px;justify-content:center;border-radius:16px;color:var(--rfg);font-size:12px;padding:8px 2px;overflow-wrap:anywhere;line-height:1.2}
+html.wd #nav button i{font-size:22px;filter:none;opacity:1}
+html.wd #nav button[aria-current]{background:var(--ract);color:var(--ractfg)}
+html.dk #nav button:not([aria-current]):hover{background:rgba(255,255,255,.12)}
+html.wd #wdFs{display:flex;flex-direction:column;align-items:center;gap:2px;position:fixed;left:8px;bottom:12px;width:72px;padding:8px 2px;border-radius:14px;color:var(--rfg);background:var(--rbg);font-size:11px;z-index:25}
+#wdFs svg,#wdBig svg{width:21px;height:21px}
+html.wd.hasfs #nav{padding-bottom:74px}
+html.dk #wdL{display:flex;flex-direction:column;position:fixed;left:calc(var(--rw) + var(--sal));top:0;bottom:0;width:var(--lw);background:var(--sheet);border-right:1px solid var(--line);z-index:22;overflow-y:auto;scrollbar-width:thin;padding:calc(18px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) 12px 24px}
+#wdL .wdt{font:600 20px/1.2 var(--display);margin:0 8px 2px}#wdL .wds{font-size:12.5px;color:var(--ink-2);margin:0 8px 10px}
+#wdL .wdh{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:700;margin:16px 8px 4px}
+#wdL button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:42px;padding:8px 10px;border-radius:12px;font-size:14.5px;overflow-wrap:anywhere}
+#wdL button:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}#wdL button:focus-visible{outline:2px solid var(--me);outline-offset:-2px}
+#wdL button.on{background:var(--me-soft);color:var(--me-ink);font-weight:700}#wdL button.sm{min-height:34px;padding:5px 10px;font-size:13.5px;color:var(--ink-2)}
+html.dk .wdmir{display:none!important}
+html.wd .fab{right:26px;bottom:calc(24px + env(safe-area-inset-bottom,0px));height:52px;padding:0 22px}
+html.wd .cpill.fx{left:calc(var(--mx) + 16px);bottom:24px}
+html.wd .apmini{left:calc(var(--mx) + 20px);right:20px;bottom:24px;max-width:640px;margin:0 auto}
+html.wd .toast{bottom:32px;left:calc(50% + var(--mx) / 2)}html.wd #netBar{left:calc(var(--mx) + 16px);right:16px}
+html.wd .sheet:not(.full){align-items:stretch;justify-content:flex-end}
+html.wd .sheet:not(.full) .pn{width:min(460px,calc(100vw - 150px));max-height:none;height:100vh;height:100dvh;border-radius:26px 0 0 26px;padding-top:calc(14px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));animation:wdIn .18s ease}
+html.wd .sheet:not(.full) .grab{display:none}
+@keyframes wdIn{from{transform:translateX(50px);opacity:0}}
+html.wd .sheet.full{left:calc(var(--rw) + var(--sal));z-index:23}html.wd .sheet.full .pn{width:100%;max-width:none;padding-left:max(24px,calc(50% - 440px));padding-right:max(24px,calc(50% - 440px))}
+html.wd .sheet.full .pn>h3{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+html.wd .ikb{left:calc(var(--rw) + var(--sal))}
+html.wd.shfull #wdL{visibility:hidden}
+html.wd .seg{max-width:640px}html.wd .seg.sub{max-width:none}
+html.tb .seg.sub button{font-size:15px;padding:11px 4px 12px}html.tb .chips button{font-size:15px;padding:9px 15px}
+html.tb #app button.btn{min-height:46px}
+html.wd .wdbig,#wdBig{align-items:center;justify-content:center;gap:8px;width:100%;margin:8px 0 2px;padding:10px;border-radius:14px;background:var(--me-soft);color:var(--me-ink);font-weight:600;font-size:14px}
+#wdBig.show{display:flex}
+@media (prefers-reduced-motion:reduce){html.wd .sheet:not(.full) .pn{animation:none}}
+@media (max-height:640px){html.wd #nav button{min-height:0;padding:5px 2px}html.wd #nav button i{font-size:18px}}
+@media (max-width:1100px){html.dk{--lw:216px}html.dk body{padding-left:calc(var(--mx) + 18px);padding-right:18px}}
 </style>
 </head>
 <body>
@@ -6098,6 +6146,7 @@ function openSettings(){
     <p class="note" style="margin-top:4px">Ilovadagi yozuvlar tanlangan alifboda ko‘rsatiladi. Kiritgan ma’lumotlaringiz o‘zgarmaydi.</p>
     ${S.me.relative ? "" : `<span class="lbl">⏱ Ilovada o‘tgan vaqt</span><div class="card" style="margin:0;padding:6px 12px" id="xTime"><p class="note">Yuklanmoqda…</p></div>`}
     ${isMgr() && PRES.j ? `<div class="presx"><span class="lbl">🕓 Oxirgi kirish vaqtlari</span><div class="card" style="margin:0;padding:6px 12px" id="xPresL">${presList()}</div></div>` : ""}
+    ${wdPrefHtml()}
     <span class="lbl">👁 Ko‘rinadigan qismlar</span>
     ${HIDEABLE.map(([k, t, sub]) => `<div class="setrow" style="margin-top:6px"><div><b>${t}</b><small>${sub}</small></div><label class="sw"><input type="checkbox" data-hide="${k}" ${isHidden(k) ? "" : "checked"} aria-label="${t}"><span></span></label></div>`).join("")}
     <p class="note" style="margin-top:4px">O‘chirsangiz — bu qism faqat sizning ekraningizda bekiladi (shu telefonda). Boshqalarga ta’sir qilmaydi.</p>
@@ -7860,6 +7909,100 @@ function hideSplash(){
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 400); }, wait);
 }
 setTimeout(hideSplash, 9000);   // har ehtimolga qarshi: tarmoq osilib qolsa ham ekran yopiq qolmasin
+
+/* ---------- 💻📱 Keng ekran: kompyuter (uch ustun) va planshet (rels) ----------
+   Kenglikka qarab o'zi almashadi; Sozlamalar → «Ko'rinish»da shu qurilma uchun tanlanadi (oila_layout: auto | phone | tab | desk). */
+const WIDE = { mode:"", heads:[], subs:[] };
+const wdPref = () => { try { return localStorage.getItem("oila_layout") || "auto"; } catch(e){ return "auto"; } };
+const wdMode = () => { const p = wdPref(), w = window.innerWidth;
+  if (p === "phone" || w < 700) return "";
+  if (p === "tab" || p === "desk") return "dk";
+  if (MOBILE) return Math.min(screen.width, screen.height) >= 560 ? "dk" : "";          // planshet ham kompyuterdek; yotiq telefon emas; klaviatura ochilsa almashmaydi
+  return "dk"; };
+const WD_FS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+function wdFull(){ haptic(); try { tg.isFullscreen ? tg.exitFullscreen() : tg.requestFullscreen(); } catch(e){ toast("Bu Telegram versiyasida keng ekran yo‘q — oynani kattalashtiring"); } }
+function wdApply(){
+  const m = wdMode(), R = document.documentElement, pc = TGV8 && !MOBILE && !DEMO && !!tg.requestFullscreen;
+  if (m !== WIDE.mode) {
+    WIDE.mode = m; R.classList.toggle("wd", !!m); R.classList.toggle("dk", m === "dk"); R.classList.toggle("tb", m === "tb");
+    if (m && !$("#wdL")) { const l = document.createElement("aside"); l.id = "wdL"; l.setAttribute("aria-label", "Shu bo‘lim"); document.body.appendChild(l); }
+    if (m && pc && !$("#wdFs")) { const b = document.createElement("button"); b.id = "wdFs"; b.innerHTML = WD_FS + "Ekran"; b.onclick = wdFull; document.body.appendChild(b); R.classList.add("hasfs"); }
+    const f = $("#wdFs"); if (f) f.hidden = !m;
+    if (!m) { document.querySelectorAll(".wdmir").forEach(x => x.classList.remove("wdmir")); navH(); }
+    const L = $("#wdL"); if (L) L._h = null;
+  }
+  const big = $("#wdBig"), show = m !== "dk" && pc && wdPref() !== "phone";
+  if (show && !big) { const b = document.createElement("button"); b.id = "wdBig"; b.className = "show"; b.innerHTML = WD_FS + "Keng ekranda ochish"; b.onclick = wdFull; $("#app").before(b); }
+  else if (!show && big) big.remove();
+  wdDraw();
+}
+function wdDraw(){ if (WIDE.mode !== "dk") return; clearTimeout(WIDE._t); WIDE._t = setTimeout(wdPaint, 60); }
+/* chap ro'yxat: bo'lim ichidagi sahifalar (o'sha tugmalarning o'zi bosiladi) va sahifadagi sarlavhalar */
+function wdPaint(){
+  const L = $("#wdL"), A = $("#app"); if (WIDE.mode !== "dk" || !L || !A || !S.me) return;
+  const tab = TABS_().find(t => t[0] === S.tab) || TABS_()[0];
+  const src = A.querySelector(":scope > .seg.sub, :scope > .svchips");
+  document.querySelectorAll(".wdmir").forEach(x => { if (x !== src) x.classList.remove("wdmir"); });
+  if (src) src.classList.add("wdmir");
+  WIDE.subs = src ? [...src.querySelectorAll("button")] : [];
+  const clean = el => { const c = el.cloneNode(true); c.querySelectorAll("small,button,a,.tag,.muted,input").forEach(x => x.remove()); return c.textContent.replace(/\s+/g, " ").trim(); };
+  WIDE.heads = [...A.querySelectorAll("h2, h3, .sec-h, .sect, .shd, .card > b.s, .bkm > b.s")].filter(h => h.offsetParent && !h.closest("button,.sheet,details:not([open])")).map(h => [h, clean(h)]).filter(x => x[1].length > 2 && x[1].length < 60).slice(0, 18);
+  const h1 = A.querySelector(".hdr h1");
+  let h = `<div class="wdt">${tab[1]} ${esc(tab[2])}</div>` + (h1 && h1.textContent.trim() !== tab[2] ? `<div class="wds">${esc(h1.textContent.trim())}</div>` : `<div class="wds"></div>`);
+  if (WIDE.subs.length) h += WIDE.subs.map((b, i) => `<button data-wds="${i}" class="${b.getAttribute("aria-pressed") === "true" ? "on" : ""}">${esc(b.textContent.trim())}</button>`).join("");
+  if (WIDE.heads.length > 1) h += `<div class="wdh">Shu sahifada</div>` + WIDE.heads.map((x, i) => `<button class="sm" data-wdh="${i}">${esc(x[1])}</button>`).join("");
+  /* Bugun, Kitob, Kurs: sahifadagi plitkalarning o'zi (bosilsa — o'sha plitka bosiladi yoki o'sha joyga suriladi) */
+  WIDE.go = [];
+  const add = (el, t, scroll) => { t = (t || "").replace(/\s+/g, " ").trim(); if (el && el.offsetParent && t) WIDE.go.push([el, t, scroll]); };
+  const bk = [...A.querySelectorAll(".bpbar .ico, :scope > .back")].find(x => x.offsetParent);
+  if (!WIDE.subs.length) {
+    if (bk) add(bk, "‹ Orqaga");
+    else if (S.tab === "books") { add($("#bkRead"), $("#bkRead") && $("#bkRead").textContent); A.querySelectorAll(".mtl[data-bk]").forEach(x => { const n = x.querySelector("b"), t = x.querySelector("span"); if (t) add(x, (t.firstChild && t.firstChild.textContent.trim() || t.textContent).split("·")[0] + (n ? ` <i>${esc(n.textContent)}</i>` : "")); }); }
+    else if (S.tab === "kurs") [["#kOpen","▶ Darsni boshlash"],["#kMini","⚡ Mini dars"],["#kGame","🧩 So‘z o‘yini"],["#kSrs","🔁 So‘z takrorlash"],["#kMist","📕 Xatolar"],["[data-kv=lugat]","📚 Qo‘shimcha darsliklar"],["[data-kv=mock]","📝 Mock test"],["[data-kv=hduel]","🏟 Duel markazi"],["[data-kv=duel]","⚔️ Duel"],["[data-kv=ustoz]","🧑‍🏫 Ustoz"],["#kTalk","🗣 Gaplashish kuni"],["[data-kv=tree]","🎯 Maqsad daraxti"],["#kVids","🎬 Video darslar"],["#kRep","📤 Ustozga yuborish"],["#kNot","🔔 Eslatmalar"],["#kSet","⚙️ Kurs sozlamalari"]].forEach(([q, t]) => add(A.querySelector(q), t));
+    else if (S.tab === "today") [["#hzGo","⏱ Hozir"],[".tdr","◎ Kun holati"],["#kTd","🎓 Bugungi dars"],[".hkm","🌿 Kunning hikmati"],[".fxcard","🔁 O‘zgarmas vazifalar"],[".seg.tdv","☑️ Vazifalar"]].forEach(([q, t]) => add(A.querySelector(q), t, true));
+  }
+  if (WIDE.go.length) h += WIDE.go.map((x, i) => `<button data-wdg="${i}">${x[2] || !x[1].includes("<i>") ? esc(x[1]) : x[1].split(" <i>").map((y, k) => k ? ` <i style="margin-left:auto;font-style:normal;color:var(--ink-3)">${y.replace("</i>", "")}</i>` : esc(y)).join("")}</button>`).join("");
+  if (!WIDE.subs.length && !WIDE.go.length && WIDE.heads.length < 2) h += `<div class="wdh">Bo‘limlar</div>` + TABS_().map(t => `<button data-wdt="${t[0]}" class="${t[0] === S.tab ? "on" : ""}">${t[1]} ${esc(t[2])}</button>`).join("");
+  if (L._h !== h) {
+    const y = L.scrollTop; L.innerHTML = h; L._h = h; L.scrollTop = y;
+    L.querySelectorAll("[data-wds]").forEach(b => b.onclick = () => { const x = WIDE.subs[+b.dataset.wds]; if (x && x.isConnected) { x.click(); window.scrollTo(0, 0); } });
+    L.querySelectorAll("[data-wdg]").forEach(b => b.onclick = () => { const x = WIDE.go[+b.dataset.wdg]; if (!x || !x[0].isConnected) return; x[2] ? window.scrollTo({ top:(x[0].closest(".card, .hz, section") || x[0]).getBoundingClientRect().top + scrollY - 16, behavior:"smooth" }) : x[0].click(); });
+    L.querySelectorAll("[data-wdh]").forEach(b => b.onclick = () => { const x = WIDE.heads[+b.dataset.wdh]; if (x && x[0].isConnected) window.scrollTo({ top:x[0].getBoundingClientRect().top + scrollY - 16, behavior:"smooth" }); });
+    L.querySelectorAll("[data-wdt]").forEach(b => b.onclick = () => { const n = document.querySelector(`#nav [data-t="${b.dataset.wdt}"]`); if (n) n.click(); });
+  }
+}
+window.addEventListener("resize", () => { clearTimeout(WIDE._r); WIDE._r = setTimeout(wdApply, 120); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || !WIDE.mode || !$("#sheet") || $("#sheet").classList.contains("full")) return;
+  const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { a.blur(); return; } closeSheet(); });
+new MutationObserver(wdDraw).observe($("#app"), { childList:true, subtree:true, attributes:true, attributeFilter:["aria-pressed"] });
+const wdPrefHtml = () => window.innerWidth < 700 && wdPref() === "auto" ? "" : `<span class="lbl">💻 Ko‘rinish</span><div class="seg" role="group" aria-label="Ko‘rinish">${[["auto","Avtomatik"],["phone","Telefon"],["desk","Keng"]].map(([k, l]) => `<button type="button" data-wdp="${k}" aria-pressed="${wdPref() === k}">${l}</button>`).join("")}</div><p class="note" style="margin-top:4px">Avtomatik: ekran kengligiga qarab o‘zi tanlanadi. Tanlov shu qurilmada saqlanadi.</p>`;
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-wdp]"); if (!b) return;
+  try { localStorage.setItem("oila_layout", b.dataset.wdp); } catch(x){}
+  document.querySelectorAll("[data-wdp]").forEach(x => x.setAttribute("aria-pressed", x === b)); haptic("medium"); wdApply(); });
+wdApply();
+/* 📌 davr / kun tugmasi yopishib turadi: sahifa pastga surilganda tepada nusxasi chiqadi, bosilsa asl tugma bosiladi */
+function pinPer(){
+  let f = $("#perPin");
+  const src = [...document.querySelectorAll("#app .daynav, #app .pnav, #app .xrhn, #app .stnav")].find(e => e.offsetParent && !e.closest(".sheet"));
+  const r = src && src.getBoundingClientRect(), gone = !!src && r.bottom < 6 && !$("#sheet");
+  if (!gone) { if (f) f.hidden = true; return; }
+  if (!f) { f = document.createElement("div"); f.id = "perPin"; document.body.appendChild(f); }
+  if (f._src !== src || f._t !== src.textContent) {
+    f._src = src; f._t = src.textContent;
+    const c = src.cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
+    f.innerHTML = ""; f.appendChild(c);
+    const o = [...src.querySelectorAll("button")];
+    [...c.querySelectorAll("button")].forEach((b, i) => b.onclick = e => { e.preventDefault(); if (o[i] && !o[i].disabled) { o[i].click(); setTimeout(pinPer, 200); } });
+  }
+  f.hidden = false;
+}
+window.addEventListener("scroll", () => { if (!pinPer._q) { pinPer._q = 1; requestAnimationFrame(() => { pinPer._q = 0; pinPer(); }); } }, { passive:true });
+new MutationObserver(() => { clearTimeout(pinPer._t); pinPer._t = setTimeout(pinPer, 120); }).observe($("#app"), { childList:true, subtree:true });
+/* 💻 kompyuter: keng ekran holati eslab qolinadi — keyingi ochilishda shu holatda */
+if (TGV8 && !MOBILE && !DEMO) {
+  try { if (localStorage.getItem("oila_fs_pc") === "1" && !tg.isFullscreen) tg.requestFullscreen(); } catch(e){}
+  setTimeout(() => { try { tg.onEvent("fullscreenChanged", () => { try { localStorage.setItem("oila_fs_pc", tg.isFullscreen ? "1" : "0"); } catch(e){} }); } catch(e){} }, 1500);
+}
 </script>
 </body>
 </html>

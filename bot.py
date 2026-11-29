@@ -738,6 +738,7 @@ class DB:
                 for col, typ in (("approved_at", "TEXT"), ("approved_by", "BIGINT"), ("review", "TEXT"), ("rejected_at", "TEXT")):
                     await con.execute(f"ALTER TABLE coord_task_users ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS topic_id BIGINT")
+                await con.execute("ALTER TABLE child_photos ADD COLUMN IF NOT EXISTS public INTEGER")       # 📷 ota-ona: butun maktab ko'rsin
                 await con.execute("ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS live_msg BIGINT")
                 await con.execute("ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS route TEXT")
                 for col, typ in (("status", "TEXT"), ("round", "INTEGER"), ("updated_at", "TEXT")):
@@ -779,6 +780,8 @@ class DB:
             for col, typ in (("resp_id", "INTEGER"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT")):
                 if col not in se_cols:
                     await self.lite.execute(f"ALTER TABLE school_events ADD COLUMN {col} {typ}")
+            if "public" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(child_photos)")).fetchall()}:
+                await self.lite.execute("ALTER TABLE child_photos ADD COLUMN public INTEGER")
             bo_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(bus_orders)")).fetchall()}
             for col, typ in (("group_id", "INTEGER"), ("approval", "TEXT"), ("approved_by", "INTEGER"), ("approved_at", "TEXT"), ("review", "TEXT")):
                 if col not in bo_cols:
@@ -3317,17 +3320,31 @@ async def api_today_extra(request: web.Request):
 
 
 async def api_grades_child(request: web.Request):
-    """📝 Ota-ona: farzandining o'quv yili boshidan beri barcha haftalik baholari (insho, xulq)."""
+    """📝 Ota-ona: farzandining haftalik baholari (insho, xulq). Odatda — joriy o'quv yili; ?from=&to= — istalgan davr (ko'pi bilan 3 yil).
+    «years» — baho qo'yilgan o'quv yillari (oldingi yillarni tanlash uchun)."""
     child = await _own_child(request, request.query.get("child_id"))
     t = now_local().date()
-    start = week_start(school_year_start(t))
-    g = {r["week"]: r for r in await db.fetch("SELECT week, insho, xulq FROM weekly_grades WHERE child_id=? AND week>=?", child["id"], start.isoformat())}
-    weeks, w = [], week_start(t)
+    start, end = week_start(school_year_start(t)), t
+    try:
+        if request.query.get("from"):
+            start = week_start(date.fromisoformat(request.query["from"][:10]))
+        if request.query.get("to"):
+            end = min(t, date.fromisoformat(request.query["to"][:10]))
+    except ValueError:
+        raise ApiError("Sana noto‘g‘ri.")
+    if end < start or (end - start).days > 1100:
+        raise ApiError("Davr noto‘g‘ri (ko‘pi bilan 3 yil).")
+    g = {r["week"]: r for r in await db.fetch("SELECT week, insho, xulq FROM weekly_grades WHERE child_id=? AND week BETWEEN ? AND ?",
+                                              child["id"], start.isoformat(), end.isoformat())}
+    first = await db.fetchrow("SELECT MIN(week) AS w FROM weekly_grades WHERE child_id=?", child["id"])
+    y0 = school_year_start(date.fromisoformat(first["w"])).year if first and first["w"] else school_year_start(t).year
+    years = list(range(school_year_start(t).year, y0 - 1, -1))
+    weeks, w = [], week_start(end)
     while w >= start:
         r = g.get(w.isoformat()) or {}
         weeks.append({"week": w.isoformat(), "label": f"{_uz_day(w)} – {_uz_day(w + timedelta(days=6))}", "insho": r.get("insho"), "xulq": r.get("xulq")})
         w -= timedelta(days=7)
-    return web.json_response({"weeks": weeks, "items": weekly_items(gkind(child["group_id"]))})
+    return web.json_response({"weeks": weeks, "items": weekly_items(gkind(child["group_id"])), "from": start.isoformat(), "to": end.isoformat(), "years": years})
 
 
 async def api_month(request: web.Request):
@@ -21421,7 +21438,7 @@ async def photo_state(cid: int, role: str) -> dict:
     pend = bool(r and r["pend_file"])
     return {"has": bool(r and r["file_id"]), "v": (r["approved_at"] or "") if r else "",
             "pending": pend, "pend_role": (r["pend_role"] or "") if pend else "",
-            "pend_v": (r["pend_at"] or "") if pend else "", "role": role}
+            "pend_v": (r["pend_at"] or "") if pend else "", "role": role, "public": bool(r and r["public"])}
 
 
 async def _photo_access(request, cid: int):
@@ -21444,6 +21461,9 @@ async def _photo_access(request, cid: int):
     if await db.fetchrow("SELECT 1 AS x FROM child_parents cp JOIN children c ON c.id = cp.child_id WHERE cp.user_id=? AND c.group_id=?",
                          uid, child["group_id"]):
         return child, "classmate", "Sinfdosh ota-onasi"          # 👥 shu guruh ota-onasi — faqat ko'radi («Bugun» sinf tasmasi)
+    r = await _photo_row(cid)
+    if r and r["public"] and await db.fetchrow("SELECT 1 AS x FROM child_parents WHERE user_id=?", uid):
+        return child, "classmate", "Maktab ota-onasi"           # 🌐 ota-ona rasmni butun maktabga ochgan — faqat ko'radi
     raise ApiError("Bu o‘quvchining rasmi sizga ochiq emas.", 403)
 
 
@@ -21509,7 +21529,7 @@ async def api_photos(request: web.Request):
         gids = {c["group_id"] for c in await db.children_of(uid)} | {g["id"] for g in await teacher_groups(request.app["bot"], uid)}
         if not gids:
             return web.json_response({"v": {}})
-        rows = await db.fetch(q + f" AND c.group_id IN ({','.join('?' * len(gids))})", *gids)
+        rows = await db.fetch(q + f" AND (p.public = 1 OR c.group_id IN ({','.join('?' * len(gids))}))", *gids)
     return web.json_response({"v": {str(r["child_id"]): r["approved_at"] or "1" for r in rows}})
 
 
@@ -21526,6 +21546,14 @@ async def api_child_photo(request: web.Request):
             raise ApiError("Rasmni faqat ota-ona tasdiqlaydi.", 403)
         if not await photo_decide(bot, cid, act == "approve", uid):
             raise ApiError("Tasdiq kutayotgan rasm yo‘q.", 404)
+    elif act == "public":                    # 🌐 ota-ona: rasm butun maktabda (reyting, ro'yxatlar) ko'rinsin / faqat sinfda
+        if role != "parent":
+            raise ApiError("Buni faqat ota-ona hal qiladi.", 403)
+        if not r or not r["file_id"]:
+            raise ApiError("Avval rasm qo‘ying.", 404)
+        on = 1 if body.get("on") else None
+        await db.execute("UPDATE child_photos SET public=? WHERE child_id=?", on, cid)
+        await audit(request, "photo_pub", "child", cid, f"{child['name']}: rasm {'butun maktabga ochildi' if on else 'faqat sinfga'}", child["group_id"])
     elif act == "delete":
         if role == "staff":
             raise ApiError("Rasmni ota-ona, shu sinf koordinatori yoki bosh koordinator o‘chiradi.", 403)
@@ -22432,7 +22460,7 @@ async def api_ctasks_get(request: web.Request):
                    "state": _ct_state(t["due_at"], r["status"], r["done_at"], now_s, r["approved_at"]), "done_at": r["done_at"], "report": r["report"] or "",
                    "warned_at": r["warned_at"], "approved_at": r["approved_at"], "review": r["review"] or "", "rejected_at": r["rejected_at"]} for r in U]
             items.append({"id": t["id"], "title": t["title"], "note": t["note"] or "", "due_at": t["due_at"], "scope": t["scope"],
-                          "repeat": t["repeat"], "repeat_label": ct_rep_label(t["repeat"]) if not t["spawned"] else "",
+                          "repeat": t["repeat"], "repeat_label": ct_rep_label(t["repeat"]) if not t["spawned"] else "", "spawned": bool(t["spawned"]),
                           "created": (t["created_at"] or "")[:10], "created_at": t["created_at"] or "", "live": bool(t["live_msg"]) and CT_LIVE_ON, "users": sorted(us, key=lambda x: ({"review": 0}.get(x["state"], 1), x["state"] in ("done", "late"), x["name"])),
                           "done": sum(1 for x in us if x["state"] in ("done", "late")), "total": len(us), "review": sum(1 for x in us if x["state"] == "review"),
                           "overdue": sum(1 for x in us if x["state"] == "overdue"), "past": now_s > t["due_at"]})
