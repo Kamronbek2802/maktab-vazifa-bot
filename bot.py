@@ -49,6 +49,8 @@ from aiogram.types import (
     MenuButtonWebApp,
     Message,
     WebAppInfo,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
 )
 from aiogram.utils.deep_linking import create_start_link
 from aiogram.utils.web_app import safe_parse_webapp_init_data
@@ -1985,6 +1987,123 @@ async def live_tick(bot: Bot, now: datetime):
             return
         except Exception:
             logging.exception("Jonli holat xatosi (%s)", gid)
+
+
+# ---------------------------- 📚 Kitob qidirish (Mutolaa) va ♻️ zaxirani tiklash — pastki menyu tugmalari ----------------------------
+# Oddiy matn Mutolaa'dan qidirilmaydi: avval «📚 Kitob qidirish» bosiladi, keyingi bitta xabar — kitob nomi yoki muallif.
+# Zaxira fayli (tiklash_*.json / zaxira_*.json.gz) faqat «♻️ Zaxirani tiklash» bosilgandan keyin qabul qilinadi.
+BTN_BOOK, BTN_RST = "📚 Kitob qidirish", "♻️ Zaxirani tiklash"
+_menu_wait: dict = {}
+_mqs: dict = {}
+
+
+def menu_waiting(uid, kind) -> bool:
+    w = _menu_wait.get(uid)
+    return bool(w) and w[0] == kind and time.time() - w[1] < 900
+
+
+def menu_kb(uid):
+    row = [KeyboardButton(text=BTN_BOOK)] + ([KeyboardButton(text=BTN_RST)] if is_director(uid) else [])
+    return ReplyKeyboardMarkup(keyboard=[row], resize_keyboard=True, is_persistent=True)
+
+
+def _fam_any():
+    import sys
+    m = sys.modules.get("family")
+    return m if m and hasattr(m, "mut_search") else None
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, Command("menyu"))
+async def menu_cmd_school(message: Message):
+    if not await _mut_targets(message.from_user.id) and not is_director(message.from_user.id):
+        return
+    await message.answer("Pastdagi tugmalar:\n📚 <b>Kitob qidirish</b> — Mutolaa'dan topib javonga qo‘shadi"
+                         + ("\n♻️ <b>Zaxirani tiklash</b> — zaxira faylini qabul qiladi" if is_director(message.from_user.id) else ""),
+                         reply_markup=menu_kb(message.from_user.id))
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.text == BTN_BOOK)
+async def mqs_start(message: Message):
+    if not _fam_any() or not await _mut_targets(message.from_user.id):
+        await message.answer("Kitob qidirish hozircha ishlamayapti.")
+        return
+    _menu_wait[message.from_user.id] = ("book", time.time())
+    await message.answer("📚 Kitob nomi yoki muallifni yozing.\nMasalan: <i>O‘tkan kunlar</i> yoki <i>Abdulla Qahhor</i>", reply_markup=menu_kb(message.from_user.id))
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.text == BTN_RST, F.func(lambda m: bool(m.from_user) and is_director(m.from_user.id)))
+async def rst_start_school(message: Message):
+    _menu_wait[message.from_user.id] = ("rst", time.time())
+    await message.answer("♻️ Endi zaxira faylini (<b>tiklash_….json</b> yoki <b>zaxira_….json.gz</b>) shu yerga yuboring (15 daqiqa ichida).\n"
+                         "Avval tekshiruv ko‘rsatiladi — «✅ Qo‘shish» bosilgandagina qo‘shiladi, hozirgi ma’lumotlar o‘chirilmaydi.",
+                         reply_markup=menu_kb(message.from_user.id))
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.text, F.func(lambda m: bool(m.from_user) and menu_waiting(m.from_user.id, "book")
+                                                              and not (m.text or "").startswith("/") and m.text not in (BTN_BOOK, BTN_RST)))
+async def mqs_query(message: Message):
+    uid, q = message.from_user.id, " ".join(message.text.split())[:80]
+    _menu_wait.pop(uid, None)
+    fm = _fam_any()
+    wait = await message.answer("🔎 Mutolaa'dan qidirilmoqda…")
+    try:
+        r = await fm.mut_search(q)
+    except Exception:
+        logging.exception("Mutolaa qidiruvi")
+        r = {"kind": "book", "items": []}
+    if not r["items"]:
+        await wait.edit_text(f"😕 Mutolaa'da «{esc(q)}» topilmadi. Kitobni ilovada qo‘lda qo‘shsa bo‘ladi.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]))
+        return
+    tok = hashlib.md5(f"{uid}:{q}:{time.time()}".encode()).hexdigest()[:10]
+    _mqs[tok] = {"uid": uid, "items": r["items"]}
+    rows = [[InlineKeyboardButton(text=(f"{i + 1}. {x['title']}" + (f" — {x['author']}" if x.get("author") else ""))[:60]
+                                  + (f" · 🎧 {_mut_hm(x['mins'])}" if x.get("mins") else ""), callback_data=f"mqs:{tok}:{i}")] for i, x in enumerate(r["items"])]
+    rows.append([InlineKeyboardButton(text="✖️ Bekor", callback_data=f"mqs:{tok}:x")])
+    head = "✍️ Muallifning Mutolaa'dagi kitoblari:" if r["kind"] == "author" else "📚 Mutolaa'da topildi:"
+    await wait.edit_text(f"{head}\nKeraklisini tanlang 👇", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+
+
+@router.callback_query(F.data.startswith("mqs:"))
+async def mqs_pick(call: CallbackQuery):
+    _p, tok, i = (call.data.split(":") + ["", ""])[:3]
+    p = _mqs.get(tok)
+    await call.answer()
+    if not p or p["uid"] != call.from_user.id:
+        if not p:
+            await call.message.answer("Bu qidiruv eskirdi — «📚 Kitob qidirish»ni qayta bosing.")
+        return
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+    _mqs.pop(tok, None)
+    if not i.isdigit() or int(i) >= len(p["items"]):
+        return
+    x = p["items"][int(i)]
+    try:
+        info = x if x.get("url") else await _mut_info(x["slug"])
+    except Exception:
+        await call.message.answer("⚠️ Mutolaa sahifasini o‘qib bo‘lmadi — birozdan keyin qayta urinib ko‘ring.")
+        return
+    targets = await _mut_targets(p["uid"])
+    if targets:
+        await mut_offer_school(call.message, p["uid"], info, targets)
+
+
+async def menu_announce_school(bot: Bot):
+    """Bir marta: bosh koordinatorga pastki menyu tugmalari yuboriladi."""
+    await asyncio.sleep(75)
+    for uid in DIRECTOR_IDS:
+        key = f"menu_kb:{uid}"
+        try:
+            if await db.fetchrow("SELECT 1 AS x FROM settings WHERE key=?", key):
+                continue
+            await bot.send_message(uid, "🆕 Pastda yangi tugmalar:\n📚 <b>Kitob qidirish</b> — bosing va kitob nomi yoki muallifni yozing: Mutolaa'dan topib javonga qo‘shadi\n"
+                                   "♻️ <b>Zaxirani tiklash</b> — bosgandan keyin zaxira faylini yuboring (endi fayl faqat shu tugmadan keyin qabul qilinadi)",
+                                   reply_markup=menu_kb(uid), disable_notification=True)
+            await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO NOTHING", key, "1")
+        except Exception as e:
+            logging.info("Menyu tugmalari %s ga yetmadi: %s", uid, e)
 
 
 @router.message(Command("hozir"), F.chat.type.in_(GROUP_TYPES))
@@ -6949,11 +7068,11 @@ def _mut_hm(mins) -> str:
     return f"{mins // 60} soat {mins % 60} daqiqa" if mins >= 60 else f"{mins} daqiqa"
 
 
-def _mut_status_kb(tok: str, can_done: bool):
-    row = [InlineKeyboardButton(text="🎧 Eshityapti", callback_data=f"mus:{tok}:r")]
+def _mut_status_kb(tok: str, can_done: bool, au: bool = True):
+    row = [InlineKeyboardButton(text="🎧 Eshityapti" if au else "📖 O‘qiyapti", callback_data=f"mus:{tok}:r")]
     if can_done:
-        row.append(InlineKeyboardButton(text="✅ Eshitib bo‘ldi", callback_data=f"mus:{tok}:d"))
-    return InlineKeyboardMarkup(inline_keyboard=[row, [InlineKeyboardButton(text="⏳ Keyin eshitadi", callback_data=f"mus:{tok}:w"),
+        row.append(InlineKeyboardButton(text="✅ Eshitib bo‘ldi" if au else "✅ O‘qib bo‘ldi", callback_data=f"mus:{tok}:d"))
+    return InlineKeyboardMarkup(inline_keyboard=[row, [InlineKeyboardButton(text="⏳ O‘qimoqchi", callback_data=f"mus:{tok}:w"),
                                                         InlineKeyboardButton(text="✖️", callback_data=f"mus:{tok}:x")]])
 
 
@@ -6980,19 +7099,21 @@ async def mut_link_school(message: Message):
         logging.info("Mutolaa: %s", e)
         await message.answer("⚠️ Mutolaa sahifasini o‘qib bo‘lmadi — birozdan keyin qayta yuboring yoki kitobni ilovada qo‘shing.")
         return
-    if not info.get("mins"):
-        await message.answer(f"📖 «{esc(info['title'])}» — sahifada audio davomiyligi topilmadi (elektron kitob bo‘lishi mumkin). Kitobni ilovada qo‘shing.")
-        return
+    await mut_offer_school(message, uid, info, targets)
+
+
+async def mut_offer_school(message: Message, uid: int, info: dict, targets: list):
+    au = bool(info.get("mins"))
     tok = hashlib.md5(f"{uid}:{info['url']}:{time.time()}".encode()).hexdigest()[:10]
     _mut_s[tok] = {"uid": uid, "info": info, "targets": targets, "target": targets[0] if len(targets) == 1 else None}
-    head = (f"🎧 <b>{esc(info['title'])}</b>" + (f" — {esc(info['author'])}" if info.get("author") else "")
-            + f"\n⏱ {_mut_hm(info['mins'])} · 2 daqiqa = 1 bet\n\n")
+    head = (f"{'🎧' if au else '📖'} <b>{esc(info['title'])}</b>" + (f" — {esc(info['author'])}" if info.get("author") else "")
+            + (f"\n⏱ {_mut_hm(info['mins'])} · 2 daqiqa = 1 bet" if au else "\n📖 Elektron kitob (audio yo‘q)") + f"\n🔗 {info['url']}\n\n")
     if len(targets) > 1:
         kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=lbl, callback_data=f"mut:{tok}:{i}")] for i, (_k, _c, lbl) in enumerate(targets)]
                                   + [[InlineKeyboardButton(text="✖️ Bekor", callback_data=f"mus:{tok}:x")]])
         await message.answer(head + "Kimning javoniga qo‘shamiz?", reply_markup=kb)
         return
-    await message.answer(head + "Javonga qanday qo‘shamiz?", reply_markup=_mut_status_kb(tok, await _mut_can_done(*targets[0][:2])))
+    await message.answer(head + "Javonga qanday qo‘shamiz?", reply_markup=_mut_status_kb(tok, await _mut_can_done(*targets[0][:2]), au))
 
 
 @router.callback_query(F.data.startswith("mut:"))
@@ -7007,9 +7128,9 @@ async def mut_target_cb(call: CallbackQuery):
     p["target"] = p["targets"][int(i)]
     try:
         await call.message.edit_text(call.message.html_text.rsplit("\n\n", 1)[0] + f"\n\n{esc(p['target'][2])} — javonga qanday qo‘shamiz?",
-                                     reply_markup=_mut_status_kb(tok, await _mut_can_done(*p["target"][:2])))
+                                     reply_markup=_mut_status_kb(tok, await _mut_can_done(*p["target"][:2]), bool(p["info"].get("mins"))))
     except Exception:
-        await call.message.answer("Javonga qanday qo‘shamiz?", reply_markup=_mut_status_kb(tok, await _mut_can_done(*p["target"][:2])))
+        await call.message.answer("Javonga qanday qo‘shamiz?", reply_markup=_mut_status_kb(tok, await _mut_can_done(*p["target"][:2]), bool(p["info"].get("mins"))))
 
 
 @router.callback_query(F.data.startswith("mus:"))
@@ -7051,7 +7172,8 @@ async def mut_status_cb(call: CallbackQuery):
                     st = "want"
             await db.insert_returning(
                 "INSERT INTO books(child_id, title, author, started, finished, status, pages, current, due, fmt) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
-                child["id"], title, author or None, today(), today() if st == "done" else None, st, info["mins"], info["mins"] if st == "done" else 0, None, "audio")
+                child["id"], title, author or None, today(), today() if st == "done" else None, st, info.get("mins"), (info.get("mins") or 0) if st == "done" else 0, None,
+                "audio" if info.get("mins") else None)
     except ApiError as e:
         await call.message.answer(f"⚠️ {esc(str(e))}")
         return
@@ -17438,8 +17560,15 @@ def _is_merge_file(m: Message) -> bool:
     return bool(m.from_user) and is_director(m.from_user.id) and bool(re.match(r"(tiklash|zaxira)[^/]*\.json(\.gz)?$", fn))
 
 
+@router.message(F.chat.type == ChatType.PRIVATE, F.document, F.func(lambda m: _is_merge_file(m) and not menu_waiting(m.from_user.id, "rst")))
+async def merge_file_hint(message: Message):
+    await message.answer("♻️ Zaxirani tiklash uchun avval pastdagi <b>«♻️ Zaxirani tiklash»</b> tugmasini bosing, keyin faylni yuboring.",
+                         reply_markup=menu_kb(message.from_user.id))
+
+
 @router.message(F.chat.type == ChatType.PRIVATE, F.document, F.func(_is_merge_file))
 async def merge_file_msg(message: Message, bot: Bot):
+    _menu_wait.pop(message.from_user.id, None)
     """Bosh koordinator zaxira faylini (tiklash_*.json / zaxira_*.json.gz) botga yuboradi → avval tekshiruv, keyin «Qo'shish»."""
     import gzip
     if (message.document.file_size or 0) > 19 * 1024 * 1024:
@@ -24272,6 +24401,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
         logging.exception("Tayyor testlarni qo'shib bo'lmadi")
     asyncio.create_task(scheduler_loop(bot))
     asyncio.create_task(fam_fix_migrate_all())
+    asyncio.create_task(menu_announce_school(bot))
     try:
         if await att_hub_id() and await _hub_setting(f"att_hub_msg:{today()}"):
             _att_hub_soon(bot, today(), 15.0)

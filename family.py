@@ -28,8 +28,8 @@ from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ChatType, ParseMode
 from aiogram.filters import Command, CommandStart
-from aiogram.types import (CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message,
-                           WebAppInfo)
+from aiogram.types import (CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, MenuButtonWebApp, Message,
+                           ReplyKeyboardMarkup, WebAppInfo)
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler
 
@@ -4518,6 +4518,196 @@ def _hm(mins) -> str:
     return f"{mins // 60} soat {mins % 60} daqiqa" if mins >= 60 else f"{mins} daqiqa"
 
 
+# ---------------------------- 📚 Kitob qidirish (Mutolaa) va ♻️ zaxirani tiklash — pastki menyu tugmalari ----------------------------
+# Bot oddiy matnni Mutolaa'dan QIDIRMAYDI: avval «📚 Kitob qidirish» bosiladi, keyingi bitta xabar — kitob nomi yoki muallif.
+# Zaxira fayli ham faqat «♻️ Zaxirani tiklash» bosilgandan keyin qabul qilinadi (tasodifan yuborilgan fayl tegilmaydi).
+BTN_BOOK, BTN_RST = "📚 Kitob qidirish", "♻️ Zaxirani tiklash"
+_menu_wait: dict = {}          # uid -> (kind, ts)
+_mq_res: dict = {}             # tok -> {uid, items, q}
+_MUT_IDX = {"t": 0.0, "books": [], "authors": []}
+_MUT_UA = {"User-Agent": "Mozilla/5.0 (oila-boti)"}
+
+
+def menu_waiting(uid, kind) -> bool:
+    w = _menu_wait.get(uid)
+    return bool(w) and w[0] == kind and time.time() - w[1] < 900
+
+
+def menu_wait_clear(uid):
+    _menu_wait.pop(uid, None)
+
+
+def menu_kb(uid):
+    row = [KeyboardButton(text=BTN_BOOK)] + ([KeyboardButton(text=BTN_RST)] if uid in fbk_recipients() else [])
+    return ReplyKeyboardMarkup(keyboard=[row], resize_keyboard=True, is_persistent=True)
+
+
+async def menu_announce(bot):
+    """Bir marta: a'zolarga pastki menyu tugmalari (📚 Kitob qidirish, ♻️ Zaxirani tiklash) yuboriladi."""
+    await asyncio.sleep(60)
+    for uid in ALL_IDS:
+        try:
+            if uid not in FAMILY_IDS and uid not in fbk_recipients():
+                continue
+            if await kv_get(f"menu_kb:{uid}"):
+                continue
+            await bot.send_message(uid, "🆕 Pastda yangi tugmalar:\n📚 <b>Kitob qidirish</b> — bosing va kitob nomi yoki muallifni yozing: "
+                                   "bot Mutolaa'dan topib javonga qo‘shadi (havolasi bilan)"
+                                   + ("\n♻️ <b>Zaxirani tiklash</b> — bosgandan keyin zaxira faylini yuboring" if uid in fbk_recipients() else ""),
+                                   reply_markup=menu_kb(uid), disable_notification=True)
+            await kv_set(f"menu_kb:{uid}", "1", quiet=True)
+        except Exception as e:
+            log.info("Menyu tugmalari %s ga yetmadi: %s", uid, e)
+
+
+def _mkey(s) -> str:
+    s = str(s or "").lower()
+    for a, b in (("ş", "sh"), ("ç", "ch"), ("ğ", "g"), ("ö", "o"), ("ı", "i"), ("ʻ", ""), ("ʼ", ""), ("’", ""), ("‘", ""), ("'", ""), ("`", "")):
+        s = s.replace(a, b)
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+async def mut_index() -> dict:
+    """Mutolaa'dagi barcha kitob va muallif sahifalari (sitemap) — kuniga bir marta yangilanadi."""
+    if _MUT_IDX["books"] and time.time() - _MUT_IDX["t"] < 86400:
+        return _MUT_IDX
+    import aiohttp
+    async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=40)) as s:
+        async def get(u):
+            async with s.get(u, headers=_MUT_UA) as r:
+                return await r.text() if r.status == 200 else ""
+        sm, tx = await asyncio.gather(get("https://mutolaa.com/sitemap.xml"), get("https://mutolaa.com/taxonomy-sitemap.xml"))
+    books = sorted(set(re.findall(r"<loc>https://mutolaa\.com/uz/book/([^<]+)</loc>", sm)))
+    if books:
+        _MUT_IDX.update(t=time.time(), books=books, authors=sorted(set(re.findall(r"<loc>https://mutolaa\.com/uz/authors/([^<]+)</loc>", tx))))
+    return _MUT_IDX
+
+
+async def mut_author_books(slug: str) -> list:
+    import aiohttp
+    async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=20)) as s:
+        async with s.get(f"https://mutolaa.com/uz/authors/{slug}", headers=_MUT_UA) as r:
+            page = await r.text() if r.status == 200 else ""
+    out, seen = [], set()
+    for m in re.finditer(r'<a class="group flex flex-col[^"]*" href="/uz/book/([^"]+)">(.*?)</a>', page, re.S):
+        if m.group(1) in seen:
+            continue
+        seen.add(m.group(1))
+        alt = re.search(r'alt="(?:Muqova: )?([^"]*)"', m.group(2))
+        tx = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m.group(2))).strip()
+        title = html.unescape(alt.group(1)) if alt else tx
+        author = html.unescape(tx[len(title):].strip()) if tx.startswith(title) else ""
+        out.append({"slug": m.group(1), "title": cur_alpha(title)[:150], "author": cur_alpha(author)[:100] or None, "mins": None})
+    return out
+
+
+async def mut_search(q: str) -> dict:
+    """Kitob nomi yoki muallif → Mutolaa'dagi mos kitoblar. Muallif topilsa — uning kitoblari."""
+    k = _mkey(q)
+    if len(k) < 3:
+        return {"kind": "book", "items": []}
+    idx = await mut_index()
+    toks = [t for t in (_mkey(w) for w in q.split()) if len(t) >= 3]
+    au = [a for a in idx["authors"] if _mkey(a) == k] or [a for a in idx["authors"] if len(toks) >= 2 and all(t in _mkey(a) for t in toks)]
+    if au:
+        items = await mut_author_books(au[0])
+        if items:
+            return {"kind": "author", "items": items[:12]}
+    sc = []
+    for s in idx["books"]:
+        ks = _mkey(s)
+        ks2 = re.sub(r"\d+$", "", ks)
+        v = 100 if k in (ks, ks2) else 80 if ks.startswith(k) else 60 if k in ks else 40 if toks and all(t in ks for t in toks) else 0
+        if v:
+            sc.append((v, -len(ks), s))
+    sc.sort(reverse=True)
+    top = [s for *_x, s in sc[:6]]
+    res = await asyncio.gather(*[mut_fetch(s) for s in top], return_exceptions=True)
+    return {"kind": "book", "items": [dict(r, slug=s) for s, r in zip(top, res) if isinstance(r, dict)]}
+
+
+def mq_kb(tok: str, items: list, q: str):
+    rows = [[InlineKeyboardButton(text=(f"{i + 1}. {x['title']}" + (f" — {x['author']}" if x.get("author") else ""))[:60]
+                                  + (f" · 🎧 {_hm(x['mins'])}" if x.get("mins") else ""), callback_data=f"mq:{tok}:{i}")] for i, x in enumerate(items)]
+    rows.append([InlineKeyboardButton(text=f"➕ Oddiy kitob: «{q[:30]}»", callback_data=f"mq:{tok}:p"), InlineKeyboardButton(text="✖️", callback_data=f"mq:{tok}:x")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, Command("menyu"), F.func(lambda m: bool(m.from_user) and m.from_user.id in ALL_IDS))
+async def menu_cmd(message: Message):
+    await message.answer("Pastdagi tugmalar:\n📚 <b>Kitob qidirish</b> — Mutolaa'dan topib javonga qo‘shadi"
+                         + ("\n♻️ <b>Zaxirani tiklash</b> — oila-zaxira faylini qabul qiladi" if message.from_user.id in fbk_recipients() else ""),
+                         reply_markup=menu_kb(message.from_user.id))
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.text == BTN_BOOK, F.func(lambda m: bool(m.from_user) and m.from_user.id in FAMILY_IDS))
+async def mq_start(message: Message):
+    _menu_wait[message.from_user.id] = ("book", time.time())
+    await message.answer("📚 Kitob nomi yoki muallifni yozing.\nMasalan: <i>O‘tkan kunlar</i> yoki <i>Abdulla Qahhor</i>", reply_markup=menu_kb(message.from_user.id))
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.text == BTN_RST, F.func(lambda m: bool(m.from_user) and m.from_user.id in fbk_recipients()))
+async def rst_start(message: Message):
+    _menu_wait[message.from_user.id] = ("rst", time.time())
+    await message.answer("♻️ Endi <b>oila-zaxira-….json.gz</b> faylini shu yerga yuboring (15 daqiqa ichida).\n"
+                         "Avval tekshiruv ko‘rsatiladi — «✅ Qo‘shish» bosilgandagina qo‘shiladi, hozirgi ma’lumotlar o‘chirilmaydi.",
+                         reply_markup=menu_kb(message.from_user.id))
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.text, F.func(lambda m: bool(m.from_user) and menu_waiting(m.from_user.id, "book")
+                                                              and not (m.text or "").startswith("/") and m.text not in (BTN_BOOK, BTN_RST)))
+async def mq_query(message: Message):
+    uid, q = message.from_user.id, " ".join(message.text.split())[:80]
+    menu_wait_clear(uid)
+    wait = await message.answer("🔎 Mutolaa'dan qidirilmoqda…")
+    try:
+        r = await mut_search(q)
+    except Exception:
+        log.exception("Mutolaa qidiruvi")
+        r = {"kind": "book", "items": []}
+    tok = hashlib.md5(f"{uid}:{q}:{time.time()}".encode()).hexdigest()[:10]
+    _mq_res[tok] = {"uid": uid, "items": r["items"], "q": q}
+    if not r["items"]:
+        await wait.edit_text(f"😕 Mutolaa'da «{esc(q)}» topilmadi. Oddiy kitob qilib qo‘shaymi?", reply_markup=mq_kb(tok, [], q))
+        return
+    head = "✍️ Muallifning Mutolaa'dagi kitoblari:" if r["kind"] == "author" else "📚 Mutolaa'da topildi:"
+    await wait.edit_text(f"{head}\nKeraklisini tanlang 👇", reply_markup=mq_kb(tok, r["items"], q))
+
+
+@router.callback_query(F.data.startswith("mq:"))
+async def mq_pick(call: CallbackQuery):
+    _p, tok, i = (call.data.split(":") + ["", ""])[:3]
+    p = _mq_res.get(tok)
+    await call.answer()
+    if not p or p["uid"] != call.from_user.id:
+        if not p:
+            await call.message.answer("Bu qidiruv eskirdi — «📚 Kitob qidirish»ni qayta bosing.")
+        return
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+    _mq_res.pop(tok, None)
+    if i == "x":
+        return
+    uid = p["uid"]
+    if i == "p":
+        bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, created_at) VALUES(?, ?, NULL, NULL, 0, 0, 'want', ?) RETURNING id",
+                              uid, p["q"][:150], now().strftime("%Y-%m-%d %H:%M"))
+        await audit(uid, "create", "book", bid, p["q"][:150])
+        await call.message.answer(f"⏳ «{esc(p['q'])}» — «O‘qimoqchi» ro‘yxatiga qo‘shildi. Muallif va betlarni ilovada yozsa bo‘ladi.", reply_markup=app_kb())
+        return
+    if not i.isdigit() or int(i) >= len(p["items"]):
+        return
+    x = p["items"][int(i)]
+    try:
+        info = x if x.get("url") else await mut_fetch(x["slug"])
+    except Exception:
+        await call.message.answer("⚠️ Mutolaa sahifasini o‘qib bo‘lmadi — birozdan keyin qayta urinib ko‘ring.")
+        return
+    await mut_offer(call.message, uid, info)
+
+
 @router.message(F.chat.type == ChatType.PRIVATE, F.text,
                 F.func(lambda m: bool(m.from_user) and m.from_user.id in FAMILY_IDS and bool(MUT_RX.search(m.text or ""))))
 async def mut_link(message: Message):
@@ -4531,18 +4721,21 @@ async def mut_link(message: Message):
         log.exception("Mutolaa sahifasi")
         await message.answer("⚠️ Mutolaa sahifasini o‘qib bo‘lmadi — birozdan keyin qayta yuboring yoki kitobni ilovada qo‘shing.")
         return
-    if not info["mins"]:
-        await message.answer(f"📖 «{esc(info['title'])}» — sahifada audio davomiyligi topilmadi (faqat elektron kitob bo‘lishi mumkin). "
-                             "Kitobni ilovada «📖 Kitob» sifatida qo‘shing.", reply_markup=app_kb())
-        return
+    await mut_offer(message, uid, info)
+
+
+async def mut_offer(message: Message, uid: int, info: dict):
+    """Mutolaa kitobi → javonga qo'shish tugmalari (havola yuborilganda ham, «📚 Kitob qidirish»dan tanlanganda ham)."""
+    au = bool(info.get("mins"))
     d_ = await book_dupes(uid, info["title"], info["author"])
     tok = hashlib.md5(f"{uid}:{info['url']}:{time.time()}".encode()).hexdigest()[:10]
     _mut_pending[tok] = {**info, "uid": uid}
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🎧 Eshityapman", callback_data=f"mut:{tok}:r"), InlineKeyboardButton(text="✅ Eshitib bo‘ldim", callback_data=f"mut:{tok}:d")],
-        [InlineKeyboardButton(text="⏳ Keyin eshitaman", callback_data=f"mut:{tok}:w"), InlineKeyboardButton(text="✖️", callback_data=f"mut:{tok}:x")]])
-    await message.answer(f"🎧 <b>{esc(info['title'])}</b>" + (f" — {esc(info['author'])}" if info["author"] else "")
-                         + f"\n⏱ {_hm(info['mins'])} · {BK_MPP_TXT}"
+        [InlineKeyboardButton(text="🎧 Eshityapman" if au else "📖 O‘qiyapman", callback_data=f"mut:{tok}:r"),
+         InlineKeyboardButton(text="✅ Eshitib bo‘ldim" if au else "✅ O‘qib bo‘ldim", callback_data=f"mut:{tok}:d")],
+        [InlineKeyboardButton(text="⏳ O‘qimoqchi", callback_data=f"mut:{tok}:w"), InlineKeyboardButton(text="✖️", callback_data=f"mut:{tok}:x")]])
+    await message.answer(f"{'🎧' if au else '📖'} <b>{esc(info['title'])}</b>" + (f" — {esc(info['author'])}" if info["author"] else "")
+                         + (f"\n⏱ {_hm(info['mins'])} · {BK_MPP_TXT}" if au else "\n📖 Elektron kitob (audio yo‘q)") + f"\n🔗 {info['url']}"
                          + (f"\n\n⚠️ Javoningizda bor: {', '.join('«' + esc(x['title']) + '»' for x in d_[:3])}" if d_ else "")
                          + "\n\nJavonga qanday qo‘shamiz?", reply_markup=kb)
 
@@ -4574,7 +4767,7 @@ async def mut_cb(call: CallbackQuery):
            "done": "✅ Javonga qo‘shildi — «O‘qib bo‘lingan» (bugungi betlarga qo‘shilmaydi). Tugatgan kunni ilovada o‘zgartirsa bo‘ladi.",
            "want": "⏳ «O‘qimoqchiman» ro‘yxatiga qo‘shildi."}[status]
     sent = await call.message.answer(msg, reply_markup=app_kb())
-    if status == "reading":
+    if status == "reading" and p.get("mins"):
         await kv_set(f"mutmsg:{sent.chat.id}:{sent.message_id}", str(bid), quiet=True)
 
 
@@ -4582,9 +4775,10 @@ async def mut_add(uid: int, p: dict, status: str) -> int:
     """🎧 Mutolaa'dan audio kitob javonga (maktab boti ham shuni chaqiradi — umumiy javon)."""
     t, mins = d_iso(today()), p["mins"]
     cur = mins if status == "done" else 0
-    bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at, private, fmt) "
-                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", uid, p["title"], p["author"], mins, cur, cur, status,
-                          t if status == "reading" else None, None, t if status == "done" else None, now().strftime("%Y-%m-%d %H:%M"), None, "audio")
+    bid = await db.insert("INSERT INTO books(user_id, title, author, pages, current, start_page, status, started, due, finished, created_at, private, fmt, link) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", uid, p["title"], p["author"], mins, cur or 0, cur or 0, status,
+                          t if status == "reading" else None, None, t if status == "done" else None, now().strftime("%Y-%m-%d %H:%M"), None,
+                          "audio" if mins else None, p.get("url"))
     if status == "reading":
         await _log_page(bid, 0)
     await audit(uid, "create", "book", bid, p["title"])
@@ -4818,10 +5012,19 @@ def _fbk_summary(res: dict) -> str:
         f"\n\nJami: <b>{sum(res.values())}</b> ta yozuv."
 
 
-@router.message(F.document, F.chat.type == ChatType.PRIVATE,
-                F.func(lambda m: bool(m.from_user) and m.from_user.id in fbk_recipients()
-                       and bool(re.match(r"oila-zaxira[^/]*\.json(\.gz)?$", (m.document.file_name or "").lower()))))
+def _fbk_file(m) -> bool:
+    return bool(m.from_user) and m.from_user.id in fbk_recipients() and bool(re.match(r"oila-zaxira[^/]*\.json(\.gz)?$", (m.document.file_name or "").lower()))
+
+
+@router.message(F.document, F.chat.type == ChatType.PRIVATE, F.func(lambda m: _fbk_file(m) and not menu_waiting(m.from_user.id, "rst")))
+async def fbk_doc_hint(message: Message):
+    await message.answer("♻️ Zaxirani tiklash uchun avval pastdagi <b>«♻️ Zaxirani tiklash»</b> tugmasini bosing, keyin faylni yuboring.",
+                         reply_markup=menu_kb(message.from_user.id))
+
+
+@router.message(F.document, F.chat.type == ChatType.PRIVATE, F.func(_fbk_file))
 async def fbk_doc(message: Message, bot: Bot):
+    menu_wait_clear(message.from_user.id)
     import gzip
     from io import BytesIO
     uid = message.from_user.id
@@ -13213,6 +13416,7 @@ def attach(app: web.Application):
             asyncio.create_task(loop(bot))
             asyncio.create_task(_prewarm())
             asyncio.create_task(_hb_loop(bot))
+            asyncio.create_task(menu_announce(bot))
             if BASE_URL:
                 await bot.set_webhook(f"{BASE_URL}/oila/webhook", secret_token=SECRET,
                                       allowed_updates=["message", "callback_query", "channel_post", "edited_channel_post"])
