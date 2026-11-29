@@ -17347,7 +17347,7 @@ async def restore_backup(path: str):
 # (+ o'qish uchun Excel). Server almashib bot BO'SH baza bilan ishga tushsa — har bir bot kanaldagi pin qilingan zaxiradan
 # o'z qismini id'lari bilan aynan tiklaydi va bosh koordinatorga xabar beradi. Kanal: kanalga «/zaxira_kanal» yoziladi
 # (yoki ZAXIRA_KANAL muhit o'zgaruvchisi / quyidagi ZX_CHAT_DEFAULT — baza yo'qolganda ham kanal ma'lum bo'lishi uchun).
-ZX_CHAT_DEFAULT = 0                          # kanal ulangach shu yerga yoziladi (masalan -1001234567890)
+ZX_CHAT_DEFAULT = -1006006181052          # zaxira kanali (kanalda «/zaxira_kanal» bilan almashtirsa bo‘ladi)
 ZX_TIME = (23, 30)
 
 
