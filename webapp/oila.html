@@ -991,6 +991,7 @@ html.hide-pres .pdot,html.hide-pres .pbadge,html.hide-pres .presl,html.hide-pres
 .mucard{display:flex;flex-direction:column;align-items:center;padding:18px 14px}.mutime{font:600 54px/1 var(--display);letter-spacing:-.02em;margin:14px 0 8px;font-variant-numeric:tabular-nums}
 .muring{width:100%;height:6px;background:var(--line);border-radius:9px;overflow:hidden}.muring i{display:block;height:100%;background:var(--me);transition:width .6s}
 .mucard .two{width:100%}
+.mutl{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:600;color:#5B4FC9;text-decoration:none}.mutl.big{display:block;text-align:center;margin-top:10px;padding:11px;border-radius:14px;background:#EEEDFE}
 </style>
 </head>
 <body>
@@ -999,6 +1000,7 @@ html.hide-pres .pdot,html.hide-pres .pbadge,html.hide-pres .presl,html.hide-pres
   <div class="t">Oilaviy reja</div><div class="s">Uyimiz rejasi</div>
 </div>
 <script>
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-mutl]"); if (!a) return; e.preventDefault(); e.stopPropagation(); try { if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) return Telegram.WebApp.openLink(a.dataset.mutl); } catch(x){} window.open(a.dataset.mutl, "_blank"); }, true);
 /* kunning birinchi ochilishida to'liq animatsiya (1,6 s), keyingilarida darhol tayyor uy (qisqa) */
 (function(){ var full = true, d = new Date(), k = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
   try { full = localStorage.getItem("oila_splash") !== k; localStorage.setItem("oila_splash", k); } catch(e){}
@@ -4375,7 +4377,7 @@ async function renderBookPage(){
       <div class="bkwk tall">${b.days.map((x, i) => `<div><i style="height:${Math.max(5, Math.round(100 * x.p / mx))}%" class="${i === 13 ? "t" : x.p ? "" : "z"}" title="${x.p} bet"></i><span>${i % 2 ? "" : +x.d.slice(8)}</span></div>`).join("")}</div></div>
     <div class="kpis k3"><div class="kpi"><b>${b.read_days}</b><span>kun o‘qildi</span></div><div class="kpi"><b>${b.per_day ?? "—"}</b><span>bet / kun</span></div><div class="kpi"><b>${b.minutes}</b><span>⏱ daqiqa mutolaa</span></div></div>
     ${mine && b.status === "reading" ? `<div class="two"><button class="btn" id="bpPage">＋ Bet</button><button class="btn ghost" id="bpRead">⏱ Mutolaa</button></div>` : ""}
-    ${mine && b.status === "want" ? `<button class="btn" id="bpStart" style="width:100%">▶️ O‘qishni boshlash</button>` : ""}`;
+    ${mine && b.status === "want" ? `<button class="btn" id="bpStart" style="width:100%">▶️ O‘qishni boshlash</button>` : ""}${b.link ? `<a class="mutl big" href="${esc(b.link)}" data-mutl="${esc(b.link)}" target="_blank" rel="noopener">🎧 Mutolaa’da ochish</a>` : ""}`;
   if (tab === "quotes") body = `<div id="bpQ"><div class="kwait">…</div></div>`;
   if (tab === "quiz") body = b.quiz ? `<div class="card bqcard"><div style="font-size:34px">🧠</div><b>«${esc(b.title)}» bo‘yicha test</b>
       <p class="note" style="margin:4px 0 10px">${b.quiz.n} ta savol · ${b.quiz.best != null ? `eng yaxshi natija: <b>${b.quiz.best}/${b.quiz.n}</b> · ${b.quiz.tries} marta yechilgan` : "hali yechilmagan · 🪙 30 gacha"}</p>
@@ -5151,7 +5153,7 @@ async function renderBooks(){
   };
   const body = S.bkTab === "reading" ? ((reading && B.reading.length > 1 ? sortBar("reading") : "") + reading || `<div class="empty"><b>Hozir o‘qilayotgan kitob yo‘q</b>${ed ? "«＋ Kitob» bilan qo‘shing yoki «O‘qimoqchi»dan boshlang." : ""}</div>`)
     : S.bkTab === "want" ? (B.want.length ? sortBar("want") + `<div class="list">${sorted("want", B.want).map(b => `<div class="item"><div class="body"><div class="t">${b.private ? "🔒 " : ""}${esc(b.title)}</div>
-        <div class="meta">${b.author ? esc(b.author) : ""}${b.pages ? `<span>${b.pages} bet</span>` : ""}</div></div>
+        <div class="meta">${b.author ? esc(b.author) : ""}${b.pages ? `<span>${b.pages} ${b.fmt === "audio" ? "daq" : "bet"}</span>` : ""}</div>${b.link ? `<a class="mutl" href="${esc(b.link)}" data-mutl="${esc(b.link)}" target="_blank" rel="noopener">🎧 Mutolaa’da ochish</a>` : ""}</div>
         ${ed ? `<button class="btn ghost sm" data-bstart="${b.id}">Boshlash</button><button data-bedw="${b.id}" aria-label="Tahrirlash" style="padding:6px">✏️</button><button data-bdel="${b.id}" aria-label="O‘chirish" style="color:var(--ink-3);padding:6px">✕</button>` : ""}</div>`).join("")}</div>` : `<div class="empty"><b>Ro‘yxat bo‘sh</b>«Ustoz tavsiyasi» yoki «Oila kutubxonasi»dan qo‘shing.</div>`)
     : S.bkTab === "done" ? (B.done.length ? sortBar("done") + `<div class="list">${sorted("done", B.done).map(b => `<button class="item done" data-bn="${b.id}" style="width:100%;text-align:left"><div class="chk">✓</div><div class="body"><div class="t" style="text-decoration:none">${esc(b.title)}${b.rating ? ` <span class="strs">${"★".repeat(b.rating)}</span>` : ""}${b.has_notes ? " 📝" : ""}</div>
         <div class="meta">${b.author ? esc(b.author) + " · " : ""}${b.pages ? b.pages + " bet · " : ""}${fmtD(b.finished)}</div></div><em class="nx">›</em></button>`).join("")}</div><p class="note">Kitobni bosing — baho, xulosa va iqtiboslar.</p>` : `<div class="empty"><b>Hali o‘qib tugatilgan kitob yo‘q</b></div>`)

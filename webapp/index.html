@@ -8046,7 +8046,7 @@ function renderFamShelf(sh){
       ${b.pages ? `<div class="meter" style="margin:8px 0 4px"><i style="width:${Math.min(100, b.pct || 0)}%"></i></div><div class="tnote">${b.current} / ${b.pages} ${UN(b).one} · ${b.pct || 0}%${b.today_read ? ` · bugun +${b.today_read}${AU(b) ? " daqiqa" : ""}` : ""}${b.need_per_day ? ` · muddatgacha kuniga ${b.need_per_day} ${UN(b).one}` : ""}${b.overdue ? ` · <span class="rt">muddat o‘tdi</span>` : ""}</div>` : ""}
       <div class="wbact"><button class="chip" data-fbp="${b.id}">${AU(b) ? "🎧 Qaysi daqiqaga yetdim?" : "📖 Qaysi betga yetdim?"}</button><button class="chip" data-fbf="${b.id}">✓ Tugatdim</button>${dirMode() ? `<button class="chip" data-fbd="${b.id}">📅 Boshqa kunlar</button>` : ""}</div></section>`;
     if (b.status === "want") return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b>${b.author ? `<div class="tnote">${esc(b.author)}</div>` : ""}</div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
-      <div class="wbact"><button class="chip" data-fbs="${b.id}">▶ O‘qishni boshlash</button></div></section>`;
+      <div class="wbact"><button class="chip" data-fbs="${b.id}">▶ O‘qishni boshlash</button>${b.link ? `<button class="chip" data-mutl="${esc(b.link)}">🎧 Mutolaa’da ochish</button>` : ""}</div></section>`;
     return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b><div class="tnote">${b.author ? `${esc(b.author)} · ` : ""}${b.finished ? `tugatildi ${fmtD(b.finished)}` : ""}${b.rating ? ` · ${"★".repeat(b.rating)}` : ""}</div></div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
       <div class="wbact"><button class="chip" data-fbn="${b.id}">📝 ${b.has_notes ? "Xulosa va iqtiboslar" : "Xulosa yozish"}</button>${dirMode() ? `<button class="chip" data-fbd="${b.id}">📅 Kunlar</button>` : ""}</div></section>`;
   };
@@ -8056,6 +8056,7 @@ function renderFamShelf(sh){
     ${L.map(card).join("") || `<div class="empty"><b>Bu ro‘yxat bo‘sh</b>«＋ Kitob qo‘shish» bilan qo‘shing.</div>`}`;
   const again = () => { renderMyBooks(); };
   box.querySelectorAll("[data-fsh]").forEach(b => b.onclick = () => { S.fshelf = b.dataset.fsh; haptic(); renderFamShelf(sh); });
+  box.querySelectorAll("[data-mutl]").forEach(b => b.onclick = () => { haptic(); const u = b.dataset.mutl; if (tg && tg.openLink && !DEMO) tg.openLink(u); else window.open(u, "_blank"); });
   $("#fbAdd").onclick = () => fbForm(null, again);
   box.querySelectorAll("[data-fbe]").forEach(b => b.onclick = () => fbForm(find(b.dataset.fbe), again));
   box.querySelectorAll("[data-fbp]").forEach(x => x.onclick = () => { const b = find(x.dataset.fbp);

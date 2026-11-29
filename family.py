@@ -69,7 +69,7 @@ MIGRATE = (("expenses", "area TEXT"), ("expenses", "private INTEGER"), ("tasks",
            ("books", "summary TEXT"), ("goals", "kind TEXT"), ("fdates", "private INTEGER"),
            ("work_tasks", "checklist TEXT"), ("work_tasks", "est INTEGER"), ("work_tasks", "repeat TEXT"), ("work_tasks", "top TEXT"),
            ("work_tasks", "waiting TEXT"), ("work_tasks", "scope TEXT"), ("books", "private INTEGER"), ("spirit_log", "qazo_rak INTEGER"),
-           ("books", "fmt TEXT"), ("library", "returned TEXT"))       # 🎧 fmt='audio' — pages/current/book_log.page daqiqada
+           ("books", "fmt TEXT"), ("library", "returned TEXT"), ("books", "link TEXT"))       # 🔗 link — Mutolaa sahifasi       # 🎧 fmt='audio' — pages/current/book_log.page daqiqada
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS members (user_id BIGINT PRIMARY KEY, name TEXT, emoji TEXT, morning TEXT, evening TEXT, remind_before INTEGER);
 CREATE TABLE IF NOT EXISTS tasks (id {pk}, title TEXT NOT NULL, note TEXT, owner_id BIGINT, start_date TEXT NOT NULL, end_date TEXT,
@@ -1938,6 +1938,7 @@ async def books_of(person) -> dict:
     for b in rows:
         x = {k: b[k] for k in ("id", "title", "author", "pages", "current", "status", "started", "due", "finished", "rating")}
         x["fmt"] = b["fmt"] or ""
+        x["link"] = dict(b).get("link") or ""
         x["private"] = bool(b["private"])
         x["created"] = (b["created_at"] or "")[:10]
         x["has_notes"] = bool(b["summary"])
@@ -11151,6 +11152,7 @@ async def f_bookpage(request, body):
         base = r["page"]
     x = {k: b[k] for k in ("id", "title", "author", "pages", "current", "status", "started", "due", "finished", "rating")}
     x["fmt"] = b["fmt"] or ""
+    x["link"] = dict(b).get("link") or ""
     x.update({"author": b["author"] or "", "summary": b["summary"] or "", "user": b["user_id"], "can_edit": can_edit_person(uid, b["user_id"])})
     if b["status"] == "reading":
         x.update(_book_calc(b, base or (b["start_page"] or 0)))

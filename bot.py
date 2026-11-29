@@ -6865,9 +6865,32 @@ async def fam_fix_migrate(m, uid) -> int:
     return n
 
 
+# 📚 Milliy sertifikat (Ona tili) 2026 — badiiy asarlar ro'yxati: bosh koordinatorning umumiy javoniga «O'qimoqchi» (bir marta).
+# Mutolaa'da bor asarlar — havolasi bilan (audio bo'lsa — davomiyligi daqiqada), yo'qlari — oddiy kitob.
+MILLIY_2026 = [["O‘tkan kunlar", "Abdulla Qodiriy", "https://mutolaa.com/uz/book/o-tkan-kunlar", 1134], ["Kecha va kunduz", "Abdulhamid Cho‘lpon", "https://mutolaa.com/uz/book/kecha-va-kunduz", 705], ["Tushda kechgan umrlar", "O‘tkir Hoshimov", "https://mutolaa.com/uz/book/tushda-kechgan-umrlar", 632], ["Ikki eshik orasi", "O‘tkir Hoshimov", None, None], ["Lolazor", "Murod Muhammad Do‘st", None, None], ["Otamdan qolgan dalalar", "Tog‘ay Murod", "https://mutolaa.com/uz/book/otamdan-qolgan-dalalar", 664], ["Qiyomat", "Chingiz Aytmatov", "https://mutolaa.com/uz/book/qiyomat", 966], ["Asrga tatigulik kun", "Chingiz Aytmatov", "https://mutolaa.com/uz/book/asrga-tatigulik-kun", 1009], ["Zamonamiz qahramoni", "Mixail Lermontov", "https://mutolaa.com/uz/book/zamonamiz-qahramoni", 356], ["Yashamoq", "Yuy Xua", None, None], ["Sag‘ri teri tilsimi", "Onore de Balzak", "https://mutolaa.com/uz/book/sag-ri-teri-tilsimi", 644], ["Graf Monte Kristo («If qal’asining mahbusi», 1-kitob)", "Aleksandr Dyuma", "https://mutolaa.com/uz/book/graf-monte-kristo-if-qalasining-mahbusi-1-kitob", 1896], ["Yo‘l-yo‘l poyjoma kiygan bolakay", "Jon Boyn", None, None], ["Gulliverning sayohatlari", "Jonatan Svift", "https://mutolaa.com/uz/book/gulliverning-sayohatlari", 715], ["Sudxo‘rning o‘limi", "Sadriddin Ayniy", "https://mutolaa.com/uz/book/sudxo-rning-o-limi", 263], ["Chapaklar va chalpaklar mamlakati", "Erkin A‘zam", "https://mutolaa.com/uz/book/chapaklar-yoki-chalpaklar-mamlakati", 138], ["Oq kema", "Chingiz Aytmatov", "https://mutolaa.com/uz/book/oq-kema", 356], ["Molxona", "Jorj Oruell", "https://mutolaa.com/uz/book/molxona", 241], ["Kichkina shahzoda", "Antuan de Sent-Ekzyuperi", "https://mutolaa.com/uz/book/kichkina-shahzoda", 147], ["Temir xotin", "Sharof Boshbekov", "https://mutolaa.com/uz/book/temir-xotin", 107], ["Ranjkom", "Abdulla Oripov", None, None], ["Asror bobo", "Abdulla Qahhor", "https://mutolaa.com/uz/book/asror-bobo", 35], ["Ming bir jon", "Abdulla Qahhor", "https://mutolaa.com/uz/book/ming-bir-jon", 19], ["O‘jar", "Abdulla Qahhor", "https://mutolaa.com/uz/book/o-jar", 10], ["San‘atkor", "Abdulla Qahhor", "https://mutolaa.com/uz/book/sanatkor", 4], ["Adabiyot muallimi", "Abdulla Qahhor", "https://mutolaa.com/uz/book/adabiyot-muallimi", 15], ["Anor", "Abdulla Qahhor", "https://mutolaa.com/uz/book/anor-1", 12], ["Mening o‘g‘rigina bolam", "G‘afur G‘ulom", "https://mutolaa.com/uz/book/mening-o-g-rigina-bolam", 13], ["Muzqaymoq", "Odil Yoqubov", "https://mutolaa.com/uz/book/muzqaymoq", 47], ["Tafakkur", "Zulfiya Qurolboy qizi", None, None], ["Shamolni tutib bo‘lmaydi", "Nazar Eshonqul", "https://mutolaa.com/uz/book/shamolni-tutib-bo-lmaydi", 30], ["Maymun yetaklagan odam", "Nazar Eshonqul", "https://mutolaa.com/uz/book/maymun-yetaklagan-odam", 28], ["Puankare", "Abduqayum Yo‘ldosh", "https://mutolaa.com/uz/book/puankare", 136], ["Hayotga muhabbat", "Jek London", "https://mutolaa.com/uz/book/hayotga-muhabbat", 38], ["Oq sukunat", "Jek London", None, None], ["Hellados", "Nodar Dumbadze", "https://mutolaa.com/uz/book/hellados", 57], ["Garov", "Anton Chexov", "https://mutolaa.com/uz/book/garov", 27], ["Xameleon", "Anton Chexov", "https://mutolaa.com/uz/book/xameleon", 11], ["Semiz va ozg‘in", "Anton Chexov", "https://mutolaa.com/uz/book/semiz-va-oriq", 15], ["Mallalar uyushmasi", "Artur Konan Doyl", "https://mutolaa.com/uz/book/mallalar-uyushmasi", 66], ["Evrilish", "Frans Kafka", "https://mutolaa.com/uz/book/evrilish", 142], ["Hushtak afandi", "Aziz Nesin", None, None], ["Adabiyotsevar", "Aziz Nesin", "https://mutolaa.com/uz/book/adabiyotsevar", 14], ["Alifboning birinchi harfi", "Aziz Nesin", None, None], ["Demokratiya shunqori", "Aziz Nesin", "https://mutolaa.com/uz/book/demokratiya-sunqori", None]]
+
+
+async def fam_seed_milliy():
+    for uid in DIRECTOR_IDS:
+        m = fam_mod(uid)
+        key = f"seed:milliy2026:{uid}"
+        if not m or await db.fetchrow("SELECT 1 AS x FROM settings WHERE key=?", key):
+            continue
+        n, at = 0, now_local().strftime("%Y-%m-%d %H:%M")
+        for title, author, link, mins in MILLIY_2026:
+            if await m.book_dupes(uid, title, author):
+                continue
+            await m.db.execute("INSERT INTO books(user_id, title, author, pages, current, start_page, status, created_at, fmt, link) "
+                               "VALUES(?, ?, ?, ?, 0, 0, 'want', ?, ?, ?)", uid, title, author, mins, at, "audio" if mins else None, link)
+            n += 1
+        await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO NOTHING", key, json.dumps({"at": at, "books": n}))
+        logging.info("Milliy sertifikat ro'yxati: %s ga %s ta kitob qo'shildi", uid, n)
+
+
 async def fam_fix_migrate_all():
     await asyncio.sleep(90)                 # oila boti bazasi ulanib olsin
     try:
+        await fam_seed_milliy()
         for r in await db.fetch("SELECT DISTINCT user_id FROM staff_read_fix"):
             m = fam_mod(r["user_id"])
             if m:
