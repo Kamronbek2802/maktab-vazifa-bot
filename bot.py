@@ -2884,7 +2884,7 @@ async def api_get_report(request: web.Request):
     return web.json_response(out)
 
 
-BOOK_LOCK_MIN = 10           # yetib kelgan bet kiritilgach, ota-ona shuncha daqiqa ichida o'zgartira oladi; keyin — faqat koordinator
+BOOK_LOCK_MIN = 0            # (eski) 10 daqiqalik qulf olib tashlandi: ota-ona bugungi betni kun davomida istalgancha tuzatadi; o'tgan kunlar — faqat koordinator
 
 
 async def _book_state(cid: int, day: str) -> list:
@@ -2899,14 +2899,7 @@ async def _book_state(cid: int, day: str) -> list:
         later = (await db.fetchrow("SELECT COALESCE(SUM(COALESCE(mins, pages)), 0) AS s FROM book_log WHERE book_id=? AND day >= ?", b["id"], day))["s"] or 0
         base = max(0, (b["current"] or 0) - later)
         lg = logs.get(b["id"])
-        locked = False
-        if lg and lg["at"]:
-            try:
-                locked = (now - datetime.strptime(lg["at"], "%Y-%m-%d %H:%M").replace(tzinfo=now.tzinfo)).total_seconds() > BOOK_LOCK_MIN * 60
-            except ValueError:
-                locked = False
-        elif lg and day < now.date().isoformat():
-            locked = True
+        locked = bool(lg) and day < now.date().isoformat()        # bugungisi — ochiq; o'tgan kun — faqat koordinator
         out.append({**book_out(b), "base": base, "read": lg["pages"] if lg else 0,
                     "reached": base + lg["pages"] if lg else None, "locked": locked})
     return out
@@ -2915,7 +2908,7 @@ async def _book_state(cid: int, day: str) -> list:
 async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool, admin: bool = False) -> list:
     """«Kitob o'qish» vazifasi. Ota-ona har kitob uchun BUGUN QAYSI BETGA YETGANINI yozadi (book_reached):
     o'qilgan bet = yetgan bet − kun boshidagi bet, shuning uchun bir xil betlarni qayta sanab bo'lmaydi.
-    Kiritilgach BOOK_LOCK_MIN daqiqadan keyin ota-ona o'zgartira olmaydi — faqat koordinator (admin=True).
+    Bugungisini ota-ona kun davomida tuzatadi; o'tgan kunni — faqat koordinator (admin=True).
     Vazifa kamida BOOK_MIN_PAGES bet o'qilganda bajarilgan; bet yozilsa — kitob (nomi, muallifi, necha betligi) majburiy."""
     bi = BOOK_TASK_INDEX
     if bi is None:
@@ -2974,11 +2967,11 @@ async def _book_day(child: dict, day: str, rep: dict, body: dict, submit: bool, 
             if n:
                 want[bid] = n
     if want is not None:
-        if not admin:                                 # 10 daqiqadan keyin — faqat koordinator
+        if not admin:                                 # o'tgan kun — faqat koordinator
             for bid, x in state.items():
                 if x["locked"] and want.get(bid, 0) != logged.get(bid, 0):
                     raise ApiError(f"«{x['title']}» uchun bugun {x['reached']}-betga yetgani yozilgan. "
-                                   f"{BOOK_LOCK_MIN} daqiqadan keyin o‘zgartirib bo‘lmaydi — sinf koordinatoriga murojaat qiling.",
+                                   f"O‘tgan kunni faqat sinf koordinatori o‘zgartiradi.",
                                    403, {"locked": bid})
         rep["pages"] = sum(audio_eq(v) if b_ in audio else v for b_, v in want.items()) or None
     pages = rep["pages"] or 0
@@ -5454,7 +5447,7 @@ async def api_books_edit(request: web.Request):
     cur = _bk_pages(body["current"], "Joriy bet") if body.get("current") not in (None, "") else book["current"]
     if (cur or 0) != (book["current"] or 0) and bk_status(book) != "want" and not (bk_status(book) == "done" and body.get("status") == "reading"):
         raise ApiError("Joriy betni «Qaysi betga yetdi?» orqali yozing: u oldingi betdan katta bo‘lishi kerak, "
-                       "10 daqiqadan keyin esa faqat sinf koordinatori o‘zgartiradi.")
+                       "bugungi betni kun davomida tuzatish mumkin.")
     if pages and cur and cur > pages:
         raise ApiError("Joriy bet kitob betlaridan oshmasin.")
     due = book["due"]
@@ -6769,6 +6762,58 @@ async def fam_merge(m, uid):
     return n
 
 
+async def fam_fix_push(m, uid, day, pages: int) -> bool:
+    """✏️ Maktabda o'tgan kunga yozilgan betlar (staff_read_fix) — oila botidagi umumiy javonga ham: o'sha kuni jami `pages` bet bo'ladi.
+    Farq o'sha kuni yozuvi bor kitobga, bo'lmasa o'sha paytda o'qilayotgan kitobga qo'shiladi (🎧 audio kitoblarga tegilmaydi).
+    True — to'liq yozildi (maktabdagi tuzatish yozuvi endi kerak emas)."""
+    di = day.isoformat()
+    delta = int(pages) - int((await fam_daily(m, uid, day, day)).get(di, 0))
+    if not delta:
+        return True
+    books = [dict(b) for b in await m.db.fetch("SELECT * FROM books WHERE user_id=? AND status<>'want' ORDER BY id DESC", uid) if (b["fmt"] or "") != "audio"]
+    had = {b["id"]: await m._book_day_pages(b["id"], day) for b in books}
+    def rank(b):
+        st = (b["started"] or "")[:10]
+        return (0 if had[b["id"]] else 1, 0 if st and st <= di and (not b["finished"] or b["finished"][:10] >= di) else 1,
+                0 if b["status"] == "reading" else 1)
+    for b in sorted(books, key=rank):
+        if not delta:
+            break
+        if delta < 0 and not had[b["id"]]:
+            continue
+        b = dict(await m.db.fetchrow("SELECT * FROM books WHERE id=?", b["id"]))
+        r = await m._book_set_day(b, day, max(0, had[b["id"]] + delta))
+        delta -= r["delta"]
+    return not delta
+
+
+async def fam_fix_migrate(m, uid) -> int:
+    """Bir marta (va har ochilganda qolganlari): maktabdagi «kunlik o'qishni tuzatish» yozuvlarini oila javoniga ko'chiradi."""
+    n = 0
+    for r in await db.fetch("SELECT day, pages FROM staff_read_fix WHERE user_id=? ORDER BY day", uid):
+        try:
+            d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+            if await fam_fix_push(m, uid, d, int(r["pages"])):
+                await db.execute("DELETE FROM staff_read_fix WHERE user_id=? AND day=?", uid, r["day"])
+                n += 1
+        except Exception:
+            logging.exception("fam_fix_migrate %s %s", uid, r["day"])
+    if n:
+        logging.info("Umumiy javon: %s ning %s kunlik tuzatishi oila botiga ko'chirildi", uid, n)
+    return n
+
+
+async def fam_fix_migrate_all():
+    await asyncio.sleep(90)                 # oila boti bazasi ulanib olsin
+    try:
+        for r in await db.fetch("SELECT DISTINCT user_id FROM staff_read_fix"):
+            m = fam_mod(r["user_id"])
+            if m:
+                await fam_fix_migrate(m, r["user_id"])
+    except Exception:
+        logging.exception("fam_fix_migrate_all")
+
+
 async def api_my_fbook(request: web.Request):
     """Umumiy javon amallari (oila botidagi kitob funksiyalari): POST {..} — kitob; POST {notes: {...}} — xulosa/iqtibos; GET ?notes=id."""
     if request.method == "GET":
@@ -7012,6 +7057,17 @@ async def api_staff_readfix(request: web.Request):
         p = _int(body.get("pages"), "bet")
         if not 0 <= p <= 1000:
             raise ApiError("Bet soni 0–1000 oralig‘ida bo‘lsin.")
+        fm = fam_mod(who)                   # 🏠 oila boti bilan umumiy javon — betlar o'sha yerdagi kitobga yoziladi (ikkala botda ko'rinadi)
+        if fm and await fam_fix_push(fm, who, day, p):
+            await db.execute("DELETE FROM staff_read_fix WHERE user_id=? AND day=?", who, day.isoformat())
+            _rating_cache.clear()
+            await audit(request, "readfix", "staff", who, f"📖 {nm}: {_uz_day(day)} — {p} bet (oila boti javoniga ham yozildi)")
+            if who != uid:
+                try:
+                    await request.app["bot"].send_message(who, f"📖 Bosh koordinator {_uz_day(day)} kungi o‘qishingizni <b>{p} bet</b> deb belgiladi.")
+                except Exception:
+                    pass
+            return web.json_response({"ok": True, "family": True})
         await db.execute("INSERT INTO staff_read_fix(user_id, day, pages, by_id, at) VALUES(?, ?, ?, ?, ?) "
                          "ON CONFLICT(user_id, day) DO UPDATE SET pages=excluded.pages, by_id=excluded.by_id, at=excluded.at",
                          who, day.isoformat(), p, uid, now_local().isoformat(timespec="seconds"))
@@ -7075,6 +7131,7 @@ async def api_my_reading(request: web.Request):
     fm = fam_mod(uid)
     if fm:                                  # umumiy javon — oila botidagi
         await fam_merge(fm, uid)
+        await fam_fix_migrate(fm, uid)
         ch = {"id": None, "name": NAMES.get(uid) or fm.member_name(uid)}
         log = await fam_daily(fm, uid, t - timedelta(days=29))
         log = {k: v for k, v in log.items() if k <= t.isoformat()}
@@ -12435,7 +12492,7 @@ async def api_book_notes(request: web.Request):
 
 async def api_book_reached(request: web.Request):
     """Kitob javonidagi «Qaysi betga yetdi?» — «Bugun» bilan bir xil qoida: bugungi yozuvga tushadi,
-    oldingi betdan katta bo'lishi shart, 10 daqiqadan keyin — faqat koordinator. {page, pages?}"""
+    oldingi betdan katta bo'lishi shart; bugungisini kun davomida tuzatish mumkin. {page, pages?}"""
     b = await _book_owned(request, request.match_info["book_id"])
     body = await request.json()
     child = await db.get_child_any(b["child_id"])
@@ -24042,6 +24099,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     except Exception:
         logging.exception("Tayyor testlarni qo'shib bo'lmadi")
     asyncio.create_task(scheduler_loop(bot))
+    asyncio.create_task(fam_fix_migrate_all())
     try:
         if await att_hub_id() and await _hub_setting(f"att_hub_msg:{today()}"):
             _att_hub_soon(bot, today(), 15.0)
