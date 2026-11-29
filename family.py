@@ -4542,6 +4542,77 @@ def menu_kb(uid):
     return ReplyKeyboardMarkup(keyboard=[row], resize_keyboard=True, is_persistent=True)
 
 
+# ♻️ Bir martalik (2026-11-29): baza ~19-noyabrda yangidan boshlangan, kurs va lug'at jarayoni hech qaysi zaxirada yo'q.
+# Menejer aytgan joygacha o'tilgan deb belgilanadi va o'sha darslar uchun odatdagi qoida bo'yicha tangalar beriladi
+# (testlar — xatosiz deb, writing/speaking — «topshirildi»; ref lar o'yindagi bilan bir xil — takror berilmaydi).
+PROG_RESTORE = {"er": {"kurs": 4, "lugat": 3}, "xotin": {"kurs": 6, "lugat": 7}}     # shu kun / unitga kelgan (undan oldingilari o'tilgan)
+
+
+async def prog_restore_1129():
+    await asyncio.sleep(50)
+    flag = "prog_restore_1129"
+    try:
+        if await kv_get(flag):
+            return
+        if not _kurs:
+            kurs_load()
+        if not _lg:
+            lg_load()
+        key, at, rep = "ielts7", now().isoformat(timespec="seconds"), {}
+        c = _kurs.get(key)
+        for uid, rel in list(_ROSTER_REL.items()):
+            goal = PROG_RESTORE.get(rel)
+            if not goal:
+                continue
+            got = []
+            if c and await kurs_enr(uid, key):
+                for n in range(1, goal["kurs"]):
+                    L = c["days"].get(n)
+                    if not L:
+                        continue
+                    for b in L["blocks"]:
+                        if b["kind"] in QUIZ_KINDS:
+                            tot = len(b.get("qs") or [])
+                            await db.execute("INSERT INTO kurs_prog(user_id, course, day, block, score, total, data, at) VALUES(?, ?, ?, ?, ?, ?, ?, ?) "
+                                             "ON CONFLICT(user_id, course, day, block) DO NOTHING", uid, key, n, b["id"], tot, tot, '{"restored": 1}', at)
+                            if tot:
+                                await coin(uid, key, "quiz", f"q:{n}:{b['id']}", tot * 2, f"✅ {tot} ta to‘g‘ri javob (tiklandi)", got)
+                                await coin(uid, key, "quiz", f"qp1:{n}:{b['id']}", 5, "💯 Xatosiz (tiklandi)", got)
+                            if b["kind"] in ("vocab", "review"):
+                                due = d_iso(today() + timedelta(days=SRS_STEPS[0]))
+                                for w in b.get("words") or []:
+                                    await db.execute("INSERT INTO kurs_words(user_id, course, w, uz, ex, box, due) VALUES(?, ?, ?, ?, ?, 0, ?) ON CONFLICT(user_id, course, w) DO NOTHING",
+                                                     uid, key, str(w["w"])[:80], str(w.get("uz") or "")[:200], str(w.get("ex") or "")[:300], due)
+                        elif b["kind"] != "mock":
+                            await db.execute("INSERT INTO kurs_prog(user_id, course, day, block, score, total, data, at) VALUES(?, ?, ?, ?, NULL, NULL, ?, ?) "
+                                             "ON CONFLICT(user_id, course, day, block) DO NOTHING", uid, key, n, b["id"], '{"restored": 1}', at)
+                            await coin(uid, key, "write", f"w:{n}:{b['id']}", 5, ("✍️ Topshirildi" if b["kind"] == "writing" else "🗣 Gapirildi") + " (tiklandi)", got)
+                    await coin(uid, key, "day", f"day:{n}", 15, f"🎉 {n}-kun to‘liq bajarildi (tiklandi)", got)
+            bk = _lg.get(1)                                    # 4000 Essential English Words, 1-kitob (A1–A2)
+            if bk:
+                for u in range(1, goal["lugat"]):
+                    x = bk["units"].get(u)
+                    if not x:
+                        continue
+                    lbl = f"{lg_name(1)}, {u}-unit"
+                    exs = ["learn"] + LG_VOC_EX + (["story"] if x.get("story") else [])
+                    for ex in exs:
+                        tot = 20 if ex in ("learn", "match") else 10
+                        await db.execute("INSERT INTO lugat_prog(user_id, b, u, ex, best, total, tries, at) VALUES(?, 1, ?, ?, ?, ?, 1, ?) ON CONFLICT(user_id, b, u, ex) DO NOTHING",
+                                         uid, u, ex, tot, tot, at)
+                        amt = 2 if ex == "learn" else LG_COIN.get(ex, 3)
+                        await coin(uid, LG_KEY, "lugat", f"lg:1:{u}:{ex}", amt, f"{'📖 Yangi so‘zlar' if ex == 'learn' else LG_EX.get(ex, ex)}: {lbl} (tiklandi)", got)
+                    await lg_srs_add(uid, 1, u, [w["w"] for w in x.get("words") or []])
+                    if u % 5 == 0:
+                        await db.execute("INSERT INTO lugat_prog(user_id, b, u, ex, best, total, tries, at) VALUES(?, 1, ?, 'exam', 20, 20, 1, ?) ON CONFLICT(user_id, b, u, ex) DO NOTHING", uid, u, at)
+                        await coin(uid, LG_KEY, "lugat", f"lg:1:exam:{u}", LG_COIN["exam"], f"🏆 Bosqich imtihoni: {lg_name(1)}, {u - 4}–{u}-unitlar (tiklandi)", got)
+            rep[str(uid)] = sum(x["amount"] for x in got)
+        await kv_set(flag, json.dumps(rep))
+        log.warning("♻️ Kurs va lug'at jarayoni tiklandi, tangalar: %s", rep)
+    except Exception:
+        log.exception("Kurs jarayonini tiklab bo'lmadi")
+
+
 async def menu_announce(bot):
     """Bir marta: a'zolarga pastki menyu tugmalari (📚 Kitob qidirish, ♻️ Zaxirani tiklash) yuboriladi."""
     await asyncio.sleep(60)
@@ -13417,6 +13488,7 @@ def attach(app: web.Application):
             asyncio.create_task(_prewarm())
             asyncio.create_task(_hb_loop(bot))
             asyncio.create_task(menu_announce(bot))
+            asyncio.create_task(prog_restore_1129())
             if BASE_URL:
                 await bot.set_webhook(f"{BASE_URL}/oila/webhook", secret_token=SECRET,
                                       allowed_updates=["message", "callback_query", "channel_post", "edited_channel_post"])
