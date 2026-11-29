@@ -967,6 +967,12 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .dgh.qzau{display:flex;align-items:baseline;gap:6px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)}.qzau small{font-weight:500;color:var(--ink-3);font-size:12px}
 .srd>summary{list-style:none;cursor:pointer}.srd>summary::-webkit-details-marker{display:none}.srd .toprow{align-items:center;gap:8px}
 .srd .srchv{color:#C4C0B9;font-size:22px;line-height:1;transition:transform .15s;flex:none}.srd[open] .srchv{transform:rotate(90deg)}.srd[open]>summary{margin-bottom:6px}
+.scx{background:var(--sheet);border-radius:18px;margin:0 0 10px;box-shadow:0 3px 12px rgba(80,50,10,.06);overflow:hidden}
+.scxh{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;padding:13px 16px;color:var(--ink);font:inherit;cursor:pointer}
+.scxh h2{flex:1;margin:0!important;font-size:16.5px}.scxc{color:#C4C0B9;font-size:22px;line-height:1;transition:transform .15s}.scx.open .scxc{transform:rotate(90deg)}
+.scxb{display:none;padding:0 12px 12px}
+.scxv details.tcard>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}.scxv details.tcard>summary::-webkit-details-marker{display:none}
+.scxv details.tcard>summary::after{content:"›";font-size:22px;color:#C4C0B9;transition:transform .15s;line-height:1;flex:none}.scxv details.tcard[open]>summary::after{transform:rotate(90deg)}.scx.open .scxb{display:block}
 .recprop{padding:12px 14px;margin:0 0 12px}.recprop .rpi{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--mist)}
 .recprop .rpb{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .hikf textarea,.hikf input{width:100%;border:1px solid var(--mist);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);font:inherit;margin:4px 0 8px}
@@ -2879,6 +2885,34 @@ function dPerCollapse(){
       el.querySelectorAll("[data-dpi]").forEach(x => x.onclick = () => { const b = L[+x.dataset.dpi]; closeSheet(); b.click(); setTimeout(() => { if (pill.isConnected) lbl(); }, 80); }); };
   });
 }
+/* 🗂 Maktab ichidagi bo'limlar (Sinflar, Topshiriqlar, Murojaatlar…): har bir sarlavhali qism — alohida tugma, bosilsa shu joyda ochiladi.
+   Asl tugunlar ko'chirilmaydi, faqat o'raladi — sahifaning o'z tugmalari va id'lari ishlayveradi. */
+const SCX_TABS = new Set(["grp","ctask","docs","inbox","meet","cwork","todo","set","bus","bcast","essay","events","dates","ehson","audit"]);
+function secCollapse(){
+  if (!S.me || !isAdm() || !SCX_TABS.has(S.tab)) return;
+  const v = $("#view"); if (!v) return;
+  const title = v.querySelector("h2");
+  const hs = [...v.querySelectorAll("h2")].filter(x => x !== title && !x.closest(".scx,.gsheet,details,.tcard,section"));
+  const by = new Map(); hs.forEach(x => { const p = x.parentElement; by.set(p, [...(by.get(p) || []), x]); });
+  S.scxOpen = S.scxOpen || {};
+  v.classList.add("scxv");
+  by.forEach((list, parent) => {
+    if (!list.length) return;
+    list.forEach(h2 => {
+      const key = S.tab + "|" + h2.textContent.replace(/\d+/g, "").trim();
+      const box = document.createElement("div"); box.className = "scx" + (S.scxOpen[key] ? " open" : "");
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "scxh"; btn.setAttribute("aria-expanded", !!S.scxOpen[key]);
+      const body = document.createElement("div"); body.className = "scxb";
+      parent.insertBefore(box, h2);
+      let n = h2.nextSibling;
+      while (n && !(n.nodeType === 1 && (n.tagName === "H2" || n.classList.contains("scx")))) { const nx = n.nextSibling; body.appendChild(n); n = nx; }
+      btn.appendChild(h2); btn.insertAdjacentHTML("beforeend", `<span class="scxc" aria-hidden="true">›</span>`);
+      box.appendChild(btn); box.appendChild(body);
+      btn.onclick = () => { const o = box.classList.toggle("open"); S.scxOpen[key] = o; btn.setAttribute("aria-expanded", o); haptic(); };
+    });
+  });
+}
+new MutationObserver(() => { clearTimeout(secCollapse._t); secCollapse._t = setTimeout(secCollapse, 40); }).observe(document.getElementById("view") || document.body, { childList:true, subtree:true });
 new MutationObserver(() => { clearTimeout(dPerCollapse._t); dPerCollapse._t = setTimeout(dPerCollapse, 30); }).observe(document.getElementById("view") || document.body, { childList:true, subtree:true });
 const bindPerSeg = (v, again) => { v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); again(); }); bindRng(v, "sp", S.schoolPeriod, p => { S.schoolPeriod = p; again(); }, "week"); };
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
@@ -9400,6 +9434,7 @@ async function render(){
   renderNav();
   S.picker = null; closeSheet();
   document.documentElement.classList.toggle("dsA", !!(S.me && dirMode()));      // 🎨 bosh koordinator — «A · Panel»
+  { const vw = $("#view"); if (vw) vw.classList.remove("scxv"); }
   try {
     if (S.tab === "today") { if (S.me.children.length) await loadReport(); renderToday(); }
     else if (S.tab === "stats") await renderStats();
