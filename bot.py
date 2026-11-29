@@ -125,6 +125,7 @@ PRIVATE_REMIND_TEXTS = [
     "Assalomu alaykum, hurmatli ota-ona! Maktab va oila birga bo‘lsa, farzand kamol topadi. Vazifalarni belgilab jo‘natishingizga 2 soat qoldi.",
     "Assalomu alaykum, kelajak quruvchilarining tayanchi bo‘lgan qadrdonim! Bolangizning bugungi vazifalarini belgilashingizga 2 soat vaqt qoldi. Yordamingizni ayamang.",
 ]
+NIGHT_SLEEP = (23, 3)        # 😴 23:00–03:00: maktab boti «yarim uxlaydi» — og'ir fon ishlari to'xtaydi; bot, ilova va oila boti javob beradi
 DEADLINE_HOUR = 20           # Shu soatgacha ota-ona belgilay oladi; shu soatda guruhga kunlik natijalar e'lon qilinadi
 ADMIN_EDIT_DAYS = 45         # Admin necha kun orqaga qarab tuzata oladi
 WEEKLY_ITEMS = {             # Haftalik baholar (faqat sinf rahbari qo'yadi, 100 ballik shkala).
@@ -2128,8 +2129,22 @@ async def group_now(message: Message):
         await message.reply(text)
 
 
+def night_sleep(n) -> bool:
+    a, b = NIGHT_SLEEP
+    return n.hour >= a or n.hour < b
+
+
 async def scheduler_loop(bot: Bot):
     while True:
+        n_ = now_local()
+        if night_sleep(n_):      # 😴 tunda faqat: zaxira kanali (jonli — soatda 1 marta) va o'zi qo'ygan reja eslatmalari
+            for f_ in (zx_tick, todo_tick, fam_todo_tick):
+                try:
+                    await f_(bot, n_)
+                except Exception:
+                    logging.exception("Tungi ish xatosi: %s", f_.__name__)
+            await asyncio.sleep(60)
+            continue
         try:
             await scheduler_tick(bot)
         except Exception:
@@ -17437,13 +17452,13 @@ async def restore_backup(path: str):
 
 
 # ============================ 🗄 ZAXIRA KANALI: kunlik / haftalik / oylik / yillik + bo'sh bazani avtomatik tiklash ============================
-# Yopiq Telegram kanal — ikkala bot ham admin. Maktab boti har kuni 23:30 da ikkala botning TO'LIQ zaxirasini bitta .zip faylda
+# Yopiq Telegram kanal — ikkala bot ham admin. Maktab boti har kuni 22:30 da ikkala botning TO'LIQ zaxirasini bitta .zip faylda
 # (maktab.json.gz + oila.json.gz) kanalga tashlaydi va pin qiladi; yakshanba — #haftalik, oy oxiri — #oylik, 31-dekabr — #yillik nusxa
 # (+ o'qish uchun Excel). Server almashib bot BO'SH baza bilan ishga tushsa — har bir bot kanaldagi pin qilingan zaxiradan
 # o'z qismini id'lari bilan aynan tiklaydi va bosh koordinatorga xabar beradi. Kanal: kanalga «/zaxira_kanal» yoziladi
 # (yoki ZAXIRA_KANAL muhit o'zgaruvchisi / quyidagi ZX_CHAT_DEFAULT — baza yo'qolganda ham kanal ma'lum bo'lishi uchun).
 ZX_CHAT_DEFAULT = -1006006181052          # zaxira kanali (kanalda «/zaxira_kanal» bilan almashtirsa bo‘ladi)
-ZX_TIME = (23, 30)
+ZX_TIME = (22, 30)               # uxlash (23:00) dan oldin
 
 
 async def zx_chat() -> int:
@@ -17545,6 +17560,7 @@ async def zx_post(bot: Bot, kind: str, chat: int = None) -> bool:
 
 
 ZX_LIVE_MIN = 10
+ZX_LIVE_NIGHT_MIN = 60          # 😴 23:00–03:00 da jonli zaxira soatda bir marta
 _ZX = {"at": 0.0, "hash": None, "busy": False}
 
 
@@ -17595,11 +17611,11 @@ async def zx_live(bot: Bot, chat: int = None, force: bool = False):
 
 
 async def zx_tick(bot: Bot, now: datetime):
-    """Har daqiqa: jonli zaxira (har 10 daqiqada) + 23:30 dan keyin — kunlik (har kuni), haftalik (yakshanba), oylik (oyning oxirgi kuni),
+    """Har daqiqa: jonli zaxira (har 10 daqiqada, tunda — soatda) + 22:30 dan keyin — kunlik (har kuni), haftalik (yakshanba), oylik (oyning oxirgi kuni),
     yillik (31-dekabr). Server o'sha payt ishlamagan bo'lsa — ertasi kuni 12:00 gacha yuboriladi."""
     if not await zx_chat():
         return
-    if not _ZX["busy"] and time.time() - _ZX["at"] >= ZX_LIVE_MIN * 60:
+    if not _ZX["busy"] and time.time() - _ZX["at"] >= (ZX_LIVE_NIGHT_MIN if night_sleep(now) else ZX_LIVE_MIN) * 60:
         t_ = asyncio.create_task(zx_live(bot))                 # orqa fonda — rejalashtiruvchi to'xtab qolmasin
         _bg_tasks.add(t_)
         t_.add_done_callback(_bg_tasks.discard)
@@ -17643,7 +17659,7 @@ async def zx_register(m: Message, bot: Bot):
     except Exception:
         pass
     await m.answer(f"✅ <b>Zaxira kanali ulandi</b>\nID: <code>{m.chat.id}</code>\n\n🔴 Jonli zaxira (pin) — har 10 daqiqada yangilanadi.\n"
-                   "📦 Har kuni 23:30 — kunlik, yakshanba — haftalik, oy oxiri — oylik, 31-dekabr — yillik nusxa (to‘liq: maktab + oila).\n⏳ Birinchi zaxira hozir yuboriladi…")
+                   "📦 Har kuni 22:30 — kunlik, yakshanba — haftalik, oy oxiri — oylik, 31-dekabr — yillik nusxa (to‘liq: maktab + oila).\n⏳ Birinchi zaxira hozir yuboriladi…")
     for uid in DIRECTOR_IDS:
         try:
             await bot.send_message(uid, f"🗄 Zaxira kanali ulandi: <b>{esc(m.chat.title or '')}</b>\nID: <code>{m.chat.id}</code>\n"
