@@ -1243,6 +1243,7 @@ html.dsA #dKlB .essaycard small{color:#D8D5CF}html.dsA #dKlB .essaycard b{font-f
 .dfc .fb{font-size:12.5px;color:var(--ink-2);margin-top:3px}
 .dfc .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dfc .acts a,.dfc .acts button{padding:7px 12px;border-radius:10px;background:#1E1E22;color:#fff;font-size:12.5px;font-weight:700;text-decoration:none}.dfc .acts .g{background:var(--mist);color:var(--ink)}
 .ecal .d.ldg{animation:ldgp .8s ease-in-out infinite alternate}@keyframes ldgp{to{opacity:.45}}#edHead.ldg{color:var(--ink-3,#9a8f84)}
+.edbar{display:flex;align-items:center;gap:8px;margin:0 0 10px}.edpick{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:14px;background:var(--sheet);color:inherit;font:inherit;font-size:15px;padding:8px 10px}.edpick small{color:var(--ink-3,#9a8f84);font-size:12.5px}.edbar .ecn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--mist);background:var(--sheet);font-size:18px;color:var(--ink-2)}.edbar .ecn:disabled{opacity:.3}
 /* 🪪 bosh koordinator: bola ismi/rasmi — karta; yig'ilgan qatorlar */
 html.dsA [data-knm]{cursor:pointer}html.dsA #view [data-kav],html.dsA .gsheet [data-kav]{cursor:pointer}
 html.dsA .kfold{cursor:pointer}html.dsA .kfold:not(.kopen) .kx{display:none!important}
@@ -9284,7 +9285,11 @@ function editCal(data, E){
   const C = data.cal || []; if (!C.length) return `<div class="datepick"><input id="eday" type="date" value="${E.day}" max="${S.me.today}"></div>`;
   const [y, m] = E.calYm.split("-").map(Number), first = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   const cnt = k => C.filter(c => c.st === k).length, curM = E.calYm === S.me.today.slice(0, 7);
-  return `<section class="tcard ecal"><div class="ech"><button class="ecn" data-ecm="-1" aria-label="Oldingi oy">‹</button><b>${MONTHS[m]} ${y}</b><button class="ecn" data-ecm="1" ${curM ? "disabled" : ""} aria-label="Keyingi oy">›</button></div>
+  // kalendar yig'iq turadi — vazifalar doim ekranda; kun tanlansa yana yig'iladi
+  const tc = C.find(c => c.iso === E.day), ST = { full:"to‘liq", part:"qisman", none:"yubormagan", off:"dam olish" };
+  const bar = `<div class="edbar"><button class="ecn" data-edd="-1" aria-label="Oldingi kun">‹</button><button class="edpick" id="edPick" aria-expanded="${!!E.calOpen}">📅 <b>${fmtDay(E.day)}</b>${tc && ST[tc.st] ? ` <small>${ST[tc.st]}</small>` : ""} <span aria-hidden="true">${E.calOpen ? "▴" : "▾"}</span></button><button class="ecn" data-edd="1" ${E.day >= S.me.today ? "disabled" : ""} aria-label="Keyingi kun">›</button></div>`;
+  if (!E.calOpen) return bar;
+  return bar + `<section class="tcard ecal"><div class="ech"><button class="ecn" data-ecm="-1" aria-label="Oldingi oy">‹</button><b>${MONTHS[m]} ${y}</b><button class="ecn" data-ecm="1" ${curM ? "disabled" : ""} aria-label="Keyingi oy">›</button></div>
     <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d => `<span class="h">${d}</span>`).join("")}${"<span></span>".repeat(first)}${C.map(c =>
       `<button class="d ${c.st === "out" ? "future" : c.st === "off" ? "offd" : c.st}${c.iso === E.day ? " sel" : ""}${c.iso === S.me.today ? " today" : ""}" data-eday="${c.iso}" ${c.st === "out" ? "disabled" : ""} aria-label="${c.day}: ${{ full:"hammasi bajarilgan", part:"qisman", none:"yuborilmagan", off:"dam olish", out:"tanlab bo‘lmaydi" }[c.st]}">${c.day}</button>`).join("")}</div>
     <div class="legend"><span style="--c:var(--leaf)">to‘liq ${cnt("full")}</span><span style="--c:var(--saffron)">qisman ${cnt("part")}</span><span style="--c:var(--mist)">yubormagan ${cnt("none")}</span></div>
@@ -9294,9 +9299,7 @@ async function renderEdit(){
   const v = $("#view"), E = S.edit, seq = E.seq = (E.seq || 0) + 1;
   let data;
   try { data = await api(`/api/admin/report?child_id=${E.childId}&day=${E.day}${E.calYm ? `&ym=${E.calYm}` : ""}`); }
-  catch(e){ if (seq !== E.seq || S.tab !== "edit") return; if (E.prev) { E.day = E.prev.day; E.calYm = E.prev.ym; E.prev = null; } toast(e.message || "Kunni ochib bo‘lmadi"); const h = $("#edHead"); if (!h) throw e;
-    h.classList.remove("ldg"); h.textContent = `📝 ${fmtDay(E.day)} — vazifalar`; const ls = v.querySelector(".list.tiles"); if (ls) ls.style.opacity = "";
-    v.querySelectorAll("[data-eday]").forEach(x => { x.classList.remove("ldg"); x.classList.toggle("sel", x.dataset.eday === E.day); }); return; }
+  catch(e){ if (seq !== E.seq || S.tab !== "edit") return; if (E.prev) { E.day = E.prev.day; E.calYm = E.prev.ym; E.prev = null; } toast(e.message || "Kunni ochib bo‘lmadi"); if (!E.draw || !$("#edHead")) throw e; E.draw(); return; }
   if (seq !== E.seq || S.tab !== "edit") return;          // boshqa kun bosilgan yoki sahifadan chiqilgan
   E.prev = null;
   E.calYm = data.ym || E.day.slice(0, 7);
@@ -9310,25 +9313,29 @@ async function renderEdit(){
       <div class="top"><button class="back" id="back">‹ Sinf</button>
         <h2 style="margin:0 0 2px">${esc(data.child.name)}</h2><p class="note" style="margin:0 0 10px">${esc(data.child.group_title)}${data.parent_name ? `, ota-ona: ${esc(data.parent_name)}` : ""}</p>
         ${editCal(data, E)}</div>
-      <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} <span id="edone">${done}</span>/${totalCount()} bajarilgan. Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</div></div>
+      <div class="status admin"><i>✎</i><div>${r.submitted_at ? `Topshirilgan (${esc(r.submitted_at)}).` : "Bu kun uchun ma’lumot topshirilmagan."} <span id="edone">${done}</span>/${totalCount()} bajarilgan.</div></div>
       ${(data.changes || []).length ? `<section class="tcard" style="margin:0 0 10px"><b>✎ Ota-ona yuborgandan keyin o‘zgartirgan</b>${data.changes.map(c => `<div class="arow2"><span class="tnote">${esc(c.at.slice(11))}</span><span class="tnote">${chgTxt(c)}</span></div>`).join("")}</section>` : ""}
       <h2 class="edh" id="edHead">📝 ${esc(fmtDay(E.day))} — vazifalar</h2>
-      <div class="list tiles">${taskListHtml(Object.assign(r, { simpleBook:!RB(r).length }), false)}</div>`;
+      <div class="list tiles">${taskListHtml(Object.assign(r, { simpleBook:!RB(r).length }), false)}</div>
+      <p class="note">Saqlaganingizda o‘zgarish oylik hisobotga qo‘shiladi; guruhda shu kungi xabar bo‘lsa, u ham yangilanadi.</p>`;
     $("#back").onclick = () => { S.tab = "klass"; render(); };
-    const goDay = d => { if (!d) return; if (d === E.day) { const hd = $("#edHead"); if (hd) hd.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+    const goDay = d => { if (!d) return;
+      if (d === E.day) { E.calOpen = false; haptic(); draw(); window.scrollTo(0, 0); return; }
       if (E.dirty && !confirm("Saqlanmagan o‘zgarish bor. Boshqa kunga o‘tilsinmi?")) return;
-      E.prev = E.prev || { day:E.day, ym:E.calYm }; E.day = d; E.calYm = d.slice(0, 7); E.jump = true; haptic();
-      v.querySelectorAll("[data-eday]").forEach(x => x.classList.toggle("sel", x.dataset.eday === d));     // darhol: tanlangan kun va «yuklanmoqda»
-      const b = v.querySelector(`[data-eday="${d}"]`); if (b) b.classList.add("ldg");
-      const hd = $("#edHead"); if (hd) { hd.textContent = `⏳ ${fmtDay(d)} — yuklanmoqda…`; hd.classList.add("ldg"); hd.scrollIntoView({ behavior:"smooth", block:"start" }); }
+      E.prev = E.prev || { day:E.day, ym:E.calYm }; E.day = d; E.calYm = d.slice(0, 7); E.calOpen = false; haptic();
+      { const tp = v.querySelector(".ecal"); if (tp) tp.remove(); const pk = $("#edPick"); if (pk) pk.innerHTML = `⏳ <b>${fmtDay(d)}</b>`; }      // darhol: kalendar yopiladi, «yuklanmoqda»
+      const hd = $("#edHead"); if (hd) { hd.textContent = `⏳ ${fmtDay(d)} — yuklanmoqda…`; hd.classList.add("ldg"); }
       const ls = v.querySelector(".list.tiles"); if (ls) ls.style.opacity = ".35";
-      renderEdit(); };
+      $("#cta").disabled = true; window.scrollTo(0, 0); renderEdit(); };
+    const pk = $("#edPick"); if (pk) pk.onclick = () => { E.calOpen = !E.calOpen; haptic(); const keep = scrollY; draw(); window.scrollTo(0, keep); };
+    v.querySelectorAll("[data-edd]").forEach(b => b.onclick = () => { const d = isoMinusDays(E.day, -(+b.dataset.edd)); if (d <= S.me.today) goDay(d); });
     v.querySelectorAll("[data-eday]").forEach(b => b.onclick = () => goDay(b.dataset.eday));
-    v.querySelectorAll("[data-ecm]").forEach(b => b.onclick = () => { const [y, m] = E.calYm.split("-").map(Number), d = new Date(y, m - 1 + (+b.dataset.ecm), 1);
-      E.calYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; haptic(); renderEdit(); });
+    v.querySelectorAll("[data-ecm]").forEach(b => b.onclick = async () => { const [y, m] = E.calYm.split("-").map(Number), d = new Date(y, m - 1 + (+b.dataset.ecm), 1), q = E.seq;
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; haptic(); b.disabled = true;      // faqat kalendar yangilanadi — saqlanmagan belgilar joyida qoladi
+      try { const r2 = await api(`/api/admin/report?child_id=${E.childId}&day=${E.day}&ym=${ym}`); if (q !== E.seq || S.tab !== "edit") return; data.cal = r2.cal; E.calYm = r2.ym || ym; const keep = scrollY; draw(); window.scrollTo(0, keep); }
+      catch(e){ toast(e.message); b.disabled = false; } });
     const ed = $("#eday"); if (ed) ed.onchange = e => goDay(e.target.value);
     bindTaskList(v, r, () => { E.dirty = true; const n = v.querySelector("#edone"); if (n) n.textContent = doneCount(r.tasks); });
-    if (E.jump) { E.jump = false; setTimeout(() => { const hd = $("#edHead"); if (hd) hd.scrollIntoView({ behavior:"smooth", block:"start" }); }, 60); }
     const cta = $("#cta"); cta.classList.remove("hidden"); cta.textContent = "Saqlash"; cta.disabled = false;
     cta.onclick = async () => {
       cta.disabled = true;
@@ -9338,7 +9345,7 @@ async function renderEdit(){
       catch(e){ toast(e.message); cta.disabled = false; }
     };
   };
-  draw();
+  E.draw = draw; draw();
 }
 
 /* ---------------- Farzandlar ---------------- */
