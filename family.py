@@ -9462,6 +9462,22 @@ async def ch_scan_public(ch: str) -> dict:
     return out
 
 
+async def ch_resync_auto(bot):
+    """Ishga tushganda bir marta: video havolalari umuman yo'q bo'lsa (baza yangilangan) — kanal o'zi qayta ulanadi."""
+    await asyncio.sleep(90)
+    try:
+        if await kv_get("ch_resync_auto") or (await kv_like("kvideo:")):
+            return
+        uid = (MANAGER_IDS or COUPLE_IDS or [None])[0]
+        if not uid:
+            return
+        await kv_set("ch_resync_auto", now().isoformat(timespec="seconds"))
+        _AUD["bot"] = _AUD["bot"] or bot
+        await ch_resync(bot, uid, (sorted(KURS_CHANNELS) or ["english_kurs_er"])[0])
+    except Exception:
+        log.exception("Kanalni avtomatik qayta ulab bo'lmadi")
+
+
 async def ch_resync(bot, uid: int, ch: str):
     """Baza yangidan boshlanganda: kanal qayta ro'yxatga olinadi, videolar darslarga tartib bilan ulanadi
     (faylda raqam bo'lsa — raqami bo'yicha), audio fayllar (w01.m4a, l1a.json …) Telegram'dan qayta yuklanadi.
@@ -13621,6 +13637,7 @@ def attach(app: web.Application):
             asyncio.create_task(menu_announce(bot))
             asyncio.create_task(prog_restore_1129())
             asyncio.create_task(xl_restore_1101())
+            asyncio.create_task(ch_resync_auto(bot))
             if BASE_URL:
                 await bot.set_webhook(f"{BASE_URL}/oila/webhook", secret_token=SECRET,
                                       allowed_updates=["message", "callback_query", "channel_post", "edited_channel_post"])
