@@ -52,8 +52,6 @@ button{cursor:pointer;border:0;background:none}
 .pchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.pchip{border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:600;background:var(--mist);color:var(--ink-2)}
 .pchip.r{background:var(--pom-soft);color:var(--pom)}.pchip.o{background:var(--saffron-soft);color:#B65E00}
 .pmore{display:block;margin-top:8px;font-size:13px;font-weight:600;color:var(--saffron)}.pendc[open] .pmore::after{content:" ⌃"}.pendc:not([open]) .pmore::after{content:" ⌄"}
-.hik.mini{padding:9px 12px;cursor:pointer}.hik.mini .hd,.hik.mini .ha,.hik.mini .he,.hik.mini .ht{display:none}
-.hik.mini .hx{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;margin:4px 0 0}
 .attd{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-m);padding:10px 12px;margin:10px 0}
 .attd>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}.attd[open]>summary{margin-bottom:8px}
 .cmpd{margin:8px 0}.cmpd>summary{font-size:14px;font-weight:600;color:var(--saffron);padding:6px 2px}
@@ -866,17 +864,23 @@ html.fs .toast:not(.show){transform:translate(-50%,calc(-120px - var(--sat)))}
 html.fs .dock{padding-bottom:max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px))}
 html.fs .gsp{max-height:calc(75vh - var(--sat))}
 /* ---------- Kun hikmati ---------- */
-.hik{position:relative;background:linear-gradient(160deg,var(--saffron-soft),var(--sheet) 70%);border:1px solid color-mix(in srgb,var(--saffron) 35%,transparent);border-radius:var(--radius-l,18px);padding:12px 14px 12px;margin:0 0 14px}
-.hik .hh{display:flex;align-items:center;gap:8px}
-.hik .hh b{font-size:14px;font-weight:700;color:#B35800;letter-spacing:.01em}
-.hik .ht{font-size:11.5px;font-weight:600;color:var(--ink-2);background:var(--sheet);border:1px solid var(--mist);border-radius:99px;padding:1px 8px}
-.hik .hn{margin-left:auto;display:flex;gap:4px}
-.hik .hn button{width:30px;height:28px;border-radius:9px;border:1px solid var(--mist);background:var(--sheet);font-size:15px;line-height:1;color:var(--ink-2)}
-.hik .hn button:disabled{opacity:.3}
-.hik .hx{font-family:var(--display);font-size:16.5px;line-height:1.45;margin:8px 0 4px;color:var(--ink)}
-.hik .ha{font-size:13px;color:var(--ink-3)}
-.hik .hd{font-size:12px;color:var(--ink-3);margin-top:2px}
-.hik .he{margin-top:8px;font-size:13px;font-weight:600;color:#B35800;padding:0}
+.hik{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:linear-gradient(120deg,var(--saffron-soft),var(--sheet) 75%);border:1px solid color-mix(in srgb,var(--saffron) 25%,transparent);border-radius:16px;padding:9px 12px;margin:0 0 14px;color:var(--ink);font:inherit}
+.hik .hi{width:34px;height:34px;border-radius:10px;background:var(--sheet);display:grid;place-items:center;font-size:17px;flex:none}
+.hik .hb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;white-space:normal}
+.hik .hb>span{white-space:normal;text-overflow:clip}
+.hik .hl{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#B35800}
+.hik .hl em{font-style:normal;font-weight:600;color:var(--ink-3);text-transform:none;letter-spacing:0}
+.hik .hx{font-size:14px;line-height:1.35;margin:1px 0 0;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hik .chv{color:#C4C0B9;font-size:20px;flex:none}
+.hks{padding:2px 2px 6px}
+.hks .hd{font-size:12.5px;color:var(--ink-3);margin:0 0 6px}
+.hks .ht{display:inline-block;font-size:12px;font-weight:600;color:#B35800;background:var(--saffron-soft);border-radius:99px;padding:2px 10px;margin:0 0 8px}
+.hks .hx{font-family:var(--display);font-size:19px;line-height:1.45;margin:0 0 8px;color:var(--ink)}
+.hks .ha{font-size:13.5px;color:var(--ink-3);margin:0 0 14px}
+.hks .hn{display:flex;gap:8px}
+.hks .hn button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--mist);background:var(--sheet);font-weight:600;font-size:14px;color:var(--ink-2)}
+.hks .hn button:disabled{opacity:.35}
+.hks .he{display:block;width:100%;margin-top:8px;padding:11px;border-radius:12px;background:#FB8204;color:#fff;font-weight:700;font-size:14px}
 .hikf textarea,.hikf input{width:100%;border:1px solid var(--mist);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);font:inherit;margin:4px 0 8px}
 .hikf textarea{min-height:110px;resize:vertical;font-family:var(--display);font-size:16px}
 .hikf label{font-size:12.5px;color:var(--ink-3)}
@@ -1070,6 +1074,11 @@ html.dsA .tcard,html.dsA .shf,html.dsA .rows,html.dsA .akpi>div{border:0;border-
 .dsl .sec input[type=date]{width:auto;max-width:150px;border:0;background:var(--mist);border-radius:10px;padding:6px 8px;font-size:13px;margin:0;flex:none}
 .dpill{display:inline-flex;align-items:center;gap:4px;background:#FFEEDC;color:#B45F00;border-radius:20px;padding:7px 14px;font-weight:700;font-size:13px;border:0}
 .dhero .dact .dpill{background:rgba(255,255,255,.22);color:#fff}
+.dhero .dper{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dhero .dper::-webkit-scrollbar{display:none}
+.dhero .dper button{flex:none;border:0;border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.2);color:#fff;white-space:nowrap}
+.dhero .dper button[aria-pressed=true]{background:#fff;color:#B45F00;box-shadow:0 2px 8px rgba(120,60,0,.15)}
+.dhero .dper+.dst{margin-top:10px}
+html:not(.dsA) .dhero{margin:4px 0 14px;border-radius:24px;padding:14px 16px 16px}
 .dsrch{display:flex;align-items:center;gap:8px;width:100%;background:#fff;border-radius:14px;padding:11px 14px;color:var(--ink-3);font-size:14.5px;box-shadow:0 2px 10px rgba(80,50,10,.06);margin:0 0 12px;text-align:left}
 /* B · «Sizni kutmoqda» — katta zafaron karta */
 html.dsA .pend:not(.ok){background:linear-gradient(150deg,#FB8204,#FF9F3F);color:#fff;border:0;border-radius:24px;box-shadow:0 8px 22px rgba(251,130,4,.28)}
@@ -2547,7 +2556,7 @@ const parView = () => !isStaff() || (multiRole() && S.role === "parent");
 const isAdm = () => !!(S.me.director || S.me.viewer) && !(multiRole() && S.role !== "dir");
 const dirMode = () => !!S.me.director && !(multiRole() && S.role !== "dir");        // bosh koordinator o'z rejimida
 /* 🎨 «A · Panel»: zafaron hero — sarlavha, izoh va 3–4 ta asosiy raqam (dHst ichiga keyin to'ldiriladi) */
-const dHero = (title, sub = "", stats = [], act = "") => `<div class="dhero" id="dHero">${act ? `<div class="dact">${act}</div>` : ""}<h1>${title}</h1><div class="dsub" id="dHsub">${sub}</div><div class="dst${stats.length === 3 ? " c3" : ""}" id="dHst">${dHstats(stats)}</div></div>`;
+const dHero = (title, sub = "", stats = [], act = "", mid = "") => `<div class="dhero" id="dHero">${act ? `<div class="dact">${act}</div>` : ""}<h1>${title}</h1><div class="dsub" id="dHsub">${sub}</div>${mid}<div class="dst${stats.length === 3 ? " c3" : ""}" id="dHst">${dHstats(stats)}</div></div>`;
 const dHstats = stats => stats.map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join("");
 function dHfill(stats, sub){ const h = $("#dHst"); if (h && stats) { h.className = "dst" + (stats.length === 3 ? " c3" : ""); h.innerHTML = dHstats(stats); } const s_ = $("#dHsub"); if (s_ && sub != null) s_.innerHTML = sub; }
 /* C · bo'limlar guruhlangan qatorlarda (Maktab, Hisobot, Sinf) */
@@ -2637,6 +2646,10 @@ const perSeg = () => `<div class="seg full" role="group" aria-label="Davr">${PER
 /* 🎨 Bosh koordinator: davr — ixcham «📅 Haftalik ▾» tugmasi, bosilsa ro'yxat (kunlik … choraklar, istalgan oraliq) */
 const perLabel = p => isQ(p) ? `${p.slice(1)}-chorak` : isRng(p) ? rngLabel(p) : ((PERIODS.find(x => x[0] === p) || [0, "Haftalik"])[1]).replace("📅 ", "");
 const perPill = () => `<button class="dpill" id="dPer" aria-haspopup="dialog" aria-label="Davr: ${esc(perLabel(S.schoolPeriod))}. Almashtirish">📅 ${esc(perLabel(S.schoolPeriod))} <span aria-hidden="true">▾</span></button>`;
+/* 📅 «Maktab bo‘yicha» hero: raqamlar qaysi davr uchunligi — hero ichida tugmalar (bosh koordinator va koordinatorlar) */
+const HPER = [["day","Bugun"],["week","Hafta"],["month","Oy"],["all","Umumiy"]];
+const perChips = () => { const p = S.schoolPeriod, other = !HPER.some(x => x[0] === p);
+  return `<div class="dper" role="group" aria-label="Statistika davri">${HPER.map(([k, l]) => `<button data-hp="${k}" aria-pressed="${p === k}">${l}</button>`).join("")}<button id="dPer" aria-haspopup="dialog" aria-pressed="${other}">📅 ${other ? esc(perLabel(p)) : "Chorak / oraliq"} ▾</button></div>`; };
 function bindPerPill(again){
   const b = $("#dPer"); if (!b) return;
   b.onclick = () => { haptic(); const cur = S.schoolPeriod;
@@ -2811,11 +2824,13 @@ function bindPendCfg(cfg){
 async function renderSchool(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.schoolPeriod = S.schoolPeriod || "week";
-  v.innerHTML = `${dirMode() ? dHero("Maktab bo‘yicha", "Yuklanmoqda…", [["…", "sinflar"], ["…", "topshirgan"], ["…", "o‘rtacha natija"], ["…", "o‘qilgan bet"]], perPill()) + `<div id="pendBox"></div><button class="dsrch" id="dSrch">🔍 Bo‘lim yoki o‘quvchini qidirish</button>` : `<h2 style="margin:14px 0 10px">Maktab bo‘yicha</h2>`}${isAdm() && (S.me.grp_lost || []).length ? S.me.grp_lost.map(x => lostCard(x, x.title)).join("") : ""}<div id="ctBanner"></div>
+  const hm = dirMode() || !parView();                                                  // 🎨 hero — bosh koordinator va koordinatorlar (xodim rejimi)
+  v.innerHTML = `${hm ? dHero("Maktab bo‘yicha", "Yuklanmoqda…", [["…", "sinflar"], ["…", "topshirgan"], ["…", "o‘rtacha natija"], ["…", "o‘qilgan bet"]], "", perChips()) : `<h2 style="margin:14px 0 10px">Maktab bo‘yicha</h2>`}${dirMode() ? `<div id="pendBox"></div><button class="dsrch" id="dSrch">🔍 Bo‘lim yoki o‘quvchini qidirish</button>` : ""}${isAdm() && (S.me.grp_lost || []).length ? S.me.grp_lost.map(x => lostCard(x, x.title)).join("") : ""}<div id="ctBanner"></div>
     <div id="secwrap">${secWrapHtml()}</div>
-    ${dirMode() ? "" : `<div class="top" style="padding-top:6px">${perSeg()}</div>`}
+    ${hm ? "" : `<div class="top" style="padding-top:6px">${perSeg()}</div>`}
     <div id="schoolbody"><p class="note">Yuklanmoqda…</p></div>`;
   bindPerSeg(v, renderSchool); bindPerPill(renderSchool);
+  v.querySelectorAll("[data-hp]").forEach(b => b.onclick = () => { if (S.schoolPeriod === b.dataset.hp) return; S.schoolPeriod = b.dataset.hp; haptic(); renderSchool(); });
   v.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goSec(b.dataset.go));
   v.querySelectorAll("[data-sall]").forEach(b => b.onclick = () => { S.secAll = b.dataset.sall; S.tab = "secall"; haptic(); render(); window.scrollTo(0, 0); });
   if ($("#dSrch")) $("#dSrch").onclick = dSearch;
@@ -2832,7 +2847,7 @@ async function renderSchool(){
   const strong = tasksR.length > 1 ? tasksR.reduce((a, b) => b.rate > a.rate ? b : a) : null;
   const weak = tasksR.length > 1 ? tasksR.reduce((a, b) => b.rate < a.rate ? b : a) : null;
   const more = (go, txt) => `<button class="morebtn" data-go="${go}">${txt} ›</button>`;
-  if (dirMode()) dHfill([[T.classes, `sinf · ${T.pupils} o‘q.`], [`${T.active}`, `topshirgan · ${P.active_pct ?? 0}%`], [`${T.avg}%${P.delta ? `<i class="dl">${P.delta > 0 ? "▲" : "▼"}${Math.abs(P.delta)}</i>` : ""}`, "o‘rtacha natija"], [nf(T.pages), "o‘qilgan bet"]],
+  if (hm) dHfill([[T.classes, `sinf · ${T.pupils} o‘q.`], [`${T.active}`, `topshirgan · ${P.active_pct ?? 0}%`], [`${T.avg}%${P.delta ? `<i class="dl">${P.delta > 0 ? "▲" : "▼"}${Math.abs(P.delta)}</i>` : ""}`, "o‘rtacha natija"], [nf(T.pages), "o‘qilgan bet"]],
     `${esc(d.label)}${isDay ? "" : ` · ${d.days} ish kuni`}`);
   $("#schoolbody").innerHTML = `
     <p class="note" style="margin:10px 0">${esc(d.label)}${isDay ? "" : `, ${d.days} ish kuni`}.</p>
@@ -2852,7 +2867,7 @@ async function renderSchool(){
     </div></section>
     <p class="note">${isDay ? "Kunlik foiz — bugun bajarilgan vazifalar ulushi." : `Foiz — har bir vazifa ulushi; ${wPhrase()} (haftalik) ${wItems().length > 1 ? "har biri " : ""}7 kunlik bitta vazifa og‘irligida. Sinf foizi — o‘quvchilar foizining o‘rtachasi. Mediana — o‘rtadagi o‘quvchining natijasi (bir necha juda past yoki juda yuqori natija unga ta’sir qilmaydi).`}</p>`;
   $("#schoolbody").querySelectorAll(".secgrid2 .sec").forEach(b => { b.className = "scard"; });
-  if (dirMode()) { const sb = $("#schoolbody"); sb.querySelectorAll(".shf, .kpi4").forEach(e => e.remove()); sb.querySelectorAll(":scope > p.note").forEach(e => e.remove()); }   // 🗜 raqamlar — hero'da, natijalar bo'limlari — qatorlarda
+  if (hm) { const sb = $("#schoolbody"); sb.querySelectorAll(dirMode() ? ".shf, .kpi4" : ".kpi4").forEach(e => e.remove()); [...sb.querySelectorAll(":scope > p.note")].slice(0, dirMode() ? 99 : 1).forEach(e => e.remove()); }   // koordinatorda bo'limlar qoladi   // 🗜 raqamlar — hero'da, natijalar bo'limlari — qatorlarda
   $("#schoolbody").querySelectorAll("[data-go]").forEach(b => b.onclick = () => goSec(b.dataset.go));
 }
 
@@ -8821,14 +8836,28 @@ async function hikGet(day){
 /* tahrirlash faqat bosh koordinatorda va faqat «Bosh koordinator» rolida turganda (ota-ona/koordinator rolida — yo'q) */
 const hikCanEdit = h => !!(h && h.can_edit && S.me.director && (!multiRole() || S.role === "dir"));
 function hikHtml(h){
-  if (!h || h.none) return h && hikCanEdit(h) ? `<div class="hik" id="hikC"><div class="hh"><b>💡 Kun hikmati</b></div><p class="hd">Taqvimda hikmat yo‘q.</p><button class="he" id="hikEd">✏️ Hikmat qo‘shish</button></div>` : "";
-  const isToday = h.date === S.me.today, lbl = isToday ? "" : `${fmtDay(h.date)} hikmati${h.exact ? "" : " (oxirgi dars kuni)"}`;
-  return `<div class="hik" id="hikC"><div class="hh"><b>💡 Kun hikmati</b>${h.topic ? `<span class="ht">${esc(h.topic)}</span>` : ""}
-      <span class="hn"><button id="hikP" ${h.prev ? "" : "disabled"} aria-label="Oldingi hikmat">‹</button><button id="hikN" ${h.next ? "" : "disabled"} aria-label="Keyingi hikmat">›</button></span></div>
-    ${lbl ? `<p class="hd">${lbl}</p>` : ""}
-    <p class="hx">${esc(h.text).replace(/\n/g, "<br>")}</p>
-    ${h.author ? `<p class="ha">— ${esc(h.author)}</p>` : ""}
-    ${hikCanEdit(h) ? `<button class="he" id="hikEd">✏️ Tahrirlash${h.edited ? " · o‘zgartirilgan" : ""}</button>` : ""}</div>`;
+  const ed = hikCanEdit(h);
+  if (!h || h.none) return h && ed ? `<button class="hik" id="hikC"><i class="hi">💡</i><span class="hb"><span class="hl">Kun hikmati</span><span class="hx">Taqvimda hikmat yo‘q — ✏️ qo‘shish</span></span><span class="chv">›</span></button>` : "";
+  const isToday = h.date === S.me.today;
+  return `<button class="hik" id="hikC" aria-label="Kun hikmati: ochish"><i class="hi">💡</i><span class="hb"><span class="hl">Kun hikmati${h.topic ? ` <em>· ${esc(h.topic)}</em>` : ""}${isToday ? "" : ` <em>· ${esc(fmtDay(h.date))}</em>`}</span>
+    <span class="hx">${esc(h.text).replace(/\n/g, " ")}</span></span><span class="chv">›</span></button>`;
+}
+/* 💡 Bosilsa — pastdan oyna: to'liq matn, muallif, oldingi/keyingi kunlar, tahrirlash */
+function hikSheet(h0){
+  haptic();
+  const el = sheetOpen("💡 Kun hikmati", `<div class="hks" id="hikS"></div>`);
+  const draw = h => { const box = el.querySelector("#hikS"); if (!box) return;
+    if (!h || h.none) { box.innerHTML = `<p class="hd">Taqvimda hikmat yo‘q.</p>${hikCanEdit(h) ? `<button class="he" id="hikEd">✏️ Hikmat qo‘shish</button>` : ""}`; }
+    else { const isToday = h.date === S.me.today;
+      box.innerHTML = `<p class="hd">${isToday ? "Bugun" : `${fmtDay(h.date)}${h.exact ? "" : " (oxirgi dars kuni)"}`}</p>${h.topic ? `<span class="ht">${esc(h.topic)}</span>` : ""}
+        <p class="hx">${esc(h.text).replace(/\n/g, "<br>")}</p>${h.author ? `<p class="ha">— ${esc(h.author)}</p>` : ""}
+        <div class="hn"><button id="hikP" ${h.prev ? "" : "disabled"} aria-label="Oldingi hikmat">‹ Oldingi</button><button id="hikN" ${h.next ? "" : "disabled"} aria-label="Keyingi hikmat">Keyingi ›</button></div>
+        ${hikCanEdit(h) ? `<button class="he" id="hikEd">✏️ Tahrirlash${h.edited ? " · o‘zgartirilgan" : ""}</button>` : ""}`; }
+    const go = async d => { haptic(); try { draw(await hikGet(d && d !== S.me.today ? d : null)); } catch(e){ toast(e.message); } };
+    const p = box.querySelector("#hikP"), n = box.querySelector("#hikN"), e = box.querySelector("#hikEd");
+    if (p) p.onclick = () => go(h.prev); if (n) n.onclick = () => go(h.next);
+    if (e) e.onclick = () => { closeSheet(); hikEdit(h); }; };
+  draw(h0);
 }
 async function placeHik(){
   const v = $("#view"); if (!v || !S.me) return;
@@ -8842,15 +8871,10 @@ async function placeHik(){
     bindAppSet();
   }
   const tab = S.tab;
-  let h; try { h = await hikGet(HIK.day); } catch(e){ return; }
+  let h; try { h = await hikGet(null); } catch(e){ return; }
   const slot = $("#hikSlot"); if (!slot || S.tab !== tab) return;
   slot.innerHTML = hikHtml(h);
-  if (S.tab === "school" && dirMode() && !S.hikOpen) { const c = $("#hikC"); if (c) { c.classList.add("mini");          // 🗜 bir qator; bosilsa ochiladi
-    c.addEventListener("click", e => { if (e.target.closest("button")) return; S.hikOpen = true; c.classList.remove("mini"); }, { once:true }); } }
-  const go = d => { HIK.day = d; haptic(); placeHik(); };
-  if ($("#hikP")) $("#hikP").onclick = () => go(h.prev);
-  if ($("#hikN")) $("#hikN").onclick = () => go(h.next === S.me.today ? null : h.next);
-  if ($("#hikEd")) $("#hikEd").onclick = () => hikEdit(h);
+  const c = $("#hikC"); if (c) c.onclick = () => (!h || h.none) ? hikEdit(h) : hikSheet(h);
 }
 /* 🟢 Ilovada borlik: ilova ochiq turganda har 45 s signal (xatolar jim); rahbariyat va koordinatorlar uchun «Hozir ilovada» kartasi */
 const PRS = { tm:null, j:null };
