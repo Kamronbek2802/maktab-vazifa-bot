@@ -2386,7 +2386,7 @@ async def f_fixed(request, body):
             "quran_pos": qs["pos"], "quran_ranges": await quran_ranges(person, d),
             "week": f"{uz_day(ws)} – {uz_day(ws + timedelta(days=6))}",
             "can_edit_person": can_edit_person(uid, person), "can_manage": can_manage(uid),
-            "reading": [{"id": b["id"], "title": b["title"], "author": b.get("author") or "", "current": b["current"], "pages": b["pages"],
+            "reading": [{"id": b["id"], "title": b["title"], "author": b.get("author") or "", "fmt": b["fmt"] or "", "current": b["current"], "pages": b["pages"],
                          "today": await _book_day_pages(b["id"], d)} for b in reading]}
 
 
