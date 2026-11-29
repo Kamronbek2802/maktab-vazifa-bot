@@ -20591,6 +20591,273 @@ async def api_events_xibdo_year(request: web.Request):
     return web.json_response({"ok": True, "events": len(ev), "total": tot})
 
 
+# ---------------------------- 🧭 MMIBDO' bugun + oylik hisobot (yillik rejadan) ----------------------------
+def _mm_need(request):
+    uid = request["user"].id
+    if not (is_director(uid) or is_viewer(uid)):
+        raise ApiError("Bu bo‘lim bosh koordinator uchun.", 403)
+    return uid
+
+
+async def api_mmibdo_today(request: web.Request):
+    """Bugungi ish: tadbirlar (bugun, yaqin, muddati o'tgan, hisobotsiz), majlislar, topshiriqlar, rejalarim, sanalar, davomat."""
+    uid = _mm_need(request)
+    t = now_local().date()
+    ts, t1 = t.isoformat(), (t + timedelta(days=1)).isoformat()
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    people = {p_["id"]: p_ for p_ in await coord_people()}
+    ev = []
+    for r in await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? ORDER BY day, id",
+                            (t - timedelta(days=45)).isoformat(), (t + timedelta(days=14)).isoformat()):
+        d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+        done = (r["status"] or "plan") == "done"
+        kind = ("today" if d == t and not done else "soon" if d > t and not done else "late" if d < t and not done
+                else "norep" if not (r["report"] or "").strip() or not json.loads(r["photos"] or "[]") else "")
+        if not kind or (kind == "norep" and d < t - timedelta(days=30)):
+            continue
+        ev.append({"id": r["id"], "title": r["title"], "day": r["day"], "day_label": _uz_day(d), "days": (d - t).days, "kind": kind,
+                   "group": titles.get(r["group_id"], ""), "resp": (people.get(r.get("resp_id")) or {}).get("name", "") if r.get("resp_id") else "",
+                   "status": r["status"] or "plan", "no_report": not (r["report"] or "").strip(), "no_photo": not json.loads(r["photos"] or "[]")})
+    meets = [{"id": r["id"], "title": r["title"], "at": r["at"], "time": (r["at"] or "")[11:16], "place": r["place"] or "", "today": (r["at"] or "")[:10] == ts}
+             for r in await db.fetch("SELECT * FROM meetings WHERE cancelled=0 AND at >= ? AND at < ? ORDER BY at", ts, (t + timedelta(days=2)).isoformat())]
+    tasks = []
+    for r in await db.fetch("SELECT * FROM coord_tasks WHERE substr(due_at, 1, 10) <= ? ORDER BY due_at", t1):
+        us = await db.fetch("SELECT status FROM coord_task_users WHERE task_id=?", r["id"])
+        left = sum(1 for u in us if u["status"] not in ("done",))
+        if not us or not left:
+            continue
+        tasks.append({"id": r["id"], "title": r["title"], "due": r["due_at"][:10], "time": r["due_at"][11:16], "left": left, "total": len(us),
+                      "late": r["due_at"][:10] < ts})
+    todos = [_todo_out(dict(r)) for r in await db.fetch("SELECT * FROM todos WHERE user_id=? AND done=0 AND due_at != '' AND substr(due_at, 1, 10) <= ? "
+                                                         "ORDER BY due_at, id", uid, ts)]
+    todos = [{"id": x["id"], "title": x["title"], "time": x["time"], "overdue": x["overdue"]} for x in todos if x["status"] != "done"][:12]
+    dates = []
+    for r in await db.fetch("SELECT id, name, group_id, birthday FROM children WHERE birthday IS NOT NULL AND birthday != ''"):
+        if r["group_id"] not in titles:
+            continue
+        try:
+            b = datetime.strptime(str(r["birthday"])[:10], "%Y-%m-%d").date()
+        except ValueError:
+            continue
+        d = _next_on(b.month, b.day, t)
+        if (d - t).days <= 1:
+            dates.append({"kind": "child", "id": r["id"], "title": r["name"], "group": titles[r["group_id"]], "when": (d - t).days, "age": d.year - b.year})
+    for r in await db.fetch("SELECT user_id, birthday FROM staff_birthdays"):
+        try:
+            b = datetime.strptime(str(r["birthday"])[:10], "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            continue
+        d = _next_on(b.month, b.day, t)
+        if (d - t).days <= 1 and r["user_id"] in people:
+            dates.append({"kind": "staff", "title": people[r["user_id"]]["name"], "group": "koordinator", "when": (d - t).days})
+    for m, dd, title in NATIONAL_DATES:
+        d = _next_on(m, dd, t)
+        if (d - t).days <= 3:
+            dates.append({"kind": "national", "title": title, "when": (d - t).days})
+    for r in await db.fetch("SELECT * FROM key_dates WHERE group_id IS NULL"):
+        if len(r["day"]) == 5:
+            d = _next_on(*map(int, r["day"].split("-")), t)
+        else:
+            try:
+                d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+            except ValueError:
+                continue
+        if 0 <= (d - t).days <= 3:
+            dates.append({"kind": "date", "title": r["title"], "when": (d - t).days})
+    dates.sort(key=lambda x: (x["when"], x["kind"] != "national", x["title"]))
+    att = None
+    if not att_off(t):
+        marked = {r["group_id"] for r in await db.fetch("SELECT DISTINCT group_id FROM attendance WHERE day=?", ts)}
+        kids = {}
+        for c in await db.fetch("SELECT group_id FROM children"):
+            kids[c["group_id"]] = kids.get(c["group_id"], 0) + 1
+        need = [g for g in titles if kids.get(g)]
+        att = {"marked": sum(1 for g in need if g in marked), "total": len(need),
+               "left": sorted((titles[g] for g in need if g not in marked), key=title_key)}
+    pend = await director_pending(counts_only=True, uid=uid)
+    return web.json_response({"today": ts, "label": _uz_day(t), "wd": WEEKDAYS_GEN[t.weekday()],
+                              "events": ev, "meetings": meets, "tasks": tasks, "todos": todos, "dates": dates[:12], "att": att,
+                              "pending": pend.get("total", 0)})
+
+
+def _mm_month(q) -> tuple:
+    ym = str(q.get("ym") or now_local().strftime("%Y-%m"))[:7]
+    try:
+        a = datetime.strptime(ym + "-01", "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Oyni tanlang.")
+    b = (a.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+    return ym, a, b
+
+
+async def _mm_month_data(a, b) -> dict:
+    t = now_local().date()
+    b_ = min(b, t)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    people = {p_["id"]: p_ for p_ in await coord_people()}
+    nxt_a = b + timedelta(days=1)
+    nxt_b = (nxt_a.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+    def ev(r):
+        d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+        return {"id": r["id"], "title": r["title"], "day": r["day"], "day_label": _uz_day(d), "status": r["status"] or "plan",
+                "group": titles.get(r["group_id"], ""), "resp": (people.get(r.get("resp_id")) or {}).get("name", "") if r.get("resp_id") else "",
+                "report": (r["report"] or "").strip(), "photos": len(json.loads(r["photos"] or "[]")), "rating": r["rating"]}
+    rows = [ev(r) for r in await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? ORDER BY day, id", a.isoformat(), b.isoformat())]
+    nxt = [ev(r) for r in await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? ORDER BY day, id", nxt_a.isoformat(), nxt_b.isoformat())]
+    out = {"ym": a.strftime("%Y-%m"), "label": f"{a.year}-yil {MONTHS[a.month].lower()}", "month": MONTHS[a.month], "from": a.isoformat(), "to": b.isoformat(),
+           "partial": b > t, "events": rows, "next": nxt, "next_label": f"{MONTHS[nxt_a.month]}",
+           "done": sum(1 for x in rows if x["status"] == "done"), "planned": len(rows)}
+    if a <= t:
+        w = await _wr_auto(a.isoformat(), b_.isoformat())
+        q = await _qr_auto(a, b_)
+        s = await _wr_suggest(a.isoformat(), b_.isoformat())
+        try:
+            cw = await cw_brief(a.isoformat(), b_.isoformat())
+        except Exception:
+            cw = {"line": ""}
+        out.update({"students": w["students"], "attendance": w["attendance"], "appeals": w["appeals"], "resolved": w["resolved"],
+                    "pages": q.get("pages", 0), "books_n": q.get("books_n", 0), "top_readers": q.get("top_readers", ""),
+                    "essays_n": q.get("essays_n", 0), "best_essays": q.get("best_essays", ""), "ehson_sum": q.get("ehson_sum", 0),
+                    "help": q.get("help", ""), "results": s["results"], "problems": s["problems"], "cw": cw.get("line", "")})
+    return out
+
+
+async def api_mmibdo_month(request: web.Request):
+    """GET ?ym= — oylik hisobot ma'lumoti (ko'rish); POST {ym} — Word fayl bot chatiga."""
+    uid = _mm_need(request)
+    q = request.query if request.method == "GET" else await request.json()
+    ym, a, b = _mm_month(q)
+    d = await _mm_month_data(a, b)
+    if request.method == "GET":
+        return web.json_response(d)
+    if not is_director(uid):
+        raise ApiError("Faylni bosh koordinator oladi.", 403)
+    from aiogram.types import BufferedInputFile
+    req = await doc_req()
+    try:
+        data = await asyncio.to_thread(build_mm_month_docx, d, req, await doc_blank())
+    except Exception:
+        logging.exception("Oylik hisobot")
+        raise ApiError("Word faylni tayyorlab bo‘lmadi.", 500)
+    fname = f"MMIBDO oylik hisobot {d['month']} {a.year}.docx"
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(data, filename=fname),
+                                               caption=f"🧭 Ma’naviy-ma’rifiy ishlar: {d['label']} hisoboti · {d['done']}/{d['planned']} tadbir o‘tkazildi")
+    except Exception:
+        raise ApiError("Bot sizga yoza olmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True, "file": fname})
+
+
+def build_mm_month_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
+    """Oylik hisobot: blank (bo'lsa) + sarlavha, umumiy ko'rsatkichlar, tadbirlar jadvali, natija/muammo, keyingi oy rejasi, imzo."""
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml.ns import qn
+    from docx.shared import Cm, Pt
+    doc = Document(BytesIO(blank)) if blank else Document()
+    if not blank:
+        for s in doc.sections:
+            s.top_margin, s.bottom_margin, s.left_margin, s.right_margin = Cm(2), Cm(2), Cm(3), Cm(1.5)
+    st = doc.styles["Normal"]
+    st.font.name, st.font.size = "Times New Roman", Pt(13)
+    st.element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), "Times New Roman")
+    def para(text="", align=None, bold=False, size=None, indent=False, before=0, after=4):
+        p = doc.add_paragraph()
+        if align is not None:
+            p.alignment = align
+        if indent:
+            p.paragraph_format.first_line_indent = Cm(1.25)
+        p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(before), Pt(after)
+        r = p.add_run(text)
+        r.bold = bold
+        if size:
+            r.font.size = Pt(size)
+        return p
+    def head(text):
+        para(text, WD_ALIGN_PARAGRAPH.LEFT, True, before=8, after=4)
+    def table(cols, rows, widths):
+        tb = doc.add_table(rows=1, cols=len(cols))
+        tb.style = "Table Grid"
+        for i, c in enumerate(cols):
+            cell = tb.rows[0].cells[i]
+            cell.paragraphs[0].add_run(c).bold = True
+        for row in rows:
+            cs = tb.add_row().cells
+            for i, v in enumerate(row):
+                cs[i].paragraphs[0].add_run(str(v))
+        for row in tb.rows:
+            for i, w in enumerate(widths):
+                row.cells[i].width = Cm(w)
+                for p in row.cells[i].paragraphs:
+                    for r in p.runs:
+                        r.font.size = Pt(11)
+        return tb
+    nf = lambda x: f"{int(x or 0):,}".replace(",", " ")
+    if not blank:
+        para(req.get("maktab") or "", WD_ALIGN_PARAGRAPH.CENTER, True, 13, after=0)
+    para(f"{d['label']} oyida amalga oshirilgan ma’naviy-ma’rifiy ishlar to‘g‘risida", WD_ALIGN_PARAGRAPH.CENTER, True, 14, before=6, after=0)
+    para("HISOBOT", WD_ALIGN_PARAGRAPH.CENTER, True, 14, after=10)
+    head("1. Umumiy ko‘rsatkichlar")
+    rows = []
+    if d.get("students") is not None:
+        rows += [("O‘quvchilar soni", nf(d.get("students"))), ("O‘rtacha davomat", f"{d['attendance']}%" if d.get("attendance") is not None else "—"),
+                 ("O‘qilgan kitob betlari", nf(d.get("pages"))), ("Tugatilgan kitoblar", nf(d.get("books_n"))),
+                 ("Yozilgan insholar", nf(d.get("essays_n"))), ("Ota-onalar murojaatlari (hal qilingan)", f"{d.get('appeals', 0)} ({d.get('resolved', 0)})")]
+    rows += [("Rejadagi tadbirlar", str(d["planned"])), ("O‘tkazilgan tadbirlar", str(d["done"]))]
+    table(["Ko‘rsatkich", "Qiymat"], rows, [11, 5])
+    head("2. O‘tkazilgan tadbirlar")
+    done = [x for x in d["events"] if x["status"] == "done"]
+    if done:
+        table(["№", "Sana", "Tadbir", "Mas’ul", "Qisqacha mazmuni"],
+              [(i, x["day_label"], x["title"], " · ".join(y for y in (x["group"], x["resp"]) if y), (x["report"] or "—")[:400] + (f" ({x['photos']} ta rasm)" if x["photos"] else ""))
+               for i, x in enumerate(done, 1)], [0.8, 2.4, 4, 3.2, 6.2])
+    else:
+        para("Bu oyda o‘tkazilgan tadbir qayd etilmagan.", indent=True)
+    left = [x for x in d["events"] if x["status"] != "done"]
+    if left:
+        head("3. Rejada bo‘lib, hali o‘tkazilmagan tadbirlar")
+        for x in left:
+            para(f"• {x['day_label']} — {x['title']}" + (f" ({x['group']})" if x["group"] else ""), after=2)
+    n = 4 if left else 3
+    if d.get("results"):
+        head(f"{n}. Asosiy natijalar"); n += 1
+        for x in d["results"]:
+            para(f"• {x}", after=2)
+    if d.get("top_readers") or d.get("best_essays"):
+        head(f"{n}. Kitobxonlik va insho"); n += 1
+        if d.get("top_readers"):
+            para(f"Eng faol kitobxonlar: {d['top_readers']}.", indent=True)
+        if d.get("best_essays"):
+            para(f"Eng yaxshi insholar: {d['best_essays']}.", indent=True)
+    if d.get("cw"):
+        para(d["cw"], indent=True)
+    if d.get("ehson_sum") or d.get("help"):
+        head(f"{n}. Xayriya va ehson"); n += 1
+        if d.get("ehson_sum"):
+            para(f"Yig‘ilgan ehson: {nf(d['ehson_sum'])} so‘m.", indent=True)
+        for ln in (d.get("help") or "").split("\n"):
+            if ln.strip():
+                para(f"• {ln}", after=2)
+    if d.get("problems"):
+        head(f"{n}. Muammolar va choralar"); n += 1
+        table(["Muammo", "Ko‘rilayotgan chora"], [(x["p"], x["c"]) for x in d["problems"]], [8, 8.5])
+    head(f"{n}. {d['next_label']} oyi rejasi")
+    if d["next"]:
+        table(["№", "Sana", "Tadbir", "Mas’ul"], [(i, x["day_label"], x["title"], " · ".join(y for y in (x["group"], x["resp"]) if y)) for i, x in enumerate(d["next"], 1)],
+              [0.8, 2.6, 7.4, 5.8])
+    else:
+        para("Yillik rejada keyingi oy uchun tadbir kiritilmagan.", indent=True)
+    para("", after=14)
+    sig = doc.add_table(rows=1, cols=2)
+    sig.rows[0].cells[0].paragraphs[0].add_run("Ma’naviy-ma’rifiy ishlar bo‘yicha direktor o‘rinbosari").bold = True
+    cp = sig.rows[0].cells[1].paragraphs[0]
+    cp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    cp.add_run(f"________  {req.get('mmibdo') or ''}")
+    out = BytesIO()
+    doc.save(out)
+    return out.getvalue()
+
+
 async def api_events_photo(request: web.Request):
     await _ev_access(request)
     r = await _ev_row(request.query.get("id"))
@@ -21902,7 +22169,7 @@ async def ct_topic(bot, task) -> "int | None":
 # Qoida (har tur uchun, bosh koordinator tanlaydi; bitta topshiriq uchun formada istisno qilish mumkin):
 #   own — har topshiriqqa alohida «📌 nomi» mavzusi · series — takrorlanadigani bitta mavzuda (har nusxasi yangi mavzu ochmaydi)
 #   general — guruhning umumiy qismi (mavzusiz) · fixed — shu tur uchun bitta doimiy mavzu (bot o'zi yaratadi) · t:<id> — guruhdagi mavjud mavzu
-CT_ROUTE_KINDS = (("once", "📌 Bir martalik topshiriqlar"), ("d", "🔁 Har kuni"), ("wd", "🔁 Ish kunlari (Du–Sh)"), ("w", "🔁 Har hafta"),
+CT_ROUTE_KINDS = (("once", "📌 Bir martalik topshiriqlar"), ("d", "🔁 Har kuni"), ("wd", "🔁 Ish kunlari (Du–Ju)"), ("w", "🔁 Har hafta"),
                   ("w2", "🔁 Har 2 haftada"), ("m", "🔁 Har oy"), ("n", "🔁 Har N kunda"), ("meet", "🗓 Majlislar"), ("board", "📋 Mahkamlangan topshiriqlar ro‘yxati"),
                   ("contest", "🏁 Musobaqa (reyting va e’lonlar)"))
 CT_ROUTE_FIXED = {"once": "📌 Topshiriqlar", "d": "🔁 Har kungi topshiriqlar", "wd": "🔁 Ish kunlari topshiriqlari", "w": "🔁 Haftalik topshiriqlar",
@@ -22087,7 +22354,7 @@ def _mention(uid, name) -> str:
     return f'<a href="tg://user?id={uid}">{esc(name)}</a>'
 
 
-CT_REPEAT = {"d": "Har kuni", "wd": "Ish kunlari (Du–Sh)", "w": "Har hafta", "w2": "Har 2 haftada", "m": "Har oy"}
+CT_REPEAT = {"d": "Har kuni", "wd": "Ish kunlari (Du–Ju)", "w": "Har hafta", "w2": "Har 2 haftada", "m": "Har oy"}
 
 
 def _ct_rep(v):
@@ -22383,7 +22650,7 @@ def _ct_next(due: datetime, rep: str) -> datetime:
         return due + timedelta(days=1)
     if rep == "wd":
         n = due + timedelta(days=1)
-        while n.weekday() == 6 or holiday(n.date().isoformat()):
+        while n.weekday() >= 5 or holiday(n.date().isoformat()):      # ish kunlari: dushanba–juma
             n += timedelta(days=1)
         return n
     if rep == "w":
@@ -22973,7 +23240,7 @@ async def _todo_access(request):
 TODO_QUADS = {1: ["Muhim va shoshilinch", "#E5533D", "hozir qiling"], 2: ["Muhim, shoshilinch emas", "#2E9E5B", "rejalashtiring"],
               3: ["Shoshilinch, muhim emas", "#F2B544", "topshiring"], 4: ["Keyinroq", "#9AA0A6", "kamaytiring"]}
 TODO_STATUS = {"todo": ["Rejada", "○"], "doing": ["Jarayonda", "◐"], "wait": ["Kutilmoqda", "⏸"], "done": ["Bajarildi", "●"]}
-TODO_REPEAT = {"daily": "Har kuni", "weekdays": "Ish kunlari", "weekly": "Har hafta", "monthly": "Har oy"}
+TODO_REPEAT = {"daily": "Har kuni", "weekdays": "Ish kunlari (Du–Ju)", "weekly": "Har hafta", "monthly": "Har oy"}
 TODO_TOP_MAX = 3
 
 
@@ -23011,7 +23278,7 @@ def _todo_next(due: date, rp: str) -> date:
         return due + timedelta(days=1)
     if rp == "weekdays":
         n = due + timedelta(days=1)
-        while n.weekday() >= 6:          # yakshanba — dam olish (maktabda shanba ish kuni)
+        while n.weekday() >= 5:          # ish kunlari: dushanba–juma
             n += timedelta(days=1)
         return n
     if rp == "weekly":
@@ -24739,6 +25006,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/todos", api_todos_get)
     app.router.add_get("/api/essays", api_essays_get)
     app.router.add_get("/api/events", api_events_get)
+    app.router.add_get("/api/mmibdo/today", api_mmibdo_today)
+    app.router.add_get("/api/mmibdo/month", api_mmibdo_month)
+    app.router.add_post("/api/mmibdo/month", api_mmibdo_month)
     app.router.add_get("/api/events/photo", api_events_photo)
     app.router.add_get("/api/recbooks", api_recbooks_get)
     app.router.add_get("/api/weekbooks", api_weekbooks_get)

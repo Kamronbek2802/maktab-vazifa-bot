@@ -1423,6 +1423,8 @@ html.dk.dkKid #asb>.tcard,html.dk.dkKid #fsb>.fbitem{grid-column:1/-1!important}
 html.dk.dkWide .cta{max-width:1240px;margin:0 auto;box-shadow:0 0 0 16px #FAF8F5}
 .dktot{background:#F6F2EC;border-radius:14px;padding:10px 12px;margin-bottom:8px}.dktot b{display:block;font:600 18px var(--display)}.dktot small{font-size:12.5px;color:var(--ink-3)}
 .dkp{font:700 12.5px var(--text);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--mist)}.dkp.g{border-color:#3E8E5E}.dkp.y{border-color:#F2B544}.dkp.r{border-color:var(--pom)}
+.mmtag{flex:none;font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;background:var(--mist);color:var(--ink-2);white-space:nowrap}.mmtag.g{background:var(--leaf-soft);color:#2F7A4E}.mmtag.y{background:#FFF1D6;color:#8A5A00}.mmtag.r{background:var(--pom-soft);color:var(--pom)}
+.mmrep .akpi{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -1919,7 +1921,7 @@ function renderNav(){
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").classList.toggle("eight", t.length >= 8);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass", sch_pup:"school", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:hubBack("tools"), ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", qsum:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", secall:"school", bus:S.ctFrom === "school" ? "school" : "ish", cwork:S.cwFrom === "tools" ? hubBack("tools") : "school", ehpub:"school", staffrd:"kitob", olymp:S.olyFrom === "sch_cls" ? "school" : (inNav("tools") ? "tools" : "klass"), moves:S.mvFrom === "klass" ? "klass" : (inNav("tools") ? "tools" : "klass"), bcast:S.bcFrom === "ann" ? hubBack("par") : S.bcFrom === "tools" ? hubBack("tools") : "school", kbuy:S.kbFrom === "kitob" ? "kitob" : S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), events:S.evFrom === "school" ? "school" : hubBack("tools"), audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}${k === "school" && pendN() ? `<span class="navb">${pendN()}</span>` : ""}</button>`).join("") : "";
+    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass", sch_pup:"school", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:hubBack("tools"), ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", qsum:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", secall:"school", bus:S.ctFrom === "school" ? "school" : "ish", cwork:S.cwFrom === "tools" ? hubBack("tools") : "school", ehpub:"school", staffrd:"kitob", olymp:S.olyFrom === "sch_cls" ? "school" : (inNav("tools") ? "tools" : "klass"), moves:S.mvFrom === "klass" ? "klass" : (inNav("tools") ? "tools" : "klass"), bcast:S.bcFrom === "ann" ? hubBack("par") : S.bcFrom === "tools" ? hubBack("tools") : "school", kbuy:S.kbFrom === "kitob" ? "kitob" : S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), events:S.evFrom === "school" ? "school" : hubBack("tools"), mmt:"school", audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}${k === "school" && pendN() ? `<span class="navb">${pendN()}</span>` : ""}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.klView = null; S.schView = null; haptic(); render(); });
 }
 
@@ -2988,6 +2990,7 @@ function SECS(){
   return [
     { go:"grp", ic:"🏫", bg:"#E1F5EE", t:"Sinflar", short:"Sinflar", n:S.me.pending_groups || 0, sub:S.me.pending_groups ? "tasdiq kutmoqda" : "tur, tasdiqlash" },
     { go:"set", ic:"⚙️", bg:"#F1EFE8", t:"Sozlamalar", short:"Sozlama", n:0, sub:"vazifalar, ta’til" },
+    ...(dirMode() ? [{ go:"mmt", ic:"🧭", bg:"#FFEEDC", t:"MMIBDO‘ bugun", short:"Bugun", n:0, sub:"tadbirlar, majlislar, topshiriqlar · oylik hisobot" }] : []),
     ...(dirMode() ? [{ go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", short:"Rejalar", n:0, sub:"1 kun, 1 soat oldin" }] : []),
     ...(dirMode() ? [{ go:"docs", ic:"📁", bg:"#E6F1FB", t:"Hujjatlar", short:"Hujjatlar", n:0, sub:"shablonlar, ko‘p o‘quvchiga avtomatik" }] : []),
     { go:"ctask", ic:"📌", bg:"#FCE8E3", t:"Topshiriqlar", short:"Topshiriq", n:pendC("tasks"), sub:pendC("tasks") ? "tasdiq kutmoqda" : "koordinatorlarga, reytingda 30%" },
@@ -3035,7 +3038,7 @@ function STATS(){
 const qSub = () => { const q = qGet("q" + S.me.quarter); return q ? (q.state === "now" ? `${q.n}-chorak davom etmoqda` : `${q.n}-chorak yakunlandi`) : "eng yaxshi sinf, o‘quvchilar, koordinatorlar"; };
 /* Bo'limlar guruhlari: sarlavha qoladi, ichidagi qismlar kartochkalarga ko'chadi */
 const SEC_GROUPS = [
-  { k:"mgmt", ic:"🧭", t:"Boshqaruv", gos:["grp","ctask","docs","inbox","meet","cwork","todo","set","audit"] },
+  { k:"mgmt", ic:"🧭", t:"Boshqaruv", gos:["mmt","grp","ctask","docs","inbox","meet","cwork","todo","set","audit"] },
   { k:"comm", ic:"📣", t:"Aloqa va tadbirlar", gos:["bus","bcast","essay","events","dates","ehson"] },
   { k:"stat", ic:"🏆", t:"Reyting va statistika", gos:null }];
 function secGroups(){
@@ -9979,6 +9982,7 @@ async function render(){
     else if (S.tab === "coord" || S.tab === "pos" || S.tab === "grp") await renderCoord();
     else if (S.tab === "rep") await renderRep();
     else if (S.tab === "docs") await renderDocs();
+    else if (S.tab === "mmt") await renderMmt();
     else if (S.tab === "set") await renderSet();
     else if (S.tab === "poll") await renderPolls();
     else if (S.tab === "todo") await renderTodo();
@@ -10659,7 +10663,7 @@ function demoApi(path, opts){
     const projects = {}; full.forEach(x => { if (!x.project) return; const q = projects[x.project] = projects[x.project] || { name:x.project, total:0, done:0, overdue:0 }; q.total++; q.done += x.status === "done"; q.overdue += x.overdue; });
     return wait({ items:open, done, now:T + " 12:00", today:T, top_max:3,
       quads:{ 1:["Muhim va shoshilinch","#E5533D","hozir qiling"], 2:["Muhim, shoshilinch emas","#2E9E5B","rejalashtiring"], 3:["Shoshilinch, muhim emas","#F2B544","topshiring"], 4:["Keyinroq","#9AA0A6","kamaytiring"] },
-      statuses:{ todo:["Rejada","○"], doing:["Jarayonda","◐"], wait:["Kutilmoqda","⏸"], done:["Bajarildi","●"] }, repeats:{ daily:"Har kuni", weekdays:"Ish kunlari", weekly:"Har hafta", monthly:"Har oy" },
+      statuses:{ todo:["Rejada","○"], doing:["Jarayonda","◐"], wait:["Kutilmoqda","⏸"], done:["Bajarildi","●"] }, repeats:{ daily:"Har kuni", weekdays:"Ish kunlari (Du–Ju)", weekly:"Har hafta", monthly:"Har oy" },
       stats:{ open:open.length, overdue:open.filter(x => x.overdue).length, today:open.filter(x => x.due === T).length, doing:open.filter(x => x.status === "doing").length, wait:open.filter(x => x.status === "wait").length,
         done_week:done.filter(x => (x.done_at || "") >= wk).length, top:open.filter(x => x.top).length, focus_today:D.tdf[T] || 0, focus_week:Object.entries(D.tdf).filter(([k]) => k >= wk).reduce((a, [, v]) => a + v, 0), focus_streak:2, focus_month:Object.values(D.tdf).reduce((a, v) => a + v, 0) },
       days, projects:Object.values(projects), note:D.tdn || null, notes:[{ day:add(-1), done:"Davomat hisobotini topshirdim", learned:"Ota-onalar bilan qisqa xabar yaxshiroq ishlaydi", plan:"Majlis taqdimoti" }],
@@ -10990,11 +10994,11 @@ function demoApi(path, opts){
       if (b.users !== "all") { Object.keys(x.u).forEach(k => { if (!b.users.includes(+k)) delete x.u[k]; }); b.users.forEach(k => x.u[k] = x.u[k] || ["open"]); } return wait({ ok:true, added:0 }); }
     if ((opts.method || "GET") === "POST") { if (b.delete) D.ck = D.ck.filter(y => y.id !== b.id); else if (b.warn) return wait({ ok:true, warned:1, sent:0, group:false, msg_on:false }); else if (b.group_remind) return wait({ ok:true, group:false, count:1, msg_on:false });
       else { const us = b.users === "all" ? CO.map(c => c.id) : b.users; if (!b.title || b.title.length < 3) return Promise.reject(Object.assign(new Error("Topshiriqni yozing."), { status:400 }));
-        const RL = { d:"Har kuni", wd:"Ish kunlari (Du–Sh)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" };
+        const RL = { d:"Har kuni", wd:"Ish kunlari (Du–Ju)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" };
         D.ck.unshift({ id:Date.now(), title:b.title, note:b.note, due_at:`${b.due} ${b.time}`, created_at:now, rl:b.repeat ? (RL[b.repeat] || `Har ${b.repeat.slice(2)} kunda`) : "", scope:b.users === "all" ? "all" : "some", u:Object.fromEntries(us.map(i => [i, ["open"]])) }); return wait({ ok:true, users:us.length, sent:0, msg_on:false }); }
       return wait({ ok:true }); }
     const demoChat = i => ({ link:"https://t.me/c/1234567890/" + (40 + i), count:[3, 0, 1][i % 3], last:[[{ name:"Nazarova Zebo", text:"Jadvalni ertaga yuboraman", at:"2026-11-03 14:20" },{ name:"Aliyev Sardor", text:"Mening sinfim tayyor ✅", at:"2026-11-03 15:02" },{ name:"Bosh koordinator", text:"Rahmat, kutaman", at:"2026-11-03 15:10" }], [], [{ name:"Sobirov Anvar", text:"Bayonnoma qachongacha?", at:"2026-11-04 09:40" }]][i % 3] });
-    if (S.role !== "coord") return wait({ role:"dir", now, can_edit:!DEMO_VIEWER, msg_on:false, forum:{ on:!D.cgOff && !D.forumOff, can_topics:true, link:"https://t.me/c/1234567890" }, repeats:{ d:"Har kuni", wd:"Ish kunlari (Du–Sh)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" }, group:D.cgOff ? { id:null } : { id:-900, title:"Faqat koordinatorlar" }, coordinators:CO, items:D.ck.map(x => { const us = Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, state:state(x, u), done_at:u[1] || null, report:u[2] || "", review:u[3] || "", warned_at:null }));
+    if (S.role !== "coord") return wait({ role:"dir", now, can_edit:!DEMO_VIEWER, msg_on:false, forum:{ on:!D.cgOff && !D.forumOff, can_topics:true, link:"https://t.me/c/1234567890" }, repeats:{ d:"Har kuni", wd:"Ish kunlari (Du–Ju)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" }, group:D.cgOff ? { id:null } : { id:-900, title:"Faqat koordinatorlar" }, coordinators:CO, items:D.ck.map(x => { const us = Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, state:state(x, u), done_at:u[1] || null, report:u[2] || "", review:u[3] || "", warned_at:null }));
       return { ...x, repeat_label:x.rl || "", created:T, created_at:x.created_at || add(-3, "09:00"), live:!D.cgOff && x.id === 1, users:us, chat:D.cgOff ? null : demoChat(x.id), done:us.filter(y => y.state === "done" || y.state === "late").length, total:us.length, review:us.filter(y => y.state === "review").length, overdue:us.filter(y => y.state === "overdue").length, past:now > x.due_at }; }),
       to_review:D.ck.reduce((a, x) => a + Object.values(x.u).filter(u => u[0] === "review").length, 0) });
     const items = D.ck.filter(x => x.u[12]).map(x => ({ id:x.id, chat:demoChat(x.id), repeat_label:x.rl || "", title:x.title, note:x.note, due_at:x.due_at, created_at:x.created_at || add(-3, "09:00"), scope:x.scope, state:state(x, x.u[12]), done_at:x.u[12][1] || null, report:x.u[12][2] || "", review:x.u[12][3] || "", rejected_at:x.u[12][4] ? now : null }));
@@ -11034,7 +11038,7 @@ function demoApi(path, opts){
     if ((opts.method || "GET") === "POST") { D.cityKey = opts.body.key; D.city = (C.find(c => c[0] === D.cityKey) || C[0])[1]; }
     return wait({ key:D.cityKey || "toshkent", city:D.city || "Toshkent", today:D.today, sunrise:"6:59", tomorrow:"7:00", step:30, cities:C.map(([key, name]) => ({ key, name })), can_edit:!DEMO_VIEWER }); }
   if (p === "/api/ctroutes") {
-    const KS = [["once","📌 Bir martalik topshiriqlar"],["d","🔁 Har kuni"],["wd","🔁 Ish kunlari (Du–Sh)"],["w","🔁 Har hafta"],["w2","🔁 Har 2 haftada"],["m","🔁 Har oy"],["n","🔁 Har N kunda"],["meet","🗓 Majlislar"],["board","📋 Mahkamlangan topshiriqlar ro‘yxati"],["contest","🏁 Musobaqa (reyting va e’lonlar)"]];
+    const KS = [["once","📌 Bir martalik topshiriqlar"],["d","🔁 Har kuni"],["wd","🔁 Ish kunlari (Du–Ju)"],["w","🔁 Har hafta"],["w2","🔁 Har 2 haftada"],["m","🔁 Har oy"],["n","🔁 Har N kunda"],["meet","🗓 Majlislar"],["board","📋 Mahkamlangan topshiriqlar ro‘yxati"],["contest","🏁 Musobaqa (reyting va e’lonlar)"]];
     const FX = { once:"📌 Topshiriqlar", d:"🔁 Har kungi topshiriqlar", wd:"🔁 Ish kunlari topshiriqlari", w:"🔁 Haftalik topshiriqlar", w2:"🔁 2 haftalik topshiriqlar", m:"🔁 Oylik topshiriqlar", n:"🔁 Davriy topshiriqlar", meet:"🗓 Majlislar", board:"📋 Topshiriqlar ro‘yxati", contest:"🏁 Musobaqa" };
     const DF = { once:"own", meet:"fixed", board:"general", contest:"fixed" };
     D.rt = D.rt || {}; D.rtT = D.rtT || [{ id:12, name:"🗓 Majlislar", kind:"fixed" }, { id:14, name:"📣 E’lonlar", kind:"fixed" }, { id:31, name:"📋 Vazifalar", kind:"group" }, { id:40, name:"📌 Choraklik hisobotni topshirish", kind:"task" }];
@@ -11350,6 +11354,24 @@ function demoApi(path, opts){
       by_group:gids.map(g => { const gi = items.filter(x => x.group_id === g); return { id:g, title:T[g], records:gi.length, pupils:8, covered:new Set(gi.map(x => x.child_id)).size, better:gi.filter(x => x.result === "better").length, watch:gi.filter(x => x.result === "watch").length }; }),
       pupils:K2.length, covered:cov.size, kinds:KD, results:RS, role:coord ? "coord" : "dir", can_edit:true, groups:coord ? [{ id:-1, title:"5-A sinf" }] : GR.map(([id, title]) => ({ id, title })), today:S.me.today, back_days:60 });
   }
+  if (p === "/api/mmibdo/today") {
+    const iso = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }, MN = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"], lab = n => { const x = new Date(iso(n)); return `${x.getDate()}-${MN[x.getMonth()]}`; };
+    const e = (id, title, n, kind, group, resp, extra) => ({ id, title, day:iso(n), day_label:lab(n), days:n, kind, group, resp, status:kind === "norep" ? "done" : "plan", no_report:true, no_photo:true, ...(extra || {}) });
+    return wait({ today:iso(0), label:lab(0), wd:["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"][new Date().getDay()], pending:8,
+      events:[e(1, "Mustaqillik — tarixiy viktorina", 0, "today", "7-A sinf", "Azimova D."), e(2, "Kitobxonlar tanlovi", 3, "soon", "5-A sinf", "Tursunov A."), e(3, "Konstitutsiya kuni", 8, "soon", "9-A sinf", "Sobirov A."),
+        e(4, "Ota-onalar bilan davra suhbati", -2, "late", "6-B sinf", ""), e(5, "Kuz bayrami", -12, "norep", "3-B sinf", "Karimova S.", { no_report:false })],
+      meetings:[{ id:1, title:"Koordinatorlar yig‘ilishi", at:iso(0) + " 15:00", time:"15:00", place:"Majlislar zali", today:true }],
+      tasks:[{ id:1, title:"Ochiq dars rejasini yuborish", due:iso(0), time:"18:00", left:3, total:6, late:false }],
+      todos:[{ id:1, title:"Tuman XTBga oylik hisobot", time:"17:00", overdue:false }],
+      dates:[{ kind:"child", id:103, title:"Karimova Zebo", group:"3-B sinf", when:0, age:10 }, { kind:"national", title:"Konstitutsiya kuni", when:3 }],
+      att:{ marked:4, total:6, left:["7-B sinf", "9-A sinf"] } });
+  }
+  if (p.startsWith("/api/mmibdo/month")) {
+    if (opts.method === "POST") return wait({ ok:true, file:"MMIBDO oylik hisobot.docx" });
+    const ym = q.get("ym") || D.today.slice(0, 7), M = ["","yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"], m = +ym.slice(5);
+    return wait({ ym, label:`${ym.slice(0, 4)}-yil ${M[m]}`, month:M[m], partial:ym === D.today.slice(0, 7), planned:6, done:4, attendance:94.2, pages:26187, next_label:M[m % 12 + 1][0].toUpperCase() + M[m % 12 + 1].slice(1),
+      events:[{ status:"done", report:"…", photos:3 }, { status:"done", report:"", photos:0 }, { status:"done", report:"…", photos:2 }, { status:"done", report:"…", photos:1 }, { status:"plan" }, { status:"plan" }] });
+  }
   if (p.startsWith("/api/events")) {
     const iso = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
     const MN = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"], lab = s => { const x = new Date(s); return `${x.getDate()}-${MN[x.getMonth()]}`; };
@@ -11633,6 +11655,66 @@ const dkPrefHtml = () => window.innerWidth < 700 && dkPref() === "auto" ? "" : `
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-dkp]"); if (!b) return;
   try { localStorage.setItem("ym_view", b.dataset.dkp); } catch(x){}
   document.querySelectorAll("[data-dkp]").forEach(x => x.setAttribute("aria-pressed", x === b)); haptic("medium"); dkApply(); });
+
+/* ---------- 🧭 MMIBDO' bugun: bugungi ishlar bir joyda + oylik hisobot (yillik rejadan Word) ---------- */
+async function renderMmt(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const H = dirMode();
+  v.innerHTML = `${H ? dHero("🧭 MMIBDO‘ bugun", "Yuklanmoqda…", [["…", "tadbir"], ["…", "majlis"], ["…", "topshiriq"], ["…", "davomat"]], `<button id="mmBack">‹ Maktab</button>`)
+      : `<button class="back" id="mmBack" style="margin-top:12px">‹ Maktab</button><h2 style="margin:0 0 8px">🧭 MMIBDO‘ bugun</h2>`}<div id="mmb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#mmBack").onclick = () => { S.tab = "school"; haptic(); render(); };
+  let d; try { d = await api("/api/mmibdo/today"); } catch(e){ $("#mmb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "mmt") return;
+  const E = d.events, ev = k => E.filter(x => x.kind === k), td = ev("today"), soon = ev("soon"), late = ev("late"), norep = ev("norep");
+  const mt = d.meetings.filter(x => x.today), A = d.att;
+  if (H) dHfill([[td.length + soon.filter(x => x.days <= 7).length, "tadbir (7 kun)"], [mt.length, "majlis bugun"], [d.tasks.length, "topshiriq"],
+    [A ? `${A.marked}/${A.total}` : "—", A ? "davomat" : "dam olish"]], `${esc(d.label)}, ${esc(d.wd)}${d.pending ? ` · <b>${d.pending} ish kutmoqda</b>` : ""}`);
+  const row = (attr, ic, bg, t, sub, badge) => `<button class="sec" ${attr}><i style="background:${bg}">${ic}</i><div class="t"><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</div>${badge || ""}<span class="chv">›</span></button>`;
+  const tag = (t, c) => `<span class="mmtag ${c || ""}">${t}</span>`;
+  const evRow = x => row(`data-mev="${x.id}"`, x.kind === "today" ? "🎉" : x.kind === "late" ? "⏰" : x.kind === "norep" ? "📝" : "🗓", x.kind === "late" ? "#FCE8E3" : x.kind === "norep" ? "#FAEEDA" : "#E1F5EE",
+    esc(x.title), `${esc(x.day_label)}${x.group ? ` · ${esc(x.group)}` : ""}${x.resp ? ` · ${esc(x.resp)}` : ""}`,
+    x.kind === "today" ? tag("bugun", "g") : x.kind === "late" ? tag(`${-x.days} kun o‘tdi`, "r") : x.kind === "norep" ? tag(x.no_report && x.no_photo ? "hisobot, rasm yo‘q" : x.no_report ? "hisobot yo‘q" : "rasm yo‘q", "y") : tag(`${x.days} kun`, x.days <= 3 ? "y" : ""));
+  const now = [...td.map(evRow),
+    ...mt.map(x => row(`data-mgo="meet"`, "🗓", "#E6F1FB", esc(x.title), `${x.time}${x.place ? ` · ${esc(x.place)}` : ""}`, tag(x.time, "g"))),
+    ...d.tasks.map(x => row(`data-mgo="ctask"`, "📌", "#FCE8E3", esc(x.title), `${x.left} / ${x.total} koordinator hali bajarmagan`, tag(x.late ? "muddati o‘tdi" : x.due === d.today ? `bugun ${x.time}` : "ertaga", x.late ? "r" : "y"))),
+    ...d.todos.map(x => row(`data-mgo="todo"`, "📝", "#FAEEDA", esc(x.title), x.overdue ? "rejadagi ish — muddati o‘tgan" : "rejadagi ish", tag(x.overdue ? "o‘tdi" : x.time || "bugun", x.overdue ? "r" : "")))];
+  const DT = { child:"🎂", staff:"🎉", national:"🎊", date:"📌" };
+  const dates = d.dates.map(x => row(x.kind === "child" && x.id ? `data-mkid="${x.id}"` : `data-mgo="dates"`, DT[x.kind] || "📅", "#FBEAF0", esc(x.title),
+    `${x.group ? esc(x.group) : x.kind === "national" ? "bayram, sana" : ""}${x.age ? ` · ${x.age} yosh` : ""}`, tag(x.when === 0 ? "bugun" : x.when === 1 ? "ertaga" : `${x.when} kun`, x.when === 0 ? "g" : "")));
+  const ym0 = d.today.slice(0, 7), pm = (() => { const [y, m] = ym0.split("-").map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; })();
+  S.mmYm = S.mmYm || (+d.today.slice(8) <= 5 ? pm : ym0);            // oyning boshida — o'tgan oy hisoboti
+  const grp = (t, items, empty) => `<div class="dgh">${t}</div>${items.length ? `<div class="dsl">${items.join("")}</div>` : `<p class="note" style="margin:0 6px 6px">${empty}</p>`}`;
+  $("#mmb").innerHTML = grp("Bugun", now, "Bugunga tadbir, majlis, topshiriq yoki rejadagi ish yo‘q ✓")
+    + (A && A.left.length ? grp("Davomat", [row(`data-mgo="att"`, "📋", "#E1F5EE", `${A.left.length} sinf hali belgilamagan`, esc(A.left.slice(0, 6).join(", ")) + (A.left.length > 6 ? " …" : ""), tag(`${A.marked}/${A.total}`, "y"))], "") : "")
+    + (late.length ? grp("O‘tib ketgan, holati «O‘tkazildi» emas", late.map(evRow), "") : "")
+    + grp("Yaqin 14 kun — yillik rejadan", soon.map(evRow), "Yaqin 14 kunda tadbir rejalashtirilmagan.")
+    + (norep.length ? grp("O‘tkazildi, lekin hisobot yoki rasm yo‘q", norep.map(evRow), "") : "")
+    + (dates.length ? grp("Sanalar (bugun–3 kun)", dates, "") : "")
+    + `<div class="dgh">Oylik hisobot</div><section class="tcard mmrep" id="mmRep"><p class="note">Yuklanmoqda…</p></section>`;
+  const v_ = $("#mmb");
+  v_.querySelectorAll("[data-mev]").forEach(b => b.onclick = () => { S.evFrom = "school"; S.evEdit = null; S.evOpen = +b.dataset.mev; S.tab = "events"; haptic(); render(); });
+  v_.querySelectorAll("[data-mkid]").forEach(b => b.onclick = () => { S.profFrom = "mmt"; S.profId = +b.dataset.mkid; S.tab = "prof"; haptic(); render(); });
+  v_.querySelectorAll("[data-mgo]").forEach(b => b.onclick = () => { const g = b.dataset.mgo; if (g === "att") { S.tab = "att"; S.attMode = "ext"; haptic(); render(); return; } goSec(g); });
+  mmRep(ym0, pm);
+}
+async function mmRep(ym0, pm){
+  const box = $("#mmRep"); if (!box) return;
+  const ym = S.mmYm;
+  box.innerHTML = `<div class="seg full" role="group" aria-label="Oy" style="margin:0 0 10px">${[[pm, "O‘tgan oy"], [ym0, "Shu oy"]].map(([k, l]) => `<button data-mym="${k}" aria-pressed="${ym === k}">${l}</button>`).join("")}</div><div id="mmRb"><p class="note">Yuklanmoqda…</p></div>`;
+  box.querySelectorAll("[data-mym]").forEach(b => b.onclick = () => { if (S.mmYm === b.dataset.mym) return; S.mmYm = b.dataset.mym; haptic(); mmRep(ym0, pm); });
+  let r; try { r = await api(`/api/mmibdo/month?ym=${ym}`); } catch(e){ $("#mmRb").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  if (S.mmYm !== ym || !$("#mmRb")) return;
+  const nf_ = n => Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ");
+  const miss = r.events.filter(x => x.status === "done" && (!x.report || !x.photos)).length;
+  $("#mmRb").innerHTML = `<p class="tnote" style="margin:0 0 8px"><b>${esc(r.label)}</b>${r.partial ? " · oy hali tugamagan, bugungacha" : ""}</p>
+    <div class="akpi">${[[`${r.done}/${r.planned}`, "tadbir o‘tkazildi"], [r.attendance != null ? `${r.attendance}%` : "—", "davomat"], [nf_(r.pages), "o‘qilgan bet"]].map(([a, l]) => `<div class="ak"><b>${a}</b><span>${l}</span></div>`).join("")}</div>
+    ${miss ? `<p class="tnote yt" style="margin:0 0 8px">⚠️ ${miss} ta o‘tkazilgan tadbirda hisobot yoki rasm yo‘q — Word’da bo‘sh qoladi.</p>` : ""}
+    <p class="tnote" style="margin:0 0 10px">Word’da: umumiy ko‘rsatkichlar, o‘tkazilgan tadbirlar (mazmuni bilan), o‘tkazilmaganlar, natijalar, kitobxonlik, ehson, muammolar va ${esc(r.next_label.toLowerCase())} oyi rejasi. Maktab blankida, imzo bilan.</p>
+    ${dirMode() ? `<button class="btn2" id="mmGo" style="margin:0">📥 Word — bot chatiga</button>` : ""}`;
+  const go = $("#mmGo"); if (go) go.onclick = async () => { go.disabled = true; go.textContent = "⏳ Tayyorlanmoqda…";
+    try { await api("/api/mmibdo/month", { method:"POST", body:{ ym } }); haptic("medium"); toast("Hisobot bot chatiga yuborildi"); }
+    catch(e){ toast(e.message); } finally { go.disabled = false; go.textContent = "📥 Word — bot chatiga"; } };
+}
 
 boot();
 </script>
