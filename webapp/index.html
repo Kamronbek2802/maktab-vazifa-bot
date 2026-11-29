@@ -973,6 +973,23 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .scxb{display:none;padding:0 12px 12px}
 .scxv details.tcard>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}.scxv details.tcard>summary::-webkit-details-marker{display:none}
 .scxv details.tcard>summary::after{content:"›";font-size:22px;color:#C4C0B9;transition:transform .15s;line-height:1;flex:none}.scxv details.tcard[open]>summary::after{transform:rotate(90deg)}.scx.open .scxb{display:block}
+.bkf label.zchk{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px;color:var(--ink-2)}.bkf label.zchk input{width:18px;height:18px;padding:0;flex:none}
+.eshero{position:relative;background:linear-gradient(150deg,#6C5CE7,#9C8CF5);color:#fff;border-radius:20px;padding:16px;margin:0 0 10px;box-shadow:0 8px 22px rgba(108,92,231,.25)}
+.eshero small{font-size:11px;font-weight:700;letter-spacing:.06em;opacity:.9}.eshero b{display:block;font-family:var(--display);font-size:21px;line-height:1.3;margin:6px 0 4px}
+.eshero p{font-size:13px;opacity:.93;margin:0}.eshero .m{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.eshero .m span{background:rgba(255,255,255,.2);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+.eshero.none{background:linear-gradient(150deg,#A9A3C9,#C6C1E4)}.eshero .eshx{position:absolute;right:10px;top:10px;background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:50%;width:28px;height:28px}
+.btn2.esnew{background:var(--saffron);color:#fff;border-color:var(--saffron);margin:0 0 12px}
+.estl{position:relative;padding-left:22px;margin-top:6px}.estl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--mist)}
+.esit{position:relative;background:var(--sheet);border-radius:14px;padding:10px 40px 10px 12px;margin-bottom:8px;box-shadow:0 2px 8px rgba(80,50,10,.05)}
+.esit:before{content:"";position:absolute;left:-19px;top:15px;width:11px;height:11px;border-radius:50%;background:var(--sheet);border:2px solid #6C5CE7}
+.esit.past{opacity:.6}.esit.past:before{background:var(--leaf);border-color:var(--leaf)}
+.esit small{display:block;font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:.03em}.esit b{font-size:14.5px}
+.esit .estag{font-size:11px;font-weight:600;background:#E6F1FB;color:#2A5DA8;border-radius:99px;padding:1px 8px}.esit .iconbtn{position:absolute;right:8px;top:8px}
+.esrow{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--sheet);border:0;border-radius:16px;padding:10px 12px;margin:0 0 12px;box-shadow:0 2px 10px rgba(80,50,10,.05);color:var(--ink);font:inherit}
+.esrow i{width:36px;height:36px;border-radius:11px;background:#6C5CE7;color:#fff;display:grid;place-items:center;font-style:normal;font-size:17px;flex:none}
+.esrow .t{flex:1;min-width:0;display:flex;flex-direction:column}.esrow small{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5B4FC9}
+.esrow b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.esrow .t>span{font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.esrow em{font-style:normal;color:#C4C0B9;font-size:20px}.esrow.none i{background:#C6C1E4}
 .recprop{padding:12px 14px;margin:0 0 12px}.recprop .rpi{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--mist)}
 .recprop .rpb{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .hikf textarea,.hikf input{width:100%;border:1px solid var(--mist);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);font:inherit;margin:4px 0 8px}
@@ -2182,7 +2199,7 @@ async function renderStats(){
     ${streakHtml(m)}
     ${taskStatsCard(m.task_stats)}
     <h2>Sinfdagi o‘rni</h2><div id="rankbox"></div>
-    ${weeksHtml(m.weeks)}
+    ${weeksCard(m.weeks)}
     ${badgesCard(m.badges)}
     <h2>Kunlar</h2>
     <div class="cal">${["Du","Se","Ch","Pa","Ju","Sh","Ya"].map(d=>`<span class="h">${d}</span>`).join("")}${cells}</div>
@@ -2190,6 +2207,7 @@ async function renderStats(){
     </div>
 `;
   bindKids(); bindMonth(renderStats);
+  if ($("#gwCard")) $("#gwCard").onclick = () => { haptic(); sheetOpen(`📝 Haftalik baholar · ${esc(MONTHS[mo])} ${y}`, weeksHtml(m.weeks).replace(/^<h2>[^<]*<\/h2>/, "")); };
   if ($("#bgCard")) $("#bgCard").onclick = () => { haptic(); const got = m.badges.filter(b => b.got).length; sheetOpen(`🏅 Nishonlar · ${got}/${m.badges.length}`, badgesHtml(m.badges).replace(/^<h2>[\s\S]*?<\/h2>/, "")); };
   if ($("#tsCard")) $("#tsCard").onclick = () => { haptic(); sheetOpen(`📋 Vazifalar bo‘yicha · ${esc(MONTHS[mo])} ${y}`, taskStatsHtml(m.task_stats).replace(/^<h2>[^<]*<\/h2>/, "")); };
   loadRank({ child_id:S.childId });
@@ -2887,7 +2905,7 @@ function dPerCollapse(){
 }
 /* 🗂 Maktab ichidagi bo'limlar (Sinflar, Topshiriqlar, Murojaatlar…): har bir sarlavhali qism — alohida tugma, bosilsa shu joyda ochiladi.
    Asl tugunlar ko'chirilmaydi, faqat o'raladi — sahifaning o'z tugmalari va id'lari ishlayveradi. */
-const SCX_TABS = new Set(["grp","ctask","docs","inbox","meet","cwork","todo","set","bus","bcast","essay","events","dates","ehson","audit"]);
+const SCX_TABS = new Set(["grp","ctask","docs","inbox","meet","cwork","todo","set","bus","bcast","events","dates","ehson","audit"]);
 function secCollapse(){
   if (!S.me || !isAdm() || !SCX_TABS.has(S.tab)) return;
   const v = $("#view"); if (!v) return;
@@ -3323,6 +3341,14 @@ async function renderSchRead(){
 const WI_ICON = { insho:"✍️ Insho", xulq:"🤝 Xulq" };
 const wItems = () => Object.keys((S.me && S.me.weekly_items) || { insho:1, xulq:1 }).filter(k => !(S.curKind === "zero" && k === "insho"));
 const wPhrase = () => wItems().map(k => k === "insho" ? "insho" : "xulq").join(" va ");
+/* 📝 Haftalik baholar (insho, xulq) — bitta karta; bosilsa ichida har hafta */
+function weeksCard(weeks){
+  if (!weeks || !weeks.some(w => wItems().some(k => w[k] != null))) return "";
+  const last = weeks.slice().reverse().find(w => wItems().some(k => w[k] != null));
+  const avg = k => { const a = weeks.map(w => w[k]).filter(v => v != null); return a.length ? Math.round(a.reduce((s, v) => s + v, 0) / a.length) : null; };
+  return `<button class="tscard" id="gwCard"><i>📝</i><div class="t"><b>Haftalik baholar</b><small>${wItems().map(k => `${WI_ICON[k]} o‘rtacha ${avg(k) ?? "—"}`).join(" · ")}</small>
+      <small class="gt">Oxirgi hafta (${esc(last.label)}): ${wItems().map(k => `${WI_ICON[k]} ${last[k] ?? "—"}`).join("  ")}</small></div><span class="chv">›</span></button>`;
+}
 function weeksHtml(weeks){
   if (!weeks || !weeks.some(w => wItems().some(k => w[k] != null))) return "";
   const cell = v => v == null ? `<span class="gnone">—</span>` : `<b>${v}</b>`;
@@ -5798,7 +5824,7 @@ async function loadEssayCard(){
   let d; try { d = await api(`/api/essays?child_id=${S.childId}`); } catch(e){ return; }
   const cur = d.items.find(x => x.when === "current");
   if (!cur || !$("#essayCard")) return;
-  box.innerHTML = `<button class="essaycard" id="essayGo"><small>✍️ Shu haftaning insho mavzusi</small><b>«${esc(cur.title)}»</b>${cur.note ? `<span class="tnote">${esc(cur.note.slice(0, 120))}</span>` : ""}</button>`;
+  box.innerHTML = `<button class="esrow" id="essayGo"><i>✍️</i><span class="t"><small>Shu haftaning inshosi</small><b>«${esc(cur.title)}»</b>${cur.note ? `<span>${esc(cur.note.slice(0, 80))}</span>` : ""}</span><em>›</em></button>`;
   $("#essayGo").onclick = () => { S.essayFrom = "today"; S.essayBack = "today"; S.tab = "essay"; haptic(); render(); };
 }
 /* Koordinator: «Sinf» bo'limida — Kun hikmati ostida shu haftaning insho mavzusi */
@@ -5810,8 +5836,8 @@ async function loadClassEssay(){
   let d; try { d = await api(`/api/essays?group_id=${gid}`); } catch(e){ d = null; }
   const box = $("#essayCardC"); if (!box || S.tab !== "klass" || S.groupId !== gid) return;
   const cur = d && d.items.find(x => x.when === "current"), nxt = d && d.items.filter(x => x.when === "next").pop();
-  box.innerHTML = cur ? `<button class="essaycard" id="essayGoC"><small>✍️ Bu haftaning inshosi${cur.scope_name ? ` · ${esc(cur.scope_name)}` : ""}</small><b>«${esc(cur.title)}»</b>${cur.note ? `<span class="tnote">${esc(cur.note.slice(0, 120))}</span>` : ""}</button>`
-    : `<button class="essaycard" id="essayGoC"><small>✍️ Bu haftaning inshosi</small><b>Mavzu hali kiritilmagan</b><span class="tnote">${d && d.can_add ? "Bosing — mavzu qo‘shing" : "Bosh koordinator yoki sinf koordinatori kiritadi"}${nxt ? ` · keyingi hafta: «${esc(nxt.title)}»` : ""}</span></button>`;
+  box.innerHTML = cur ? `<button class="esrow" id="essayGoC"><i>✍️</i><span class="t"><small>Bu haftaning inshosi${cur.scope_name ? ` · ${esc(cur.scope_name)}` : ""}</small><b>«${esc(cur.title)}»</b>${cur.note ? `<span>${esc(cur.note.slice(0, 80))}</span>` : ""}</span><em>›</em></button>`
+    : `<button class="esrow none" id="essayGoC"><i>✍️</i><span class="t"><small>Bu haftaning inshosi</small><b>Mavzu hali kiritilmagan</b><span>${d && d.can_add ? "Bosing — mavzu qo‘shing" : "Bosh koordinator yoki sinf koordinatori kiritadi"}${nxt ? ` · keyingi hafta: «${esc(nxt.title)}»` : ""}</span></span><em>›</em></button>`;
   if ($("#essayGoC")) $("#essayGoC").onclick = () => { S.essayFrom = "klass"; S.tab = "essay"; haptic(); render(); window.scrollTo(0, 0); };
 }
 /* Insho haftalari: o‘quv yili boshidan (1-sentabr haftasi) keyingi 8 haftagacha */
@@ -5965,7 +5991,7 @@ async function renderEssays(){
   const zero = from === "klass" && g && g.kind === "zero";
   const groups = (S.me.teacher_groups || []).filter(x => x.kind !== "zero" && !x.ro);
   S.esMode = S.esMode || "one";
-  const form = d.can_add && !zero ? `<section class="tcard" id="esForm"><b>Yangi mavzu</b>
+  const form = d.can_add && !zero ? `<section class="tcard" id="esForm" style="box-shadow:none;padding:0">
       <div class="seg full" role="group" aria-label="Kiritish usuli" style="margin:8px 0 0"><button data-esm="one" aria-pressed="${S.esMode === "one"}">Bittadan</button><button data-esm="bulk" aria-pressed="${S.esMode === "bulk"}">📋 Ro‘yxat bilan</button></div>
       ${from === "school" ? `<select id="esScope" aria-label="Kimlar uchun" style="margin:8px 0 0"><option value="all">🏫 Butun maktab (barcha sinflar)</option>${byTitle(groups).map(x => `<option value="${x.id}">${esc(x.title)}</option>`).join("")}</select>` : ""}
       ${S.esMode === "bulk" ? `<label class="tnote" style="display:block;margin-top:8px">1-mavzu qaysi haftaga? Qolganlari keyingi haftalarga ketma-ket taqsimlanadi (mavzusi bor hafta tashlab o‘tiladi).</label>` : ""}
@@ -5986,11 +6012,19 @@ async function renderEssays(){
   const cur = d.items.filter(x => x.when === "current"), nxt = d.items.filter(x => x.when === "next").reverse(), past = d.items.filter(x => x.when === "past");
   const gradeCard = d.grades && d.grades.length ? `<section class="tcard"><div class="toprow"><b>📝 Insho baholari</b><span class="tnote">o‘rtacha <b style="font-size:16px;color:var(--ink)">${d.grade_avg}</b></span></div>
       <div class="egrs">${d.grades.slice(0, 12).map(g => `<span><small>${fmtD(g.week)}</small><b class="${g.insho >= 85 ? "gt" : g.insho < 60 ? "rt" : ""}">${g.insho}</b></span>`).join("")}</div></section>` : (from === "today" ? `<p class="note">Insho baholari hali qo‘yilmagan.</p>` : "");
-  $("#esb").innerHTML = `${form}${gradeCard}
-    ${cur.length ? `<h2>Shu hafta</h2>${cur.map(card).join("")}` : `<p class="note">Shu hafta uchun mavzu hali kiritilmagan.</p>`}
-    ${nxt.length ? `<h2>Kelgusi haftalar</h2>${nxt.map(card).join("")}` : ""}
-    ${past.length ? `<h2>O‘tgan mavzular</h2>${past.map(card).join("")}` : ""}`;
-  $("#esb").querySelectorAll("[data-esm]").forEach(b => b.onclick = () => { S.esMode = b.dataset.esm; haptic(); renderEssays(); });
+  /* 🎨 A: tepada shu hafta — katta binafsha karta; «＋ Yangi mavzu» — pastdan oynada; ostida haftalar vaqt chizig'ida */
+  const hero = x => `<section class="eshero"><small>${esc(x.week_label).toUpperCase()} · SHU HAFTA</small><b>«${esc(x.title)}»</b>${x.note ? `<p>${esc(x.note)}</p>` : ""}
+      <div class="m"><span>${x.group_id ? "👥 " + esc(x.group_title) : "🏫 Butun maktab"}</span>${x.author ? `<span>✍️ ${esc(x.author)}</span>` : ""}${GR[x.week] != null ? `<span>📝 Baho: ${GR[x.week]}</span>` : ""}</div>
+      ${x.can_edit && d.can_add ? `<button class="eshx" data-edel="${x.id}" aria-label="O‘chirish">✕</button>` : ""}</section>`;
+  const tl = (x, cls) => `<div class="esit ${cls}"><small>${esc(x.week_label).toUpperCase()}${cls === "next" ? " · KELGUSI" : ""}</small><b>«${esc(x.title)}»</b>${x.group_id ? ` <span class="estag">${esc(x.group_title)}</span>` : ""}
+      ${x.note ? `<div class="tnote">${esc(x.note.slice(0, 140))}</div>` : ""}${GR[x.week] != null ? `<div class="tnote">📝 Baho: <b>${GR[x.week]}</b></div>` : ""}${x.can_edit && d.can_add ? `<button class="iconbtn" data-edel="${x.id}" aria-label="O‘chirish">✕</button>` : ""}</div>`;
+  $("#esb").innerHTML = `${cur.length ? cur.map(hero).join("") : `<section class="eshero none"><small>SHU HAFTA</small><b>Mavzu hali kiritilmagan</b>${d.can_add && !zero ? "<p>Pastdagi tugma orqali qo‘shing.</p>" : ""}</section>`}
+    ${form ? `<button class="btn2 esnew" id="esNew">＋ Yangi mavzu</button>` : ""}${gradeCard}
+    ${nxt.length || past.length ? `<div class="estl">${nxt.slice().reverse().map(x => tl(x, "next")).join("")}${past.map(x => tl(x, "past")).join("")}</div>` : ""}`;
+  const openForm = () => { sheetOpen("✍️ Yangi mavzu", form); bindForm(); };
+  if ($("#esNew")) $("#esNew").onclick = () => { haptic(); openForm(); };
+  function bindForm(){
+  document.querySelectorAll("#gsheet [data-esm]").forEach(b => b.onclick = () => { S.esMode = b.dataset.esm; haptic(); renderEssays().then(() => { if ($("#esNew")) $("#esNew").click(); }); });
   const bl = $("#esBulk");
   if (bl) {
     const lines = () => bl.value.split("\n").map(x => x.replace(/^\s*\d+\s*[.)\-–]\s*/, "").trim()).filter(x => x.length >= 3);
@@ -6000,7 +6034,7 @@ async function renderEssays(){
     $("#esBulkAdd").onclick = async () => { const L = lines(); if (!L.length) { toast("Mavzularni yozing — har qatorda bittadan"); return; }
       const scope = $("#esScope") ? $("#esScope").value : String(S.groupId), btn = $("#esBulkAdd"); btn.disabled = true;
       try { const r = await api("/api/essays", { method:"POST", body:{ group_id: scope === "all" ? null : +scope, week:$("#esWeek").value, bulk:L.join("\n") } });
-        haptic("medium"); toast(`${r.added} ta mavzu haftalarga taqsimlandi`); renderEssays(); } catch(e){ toast(e.message); btn.disabled = false; } };
+        haptic("medium"); toast(`${r.added} ta mavzu haftalarga taqsimlandi`); closeSheet(); renderEssays(); } catch(e){ toast(e.message); btn.disabled = false; } };
   }
   const add = $("#esAdd");
   if (add) add.onclick = async () => {
@@ -6009,9 +6043,10 @@ async function renderEssays(){
     const scope = $("#esScope") ? $("#esScope").value : String(S.groupId);
     add.disabled = true;
     try { const r = await api("/api/essays", { method:"POST", body:{ group_id: scope === "all" ? null : +scope, week:$("#esWeek").value, title, note:$("#esNote").value.trim(), post:$("#esPost").checked } });
-      haptic("medium"); toast(r.posted ? `Qo‘shildi va ${r.posted} ta guruhga e’lon qilindi` : "Qo‘shildi"); renderEssays(); }
+      haptic("medium"); toast(r.posted ? `Qo‘shildi va ${r.posted} ta guruhga e’lon qilindi` : "Qo‘shildi"); closeSheet(); renderEssays(); }
     catch(e){ toast(e.message); add.disabled = false; }
   };
+  }
   $("#esb").querySelectorAll("[data-edel]").forEach(b => b.onclick = async () => {
     if (!(await confirmBox("Bu mavzu o‘chirilsinmi?"))) return;
     try { await api("/api/essays", { method:"POST", body:{ id:+b.dataset.edel, delete:true } }); toast("O‘chirildi"); renderEssays(); } catch(e){ toast(e.message); }
