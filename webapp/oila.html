@@ -2181,15 +2181,30 @@ function uchMerge(A){
 /* 🤖 Ustoz qaysi AI bilan javob beradi: ism yonidagi tugma → tanlov (har kim o'zi uchun) */
 const AI_I = { claude:"🟠", gemini:"🔷", groq:"⚡", mistral:"🌬️", openrouter:"🔀", nvidia:"🟩", cohere:"🟣" };
 const uchAiName = () => { const x = (UCH.ais || []).find(y => y.k === UCH.sel); return x ? `${AI_I[x.k] || "🤖"} ${esc(x.n)}` : "🤖 AI"; };
-function uchAiSet(A){ if (A.ais) { UCH.ais = A.ais; UCH.sel = A.ai_sel; } UCH.ai = !!A.ai; const b = $("#kAi"); if (b) { b.hidden = !(UCH.ais || []).length; b.innerHTML = `${uchAiName()} <i>▾</i>`; } }
+function uchAiSet(A){ if (A.ais) { UCH.ais = A.ais; UCH.sel = A.ai_sel; UCH.canKey = !!A.can_key; } UCH.ai = !!A.ai; const b = $("#kAi"); if (b) { b.hidden = !(UCH.ais || []).length; b.innerHTML = `${uchAiName()} <i>▾</i>`; } }
 function uchAiPick(){
   haptic();
   sheet(`<h3>🤖 Qaysi AI bilan?<button data-close aria-label="Yopish">✕</button></h3>
-    <div class="list">${(UCH.ais || []).map(x => `<button class="item" data-ai="${x.k}" aria-pressed="${x.k === UCH.sel}" ${x.on ? "" : "disabled"} style="width:100%;text-align:left${x.on ? "" : ";opacity:.5"}"><span style="font-size:22px">${AI_I[x.k] || "🤖"}</span><div class="body"><div class="t">${esc(x.n)}</div><div class="meta">${x.on ? esc(x.d) : "Hali ulanmagan — serverga kalit qo‘shilmagan"}</div></div>${x.k === UCH.sel && x.on ? `<b style="color:var(--ok-ink)">✓</b>` : ""}</button>`).join("")}</div>
+    <div class="list">${(UCH.ais || []).map(x => `<button class="item" data-ai="${x.k}" aria-pressed="${x.k === UCH.sel}" ${x.on || (UCH.canKey && x.site) ? "" : "disabled"} style="width:100%;text-align:left${x.on ? "" : ";opacity:.62"}"><span style="font-size:22px">${AI_I[x.k] || "🤖"}</span><div class="body"><div class="t">${esc(x.n)}</div><div class="meta">${x.on ? esc(x.d) : UCH.canKey && x.site ? "🔑 Kalit qo‘shish — bepul" : "Hali ulanmagan"}</div></div>${x.k === UCH.sel && x.on ? `<b style="color:var(--ok-ink)">✓</b>` : ""}</button>`).join("")}</div>
+    ${UCH.canKey && UCH.ais.some(x => x.own) ? `<p class="note" style="margin:8px 2px 0">🔑 Kalitni almashtirish yoki o‘chirish: ${UCH.ais.filter(x => x.own).map(x => `<button class="lnk" data-aik="${x.k}">${esc(x.n)}</button>`).join(", ")}</p>` : ""}
     <p class="note" style="margin:8px 2px 0">Tanlov faqat Ustoz suhbati uchun, har kim o‘ziniki. Writing va Speaking bahosi — Claude’da. Bepul AI’ga oxirgi yozishmalar ham yuboriladi — u ularni o‘z xizmatini yaxshilashga ishlatishi mumkin.</p>`, { full:false });
+  document.querySelectorAll("#sheet [data-aik]").forEach(b => b.onclick = () => uchKeyForm(UCH.ais.find(y => y.k === b.dataset.aik)));
   document.querySelectorAll("#sheet [data-ai]").forEach(b => b.onclick = async () => {
-    const k = b.dataset.ai; if (k === UCH.sel) return closeSheet();
+    const k = b.dataset.ai, x = UCH.ais.find(y => y.k === k); if (!x.on) return uchKeyForm(x); if (k === UCH.sel) return closeSheet();
     try { const r = await api("/fapi/kurs/ask", { c:S.kc, ai:k }); UCH.sel = r.ai_sel; uchAiSet({ ai:true }); closeSheet(); haptic("medium"); toast(`Ustoz endi ${(UCH.ais.find(x => x.k === k) || {}).n} bilan javob beradi`); } catch(e){ toast(e.message); } });
+}
+/* 🔑 bepul AI kaliti: saytdan olinadi, shu yerga qo'yiladi; server avval sinaydi, keyin saqlaydi (zaxiraga tushmaydi) */
+function uchKeyForm(x){
+  sheet(`<h3>🔑 ${esc(x.n)} kaliti<button data-close aria-label="Yopish">✕</button></h3>
+    <p class="note" style="margin:0 2px 8px">1) <button class="lnk" id="kSite">${esc(x.site.replace("https://", ""))}</button> saytiga kiring va bepul API kalit oling.<br>2) Kalitni nusxalab, shu yerga qo‘ying — avval sinab ko‘riladi, ishlasa saqlanadi.${x.own ? "<br>Hozir kalit qo‘shilgan — yangisi eskisining o‘rniga yoziladi." : ""}</p>
+    <input id="kKey" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kalitni shu yerga qo‘ying">
+    <div class="acts"><button class="btn" id="kKs">Sinash va saqlash</button>${x.own ? `<button class="btn ghost" id="kKd">Kalitni o‘chirish</button>` : ""}</div>`, { full:false });
+  $("#kSite").onclick = () => { try { tg.openLink(x.site); } catch(_){ window.open(x.site, "_blank"); } };
+  const send = async v => { const b = $("#kKs"); b.disabled = true; b.textContent = "Sinanmoqda…";
+    try { const r = await api("/fapi/kurs/ask", { c:S.kc, p:x.k, ai_key:v }); uchAiSet(r); haptic("medium"); toast(v ? `✅ ${x.n} ulandi — endi uni tanlashingiz mumkin` : "Kalit o‘chirildi"); uchAiPick(); }
+    catch(e){ toast(e.message); if (b.isConnected) { b.disabled = false; b.textContent = "Sinash va saqlash"; } } };
+  $("#kKs").onclick = () => { const v = $("#kKey").value.trim(); if (!v) return toast("Kalitni qo‘ying"); send(v); };
+  const kd = $("#kKd"); if (kd) kd.onclick = async () => { if (await confirmBox(`${x.n} kaliti o‘chirilsinmi?`)) send(""); };
 }
 let uchIo = null;
 function uchBind(){

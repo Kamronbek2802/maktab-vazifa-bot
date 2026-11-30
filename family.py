@@ -10007,7 +10007,28 @@ async def f_kurs_ask(request, body):
                               + (" AND id<?" if bf > 0 else "") + " ORDER BY id DESC LIMIT 31", uid, key, *([bf] if bf > 0 else []))
         items = [{**r, "text": tutor_clean(r["text"])} for r in reversed(rows[:30])]          # 31-qator — yuqorida yana bormi
         return {"items": items, "more": len(rows) > 30, "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user")), "ai": bool(tutor_on()),
-                "ais": tutor_list(), "ai_sel": await tutor_sel(uid)}
+                "ais": tutor_list(), "ai_sel": await tutor_sel(uid), "can_key": uid in COUPLE_IDS or uid in MANAGER_IDS}
+    if "ai_key" in body:             # 🔑 bepul AI kaliti ilovadan (er-xotin va Menejer); saqlashdan oldin sinab ko'riladi
+        if uid not in COUPLE_IDS and uid not in MANAGER_IDS:
+            raise FamError("Kalitni faqat oila a’zolari qo‘shadi.", 403)
+        p, k_ = str(body.get("p") or ""), str(body.get("ai_key") or "").strip()
+        if p not in AIK_SITES:
+            raise FamError("Bu AI uchun kalit qo‘shib bo‘lmaydi.")
+        if not k_:
+            await db.execute("DELETE FROM ai_keys WHERE name=?", p)
+            AIK.pop(p, None)
+        else:
+            if not 10 <= len(k_) <= 400 or re.search(r"\s", k_):
+                raise FamError("Kalit to‘liq emas — saytdan qaytadan nusxalang.")
+            try:
+                [x async for x in tutor_stream(p, "Reply with one word.", [{"role": "user", "content": "Say OK"}], 16, None, k_)]
+            except FamError as e:
+                if getattr(e, "status", 0) != 429:          # limit tugagan — kalit baribir to'g'ri
+                    raise FamError("Kalit ishlamadi: " + str(e).split(" — tepadagi")[0].split(" — birozdan")[0])
+            await db.execute("INSERT INTO ai_keys(name, value) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value", p, k_)
+            AIK[p] = k_
+            log.info("Ustoz AI kaliti qo‘shildi: %s (%s)", p, uid)
+        return {"ok": True, "ais": tutor_list(), "ai_sel": await tutor_sel(uid), "ai": bool(tutor_on()), "can_key": True}
     if "ai" in body:                 # 🤖 Ustoz qaysi AI bilan javob berishi — har kim o'zi uchun tanlaydi
         if body["ai"] not in tutor_on():
             raise FamError("Bu AI hali ulanmagan.")
@@ -10149,14 +10170,32 @@ TUTOR_AI = (("claude", "Claude", "Eng sifatli · pullik"), ("gemini", "Gemini", 
             ("nvidia", "NVIDIA", "Bepul sinov · daqiqalik limit"), ("cohere", "Cohere", "Bepul sinov · oyiga ~1000 savol"))
 
 
+# 🔑 ilovadan qo'shilgan kalitlar — alohida jadvalda (SCHEMA'da yo'q, shuning uchun zaxira fayllariga va kanalga tushmaydi)
+AIK: dict = {}
+AIK_SITES = {"gemini": "https://aistudio.google.com/apikey", "groq": "https://console.groq.com/keys", "mistral": "https://console.mistral.ai/api-keys",
+             "openrouter": "https://openrouter.ai/keys", "nvidia": "https://build.nvidia.com/settings/api-keys", "cohere": "https://dashboard.cohere.com/api-keys"}
+
+
+def ai_key(p) -> str:
+    return AIK.get(p) or {"claude": ANTHROPIC_KEY, "gemini": GEMINI_KEY, **TUTOR_KEYS}.get(p) or ""
+
+
+async def aik_load():
+    try:
+        await db.execute("CREATE TABLE IF NOT EXISTS ai_keys (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        AIK.clear()
+        AIK.update({r["name"]: r["value"] for r in await db.fetch("SELECT name, value FROM ai_keys")})
+    except Exception:
+        log.exception("AI kalitlari o‘qilmadi")
+
+
 def tutor_on() -> list:
-    have = {"claude": ANTHROPIC_KEY, "gemini": GEMINI_KEY, **TUTOR_KEYS}
-    return [k for k, _, _ in TUTOR_AI if have[k]]
+    return [k for k, _, _ in TUTOR_AI if ai_key(k)]
 
 
 def tutor_list() -> list:
     on = tutor_on()
-    return [{"k": k, "n": n, "d": d, "on": k in on} for k, n, d in TUTOR_AI]
+    return [{"k": k, "n": n, "d": d, "on": k in on, "own": k in AIK, "site": AIK_SITES.get(k)} for k, n, d in TUTOR_AI]
 
 
 async def tutor_sel(uid) -> str:
@@ -10164,7 +10203,7 @@ async def tutor_sel(uid) -> str:
     return v if v in on else (on[0] if on else "claude")
 
 
-async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None):
+async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None, key=None):
     """Tanlangan AI javobini bo'lak-bo'lak beradi. Boshqa AI'ga o'zi o'tib ketmaydi — foydalanuvchi tanlaydi."""
     if prov != "gemini" and prov not in TUTOR_OAI:
         async for x in claude_stream(system, messages, max_tokens, usage):
@@ -10181,13 +10220,13 @@ async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None):
     mx = max_tokens + 1200           # bu modellar o'ylash uchun ham shu hisobdan token sarflaydi
     if prov == "gemini":
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_TEXT_MODEL}:streamGenerateContent?alt=sse"
-        head = {"x-goog-api-key": GEMINI_KEY}
+        head = {"x-goog-api-key": key or ai_key("gemini")}
         pay = {"systemInstruction": {"parts": [{"text": system}]},
                "contents": [{"role": "user" if r == "user" else "model", "parts": [{"text": t}]} for r, t in msgs],
                "generationConfig": {"maxOutputTokens": mx}}
     else:
         url, model = TUTOR_OAI[prov][1], TUTOR_MODELS[prov]
-        head = {"Authorization": f"Bearer {TUTOR_KEYS[prov]}"}
+        head = {"Authorization": f"Bearer {key or ai_key(prov)}"}
         pay = {"model": model, "stream": True, TUTOR_OAI[prov][5]: mx,
                "messages": [{"role": "system", "content": system}] + [{"role": r, "content": t} for r, t in msgs]}
         if prov == "groq" and "gpt-oss" in model:
@@ -13994,6 +14033,7 @@ def attach(app: web.Application):
             await fam_autorestore(bot)                # 🗄 bo'sh baza — kanaldagi zaxiradan (kesh yuklanishidan oldin)
             await load_cache()
             kurs_load()
+            await aik_load()
             asyncio.create_task(loop(bot))
             _bg_rem.append(asyncio.create_task(remind_loop(bot)))
             asyncio.create_task(_prewarm())
