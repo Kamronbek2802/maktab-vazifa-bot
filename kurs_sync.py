@@ -4,7 +4,7 @@ Faqat er-xotinning (COUPLE_IDS) ma'lumoti yuboriladi. Jadval versiyasi (db._tv) 
 o'zgargan qatorlar ketadi. Server qayta ishga tushsa hammasi bir marta qayta yuboriladi — qabul qiluvchi takrorni o'tkazib yuboradi.
 Har aylanishda avval yuboriladi, keyin English botda qilingan ish so'rab olinadi (pull): yozuv faqat bu yerdagi qator
 English bot bilgan holatda (base) turgan bo'lsa qabul qilinadi — orada bu yerda o'zgargan bo'lsa, bu yerdagisi qoladi.
-Arab kursi va English botda o'chirilgan narsalar (tuzatilgan xatolardan tashqari) bu yerga kelmaydi.
+English botda a'zo o'chirgan kitob va chiqqan kurs bu yerda ham o'chadi (_take_dels). Bu yerda yo'q kurslar (arab) kelmaydi.
 Ulash: English botda admin /oila_ulash → chiqqan qatorni oila botiga yuborish (/kurs_ulash <manzil> <kalit>).
 """
 import asyncio
@@ -270,6 +270,56 @@ async def _take_book(uid, e) -> bool:
     return done or any(e.get(x) for x in ("q_add", "q_del", "s_add", "s_del"))
 
 
+async def _del_book(uid, z) -> int:
+    n = 0
+    for b in await K.db.fetch("SELECT * FROM books WHERE user_id=?", uid):
+        if z["k"]:
+            hit = z["k"] == f"{b['id']}|{b['created_at'] or ''}"
+        else:                                     # hali bog'lanmagan kitob
+            hit = K.book_key(b["title"]) == z["n"] and (b["fmt"] or "") == z["fmt"] and (b["created_at"] or "") == z["at"]
+        if not hit:
+            continue
+        bid = b["id"]
+        lg = [dict(x) for x in await K.db.fetch("SELECT day, page FROM book_log WHERE book_id=?", bid)]
+        qs = [dict(x) for x in await K.db.fetch("SELECT text, page, created_at FROM book_quotes WHERE book_id=?", bid)]
+        await K.audit(uid, "delete", "book", bid, b["title"], {"row": b, "children": {"log": lg, "quotes": qs}})      # jurnaldan tiklash mumkin
+        for sql in ("DELETE FROM books WHERE id=?", "DELETE FROM book_log WHERE book_id=?", "DELETE FROM book_quotes WHERE book_id=?"):
+            await K.db.execute(sql, bid)
+        _sent[uid].get("books", {}).pop(f"{bid}|{b['created_at'] or ''}", None)
+        n += 1
+    return n
+
+
+async def _take_dels(c, uid) -> int:
+    """English botda o'chirilgan kitob va chiqilgan kurs shu yerda ham o'chadi."""
+    try:
+        r = await _post(c, {"uid": uid, "dels": 1})
+    except RuntimeError as e:
+        if "HTTP 400" in str(e):                  # English bot eski versiyada
+            return 0
+        raise
+    dels, n = r.get("dels") or [], 0
+    if not dels:
+        return 0
+    if not K._kurs:
+        K.kurs_load()
+    for z in dels:
+        if z["t"] == "books":
+            n += await _del_book(uid, z)
+        elif z["t"] == "course" and z["course"] in K._kurs:
+            for t in ("kurs_enroll", "kurs_prog", "kurs_words", "kurs_chat", "kurs_mist", "kurs_log", "kurs_mock", "kurs_coins"):
+                await K.db.execute(f"DELETE FROM {t} WHERE user_id=? AND course=?", uid, z["course"])
+            for t, (keys, _, _) in TABLES.items():
+                if "course" in keys:              # shu jadvallar qaytadan solishtiriladi
+                    _sent[uid].pop(t, None)
+                    _vers.pop((uid, t), None)
+                    _gone.pop((uid, t), None)
+                    _full.discard((uid, t))
+            n += 1
+    await _post(c, {"uid": uid, "dels": 1, "ack": [z["id"] for z in dels]})
+    return n
+
+
 async def _pull(c, uid) -> int:
     """English botda qilingan ishlarni olib keladi."""
     if not K._kurs:
@@ -316,6 +366,7 @@ async def push() -> int:
                     continue
                 _sent[uid] = {}
                 _absent.pop(uid, None)
+            _state["got"] += await _take_dels(c, uid)
             for t in [*TABLES, "books", "kvseen"]:
                 v = _ver("kv" if t == "kvseen" else t)
                 if t != "kvseen" and _vers.get((uid, t)) == v:
