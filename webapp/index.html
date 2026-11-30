@@ -1429,6 +1429,7 @@ html.dk.dkWide #cta{max-width:1240px;margin:0 auto;box-shadow:0 0 0 16px #FAF8F5
 .clpl{max-height:46vh;overflow:auto;margin-top:8px;border:1px solid var(--mist);border-radius:14px;padding:4px 10px}.clpl label.clp{display:flex;align-items:center;gap:10px;margin:0;padding:9px 0;color:var(--ink);border-top:1px solid #F0ECE6;font-size:15px}.clpl label.clp:first-child{border-top:0}.clpl label.clp input{width:20px;height:20px;flex:none;margin:0}.clp .cln{flex:1;min-width:0}.clp small{color:var(--ink-3);font-size:12px;text-align:right;max-width:45%}
 .crmin{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}.crmin select{width:auto;margin:0;padding:8px 30px 8px 12px}
 .cars[disabled]{opacity:.55}.cars .mmtag{white-space:nowrap}
+.auh{display:flex;gap:14px;align-items:center}.aucv{width:66px;height:86px;border-radius:12px;background:linear-gradient(150deg,#6C47D6,#B07CF0);display:grid;place-items:center;color:#fff;font-size:30px;flex:none;position:relative;line-height:1}.aucv small{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:9.5px;font-weight:700;letter-spacing:.5px;opacity:.9}.aub{flex:1;min-width:0}.aumut{display:table;font-size:11.5px;font-weight:700;color:#7A4BD8;background:#F1EBFD;border-radius:6px;padding:2px 7px;margin-bottom:3px}.aum{margin:8px 0 4px}.aubig{display:block;width:100%;margin:12px 0 0;border:0;border-radius:999px;background:#FF8A00;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:12px;cursor:pointer}.autd{background:#FFF4E5;border-radius:14px;padding:10px 12px;margin:12px 0 4px}.autr{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;gap:8px}.autr b{font-size:15px}.aut{margin:6px 0 0}.aut i{background:#FF8A00!important}.auq{display:flex;gap:6px;margin-top:8px}.auq button{flex:1;min-width:0;border:1px solid #EADFCF;background:#fff;border-radius:999px;padding:8px 4px;font:inherit;font-size:13px;font-weight:600;color:inherit;cursor:pointer}.auq button:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -2099,6 +2100,20 @@ const BOOK_MIN = 10;     // «Kitob o'qish» — kamida shuncha bet yozilsa baja
 const AUDIO_MPP = 2;     // 🎧 audio kitob: 2 daqiqa eshitish = 1 bet
 const bmin = r => r && r.book_min != null ? r.book_min : BOOK_MIN;
 const AU = b => !!b && b.fmt === "audio";
+/* 🎧 Audio kitob kartasi (A+D): binafsha muqova, vaqt soatda, «▶ Mutolaa'da davom ettirish», bugungi eshitish va +10/+20/+30 */
+const hmTxt = m => { m = Math.max(0, m | 0); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} soat${r ? ` ${r} daq` : ""}` : `${r} daq`; };
+function auHead(b, title, extra){
+  const cur = b.current || 0, left = b.pages ? Math.max(0, b.pages - cur) : null;
+  return `<div class="auh"><div class="aucv" aria-hidden="true">🎧<small>AUDIO</small></div><div class="aub">${b.link ? `<span class="aumut">🎧 Mutolaa</span>` : ""}${title}
+    ${b.pages ? `<div class="meter aum"><i style="width:${Math.min(100, b.pct || 0)}%"></i></div>` : ""}<div class="tnote"><b>${hmTxt(cur)}</b> eshitildi${left != null ? ` · <b>${hmTxt(left)}</b> qoldi` : ""}</div></div>${extra || ""}</div>
+    ${b.link ? `<button class="aubig" data-aumut="${esc(b.link)}">▶ Mutolaa’da davom ettirish</button>` : ""}`;
+}
+function auToday(b, today, goal, key, other, locked){
+  const p = goal ? Math.min(100, Math.round(today * 100 / goal)) : 0;
+  return `<div class="autd"><div class="autr"><span>${locked ? "🔒 " : ""}Bugun eshitildi</span><b>${today}${goal ? ` / ${goal}` : ""} daq${goal && today >= goal ? " ✓" : ""}</b></div>${goal ? `<div class="meter aut"><i style="width:${p}%"></i></div>` : ""}
+    <div class="auq">${[10, 20, 30].map(n => `<button data-auq="${key}:${b.id}:${n}" ${locked ? "disabled" : ""}>+${n} daq</button>`).join("")}<button ${other}>✎ Boshqa</button></div></div>`;
+}
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-aumut]"); if (!a) return; haptic(); const u = a.dataset.aumut; if (tg && tg.openLink && !DEMO) tg.openLink(u); else window.open(u, "_blank"); });
 const UN = b => AU(b) ? { one:"daqiqa", at:"daqiqaga", lik:"daqiqalik", dan:"daqiqadan", ico:"🎧" } : { one:"bet", at:"betga", lik:"betlik", dan:"betdan", ico:"📖" };
 const eqOf = (b, n) => AU(b) ? Math.floor(((n || 0) + 1) / AUDIO_MPP) : (n || 0);
 const bkDone = r => bmin(r) ? (r.pages || 0) >= bmin(r) : !!(r.pages || r.heard);
@@ -3855,7 +3870,12 @@ async function loadBooks(){
     if (b.status === "done") return `<div class="meta">tugatildi ${fmtD(b.finished)}${b.pages ? ` · ${b.pages} ${UN(b).one}` : ""} ${stars(b.rating)}</div>${b.note ? `<div class="tnote">“${esc(b.note)}”</div>` : ""}`;
     return `<div class="meta">${b.pages ? `${b.pages} ${UN(b).one}` : ""}</div>`;
   };
-  const row = b => `<div class="row book bkrow"><span class="bico">${AU(b) && b.status === "reading" ? "🎧" : BST[b.status][0]}</span>
+  const auRow = b => `<div class="row book bkrow"><div style="flex:1;min-width:0">${auHead(b, `<div class="name">${esc(b.title)}</div>${b.author ? `<div class="meta">${esc(b.author)}</div>` : ""}`)}
+        ${info(b)}${notesHtml(b, 2)}
+        ${b.need_summary ? `<div class="needsum">📝 Kitob oxiriga yetdi! «O‘qigan» bo‘lishi uchun qisqa xulosa yozing.<button class="minibtn" data-bsumf="${b.id}">Xulosa yozish</button></div>` : ""}
+        ${auToday(b, b.read || 0, BOOK_MIN * AUDIO_MPP, "c", `data-bpg="${b.id}"`, b.locked)}
+        <div class="bka"><button class="minibtn" data-bfin="${b.id}">✓ Tugatdi</button><button class="minibtn" data-bnote="${b.id}">📝 Xulosa va iqtibos</button><button class="minibtn ghost" data-bed="${b.id}">✏️</button></div></div></div>`;
+  const row = b => AU(b) && b.status === "reading" ? auRow(b) : `<div class="row book bkrow"><span class="bico">${AU(b) && b.status === "reading" ? "🎧" : BST[b.status][0]}</span>
       <div style="flex:1;min-width:0"><div class="name">${AU(b) && b.status !== "reading" ? "🎧 " : ""}${esc(b.title)}</div>${b.author ? `<div class="meta">${esc(b.author)}</div>` : ""}
         ${b.status === "reading" ? prog(b) : ""}${info(b)}${notesHtml(b, 2)}
         ${b.need_summary ? `<div class="needsum">📝 Kitob oxiriga yetdi! «O‘qigan» bo‘lishi uchun qisqa xulosa yozing.<button class="minibtn" data-bsumf="${b.id}">Xulosa yozish</button></div>` : ""}
@@ -3909,6 +3929,9 @@ async function loadBooks(){
   box.querySelectorAll("[data-bst]").forEach(b => b.onclick = async () => { const [id, st] = b.dataset.bst.split("|");
     try { await api(`/api/books/${id}/edit`, { method:"POST", body:{ status:st } }); haptic("medium"); S.shelf = st; loadBooks(); bookEdit(find(id), true); } catch(e){ toast(e.message); } });
   box.querySelectorAll("[data-bpg]").forEach(b => b.onclick = () => pageSheet(find(b.dataset.bpg)));
+  box.querySelectorAll("[data-auq^='c:']").forEach(x => x.onclick = async () => { const [, id, n] = x.dataset.auq.split(":"), b = find(id), v = Math.min(b.pages || 99999, (b.current || 0) + +n);
+    x.disabled = true; try { const r = await api(`/api/books/${b.id}/reached`, { method:"POST", body:{ page:v } }); haptic("medium");
+      toast(r.finished_now ? "🎉 Barakalla! Kitob tugatildi" : `+${n} daqiqa · bugun ${r.pages_today || 0} bet${r.task_done ? " — «Kitob o‘qish» bajarildi ✓" : ""}`); if (r.finished_now) S.shelf = "done"; loadBooks(); } catch(e){ toast(e.message); x.disabled = false; } });
   box.querySelectorAll("[data-bnote]").forEach(b => b.onclick = () => notesSheet(find(b.dataset.bnote)));
   box.querySelectorAll("[data-bsumf]").forEach(b => b.onclick = () => notesSheet(find(b.dataset.bsumf), { finish:true }));
   box.querySelectorAll("[data-bed]").forEach(b => b.onclick = () => bookEdit(find(b.dataset.bed)));
@@ -8517,6 +8540,10 @@ function renderFamShelf(sh){
   const all = [...sh.reading, ...sh.want, ...sh.done], find = id => all.find(b => b.id === +id);
   const lock = b => (b.private ? `<span class="tnote" title="Shaxsiy">🔒</span> ` : "") + (AU(b) ? "🎧 " : "");
   const card = b => {
+    if (b.status === "reading" && AU(b)) return `<section class="tcard fshb">${auHead(b, `<b>${lock(b).replace("🎧 ", "")}${esc(b.title)}</b>${b.author ? `<div class="tnote">${esc(b.author)}</div>` : ""}`, `<button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash" style="align-self:flex-start">✏️</button>`)}
+      ${b.need_per_day || b.overdue ? `<div class="tnote" style="margin-top:6px">${b.need_per_day ? `🎯 muddatgacha kuniga ${b.need_per_day} daqiqa` : ""}${b.overdue ? ` <span class="rt">muddat o‘tdi</span>` : ""}</div>` : ""}
+      ${auToday(b, b.today_read || 0, b.need_per_day || BOOK_MIN * AUDIO_MPP * 2, "f", `data-fbp="${b.id}"`)}
+      <div class="wbact"><button class="chip" data-fbf="${b.id}">✓ Tugatdim</button>${dirMode() ? `<button class="chip" data-fbd="${b.id}">📅 Boshqa kunlar</button>` : ""}</div></section>`;
     if (b.status === "reading") return `<section class="tcard fshb"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${lock(b)}${esc(b.title)}</b>${b.author ? `<div class="tnote">${esc(b.author)}</div>` : ""}</div><button class="linkbtn" data-fbe="${b.id}" aria-label="Tahrirlash">✏️</button></div>
       ${b.pages ? `<div class="meter" style="margin:8px 0 4px"><i style="width:${Math.min(100, b.pct || 0)}%"></i></div><div class="tnote">${b.current} / ${b.pages} ${UN(b).one} · ${b.pct || 0}%${b.today_read ? ` · bugun +${b.today_read}${AU(b) ? " daqiqa" : ""}` : ""}${b.need_per_day ? ` · muddatgacha kuniga ${b.need_per_day} ${UN(b).one}` : ""}${b.overdue ? ` · <span class="rt">muddat o‘tdi</span>` : ""}</div>` : ""}
       <div class="wbact"><button class="chip" data-fbp="${b.id}">${AU(b) ? "🎧 Qaysi daqiqaga yetdim?" : "📖 Qaysi betga yetdim?"}</button><button class="chip" data-fbf="${b.id}">✓ Tugatdim</button>${dirMode() ? `<button class="chip" data-fbd="${b.id}">📅 Boshqa kunlar</button>` : ""}</div></section>`;
@@ -8547,6 +8574,8 @@ function renderFamShelf(sh){
       <label class="tnote rjlbl">Qachongacha o‘qib tugatmoqchisiz? (ixtiyoriy)</label><input id="fbSd" class="tin" type="date"><div class="hwrow" style="margin-top:10px"><button class="hwsave" id="fbSs">Boshlash</button></div>`);
     $("#fbSs").onclick = async () => { try { await fbApi({ id:b.id, start:true, pages:$("#fbSp").value, due:$("#fbSd").value }); closeSheet(); haptic("medium"); S.fshelf = "reading"; again(); } catch(e){ toast(e.message); } }; });
   box.querySelectorAll("[data-fbn]").forEach(x => x.onclick = () => fbNotes(+x.dataset.fbn, again));
+  box.querySelectorAll("[data-auq^='f:']").forEach(x => x.onclick = async () => { const [, id, n] = x.dataset.auq.split(":"), b = find(id);
+    x.disabled = true; try { const r = await fbApi({ id:b.id, page:Math.min(b.pages || 99999, (b.current || 0) + +n) }); haptic("medium"); toast(r.done ? "🎉 Barakalla! Kitob tugadi" : `+${n} daqiqa yozildi`); again(); } catch(e){ toast(e.message); x.disabled = false; } });
   box.querySelectorAll("[data-fbd]").forEach(x => x.onclick = () => fbDays(find(x.dataset.fbd), again));
 }
 function fbForm(b, done){
@@ -11136,7 +11165,7 @@ function demoApi(path, opts){
         summary:"Sadoqat va or-nomus haqida. Otabek va Kumushning muhabbati orqali o‘sha davr hayoti ko‘rsatilgan.", quotes:[{ id:11, text:"Kecha va kunduzning almashinuvi kabi, hayot ham o‘zgarib turadi", page:112 }] },
       { id:2, title:"Kichik shahzoda", author:"Antuan de Sent-Ekzyuperi", started:"2026-10-21", finished:null, status:"reading", pages:96, current:58, due:"2026-11-05" },
       { id:4, title:"Shum bola", author:"G‘afur G‘ulom", started:"2026-10-25", finished:null, status:"reading", pages:220, current:40, due:"2026-11-03" },
-      { id:6, title:"Ufq", author:"Said Ahmad", started:"2026-11-20", finished:null, status:"reading", pages:540, current:120, fmt:"audio" },
+      { id:6, title:"Ufq", author:"Said Ahmad", started:"2026-11-20", finished:null, status:"reading", pages:540, current:120, fmt:"audio", read:12, reached:120 },
       { id:5, title:"Alkimyogar", author:"Paulo Koelo", started:null, finished:null, status:"want", pages:180 },
       { id:3, title:"Sariq devni minib", author:"Xudoyberdi To‘xtaboyev", started:"2026-09-10", finished:"2026-09-30", status:"done", pages:240, rating:4 }];
     D.bkDay = D.bkDay || {};      // namuna: bugungi yozuvlar {id: {base, reached, at}}

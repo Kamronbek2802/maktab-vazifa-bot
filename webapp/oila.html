@@ -1047,6 +1047,8 @@ html.wd .wdbig,#wdBig{align-items:center;justify-content:center;gap:8px;width:10
 @media (prefers-reduced-motion:reduce){html.wd .sheet:not(.full) .pn{animation:none}}
 @media (max-height:640px){html.wd #nav button{min-height:0;padding:5px 2px}html.wd #nav button i{font-size:18px}}
 @media (max-width:1100px){html.dk{--lw:216px}html.dk body{padding-left:calc(var(--mx) + 18px);padding-right:18px}}
+.auh{display:flex;gap:14px;align-items:center}.aucv{width:66px;height:86px;border-radius:12px;background:linear-gradient(150deg,#6C47D6,#B07CF0);display:grid;place-items:center;color:#fff;font-size:30px;flex:none;position:relative;line-height:1}.aucv small{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:9.5px;font-weight:700;letter-spacing:.5px;opacity:.9}.aub{flex:1;min-width:0}.aumut{display:table;font-size:11.5px;font-weight:700;color:#7A4BD8;background:#F1EBFD;border-radius:6px;padding:2px 7px;margin-bottom:3px}.aubig{display:block;text-align:center;text-decoration:none;box-sizing:border-box;width:100%;margin:12px 0 0;border:0;border-radius:999px;background:#FF8A00;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:12px;cursor:pointer}.autd{background:#FFF4E5;border-radius:14px;padding:10px 12px;margin:12px 0 4px}.autr{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;gap:8px}.autr b{font-size:15px}.aut{margin:6px 0 0}.aut i{background:#FF8A00!important}.auq{display:flex;gap:6px;margin-top:8px}.auq button{flex:1;min-width:0;border:1px solid #EADFCF;background:#fff;border-radius:999px;padding:8px 4px;font:inherit;font-size:13px;font-weight:600;color:inherit;cursor:pointer}.auq button:disabled{opacity:.45}
+.autd .bar{margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -5192,7 +5194,19 @@ async function renderBooks(){
     return f ? A.sort(f) : A; };
   const sortBar = key => { const cur = S.bkSort[key] || sortKeys[key][0]; return `<div class="chips srt"><span class="note" style="margin:0 2px 0 0;align-self:center">Tartib:</span>${sortKeys[key].map(k => `<button data-srt="${key}|${k}" aria-pressed="${cur === k}">${SORTS[k]}</button>`).join("")}</div>`; };
   const sorted = (key, L) => sortBy(L, S.bkSort[key] || sortKeys[key][0]);
-  const reading = sorted("reading", B.reading).map(b => `<div class="card book">
+  const hmT = m => { m = Math.max(0, m | 0); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} soat${r ? ` ${r} daq` : ""}` : `${r} daq`; };
+  /* 🎧 Audio kitob kartasi (A+D): binafsha muqova, vaqt soatda, «▶ Mutolaa'da davom ettirish», bugungi eshitish va +10/+20/+30 */
+  const auCard = b => { const goal = b.need_per_day || 40, td = b.today_read || 0, p = Math.min(100, Math.round(td * 100 / goal));
+    return `<div class="card book"><div class="auh"><div class="aucv" aria-hidden="true">🎧<small>AUDIO</small></div><div class="aub">${b.link ? `<span class="aumut">🎧 Mutolaa</span>` : ""}
+        <div class="t">${b.private ? "🔒 " : ""}${esc(b.title)}</div>${b.author ? `<div class="au">${esc(b.author)}</div>` : ""}
+        <div class="bar"><i style="width:${b.pct || 0}%"></i></div><div style="font-size:13.5px"><b>${hmT(b.current)}</b> eshitildi · <b>${hmT(Math.max(0, b.pages - b.current))}</b> qoldi</div></div>
+        ${ed ? `<button class="ico" data-bedit="${b.id}" aria-label="O‘zgartirish" style="width:34px;height:34px;font-size:15px;align-self:flex-start">✏️</button>` : ""}</div>
+      ${b.link ? `<a class="aubig" href="${esc(b.link)}" data-mutl="${esc(b.link)}" target="_blank" rel="noopener">▶ Mutolaa’da davom ettirish</a>` : ""}
+      ${b.need_per_day || b.overdue || b.due ? `<div class="need">${b.need_per_day ? `🎯 Kuniga <b>${b.need_per_day} daqiqa</b> eshitish kerak · ${b.days_left} kun qoldi (${fmtD(b.due)}gacha)` : b.overdue ? `⏰ ${fmtD(b.due)}da tugashi kerak edi` : `🎯 ${fmtD(b.due)}gacha`}${b.eta ? ` · shu sur’atda ${fmtD(b.eta)}da tugaydi` : ""}</div>` : ""}
+      <div class="autd"><div class="autr"><span>Bugun eshitildi</span><b>${td} / ${goal} daq${td >= goal ? " ✓" : ""}</b></div><div class="bar aut"><i style="width:${p}%"></i></div>
+        ${ed ? `<div class="auq">${[10, 20, 30].map(n => `<button data-auq="${b.id}:${n}">+${n} daq</button>`).join("")}<button data-bpage="${b.id}">✎ Boshqa</button></div>` : ""}</div>
+      ${ed ? `<div class="qbtns"><button data-bfin="${b.id}">Tugatdim</button></div>` : ""}</div>`; };
+  const reading = sorted("reading", B.reading).map(b => bkAU(b) ? auCard(b) : `<div class="card book">
       <div style="display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div class="t">${bkAU(b) ? "🎧" : "📖"} ${b.private ? "🔒 " : ""}${esc(b.title)}</div>${b.author ? `<div class="au">${esc(b.author)}</div>` : ""}</div>
         ${ed ? `<button class="ico" data-bedit="${b.id}" aria-label="O‘zgartirish" style="width:34px;height:34px;font-size:15px">✏️</button>` : ""}</div>
       <div class="bar"><i style="width:${b.pct || 0}%"></i></div>
@@ -5250,6 +5264,8 @@ async function renderBooks(){
   document.querySelectorAll("[data-srt]").forEach(b => b.onclick = () => { const [k, v] = b.dataset.srt.split("|"); S.bkSort[k] = v; if (S.libPage) S.libPage[k] = 1; ls.set("oila_bksort", S.bkSort); haptic(); render(); });
   S._done = B.done;
   document.querySelectorAll("[data-bn]").forEach(b => b.onclick = () => openNotes(+b.dataset.bn));
+  document.querySelectorAll("[data-auq]").forEach(x => x.onclick = async () => { const [id, n] = x.dataset.auq.split(":"), bk = B.reading.find(y => y.id === +id);
+    x.disabled = true; try { const r = await api("/fapi/book", { id:bk.id, page:Math.min(bk.pages || 99999, (bk.current || 0) + +n) }); haptic("medium"); toast(r.done ? "Barakalla! Kitob o‘qib tugatildi 📗" : `+${n} daqiqa yozildi`); render(); } catch(e){ toast(e.message); x.disabled = false; } });
   document.querySelectorAll("[data-bpage]").forEach(b => b.onclick = () => {
     const bk = B.reading.find(x => x.id === +b.dataset.bpage);
     sheet(`<h3>${esc(bk.title)}<button data-close aria-label="Yopish">✕</button></h3>
@@ -7339,7 +7355,7 @@ const D = (() => {
       { id:4, title:"Qur’on xatmi", unit:"pora", target:30, progress:21, owner:null, period:"month" }],
     sp_:{ [me]:{ norms:{ quran_pages:10, qazo_per_day:15, qazo_total:1800, quran_start:1, book_pages:20 }, today:{ quran:4, qazo:14 }, qtotal:243, ztotal:560,
         books:[{ id:301, title:"O‘tkan kunlar", author:"Abdulla Qodiriy", pages:384, current:212, status:"reading", started:addDays(t, -12), due:addDays(t, 8), tr:18, pace:14.3, st:"behind" },
-          { id:305, title:"Ufq", author:"Said Ahmad", pages:540, current:180, status:"reading", started:addDays(t, -6), due:addDays(t, 12), tr:40, pace:30, st:"ontrack", fmt:"audio" },
+          { id:305, title:"Ufq", author:"Said Ahmad", pages:540, current:180, status:"reading", started:addDays(t, -6), due:addDays(t, 12), tr:40, pace:30, st:"ontrack", fmt:"audio", link:"https://mutolaa.com/uz/book/ufq" },
           { id:302, title:"Saodat asri qissalari", author:"Ahmad Lutfiy Qozonchi", pages:256, current:40, status:"reading", started:addDays(t, -2), due:addDays(t, 20), tr:12, pace:13.3, st:"ahead" },
           { id:303, title:"Boburnoma", author:"Zahiriddin Muhammad Bobur", pages:480, current:0, status:"want" },
           { id:304, title:"Mahzun bo‘lma", author:"Oiz al-Qarniy", pages:420, current:0, status:"want" },
