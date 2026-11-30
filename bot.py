@@ -732,7 +732,7 @@ class DB:
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS mins INTEGER")
                 for col, typ in (("group_id", "BIGINT"), ("approval", "TEXT"), ("approved_by", "BIGINT"), ("approved_at", "TEXT"), ("review", "TEXT")):
                     await con.execute(f"ALTER TABLE bus_orders ADD COLUMN IF NOT EXISTS {col} {typ}")     # 🚌 koordinator so'rovi — tasdiq
-                for col, typ in (("resp_id", "BIGINT"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT")):
+                for col, typ in (("resp_id", "BIGINT"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT")):
                     await con.execute(f"ALTER TABLE school_events ADD COLUMN IF NOT EXISTS {col} {typ}")  # 🎉 mas'ul koordinator, xarajat holati     # 🎧 audio: eshitilgan daqiqa (pages — bet hisobi)
                 for col, typ in (("repeat", "TEXT"), ("spawned", "INTEGER")):
                     await con.execute(f"ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS {col} {typ}")
@@ -778,7 +778,7 @@ class DB:
                 if col not in bl_cols:
                     await self.lite.execute(f"ALTER TABLE book_log ADD COLUMN {col} {typ}")
             se_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(school_events)")).fetchall()}
-            for col, typ in (("resp_id", "INTEGER"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT")):
+            for col, typ in (("resp_id", "INTEGER"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT")):
                 if col not in se_cols:
                     await self.lite.execute(f"ALTER TABLE school_events ADD COLUMN {col} {typ}")
             if "public" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(child_photos)")).fetchall()}:
@@ -20121,7 +20121,7 @@ def _ev_out(r, titles, uid, is_dir, own, people=None, costs=None) -> dict:
             "days_left": (d - now_local().date()).days, "mine": mine, "can_report": is_dir or mine,
             "resp_id": resp, "resp_name": ((people or {}).get(resp) or {}).get("name", "") if resp else "",
             "costs": C, "cost_total": sum(c["amount"] for c in C), "cost_state": cst, "cost_note": r.get("cost_note") or "",
-            "xib_at": r.get("xib_at") or "",
+            "xib_at": r.get("xib_at") or "", "passport": _ev_pass(r),
             # xarajatni mas'ul koordinator kiritadi (mas'ul tanlanmagan bo'lsa — sinf koordinatori); tasdiqlangach — faqat bosh koordinator
             "can_cost": is_dir or (cst != "ok" and ((resp == uid) if resp else r["group_id"] in own))}
 
@@ -20853,6 +20853,155 @@ def build_mm_month_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
     cp = sig.rows[0].cells[1].paragraphs[0]
     cp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     cp.add_run(f"________  {req.get('mmibdo') or ''}")
+    out = BytesIO()
+    doc.save(out)
+    return out.getvalue()
+
+
+# ---------------------------- 📄 Tadbir pasporti (bitta tadbir — Word, rasmlar bilan) ----------------------------
+EV_PASS_KEYS = {"goal": 600, "place": 200, "time": 40, "audience": 300, "n_part": 10, "guests": 400, "program": 3000, "result": 2000, "resp_extra": 300}
+
+
+def _ev_pass(r) -> dict:
+    try:
+        p = json.loads(r.get("passport") or "{}")
+    except (TypeError, ValueError):
+        p = {}
+    return {k: str(p.get(k) or "") for k in EV_PASS_KEYS}
+
+
+async def api_events_passport(request: web.Request):
+    """{id, passport:{…}} — saqlash; {id, word:true} — Word fayl bot chatiga (rasmlar bilan)."""
+    uid, is_dir, own = await _ev_access(request)
+    body = await request.json()
+    r = dict(await _ev_row(body.get("id")))
+    if not (is_dir or r["group_id"] in own or (r.get("resp_id") and r["resp_id"] == uid)):
+        raise ApiError("Bu tadbir sizga topshirilmagan.", 403)
+    if isinstance(body.get("passport"), dict):
+        p = {k: str(body["passport"].get(k) or "").strip()[:n] for k, n in EV_PASS_KEYS.items()}
+        await db.execute("UPDATE school_events SET passport=?, updated_at=? WHERE id=?", json.dumps(p, ensure_ascii=False),
+                         now_local().isoformat(timespec="seconds"), r["id"])
+        r["passport"] = json.dumps(p)
+    if not body.get("word"):
+        return web.json_response({"ok": True})
+    from aiogram.types import BufferedInputFile
+    e = (await _ev_pack_rows([r]))[0]
+    bot = request.app["bot"]
+    imgs = []
+    for fid in json.loads(r["photos"] or "[]")[:6]:
+        data = _photo_cache.get(fid)
+        if data is None:
+            try:
+                f = await bot.get_file(fid)
+                buf = await bot.download_file(f.file_path)
+                data = buf.read() if hasattr(buf, "read") else bytes(buf)
+                _photo_cache[fid] = data
+            except Exception as ex:
+                logging.info("Pasport rasmi olinmadi: %s", ex)
+                continue
+        imgs.append(data)
+    try:
+        doc = await asyncio.to_thread(build_ev_passport_docx, r, e, _ev_pass(r), imgs, await doc_req(), await doc_blank())
+    except Exception:
+        logging.exception("Tadbir pasporti")
+        raise ApiError("Word faylni tayyorlab bo‘lmadi.", 500)
+    fname = re.sub(r"[^\w\- ]+", "", f"Tadbir pasporti {r['title']}")[:70].strip() + ".docx"
+    try:
+        await bot.send_document(uid, BufferedInputFile(doc, filename=fname), caption=f"📄 Tadbir pasporti: {r['title']}")
+    except Exception:
+        raise ApiError("Bot sizga yoza olmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True, "file": fname, "photos": len(imgs)})
+
+
+def build_ev_passport_docx(r: dict, e: dict, p: dict, imgs: list, req: dict, blank: bytes = None) -> bytes:
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml.ns import qn
+    from docx.shared import Cm, Pt
+    doc = Document(BytesIO(blank)) if blank else Document()
+    if not blank:
+        for s in doc.sections:
+            s.top_margin, s.bottom_margin, s.left_margin, s.right_margin = Cm(2), Cm(2), Cm(3), Cm(1.5)
+    st = doc.styles["Normal"]
+    st.font.name, st.font.size = "Times New Roman", Pt(13)
+    st.element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), "Times New Roman")
+    def para(text="", align=None, bold=False, size=None, before=0, after=4, indent=False):
+        q = doc.add_paragraph()
+        if align is not None:
+            q.alignment = align
+        if indent:
+            q.paragraph_format.first_line_indent = Cm(1.25)
+        q.paragraph_format.space_before, q.paragraph_format.space_after = Pt(before), Pt(after)
+        run = q.add_run(text)
+        run.bold = bold
+        if size:
+            run.font.size = Pt(size)
+        return q
+    if not blank:
+        para(req.get("maktab") or "", WD_ALIGN_PARAGRAPH.CENTER, True, 13, after=0)
+    para("TADBIR PASPORTI", WD_ALIGN_PARAGRAPH.CENTER, True, 15, before=6, after=2)
+    para(f"«{r['title']}»", WD_ALIGN_PARAGRAPH.CENTER, True, 14, after=10)
+    d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+    resp = " · ".join(x for x in (e["group"], e["resp"], p["resp_extra"]) if x)
+    rows = [("Tadbir nomi", r["title"]), ("Sana va vaqt", f"{d.strftime('%d.%m.%Y')}-yil ({_uz_day(d)})" + (f", soat {p['time']}" if p["time"] else "")),
+            ("O‘tkaziladigan joy", p["place"]), ("Mas’ul", resp), ("Maqsad va vazifalar", p["goal"] or (r.get("note") or "")),
+            ("Ishtirokchilar", p["audience"] + (f" ({p['n_part']} nafar)" if p["n_part"] else "")), ("Taklif etilgan mehmonlar", p["guests"]),
+            ("Holati", EV_STATUS.get(r.get("status") or "plan", "").split(" ", 1)[-1])]
+    tb = doc.add_table(rows=0, cols=2)
+    tb.style = "Table Grid"
+    for k, v in rows:
+        c = tb.add_row().cells
+        c[0].paragraphs[0].add_run(k).bold = True
+        c[1].paragraphs[0].add_run(v or "—")
+    for row in tb.rows:
+        row.cells[0].width, row.cells[1].width = Cm(5), Cm(11.5)
+    prog = [x.strip() for x in p["program"].split("\n") if x.strip()]
+    if prog:
+        para("Tadbir dasturi", WD_ALIGN_PARAGRAPH.LEFT, True, before=10, after=4)
+        for i, x in enumerate(prog, 1):
+            para(f"{i}. {x}", after=2)
+    if e["costs"]:
+        para("Xarajatlar", WD_ALIGN_PARAGRAPH.LEFT, True, before=10, after=4)
+        ct = doc.add_table(rows=1, cols=4)
+        ct.style = "Table Grid"
+        for i, h in enumerate(("№", "Nomi", "Soni", "Summa, so‘m")):
+            ct.rows[0].cells[i].paragraphs[0].add_run(h).bold = True
+        for i, c in enumerate(e["costs"], 1):
+            cs = ct.add_row().cells
+            for j, v in enumerate((str(i), c["item"] + (f" ({c['note']})" if c["note"] else ""), str(c["qty"] or ""), f"{c['amount']:,}".replace(",", " "))):
+                cs[j].paragraphs[0].add_run(v)
+        cs = ct.add_row().cells
+        cs[1].paragraphs[0].add_run("Jami").bold = True
+        cs[3].paragraphs[0].add_run(f"{sum(c['amount'] for c in e['costs']):,}".replace(",", " ")).bold = True
+        for row in ct.rows:
+            for j, w in enumerate((1, 9.5, 2, 4)):
+                row.cells[j].width = Cm(w)
+    res = p["result"] or (r.get("report") or "")
+    if res or r.get("rating"):
+        para("Tadbir natijasi (xulosa)", WD_ALIGN_PARAGRAPH.LEFT, True, before=10, after=4)
+        for ln in res.split("\n"):
+            if ln.strip():
+                para(ln.strip(), WD_ALIGN_PARAGRAPH.JUSTIFY, indent=True)
+        if r.get("rating"):
+            para(f"Bosh koordinator bahosi: {r['rating']} / 5" + (f" — {r['rate_note']}" if r.get("rate_note") else ""), indent=True)
+    if imgs:
+        para("Fotolavhalar", WD_ALIGN_PARAGRAPH.LEFT, True, before=10, after=4)
+        it = doc.add_table(rows=(len(imgs) + 1) // 2, cols=2)
+        for i, data in enumerate(imgs):
+            cp = it.rows[i // 2].cells[i % 2].paragraphs[0]
+            cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            try:
+                cp.add_run().add_picture(BytesIO(data), width=Cm(7.8))
+            except Exception:
+                cp.add_run("(rasm o‘qilmadi)")
+    para("", after=12)
+    sg = doc.add_table(rows=2, cols=2)
+    for i, (a, b) in enumerate((("Tadbir mas’uli", e["resp"] or ""), ("Ma’naviy-ma’rifiy ishlar bo‘yicha direktor o‘rinbosari", req.get("mmibdo") or ""))):
+        sg.rows[i].cells[0].paragraphs[0].add_run(a).bold = True
+        cp = sg.rows[i].cells[1].paragraphs[0]
+        cp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        cp.add_run(f"________  {b}")
+        cp.paragraph_format.space_after = Pt(10)
     out = BytesIO()
     doc.save(out)
     return out.getvalue()
@@ -25084,6 +25233,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/essays", api_essays_save)
     app.router.add_post("/api/events", api_events_save)
     app.router.add_post("/api/events/act", api_events_act)
+    app.router.add_post("/api/events/passport", api_events_passport)
     app.router.add_post("/api/events/cost", api_events_cost)
     app.router.add_get("/api/cwork", api_cwork_get)
     app.router.add_post("/api/cwork", api_cwork_save)

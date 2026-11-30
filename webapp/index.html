@@ -6270,6 +6270,7 @@ async function renderEvents(){
           ${x.can_report ? `<button class="btn2" id="evSaveRep" style="margin:8px 0 0">Hisobotni saqlash</button>` : ""}` : x.can_report ? `<p class="tnote" style="margin:8px 0 0">Tadbir o‘tgach «✅ O‘tkazildi»ni bosing — hisobot va rasm qo‘shish ochiladi.</p>` : ""}
         ${d.can_edit && x.status === "done" ? `<b class="evlbl">⭐ Baho</b><div class="evstars">${[1,2,3,4,5].map(n => `<button data-evr="${n}" aria-pressed="${(x.rating || 0) >= n}" aria-label="${n} yulduz">★</button>`).join("")}</div>
           <input id="evRn" maxlength="500" placeholder="Izoh (ixtiyoriy)" value="${esc(x.rate_note)}">` : x.rating ? `<p class="tnote">Baho: ${"⭐".repeat(x.rating)}${x.rate_note ? ` — ${esc(x.rate_note)}` : ""}</p>` : ""}
+        ${x.can_report ? `<button class="btn2 ghost" id="evPass" style="margin:10px 0 0">📄 Tadbir pasporti ${evPassN(x.passport) ? `<small class="gt">· ${evPassN(x.passport)}/${EV_PF.length} to‘ldirilgan</small>` : `<small class="tnote">· Word, rasmlar bilan</small>`}</button>` : ""}
         ${d.can_edit ? `<div class="evacts"><button class="lnk" data-eve="${x.id}">✏️ O‘zgartirish</button><button class="lnk" data-evd="${x.id}">🗑 O‘chirish</button></div>` : ""}</div>` : ""}</section>`; };
   const byMonth = {}; d.items.forEach(x => (byMonth[x.day.slice(0, 7)] = byMonth[x.day.slice(0, 7)] || []).push(x));
   const MN = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
@@ -6297,6 +6298,7 @@ async function renderEvents(){
   if (op) {
     b.querySelectorAll(".evimg").forEach(el => evPhoto(el, op.id, +el.dataset.evi, op.n_photos));
     b.querySelectorAll("[data-evs]").forEach(x => x.onclick = async () => { try { await api("/api/events/act", { method:"POST", body:{ id:op.id, status:x.dataset.evs } }); haptic("medium"); toast("Holat saqlandi"); renderEvents(); } catch(e){ toast(e.message); } });
+    const pb = $("#evPass"); if (pb) pb.onclick = () => { haptic(); evPassSheet(op, renderEvents); };
     const sr = $("#evSaveRep"); if (sr) sr.onclick = async () => { try { await api("/api/events/act", { method:"POST", body:{ id:op.id, report:$("#evRep").value } }); toast("Hisobot saqlandi"); renderEvents(); } catch(e){ toast(e.message); } };
     const ap = $("#evAddPh"); if (ap) ap.onclick = () => { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
       inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; let du; try { du = await evPrep(f); } catch(e){ return toast(e.message); }
@@ -11372,6 +11374,7 @@ function demoApi(path, opts){
     return wait({ ym, label:`${ym.slice(0, 4)}-yil ${M[m]}`, month:M[m], partial:ym === D.today.slice(0, 7), planned:6, done:4, attendance:94.2, pages:26187, next_label:M[m % 12 + 1][0].toUpperCase() + M[m % 12 + 1].slice(1),
       events:[{ status:"done", report:"…", photos:3 }, { status:"done", report:"", photos:0 }, { status:"done", report:"…", photos:2 }, { status:"done", report:"…", photos:1 }, { status:"plan" }, { status:"plan" }] });
   }
+  if (p === "/api/events/passport") { const it = (D.evp = D.evp || {}); if (opts.body.passport) it[opts.body.id] = opts.body.passport; return wait({ ok:true, photos:2 }); }
   if (p.startsWith("/api/events")) {
     const iso = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
     const MN = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"], lab = s => { const x = new Date(s); return `${x.getDate()}-${MN[x.getMonth()]}`; };
@@ -11714,6 +11717,29 @@ async function mmRep(ym0, pm){
   const go = $("#mmGo"); if (go) go.onclick = async () => { go.disabled = true; go.textContent = "⏳ Tayyorlanmoqda…";
     try { await api("/api/mmibdo/month", { method:"POST", body:{ ym } }); haptic("medium"); toast("Hisobot bot chatiga yuborildi"); }
     catch(e){ toast(e.message); } finally { go.disabled = false; go.textContent = "📥 Word — bot chatiga"; } };
+}
+
+/* ---------- 📄 Tadbir pasporti: maqsad, joy, ishtirokchilar, dastur, natija → Word (xarajatlar, rasmlar va baho o'zi qo'shiladi) ---------- */
+const EV_PF = [["goal", "Maqsad va vazifalar", "Masalan: o‘quvchilarda vatanparvarlik tuyg‘usini oshirish", 3], ["place", "O‘tkaziladigan joy", "Masalan: faollar zali", 1],
+  ["time", "Vaqti", "Masalan: 10:00", 1], ["audience", "Ishtirokchilar", "Masalan: 5–7-sinf o‘quvchilari, ota-onalar", 1], ["n_part", "Ishtirokchilar soni", "Masalan: 120", 1],
+  ["guests", "Taklif etilgan mehmonlar", "Masalan: mahalla raisi, faxriylar", 2], ["program", "Tadbir dasturi (har qator — bitta band)", "Ochilish so‘zi\nSahna ko‘rinishi\nViktorina\nTaqdirlash", 5],
+  ["result", "Natija (xulosa)", "Bo‘sh qolsa — tadbir hisoboti olinadi", 4]];
+const evPassN = p => EV_PF.filter(([k]) => (p || {})[k]).length;
+function evPassSheet(x, again){
+  const p = { ...(x.passport || {}) };
+  if (!p.goal && x.note) p.goal = x.note;
+  const el = sheetOpen(`📄 Tadbir pasporti`, `<p class="tnote" style="margin:0 0 10px"><b>${esc(x.title)}</b> · ${esc(x.day_label)}${x.group_title ? ` · ${esc(x.group_title)}` : ""}<br>
+      Sana, mas’ul, xarajatlar, rasmlar (${x.n_photos} ta) va baho Word’ga o‘zi qo‘shiladi.</p>
+    ${EV_PF.map(([k, l, ph, rows]) => `<label class="tnote" style="display:block;margin:8px 0 3px">${l}</label>${rows > 1 ? `<textarea data-pp="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(p[k] || "")}</textarea>`
+      : `<input data-pp="${k}" value="${esc(p[k] || "")}" placeholder="${esc(ph)}"${k === "n_part" ? ` inputmode="numeric"` : ""}>`}`).join("")}
+    <div class="two" style="margin-top:12px"><button class="btn2 ghost" id="ppSave">Saqlash</button><button class="btn2" id="ppWord">📥 Word — botga</button></div>`);
+  const val = () => Object.fromEntries([...el.querySelectorAll("[data-pp]")].map(i => [i.dataset.pp, i.value.trim()]));
+  const send = async (word, b) => { b.disabled = true; const t0 = b.textContent; if (word) b.textContent = "⏳ Tayyorlanmoqda…";
+    try { const r = await api("/api/events/passport", { method:"POST", body:{ id:x.id, passport:val(), word } }); x.passport = val(); haptic("medium");
+      toast(word ? `Pasport bot chatiga yuborildi${r.photos ? ` (${r.photos} ta rasm bilan)` : ""}` : "Saqlandi"); closeSheet(); if (again) again(); }
+    catch(e){ toast(e.message); } finally { b.disabled = false; b.textContent = t0; } };
+  $("#ppSave").onclick = e => send(false, e.currentTarget);
+  $("#ppWord").onclick = e => send(true, e.currentTarget);
 }
 
 boot();
