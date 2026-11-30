@@ -527,6 +527,7 @@ CREATE TABLE IF NOT EXISTS school_events (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 CREATE TABLE IF NOT EXISTS event_costs (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER NOT NULL, item TEXT NOT NULL, qty INTEGER, amount INTEGER NOT NULL DEFAULT 0, note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS clubs (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, kind TEXT, leader TEXT, days TEXT, time TEXT, place TEXT, note TEXT, active INTEGER NOT NULL DEFAULT 1, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS club_members (club_id INTEGER NOT NULL, child_id INTEGER NOT NULL, added_by INTEGER, added_at TEXT, PRIMARY KEY (club_id, child_id));
+CREATE TABLE IF NOT EXISTS club_att (club_id INTEGER NOT NULL, day TEXT NOT NULL, child_id INTEGER NOT NULL, status TEXT NOT NULL, marked_by INTEGER, marked_at TEXT, PRIMARY KEY (club_id, day, child_id));
 CREATE TABLE IF NOT EXISTS career (child_id INTEGER PRIMARY KEY, sectors TEXT, dream TEXT, after TEXT, note TEXT, updated_by INTEGER, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS career_acts (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, title TEXT NOT NULL, day TEXT NOT NULL, place TEXT, guest TEXT, n INTEGER, note TEXT, group_ids TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS child_work (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, by_user INTEGER, by_name TEXT, created_at TEXT);
@@ -661,6 +662,7 @@ CREATE TABLE IF NOT EXISTS school_events (id SERIAL PRIMARY KEY, title TEXT NOT 
 CREATE TABLE IF NOT EXISTS event_costs (id SERIAL PRIMARY KEY, event_id INTEGER NOT NULL, item TEXT NOT NULL, qty INTEGER, amount BIGINT NOT NULL DEFAULT 0, note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS clubs (id SERIAL PRIMARY KEY, title TEXT NOT NULL, kind TEXT, leader TEXT, days TEXT, time TEXT, place TEXT, note TEXT, active INTEGER NOT NULL DEFAULT 1, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS club_members (club_id INTEGER NOT NULL, child_id INTEGER NOT NULL, added_by BIGINT, added_at TEXT, PRIMARY KEY (club_id, child_id));
+CREATE TABLE IF NOT EXISTS club_att (club_id INTEGER NOT NULL, day TEXT NOT NULL, child_id INTEGER NOT NULL, status TEXT NOT NULL, marked_by BIGINT, marked_at TEXT, PRIMARY KEY (club_id, day, child_id));
 CREATE TABLE IF NOT EXISTS career (child_id INTEGER PRIMARY KEY, sectors TEXT, dream TEXT, after TEXT, note TEXT, updated_by BIGINT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS career_acts (id SERIAL PRIMARY KEY, kind TEXT, title TEXT NOT NULL, day TEXT NOT NULL, place TEXT, guest TEXT, n INTEGER, note TEXT, group_ids TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS child_work (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, by_user BIGINT, by_name TEXT, created_at TEXT);
@@ -17046,7 +17048,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari", "clubs": "To‘garaklar", "club_members": "To‘garak a’zolari", "career": "Kasbiy qiziqish", "career_acts": "Kasbga yo‘naltirish ishlari", "child_work": "Alohida ishlangan o‘quvchilar", "duty_log": "Ish nazorati (Ha/Yo‘q)",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari", "clubs": "To‘garaklar", "club_members": "To‘garak a’zolari", "club_att": "To‘garak davomati", "career": "Kasbiy qiziqish", "career_acts": "Kasbga yo‘naltirish ishlari", "child_work": "Alohida ishlangan o‘quvchilar", "duty_log": "Ish nazorati (Ha/Yo‘q)",
 }
 
 
@@ -17822,7 +17824,7 @@ MERGE_SPEC = [
     _mspec("ehson_out", serial=True, key=("group_id", "day", "kind", "created_at")),
     _mspec("olympiads", serial=True, key=("group_id", "title", "day"), fix=_mfix_olymp),
     _mspec("clubs", serial=True, key=("title", "created_at")),
-    _mspec("club_members", kids=("child_id",), refs={"club_id": "clubs"}),
+    _mspec("club_members", kids=("child_id",), refs={"club_id": "clubs"}), _mspec("club_att", kids=("child_id",), refs={"club_id": "clubs"}),
     _mspec("career", kids=("child_id",)), _mspec("career_acts", serial=True, key=("title", "day", "created_at")),
     _mspec("audit", serial=True, key=("at", "user_id", "action", "entity"), fix=_mfix_audit),
 ]
@@ -20813,7 +20815,7 @@ async def _mm_month_data(a, b) -> dict:
                     "pages": q.get("pages", 0), "books_n": q.get("books_n", 0), "top_readers": q.get("top_readers", ""),
                     "essays_n": q.get("essays_n", 0), "best_essays": q.get("best_essays", ""), "ehson_sum": q.get("ehson_sum", 0),
                     "help": q.get("help", ""), "results": s["results"], "problems": s["problems"], "cw": cw.get("line", ""),
-                    "clubs": await clubs_stat()})
+                    "clubs": await clubs_stat(a.isoformat(), b_.isoformat())})
     return out
 
 
@@ -20932,9 +20934,11 @@ def build_mm_month_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
     if cl:
         head(f"{n}. To‘garaklar va o‘quvchilar bandligi"); n += 1
         para(f"{cl['day']} holatiga maktabda {cl['n']} ta to‘garak bor. {cl['total']} nafar o‘quvchidan {cl['busy']} nafari ({cl['pct']}%) "
-             f"kamida bitta to‘garakka a’zo, {cl['total'] - cl['busy']} nafari hali jalb qilinmagan.", indent=True)
-        table(["№", "To‘garak", "Rahbari", "Kun va vaqti", "A’zolar"], [(i, x["title"], x["leader"] or "—", x["when"] or "—", x["n"])
-                                                                       for i, x in enumerate(cl["clubs"], 1)], [0.8, 5, 4.6, 4.2, 2])
+             f"kamida bitta to‘garakka a’zo, {cl['total'] - cl['busy']} nafari hali jalb qilinmagan."
+             + (f" Oy davomida {cl['sessions']} ta mashg‘ulot davomati qayd etildi, o‘rtacha davomat {cl['att_pct']}%." if cl.get("att_pct") is not None else ""), indent=True)
+        table(["№", "To‘garak", "Rahbari", "Kun va vaqti", "A’zolar", "Davomat"],
+              [(i, x["title"], x["leader"] or "—", x["when"] or "—", x["n"], f"{x['att_pct']}% ({x['sessions']} mashg‘ulot)" if x.get("att_pct") is not None else "—")
+               for i, x in enumerate(cl["clubs"], 1)], [0.8, 4.2, 3.6, 3.2, 1.8, 3])
         para("", after=2)
         table(["Sinf", "O‘quvchilar", "To‘garakda", "Bandlik"], [(x["title"], x["total"], x["busy"], f"{x['pct']}%") for x in cl["classes"]], [7.6, 3, 3, 3])
     if d.get("ehson_sum") or d.get("help"):
@@ -21131,17 +21135,118 @@ async def _club_access(request) -> tuple:
     return uid, is_director(uid) and not _as_coord(request), own, own_only
 
 
+# ---------- 📋 To'garak davomati ----------
+# Bosh koordinator — hamma a'zolarni, sinf koordinatori — o'z sinfidagi a'zolarni belgilaydi. Holat: p keldi, a kelmadi, e sababli.
+CLUB_ST = ("p", "a", "e")
+
+
+async def club_att_sum(a: str, b: str, child_id: int = None) -> dict:
+    """{club_id: {"sessions": kunlar soni, "p": keldi, "n": belgilangan}} — [a, b] davrida."""
+    q, args = "SELECT club_id, day, status FROM club_att WHERE day BETWEEN ? AND ?", [a, b]
+    if child_id:
+        q += " AND child_id=?"
+        args.append(child_id)
+    out: dict = {}
+    for r in await db.fetch(q, *args):
+        x = out.setdefault(r["club_id"], {"days": set(), "p": 0, "n": 0})
+        x["days"].add(r["day"])
+        x["n"] += 1
+        x["p"] += r["status"] == "p"
+    return {k: {"sessions": len(v["days"]), "p": v["p"], "n": v["n"], "pct": round(v["p"] * 100 / v["n"]) if v["n"] else None}
+            for k, v in out.items()}
+
+
+def _club_day(q) -> date:
+    t = now_local().date()
+    s = str(q.get("day") or "")[:10]
+    if not s:
+        return t
+    try:
+        d = date.fromisoformat(s)
+    except ValueError:
+        raise ApiError("Sanani tanlang.")
+    if d > t:
+        raise ApiError("Kelajakdagi kunga davomat qilib bo‘lmaydi.")
+    if d < t - timedelta(days=120):
+        raise ApiError("Bu sana juda eski.")
+    return d
+
+
+async def api_clubs_att(request: web.Request):
+    """GET ?club_id&day — a'zolar va shu kungi holat, so'nggi mashg'ulotlar; POST {club_id, day, marks:{child_id: p|a|e|""}}."""
+    uid, can_edit, own, own_only = await _club_access(request)
+    q = request.query if request.method == "GET" else await request.json()
+    cid = _int(q.get("club_id"), "to‘garak")
+    club = await db.fetchrow("SELECT * FROM clubs WHERE id=? AND active=1", cid)
+    if not club:
+        raise ApiError("To‘garak topilmadi.", 404)
+    d = _club_day(q)
+    ds = d.isoformat()
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kids = [dict(r) for r in await db.fetch("SELECT c.id, c.name, c.group_id FROM children c JOIN club_members m ON m.child_id = c.id WHERE m.club_id=?", cid)
+            if r["group_id"] in groups and (not own_only or r["group_id"] in own)]
+    can = {k["id"] for k in kids if can_edit or k["group_id"] in own}
+    if request.method == "POST":
+        marks = q.get("marks") or {}
+        if not isinstance(marks, dict):
+            raise ApiError("Belgilarni yuboring.")
+        stamp, n = now_local().strftime("%Y-%m-%d %H:%M"), 0
+        for k_, st in marks.items():
+            try:
+                k = int(k_)
+            except (TypeError, ValueError):
+                continue
+            if k not in can:
+                continue
+            if st in CLUB_ST:
+                await db.execute("INSERT INTO club_att(club_id, day, child_id, status, marked_by, marked_at) VALUES(?, ?, ?, ?, ?, ?) "
+                                 "ON CONFLICT(club_id, day, child_id) DO UPDATE SET status=excluded.status, marked_by=excluded.marked_by, "
+                                 "marked_at=excluded.marked_at", cid, ds, k, st, uid, stamp)
+                n += 1
+            elif not st:
+                await db.execute("DELETE FROM club_att WHERE club_id=? AND day=? AND child_id=?", cid, ds, k)
+        if not n and not can:
+            raise ApiError("Bu to‘garakda sizning sinfingiz o‘quvchilari yo‘q.", 403)
+        await audit(request, "club_att", "club", cid, f"📋 To‘garak davomati: {club['title']}, {_uz_day(d)} ({n} ta)", None)
+        return web.json_response({"ok": True, "n": n})
+    ids = {k["id"] for k in kids}
+    st = {r["child_id"]: r["status"] for r in await db.fetch("SELECT child_id, status FROM club_att WHERE club_id=? AND day=?", cid, ds)}
+    m1 = d.replace(day=1).isoformat()
+    mon: dict = {}
+    for r in await db.fetch("SELECT child_id, status FROM club_att WHERE club_id=? AND day BETWEEN ? AND ?", cid, m1, ds):
+        x = mon.setdefault(r["child_id"], [0, 0])
+        x[1] += 1
+        x[0] += r["status"] == "p"
+    sess: dict = {}
+    for r in await db.fetch("SELECT day, child_id, status FROM club_att WHERE club_id=? ORDER BY day DESC", cid):
+        if r["child_id"] not in ids:
+            continue
+        x = sess.setdefault(r["day"], [0, 0])
+        x[1] += 1
+        x[0] += r["status"] == "p"
+    wd = CLUB_DAYS[d.weekday()] if d.weekday() < len(CLUB_DAYS) else ""
+    return web.json_response({
+        "club": {"id": cid, "title": club["title"], "days": club["days"] or ""}, "day": ds, "day_label": _uz_day(d), "today": now_local().date().isoformat(),
+        "off_day": bool(club["days"]) and wd not in (club["days"] or "").split(","), "marked": bool(set(st) & ids),
+        "pupils": [{"id": k["id"], "name": k["name"], "group": groups[k["group_id"]], "status": st.get(k["id"], ""), "can": k["id"] in can,
+                    "month": mon.get(k["id"], [0, 0])} for k in sorted(kids, key=lambda k: (title_key(groups[k["group_id"]]), k["name"] or ""))],
+        "can_mark": bool(can),
+        "sessions": [{"day": k, "label": _uz_day(date.fromisoformat(k)), "p": v[0], "n": v[1]} for k, v in list(sess.items())[:12]]})
+
+
 async def child_clubs(cid: int) -> dict:
     """O'quvchi kartasi uchun: a'zo to'garaklari; any — maktabda umuman to'garak ochilganmi."""
     rows = await db.fetch("SELECT c.* FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE c.active=1 AND m.child_id=? ORDER BY c.title", cid)
+    t = now_local().date()
+    att = await club_att_sum(t.replace(day=1).isoformat(), t.isoformat(), cid) if rows else {}
     n = await db.fetchrow("SELECT COUNT(*) AS n FROM clubs WHERE active=1")
     return {"any": bool(n and n["n"]),
             "items": [{"id": r["id"], "title": r["title"], "icon": CLUB_KINDS.get(r["kind"] or "other", CLUB_KINDS["other"]).split(" ")[0],
-                       "leader": r["leader"] or "", "days": (r["days"] or "").replace(",", ", "), "time": r["time"] or "", "place": r["place"] or ""}
-                      for r in rows]}
+                       "leader": r["leader"] or "", "days": (r["days"] or "").replace(",", ", "), "time": r["time"] or "", "place": r["place"] or "",
+                       "att": att.get(r["id"])} for r in rows]}
 
 
-async def clubs_stat():
+async def clubs_stat(a: str, b: str):
     """Oylik hisobot uchun bandlik (bugungi holat: a'zolik tarixi saqlanmaydi). To'garak bo'lmasa — None."""
     clubs = await db.fetch("SELECT * FROM clubs WHERE active=1 ORDER BY title")
     if not clubs:
@@ -21153,6 +21258,8 @@ async def clubs_stat():
         if r["child_id"] in kid_g:
             mem.setdefault(r["club_id"], set()).add(r["child_id"])
     busy = set().union(*mem.values()) if mem else set()
+    att = await club_att_sum(a, b)
+    ap, an = sum(x["p"] for x in att.values()), sum(x["n"] for x in att.values())
     cls = []
     for g in sorted(set(kid_g.values()), key=lambda g: title_key(groups[g])):
         ks = [k for k, x in kid_g.items() if x == g]
@@ -21160,8 +21267,10 @@ async def clubs_stat():
         cls.append({"title": groups[g], "total": len(ks), "busy": bz, "pct": round(bz * 100 / len(ks))})
     return {"n": len(clubs), "total": len(kid_g), "busy": len(busy), "pct": round(len(busy) * 100 / len(kid_g)) if kid_g else 0,
             "day": _uz_day(now_local().date()), "classes": cls,
+            "sessions": sum(x["sessions"] for x in att.values()), "att_pct": round(ap * 100 / an) if an else None,
             "clubs": [{"title": c["title"], "leader": c["leader"] or "", "n": len(mem.get(c["id"], ())),
-                       "when": " · ".join(x for x in ((c["days"] or "").replace(",", ", "), c["time"] or "") if x)} for c in clubs]}
+                       "when": " · ".join(x for x in ((c["days"] or "").replace(",", ", "), c["time"] or "") if x),
+                       "sessions": (att.get(c["id"]) or {}).get("sessions", 0), "att_pct": (att.get(c["id"]) or {}).get("pct")} for c in clubs]}
 
 
 async def api_clubs_get(request: web.Request):
@@ -21175,11 +21284,13 @@ async def api_clubs_get(request: web.Request):
     kid_ids = {k["id"] for k in kids}
     busy = set().union(*mem.values()) & kid_ids if mem else set()
     clubs = []
+    t_ = now_local().date()
+    att = await club_att_sum(t_.replace(day=1).isoformat(), t_.isoformat())
     for r in await db.fetch("SELECT * FROM clubs WHERE active=1 ORDER BY title"):
         m = mem.get(r["id"], set()) & kid_ids
         clubs.append({"id": r["id"], "title": r["title"], "kind": r["kind"] or "other", "leader": r["leader"] or "", "days": r["days"] or "",
                       "time": r["time"] or "", "place": r["place"] or "", "note": r["note"] or "", "n": len(m),
-                      "members": sorted(k["id"] for k in kids if k["id"] in m and k["group_id"] in vis)})
+                      "members": sorted(k["id"] for k in kids if k["id"] in m and k["group_id"] in vis), "att": att.get(r["id"])})
     by_g: dict = {}
     for k in kids:
         by_g.setdefault(k["group_id"], []).append(k)
@@ -25749,6 +25860,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/clubs", api_clubs_get)
     app.router.add_post("/api/clubs", api_clubs_save)
     app.router.add_post("/api/clubs/members", api_clubs_members)
+    app.router.add_get("/api/clubs/att", api_clubs_att)
+    app.router.add_post("/api/clubs/att", api_clubs_att)
     app.router.add_get("/api/career", api_career_get)
     app.router.add_post("/api/career", api_career_save)
     app.router.add_post("/api/career/act", api_career_act)

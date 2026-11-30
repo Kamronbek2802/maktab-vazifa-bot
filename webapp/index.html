@@ -1428,6 +1428,7 @@ html.dk.dkWide #cta{max-width:1240px;margin:0 auto;box-shadow:0 0 0 16px #FAF8F5
 .mmrep .akpi{margin-bottom:8px}
 .clpl{max-height:46vh;overflow:auto;margin-top:8px;border:1px solid var(--mist);border-radius:14px;padding:4px 10px}.clpl label.clp{display:flex;align-items:center;gap:10px;margin:0;padding:9px 0;color:var(--ink);border-top:1px solid #F0ECE6;font-size:15px}.clpl label.clp:first-child{border-top:0}.clpl label.clp input{width:20px;height:20px;flex:none;margin:0}.clp .cln{flex:1;min-width:0}.clp small{color:var(--ink-3);font-size:12px;text-align:right;max-width:45%}
 .crmin{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}.crmin select{width:auto;margin:0;padding:8px 30px 8px 12px}
+.cars[disabled]{opacity:.55}.cars .mmtag{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -6640,7 +6641,7 @@ async function profileInto(box, childId, parentView){
 function clubCard(K, parentView){
   if (!K || (!K.items.length && (!K.any || parentView))) return "";
   return `<h2>🎨 To‘garaklar${K.items.length ? ` <small class="h2s">${K.items.length}</small>` : ""}</h2><section class="tcard" id="pfClubs">${K.items.map(c => `<div class="arow2"><span>${c.icon} <b>${esc(c.title)}</b>${c.leader ? ` <small class="tnote">${esc(c.leader)}</small>` : ""}</span>
-      <span class="tnote">${[c.days, c.time, c.place].filter(Boolean).map(esc).join(" · ")}</span></div>`).join("") || `<span class="tnote yt">Hali hech qaysi to‘garakka yozilmagan.</span>`}</section>`;
+      <span class="tnote">${[c.days, c.time, c.place].filter(Boolean).map(esc).join(" · ")}${c.att && c.att.n ? `<br>📋 shu oy <b>${c.att.p}/${c.att.n}</b> qatnashdi` : ""}</span></div>`).join("") || `<span class="tnote yt">Hali hech qaysi to‘garakka yozilmagan.</span>`}</section>`;
 }
 function achCard(A, name){
   if (!A) return "";
@@ -10606,7 +10607,7 @@ function demoApi(path, opts){
     const st = ["full","full","part","full","none","full","full","off","off","full","part","full","full","full"];
     if (opts.method === "POST") return wait({ ok:true });
     D.phRole = q.get("as") === "parent" ? "parent" : "coord";
-    return wait({ clubs:{ any:true, items:+q.get("child_id") % 2 ? [{ id:1, icon:"⚽", title:"Shaxmat", leader:"Karimov Anvar", days:"Du, Ch", time:"15:00", place:"201-xona" }, { id:2, icon:"💻", title:"Robototexnika", leader:"Yusupova Dilnoza", days:"Se, Pa", time:"15:30", place:"IT xona" }] : [] },
+    return wait({ clubs:{ any:true, items:+q.get("child_id") % 2 ? [{ id:1, icon:"⚽", title:"Shaxmat", leader:"Karimov Anvar", days:"Du, Ch", time:"15:00", place:"201-xona", att:{ p:6, n:7, sessions:7, pct:86 } }, { id:2, icon:"💻", title:"Robototexnika", leader:"Yusupova Dilnoza", days:"Se, Pa", time:"15:30", place:"IT xona" }] : [] },
       photo:{ has:false, v:"", pending:false, pend_v:"", pend_role:"", ...(D.ph || {}), role:D.phRole },
       child:{ id:+q.get("child_id"), name:"Karimov Sardor", group_title:"5-A sinf", birthday:"2015-03-12", age:11 }, streak:4, attention:null,
       achievements:(() => { const V = { seriya:12, toliq:23, uygonish:41, kitob:3, bet:860, faollik:52 }, D_ = [["seriya","🔥","Ketma-ket topshirish","kun ketma-ket",[3,7,14,30,60,100]],["toliq","⭐","Hammasi bajarilgan kunlar","to‘liq kun",[1,10,30,60,100]],["uygonish","🌅","Erta uyg‘onish","kun",[10,30,60,100]],["kitob","📚","O‘qib tugatilgan kitoblar","kitob",[1,3,5,10,20]],["bet","📖","O‘qilgan betlar","bet",[500,1000,2500,5000]],["faollik","📅","Topshirilgan kunlar","kun",[30,60,100,150]]];
@@ -11415,7 +11416,7 @@ function demoApi(path, opts){
   if (p.startsWith("/api/mmibdo/month")) {
     if (opts.method === "POST") return wait({ ok:true, file:"MMIBDO oylik hisobot.docx" });
     const ym = q.get("ym") || D.today.slice(0, 7), M = ["","yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"], m = +ym.slice(5);
-    return wait({ clubs:{ n:3, busy:98, total:165, pct:59, day:"30-noyabr" }, ym, label:`${ym.slice(0, 4)}-yil ${M[m]}`, month:M[m], partial:ym === D.today.slice(0, 7), planned:6, done:4, attendance:94.2, pages:26187, next_label:M[m % 12 + 1][0].toUpperCase() + M[m % 12 + 1].slice(1),
+    return wait({ clubs:{ n:3, busy:98, total:165, pct:59, day:"30-noyabr", att_pct:87, sessions:21 }, ym, label:`${ym.slice(0, 4)}-yil ${M[m]}`, month:M[m], partial:ym === D.today.slice(0, 7), planned:6, done:4, attendance:94.2, pages:26187, next_label:M[m % 12 + 1][0].toUpperCase() + M[m % 12 + 1].slice(1),
       events:[{ status:"done", report:"…", photos:3 }, { status:"done", report:"", photos:0 }, { status:"done", report:"…", photos:2 }, { status:"done", report:"…", photos:1 }, { status:"plan" }, { status:"plan" }] });
   }
   if (p.startsWith("/api/career")) {
@@ -11436,6 +11437,17 @@ function demoApi(path, opts){
       plan_titles:{ "":"belgilanmagan", univ:"🎓 Oliy ta’lim", coll:"🏫 Kollej, texnikum", abroad:"✈️ Chet elda o‘qish", work:"💼 Ish, kasb o‘rganish", unsure:"🤔 Hali bilmaydi" },
       kinds:{ meet:"🤝 Kasb egasi bilan uchrashuv", trip:"🚌 Korxonaga sayohat", open:"🚪 Ochiq eshiklar kuni", talk:"💬 Suhbat, dars", fest:"🎪 Kasblar festivali", other:"✨ Boshqa" } });
   }
+  if (p.startsWith("/api/clubs/att")) {
+    const C = D.cl, b = opts.body || {}, id = +(b.club_id || q.get("club_id")), day = b.day || q.get("day") || D.today;
+    D.ca = D.ca || {};
+    const ks = C.pupils.filter(x => C.mem[id] && C.mem[id].includes(x.id)), G = Object.fromEntries((S.me.teacher_groups || []).map(g => [g.id, g.title]));
+    if (!D.ca[id]) { D.ca[id] = { "2026-11-26":{}, "2026-11-23":{} }; ks.forEach((k, i) => { D.ca[id]["2026-11-26"][k.id] = i % 5 === 1 ? "a" : "p"; D.ca[id]["2026-11-23"][k.id] = i % 7 === 3 ? "e" : "p"; }); }
+    if (opts.method === "POST") { const m = D.ca[id][day] = D.ca[id][day] || {}; Object.entries(b.marks).forEach(([k, v]) => v ? m[k] = v : delete m[k]); return wait({ ok:true }); }
+    const cl = C.clubs.find(x => x.id === id), st = D.ca[id][day] || {}, wd = ["Ya","Du","Se","Ch","Pa","Ju","Sh"][new Date(day).getDay()], M = ["","yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"], lb = x => `${+x.slice(8)}-${M[+x.slice(5, 7)]}`;
+    return wait({ club:{ id, title:cl.title, days:cl.days }, day, day_label:lb(day), today:D.today, off_day:!!cl.days && !cl.days.split(",").includes(wd), marked:Object.keys(st).length > 0, can_mark:true,
+      pupils:ks.map(k => ({ id:k.id, name:k.name, group:G[k.group_id] || "", status:st[k.id] || "", can:true, month:Object.values(D.ca[id]).reduce((a, m) => m[k.id] ? [a[0] + (m[k.id] === "p"), a[1] + 1] : a, [0, 0]) })),
+      sessions:Object.keys(D.ca[id]).filter(x => Object.keys(D.ca[id][x]).length).sort().reverse().map(x => { const v = Object.values(D.ca[id][x]); return { day:x, label:lb(x), p:v.filter(y => y === "p").length, n:v.length }; }) });
+  }
   if (p.startsWith("/api/clubs")) {
     const G = (S.me.teacher_groups || []).map(g => ({ id:g.id, title:g.title }));
     if (!D.cl) { const N = ["Aliyev Sardor","Ergasheva Laylo","Joxongirov Shohinur","Karimova Zebo","Nazarova Zebo","Rahimov Bekzod","Sobirov Jasur","Umarov Jasur","Yusupova Madina","Qodirov Aziz","Hasanova Nilufar","Tursunov Islom"];
@@ -11452,7 +11464,7 @@ function demoApi(path, opts){
     const classes = vis.map(g => { const ks = C.pupils.filter(x => x.group_id === g.id), b = ks.filter(x => busy.has(x.id)).length;
       return { id:g.id, title:g.title, total:ks.length, busy:b, pct:ks.length ? Math.round(b * 100 / ks.length) : 0, can_mark:true, free:ks.filter(x => !busy.has(x.id)).map(x => ({ id:x.id, name:x.name })) }; });
     const tot = classes.reduce((a, c) => a + c.total, 0), bz = classes.reduce((a, c) => a + c.busy, 0);
-    return wait({ clubs:C.clubs.map(c => ({ ...c, members:C.mem[c.id], n:C.mem[c.id].length })), classes, pupils:C.pupils.filter(x => vis.some(g => g.id === x.group_id)).map(x => ({ ...x, clubs:Object.keys(C.mem).filter(k => C.mem[k].includes(x.id)).map(Number) })),
+    return wait({ clubs:C.clubs.map(c => ({ ...c, members:C.mem[c.id], n:C.mem[c.id].length, att:c.id === 1 ? { sessions:7, p:52, n:60, pct:87 } : null })), classes, pupils:C.pupils.filter(x => vis.some(g => g.id === x.group_id)).map(x => ({ ...x, clubs:Object.keys(C.mem).filter(k => C.mem[k].includes(x.id)).map(Number) })),
       kinds:{ sport:"⚽ Sport", art:"🎨 San’at", science:"🔬 Fan", lang:"🗣 Til", tech:"💻 Texnologiya", other:"✨ Boshqa" }, days:["Du","Se","Ch","Pa","Ju"], can_edit:!coord, total:tot, busy:bz, pct:tot ? Math.round(bz * 100 / tot) : 0 });
   }
   if (p === "/api/events/passport") { const it = (D.evp = D.evp || {}); if (opts.body.passport) it[opts.body.id] = opts.body.passport; return wait({ ok:true, photos:2 }); }
@@ -11792,7 +11804,7 @@ async function mmRep(ym0, pm){
   const miss = r.events.filter(x => x.status === "done" && (!x.report || !x.photos)).length;
   $("#mmRb").innerHTML = `<p class="tnote" style="margin:0 0 8px"><b>${esc(r.label)}</b>${r.partial ? " · oy hali tugamagan, bugungacha" : ""}</p>
     <div class="akpi">${[[`${r.done}/${r.planned}`, "tadbir o‘tkazildi"], [r.attendance != null ? `${r.attendance}%` : "—", "davomat"], [nf_(r.pages), "o‘qilgan bet"]].map(([a, l]) => `<div class="ak"><b>${a}</b><span>${l}</span></div>`).join("")}</div>
-    ${r.clubs ? `<p class="tnote" id="mmCl" style="margin:0 0 8px">🎨 ${r.clubs.n} ta to‘garak · ${r.clubs.busy}/${r.clubs.total} o‘quvchi band (<b>${r.clubs.pct}%</b>), ${esc(r.clubs.day)} holatiga</p>` : ""}
+    ${r.clubs ? `<p class="tnote" id="mmCl" style="margin:0 0 8px">🎨 ${r.clubs.n} ta to‘garak · ${r.clubs.busy}/${r.clubs.total} o‘quvchi band (<b>${r.clubs.pct}%</b>), ${esc(r.clubs.day)} holatiga${r.clubs.att_pct != null ? ` · davomat <b>${r.clubs.att_pct}%</b> (${r.clubs.sessions} mashg‘ulot)` : ""}</p>` : ""}
     ${miss ? `<p class="tnote yt" style="margin:0 0 8px">⚠️ ${miss} ta o‘tkazilgan tadbirda hisobot yoki rasm yo‘q — Word’da bo‘sh qoladi.</p>` : ""}
     <p class="tnote" style="margin:0 0 10px">Word’da: umumiy ko‘rsatkichlar, o‘tkazilgan tadbirlar (mazmuni bilan), o‘tkazilmaganlar, natijalar, kitobxonlik, to‘garaklar bandligi, ehson, muammolar va ${esc(r.next_label.toLowerCase())} oyi rejasi. Maktab blankida, imzo bilan.</p>
     ${dirMode() ? `<button class="btn2" id="mmGo" style="margin:0">📥 Word — bot chatiga</button>` : ""}`;
@@ -11848,7 +11860,7 @@ async function renderClubs(){
   if (S.clTab === "list") {
     B.innerHTML = (d.can_edit ? `<button class="btn2" id="clAdd" style="margin:0 0 12px">＋ Yangi to‘garak</button>` : "")
       + (d.clubs.length ? `<div class="dsl">${d.clubs.map(c => `<button class="sec" data-clo="${c.id}"><i style="background:#FFEEDC">${kic(c.kind)}</i><div class="t"><b>${esc(c.title)}</b>
-          <small>${[c.leader && `👤 ${esc(c.leader)}`, (c.days || c.time) && `🗓 ${esc(c.days.replace(/,/g, ", "))}${c.time ? ` ${esc(c.time)}` : ""}`, c.place && `📍 ${esc(c.place)}`].filter(Boolean).join(" · ") || "jadval kiritilmagan"}</small></div>
+          <small>${[c.leader && `👤 ${esc(c.leader)}`, (c.days || c.time) && `🗓 ${esc(c.days.replace(/,/g, ", "))}${c.time ? ` ${esc(c.time)}` : ""}`, c.place && `📍 ${esc(c.place)}`].filter(Boolean).join(" · ") || "jadval kiritilmagan"}${c.att && c.att.sessions ? `<br>📋 shu oy ${c.att.sessions} mashg‘ulot · davomat ${c.att.pct}%` : ""}</small></div>
           <span class="mmtag ${c.n ? "g" : ""}">${c.n} a’zo</span><span class="chv">›</span></button>`).join("")}</div>`
         : `<div class="empty"><b>Hali to‘garak yo‘q</b>${d.can_edit ? "«＋ Yangi to‘garak» bilan qo‘shing: nomi, rahbari, kunlari. Keyin a’zolarni sinflar bo‘yicha belgilaysiz." : "To‘garaklarni bosh koordinator qo‘shadi, keyin o‘z sinfingiz o‘quvchilarini belgilaysiz."}</div>`);
     const ad = $("#clAdd"); if (ad) ad.onclick = () => clubEdit(null);
@@ -11898,11 +11910,13 @@ function clubOpen(id, gid){
   const el = sheetOpen(`${(d.kinds[c.kind] || d.kinds.other).split(" ")[0]} ${esc(c.title)}`, `
     <p class="tnote" style="margin:0 0 8px">${[c.leader && `👤 ${esc(c.leader)}`, (c.days || c.time) && `🗓 ${esc(c.days.replace(/,/g, ", "))} ${esc(c.time)}`, c.place && `📍 ${esc(c.place)}`].filter(Boolean).join(" · ")}${c.note ? `<br>${esc(c.note)}` : ""}</p>
     ${d.can_edit ? `<button class="linkbtn" id="clEd" style="margin:0 0 8px">✏️ Ma’lumotni o‘zgartirish</button>` : ""}
+    ${c.members.length ? `<button class="btn2" id="clAt" style="margin:0 0 6px">📋 Davomat${c.att && c.att.sessions ? ` · shu oy ${c.att.sessions} mashg‘ulot, ${c.att.pct}%` : ""}</button>` : ""}
     <div class="dgh" style="margin-top:4px">A’zolar · ${c.members.length}</div>
     ${Object.keys(byG).length ? Object.entries(byG).map(([g, L]) => `<p class="tnote" style="margin:6px 0 2px"><b>${esc(gt(g))}</b> · ${L.length}</p><p style="margin:0 0 4px">${L.map(p => esc(p.name)).join(", ")}</p>`).join("") : `<p class="note">Hali a’zo belgilanmagan.</p>`}
     ${mine.length ? `<div class="dgh">A’zolarni belgilash</div><select id="clGs" aria-label="Sinf">${mine.map(g => `<option value="${g.id}" ${g.id === S.clG ? "selected" : ""}>${esc(g.title)}</option>`).join("")}</select>
       <div id="clPl" class="clpl"></div><button class="btn2" id="clMs" style="margin-top:10px">Saqlash</button>` : ""}`);
   const ed = el.querySelector("#clEd"); if (ed) ed.onclick = () => clubEdit(c);
+  const at = el.querySelector("#clAt"); if (at) at.onclick = () => clubAtt(c.id);
   const drawPl = () => { const L = P.filter(p => p.group_id === S.clG);
     el.querySelector("#clPl").innerHTML = L.length ? L.map(p => `<label class="clp"><input type="checkbox" data-clm="${p.id}" ${inC.has(p.id) ? "checked" : ""}><span class="cln">${esc(p.name)}</span>${p.clubs.filter(x => x !== c.id).length ? `<small>${p.clubs.filter(x => x !== c.id).map(x => esc((d.clubs.find(y => y.id === x) || {}).title || "")).join(", ")}</small>` : ""}</label>`).join("") : `<p class="note">Bu sinfda o‘quvchi yo‘q.</p>`; };
   const dirty = new Set();          // sinf almashtirilsa ham belgilar saqlanib turadi; «Saqlash» hammasini yuboradi
@@ -12012,6 +12026,44 @@ function careerAct(a){
     try { await api("/api/career/act", { method:"POST", body:{ id:a.id, delete:true } }); toast("O‘chirildi"); closeSheet(); renderCareer(); } catch(x){ toast(x.message); } };
 }
 
+/* ---------- 📋 To'garak davomati: kun tanlanadi, a'zo bosilsa keldi → kelmadi → sababli ---------- */
+const CA_ST = { p:["✅", "keldi", "g"], a:["❌", "kelmadi", "r"], e:["🟡", "sababli", "y"] }, CA_NEXT = { p:"a", a:"e", e:"p", "":"a" };
+async function clubAtt(id, day){
+  const el = sheetOpen("📋 To‘garak davomati", `<div id="caB"><p class="note">Yuklanmoqda…</p></div>`);
+  let r; try { r = await api(`/api/clubs/att?club_id=${id}${day ? `&day=${day}` : ""}`); } catch(e){ el.querySelector("#caB").innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  if (!el.isConnected) return;
+  const fresh = !r.marked, M = {};
+  r.pupils.forEach(p => M[p.id] = p.status || (fresh && p.can ? "p" : ""));
+  const ch = new Set(fresh ? r.pupils.filter(p => p.can).map(p => p.id) : []);
+  const cnt = () => { const v = Object.values(M); return [v.filter(x => x === "p").length, v.filter(x => x === "a").length, v.filter(x => x === "e").length]; };
+  const row = p => { const s = CA_ST[M[p.id]]; return `<button class="sec cars" data-cap="${p.id}" ${p.can ? "" : "disabled"}><div class="t"><b>${esc(p.name)}</b><small>${esc(p.group)}${p.month[1] ? ` · shu oy ${p.month[0]}/${p.month[1]}` : ""}</small></div>
+      <span class="mmtag ${s ? s[2] : ""}">${s ? `${s[0]} ${s[1]}` : "belgilanmagan"}</span></button>`; };
+  const B = el.querySelector("#caB");
+  B.innerHTML = `<p class="tnote" style="margin:0 0 8px"><b>${esc(r.club.title)}</b>${r.club.days ? ` · 🗓 ${esc(r.club.days.replace(/,/g, ", "))}` : ""}</p>
+    <input type="date" id="caD" value="${r.day}" max="${r.today}" aria-label="Sana">
+    ${r.off_day ? `<p class="tnote yt" style="margin:6px 0 0">⚠️ ${esc(r.day_label)} — bu to‘garakning odatdagi kuni emas.</p>` : ""}
+    ${r.pupils.length ? `<p class="tnote" id="caSum" style="margin:8px 0 6px"></p>
+      ${r.can_mark ? `<p class="tnote" style="margin:0 0 6px">${fresh ? "Bu kun hali belgilanmagan: hammasi «keldi» qilib qo‘yildi — kelmaganlarni bosing." : "Ismni bossangiz: keldi → kelmadi → sababli."}</p>` : ""}
+      <div class="dsl" id="caL">${r.pupils.map(row).join("")}</div>
+      ${r.can_mark ? `<div class="two" style="margin-top:10px"><button class="btn2 ghost" id="caAll">✅ Hammasi keldi</button><button class="btn2" id="caSave">Saqlash</button></div>` : ""}`
+      : `<p class="note">Bu to‘garakda ${S.role === "coord" ? "sinfingizdan " : ""}a’zo yo‘q — avval a’zolarni belgilang.</p>`}
+    ${r.sessions.length ? `<div class="dgh" style="margin-top:14px">So‘nggi mashg‘ulotlar</div><div class="dsl">${r.sessions.map(s => `<button class="sec" data-cad="${s.day}"><div class="t"><b>${esc(s.label)}</b></div>
+      <span class="mmtag ${s.n && s.p * 100 / s.n >= 80 ? "g" : "y"}">${s.p}/${s.n} keldi</span><span class="chv">›</span></button>`).join("")}</div>` : ""}`;
+  const sum = () => { const s = el.querySelector("#caSum"); if (s) { const [p, a, e] = cnt(); s.innerHTML = `✅ <b>${p}</b> keldi · ❌ <b>${a}</b> kelmadi · 🟡 <b>${e}</b> sababli`; } };
+  sum();
+  const draw = id_ => { const p = r.pupils.find(x => x.id === id_), b = el.querySelector(`[data-cap="${id_}"]`); b.outerHTML = row(p); bind(); sum(); };
+  const bind = () => el.querySelectorAll("[data-cap]").forEach(b => b.onclick = () => { const k = +b.dataset.cap; M[k] = CA_NEXT[M[k] || ""]; ch.add(k); haptic(); draw(k); });
+  bind();
+  el.querySelector("#caD").onchange = e => { if (e.target.value) clubAtt(id, e.target.value); };
+  el.querySelectorAll("[data-cad]").forEach(b => b.onclick = () => clubAtt(id, b.dataset.cad));
+  const al = el.querySelector("#caAll"); if (al) al.onclick = () => { r.pupils.filter(p => p.can).forEach(p => { M[p.id] = "p"; ch.add(p.id); }); haptic(); el.querySelector("#caL").innerHTML = r.pupils.map(row).join(""); bind(); sum(); };
+  const sv = el.querySelector("#caSave"); if (sv) sv.onclick = async () => {
+    if (!ch.size) { toast("O‘zgarish yo‘q"); return; }
+    sv.disabled = true;
+    try { await api("/api/clubs/att", { method:"POST", body:{ club_id:id, day:r.day, marks:Object.fromEntries([...ch].map(k => [k, M[k] || ""])) } });
+      haptic("medium"); const [p, a, e] = cnt(); toast(`Saqlandi: ${p} keldi, ${a + e} kelmadi`); if (S.tab === "clubs") renderClubs(); clubAtt(id, r.day); }
+    catch(e){ toast(e.message); sv.disabled = false; } };
+}
 boot();
 </script>
 </body>
