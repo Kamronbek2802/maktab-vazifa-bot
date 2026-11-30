@@ -583,7 +583,7 @@ html.fs .mbar{top:calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe
 .kopts button.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok-ink)}.kopts button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 .kuh{display:flex;align-items:center;gap:10px;padding:12px 0 10px;position:sticky;top:var(--topoff);background:var(--paper);z-index:3}.kuh img{width:42px;height:42px;border-radius:50%;object-fit:cover}.kuh b{font:600 20px/1.1 var(--display);display:block}.kuh small{font-size:12px;color:var(--ink-2)}
 .kchat.kpage{max-height:none;overflow:visible;padding:4px 0 10px;min-height:40vh}
-html:has(.kpage){overflow-anchor:none}.kunm{display:flex;align-items:center;gap:8px}.kai{background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:5px 10px;min-height:30px;font-size:12.5px;font-weight:600;white-space:nowrap}.kai i{font-style:normal;color:var(--ink-3)}.kai[hidden]{display:none}.kolder{align-self:center;flex:none;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--ink-2)}.kolder:disabled{opacity:.6}
+html:has(.kpage){overflow-anchor:none}.kunm{display:flex;align-items:center;gap:8px}.aipk{display:flex;flex-direction:column;gap:8px}.aiit{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:11px 12px}.aiit.on{border:2px solid var(--me);padding:10px 11px}.aii{font-size:22px;width:28px;text-align:center;flex:none}.aiit .body{flex:1;min-width:0}.aiit .t{font-weight:700;font-size:15px}.aiit .t small{font-weight:400;color:var(--ink-2);font-size:12.5px}.aiit .meta{font-size:12.5px;color:var(--ink-2);margin-top:2px}.aist{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;color:var(--ink-2);white-space:nowrap;flex:none}.aist .ok{color:var(--ok-ink)}.aist b{font-weight:600;color:var(--ink)}.kai{background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:5px 10px;min-height:30px;font-size:12.5px;font-weight:600;white-space:nowrap}.kai i{font-style:normal;color:var(--ink-3)}.kai[hidden]{display:none}.kolder{align-self:center;flex:none;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--ink-2)}.kolder:disabled{opacity:.6}
 .kchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.kchips button{flex:none;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap}
 .kcomp{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:calc(var(--navh,64px) + 8px);background:var(--paper);padding:6px 0}.kcomp textarea{flex:1;border-radius:20px;padding:11px 14px;resize:none;min-height:44px;margin:0}
 .kcomp button{width:46px;height:46px;border-radius:50%;background:var(--me);color:#fff;font-size:18px;flex:none}.kcomp button:disabled{opacity:.5}
@@ -2179,19 +2179,22 @@ function uchMerge(A){
   UCH.kc = S.kc; UCH.sig = uchSig();
 }
 /* 🤖 Ustoz qaysi AI bilan javob beradi: ism yonidagi tugma → tanlov (har kim o'zi uchun) */
-const AI_I = { claude:"🟠", gemini:"🔷", groq:"⚡", mistral:"🌬️", openrouter:"🔀", nvidia:"🟩", cohere:"🟣" };
-const uchAiName = () => { const x = (UCH.ais || []).find(y => y.k === UCH.sel); return x ? `${AI_I[x.k] || "🤖"} ${esc(x.n)}` : "🤖 AI"; };
-function uchAiSet(A){ if (A.ais) { UCH.ais = A.ais; UCH.sel = A.ai_sel; UCH.canKey = !!A.can_key; } UCH.ai = !!A.ai; const b = $("#kAi"); if (b) { b.hidden = !(UCH.ais || []).length; b.innerHTML = `${uchAiName()} <i>▾</i>`; } }
-function uchAiPick(){
+const uchAiName = () => { const x = (UCH.ais || []).find(y => y.k === UCH.sel); return x ? `${x.i} ${esc(x.n)}` : "🤖 AI"; };
+function uchAiSet(A){ if (A.ais) { UCH.ais = A.ais; UCH.provs = A.provs || []; UCH.sel = A.ai_sel; UCH.canKey = !!A.can_key; } if (A.ai != null) UCH.ai = !!A.ai; const b = $("#kAi"); if (b) { b.hidden = !(UCH.ais || []).length; b.innerHTML = `${uchAiName()} <i>▾</i>`; } }
+async function uchAiPick(fresh = true){
   haptic();
-  sheet(`<h3>🤖 Qaysi AI bilan?<button data-close aria-label="Yopish">✕</button></h3>
-    <div class="list">${(UCH.ais || []).map(x => `<button class="item" data-ai="${x.k}" aria-pressed="${x.k === UCH.sel}" ${x.on || (UCH.canKey && x.site) ? "" : "disabled"} style="width:100%;text-align:left${x.on ? "" : ";opacity:.62"}"><span style="font-size:22px">${AI_I[x.k] || "🤖"}</span><div class="body"><div class="t">${esc(x.n)}</div><div class="meta">${x.on ? esc(x.d) : UCH.canKey && x.site ? "🔑 Kalit qo‘shish — bepul" : "Hali ulanmagan"}</div></div>${x.k === UCH.sel && x.on ? `<b style="color:var(--ok-ink)">✓</b>` : ""}</button>`).join("")}</div>
-    ${UCH.canKey && UCH.ais.some(x => x.own) ? `<p class="note" style="margin:8px 2px 0">🔑 Kalitni almashtirish yoki o‘chirish: ${UCH.ais.filter(x => x.own).map(x => `<button class="lnk" data-aik="${x.k}">${esc(x.n)}</button>`).join(", ")}</p>` : ""}
-    <p class="note" style="margin:8px 2px 0">Tanlov faqat Ustoz suhbati uchun, har kim o‘ziniki. Writing va Speaking bahosi — Claude’da. Bepul AI’ga oxirgi yozishmalar ham yuboriladi — u ularni o‘z xizmatini yaxshilashga ishlatishi mumkin.</p>`, { full:false });
-  document.querySelectorAll("#sheet [data-aik]").forEach(b => b.onclick = () => uchKeyForm(UCH.ais.find(y => y.k === b.dataset.aik)));
+  if (fresh) { try { uchAiSet(await rawJ(`/fapi/kurs/ask?${kq()}&st=${Date.now()}`, null, { timeout:8000 })); } catch(e){} }     // holati (tayyor / band) yangilanadi
+  const on = (UCH.ais || []).filter(x => x.on), add = (UCH.provs || []).filter(x => !x.on), own = (UCH.provs || []).filter(x => x.own);
+  sheet(`<h3>🤖 AI tanlash · ${on.filter(x => x.k !== "avto").length} ta<button data-close aria-label="Yopish">✕</button></h3>
+    <div class="aipk">${on.map(x => `<button class="aiit${x.k === UCH.sel ? " on" : ""}" data-ai="${x.k}" aria-pressed="${x.k === UCH.sel}"><span class="aii">${x.i}</span><div class="body"><div class="t">${esc(x.n)}${x.by ? ` <small>${esc(x.by)}</small>` : ""}</div><div class="meta">${esc(x.d)}</div></div>
+      <div class="aist">${x.k === "avto" ? "" : x.ok ? `<span class="ok">● tayyor</span>` : `<span>⏳ ${x.min} daqiqa</span>`}${x.k === UCH.sel ? `<b>✓ tanlangan</b>` : ""}</div></button>`).join("")}</div>
+    ${UCH.canKey && add.length ? `<div class="lbl" style="margin:12px 2px 6px">🔑 Yana bepul AI qo‘shish</div><div class="list">${add.map(x => `<button class="item" data-aik="${x.k}" style="width:100%;text-align:left"><span style="font-size:20px">🔑</span><div class="body"><div class="t">${esc(x.n)}</div><div class="meta">Kalit qo‘shish — ${esc(x.d)}</div></div></button>`).join("")}</div>` : ""}
+    ${UCH.canKey && own.length ? `<p class="note" style="margin:8px 2px 0">🔑 Kalitni almashtirish yoki o‘chirish: ${own.map(x => `<button class="lnk" data-aik="${x.k}">${esc(x.n)}</button>`).join(", ")}</p>` : ""}
+    <p class="note" style="margin:8px 2px 0">Tanlangan AI band bo‘lsa, boshqasi javob beradi va sizga aytiladi (bepullarning hammasi band bo‘lsa — Claude). Tanlov faqat Ustoz suhbati uchun, har kim o‘ziniki; Writing va Speaking bahosi — Claude’da. Bepul AI’larga oxirgi yozishmalar ham yuboriladi.</p>`, { full:false });
+  document.querySelectorAll("#sheet [data-aik]").forEach(b => b.onclick = () => uchKeyForm(UCH.provs.find(y => y.k === b.dataset.aik)));
   document.querySelectorAll("#sheet [data-ai]").forEach(b => b.onclick = async () => {
-    const k = b.dataset.ai, x = UCH.ais.find(y => y.k === k); if (!x.on) return uchKeyForm(x); if (k === UCH.sel) return closeSheet();
-    try { const r = await api("/fapi/kurs/ask", { c:S.kc, ai:k }); UCH.sel = r.ai_sel; uchAiSet({ ai:true }); closeSheet(); haptic("medium"); toast(`Ustoz endi ${(UCH.ais.find(x => x.k === k) || {}).n} bilan javob beradi`); } catch(e){ toast(e.message); } });
+    const k = b.dataset.ai; if (k === UCH.sel) return closeSheet();
+    try { const r = await api("/fapi/kurs/ask", { c:S.kc, ai:k }); UCH.sel = r.ai_sel; uchAiSet({}); closeSheet(); haptic("medium"); toast(k === "avto" ? "Ustoz endi bo‘sh turgan eng yaxshi AI bilan javob beradi" : `Ustoz endi ${(UCH.ais.find(x => x.k === k) || {}).n} bilan javob beradi`); } catch(e){ toast(e.message); } });
 }
 /* 🔑 bepul AI kaliti: saytdan olinadi, shu yerga qo'yiladi; server avval sinaydi, keyin saqlaydi (zaxiraga tushmaydi) */
 function uchKeyForm(x){
@@ -2201,7 +2204,7 @@ function uchKeyForm(x){
     <div class="acts"><button class="btn" id="kKs">Sinash va saqlash</button>${x.own ? `<button class="btn ghost" id="kKd">Kalitni o‘chirish</button>` : ""}</div>`, { full:false });
   $("#kSite").onclick = () => { try { tg.openLink(x.site); } catch(_){ window.open(x.site, "_blank"); } };
   const send = async v => { const b = $("#kKs"); b.disabled = true; b.textContent = "Sinanmoqda…";
-    try { const r = await api("/fapi/kurs/ask", { c:S.kc, p:x.k, ai_key:v }); uchAiSet(r); haptic("medium"); toast(v ? `✅ ${x.n} ulandi — endi uni tanlashingiz mumkin` : "Kalit o‘chirildi"); uchAiPick(); }
+    try { const r = await api("/fapi/kurs/ask", { c:S.kc, p:x.k, ai_key:v }); uchAiSet(r); haptic("medium"); toast(v ? `✅ ${x.n} ulandi — endi uning AI’larini tanlashingiz mumkin` : "Kalit o‘chirildi"); uchAiPick(false); }
     catch(e){ toast(e.message); if (b.isConnected) { b.disabled = false; b.textContent = "Sinash va saqlash"; } } };
   $("#kKs").onclick = () => { const v = $("#kKey").value.trim(); if (!v) return toast("Kalitni qo‘ying"); send(v); };
   const kd = $("#kKd"); if (kd) kd.onclick = async () => { if (await confirmBox(`${x.n} kaliti o‘chirilsinmi?`)) send(""); };
@@ -2242,7 +2245,7 @@ async function renderKursUstoz(d){
     return;
   }
   UCH.kc = null; uchMerge(A); uchAiSet(A);
-  $("#app").innerHTML = `<div class="kuh"><button class="ico" id="kvBack" aria-label="Orqaga">‹</button><img src="${USTOZ_IMG}" alt=""><div style="flex:1;min-width:0"><div class="kunm"><b>Ustoz</b><button class="kai" id="kAi" aria-label="AI tanlash" ${(UCH.ais || []).length ? "" : "hidden"}>${uchAiName()} <i>▾</i></button></div><small>${UCH.ai ? "IELTS bo‘yicha savol, Writing tekshiruvi, mini mashqlar" : "SI ulanmagan — serverga kalit kerak"}</small></div>
+  $("#app").innerHTML = `<div class="kuh"><button class="ico" id="kvBack" aria-label="Orqaga">‹</button><img src="${USTOZ_IMG}" alt=""><div style="flex:1;min-width:0"><div class="kunm"><b>Ustoz</b><button class="kai" id="kAi" aria-label="AI tanlash" ${(UCH.ais || []).length ? "" : "hidden"}>${uchAiName()} <i>▾</i></button></div><small id="kWho">${UCH.ai ? "IELTS bo‘yicha savol, Writing tekshiruvi, mini mashqlar" : "SI ulanmagan — AI tugmasidan kalit qo‘shing"}</small></div>
       <button class="ico" id="kClr" aria-label="Suhbatni tozalash"${A.items.length ? "" : ` style="display:none"`}>🧹</button></div>
     <div class="kchat kpage" id="kCh">${uchHtml()}</div>
     <div class="kchips">${["Iltimos, Ustoz, mini mashq bering!", "Ustoz, bugungi grammatikani tushuntirib bera olasizmi?", "Ustoz, inshoimni tekshirib bering, iltimos:", "Ustoz, keyingi qadamim qanday bo‘lishi kerak?"].map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
@@ -2259,7 +2262,7 @@ async function renderKursUstoz(d){
     ch.insertAdjacentHTML("beforeend", kMsg("user", q) + `<div class="kmsg a ktyping" id="kTy"><i></i><i></i><i></i></div>`); tx.value = ""; tx.oninput();
     window.scrollTo(0, document.body.scrollHeight);
     const sb = $("#kQs"); sb.disabled = true; ch.dataset.busy = "1"; const ext = auto; auto = null;
-    try { const r = await kAskStream(q, $("#kTy"), document.scrollingElement, ext); const t = $("#kTy"); if (t) t.removeAttribute("id"); const lf = $("#kLeft"); if (lf) lf.textContent = `Bugun yana ${r.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching`; if (r.coins && r.coins.got) coinToast(r.coins); MEM.clear(); ls.set("oila_lw", Date.now()); const c1 = $("#kClr"); if (c1) c1.style.display = ""; }
+    try { const r = await kAskStream(q, $("#kTy"), document.scrollingElement, ext); const t = $("#kTy"); if (t) t.removeAttribute("id"); const lf = $("#kLeft"); if (lf) lf.textContent = `Bugun yana ${r.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching`; if (r.coins && r.coins.got) coinToast(r.coins); if (r.who) { const kw = $("#kWho"); if (kw) kw.textContent = `Javob berdi: ${r.who}`; if (UCH.sel !== "avto" && r.who_k && r.who_k !== UCH.sel) toast(`Tanlangan AI band edi — ${r.who} javob berdi`); } MEM.clear(); ls.set("oila_lw", Date.now()); const c1 = $("#kClr"); if (c1) c1.style.display = ""; }
     catch(e){ const t = $("#kTy"); if (t) t.remove(); toast(e.message); }
     finally { sb.disabled = false; delete ch.dataset.busy; }
   };

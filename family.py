@@ -10007,7 +10007,7 @@ async def f_kurs_ask(request, body):
                               + (" AND id<?" if bf > 0 else "") + " ORDER BY id DESC LIMIT 31", uid, key, *([bf] if bf > 0 else []))
         items = [{**r, "text": tutor_clean(r["text"])} for r in reversed(rows[:30])]          # 31-qator — yuqorida yana bormi
         return {"items": items, "more": len(rows) > 30, "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user")), "ai": bool(tutor_on()),
-                "ais": tutor_list(), "ai_sel": await tutor_sel(uid), "can_key": uid in COUPLE_IDS or uid in MANAGER_IDS}
+                "ais": tutor_list(), "provs": prov_list(), "ai_sel": await tutor_sel(uid), "can_key": uid in COUPLE_IDS or uid in MANAGER_IDS}
     if "ai_key" in body:             # 🔑 bepul AI kaliti ilovadan (er-xotin va Menejer); saqlashdan oldin sinab ko'riladi
         if uid not in COUPLE_IDS and uid not in MANAGER_IDS:
             raise FamError("Kalitni faqat oila a’zolari qo‘shadi.", 403)
@@ -10020,17 +10020,29 @@ async def f_kurs_ask(request, body):
         else:
             if not 10 <= len(k_) <= 400 or re.search(r"\s", k_):
                 raise FamError("Kalit to‘liq emas — saytdan qaytadan nusxalang.")
-            try:
-                [x async for x in tutor_stream(p, "Reply with one word.", [{"role": "user", "content": "Say OK"}], 16, None, k_)]
-            except FamError as e:
-                if getattr(e, "status", 0) != 429:          # limit tugagan — kalit baribir to'g'ri
-                    raise FamError("Kalit ishlamadi: " + str(e).replace(" — tepadagi tugmadan boshqa AI tanlang.", ""))
+            err = None
+            for m in [x for x in TUTOR_M if x[5] == p]:
+                try:
+                    [x async for x in ai_stream_one(p, m[6], "Reply with one word.", [{"role": "user", "content": "Say OK"}], 16, None, k_)]
+                    err = None
+                    break
+                except FamError as e:
+                    if getattr(e, "status", 0) == 429:      # limit tugagan — kalit baribir to'g'ri
+                        err = None
+                        break
+                    err = e
+                    if (getattr(e, "cool", None) or ("", 0, ""))[2] == "kalit":
+                        break
+            if err:
+                raise FamError(f"Kalit ishlamadi: {err}")
+            for k in [k for k in _TC if k == "p:" + p or any(k == "m:" + x[6] for x in TUTOR_M if x[5] == p)]:
+                _TC.pop(k, None)
             await db.execute("INSERT INTO ai_keys(name, value) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value", p, k_)
             AIK[p] = k_
             log.info("Ustoz AI kaliti qo‘shildi: %s (%s)", p, uid)
-        return {"ok": True, "ais": tutor_list(), "ai_sel": await tutor_sel(uid), "ai": bool(tutor_on()), "can_key": True}
+        return {"ok": True, "ais": tutor_list(), "provs": prov_list(), "ai_sel": await tutor_sel(uid), "ai": bool(tutor_on()), "can_key": True}
     if "ai" in body:                 # 🤖 Ustoz qaysi AI bilan javob berishi — har kim o'zi uchun tanlaydi
-        if body["ai"] not in tutor_on():
+        if body["ai"] != "avto" and body["ai"] not in tutor_on():
             raise FamError("Bu AI hali ulanmagan.")
         await kv_set(f"tutor_ai:{uid}", body["ai"])
         return {"ok": True, "ai_sel": body["ai"]}
@@ -10042,11 +10054,11 @@ async def f_kurs_ask(request, body):
     prov = await tutor_sel(uid)
     sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q, body.get("lg"), prov)
     use = {}
-    txt = "".join([x async for x in tutor_stream(prov, sysm, msgs, 1600 if body.get("lg") else 1200, use)]).strip()
+    txt = "".join([x async for x in tutor_stream(prov, sysm, msgs, 1600 if body.get("lg") else 1200, use, member_name(uid))]).strip()
     if not txt:
         raise FamError("SI bo‘sh javob qaytardi — qayta urinib ko‘ring.", 502)
     tok = use.get("tok", 0)
-    return await ask_finish(uid, key, c, q, txt, tok, last_a)
+    return {**await ask_finish(uid, key, c, q, txt, tok, last_a), "who": use.get("who"), "who_k": use.get("who_k")}
 
 
 async def ask_check(uid, key, q):
@@ -10098,7 +10110,7 @@ async def ask_prepare(uid, key, c, enr, q, lg=None, prov="claude"):
     s = kurs_summary(c, prog, enr)
     st = await kurs_stats(uid, key, c)
     L = c["days"].get(s["cur"]) or {}
-    sysm = KURS_TUTOR_SYS.format(name=member_name(uid) if prov == "claude" else "o‘quvchi", goal=c["plan"]["goal"], target=enr["target"], start_band=c["plan"].get("from_band", ""),
+    sysm = KURS_TUTOR_SYS.format(name="⟦ISM⟧", goal=c["plan"]["goal"], target=enr["target"], start_band=c["plan"].get("from_band", ""),
                                  exam=enr["exam"], day=s["cur"], title=L.get("title", ""),
                                  stats=json.dumps({"aniqlik_%": st["acc"], "savol_turlari_%": {k: v["pct"] for k, v in st["qtypes"].items()},
                                                    "haftalik_testlar": st["tests"][-3:], "writing_band": st["writing_band"]}, ensure_ascii=False))
@@ -10165,9 +10177,29 @@ async def claude_stream(system: str, messages: list, max_tokens=1200, usage: dic
 
 
 # ---------------------------- 🤖 Ustoz qaysi AI bilan javob beradi (faqat suhbat; Writing/Speaking bahosi va testlar — Claude) ----------------------------
-TUTOR_AI = (("claude", "Claude", "Eng sifatli · pullik"), ("gemini", "Gemini", "Bepul · kunlik limit bor"), ("groq", "Groq", "Bepul · juda tez · kunlik limit bor"),
-            ("mistral", "Mistral", "Bepul sinov tarifi · limit bor"), ("openrouter", "OpenRouter", "Bepul model (Gemma) · kuniga ~50 savol"),
-            ("nvidia", "NVIDIA", "Bepul sinov · daqiqalik limit"), ("cohere", "Cohere", "Bepul sinov · oyiga ~1000 savol"))
+# Tanlov model bo'yicha (bitta xizmatda bir nechta model): id, nomi, kimniki, belgi, izoh, xizmat, model
+TUTOR_M = (
+    ("claude", "Claude", "Anthropic", "🟠", "Eng sifatli · pullik", "claude", ""),
+    ("gpt-oss", "GPT-OSS 120B", "OpenAI", "🟢", "Tez, o‘zbekcha tushuntirishi yaxshi", "groq", "openai/gpt-oss-120b"),
+    ("qwen", "Qwen 3.8", "Alibaba", "🔶", "Juda tez, o‘zbekchasi o‘rtacha", "groq", "qwen/qwen3.8-27b"),
+    ("ernie", "ERNIE 5.5", "Baidu", "🔵", "Qisqa va aniq javob", "openrouter", "baidu/ernie-5.5-flash-preview:free"),
+    ("particle", "Particle 1", "Particle AI", "🟣", "Tez va qisqa", "openrouter", "particle-ai/particle-1:free"),
+    ("nemotron", "Nemotron 3 Ultra", "NVIDIA", "🟩", "Batafsil, lekin sekin — 30 soniyagacha", "openrouter", "nvidia/nemotron-3-ultra-550b-a55b:free"),
+    ("gemma", "Gemma 4", "Google", "🔷", "Tez-tez band bo‘ladi", "openrouter", "google/gemma-4-31b-it:free"),
+    ("gemini", "Gemini", "Google", "💠", "Bepul tarifda kunlik limit", "gemini", GEMINI_TEXT_MODEL),
+    ("mistral", "Mistral Small", "Mistral AI", "🌬️", "Yengil model", "mistral", TUTOR_MODELS["mistral"]),
+    ("mistral-large", "Mistral Large 4", "NVIDIA orqali", "🟧", "Katta model · sinov tarifi", "nvidia", TUTOR_MODELS["nvidia"]),
+    ("command-a", "Command A", "Cohere", "🟤", "Oyiga ~1000 savol", "cohere", TUTOR_MODELS["cohere"]),
+)
+TM = {m[0]: m for m in TUTOR_M}
+# 🔑 kalit qo'shiladigan bepul xizmatlar: id, nomi, qaysi modellar
+PROVS = (("groq", "Groq", "GPT-OSS 120B, Qwen 3.8"), ("openrouter", "OpenRouter", "ERNIE, Particle, Nemotron, Gemma"), ("gemini", "Google Gemini", "Gemini"),
+         ("mistral", "Mistral", "Mistral Small"), ("nvidia", "NVIDIA", "Mistral Large 4"), ("cohere", "Cohere", "Command A"))
+PROV_N = {"claude": "Claude", **{p: n for p, n, _ in PROVS}}
+OLD_SEL = {"groq": "gpt-oss", "openrouter": "gemma", "nvidia": "mistral-large", "cohere": "command-a"}     # avvalgi (xizmat bo'yicha) tanlovlar
+_TC: dict = {}           # "m:<model>" yoki "p:<xizmat>" -> (qachongacha epoch, sabab) — band/limit tugagan
+DAY_RE = re.compile(r"per[\s_-]*day|perday|daily|\b[rt]pd\b", re.I)
+GONE_RE = re.compile(r"decommission|model[_ ]not[_ ]found|does not exist|not a valid model|no such model|no longer available|no endpoints found|is not found", re.I)
 
 
 # 🔑 ilovadan qo'shilgan kalitlar — alohida jadvalda (SCHEMA'da yo'q, shuning uchun zaxira fayllariga va kanalga tushmaydi)
@@ -10190,17 +10222,48 @@ async def aik_load():
 
 
 def tutor_on() -> list:
-    return [k for k, _, _ in TUTOR_AI if ai_key(k)]
+    """Kaliti bor modellar (tartib bilan)."""
+    return [m[0] for m in TUTOR_M if ai_key(m[5])]
+
+
+def tutor_left(mid) -> float:
+    """Model qancha soniyadan keyin bo'shaydi (0 — tayyor)."""
+    t = time.time()
+    return max([v[0] - t for v in (_TC.get("m:" + TM[mid][6]), _TC.get("p:" + TM[mid][5])) if v] + [0])
 
 
 def tutor_list() -> list:
     on = tutor_on()
-    return [{"k": k, "n": n, "d": d, "on": k in on, "own": k in AIK, "site": AIK_SITES.get(k)} for k, n, d in TUTOR_AI]
+    out = [{"k": "avto", "n": "Avto", "by": "", "i": "✨", "d": "Eng yaxshisi birinchi, band bo‘lsa — keyingisi (tavsiya)", "on": bool(on), "ok": True, "min": 0}]
+    for mid in on:
+        _, n, by, i, d, p, _m = TM[mid]
+        lf = tutor_left(mid)
+        out.append({"k": mid, "n": n, "by": by, "i": i, "d": d, "on": True, "ok": lf <= 0, "min": max(1, round(lf / 60)) if lf > 0 else 0})
+    return out
+
+
+def prov_list() -> list:
+    return [{"k": p, "n": n, "d": ms, "on": bool(ai_key(p)), "own": p in AIK, "site": AIK_SITES.get(p)} for p, n, ms in PROVS]
 
 
 async def tutor_sel(uid) -> str:
     on, v = tutor_on(), await kv_get(f"tutor_ai:{uid}")
-    return v if v in on else (on[0] if on else "claude")
+    v = OLD_SEL.get(v, v)
+    if v == "avto" or v in on:
+        return v
+    return "claude" if "claude" in on else "avto"
+
+
+def tutor_order(sel) -> list:
+    """Navbat: tanlangani birinchi, keyin bepullar, eng oxirida Claude (pullik)."""
+    on = tutor_on()
+    auto = [m for m in on if m != "claude"] + (["claude"] if "claude" in on else [])
+    return auto if sel not in on else [sel] + [m for m in auto if m != sel]
+
+
+def _utc_midnight() -> float:
+    n = datetime.now(timezone.utc)
+    return ((n + timedelta(days=1)).replace(hour=0, minute=2, second=0, microsecond=0) - n).total_seconds()
 
 
 def ai_why(raw: str, status: int) -> str:
@@ -10221,14 +10284,21 @@ def ai_why(raw: str, status: int) -> str:
     return f" ({status}: {msg})" if msg else f" ({status})"
 
 
-async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None, key=None):
-    """Tanlangan AI javobini bo'lak-bo'lak beradi. Boshqa AI'ga o'zi o'tib ketmaydi — foydalanuvchi tanlaydi."""
-    if prov != "gemini" and prov not in TUTOR_OAI:
+class TutorErr(FamError):
+    """AI xatosi + qanchaga chetga olinadi: cool = (kalit, soniya, sabab) yoki None."""
+    def __init__(self, msg, status=502, cool=None):
+        super().__init__(msg, status)
+        self.cool = cool
+
+
+async def ai_stream_one(prov, model, system, messages, max_tokens=1200, usage=None, key=None):
+    """Bitta xizmat + model javobini bo'lak-bo'lak beradi (o'ylash qismi ko'rsatilmaydi)."""
+    if prov == "claude":
         async for x in claude_stream(system, messages, max_tokens, usage):
             yield x
         return
     import aiohttp
-    nm = "Gemini" if prov == "gemini" else TUTOR_OAI[prov][0]
+    nm = PROV_N.get(prov, prov)
     msgs = []                        # ketma-ket bir xil rollar birlashtiriladi (Gemini navbat talab qiladi)
     for m in messages:
         if msgs and msgs[-1][0] == m["role"]:
@@ -10237,30 +10307,44 @@ async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None, key=
             msgs.append([m["role"], m["content"]])
     mx = max_tokens + 1200           # bu modellar o'ylash uchun ham shu hisobdan token sarflaydi
     if prov == "gemini":
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_TEXT_MODEL}:streamGenerateContent?alt=sse"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse"
         head = {"x-goog-api-key": key or ai_key("gemini")}
         pay = {"systemInstruction": {"parts": [{"text": system}]},
                "contents": [{"role": "user" if r == "user" else "model", "parts": [{"text": t}]} for r, t in msgs],
                "generationConfig": {"maxOutputTokens": mx}}
     else:
-        url, model = TUTOR_OAI[prov][1], TUTOR_MODELS[prov]
+        url = TUTOR_OAI[prov][1]
         head = {"Authorization": f"Bearer {key or ai_key(prov)}"}
         pay = {"model": model, "stream": True, TUTOR_OAI[prov][5]: mx,
                "messages": [{"role": "system", "content": system}] + [{"role": r, "content": t} for r, t in msgs]}
         if prov == "groq" and "gpt-oss" in model:
             pay["reasoning_effort"] = "low"
+        elif prov == "openrouter":
+            pay["reasoning"] = {"effort": "low"}
+    mk, pk = "m:" + model, "p:" + prov
     try:
-        async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=120, sock_read=60)) as ses:
+        async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=120, sock_connect=15, sock_read=45)) as ses:
             async with ses.post(url, headers=head, json=pay) as r:
                 if r.status != 200:
                     raw_ = await r.text()
-                    log.warning("Ustoz %s xatosi %s: %s", nm, r.status, raw_[:300])
-                    why = ai_why(raw_, r.status)            # xizmatning o'z sababi (kalit ko'rsatilmaydi) — muammo darhol bilinsin
-                    if r.status in (413, 429):
-                        raise FamError(f"{nm} bepul limiti hozircha tugadi — birozdan keyin urinib ko‘ring yoki tepadan boshqa AI tanlang.{why}", 429)
-                    if r.status in (401, 403):
-                        raise FamError(f"{nm} kaliti noto‘g‘ri yoki ruxsat yo‘q{why} — tepadagi tugmadan boshqa AI tanlang.", 502)
-                    raise FamError(f"{nm} javob bermadi{why} — tepadagi tugmadan boshqa AI tanlang.", 502)
+                    log.warning("Ustoz %s %s xatosi %s: %s", nm, model, r.status, raw_[:300])
+                    why, st = ai_why(raw_, r.status), r.status
+                    if st in (413, 429):
+                        if DAY_RE.search(raw_):
+                            cool = (pk if prov == "openrouter" else mk, _utc_midnight(), "kun")      # OpenRouter'da kunlik limit butun hisobniki
+                        else:
+                            try:
+                                ra = float(r.headers.get("retry-after") or 0)
+                            except (TypeError, ValueError):
+                                ra = 0
+                            cool = (mk, ra or 60, "limit")
+                        raise TutorErr(f"{nm} bepul limiti hozircha tugadi{why}", 429, cool)
+                    if st in (401, 402, 403):
+                        raise TutorErr(f"{nm} kaliti noto‘g‘ri yoki ruxsat yo‘q{why}", 502, (pk, 3600, "kalit"))
+                    if st == 404 or GONE_RE.search(raw_):
+                        raise TutorErr(f"{nm}: model topilmadi{why}", 502, (mk, 86400, "model"))
+                    raise TutorErr(f"{nm} javob bermadi{why}", 502, None if st in (400, 422) else (mk, 60, "aloqa"))
+                think, buf = None, ""            # boshidagi <think>…</think> ko'rsatilmaydi
                 async for raw in r.content:
                     line = raw.decode("utf-8", "ignore").strip()
                     if not line.startswith("data:") or line.endswith("[DONE]"):
@@ -10271,16 +10355,29 @@ async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None, key=
                         continue
                     if ev.get("error"):
                         log.warning("Ustoz %s oqimi: %s", nm, str(ev["error"])[:200])
-                        raise FamError(f"{nm} javobi uzildi — qayta urinib ko‘ring.", 502)
+                        raise TutorErr(f"{nm} javobi uzildi", 502, (mk, 60, "aloqa"))
+                    tok = None
                     if prov == "gemini":
                         for p in (((ev.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []):
                             if p.get("text") and not p.get("thought"):
                                 yield p["text"]
                         tok = (ev.get("usageMetadata") or {}).get("totalTokenCount")
                     else:
-                        t = ((ev.get("choices") or [{}])[0].get("delta") or {}).get("content")
-                        if isinstance(t, list):          # Mistral ba'zi modellarda bo'laklar ro'yxatini beradi (o'ylash qismi ko'rsatilmaydi)
+                        t = (((ev.get("choices") or [{}])[0] or {}).get("delta") or {}).get("content")
+                        if isinstance(t, list):          # Mistral ba'zi modellarda bo'laklar ro'yxatini beradi
                             t = "".join(x.get("text") or "" for x in t if isinstance(x, dict) and x.get("type") == "text")
+                        if t and think is not False:
+                            buf += t
+                            s_ = buf.lstrip()
+                            if think is None:
+                                if not s_ or "<think>".startswith(s_):
+                                    continue
+                                think = s_.startswith("<think>")
+                            if think:
+                                if "</think>" not in s_:
+                                    continue
+                                s_ = s_.split("</think>", 1)[1].lstrip()
+                            think, t = False, s_
                         if t:
                             yield t
                         tok = (ev.get("usage") or (ev.get("x_groq") or {}).get("usage") or {}).get("total_tokens")
@@ -10288,7 +10385,47 @@ async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None, key=
                         usage["tok"] = int(tok)
     except (aiohttp.ClientError, asyncio.TimeoutError) as e:
         log.warning("Ustoz %s ulanmadi: %s", nm, type(e).__name__)
-        raise FamError(f"{nm} bilan aloqa bo‘lmadi — tepadagi tugmadan boshqa AI tanlang.", 502)
+        raise TutorErr(f"{nm} bilan aloqa bo‘lmadi", 502, (mk, 60, "aloqa"))
+
+
+async def tutor_stream(sel, system, messages, max_tokens=1200, usage=None, ism="o‘quvchi"):
+    """Tanlangan AI javob beradi; u band bo'lsa yoki ishlamasa — navbatdagisi (birinchi so'z chiqquncha). Kim javob bergani usage['who']da."""
+    usage = {} if usage is None else usage
+    t0, last = time.time(), None
+    for mid in tutor_order(sel):
+        if time.time() - t0 > 100:
+            break
+        if tutor_left(mid) > 0:
+            continue
+        _, n, _b, _i, _d, prov, model = TM[mid]
+        sysm = system.replace("⟦ISM⟧", ism if prov == "claude" else "o‘quvchi")         # bepul xizmatlarga ism yuborilmaydi
+        started = False
+        try:
+            async for x in ai_stream_one(prov, model, sysm, messages, max_tokens, usage):
+                if x:
+                    if not started:
+                        usage["who"], usage["who_k"] = n, mid
+                    started = True
+                    yield x
+            if started:
+                return
+            last = TutorErr(f"{n} bo‘sh javob qaytardi", 502)
+            _TC["m:" + model] = (time.time() + 60, "bo‘sh")
+        except FamError as e:
+            if started:
+                raise FamError("SI javobi uzildi — qayta urinib ko‘ring.", 502)
+            last = e
+            c = getattr(e, "cool", None)
+            if c:
+                _TC[c[0]] = (time.time() + max(2, min(86400, c[1])), c[2])
+    on = [m for m in tutor_order(sel)]
+    if not on:
+        raise FamError("SI ulanmagan — Ustoz’dagi AI tugmasidan bepul AI kalitini qo‘shing.", 503)
+    lf = min(tutor_left(m) for m in on)
+    if lf > 0:
+        raise FamError(f"Hamma AI hozir band — taxminan {max(1, round(lf / 60))} daqiqadan keyin qayta urinib ko‘ring." if lf <= 900
+                       else "Bugungi bepul limitlar tugadi — ertaga yana ishlaydi yoki boshqa AI kalitini qo‘shing.", 503)
+    raise FamError(f"{last} — qayta urinib ko‘ring." if last else "SI hozir javob bermadi — qayta urinib ko‘ring.", 502)
 
 
 def init_uid(request):
@@ -10329,7 +10466,7 @@ async def f_kurs_ask_stream(request):
     await resp.prepare(request)
     full, sent, usage = "", 0, {}
     try:
-        async for ch in tutor_stream(prov, sysm, msgs, mx, usage):
+        async for ch in tutor_stream(prov, sysm, msgs, mx, usage, member_name(uid)):
             full += ch
             vis = full.split("[[")[0]                     # texnik belgilar ([[EX]], [[SCORE]]) ko'rsatilmaydi
             if vis.endswith("["):
@@ -10339,7 +10476,7 @@ async def f_kurs_ask_stream(request):
                 sent = len(vis)
         if not full.strip():
             raise FamError("SI bo‘sh javob qaytardi — qayta urinib ko‘ring.", 502)
-        res = await ask_finish(uid, key, c, q, full, usage.get("tok", 0), last_a)
+        res = {**await ask_finish(uid, key, c, q, full, usage.get("tok", 0), last_a), "who": usage.get("who"), "who_k": usage.get("who_k")}
         db.ver += 1                               # GET keshlari yangilansin
         await resp.write((json.dumps({"done": True, **res}, ensure_ascii=False) + "\n").encode())
     except FamError as e:
