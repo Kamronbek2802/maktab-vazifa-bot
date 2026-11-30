@@ -750,7 +750,7 @@ class DB:
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS mins INTEGER")
                 for col, typ in (("group_id", "BIGINT"), ("approval", "TEXT"), ("approved_by", "BIGINT"), ("approved_at", "TEXT"), ("review", "TEXT")):
                     await con.execute(f"ALTER TABLE bus_orders ADD COLUMN IF NOT EXISTS {col} {typ}")     # 🚌 koordinator so'rovi — tasdiq
-                for col, typ in (("resp_id", "BIGINT"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT"), ("appr", "TEXT"), ("appr_note", "TEXT")):
+                for col, typ in (("resp_id", "BIGINT"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT"), ("appr", "TEXT"), ("appr_note", "TEXT"), ("safety", "TEXT")):
                     await con.execute(f"ALTER TABLE school_events ADD COLUMN IF NOT EXISTS {col} {typ}")  # 🎉 mas'ul koordinator, xarajat holati     # 🎧 audio: eshitilgan daqiqa (pages — bet hisobi)
                 for col, typ in (("repeat", "TEXT"), ("spawned", "INTEGER")):
                     await con.execute(f"ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS {col} {typ}")
@@ -797,7 +797,7 @@ class DB:
                 if col not in bl_cols:
                     await self.lite.execute(f"ALTER TABLE book_log ADD COLUMN {col} {typ}")
             se_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(school_events)")).fetchall()}
-            for col, typ in (("resp_id", "INTEGER"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT"), ("appr", "TEXT"), ("appr_note", "TEXT")):
+            for col, typ in (("resp_id", "INTEGER"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT"), ("appr", "TEXT"), ("appr_note", "TEXT"), ("safety", "TEXT")):
                 if col not in se_cols:
                     await self.lite.execute(f"ALTER TABLE school_events ADD COLUMN {col} {typ}")
             if "plan" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(clubs)")).fetchall()}:
@@ -20229,7 +20229,7 @@ def _ev_out(r, titles, uid, is_dir, own, people=None, costs=None) -> dict:
             "days_left": (d - now_local().date()).days, "mine": mine, "can_report": is_dir or mine,
             "resp_id": resp, "resp_name": ((people or {}).get(resp) or {}).get("name", "") if resp else "",
             "costs": C, "cost_total": sum(c["amount"] for c in C), "cost_state": cst, "cost_note": r.get("cost_note") or "",
-            "xib_at": r.get("xib_at") or "", "passport": _ev_pass(r),
+            "xib_at": r.get("xib_at") or "", "passport": _ev_pass(r), "safety": _ev_safe(r),
             "appr": r.get("appr") or "", "appr_note": r.get("appr_note") or "", "by_me": r.get("created_by") == uid, "seen": r.get("updated_at") or "",
             "by_name": ((people or {}).get(r.get("created_by")) or {}).get("name", "") if r.get("appr") else "",
             # xarajatni mas'ul koordinator kiritadi (mas'ul tanlanmagan bo'lsa — sinf koordinatori); tasdiqlangach — faqat bosh koordinator
@@ -21384,6 +21384,187 @@ def build_ev_passport_docx(r: dict, e: dict, p: dict, imgs: list, req: dict, bla
     out = BytesIO()
     doc.save(out)
     return out.getvalue()
+
+
+# ---------------------------- 🛡 Tadbir xavfini baholash varaqasi va ota-onalar xabarnomasi (288-buyruq 1-ilova, 7–9-bandlar) ----------------------------
+SAFE_FACTORS = (("age", "Ishtirokchilarning yoshi va soni"), ("place", "O‘tkazish joyi"), ("dur", "Davomiyligi"), ("bus", "Transportdan foydalanish"),
+                ("move", "Jismoniy faollik"), ("tech", "Texnik va sahna jihozlari"), ("guest", "Tashqi mehmonlar ishtiroki"),
+                ("air", "Ob-havo sharoiti"), ("other", "Boshqa xavf omillari"))
+SAFE_LV = ("Yo‘q", "Past", "O‘rta", "Yuqori")
+SAFE_KINDS = (("trip", "Sayyor (maktabdan tashqarida)"), ("bus", "Transport bilan"), ("photo", "Foto/video olinadi"), ("mass", "Ommaviy"),
+              ("sport", "Jismoniy faollik / tibbiy xavf"), ("psy", "Ruhiy holatga ta’sir qilishi mumkin"), ("extra", "Qo‘shimcha xavfli"))
+SAFE_TEXT = {"dur": 60, "cond": 800, "evac": 800, "aid": 800, "escort": 800, "emerg": 800, "measures": 1200, "phone": 60}
+SAFE_CHECK = (("cap", "Joyning sig‘imi ishtirokchilar soniga mos"), ("exit", "Evakuatsiya yo‘laklari ochiq"), ("san", "Sanitariya-gigiyena sharoitlari joyida"),
+              ("fire", "Yong‘in xavfsizligi vositalari tayyor"), ("eq", "Texnik jihozlar soz"))
+SAFE_PASS = ("goal", "place", "time", "audience", "n_part")           # pasport bilan umumiy maydonlar — bir marta yoziladi
+
+
+def _ev_safe_in(s) -> dict:
+    s = s if isinstance(s, dict) else {}
+    rk = s.get("risk") if isinstance(s.get("risk"), dict) else {}
+    nt = s.get("rnote") if isinstance(s.get("rnote"), dict) else {}
+    lv = {k: rk[k] for k, _ in SAFE_FACTORS if type(rk.get(k)) is int and 0 <= rk[k] <= 3}
+    def pick(key, all_):
+        v = s.get(key) if isinstance(s.get(key), list) else []
+        return [k for k, _ in all_ if k in v]
+    return {"risk": lv, "rnote": {k: str(nt[k]).strip()[:200] for k, _ in SAFE_FACTORS if str(nt.get(k) or "").strip()}, "kinds": pick("kinds", SAFE_KINDS),
+            "check": pick("check", SAFE_CHECK), "consent": bool(s.get("consent")), **{k: str(s.get(k) or "").strip()[:n] for k, n in SAFE_TEXT.items()}}
+
+
+def _safe_level(s: dict):
+    """Umumiy daraja: hamma omil baholanmaguncha None; bitta «yuqori» — yuqori; bitta «o'rta» — o'rta."""
+    return None if len(s["risk"]) < len(SAFE_FACTORS) else max(1, *s["risk"].values())
+
+
+def _ev_safe(r) -> dict:
+    try:
+        s = json.loads(r.get("safety") or "{}")
+    except (TypeError, ValueError):
+        s = {}
+    s = _ev_safe_in(s)
+    return {**s, "level": _safe_level(s)}
+
+
+async def api_events_safety(request: web.Request):
+    """{id, safety, passport:{umumiy maydonlar}} — saqlash; + word: "risk" | "notice" (groups: [sinf id]) — Word bot chatiga.
+    Taklif (tasdiqlanmagan tadbir) uchun ham ochiq: 288-buyruq 8-bandi — xavfi baholanmagan tadbir o'tkazilmaydi."""
+    uid, is_dir, own = await _ev_access(request)
+    body = await request.json()
+    r = dict(await _ev_row(body.get("id")))
+    if r.get("appr"):
+        ok = is_dir or r.get("created_by") == uid
+    else:
+        ok = is_dir or r["group_id"] in own or (r.get("resp_id") and r["resp_id"] == uid)
+    if not ok:
+        raise ApiError("Bu tadbir sizga topshirilmagan.", 403)
+    word = body.get("word") or ""
+    if word not in ("", "risk", "notice"):
+        raise ApiError("Hujjat turi noto‘g‘ri.")
+    if isinstance(body.get("safety"), dict):
+        s = _ev_safe_in(body["safety"])
+        p = _ev_pass(r)
+        pin = body.get("passport") if isinstance(body.get("passport"), dict) else {}
+        p.update({k: str(pin[k] or "").strip()[:EV_PASS_KEYS[k]] for k in SAFE_PASS if k in pin})
+        # updated_at o'zgarmaydi: tasdiq xabaridagi tugma (_ev_ver) eskirib qolmasin
+        await db.execute("UPDATE school_events SET safety=?, passport=? WHERE id=?", json.dumps(s, ensure_ascii=False), json.dumps(p, ensure_ascii=False), r["id"])
+        r["safety"], r["passport"] = json.dumps(s), json.dumps(p)
+    s, p = _ev_safe(r), _ev_pass(r)
+    if not word:
+        return web.json_response({"ok": True, "level": s["level"]})
+    e = (await _ev_pack_rows([r]))[0]
+    req, blank = await doc_req(), await doc_blank()
+    nm = re.sub(r"[^\w\- ]+", "", r["title"])[:50].strip()
+    if word == "risk":
+        if s["level"] is None:
+            raise ApiError(f"Avval hamma xavf omilini baholang: {len(s['risk'])}/{len(SAFE_FACTORS)}.")
+        await _mk_send(request, uid, build_ev_risk_docx, (r, e, s, p, req, blank), f"Xavf baholash {nm}.docx", f"🛡 Xavf baholash varaqasi: {r['title']}")
+        return web.json_response({"ok": True, "level": s["level"]})
+    miss = [n for v, n in ((p["goal"] or r.get("note"), "maqsad"), (p["time"], "vaqt"), (p["place"], "joy"), (s["dur"], "davomiyligi"), (s["cond"], "ishtirok shartlari"),
+                           (s["measures"] or s["evac"] or s["aid"] or s["escort"], "xavfsizlik choralari")) if not str(v or "").strip()]
+    if miss:
+        raise ApiError("Xabarnoma uchun to‘ldiring: " + ", ".join(miss) + ".")
+    ids = []
+    for g in (body.get("groups") if isinstance(body.get("groups"), list) else [])[:80]:
+        g = _int(g, "sinf")
+        if not is_dir and g not in own:
+            raise ApiError("Faqat o‘z sinfingiz uchun.", 403)
+        if g not in ids:
+            ids.append(g)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups() if g["status"] == "approved"}
+    pages = []
+    for g in ids:
+        if g in titles:
+            pages.append((titles[g], [c["name"] for c in await db.fetch("SELECT name FROM children WHERE group_id=? ORDER BY name", g)]))
+    if not pages:
+        raise ApiError("Kamida bitta sinfni tanlang.")
+    pages.sort(key=lambda x: title_key(x[0]))
+    await _mk_send(request, uid, build_ev_notice_docx, (r, e, s, p, pages, req, blank), f"Xabarnoma {nm}.docx",
+                   f"📨 Ota-onalar xabarnomasi: {r['title']} — {len(pages)} ta sinf")
+    return web.json_response({"ok": True, "n": len(pages)})
+
+
+def _safe_resp(e, p):
+    return " · ".join(x for x in (e["group"], e["resp"], p["resp_extra"]) if x)
+
+
+def _safe_day(r, p):
+    d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+    return f"{d.strftime('%d.%m.%Y')}-yil" + (f", soat {p['time']}" if p["time"] else "")
+
+
+def _safe_kv(table, doc, rows):
+    """Ikki ustunli «nomi — qiymati» jadvali (sarlavha qatorisiz)."""
+    tb = table(("", ""), rows, (5.5, 11), 12)
+    tb._tbl.remove(tb.rows[0]._tr)
+    for row in tb.rows:
+        for x in row.cells[0].paragraphs[0].runs:
+            x.bold = True
+    return tb
+
+
+def build_ev_risk_docx(r: dict, e: dict, s: dict, p: dict, req: dict, blank: bytes = None) -> bytes:
+    doc, para, table = _mk_doc(blank)
+    if not blank:
+        para(req.get("maktab") or "", True, True, 13, after=0)
+    para("TADBIR XAVFINI BAHOLASH VARAQASI", True, True, 15, before=4, after=2)
+    para(f"«{r['title']}»", True, True, 13, after=6)
+    kinds = dict(SAFE_KINDS)
+    _safe_kv(table, doc, [("Sana va vaqt", _safe_day(r, p)), ("O‘tkazish joyi", p["place"] or "—"), ("Davomiyligi", s["dur"] or "—"),
+                          ("Ishtirokchilar", (p["audience"] or "—") + (f" ({p['n_part']} nafar)" if p["n_part"] else "")), ("Mas’ul", _safe_resp(e, p) or "—"),
+                          ("Tadbir turi", ", ".join(kinds[k] for k in s["kinds"]) or "Maktab ichida, qo‘shimcha xavfsiz")])
+    para("1. Xavf omillari", bold=True, before=8).paragraph_format.keep_with_next = True
+    table(("№", "Xavf omili", "Daraja", "Izoh"), [(i, n, SAFE_LV[s["risk"][k]], s["rnote"].get(k, "")) for i, (k, n) in enumerate(SAFE_FACTORS, 1)], (1, 7, 2.5, 6))
+    para(f"Umumiy xavf darajasi: {SAFE_LV[s['level']].upper()}", bold=True, size=14, before=6, after=6)
+    para("2. Xavfsizlik choralari", bold=True, before=4).paragraph_format.keep_with_next = True
+    _safe_kv(table, doc, [("Evakuatsiya", s["evac"] or "—"), ("Birinchi yordam", s["aid"] or "—"), ("Bolalarni kuzatib borish", s["escort"] or "—"),
+                          ("Favqulodda vaziyatda harakat", s["emerg"] or "—"), ("Boshqa choralar", s["measures"] or "—")])
+    para("3. Joyni tadbir oldidan tekshirish", bold=True, before=8).paragraph_format.keep_with_next = True
+    table(("№", "Nima tekshirildi", "Holati"), [(i, n, "✓" if k in s["check"] else "____") for i, (k, n) in enumerate(SAFE_CHECK, 1)], (1, 12.5, 3))
+    para("4. Kelishuv va tasdiq", bold=True, before=8).paragraph_format.keep_with_next = True
+    sg = [("Tuzdi: tadbir mas’uli", e["resp"])]
+    if "psy" in s["kinds"]:
+        sg.append(("Kelishildi: psixolog", ""))
+    if "sport" in s["kinds"]:
+        sg.append(("Kelishildi: tibbiy xodim", ""))
+    sg += [("Kelishildi: MMIBDO‘", req.get("mmibdo")), ("Tasdiqlayman: direktor", req.get("direktor"))]
+    table(("Lavozim", "F.I.Sh.", "Imzo", "Sana"), [(a, b or "", "", "") for a, b in sg], (6, 5.5, 2.5, 2.5))
+    para("Asos: Maktabgacha va maktab ta’limi vazirining 2026-yil 6-avgustdagi 288-son buyrug‘i, 1-ilova, 7–8-bandlar.", size=10, before=6)
+    return _mk_bytes(doc)
+
+
+def build_ev_notice_docx(r: dict, e: dict, s: dict, p: dict, pages: list, req: dict, blank: bytes = None) -> bytes:
+    from copy import deepcopy
+    doc, para, table = _mk_doc(blank)
+    body = doc.element.body
+    head = [deepcopy(x) for x in body if not x.tag.endswith("}sectPr")] if blank else []
+    yes = s["consent"]
+    safe = [f"{n}: {s[k]}" for k, n in (("escort", "Bolalarni kuzatib borish"), ("aid", "Birinchi yordam"), ("evac", "Evakuatsiya"), ("measures", "Boshqa choralar")) if s[k]]
+    for i, (title, names) in enumerate(pages):
+        if i:
+            doc.add_page_break()
+            for x in head:
+                body.insert(len(body) - 1, deepcopy(x))
+        if not blank:
+            para(req.get("maktab") or "", True, True, 13, after=0)
+        para("OTA-ONALAR UCHUN XABARNOMA", True, True, 15, before=4, after=2)
+        para(title, True, True, 13, after=6)
+        para(f"Hurmatli ota-onalar (qonuniy vakillar)! Farzandlaringiz ishtirokida «{r['title']}» tadbiri o‘tkazilishi haqida xabar beramiz.", after=6)
+        rows = [("Maqsadi", p["goal"] or r.get("note") or ""), ("Sana va vaqt", _safe_day(r, p)), ("Joyi", p["place"]), ("Davomiyligi", s["dur"]),
+                ("Ishtirok etish shartlari", s["cond"]), ("Mas’ul shaxslar", (_safe_resp(e, p) or req.get("mmibdo") or "—") + (f", tel.: {s['phone']}" if s["phone"] else "")),
+                ("Asosiy xavfsizlik choralari", "\n".join(safe))]
+        if "bus" in s["kinds"]:
+            rows.append(("Transport", "Tadbirda transportdan foydalaniladi"))
+        if "photo" in s["kinds"]:
+            rows.append(("Foto va video", "Tadbirda foto va videotasvirga olish rejalashtirilgan"))
+        _safe_kv(table, doc, rows)
+        para("Ota-onalar roziligi" if yes else "Xabarnoma bilan tanishganlar", bold=True, before=10).paragraph_format.keep_with_next = True
+        blanks = [""] * 25 if not names else names
+        if yes:
+            table(("№", "O‘quvchi", "Ota-ona (F.I.Sh.)", "Roziman / yo‘q", "Imzo"), [(j, n, "", "", "") for j, n in enumerate(blanks, 1)], (1, 5.5, 5, 2.8, 2.2))
+        else:
+            table(("№", "O‘quvchi", "Ota-ona (F.I.Sh.)", "Imzo"), [(j, n, "", "") for j, n in enumerate(blanks, 1)], (1, 6.5, 6.3, 2.7))
+        para(f"MMIBDO‘ ____________ {req.get('mmibdo') or ''}", before=10)
+    return _mk_bytes(doc)
 
 
 # ---------------------------- 🎨 To'garaklar va bandlik ----------------------------
@@ -26939,6 +27120,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/events", api_events_save)
     app.router.add_post("/api/events/act", api_events_act)
     app.router.add_post("/api/events/passport", api_events_passport)
+    app.router.add_post("/api/events/safety", api_events_safety)
     app.router.add_get("/api/clubs", api_clubs_get)
     app.router.add_post("/api/clubs", api_clubs_save)
     app.router.add_post("/api/clubs/members", api_clubs_members)

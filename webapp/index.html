@@ -1433,6 +1433,7 @@ html.dk.dkWide #cta{max-width:1240px;margin:0 auto;box-shadow:0 0 0 16px #FAF8F5
 .p8h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 4px}.p8h small{display:block;color:var(--ink-2);font-size:12px}
 .p8r{padding:9px 0;border-top:1px solid var(--mist)}.p8r label{display:flex;gap:10px;align-items:flex-start;margin:0}.p8r input[type=checkbox]{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--saffron)}.p8r label b{color:var(--ink);font-size:14px;font-weight:600;line-height:1.3}.p8r label span{min-width:0}.p8r label small{display:block;color:var(--ink-2);font-size:12px;font-weight:400;margin-top:2px}
 .p8r.have{opacity:.55}.p8d{display:flex;gap:10px;align-items:center;margin:6px 0 0 30px}.p8d input{width:auto;flex:none;padding:6px 8px;font-size:13px}.p8n{white-space:pre-line;margin:8px 0 0 30px}.p8h .lnk,.p8d .lnk{border:0;background:none;padding:4px;font:inherit;font-size:13px;font-weight:600;color:var(--saffron);cursor:pointer}.p8s{position:sticky;bottom:0;background:var(--sheet);padding:10px 0 6px;z-index:2;box-shadow:0 40px 0 var(--sheet)}
+.sf2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sf2>div{min-width:0}.sfch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sfch .chip{background:var(--sheet);border:1px solid var(--mist);font-size:13px;padding:7px 11px;text-align:left}.sfch .chip[aria-pressed="true"]{background:var(--saffron-soft);border-color:var(--saffron);font-weight:600}.sfg{max-height:190px;overflow:auto}.sfr{padding:8px 0;border-top:1px solid var(--mist)}.sfr>span{display:block;font-size:14px;margin-bottom:5px}.sfr input{margin-top:6px}
 .evst.evw{background:var(--saffron-soft);color:var(--ink)}.evst.evrj{background:var(--pom-soft);color:var(--pom)}
 .mkc{margin:0 0 8px;padding:12px 14px}.mkh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.mkh b{font-size:14.5px;line-height:1.3}.mkhint{font-size:12.5px;color:var(--ink-2);background:var(--saffron-soft);border-radius:10px;padding:7px 10px;margin:8px 0 0}
 .mko{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0 0;padding:9px 12px;border:1px solid var(--mist);border-radius:12px;background:var(--sheet);color:var(--ink);font:inherit;font-size:13.5px;line-height:1.3;cursor:pointer}.mko b{flex:none;color:var(--ink-3);font-size:13px}.mko[aria-pressed=true]{border-color:var(--saffron);background:var(--saffron-soft);font-weight:600}.mko[aria-pressed=true] b{color:var(--ink)}
@@ -6324,6 +6325,7 @@ async function renderEvents(){
       <b class="evlbl">💰 Xarajatlar</b>${x.costs.length ? `<div class="evcost">${x.costs.map(c => `<div class="evci"><span><b>${esc(c.item)}</b>${c.qty ? ` × ${c.qty}` : ""}${c.note ? `<small>${esc(c.note)}</small>` : ""}</span><b>${som(c.amount)}</b></div>`).join("")}<div class="evci tot"><span>Jami</span><b>${som(x.cost_total)}</b></div></div>` : `<p class="tnote" style="margin:0 0 6px">Xarajat yozilmagan.</p>`}
       ${d.can_edit && x.appr === "wait" ? `${x.costs.length ? `<button class="btn2" data-evok="c" style="margin:6px 0 0">✅ Tadbir va xarajatni tasdiqlash</button>` : ""}<div class="two" style="margin-top:6px"><button class="btn2${x.costs.length ? " ghost" : ""}" data-evok="e">✅ ${x.costs.length ? "Faqat tadbirni" : "Tasdiqlash"}</button><button class="btn2 ghost" data-evrej>↩️ Qaytarish</button></div>` : ""}
       ${d.can_edit && x.appr === "rej" ? `<p class="tnote" style="margin:6px 0 0">Koordinator tuzatib, qayta yuborishi kutilmoqda.</p>` : ""}
+      ${x.by_me || d.can_edit ? `<button class="btn2 ghost" id="evSafe" style="margin:8px 0 0">🛡 Xavf baholash va xabarnoma <small class="${x.safety && x.safety.level ? SF_CLS[x.safety.level] : "tnote"}">· ${x.safety && x.safety.level ? `xavf: ${SF_LV[x.safety.level].toLowerCase()}` : "Word"}</small></button>` : ""}
       ${x.by_me || d.can_edit ? `<div class="evacts">${x.by_me ? `<button class="lnk" data-eve="${x.id}">✏️ ${x.appr === "rej" ? "Tuzatib, qayta yuborish" : "Tuzatish"}</button>` : ""}<button class="lnk" data-evd="${x.id}">🗑 O‘chirish</button></div>` : ""}</div>`;
   const card = (x, top) => { const op = S.evOpen === x.id && (top || !x.mine || d.can_edit);          // koordinator: o'z tadbiri faqat tepada ochiladi
     return `<section class="tcard evc${x.mine ? " mine" : ""}" data-ev="${x.id}"><button class="evh" data-evt="${x.id}" aria-expanded="${op}"><div><b>${esc(x.title)}</b><small>📅 ${esc(x.day_label)} · 🏫 ${esc(x.group_title)}${x.resp_name ? ` · 👤 ${esc(x.resp_name)}` : ""}</small>${x.costs.length ? `<small class="${x.appr ? "" : CST[x.cost_state][2]}">💰 ${som(x.cost_total)}${x.appr ? "" : ` · ${CST[x.cost_state][0]} ${CST[x.cost_state][1]}`}</small>` : ""}</div><div class="evr">${pill(x)}${left(x)}${x.rating ? `<small>${"⭐".repeat(x.rating)}</small>` : ""}</div></button>
@@ -6347,6 +6349,7 @@ async function renderEvents(){
         ${d.can_edit && x.status === "done" ? `<b class="evlbl">⭐ Baho</b><div class="evstars">${[1,2,3,4,5].map(n => `<button data-evr="${n}" aria-pressed="${(x.rating || 0) >= n}" aria-label="${n} yulduz">★</button>`).join("")}</div>
           <input id="evRn" maxlength="500" placeholder="Izoh (ixtiyoriy)" value="${esc(x.rate_note)}">` : x.rating ? `<p class="tnote">Baho: ${"⭐".repeat(x.rating)}${x.rate_note ? ` — ${esc(x.rate_note)}` : ""}</p>` : ""}
         ${x.can_report ? `<button class="btn2 ghost" id="evPass" style="margin:10px 0 0">📄 Tadbir pasporti ${evPassN(x.passport) ? `<small class="gt">· ${evPassN(x.passport)}/${EV_PF.length} to‘ldirilgan</small>` : `<small class="tnote">· Word, rasmlar bilan</small>`}</button>` : ""}
+        ${x.can_report ? `<button class="btn2 ghost" id="evSafe" style="margin:8px 0 0">🛡 Xavf baholash va xabarnoma <small class="${x.safety && x.safety.level ? SF_CLS[x.safety.level] : "tnote"}">· ${x.safety && x.safety.level ? `xavf: ${SF_LV[x.safety.level].toLowerCase()}` : "Word"}</small></button>` : ""}
         ${d.can_edit ? `<div class="evacts"><button class="lnk" data-eve="${x.id}">✏️ O‘zgartirish</button><button class="lnk" data-evd="${x.id}">🗑 O‘chirish</button></div>` : ""}</div>` : ""}</section>`; };
   const byMonth = {}; d.items.filter(x => !x.appr).forEach(x => (byMonth[x.day.slice(0, 7)] = byMonth[x.day.slice(0, 7)] || []).push(x));
   const MN = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
@@ -6374,6 +6377,7 @@ async function renderEvents(){
   b.querySelectorAll("[data-evy]").forEach(x => x.onclick = () => { S.evYear = +x.dataset.evy; S.evOpen = null; renderEvents(); });
   b.querySelectorAll("[data-evt]").forEach(x => x.onclick = () => { S.evOpen = S.evOpen === +x.dataset.evt ? null : +x.dataset.evt; haptic(); renderEvents(); });
   const op = d.items.find(x => x.id === S.evOpen);
+  const sfb = $("#evSafe"); if (op && sfb) sfb.onclick = () => { haptic(); evSafeSheet(op, d, renderEvents); };
   if (op && op.appr) {
     const dec = async body => { try { await api("/api/events/decide", { method:"POST", body:{ id:op.id, seen:op.seen, ...body } }); haptic("medium"); toast(body.decide === "ok" ? "✅ Tasdiqlandi — koordinatorga xabar ketdi" : "Koordinatorga qaytarildi"); } catch(e){ toast(e.message); } pendRefresh(); renderEvents(); };
     b.querySelectorAll("[data-evok]").forEach(x => x.onclick = () => { b.querySelectorAll("[data-evok],[data-evrej]").forEach(y => y.disabled = true); dec({ decide:"ok", with_cost:x.dataset.evok === "c" }); });
@@ -11985,6 +11989,55 @@ function evPassSheet(x, again){
     catch(e){ toast(e.message); } finally { b.disabled = false; b.textContent = t0; } };
   $("#ppSave").onclick = e => send(false, e.currentTarget);
   $("#ppWord").onclick = e => send(true, e.currentTarget);
+}
+
+/* ---------- 🛡 Xavf baholash varaqasi va ota-onalar xabarnomasi (288-buyruq 1-ilova, 7–9-bandlar) → Word ---------- */
+const SF_LV = ["Yo‘q", "Past", "O‘rta", "Yuqori"], SF_CLS = ["", "gt", "yt", "rt"];
+const SF_F = [["age", "Ishtirokchilarning yoshi va soni"], ["place", "O‘tkazish joyi"], ["dur", "Davomiyligi"], ["bus", "Transportdan foydalanish"], ["move", "Jismoniy faollik"],
+  ["tech", "Texnik va sahna jihozlari"], ["guest", "Tashqi mehmonlar"], ["air", "Ob-havo sharoiti"], ["other", "Boshqa omillar"]];
+const SF_K = [["trip", "🚶 Sayyor"], ["bus", "🚌 Transport"], ["photo", "📷 Foto/video"], ["mass", "👥 Ommaviy"], ["sport", "🏃 Jismoniy / tibbiy xavf"], ["psy", "🧠 Ruhiy ta’sir"], ["extra", "⚠️ Qo‘shimcha xavf"]];
+const SF_C = [["cap", "Joy sig‘imi"], ["exit", "Evakuatsiya yo‘laklari"], ["san", "Sanitariya"], ["fire", "Yong‘in vositalari"], ["eq", "Jihozlar soz"]];
+const SF_T = [["evac", "Evakuatsiya", "Chiqish yo‘llari, yig‘ilish joyi, kim javobgar"], ["aid", "Birinchi yordam", "Tibbiy xodim, dori qutisi"],
+  ["escort", "Bolalarni kuzatib borish", "Masalan: har 10 bolaga 1 kattalar"], ["emerg", "Favqulodda vaziyatda harakat", "103 / 101 ga qo‘ng‘iroq, ota-onaga xabar, evakuatsiya"], ["measures", "Boshqa choralar", ""]];
+function evSafeSheet(x, d, again){
+  const s = JSON.parse(JSON.stringify(x.safety || {})), p = x.passport || {}; s.risk = s.risk || {}; s.rnote = s.rnote || {}; s.kinds = s.kinds || []; s.check = s.check || [];
+  const gs = (d.groups || []).filter(g => d.can_edit || g.own), grp = new Set(gs.some(g => g.id === x.group_id) ? [x.group_id] : []);
+  const lbl = t => `<label class="tnote" style="display:block;margin:8px 0 3px">${t}</label>`;
+  const inp = (a, k, v, ph, rows) => rows ? `<textarea data-${a}="${k}" rows="${rows}" placeholder="${esc(ph || "")}">${esc(v || "")}</textarea>` : `<input data-${a}="${k}" value="${esc(v || "")}" placeholder="${esc(ph || "")}"${k === "n_part" ? ` inputmode="numeric"` : ""}>`;
+  const chips = (a, L, on) => `<div class="sfch">${L.map(([k, t]) => `<button class="chip" data-${a}="${k}" aria-pressed="${on.includes(k)}">${t}</button>`).join("")}</div>`;
+  const h3 = t => `<b class="evlbl" style="display:block;margin:16px 0 2px">${t}</b>`;
+  const el = sheetOpen("🛡 Xavf baholash va xabarnoma", `<p class="tnote" style="margin:0 0 6px"><b>${esc(x.title)}</b> · ${esc(x.day_label)}${x.group_title ? ` · ${esc(x.group_title)}` : ""}</p>
+    ${h3("Tadbir haqida")}${lbl("Maqsadi")}${inp("sp", "goal", p.goal || x.note, "", 2)}${lbl("Joyi")}${inp("sp", "place", p.place, "Masalan: faollar zali")}
+    <div class="sf2"><div>${lbl("Vaqti")}${inp("sp", "time", p.time, "Masalan: 10:00")}</div><div>${lbl("Davomiyligi")}${inp("st", "dur", s.dur, "Masalan: 2 soat")}</div></div>
+    <div class="sf2"><div>${lbl("Ishtirokchilar")}${inp("sp", "audience", p.audience, "Masalan: 5-sinflar")}</div><div>${lbl("Soni")}${inp("sp", "n_part", p.n_part, "Masalan: 60")}</div></div>
+    ${h3("Tadbir turi")}${chips("sk", SF_K, s.kinds)}
+    ${h3(`Xavf omillari <small id="sfLv"></small>`)}${SF_F.map(([k, t]) => `<div class="sfr"><span>${t}</span><div class="seg full" role="group" aria-label="${t}">${SF_LV.map((l, i) => `<button data-sr="${k}:${i}" aria-pressed="${s.risk[k] === i}">${l}</button>`).join("")}</div>${inp("sn", k, s.rnote[k], "Izoh (ixtiyoriy)")}</div>`).join("")}
+    ${h3("Xavfsizlik choralari")}${SF_T.map(([k, t, ph]) => lbl(t) + inp("st", k, s[k], ph, 2)).join("")}
+    ${h3("Joy tekshirildi")}${chips("sc", SF_C, s.check)}
+    <button class="btn2" id="sfRisk" style="margin-top:12px">🛡 Xavf varaqasi — Word</button>
+    ${h3("Ota-onalar xabarnomasi")}${lbl("Ishtirok etish shartlari")}${inp("st", "cond", s.cond, "Masalan: ishtirok ixtiyoriy, issiq kiyim, yig‘ilish vaqti", 2)}${lbl("Bog‘lanish telefoni")}${inp("st", "phone", s.phone, "+998…")}
+    <div class="sfch"><button class="chip" id="sfCons" aria-pressed="${!!s.consent}">✍️ Yozma rozilik ustuni bilan</button></div>
+    ${lbl("Qaysi sinflarga (har sinfga alohida sahifa)")}<div class="sfch sfg">${gs.map(g => `<button class="chip" data-sg="${g.id}" aria-pressed="${grp.has(g.id)}">${esc(g.title)}</button>`).join("")}</div>
+    <button class="btn2" id="sfNote" style="margin-top:10px">📨 Xabarnoma — Word</button>
+    <button class="btn2 ghost" id="sfSave" style="margin-top:8px">💾 Saqlash</button>
+    <p class="tnote" style="margin:8px 0 0">288-buyruq, 1-ilova, 7–9-bandlar. Word fayl faqat sizning bot chatingizga keladi, ota-onalarga o‘zi yuborilmaydi.</p>`);
+  const lv = () => { const v = SF_F.map(([k]) => s.risk[k]).filter(n => n != null), L = v.length < SF_F.length ? 0 : Math.max(1, ...v), e = $("#sfLv"); e.className = L ? SF_CLS[L] : "tnote"; e.textContent = L ? `· umumiy: ${SF_LV[L].toLowerCase()}` : `· ${v.length}/${SF_F.length} baholandi`; };
+  lv();
+  el.querySelectorAll("[data-sr]").forEach(b => b.onclick = () => { const [k, i] = b.dataset.sr.split(":"); s.risk[k] = +i; haptic(); b.parentNode.querySelectorAll("button").forEach(y => y.setAttribute("aria-pressed", y === b)); lv(); });
+  const tog = (a, L) => el.querySelectorAll(`[data-${a}]`).forEach(b => b.onclick = () => { const k = b.dataset[a], i = L.indexOf(k); i < 0 ? L.push(k) : L.splice(i, 1); haptic(); b.setAttribute("aria-pressed", i < 0); });
+  tog("sk", s.kinds); tog("sc", s.check);
+  $("#sfCons").onclick = e => { s.consent = !s.consent; e.currentTarget.setAttribute("aria-pressed", s.consent); };
+  el.querySelectorAll("[data-sg]").forEach(b => b.onclick = () => { const g = +b.dataset.sg; grp.has(g) ? grp.delete(g) : grp.add(g); haptic(); b.setAttribute("aria-pressed", grp.has(g)); });
+  const send = async (word, b) => { const t0 = b.textContent, all = [...el.querySelectorAll("#sfRisk,#sfNote,#sfSave")]; all.forEach(y => y.disabled = true); if (word) b.textContent = "⏳ Tayyorlanmoqda…";
+    el.querySelectorAll("[data-st]").forEach(i => s[i.dataset.st] = i.value.trim()); s.rnote = {}; el.querySelectorAll("[data-sn]").forEach(i => { if (i.value.trim()) s.rnote[i.dataset.sn] = i.value.trim(); });
+    const ps = {}; el.querySelectorAll("[data-sp]").forEach(i => ps[i.dataset.sp] = i.value.trim());
+    try { const r = await api("/api/events/safety", { method:"POST", body:{ id:x.id, safety:s, passport:ps, word, groups:[...grp] } }); haptic("medium");
+      toast(word === "risk" ? "🛡 Xavf varaqasi bot chatiga yuborildi" : word ? `📨 Xabarnoma bot chatiga yuborildi (${r.n} ta sinf)` : "Saqlandi");
+      if (!word) { closeSheet(); } if (again) again(); }
+    catch(e){ toast(e.message); } finally { all.forEach(y => y.disabled = false); b.textContent = t0; } };
+  $("#sfRisk").onclick = e => send("risk", e.currentTarget);
+  $("#sfNote").onclick = e => send("notice", e.currentTarget);
+  $("#sfSave").onclick = e => send("", e.currentTarget);
 }
 
 /* ---------- 🎨 To'garaklar va bandlik: to'garakni bosh koordinator ochadi, a'zolarni u yoki sinf koordinatori belgilaydi ---------- */
