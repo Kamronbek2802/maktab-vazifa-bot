@@ -1425,6 +1425,7 @@ html.dk.dkWide .cta{max-width:1240px;margin:0 auto;box-shadow:0 0 0 16px #FAF8F5
 .dkp{font:700 12.5px var(--text);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--mist)}.dkp.g{border-color:#3E8E5E}.dkp.y{border-color:#F2B544}.dkp.r{border-color:var(--pom)}
 .mmtag{flex:none;font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;background:var(--mist);color:var(--ink-2);white-space:nowrap}.mmtag.g{background:var(--leaf-soft);color:#2F7A4E}.mmtag.y{background:#FFF1D6;color:#8A5A00}.mmtag.r{background:var(--pom-soft);color:var(--pom)}
 .mmrep .akpi{margin-bottom:8px}
+.clpl{max-height:46vh;overflow:auto;margin-top:8px;border:1px solid var(--mist);border-radius:14px;padding:4px 10px}.clpl label.clp{display:flex;align-items:center;gap:10px;margin:0;padding:9px 0;color:var(--ink);border-top:1px solid #F0ECE6;font-size:15px}.clpl label.clp:first-child{border-top:0}.clpl label.clp input{width:20px;height:20px;flex:none;margin:0}.clp .cln{flex:1;min-width:0}.clp small{color:var(--ink-3);font-size:12px;text-align:right;max-width:45%}
 </style>
 </head>
 <body>
@@ -1921,7 +1922,7 @@ function renderNav(){
   $("#nav").classList.toggle("seven", t.length >= 7);
   $("#nav").classList.toggle("eight", t.length >= 8);
   $("#nav").innerHTML = t.length > 1 ? t.map(([k,l]) =>
-    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass", sch_pup:"school", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:hubBack("tools"), ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", qsum:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", secall:"school", bus:S.ctFrom === "school" ? "school" : "ish", cwork:S.cwFrom === "tools" ? hubBack("tools") : "school", ehpub:"school", staffrd:"kitob", olymp:S.olyFrom === "sch_cls" ? "school" : (inNav("tools") ? "tools" : "klass"), moves:S.mvFrom === "klass" ? "klass" : (inNav("tools") ? "tools" : "klass"), bcast:S.bcFrom === "ann" ? hubBack("par") : S.bcFrom === "tools" ? hubBack("tools") : "school", kbuy:S.kbFrom === "kitob" ? "kitob" : S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), events:S.evFrom === "school" ? "school" : hubBack("tools"), mmt:"school", audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}${k === "school" && pendN() ? `<span class="navb">${pendN()}</span>` : ""}</button>`).join("") : "";
+    `<button data-tab="${k}" ${navFix({fb: S.fbAs === "coord" ? "klass" : "profil", kids:"profil", inbox: S.inboxScope === "admin" ? "school" : hubBack("par"), todo: S.todoFrom === "school" ? "school" : S.todoFrom === "ish" && inNav("ish") ? "ish" : hubBack("tools"), ctask: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), meet: S.ctFrom === "school" ? "school" : inNav("ish") ? "ish" : hubBack("tools"), pread:S.preadFrom === "kitob" ? "kitob" : "stats", prof: ({ roster:"klass", sch_pup:"school", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school" }[S.profFrom] || S.profFrom || "klass"), essay: S.essayFrom === "school" ? "school" : S.essayFrom === "today" ? (S.essayBack === "tt" ? "tt" : "today") : hubBack("tools"), edit:"klass", ttedit:"tt", grades:hubBack("tools"), ann:hubBack("par"), poll:hubBack("par"), tasks:"school", sch_cls:"school", sch_pup:"school", qsum:"school", sch_task:S.schFrom === "kitob" ? "kitob" : "school", sch_read:S.schFrom === "kitob" ? "kitob" : "school", sch_coord:"school", sch_kpi:"school", secall:"school", bus:S.ctFrom === "school" ? "school" : "ish", cwork:S.cwFrom === "tools" ? hubBack("tools") : "school", ehpub:"school", staffrd:"kitob", olymp:S.olyFrom === "sch_cls" ? "school" : (inNav("tools") ? "tools" : "klass"), moves:S.mvFrom === "klass" ? "klass" : (inNav("tools") ? "tools" : "klass"), bcast:S.bcFrom === "ann" ? hubBack("par") : S.bcFrom === "tools" ? hubBack("tools") : "school", kbuy:S.kbFrom === "kitob" ? "kitob" : S.kbFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), wbk:"kitob", ehson:S.ehFrom === "school" ? "school" : (inNav("tools") ? "tools" : "klass"), mybk:S.mybkFrom === "ish" && inNav("ish") ? "ish" : "kitob", sch_tdet:S.schFrom === "kitob" ? "kitob" : "school", sch_mine:"school", sch_cplace:"school", recb:({ pread:S.preadFrom === "kitob" ? "kitob" : "stats", sch_read:S.schFrom === "kitob" ? "kitob" : "school" }[S.recFrom] || S.recFrom || "school"), dyn:"rep", coord:"pos", grp:"school", set:"school", roster:"klass", topics:hubBack("tools"), bkfix:S.bkfixFrom || "rep", dates:S.datesFrom === "school" ? "school" : hubBack("tools"), events:S.evFrom === "school" ? "school" : hubBack("tools"), mmt:"school", clubs:S.clFrom === "tools" ? hubBack("tools") : "school", audit:S.auditFrom === "tools" ? hubBack("tools") : "school"}[S.tab] || S.tab)===k?'aria-current="page"':''}>${ICONS[k]}${l}${k === "school" && pendN() ? `<span class="navb">${pendN()}</span>` : ""}</button>`).join("") : "";
   $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.klView = null; S.schView = null; haptic(); render(); });
 }
 
@@ -3002,6 +3003,7 @@ function SECS(){
     { go:"inbox", ic:"💬", bg:"#E6F1FB", t:"Murojaatlar", short:"Murojaat", n:S.me.fb_admin || 0, sub:S.me.fb_admin ? "javob kutmoqda" : "taklif, shikoyat" },
     { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", short:"Insho", n:0, sub:"butun maktab va sinflar" },
     { go:"events", ic:"🎉", bg:"#FCE8E3", t:"Tadbirlar", short:"Tadbir", n:0, sub:"yillik reja, mas’ul sinflar" },
+    { go:"clubs", ic:"🎨", bg:"#FFEEDC", t:"To‘garaklar", short:"To‘garak", n:0, sub:"bandlik, a’zolar, band bo‘lmaganlar" },
     { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", short:"Sanalar", n:0, sub:"tug‘ilgan kunlar, muhim sanalar" },
     { go:"audit", ic:"🕓", bg:"#F1EFE8", t:"O‘zgarishlar tarixi", short:"Tarix", n:0, sub:"kim nima qildi, tiklash" }];
 }
@@ -3039,7 +3041,7 @@ const qSub = () => { const q = qGet("q" + S.me.quarter); return q ? (q.state ===
 /* Bo'limlar guruhlari: sarlavha qoladi, ichidagi qismlar kartochkalarga ko'chadi */
 const SEC_GROUPS = [
   { k:"mgmt", ic:"🧭", t:"Boshqaruv", gos:["mmt","grp","ctask","docs","inbox","meet","cwork","todo","set","audit"] },
-  { k:"comm", ic:"📣", t:"Aloqa va tadbirlar", gos:["bus","bcast","essay","events","dates","ehson"] },
+  { k:"comm", ic:"📣", t:"Aloqa va tadbirlar", gos:["bus","bcast","essay","events","clubs","dates","ehson"] },
   { k:"stat", ic:"🏆", t:"Reyting va statistika", gos:null }];
 function secGroups(){
   const adm = isAdm() ? SECS() : [], by = Object.fromEntries(adm.map(x => [x.go, x])), used = new Set();
@@ -3247,7 +3249,7 @@ document.addEventListener("click", e => {
 new MutationObserver(() => { clearTimeout(kidMark._t); kidMark._t = setTimeout(kidMark, 40); }).observe(document.body, { childList:true, subtree:true });
 const bindPerSeg = (v, again) => { v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); again(); }); bindRng(v, "sp", S.schoolPeriod, p => { S.schoolPeriod = p; again(); }, "week"); };
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
-function goSec(go){ S.schFrom = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "dates") S.datesFrom = "school"; if (go === "docs") { S.docMk = null; S.docTab = "tpl"; } if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; if (go === "cwork") { S.cwFrom = "school"; S.cwG = null; S.cwAll = false; } S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
+function goSec(go){ S.schFrom = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "clubs") { S.clFrom = "school"; S.clCls = null; } if (go === "dates") S.datesFrom = "school"; if (go === "docs") { S.docMk = null; S.docTab = "tpl"; } if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; if (go === "cwork") { S.cwFrom = "school"; S.cwG = null; S.cwAll = false; } S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
 function drawSecBar(){
   let bar = $("#secbar");
   if (S.tab !== "school") { if (bar) bar.remove(); return; }
@@ -6090,6 +6092,7 @@ async function renderToolsHub(){
       { go:"grades", ic:wItems().includes("insho") ? "📝" : "🤝", bg:"#EEEDFE", t:"Haftalik baholar", sub:wPhrase() },
       { go:"cwork", ic:"🧑‍🏫", bg:"#E1F5EE", t:"Alohida ishlash", sub:"qaysi o‘quvchi bilan ishladingiz — yozing" },
       { go:"events", ic:"🎉", bg:"#FCE8E3", t:"Tadbirlar", sub:"sinfingizga topshirilgan tadbir, hisobot" },
+      { go:"clubs", ic:"🎨", bg:"#FFEEDC", t:"To‘garaklar", sub:"sinfingiz bandligi, a’zolarni belgilash" },
       { go:"olymp", ic:"🏅", bg:"#FAEEDA", t:"Olimpiadalar", n:pendC("oly"), sub:pendC("oly") ? "tasdiq kutmoqda" : "qatnashganlarni kiritish — sinf reytingiga" },
       ...(S.me.director ? [] : [{ go:"moves", ic:"🚸", bg:"#E1F5EE", t:"Kelgan-ketgan", sub:"haftalik: yangi va ketgan o‘quvchilar" }]),
       ...(S.me.can_broadcast && !S.me.director ? [{ go:"bcast", ic:"📢", bg:"#FAEEDA", t:"Maktabga e’lon", sub:"hamma guruh va ota-onalarga" }] : []),
@@ -6102,6 +6105,7 @@ async function renderToolsHub(){
     if (go === "essay") S.essayFrom = "klass";
     if (go === "dates") S.datesFrom = "tools";
     if (go === "events") { S.evFrom = "tools"; S.evEdit = null; }
+    if (go === "clubs") { S.clFrom = "tools"; S.clCls = null; }
     if (go === "cwork") { S.cwFrom = "tools"; S.cwAll = false; }
     if (go === "todo") S.todoFrom = "klass";
     if (go === "bcast") S.bcFrom = "tools";
@@ -9985,6 +9989,7 @@ async function render(){
     else if (S.tab === "rep") await renderRep();
     else if (S.tab === "docs") await renderDocs();
     else if (S.tab === "mmt") await renderMmt();
+    else if (S.tab === "clubs") await renderClubs();
     else if (S.tab === "set") await renderSet();
     else if (S.tab === "poll") await renderPolls();
     else if (S.tab === "todo") await renderTodo();
@@ -11374,6 +11379,25 @@ function demoApi(path, opts){
     return wait({ ym, label:`${ym.slice(0, 4)}-yil ${M[m]}`, month:M[m], partial:ym === D.today.slice(0, 7), planned:6, done:4, attendance:94.2, pages:26187, next_label:M[m % 12 + 1][0].toUpperCase() + M[m % 12 + 1].slice(1),
       events:[{ status:"done", report:"…", photos:3 }, { status:"done", report:"", photos:0 }, { status:"done", report:"…", photos:2 }, { status:"done", report:"…", photos:1 }, { status:"plan" }, { status:"plan" }] });
   }
+  if (p.startsWith("/api/clubs")) {
+    const G = (S.me.teacher_groups || []).map(g => ({ id:g.id, title:g.title }));
+    if (!D.cl) { const N = ["Aliyev Sardor","Ergasheva Laylo","Joxongirov Shohinur","Karimova Zebo","Nazarova Zebo","Rahimov Bekzod","Sobirov Jasur","Umarov Jasur","Yusupova Madina","Qodirov Aziz","Hasanova Nilufar","Tursunov Islom"];
+      D.cl = { pupils:G.flatMap((g, gi) => N.slice(0, 8 + gi * 2).map((n, i) => ({ id:5000 + gi * 100 + i, name:n, group_id:g.id }))), next:4,
+        clubs:[{ id:1, title:"Shaxmat", kind:"sport", leader:"Karimov Anvar", days:"Du,Ch", time:"15:00", place:"201-xona", note:"" }, { id:2, title:"Robototexnika", kind:"tech", leader:"Yusupova Dilnoza", days:"Se,Pa", time:"15:30", place:"IT xona", note:"" },
+          { id:3, title:"Tasviriy san’at", kind:"art", leader:"Saidova Nodira", days:"Ju", time:"14:00", place:"Faollar zali", note:"" }], mem:{ 1:[], 2:[], 3:[] } };
+      D.cl.pupils.forEach((p, i) => { if (i % 3 === 0) D.cl.mem[1].push(p.id); if (i % 4 === 1) D.cl.mem[2].push(p.id); if (i % 5 === 2) D.cl.mem[3].push(p.id); }); }
+    const C = D.cl, own = new Set((S.me.coord_groups || []).length && S.role === "coord" ? S.me.coord_groups : G.map(g => g.id));
+    if (opts.method === "POST" && p === "/api/clubs") { const b = opts.body; if (b.delete) { C.clubs = C.clubs.filter(x => x.id !== b.id); delete C.mem[b.id]; return wait({ ok:true }); }
+      if (!b.title) return Promise.reject(new Error("To‘garak nomini yozing."));
+      if (b.id) Object.assign(C.clubs.find(x => x.id === b.id), b); else { b.id = C.next++; C.clubs.push(b); C.mem[b.id] = []; } return wait({ ok:true, id:b.id }); }
+    if (p === "/api/clubs/members") { const b = opts.body, ks = new Set(C.pupils.filter(x => x.group_id === b.group_id).map(x => x.id)); C.mem[b.club_id] = C.mem[b.club_id].filter(x => !ks.has(x)).concat(b.child_ids); return wait({ ok:true }); }
+    const coord = S.role === "coord", vis = G.filter(g => !coord || own.has(g.id)), busy = new Set(Object.values(C.mem).flat());
+    const classes = vis.map(g => { const ks = C.pupils.filter(x => x.group_id === g.id), b = ks.filter(x => busy.has(x.id)).length;
+      return { id:g.id, title:g.title, total:ks.length, busy:b, pct:ks.length ? Math.round(b * 100 / ks.length) : 0, can_mark:true, free:ks.filter(x => !busy.has(x.id)).map(x => ({ id:x.id, name:x.name })) }; });
+    const tot = classes.reduce((a, c) => a + c.total, 0), bz = classes.reduce((a, c) => a + c.busy, 0);
+    return wait({ clubs:C.clubs.map(c => ({ ...c, members:C.mem[c.id], n:C.mem[c.id].length })), classes, pupils:C.pupils.filter(x => vis.some(g => g.id === x.group_id)).map(x => ({ ...x, clubs:Object.keys(C.mem).filter(k => C.mem[k].includes(x.id)).map(Number) })),
+      kinds:{ sport:"⚽ Sport", art:"🎨 San’at", science:"🔬 Fan", lang:"🗣 Til", tech:"💻 Texnologiya", other:"✨ Boshqa" }, days:["Du","Se","Ch","Pa","Ju"], can_edit:!coord, total:tot, busy:bz, pct:tot ? Math.round(bz * 100 / tot) : 0 });
+  }
   if (p === "/api/events/passport") { const it = (D.evp = D.evp || {}); if (opts.body.passport) it[opts.body.id] = opts.body.passport; return wait({ ok:true, photos:2 }); }
   if (p.startsWith("/api/events")) {
     const iso = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
@@ -11740,6 +11764,102 @@ function evPassSheet(x, again){
     catch(e){ toast(e.message); } finally { b.disabled = false; b.textContent = t0; } };
   $("#ppSave").onclick = e => send(false, e.currentTarget);
   $("#ppWord").onclick = e => send(true, e.currentTarget);
+}
+
+/* ---------- 🎨 To'garaklar va bandlik: to'garakni bosh koordinator ochadi, a'zolarni u yoki sinf koordinatori belgilaydi ---------- */
+async function renderClubs(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const back = S.clFrom === "tools" ? [hubBack("tools"), hubLabel("tools")] : ["school", "Maktab"];
+  S.clTab = S.clTab || "list";
+  const H = dirMode();
+  v.innerHTML = `${H ? dHero("🎨 To‘garaklar", "Yuklanmoqda…", [["…", "to‘garak"], ["…", "a’zo"], ["…", "bandlik"], ["…", "band emas"]], `<button id="clBack">‹ ${back[1]}</button>`)
+      : `<button class="back" id="clBack" style="margin-top:12px">‹ ${back[1]}</button><h2 style="margin:0 0 8px">🎨 To‘garaklar</h2><div id="clSum"></div>`}
+    <div class="seg full" role="group" aria-label="Bo‘lim" style="margin:0 0 10px">${[["list", "To‘garaklar"], ["cls", "Bandlik"], ["free", "Band emas"]].map(([k, l]) => `<button data-clt="${k}" aria-pressed="${S.clTab === k}">${l}</button>`).join("")}</div>
+    <div id="clb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#clBack").onclick = () => { S.tab = back[0]; haptic(); render(); };
+  v.querySelectorAll("[data-clt]").forEach(b => b.onclick = () => { S.clTab = b.dataset.clt; haptic(); renderClubs(); });
+  let d; try { d = await api("/api/clubs"); } catch(e){ $("#clb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "clubs") return;
+  S.clD = d;
+  const free = d.total - d.busy;
+  if (H) dHfill([[d.clubs.length, "to‘garak"], [d.busy, "o‘quvchi band"], [`${d.pct}%`, "bandlik"], [free, "band emas"]], `${d.classes.length} sinf · ${d.total} o‘quvchi`);
+  else $("#clSum").innerHTML = `<div class="akpi">${[[d.clubs.length, "to‘garak"], [`${d.pct}%`, "bandlik"], [free, "band emas"]].map(([a, l]) => `<div class="ak"><b>${a}</b><span>${l}</span></div>`).join("")}</div>`;
+  const K = d.kinds, kic = k => (K[k] || K.other).split(" ")[0];
+  const bar = p => `<div class="pbar" style="margin:4px 0 0"><i style="width:${p}%;background:${p >= 70 ? "#2E9E5B" : p >= 40 ? "#F2B544" : "#E5533D"}"></i></div>`;
+  const B = $("#clb");
+  if (S.clTab === "list") {
+    B.innerHTML = (d.can_edit ? `<button class="btn2" id="clAdd" style="margin:0 0 12px">＋ Yangi to‘garak</button>` : "")
+      + (d.clubs.length ? `<div class="dsl">${d.clubs.map(c => `<button class="sec" data-clo="${c.id}"><i style="background:#FFEEDC">${kic(c.kind)}</i><div class="t"><b>${esc(c.title)}</b>
+          <small>${[c.leader && `👤 ${esc(c.leader)}`, (c.days || c.time) && `🗓 ${esc(c.days.replace(/,/g, ", "))}${c.time ? ` ${esc(c.time)}` : ""}`, c.place && `📍 ${esc(c.place)}`].filter(Boolean).join(" · ") || "jadval kiritilmagan"}</small></div>
+          <span class="mmtag ${c.n ? "g" : ""}">${c.n} a’zo</span><span class="chv">›</span></button>`).join("")}</div>`
+        : `<div class="empty"><b>Hali to‘garak yo‘q</b>${d.can_edit ? "«＋ Yangi to‘garak» bilan qo‘shing: nomi, rahbari, kunlari. Keyin a’zolarni sinflar bo‘yicha belgilaysiz." : "To‘garaklarni bosh koordinator qo‘shadi, keyin o‘z sinfingiz o‘quvchilarini belgilaysiz."}</div>`);
+    const ad = $("#clAdd"); if (ad) ad.onclick = () => clubEdit(null);
+    B.querySelectorAll("[data-clo]").forEach(b => b.onclick = () => clubOpen(+b.dataset.clo));
+  } else if (S.clTab === "cls") {
+    B.innerHTML = d.classes.length ? `<p class="tnote" style="margin:0 0 8px">Kamida bitta to‘garakka qatnashadigan o‘quvchilar ulushi. Sinfni bossangiz — band bo‘lmaganlar.</p>
+      <div class="dsl">${d.classes.slice().sort((a, b) => a.pct - b.pct).map(c => `<button class="sec" data-clc="${c.id}"><i style="background:#E1F5EE">🏫</i><div class="t"><b>${esc(c.title)}</b>
+        <small>${c.busy} / ${c.total} band · ${c.total - c.busy} band emas</small>${bar(c.pct)}</div><span class="mmtag ${c.pct >= 70 ? "g" : c.pct >= 40 ? "y" : "r"}">${c.pct}%</span><span class="chv">›</span></button>`).join("")}</div>`
+      : `<p class="note">Sinf yo‘q.</p>`;
+    B.querySelectorAll("[data-clc]").forEach(b => b.onclick = () => { S.clTab = "free"; S.clCls = +b.dataset.clc; renderClubs(); });
+  } else {
+    const L = d.classes.filter(c => c.free.length && (!S.clCls || c.id === S.clCls));
+    B.innerHTML = (S.clCls ? `<button class="linkbtn" id="clAll" style="margin:0 0 8px">← Hamma sinflar</button>` : "")
+      + (L.length ? L.map(c => `<div class="dgh">${esc(c.title)} · ${c.free.length} nafar</div><div class="dsl">${c.free.map(k => `<div class="sec">${kp(k.id, k.name)}<div class="t"><b>${esc(k.name)}</b></div>
+          ${c.can_mark && d.clubs.length ? `<button class="minibtn" data-clk="${k.id}" data-clg="${c.id}">＋ To‘garakka</button>` : ""}</div>`).join("")}</div>`).join("")
+        : `<div class="status ok"><i>✓</i><div>Hamma o‘quvchi kamida bitta to‘garakka qatnashadi.</div></div>`);
+    const al = $("#clAll"); if (al) al.onclick = () => { S.clCls = null; renderClubs(); };
+    B.querySelectorAll("[data-clk]").forEach(b => b.onclick = () => clubPickFor(+b.dataset.clk, +b.dataset.clg));
+  }
+}
+function clubEdit(c){
+  const d = S.clD, D = (c && c.days ? c.days.split(",") : []);
+  const el = sheetOpen(c ? "✏️ To‘garakni o‘zgartirish" : "🎨 Yangi to‘garak", `
+    <input id="clT" maxlength="120" placeholder="Nomi (masalan: Shaxmat)" value="${esc(c ? c.title : "")}">
+    <div class="kchips" role="group" aria-label="Yo‘nalishi">${Object.entries(d.kinds).map(([k, l]) => `<button data-clk2="${k}" aria-pressed="${(c ? c.kind : "other") === k}">${l}</button>`).join("")}</div>
+    <input id="clL" maxlength="120" placeholder="Rahbari (F.I.Sh.)" value="${esc(c ? c.leader : "")}" style="margin-top:8px">
+    <p class="tnote" style="margin:10px 0 4px">Kunlari</p><div class="kchips" role="group" aria-label="Kunlari">${d.days.map(x => `<button data-cld="${x}" aria-pressed="${D.includes(x)}">${x}</button>`).join("")}</div>
+    <div class="two" style="margin-top:8px"><input id="clTm" maxlength="20" placeholder="Vaqti: 15:00" value="${esc(c ? c.time : "")}"><input id="clP" maxlength="120" placeholder="Joyi: sport zali" value="${esc(c ? c.place : "")}"></div>
+    <textarea id="clN" rows="2" maxlength="500" placeholder="Izoh (ixtiyoriy)" style="margin-top:8px">${esc(c ? c.note : "")}</textarea>
+    <button class="btn2" id="clSave" style="margin-top:10px">Saqlash</button>${c ? `<button class="btn2 ghost" id="clDel" style="margin-top:8px">🗑 O‘chirish</button>` : ""}`);
+  el.querySelectorAll("[data-clk2]").forEach(b => b.onclick = () => { el.querySelectorAll("[data-clk2]").forEach(x => x.setAttribute("aria-pressed", x === b)); haptic(); });
+  el.querySelectorAll("[data-cld]").forEach(b => b.onclick = () => { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); haptic(); });
+  el.querySelector("#clSave").onclick = async () => {
+    const body = { id:c ? c.id : null, title:el.querySelector("#clT").value, leader:el.querySelector("#clL").value, time:el.querySelector("#clTm").value, place:el.querySelector("#clP").value, note:el.querySelector("#clN").value,
+      kind:(el.querySelector('[data-clk2][aria-pressed="true"]') || {}).dataset?.clk2 || "other", days:[...el.querySelectorAll('[data-cld][aria-pressed="true"]')].map(x => x.dataset.cld).join(",") };
+    try { const r = await api("/api/clubs", { method:"POST", body }); haptic("medium"); toast("Saqlandi"); closeSheet(); S.clTab = "list"; await renderClubs(); if (!c && r.id) clubOpen(r.id); } catch(e){ toast(e.message); } };
+  const dl = el.querySelector("#clDel"); if (dl) dl.onclick = async () => { if (!(await confirmBox(`«${c.title}» to‘garagi va uning a’zolari ro‘yxati o‘chirilsinmi?`))) return;
+    try { await api("/api/clubs", { method:"POST", body:{ id:c.id, delete:true } }); toast("O‘chirildi"); closeSheet(); renderClubs(); } catch(e){ toast(e.message); } };
+}
+function clubOpen(id, gid){
+  const d = S.clD, c = d.clubs.find(x => x.id === id); if (!c) return;
+  const mine = d.classes.filter(x => x.can_mark);
+  S.clG = gid || (mine.find(x => x.id === S.clG) ? S.clG : (mine[0] || {}).id);
+  const P = d.pupils, inC = new Set(c.members);
+  const byG = {}; P.filter(p => inC.has(p.id)).forEach(p => (byG[p.group_id] = byG[p.group_id] || []).push(p));
+  const gt = g => (d.classes.find(x => x.id === +g) || {}).title || "Sinf";
+  const el = sheetOpen(`${(d.kinds[c.kind] || d.kinds.other).split(" ")[0]} ${esc(c.title)}`, `
+    <p class="tnote" style="margin:0 0 8px">${[c.leader && `👤 ${esc(c.leader)}`, (c.days || c.time) && `🗓 ${esc(c.days.replace(/,/g, ", "))} ${esc(c.time)}`, c.place && `📍 ${esc(c.place)}`].filter(Boolean).join(" · ")}${c.note ? `<br>${esc(c.note)}` : ""}</p>
+    ${d.can_edit ? `<button class="linkbtn" id="clEd" style="margin:0 0 8px">✏️ Ma’lumotni o‘zgartirish</button>` : ""}
+    <div class="dgh" style="margin-top:4px">A’zolar · ${c.members.length}</div>
+    ${Object.keys(byG).length ? Object.entries(byG).map(([g, L]) => `<p class="tnote" style="margin:6px 0 2px"><b>${esc(gt(g))}</b> · ${L.length}</p><p style="margin:0 0 4px">${L.map(p => esc(p.name)).join(", ")}</p>`).join("") : `<p class="note">Hali a’zo belgilanmagan.</p>`}
+    ${mine.length ? `<div class="dgh">A’zolarni belgilash</div><select id="clGs" aria-label="Sinf">${mine.map(g => `<option value="${g.id}" ${g.id === S.clG ? "selected" : ""}>${esc(g.title)}</option>`).join("")}</select>
+      <div id="clPl" class="clpl"></div><button class="btn2" id="clMs" style="margin-top:10px">Saqlash</button>` : ""}`);
+  const ed = el.querySelector("#clEd"); if (ed) ed.onclick = () => clubEdit(c);
+  const drawPl = () => { const L = P.filter(p => p.group_id === S.clG);
+    el.querySelector("#clPl").innerHTML = L.length ? L.map(p => `<label class="clp"><input type="checkbox" data-clm="${p.id}" ${inC.has(p.id) ? "checked" : ""}><span class="cln">${esc(p.name)}</span>${p.clubs.filter(x => x !== c.id).length ? `<small>${p.clubs.filter(x => x !== c.id).map(x => esc((d.clubs.find(y => y.id === x) || {}).title || "")).join(", ")}</small>` : ""}</label>`).join("") : `<p class="note">Bu sinfda o‘quvchi yo‘q.</p>`; };
+  const dirty = new Set();          // sinf almashtirilsa ham belgilar saqlanib turadi; «Saqlash» hammasini yuboradi
+  el.addEventListener("change", e => { const m = e.target.dataset && e.target.dataset.clm; if (!m) return; e.target.checked ? inC.add(+m) : inC.delete(+m); dirty.add(S.clG); });
+  if (el.querySelector("#clGs")) { drawPl(); el.querySelector("#clGs").onchange = e => { S.clG = +e.target.value; drawPl(); };
+    el.querySelector("#clMs").onclick = async () => { if (!dirty.size) { toast("O‘zgarish yo‘q"); return; }
+      try { for (const g of dirty) await api("/api/clubs/members", { method:"POST", body:{ club_id:c.id, group_id:g, child_ids:P.filter(p => p.group_id === g && inC.has(p.id)).map(p => p.id) } });
+        haptic("medium"); toast(`Saqlandi: ${[...dirty].map(g => gt(g)).join(", ")}`); closeSheet(); await renderClubs(); clubOpen(c.id, S.clG); } catch(e){ toast(e.message); } }; }
+}
+function clubPickFor(kid, gid){
+  const d = S.clD, p = d.pupils.find(x => x.id === kid);
+  const el = sheetOpen(`＋ ${esc(p ? p.name : "")}`, `<p class="tnote" style="margin:0 0 8px">Qaysi to‘garakka qatnashadi?</p><div class="dsl">${d.clubs.map(c => `<button class="sec" data-clq="${c.id}"><i style="background:#FFEEDC">${(d.kinds[c.kind] || d.kinds.other).split(" ")[0]}</i><div class="t"><b>${esc(c.title)}</b><small>${c.n} a’zo</small></div><span class="chv">›</span></button>`).join("")}</div>`);
+  el.querySelectorAll("[data-clq]").forEach(b => b.onclick = async () => { const c = d.clubs.find(x => x.id === +b.dataset.clq);
+    const ids = [...new Set([...d.pupils.filter(x => x.group_id === gid && c.members.includes(x.id)).map(x => x.id), kid])];
+    try { await api("/api/clubs/members", { method:"POST", body:{ club_id:c.id, group_id:gid, child_ids:ids } }); haptic("medium"); toast(`${p.name} — «${c.title}»`); closeSheet(); renderClubs(); } catch(e){ toast(e.message); } });
 }
 
 boot();
