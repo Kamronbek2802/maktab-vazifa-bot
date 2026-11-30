@@ -1280,7 +1280,8 @@ html.dk #nav button svg{width:23px;height:23px}
 html.dk #nav button:hover{background:rgba(255,255,255,.16)}
 html.dk #nav button[aria-current="page"]{background:#fff;color:#B85C00}
 html.dk #nav button[aria-current="page"] svg{color:#FB8204}
-html.dk .cta{position:fixed;left:calc(var(--dkr) + var(--dkw) + 28px);right:calc(var(--dkc) + 28px);bottom:16px;width:auto;max-width:420px;margin:0 0 0 auto;z-index:24;box-shadow:0 8px 24px rgba(120,60,0,.25)}
+html.dk .thanks{z-index:60}html.dk .ehsave,html.dk .wrbar{bottom:16px}
+html.dk #cta{position:fixed;left:calc(var(--dkr) + var(--dkw) + 28px);right:calc(var(--dkc) + 28px);bottom:16px;width:auto;max-width:420px;margin:0 0 0 auto;z-index:24;box-shadow:0 8px 24px rgba(120,60,0,.25)}
 html.dk #dkL{display:flex;flex-direction:column;position:fixed;left:var(--dkr);top:0;bottom:0;width:var(--dkw);background:var(--sheet);border-right:1px solid var(--mist);z-index:27}
 html.dk #dkL .brand{margin:0;border-radius:0;padding:calc(14px + var(--sat)) 14px 14px;flex:none}
 html.dk #dkL .roles button{font-size:12px;padding-left:4px;padding-right:4px;line-height:1.2;white-space:normal;min-width:0}
@@ -1343,7 +1344,7 @@ html.tb #nav button,html.tb #nav.six button,html.tb #nav.seven button,html.tb #n
 html.tb #nav button svg{width:25px;height:25px}
 html.tb #nav button[aria-current="page"]{background:#fff;color:#B85C00}html.tb #nav button[aria-current="page"] svg{color:#FB8204}
 html.tb #dkFs{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:auto;padding:10px 2px;color:#fff;font-size:12px;border-radius:14px;flex:none}
-html.tb .cta{position:fixed;left:calc(var(--dkr) + var(--sal) + 24px);right:24px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:auto;max-width:940px;margin:0 auto;z-index:24;min-height:58px;font-size:17px;box-shadow:0 8px 24px rgba(120,60,0,.25)}
+html.tb #cta{position:fixed;left:calc(var(--dkr) + var(--sal) + 24px);right:24px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:auto;max-width:940px;margin:0 auto;z-index:24;min-height:58px;font-size:17px;box-shadow:0 8px 24px rgba(120,60,0,.25)}
 html.tb.dkKid #dkBack{display:block;position:fixed;inset:0;background:rgba(30,20,10,.34);z-index:32;animation:gsf .16s ease}
 html.tb.dkKid #dkR{display:flex;flex-direction:column;position:fixed;right:0;top:0;bottom:0;width:min(440px,calc(100vw - 150px));background:#FAF8F5;z-index:33;border-radius:26px 0 0 26px;overflow:hidden;box-shadow:-12px 0 40px rgba(60,30,0,.25);animation:tbIn .2s ease}
 @keyframes tbIn{from{transform:translateX(60px);opacity:0}}
@@ -1420,7 +1421,7 @@ html.dk.dkKid #asb>.tcard,html.dk.dkKid #fsb>.fbitem{grid-column:1/-1!important}
 @media (max-width:1500px){html.dk.dkKid .arow.dkar:has(.dknote){flex-wrap:wrap}html.dk.dkKid .arow.dkar .dkkid{flex-basis:140px}html.dk.dkKid .arow.dkar .dknote{flex:1 1 100%;width:auto;padding-left:36px}}
 @media (max-width:1500px){html.dk.dkKid .arow.dkar .dknote:empty{display:none}}
 @media (max-width:1180px){html.dk .arow.dkar .dknote:empty{display:none}}
-html.dk.dkWide .cta{max-width:1240px;margin:0 auto;box-shadow:0 0 0 16px #FAF8F5}
+html.dk.dkWide #cta{max-width:1240px;margin:0 auto;box-shadow:0 0 0 16px #FAF8F5}
 .dktot{background:#F6F2EC;border-radius:14px;padding:10px 12px;margin-bottom:8px}.dktot b{display:block;font:600 18px var(--display)}.dktot small{font-size:12.5px;color:var(--ink-3)}
 .dkp{font:700 12.5px var(--text);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--mist)}.dkp.g{border-color:#3E8E5E}.dkp.y{border-color:#F2B544}.dkp.r{border-color:var(--pom)}
 .mmtag{flex:none;font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;background:var(--mist);color:var(--ink-2);white-space:nowrap}.mmtag.g{background:var(--leaf-soft);color:#2F7A4E}.mmtag.y{background:#FFF1D6;color:#8A5A00}.mmtag.r{background:var(--pom-soft);color:var(--pom)}
@@ -2072,7 +2073,21 @@ const totalCount = () => S.me.tasks.filter((_, i) => isActive(i)).length;
 /* Ism — Telegram lichkasiga havola (ism Profilda o'zgartirilgan bo'lsa ham, havola o'sha odamniki) */
 const ulink = (id, name) => id ? `<a class="ulink" href="tg://user?id=${+id}">${esc(name || "")}</a>` : esc(name || "");
 const voterLinks = (b, n) => (b.voters || []).slice(0, n).map((v, i) => ulink((b.voter_ids || [])[i], v)).join(", ");
-document.addEventListener("click", e => { if (e.target.closest && e.target.closest("a.ulink")) { e.stopPropagation(); haptic(); } }, true);
+/* ✉️ Lichka: tg://user havolasi kompyuterdagi ilova ichida ochilmaydi. Username bo‘lsa — t.me orqali ochamiz,
+   bo‘lmasa bot chatga bosiladigan ism yuboradi (telefonda avval tg:// sinab ko‘riladi, ikkinchi bosishda bot yuboradi). */
+const dmTried = new Set();
+async function openDm(id){
+  haptic();
+  const native = () => { dmTried.add(id); location.href = `tg://user?id=${id}`; toast("Ochilmasa — yana bir marta bosing"); };
+  const first = MOBILE && !dmTried.has(id);
+  let r; try { r = await api("/api/contact", { method:"POST", body:{ id, send:!first } }); }
+  catch(e){ if (first) native(); else toast(e.message); return; }
+  if (r.username) { const u = `https://t.me/${r.username}`; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank"); }
+  else if (first) native();
+  else toast("Username yo‘q — bot chatga ismini yubordi. Ilovani yopib, o‘sha ismni bosing");
+}
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="tg://user?id="]'); if (!a) return;
+  e.preventDefault(); e.stopPropagation(); const id = +a.getAttribute("href").split("=")[1]; if (id) openDm(id); }, true);
 const RB = r => r.reading || [];
 const BOOK_MIN = 10;     // «Kitob o'qish» — kamida shuncha bet yozilsa bajarilgan hisoblanadi (guruhda bosh koordinator o'chirishi mumkin)
 const AUDIO_MPP = 2;     // 🎧 audio kitob: 2 daqiqa eshitish = 1 bet

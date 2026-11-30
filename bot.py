@@ -19180,6 +19180,58 @@ async def publish_att_hub(bot: Bot, day: str) -> bool:
     return True
 
 
+async def _can_contact(request, target: int) -> bool:
+    """Lichka havolasi: xodimga — o'z sinflaridagi ota-onalar va koordinatorlar, ota-onaga — farzandining koordinatori."""
+    uid, bot = request["user"].id, request.app["bot"]
+    if is_director(uid) or target == uid:
+        return True
+    gids = {g["id"] for g in await view_groups(bot, uid)} | set((MENTORS.get(uid) or {}).get("groups") or [])
+    coord = {r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", target)}
+    if coord and (gids or coord & {c["group_id"] for c in await db.children_of(uid)}):
+        return True
+    if not gids:
+        return False
+    rows = await db.fetch("SELECT c.group_id FROM child_parents cp JOIN children c ON c.id = cp.child_id WHERE cp.user_id=?", target)
+    rows = list(rows) + list(await db.fetch("SELECT group_id FROM parent_groups WHERE user_id=?", target))
+    return any(r["group_id"] in gids for r in rows)
+
+
+_contact_sent: dict = {}
+
+
+async def api_contact(request: web.Request):
+    """{id, send} → {"username"}; username bo'lmasa va send bo'lsa — so'ragan odamga bot chatida bosiladigan ism yuboriladi."""
+    body = await request.json()
+    target, uid, bot = _int(body.get("id"), "foydalanuvchi"), request["user"].id, request.app["bot"]
+    if not await _can_contact(request, target):
+        raise ApiError("Bu odamning lichkasini ochishga ruxsat yo‘q.", 403)
+    uname_, private, full = "", False, ""
+    try:
+        ch = await bot.get_chat(target)
+        uname_, private, full = ch.username or "", bool(ch.has_private_forwards), ch.full_name or ""
+    except Exception as e:
+        logging.info("Lichka: %s topilmadi: %s", target, e)
+    if uname_:
+        return web.json_response({"username": uname_})
+    if body.get("send") and time.time() - _contact_sent.get((uid, target), 0) > 60:
+        row = await db.fetchrow("SELECT name FROM users WHERE user_id=?", target)
+        name = NAMES.get(target) or (row or {}).get("name") or full or "Ota-ona"
+        text = f'✉️ <a href="tg://user?id={target}">{esc(name)}</a>\n\nYozish uchun ismini bosing.'
+        kb = None if private else InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✉️ Lichkani ochish", url=f"tg://user?id={target}")]])
+        try:
+            try:
+                await bot.send_message(uid, text, reply_markup=kb)
+            except TelegramBadRequest:
+                if kb is None:
+                    raise
+                await bot.send_message(uid, text)             # maxfiylik sozlamasi tugmaga ruxsat bermadi
+        except Exception as e:
+            logging.info("Lichka havolasi %s ga yuborilmadi: %s", uid, e)
+            raise ApiError("Bot sizga havola yubora olmadi — botni ishga tushiring (/start).")
+        _contact_sent[(uid, target)] = time.time()
+    return web.json_response({"username": ""})
+
+
 async def api_attendance_get(request: web.Request):
     gid = await _teacher_group(request, request.query.get("group_id"))
     day = _admin_day(request.query.get("day") or today())
@@ -25358,6 +25410,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/backup", api_backup)
     app.router.add_get("/api/books/check", api_books_check)
     app.router.add_post("/api/nudge", api_nudge)
+    app.router.add_post("/api/contact", api_contact)
     app.router.add_get("/api/audit", api_audit_get)
     app.router.add_post("/api/audit/restore", api_audit_restore)
     app.router.add_post("/api/essays", api_essays_save)
