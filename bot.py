@@ -527,6 +527,8 @@ CREATE TABLE IF NOT EXISTS school_events (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 CREATE TABLE IF NOT EXISTS event_costs (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER NOT NULL, item TEXT NOT NULL, qty INTEGER, amount INTEGER NOT NULL DEFAULT 0, note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS clubs (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, kind TEXT, leader TEXT, days TEXT, time TEXT, place TEXT, note TEXT, active INTEGER NOT NULL DEFAULT 1, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS club_members (club_id INTEGER NOT NULL, child_id INTEGER NOT NULL, added_by INTEGER, added_at TEXT, PRIMARY KEY (club_id, child_id));
+CREATE TABLE IF NOT EXISTS career (child_id INTEGER PRIMARY KEY, sectors TEXT, dream TEXT, after TEXT, note TEXT, updated_by INTEGER, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS career_acts (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, title TEXT NOT NULL, day TEXT NOT NULL, place TEXT, guest TEXT, n INTEGER, note TEXT, group_ids TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS child_work (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, by_user INTEGER, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
@@ -659,6 +661,8 @@ CREATE TABLE IF NOT EXISTS school_events (id SERIAL PRIMARY KEY, title TEXT NOT 
 CREATE TABLE IF NOT EXISTS event_costs (id SERIAL PRIMARY KEY, event_id INTEGER NOT NULL, item TEXT NOT NULL, qty INTEGER, amount BIGINT NOT NULL DEFAULT 0, note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS clubs (id SERIAL PRIMARY KEY, title TEXT NOT NULL, kind TEXT, leader TEXT, days TEXT, time TEXT, place TEXT, note TEXT, active INTEGER NOT NULL DEFAULT 1, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS club_members (club_id INTEGER NOT NULL, child_id INTEGER NOT NULL, added_by BIGINT, added_at TEXT, PRIMARY KEY (club_id, child_id));
+CREATE TABLE IF NOT EXISTS career (child_id INTEGER PRIMARY KEY, sectors TEXT, dream TEXT, after TEXT, note TEXT, updated_by BIGINT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS career_acts (id SERIAL PRIMARY KEY, kind TEXT, title TEXT NOT NULL, day TEXT NOT NULL, place TEXT, guest TEXT, n INTEGER, note TEXT, group_ids TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS child_work (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, by_user BIGINT, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
@@ -17042,7 +17046,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari", "clubs": "To‘garaklar", "club_members": "To‘garak a’zolari", "child_work": "Alohida ishlangan o‘quvchilar", "duty_log": "Ish nazorati (Ha/Yo‘q)",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari", "clubs": "To‘garaklar", "club_members": "To‘garak a’zolari", "career": "Kasbiy qiziqish", "career_acts": "Kasbga yo‘naltirish ishlari", "child_work": "Alohida ishlangan o‘quvchilar", "duty_log": "Ish nazorati (Ha/Yo‘q)",
 }
 
 
@@ -17148,7 +17152,7 @@ PERIOD_SKIP = {"jobs_done", "live_status", "attendance_msgs", "app_time", "app_s
                "topics_seen", "doc_seq"}
 PERIOD_FULL = {"books", "kb_books", "rec_books", "quizzes", "doc_tpl", "book_alias", "staff_birthdays", "holidays", "key_dates",
                "timetable", "user_profile", "users", "coordinators", "child_parents", "contests", "essay_topics", "week_books",
-               "school_events", "child_info", "child_photos", "clubs", "club_members"}
+               "school_events", "child_info", "child_photos", "clubs", "club_members", "career"}
 
 
 def _period_backups_due(n) -> list:
@@ -17819,6 +17823,7 @@ MERGE_SPEC = [
     _mspec("olympiads", serial=True, key=("group_id", "title", "day"), fix=_mfix_olymp),
     _mspec("clubs", serial=True, key=("title", "created_at")),
     _mspec("club_members", kids=("child_id",), refs={"club_id": "clubs"}),
+    _mspec("career", kids=("child_id",)), _mspec("career_acts", serial=True, key=("title", "day", "created_at")),
     _mspec("audit", serial=True, key=("at", "user_id", "action", "entity"), fix=_mfix_audit),
 ]
 
@@ -21086,7 +21091,7 @@ async def _club_access(request) -> tuple:
     else:
         own_only = not (is_director(uid) or is_viewer(uid))
     if own_only and not own:
-        raise ApiError("To‘garaklar bo‘limi maktab xodimlari uchun.", 403)
+        raise ApiError("Bu bo‘lim maktab xodimlari uchun.", 403)
     return uid, is_director(uid) and not _as_coord(request), own, own_only
 
 
@@ -21185,6 +21190,260 @@ async def api_clubs_members(request: web.Request):
         await db.execute("INSERT INTO club_members(club_id, child_id, added_by, added_at) VALUES(?, ?, ?, ?) ON CONFLICT DO NOTHING",
                          cid, k, uid, now_local().strftime("%Y-%m-%d %H:%M"))
     return web.json_response({"ok": True, "n": len(want)})
+
+
+# ---------------------------- 🧑‍🚀 Kasbga yo'naltirish ----------------------------
+# O'quvchi yozuvini bosh koordinator (hamma sinf) yoki sinf koordinatori (o'z sinfi) to'ldiradi; ishlarni kim kiritsa, o'sha yoki bosh koordinator o'zgartiradi.
+CAREER_SECT = {"it": "💻 IT va dasturlash", "med": "🩺 Tibbiyot", "edu": "👩‍🏫 Ta’lim", "eng": "⚙️ Muhandislik va texnika", "build": "🏗 Qurilish va arxitektura",
+               "law": "⚖️ Huquq", "eco": "📊 Iqtisod va biznes", "art": "🎨 San’at va dizayn", "media": "📰 Media va jurnalistika", "sport": "⚽ Sport",
+               "agro": "🌱 Qishloq xo‘jaligi", "mil": "🎖 Harbiy va xavfsizlik", "serv": "🍽 Xizmat ko‘rsatish", "sci": "🔬 Fan va tadqiqot", "other": "✨ Boshqa"}
+CAREER_PLAN = {"": "belgilanmagan", "univ": "🎓 Oliy ta’lim", "coll": "🏫 Kollej, texnikum", "abroad": "✈️ Chet elda o‘qish", "work": "💼 Ish, kasb o‘rganish", "unsure": "🤔 Hali bilmaydi"}
+CAREER_KINDS = {"meet": "🤝 Kasb egasi bilan uchrashuv", "trip": "🚌 Korxonaga sayohat", "open": "🚪 Ochiq eshiklar kuni", "talk": "💬 Suhbat, dars", "fest": "🎪 Kasblar festivali", "other": "✨ Boshqa"}
+
+
+async def _career_min() -> int:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='career_min'")
+    try:
+        return max(1, min(11, int(r["value"]))) if r else 7
+    except (TypeError, ValueError):
+        return 7
+
+
+def _career_grade(title):
+    m = re.match(r"\s*(\d{1,2})", title or "")
+    return int(m.group(1)) if m and 1 <= int(m.group(1)) <= 11 else None
+
+
+async def _career_groups() -> tuple:
+    """(hamma tanlangan sinflar {id: nom}, boshlang'ich sinf, tanlov bo'sh qolgani) — tanlangan darajadagi sinf bo'lmasa, hamma sinf."""
+    lo = await _career_min()
+    al = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    sel = {g: t for g, t in al.items() if (_career_grade(t) or 0) >= lo}
+    return (sel or al), lo, not sel
+
+
+async def _career_data(vis=None) -> dict:
+    groups, lo, fb = await _career_groups()
+    if vis is not None:
+        groups = {g: t for g, t in groups.items() if g in vis}
+    kids = [dict(c) for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups]
+    rec = {r["child_id"]: dict(r) for r in await db.fetch("SELECT * FROM career")}
+    pupils, dist, plans = [], {}, {}
+    for k in sorted(kids, key=lambda k: k["name"] or ""):
+        r = rec.get(k["id"]) or {}
+        sect = [x for x in (r.get("sectors") or "").split(",") if x in CAREER_SECT]
+        p = {"id": k["id"], "name": k["name"], "group_id": k["group_id"], "sectors": sect, "dream": r.get("dream") or "",
+             "after": r.get("after") if r.get("after") in CAREER_PLAN else "", "note": r.get("note") or ""}
+        p["filled"] = bool(sect or p["dream"])
+        pupils.append(p)
+        for x in sect:
+            dist[x] = dist.get(x, 0) + 1
+        if p["after"]:
+            plans[p["after"]] = plans.get(p["after"], 0) + 1
+    cls = []
+    for g in sorted(groups, key=lambda g: title_key(groups[g])):
+        ks = [p for p in pupils if p["group_id"] == g]
+        if ks:
+            f = sum(1 for p in ks if p["filled"])
+            cls.append({"id": g, "title": groups[g], "total": len(ks), "filled": f, "pct": round(f * 100 / len(ks))})
+    al = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    acts = []
+    for r in await db.fetch("SELECT * FROM career_acts ORDER BY day DESC, id DESC"):
+        try:
+            gs = [int(x) for x in json.loads(r["group_ids"] or "[]")]
+        except (TypeError, ValueError):
+            gs = []
+        if vis is not None and gs and not set(gs) & set(vis):
+            continue
+        d = datetime.strptime(r["day"], "%Y-%m-%d").date()
+        acts.append({"id": r["id"], "kind": r["kind"] if r["kind"] in CAREER_KINDS else "other", "title": r["title"], "day": r["day"], "day_label": f"{_uz_day(d)} {d.year}",
+                     "place": r["place"] or "", "guest": r["guest"] or "", "n": r["n"] or 0, "note": r["note"] or "", "groups": gs,
+                     "group_titles": [al[g] for g in gs if g in al], "by": r["created_by"]})
+    tot, fl = len(pupils), sum(1 for p in pupils if p["filled"])
+    return {"pupils": pupils, "classes": cls, "dist": dist, "plans": plans, "acts": acts, "total": tot, "filled": fl, "pct": round(fl * 100 / tot) if tot else 0,
+            "min": lo, "fallback": fb}
+
+
+async def api_career_get(request: web.Request):
+    uid, can_edit, own, own_only = await _club_access(request)
+    d = await _career_data(own if own_only else None)
+    for c in d["classes"]:
+        c["can_mark"] = can_edit or c["id"] in own
+    for a in d["acts"]:
+        a["can_edit"] = can_edit or a.pop("by") == uid
+        a.pop("by", None)
+    al = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    d["groups"] = [{"id": g, "title": al[g]} for g in sorted((g for g in al if can_edit or g in own), key=lambda g: title_key(al[g]))]
+    d.update({"sect": CAREER_SECT, "plan_titles": CAREER_PLAN, "kinds": CAREER_KINDS, "can_edit": can_edit, "can_act": can_edit or bool(own), "today": today()})
+    return web.json_response(d)
+
+
+async def api_career_save(request: web.Request):
+    """{child_id, sectors:[…], dream, after, note} | {min} (qaysi sinfdan — bosh koordinator)."""
+    uid, can_edit, own, _o = await _club_access(request)
+    b = await request.json()
+    if "min" in b:
+        if not can_edit:
+            raise ApiError("Faqat bosh koordinator.", 403)
+        v = _int(b.get("min"), "sinf")
+        if not 1 <= v <= 11:
+            raise ApiError("Sinf 1–11 oralig‘ida bo‘lsin.")
+        await db.execute("INSERT INTO settings(key, value) VALUES('career_min', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", str(v))
+        return web.json_response({"ok": True})
+    c = await db.fetchrow("SELECT id, name, group_id FROM children WHERE id=?", _int(b.get("child_id"), "o‘quvchi"))
+    if not c:
+        raise ApiError("O‘quvchi topilmadi.", 404)
+    if not (can_edit or c["group_id"] in own):
+        raise ApiError("Faqat o‘z sinfingiz o‘quvchilarini to‘ldirasiz.", 403)
+    sect = [x for x in CAREER_SECT if x in (b.get("sectors") or [])]
+    if len(sect) > 3:
+        raise ApiError("Ko‘pi bilan 3 ta yo‘nalish.")
+    vals = (",".join(sect), str(b.get("dream") or "").strip()[:120], b.get("after") if b.get("after") in CAREER_PLAN else "",
+            str(b.get("note") or "").strip()[:500], uid, now_local().strftime("%Y-%m-%d %H:%M"))
+    await db.execute("INSERT INTO career(child_id, sectors, dream, after, note, updated_by, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?) ON CONFLICT(child_id) DO UPDATE SET "
+                     "sectors=excluded.sectors, dream=excluded.dream, after=excluded.after, note=excluded.note, updated_by=excluded.updated_by, updated_at=excluded.updated_at",
+                     c["id"], *vals)
+    return web.json_response({"ok": True})
+
+
+async def api_career_act(request: web.Request):
+    """{id?, kind, title, day, place, guest, n, note, groups:[…]} | {id, delete:true}."""
+    uid, can_edit, own, _o = await _club_access(request)
+    b = await request.json()
+    if not (can_edit or own):
+        raise ApiError("Ko‘rish huquqingiz bor, o‘zgartirish yo‘q.", 403)
+    aid = _int(b["id"], "ish") if b.get("id") else None
+    old = await db.fetchrow("SELECT * FROM career_acts WHERE id=?", aid) if aid else None
+    if aid and not old:
+        raise ApiError("Yozuv topilmadi.", 404)
+    if old and not (can_edit or old["created_by"] == uid):
+        raise ApiError("Bu yozuvni kiritgan koordinator yoki bosh koordinator o‘zgartiradi.", 403)
+    if old and b.get("delete"):
+        await db.execute("DELETE FROM career_acts WHERE id=?", aid)
+        await audit(request, "career_delete", "career", aid, f"🧑‍🚀 O‘chirildi: {old['title']}", None)
+        return web.json_response({"ok": True})
+    title = str(b.get("title") or "").strip()[:160]
+    if not title:
+        raise ApiError("Nomini yozing.")
+    try:
+        day = datetime.strptime(str(b.get("day") or ""), "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        raise ApiError("Sanani tanlang.")
+    ok = {g["chat_id"] for g in await db.all_groups()} if can_edit else own
+    gs = []
+    for x in b.get("groups") or []:
+        try:
+            if int(x) in ok and int(x) not in gs:
+                gs.append(int(x))
+        except (TypeError, ValueError):
+            pass
+    if not gs and not can_edit:
+        raise ApiError("Sinfni tanlang.")
+    try:
+        n = max(0, min(5000, int(b.get("n") or 0)))
+    except (TypeError, ValueError):
+        raise ApiError("Ishtirokchilar sonini raqam bilan yozing.")
+    vals = (b.get("kind") if b.get("kind") in CAREER_KINDS else "other", title, day, str(b.get("place") or "").strip()[:160], str(b.get("guest") or "").strip()[:200],
+            n, str(b.get("note") or "").strip()[:1000], json.dumps(gs))
+    if old:
+        await db.execute("UPDATE career_acts SET kind=?, title=?, day=?, place=?, guest=?, n=?, note=?, group_ids=? WHERE id=?", *vals, aid)
+    else:
+        await db.execute("INSERT INTO career_acts(kind, title, day, place, guest, n, note, group_ids, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         *vals, uid, now_local().strftime("%Y-%m-%d %H:%M"))
+    return web.json_response({"ok": True})
+
+
+async def api_career_word(request: web.Request):
+    """Kasbga yo'naltirish hisoboti (o'quv yili) — Word, bosh koordinator chatiga."""
+    uid, can_edit, _own, _o = await _club_access(request)
+    if not can_edit:
+        raise ApiError("Hisobotni bosh koordinator oladi.", 403)
+    from aiogram.types import BufferedInputFile
+    d = await _career_data()
+    a, b = _ev_year(now_local().date())
+    d["acts"] = sorted((x for x in d["acts"] if a.isoformat() <= x["day"] <= b.isoformat()), key=lambda x: (x["day"], x["id"]))
+    d["label"] = f"{a.year}–{a.year + 1} o‘quv yili"
+    try:
+        data = await asyncio.to_thread(build_career_docx, d, await doc_req(), await doc_blank())
+    except Exception:
+        logging.exception("Kasbga yo'naltirish hisoboti")
+        raise ApiError("Word faylni tayyorlab bo‘lmadi.", 500)
+    fname = f"Kasbga yonaltirish {a.year}-{a.year + 1}.docx"
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(data, filename=fname), caption=f"🧑‍🚀 Kasbga yo‘naltirish hisoboti · {d['label']}")
+    except Exception:
+        raise ApiError("Bot sizga yoza olmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True, "file": fname})
+
+
+def build_career_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml.ns import qn
+    from docx.shared import Cm, Pt
+    doc = Document(BytesIO(blank)) if blank else Document()
+    if not blank:
+        for s in doc.sections:
+            s.top_margin, s.bottom_margin, s.left_margin, s.right_margin = Cm(2), Cm(2), Cm(3), Cm(1.5)
+    st = doc.styles["Normal"]
+    st.font.name, st.font.size = "Times New Roman", Pt(13)
+    st.element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), "Times New Roman")
+    C, L = WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT
+    plain = lambda t: t.split(" ", 1)[-1]                      # belgi (emoji) siz nom
+    def para(text, align=L, bold=False, size=None, before=0, after=4):
+        p = doc.add_paragraph()
+        p.alignment = align
+        p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(before), Pt(after)
+        r = p.add_run(text)
+        r.bold = bold
+        if size:
+            r.font.size = Pt(size)
+    def table(cols, rows, widths):
+        tb = doc.add_table(rows=1, cols=len(cols))
+        tb.style = "Table Grid"
+        for i, c in enumerate(cols):
+            tb.rows[0].cells[i].paragraphs[0].add_run(c).bold = True
+        for row in rows:
+            cs = tb.add_row().cells
+            for i, v in enumerate(row):
+                cs[i].paragraphs[0].add_run(str(v))
+        for row in tb.rows:
+            for i, w in enumerate(widths):
+                row.cells[i].width = Cm(w)
+                for p in row.cells[i].paragraphs:
+                    for r in p.runs:
+                        r.font.size = Pt(11)
+    if not blank:
+        para(req.get("maktab") or "", C, True, 13, after=0)
+    para(f"{d['label']}da o‘quvchilarni kasbga yo‘naltirish ishlari to‘g‘risida", C, True, 14, 6, 0)
+    para("HISOBOT", C, True, 14, 0, 8)
+    para("1. O‘quvchilarning kasbiy qiziqishlari o‘rganilishi", L, True, before=6)
+    para(f"{d['total']} nafar o‘quvchidan {d['filled']} nafarining ({d['pct']}%) kasbiy qiziqishi o‘rganildi.")
+    table(["Sinf", "O‘quvchilar", "O‘rganildi", "Foiz"], [(c["title"], c["total"], c["filled"], f"{c['pct']}%") for c in d["classes"]], [7.5, 3, 3, 3])
+    if d["dist"]:
+        para("2. Qiziqish yo‘nalishlari", L, True, before=10)
+        table(["Yo‘nalish", "O‘quvchilar soni", "Ulushi"], [(plain(CAREER_SECT[k]), n, f"{round(n * 100 / d['filled']) if d['filled'] else 0}%")
+              for k, n in sorted(d["dist"].items(), key=lambda x: -x[1])], [9.5, 4, 3])
+        para("Bitta o‘quvchi uchtagacha yo‘nalish tanlashi mumkin.", size=11, before=2)
+    if d["plans"]:
+        para("3. Bitirgandan keyingi reja", L, True, before=10)
+        table(["Reja", "O‘quvchilar soni"], [(plain(CAREER_PLAN[k]), n) for k, n in sorted(d["plans"].items(), key=lambda x: -x[1])], [12.5, 4])
+    para("4. O‘tkazilgan ishlar", L, True, before=10)
+    if d["acts"]:
+        table(["№", "Sana", "Ish", "Sinflar", "Mehmon, joy", "Soni"], [(i, x["day_label"], f"{x['title']} ({plain(CAREER_KINDS[x['kind']]).lower()})" + (f". {x['note']}" if x["note"] else ""),
+              ", ".join(x["group_titles"]) or "Butun maktab", ", ".join(y for y in (x["guest"], x["place"]) if y) or "—", x["n"] or "—") for i, x in enumerate(d["acts"], 1)],
+              [0.9, 2.7, 5.4, 3, 3.2, 1.3])
+    else:
+        para("Bu o‘quv yilida o‘tkazilgan ish kiritilmagan.")
+    para("", after=12)
+    sg = doc.add_table(rows=1, cols=2)
+    sg.rows[0].cells[0].paragraphs[0].add_run("Ma’naviy-ma’rifiy ishlar bo‘yicha direktor o‘rinbosari").bold = True
+    cp = sg.rows[0].cells[1].paragraphs[0]
+    cp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    cp.add_run(f"________  {req.get('mmibdo') or ''}")
+    out = BytesIO()
+    doc.save(out)
+    return out.getvalue()
 
 
 async def api_events_photo(request: web.Request):
@@ -25420,6 +25679,10 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/clubs", api_clubs_get)
     app.router.add_post("/api/clubs", api_clubs_save)
     app.router.add_post("/api/clubs/members", api_clubs_members)
+    app.router.add_get("/api/career", api_career_get)
+    app.router.add_post("/api/career", api_career_save)
+    app.router.add_post("/api/career/act", api_career_act)
+    app.router.add_post("/api/career/word", api_career_word)
     app.router.add_post("/api/events/cost", api_events_cost)
     app.router.add_get("/api/cwork", api_cwork_get)
     app.router.add_post("/api/cwork", api_cwork_save)
