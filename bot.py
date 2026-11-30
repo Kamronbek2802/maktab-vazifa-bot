@@ -19201,13 +19201,16 @@ async def _can_contact(request, target: int) -> bool:
     return any(r["group_id"] in gids for r in rows)
 
 
-_contact_sent: dict = {}
+_contact_cnt: dict = {}
+CONTACT_DAY = 60             # bir xodim kuniga bot orqali ko'pi bilan shuncha xabar yuboradi
 
 
 async def api_contact(request: web.Request):
-    """{id, send} → {"username"}; username bo'lmasa va send bo'lsa — so'ragan odamga bot chatida bosiladigan ism yuboriladi."""
+    """Lichka. {id} → {"username"} yoki (username yo'q) {"private", "relay", "me_username"}.
+    act="link" — so'ragan odamga bot chatida havola; act="msg" + text — xabarni bot yetkazadi, ota-onada javob tugmasi bo'ladi."""
     body = await request.json()
-    target, uid, bot = _int(body.get("id"), "foydalanuvchi"), request["user"].id, request.app["bot"]
+    user, bot = request["user"], request.app["bot"]
+    target, uid, act = _int(body.get("id"), "foydalanuvchi"), user.id, str(body.get("act") or "")
     if not await _can_contact(request, target):
         raise ApiError("Bu odamning lichkasini ochishga ruxsat yo‘q.", 403)
     uname_, private, full = "", False, ""
@@ -19216,25 +19219,46 @@ async def api_contact(request: web.Request):
         uname_, private, full = ch.username or "", bool(ch.has_private_forwards), ch.full_name or ""
     except Exception as e:
         logging.info("Lichka: %s topilmadi: %s", target, e)
-    if uname_:
-        return web.json_response({"username": uname_})
-    if body.get("send") and time.time() - _contact_sent.get((uid, target), 0) > 60:
-        row = await db.fetchrow("SELECT name FROM users WHERE user_id=?", target)
-        name = NAMES.get(target) or (row or {}).get("name") or full or "Ota-ona"
-        text = f'✉️ <a href="tg://user?id={target}">{esc(name)}</a>\n\nYozish uchun ismini bosing.'
-        kb = None if private else InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✉️ Lichkani ochish", url=f"tg://user?id={target}")]])
+    staff = is_director(uid) or is_mentor(uid) or bool(await teacher_groups(bot, uid))
+    row = await db.fetchrow("SELECT name FROM users WHERE user_id=?", target)
+    name = NAMES.get(target) or (row or {}).get("name") or full or "Ota-ona"
+    if act == "link":
+        if private:
+            raise ApiError("Bu odamning maxfiylik sozlamasi havolani yopgan — xabarni bot orqali yuboring.")
         try:
-            try:
-                await bot.send_message(uid, text, reply_markup=kb)
-            except TelegramBadRequest:
-                if kb is None:
-                    raise
-                await bot.send_message(uid, text)             # maxfiylik sozlamasi tugmaga ruxsat bermadi
+            await bot.send_message(uid, f'✉️ <a href="tg://user?id={target}">{esc(name)}</a>\n\nYozish uchun tugmani bosing.',
+                                   reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                                       InlineKeyboardButton(text="✉️ Lichkani ochish", url=f"tg://user?id={target}")]]))
         except Exception as e:
             logging.info("Lichka havolasi %s ga yuborilmadi: %s", uid, e)
-            raise ApiError("Bot sizga havola yubora olmadi — botni ishga tushiring (/start).")
-        _contact_sent[(uid, target)] = time.time()
-    return web.json_response({"username": ""})
+            raise ApiError("Telegram havolani ochishga ruxsat bermadi — xabarni bot orqali yuboring.")
+        return web.json_response({"ok": True})
+    if act == "msg":
+        if not staff:
+            raise ApiError("Xabarni faqat maktab xodimi yubora oladi.", 403)
+        text = str(body.get("text") or "").strip()[:1000]
+        if len(text) < 3:
+            raise ApiError("Xabar matnini yozing.")
+        k = (uid, today())
+        if _contact_cnt.get(k, 0) >= CONTACT_DAY:
+            raise ApiError(f"Bugun {CONTACT_DAY} ta xabar yubordingiz — yetarli.", 429)
+        role = "Bosh koordinator" if is_director(uid) else "Kitobxonlik ustozi" if is_mentor(uid) and not await teacher_groups(bot, uid) else "Koordinator"
+        msg = signed(f'✉️ <b>{role}dan xabar</b>\n👤 <a href="tg://user?id={uid}">{esc(uname(user))}</a>\n\n{esc(text)}')
+        url = f"https://t.me/{user.username}" if user.username else f"tg://user?id={uid}"
+        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="↩️ Javob yozish", url=url)]])
+        try:
+            try:
+                await bot.send_message(target, msg, reply_markup=kb)
+            except TelegramBadRequest as e:
+                if "BUTTON" not in str(e).upper():
+                    raise
+                await bot.send_message(target, msg)              # xodimning maxfiylik sozlamasi tugmaga ruxsat bermadi
+        except Exception as e:
+            logging.info("Lichka xabari %s ga yetmadi: %s", target, e)
+            raise ApiError("Yetkazib bo‘lmadi — bu odam botni ishga tushirmagan yoki to‘xtatgan.")
+        _contact_cnt[k] = _contact_cnt.get(k, 0) + 1
+        return web.json_response({"ok": True})
+    return web.json_response({"username": uname_, "private": private, "relay": staff, "me_username": bool(user.username), "name": name})
 
 
 async def api_attendance_get(request: web.Request):

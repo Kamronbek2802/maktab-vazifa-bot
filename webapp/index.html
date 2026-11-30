@@ -2074,21 +2074,25 @@ const totalCount = () => S.me.tasks.filter((_, i) => isActive(i)).length;
 /* Ism — Telegram lichkasiga havola (ism Profilda o'zgartirilgan bo'lsa ham, havola o'sha odamniki) */
 const ulink = (id, name) => id ? `<a class="ulink" href="tg://user?id=${+id}">${esc(name || "")}</a>` : esc(name || "");
 const voterLinks = (b, n) => (b.voters || []).slice(0, n).map((v, i) => ulink((b.voter_ids || [])[i], v)).join(", ");
-/* ✉️ Lichka: tg://user havolasi kompyuterdagi ilova ichida ochilmaydi. Username bo‘lsa — t.me orqali ochamiz,
-   bo‘lmasa bot chatga bosiladigan ism yuboradi (telefonda avval tg:// sinab ko‘riladi, ikkinchi bosishda bot yuboradi). */
-const dmTried = new Set();
-async function openDm(id){
+/* ✉️ Lichka: tg://user havolasi kompyuterdagi ilova ichida ochilmaydi. Username bo‘lsa — t.me orqali ochamiz; bo‘lmasa oyna:
+   xabarni bot yetkazadi (doim ishlaydi) yoki bot chatga havola yuboradi (maxfiylik sozlamasi ruxsat bersa). */
+async function openDm(id, nm){
   haptic();
-  const native = () => { dmTried.add(id); location.href = `tg://user?id=${id}`; toast("Ochilmasa — yana bir marta bosing"); };
-  const first = MOBILE && !dmTried.has(id);
-  let r; try { r = await api("/api/contact", { method:"POST", body:{ id, send:!first } }); }
-  catch(e){ if (first) native(); else toast(e.message); return; }
-  if (r.username) { const u = `https://t.me/${r.username}`; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank"); }
-  else if (first) native();
-  else toast("Username yo‘q — bot chatga ismini yubordi. Ilovani yopib, o‘sha ismni bosing");
+  let r; try { r = await api("/api/contact", { method:"POST", body:{ id } }); } catch(e){ toast(e.message); return; }
+  if (r.username) { const u = `https://t.me/${r.username}`; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank"); return; }
+  const el = sheetOpen(`✉️ ${esc(nm || r.name || "Ota-ona")}`, `<p class="note" style="margin:0 0 10px">Bu odamning Telegram username’i yo‘q, shuning uchun lichkasi ilovadan ochilmaydi.${r.relay ? " Xabarni shu yerda yozing: bot yetkazadi, unda sizga javob yozish tugmasi chiqadi." : ""}</p>
+    ${r.relay ? `<textarea class="tin" id="dmT" rows="4" maxlength="1000" placeholder="Xabar matni"></textarea>${r.me_username ? "" : `<p class="tnote" style="margin:6px 0 0">⚠️ Sizda ham username yo‘q. Javob tugmasi ishlashi uchun Telegram sozlamalarida username qo‘ying.</p>`}
+      <button class="btn2" id="dmS" style="margin:10px 0 0">📨 Bot orqali yuborish</button>` : ""}
+    ${!r.private ? `<button class="btn2 ghost" id="dmL" style="margin:8px 0 0">🔗 Lichka havolasini bot chatiga olish</button>` : ""}
+    ${MOBILE ? `<button class="btn2 ghost" id="dmN" style="margin:8px 0 0">📱 Telefonda ochib ko‘rish</button>` : ""}`);
+  const on = (sel, body, ok) => { const b = el.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true;
+    try { await api("/api/contact", { method:"POST", body:{ id, ...body() } }); haptic("medium"); closeSheet(); toast(ok); } catch(e){ toast(e.message); b.disabled = false; } }; };
+  on("#dmS", () => ({ act:"msg", text:el.querySelector("#dmT").value }), "📨 Xabar yuborildi");
+  on("#dmL", () => ({ act:"link" }), "Bot chatga havola yubordi — ilovani yopib, «Lichkani ochish»ni bosing");
+  const n = el.querySelector("#dmN"); if (n) n.onclick = () => { location.href = `tg://user?id=${id}`; };
 }
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="tg://user?id="]'); if (!a) return;
-  e.preventDefault(); e.stopPropagation(); const id = +a.getAttribute("href").split("=")[1]; if (id) openDm(id); }, true);
+  e.preventDefault(); e.stopPropagation(); const id = +a.getAttribute("href").split("=")[1]; if (id) openDm(id, a.textContent.replace(/^✉️\s*/, "").trim()); }, true);
 const RB = r => r.reading || [];
 const BOOK_MIN = 10;     // «Kitob o'qish» — kamida shuncha bet yozilsa bajarilgan hisoblanadi (guruhda bosh koordinator o'chirishi mumkin)
 const AUDIO_MPP = 2;     // 🎧 audio kitob: 2 daqiqa eshitish = 1 bet
