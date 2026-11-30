@@ -20812,7 +20812,8 @@ async def _mm_month_data(a, b) -> dict:
         out.update({"students": w["students"], "attendance": w["attendance"], "appeals": w["appeals"], "resolved": w["resolved"],
                     "pages": q.get("pages", 0), "books_n": q.get("books_n", 0), "top_readers": q.get("top_readers", ""),
                     "essays_n": q.get("essays_n", 0), "best_essays": q.get("best_essays", ""), "ehson_sum": q.get("ehson_sum", 0),
-                    "help": q.get("help", ""), "results": s["results"], "problems": s["problems"], "cw": cw.get("line", "")})
+                    "help": q.get("help", ""), "results": s["results"], "problems": s["problems"], "cw": cw.get("line", ""),
+                    "clubs": await clubs_stat()})
     return out
 
 
@@ -20897,6 +20898,9 @@ def build_mm_month_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
         rows += [("O‘quvchilar soni", nf(d.get("students"))), ("O‘rtacha davomat", f"{d['attendance']}%" if d.get("attendance") is not None else "—"),
                  ("O‘qilgan kitob betlari", nf(d.get("pages"))), ("Tugatilgan kitoblar", nf(d.get("books_n"))),
                  ("Yozilgan insholar", nf(d.get("essays_n"))), ("Ota-onalar murojaatlari (hal qilingan)", f"{d.get('appeals', 0)} ({d.get('resolved', 0)})")]
+    cl = d.get("clubs")
+    if cl:
+        rows += [("To‘garaklar soni", str(cl["n"])), ("To‘garakka jalb qilingan o‘quvchilar", f"{cl['busy']} / {cl['total']} ({cl['pct']}%)")]
     rows += [("Rejadagi tadbirlar", str(d["planned"])), ("O‘tkazilgan tadbirlar", str(d["done"]))]
     table(["Ko‘rsatkich", "Qiymat"], rows, [11, 5])
     head("2. O‘tkazilgan tadbirlar")
@@ -20925,6 +20929,14 @@ def build_mm_month_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
             para(f"Eng yaxshi insholar: {d['best_essays']}.", indent=True)
     if d.get("cw"):
         para(d["cw"], indent=True)
+    if cl:
+        head(f"{n}. To‘garaklar va o‘quvchilar bandligi"); n += 1
+        para(f"{cl['day']} holatiga maktabda {cl['n']} ta to‘garak bor. {cl['total']} nafar o‘quvchidan {cl['busy']} nafari ({cl['pct']}%) "
+             f"kamida bitta to‘garakka a’zo, {cl['total'] - cl['busy']} nafari hali jalb qilinmagan.", indent=True)
+        table(["№", "To‘garak", "Rahbari", "Kun va vaqti", "A’zolar"], [(i, x["title"], x["leader"] or "—", x["when"] or "—", x["n"])
+                                                                       for i, x in enumerate(cl["clubs"], 1)], [0.8, 5, 4.6, 4.2, 2])
+        para("", after=2)
+        table(["Sinf", "O‘quvchilar", "To‘garakda", "Bandlik"], [(x["title"], x["total"], x["busy"], f"{x['pct']}%") for x in cl["classes"]], [7.6, 3, 3, 3])
     if d.get("ehson_sum") or d.get("help"):
         head(f"{n}. Xayriya va ehson"); n += 1
         if d.get("ehson_sum"):
@@ -21117,6 +21129,39 @@ async def _club_access(request) -> tuple:
     if own_only and not own:
         raise ApiError("Bu bo‘lim maktab xodimlari uchun.", 403)
     return uid, is_director(uid) and not _as_coord(request), own, own_only
+
+
+async def child_clubs(cid: int) -> dict:
+    """O'quvchi kartasi uchun: a'zo to'garaklari; any — maktabda umuman to'garak ochilganmi."""
+    rows = await db.fetch("SELECT c.* FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE c.active=1 AND m.child_id=? ORDER BY c.title", cid)
+    n = await db.fetchrow("SELECT COUNT(*) AS n FROM clubs WHERE active=1")
+    return {"any": bool(n and n["n"]),
+            "items": [{"id": r["id"], "title": r["title"], "icon": CLUB_KINDS.get(r["kind"] or "other", CLUB_KINDS["other"]).split(" ")[0],
+                       "leader": r["leader"] or "", "days": (r["days"] or "").replace(",", ", "), "time": r["time"] or "", "place": r["place"] or ""}
+                      for r in rows]}
+
+
+async def clubs_stat():
+    """Oylik hisobot uchun bandlik (bugungi holat: a'zolik tarixi saqlanmaydi). To'garak bo'lmasa — None."""
+    clubs = await db.fetch("SELECT * FROM clubs WHERE active=1 ORDER BY title")
+    if not clubs:
+        return None
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kid_g = {c["id"]: c["group_id"] for c in await db.fetch("SELECT id, group_id FROM children") if c["group_id"] in groups}
+    mem: dict = {}
+    for r in await db.fetch("SELECT m.club_id, m.child_id FROM club_members m JOIN clubs c ON c.id = m.club_id WHERE c.active=1"):
+        if r["child_id"] in kid_g:
+            mem.setdefault(r["club_id"], set()).add(r["child_id"])
+    busy = set().union(*mem.values()) if mem else set()
+    cls = []
+    for g in sorted(set(kid_g.values()), key=lambda g: title_key(groups[g])):
+        ks = [k for k, x in kid_g.items() if x == g]
+        bz = sum(1 for k in ks if k in busy)
+        cls.append({"title": groups[g], "total": len(ks), "busy": bz, "pct": round(bz * 100 / len(ks))})
+    return {"n": len(clubs), "total": len(kid_g), "busy": len(busy), "pct": round(len(busy) * 100 / len(kid_g)) if kid_g else 0,
+            "day": _uz_day(now_local().date()), "classes": cls,
+            "clubs": [{"title": c["title"], "leader": c["leader"] or "", "n": len(mem.get(c["id"], ())),
+                       "when": " · ".join(x for x in ((c["days"] or "").replace(",", ", "), c["time"] or "") if x)} for c in clubs]}
 
 
 async def api_clubs_get(request: web.Request):
@@ -22298,6 +22343,7 @@ async def api_child_profile(request: web.Request):
         "attention": {"days": flag["days"]} if flag else None,
         "achievements": await child_achievements(cid, kind), "forecast": await child_forecast(cid, gid),
         "app_time": None if ro else await child_app_time(cid),
+        "clubs": await child_clubs(cid),
         # 📷 rasm: ota-ona va barcha maktab xodimlari ko'radi va qo'yadi (o'chirish — ota-ona, shu sinf koordinatori, bosh koordinator)
         "photo": await _photo_state_for(request, cid)})
 

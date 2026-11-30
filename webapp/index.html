@@ -6608,6 +6608,7 @@ async function profileInto(box, childId, parentView){
       <div class="legend" style="margin-top:6px"><span style="--c:var(--leaf)">hammasi</span><span style="--c:var(--saffron)">qisman</span><span style="--c:var(--mist)">yuborilmagan</span></div></section>
     ${achCard(d.achievements, C.name)}
     ${fcCard(d.forecast)}
+    ${clubCard(d.clubs, parentView)}
     <h2>Davomat</h2>
     <div class="akpi">${kpi(pctTxt(A.month_rate), "shu oy davomati", rateCls(A.month_rate))}${kpi(A.month.unexcused, "sababsiz (oy)", A.month.unexcused ? "r" : "")}${kpi(A.year.excused + A.year.unexcused, "qoldirgan (o‘quv yili)")}</div>
     ${A.absences.length ? `<section class="tcard">${A.absences.map(x => `<div class="arow2"><span>${fmtD(x.day)}</span><span class="tnote"><b class="${ST[x.status][1]}">${ST[x.status][0]}</b>${x.note ? ` · ${esc(x.note)}` : ""}</span></div>`).join("")}</section>` : ""}
@@ -6635,6 +6636,12 @@ async function profileInto(box, childId, parentView){
 }
 
 /* ---------- 🏅 Yutuqlar va 📈 prognoz (o'quvchi kartasida) ---------- */
+/* 🎨 O'quvchi kartasida to'garaklari (maktabda to'garak ochilmagan bo'lsa — blok chiqmaydi) */
+function clubCard(K, parentView){
+  if (!K || (!K.items.length && (!K.any || parentView))) return "";
+  return `<h2>🎨 To‘garaklar${K.items.length ? ` <small class="h2s">${K.items.length}</small>` : ""}</h2><section class="tcard" id="pfClubs">${K.items.map(c => `<div class="arow2"><span>${c.icon} <b>${esc(c.title)}</b>${c.leader ? ` <small class="tnote">${esc(c.leader)}</small>` : ""}</span>
+      <span class="tnote">${[c.days, c.time, c.place].filter(Boolean).map(esc).join(" · ")}</span></div>`).join("") || `<span class="tnote yt">Hali hech qaysi to‘garakka yozilmagan.</span>`}</section>`;
+}
 function achCard(A, name){
   if (!A) return "";
   const got = A.items.filter(x => x.got), last = [...got].reverse().filter((x, i, a) => a.findIndex(y => y.group === x.group) === i).slice(0, 6);
@@ -10599,7 +10606,8 @@ function demoApi(path, opts){
     const st = ["full","full","part","full","none","full","full","off","off","full","part","full","full","full"];
     if (opts.method === "POST") return wait({ ok:true });
     D.phRole = q.get("as") === "parent" ? "parent" : "coord";
-    return wait({ photo:{ has:false, v:"", pending:false, pend_v:"", pend_role:"", ...(D.ph || {}), role:D.phRole },
+    return wait({ clubs:{ any:true, items:+q.get("child_id") % 2 ? [{ id:1, icon:"⚽", title:"Shaxmat", leader:"Karimov Anvar", days:"Du, Ch", time:"15:00", place:"201-xona" }, { id:2, icon:"💻", title:"Robototexnika", leader:"Yusupova Dilnoza", days:"Se, Pa", time:"15:30", place:"IT xona" }] : [] },
+      photo:{ has:false, v:"", pending:false, pend_v:"", pend_role:"", ...(D.ph || {}), role:D.phRole },
       child:{ id:+q.get("child_id"), name:"Karimov Sardor", group_title:"5-A sinf", birthday:"2015-03-12", age:11 }, streak:4, attention:null,
       achievements:(() => { const V = { seriya:12, toliq:23, uygonish:41, kitob:3, bet:860, faollik:52 }, D_ = [["seriya","🔥","Ketma-ket topshirish","kun ketma-ket",[3,7,14,30,60,100]],["toliq","⭐","Hammasi bajarilgan kunlar","to‘liq kun",[1,10,30,60,100]],["uygonish","🌅","Erta uyg‘onish","kun",[10,30,60,100]],["kitob","📚","O‘qib tugatilgan kitoblar","kitob",[1,3,5,10,20]],["bet","📖","O‘qilgan betlar","bet",[500,1000,2500,5000]],["faollik","📅","Topshirilgan kunlar","kun",[30,60,100,150]]];
       const items = D_.flatMap(([g, i, t, u, L]) => L.map(lv => ({ key:g + lv, group:g, icon:i, title:t, name:`${lv} ${u}`, got:V[g] >= lv, value:V[g], target:lv, pct:Math.min(100, Math.round(V[g] * 100 / lv)) })));
@@ -11407,7 +11415,7 @@ function demoApi(path, opts){
   if (p.startsWith("/api/mmibdo/month")) {
     if (opts.method === "POST") return wait({ ok:true, file:"MMIBDO oylik hisobot.docx" });
     const ym = q.get("ym") || D.today.slice(0, 7), M = ["","yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"], m = +ym.slice(5);
-    return wait({ ym, label:`${ym.slice(0, 4)}-yil ${M[m]}`, month:M[m], partial:ym === D.today.slice(0, 7), planned:6, done:4, attendance:94.2, pages:26187, next_label:M[m % 12 + 1][0].toUpperCase() + M[m % 12 + 1].slice(1),
+    return wait({ clubs:{ n:3, busy:98, total:165, pct:59, day:"30-noyabr" }, ym, label:`${ym.slice(0, 4)}-yil ${M[m]}`, month:M[m], partial:ym === D.today.slice(0, 7), planned:6, done:4, attendance:94.2, pages:26187, next_label:M[m % 12 + 1][0].toUpperCase() + M[m % 12 + 1].slice(1),
       events:[{ status:"done", report:"…", photos:3 }, { status:"done", report:"", photos:0 }, { status:"done", report:"…", photos:2 }, { status:"done", report:"…", photos:1 }, { status:"plan" }, { status:"plan" }] });
   }
   if (p.startsWith("/api/career")) {
@@ -11784,8 +11792,9 @@ async function mmRep(ym0, pm){
   const miss = r.events.filter(x => x.status === "done" && (!x.report || !x.photos)).length;
   $("#mmRb").innerHTML = `<p class="tnote" style="margin:0 0 8px"><b>${esc(r.label)}</b>${r.partial ? " · oy hali tugamagan, bugungacha" : ""}</p>
     <div class="akpi">${[[`${r.done}/${r.planned}`, "tadbir o‘tkazildi"], [r.attendance != null ? `${r.attendance}%` : "—", "davomat"], [nf_(r.pages), "o‘qilgan bet"]].map(([a, l]) => `<div class="ak"><b>${a}</b><span>${l}</span></div>`).join("")}</div>
+    ${r.clubs ? `<p class="tnote" id="mmCl" style="margin:0 0 8px">🎨 ${r.clubs.n} ta to‘garak · ${r.clubs.busy}/${r.clubs.total} o‘quvchi band (<b>${r.clubs.pct}%</b>), ${esc(r.clubs.day)} holatiga</p>` : ""}
     ${miss ? `<p class="tnote yt" style="margin:0 0 8px">⚠️ ${miss} ta o‘tkazilgan tadbirda hisobot yoki rasm yo‘q — Word’da bo‘sh qoladi.</p>` : ""}
-    <p class="tnote" style="margin:0 0 10px">Word’da: umumiy ko‘rsatkichlar, o‘tkazilgan tadbirlar (mazmuni bilan), o‘tkazilmaganlar, natijalar, kitobxonlik, ehson, muammolar va ${esc(r.next_label.toLowerCase())} oyi rejasi. Maktab blankida, imzo bilan.</p>
+    <p class="tnote" style="margin:0 0 10px">Word’da: umumiy ko‘rsatkichlar, o‘tkazilgan tadbirlar (mazmuni bilan), o‘tkazilmaganlar, natijalar, kitobxonlik, to‘garaklar bandligi, ehson, muammolar va ${esc(r.next_label.toLowerCase())} oyi rejasi. Maktab blankida, imzo bilan.</p>
     ${dirMode() ? `<button class="btn2" id="mmGo" style="margin:0">📥 Word — bot chatiga</button>` : ""}`;
   const go = $("#mmGo"); if (go) go.onclick = async () => { go.disabled = true; go.textContent = "⏳ Tayyorlanmoqda…";
     try { await api("/api/mmibdo/month", { method:"POST", body:{ ym } }); haptic("medium"); toast("Hisobot bot chatiga yuborildi"); }
