@@ -583,7 +583,7 @@ html.fs .mbar{top:calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe
 .kopts button.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok-ink)}.kopts button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 .kuh{display:flex;align-items:center;gap:10px;padding:12px 0 10px;position:sticky;top:var(--topoff);background:var(--paper);z-index:3}.kuh img{width:42px;height:42px;border-radius:50%;object-fit:cover}.kuh b{font:600 20px/1.1 var(--display);display:block}.kuh small{font-size:12px;color:var(--ink-2)}
 .kchat.kpage{max-height:none;overflow:visible;padding:4px 0 10px;min-height:40vh}
-html:has(.kpage){overflow-anchor:none}.kolder{align-self:center;flex:none;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--ink-2)}.kolder:disabled{opacity:.6}
+html:has(.kpage){overflow-anchor:none}.kunm{display:flex;align-items:center;gap:8px}.kai{background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:5px 10px;min-height:30px;font-size:12.5px;font-weight:600;white-space:nowrap}.kai i{font-style:normal;color:var(--ink-3)}.kai[hidden]{display:none}.kolder{align-self:center;flex:none;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--ink-2)}.kolder:disabled{opacity:.6}
 .kchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.kchips button{flex:none;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap}
 .kcomp{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:calc(var(--navh,64px) + 8px);background:var(--paper);padding:6px 0}.kcomp textarea{flex:1;border-radius:20px;padding:11px 14px;resize:none;min-height:44px;margin:0}
 .kcomp button{width:46px;height:46px;border-radius:50%;background:var(--me);color:#fff;font-size:18px;flex:none}.kcomp button:disabled{opacity:.5}
@@ -1667,7 +1667,7 @@ function renderKursHub(d){
     <div class="bento2">
       <button class="bt" data-kv="mock"><i>📝</i><b>${lastM ? bandTxt(lastM.overall) : lastT && lastT.overall ? bandTxt(lastT.overall) : "—"}</b><span>Mock test · ${lastM ? `oxirgisi ${esc(lastM.title)}` : nm ? `${nm.day}-kunda` : "natijalar"}</span></button>
       <button class="bt" data-kv="hduel"><i>🏟</i><b>Duel markazi</b><span>istalgan a’zo · manba · o‘yin</span></button><button class="bt" data-kv="duel"><i>⚔️</i><b>${D ? `${D.me.points} : ${D.sp.points}` : "Duel"}</b><span>${D ? `${esc(D.sp.name)} bilan · ${D.me.points > D.sp.points ? "siz oldindasiz" : D.me.points < D.sp.points ? "siz ortdasiz" : "teng"}` : "turmush o‘rtog‘ingiz yozilsa ochiladi"}</span></button>
-      <button class="bt gold" data-kv="ustoz"><i>🧑‍🏫</i><b style="font-size:16px">Ustoz</b><span>${d.ai ? "Savol bering, Writing’ni tekshirtiring" : "SI ulanmagan"}</span></button>
+      <button class="bt gold" data-kv="ustoz"><i>🧑‍🏫</i><b style="font-size:16px">Ustoz</b><span>${d.tutor ?? d.ai ? "Savol bering, Writing’ni tekshirtiring" : "SI ulanmagan"}</span></button>
       <button class="bt" id="kSrs"><i>🔁</i><b>${d.srs || 0}</b><span>so‘z bugun takrorlanadi</span></button>
       ${TK ? `<button class="bt span2 row${TK.today ? " gold" : ""}" id="kTalk"><i>🗣</i><div style="flex:1;text-align:left"><b style="font-size:14px">Gaplashish kuni${TK.today ? " — bugun!" : " · chorshanba, shanba"}</b><span>${esc(TK.title_uz || TK.title)}</span></div><em>›</em></button>` : ""}
       <button class="bt span2 row gold" data-kv="lugat"><i>📚</i><div style="flex:1;text-align:left"><b style="font-size:14px">Qo‘shimcha darsliklar</b><span>10 kitob · 10 800 so‘z · 13 xil mashq, hikoya, test</span></div><em>›</em></button>
@@ -2178,6 +2178,19 @@ function uchMerge(A){
   else { UCH.items = a; UCH.more = !!A.more; }
   UCH.kc = S.kc; UCH.sig = uchSig();
 }
+/* 🤖 Ustoz qaysi AI bilan javob beradi: ism yonidagi tugma → tanlov (har kim o'zi uchun) */
+const AI_I = { claude:"🟠", gemini:"🔷", groq:"⚡" };
+const uchAiName = () => { const x = (UCH.ais || []).find(y => y.k === UCH.sel); return x ? `${AI_I[x.k] || "🤖"} ${esc(x.n)}` : "🤖 AI"; };
+function uchAiSet(A){ if (A.ais) { UCH.ais = A.ais; UCH.sel = A.ai_sel; } UCH.ai = !!A.ai; const b = $("#kAi"); if (b) { b.hidden = !(UCH.ais || []).length; b.innerHTML = `${uchAiName()} <i>▾</i>`; } }
+function uchAiPick(){
+  haptic();
+  sheet(`<h3>🤖 Qaysi AI bilan?<button data-close aria-label="Yopish">✕</button></h3>
+    <div class="list">${(UCH.ais || []).map(x => `<button class="item" data-ai="${x.k}" aria-pressed="${x.k === UCH.sel}" ${x.on ? "" : "disabled"} style="width:100%;text-align:left${x.on ? "" : ";opacity:.5"}"><span style="font-size:22px">${AI_I[x.k] || "🤖"}</span><div class="body"><div class="t">${esc(x.n)}</div><div class="meta">${x.on ? esc(x.d) : "Hali ulanmagan — serverga kalit qo‘shilmagan"}</div></div>${x.k === UCH.sel && x.on ? `<b style="color:var(--ok-ink)">✓</b>` : ""}</button>`).join("")}</div>
+    <p class="note" style="margin:8px 2px 0">Tanlov faqat Ustoz suhbati uchun, har kim o‘ziniki. Writing va Speaking bahosi — Claude’da. Bepul AI’ga oxirgi yozishmalar ham yuboriladi — u ularni o‘z xizmatini yaxshilashga ishlatishi mumkin.</p>`, { full:false });
+  document.querySelectorAll("#sheet [data-ai]").forEach(b => b.onclick = async () => {
+    const k = b.dataset.ai; if (k === UCH.sel) return closeSheet();
+    try { const r = await api("/fapi/kurs/ask", { c:S.kc, ai:k }); UCH.sel = r.ai_sel; uchAiSet({ ai:true }); closeSheet(); haptic("medium"); toast(`Ustoz endi ${(UCH.ais.find(x => x.k === k) || {}).n} bilan javob beradi`); } catch(e){ toast(e.message); } });
+}
 let uchIo = null;
 function uchBind(){
   const b = $("#kOld"); if (uchIo) { uchIo.disconnect(); uchIo = null; } if (!b) return;
@@ -2207,25 +2220,25 @@ async function renderKursUstoz(d){
   const live = $("#app #kCh.kpage");
   if (live && UCH.kc === S.kc && !S.ustozAuto) {
     if (live.dataset.busy) return;
-    const s0 = UCH.sig; uchMerge(A);
+    uchAiSet(A); const s0 = UCH.sig; uchMerge(A);
     const lf0 = $("#kLeft"); if (lf0) lf0.textContent = `Bugun yana ${A.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching`;
     if (UCH.sig !== s0) { const se = document.scrollingElement, end = se.scrollHeight - se.scrollTop - se.clientHeight < 80, y = se.scrollTop;
       live.innerHTML = uchHtml(); uchBind(); const c0 = $("#kClr"); if (c0) c0.style.display = UCH.items.length ? "" : "none"; window.scrollTo(0, end ? document.body.scrollHeight : y); }
     return;
   }
-  UCH.kc = null; uchMerge(A);
-  $("#app").innerHTML = `<div class="kuh"><button class="ico" id="kvBack" aria-label="Orqaga">‹</button><img src="${USTOZ_IMG}" alt=""><div style="flex:1"><b>Ustoz</b><small>${d.ai ? "IELTS bo‘yicha savol, Writing tekshiruvi, mini mashqlar" : "SI ulanmagan — ANTHROPIC_API_KEY kerak"}</small></div>
+  UCH.kc = null; uchMerge(A); uchAiSet(A);
+  $("#app").innerHTML = `<div class="kuh"><button class="ico" id="kvBack" aria-label="Orqaga">‹</button><img src="${USTOZ_IMG}" alt=""><div style="flex:1;min-width:0"><div class="kunm"><b>Ustoz</b><button class="kai" id="kAi" aria-label="AI tanlash" ${(UCH.ais || []).length ? "" : "hidden"}>${uchAiName()} <i>▾</i></button></div><small>${UCH.ai ? "IELTS bo‘yicha savol, Writing tekshiruvi, mini mashqlar" : "SI ulanmagan — serverga kalit kerak"}</small></div>
       <button class="ico" id="kClr" aria-label="Suhbatni tozalash"${A.items.length ? "" : ` style="display:none"`}>🧹</button></div>
     <div class="kchat kpage" id="kCh">${uchHtml()}</div>
     <div class="kchips">${["Iltimos, Ustoz, mini mashq bering!", "Ustoz, bugungi grammatikani tushuntirib bera olasizmi?", "Ustoz, inshoimni tekshirib bering, iltimos:", "Ustoz, keyingi qadamim qanday bo‘lishi kerak?"].map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
     <div class="kcomp"><textarea id="kQx" rows="1" maxlength="1500" placeholder="Savol yozing…"></textarea><button id="kQs" aria-label="Yuborish">➤</button></div>
     <p class="note" style="margin:6px 2px 0" id="kLeft">Bugun yana ${A.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching</p>`;
   kBackBind();
-  const ch = $("#kCh"), tx = $("#kQx"); let auto = null; window.scrollTo(0, document.body.scrollHeight); uchBind();
+  const ch = $("#kCh"), tx = $("#kQx"); let auto = null; window.scrollTo(0, document.body.scrollHeight); uchBind(); $("#kAi").onclick = uchAiPick;
   tx.oninput = () => { tx.style.height = "auto"; tx.style.height = Math.min(160, tx.scrollHeight) + "px"; };
   document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { tx.value = b.dataset.q + (b.dataset.q.endsWith(":") ? "\n" : ""); tx.focus(); tx.oninput(); if (!b.dataset.q.endsWith(":")) $("#kQs").click(); });
   $("#kQs").onclick = async () => {
-    if (!d.ai) return toast("SI ulanmagan: Render → Environment’ga ANTHROPIC_API_KEY qo‘shing");
+    if (!UCH.ai) return toast("SI ulanmagan — serverga kalit kerak");
     const q = tx.value.trim(); if (!q) return;
     const tip = ch.querySelector(".ktip"); if (tip) tip.remove();
     ch.insertAdjacentHTML("beforeend", kMsg("user", q) + `<div class="kmsg a ktyping" id="kTy"><i></i><i></i><i></i></div>`); tx.value = ""; tx.oninput();

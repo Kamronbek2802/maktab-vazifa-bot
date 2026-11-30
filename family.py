@@ -8607,6 +8607,9 @@ KURS_MODEL = (os.getenv("KURS_MODEL") or os.getenv("COACH_MODEL") or "claude-son
 ANTHROPIC_KEY = (os.getenv("ANTHROPIC_API_KEY") or "").strip()
 GEMINI_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
 GEMINI_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
+GEMINI_TEXT_MODEL = (os.getenv("GEMINI_TEXT_MODEL") or "gemini-flash-lite-latest").strip()      # 🧑‍🏫 Ustoz suhbati (bepul tarif)
+GROQ_KEY = (os.getenv("GROQ_API_KEY") or "").strip()
+GROQ_MODEL = (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip()
 KURS_AI_DAY = 8          # kuniga Writing/Speaking tekshiruvi (har a'zoga)
 KURS_ASK_DAY = 20        # kuniga ustozga savol
 SRS_STEPS = (1, 2, 4, 7, 15, 30)      # so'z takrorlash oraliqlari (kun)
@@ -8948,7 +8951,7 @@ async def f_kurs(request, body):
     plan = c["plan"]
     res = {"courses": [{"key": k, "title": v["plan"]["title"]} for k, v in _kurs.items()], "key": key, "title": plan["title"], "goal": plan["goal"],
            "from_band": plan.get("from_band"), "plan_start": plan["start"], "plan_end": plan["end"], "minutes": plan.get("minutes", 120),
-           "ai": bool(ANTHROPIC_KEY), "gem": bool(GEMINI_KEY and ANTHROPIC_KEY), "enrolled": bool(enr),
+           "ai": bool(ANTHROPIC_KEY), "tutor": bool(tutor_on()), "gem": bool(GEMINI_KEY and ANTHROPIC_KEY), "enrolled": bool(enr),
            "wcards": await wcard_counts(uid, key) if enr else None, "kmin_today": await app_time_sec(uid, d_iso(today()), "kurs") // 60 if enr else 0}
     prog = await kurs_prog(uid, key) if enr else {}
     res["sum"] = kurs_summary(c, prog, enr)
@@ -9995,14 +9998,25 @@ async def f_kurs_ask(request, body):
         rows = await db.fetch("SELECT id, role, text, at FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant')"
                               + (" AND id<?" if bf > 0 else "") + " ORDER BY id DESC LIMIT 31", uid, key, *([bf] if bf > 0 else []))
         items = [{**r, "text": tutor_clean(r["text"])} for r in reversed(rows[:30])]          # 31-qator — yuqorida yana bormi
-        return {"items": items, "more": len(rows) > 30, "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user")), "ai": bool(ANTHROPIC_KEY)}
+        return {"items": items, "more": len(rows) > 30, "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user")), "ai": bool(tutor_on()),
+                "ais": tutor_list(), "ai_sel": await tutor_sel(uid)}
+    if "ai" in body:                 # 🤖 Ustoz qaysi AI bilan javob berishi — har kim o'zi uchun tanlaydi
+        if body["ai"] not in tutor_on():
+            raise FamError("Bu AI hali ulanmagan.")
+        await kv_set(f"tutor_ai:{uid}", body["ai"])
+        return {"ok": True, "ai_sel": body["ai"]}
     if body.get("clear"):
         await db.execute("DELETE FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant')", uid, key)
         return {"ok": True}
     q = str(body.get("q") or "").strip()[:1500]
     await ask_check(uid, key, q)
-    sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q, body.get("lg"))
-    txt, tok = await claude_call(sysm, msgs, 1600 if body.get("lg") else 1200)
+    prov = await tutor_sel(uid)
+    sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q, body.get("lg"), prov)
+    use = {}
+    txt = "".join([x async for x in tutor_stream(prov, sysm, msgs, 1600 if body.get("lg") else 1200, use)]).strip()
+    if not txt:
+        raise FamError("SI bo‘sh javob qaytardi — qayta urinib ko‘ring.", 502)
+    tok = use.get("tok", 0)
     return await ask_finish(uid, key, c, q, txt, tok, last_a)
 
 
@@ -10050,12 +10064,12 @@ async def lg_ai_report(uid, lg) -> str:
     return "\n".join(out[:90])
 
 
-async def ask_prepare(uid, key, c, enr, q, lg=None):
+async def ask_prepare(uid, key, c, enr, q, lg=None, prov="claude"):
     prog = await kurs_prog(uid, key)
     s = kurs_summary(c, prog, enr)
     st = await kurs_stats(uid, key, c)
     L = c["days"].get(s["cur"]) or {}
-    sysm = KURS_TUTOR_SYS.format(name=member_name(uid), goal=c["plan"]["goal"], target=enr["target"], start_band=c["plan"].get("from_band", ""),
+    sysm = KURS_TUTOR_SYS.format(name=member_name(uid) if prov == "claude" else "o‘quvchi", goal=c["plan"]["goal"], target=enr["target"], start_band=c["plan"].get("from_band", ""),
                                  exam=enr["exam"], day=s["cur"], title=L.get("title", ""),
                                  stats=json.dumps({"aniqlik_%": st["acc"], "savol_turlari_%": {k: v["pct"] for k, v in st["qtypes"].items()},
                                                    "haftalik_testlar": st["tests"][-3:], "writing_band": st["writing_band"]}, ensure_ascii=False))
@@ -10121,6 +10135,89 @@ async def claude_stream(system: str, messages: list, max_tokens=1200, usage: dic
                     raise FamError("SI javobi uzildi — qayta urinib ko‘ring.", 502)
 
 
+# ---------------------------- 🤖 Ustoz qaysi AI bilan javob beradi (faqat suhbat; Writing/Speaking bahosi va testlar — Claude) ----------------------------
+TUTOR_AI = (("claude", "Claude", "Eng sifatli · pullik"), ("gemini", "Gemini", "Bepul · kunlik limit bor"), ("groq", "Groq", "Bepul · juda tez · kunlik limit bor"))
+
+
+def tutor_on() -> list:
+    have = {"claude": ANTHROPIC_KEY, "gemini": GEMINI_KEY, "groq": GROQ_KEY}
+    return [k for k, _, _ in TUTOR_AI if have[k]]
+
+
+def tutor_list() -> list:
+    on = tutor_on()
+    return [{"k": k, "n": n, "d": d, "on": k in on} for k, n, d in TUTOR_AI]
+
+
+async def tutor_sel(uid) -> str:
+    on, v = tutor_on(), await kv_get(f"tutor_ai:{uid}")
+    return v if v in on else (on[0] if on else "claude")
+
+
+async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None):
+    """Tanlangan AI javobini bo'lak-bo'lak beradi. Boshqa AI'ga o'zi o'tib ketmaydi — foydalanuvchi tanlaydi."""
+    if prov not in ("gemini", "groq"):
+        async for x in claude_stream(system, messages, max_tokens, usage):
+            yield x
+        return
+    import aiohttp
+    nm = "Gemini" if prov == "gemini" else "Groq"
+    msgs = []                        # ketma-ket bir xil rollar birlashtiriladi (Gemini navbat talab qiladi)
+    for m in messages:
+        if msgs and msgs[-1][0] == m["role"]:
+            msgs[-1][1] += "\n\n" + m["content"]
+        else:
+            msgs.append([m["role"], m["content"]])
+    mx = max_tokens + 1200           # bu modellar o'ylash uchun ham shu hisobdan token sarflaydi
+    if prov == "gemini":
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_TEXT_MODEL}:streamGenerateContent?alt=sse"
+        head = {"x-goog-api-key": GEMINI_KEY}
+        pay = {"systemInstruction": {"parts": [{"text": system}]},
+               "contents": [{"role": "user" if r == "user" else "model", "parts": [{"text": t}]} for r, t in msgs],
+               "generationConfig": {"maxOutputTokens": mx}}
+    else:
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        head = {"Authorization": f"Bearer {GROQ_KEY}"}
+        pay = {"model": GROQ_MODEL, "stream": True, "max_completion_tokens": mx,
+               "messages": [{"role": "system", "content": system}] + [{"role": r, "content": t} for r, t in msgs]}
+        if "gpt-oss" in GROQ_MODEL:
+            pay["reasoning_effort"] = "low"
+    try:
+        async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=120, sock_read=60)) as ses:
+            async with ses.post(url, headers=head, json=pay) as r:
+                if r.status != 200:
+                    log.warning("Ustoz %s xatosi %s: %s", nm, r.status, (await r.text())[:300])
+                    if r.status in (413, 429):
+                        raise FamError(f"{nm} bepul limiti hozircha tugadi — birozdan keyin urinib ko‘ring yoki tepadan boshqa AI tanlang.", 429)
+                    raise FamError(f"{nm} javob bermadi — tepadagi tugmadan boshqa AI tanlang.", 502)
+                async for raw in r.content:
+                    line = raw.decode("utf-8", "ignore").strip()
+                    if not line.startswith("data:") or line.endswith("[DONE]"):
+                        continue
+                    try:
+                        ev = json.loads(line[5:].strip())
+                    except ValueError:
+                        continue
+                    if ev.get("error"):
+                        log.warning("Ustoz %s oqimi: %s", nm, str(ev["error"])[:200])
+                        raise FamError(f"{nm} javobi uzildi — qayta urinib ko‘ring.", 502)
+                    if prov == "gemini":
+                        for p in (((ev.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []):
+                            if p.get("text") and not p.get("thought"):
+                                yield p["text"]
+                        tok = (ev.get("usageMetadata") or {}).get("totalTokenCount")
+                    else:
+                        t = ((ev.get("choices") or [{}])[0].get("delta") or {}).get("content")
+                        if t:
+                            yield t
+                        tok = ((ev.get("x_groq") or {}).get("usage") or {}).get("total_tokens")
+                    if tok and usage is not None:
+                        usage["tok"] = int(tok)
+    except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+        log.warning("Ustoz %s ulanmadi: %s", nm, type(e).__name__)
+        raise FamError(f"{nm} bilan aloqa bo‘lmadi — tepadagi tugmadan boshqa AI tanlang.", 502)
+
+
 def init_uid(request):
     """@api bilan bir xil tekshiruv (oqimli javoblar uchun)."""
     try:
@@ -10147,7 +10244,8 @@ async def f_kurs_ask_stream(request):
             raise FamError("Avval kursga yoziling.", 403)
         q = str(body.get("q") or "").strip()[:1500]
         await ask_check(uid, key, q)
-        sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q, body.get("lg"))
+        prov = await tutor_sel(uid)
+        sysm, msgs, last_a = await ask_prepare(uid, key, c, enr, q, body.get("lg"), prov)
         mx = 1600 if body.get("lg") else 1200
     except FamError as e:
         return web.json_response({"error": str(e)}, status=getattr(e, "status", 400))
@@ -10158,7 +10256,7 @@ async def f_kurs_ask_stream(request):
     await resp.prepare(request)
     full, sent, usage = "", 0, {}
     try:
-        async for ch in claude_stream(sysm, msgs, mx, usage):
+        async for ch in tutor_stream(prov, sysm, msgs, mx, usage):
             full += ch
             vis = full.split("[[")[0]                     # texnik belgilar ([[EX]], [[SCORE]]) ko'rsatilmaydi
             if vis.endswith("["):
