@@ -1,7 +1,10 @@
-"""🔗 Oila boti → English kurs boti: kurs, lug'at va kitob natijalari bir tomonlama ko'chadi.
+"""🔗 Oila boti ⇄ English kurs boti: kurs, lug'at va kitob natijalari ikki tomonga ko'chadi.
 
 Faqat er-xotinning (COUPLE_IDS) ma'lumoti yuboriladi. Jadval versiyasi (db._tv) o'zgarsa, keyingi aylanishda faqat
 o'zgargan qatorlar ketadi. Server qayta ishga tushsa hammasi bir marta qayta yuboriladi — qabul qiluvchi takrorni o'tkazib yuboradi.
+Har aylanishda avval yuboriladi, keyin English botda qilingan ish so'rab olinadi (pull): yozuv faqat bu yerdagi qator
+English bot bilgan holatda (base) turgan bo'lsa qabul qilinadi — orada bu yerda o'zgargan bo'lsa, bu yerdagisi qoladi.
+Arab kursi va English botda o'chirilgan narsalar (tuzatilgan xatolardan tashqari) bu yerga kelmaydi.
 Ulash: English botda admin /oila_ulash → chiqqan qatorni oila botiga yuborish (/kurs_ulash <manzil> <kalit>).
 """
 import asyncio
@@ -48,7 +51,10 @@ _vers: dict = {}         # (uid, jadval) -> oxirgi yuborilgan versiya
 _gone: dict = {}         # (uid, jadval) -> {kalit: qachondan beri yo'q}
 _full: set = set()       # (uid, jadval) — ishga tushgandan beri to'liq solishtirilgan
 _absent: dict = {}       # uid -> qachon qayta so'raladi (English botga hali kirmagan)
-_state = {"ok": None, "err": None, "rows": 0}
+_pver: dict = {}         # uid -> English botdagi oxirgi olingan versiya
+_state = {"ok": None, "err": None, "rows": 0, "got": 0, "perr": None}
+PK = {"lugat_srs": ("b", "w")}                    # birlamchi kaliti boshqacha jadval
+LINK_RX = re.compile(r"https?://(?:www[.])?mutolaa[.](?:com|uz)/(?:[a-z]{2}/)?book/[A-Za-z0-9_%.-]{1,250}", re.I)
 _lock = asyncio.Lock()
 
 
@@ -152,6 +158,148 @@ async def _send_table(c, uid, t):
     return total, bool(pend)
 
 
+def _same(a, b) -> bool:
+    return (a or None) == (b or None)
+
+
+async def _take_row(uid, t, e) -> bool:
+    keys, cols, _ = TABLES[t]
+    al = keys + cols
+    if t == "kurs_coins":
+        r = dict(zip(al, e["row"]))
+        if r["kind"] not in {x for g in COIN_SEND for x in K.COIN_GROUPS[g]} or type(r["amount"]) is not int or not 0 < r["amount"] <= 1000 or not r["ref"]:
+            return False
+        if await K.db.fetchrow("SELECT 1 AS x FROM kurs_coins WHERE user_id=? AND ref=?", uid, r["ref"]):
+            return False
+        await K.db.execute("INSERT INTO kurs_coins(user_id, course, at, d, kind, ref, amount, note) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+                           uid, r["course"], r["at"], r["d"], r["kind"], r["ref"], r["amount"], r["note"])
+        return True
+    if t == "book_quiz_try":
+        r = dict(zip(al, e["row"]))
+        if await K.db.fetchrow("SELECT 1 AS x FROM book_quiz_try WHERE user_id=? AND book=? AND at=?", uid, r["book"], r["at"]):
+            return False
+        await K.db.execute("INSERT INTO book_quiz_try(user_id, book, score, total, secs, at) VALUES(?, ?, ?, ?, ?, ?)",
+                           uid, *(r[c] for c in al))
+        return True
+    kv = dict(zip(keys, json.loads(e["k"])))
+    if "course" in kv and kv["course"] not in K._kurs:
+        return False
+    pk = PK.get(t, keys)
+    w = " AND ".join(f"{c}=?" for c in pk)
+    old = await K.db.fetchrow(f"SELECT {', '.join(al)} FROM {t} WHERE user_id=? AND {w}", uid, *(kv[c] for c in pk))
+    if not old:
+        if e.get("base") or e.get("del"):
+            return False                          # bu yerda o'chirilgan — qaytarilmaydi
+        if len(e["row"]) != len(al):
+            return False
+        await K.db.execute(f"INSERT INTO {t}(user_id, {', '.join(al)}) VALUES({', '.join('?' * (len(al) + 1))}) ON CONFLICT DO NOTHING", uid, *e["row"])
+        return True
+    if not e.get("base") or _h(json.loads(_js([old[c] for c in al]))) != e["base"]:
+        return False                              # orada bu yerda o'zgargan — keyingi yuborishda hal bo'ladi
+    if e.get("del"):
+        if t != "kurs_mist":
+            return False
+        await K.db.execute(f"DELETE FROM {t} WHERE user_id=? AND {w}", uid, *(kv[c] for c in pk))
+        return True
+    r = dict(zip(al, e["row"]))
+    n = {c: r[c] for c in cols if old[c] != r[c]}
+    if not n:
+        return False
+    await K.db.execute(f"UPDATE {t} SET {', '.join(c + '=?' for c in n)} WHERE user_id=? AND {w}", *n.values(), uid, *(kv[c] for c in pk))
+    return True
+
+
+async def _take_kids(uid, bid, log_, quotes, sess):
+    for d, pg in log_:
+        await K.db.execute("INSERT INTO book_log(book_id, day, page) VALUES(?, ?, ?) ON CONFLICT(book_id, day) DO UPDATE SET page=excluded.page", bid, d, pg)
+    qs = {y["text"] for y in await K.db.fetch("SELECT text FROM book_quotes WHERE book_id=?", bid)}
+    for text, page, at in quotes:
+        if text not in qs:
+            await K.db.execute("INSERT INTO book_quotes(book_id, text, page, created_at) VALUES(?, ?, ?, ?)", bid, text, page, at)
+    ss = {(y["day"], y["at"]) for y in await K.db.fetch("SELECT day, at FROM book_session WHERE book_id=?", bid)}
+    for day, mins, pages, at in sess:
+        if (day, at) not in ss:
+            await K.db.execute("INSERT INTO book_session(user_id, book_id, day, minutes, pages, at) VALUES(?, ?, ?, ?, ?, ?)", uid, bid, day, mins, pages, at)
+
+
+async def _take_book(uid, e) -> bool:
+    new = e.get("new")
+    if new:
+        bk = K.book_key(new["title"])
+        for y in await K.db.fetch("SELECT * FROM books WHERE user_id=?", uid):
+            if K.book_key(y["title"]) == bk and _same(y["fmt"], new.get("fmt")) and _same(y["created_at"], new.get("created_at")):
+                return False                      # oldingi aylanishda qo'shilgan, hali bog'lanmagan
+        new = {c: new.get(c) for c in (*BOOK_COLS, "log", "quotes", "sess")}
+        if new["link"] and not LINK_RX.fullmatch(str(new["link"])):
+            new["link"] = None
+        new["current"], new["start_page"] = new["current"] or 0, new["start_page"] or 0
+        bid = await K.db.insert(f"INSERT INTO books(user_id, {', '.join(BOOK_COLS)}) VALUES({', '.join('?' * (len(BOOK_COLS) + 1))}) RETURNING id",
+                                uid, *(new[c] for c in BOOK_COLS))
+        await _take_kids(uid, bid, new["log"] or [], new["quotes"] or [], new["sess"] or [])
+        return True
+    bid, _, at = str(e["k"]).partition("|")
+    b = await K.db.fetchrow("SELECT * FROM books WHERE id=? AND user_id=?", int(bid), uid)
+    if not b or (b["created_at"] or "") != at:
+        return False
+    bid, done = b["id"], False
+    n = {c: v for c, (was, v) in (e.get("set") or {}).items()
+         if c in BOOK_COLS and c != "created_at" and _same(b[c], was) and not _same(b[c], v)}
+    if n.get("link") and not LINK_RX.fullmatch(str(n["link"])):
+        n.pop("link")
+    for c in ("title", "status", "current", "start_page"):
+        if c in n and n[c] is None:
+            n.pop(c)
+    if n:
+        await K.db.execute(f"UPDATE books SET {', '.join(c + '=?' for c in n)} WHERE id=?", *n.values(), bid)
+        done = True
+    have = {y["day"]: y["page"] for y in await K.db.fetch("SELECT day, page FROM book_log WHERE book_id=?", bid)}
+    put = []
+    for d, (was, v) in (e.get("log") or {}).items():
+        if have.get(d) != was or have.get(d) == v:
+            continue
+        done = True
+        if v is None:
+            await K.db.execute("DELETE FROM book_log WHERE book_id=? AND day=?", bid, d)
+        else:
+            put.append((d, v))
+    for text in e.get("q_del") or []:
+        await K.db.execute("DELETE FROM book_quotes WHERE book_id=? AND text=?", bid, text)
+    for d, at in e.get("s_del") or []:
+        await K.db.execute("DELETE FROM book_session WHERE book_id=? AND day=? AND at=?", bid, d, at)
+    await _take_kids(uid, bid, put, e.get("q_add") or [], e.get("s_add") or [])
+    return done or any(e.get(x) for x in ("q_add", "q_del", "s_add", "s_del"))
+
+
+async def _pull(c, uid) -> int:
+    """English botda qilingan ishlarni olib keladi."""
+    if not K._kurs:
+        K.kurs_load()
+    skip, total, ver, bad = 0, 0, None, 0
+    while skip is not None:
+        r = await _post(c, {"uid": uid, "pull": 1, "courses": sorted(K._kurs), "ver": _pver.get(uid) if not skip else None, "skip": skip})
+        if not r.get("ok"):
+            return total
+        ver = ver or r["ver"]
+        for t, e in r["rows"]:
+            try:
+                if t == "books":
+                    total += await _take_book(uid, e)
+                elif t == "kvseen":
+                    kk = f"kvseen:{uid}:{e['row'][0]}"
+                    if not await K.kv_get(kk):
+                        await K.kv_set(kk, str(e["row"][1]))
+                        total += 1
+                elif t in TABLES:
+                    total += await _take_row(uid, t, e)
+            except Exception as x:                # bitta buzuq yozuv qolganini to'xtatmasin
+                bad += 1
+                log.warning("pull %s: %s: %s", t, type(x).__name__, x)
+        skip = r.get("next")
+    _pver[uid] = ver
+    _state["perr"] = f"{bad} yozuv olinmadi" if bad else None
+    return total
+
+
 async def push() -> int:
     total = 0
     async with _lock:
@@ -186,12 +334,18 @@ async def push() -> int:
                     _vers.pop((uid, t), None)     # o'chirish tasdig'i kutilmoqda — keyingi aylanishda yana qaraladi
                 else:
                     _vers[(uid, t)] = v
+            if uid in _sent:
+                try:
+                    _state["got"] += await _pull(c, uid)
+                except Exception as e:
+                    _state["perr"] = f"{type(e).__name__}: {e}"[:200]
+                    log.warning("English botdan olinmadi: %s", _state["perr"])
     _state.update(ok=time.time(), err=None, rows=_state["rows"] + total)
     return total
 
 
 def reset():
-    for d in (_sent, _vers, _absent, _gone, _full):
+    for d in (_sent, _vers, _absent, _gone, _full, _pver):
         d.clear()
 
 
@@ -238,7 +392,7 @@ async def cmd_link(message):
         reset()
     ready = r.get("ready") or []
     lines = [f"{'✅' if u in ready else '⏳'} {K.esc(K.member_name(u))}" for u in K.COUPLE_IDS]
-    await message.answer("🔗 English kurs botiga ulandi. Kurs, lug‘at va kitob natijalari endi o‘zi ko‘chadi.\n" + "\n".join(lines) +
+    await message.answer("🔗 English kurs botiga ulandi. Kurs, lug‘at va kitob natijalari endi ikki tomonga o‘zi ko‘chadi.\n" + "\n".join(lines) +
                          ("" if len(ready) == len(K.COUPLE_IDS) else "\n⏳ — English botga bir marta kirsin, 10 daqiqada ko‘chadi."))
     asyncio.get_running_loop().create_task(_try_push())
 
@@ -255,7 +409,8 @@ async def cmd_state(message):
         await message.answer("English bot ulanmagan. English botda /oila_ulash yozing.")
         return
     ok = f"{int((time.time() - _state['ok']) // 60)} daqiqa oldin" if _state["ok"] else "hali yo‘q"
-    await message.answer(f"🔗 English bot ulangan\nOxirgi muvaffaqiyatli tekshiruv: {ok}\nYuborilgan yozuvlar: {_state['rows']}" +
+    await message.answer(f"🔗 English bot ulangan\nOxirgi muvaffaqiyatli tekshiruv: {ok}\nYuborilgan yozuvlar: {_state['rows']}\nEnglish botdan olingan: {_state['got']}" +
+                         (f"\n⚠️ {K.esc(_state['perr'])}" if _state["perr"] else "") +
                          (f"\n⚠️ {K.esc(_state['err'])}" if _state["err"] else "") +
                          "".join(f"\n⏳ {K.esc(K.member_name(u))} English botga hali kirmagan" for u in K.COUPLE_IDS if u in _absent and u not in _sent))
 
