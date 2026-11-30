@@ -732,7 +732,9 @@ html.shfull body{overflow:hidden}
 .kqt{display:inline-block;margin-left:4px;font:600 11.5px/1 var(--body);padding:4px 8px;border-radius:99px;border:1px solid var(--line);background:var(--sheet);color:var(--ink-2);vertical-align:middle;font-variant-numeric:tabular-nums}.kqt.on{background:var(--both-soft);color:var(--both-ink);border-color:transparent}
 /* Telegram to‘liq ekran: tepadagi «Yopish / ⋮» tugmalari ostidan boshlash */
 :root{--topoff:0px}html.fs{--topoff:calc(var(--tg-safe-area-inset-top, 0px) + max(var(--tg-content-safe-area-inset-top, 0px), 56px))}
-html.fs .kuh{box-shadow:0 -120px 0 0 var(--paper)}
+/* to‘liq ekran: sahifa yopishqoq sarlavha bilan bir xil masofadan boshlanadi — birinchi xabar sarlavha ostida qolmaydi */
+html.fs body:has(.kuh),html.wd.fs body:has(.kuh){padding-top:var(--topoff)}
+html.fs .kuh::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--topoff);background:var(--paper)}
 .cpill{display:inline-flex;align-items:center;gap:3px;background:var(--both-soft);color:var(--both-ink);border:1px solid transparent;border-radius:999px;padding:3px 9px;font-size:12.5px;font-weight:600;margin-left:auto;margin-right:6px;flex:none;line-height:1.3}.cpill b{font-weight:700}
 /* 🪙 sarlavhadagi tangalar — bilinar-bilinmas: shaffof, kichik, hech narsani to'smaydi */
 .cpill.hdc{margin:0;padding:2px 7px;font-size:12px;font-weight:500;background:transparent;color:var(--ink-3);border:1px solid var(--line);opacity:.85}
