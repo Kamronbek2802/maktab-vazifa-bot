@@ -10024,7 +10024,7 @@ async def f_kurs_ask(request, body):
                 [x async for x in tutor_stream(p, "Reply with one word.", [{"role": "user", "content": "Say OK"}], 16, None, k_)]
             except FamError as e:
                 if getattr(e, "status", 0) != 429:          # limit tugagan — kalit baribir to'g'ri
-                    raise FamError("Kalit ishlamadi: " + str(e).split(" — tepadagi")[0].split(" — birozdan")[0])
+                    raise FamError("Kalit ishlamadi: " + str(e).replace(" — tepadagi tugmadan boshqa AI tanlang.", ""))
             await db.execute("INSERT INTO ai_keys(name, value) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value", p, k_)
             AIK[p] = k_
             log.info("Ustoz AI kaliti qo‘shildi: %s (%s)", p, uid)
@@ -10203,6 +10203,24 @@ async def tutor_sel(uid) -> str:
     return v if v in on else (on[0] if on else "claude")
 
 
+def ai_why(raw: str, status: int) -> str:
+    """AI xizmati xato javobidan qisqa sabab: «(403: … )»."""
+    msg = ""
+    try:
+        j = json.loads(raw)
+        e = j[0] if isinstance(j, list) and j else j
+        e = e.get("error", e) if isinstance(e, dict) else e
+        if isinstance(e, dict):
+            rs = [d.get("reason") for d in (e.get("details") or []) if isinstance(d, dict) and d.get("reason")]
+            msg = " ".join(x for x in (rs[0] if rs else "", str(e.get("message") or e.get("detail") or e.get("title") or "")) if x)
+        else:
+            msg = str(e)
+    except Exception:
+        msg = raw
+    msg = re.sub(r"(AIza|gsk_|sk-or-|nvapi-)[\w-]+", "***", re.sub(r"\s+", " ", msg)).strip()[:160]
+    return f" ({status}: {msg})" if msg else f" ({status})"
+
+
 async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None, key=None):
     """Tanlangan AI javobini bo'lak-bo'lak beradi. Boshqa AI'ga o'zi o'tib ketmaydi — foydalanuvchi tanlaydi."""
     if prov != "gemini" and prov not in TUTOR_OAI:
@@ -10235,12 +10253,14 @@ async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None, key=
         async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=120, sock_read=60)) as ses:
             async with ses.post(url, headers=head, json=pay) as r:
                 if r.status != 200:
-                    log.warning("Ustoz %s xatosi %s: %s", nm, r.status, (await r.text())[:300])
+                    raw_ = await r.text()
+                    log.warning("Ustoz %s xatosi %s: %s", nm, r.status, raw_[:300])
+                    why = ai_why(raw_, r.status)            # xizmatning o'z sababi (kalit ko'rsatilmaydi) — muammo darhol bilinsin
                     if r.status in (413, 429):
-                        raise FamError(f"{nm} bepul limiti hozircha tugadi — birozdan keyin urinib ko‘ring yoki tepadan boshqa AI tanlang.", 429)
+                        raise FamError(f"{nm} bepul limiti hozircha tugadi — birozdan keyin urinib ko‘ring yoki tepadan boshqa AI tanlang.{why}", 429)
                     if r.status in (401, 403):
-                        raise FamError(f"{nm} kaliti noto‘g‘ri yoki ruxsat yo‘q — tepadagi tugmadan boshqa AI tanlang.", 502)
-                    raise FamError(f"{nm} javob bermadi — tepadagi tugmadan boshqa AI tanlang.", 502)
+                        raise FamError(f"{nm} kaliti noto‘g‘ri yoki ruxsat yo‘q{why} — tepadagi tugmadan boshqa AI tanlang.", 502)
+                    raise FamError(f"{nm} javob bermadi{why} — tepadagi tugmadan boshqa AI tanlang.", 502)
                 async for raw in r.content:
                     line = raw.decode("utf-8", "ignore").strip()
                     if not line.startswith("data:") or line.endswith("[DONE]"):
