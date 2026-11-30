@@ -2138,15 +2138,25 @@ def night_sleep(n) -> bool:
     return n.hour >= a or n.hour < b
 
 
+async def remind_loop(bot: Bot):
+    """⏰ Reja/ish eslatmalari — alohida sikl (kecha-kunduz): scheduler_loop dagi boshqa ish cho'zilsa yoki osilsa ham o'z vaqtida."""
+    while True:
+        for f_ in (todo_tick, fam_todo_tick):
+            try:
+                await asyncio.wait_for(f_(bot, now_local()), 180)
+            except Exception:
+                logging.exception("Reja eslatmasi xatosi: %s", f_.__name__)
+        await asyncio.sleep(30)
+
+
 async def scheduler_loop(bot: Bot):
     while True:
         n_ = now_local()
-        if night_sleep(n_):      # 😴 tunda faqat: zaxira kanali (jonli — soatda 1 marta) va o'zi qo'ygan reja eslatmalari
-            for f_ in (zx_tick, todo_tick, fam_todo_tick):
-                try:
-                    await f_(bot, n_)
-                except Exception:
-                    logging.exception("Tungi ish xatosi: %s", f_.__name__)
+        if night_sleep(n_):      # 😴 tunda faqat: zaxira kanali (jonli — soatda 1 marta); reja eslatmalari — remind_loop da
+            try:
+                await zx_tick(bot, n_)
+            except Exception:
+                logging.exception("Tungi ish xatosi: zx_tick")
             await asyncio.sleep(60)
             continue
         try:
@@ -2157,11 +2167,6 @@ async def scheduler_loop(bot: Bot):
             await live_tick(bot, now_local())
         except Exception:
             logging.exception("Jonli holat xatosi")
-        try:
-            await todo_tick(bot, now_local())
-            await fam_todo_tick(bot, now_local())
-        except Exception:
-            logging.exception("Reja eslatmasi xatosi")
         try:
             await pending_tick(bot, now_local())
             await errors_tick(bot, now_local())
@@ -24074,18 +24079,20 @@ async def _ask_due(job_prefix: str, tid: int, due_at: str, due: datetime, now: d
             key = (job_prefix, n_, tid, due_at)
             if key in _ask_mem:
                 return None
-            _ask_mem.add(key)
             if tid in await db.jobs_done_set(f"{job_prefix}{n_}", due_at):
+                _ask_mem.add(key)
                 return None
             if n_ == 2 and tid not in await db.jobs_done_set(f"{job_prefix}1", due_at):
                 return None                                  # birinchisi yuborilmagan bo'lsa (server o'chgan) — ikkinchisi ham yo'q
             await db.mark_job(f"{job_prefix}{n_}", tid, due_at)
+            _ask_mem.add(key)
             return n_
     return None
 
 
 def _ask_text(n_: int, title: str, due: datetime, with_time: bool) -> str:
-    return ((f"❓ <b>Qildingizmi?</b>\n\n📝 {esc(title)}\n🗓 {_todo_when(due, with_time)}" if n_ == 1 else
+    return ((f"⏰ <b>Vaqti keldi — {due.strftime('%H:%M')}</b>\n\n📝 {esc(title)}\n\n❓ Qildingizmi?" if n_ == 1 and with_time else
+             f"❓ <b>Qildingizmi?</b>\n\n📝 {esc(title)}\n🗓 {_todo_when(due, with_time)}" if n_ == 1 else
              f"❓ <b>Kechagi ish bajarildimi?</b>\n\n📝 {esc(title)}\n🗓 {_todo_when(due, with_time)}")
             + "\n\nBajarilgan bo‘lsa «✅ Ha, qilindi» ni bosing — «Ish» bo‘limida belgilanadi.")
 
@@ -25435,6 +25442,8 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     except Exception:
         logging.exception("Tayyor testlarni qo'shib bo'lmadi")
     asyncio.create_task(scheduler_loop(bot))
+    t_rem = asyncio.create_task(remind_loop(bot))
+    _bg_tasks.add(t_rem)
     asyncio.create_task(fam_fix_migrate_all())
     asyncio.create_task(menu_announce_school(bot))
     try:

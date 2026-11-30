@@ -5960,20 +5960,22 @@ async def tick_v7(bot, n: datetime):
     cfg = await notify_cfg()
     tms = prayer_times(d)
     for uid in FAMILY_IDS:
-        await pr_start(uid)
-        if hm >= tms["bomdod"]:
-            await process_missed(uid, d)                      # kechagi o'qilmaganlar — bomdod kirganda qazoga
+        try:
+            await pr_start(uid)
+            if hm >= tms["bomdod"]:
+                await process_missed(uid, d)                  # kechagi o'qilmaganlar — bomdod kirganda qazoga
+        except Exception:
+            log.exception("Qazo hisobi xatosi (%s)", uid)      # eslatmalar baribir davom etadi
         if cfg.get("prayer") and not is_excused(uid, d):
             st = await prayer_day(uid, d)
             for k, (a, b) in prayer_windows(d).items():
                 # 🕌 vaqt kirishi bilan — savol (Vitr xufton savolida birga so'raladi)
                 ak = f"pa:{k}:{uid}:{iso}"
                 if k != "vitr" and st.get(k) != "ok" and ak not in _sent and a <= hm < _plus(a, 20):
-                    await _mark(ak)
                     btns = [InlineKeyboardButton(text="✅ O‘qidim", callback_data=f"pr:{k}:{iso}")]
                     if k == "xufton" and st.get("vitr") != "ok":
                         btns.append(InlineKeyboardButton(text="✅ Vitrni o‘qidim", callback_data=f"pr:vitr:{iso}"))
-                    await _notify(bot, uid, f"🕌 <b>{PNAME[k]}</b> vaqti kirdi ({a}). Namozni o‘qidingizmi?\n\n{quote('namoz', ak)}", app_kb(btns))
+                    await _notify(bot, uid, f"🕌 <b>{PNAME[k]}</b> vaqti kirdi ({a}). Namozni o‘qidingizmi?\n\n{quote('namoz', ak)}", app_kb(btns)) and await _mark(ak)
                     continue
                 at = "22:30" if k in ("xufton", "vitr") else _plus(b, -30)
                 key = f"p:{k}:{uid}:{iso}"
@@ -6044,11 +6046,13 @@ def app_kb(extra=None):
     return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
 
 
-async def _notify(bot: Bot, uid: int, text: str, kb=None):
+async def _notify(bot: Bot, uid: int, text: str, kb=None) -> bool:
     try:
         await bot.send_message(uid, text, reply_markup=kb)
+        return True
     except Exception as e:
-        log.info("Oila: %s ga yuborib bo‘lmadi: %s", uid, e)
+        log.warning("Oila: %s ga yuborib bo‘lmadi: %s", uid, e)
+        return False
 
 
 @router.message(Command("myid"))
@@ -6215,17 +6219,9 @@ async def tick(bot: Bot):
     except Exception:
         log.exception("Kurs eslatmalari")
     try:
-        await tick_v7(bot, n)
-    except Exception:
-        log.exception("Namoz/hadis eslatmalarida xato")
-    try:
         await tick_v9(bot, n)
     except Exception:
         log.exception("Yillik hisobotda xato")
-    try:
-        await tick_v11(bot, n)
-    except Exception:
-        log.exception("Ish eslatmasida xato")
     try:
         await tick_story(bot, n)
     except Exception:
@@ -6336,6 +6332,20 @@ def _plus(hm: str, minutes: int) -> str:
     h, m = map(int, hm.split(":"))
     v = max(0, min(23 * 60 + 59, h * 60 + m + minutes))
     return f"{v // 60:02d}:{v % 60:02d}"
+
+
+_bg_rem: list = []
+
+
+async def remind_loop(bot: Bot):
+    """⏰ Namoz va ish eslatmalari — alohida sikl: boshqa ish (zaxira, kurs, hisobot) cho'zilsa yoki osilsa ham o'z vaqtida."""
+    while True:
+        for f_ in (tick_v7, tick_v11):
+            try:
+                await asyncio.wait_for(f_(bot, now()), 120)
+            except Exception:
+                log.exception("Eslatma xatosi: %s", f_.__name__)
+        await asyncio.sleep(30)
 
 
 async def loop(bot: Bot):
@@ -7183,8 +7193,8 @@ async def tick_v11(bot: Bot, n: datetime):
         k = f"{msg[0]}:{tag}"
         if k in _sent:
             continue
-        await _mark(k)
-        await _notify(bot, r["user_id"], msg[1], msg[2])
+        if await _notify(bot, r["user_id"], msg[1], msg[2]):
+            await _mark(k)
 
 
 @router.callback_query(F.data.startswith("wk:"))
@@ -9660,6 +9670,22 @@ async def work_notify_on():
         await kv_set("work_notify_v2", "1")
     except Exception:
         log.exception("Ish eslatmalarini yoqib bo'lmadi")
+
+
+async def prayer_notify_on():
+    """Bir marta (30.11.2026): namoz savoli/eslatmasi yoqiladi — Menejer so'radi. Keyin xohlasa Bildirishnomalarda o'chiradi."""
+    await asyncio.sleep(25)
+    try:
+        if await kv_get("prayer_notify_v1"):
+            return
+        cur = await notify_cfg()
+        was = cur["prayer"]
+        cur["prayer"] = True
+        await kv_set("notify", json.dumps(cur))
+        await kv_set("prayer_notify_v1", "on" if was else "off")       # avvalgi holat — tashxis uchun
+        log.info("🕌 Namoz eslatmasi yoqildi (avval: %s)", "yoqiq" if was else "o'chiq")
+    except Exception:
+        log.exception("Namoz eslatmasini yoqib bo'lmadi")
 
 
 async def ch_resync_auto(bot):
@@ -13835,6 +13861,7 @@ def attach(app: web.Application):
             await load_cache()
             kurs_load()
             asyncio.create_task(loop(bot))
+            _bg_rem.append(asyncio.create_task(remind_loop(bot)))
             asyncio.create_task(_prewarm())
             asyncio.create_task(_hb_loop(bot))
             asyncio.create_task(menu_announce(bot))
@@ -13842,6 +13869,7 @@ def attach(app: web.Application):
             asyncio.create_task(xl_restore_1101())
             asyncio.create_task(ch_resync_auto(bot))
             asyncio.create_task(work_notify_on())
+            asyncio.create_task(prayer_notify_on())
             if kurs_sync:
                 asyncio.create_task(kurs_sync.loop())          # 🔗 natijalar English kurs botiga ko‘chadi
             if BASE_URL:
