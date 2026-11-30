@@ -141,6 +141,7 @@ OTHER_BOT = re.sub(r"[^A-Za-z0-9_]", "", (os.getenv("OTHER_BOT") or "").replace(
 OTHER_BOT_LABEL = (os.getenv("OTHER_BOT_LABEL") or ("1–11 sinflar" if ZERO else "0-sinflar")).strip()[:24]
 OTHER_BOT_URL = f"https://t.me/{OTHER_BOT}?startapp" if OTHER_BOT else ""
 BOT_USERNAME = ""           # ishga tushganda get_me() dan; oila ilovasidagi «🏫 Maktab» tugmasi uchun
+BOT_MAIN = False            # BotFather'da «Main Mini App» yoqilganmi (yo'q bo'lsa kompyuterda ?startapp — BOT_INVALID xatosi)
 WEEKLY_PHRASE = " va ".join(t.split("-")[0].lower() for t in WEEKLY_ITEMS.values())   # "insho va xulq" / "xulq"
 XULQ_NOTE = "Ustozga hurmat, o‘quvchilarga hurmat, maktab qoidalariga rioya qilish"
 TT_DAYS = 6                  # Dars jadvali: dushanba–shanba (shanba sukut bo'yicha o'chiq, admin yoqishi mumkin)
@@ -2962,6 +2963,7 @@ async def api_me(request: web.Request):
         "dhide": await _dhide_get(user.id) if is_director(user.id) else None,
         "other_bot": {"url": OTHER_BOT_URL, "label": OTHER_BOT_LABEL} if OTHER_BOT else None,
         "family_bot": (lambda m: f"https://t.me/{m.BOT_USERNAME}?startapp" if m and m.BOT_USERNAME else None)(fam_work(user.id)),
+        "family_bot_main": (lambda m: bool(m and m.BOT_MAIN))(fam_work(user.id)),
         "announcements": [dict(a) for a in await unread_announcements(user.id)] + await bc_unread(user.id),
         "parent": {"groups": groups} if (groups or children) else None,
         "children": children,
@@ -25410,10 +25412,23 @@ def build_web_app(bot: Bot) -> web.Application:
 
 
 # ---------------------------- Ishga tushirish ----------------------------
+async def bot_main_watch(bot: Bot):
+    """BotFather'da Main Mini App yoqilsa — qayta ishga tushirmasdan bilib olamiz (15 daqiqada bir, yoqilguncha)."""
+    global BOT_USERNAME, BOT_MAIN
+    while not BOT_MAIN:
+        await asyncio.sleep(900)
+        try:
+            me = await bot.get_me()
+            BOT_USERNAME, BOT_MAIN = me.username or BOT_USERNAME, bool(me.has_main_web_app)
+        except Exception as e:
+            logging.warning("Main Mini App tekshirilmadi: %s", e)
+
+
 async def on_startup(bot: Bot, dispatcher: Dispatcher):
-    global BOT_USERNAME
+    global BOT_USERNAME, BOT_MAIN
     try:
-        BOT_USERNAME = (await bot.get_me()).username or ""
+        me = await bot.get_me()
+        BOT_USERNAME, BOT_MAIN = me.username or "", bool(me.has_main_web_app)
     except Exception:
         logging.exception("Bot username olinmadi")
     await db.connect()
@@ -25442,6 +25457,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     except Exception:
         logging.exception("Tayyor testlarni qo'shib bo'lmadi")
     asyncio.create_task(scheduler_loop(bot))
+    _t_main = asyncio.create_task(bot_main_watch(bot)); _bg_tasks.add(_t_main); _t_main.add_done_callback(_bg_tasks.discard)
     t_rem = asyncio.create_task(remind_loop(bot))
     _bg_tasks.add(t_rem)
     asyncio.create_task(fam_fix_migrate_all())
@@ -25485,6 +25501,7 @@ def main():
         family.attach(app)
         family.SCHOOL_LINK = school_staff
         family.SCHOOL_MORNING = school_morning_lines
+        family.SCHOOL_BOT_MAIN = lambda: BOT_MAIN
         family.SCHOOL_BOT_URL = lambda: f"https://t.me/{BOT_USERNAME}?startapp" if BOT_USERNAME else None
     except Exception:
         logging.exception("Oilaviy botni ulab bo'lmadi — maktab boti ishlashda davom etadi")

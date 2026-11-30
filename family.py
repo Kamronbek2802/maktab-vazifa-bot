@@ -1302,7 +1302,8 @@ async def f_me(request, body):
     m = _members.get(uid) or {}
     return {"me": {"id": uid, "name": member_name(uid), "emoji": m.get("emoji") or "", "morning": m.get("morning") or "07:00",
                    "evening": m.get("evening") or "23:55", "before": m.get("remind_before") or 0, "school": await school_linked(uid),
-                   "school_bot": (SCHOOL_BOT_URL() if SCHOOL_BOT_URL and await school_linked(uid) else None)},
+                   "school_bot": (SCHOOL_BOT_URL() if SCHOOL_BOT_URL and await school_linked(uid) else None),
+                   "school_bot_main": bool(SCHOOL_BOT_MAIN and SCHOOL_BOT_MAIN())},
             "role": "manager" if is_manager(uid) else "member", "spouse": spouse_of(uid), "members": _members_out(uid), "relative": is_relative(uid),
             "managers": _managers_out(), "norms_by_manager": bool(MANAGER_IDS), "today": d_iso(today()),
             "hijri": hijri_str(today()), "event": (lambda e: {"icon": e[0], "title": e[1]} if e else None)(islamic_event(today())),
@@ -5709,6 +5710,8 @@ WORK_STATUS = {"todo": "Rejada", "doing": "Jarayonda", "wait": "Kutilmoqda", "do
 WORK_REPEAT = {"daily": "Har kuni", "weekdays": "Ish kunlari", "weekly": "Har hafta", "monthly": "Har oy"}
 WORK_TOP_MAX = 3
 BOT_USERNAME = ""           # ishga tushganda get_me() dan; maktab ilovasidagi «🏠 Oila» tugmasi uchun
+BOT_MAIN = False            # BotFather'da «Main Mini App» yoqilganmi (yo'q bo'lsa kompyuterda ?startapp — BOT_INVALID)
+SCHOOL_BOT_MAIN = None      # maktab boti o'rnatadi: lambda -> bool
 SCHOOL_BOT_URL = None       # maktab boti o'rnatadi: lambda -> "https://t.me/<maktab boti>?startapp" (ilovadagi «🏫 Maktab» tugmasi)
 SCHOOL_MORNING = None       # maktab boti o'rnatadi: async (uid, kun) -> ertalabki xabarga «🏫 Maktab» qatorlari (bo'sh — qo'shilmaydi)
 SCHOOL_LINK = None          # maktab boti (bot.py) o'rnatadi: async (uid) -> shu odam maktab botida xodimmi (umumiy javon va ish ro'yxati)
@@ -13838,6 +13841,18 @@ async def tick_story(bot, n):
         await _notify(bot, uid, week_story_text(await week_story(uid)), app_kb())
 
 
+async def bot_main_watch(bot):
+    """BotFather'da Main Mini App yoqilsa — qayta ishga tushirmasdan bilib olamiz (15 daqiqada bir, yoqilguncha)."""
+    global BOT_USERNAME, BOT_MAIN
+    while not BOT_MAIN:
+        await asyncio.sleep(900)
+        try:
+            me = await bot.get_me()
+            BOT_USERNAME, BOT_MAIN = me.username or BOT_USERNAME, bool(me.has_main_web_app)
+        except Exception as e:
+            log.warning("Main Mini App tekshirilmadi: %s", e)
+
+
 def attach(app: web.Application):
     """bot.py dagi main() chaqiradi. FAMILY_BOT_TOKEN bo'lmasa — hech narsa qilmaydi."""
     if not TOKEN:
@@ -13850,10 +13865,11 @@ def attach(app: web.Application):
         SimpleRequestHandler(dispatcher=dp, bot=bot, secret_token=SECRET).register(app, path="/oila/webhook")
 
     async def on_start(_app):
-        global BOT_USERNAME
+        global BOT_USERNAME, BOT_MAIN
         try:
             try:
-                BOT_USERNAME = (await bot.get_me()).username or ""
+                me = await bot.get_me()
+                BOT_USERNAME, BOT_MAIN = me.username or "", bool(me.has_main_web_app)
             except Exception:
                 log.exception("Oila boti username olinmadi")
             await db.connect()
@@ -13864,6 +13880,7 @@ def attach(app: web.Application):
             _bg_rem.append(asyncio.create_task(remind_loop(bot)))
             asyncio.create_task(_prewarm())
             asyncio.create_task(_hb_loop(bot))
+            _bg_rem.append(asyncio.create_task(bot_main_watch(bot)))
             asyncio.create_task(menu_announce(bot))
             asyncio.create_task(prog_restore_1129())
             asyncio.create_task(xl_restore_1101())

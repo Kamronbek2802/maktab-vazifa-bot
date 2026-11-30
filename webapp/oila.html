@@ -1190,6 +1190,13 @@ async function safeAsync(name, p, fb){ try { return await p; } catch(e){ reportE
 /* ---------- Telegram 8.0+: to'liq ekran va telefon ekraniga belgi ---------- */
 const TGV8 = !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0"));
 const MOBILE = !!(tg && ["ios", "android", "android_x"].includes(tg.platform));
+/* Boshqa botga o‘tish. Main Mini App yoqilmagan botda kompyuterdagi Telegram ?startapp ga BOT_INVALID beradi — u yerda bot chatini ochamiz. */
+function goBot(u, main){
+  const plain = !MOBILE && !main;
+  if (plain) u = u.replace(/\?startapp.*$/, "");
+  if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank");
+  if (plain) toast("Bot chati ochildi — chap pastdagi «Ochish» tugmasini bosing");
+}
 const fsWanted = () => { try { return localStorage.getItem("oila_fs") !== "0"; } catch(e){ return true; } };
 /* pastki menyuning haqiqiy balandligi → --navh (FAB va pastki panellar menyu ortida qolmasin) */
 function navH(){ const n = document.getElementById("nav"); if (n && n.offsetHeight) document.documentElement.style.setProperty("--navh", n.offsetHeight + "px"); }
@@ -1486,7 +1493,7 @@ function header(title, sub){
 function bindHeader(){
   $("#setBtn").onclick = openSettings;
   const hc = $("#hdCoin"); if (hc) hc.onclick = e => { e.stopPropagation(); haptic(); kCoins().catch(er => toast(er.message)); };
-  const sb = $("#schBot"); if (sb) sb.onclick = () => { haptic(); const u = S.me.school_bot; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank"); };
+  const sb = $("#schBot"); if (sb) sb.onclick = () => { haptic(); goBot(S.me.school_bot, S.me.school_bot_main); };
   const rs = $("#roleSw"); if (rs) rs.onclick = () => {
     sheet(`<h3>Qaysi sifatda kirasiz?<button data-close aria-label="Yopish">✕</button></h3>
       <div class="list"><button class="item" data-rv="member" style="width:100%;text-align:left"><span style="font-size:22px">👤</span><div class="body"><div class="t">${S.view === "member" ? "✓ " : ""}A’zo</div><div class="meta">O‘z vazifalarim; ${esc(spouseName())}nikini ko‘raman</div></div></button>

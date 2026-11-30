@@ -1932,7 +1932,14 @@ function renderNav(){
 const TITLE_CMP = new Intl.Collator("uz", { numeric:true, sensitivity:"base" });
 const byTitle = list => [...list].sort((a, b) => TITLE_CMP.compare(String(a.title || "").trim(), String(b.title || "").trim()));
 function setPicker(list, curId, pick){ S.picker = { list:byTitle(list), curId, pick }; drawBrand(); }
-function openFamBot(){ haptic(); const u = S.me && S.me.family_bot; if (!u) return; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank"); }
+/* Boshqa botga o‘tish. Main Mini App yoqilmagan botda kompyuterdagi Telegram ?startapp ga BOT_INVALID beradi — u yerda bot chatini ochamiz. */
+function goBot(u, main, btn = "Ochish"){
+  const plain = !MOBILE && !main;
+  if (plain) u = u.replace(/\?startapp.*$/, "");
+  if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank");
+  if (plain) toast(`Bot chati ochildi — chap pastdagi «${btn}» tugmasini bosing`);
+}
+function openFamBot(){ haptic(); const u = S.me && S.me.family_bot; if (u) goBot(u, S.me.family_bot_main, "Reja"); }
 function drawBrand(){
   dkDraw();
   const sb = document.querySelector(".brand .sub"); if (!sb) return;
@@ -9672,7 +9679,7 @@ async function loadParentRoster(){
 function openOtherBot(){
   const u = S.me.other_bot && S.me.other_bot.url; if (!u) return;
   haptic("medium");
-  if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank");
+  goBot(u, false);
 }
 async function refreshMe(){ try { const me = await api("/api/me"); S.me.children = me.children; S.me.requests = me.requests; S.me.parent = me.parent; } catch(e){} }
 function confirmBox(msg){
