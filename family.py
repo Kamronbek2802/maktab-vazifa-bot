@@ -8608,8 +8608,16 @@ ANTHROPIC_KEY = (os.getenv("ANTHROPIC_API_KEY") or "").strip()
 GEMINI_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
 GEMINI_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
 GEMINI_TEXT_MODEL = (os.getenv("GEMINI_TEXT_MODEL") or "gemini-flash-lite-latest").strip()      # 🧑‍🏫 Ustoz suhbati (bepul tarif)
-GROQ_KEY = (os.getenv("GROQ_API_KEY") or "").strip()
-GROQ_MODEL = (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip()
+# bepul tarifli AI'lar (OpenAI bilan mos): kalit → (nomi, manzil, kalit muhit nomi, model muhit nomi, standart model, token maydoni)
+TUTOR_OAI = {
+    "groq": ("Groq", "https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", "GROQ_MODEL", "openai/gpt-oss-120b", "max_completion_tokens"),
+    "mistral": ("Mistral", "https://api.mistral.ai/v1/chat/completions", "MISTRAL_API_KEY", "MISTRAL_MODEL", "mistral-small-latest", "max_tokens"),
+    "openrouter": ("OpenRouter", "https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "google/gemma-4-31b-it:free", "max_tokens"),
+    "nvidia": ("NVIDIA", "https://integrate.api.nvidia.com/v1/chat/completions", "NVIDIA_API_KEY", "NVIDIA_MODEL", "mistralai/mistral-large-4-1t-a52b", "max_tokens"),
+    "cohere": ("Cohere", "https://api.cohere.ai/compatibility/v1/chat/completions", "COHERE_API_KEY", "COHERE_MODEL", "command-a-03-2025", "max_tokens"),
+}
+TUTOR_KEYS = {k: (os.getenv(v[2]) or "").strip() for k, v in TUTOR_OAI.items()}
+TUTOR_MODELS = {k: (os.getenv(v[3]) or v[4]).strip() for k, v in TUTOR_OAI.items()}
 KURS_AI_DAY = 8          # kuniga Writing/Speaking tekshiruvi (har a'zoga)
 KURS_ASK_DAY = 20        # kuniga ustozga savol
 SRS_STEPS = (1, 2, 4, 7, 15, 30)      # so'z takrorlash oraliqlari (kun)
@@ -10136,11 +10144,13 @@ async def claude_stream(system: str, messages: list, max_tokens=1200, usage: dic
 
 
 # ---------------------------- 🤖 Ustoz qaysi AI bilan javob beradi (faqat suhbat; Writing/Speaking bahosi va testlar — Claude) ----------------------------
-TUTOR_AI = (("claude", "Claude", "Eng sifatli · pullik"), ("gemini", "Gemini", "Bepul · kunlik limit bor"), ("groq", "Groq", "Bepul · juda tez · kunlik limit bor"))
+TUTOR_AI = (("claude", "Claude", "Eng sifatli · pullik"), ("gemini", "Gemini", "Bepul · kunlik limit bor"), ("groq", "Groq", "Bepul · juda tez · kunlik limit bor"),
+            ("mistral", "Mistral", "Bepul sinov tarifi · limit bor"), ("openrouter", "OpenRouter", "Bepul model (Gemma) · kuniga ~50 savol"),
+            ("nvidia", "NVIDIA", "Bepul sinov · daqiqalik limit"), ("cohere", "Cohere", "Bepul sinov · oyiga ~1000 savol"))
 
 
 def tutor_on() -> list:
-    have = {"claude": ANTHROPIC_KEY, "gemini": GEMINI_KEY, "groq": GROQ_KEY}
+    have = {"claude": ANTHROPIC_KEY, "gemini": GEMINI_KEY, **TUTOR_KEYS}
     return [k for k, _, _ in TUTOR_AI if have[k]]
 
 
@@ -10156,12 +10166,12 @@ async def tutor_sel(uid) -> str:
 
 async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None):
     """Tanlangan AI javobini bo'lak-bo'lak beradi. Boshqa AI'ga o'zi o'tib ketmaydi — foydalanuvchi tanlaydi."""
-    if prov not in ("gemini", "groq"):
+    if prov != "gemini" and prov not in TUTOR_OAI:
         async for x in claude_stream(system, messages, max_tokens, usage):
             yield x
         return
     import aiohttp
-    nm = "Gemini" if prov == "gemini" else "Groq"
+    nm = "Gemini" if prov == "gemini" else TUTOR_OAI[prov][0]
     msgs = []                        # ketma-ket bir xil rollar birlashtiriladi (Gemini navbat talab qiladi)
     for m in messages:
         if msgs and msgs[-1][0] == m["role"]:
@@ -10176,11 +10186,11 @@ async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None):
                "contents": [{"role": "user" if r == "user" else "model", "parts": [{"text": t}]} for r, t in msgs],
                "generationConfig": {"maxOutputTokens": mx}}
     else:
-        url = "https://api.groq.com/openai/v1/chat/completions"
-        head = {"Authorization": f"Bearer {GROQ_KEY}"}
-        pay = {"model": GROQ_MODEL, "stream": True, "max_completion_tokens": mx,
+        url, model = TUTOR_OAI[prov][1], TUTOR_MODELS[prov]
+        head = {"Authorization": f"Bearer {TUTOR_KEYS[prov]}"}
+        pay = {"model": model, "stream": True, TUTOR_OAI[prov][5]: mx,
                "messages": [{"role": "system", "content": system}] + [{"role": r, "content": t} for r, t in msgs]}
-        if "gpt-oss" in GROQ_MODEL:
+        if prov == "groq" and "gpt-oss" in model:
             pay["reasoning_effort"] = "low"
     try:
         async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=120, sock_read=60)) as ses:
@@ -10189,6 +10199,8 @@ async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None):
                     log.warning("Ustoz %s xatosi %s: %s", nm, r.status, (await r.text())[:300])
                     if r.status in (413, 429):
                         raise FamError(f"{nm} bepul limiti hozircha tugadi — birozdan keyin urinib ko‘ring yoki tepadan boshqa AI tanlang.", 429)
+                    if r.status in (401, 403):
+                        raise FamError(f"{nm} kaliti noto‘g‘ri yoki ruxsat yo‘q — tepadagi tugmadan boshqa AI tanlang.", 502)
                     raise FamError(f"{nm} javob bermadi — tepadagi tugmadan boshqa AI tanlang.", 502)
                 async for raw in r.content:
                     line = raw.decode("utf-8", "ignore").strip()
@@ -10208,9 +10220,11 @@ async def tutor_stream(prov, system, messages, max_tokens=1200, usage=None):
                         tok = (ev.get("usageMetadata") or {}).get("totalTokenCount")
                     else:
                         t = ((ev.get("choices") or [{}])[0].get("delta") or {}).get("content")
+                        if isinstance(t, list):          # Mistral ba'zi modellarda bo'laklar ro'yxatini beradi (o'ylash qismi ko'rsatilmaydi)
+                            t = "".join(x.get("text") or "" for x in t if isinstance(x, dict) and x.get("type") == "text")
                         if t:
                             yield t
-                        tok = ((ev.get("x_groq") or {}).get("usage") or {}).get("total_tokens")
+                        tok = (ev.get("usage") or (ev.get("x_groq") or {}).get("usage") or {}).get("total_tokens")
                     if tok and usage is not None:
                         usage["tok"] = int(tok)
     except (aiohttp.ClientError, asyncio.TimeoutError) as e:

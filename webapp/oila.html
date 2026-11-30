@@ -2179,7 +2179,7 @@ function uchMerge(A){
   UCH.kc = S.kc; UCH.sig = uchSig();
 }
 /* 🤖 Ustoz qaysi AI bilan javob beradi: ism yonidagi tugma → tanlov (har kim o'zi uchun) */
-const AI_I = { claude:"🟠", gemini:"🔷", groq:"⚡" };
+const AI_I = { claude:"🟠", gemini:"🔷", groq:"⚡", mistral:"🌬️", openrouter:"🔀", nvidia:"🟩", cohere:"🟣" };
 const uchAiName = () => { const x = (UCH.ais || []).find(y => y.k === UCH.sel); return x ? `${AI_I[x.k] || "🤖"} ${esc(x.n)}` : "🤖 AI"; };
 function uchAiSet(A){ if (A.ais) { UCH.ais = A.ais; UCH.sel = A.ai_sel; } UCH.ai = !!A.ai; const b = $("#kAi"); if (b) { b.hidden = !(UCH.ais || []).length; b.innerHTML = `${uchAiName()} <i>▾</i>`; } }
 function uchAiPick(){
