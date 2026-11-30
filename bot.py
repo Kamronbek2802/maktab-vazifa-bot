@@ -21234,6 +21234,97 @@ async def api_clubs_att(request: web.Request):
         "sessions": [{"day": k, "label": _uz_day(date.fromisoformat(k)), "p": v[0], "n": v[1]} for k, v in list(sess.items())[:12]]})
 
 
+async def api_clubs_xlsx(request: web.Request):
+    """POST {ym?} — to'garaklar Excel'i bot chatiga: to'garaklar, a'zolar, sinflar bandligi, band emaslar, oy davomati jurnali.
+    Bosh koordinator / kuzatuvchi — butun maktab; sinf koordinatori — o'z sinflari."""
+    uid, _can_edit, own, own_only = await _club_access(request)
+    b = await request.json()
+    t = now_local().date()
+    ym = str(b.get("ym") or t.strftime("%Y-%m"))[:7]
+    try:
+        a = date.fromisoformat(ym + "-01")
+    except ValueError:
+        raise ApiError("Oyni tanlang.")
+    e = min((a.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1), t)
+    if a > t:
+        raise ApiError("Bu oy hali boshlanmagan.")
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    vis = {g for g in groups if g in own} if own_only else set(groups)
+    kids = {c["id"]: dict(c) for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in vis}
+    clubs = await db.fetch("SELECT * FROM clubs WHERE active=1 ORDER BY title")
+    cname = {c["id"]: c["title"] for c in clubs}
+    mem: dict = {}
+    for r in await db.fetch("SELECT club_id, child_id FROM club_members"):
+        if r["club_id"] in cname and r["child_id"] in kids:
+            mem.setdefault(r["club_id"], set()).add(r["child_id"])
+    busy = set().union(*mem.values()) if mem else set()
+    log = [r for r in await db.fetch("SELECT club_id, day, child_id, status FROM club_att WHERE day BETWEEN ? AND ? ORDER BY day, club_id",
+                                     a.isoformat(), e.isoformat()) if r["club_id"] in cname and r["child_id"] in kids]
+    per_c: dict = {}
+    per_k: dict = {}
+    for r in log:
+        x = per_c.setdefault(r["club_id"], {"days": set(), "p": 0, "n": 0})
+        x["days"].add(r["day"])
+        x["n"] += 1
+        x["p"] += r["status"] == "p"
+        y = per_k.setdefault((r["club_id"], r["child_id"]), [0, 0])
+        y[1] += 1
+        y[0] += r["status"] == "p"
+    pc = lambda p, n: round(p * 100 / n) if n else None
+    gt = lambda k: groups[kids[k]["group_id"]]
+    srt = lambda k: (title_key(gt(k)), kids[k]["name"] or "")
+    label = f"{MONTHS[a.month]} {a.year}"
+    specs = [
+        {"name": "To‘garaklar", "title": "To‘garaklar", "sub": f"{label} · a’zolar soni — bugungi holat",
+         "headers": ["№", "To‘garak", "Yo‘nalish", "Rahbari", "Kunlari", "Vaqti", "Joyi", "A’zolar", "Mashg‘ulotlar (oy)", "Davomat"],
+         "rows": [[i, c["title"], CLUB_KINDS.get(c["kind"] or "other", CLUB_KINDS["other"]).split(" ", 1)[1], c["leader"] or "—",
+                   (c["days"] or "—").replace(",", ", "), c["time"] or "—", c["place"] or "—", len(mem.get(c["id"], ())),
+                   len((per_c.get(c["id"]) or {}).get("days", ())), pc((per_c.get(c["id"]) or {}).get("p", 0), (per_c.get(c["id"]) or {}).get("n", 0))]
+                  for i, c in enumerate(clubs, 1)],
+         "widths": [5, 24, 14, 24, 14, 9, 18, 9, 14, 10], "pct_cols": (9,), "rate_col": 9},
+        {"name": "A’zolar", "title": "To‘garak a’zolari", "sub": f"{label} · har to‘garak — sinf, so‘ng ism bo‘yicha",
+         "headers": ["To‘garak", "O‘quvchi", "Sinf", "Keldi (oy)", "Belgilangan (oy)", "Davomat"],
+         "rows": [[c["title"], kids[k]["name"], gt(k), *(per_k.get((c["id"], k)) or [0, 0]), pc(*(per_k.get((c["id"], k)) or [0, 0]))]
+                  for c in clubs for k in sorted(mem.get(c["id"], ()), key=srt)],
+         "widths": [24, 28, 18, 11, 15, 10], "pct_cols": (5,), "rate_col": 5},
+    ]
+    cls = []
+    for g in sorted({k["group_id"] for k in kids.values()}, key=lambda g: title_key(groups[g])):
+        ks = [k for k in kids if kids[k]["group_id"] == g]
+        bz = sum(1 for k in ks if k in busy)
+        cls.append([groups[g], len(ks), bz, len(ks) - bz, pc(bz, len(ks))])
+    specs += [
+        {"name": "Sinflar bandligi", "title": "Sinflar bo‘yicha bandlik", "sub": "kamida bitta to‘garakka a’zo o‘quvchilar ulushi (bugungi holat)",
+         "headers": ["Sinf", "O‘quvchilar", "To‘garakda", "Band emas", "Bandlik"], "rows": cls, "widths": [22, 12, 12, 12, 10], "pct_cols": (4,)},
+        {"name": "Band emas", "title": "Hech qaysi to‘garakka qatnashmaydiganlar", "sub": "bugungi holat",
+         "headers": ["№", "O‘quvchi", "Sinf"], "rows": [[i, kids[k]["name"], gt(k)] for i, k in enumerate(sorted((k for k in kids if k not in busy), key=srt), 1)],
+         "widths": [6, 30, 20]},
+        {"name": "Davomat jurnali", "title": "To‘garak davomati jurnali", "sub": label,
+         "headers": ["Sana", "To‘garak", "O‘quvchi", "Sinf", "Holat"],
+         "rows": [[_uz_day(date.fromisoformat(r["day"])), cname[r["club_id"]], kids[r["child_id"]]["name"], gt(r["child_id"]),
+                   {"p": "keldi", "a": "kelmadi", "e": "sababli"}.get(r["status"], r["status"])] for r in log],
+         "widths": [14, 24, 28, 18, 11]},
+    ]
+    tot, ap, an = len(kids), sum(x["p"] for x in per_c.values()), sum(x["n"] for x in per_c.values())
+    summary = [("To‘garaklar", f"{len(clubs)} ta"), ("O‘quvchilar", f"{tot} nafar, to‘garakda {len(busy)} ({pc(len(busy), tot) or 0}%), band emas {tot - len(busy)}"),
+               ("Davomat", f"{label}: {sum(len(x['days']) for x in per_c.values())} mashg‘ulot, o‘rtacha {pc(ap, an)}%" if an else f"{label}: davomat belgilanmagan")]
+    if own_only:
+        summary.insert(0, ("Sinflar", ", ".join(sorted((groups[g] for g in vis), key=title_key))))
+    try:
+        data = await asyncio.to_thread(xl_render, specs, summary, "🎨 To‘garaklar va bandlik", label)
+    except Exception:
+        logging.exception("To'garaklar Excel")
+        raise ApiError("Excel faylni tayyorlab bo‘lmadi.", 500)
+    from aiogram.types import BufferedInputFile
+    fname = f"Togaraklar {MONTHS[a.month]} {a.year}.xlsx"
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(data, filename=fname),
+                                               caption=f"🎨 To‘garaklar · {label} · {len(clubs)} to‘garak, {len(busy)}/{tot} o‘quvchi band")
+    except Exception:
+        raise ApiError("Bot sizga yoza olmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True, "file": fname})
+
+
 async def child_clubs(cid: int) -> dict:
     """O'quvchi kartasi uchun: a'zo to'garaklari; any — maktabda umuman to'garak ochilganmi."""
     rows = await db.fetch("SELECT c.* FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE c.active=1 AND m.child_id=? ORDER BY c.title", cid)
@@ -25862,6 +25953,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/clubs/members", api_clubs_members)
     app.router.add_get("/api/clubs/att", api_clubs_att)
     app.router.add_post("/api/clubs/att", api_clubs_att)
+    app.router.add_post("/api/clubs/xlsx", api_clubs_xlsx)
     app.router.add_get("/api/career", api_career_get)
     app.router.add_post("/api/career", api_career_save)
     app.router.add_post("/api/career/act", api_career_act)

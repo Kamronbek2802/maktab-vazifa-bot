@@ -11437,6 +11437,7 @@ function demoApi(path, opts){
       plan_titles:{ "":"belgilanmagan", univ:"🎓 Oliy ta’lim", coll:"🏫 Kollej, texnikum", abroad:"✈️ Chet elda o‘qish", work:"💼 Ish, kasb o‘rganish", unsure:"🤔 Hali bilmaydi" },
       kinds:{ meet:"🤝 Kasb egasi bilan uchrashuv", trip:"🚌 Korxonaga sayohat", open:"🚪 Ochiq eshiklar kuni", talk:"💬 Suhbat, dars", fest:"🎪 Kasblar festivali", other:"✨ Boshqa" } });
   }
+  if (p === "/api/clubs/xlsx") return wait({ ok:true });
   if (p.startsWith("/api/clubs/att")) {
     const C = D.cl, b = opts.body || {}, id = +(b.club_id || q.get("club_id")), day = b.day || q.get("day") || D.today;
     D.ca = D.ca || {};
@@ -11845,7 +11846,11 @@ async function renderClubs(){
   v.innerHTML = `${H ? dHero("🎨 To‘garaklar", "Yuklanmoqda…", [["…", "to‘garak"], ["…", "a’zo"], ["…", "bandlik"], ["…", "band emas"]], `<button id="clBack">‹ ${back[1]}</button>`)
       : `<button class="back" id="clBack" style="margin-top:12px">‹ ${back[1]}</button><h2 style="margin:0 0 8px">🎨 To‘garaklar</h2><div id="clSum"></div>`}
     <div class="seg full" role="group" aria-label="Bo‘lim" style="margin:0 0 10px">${[["list", "To‘garaklar"], ["cls", "Bandlik"], ["free", "Band emas"]].map(([k, l]) => `<button data-clt="${k}" aria-pressed="${S.clTab === k}">${l}</button>`).join("")}</div>
+    <div class="xlrow" style="margin:0 0 10px"><p class="note" style="margin:0">To‘garaklar, a’zolar, bandlik va shu oy davomati</p><button class="xlbtn" id="clXl" aria-label="Excel qilib yuklab olish">📥 Excel</button></div>
     <div id="clb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#clXl").onclick = async () => { const b = $("#clXl"); b.disabled = true; b.textContent = "⏳…";
+    try { await api("/api/clubs/xlsx", { method:"POST", body:{} }); haptic("medium"); toast("Excel fayl bot chatiga yuborildi"); } catch(e){ toast(e.message); }
+    b.disabled = false; b.textContent = "📥 Excel"; };
   $("#clBack").onclick = () => { S.tab = back[0]; haptic(); render(); };
   v.querySelectorAll("[data-clt]").forEach(b => b.onclick = () => { S.clTab = b.dataset.clt; haptic(); renderClubs(); });
   let d; try { d = await api("/api/clubs"); } catch(e){ $("#clb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
