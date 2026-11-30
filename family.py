@@ -9988,8 +9988,14 @@ async def f_kurs_ask(request, body):
     if not enr:
         raise FamError("Avval kursga yoziling.", 403)
     if request.method == "GET":
-        rows = [{**r, "text": tutor_clean(r["text"])} for r in await db.fetch("SELECT role, text, at FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant') ORDER BY id DESC LIMIT 30", uid, key)]
-        return {"items": list(reversed(rows)), "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user")), "ai": bool(ANTHROPIC_KEY)}
+        try:
+            bf = int(request.query.get("before") or 0)
+        except ValueError:
+            bf = 0
+        rows = await db.fetch("SELECT id, role, text, at FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant')"
+                              + (" AND id<?" if bf > 0 else "") + " ORDER BY id DESC LIMIT 31", uid, key, *([bf] if bf > 0 else []))
+        items = [{**r, "text": tutor_clean(r["text"])} for r in reversed(rows[:30])]          # 31-qator — yuqorida yana bormi
+        return {"items": items, "more": len(rows) > 30, "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user")), "ai": bool(ANTHROPIC_KEY)}
     if body.get("clear"):
         await db.execute("DELETE FROM kurs_chat WHERE user_id=? AND course=? AND role IN ('user', 'assistant')", uid, key)
         return {"ok": True}

@@ -583,6 +583,7 @@ html.fs .mbar{top:calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe
 .kopts button.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok-ink)}.kopts button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 .kuh{display:flex;align-items:center;gap:10px;padding:12px 0 10px;position:sticky;top:var(--topoff);background:var(--paper);z-index:3}.kuh img{width:42px;height:42px;border-radius:50%;object-fit:cover}.kuh b{font:600 20px/1.1 var(--display);display:block}.kuh small{font-size:12px;color:var(--ink-2)}
 .kchat.kpage{max-height:none;overflow:visible;padding:4px 0 10px;min-height:40vh}
+html:has(.kpage){overflow-anchor:none}.kolder{align-self:center;flex:none;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--ink-2)}.kolder:disabled{opacity:.6}
 .kchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.kchips button{flex:none;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap}
 .kcomp{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:calc(var(--navh,64px) + 8px);background:var(--paper);padding:6px 0}.kcomp textarea{flex:1;border-radius:20px;padding:11px 14px;resize:none;min-height:44px;margin:0}
 .kcomp button{width:46px;height:46px;border-radius:50%;background:var(--me);color:#fff;font-size:18px;flex:none}.kcomp button:disabled{opacity:.5}
@@ -2163,16 +2164,62 @@ function kDuelPlay(B){
 }
 
 /* ---------- 🧑‍🏫 Ustoz suhbati ---------- */
+const UCH = { kc:null, items:[], more:false, sig:"" };
+const uchSig = () => JSON.stringify(UCH.items.map(m => [m.role, m.text])) + UCH.more;
+const uchOldBtn = () => UCH.more ? `<button class="kolder" id="kOld">⬆️ Oldingi yozishmalar</button>` : "";
+const uchHtml = () => uchOldBtn() + (UCH.items.length ? UCH.items.map(m => kMsg(m.role, m.text)).join("")
+  : `<div class="ktip">Masalan: «Present Perfect bilan Past Simple farqi nima?», «TRUE va NOT GIVEN ni qanday ajrataman?», «Shu gapim to‘g‘rimi: I am agree with this opinion»</div>`);
+/* yangi kelgan oxirgi 30 ta xabar yuqoridan yuklab olingan eskilariga ulanadi (orada uzilish bo'lsa — eskilari tashlanadi) */
+function uchMerge(A){
+  const a = A.items, at = a.length && a[0].id ? UCH.items.findIndex(x => x.id === a[0].id) : -1;
+  if (UCH.kc === S.kc && at > 0) UCH.items = [...UCH.items.slice(0, at), ...a];
+  else { UCH.items = a; UCH.more = !!A.more; }
+  UCH.kc = S.kc; UCH.sig = uchSig();
+}
+let uchIo = null;
+function uchBind(){
+  const b = $("#kOld"); if (uchIo) { uchIo.disconnect(); uchIo = null; } if (!b) return;
+  b.onclick = uchOlder;
+  if (window.IntersectionObserver) { uchIo = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) uchOlder(); }, { rootMargin:"250px 0px 0px 0px" }); uchIo.observe(b); }
+}
+/* tepaga surilganda oldingi 30 ta xabar yuklanadi; ko'rib turilgan xabar joyidan qimirlamaydi */
+async function uchOlder(){
+  const b = $("#kOld"), ch = $("#kCh"); if (!b || !ch || b.disabled || !UCH.items.length) return;
+  b.disabled = true; b.textContent = "Yuklanmoqda…"; if (uchIo) { uchIo.disconnect(); uchIo = null; }
+  const kc = S.kc, first = UCH.items[0].id;
+  try {
+    const A = await rawJ(`/fapi/kurs/ask?${kq()}&before=${first}`, null, { timeout:20000 });
+    if (!b.isConnected || S.kc !== kc || !UCH.items.length || UCH.items[0].id !== first) return;
+    const anchor = b.nextElementSibling, y0 = anchor ? anchor.getBoundingClientRect().top : 0;
+    UCH.items = [...A.items, ...UCH.items]; UCH.more = !!A.more; UCH.sig = uchSig();
+    b.remove();
+    ch.insertAdjacentHTML("afterbegin", uchOldBtn() + A.items.map(m => kMsg(m.role, m.text)).join(""));
+    if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - y0);
+    uchBind();
+  } catch(e){ if (b.isConnected) { b.disabled = false; b.textContent = "⬆️ Oldingi yozishmalar (qayta urinish)"; } }
+}
 async function renderKursUstoz(d){
   const A = await api(`/fapi/kurs/ask?${kq()}`);
+  if (S.tab !== "kurs" || S.kView !== "ustoz") return;
+  /* sahifa ochiq turganda fondagi yangilanish: qayta chizilmaydi — surilgan joy, yozilayotgan savol va kelayotgan javob saqlanadi */
+  const live = $("#app #kCh.kpage");
+  if (live && UCH.kc === S.kc && !S.ustozAuto) {
+    if (live.dataset.busy) return;
+    const s0 = UCH.sig; uchMerge(A);
+    const lf0 = $("#kLeft"); if (lf0) lf0.textContent = `Bugun yana ${A.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching`;
+    if (UCH.sig !== s0) { const se = document.scrollingElement, end = se.scrollHeight - se.scrollTop - se.clientHeight < 80, y = se.scrollTop;
+      live.innerHTML = uchHtml(); uchBind(); const c0 = $("#kClr"); if (c0) c0.style.display = UCH.items.length ? "" : "none"; window.scrollTo(0, end ? document.body.scrollHeight : y); }
+    return;
+  }
+  UCH.kc = null; uchMerge(A);
   $("#app").innerHTML = `<div class="kuh"><button class="ico" id="kvBack" aria-label="Orqaga">‹</button><img src="${USTOZ_IMG}" alt=""><div style="flex:1"><b>Ustoz</b><small>${d.ai ? "IELTS bo‘yicha savol, Writing tekshiruvi, mini mashqlar" : "SI ulanmagan — ANTHROPIC_API_KEY kerak"}</small></div>
-      ${A.items.length ? `<button class="ico" id="kClr" aria-label="Suhbatni tozalash">🧹</button>` : ""}</div>
-    <div class="kchat kpage" id="kCh">${A.items.length ? A.items.map(m => kMsg(m.role, m.text)).join("") : `<div class="ktip">Masalan: «Present Perfect bilan Past Simple farqi nima?», «TRUE va NOT GIVEN ni qanday ajrataman?», «Shu gapim to‘g‘rimi: I am agree with this opinion»</div>`}</div>
+      <button class="ico" id="kClr" aria-label="Suhbatni tozalash"${A.items.length ? "" : ` style="display:none"`}>🧹</button></div>
+    <div class="kchat kpage" id="kCh">${uchHtml()}</div>
     <div class="kchips">${["Iltimos, Ustoz, mini mashq bering!", "Ustoz, bugungi grammatikani tushuntirib bera olasizmi?", "Ustoz, inshoimni tekshirib bering, iltimos:", "Ustoz, keyingi qadamim qanday bo‘lishi kerak?"].map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
     <div class="kcomp"><textarea id="kQx" rows="1" maxlength="1500" placeholder="Savol yozing…"></textarea><button id="kQs" aria-label="Yuborish">➤</button></div>
     <p class="note" style="margin:6px 2px 0" id="kLeft">Bugun yana ${A.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching</p>`;
   kBackBind();
-  const ch = $("#kCh"), tx = $("#kQx"); let auto = null; window.scrollTo(0, document.body.scrollHeight);
+  const ch = $("#kCh"), tx = $("#kQx"); let auto = null; window.scrollTo(0, document.body.scrollHeight); uchBind();
   tx.oninput = () => { tx.style.height = "auto"; tx.style.height = Math.min(160, tx.scrollHeight) + "px"; };
   document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { tx.value = b.dataset.q + (b.dataset.q.endsWith(":") ? "\n" : ""); tx.focus(); tx.oninput(); if (!b.dataset.q.endsWith(":")) $("#kQs").click(); });
   $("#kQs").onclick = async () => {
@@ -2181,10 +2228,10 @@ async function renderKursUstoz(d){
     const tip = ch.querySelector(".ktip"); if (tip) tip.remove();
     ch.insertAdjacentHTML("beforeend", kMsg("user", q) + `<div class="kmsg a ktyping" id="kTy"><i></i><i></i><i></i></div>`); tx.value = ""; tx.oninput();
     window.scrollTo(0, document.body.scrollHeight);
-    const sb = $("#kQs"); sb.disabled = true; const ext = auto; auto = null;
-    try { const r = await kAskStream(q, $("#kTy"), document.scrollingElement, ext); const t = $("#kTy"); if (t) t.removeAttribute("id"); const lf = $("#kLeft"); if (lf) lf.textContent = `Bugun yana ${r.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching`; if (r.coins && r.coins.got) coinToast(r.coins); MEM.clear(); }
+    const sb = $("#kQs"); sb.disabled = true; ch.dataset.busy = "1"; const ext = auto; auto = null;
+    try { const r = await kAskStream(q, $("#kTy"), document.scrollingElement, ext); const t = $("#kTy"); if (t) t.removeAttribute("id"); const lf = $("#kLeft"); if (lf) lf.textContent = `Bugun yana ${r.left} ta savol · 🪙 mini mashqlarni to‘g‘ri yeching`; if (r.coins && r.coins.got) coinToast(r.coins); MEM.clear(); ls.set("oila_lw", Date.now()); const c1 = $("#kClr"); if (c1) c1.style.display = ""; }
     catch(e){ const t = $("#kTy"); if (t) t.remove(); toast(e.message); }
-    finally { sb.disabled = false; }
+    finally { sb.disabled = false; delete ch.dataset.busy; }
   };
   const cl = $("#kClr"); if (cl) cl.onclick = async () => { if (!await confirmBox("Suhbat tozalansinmi?")) return; await api("/fapi/kurs/ask", { c:S.kc, clear:true }); MEM.clear(); render(); };
   if (S.ustozAuto) { const a = S.ustozAuto; S.ustozAuto = null; auto = { lg:a.lg }; tx.value = a.q; tx.oninput(); $("#kQs").click(); }   // 📚 darsliklardan: «Ustoz tahlili»
@@ -2906,8 +2953,11 @@ async function kAskStream(q, el, ch, extra){
   const r = await fetch("/fapi/kurs/ask_stream", { method:"POST", headers:{ "X-Init-Data":tg.initData, "Content-Type":"application/json" }, body:JSON.stringify({ c:S.kc, q, ...(extra || {}) }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || "Xatolik"); }
   let target = "", shown = "", fin = null, err = null, ended = false, started = false;
-  const near = () => ch.scrollHeight - ch.scrollTop - ch.clientHeight < 80;
-  const paint = done => { const stick = near(); el.classList.remove("ktyping"); el.innerHTML = kmd(shown) + (done ? "" : `<span class="kcur"></span>`); if (stick) ch.scrollTop = ch.scrollHeight; };
+  /* javob kelayotganda pastga ergashadi; foydalanuvchi tepaga sursa — ergashish to'xtaydi, yana pastga tushsa — davom etadi */
+  let stick = true, last = ch.scrollTop; const src = ch === document.scrollingElement ? window : ch;
+  const onSc = () => { const y = ch.scrollTop; if (y < last - 1) stick = false; else if (y > last && ch.scrollHeight - y - ch.clientHeight < 80) stick = true; last = y; };
+  src.addEventListener("scroll", onSc, { passive:true });
+  const paint = done => { if (!el.isConnected) return; el.classList.remove("ktyping"); el.innerHTML = kmd(shown) + (done ? "" : `<span class="kcur"></span>`); if (stick) { ch.scrollTop = ch.scrollHeight; last = ch.scrollTop; } };
   const anim = new Promise(res => {
     const step = () => {
       if (err) return res();
@@ -2919,12 +2969,14 @@ async function kAskStream(q, el, ch, extra){
   });
   const handle = line => { if (!line.trim()) return; let j; try { j = JSON.parse(line); } catch(e){ return; }
     if (j.t) { target += j.t; started = true; } else if (j.done) fin = j; else if (j.error) err = j.error; };
+  try {
   if (r.body && r.body.getReader) {
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
     for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream:true }); const parts = buf.split("\n"); buf = parts.pop(); parts.forEach(handle); }
     handle(buf);
   } else (await r.text()).split("\n").forEach(handle);
   ended = true; await anim;
+  } finally { ended = true; src.removeEventListener("scroll", onSc); }
   if (err) { if (!started) throw new Error(err); toast(err); }
   return fin || { left:"…" };
 }
