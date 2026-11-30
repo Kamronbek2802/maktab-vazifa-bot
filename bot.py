@@ -30,6 +30,7 @@ import os
 import re
 import secrets
 import time
+import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -530,6 +531,9 @@ CREATE TABLE IF NOT EXISTS club_members (club_id INTEGER NOT NULL, child_id INTE
 CREATE TABLE IF NOT EXISTS club_att (club_id INTEGER NOT NULL, day TEXT NOT NULL, child_id INTEGER NOT NULL, status TEXT NOT NULL, marked_by INTEGER, marked_at TEXT, PRIMARY KEY (club_id, day, child_id));
 CREATE TABLE IF NOT EXISTS career (child_id INTEGER PRIMARY KEY, sectors TEXT, dream TEXT, after TEXT, note TEXT, updated_by INTEGER, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS career_acts (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, title TEXT NOT NULL, day TEXT NOT NULL, place TEXT, guest TEXT, n INTEGER, note TEXT, group_ids TEXT, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS contest_wins (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT NOT NULL, stage TEXT NOT NULL, place INTEGER NOT NULL, day TEXT NOT NULL, pupils TEXT, note TEXT, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS mm_plan (id INTEGER PRIMARY KEY AUTOINCREMENT, year INTEGER NOT NULL, kind TEXT NOT NULL, sec TEXT NOT NULL, task TEXT NOT NULL, due TEXT, resp TEXT, result TEXT, done INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS council (year INTEGER NOT NULL, role TEXT NOT NULL, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, votes INTEGER, PRIMARY KEY (year, role, group_id));
 CREATE TABLE IF NOT EXISTS child_work (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, by_user INTEGER, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
@@ -665,6 +669,9 @@ CREATE TABLE IF NOT EXISTS club_members (club_id INTEGER NOT NULL, child_id INTE
 CREATE TABLE IF NOT EXISTS club_att (club_id INTEGER NOT NULL, day TEXT NOT NULL, child_id INTEGER NOT NULL, status TEXT NOT NULL, marked_by BIGINT, marked_at TEXT, PRIMARY KEY (club_id, day, child_id));
 CREATE TABLE IF NOT EXISTS career (child_id INTEGER PRIMARY KEY, sectors TEXT, dream TEXT, after TEXT, note TEXT, updated_by BIGINT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS career_acts (id SERIAL PRIMARY KEY, kind TEXT, title TEXT NOT NULL, day TEXT NOT NULL, place TEXT, guest TEXT, n INTEGER, note TEXT, group_ids TEXT, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS contest_wins (id SERIAL PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, stage TEXT NOT NULL, place INTEGER NOT NULL, day TEXT NOT NULL, pupils TEXT, note TEXT, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS mm_plan (id SERIAL PRIMARY KEY, year INTEGER NOT NULL, kind TEXT NOT NULL, sec TEXT NOT NULL, task TEXT NOT NULL, due TEXT, resp TEXT, result TEXT, done INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS council (year INTEGER NOT NULL, role TEXT NOT NULL, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, votes INTEGER, PRIMARY KEY (year, role, group_id));
 CREATE TABLE IF NOT EXISTS child_work (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, by_user BIGINT, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
@@ -743,13 +750,14 @@ class DB:
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS mins INTEGER")
                 for col, typ in (("group_id", "BIGINT"), ("approval", "TEXT"), ("approved_by", "BIGINT"), ("approved_at", "TEXT"), ("review", "TEXT")):
                     await con.execute(f"ALTER TABLE bus_orders ADD COLUMN IF NOT EXISTS {col} {typ}")     # 🚌 koordinator so'rovi — tasdiq
-                for col, typ in (("resp_id", "BIGINT"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT")):
+                for col, typ in (("resp_id", "BIGINT"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT"), ("appr", "TEXT"), ("appr_note", "TEXT")):
                     await con.execute(f"ALTER TABLE school_events ADD COLUMN IF NOT EXISTS {col} {typ}")  # 🎉 mas'ul koordinator, xarajat holati     # 🎧 audio: eshitilgan daqiqa (pages — bet hisobi)
                 for col, typ in (("repeat", "TEXT"), ("spawned", "INTEGER")):
                     await con.execute(f"ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS {col} {typ}")
                 for col, typ in (("approved_at", "TEXT"), ("approved_by", "BIGINT"), ("review", "TEXT"), ("rejected_at", "TEXT")):
                     await con.execute(f"ALTER TABLE coord_task_users ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS topic_id BIGINT")
+                await con.execute("ALTER TABLE clubs ADD COLUMN IF NOT EXISTS plan TEXT")                    # 📓 to'garak mavzulari
                 await con.execute("ALTER TABLE child_photos ADD COLUMN IF NOT EXISTS public INTEGER")       # 📷 ota-ona: butun maktab ko'rsin
                 await con.execute("ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS live_msg BIGINT")
                 await con.execute("ALTER TABLE coord_tasks ADD COLUMN IF NOT EXISTS route TEXT")
@@ -789,9 +797,11 @@ class DB:
                 if col not in bl_cols:
                     await self.lite.execute(f"ALTER TABLE book_log ADD COLUMN {col} {typ}")
             se_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(school_events)")).fetchall()}
-            for col, typ in (("resp_id", "INTEGER"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT")):
+            for col, typ in (("resp_id", "INTEGER"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT"), ("appr", "TEXT"), ("appr_note", "TEXT")):
                 if col not in se_cols:
                     await self.lite.execute(f"ALTER TABLE school_events ADD COLUMN {col} {typ}")
+            if "plan" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(clubs)")).fetchall()}:
+                await self.lite.execute("ALTER TABLE clubs ADD COLUMN plan TEXT")
             if "public" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(child_photos)")).fetchall()}:
                 await self.lite.execute("ALTER TABLE child_photos ADD COLUMN public INTEGER")
             bo_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(bus_orders)")).fetchall()}
@@ -15225,6 +15235,8 @@ async def director_pending(counts_only: bool = False, uid: int = None) -> dict:
     seen = await pend_seen()
     out["seen"] = [k for k in PEND_INFO if out.get(k) and seen.get(k) == t.isoformat()]
     out["bus"] = (await db.fetchrow("SELECT COUNT(*) AS n FROM bus_orders WHERE approval='wait'"))["n"]
+    out["ev"] = (await db.fetchrow("SELECT COUNT(*) AS n FROM school_events WHERE appr='wait'"))["n"]                                  # 🎉 tadbir taklifi
+    out["evc"] = (await db.fetchrow("SELECT COUNT(*) AS n FROM school_events WHERE cost_state='sent' AND COALESCE(appr, '')=''"))["n"]   # 💰 tadbir xarajati
     out["mv"] = 0                       # 🚸 o'zi koordinator bo'lgan sinflar: juma 18:00 dan tasdiqlanmagan bo'lsa
     if uid:
         mvw = mv_cur_week()
@@ -15233,7 +15245,7 @@ async def director_pending(counts_only: bool = False, uid: int = None) -> dict:
             done_ = {r["group_id"] for r in await db.fetch("SELECT group_id FROM class_moves WHERE week=?", mvw)}
             out["mv"] = sum(1 for g in mine if g not in done_)
             out["mv_week"] = mvw
-    out["total"] = out["mv"] + out["bus"] + out["tasks"] + out["oly"] + fb + pg + out["wreport"] + sum(1 for k in PEND_INFO if out.get(k) and k not in out["seen"])
+    out["total"] = out["mv"] + out["bus"] + out["ev"] + out["evc"] + out["tasks"] + out["oly"] + fb + pg + out["wreport"] + sum(1 for k in PEND_INFO if out.get(k) and k not in out["seen"])
     if counts_only:
         return out
     people = {x["id"]: x for x in await coord_people()}
@@ -15274,7 +15286,7 @@ def _duty_pend(key):
     async def f(uid, t):
         p = await director_pending(counts_only=True)
         if key == "inbox":
-            n = p["tasks"] + p["oly"] + p["fb"] + p["groups"] + p["bus"]
+            n = p["tasks"] + p["oly"] + p["fb"] + p["groups"] + p["bus"] + p["ev"] + p["evc"]
             return f"{n} ta: topshiriq hisobotlari, murojaatlar, so‘rovlar" if n else None
         n = p.get(key) or 0
         if key == "attn":
@@ -17048,7 +17060,7 @@ BACKUP_SHEETS = {
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
     "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
-    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari", "clubs": "To‘garaklar", "club_members": "To‘garak a’zolari", "club_att": "To‘garak davomati", "career": "Kasbiy qiziqish", "career_acts": "Kasbga yo‘naltirish ishlari", "child_work": "Alohida ishlangan o‘quvchilar", "duty_log": "Ish nazorati (Ha/Yo‘q)",
+    "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari", "clubs": "To‘garaklar", "club_members": "To‘garak a’zolari", "club_att": "To‘garak davomati", "contest_wins": "Tanlov g‘oliblari (KPI)", "mm_plan": "MMIBDO‘ rejalari", "council": "O‘quvchilar kengashi", "career": "Kasbiy qiziqish", "career_acts": "Kasbga yo‘naltirish ishlari", "child_work": "Alohida ishlangan o‘quvchilar", "duty_log": "Ish nazorati (Ha/Yo‘q)",
 }
 
 
@@ -17154,7 +17166,7 @@ PERIOD_SKIP = {"jobs_done", "live_status", "attendance_msgs", "app_time", "app_s
                "topics_seen", "doc_seq"}
 PERIOD_FULL = {"books", "kb_books", "rec_books", "quizzes", "doc_tpl", "book_alias", "staff_birthdays", "holidays", "key_dates",
                "timetable", "user_profile", "users", "coordinators", "child_parents", "contests", "essay_topics", "week_books",
-               "school_events", "child_info", "child_photos", "clubs", "club_members", "career"}
+               "school_events", "child_info", "child_photos", "clubs", "club_members", "career", "mm_plan", "council", "contest_wins"}
 
 
 def _period_backups_due(n) -> list:
@@ -17825,7 +17837,7 @@ MERGE_SPEC = [
     _mspec("olympiads", serial=True, key=("group_id", "title", "day"), fix=_mfix_olymp),
     _mspec("clubs", serial=True, key=("title", "created_at")),
     _mspec("club_members", kids=("child_id",), refs={"club_id": "clubs"}), _mspec("club_att", kids=("child_id",), refs={"club_id": "clubs"}),
-    _mspec("career", kids=("child_id",)), _mspec("career_acts", serial=True, key=("title", "day", "created_at")),
+    _mspec("career", kids=("child_id",)), _mspec("career_acts", serial=True, key=("title", "day", "created_at")), _mspec("contest_wins", serial=True, key=("title", "day", "created_at")), _mspec("mm_plan", serial=True, key=("year", "kind", "task")), _mspec("council", kids=("child_id",)),
     _mspec("audit", serial=True, key=("at", "user_id", "action", "entity"), fix=_mfix_audit),
 ]
 
@@ -20218,6 +20230,8 @@ def _ev_out(r, titles, uid, is_dir, own, people=None, costs=None) -> dict:
             "resp_id": resp, "resp_name": ((people or {}).get(resp) or {}).get("name", "") if resp else "",
             "costs": C, "cost_total": sum(c["amount"] for c in C), "cost_state": cst, "cost_note": r.get("cost_note") or "",
             "xib_at": r.get("xib_at") or "", "passport": _ev_pass(r),
+            "appr": r.get("appr") or "", "appr_note": r.get("appr_note") or "", "by_me": r.get("created_by") == uid, "seen": r.get("updated_at") or "",
+            "by_name": ((people or {}).get(r.get("created_by")) or {}).get("name", "") if r.get("appr") else "",
             # xarajatni mas'ul koordinator kiritadi (mas'ul tanlanmagan bo'lsa — sinf koordinatori); tasdiqlangach — faqat bosh koordinator
             "can_cost": is_dir or (cst != "ok" and ((resp == uid) if resp else r["group_id"] in own))}
 
@@ -20239,24 +20253,26 @@ async def api_events_get(request: web.Request):
     a, b = _ev_year(y0)
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     rows = await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? ORDER BY day, id", a.isoformat(), b.isoformat())
+    if not is_dir:                                             # tasdiqlanmagan taklif — faqat yozgan koordinatorga va bosh koordinatorga
+        rows = [r for r in rows if not r.get("appr") or r.get("created_by") == uid]
     people = {p_["id"]: p_ for p_ in await coord_people()}
     costs = await _ev_costs([r["id"] for r in rows])
     used = {}
     for r in rows:
-        if r["group_id"]:
+        if r["group_id"] and not r.get("appr"):
             used.setdefault(r["group_id"], []).append(r["title"])
-    groups = sorted(({"id": g, "title": t, "kind": gkind(g), "events": used.get(g, [])} for g, t in titles.items()),
+    groups = sorted(({"id": g, "title": t, "kind": gkind(g), "own": g in own, "events": used.get(g, [])} for g, t in titles.items()),
                     key=lambda x: title_key(x["title"]))
     items = [_ev_out(r, titles, uid, is_dir, own, people, costs) for r in rows]
     coords_by_group: dict = {}
     for c in await db.fetch("SELECT group_id, user_id FROM coordinators"):
         coords_by_group.setdefault(c["group_id"], c["user_id"])
     return web.json_response({"items": items, "groups": [{**g, "coord": coords_by_group.get(g["id"])} for g in groups],
-                              "year": a.year, "label": f"{a.year}–{a.year + 1} o‘quv yili", "can_edit": is_dir, "status": EV_STATUS,
+                              "year": a.year, "label": f"{a.year}–{a.year + 1} o‘quv yili", "can_edit": is_dir, "can_add": bool(own) and not is_dir, "status": EV_STATUS,
                               "coords": [{"id": p_["id"], "name": p_["name"], "classes": p_["classes"]} for p_ in people.values()],
                               "cost_states": EV_COST_ST,
-                              "budget": {"total": sum(x["cost_total"] for x in items), "ok": sum(x["cost_total"] for x in items if x["cost_state"] == "ok"),
-                                         "wait": sum(1 for x in items if x["cost_state"] == "sent")}})
+                              "budget": {"total": sum(x["cost_total"] for x in items if not x["appr"]), "ok": sum(x["cost_total"] for x in items if x["cost_state"] == "ok"),
+                                         "wait": sum(1 for x in items if x["cost_state"] == "sent" and not x["appr"])}})
 
 
 async def _ev_row(eid):
@@ -20267,13 +20283,15 @@ async def _ev_row(eid):
 
 
 async def api_events_save(request: web.Request):
-    """Bosh koordinator: {title, day, group_id, note[, id]} | {id, delete:true}. Sinf bu o'quv yilida allaqachon tadbir olgan bo'lsa — force kerak."""
+    """Bosh koordinator: {title, day, group_id, note[, id]} | {id, delete:true}. Sinf bu o'quv yilida allaqachon tadbir olgan bo'lsa — force kerak.
+    Sinf koordinatori: {title, day, group_id (o'z sinfi), note, costs:[…][, id]} — bosh koordinator tasdig'iga ketadi (api_events_decide)."""
     uid, is_dir, own = await _ev_access(request)
-    if not is_dir:
-        raise ApiError("Tadbirlar rejasini bosh koordinator tuzadi.", 403)
     body = await request.json()
+    if not is_dir:
+        return await _ev_propose(request, uid, own, body)
     if body.get("delete"):
         r = await _ev_row(body.get("id"))
+        await db.execute("DELETE FROM event_costs WHERE event_id=?", r["id"])
         await db.execute("DELETE FROM school_events WHERE id=?", r["id"])
         await audit(request, "event_del", "event", r["id"], f"🎉 {r['title']} — o‘chirildi", r["group_id"])
         return web.json_response({"ok": True})
@@ -20298,7 +20316,7 @@ async def api_events_save(request: web.Request):
         raise ApiError("Mas’ul sifatida koordinatorni tanlang.")
     if gid is not None and not body.get("force"):
         a, b = _ev_year(day)
-        busy = [r["title"] for r in await db.fetch("SELECT id, title FROM school_events WHERE group_id=? AND day BETWEEN ? AND ?",
+        busy = [r["title"] for r in await db.fetch("SELECT id, title FROM school_events WHERE group_id=? AND COALESCE(appr, '')='' AND day BETWEEN ? AND ?",
                                                      gid, a.isoformat(), b.isoformat()) if r["id"] != eid]
         if busy:
             return web.json_response({"ok": False, "warn": f"Bu sinfga bu o‘quv yilida allaqachon tadbir berilgan: «{busy[0]}». Baribir saqlaymi?"})
@@ -20308,7 +20326,7 @@ async def api_events_save(request: web.Request):
         await db.execute("UPDATE school_events SET title=?, day=?, group_id=?, note=?, resp_id=?, updated_at=? WHERE id=?",
                          title, day.isoformat(), gid, note, resp, stamp, eid)
         await audit(request, "event_edit", "event", eid, f"🎉 {title} — o‘zgartirildi", gid)
-        if (gid and gid != old["group_id"]) or (resp and resp != old.get("resp_id")):
+        if not old.get("appr") and ((gid and gid != old["group_id"]) or (resp and resp != old.get("resp_id"))):
             await _ev_notify_assign(request.app["bot"], eid)
     else:
         r = await db.insert_returning("INSERT INTO school_events(title, day, group_id, note, status, resp_id, created_by, created_at, updated_at) "
@@ -20318,6 +20336,178 @@ async def api_events_save(request: web.Request):
         if gid or resp:
             await _ev_notify_assign(request.app["bot"], eid)
     return web.json_response({"ok": True, "id": eid})
+
+
+def _ev_cost_in(x) -> tuple:
+    """Bitta xarajat qatorini tekshiradi → (nima, soni, summa, izoh)."""
+    item = " ".join(str(x.get("item") or "").split())[:120]
+    if len(item) < 2:
+        raise ApiError("Nima xarajat ekanini yozing (masalan: sharlar, sovg‘alar, ijara).")
+    qty = _int(x.get("qty"), "soni") if x.get("qty") not in (None, "", 0, "0") else None
+    if qty is not None and not 1 <= qty <= 100000:
+        raise ApiError("Soni noto‘g‘ri.")
+    amount = _int(re.sub(r"\D", "", str(x.get("amount") or "")) or 0, "summa")
+    if not 0 < amount <= 1_000_000_000:
+        raise ApiError("Qancha kerakligini so‘mda yozing.")
+    return item, qty, amount, " ".join(str(x.get("note") or "").split())[:200]
+
+
+async def _ev_propose(request, uid, own, body):
+    """📨 Sinf koordinatori tadbir taklif qiladi: appr='wait', mas'ul — o'zi; xarajatlari bilan birga bosh koordinatorga ketadi.
+    Tasdiqlanmaguncha (yoki qaytarilgan bo'lsa) o'zi tuzatadi va o'chiradi."""
+    if not own:
+        raise ApiError("Tadbirni sinf koordinatorlari yozadi.", 403)
+    old = None
+    if body.get("id"):
+        old = await _ev_row(body["id"])
+        if old.get("created_by") != uid or not old.get("appr"):
+            raise ApiError("Tasdiqlangan tadbirni bosh koordinator o‘zgartiradi.", 403)
+    if body.get("delete"):
+        if not old:
+            raise ApiError("Tadbir topilmadi.", 404)
+        await db.execute("DELETE FROM event_costs WHERE event_id=?", old["id"])
+        await db.execute("DELETE FROM school_events WHERE id=?", old["id"])
+        await audit(request, "event_del", "event", old["id"], f"🎉 {old['title']} — taklif o‘chirildi", old["group_id"])
+        return web.json_response({"ok": True})
+    title = " ".join(str(body.get("title") or "").split())[:120]
+    if len(title) < 2:
+        raise ApiError("Tadbir nomini yozing.")
+    try:
+        day = datetime.strptime(str(body.get("day") or ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sanani tanlang.")
+    if day < now_local().date():
+        raise ApiError("O‘tgan kunga tadbir taklif qilib bo‘lmaydi.")
+    gid = _int(body.get("group_id"), "sinf")
+    if gid not in own:
+        raise ApiError("O‘zingizning sinfingizni tanlang.", 403)
+    note = str(body.get("note") or "").strip()[:1000]
+    raw = body.get("costs") or []
+    if not isinstance(raw, list) or len(raw) > EV_COST_MAX:
+        raise ApiError(f"Bitta tadbirga ko‘pi bilan {EV_COST_MAX} ta xarajat.")
+    costs = [_ev_cost_in(x if isinstance(x, dict) else {}) for x in raw]
+    stamp = now_local().isoformat(timespec="seconds")
+    cst = "sent" if costs else None
+    if old:
+        eid = old["id"]
+        await db.execute("UPDATE school_events SET title=?, day=?, group_id=?, note=?, resp_id=?, appr='wait', appr_note=NULL, cost_state=?, cost_note=NULL, updated_at=? WHERE id=?",
+                         title, day.isoformat(), gid, note, uid, cst, stamp, eid)
+        await db.execute("DELETE FROM event_costs WHERE event_id=?", eid)
+    else:
+        r = await db.insert_returning("INSERT INTO school_events(title, day, group_id, note, status, resp_id, appr, cost_state, created_by, created_at, updated_at) "
+                                      "VALUES(?, ?, ?, ?, 'plan', ?, 'wait', ?, ?, ?, ?) RETURNING id", title, day.isoformat(), gid, note, uid, cst, uid, stamp, stamp)
+        eid = r["id"]
+    for item, qty, amount, cn in costs:
+        await db.execute("INSERT INTO event_costs(event_id, item, qty, amount, note, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                         eid, item, qty, amount, cn or None, uid, stamp)
+    await audit(request, "event_propose", "event", eid, f"🎉 {title} — tasdiqqa {'qayta ' if old else ''}yuborildi", gid)
+    await _ev_ask(request.app["bot"], eid, uname(request["user"]), bool(old))
+    return web.json_response({"ok": True, "id": eid, "wait": True})
+
+
+def _ev_ver(r, total) -> str:
+    """Bot xabaridagi tugma eski ma'lumotni tasdiqlab qo'ymasin: tadbir oxirgi o'zgargan vaqti + xarajat summasi."""
+    return format(zlib.crc32(f"{r.get('updated_at')}|{int(total or 0)}|{r.get('cost_state') or ''}".encode()), "08x")
+
+
+async def _ev_total(eid) -> int:
+    return int((await db.fetchrow("SELECT COALESCE(SUM(amount), 0) AS s FROM event_costs WHERE event_id=?", eid))["s"] or 0)
+
+
+async def _ev_ask(bot, eid, who, again=False):
+    """Bosh koordinatorlarga: yangi tadbir taklifi — ✅ / ✅ xarajati bilan tugmalari (qaytarish — ilovada, sababi yoziladi)."""
+    r = dict(await _ev_row(eid))
+    e = (await _ev_pack_rows([r]))[0]
+    tot = sum(c["amount"] for c in e["costs"])
+    lines = "\n".join("• " + esc(c["item"]) + (f" × {c['qty']}" if c["qty"] else "") + f" — {_ev_som(c['amount'])}" for c in e["costs"])
+    txt = (f"⏳ <b>{'Tadbir tuzatildi' if again else 'Yangi tadbir'} — tasdiqlang</b>\n\n🎉 <b>{esc(r['title'])}</b>\n📅 {_uz_day(date.fromisoformat(r['day']))}"
+           + (f"\n🏫 {esc(e['group'])}" if e["group"] else "") + f"\n👤 {esc(who)}" + (f"\n\n{esc(r['note'][:500])}" if r["note"] else "")
+           + (f"\n\n💰 <b>Xarajatlar</b>\n{lines[:2000]}\n<b>Jami: {_ev_som(tot)}</b>" if e["costs"] else "\n\n💰 Xarajatsiz")
+           + "\n\nQaytarish uchun: Maktab → 🎉 Tadbirlar.")
+    v = _ev_ver(r, tot)
+    kb = [[InlineKeyboardButton(text="✅ Tadbir va xarajatni tasdiqlash", callback_data=f"evap:{eid}:c:{v}")]] if e["costs"] else []
+    kb += [[InlineKeyboardButton(text="✅ Faqat tadbirni tasdiqlash" if e["costs"] else "✅ Tasdiqlash", callback_data=f"evap:{eid}:e:{v}")]]
+    kb += [[app_button()]] if BASE_URL else []
+    for u in DIRECTOR_IDS:
+        try:
+            await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb))
+        except Exception as ex:
+            logging.info("Tadbir taklifi %s ga yetmadi: %s", u, ex)
+
+
+async def _ev_decide(bot, r, ok, note="", with_cost=False):
+    """Taklifni tasdiqlash / qaytarish. with_cost — yuborilgan xarajatlari ham birga tasdiqlanadi. Koordinatorga xabar boradi."""
+    stamp = now_local().isoformat(timespec="seconds")
+    tot = await _ev_total(r["id"])
+    cst = r.get("cost_state") or ""
+    if ok:
+        cst = "ok" if with_cost and cst == "sent" and tot else cst
+        await db.execute("UPDATE school_events SET appr=NULL, appr_note=NULL, cost_state=?, updated_at=? WHERE id=?", cst or None, stamp, r["id"])
+    else:
+        cst = "" if cst == "sent" else cst
+        await db.execute("UPDATE school_events SET appr='rej', appr_note=?, cost_state=?, updated_at=? WHERE id=?", note, cst or None, stamp, r["id"])
+    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+    txt = f"🎉 <b>{esc(r['title'])}</b> — " + (
+        "tadbir <b>tasdiqlandi</b> ✅" + (f"\n💰 Xarajatlar ({_ev_som(tot)}) ham tasdiqlandi ✅" if cst == "ok" else
+                                          f"\n💰 Xarajatlar ({_ev_som(tot)}) hali ko‘rib chiqilmoqda ⏳" if cst == "sent" else "")
+        if ok else f"tadbir <b>qaytarildi</b> ↩️\n💬 {esc(note)}\nIlovada tuzatib, qayta yuboring.")
+    for u in {x for x in (r.get("created_by"), r.get("resp_id")) if x}:
+        try:
+            await bot.send_message(u, txt, reply_markup=kb)
+        except Exception as ex:
+            logging.info("Tadbir qarori %s ga yetmadi: %s", u, ex)
+    return cst, tot
+
+
+async def api_events_decide(request: web.Request):
+    """Bosh koordinator: {id, decide:"ok"|"rej", note?, with_cost?} — koordinator taklif qilgan tadbir."""
+    if not is_director(request["user"].id):
+        raise ApiError("Tadbirni bosh koordinator tasdiqlaydi.", 403)
+    body = await request.json()
+    r = dict(await _ev_row(body.get("id")))
+    if r.get("appr") != "wait":
+        raise ApiError("Bu tadbir tasdiq kutmayapti — sahifani yangilang.")
+    if body.get("seen") and body["seen"] != r.get("updated_at"):
+        raise ApiError("Koordinator tadbirni hozirgina o‘zgartirdi — sahifani yangilab, qayta ko‘ring.")
+    ok = body.get("decide") == "ok"
+    note = " ".join(str(body.get("note") or "").split())[:300]
+    if not ok and len(note) < 3:
+        raise ApiError("Nima uchun qaytarilayotganini yozing.")
+    cst, tot = await _ev_decide(request.app["bot"], r, ok, note, bool(body.get("with_cost")))
+    await audit(request, "event_ok" if ok else "event_rej", "event", r["id"],
+                f"🎉 {r['title']} — {'tasdiqlandi' if ok else 'qaytarildi'}" + (f", xarajat {_ev_som(tot)} tasdiqlandi" if ok and cst == "ok" else ""), r["group_id"])
+    return web.json_response({"ok": True})
+
+
+@router.callback_query(F.data.startswith("evap:"))
+async def cb_event_approve(call: CallbackQuery, bot: Bot):
+    """Bosh koordinator bot xabaridan taklif qilingan tadbirni tasdiqlaydi (e — faqat tadbir, c — xarajati bilan)."""
+    try:
+        if not is_director(call.from_user.id):
+            await call.answer("Faqat bosh koordinator tasdiqlaydi.", show_alert=True)
+            return
+        _, eid, what, ver = call.data.split(":")
+        r = await db.fetchrow("SELECT * FROM school_events WHERE id=?", int(eid))
+        r = dict(r) if r else None
+        if not r or r.get("appr") != "wait":
+            await call.answer("Bu tadbir allaqachon ko‘rib chiqilgan yoki o‘chirilgan.", show_alert=True)
+            return
+        if _ev_ver(r, await _ev_total(r["id"])) != ver:
+            await call.answer("Koordinator tadbirni keyin o‘zgartirgan — ilovada yoki yangi xabarda tasdiqlang.", show_alert=True)
+            return
+        cst, _tot = await _ev_decide(bot, r, True, "", what == "c")
+        await call.answer("Tasdiqlandi ✅")
+        try:
+            await call.message.edit_text(call.message.html_text + "\n\n✅ <i>Tasdiqlandi" + (" (xarajati bilan)" if cst == "ok" else "") + "</i>",
+                                         reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+        except TelegramBadRequest:
+            pass
+    except Exception:
+        logging.exception("Tadbir tasdig'i")
+        try:
+            await call.answer("Xatolik — ilovadan tasdiqlab ko‘ring.", show_alert=True)
+        except Exception:
+            pass
 
 
 async def _ev_coords(gid, resp=None) -> list:
@@ -20366,6 +20556,8 @@ async def api_events_act(request: web.Request):
         return web.json_response({"ok": True})
     if not (is_dir or r["group_id"] in own or (r.get("resp_id") and r["resp_id"] == uid)):
         raise ApiError("Bu tadbir sizning sinfingizga topshirilmagan.", 403)
+    if r.get("appr"):
+        raise ApiError("Avval bosh koordinator tadbirni tasdiqlashi kerak.")
     if "status" in body:
         st = str(body.get("status") or "")
         if st not in EV_STATUS:
@@ -20428,6 +20620,8 @@ async def api_events_cost(request: web.Request):
     stamp = now_local().strftime("%Y-%m-%d %H:%M")
     bot = request.app["bot"]
     kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+    if r.get("appr"):                      # taklif: xarajat tadbir bilan birga yuboriladi va birga ko'rib chiqiladi
+        raise ApiError("Avval tadbirni tasdiqlang." if is_dir else "Xarajatni taklifning o‘zida («✏️ Tuzatish») o‘zgartiring.")
     if body.get("to_xibdo") and not body.get("decide"):
         if not is_director(uid):
             raise ApiError("XIBDO‘ uchun faylni bosh koordinator oladi.", 403)
@@ -20478,16 +20672,7 @@ async def api_events_cost(request: web.Request):
     if body.get("delete"):
         await db.execute("DELETE FROM event_costs WHERE id=? AND event_id=?", _int(body.get("id"), "xarajat"), r["id"])
     else:
-        item = " ".join(str(body.get("item") or "").split())[:120]
-        if len(item) < 2:
-            raise ApiError("Nima xarajat ekanini yozing (masalan: sharlar, sovg‘alar, ijara).")
-        qty = _int(body.get("qty"), "soni") if body.get("qty") not in (None, "", 0, "0") else None
-        if qty is not None and not 1 <= qty <= 100000:
-            raise ApiError("Soni noto‘g‘ri.")
-        amount = _int(re.sub(r"\D", "", str(body.get("amount") or "")) or 0, "summa")
-        if not 0 < amount <= 1_000_000_000:
-            raise ApiError("Qancha kerakligini so‘mda yozing.")
-        note = " ".join(str(body.get("note") or "").split())[:200]
+        item, qty, amount, note = _ev_cost_in(body)
         if body.get("id"):
             await db.execute("UPDATE event_costs SET item=?, qty=?, amount=?, note=? WHERE id=? AND event_id=?", item, qty, amount, note or None,
                              _int(body["id"], "xarajat"), r["id"])
@@ -20687,6 +20872,74 @@ async def api_events_xibdo_year(request: web.Request):
     return web.json_response({"ok": True, "events": len(ev), "total": tot})
 
 
+# ---------------------------- 📥 288-buyruq: namunaviy ma'naviy-ma'rifiy tadbirlar rejasini yillik rejaga qo'shish ----------------------------
+# plan288.json — vazirning 2026-yil 6-avgustdagi 288-son buyrug'i 3-ilovasi (2026–2027): t nom, m oy, w hafta, c sinflar, mt oylik, n mazmun, g mexanizm.
+PLAN288_FILE = Path(__file__).with_name("plan288.json")
+PLAN288_YEAR = 2026
+
+
+def _plan288() -> list:
+    """Reja + har tadbirning sanasi: oyning N-haftasi dushanbasi. 1-hafta — oyning 1-kuni Du–Pa ga tushsa o'sha hafta, aks holda birinchi dushanba."""
+    out = []
+    for i, x in enumerate(json.loads(PLAN288_FILE.read_text(encoding="utf-8"))):
+        first = date(PLAN288_YEAR if x["m"] >= 9 else PLAN288_YEAR + 1, x["m"], 1)
+        wd = first.weekday()
+        mon = first - timedelta(days=wd) if wd <= 3 else first + timedelta(days=7 - wd)
+        out.append({**x, "i": i, "day": max(first, mon + timedelta(days=7 * (x["w"] - 1))).isoformat()})
+    return out
+
+
+def _plan288_key(title: str) -> str:
+    return re.sub(r"[^0-9a-zа-яё]+", "", str(title).lower())
+
+
+async def _plan288_have() -> set:
+    a, b = _ev_year(date(PLAN288_YEAR, 9, 15))
+    return {_plan288_key(r["title"]) for r in await db.fetch("SELECT title FROM school_events WHERE day BETWEEN ? AND ?", a.isoformat(), b.isoformat())}
+
+
+async def api_events_plan288(request: web.Request):
+    """GET — reja (qaysi biri allaqachon qo'shilgan); POST {items: [{i, day}]} — tanlanganlarini yillik rejaga qo'shadi (sinf va mas'ul keyin tanlanadi)."""
+    uid = request["user"].id
+    if not is_director(uid):
+        raise ApiError("Faqat bosh koordinator.", 403)
+    plan = await asyncio.to_thread(_plan288)
+    have = await _plan288_have()
+    today_ = now_local().date().isoformat()
+    if request.method == "GET":
+        return web.json_response({"items": [{"i": x["i"], "title": x["t"], "m": x["m"], "month": x["mt"], "week": x["w"], "classes": x["c"], "note": x["n"], "program": x["g"],
+                                             "day": x["day"], "past": x["day"] < today_, "have": _plan288_key(x["t"]) in have} for x in plan]})
+    body = await request.json()
+    a, b = _ev_year(date(PLAN288_YEAR, 9, 15))
+    by = {x["i"]: x for x in plan}
+    todo, skip = [], 0
+    for it in (body.get("items") or [])[:len(plan)]:
+        x = by.get(_int((it or {}).get("i"), "tadbir"))
+        if not x:
+            raise ApiError("Rejada bunday tadbir yo‘q.")
+        try:
+            d = date.fromisoformat(str(it.get("day") or x["day"]))
+        except ValueError:
+            raise ApiError("Sana noto‘g‘ri.")
+        if not a <= d <= b:
+            raise ApiError("Sana 2026–2027 o‘quv yilida bo‘lsin.")
+        if _plan288_key(x["t"]) in have:
+            skip += 1
+            continue
+        have.add(_plan288_key(x["t"]))
+        todo.append((x, d))
+    if not todo and not skip:
+        raise ApiError("Tadbir tanlang.")
+    stamp = now_local().isoformat(timespec="seconds")
+    for x, d in todo:
+        p = {**{k: "" for k in EV_PASS_KEYS}, "audience": f"{x['c']}-sinf o‘quvchilari", "program": x["g"][:EV_PASS_KEYS["program"]]}
+        await db.execute("INSERT INTO school_events(title, day, group_id, note, status, passport, created_by, created_at, updated_at) VALUES(?, ?, NULL, ?, 'plan', ?, ?, ?, ?)",
+                         x["t"][:120], d.isoformat(), f"288-buyruq · {x['mt']} · {x['c']}-sinflar\n{x['n']}"[:1000], json.dumps(p, ensure_ascii=False), uid, stamp, stamp)
+    if todo:
+        await audit(request, "event_add", "event", 0, f"📥 288-buyruq rejasidan {len(todo)} ta tadbir qo‘shildi", None)
+    return web.json_response({"ok": True, "added": len(todo), "skipped": skip})
+
+
 # ---------------------------- 🧭 MMIBDO' bugun + oylik hisobot (yillik rejadan) ----------------------------
 def _mm_need(request):
     uid = request["user"].id
@@ -20703,7 +20956,7 @@ async def api_mmibdo_today(request: web.Request):
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     people = {p_["id"]: p_ for p_ in await coord_people()}
     ev = []
-    for r in await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? ORDER BY day, id",
+    for r in await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? AND COALESCE(appr, '')='' ORDER BY day, id",
                             (t - timedelta(days=45)).isoformat(), (t + timedelta(days=14)).isoformat()):
         d = datetime.strptime(r["day"], "%Y-%m-%d").date()
         done = (r["status"] or "plan") == "done"
@@ -20798,8 +21051,8 @@ async def _mm_month_data(a, b) -> dict:
         return {"id": r["id"], "title": r["title"], "day": r["day"], "day_label": _uz_day(d), "status": r["status"] or "plan",
                 "group": titles.get(r["group_id"], ""), "resp": (people.get(r.get("resp_id")) or {}).get("name", "") if r.get("resp_id") else "",
                 "report": (r["report"] or "").strip(), "photos": len(json.loads(r["photos"] or "[]")), "rating": r["rating"]}
-    rows = [ev(r) for r in await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? ORDER BY day, id", a.isoformat(), b.isoformat())]
-    nxt = [ev(r) for r in await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? ORDER BY day, id", nxt_a.isoformat(), nxt_b.isoformat())]
+    rows = [ev(r) for r in await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? AND COALESCE(appr, '')='' ORDER BY day, id", a.isoformat(), b.isoformat())]
+    nxt = [ev(r) for r in await db.fetch("SELECT * FROM school_events WHERE day BETWEEN ? AND ? AND COALESCE(appr, '')='' ORDER BY day, id", nxt_a.isoformat(), nxt_b.isoformat())]
     out = {"ym": a.strftime("%Y-%m"), "label": f"{a.year}-yil {MONTHS[a.month].lower()}", "month": MONTHS[a.month], "from": a.isoformat(), "to": b.isoformat(),
            "partial": b > t, "events": rows, "next": nxt, "next_label": f"{MONTHS[nxt_a.month]}",
            "done": sum(1 for x in rows if x["status"] == "done"), "planned": len(rows)}
@@ -20892,8 +21145,11 @@ def build_mm_month_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
     nf = lambda x: f"{int(x or 0):,}".replace(",", " ")
     if not blank:
         para(req.get("maktab") or "", WD_ALIGN_PARAGRAPH.CENTER, True, 13, after=0)
-    para(f"{d['label']} oyida amalga oshirilgan ma’naviy-ma’rifiy ishlar to‘g‘risida", WD_ALIGN_PARAGRAPH.CENTER, True, 14, before=6, after=0)
-    para("HISOBOT", WD_ALIGN_PARAGRAPH.CENTER, True, 14, after=10)
+    ym = d.get("year_mode")
+    para(f"{d['label']} {'davomida' if ym else 'oyida'} amalga oshirilgan ma’naviy-ma’rifiy ishlar to‘g‘risida", WD_ALIGN_PARAGRAPH.CENTER, True, 14, before=6, after=0)
+    para("HISOBOT", WD_ALIGN_PARAGRAPH.CENTER, True, 14, after=2 if d.get("asof") else 10)
+    if d.get("asof"):
+        para(f"({d['asof']} holatiga)", WD_ALIGN_PARAGRAPH.CENTER, size=12, after=10)
     head("1. Umumiy ko‘rsatkichlar")
     rows = []
     if d.get("students") is not None:
@@ -20904,7 +21160,13 @@ def build_mm_month_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
     if cl:
         rows += [("To‘garaklar soni", str(cl["n"])), ("To‘garakka jalb qilingan o‘quvchilar", f"{cl['busy']} / {cl['total']} ({cl['pct']}%)")]
     rows += [("Rejadagi tadbirlar", str(d["planned"])), ("O‘tkazilgan tadbirlar", str(d["done"]))]
-    table(["Ko‘rsatkich", "Qiymat"], rows, [11, 5])
+    table(["Ko‘rsatkich", "Qiymat"], rows + (d.get("year_rows") or []), [11, 5])
+    if d.get("months"):
+        para("Tadbirlar oylar kesimida", bold=True, before=8)
+        table(["Oy", "Rejada", "O‘tkazildi"], d["months"], [8, 4, 4])
+    if d.get("wins"):
+        para("Tanlovlardagi g‘olibliklar", bold=True, before=8)
+        table(["Tanlov", "Bosqich", "O‘rin", "O‘quvchilar"], d["wins"], [6, 3.4, 2, 5])
     head("2. O‘tkazilgan tadbirlar")
     done = [x for x in d["events"] if x["status"] == "done"]
     if done:
@@ -20912,7 +21174,7 @@ def build_mm_month_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
               [(i, x["day_label"], x["title"], " · ".join(y for y in (x["group"], x["resp"]) if y), (x["report"] or "—")[:400] + (f" ({x['photos']} ta rasm)" if x["photos"] else ""))
                for i, x in enumerate(done, 1)], [0.8, 2.4, 4, 3.2, 6.2])
     else:
-        para("Bu oyda o‘tkazilgan tadbir qayd etilmagan.", indent=True)
+        para(("Bu davrda" if ym else "Bu oyda") + " o‘tkazilgan tadbir qayd etilmagan.", indent=True)
     left = [x for x in d["events"] if x["status"] != "done"]
     if left:
         head("3. Rejada bo‘lib, hali o‘tkazilmagan tadbirlar")
@@ -20935,7 +21197,7 @@ def build_mm_month_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
         head(f"{n}. To‘garaklar va o‘quvchilar bandligi"); n += 1
         para(f"{cl['day']} holatiga maktabda {cl['n']} ta to‘garak bor. {cl['total']} nafar o‘quvchidan {cl['busy']} nafari ({cl['pct']}%) "
              f"kamida bitta to‘garakka a’zo, {cl['total'] - cl['busy']} nafari hali jalb qilinmagan."
-             + (f" Oy davomida {cl['sessions']} ta mashg‘ulot davomati qayd etildi, o‘rtacha davomat {cl['att_pct']}%." if cl.get("att_pct") is not None else ""), indent=True)
+             + (f" {'O‘quv yili' if ym else 'Oy'} davomida {cl['sessions']} ta mashg‘ulot davomati qayd etildi, o‘rtacha davomat {cl['att_pct']}%." if cl.get("att_pct") is not None else ""), indent=True)
         table(["№", "To‘garak", "Rahbari", "Kun va vaqti", "A’zolar", "Davomat"],
               [(i, x["title"], x["leader"] or "—", x["when"] or "—", x["n"], f"{x['att_pct']}% ({x['sessions']} mashg‘ulot)" if x.get("att_pct") is not None else "—")
                for i, x in enumerate(cl["clubs"], 1)], [0.8, 4.2, 3.6, 3.2, 1.8, 3])
@@ -20951,8 +21213,15 @@ def build_mm_month_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
     if d.get("problems"):
         head(f"{n}. Muammolar va choralar"); n += 1
         table(["Muammo", "Ko‘rilayotgan chora"], [(x["p"], x["c"]) for x in d["problems"]], [8, 8.5])
-    head(f"{n}. {d['next_label']} oyi rejasi")
-    if d["next"]:
+    if d.get("year_problems"):
+        head(f"{n}. Muammolar va keyingi yil vazifalari")
+        for x in d["year_problems"]:
+            para(f"• {x}", after=2)
+    if not ym:
+        head(f"{n}. {d['next_label']} oyi rejasi")
+    if ym:
+        pass
+    elif d["next"]:
         table(["№", "Sana", "Tadbir", "Mas’ul"], [(i, x["day_label"], x["title"], " · ".join(y for y in (x["group"], x["resp"]) if y)) for i, x in enumerate(d["next"], 1)],
               [0.8, 2.6, 7.4, 5.8])
     else:
@@ -21647,6 +21916,728 @@ async def api_career_word(request: web.Request):
     return web.json_response({"ok": True, "file": fname})
 
 
+# ---------------------------- 📊 MMIBDO' baholash: ichki baholash (244-buyruq, 7-mezon, 120 ball) va KPI 3-bo'lim (478-buyruq, 15 ball) ----------------------------
+# Matnlar buyruq ilovalaridan olingan. Bot faqat dalil (raqam) ko'rsatadi — bandni bosh koordinator o'zi tanlaydi.
+IB_CRIT = [
+    ("25. Tarbiyaviy ishlar to‘g‘ri yo‘lga qo‘yilganligi", [
+        ("25.1", "25.1", "Huquqbuzarlik va jinoyatchilikning oldini olish choralari", [
+            (10, "Choralar ko‘rilgan"), (5, "Profilaktik suhbatlar o‘tkazilmagan"), (0, "Huquqbuzarlik va jinoyatchilik sodir etilgan")]),
+        ("25.2", "25.2", "Diskriminatsiya va haqoratlashning (bulling) oldini olish", [
+            (10, "Choralar ko‘rilgan"), (0, "Maktabda diskriminatsiya yoki bulling bo‘lgan")]),
+        ("25.3", "25.3", "“Kelajak soati” darslari", [
+            (10, "O‘tilgan va o‘z vaqtida rasmiylashtirilgan"), (5, "O‘tilgan, ammo rasmiylashtirilmagan"), (0, "O‘tilmagan")]),
+        ("25.3b", "25.3", "Muntazam dars qoldirishning oldini olish", [
+            (5, "Muntazam dars qoldirayotganlar yo‘q"), (0, "Bor va qaytarish choralari ko‘rilmagan")]),
+        ("25.4", "25.4", "O‘quvchi-qizlar o‘rtasida erta tug‘ruqning oldini olish", [
+            (5, "Choralar ko‘rilgan"), (0, "Mutaxassislar bilan uchrashuvlar o‘tkazilmagan yoki holat mavjud")])]),
+    ("26. Tashkiliy ishlar samaradorligi", [
+        ("26.1", "26.1", "To‘garaklar jadvali tasdiqlangan va jadval asosida o‘tkazilishi", [
+            (20, "Jadval tasdiqlangan, o‘tkazilishi ta’minlangan"), (15, "To‘garaklarning 75–99 foizi ish jarayonida"),
+            (10, "To‘garaklarning 50–74 foizi ish jarayonida"), (0, "50 foizdan past yoki tashkil etilmagan")]),
+        ("26.2", "26.2", "“O‘zbekiston–2030” strategiyasi targ‘ibot doskasi", [(10, "Mavjud"), (0, "Mavjud emas")])]),
+    ("27. O‘quvchilarni kasbga yo‘naltirish", [
+        ("27.1", "27.1", "Kasblar to‘g‘risida ma’lumot berilganligi", [
+            (10, "Burchak (stend) bor va ma’lumot berilmoqda"), (5, "Burchak yo‘q, ammo ma’lumot berilmoqda"), (0, "Burchak yo‘q, ma’lumot berilmayapti")]),
+        ("27.2", "27.2", "Kasbga qiziqishni aniqlash so‘rovlari", [
+            (10, "O‘tkazilgan, tahlil qilingan, natijasi o‘quvchi va ota-onalar bilan muhokama qilingan"),
+            (5, "O‘tkazilgan va tahlil qilingan, lekin natijasi yetkazilmagan"), (0, "O‘tkazilmagan")]),
+        ("27.3", "27.3", "Kasbga yo‘naltirish targ‘ibot ishlari", [
+            (10, "Kasb egalari bilan uchrashuvlar, korxonalarga sayohatlar, insholar — hammasi bor"),
+            (5, "Uchrashuvlar bor, ammo sayohat yoki insho yo‘q"), (0, "Umuman olib borilmagan")])]),
+    ("28. O‘quvchilardan olingan so‘rovnoma", [
+        ("28", "28", "So‘rovnoma natijasi", [(20, "Ijobiy (0,6–1)"), (10, "Qoniqarli (0,1–0,5)"), (0, "Qoniqarsiz (0,1 gacha)")])]),
+]
+IB_OPTS = {c[0]: c[3] for _t, cs in IB_CRIT for c in cs}
+IB_MAX = sum(max(b for b, _ in o) for o in IB_OPTS.values())          # 120
+KPI_STAGE = {"district": ("Tuman (shahar)", 3), "region": ("Viloyat (hududiy)", 4), "republic": ("Respublika", 5)}
+KPI_KIND = {"s": "3.2. Madaniy, huquqiy, ekologik, harbiy vatanparvarlik tanlovlari", "k": "3.3. Madaniyat, san’at, kitobxonlik, texnika va sport tanlovlari"}
+
+
+async def _mk_facts(a: str, b: str) -> dict:
+    """Bandlar uchun botdagi dalillar (o'quv yili boshidan bugungacha)."""
+    groups = {g["chat_id"] for g in await db.all_groups()}
+    kids = {c["id"] for c in await db.fetch("SELECT id, group_id FROM children") if c["group_id"] in groups}
+    pres = n = 0
+    un: dict = {}
+    for r in await db.fetch("SELECT child_id, day, status FROM attendance WHERE day BETWEEN ? AND ? ORDER BY child_id, day", a, b):
+        if r["child_id"] not in kids or att_off(r["day"]):
+            continue
+        n += 1
+        pres += r["status"] == "present"
+        un.setdefault(r["child_id"], []).append((r["day"], r["status"] == "unexcused"))
+    d30 = (now_local().date() - timedelta(days=30)).isoformat()
+    often = 0
+    for L in un.values():                                  # muntazam: bir haftada ketma-ket 3 kun yoki bir oyda 10 kundan ortiq sababsiz (so'nggi 30 kun)
+        L = [x for x in L if x[0] >= d30]
+        run, wk, hit, mon = 0, None, False, {}
+        for day, u in L:
+            w = date.fromisoformat(day).isocalendar()[:2]
+            run = (run + 1 if w == wk else 1) if u else 0
+            wk = w
+            if u:
+                mon[day[:7]] = mon.get(day[:7], 0) + 1
+            hit = hit or run >= 3
+        often += hit or any(v > 10 for v in mon.values())
+    clubs = await db.fetch("SELECT id FROM clubs WHERE active=1")
+    att = await club_att_sum(d30, b)
+    act = sum(1 for c in clubs if (att.get(c["id"]) or {}).get("sessions"))
+    car = await _career_data()
+    acts: dict = {}
+    for r in await db.fetch("SELECT kind FROM career_acts WHERE day BETWEEN ? AND ?", a, b):
+        acts[r["kind"] or "other"] = acts.get(r["kind"] or "other", 0) + 1
+    ev = (await db.fetchrow("SELECT COUNT(*) AS n FROM school_events WHERE status='done' AND day BETWEEN ? AND ?", a, b))["n"]
+    return {"att_pct": round(pres * 100 / n, 1) if n else None, "att_n": n, "often": often if n else None, "clubs": len(clubs), "clubs_act": act, "career": car["filled"], "kids": car["total"],
+            "acts": acts, "events": ev}
+
+
+def _ib_hints(f: dict) -> dict:
+    h = {"25.1": f"Botda: {f['events']} ta tadbir o‘tkazilgan (o‘quv yili)"}
+    if f["often"] is not None:
+        h["25.3b"] = f"Botda: so‘nggi 30 kunda muntazam qoldirgan — {f['often']} nafar (haftada ketma-ket 3 kun yoki oyda 10 kundan ortiq, sababsiz)"
+    if f["clubs"]:
+        h["26.1"] = f"Botda: {f['clubs']} to‘garakdan {f['clubs_act']} tasida so‘nggi 30 kunda davomat belgilangan ({round(f['clubs_act'] * 100 / f['clubs'])}%)"
+    else:
+        h["26.1"] = "Botda to‘garak kiritilmagan"
+    h["27.2"] = f"Botda: {f['career']}/{f['kids']} o‘quvchining qiziqishi kiritilgan"
+    h["27.3"] = "Botda: " + (", ".join(f"{CAREER_KINDS.get(k, k).split(' ', 1)[-1].lower()} — {v}" for k, v in sorted(f["acts"].items())) or "o‘tkazilgan ish kiritilmagan")
+    return h
+
+
+async def _ib_saved(year: int) -> dict:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key=?", f"ib244:{year}")
+    try:
+        d = json.loads(r["value"]) if r else {}
+    except ValueError:
+        d = {}
+    return {"sel": {k: v for k, v in (d.get("sel") or {}).items() if k in IB_OPTS and isinstance(v, int) and 0 <= v < len(IB_OPTS[k])},
+            "notes": {k: str(v) for k, v in (d.get("notes") or {}).items() if k in IB_OPTS}}
+
+
+def _ib_total(sel: dict) -> int:
+    return sum(IB_OPTS[k][i][0] for k, i in sel.items())
+
+
+def _kpi_att_ball(p) -> int:
+    """8-jadval: 91–92 → 1 … 99–100 → 5 (kasr foiz pastga yaxlitlanadi)."""
+    if p is None:
+        return 0
+    p = int(p)
+    return 0 if p < 91 else min(5, (p - 91) // 2 + 1)
+
+
+async def _kpi_data(a, b) -> dict:
+    f = await _mk_facts(a.isoformat(), min(b, now_local().date()).isoformat())
+    wins = [{"id": r["id"], "kind": r["kind"], "title": r["title"], "stage": r["stage"], "stage_t": KPI_STAGE[r["stage"]][0], "place": r["place"], "day": r["day"],
+             "day_label": _uz_day(date.fromisoformat(r["day"])), "pupils": r["pupils"] or "", "note": r["note"] or ""}
+            for r in await db.fetch("SELECT * FROM contest_wins WHERE day BETWEEN ? AND ? ORDER BY day DESC, id DESC", a.isoformat(), b.isoformat()) if r["stage"] in KPI_STAGE and r["kind"] in KPI_KIND]
+    ball = {k: max([KPI_STAGE[w["stage"]][1] for w in wins if w["kind"] == k], default=0) for k in KPI_KIND}
+    at = _kpi_att_ball(f["att_pct"])
+    return {"att_pct": f["att_pct"], "att_n": f["att_n"], "att_ball": at, "ball": ball, "total": at + sum(ball.values()), "wins": wins, "label": f"{a.year}–{a.year + 1} o‘quv yili"}
+
+
+async def api_mmibdo_eval(request: web.Request):
+    """📊 GET — ichki baholash bandlari, saqlangan javoblar va botdagi dalillar; POST {sel, notes} — saqlash; {word:true} — Word bot chatiga."""
+    uid = _mm_need(request)
+    a, b = _ev_year(now_local().date())
+    if request.method == "GET":
+        s = await _ib_saved(a.year)
+        return web.json_response({"crit": [{"t": t, "items": [{"k": k, "no": no, "t": nm, "opts": [{"b": bb, "t": tt} for bb, tt in o]} for k, no, nm, o in cs]} for t, cs in IB_CRIT],
+                                  "hints": _ib_hints(await _mk_facts(a.isoformat(), now_local().date().isoformat())), **s, "max": IB_MAX, "total": _ib_total(s["sel"]),
+                                  "label": f"{a.year}–{a.year + 1} o‘quv yili", "can_edit": is_director(uid)})
+    if not is_director(uid):
+        raise ApiError("Baholashni bosh koordinator to‘ldiradi.", 403)
+    body = await request.json()
+    if "sel" in body:
+        sel = {}
+        for k, v in (body.get("sel") or {}).items():
+            if k not in IB_OPTS or not isinstance(v, int) or isinstance(v, bool) or not 0 <= v < len(IB_OPTS[k]):
+                raise ApiError("Noma’lum band.")
+            sel[k] = v
+        notes = {k: str(v).strip()[:300] for k, v in (body.get("notes") or {}).items() if k in IB_OPTS and str(v).strip()}
+        await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", f"ib244:{a.year}",
+                         json.dumps({"sel": sel, "notes": notes}, ensure_ascii=False))
+    s = await _ib_saved(a.year)
+    if body.get("word"):
+        await _mk_send(request, uid, build_ib_docx, (s, f"{a.year}–{a.year + 1} o‘quv yili", await doc_req(), await doc_blank()), f"Ichki baholash {a.year}-{a.year + 1}.docx",
+                       f"📊 Ichki baholash, ma’naviy-ma’rifiy ishlar: {_ib_total(s['sel'])}/{IB_MAX} ball")
+    return web.json_response({"ok": True, "total": _ib_total(s["sel"])})
+
+
+async def api_mmibdo_kpi(request: web.Request):
+    """🏅 GET — KPI 3-bo'lim; POST {kind, title, stage, place, day, pupils, note[, id]} | {id, delete} — tanlov g'olibi; {word:true} — Word."""
+    uid = _mm_need(request)
+    a, b = _ev_year(now_local().date())
+    if request.method == "GET":
+        return web.json_response({**await _kpi_data(a, b), "stages": {k: f"{t} · {n} ball" for k, (t, n) in KPI_STAGE.items()}, "kinds": KPI_KIND, "can_edit": is_director(uid)})
+    if not is_director(uid):
+        raise ApiError("KPI ma’lumotini bosh koordinator kiritadi.", 403)
+    body = await request.json()
+    if body.get("word"):
+        d = await _kpi_data(a, b)
+        await _mk_send(request, uid, build_kpi_docx, (d, await doc_req(), await doc_blank()), f"KPI tarbiyaviy ishlar {a.year}-{a.year + 1}.docx", f"🏅 KPI, tarbiyaviy ishlar: {d['total']}/15 ball")
+        return web.json_response({"ok": True})
+    wid = _int(body["id"], "tanlov") if body.get("id") else None
+    if wid and not await db.fetchrow("SELECT id FROM contest_wins WHERE id=?", wid):
+        raise ApiError("Tanlov topilmadi.", 404)
+    if body.get("delete"):
+        if not wid:
+            raise ApiError("Tanlov topilmadi.", 404)
+        await db.execute("DELETE FROM contest_wins WHERE id=?", wid)
+        await audit(request, "kpi_win_del", "kpi", wid, "🏅 Tanlov g‘olibi o‘chirildi", None)
+        return web.json_response({"ok": True})
+    title = " ".join(str(body.get("title") or "").split())[:200]
+    if len(title) < 3:
+        raise ApiError("Tanlov nomini yozing.")
+    if body.get("kind") not in KPI_KIND or body.get("stage") not in KPI_STAGE:
+        raise ApiError("Yo‘nalish va bosqichni tanlang.")
+    place = _int(body.get("place"), "o‘rin")
+    if not 1 <= place <= 3:
+        raise ApiError("O‘rin 1, 2 yoki 3 bo‘lsin.")
+    try:
+        day = date.fromisoformat(str(body.get("day") or ""))
+    except ValueError:
+        raise ApiError("Sanani tanlang.")
+    if not a <= day <= now_local().date():
+        raise ApiError("Sana shu o‘quv yilida va bugundan kech bo‘lmasin.")
+    vals = (body["kind"], title, body["stage"], place, day.isoformat(), str(body.get("pupils") or "").strip()[:500], str(body.get("note") or "").strip()[:300])
+    if wid:
+        await db.execute("UPDATE contest_wins SET kind=?, title=?, stage=?, place=?, day=?, pupils=?, note=? WHERE id=?", *vals, wid)
+    else:
+        await db.execute("INSERT INTO contest_wins(kind, title, stage, place, day, pupils, note, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         *vals, uid, now_local().isoformat(timespec="seconds"))
+    await audit(request, "kpi_win", "kpi", wid or 0, f"🏅 {title}", None)
+    return web.json_response({"ok": True})
+
+
+async def _mk_send(request, uid, build, args, fname, cap):
+    from aiogram.types import BufferedInputFile
+    try:
+        data = await asyncio.to_thread(build, *args)
+    except Exception:
+        logging.exception("Word: %s", fname)
+        raise ApiError("Word faylni tayyorlab bo‘lmadi.", 500)
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(data, filename=fname), caption=cap)
+    except Exception:
+        raise ApiError("Bot sizga yoza olmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
+
+
+def _mk_doc(blank=None):
+    """(doc, para, table, imzo) — MMIBDO' hujjatlari uchun umumiy ko'rinish (blank, Times New Roman)."""
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Cm, Pt
+    doc = Document(BytesIO(blank)) if blank else Document()
+    if not blank:
+        for s in doc.sections:
+            s.top_margin, s.bottom_margin, s.left_margin, s.right_margin = Cm(2), Cm(2), Cm(3), Cm(1.5)
+    st = doc.styles["Normal"]
+    st.font.name, st.font.size = "Times New Roman", Pt(13)
+    st.element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), "Times New Roman")
+
+    def para(text="", center=False, bold=False, size=None, before=0, after=4, right=False):
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER if center else WD_ALIGN_PARAGRAPH.RIGHT if right else WD_ALIGN_PARAGRAPH.LEFT
+        p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(before), Pt(after)
+        r = p.add_run(text)
+        r.bold = bold
+        if size:
+            r.font.size = Pt(size)
+        return p
+
+    def table(cols, rows, widths, size=11, bold_rows=()):
+        tb = doc.add_table(rows=1, cols=len(cols))
+        tb.style = "Table Grid"
+        tb.autofit = False
+        for i, c in enumerate(cols):
+            tb.rows[0].cells[i].paragraphs[0].add_run(c).bold = True
+        tr = tb.rows[0]._tr.get_or_add_trPr()                  # sarlavha har betda takrorlanadi
+        h = OxmlElement("w:tblHeader")
+        h.set(qn("w:val"), "true")
+        tr.append(h)
+        for n, row in enumerate(rows):
+            cs = tb.add_row().cells
+            for i, v in enumerate(row):
+                cs[i].paragraphs[0].add_run(str(v)).bold = n in bold_rows
+        for row in tb.rows:
+            for i, w in enumerate(widths):
+                row.cells[i].width = Cm(w)
+                for p in row.cells[i].paragraphs:
+                    p.paragraph_format.space_after = Pt(0)
+                    for r in p.runs:
+                        r.font.size = Pt(size)
+        return tb
+    return doc, para, table
+
+
+def _mk_bytes(doc) -> bytes:
+    out = BytesIO()
+    doc.save(out)
+    return out.getvalue()
+
+
+def build_ib_docx(s: dict, label: str, req: dict, blank: bytes = None) -> bytes:
+    doc, para, table = _mk_doc(blank)
+    if not blank:
+        para(req.get("maktab") or "", True, True)
+    para("MA’NAVIY-MA’RIFIY ISHLAR SAMARADORLIGI", True, True, 14, before=6, after=0)
+    para(f"ichki baholash · {label}", True, False, 13, after=2)
+    para("Maktabgacha va maktab ta’limi vazirining 2026-yil 8-iyuldagi 244-son buyrug‘i, 3-ilova, 7-mezon", True, False, 11, after=8)
+    rows, heads = [], []
+    for t, cs in IB_CRIT:
+        heads.append(len(rows))
+        rows.append(("", t, "", sum(IB_OPTS[c[0]][s["sel"][c[0]]][0] for c in cs if c[0] in s["sel"]), sum(max(b for b, _ in c[3]) for c in cs)))
+        for k, no, nm, o in cs:
+            i = s["sel"].get(k)
+            rows.append((no, nm, ((o[i][1] if i is not None else "baholanmagan") + (f"\n{s['notes'][k]}" if s["notes"].get(k) else "")), o[i][0] if i is not None else "—", max(b for b, _ in o)))
+    heads.append(len(rows))
+    rows.append(("", "JAMI", "", _ib_total(s["sel"]), IB_MAX))
+    table(["№", "Ko‘rsatkich", "Holati", "Ball", "Eng ko‘pi"], rows, [1.2, 5.6, 6.6, 1.4, 1.8], 11, heads)
+    miss = len(IB_OPTS) - len(s["sel"])
+    if miss:
+        para(f"Baholanmagan bandlar: {miss} ta.", size=11, before=4)
+    para(f"Direktorning ma’naviy-ma’rifiy ishlar bo‘yicha o‘rinbosari ____________ {req.get('mmibdo') or ''}", before=16)
+    para(f"Sana: {now_local().strftime('%d.%m.%Y')}")
+    return _mk_bytes(doc)
+
+
+def build_kpi_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
+    doc, para, table = _mk_doc(blank)
+    if not blank:
+        para(req.get("maktab") or "", True, True)
+    para("TARBIYAVIY ISHLAR SAMARADORLIGI (KPI)", True, True, 14, before=6, after=0)
+    para(d["label"], True, after=2)
+    para("Vazirning 2025-yil 30-dekabrdagi 478-son buyrug‘i, 3-bo‘lim", True, size=11, after=8)
+    table(["№", "Ko‘rsatkich", "Holati", "Ball", "Eng ko‘pi"], [
+        ("3.1", "O‘quvchilarning ta’lim jarayonidagi ishtiroki (davomat)", f"{d['att_pct']}% (maktab boti davomati)" if d["att_pct"] is not None else "ma’lumot yo‘q", d["att_ball"], 5),
+        *[(KPI_KIND[k][:3], KPI_KIND[k][5:], f"{sum(1 for w in d['wins'] if w['kind'] == k)} ta g‘oliblik", d["ball"][k], 5) for k in KPI_KIND],
+        ("", "JAMI", "", d["total"], 15)], [1.2, 7, 4.6, 1.6, 2.2], 11, (3,))
+    for k in KPI_KIND:
+        L = [w for w in d["wins"] if w["kind"] == k]
+        para(KPI_KIND[k], bold=True, before=10)
+        if L:
+            table(["№", "Tanlov", "Bosqich", "O‘rin", "Sana", "O‘quvchilar"], [(i, w["title"] + (f"\n{w['note']}" if w["note"] else ""), w["stage_t"], w["place"], _doc_dmy(w["day"]), w["pupils"])
+                                                                                for i, w in enumerate(sorted(L, key=lambda x: x["day"]), 1)], [1, 5, 2.8, 1.4, 2.4, 4])
+        else:
+            para("G‘oliblik kiritilmagan.", size=12)
+    para(f"Direktorning ma’naviy-ma’rifiy ishlar bo‘yicha o‘rinbosari ____________ {req.get('mmibdo') or ''}", before=16)
+    para(f"Sana: {now_local().strftime('%d.%m.%Y')}")
+    return _mk_bytes(doc)
+
+
+# ---------- 📓 To'garak jurnali (Word): titul, yillik ish reja, a'zolar, davomat jadvali, o'tilgan mavzular ----------
+CLUB_PLAN_MAX = 80
+
+
+def _club_dates(days: str, a, b) -> list:
+    """O'quv yilidagi mashg'ulot kunlari (sentabr–may), dam olish kunlarisiz."""
+    wd = {CLUB_DAYS.index(x) for x in (days or "").split(",") if x in CLUB_DAYS}
+    out, d, end = [], a, date(a.year + 1, 5, 31)
+    while wd and d <= end:
+        if d.weekday() in wd and not holiday(d.isoformat()):
+            out.append(d.isoformat())
+        d += timedelta(days=1)
+    return out
+
+
+async def api_clubs_journal(request: web.Request):
+    """GET ?club_id= — mavzular rejasi; POST {club_id, plan} — saqlash; {club_id, word:true} — jurnal Word'da bot chatiga (bosh koordinator)."""
+    uid, can_edit, _own, _o = await _club_access(request)
+    if not can_edit:
+        raise ApiError("Jurnalni bosh koordinator oladi.", 403)
+    body = request.query if request.method == "GET" else await request.json()
+    cid = _int(body.get("club_id"), "to‘garak")
+    r = await db.fetchrow("SELECT * FROM clubs WHERE id=? AND active=1", cid)
+    if not r:
+        raise ApiError("To‘garak topilmadi.", 404)
+    r = dict(r)
+    a, b = _ev_year(now_local().date())
+    dates = _club_dates(r["days"], a, b)
+    if request.method == "GET":
+        return web.json_response({"plan": r.get("plan") or "", "dates": len(dates), "max": CLUB_PLAN_MAX, "label": f"{a.year}–{a.year + 1}"})
+    if "plan" in body:
+        L = [" ".join(x.split())[:200] for x in str(body.get("plan") or "").split("\n")]
+        L = [x for x in L if x]
+        if len(L) > CLUB_PLAN_MAX:
+            raise ApiError(f"Ko‘pi bilan {CLUB_PLAN_MAX} ta mavzu.")
+        r["plan"] = "\n".join(L)
+        await db.execute("UPDATE clubs SET plan=? WHERE id=?", r["plan"], cid)
+    if body.get("word"):
+        titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+        kids = sorted((dict(k) for k in await db.fetch("SELECT c.id, c.name, c.group_id FROM children c JOIN club_members m ON m.child_id = c.id WHERE m.club_id=?", cid)
+                       if k["group_id"] in titles), key=lambda k: (title_key(titles[k["group_id"]]), k["name"] or ""))
+        marks: dict = {}
+        for x in await db.fetch("SELECT day, child_id, status FROM club_att WHERE club_id=? AND day BETWEEN ? AND ? ORDER BY day", cid, a.isoformat(), b.isoformat()):
+            marks.setdefault(x["day"], {})[x["child_id"]] = x["status"]
+        d = {"title": r["title"], "leader": r["leader"] or "", "when": " · ".join(x for x in ((r["days"] or "").replace(",", ", "), r["time"] or "", r["place"] or "") if x),
+             "plan": (r.get("plan") or "").split("\n") if r.get("plan") else [], "dates": dates, "label": f"{a.year}–{a.year + 1} o‘quv yili",
+             "kids": [(k["id"], k["name"], titles[k["group_id"]]) for k in kids], "marks": marks}
+        await _mk_send(request, uid, build_club_docx, (d, await doc_req(), await doc_blank()), f"Togarak jurnali {re.sub(r'[^0-9A-Za-z ]+', '', r['title']).strip() or cid}.docx",
+                       f"📓 {r['title']} — to‘garak jurnali · {len(kids)} a’zo, {len(marks)} mashg‘ulot")
+    return web.json_response({"ok": True})
+
+
+def build_club_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
+    doc, para, table = _mk_doc(blank)
+    if not blank:
+        para(req.get("maktab") or "", True, True)
+    para("“TASDIQLAYMAN”", right=True, bold=True, before=4, after=0)
+    para(f"Maktab direktori ____________ {req.get('direktor') or ''}", right=True, after=0)
+    para("20___-yil “___” ____________", right=True, after=40)
+    para(f"“{d['title']}” to‘garagi", True, True, 18, after=4)
+    para("JURNALI", True, True, 18, after=4)
+    para(d["label"], True, after=14)
+    para(f"To‘garak rahbari: {d['leader'] or '____________________'}", True, after=2)
+    if d["when"]:
+        para(f"Kun, vaqt va joyi: {d['when']}", True)
+    doc.add_page_break()
+    para("1. Yillik ish reja", bold=True, size=14)
+    n = max(len(d["plan"]), 34)
+    dm = lambda x: datetime.strptime(x, "%Y-%m-%d").strftime("%d.%m.%Y")
+    table(["Tr", "To‘garak mavzusi", "Soat", "Sana", "Izoh"], [(i + 1, d["plan"][i] if i < len(d["plan"]) else "", 1 if i < len(d["plan"]) else "",
+                                                             dm(d["dates"][i]) if i < len(d["plan"]) and i < len(d["dates"]) else "", "") for i in range(n)], [1.1, 8.4, 1.4, 2.6, 3])
+    doc.add_page_break()
+    para(f"2. A’zolar ro‘yxati — {len(d['kids'])} nafar", bold=True, size=14)
+    table(["№", "F.I.Sh.", "Sinf"], [(i, k[1], k[2]) for i, k in enumerate(d["kids"], 1)] or [("", "A’zo belgilanmagan", "")], [1.2, 9.6, 5.6])
+    para("3. Davomat", bold=True, size=14, before=14)
+    days = sorted(d["marks"])
+    if not days:
+        para("Mashg‘ulot davomati hali belgilanmagan.", size=12)
+    for i in range(0, len(days), 10):
+        ch = days[i:i + 10]
+        table(["№", "F.I.Sh."] + [x[8:] + "." + x[5:7] for x in ch], [[j, k[1]] + [{"p": "+", "a": "–", "e": "s"}.get(d["marks"][x].get(k[0]), "") for x in ch] for j, k in enumerate(d["kids"], 1)],
+              [0.9, 4.1] + [1.15] * len(ch), 8)
+        para(after=4, size=6)
+    if days:
+        para("Belgilar: “+” keldi, “–” kelmadi, “s” sababli. Jadvalda hozirgi a’zolar ko‘rsatilgan.", size=10)
+    para("4. O‘tilgan mavzular", bold=True, size=14, before=10)
+    k = max(len(days), 1)
+    table(["№", "Sana", "O‘tilgan mavzu nomi", "Uyga topshiriq", "Keldi"], [(i + 1, dm(days[i]), "", "", f"{sum(v == 'p' for v in d['marks'][days[i]].values())}/{len(d['marks'][days[i]])}")
+                                                                          if i < len(days) else (i + 1, "", "", "", "") for i in range(k)], [1.1, 2.6, 7, 3.8, 2])
+    para(f"MMIBDO‘ ____________ {req.get('mmibdo') or ''}", before=16, after=2)
+    para(f"To‘garak rahbari ____________ {d['leader']}")
+    return _mk_bytes(doc)
+
+
+# ---------------------------- 📑 MMIBDO' hujjatlari: ish reja, Jamoat kengashi va ta'til rejalari, yil yakuni hisoboti, odob-axloq varaqasi, O'quvchilar kengashi ----------------------------
+MP_KINDS = {
+    "ish": ("Yillik ish reja", {"1": "I. Maktab pedagogik kengashi majlisi muhokamasiga kiritiladigan masalalar", "2": "II. Direktor huzuridagi yig‘ilishlarda ko‘riladigan masalalar",
+                                "3": "III. Ma’naviy-ma’rifiy ishlar samaradorligini oshirishga qaratilgan tadbirlar"}),
+    "jamoat": ("Jamoat kengashi ish rejasi", {"1": "“Oila – mahalla – ta’lim muassasasi” hamkorligi Jamoat kengashi"}),
+    "tatil": ("Ta’til kunlari rejasi", {"1": "Kuzgi ta’til", "2": "Qishki ta’til", "3": "Bahorgi ta’til", "4": "Yozgi ta’til"}),
+}
+# 288-buyruq, 3-ilova «Izoh»dagi doimiy vazifalar (profilaktikaga oidlari olinmagan)
+MP_288 = [("3", "Har dushanba ertalabki saflanishda madhiya ijrosi bilan bayroq ko‘tarish tadbirlarini o‘tkazish", "har dushanba"),
+          ("3", "Har dushanba 1-soatda barcha sinflar uchun “Kelajak soati” darslarini tashkil etish", "har dushanba"),
+          ("3", "Har payshanba – Yoshlar kuni munosabati bilan uchrashuv va ochiq muloqotlar tashkil etish", "har payshanba"),
+          ("3", "Har chorak yakunida sinflar kesimida ota-onalar majlisini o‘tkazish", "chorak yakunida"),
+          ("3", "Sinf rahbarlarining ishi va davomatning to‘g‘ri yuritilishini nazorat qilish", "doimiy"),
+          ("3", "Ichki tartib va odob-axloq qoidalariga rioya qilinishini nazorat qilish", "doimiy"),
+          ("3", "Yozgi ta’til davri uchun alohida reja ishlab chiqish", "may")]
+MP_MAX = 150
+SK_ROLES = {"lider": "Kelajak lideri", "talim": "Ta’lim koordinatori", "madaniyat": "Madaniyat koordinatori", "media": "Media koordinatori", "sport": "Sport koordinatori",
+            "ijtimoiy": "Ijtimoiy tashabbus koordinatori", "eko": "Ekologiya koordinatori", "it": "IT va sun’iy intellekt koordinatori"}
+OA_KINDS = {"pupil": "O‘quvchilar", "parent": "Ota-onalar", "staff": "Xodimlar"}
+
+
+def _md_need(request):
+    uid = request["user"].id
+    if not is_director(uid):
+        raise ApiError("Bu bo‘lim bosh koordinator uchun.", 403)
+    return uid
+
+
+def _mp_out(r) -> dict:
+    return {"id": r["id"], "sec": r["sec"], "task": r["task"], "due": r["due"] or "", "resp": r["resp"] or "", "result": r["result"] or "", "done": bool(r["done"])}
+
+
+async def api_mmibdo_plan(request: web.Request):
+    """📋 GET ?kind= — reja bandlari; POST {kind, sec, task, due, resp, result[, id]} | {id, done} | {id, delete} | {kind, add288} | {kind, word, ijro} (o'quv yili — joriy)."""
+    uid = _md_need(request)
+    a, b = _ev_year(now_local().date())
+    body = request.query if request.method == "GET" else await request.json()
+    if request.method == "GET" or not body.get("id"):
+        kind = str(body.get("kind") or "")
+        if kind not in MP_KINDS:
+            raise ApiError("Noma’lum reja.")
+    label = f"{a.year}–{a.year + 1}"
+    if request.method == "GET":
+        rows = await db.fetch("SELECT * FROM mm_plan WHERE year=? AND kind=? ORDER BY sec, id", a.year, kind)
+        n_ev = (await db.fetchrow("SELECT COUNT(*) AS n FROM school_events WHERE COALESCE(appr, '')='' AND day BETWEEN ? AND ?", a.isoformat(), b.isoformat()))["n"] if kind == "ish" else 0
+        return web.json_response({"title": MP_KINDS[kind][0], "secs": MP_KINDS[kind][1], "items": [_mp_out(r) for r in rows], "events": n_ev, "label": label,
+                                  "can288": kind == "ish" and not {t for _s, t, _d in MP_288} <= {r["task"] for r in rows}})
+    stamp = now_local().isoformat(timespec="seconds")
+    if body.get("id"):
+        r = await db.fetchrow("SELECT * FROM mm_plan WHERE id=?", _int(body["id"], "band"))
+        if not r:
+            raise ApiError("Band topilmadi.", 404)
+        if body.get("delete"):
+            await db.execute("DELETE FROM mm_plan WHERE id=?", r["id"])
+            return web.json_response({"ok": True})
+        if "done" in body:
+            await db.execute("UPDATE mm_plan SET done=? WHERE id=?", 1 if body["done"] else 0, r["id"])
+            return web.json_response({"ok": True})
+        kind = r["kind"]
+    if body.get("add288"):
+        if kind != "ish":
+            raise ApiError("Faqat yillik ish rejaga qo‘shiladi.")
+        have = {x["task"] for x in await db.fetch("SELECT task FROM mm_plan WHERE year=? AND kind='ish'", a.year)}
+        n = 0
+        for s, t, d in MP_288:
+            if t not in have:
+                await db.execute("INSERT INTO mm_plan(year, kind, sec, task, due, resp, result, done, created_by, created_at) VALUES(?, 'ish', ?, ?, ?, ?, '', 0, ?, ?)", a.year, s, t, d, "MMIBDO‘", uid, stamp)
+                n += 1
+        return web.json_response({"ok": True, "added": n})
+    if body.get("word"):
+        rows = [_mp_out(r) for r in await db.fetch("SELECT * FROM mm_plan WHERE year=? AND kind=? ORDER BY sec, id", a.year, kind)]
+        ev = []
+        if kind == "ish":
+            titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+            people = {p_["id"]: p_ for p_ in await coord_people()}
+            for r in await db.fetch("SELECT * FROM school_events WHERE COALESCE(appr, '')='' AND day BETWEEN ? AND ? ORDER BY day, id", a.isoformat(), b.isoformat()):
+                r = dict(r)
+                who = ", ".join(x for x in ("MMIBDO‘", titles.get(r["group_id"], ""), (people.get(r.get("resp_id")) or {}).get("name", "") if r.get("resp_id") else "") if x)
+                ev.append({"sec": "3", "task": r["title"], "due": _uz_day(date.fromisoformat(r["day"])), "resp": who, "result": _ev_pass(r)["goal"] or "", "done": r["status"] == "done", "wait": r["day"] > now_local().date().isoformat()})
+        if not rows and not ev:
+            raise ApiError("Reja bo‘sh — avval band qo‘shing.")
+        title = MP_KINDS[kind][0]
+        await _mk_send(request, uid, build_plan_docx, (kind, rows + ev, f"{label} o‘quv yili", await doc_req(), bool(body.get("ijro"))),
+                       {"ish": "MMIBDO ish rejasi", "jamoat": "Jamoat kengashi rejasi", "tatil": "Tatil rejasi"}[kind] + (" ijrosi" if body.get("ijro") else "") + f" {a.year}-{a.year + 1}.docx",
+                       f"📋 {title}{' ijrosi' if body.get('ijro') else ''} · {label} · {len(rows) + len(ev)} ta band")
+        return web.json_response({"ok": True})
+    sec = str(body.get("sec") or "")
+    if sec not in MP_KINDS[kind][1]:
+        raise ApiError("Bo‘limni tanlang.")
+    task = " ".join(str(body.get("task") or "").split())[:600]
+    if len(task) < 3:
+        raise ApiError("Vazifani yozing.")
+    vals = (sec, task, " ".join(str(body.get("due") or "").split())[:60], " ".join(str(body.get("resp") or "").split())[:160], " ".join(str(body.get("result") or "").split())[:500])
+    if body.get("id"):
+        await db.execute("UPDATE mm_plan SET sec=?, task=?, due=?, resp=?, result=? WHERE id=?", *vals, r["id"])
+    else:
+        if (await db.fetchrow("SELECT COUNT(*) AS n FROM mm_plan WHERE year=? AND kind=?", a.year, kind))["n"] >= MP_MAX:
+            raise ApiError(f"Bitta rejada ko‘pi bilan {MP_MAX} ta band.")
+        await db.execute("INSERT INTO mm_plan(sec, task, due, resp, result, year, kind, done, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, 0, ?, ?)", *vals, a.year, kind, uid, stamp)
+    return web.json_response({"ok": True})
+
+
+def build_plan_docx(kind: str, items: list, label: str, req: dict, ijro: bool) -> bytes:
+    from docx.enum.section import WD_ORIENT
+    from docx.shared import Cm
+    doc, para, table = _mk_doc()
+    s = doc.sections[0]
+    s.orientation = WD_ORIENT.LANDSCAPE
+    s.page_width, s.page_height = Cm(29.7), Cm(21)
+    s.left_margin, s.right_margin, s.top_margin, s.bottom_margin = Cm(2), Cm(1.5), Cm(1.5), Cm(1.5)
+    top = doc.add_table(rows=1, cols=2)
+    left = ("“KELISHILDI”\nTuman maktabgacha va maktab ta’limi bo‘limi\nmudiri o‘rinbosari ____________________\n20___-yil “___” ____________" if kind == "ish"
+            else "“KELISHILDI”\nMahalla fuqarolar yig‘ini raisi ____________________\n20___-yil “___” ____________" if kind == "jamoat" else "")
+    top.rows[0].cells[0].paragraphs[0].add_run(left)
+    top.rows[0].cells[1].paragraphs[0].add_run(f"“TASDIQLAYMAN”\nMaktab direktori ____________________ {req.get('direktor') or ''}\n20___-yil “___” ____________")
+    top.rows[0].cells[1].paragraphs[0].paragraph_format.left_indent = Cm(4)
+    name = {"ish": "ma’naviy-ma’rifiy ishlar bo‘yicha direktor o‘rinbosarining", "jamoat": "“Oila – mahalla – ta’lim muassasasi” hamkorligi Jamoat kengashining",
+            "tatil": "o‘quvchilarining ta’til kunlarini mazmunli tashkil etish bo‘yicha"}[kind]
+    para(f"{req.get('maktab') or ''} {name}", True, True, 14, before=12, after=0)
+    para(f"{label} uchun mo‘ljallangan ISH REJASI" + (" VA IJROSI" if ijro else ""), True, True, 14, after=8)
+    rows, heads = [], []
+    for k, t in MP_KINDS[kind][1].items():
+        L = [x for x in items if x["sec"] == k]
+        if not L:
+            continue
+        heads.append(len(rows))
+        rows.append(["", t.upper(), "", "", ""] + ([""] if ijro else []))
+        for i, x in enumerate(L, 1):
+            rows.append([f"{k}.{i}", x["task"], x["due"], x["resp"], x["result"]] + (["bajarildi" if x["done"] else "muddati kelmagan" if x.get("wait") else "bajarilmagan"] if ijro else []))
+    tb = table(["Tr", "Belgilangan vazifalar", "Muddat", "Mas’ul", "Kutilayotgan natija"] + (["Ijrosi"] if ijro else []), rows,
+               [1.3, 10, 2.8, 4.5, 4.8, 2.8] if ijro else [1.3, 10.8, 3, 4.8, 6.3], 11, heads)
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    for h in heads:                                          # bo'lim sarlavhasi — butun qator
+        cs = tb.rows[h + 1].cells
+        txt = rows[h][1]
+        m = cs[0].merge(cs[-1])
+        for p in m.paragraphs[1:]:
+            p._p.getparent().remove(p._p)
+        p = m.paragraphs[0]
+        for r_ in list(p.runs):
+            r_._r.getparent().remove(r_._r)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.add_run(txt).bold = True
+    if ijro:
+        n = len(items)
+        d = sum(1 for x in items if x["done"])
+        w = sum(1 for x in items if x.get("wait") and not x["done"])
+        para(f"Jami {n} ta band: bajarildi {d} ta" + (f", muddati kelmagan {w} ta" if w else "") + f", bajarilmagan {n - d - w} ta.", before=6)
+    para(f"Direktorning ma’naviy-ma’rifiy ishlar bo‘yicha o‘rinbosari ____________ {req.get('mmibdo') or ''}", before=16)
+    return _mk_bytes(doc)
+
+
+async def api_mmibdo_year(request: web.Request):
+    """📘 POST {results, problems} — o'quv yili yakuni hisoboti (yil tugamagan bo'lsa — bugungacha), Word bot chatiga."""
+    uid = _md_need(request)
+    a, b = _ev_year(now_local().date())
+    if request.method == "GET":
+        r = await db.fetchrow("SELECT value FROM settings WHERE key=?", f"mmyear:{a.year}")
+        return web.json_response({**({"results": "", "problems": ""} if not r else json.loads(r["value"])), "label": f"{a.year}–{a.year + 1} o‘quv yili", "partial": now_local().date() < b})
+    body = await request.json()
+    tx = {k: str(body.get(k) or "").strip()[:4000] for k in ("results", "problems")}
+    await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", f"mmyear:{a.year}", json.dumps(tx, ensure_ascii=False))
+    d = await _mm_month_data(a, b)
+    kpi, ib, car = await _kpi_data(a, b), await _ib_saved(a.year), await _career_data()
+    mon: dict = {}
+    for x in d["events"]:
+        m = mon.setdefault(x["day"][:7], [0, 0])
+        m[0] += 1
+        m[1] += x["status"] == "done"
+    acts = sum(1 for x in car["acts"] if a.isoformat() <= x["day"] <= b.isoformat())
+    d.update({"year_mode": True, "label": f"{a.year}–{a.year + 1} o‘quv yili", "asof": now_local().strftime("%d.%m.%Y") if d["partial"] else "",
+              "results": [x for x in (y.strip() for y in tx["results"].split("\n")) if x], "problems": [], "year_problems": [x for x in (y.strip() for y in tx["problems"].split("\n")) if x], "next": [],
+              "months": [(f"{MONTHS[int(k[5:])]} {k[:4]}", v[0], v[1]) for k, v in sorted(mon.items())],
+              "year_rows": [("KPI, tarbiyaviy ishlar", f"{kpi['total']} / 15 ball"), ("Tanlovlarda g‘oliblik", str(len(kpi["wins"]))),
+                            ("Ichki baholash (ma’naviy ishlar)", f"{_ib_total(ib['sel'])} / {IB_MAX} ball" if len(ib["sel"]) == len(IB_OPTS) else f"to‘liq baholanmagan ({len(ib['sel'])}/{len(IB_OPTS)} band)"),
+                            ("Kasbga qiziqishi o‘rganilgan o‘quvchilar", f"{car['filled']} / {car['total']} ({car['pct']}%)"), ("Kasbga yo‘naltirish ishlari", str(acts))],
+              "wins": [(w["title"], w["stage_t"], f"{w['place']}-o‘rin", w["pupils"]) for w in kpi["wins"]]})
+    await _mk_send(request, uid, build_mm_month_docx, (d, await doc_req(), await doc_blank()), f"MMIBDO yil yakuni {a.year}-{a.year + 1}.docx",
+                   f"📘 Yil yakuni hisoboti · {d['label']} · {d['done']}/{d['planned']} tadbir")
+    return web.json_response({"ok": True})
+
+
+async def api_mmibdo_odob(request: web.Request):
+    """✍️ GET — sinflar; POST {kind: pupil|parent|staff, groups} — odob-axloq qoidalari bilan tanishtirish varaqasi (18-buyruq, 4-ilova), Word."""
+    uid = _md_need(request)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    if request.method == "GET":
+        return web.json_response({"groups": [{"id": g, "title": t} for g, t in sorted(titles.items(), key=lambda x: title_key(x[1])) if gkind(g) != "zero"], "kinds": OA_KINDS})
+    body = await request.json()
+    kind = body.get("kind")
+    if kind not in OA_KINDS:
+        raise ApiError("Kimlar uchun ekanini tanlang.")
+    pages = []
+    if kind == "staff":
+        pages.append(("pedagoglari va xodimlari", [(p["name"], "Sinf koordinatori: " + ", ".join(p["classes"])) for p in await coord_people()] + [("", "")] * 15))
+    else:
+        gids = [g for g in dict.fromkeys(_int(x, "sinf") for x in (body.get("groups") or [])) if g in titles]
+        if not gids:
+            raise ApiError("Sinf tanlang.")
+        for g in sorted(gids, key=lambda x: title_key(titles[x])):
+            kids = await db.fetch("SELECT id, name FROM children WHERE group_id=? ORDER BY name", g)
+            if kind == "pupil":
+                rows = [(k["name"],) for k in kids]
+            else:
+                v = await _doc_pupil_vals([k["id"] for k in kids])
+                rows = [(f"{(v.get(k['id']) or {}).get('ota_ona') or '____________________'} ({k['name']})",) for k in kids]
+            if rows:
+                pages.append((f"{titles[g]} {'o‘quvchilari' if kind == 'pupil' else 'o‘quvchilarining ota-onalari yoki boshqa qonuniy vakillari'}", rows))
+        if not pages:
+            raise ApiError("Tanlangan sinflarda o‘quvchi yo‘q.")
+    await _mk_send(request, uid, build_odob_docx, (kind, pages, await doc_req()), f"Odob-axloq varaqasi {dict(pupil='oquvchilar', parent='ota-onalar', staff='xodimlar')[kind]}.docx",
+                   f"✍️ Odob-axloq varaqasi · {OA_KINDS[kind].lower()} · {len(pages)} ta ro‘yxat")
+    return web.json_response({"ok": True})
+
+
+def build_odob_docx(kind: str, pages: list, req: dict) -> bytes:
+    doc, para, table = _mk_doc()
+    for i, (who, rows) in enumerate(pages):
+        if i:
+            doc.add_page_break()
+        para("Maktabgacha va maktab ta’limi vazirining\n2026-yil 19-yanvardagi 18-son buyrug‘iga 4-ilova", right=True, size=10)
+        para("Umumiy o‘rta ta’lim muassasasining namunaviy odob-axloq qoidalari bilan barcha ta’lim oluvchilar, ularning ota-onalari yoki boshqa qonuniy vakillari, pedagog va texnik xodimlarni tanishtirish", True, True, 12, after=0)
+        para("VARAQASI", True, True, 13, after=6)
+        para("Odob-axloq qoidalari bilan tanishdim, unga so‘zsiz rioya qilishni o‘z zimmamga olaman.", True, size=12, after=6)
+        para(f"{req.get('maktab') or ''} — {who}", True, True, 12, after=2)
+        para("“___” ____________ 20___-yil holatiga", True, size=11, after=6)
+        if kind == "staff":
+            table(["T/r", "F.I.SH.", "Lavozimi", "Imzosi"], [(n, *r, "") for n, r in enumerate(rows, 1)], [1.2, 6.2, 5.4, 3.6])
+        else:
+            table(["T/r", "F.I.SH.", "Imzosi"], [(n, r[0], "") for n, r in enumerate(rows, 1)], [1.2, 11, 4.2])
+    return _mk_bytes(doc)
+
+
+async def _sk_data(a) -> dict:
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    groups = {g: t for g, t in titles.items() if 5 <= (_career_grade(t) or 0) <= 11}
+    kids = {k["id"]: dict(k) for k in await db.fetch("SELECT id, name, group_id FROM children") if k["group_id"] in groups}
+    roles, reps = {}, {}
+    for r in await db.fetch("SELECT * FROM council WHERE year=?", a.year):
+        if r["child_id"] not in kids:                    # maktabdan ketgan o'quvchi — o'rin bo'sh
+            continue
+        x = {"child_id": r["child_id"], "name": kids[r["child_id"]]["name"], "group": groups[kids[r["child_id"]]["group_id"]], "votes": r["votes"]}
+        if r["role"] in SK_ROLES:
+            roles[r["role"]] = x
+        elif r["role"] == "rep" and r["group_id"] in groups and kids[r["child_id"]]["group_id"] == r["group_id"]:
+            reps[r["group_id"]] = x
+    s = await db.fetchrow("SELECT value FROM settings WHERE key=?", f"sk:{a.year}")
+    return {"groups": [{"id": g, "title": t} for g, t in sorted(groups.items(), key=lambda x: title_key(x[1]))], "roles": roles, "reps": reps,
+            "kids": sorted(kids.values(), key=lambda k: (title_key(groups[k["group_id"]]), k["name"] or "")), "day": (json.loads(s["value"]) if s else {}).get("day", ""),
+            "label": f"{a.year}–{a.year + 1} o‘quv yili", "role_t": SK_ROLES}
+
+
+async def api_mmibdo_council(request: web.Request):
+    """🗳 GET — tarkib; POST {role, child_id|null, votes} | {group_id, child_id|null} (sinf vakili) | {day} | {word:true}."""
+    uid = _md_need(request)
+    a, b = _ev_year(now_local().date())
+    if request.method == "GET":
+        return web.json_response(await _sk_data(a))
+    body = await request.json()
+    if body.get("word"):
+        d = await _sk_data(a)
+        if not d["roles"] and not d["reps"]:
+            raise ApiError("Tarkib bo‘sh — avval a’zolarni tanlang.")
+        await _mk_send(request, uid, build_council_docx, (d, await doc_req(), await doc_blank()), f"Oquvchilar kengashi {a.year}-{a.year + 1}.docx", f"🗳 O‘quvchilar kengashi · {d['label']}")
+        return web.json_response({"ok": True})
+    if "day" in body:
+        try:
+            day = date.fromisoformat(str(body["day"])).isoformat() if body["day"] else ""
+        except ValueError:
+            raise ApiError("Sana noto‘g‘ri.")
+        if day and not a.isoformat() <= day <= b.isoformat():
+            raise ApiError("Sana shu o‘quv yilida bo‘lsin.")
+        await db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", f"sk:{a.year}", json.dumps({"day": day}))
+        return web.json_response({"ok": True})
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    gid = _int(body.get("group_id"), "sinf") if body.get("group_id") else 0
+    role = "rep" if gid else str(body.get("role") or "")
+    if (gid and gid not in titles) or (not gid and role not in SK_ROLES):
+        raise ApiError("Vazifani tanlang.")
+    if not body.get("child_id"):
+        await db.execute("DELETE FROM council WHERE year=? AND role=? AND group_id=?", a.year, role, gid)
+        return web.json_response({"ok": True})
+    k = await db.fetchrow("SELECT id, name, group_id FROM children WHERE id=?", _int(body["child_id"], "o‘quvchi"))
+    if not k or not 5 <= (_career_grade(titles.get(k["group_id"], "")) or 0) <= 11:
+        raise ApiError("Kengashga 5–11-sinf o‘quvchilari kiradi.")
+    if gid and k["group_id"] != gid:
+        raise ApiError("O‘quvchi bu sinfda emas.")
+    votes = _int(body["votes"], "ovoz soni") if body.get("votes") not in (None, "") else None
+    if votes is not None and not 0 <= votes <= 5000:
+        raise ApiError("Ovozlar soni noto‘g‘ri.")
+    if not gid and await db.fetchrow("SELECT 1 AS x FROM council WHERE year=? AND child_id=? AND role!='rep' AND role!=?", a.year, k["id"], role):
+        raise ApiError(f"{k['name']} boshqa vazifaga tanlangan — bitta o‘quvchiga bitta vazifa.")
+    await db.execute("INSERT INTO council(year, role, group_id, child_id, votes) VALUES(?, ?, ?, ?, ?) ON CONFLICT(year, role, group_id) DO UPDATE SET child_id=excluded.child_id, votes=excluded.votes",
+                     a.year, role, gid, k["id"], votes)
+    return web.json_response({"ok": True})
+
+
+def build_council_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
+    doc, para, table = _mk_doc(blank)
+    if not blank:
+        para(req.get("maktab") or "", True, True)
+    para("O‘QUVCHILAR KENGASHI TARKIBI", True, True, 14, before=6, after=0)
+    para("va saylov natijasi", True, after=0)
+    para(d["label"], True, after=2)
+    para("Vazirning 2026-yil 25-sentabrdagi 365-son buyrug‘i, 2-ilova", True, size=11, after=8)
+    para(f"Saylov sanasi: {_doc_dmy(d['day']) if d['day'] else '____________'}")
+    table(["№", "Vazifasi", "F.I.Sh.", "Sinf", "Ovoz"], [(i, t, (d["roles"].get(k) or {}).get("name", ""), (d["roles"].get(k) or {}).get("group", ""),
+                                                        "" if (d["roles"].get(k) or {}).get("votes") is None else d["roles"][k]["votes"]) for i, (k, t) in enumerate(SK_ROLES.items(), 1)],
+          [1, 5.6, 5.6, 2.8, 1.6])
+    para("Sinf vakillari (5–11-sinflar)", bold=True, before=10)
+    table(["№", "Sinf", "F.I.Sh."], [(i, g["title"], (d["reps"].get(g["id"]) or {}).get("name", "")) for i, g in enumerate(d["groups"], 1)] or [("", "", "")], [1, 6, 9.6])
+    para("Maktab maslahatchisi ____________", before=16, after=2)
+    para(f"MMIBDO‘ ____________ {req.get('mmibdo') or ''}", after=2)
+    para(f"Maktab direktori ____________ {req.get('direktor') or ''}")
+    return _mk_bytes(doc)
+
+
 def build_career_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -21744,7 +22735,7 @@ async def events_tick(bot, n):
     for k in EV_REMIND:
         day = (today_ + timedelta(days=k)).isoformat()
         done = await db.jobs_done_set(f"evrem{k}", day)
-        for r in await db.fetch("SELECT * FROM school_events WHERE day=? AND status != 'done' AND (group_id IS NOT NULL OR resp_id IS NOT NULL)", day):
+        for r in await db.fetch("SELECT * FROM school_events WHERE day=? AND status != 'done' AND COALESCE(appr, '')='' AND (group_id IS NOT NULL OR resp_id IS NOT NULL)", day):
             if r["id"] in done:
                 continue
             await db.mark_job(f"evrem{k}", r["id"], day)
@@ -21809,7 +22800,7 @@ async def events_report_tick(bot, n):
         return
     day = (n.date() - timedelta(days=1)).isoformat()
     done = await db.jobs_done_set("evrep", day)
-    for r in await db.fetch("SELECT * FROM school_events WHERE day=? AND (report IS NULL OR report = '')", day):
+    for r in await db.fetch("SELECT * FROM school_events WHERE day=? AND COALESCE(appr, '')='' AND (report IS NULL OR report = '')", day):
         if r["id"] in done:
             continue
         await db.mark_job("evrep", r["id"], day)
@@ -25954,6 +26945,20 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/clubs/att", api_clubs_att)
     app.router.add_post("/api/clubs/att", api_clubs_att)
     app.router.add_post("/api/clubs/xlsx", api_clubs_xlsx)
+    app.router.add_get("/api/clubs/journal", api_clubs_journal)
+    app.router.add_post("/api/clubs/journal", api_clubs_journal)
+    app.router.add_get("/api/mmibdo/eval", api_mmibdo_eval)
+    app.router.add_get("/api/mmibdo/plan", api_mmibdo_plan)
+    app.router.add_post("/api/mmibdo/plan", api_mmibdo_plan)
+    app.router.add_get("/api/mmibdo/year", api_mmibdo_year)
+    app.router.add_post("/api/mmibdo/year", api_mmibdo_year)
+    app.router.add_get("/api/mmibdo/odob", api_mmibdo_odob)
+    app.router.add_post("/api/mmibdo/odob", api_mmibdo_odob)
+    app.router.add_get("/api/mmibdo/council", api_mmibdo_council)
+    app.router.add_post("/api/mmibdo/council", api_mmibdo_council)
+    app.router.add_post("/api/mmibdo/eval", api_mmibdo_eval)
+    app.router.add_get("/api/mmibdo/kpi", api_mmibdo_kpi)
+    app.router.add_post("/api/mmibdo/kpi", api_mmibdo_kpi)
     app.router.add_get("/api/career", api_career_get)
     app.router.add_post("/api/career", api_career_save)
     app.router.add_post("/api/career/act", api_career_act)
@@ -25963,6 +26968,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/cwork", api_cwork_save)
     app.router.add_post("/api/cwork/report", api_cwork_report)
     app.router.add_post("/api/events/xibdo", api_events_xibdo_year)
+    app.router.add_post("/api/events/decide", api_events_decide)
+    app.router.add_get("/api/events/plan288", api_events_plan288)
+    app.router.add_post("/api/events/plan288", api_events_plan288)
     app.router.add_get("/api/child/profile", api_child_profile)
     app.router.add_get("/api/child/apptime", api_child_apptime)
     app.router.add_get("/api/my/stats", api_my_stats)
