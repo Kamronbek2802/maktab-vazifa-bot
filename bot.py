@@ -22504,7 +22504,7 @@ def build_club_docx(d: dict, req: dict, blank: bytes = None) -> bytes:
 
 # ---------------------------- 📑 MMIBDO' hujjatlari: ish reja, Jamoat kengashi va ta'til rejalari, yil yakuni hisoboti, odob-axloq varaqasi, O'quvchilar kengashi ----------------------------
 MP_KINDS = {
-    "ish": ("Yillik ish reja", {"1": "I. Maktab pedagogik kengashi majlisi muhokamasiga kiritiladigan masalalar", "2": "II. Direktor huzuridagi yig‘ilishlarda ko‘riladigan masalalar",
+    "ish": ("Yillik ish reja", {"1": "I. Maktab pedagogik kengashi majlisi muhokamasiga kiritiladigan masalalar", "2": "II. MMIBDO‘ huzuridagi yig‘ilishlarda ko‘riladigan masalalar",
                                 "3": "III. Ma’naviy-ma’rifiy ishlar samaradorligini oshirishga qaratilgan tadbirlar"}),
     "jamoat": ("Jamoat kengashi ish rejasi", {"1": "“Oila – mahalla – ta’lim muassasasi” hamkorligi Jamoat kengashi"}),
     "tatil": ("Ta’til kunlari rejasi", {"1": "Kuzgi ta’til", "2": "Qishki ta’til", "3": "Bahorgi ta’til", "4": "Yozgi ta’til"}),
