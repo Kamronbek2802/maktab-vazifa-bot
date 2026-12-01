@@ -126,6 +126,7 @@ PRIVATE_REMIND_TEXTS = [
     "Assalomu alaykum, hurmatli ota-ona! Maktab va oila birga bo‘lsa, farzand kamol topadi. Vazifalarni belgilab jo‘natishingizga 2 soat qoldi.",
     "Assalomu alaykum, kelajak quruvchilarining tayanchi bo‘lgan qadrdonim! Bolangizning bugungi vazifalarini belgilashingizga 2 soat vaqt qoldi. Yordamingizni ayamang.",
 ]
+PARENT_SLEEP = (22, 3)       # 😴 22:00–03:00: maktab boti ota-onalar uchun uxlaydi (ilova — uyqu ekrani); lavozimi borlar ishlataveradi, oila botiga tegmaydi
 NIGHT_SLEEP = (23, 3)        # 😴 23:00–03:00: maktab boti «yarim uxlaydi» — og'ir fon ishlari to'xtaydi; bot, ilova va oila boti javob beradi
 DEADLINE_HOUR = 20           # Shu soatgacha ota-ona belgilay oladi; shu soatda guruhga kunlik natijalar e'lon qilinadi
 ADMIN_EDIT_DAYS = 45         # Admin necha kun orqaga qarab tuzata oladi
@@ -2155,6 +2156,63 @@ def night_sleep(n) -> bool:
     return n.hour >= a or n.hour < b
 
 
+# ---------------------------- 😴 Ota-onalar uchun tungi uyqu ----------------------------
+_awake_role: dict = {}       # user_id -> (vaqt, koordinatormi) — 60 s kesh
+_sleep_told: dict = {}       # user_id -> oxirgi «bot uxlayapti» xabari vaqti
+
+
+def parent_sleep(n=None):
+    """Uyqu vaqti bo'lsa — {"from", "until", "left"} (uyg'onishgacha soniya), aks holda None."""
+    n = n or now_local()
+    a, b = PARENT_SLEEP
+    if not (n.hour >= a or n.hour < b):
+        return None
+    end = n.replace(hour=b, minute=0, second=0, microsecond=0)
+    if n.hour >= a:
+        end += timedelta(days=1)
+    return {"from": f"{a:02d}:00", "until": f"{b:02d}:00", "left": math.ceil((end - n).total_seconds())}
+
+
+async def awake_role(uid: int) -> bool:
+    """Lavozimi bor (bosh koordinator, kuzatuvchi, koordinator, kitobxonlik ustozi, sotuvchi) — tunda ham ishlatadi."""
+    if not DIRECTOR_IDS or is_director(uid) or is_viewer(uid) or is_mentor(uid) or is_seller(uid) or can_broadcast(uid):
+        return True
+    hit = _awake_role.get(uid)
+    if hit and time.monotonic() - hit[0] < 60:
+        return hit[1]
+    ok = bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
+    _awake_role[uid] = (time.monotonic(), ok)
+    return ok
+
+
+async def parent_asleep(uid: int):
+    sl = parent_sleep()
+    return sl if sl and not await awake_role(uid) else None
+
+
+@router.message.outer_middleware()
+async def sleep_msg_mw(handler, event, data):
+    if event.chat.type == ChatType.PRIVATE and event.from_user:
+        sl = await parent_asleep(event.from_user.id)
+        if sl:
+            if time.monotonic() - _sleep_told.get(event.from_user.id, -999) > 60:      # ketma-ket yozsa — bir marta javob
+                _sleep_told[event.from_user.id] = time.monotonic()
+                await event.answer(f"😴 Bot hozir uxlayapti.\n\n⏰ Uyqu vaqti: <b>{sl['from']} – {sl['until']}</b>\nSoat <b>{sl['until']}</b> dan keyin qayta urinib ko‘ring.")
+            return None
+    return await handler(event, data)
+
+
+@router.callback_query.outer_middleware()
+async def sleep_cb_mw(handler, event, data):
+    # reja/ish eslatmalari (td…, ftd…) kecha-kunduz ishlaydi — ularning tugmalari ham
+    if not (event.data or "").startswith(("td:", "tdn:", "ftd:", "ftdn:")):
+        sl = await parent_asleep(event.from_user.id)
+        if sl:
+            await event.answer(f"😴 Bot uxlayapti. Soat {sl['until']} dan keyin qayta bosing.", show_alert=True)
+            return None
+    return await handler(event, data)
+
+
 async def remind_loop(bot: Bot):
     """⏰ Reja/ish eslatmalari — alohida sikl (kecha-kunduz): scheduler_loop dagi boshqa ish cho'zilsa yoki osilsa ham o'z vaqtida."""
     while True:
@@ -2644,6 +2702,11 @@ async def api_middleware(request: web.Request, handler):
         if not data.user or time.time() - data.auth_date.timestamp() > 7 * 86400:
             raise ApiError("Sessiya eskirgan. Ilovani yopib, qayta oching.", 401)
         request["user"] = data.user
+        sl = await parent_asleep(data.user.id)
+        if sl:
+            fm = fam_work(data.user.id)
+            raise ApiError(f"😴 Bot uxlayapti — soat {sl['until']} gacha.", 423, {"sleep": {
+                **sl, "family_bot": f"https://t.me/{fm.BOT_USERNAME}?startapp" if fm and fm.BOT_USERNAME else None, "family_bot_main": bool(fm and fm.BOT_MAIN)}})
         _seen[data.user.id] = _pclock()
         resp = await handler(request)
         # katta JSON javoblar siqib yuboriladi (sekin internetda tezroq)
@@ -2968,6 +3031,7 @@ async def api_me(request: web.Request):
     return web.json_response({
         "user": {"id": user.id, "name": NAMES.get(user.id) or user.first_name},
         "today": today(),
+        "sleep_in": None if await awake_role(user.id) else max(0, int((now_local().replace(hour=PARENT_SLEEP[0], minute=0, second=0, microsecond=0) - now_local()).total_seconds())) + 1,
         "deadline": f"{DEADLINE_HOUR}:00", "locked": deadline_passed(), "seconds_left": seconds_to_deadline(),
         "admin_edit_days": 3650 if is_director(user.id) else ADMIN_EDIT_DAYS,
         "grp_lost": await _grp_lost_list(user.id),
@@ -18696,6 +18760,19 @@ class TopicMiddleware(BaseRequestMiddleware):
             raise
 
 
+class SleepQuietMiddleware(BaseRequestMiddleware):
+    """😴 Uyqu vaqtida lavozimi yo'q odamning shaxsiy chatiga xabar ovozsiz boradi (yo'qolmaydi)."""
+    async def __call__(self, make_request, bot, method):
+        chat = getattr(method, "chat_id", None)
+        if isinstance(chat, int) and chat > 0 and "disable_notification" in type(method).model_fields and parent_sleep():
+            try:
+                if not fam_work(chat) and not await awake_role(chat):
+                    method.disable_notification = True
+            except Exception:
+                logging.warning("Uyqu: ovozsiz yuborish tekshirilmadi", exc_info=True)
+        return await make_request(bot, method)
+
+
 @router.message(F.chat.type.in_(GROUP_TYPES), F.text.func(lambda t: _topic_cmd(t) is not None))
 async def cmd_topic(message: Message, bot: Bot):
     """Mavzu ichida: /vazifalar — vazifa natijalari, /davomat — davomat, /muhim — qolgan xabarlar shu mavzuga."""
@@ -27270,6 +27347,7 @@ def main():
     if not BOT_TOKEN:
         raise SystemExit("BOT_TOKEN topilmadi. .env faylga (yoki serverda Environment bo'limiga) BOT_TOKEN=... yozing.")
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    bot.session.middleware(SleepQuietMiddleware())
     bot.session.middleware(TopicMiddleware())     # guruh xabarlari — "Muhim xabarlar" bo'limiga
     dp = Dispatcher()
     dp.include_router(router)

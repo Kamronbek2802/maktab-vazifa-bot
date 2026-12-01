@@ -1054,6 +1054,7 @@ html.fs .gsp{max-height:calc(75vh - var(--sat))}
 .row + .nudrow,.nudrow + .row,.nudrow + .nudrow{border-top:1px solid var(--mist)}
 .nudb{flex:none;width:40px;height:36px;border:1px solid color-mix(in srgb,var(--saffron) 40%,var(--mist));border-radius:11px;background:var(--saffron-soft);font-size:17px;margin-right:10px}.nudb:disabled{opacity:.6;font-size:14px;color:var(--leaf);background:var(--leaf-soft)}
 .aurow{align-items:flex-start}.auic{flex:none;width:30px;height:30px;border-radius:9px;background:var(--saffron-soft);display:flex;align-items:center;justify-content:center;font-size:15px}
+.slp{position:fixed;inset:0;z-index:100000;background:linear-gradient(180deg,#14192F,#2A2E52);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;text-align:center}.slpb{max-width:360px;width:100%}.slpm{font-size:76px;line-height:1.1}.slp h1{font-size:26px;margin:14px 0 6px;color:#fff}.slp p{margin:0;font-size:17px;color:#fff}.slpt{margin:22px 0;padding:18px;border-radius:20px;background:rgba(255,255,255,.1)}.slpt b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.slpt span{font-size:15px;color:#D5D7EA}.slp .slps{font-size:14px;line-height:1.5;color:#D5D7EA}.slpf{margin-top:22px;width:100%;padding:15px;border:0;border-radius:16px;background:#FB8204;color:#1E1E22;font:inherit;font-weight:700}
 .netbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:30;width:min(92vw,480px);background:#3A3A40;color:#fff;font-size:13px;font-weight:500;text-align:center;padding:8px 12px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .rdk{cursor:pointer}.rdk:active{background:var(--saffron-soft)}
 .bkrow{align-items:flex-start}.bkm{margin:6px 0 2px}.bkp{font-size:12.5px;color:var(--ink-2)}.bki{font-size:12.5px;color:var(--ink-2);margin-top:4px;line-height:1.45}
@@ -1597,6 +1598,7 @@ async function flushQ(){
       catch(e){ if (netErr(e)) { NET.off = true; netBar(); return; } throw e; }
       NET.off = false;
       const data = await res.json().catch(() => ({}));
+      if (res.status === 423 && data.sleep) { showSleep(data.sleep); return; }      // uyqu vaqti — natija navbatda qoladi
       NET.q = NET.q.filter(x => x.k !== it.k); LS.set("ym_q", NET.q);
       if (res.ok) sent++; else toast(`Navbatdagi natija yuborilmadi: ${data.error || res.status}`);
     }
@@ -1612,6 +1614,25 @@ if (!DEMO && "serviceWorker" in navigator) { try { navigator.serviceWorker.regis
 const MEM = new Map(), MEM_TTL = 10 * 60 * 1000, MEM_FRESH = 2500, MEM_SKIP = /^\/api\/(report|me\b|admin\/report|roster|link|presence)/;
 let memRerender = null;
 const memKey = () => `${S.tab}|${S.childId}|${S.groupId}|${S.role}`;
+/* 😴 Ota-onalar uchun tungi uyqu (server 423 + sleep qaytaradi): butun ekran, qancha qolgani sanaladi, uyg'onganda ilova o'zi ochiladi */
+const SLP = { end:0, tm:0, w:0 };
+function showSleep(s){
+  SLP.end = Date.now() + s.left * 1000;
+  hideSplash();
+  if ($("#slp")) return;
+  const el = document.createElement("div"); el.id = "slp"; el.className = "slp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Bot uxlayapti");
+  el.innerHTML = `<div class="slpb"><div class="slpm" aria-hidden="true">😴</div><h1>Bot uxlayapti</h1><p>Soat <b>${esc(s.until)}</b> da uyg‘onadi</p><div class="slpt"><b id="slpL"></b><span>qoldi</span></div><p class="slps">Uyqu vaqti: har kuni ${esc(s.from)} – ${esc(s.until)}</p>${s.family_bot ? `<button type="button" class="slpf" id="slpF">🏠 Oila botini ochish</button>` : ""}</div>`;
+  document.body.appendChild(el); if (document.activeElement) document.activeElement.blur();
+  if (s.family_bot) $("#slpF").onclick = () => { haptic(); goBot(s.family_bot, s.family_bot_main, "Reja"); };
+  const draw = () => {
+    const left = Math.ceil((SLP.end - Date.now()) / 1000);
+    if (left <= 0) { clearInterval(SLP.tm); $("#slpL").textContent = "Ochilmoqda…"; el.querySelector(".slpt span").hidden = true; setTimeout(() => location.reload(), 1000 + Math.random() * 14000); return; }   // hamma bir soniyada kirmasin
+    const m = Math.ceil(left / 60), hh = Math.floor(m / 60), t = left < 60 ? `${left} soniya` : `${hh ? `${hh} soat ` : ""}${m % 60 ? `${m % 60} daqiqa` : ""}`.trim();
+    if ($("#slpL").textContent !== t) $("#slpL").textContent = t;
+  };
+  SLP.tm = setInterval(draw, 1000); draw();
+}
+function sleepWatch(sec){ clearTimeout(SLP.w); if (sec > 0 && sec < 86400) SLP.w = setTimeout(() => api("/api/me").catch(() => {}), sec * 1000); }      // 22:00 da ochiq turgan ilova
 function memRefresh(path){
   const m = MEM.get(path); if (!m || m.busy) return; m.busy = true;
   const k = memKey();
@@ -1700,6 +1721,7 @@ async function apiCore(path, opts = {}) {
   if (NET.off) { NET.off = false; netBar(); flushQ(); }
   const data = await res.json().catch(() => ({}));
   if (res.ok && isGet && CACHE_GET.test(path)) LS.set("ymc:" + path, data);
+  if (res.status === 423 && data.sleep) showSleep(data.sleep);
   if (!res.ok) { const e = new Error(data.error || "Server javob bermadi. Birozdan keyin qayta urinib ko‘ring."); e.data = data; e.status = res.status; throw e; }
   if (isGet && !MEM_SKIP.test(path)) MEM.set(path, { txt:JSON.stringify(data), t:Date.now(), busy:false });
   else if (!isGet) MEM.clear();
@@ -10206,7 +10228,7 @@ async function boot(){
   if (DEMO) $("#demo").hidden = false;
   netBar(); setTimeout(flushQ, 1500);
   try { S.me = await api("/api/me"); dhSync(); }
-  catch(e){ hideSplash(); $("#view").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  catch(e){ hideSplash(); if (e.data && e.data.sleep) return; $("#view").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   hideSplash();
   { const sb = document.querySelector(".brand .sub");
     if (sb && (S.me.subtitle || S.me.other_bot || S.me.family_bot)) sb.innerHTML = `${S.me.subtitle ? `<b>${esc(S.me.subtitle)}</b>` : ""}${S.me.other_bot
@@ -10222,7 +10244,7 @@ async function boot(){
     $("#view").innerHTML = `<div class="empty"><b>Guruhga ulaning</b>Maktab guruhidagi “Vazifalarni belgilash” tugmasini bosing, so‘ng ilovani qayta oching.</div>`;
     return;
   }
-  presStart();
+  presStart(); if (!DEMO) sleepWatch(S.me.sleep_in);
   S.tab = S.me.parent ? "today" : mentorOnly() ? "mentor" : sellerOnly() ? "sotuv" : "klass";
   if (multiRole()) {                 // oxirgi tanlangan rol bilan ochiladi
     let saved = null; try { saved = localStorage.getItem("role"); } catch(e){}
