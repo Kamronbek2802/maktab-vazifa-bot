@@ -517,6 +517,8 @@ CREATE TABLE IF NOT EXISTS kb_sales (book_id INTEGER NOT NULL, child_id INTEGER 
 CREATE TABLE IF NOT EXISTS kb_pay (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, updated_at TEXT, updated_by INTEGER, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS kb_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, by_id INTEGER, by_name TEXT, months TEXT, total INTEGER, data TEXT);
 CREATE TABLE IF NOT EXISTS kb_pay_log (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount_before INTEGER NOT NULL DEFAULT 0, amount_after INTEGER NOT NULL DEFAULT 0, by_id INTEGER, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS kb_work (group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, no_at TEXT, wrote_at TEXT, by_id INTEGER, PRIMARY KEY (group_id, child_id));
+CREATE TABLE IF NOT EXISTS kb_phone (child_id INTEGER NOT NULL, user_id INTEGER NOT NULL DEFAULT 0, phone TEXT NOT NULL, by_id INTEGER, at TEXT, PRIMARY KEY (child_id, user_id));
 CREATE TABLE IF NOT EXISTS kb_receipts (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, user_id INTEGER NOT NULL, file_id TEXT NOT NULL, kind TEXT, note TEXT, debt INTEGER, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by INTEGER, decided_at TEXT);
 CREATE TABLE IF NOT EXISTS week_books (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, week TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 1, note TEXT, created_by INTEGER, created_at TEXT, month TEXT);
 CREATE TABLE IF NOT EXISTS todo_focus (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
@@ -655,6 +657,8 @@ CREATE TABLE IF NOT EXISTS kb_sales (book_id INTEGER NOT NULL, child_id INTEGER 
 CREATE TABLE IF NOT EXISTS kb_pay (group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount BIGINT NOT NULL, updated_at TEXT, updated_by BIGINT, PRIMARY KEY (group_id, child_id, month));
 CREATE TABLE IF NOT EXISTS kb_orders (id SERIAL PRIMARY KEY, at TEXT NOT NULL, by_id BIGINT, by_name TEXT, months TEXT, total INTEGER, data TEXT);
 CREATE TABLE IF NOT EXISTS kb_pay_log (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, month TEXT NOT NULL, amount_before BIGINT NOT NULL DEFAULT 0, amount_after BIGINT NOT NULL DEFAULT 0, by_id BIGINT, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS kb_work (group_id BIGINT NOT NULL, child_id BIGINT NOT NULL, no_at TEXT, wrote_at TEXT, by_id BIGINT, PRIMARY KEY (group_id, child_id));
+CREATE TABLE IF NOT EXISTS kb_phone (child_id BIGINT NOT NULL, user_id BIGINT NOT NULL DEFAULT 0, phone TEXT NOT NULL, by_id BIGINT, at TEXT, PRIMARY KEY (child_id, user_id));
 CREATE TABLE IF NOT EXISTS kb_receipts (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, user_id BIGINT NOT NULL, file_id TEXT NOT NULL, kind TEXT, note TEXT, debt BIGINT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, decided_by BIGINT, decided_at TEXT);
 CREATE TABLE IF NOT EXISTS week_books (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, title TEXT NOT NULL, author TEXT, pages INTEGER, week TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 1, note TEXT, created_by BIGINT, created_at TEXT, month TEXT);
 CREATE TABLE IF NOT EXISTS todo_focus (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL, day TEXT NOT NULL, minutes INTEGER NOT NULL, todo_id INTEGER, created_at TEXT);
@@ -9848,6 +9852,205 @@ async def api_seller_remind(request: web.Request):
     if todo:
         _sl_bg(request, _sl_remind_send(request.app.get("bot"), todo))
     return web.json_response({"ok": True, "kids": n_kids, "sent": len(todo), "no_parents": no_par})
+
+
+# ---- 💼 Sotuvchi → Ish: qarzdorlarni belgilash va ota-onaga shaxsiy chatda (bot orqali emas) yozish ----
+# kb_work — belgi (❌ to'lamadi / ☑️ yozdim) shu oy ichida amal qiladi; kb_phone — raqam: user_id=0 sotuvchi kiritgan, aks holda ota-ona o'zi ulashgan.
+_kbp_wait: dict = {}        # ota-ona -> (bola, muddat): raqamini ulashishini kutamiz (30 daqiqa)
+
+
+def _ph_norm(v) -> str:
+    """Telefon → «+998901234567»; noto'g'ri bo'lsa ''."""
+    d = re.sub(r"\D", "", str(v or ""))
+    if len(d) == 9:
+        d = "998" + d
+    return f"+{d}" if 10 <= len(d) <= 15 and not d.startswith("0") else ""
+
+
+async def _sl_kid(gid: int, cid: int) -> dict:
+    """Shu o'quvchining kitob hisobi; yo'q bo'lsa — sotuvchiga aloqasi yo'q bola."""
+    m0, m1 = _sl_range()
+    v = (await _sl_data(m0, m1, gid, cid)).get((gid, cid))
+    if not v:
+        raise ApiError("Bu o‘quvchi kitob olmagan.", 404)
+    return v
+
+
+async def api_seller_work(request: web.Request):
+    """GET — o'quv yili bo'yicha qarzdorlar. POST {group_id, child_id, act: "no"|"wrote", on} — belgi; {act: "paid"} — butun qarz to'landi."""
+    uid = _require_seller(request)
+    m0, m1 = _sl_range()
+    if request.method == "POST":
+        body = await request.json()
+        gid, cid, act = _int(body.get("group_id"), "sinf"), _int(body.get("child_id"), "o‘quvchi"), body.get("act")
+        v = await _sl_kid(gid, cid)
+        now_s = now_local().strftime("%Y-%m-%d %H:%M")
+        if act == "paid":
+            if await db.fetchrow("SELECT 1 AS x FROM kb_receipts WHERE child_id=? AND status='pending'", cid):
+                raise ApiError("Ota-onasi chek yuborgan — avval «To‘lovlar»da chekni tasdiqlang yoki rad eting.")
+            k = await db.fetchrow("SELECT name FROM children WHERE id=?", cid)
+            items = []
+            for m in sorted(v["due"]):
+                was, due = v["paid"].get(m, 0), v["due"][m]
+                if due > was:
+                    await _sl_put(gid, cid, m, due, uid, now_s)
+                    await audit(request, "kb_edit", "kb", None, f"💳 {(k['name'] if k else 'O‘quvchi')} — {_eh_mtitle(m)}: {_som(was)} → {_som(due)} so‘m", gid,
+                                {"group_id": gid, "month": m, "sales": [], "pays": {str(cid): was}})
+                    items.append((gid, cid, m, due - was, due))
+            await db.execute("DELETE FROM kb_work WHERE group_id=? AND child_id=?", gid, cid)
+            if items:
+                _sl_bg(request, _sl_notify(request.app.get("bot"), _sl_items(items)))
+            return web.json_response({"ok": True, "sum": sum(x[3] for x in items)})
+        if act not in ("no", "wrote"):
+            raise ApiError("Noto‘g‘ri so‘rov.")
+        col = "no_at" if act == "no" else "wrote_at"
+        val = now_s if body.get("on", True) else None
+        await db.execute(f"INSERT INTO kb_work(group_id, child_id, {col}, by_id) VALUES(?, ?, ?, ?) "
+                         f"ON CONFLICT(group_id, child_id) DO UPDATE SET {col}=excluded.{col}, by_id=excluded.by_id", gid, cid, val, uid)
+        return web.json_response({"ok": True, "at": val or ""})
+    acc = await _sl_data(m0, m1)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kids = {r["id"]: r for r in await db.fetch("SELECT id, name, group_id FROM children")}
+    pc = await _sl_parents()
+    cur = now_local().strftime("%Y-%m")
+    marks = {(r["group_id"], r["child_id"]): r for r in await db.fetch("SELECT * FROM kb_work")}
+    pend = {r["child_id"] for r in await db.fetch("SELECT child_id FROM kb_receipts WHERE status='pending'")}
+    out = []
+    for (gid, cid), v in acc.items():
+        debt = _sl_debt(v)
+        if gid not in titles or debt <= 0:
+            continue
+        k, w = kids.get(cid), marks.get((gid, cid)) or {}
+        fresh = lambda s: s if s and s[:7] == cur else ""
+        out.append({"gid": gid, "id": cid, "name": k["name"] if k else "O‘quvchi", "cls": titles[gid], "debt": debt, "parents": pc.get(cid, 0),
+                    "months": [m for m in sorted(v["due"]) if v["due"][m] > v["paid"].get(m, 0)], "left": not k or k["group_id"] != gid,
+                    "no": fresh(w["no_at"] if w else ""), "wrote": fresh(w["wrote_at"] if w else ""), "receipt": cid in pend})
+    out.sort(key=lambda x: (title_key(x["cls"]), x["name"].lower()))
+    return web.json_response({"items": out, "sum": sum(x["debt"] for x in out)})
+
+
+async def api_seller_contact(request: web.Request):
+    """GET ?group_id&child_id — ota-onalar: username / raqam. POST {group_id, child_id, act}:
+    "phone" {phone} — raqamni saqlash (bo'sh — o'chirish); "ask" {user_id} — bot ota-onadan bir marta raqam / yozish so'raydi (kuniga bir marta);
+    "card" {phone} — sotuvchining bot chatiga kontakt kartasi; "link" {user_id} — bot chatiga lichka havolasi."""
+    uid = _require_seller(request)
+    bot = request.app["bot"]
+    post = request.method == "POST"
+    body = await request.json() if post else request.query
+    gid, cid = _int(body.get("group_id"), "sinf"), _int(body.get("child_id"), "o‘quvchi")
+    await _sl_kid(gid, cid)
+    pids = await db.child_parent_ids(cid)
+    k = await db.fetchrow("SELECT name FROM children WHERE id=?", cid)
+    kid = k["name"] if k else "O‘quvchi"
+    phones = {r["user_id"]: r["phone"] for r in await db.fetch(                # aka-uka / opa-singil uchun ulashgan raqami ham
+        f"SELECT user_id, phone FROM kb_phone WHERE child_id=? OR user_id IN ({','.join('?' * len(pids)) or '-1'}) ORDER BY at", cid, *pids)}
+    if not post:
+        names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")} if pids else {}
+        asked = await db.jobs_done_set("kb_phask", today())
+        out = []
+        for p_ in pids:
+            un, private, full = "", True, ""
+            try:
+                ch = await bot.get_chat(p_)
+                un, private, full = ch.username or "", bool(ch.has_private_forwards), ch.full_name or ""
+            except Exception as e:
+                logging.info("Sotuvchi: ota-ona %s topilmadi: %s", p_, e)
+            out.append({"id": p_, "name": NAMES.get(p_) or names.get(p_) or full or "Ota-ona", "username": un, "private": private,
+                        "phone": phones.get(p_, ""), "asked": p_ in asked})
+        return web.json_response({"parents": out, "phone": phones.get(0, ""), "me_username": bool(request["user"].username)})
+    act = body.get("act")
+    if act == "phone":
+        raw = str(body.get("phone") or "").strip()
+        ph = _ph_norm(raw)
+        if raw and not ph:
+            raise ApiError("Raqamni to‘liq yozing. Masalan: 90 123 45 67")
+        await db.execute("DELETE FROM kb_phone WHERE child_id=? AND user_id=0", cid)
+        if ph:
+            await db.execute("INSERT INTO kb_phone(child_id, user_id, phone, by_id, at) VALUES(?, 0, ?, ?, ?)", cid, ph, uid, now_local().strftime("%Y-%m-%d %H:%M"))
+        return web.json_response({"ok": True, "phone": ph})
+    if act == "card":
+        ph = body.get("phone")
+        if ph not in phones.values():
+            raise ApiError("Raqam topilmadi.", 404)
+        try:
+            await bot.send_contact(uid, phone_number=ph, first_name=f"{kid} — ota-ona"[:60])
+        except Exception as e:
+            logging.info("Kontakt kartasi %s ga yuborilmadi: %s", uid, e)
+            raise ApiError("Yuborib bo‘lmadi. Botga /start yozib, qayta urinib ko‘ring.")
+        return web.json_response({"ok": True})
+    target = _int(body.get("user_id"), "ota-ona")
+    if target not in pids:
+        raise ApiError("Bu odam shu o‘quvchining ota-onasi emas.", 403)
+    if act == "link":
+        try:
+            await bot.send_message(uid, f"✉️ {esc(kid)} — ota-onasi", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="✉️ Lichkani ochish", url=f"tg://user?id={target}")]]))
+        except Exception as e:
+            logging.info("Sotuvchiga lichka havolasi yuborilmadi: %s", e)
+            raise ApiError("Telegram bu odamga havola bermadi — raqamini so‘rang.")
+        return web.json_response({"ok": True})
+    if act != "ask":
+        raise ApiError("Noto‘g‘ri so‘rov.")
+    if target in await db.jobs_done_set("kb_phask", today()):
+        raise ApiError("Bu ota-onadan bugun so‘ralgan. Ertaga yana so‘rash mumkin.", 429)
+    u = request["user"]
+    rows = [[InlineKeyboardButton(text="✉️ Sotuvchiga yozish", url=f"https://t.me/{u.username}")]] if u.username else []
+    rows.append([InlineKeyboardButton(text="📱 Raqamimni ulashish", callback_data=f"kbp:{cid}")])
+    try:
+        await bot.send_message(target, f"📕 <b>Kitob to‘lovi</b>\n\n👤 {esc(kid)}\nSotuvchi siz bilan shaxsiy chatda bog‘lanmoqchi. "
+                                       "O‘zingizga qulay yo‘lni tanlang." + ("\n\nRaqamingizni faqat sotuvchi va bosh koordinator ko‘radi."),
+                               reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    except Exception as e:
+        logging.info("Raqam so'rovi %s ga yetmadi: %s", target, e)
+        raise ApiError("Yetkazib bo‘lmadi — ota-ona botni to‘xtatgan. Raqamini sinf koordinatoridan oling.")
+    await db.mark_job("kb_phask", target, today())
+    return web.json_response({"ok": True})
+
+
+@router.callback_query(F.data.startswith("kbp:"))
+async def cb_kb_phone(call: CallbackQuery, bot: Bot):
+    """Ota-ona «📱 Raqamimni ulashish» ni bosdi — Telegramning rasmiy raqam ulashish tugmasini beramiz."""
+    uid = call.from_user.id
+    try:
+        cid = int(call.data.split(":")[1])
+    except ValueError:
+        await call.answer("Xatolik", show_alert=True)
+        return
+    if uid not in await db.child_parent_ids(cid):
+        await call.answer("Bu o‘quvchi sizga bog‘lanmagan.", show_alert=True)
+        return
+    _kbp_wait[uid] = (cid, time.time() + 1800)
+    await call.answer()
+    await bot.send_message(uid, "Pastdagi «📱 Raqamni yuborish» tugmasini bosing.", reply_markup=ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text="📱 Raqamni yuborish", request_contact=True)]], resize_keyboard=True, one_time_keyboard=True))
+
+
+def _kbp_ok(uid: int) -> bool:
+    w = _kbp_wait.get(uid)
+    if w and w[1] < time.time():
+        _kbp_wait.pop(uid, None)
+        return False
+    return bool(w)
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.contact, F.func(lambda m: bool(m.from_user) and _kbp_ok(m.from_user.id)))
+async def kb_phone_contact(message: Message, bot: Bot):
+    uid = message.from_user.id
+    ph = _ph_norm(message.contact.phone_number)
+    if message.contact.user_id != uid or not ph:
+        await message.answer("Iltimos, o‘z raqamingizni pastdagi «📱 Raqamni yuborish» tugmasi orqali yuboring.")
+        return
+    cid, _ = _kbp_wait.pop(uid)
+    await db.execute("DELETE FROM kb_phone WHERE child_id=? AND user_id=?", cid, uid)
+    await db.execute("INSERT INTO kb_phone(child_id, user_id, phone, by_id, at) VALUES(?, ?, ?, ?, ?)", cid, uid, ph, uid, now_local().strftime("%Y-%m-%d %H:%M"))
+    await message.answer("✅ Rahmat! Raqamingiz sotuvchiga yuborildi.", reply_markup=menu_kb(uid))
+    k = await db.fetchrow("SELECT name FROM children WHERE id=?", cid)
+    for s in SELLERS:
+        try:
+            await bot.send_message(s, f"📱 Ota-ona raqamini ulashdi: 👤 {esc(k['name'] if k else 'O‘quvchi')}. Kontaktni bosib, «Xabar» ni tanlang.")
+            await bot.send_contact(s, phone_number=ph, first_name=f"{k['name'] if k else 'O‘quvchi'} — ota-ona"[:60])
+        except Exception as e:
+            logging.info("Ota-ona raqami sotuvchiga yetmadi: %s", e)
 
 
 async def api_seller_att(request: web.Request):
@@ -24311,39 +24514,6 @@ async def coord_people() -> list:
     return sorted(out.values(), key=lambda x: x["name"])
 
 
-CT_ROLE_LABEL = {"mentor": "📚 Kitobxonlik ustozi", "seller": "💳 Sotuvchi"}
-
-
-async def ct_people() -> list:
-    """Topshiriq va majlis uchun: koordinatorlar + kitobxonlik ustozlari + sotuvchilar ("role": coord/mentor/seller).
-    «Hammaga» — faqat koordinatorlar (ct_all); ustoz va sotuvchi «Tanlab» orqali belgilanadi."""
-    out = [{**p_, "role": "coord"} for p_ in await coord_people()]
-    have = {p_["id"] for p_ in out}
-    extra: dict = {}
-    for role, src in (("mentor", MENTORS), ("seller", SELLERS)):
-        for u, v in src.items():
-            if u in have:
-                continue
-            x = extra.setdefault(u, {"id": u, "name": (v.get("name") or "").strip(), "classes": [], "role": role})
-            x["name"] = x["name"] or (v.get("name") or "").strip()
-            x["classes"].append(CT_ROLE_LABEL[role])
-    if extra:
-        names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")}
-        for u, x in extra.items():
-            x["name"] = x["name"] or NAMES.get(u) or names.get(u) or f"ID {u}"
-    return sorted(out + list(extra.values()), key=lambda x: x["name"])
-
-
-def ct_all(people: dict) -> list:
-    """«Hammaga» — barcha koordinatorlar (ustoz va sotuvchi kirmaydi)."""
-    return [u for u, p_ in people.items() if p_.get("role", "coord") == "coord"]
-
-
-async def ct_member(uid) -> bool:
-    """Topshiriq/majlis oluvchi: koordinator, kitobxonlik ustozi yoki sotuvchi."""
-    return uid in MENTORS or uid in SELLERS or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
-
-
 def _ct_due(v_date, v_time) -> str:
     try:
         d = datetime.strptime(str(v_date or "").strip()[:10], "%Y-%m-%d")
@@ -24654,7 +24824,7 @@ async def coord_chat_log(message: Message):
     u = message.from_user
     nm = NAMES.get(u.id) if u else None
     if not nm and u:
-        nm = next((p_["name"] for p_ in await ct_people() if p_["id"] == u.id), None) or " ".join(x for x in (u.first_name, u.last_name) if x)
+        nm = next((p_["name"] for p_ in await coord_people() if p_["id"] == u.id), None) or " ".join(x for x in (u.first_name, u.last_name) if x)
     await db.execute("INSERT INTO coord_chat(thread_id, msg_id, user_id, name, text, at) VALUES(?, ?, ?, ?, ?, ?)",
                      message.message_thread_id if message.is_topic_message else None, message.message_id, u.id if u else None, (nm or "Koordinator")[:60],
                      txt[:500], now_local().strftime("%Y-%m-%d %H:%M"))
@@ -24765,7 +24935,7 @@ async def ct_live_tick(bot, now: datetime):
     tasks = await db.fetch("SELECT * FROM coord_tasks WHERE live_msg IS NOT NULL AND due_at >= ?", lo)
     if not tasks:
         return
-    people = {p_["id"]: p_["name"] for p_ in await ct_people()}
+    people = {p_["id"]: p_["name"] for p_ in await coord_people()}
     for t in tasks:
         if _ct_live_keys.get(t["id"]) in ("all|done", "end|done"):
             continue
@@ -24865,7 +25035,7 @@ async def ct_board_data(now=None) -> list:
     tasks = await db.fetch("SELECT id, title, due_at, created_at FROM coord_tasks WHERE due_at >= ? ORDER BY due_at", lo)
     if not tasks:
         return []
-    people = {p_["id"]: p_["name"] for p_ in await ct_people()}
+    people = {p_["id"]: p_["name"] for p_ in await coord_people()}
     out = []
     for t in tasks:
         us = await db.fetch("SELECT user_id, status FROM coord_task_users WHERE task_id=?", t["id"])
@@ -24988,8 +25158,8 @@ async def ct_spawn(bot, now: datetime) -> int:
         while nd.strftime(CT_FMT) <= n_s:
             nd = _ct_next(nd, t["repeat"])
         if people is None:
-            people = {p["id"]: p for p in await ct_people()}
-        users = ct_all(people) if t["scope"] == "all" else [r["user_id"] for r in await db.fetch("SELECT user_id FROM coord_task_users WHERE task_id=?", t["id"]) if r["user_id"] in people]
+            people = {p["id"]: p for p in await coord_people()}
+        users = list(people) if t["scope"] == "all" else [r["user_id"] for r in await db.fetch("SELECT user_id FROM coord_task_users WHERE task_id=?", t["id"]) if r["user_id"] in people]
         await db.execute("UPDATE coord_tasks SET spawned=1 WHERE id=?", t["id"])
         if not users:
             continue
@@ -25041,8 +25211,8 @@ def _as_coord(request) -> bool:
 async def api_ctasks_get(request: web.Request):
     uid = request["user"].id
     now_s = now_local().strftime(CT_FMT)
-    people = {p["id"]: p for p in await ct_people()}
-    is_c = await ct_member(uid)
+    people = {p["id"]: p for p in await coord_people()}
+    is_c = bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
     if (is_director(uid) or is_viewer(uid)) and not (_as_coord(request) and is_c):
         tasks = await db.fetch("SELECT * FROM coord_tasks ORDER BY CASE WHEN due_at >= ? THEN 0 ELSE 1 END, due_at, id", now_s)
         rows = await _ct_rows()
@@ -25098,7 +25268,7 @@ async def api_ctasks_save(request: web.Request):
     bot = request.app.get("bot")
     uid = request["user"].id
     now_s = now_local().strftime(CT_FMT)
-    people = {p["id"]: p for p in await ct_people()}
+    people = {p["id"]: p for p in await coord_people()}
     if body.get("setup_topics"):                               # guruhda «Mavzular» yoqilganini tekshirish va doimiy mavzularni yaratish
         info = await coord_group_info(bot, refresh=True)
         if not info.get("id"):
@@ -25190,7 +25360,7 @@ async def api_ctasks_save(request: web.Request):
         added = 0
         if "users" in body:                                       # kimga — o'zgartirish
             if body["users"] == "all":
-                want, scope = set(ct_all(people)), "all"
+                want, scope = set(people), "all"
             else:
                 want = {_int(x, "koordinator") for x in (body.get("users") or [])}
                 if not want:
@@ -25215,7 +25385,7 @@ async def api_ctasks_save(request: web.Request):
     if due <= now_s:
         raise ApiError("Muddat o‘tib ketgan — keyingi vaqtni tanlang.")
     if body.get("users") == "all":
-        users, scope = ct_all(people), "all"
+        users, scope = list(people), "all"
     else:
         users = sorted({_int(x, "koordinator") for x in (body.get("users") or [])})
         if not users:
@@ -25277,7 +25447,7 @@ async def _ct_notify_dir(bot, tid: int, uid: int):
         return
     t = await db.fetchrow("SELECT title FROM coord_tasks WHERE id=?", tid)
     r = await db.fetchrow("SELECT report FROM coord_task_users WHERE task_id=? AND user_id=?", tid, uid)
-    nm = next((p_["name"] for p_ in await ct_people() if p_["id"] == uid), "Koordinator")
+    nm = next((p_["name"] for p_ in await coord_people() if p_["id"] == uid), "Koordinator")
     text = f"📨 <b>Tasdiqlash kutilmoqda</b>\n\n📌 {esc(t['title'] if t else '')}\n👤 {esc(nm)}" + (f"\n💬 {esc(r['report'])}" if r and r["report"] else "")
     for d in sorted(DIRECTOR_IDS):
         try:
@@ -25320,9 +25490,9 @@ async def cb_ctask_done(call: CallbackQuery):
 async def api_meetings_get(request: web.Request):
     uid = request["user"].id
     now_s = now_local().strftime(CT_FMT)
-    people = {p["id"]: p for p in await ct_people()}
-    is_dir = (is_director(uid) or is_viewer(uid)) and not (_as_coord(request) and await ct_member(uid))
-    if not is_dir and not await ct_member(uid):
+    people = {p["id"]: p for p in await coord_people()}
+    is_dir = (is_director(uid) or is_viewer(uid)) and not (_as_coord(request) and await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
+    if not is_dir and not await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid):
         raise ApiError("Majlislar bo‘limi koordinatorlar uchun.", 403)
     ms = await db.fetch("SELECT * FROM meetings ORDER BY at DESC LIMIT 60")
     us = await db.fetch("SELECT * FROM meeting_users")
@@ -25357,7 +25527,7 @@ async def api_meetings_save(request: web.Request):
     body = await request.json()
     bot = request.app.get("bot")
     now_s = now_local().strftime(CT_FMT)
-    people = {p["id"]: p for p in await ct_people()}
+    people = {p["id"]: p for p in await coord_people()}
     if body.get("id"):
         m = await db.fetchrow("SELECT * FROM meetings WHERE id=?", _int(body["id"], "majlis"))
         if not m:
@@ -25386,7 +25556,7 @@ async def api_meetings_save(request: web.Request):
     if at <= now_s:
         raise ApiError("Majlis vaqti o‘tib ketgan — keyingi vaqtni tanlang.")
     if body.get("users") == "all" or not body.get("users"):
-        users, scope = ct_all(people), "all"
+        users, scope = list(people), "all"
     else:
         users, scope = sorted({_int(x) for x in body["users"] if _int(x) in people}), "some"
     if not users:
@@ -25471,7 +25641,7 @@ async def ct_group_before_tick(bot, now: datetime):
     tasks = await db.fetch("SELECT * FROM coord_tasks WHERE due_at > ? AND due_at <= ?", lo, hi)
     if not tasks:
         return
-    people = {p_["id"]: p_["name"] for p_ in await ct_people()}
+    people = {p_["id"]: p_["name"] for p_ in await coord_people()}
     for t in tasks:
         if t["id"] in await db.jobs_done_set("ct_gbefore", t["due_at"]):
             continue
@@ -27371,6 +27541,10 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/seller/pay", api_seller_pay)
     app.router.add_post("/api/seller/pay_all", api_seller_pay_all)
     app.router.add_post("/api/seller/remind", api_seller_remind)
+    app.router.add_get("/api/seller/work", api_seller_work)
+    app.router.add_post("/api/seller/work", api_seller_work)
+    app.router.add_get("/api/seller/contact", api_seller_contact)
+    app.router.add_post("/api/seller/contact", api_seller_contact)
     app.router.add_get("/api/seller/att", api_seller_att)
     app.router.add_post("/api/seller/export", api_seller_export)
     app.router.add_post("/api/seller/cfg", api_seller_cfg)

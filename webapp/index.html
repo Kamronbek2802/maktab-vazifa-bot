@@ -1779,12 +1779,13 @@ const ROLE_TABS = {
   parent: [["today","Bugun"],["stats","Natija"],["kitob","Kitob"],["tt","Jadval"],["school","Maktab"],["profil","Profil"]],
   coord:  [["klass","Sinf"],["att","Davomat"],["tools","Vositalar"],["ish","Ish"],["kitob","Kitob"],["school","Maktab"],["profil","Profil"]],
   dir:    [["school","Maktab"],["rep","Hisobot"],["pos","Lavozim"],["klass","Sinf"],["att","Davomat"],["kitob","Kitob"],["profil","Profil"]],
-  mentor: [["mentor","Ustoz"],["kitob","Kitob"],["ish","Ish"],["profil","Profil"]],
-  seller: [["sotuv","To‘lovlar"],["satt","Davomat"],["ish","Ish"],["profil","Profil"]],
+  mentor: [["mentor","Ustoz"],["kitob","Kitob"],["profil","Profil"]],
+  seller: [["swork","Ish"],["sotuv","To‘lovlar"],["satt","Davomat"],["profil","Profil"]],
 };
 ICONS.mentor = ICONS.kitob;
 ICONS.sotuv = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>';
 ICONS.satt = ICONS.att;
+ICONS.swork = ICONS.ish;
 const mentorOnly = () => { const r = roles(); return r.length === 1 && r[0][0] === "mentor"; };
 const sellerOnly = () => { const r = roles(); return r.length === 1 && r[0][0] === "seller"; };
 /* Sinf tanlagichdagi sinflar: «Koordinator» rolida — faqat o'zi koordinator bo'lgan sinflar, «Direktor» rolida — hammasi */
@@ -7460,25 +7461,24 @@ function ctLive(){
 function ctLiveStart(nowS){ S._ctOff = nowS ? new Date(nowS.replace(" ", "T")).getTime() - Date.now() : 0; if (S._ctInt) clearInterval(S._ctInt); S._ctInt = setInterval(ctLive, 30000); ctLive(); }
 async function renderIsh(){
   const v = $("#view"); $("#cta").classList.add("hidden");
-  v.innerHTML = `<h2 style="margin:14px 0 4px">💼 Ish</h2><p class="note" style="margin:0 0 10px">Bosh koordinator topshiriqlari, majlislar${S.role === "mentor" || S.role === "seller" || mentorOnly() || sellerOnly() ? "" : " va shaxsiy rejalaringiz"} — hammasi shu yerda.</p><div id="ishb"><p class="note">Yuklanmoqda…</p></div>`;
+  v.innerHTML = `<h2 style="margin:14px 0 4px">💼 Ish</h2><p class="note" style="margin:0 0 10px">Bosh koordinator topshiriqlari, majlislar va shaxsiy rejalaringiz — hammasi shu yerda.</p><div id="ishb"><p class="note">Yuklanmoqda…</p></div>`;
   let t = null, m = null;
   try { [t, m] = await Promise.all([api("/api/ctasks" + asC()).catch(() => null), api("/api/meetings" + asC()).catch(() => null)]); } catch(e){}
   if (S.tab !== "ish") return;
   const st = t && t.stats ? t.stats : { open:0, overdue:0, done:0, late:0 };
   const open = t && t.items ? t.items.filter(x => x.state === "open" || x.state === "overdue") : [];
   const next = m && m.items ? m.items.find(x => !x.past && !x.cancelled) : null;
-  const job = S.role === "mentor" || S.role === "seller" || mentorOnly() || sellerOnly();     // ustoz / sotuvchi: rejalar va reyting yo'q
   $("#ishb").innerHTML = `${hubTiles([
       { go:"ctask", ic:"📌", bg:"#FCE8E3", t:`Topshiriqlar${st.open + st.overdue ? ` <span class="badge-n">${st.open + st.overdue}</span>` : ""}`, sub:st.overdue ? `⏰ ${st.overdue} tasi muddati o‘tgan` : st.open ? `${st.open} ta bajarilmagan` : "bosh koordinatordan" },
       { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", sub:next ? `${ctWhen(next.at)}${next.my_answer ? "" : " · javob bering"}` : "hozircha yo‘q" },
-      ...(job ? [] : [{ go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", sub:"shaxsiy ishlar, fokus, kundalik" }]),
+      { go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", sub:"shaxsiy ishlar, fokus, kundalik" },
       ...((S.me.coord_groups || []).length ? [{ go:"bus", ic:"🚌", bg:"#E6F1FB", t:"Avtobus so‘rash", sub:"sayohat, tadbir — bosh koordinator tasdiqlaydi" }] : []),
 ])}
     ${open.length ? `<h2>📌 Bajarilishi kerak</h2><section class="tcard">${open.slice(0, 5).map(x => `<div class="arow2"><span><b>${esc(x.title)}</b><br><small class="tnote ${x.state === "overdue" ? "rt" : ""}">⏰ ${ctWhen(x.due_at)}${x.state === "overdue" ? " · muddati o‘tdi" : ` · ${ctLeft(x.due_at, t.now)}`}</small></span>
       <button class="minibtn" data-ishd="${x.id}">✅ Bajardim</button></div>`).join("")}</section>` : ""}
     ${next ? `<h2>🗓 Keyingi majlis</h2><section class="tcard"><b>${esc(next.title)}</b><div class="tnote">📅 ${ctWhen(next.at)}${next.place ? ` · 📍 ${esc(next.place)}` : ""}</div>
       <div class="tnote" style="margin-top:4px">${next.my_answer === "yes" ? "✅ Borasiz" : next.my_answer === "no" ? "❌ Bora olmaysiz" : "Javob berilmagan"}</div></section>` : ""}
-    <p class="note">Bajarilgan topshiriqni bosh koordinator tasdiqlaydi${job ? "" : "; tasdiqlangan va vaqtida bajarilgan topshiriqlar reytingga ball qo‘shadi"}.</p>`;
+    <p class="note">Bajarilgan topshiriqni bosh koordinator tasdiqlaydi; tasdiqlangan va vaqtida bajarilgan topshiriqlar reytingga ball qo‘shadi.</p>`;
   $("#ishb").querySelectorAll("[data-hub]").forEach(b => b.onclick = () => { const go = b.dataset.hub; if (go === "todo") S.todoFrom = "ish"; else if (go === "mybk") S.mybkFrom = "ish"; else S.ctFrom = "ish"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); });
   $("#ishb").querySelectorAll("[data-ishd]").forEach(b => b.onclick = () => ctDone(t.items.find(x => x.id === +b.dataset.ishd), renderIsh));
 }
@@ -7564,7 +7564,7 @@ async function renderCtasks(){
       <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1.4">Takrorlanadi<select class="tin" id="ckR"><option value="">yo‘q — bir martalik</option>${Object.entries(d.repeats || {}).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}<option value="n">Har N kunda…</option></select></label>
         <label class="tnote" id="ckNw" style="flex:1;display:none">Necha kunda<input class="tin" id="ckNn" inputmode="numeric" maxlength="2" value="10"></label></div>
       <div id="ckRtW"></div>
-      <label class="tnote rjlbl">Kimga</label><div class="seg full"><button data-ckw="all" aria-pressed="${S.ctWho === "all"}">👥 Koordinatorlarga (${C.filter(c => !c.role || c.role === "coord").length})</button><button data-ckw="some" aria-pressed="${S.ctWho === "some"}">👤 Tanlab</button></div>
+      <label class="tnote rjlbl">Kimga</label><div class="seg full"><button data-ckw="all" aria-pressed="${S.ctWho === "all"}">👥 Hammaga (${C.length})</button><button data-ckw="some" aria-pressed="${S.ctWho === "some"}">👤 Tanlab</button></div>
       <div id="ckU" style="${S.ctWho === "some" ? "" : "display:none"};margin-top:6px">${C.map(c => `<label class="bkv"><input type="checkbox" data-cku2="${c.id}"><span>${esc(c.name)} <small class="tnote">${c.classes.map(esc).join(", ")}</small></span></label>`).join("") || `<p class="tnote">Koordinator tayinlanmagan.</p>`}</div>
       <p class="tnote" style="margin:8px 0 0">${d.msg_on ? "Koordinatorga darhol xabar boradi, muddatga 30 daqiqa qolganda qayta eslatiladi." : "Bot xabarlari matnlar tasdiqlangach yoqiladi — hozircha topshiriq ilovada ko‘rinadi."}</p>
       ${d.group && d.group.id ? `<label class="syncb"><input type="checkbox" id="ckG" checked><span>📣 Koordinatorlar guruhida ham e’lon qilinsin${d.group.title ? ` <small class="tnote">(${esc(d.group.title)})</small>` : ""}</span></label>` : ""}
@@ -7887,7 +7887,7 @@ async function renderMeet(){
       <input class="tin" id="mtP" maxlength="120" placeholder="📍 Joyi: masalan, direktor xonasi" style="margin-top:6px">
       <textarea class="anntext" id="mtA" rows="3" maxlength="2000" placeholder="Kun tartibi (ixtiyoriy)" style="margin-top:6px"></textarea>
       <label class="tnote rjlbl">Kimlar</label><div class="seg full"><button data-mtw="all" aria-pressed="${S.mtWho === "all"}">👥 Barcha koordinatorlar</button><button data-mtw="some" aria-pressed="${S.mtWho === "some"}">👤 Tanlab</button></div>
-      <div id="mtU" style="${S.mtWho === "some" ? "" : "display:none"};margin-top:6px">${d.coordinators.map(c => `<label class="bkv"><input type="checkbox" data-mtu="${c.id}"><span>${esc(c.name)}${c.role && c.role !== "coord" ? ` <small class="tnote">${c.classes.map(esc).join(", ")}</small>` : ""}</span></label>`).join("")}</div>
+      <div id="mtU" style="${S.mtWho === "some" ? "" : "display:none"};margin-top:6px">${d.coordinators.map(c => `<label class="bkv"><input type="checkbox" data-mtu="${c.id}"><span>${esc(c.name)}</span></label>`).join("")}</div>
       <p class="tnote" style="margin:8px 0 0">${d.msg_on ? "Koordinatorlarga va guruhga xabar boradi, 30 daqiqa oldin eslatiladi." : "Bot xabarlari matnlar tasdiqlangach yoqiladi — hozircha majlis ilovada ko‘rinadi."}</p>
       <div class="hwrow" style="margin-top:8px"><button class="hwsave" id="mtS">🗓 Belgilash</button></div></details>` : "";
   const row = x => `<section class="tcard${x.cancelled ? " mtx" : ""}"><div class="toprow"><b>${x.cancelled ? "❌ " : ""}${esc(x.title)}</b>${dir ? `<span class="tnote">✅ ${x.yes} · ❌ ${x.no} / ${x.total}</span>` : ""}</div>
@@ -9481,6 +9481,79 @@ function slCfgBind(box){
   el.querySelector("#slcT").onchange = e => e.target.value && save({ time:e.target.value });
   el.querySelector("#slcRT").onchange = e => e.target.value && save({ rep_time:e.target.value });
 }
+/* 💼 Sotuvchi → Ish: o'quv yili bo'yicha qarzdorlar. ✅ qarz to'landi, ❌ to'lamadi, ✉️ ota-onaning shaxsiy chatiga yozish (bot orqali emas) */
+const SWF = [["new", "Belgilanmagan"], ["no", "❌ To‘lamagan"], ["wrote", "☑️ Yozilgan"], ["all", "Hammasi"]];
+const swIn = (x, k) => k === "all" || (k === "new" ? !x.no && !x.wrote : k === "no" ? !!x.no : !!x.wrote);
+async function renderSwork(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  S.swF = S.swF || "all";
+  if (!$("#swb")) v.innerHTML = `<h2 style="margin:14px 0 4px">💼 Ish</h2><p class="note" style="margin:0 0 10px">Kitob puli to‘lanmagan o‘quvchilar. To‘lamaganini belgilang va ota-onasiga o‘zingiz yozing.</p><div id="swb"><p class="note">Yuklanmoqda…</p></div>`;
+  let d; try { d = await api("/api/seller/work"); } catch(e){ if ($("#swb")) $("#swb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "swork" || !$("#swb")) return;
+  S.swD = d;
+  if (!d.items.length) { $("#swb").innerHTML = `<div class="empty"><b>Qarzdor yo‘q 🎉</b>Kitob olgan hamma o‘quvchi to‘lagan.</div>`; return; }
+  $("#swb").innerHTML = `<div id="swk"></div><input class="tin" id="swQ" placeholder="🔍 O‘quvchi ismi yoki sinf" value="${esc(S.swQ || "")}" autocomplete="off"><div class="rkpre" id="swFl" style="margin:8px 0 6px"></div><div id="swl"></div>`;
+  $("#swQ").oninput = e => { S.swQ = e.target.value; swList(); };
+  swList();
+}
+function swList(){
+  const I = S.swD.items, box = $("#swl"); if (!box) return;
+  $("#swk").innerHTML = `<div class="kpi4 slk"><div><span>Qarzdor</span><b>${I.length}</b><small>o‘quvchi</small></div><div><span>Jami qarz</span><b>${som(I.reduce((s, x) => s + x.debt, 0))}</b><small>so‘m</small></div><div><span>Yozilgan</span><b>${I.filter(x => x.wrote).length}/${I.length}</b><small>shu oyda</small></div></div>`;
+  $("#swFl").innerHTML = SWF.map(([k, l]) => `<button class="chip" data-swf="${k}" aria-pressed="${S.swF === k}">${l} · ${I.filter(x => swIn(x, k)).length}</button>`).join("");
+  $("#swFl").querySelectorAll("[data-swf]").forEach(b => b.onclick = () => { S.swF = b.dataset.swf; haptic(); swList(); });
+  const q = (S.swQ || "").trim().toLowerCase(), L = I.filter(x => swIn(x, S.swF) && (!q || x.name.toLowerCase().includes(q) || x.cls.toLowerCase().includes(q)));
+  const by = new Map(); L.forEach(x => { if (!by.has(x.gid)) by.set(x.gid, []); by.get(x.gid).push(x); });
+  const dm = s => s.slice(8, 10) + "." + s.slice(5, 7);
+  box.innerHTML = [...by.values()].map(xs => `<section class="tcard"><b>${esc(xs[0].cls)}</b> <small class="tnote">${xs.length} ta</small>${xs.map(x => `<div class="slrow" style="flex-wrap:wrap" data-sw="${x.gid}|${x.id}">
+      <div class="sln" style="flex:1 1 100%">${esc(x.name)}<small><b class="slprev">${som(x.debt)} so‘m</b> · ${x.months.map(m => esc(ehM(m))).join(", ")}${x.receipt ? ` · <b class="slrc">🧾 chek yubordi</b>` : ""}${x.no ? ` · ❌ ${dm(x.no)}` : ""}${x.wrote ? ` · ☑️ yozilgan ${dm(x.wrote)}` : ""}${x.left ? " · sinfdan ketgan" : ""}</small></div>
+      <button class="minibtn" data-swp>✅ To‘ladi</button><button class="minibtn" data-swn aria-pressed="${!!x.no}" style="${x.no ? "background:var(--pom-soft);border-color:var(--pom);color:var(--pom)" : ""}">❌ To‘lamadi</button><button class="minibtn" data-swm>✉️ Yozish</button></div>`).join("")}</section>`).join("")
+    || `<div class="empty"><b>Bu yerda hech kim yo‘q</b>Boshqa bo‘limni tanlang.</div>`;
+  const find = el => { const [g, c] = el.closest("[data-sw]").dataset.sw.split("|").map(Number); return I.find(x => x.gid === g && x.id === c); };
+  const post = (x, body) => api("/api/seller/work", { method:"POST", body:{ group_id:x.gid, child_id:x.id, ...body } });
+  box.querySelectorAll("[data-swp]").forEach(b => b.onclick = async () => { const x = find(b);
+    if (!(await confirmBox(`${x.name}: ${som(x.debt)} so‘m qarz to‘liq to‘landi deb yozilsinmi? Ota-onaga «To‘lov qabul qilindi» xabari boradi. Qisman to‘lagan bo‘lsa — «To‘lovlar» bo‘limida summani yozing.`))) return;
+    b.disabled = true;
+    try { await post(x, { act:"paid" }); S.swD.items = I.filter(y => y !== x); haptic("medium"); toast(`✅ ${som(x.debt)} so‘m`); if (S.swD.items.length) swList(); else renderSwork(); } catch(e){ toast(e.message); b.disabled = false; } });
+  box.querySelectorAll("[data-swn]").forEach(b => b.onclick = async () => { const x = find(b); b.disabled = true;
+    try { const r = await post(x, { act:"no", on:!x.no }); x.no = r.at; haptic(); swList(); } catch(e){ toast(e.message); b.disabled = false; } });
+  box.querySelectorAll("[data-swm]").forEach(b => b.onclick = () => swMsg(find(b)));
+}
+/* ✉️ Shaxsiy yozish: username bo'lsa — t.me; bo'lmasa telefon raqami bilan Telegram chati, qo'ng'iroq, SMS; raqam yo'q bo'lsa — ota-onadan so'raladi */
+const phShow = p => p.replace(/^\+998(\d\d)(\d{3})(\d\d)(\d\d)$/, "+998 $1 $2 $3 $4");
+async function swMsg(x){
+  haptic();
+  const qs = `group_id=${x.gid}&child_id=${x.id}`;
+  let d; try { d = await api(`/api/seller/contact?${qs}`); } catch(e){ toast(e.message); return; }
+  const txt = `Assalomu alaykum! ${x.name} (${x.cls}) kitob to‘lovi bo‘yicha yozyapman. Qarz: ${som(x.debt)} so‘m.`;
+  const ph = p => `<div class="tnote" style="margin:6px 0 4px" data-nolat>📱 ${esc(phShow(p))}</div><button class="btn2" data-go="https://t.me/${esc(p)}" style="margin:0">✈️ Telegram’da yozish (raqam orqali)</button>
+      <div class="hwrow" style="margin-top:6px;flex-wrap:wrap"><a class="minibtn" style="text-decoration:none" href="tel:${esc(p)}">📞 Qo‘ng‘iroq</a><a class="minibtn" style="text-decoration:none" href="sms:${esc(p)}">💬 SMS</a><button class="minibtn" data-cp="${esc(p)}">📋 Raqamni nusxalash</button><button class="minibtn" data-card="${esc(p)}">👤 Kontaktini botga olish</button></div>`;
+  const el = sheetOpen(`✉️ ${esc(x.name)}`, `<p class="tnote" style="margin:0 0 8px">${esc(x.cls)} · qarz <b>${som(x.debt)} so‘m</b></p>
+    <button class="btn2 ghost" id="swT" style="margin:0 0 10px">📋 Tayyor matnni nusxalash</button>
+    ${d.parents.map(p => `<section class="tcard" style="margin:0 0 10px"><b>👤 ${esc(p.name)}</b>
+      ${p.username ? `<button class="btn2" data-go="https://t.me/${esc(p.username)}" style="margin:8px 0 0">✈️ Telegram’da yozish</button>` : ""}
+      ${p.phone ? ph(p.phone) : p.username ? "" : `<p class="tnote" style="margin:4px 0 6px">Username’i yo‘q, shuning uchun raqam kerak.</p>
+        <button class="btn2" data-ask="${p.id}" style="margin:0" ${p.asked ? "disabled" : ""}>${p.asked ? "📱 Bugun so‘ralgan — javob kutilmoqda" : "📱 Ota-onadan raqam so‘rash"}</button>
+        ${!p.private ? `<button class="btn2 ghost" data-lnk="${p.id}" style="margin:8px 0 0">🔗 Lichka havolasini bot chatiga olish</button>` : ""}
+        ${d.me_username ? "" : `<p class="tnote" style="margin:6px 0 0">⚠️ Sizda username yo‘q. Telegram sozlamalarida qo‘ysangiz, ota-ona sizga o‘zi ham yoza oladi.</p>`}`}</section>`).join("") || `<p class="tnote">Ota-onasi botga ulanmagan. Raqamini sinf koordinatoridan olib, pastga yozing.</p>`}
+    <section class="tcard" style="margin:0 0 10px"><b>✍️ Raqamni o‘zim yozaman</b><div class="hwrow" style="margin-top:6px"><input class="tin" id="swP" type="tel" inputmode="tel" maxlength="20" placeholder="90 123 45 67" value="${esc(d.phone ? phShow(d.phone) : "")}" style="flex:1"><button class="minibtn" id="swPs">Saqlash</button></div>${d.phone ? ph(d.phone) : ""}</section>
+    <button class="btn2 ghost" id="swW" style="margin:0">${x.wrote ? "↺ «Yozdim» belgisini olish" : "☑️ Yozdim deb belgilash"}</button>`);
+  const mark = async on => { try { const r = await api("/api/seller/work", { method:"POST", body:{ group_id:x.gid, child_id:x.id, act:"wrote", on } }); x.wrote = r.at; if (S.tab === "swork") swList(); return true; } catch(e){ toast(e.message); } };
+  const post = body => api("/api/seller/contact", { method:"POST", body:{ group_id:x.gid, child_id:x.id, ...body } });
+  const bind = (sel, fn, ok) => el.querySelectorAll(sel).forEach(b => b.onclick = async () => { b.disabled = true; try { await post(fn(b)); haptic("medium"); toast(ok); } catch(e){ b.disabled = false; toast(e.message); } });
+  el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { haptic(); const u = b.dataset.go; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank"); });
+  el.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => swCopy(b.dataset.cp));
+  el.querySelector("#swT").onclick = () => swCopy(txt);
+  bind("[data-card]", b => ({ act:"card", phone:b.dataset.card }), "👤 Kontakt bot chatiga yuborildi");
+  bind("[data-ask]", b => ({ act:"ask", user_id:+b.dataset.ask }), "📱 So‘raldi — ulashsa, sizga bot chatida kontakti keladi");
+  bind("[data-lnk]", b => ({ act:"link", user_id:+b.dataset.lnk }), "🔗 Havola bot chatiga yuborildi");
+  el.querySelector("#swPs").onclick = async () => { try { await post({ act:"phone", phone:el.querySelector("#swP").value }); haptic("medium"); toast("Saqlandi"); swMsg(x); } catch(e){ toast(e.message); } };
+  el.querySelector("#swW").onclick = async () => { if (await mark(!x.wrote)) { haptic("medium"); closeSheet(); } };
+}
+function swCopy(t){
+  const ok = () => { haptic("medium"); toast("📋 Nusxa olindi"); };
+  try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(ok, () => copyShow(t)); } catch(e){}
+  copyShow(t);
+}
 /* 💳 Sotuvchi → 📋 Davomat: tanlangan kun sinflar davomati — keldi, kelmaganlar (sababli/sababsiz), kechikkanlar */
 async function renderSellerAtt(){
   const v = $("#view"); $("#cta").classList.add("hidden");
@@ -10169,6 +10242,7 @@ async function render(){
     else if (S.tab === "mentor") await renderMentor();
     else if (S.tab === "sotuv") await renderSeller();
     else if (S.tab === "satt") await renderSellerAtt();
+    else if (S.tab === "swork") await renderSwork();
     else if (S.tab === "profil") await renderProfil();
     else if (S.tab === "contest") await renderContest();
     else if (S.tab === "quiz") await renderQuiz();
@@ -11185,8 +11259,7 @@ function demoApi(path, opts){
   }
   if (p === "/api/ctasks" || /^\/api\/ctasks\/\d+\/done$/.test(p)) {
     const T = D.today, add = (n, h) => { const x = new Date(T + "T00:00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")} ${h}`; };
-    const CO = [{ id:11, name:"Tursunov Azizbek", classes:["5-A sinf","3-B sinf"] }, { id:12, name:"Karimova Dilnoza", classes:["7-B sinf"] }, { id:13, name:"Sobirov Anvar", classes:["9-A sinf","9-B sinf"] },
-      { id:14, name:"Ergasheva Nodira", classes:["📚 Kitobxonlik ustozi"], role:"mentor" }, { id:15, name:"Qodirov Bobur", classes:["💳 Sotuvchi"], role:"seller" }];
+    const CO = [{ id:11, name:"Tursunov Azizbek", classes:["5-A sinf","3-B sinf"] }, { id:12, name:"Karimova Dilnoza", classes:["7-B sinf"] }, { id:13, name:"Sobirov Anvar", classes:["9-A sinf","9-B sinf"] }];
     D.ck = D.ck || [{ id:1, title:"Choraklik hisobotni topshirish", note:"Davomat, baholar va kitobxonlik — Excel shaklida.", due_at:add(1, "18:00"), scope:"all", rl:"Har oy", u:{ 11:["done", add(0, "10:12"), "Yuborildi"], 12:["open"], 13:["review", add(0, "09:40"), "Excel fayl koordinatorlar guruhiga tashlandi, asl nusxasi o‘quv bo‘limida."] } },
       { id:2, title:"Ota-onalar majlisi bayonnomasi", note:"", due_at:add(-1, "17:00"), scope:"some", u:{ 12:["done", add(-1, "18:40"), ""], 13:["open"] } },
       { id:3, title:"Sinf burchagini yangilash", note:"", due_at:add(-5, "12:00"), scope:"all", u:{ 11:["done", add(-6, "09:00"), ""], 12:["done", add(-5, "11:00"), ""], 13:["done", add(-5, "11:30"), ""] } }];
@@ -11198,12 +11271,12 @@ function demoApi(path, opts){
     if ((opts.method || "GET") === "POST" && b.id && b.title) { const x = D.ck.find(y => y.id === b.id); Object.assign(x, { title:b.title, note:b.note, due_at:`${b.due} ${b.time}`, scope:b.users === "all" ? "all" : "some" });
       if (b.users !== "all") { Object.keys(x.u).forEach(k => { if (!b.users.includes(+k)) delete x.u[k]; }); b.users.forEach(k => x.u[k] = x.u[k] || ["open"]); } return wait({ ok:true, added:0 }); }
     if ((opts.method || "GET") === "POST") { if (b.delete) D.ck = D.ck.filter(y => y.id !== b.id); else if (b.warn) return wait({ ok:true, warned:1, sent:0, group:false, msg_on:false }); else if (b.group_remind) return wait({ ok:true, group:false, count:1, msg_on:false });
-      else { const us = b.users === "all" ? CO.filter(c => !c.role).map(c => c.id) : b.users; if (!b.title || b.title.length < 3) return Promise.reject(Object.assign(new Error("Topshiriqni yozing."), { status:400 }));
+      else { const us = b.users === "all" ? CO.map(c => c.id) : b.users; if (!b.title || b.title.length < 3) return Promise.reject(Object.assign(new Error("Topshiriqni yozing."), { status:400 }));
         const RL = { d:"Har kuni", wd:"Ish kunlari (Du–Ju)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" };
         D.ck.unshift({ id:Date.now(), title:b.title, note:b.note, due_at:`${b.due} ${b.time}`, created_at:now, rl:b.repeat ? (RL[b.repeat] || `Har ${b.repeat.slice(2)} kunda`) : "", scope:b.users === "all" ? "all" : "some", u:Object.fromEntries(us.map(i => [i, ["open"]])) }); return wait({ ok:true, users:us.length, sent:0, msg_on:false }); }
       return wait({ ok:true }); }
     const demoChat = i => ({ link:"https://t.me/c/1234567890/" + (40 + i), count:[3, 0, 1][i % 3], last:[[{ name:"Nazarova Zebo", text:"Jadvalni ertaga yuboraman", at:"2026-11-03 14:20" },{ name:"Aliyev Sardor", text:"Mening sinfim tayyor ✅", at:"2026-11-03 15:02" },{ name:"Bosh koordinator", text:"Rahmat, kutaman", at:"2026-11-03 15:10" }], [], [{ name:"Sobirov Anvar", text:"Bayonnoma qachongacha?", at:"2026-11-04 09:40" }]][i % 3] });
-    if (!["coord", "mentor", "seller"].includes(S.role)) return wait({ role:"dir", now, can_edit:!DEMO_VIEWER, msg_on:false, forum:{ on:!D.cgOff && !D.forumOff, can_topics:true, link:"https://t.me/c/1234567890" }, repeats:{ d:"Har kuni", wd:"Ish kunlari (Du–Ju)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" }, group:D.cgOff ? { id:null } : { id:-900, title:"Faqat koordinatorlar" }, coordinators:CO, items:D.ck.map(x => { const us = Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, state:state(x, u), done_at:u[1] || null, report:u[2] || "", review:u[3] || "", warned_at:null }));
+    if (S.role !== "coord") return wait({ role:"dir", now, can_edit:!DEMO_VIEWER, msg_on:false, forum:{ on:!D.cgOff && !D.forumOff, can_topics:true, link:"https://t.me/c/1234567890" }, repeats:{ d:"Har kuni", wd:"Ish kunlari (Du–Ju)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" }, group:D.cgOff ? { id:null } : { id:-900, title:"Faqat koordinatorlar" }, coordinators:CO, items:D.ck.map(x => { const us = Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, state:state(x, u), done_at:u[1] || null, report:u[2] || "", review:u[3] || "", warned_at:null }));
       return { ...x, repeat_label:x.rl || "", created:T, created_at:x.created_at || add(-3, "09:00"), live:!D.cgOff && x.id === 1, users:us, chat:D.cgOff ? null : demoChat(x.id), done:us.filter(y => y.state === "done" || y.state === "late").length, total:us.length, review:us.filter(y => y.state === "review").length, overdue:us.filter(y => y.state === "overdue").length, past:now > x.due_at }; }),
       to_review:D.ck.reduce((a, x) => a + Object.values(x.u).filter(u => u[0] === "review").length, 0) });
     const items = D.ck.filter(x => x.u[12]).map(x => ({ id:x.id, chat:demoChat(x.id), repeat_label:x.rl || "", title:x.title, note:x.note, due_at:x.due_at, created_at:x.created_at || add(-3, "09:00"), scope:x.scope, state:state(x, x.u[12]), done_at:x.u[12][1] || null, report:x.u[12][2] || "", review:x.u[12][3] || "", rejected_at:x.u[12][4] ? now : null }));
@@ -11211,17 +11284,16 @@ function demoApi(path, opts){
   }
   if (p === "/api/meetings" || /^\/api\/meetings\/\d+\/answer$/.test(p)) {
     const T = D.today, add = (n, h) => { const x = new Date(T + "T00:00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")} ${h}`; };
-    const CO = [{ id:11, name:"Tursunov Azizbek" }, { id:12, name:"Karimova Dilnoza" }, { id:13, name:"Sobirov Anvar" },
-      { id:14, name:"Ergasheva Nodira", classes:["📚 Kitobxonlik ustozi"], role:"mentor" }, { id:15, name:"Qodirov Bobur", classes:["💳 Sotuvchi"], role:"seller" }];
+    const CO = [{ id:11, name:"Tursunov Azizbek" }, { id:12, name:"Karimova Dilnoza" }, { id:13, name:"Sobirov Anvar" }];
     D.mt = D.mt || [{ id:1, title:"Chorak yakunlari bo‘yicha majlis", at:add(2, "15:00"), place:"Direktor xonasi", agenda:"1. Chorak natijalari\n2. Kitobxonlik musobaqasi\n3. Ota-onalar majlisiga tayyorgarlik", scope:"all", cancelled:false, u:{ 11:["yes"], 12:[null], 13:["no", "Darsim bor"] } },
       { id:2, title:"Haftalik yig‘ilish", at:add(-3, "14:00"), place:"Majlislar zali", agenda:"", scope:"all", cancelled:false, u:{ 11:["yes", null, "present"], 12:["yes", null, "late"], 13:[null, null, "absent"] } }];
     const now = add(0, "12:00"), m = p.match(/\/api\/meetings\/(\d+)\/answer/), b = opts.body || {};
     if (m) { const x = D.mt.find(y => y.id === +m[1]); x.u[12] = [b.answer, b.reason]; return wait({ ok:true }); }
     if ((opts.method || "GET") === "POST") { const x = D.mt.find(y => y.id === b.id);
       if (b.delete) D.mt = D.mt.filter(y => y !== x); else if (b.cancel) x.cancelled = true; else if (b.attendance) Object.entries(b.attendance).forEach(([u, v]) => { x.u[u] = [...(x.u[u] || [null, null]).slice(0, 2), v || null]; });
-      else { const us = b.users === "all" ? CO.filter(c => !c.role).map(c => c.id) : b.users; D.mt.unshift({ id:Date.now(), title:b.title, at:`${b.day} ${b.time}`, place:b.place, agenda:b.agenda, scope:"all", cancelled:false, u:Object.fromEntries(us.map(i => [i, [null]])) }); return wait({ ok:true, users:us.length }); }
+      else { const us = b.users === "all" ? CO.map(c => c.id) : b.users; D.mt.unshift({ id:Date.now(), title:b.title, at:`${b.day} ${b.time}`, place:b.place, agenda:b.agenda, scope:"all", cancelled:false, u:Object.fromEntries(us.map(i => [i, [null]])) }); return wait({ ok:true, users:us.length }); }
       return wait({ ok:true }); }
-    const dir = !["coord", "mentor", "seller"].includes(S.role);
+    const dir = S.role !== "coord";
     const items = D.mt.filter(x => dir || x.u[12]).map(x => ({ id:x.id, title:x.title, at:x.at, place:x.place, agenda:x.agenda, scope:x.scope, cancelled:x.cancelled, past:now > x.at,
       my_answer:(x.u[12] || [])[0] || null, my_reason:(x.u[12] || [])[1] || "", my_att:(x.u[12] || [])[2] || null, yes:Object.values(x.u).filter(u => u[0] === "yes").length, no:Object.values(x.u).filter(u => u[0] === "no").length, total:Object.keys(x.u).length,
       ...(dir ? { users:Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, answer:u[0], reason:u[1] || "", attended:u[2] || null })) } : {}) }));
@@ -11404,6 +11476,12 @@ function demoApi(path, opts){
     if (p === "/api/seller/cfg") { D.slcfg = { ...(D.slcfg || { auto:true, wd:0, time:"10:00", rep:true, rep_time:"18:00" }), ...b }; return wait({ ok:true, cfg:D.slcfg }); }
     if (p === "/api/seller/receipt") { const r = (D.slrc || []).find(x => x.id === b.id); D.slrc = (D.slrc || []).filter(x => x.id !== b.id);
       if (b.ok && r) D.slp[key(-1, r.child_id, M)][1] = D.slp[key(-1, r.child_id, M)][0]; return wait({ ok:true, total:b.ok && r ? r.debt : 0, name:r ? r.name : "" }); }
+    if (p.startsWith("/api/seller/contact")) { D.swph = D.swph || {}; if ((opts.method || "GET") === "POST") { if (b.act === "phone") D.swph[b.child_id] = b.phone ? "+998" + b.phone.replace(/\D/g, "").slice(-9) : ""; return wait({ ok:true }); }
+      const c = +q.get("child_id"); return wait({ phone:D.swph[c] || "", me_username:true, parents:c === 14 ? [] : [{ id:1, name:"Aliyeva Gulnora", username:c % 2 ? "" : "gulnora_a", private:true, phone:c === 13 ? "+998901234567" : "", asked:false }, ...(c === 12 ? [{ id:2, name:"Joxongirov Akmal", username:"", private:true, phone:"", asked:false }] : [])] }); }
+    if (p.startsWith("/api/seller/work")) { D.sww = D.sww || {}; const open = (g, c) => [PM, M].filter(m => { const x = D.slp[key(g, c, m)]; return x && x[0] > x[1]; });
+      if ((opts.method || "GET") === "POST") { const w = D.sww[b.child_id] = D.sww[b.child_id] || {}; if (b.act === "paid") { open(b.group_id, b.child_id).forEach(m => { const x = D.slp[key(b.group_id, b.child_id, m)]; x[1] = x[0]; }); return wait({ ok:true }); }
+        w[b.act] = b.on ? `${D.today} 10:00` : ""; return wait({ ok:true, at:w[b.act] }); }
+      return wait({ sum:0, items:CL.flatMap(c => c.kids.map(([id, name], i) => ({ gid:c.id, id, name, cls:c.title, months:open(c.id, id), debt:open(c.id, id).reduce((s, m) => s + D.slp[key(c.id, id, m)][0] - D.slp[key(c.id, id, m)][1], 0), parents:i === 3 ? 0 : 2, left:false, receipt:false, no:(D.sww[id] || {}).no || "", wrote:(D.sww[id] || {}).wrote || "" }))).filter(x => x.debt) }); }
     if (p.startsWith("/api/seller/att")) return wait({ day:q.get("day") || D.today, off:"", classes:[
       { id:-1, title:"5-A sinf", total:5, taken:true, present:4, absent:[{ name:"Karimov Sardor", st:"excused", note:"Shamollagan" }], late:[{ name:"Tursunov Bekzod", at:"09:20" }] },
       { id:-2, title:"3-B sinf", total:4, taken:true, present:4, absent:[], late:[] }, { id:-3, title:"Quyoshcha guruhi", total:6, taken:false, present:0, absent:[], late:[] }] });
