@@ -1779,8 +1779,8 @@ const ROLE_TABS = {
   parent: [["today","Bugun"],["stats","Natija"],["kitob","Kitob"],["tt","Jadval"],["school","Maktab"],["profil","Profil"]],
   coord:  [["klass","Sinf"],["att","Davomat"],["tools","Vositalar"],["ish","Ish"],["kitob","Kitob"],["school","Maktab"],["profil","Profil"]],
   dir:    [["school","Maktab"],["rep","Hisobot"],["pos","Lavozim"],["klass","Sinf"],["att","Davomat"],["kitob","Kitob"],["profil","Profil"]],
-  mentor: [["mentor","Ustoz"],["kitob","Kitob"]],
-  seller: [["sotuv","To‘lovlar"],["satt","Davomat"]],
+  mentor: [["mentor","Ustoz"],["kitob","Kitob"],["profil","Profil"]],
+  seller: [["sotuv","To‘lovlar"],["satt","Davomat"],["profil","Profil"]],
 };
 ICONS.mentor = ICONS.kitob;
 ICONS.sotuv = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>';
@@ -4400,11 +4400,12 @@ function recommendForm(done){
 /* ---------- 👤 Profil: ota-onaga — farzand kartasi va shaxsiy statistika; koordinatorga — guruhlari va shaxsiy statistika ---------- */
 async function renderProfil(){
   const v = $("#view"); $("#cta").classList.add("hidden");
-  const asDir = multiRole() ? S.role === "dir" : !!(S.me.director || S.me.viewer);
-  const asCoord = !asDir && (multiRole() ? S.role === "coord" : !S.me.parent && !(S.me.children && S.me.children.length));
-  if (!asDir && !asCoord && !(S.me.children && S.me.children.length)) return renderKids();     // farzand hali bog'lanmagan — bog'lash shu yerda
+  const asJob = multiRole() ? (S.role === "mentor" || S.role === "seller" ? S.role : "") : mentorOnly() ? "mentor" : sellerOnly() ? "seller" : "";      // 📚 Ustoz / 💳 Sotuvchi
+  const asDir = !asJob && (multiRole() ? S.role === "dir" : !!(S.me.director || S.me.viewer));
+  const asCoord = !asDir && !asJob && (multiRole() ? S.role === "coord" : !S.me.parent && !(S.me.children && S.me.children.length));
+  if (!asJob && !asDir && !asCoord && !(S.me.children && S.me.children.length)) return renderKids();     // farzand hali bog'lanmagan — bog'lash shu yerda
   v.innerHTML = `<h2 style="margin:14px 0 8px">👤 Profil</h2><div id="pmb"><p class="note">Yuklanmoqda…</p></div>`;
-  let d; try { d = await api(`/api/my/stats?as=${asDir ? "dir" : asCoord ? "coord" : "parent"}`); }
+  let d; try { d = await api(`/api/my/stats?as=${asJob || (asDir ? "dir" : asCoord ? "coord" : "parent")}`); }
   catch(e){ $("#pmb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (S.tab !== "profil") return;
   const kpi = (val, l, cls = "") => `<div class="ak ${cls}"><b>${val}</b><span>${l}</span></div>`;
@@ -4435,6 +4436,12 @@ ${pfSet}</section>`;
     $("#pnSave").onclick = () => { const n = $("#pnIn").value.trim(); if (n.replace(/[^\p{L}\p{N}]/gu, "").length < 2) { toast("Ismni yozing"); return; } go(n); };
     if ($("#pnReset")) $("#pnReset").onclick = () => go("");
   }; };
+  if (asJob) {
+    $("#pmb").innerHTML = `${head(`${esc(d.title)}${d.groups.length ? ` · ${d.groups.map(esc).join(", ")}` : ""}`)}
+      <h2>📊 Shaxsiy statistikam</h2>
+      <div class="akpi">${asJob === "mentor" ? kpi(X.checked, "kitobni ko‘rib chiqdingiz (o‘quv yili)") : kpi(X.pays, "to‘lov yozuvi (shu oy)") + kpi(X.sum.toLocaleString("ru-RU"), "so‘m qabul qilindi (shu oy)")}${kpi(X.recommended, "kitob tavsiya qildingiz")}${kpi(X.polls, "so‘rovnomada qatnashdingiz")}</div>`;
+    bindName(); return;
+  }
   if (asDir && dirMode()) {          // 🎨 A · hero + sozlamalar + C · statistika va yordam
     v.innerHTML = `<div class="dhero dpro" id="dHero"><div class="dact"><button id="pfName" aria-label="Ismni tahrirlash">✏️ Ism</button></div>
         <div class="dava">${ini}</div><h1>${esc(nm)}</h1><div class="dsub">${esc(d.title)}${d.custom ? ` · Telegramda: ${esc(d.tg_name)}` : ""}</div>
@@ -11326,6 +11333,8 @@ function demoApi(path, opts){
   if (p.startsWith("/api/books/") && p.endsWith("/finish")) { const b = D.books.find(x => x.id === +p.split("/")[3]); if (b.status === "done") { b.status = "reading"; b.finished = null; b.current = 0; } else { b.status = "done"; b.finished = D.today; } return wait({ ok:true }); }
   if (p === "/api/my/name") { D.myName = opts.body.name || null; return wait({ name:D.myName || "Shoxinur Joxongirov", custom:!!D.myName, tg_name:"Shoxinur Joxongirov" }); }
   if (p === "/api/my/stats") { const NM = { name:D.myName || "Joxongirov Shoxinur", custom:!!D.myName, tg_name:"Shoxinur Joxongirov" };
+    if (q.get("as") === "mentor") return wait({ role:"mentor", ...NM, title:"Kitobxonlik ustozi", groups:["5-A sinf", "7-B sinf"], stats:{ checked:18, recommended:3, polls:2, feedback:0 } });
+    if (q.get("as") === "seller") return wait({ role:"seller", ...NM, title:"Sotuvchi", groups:[], stats:{ pays:42, sum:3150000, recommended:0, polls:2, feedback:0 } });
     if (q.get("as") === "dir") return wait({ role:"dir", ...NM, title:"Bosh koordinator", stats:{ edits:27, recommended:3, polls:2, feedback:0 } });
     if (q.get("as") === "coord") return wait({ role:"coord", ...NM, totals:{ children:52, linked:47 },
       groups:[{ id:-1, title:"5-A sinf", kind:"main", children:28, linked:26, today_sent:21, school_day:true, month_pct:84, since:"2026-09-02" },

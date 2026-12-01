@@ -1776,6 +1776,11 @@ async def send_monthly(bot: Bot, py: int, pm: int):
             except Exception:
                 logging.exception("Sertifikatlarni %s guruhga yuborib bo'lmadi", gid)
             await db.mark_job("cert", gid, ym)
+    if ym >= CERT_SCHOOL_FROM:
+        try:
+            await send_school_certificates(bot, py, pm)
+        except Exception:
+            logging.exception("Maktab sertifikatlarini yuborib bo'lmadi")
 
 
 async def scheduler_tick(bot: Bot):
@@ -2253,6 +2258,7 @@ async def scheduler_loop(bot: Bot):
             await late_ask_tick(bot, now_local())
             await hub_tick(bot, now_local())
             await sl_tick(bot, now_local())
+            await mentor_news_tick(bot, now_local())
         except Exception:
             logging.exception("«Sizni kutmoqda» eslatmasi xatosi")
         try:
@@ -13534,6 +13540,38 @@ async def api_mentors_set(request: web.Request):
     return web.json_response({"ok": True})
 
 
+async def mentor_news_tick(bot: Bot, n: datetime):
+    """📗 Har kuni 09:00 dan: kecha tugatilgan, hali ko'rilmagan kitoblar — o'z sinflarining Kitobxonlik Ustoziga bitta xabarda."""
+    day = n.date().isoformat()
+    if not MENTORS or not (9 <= n.hour < DEADLINE_HOUR) or ("mentnew", day) in _done_mem:
+        return
+    _done_mem.add(("mentnew", day))
+    done, y = await db.jobs_done_set("mentnew", day), (n.date() - timedelta(days=1)).isoformat()
+    for uid in list(MENTORS):
+        if uid in done:
+            continue
+        try:
+            gs = {g["id"]: g["title"] for g in await _mentor_groups_out(uid)}
+            if not gs:
+                continue
+            mk = ",".join("?" * len(gs))
+            rows = await db.fetch(f"SELECT b.title, c.name, c.group_id FROM books b JOIN children c ON c.id = b.child_id WHERE c.group_id IN ({mk}) AND b.finished = ? "
+                                  "AND b.verified_at IS NULL AND b.verify_status IS NULL ORDER BY c.name, b.id", *gs, y)
+            if not rows:
+                continue
+            await db.mark_job("mentnew", uid, day)
+            lines = [f"• {esc(r['name'])} ({esc(gs[r['group_id']])}) — «{esc(r['title'])}»" for r in rows[:20]]
+            if len(rows) > 20:
+                lines.append(f"… va yana {len(rows) - 20} ta")
+            wait = (await db.fetchrow(f"SELECT COUNT(*) AS n FROM books b JOIN children c ON c.id = b.child_id WHERE c.group_id IN ({mk}) AND b.finished >= ? "
+                                      "AND b.verified_at IS NULL AND b.verify_status IS NULL", *gs, school_year_start(n.date()).isoformat()))["n"]
+            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+            await bot.send_message(uid, f"📗 <b>Kecha tugatilgan kitoblar: {len(rows)} ta</b>\n" + "\n".join(lines) + f"\n\n⏳ Jami ko‘rilmagan: <b>{wait}</b> ta", reply_markup=kb)
+        except Exception as e:
+            logging.info("Ustozga yangi kitoblar xabari yetmadi (%s): %s", uid, e)
+        await asyncio.sleep(0.05)
+
+
 def _prev_week(t=None):
     t = t or now_local().date()
     ws = week_start(t) - timedelta(days=7)
@@ -18308,7 +18346,9 @@ async def cmd_weekly(message: Message):
 # ---------------------------- Oy g'oliblariga sertifikat ----------------------------
 CERT_MIN_PCT = 50        # "Oyning a'lochisi" uchun eng kam natija
 CERT_MIN_PAGES = 50      # "Oyning kitobxoni" uchun eng kam bet
-CERT_MAX_TIES = 3        # teng natijada ko'pi bilan nechta bolaga
+CERT_PLACES = 3          # har nominatsiyada nechta o'rin
+CERT_SCHOOL_FROM = "2026-12"   # maktab bo'yicha sertifikat shu oydan (oldingi oylar o'zi yuborilib ketmasin)
+CERT_MAX_TIES = 3        # bitta o'rinda teng natijada ko'pi bilan nechta bolaga
 _FONT_SRC = {
     "serif": ("Lora.ttf", "https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora%5Bwght%5D.ttf"),
     "sans": ("Montserrat.ttf", "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"),
@@ -18494,7 +18534,24 @@ def _school_logo():
     return Image.open(io.BytesIO(base64.b64decode(SCHOOL_LOGO_B64))).convert("RGBA")
 
 
-def render_certificate(name: str, title: str, detail: str, motto: str, date_text: str) -> bytes:
+def _cert_medal(img, place: int):
+    """Sertifikat burchagidagi medal: 1 — oltin, 2 — kumush, 3 — bronza."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(img)
+    main, rim, ink = {1: ("#F5C242", "#C8901A", "#5A3D00"), 2: ("#D3D8DE", "#8E99A5", "#333B44"), 3: ("#DDA06A", "#A5642F", "#4A2508")}[place]
+    cx, cy, r = 1715, 285, 125
+    for x0, x1 in ((-88, -18), (18, 88)):          # lenta
+        s = -1 if x0 < 0 else 1
+        d.polygon([(cx + x0, cy + 70), (cx + x1, cy + 70), (cx + x1 + s * 34, cy + 245), (cx + (x0 + x1) // 2 + s * 34, cy + 205), (cx + x0 + s * 34, cy + 245)],
+                  fill="#FB8204" if s < 0 else "#C25F00")
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=rim)
+    d.ellipse([cx - r + 14, cy - r + 14, cx + r - 14, cy + r - 14], fill=main)
+    d.ellipse([cx - r + 24, cy - r + 24, cx + r - 24, cy + r - 24], outline=rim, width=3)
+    d.text((cx, cy - 18), str(place), font=_font("serif", 120, 700), fill=ink, anchor="mm")
+    d.text((cx, cy + 58), "O‘RIN", font=_font("sans", 30, 700), fill=ink, anchor="mm")
+
+
+def render_certificate(name: str, title: str, detail: str, motto: str, date_text: str, place: int = 0) -> bytes:
     import io
     from PIL import Image, ImageDraw
     W, H = 2000, 1414
@@ -18541,29 +18598,35 @@ def render_certificate(name: str, title: str, detail: str, motto: str, date_text
         if val:
             d.text((x0, by - 30), val, font=_font("sans", 36, 500), fill=dark, anchor="mm")
         d.text((x0, by + 34), label, font=fs, fill=grey, anchor="mm")
+    if place:
+        _cert_medal(img, place)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
 
 
+def _cert_rank(rows: list, key: str, least) -> list:
+    """Saralangan ro'yxatdan [(o'rin, bola)]: teng natija — bitta o'rin, keyingi natija — keyingi o'rin."""
+    out = []
+    for place, val in enumerate(sorted({x[key] for x in rows if x[key] >= least}, reverse=True)[:CERT_PLACES], 1):
+        out += [(place, x) for x in rows if x[key] == val][:CERT_MAX_TIES]
+    return out
+
+
 async def month_winners(gid: int, year: int, month: int) -> list:
-    """[(tur, bola)] — tur: 'top' (oyning a'lochisi) yoki 'book' (oyning kitobxoni)."""
+    """[(tur, o'rin, bola)] — tur: 'top' (oyning a'lochisi) yoki 'book' (oyning kitobxoni); o'rin 1–3."""
     cm = await class_month(gid, year, month)
     r = cm["ranking"]
     out = []
     if not r:
         return out
-    top = max(x["pct"] for x in r)
-    if top >= CERT_MIN_PCT:
-        out += [("top", x) for x in r if x["pct"] == top][:CERT_MAX_TIES]
+    out += [("top", p_, x) for p_, x in _cert_rank(r, "pct", CERT_MIN_PCT)]
     if BOOK_TASK_INDEX is not None:
-        most = max(x["pages"] for x in r)
-        if most >= CERT_MIN_PAGES:
-            out += [("book", x) for x in sorted(r, key=lambda x: x["name"]) if x["pages"] == most][:CERT_MAX_TIES]
+        out += [("book", p_, x) for p_, x in _cert_rank(sorted(r, key=lambda x: (-x["pages"], -x["pct"], x["name"])), "pages", CERT_MIN_PAGES)]
     return out
 
 
-async def certificate_for(kind: str, kid: dict, group_title: str, year: int, month: int) -> tuple:
+async def certificate_for(kind: str, kid: dict, group_title: str, year: int, month: int, place: int = 1, school: bool = False) -> tuple:
     """(png, izoh)"""
     await ensure_fonts()
     start, end = month_range(year, month)
@@ -18577,35 +18640,125 @@ async def certificate_for(kind: str, kid: dict, group_title: str, year: int, mon
         title = f"{MONTHS[month]} oyining kitobxoni"
         detail = f"{group_title}  ·  {kid['pages']} bet o‘qidi" + (f"  ·  {books} ta kitob tugatdi" if books else "")
         motto = "Kitobga bo‘lgan muhabbati va izchilligi uchun"
-    png = await asyncio.to_thread(render_certificate, kid["name"], title, detail, motto, end.strftime("%d.%m.%Y"))
-    caption = signed(f"🏆 <b>{esc(kid['name'])}</b> — {title}!\nTabriklaymiz! 👏")
+    title = (f"Maktab bo‘yicha {title[0].lower()}{title[1:]}" if school else title) + f"  ·  {place}-o‘rin"
+    png = await asyncio.to_thread(render_certificate, kid["name"], title, detail, motto, end.strftime("%d.%m.%Y"), place)
+    caption = signed(f"{CERT_MEDALS[place]} <b>{esc(kid['name'])}</b> — {title.replace('  ', ' ')}!\nTabriklaymiz! 👏")
     return png, caption
+
+
+CERT_MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
+
+
+async def _cert_send(send, what) -> bool:
+    for attempt in (1, 2):
+        try:
+            await send()
+            return True
+        except TelegramRetryAfter as e:
+            if attempt == 2:
+                break
+            await asyncio.sleep(e.retry_after + 1)
+        except Exception as e:
+            logging.info("Sertifikat %s ga yetmadi: %s", what, e)
+            return False
+    logging.info("Sertifikat %s ga yetmadi: Telegram cheklovi", what)
+    return False
 
 
 @as_kind("cert")
 async def send_certificates(bot: Bot, gid: int, year: int, month: int, only_to=None) -> int:
     """Guruhga (va har bir g'olibning ota-onasiga) sertifikat. only_to — faqat shu odamga (sinab ko'rish)."""
-    from aiogram.types import BufferedInputFile
+    from aiogram.types import BufferedInputFile, InputMediaPhoto
     g = await db.get_group(gid)
     title = g["title"] if g else "Sinf"
     sent = 0
-    for kind, kid in await month_winners(gid, year, month):
-        png, caption = await certificate_for(kind, kid, title, year, month)
-        fname = f"sertifikat_{kind}_{kid['id']}.png"
-        targets = [only_to] if only_to else [gid]
+    winners = await month_winners(gid, year, month)
+    for kind in ("top", "book"):
+        made = []                # [(o'rin, bola, png, izoh)]
+        for k_, place, kid in winners:
+            if k_ == kind:
+                png, caption = await certificate_for(kind, kid, title, year, month, place)
+                made.append((place, kid, png, caption))
+        if not made:
+            continue
+        # guruhga (yoki sinab ko'rayotgan odamga) — bitta albom; ota-onalarga — faqat o'z farzandiniki
+        target = only_to or gid
+        files = [BufferedInputFile(png, filename=f"sertifikat_{kind}_{place}_{kid['id']}.png") for place, kid, png, _c in made]
+        head = f"{MONTHS[month]} oyining " + ("a’lochilari" if kind == "top" else "kitobxonlari")
+        text = signed(f"🏆 <b>{esc(title)} — {head}</b>\n" + "\n".join(f"{CERT_MEDALS[p_]} {esc(k['name'])} — {k['pct']}%" if kind == "top" else
+                      f"{CERT_MEDALS[p_]} {esc(k['name'])} — {k['pages']} bet" for p_, k, _g, _c in made) + "\n\nTabriklaymiz! 👏")
+        if len(made) == 1:
+            ok = await _cert_send(lambda: bot.send_photo(target, files[0], caption=made[0][3]), target)
+        else:
+            ok = await _cert_send(lambda: bot.send_media_group(target, [InputMediaPhoto(media=x, caption=text if i == 0 else None) for i, x in enumerate(files)]), target)
+        sent += len(made) if ok else 0
+        await asyncio.sleep(1)
+        if only_to:
+            continue
+        for x, (_p, kid, _g, caption) in zip(files, made):
+            for chat in await db.child_parent_ids(kid["id"]):
+                sent += await _cert_send(lambda: bot.send_photo(chat, x, caption=caption), chat)
+                await asyncio.sleep(0.3)
+    return sent
+
+
+async def school_winners(year: int, month: int) -> list:
+    """Butun maktab bo'yicha [(tur, o'rin, bola)]; bolada "group_id", "class" ham bor.
+    A'lochi: foiz → to'liq kunlar → betlar (maktabda teng foiz ko'p bo'ladi); kitobxon: betlar."""
+    kids = []
+    for g in await db.all_groups():
+        kids += [{"id": c["id"], "name": c["name"], "group_id": g["chat_id"], "class": g["title"]} for c in await db.group_children(g["chat_id"])]
+    sc = await period_scores(kids, *month_range(year, month)) if kids else {}
+    rows = [{**k, **sc[k["id"]]} for k in kids if k["id"] in sc]
+    for x in rows:
+        x["rank"] = (x["pct"], x["full"], x["pages"])
+    rows.sort(key=lambda x: ([-v for v in x["rank"]], x["name"]))
+    out = [("top", p_, x) for p_, x in _cert_rank(rows, "rank", (CERT_MIN_PCT, 0, 0))]
+    if BOOK_TASK_INDEX is not None:
+        out += [("book", p_, x) for p_, x in _cert_rank(sorted(rows, key=lambda x: (-x["pages"], -x["pct"], x["name"])), "pages", CERT_MIN_PAGES)]
+    return out
+
+
+@as_kind("cert")
+async def send_school_certificates(bot: Bot, year: int, month: int, only_to=None) -> int:
+    """Maktab bo'yicha sertifikat: har nominatsiya bitta albom — hamma sinf guruhiga; ota-onaga — o'z farzandiniki.
+    Har guruh alohida belgilanadi: server o'rtada qayta yonsa, yuborilganiga takror ketmaydi."""
+    from aiogram.types import BufferedInputFile, InputMediaPhoto
+    ym = f"{year:04d}-{month:02d}"
+    done = set() if only_to else await db.jobs_done_set("certsch", ym)
+    targets = [only_to] if only_to else [g["chat_id"] for g in await db.all_groups() if g["chat_id"] not in done]
+    if not targets and 0 in done:
+        return 0
+    winners, albums = await school_winners(year, month), []
+    for kind in ("top", "book"):
+        made = []                # [(o'rin, bola, fayl, izoh)]
+        for k_, place, kid in winners:
+            if k_ == kind:
+                png, caption = await certificate_for(kind, kid, kid["class"], year, month, place, school=True)
+                made.append((place, kid, BufferedInputFile(png, filename=f"maktab_{kind}_{place}_{kid['id']}.png"), caption))
+        if made:
+            head = f"{MONTHS[month]} oyining " + ("a’lochilari" if kind == "top" else "kitobxonlari")
+            text = signed(f"🏫 <b>Maktab bo‘yicha {head}</b>\n" + "\n".join(
+                f"{CERT_MEDALS[p_]} {esc(k['name'])} ({esc(k['class'])}) — " + (f"{k['pct']}%" if kind == "top" else f"{k['pages']} bet") for p_, k, _f, _c in made) + "\n\nTabriklaymiz! 👏")
+            albums.append((made, text))
+    sent = 0
+    for chat in targets:
+        for made, text in albums:
+            if len(made) == 1:
+                ok = await _cert_send(lambda: bot.send_photo(chat, made[0][2], caption=text), chat)
+            else:
+                ok = await _cert_send(lambda: bot.send_media_group(chat, [InputMediaPhoto(media=x[2], caption=text if i == 0 else None) for i, x in enumerate(made)]), chat)
+            sent += len(made) if ok else 0
+            await asyncio.sleep(1)
         if not only_to:
-            targets += await db.child_parent_ids(kid["id"])
-        for chat in targets:
-            try:
-                await bot.send_photo(chat, BufferedInputFile(png, filename=fname), caption=caption)
-                sent += 1
-            except TelegramRetryAfter as e:
-                await asyncio.sleep(e.retry_after + 1)
-                await bot.send_photo(chat, BufferedInputFile(png, filename=fname), caption=caption)
-                sent += 1
-            except Exception as e:
-                logging.info("Sertifikat %s ga yetmadi: %s", chat, e)
-            await asyncio.sleep(0.3)
+            await db.mark_job("certsch", chat, ym)
+    if not only_to and 0 not in done:
+        await db.mark_job("certsch", 0, ym)
+        for made, _t in albums:
+            for _p, kid, x, caption in made:
+                for chat in await db.child_parent_ids(kid["id"]):
+                    sent += await _cert_send(lambda: bot.send_photo(chat, x, caption=caption), chat)
+                    await asyncio.sleep(0.3)
     return sent
 
 
@@ -18623,7 +18776,14 @@ async def cmd_certificates(message: Message, command: CommandObject, bot: Bot):
     await message.answer(f"⏳ {MONTHS[ym[1]]} {ym[0]} g‘oliblari sertifikatlari tayyorlanmoqda (faqat sizga)…")
     total = 0
     for g in await db.all_groups():
-        total += await send_certificates(bot, g["chat_id"], *ym, only_to=message.from_user.id)
+        try:
+            total += await send_certificates(bot, g["chat_id"], *ym, only_to=message.from_user.id)
+        except Exception:
+            logging.exception("Sertifikat namunasi: %s", g["chat_id"])
+    try:
+        total += await send_school_certificates(bot, *ym, only_to=message.from_user.id)
+    except Exception:
+        logging.exception("Maktab sertifikati namunasi")
     if not total:
         await message.answer(f"{MONTHS[ym[1]]} oyida sertifikat shartiga yetgan o‘quvchi yo‘q "
                              f"(natija kamida {CERT_MIN_PCT}% yoki kamida {CERT_MIN_PAGES} bet).")
@@ -23621,6 +23781,17 @@ async def api_my_stats(request: web.Request):
             raise ApiError("Ruxsat yo‘q.", 403)
         return web.json_response({"role": "dir", "name": name, **me_n, "title": "Bosh koordinator" if is_director(uid) else (VIEWERS[uid]["role"] or "Maktab"),
                                   "stats": {**common, "edits": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM audit WHERE user_id=? AND at >= ?", uid, sy_s))}})
+    if request.query.get("as") == "mentor":
+        if not is_mentor(uid):
+            raise ApiError("Ruxsat yo‘q.", 403)
+        return web.json_response({"role": "mentor", "name": name, **me_n, "title": "Kitobxonlik ustozi", "groups": [g["title"] for g in await _mentor_groups_out(uid)],
+                                  "stats": {**common, "checked": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE verified_by=? AND finished >= ?", uid, sy_s))}})
+    if request.query.get("as") == "seller":
+        if not is_seller(uid):
+            raise ApiError("Ruxsat yo‘q.", 403)
+        r = await db.fetchrow("SELECT COUNT(*) AS n, COALESCE(SUM(amount_after - amount_before), 0) AS s FROM kb_pay_log WHERE by_id=? AND at >= ?", uid, m1_s)
+        return web.json_response({"role": "seller", "name": name, **me_n, "title": "Sotuvchi", "groups": [],
+                                  "stats": {**common, "pays": cnt(r), "sum": int(r["s"] or 0)}})
     if request.query.get("as") == "coord":
         rows = await db.fetch("SELECT c.group_id AS id, g.title, c.assigned_at FROM coordinators c JOIN groups g ON g.chat_id = c.group_id "
                               "WHERE c.user_id=? AND g.status='approved'", uid)
