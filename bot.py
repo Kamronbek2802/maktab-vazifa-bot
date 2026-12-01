@@ -24311,6 +24311,39 @@ async def coord_people() -> list:
     return sorted(out.values(), key=lambda x: x["name"])
 
 
+CT_ROLE_LABEL = {"mentor": "📚 Kitobxonlik ustozi", "seller": "💳 Sotuvchi"}
+
+
+async def ct_people() -> list:
+    """Topshiriq va majlis uchun: koordinatorlar + kitobxonlik ustozlari + sotuvchilar ("role": coord/mentor/seller).
+    «Hammaga» — faqat koordinatorlar (ct_all); ustoz va sotuvchi «Tanlab» orqali belgilanadi."""
+    out = [{**p_, "role": "coord"} for p_ in await coord_people()]
+    have = {p_["id"] for p_ in out}
+    extra: dict = {}
+    for role, src in (("mentor", MENTORS), ("seller", SELLERS)):
+        for u, v in src.items():
+            if u in have:
+                continue
+            x = extra.setdefault(u, {"id": u, "name": (v.get("name") or "").strip(), "classes": [], "role": role})
+            x["name"] = x["name"] or (v.get("name") or "").strip()
+            x["classes"].append(CT_ROLE_LABEL[role])
+    if extra:
+        names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")}
+        for u, x in extra.items():
+            x["name"] = x["name"] or NAMES.get(u) or names.get(u) or f"ID {u}"
+    return sorted(out + list(extra.values()), key=lambda x: x["name"])
+
+
+def ct_all(people: dict) -> list:
+    """«Hammaga» — barcha koordinatorlar (ustoz va sotuvchi kirmaydi)."""
+    return [u for u, p_ in people.items() if p_.get("role", "coord") == "coord"]
+
+
+async def ct_member(uid) -> bool:
+    """Topshiriq/majlis oluvchi: koordinator, kitobxonlik ustozi yoki sotuvchi."""
+    return uid in MENTORS or uid in SELLERS or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
+
+
 def _ct_due(v_date, v_time) -> str:
     try:
         d = datetime.strptime(str(v_date or "").strip()[:10], "%Y-%m-%d")
@@ -24621,7 +24654,7 @@ async def coord_chat_log(message: Message):
     u = message.from_user
     nm = NAMES.get(u.id) if u else None
     if not nm and u:
-        nm = next((p_["name"] for p_ in await coord_people() if p_["id"] == u.id), None) or " ".join(x for x in (u.first_name, u.last_name) if x)
+        nm = next((p_["name"] for p_ in await ct_people() if p_["id"] == u.id), None) or " ".join(x for x in (u.first_name, u.last_name) if x)
     await db.execute("INSERT INTO coord_chat(thread_id, msg_id, user_id, name, text, at) VALUES(?, ?, ?, ?, ?, ?)",
                      message.message_thread_id if message.is_topic_message else None, message.message_id, u.id if u else None, (nm or "Koordinator")[:60],
                      txt[:500], now_local().strftime("%Y-%m-%d %H:%M"))
@@ -24732,7 +24765,7 @@ async def ct_live_tick(bot, now: datetime):
     tasks = await db.fetch("SELECT * FROM coord_tasks WHERE live_msg IS NOT NULL AND due_at >= ?", lo)
     if not tasks:
         return
-    people = {p_["id"]: p_["name"] for p_ in await coord_people()}
+    people = {p_["id"]: p_["name"] for p_ in await ct_people()}
     for t in tasks:
         if _ct_live_keys.get(t["id"]) in ("all|done", "end|done"):
             continue
@@ -24832,7 +24865,7 @@ async def ct_board_data(now=None) -> list:
     tasks = await db.fetch("SELECT id, title, due_at, created_at FROM coord_tasks WHERE due_at >= ? ORDER BY due_at", lo)
     if not tasks:
         return []
-    people = {p_["id"]: p_["name"] for p_ in await coord_people()}
+    people = {p_["id"]: p_["name"] for p_ in await ct_people()}
     out = []
     for t in tasks:
         us = await db.fetch("SELECT user_id, status FROM coord_task_users WHERE task_id=?", t["id"])
@@ -24955,8 +24988,8 @@ async def ct_spawn(bot, now: datetime) -> int:
         while nd.strftime(CT_FMT) <= n_s:
             nd = _ct_next(nd, t["repeat"])
         if people is None:
-            people = {p["id"]: p for p in await coord_people()}
-        users = list(people) if t["scope"] == "all" else [r["user_id"] for r in await db.fetch("SELECT user_id FROM coord_task_users WHERE task_id=?", t["id"]) if r["user_id"] in people]
+            people = {p["id"]: p for p in await ct_people()}
+        users = ct_all(people) if t["scope"] == "all" else [r["user_id"] for r in await db.fetch("SELECT user_id FROM coord_task_users WHERE task_id=?", t["id"]) if r["user_id"] in people]
         await db.execute("UPDATE coord_tasks SET spawned=1 WHERE id=?", t["id"])
         if not users:
             continue
@@ -25008,8 +25041,8 @@ def _as_coord(request) -> bool:
 async def api_ctasks_get(request: web.Request):
     uid = request["user"].id
     now_s = now_local().strftime(CT_FMT)
-    people = {p["id"]: p for p in await coord_people()}
-    is_c = bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
+    people = {p["id"]: p for p in await ct_people()}
+    is_c = await ct_member(uid)
     if (is_director(uid) or is_viewer(uid)) and not (_as_coord(request) and is_c):
         tasks = await db.fetch("SELECT * FROM coord_tasks ORDER BY CASE WHEN due_at >= ? THEN 0 ELSE 1 END, due_at, id", now_s)
         rows = await _ct_rows()
@@ -25065,7 +25098,7 @@ async def api_ctasks_save(request: web.Request):
     bot = request.app.get("bot")
     uid = request["user"].id
     now_s = now_local().strftime(CT_FMT)
-    people = {p["id"]: p for p in await coord_people()}
+    people = {p["id"]: p for p in await ct_people()}
     if body.get("setup_topics"):                               # guruhda «Mavzular» yoqilganini tekshirish va doimiy mavzularni yaratish
         info = await coord_group_info(bot, refresh=True)
         if not info.get("id"):
@@ -25157,7 +25190,7 @@ async def api_ctasks_save(request: web.Request):
         added = 0
         if "users" in body:                                       # kimga — o'zgartirish
             if body["users"] == "all":
-                want, scope = set(people), "all"
+                want, scope = set(ct_all(people)), "all"
             else:
                 want = {_int(x, "koordinator") for x in (body.get("users") or [])}
                 if not want:
@@ -25182,7 +25215,7 @@ async def api_ctasks_save(request: web.Request):
     if due <= now_s:
         raise ApiError("Muddat o‘tib ketgan — keyingi vaqtni tanlang.")
     if body.get("users") == "all":
-        users, scope = list(people), "all"
+        users, scope = ct_all(people), "all"
     else:
         users = sorted({_int(x, "koordinator") for x in (body.get("users") or [])})
         if not users:
@@ -25244,7 +25277,7 @@ async def _ct_notify_dir(bot, tid: int, uid: int):
         return
     t = await db.fetchrow("SELECT title FROM coord_tasks WHERE id=?", tid)
     r = await db.fetchrow("SELECT report FROM coord_task_users WHERE task_id=? AND user_id=?", tid, uid)
-    nm = next((p_["name"] for p_ in await coord_people() if p_["id"] == uid), "Koordinator")
+    nm = next((p_["name"] for p_ in await ct_people() if p_["id"] == uid), "Koordinator")
     text = f"📨 <b>Tasdiqlash kutilmoqda</b>\n\n📌 {esc(t['title'] if t else '')}\n👤 {esc(nm)}" + (f"\n💬 {esc(r['report'])}" if r and r["report"] else "")
     for d in sorted(DIRECTOR_IDS):
         try:
@@ -25287,9 +25320,9 @@ async def cb_ctask_done(call: CallbackQuery):
 async def api_meetings_get(request: web.Request):
     uid = request["user"].id
     now_s = now_local().strftime(CT_FMT)
-    people = {p["id"]: p for p in await coord_people()}
-    is_dir = (is_director(uid) or is_viewer(uid)) and not (_as_coord(request) and await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
-    if not is_dir and not await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid):
+    people = {p["id"]: p for p in await ct_people()}
+    is_dir = (is_director(uid) or is_viewer(uid)) and not (_as_coord(request) and await ct_member(uid))
+    if not is_dir and not await ct_member(uid):
         raise ApiError("Majlislar bo‘limi koordinatorlar uchun.", 403)
     ms = await db.fetch("SELECT * FROM meetings ORDER BY at DESC LIMIT 60")
     us = await db.fetch("SELECT * FROM meeting_users")
@@ -25324,7 +25357,7 @@ async def api_meetings_save(request: web.Request):
     body = await request.json()
     bot = request.app.get("bot")
     now_s = now_local().strftime(CT_FMT)
-    people = {p["id"]: p for p in await coord_people()}
+    people = {p["id"]: p for p in await ct_people()}
     if body.get("id"):
         m = await db.fetchrow("SELECT * FROM meetings WHERE id=?", _int(body["id"], "majlis"))
         if not m:
@@ -25353,7 +25386,7 @@ async def api_meetings_save(request: web.Request):
     if at <= now_s:
         raise ApiError("Majlis vaqti o‘tib ketgan — keyingi vaqtni tanlang.")
     if body.get("users") == "all" or not body.get("users"):
-        users, scope = list(people), "all"
+        users, scope = ct_all(people), "all"
     else:
         users, scope = sorted({_int(x) for x in body["users"] if _int(x) in people}), "some"
     if not users:
@@ -25438,7 +25471,7 @@ async def ct_group_before_tick(bot, now: datetime):
     tasks = await db.fetch("SELECT * FROM coord_tasks WHERE due_at > ? AND due_at <= ?", lo, hi)
     if not tasks:
         return
-    people = {p_["id"]: p_["name"] for p_ in await coord_people()}
+    people = {p_["id"]: p_["name"] for p_ in await ct_people()}
     for t in tasks:
         if t["id"] in await db.jobs_done_set("ct_gbefore", t["due_at"]):
             continue

@@ -1779,8 +1779,8 @@ const ROLE_TABS = {
   parent: [["today","Bugun"],["stats","Natija"],["kitob","Kitob"],["tt","Jadval"],["school","Maktab"],["profil","Profil"]],
   coord:  [["klass","Sinf"],["att","Davomat"],["tools","Vositalar"],["ish","Ish"],["kitob","Kitob"],["school","Maktab"],["profil","Profil"]],
   dir:    [["school","Maktab"],["rep","Hisobot"],["pos","Lavozim"],["klass","Sinf"],["att","Davomat"],["kitob","Kitob"],["profil","Profil"]],
-  mentor: [["mentor","Ustoz"],["kitob","Kitob"],["profil","Profil"]],
-  seller: [["sotuv","To‘lovlar"],["satt","Davomat"],["profil","Profil"]],
+  mentor: [["mentor","Ustoz"],["kitob","Kitob"],["ish","Ish"],["profil","Profil"]],
+  seller: [["sotuv","To‘lovlar"],["satt","Davomat"],["ish","Ish"],["profil","Profil"]],
 };
 ICONS.mentor = ICONS.kitob;
 ICONS.sotuv = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>';
@@ -7460,24 +7460,25 @@ function ctLive(){
 function ctLiveStart(nowS){ S._ctOff = nowS ? new Date(nowS.replace(" ", "T")).getTime() - Date.now() : 0; if (S._ctInt) clearInterval(S._ctInt); S._ctInt = setInterval(ctLive, 30000); ctLive(); }
 async function renderIsh(){
   const v = $("#view"); $("#cta").classList.add("hidden");
-  v.innerHTML = `<h2 style="margin:14px 0 4px">💼 Ish</h2><p class="note" style="margin:0 0 10px">Bosh koordinator topshiriqlari, majlislar va shaxsiy rejalaringiz — hammasi shu yerda.</p><div id="ishb"><p class="note">Yuklanmoqda…</p></div>`;
+  v.innerHTML = `<h2 style="margin:14px 0 4px">💼 Ish</h2><p class="note" style="margin:0 0 10px">Bosh koordinator topshiriqlari, majlislar${S.role === "mentor" || S.role === "seller" || mentorOnly() || sellerOnly() ? "" : " va shaxsiy rejalaringiz"} — hammasi shu yerda.</p><div id="ishb"><p class="note">Yuklanmoqda…</p></div>`;
   let t = null, m = null;
   try { [t, m] = await Promise.all([api("/api/ctasks" + asC()).catch(() => null), api("/api/meetings" + asC()).catch(() => null)]); } catch(e){}
   if (S.tab !== "ish") return;
   const st = t && t.stats ? t.stats : { open:0, overdue:0, done:0, late:0 };
   const open = t && t.items ? t.items.filter(x => x.state === "open" || x.state === "overdue") : [];
   const next = m && m.items ? m.items.find(x => !x.past && !x.cancelled) : null;
+  const job = S.role === "mentor" || S.role === "seller" || mentorOnly() || sellerOnly();     // ustoz / sotuvchi: rejalar va reyting yo'q
   $("#ishb").innerHTML = `${hubTiles([
       { go:"ctask", ic:"📌", bg:"#FCE8E3", t:`Topshiriqlar${st.open + st.overdue ? ` <span class="badge-n">${st.open + st.overdue}</span>` : ""}`, sub:st.overdue ? `⏰ ${st.overdue} tasi muddati o‘tgan` : st.open ? `${st.open} ta bajarilmagan` : "bosh koordinatordan" },
       { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", sub:next ? `${ctWhen(next.at)}${next.my_answer ? "" : " · javob bering"}` : "hozircha yo‘q" },
-      { go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", sub:"shaxsiy ishlar, fokus, kundalik" },
+      ...(job ? [] : [{ go:"todo", ic:"📝", bg:"#FAEEDA", t:"Rejalarim", sub:"shaxsiy ishlar, fokus, kundalik" }]),
       ...((S.me.coord_groups || []).length ? [{ go:"bus", ic:"🚌", bg:"#E6F1FB", t:"Avtobus so‘rash", sub:"sayohat, tadbir — bosh koordinator tasdiqlaydi" }] : []),
 ])}
     ${open.length ? `<h2>📌 Bajarilishi kerak</h2><section class="tcard">${open.slice(0, 5).map(x => `<div class="arow2"><span><b>${esc(x.title)}</b><br><small class="tnote ${x.state === "overdue" ? "rt" : ""}">⏰ ${ctWhen(x.due_at)}${x.state === "overdue" ? " · muddati o‘tdi" : ` · ${ctLeft(x.due_at, t.now)}`}</small></span>
       <button class="minibtn" data-ishd="${x.id}">✅ Bajardim</button></div>`).join("")}</section>` : ""}
     ${next ? `<h2>🗓 Keyingi majlis</h2><section class="tcard"><b>${esc(next.title)}</b><div class="tnote">📅 ${ctWhen(next.at)}${next.place ? ` · 📍 ${esc(next.place)}` : ""}</div>
       <div class="tnote" style="margin-top:4px">${next.my_answer === "yes" ? "✅ Borasiz" : next.my_answer === "no" ? "❌ Bora olmaysiz" : "Javob berilmagan"}</div></section>` : ""}
-    <p class="note">Bajarilgan topshiriqni bosh koordinator tasdiqlaydi; tasdiqlangan va vaqtida bajarilgan topshiriqlar reytingga ball qo‘shadi.</p>`;
+    <p class="note">Bajarilgan topshiriqni bosh koordinator tasdiqlaydi${job ? "" : "; tasdiqlangan va vaqtida bajarilgan topshiriqlar reytingga ball qo‘shadi"}.</p>`;
   $("#ishb").querySelectorAll("[data-hub]").forEach(b => b.onclick = () => { const go = b.dataset.hub; if (go === "todo") S.todoFrom = "ish"; else if (go === "mybk") S.mybkFrom = "ish"; else S.ctFrom = "ish"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); });
   $("#ishb").querySelectorAll("[data-ishd]").forEach(b => b.onclick = () => ctDone(t.items.find(x => x.id === +b.dataset.ishd), renderIsh));
 }
@@ -7563,7 +7564,7 @@ async function renderCtasks(){
       <div class="trow" style="margin-top:6px"><label class="tnote" style="flex:1.4">Takrorlanadi<select class="tin" id="ckR"><option value="">yo‘q — bir martalik</option>${Object.entries(d.repeats || {}).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}<option value="n">Har N kunda…</option></select></label>
         <label class="tnote" id="ckNw" style="flex:1;display:none">Necha kunda<input class="tin" id="ckNn" inputmode="numeric" maxlength="2" value="10"></label></div>
       <div id="ckRtW"></div>
-      <label class="tnote rjlbl">Kimga</label><div class="seg full"><button data-ckw="all" aria-pressed="${S.ctWho === "all"}">👥 Hammaga (${C.length})</button><button data-ckw="some" aria-pressed="${S.ctWho === "some"}">👤 Tanlab</button></div>
+      <label class="tnote rjlbl">Kimga</label><div class="seg full"><button data-ckw="all" aria-pressed="${S.ctWho === "all"}">👥 Koordinatorlarga (${C.filter(c => !c.role || c.role === "coord").length})</button><button data-ckw="some" aria-pressed="${S.ctWho === "some"}">👤 Tanlab</button></div>
       <div id="ckU" style="${S.ctWho === "some" ? "" : "display:none"};margin-top:6px">${C.map(c => `<label class="bkv"><input type="checkbox" data-cku2="${c.id}"><span>${esc(c.name)} <small class="tnote">${c.classes.map(esc).join(", ")}</small></span></label>`).join("") || `<p class="tnote">Koordinator tayinlanmagan.</p>`}</div>
       <p class="tnote" style="margin:8px 0 0">${d.msg_on ? "Koordinatorga darhol xabar boradi, muddatga 30 daqiqa qolganda qayta eslatiladi." : "Bot xabarlari matnlar tasdiqlangach yoqiladi — hozircha topshiriq ilovada ko‘rinadi."}</p>
       ${d.group && d.group.id ? `<label class="syncb"><input type="checkbox" id="ckG" checked><span>📣 Koordinatorlar guruhida ham e’lon qilinsin${d.group.title ? ` <small class="tnote">(${esc(d.group.title)})</small>` : ""}</span></label>` : ""}
@@ -7886,7 +7887,7 @@ async function renderMeet(){
       <input class="tin" id="mtP" maxlength="120" placeholder="📍 Joyi: masalan, direktor xonasi" style="margin-top:6px">
       <textarea class="anntext" id="mtA" rows="3" maxlength="2000" placeholder="Kun tartibi (ixtiyoriy)" style="margin-top:6px"></textarea>
       <label class="tnote rjlbl">Kimlar</label><div class="seg full"><button data-mtw="all" aria-pressed="${S.mtWho === "all"}">👥 Barcha koordinatorlar</button><button data-mtw="some" aria-pressed="${S.mtWho === "some"}">👤 Tanlab</button></div>
-      <div id="mtU" style="${S.mtWho === "some" ? "" : "display:none"};margin-top:6px">${d.coordinators.map(c => `<label class="bkv"><input type="checkbox" data-mtu="${c.id}"><span>${esc(c.name)}</span></label>`).join("")}</div>
+      <div id="mtU" style="${S.mtWho === "some" ? "" : "display:none"};margin-top:6px">${d.coordinators.map(c => `<label class="bkv"><input type="checkbox" data-mtu="${c.id}"><span>${esc(c.name)}${c.role && c.role !== "coord" ? ` <small class="tnote">${c.classes.map(esc).join(", ")}</small>` : ""}</span></label>`).join("")}</div>
       <p class="tnote" style="margin:8px 0 0">${d.msg_on ? "Koordinatorlarga va guruhga xabar boradi, 30 daqiqa oldin eslatiladi." : "Bot xabarlari matnlar tasdiqlangach yoqiladi — hozircha majlis ilovada ko‘rinadi."}</p>
       <div class="hwrow" style="margin-top:8px"><button class="hwsave" id="mtS">🗓 Belgilash</button></div></details>` : "";
   const row = x => `<section class="tcard${x.cancelled ? " mtx" : ""}"><div class="toprow"><b>${x.cancelled ? "❌ " : ""}${esc(x.title)}</b>${dir ? `<span class="tnote">✅ ${x.yes} · ❌ ${x.no} / ${x.total}</span>` : ""}</div>
@@ -11184,7 +11185,8 @@ function demoApi(path, opts){
   }
   if (p === "/api/ctasks" || /^\/api\/ctasks\/\d+\/done$/.test(p)) {
     const T = D.today, add = (n, h) => { const x = new Date(T + "T00:00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")} ${h}`; };
-    const CO = [{ id:11, name:"Tursunov Azizbek", classes:["5-A sinf","3-B sinf"] }, { id:12, name:"Karimova Dilnoza", classes:["7-B sinf"] }, { id:13, name:"Sobirov Anvar", classes:["9-A sinf","9-B sinf"] }];
+    const CO = [{ id:11, name:"Tursunov Azizbek", classes:["5-A sinf","3-B sinf"] }, { id:12, name:"Karimova Dilnoza", classes:["7-B sinf"] }, { id:13, name:"Sobirov Anvar", classes:["9-A sinf","9-B sinf"] },
+      { id:14, name:"Ergasheva Nodira", classes:["📚 Kitobxonlik ustozi"], role:"mentor" }, { id:15, name:"Qodirov Bobur", classes:["💳 Sotuvchi"], role:"seller" }];
     D.ck = D.ck || [{ id:1, title:"Choraklik hisobotni topshirish", note:"Davomat, baholar va kitobxonlik — Excel shaklida.", due_at:add(1, "18:00"), scope:"all", rl:"Har oy", u:{ 11:["done", add(0, "10:12"), "Yuborildi"], 12:["open"], 13:["review", add(0, "09:40"), "Excel fayl koordinatorlar guruhiga tashlandi, asl nusxasi o‘quv bo‘limida."] } },
       { id:2, title:"Ota-onalar majlisi bayonnomasi", note:"", due_at:add(-1, "17:00"), scope:"some", u:{ 12:["done", add(-1, "18:40"), ""], 13:["open"] } },
       { id:3, title:"Sinf burchagini yangilash", note:"", due_at:add(-5, "12:00"), scope:"all", u:{ 11:["done", add(-6, "09:00"), ""], 12:["done", add(-5, "11:00"), ""], 13:["done", add(-5, "11:30"), ""] } }];
@@ -11196,12 +11198,12 @@ function demoApi(path, opts){
     if ((opts.method || "GET") === "POST" && b.id && b.title) { const x = D.ck.find(y => y.id === b.id); Object.assign(x, { title:b.title, note:b.note, due_at:`${b.due} ${b.time}`, scope:b.users === "all" ? "all" : "some" });
       if (b.users !== "all") { Object.keys(x.u).forEach(k => { if (!b.users.includes(+k)) delete x.u[k]; }); b.users.forEach(k => x.u[k] = x.u[k] || ["open"]); } return wait({ ok:true, added:0 }); }
     if ((opts.method || "GET") === "POST") { if (b.delete) D.ck = D.ck.filter(y => y.id !== b.id); else if (b.warn) return wait({ ok:true, warned:1, sent:0, group:false, msg_on:false }); else if (b.group_remind) return wait({ ok:true, group:false, count:1, msg_on:false });
-      else { const us = b.users === "all" ? CO.map(c => c.id) : b.users; if (!b.title || b.title.length < 3) return Promise.reject(Object.assign(new Error("Topshiriqni yozing."), { status:400 }));
+      else { const us = b.users === "all" ? CO.filter(c => !c.role).map(c => c.id) : b.users; if (!b.title || b.title.length < 3) return Promise.reject(Object.assign(new Error("Topshiriqni yozing."), { status:400 }));
         const RL = { d:"Har kuni", wd:"Ish kunlari (Du–Ju)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" };
         D.ck.unshift({ id:Date.now(), title:b.title, note:b.note, due_at:`${b.due} ${b.time}`, created_at:now, rl:b.repeat ? (RL[b.repeat] || `Har ${b.repeat.slice(2)} kunda`) : "", scope:b.users === "all" ? "all" : "some", u:Object.fromEntries(us.map(i => [i, ["open"]])) }); return wait({ ok:true, users:us.length, sent:0, msg_on:false }); }
       return wait({ ok:true }); }
     const demoChat = i => ({ link:"https://t.me/c/1234567890/" + (40 + i), count:[3, 0, 1][i % 3], last:[[{ name:"Nazarova Zebo", text:"Jadvalni ertaga yuboraman", at:"2026-11-03 14:20" },{ name:"Aliyev Sardor", text:"Mening sinfim tayyor ✅", at:"2026-11-03 15:02" },{ name:"Bosh koordinator", text:"Rahmat, kutaman", at:"2026-11-03 15:10" }], [], [{ name:"Sobirov Anvar", text:"Bayonnoma qachongacha?", at:"2026-11-04 09:40" }]][i % 3] });
-    if (S.role !== "coord") return wait({ role:"dir", now, can_edit:!DEMO_VIEWER, msg_on:false, forum:{ on:!D.cgOff && !D.forumOff, can_topics:true, link:"https://t.me/c/1234567890" }, repeats:{ d:"Har kuni", wd:"Ish kunlari (Du–Ju)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" }, group:D.cgOff ? { id:null } : { id:-900, title:"Faqat koordinatorlar" }, coordinators:CO, items:D.ck.map(x => { const us = Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, state:state(x, u), done_at:u[1] || null, report:u[2] || "", review:u[3] || "", warned_at:null }));
+    if (!["coord", "mentor", "seller"].includes(S.role)) return wait({ role:"dir", now, can_edit:!DEMO_VIEWER, msg_on:false, forum:{ on:!D.cgOff && !D.forumOff, can_topics:true, link:"https://t.me/c/1234567890" }, repeats:{ d:"Har kuni", wd:"Ish kunlari (Du–Ju)", w:"Har hafta", w2:"Har 2 haftada", m:"Har oy" }, group:D.cgOff ? { id:null } : { id:-900, title:"Faqat koordinatorlar" }, coordinators:CO, items:D.ck.map(x => { const us = Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, state:state(x, u), done_at:u[1] || null, report:u[2] || "", review:u[3] || "", warned_at:null }));
       return { ...x, repeat_label:x.rl || "", created:T, created_at:x.created_at || add(-3, "09:00"), live:!D.cgOff && x.id === 1, users:us, chat:D.cgOff ? null : demoChat(x.id), done:us.filter(y => y.state === "done" || y.state === "late").length, total:us.length, review:us.filter(y => y.state === "review").length, overdue:us.filter(y => y.state === "overdue").length, past:now > x.due_at }; }),
       to_review:D.ck.reduce((a, x) => a + Object.values(x.u).filter(u => u[0] === "review").length, 0) });
     const items = D.ck.filter(x => x.u[12]).map(x => ({ id:x.id, chat:demoChat(x.id), repeat_label:x.rl || "", title:x.title, note:x.note, due_at:x.due_at, created_at:x.created_at || add(-3, "09:00"), scope:x.scope, state:state(x, x.u[12]), done_at:x.u[12][1] || null, report:x.u[12][2] || "", review:x.u[12][3] || "", rejected_at:x.u[12][4] ? now : null }));
@@ -11209,16 +11211,17 @@ function demoApi(path, opts){
   }
   if (p === "/api/meetings" || /^\/api\/meetings\/\d+\/answer$/.test(p)) {
     const T = D.today, add = (n, h) => { const x = new Date(T + "T00:00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")} ${h}`; };
-    const CO = [{ id:11, name:"Tursunov Azizbek" }, { id:12, name:"Karimova Dilnoza" }, { id:13, name:"Sobirov Anvar" }];
+    const CO = [{ id:11, name:"Tursunov Azizbek" }, { id:12, name:"Karimova Dilnoza" }, { id:13, name:"Sobirov Anvar" },
+      { id:14, name:"Ergasheva Nodira", classes:["📚 Kitobxonlik ustozi"], role:"mentor" }, { id:15, name:"Qodirov Bobur", classes:["💳 Sotuvchi"], role:"seller" }];
     D.mt = D.mt || [{ id:1, title:"Chorak yakunlari bo‘yicha majlis", at:add(2, "15:00"), place:"Direktor xonasi", agenda:"1. Chorak natijalari\n2. Kitobxonlik musobaqasi\n3. Ota-onalar majlisiga tayyorgarlik", scope:"all", cancelled:false, u:{ 11:["yes"], 12:[null], 13:["no", "Darsim bor"] } },
       { id:2, title:"Haftalik yig‘ilish", at:add(-3, "14:00"), place:"Majlislar zali", agenda:"", scope:"all", cancelled:false, u:{ 11:["yes", null, "present"], 12:["yes", null, "late"], 13:[null, null, "absent"] } }];
     const now = add(0, "12:00"), m = p.match(/\/api\/meetings\/(\d+)\/answer/), b = opts.body || {};
     if (m) { const x = D.mt.find(y => y.id === +m[1]); x.u[12] = [b.answer, b.reason]; return wait({ ok:true }); }
     if ((opts.method || "GET") === "POST") { const x = D.mt.find(y => y.id === b.id);
       if (b.delete) D.mt = D.mt.filter(y => y !== x); else if (b.cancel) x.cancelled = true; else if (b.attendance) Object.entries(b.attendance).forEach(([u, v]) => { x.u[u] = [...(x.u[u] || [null, null]).slice(0, 2), v || null]; });
-      else { const us = b.users === "all" ? CO.map(c => c.id) : b.users; D.mt.unshift({ id:Date.now(), title:b.title, at:`${b.day} ${b.time}`, place:b.place, agenda:b.agenda, scope:"all", cancelled:false, u:Object.fromEntries(us.map(i => [i, [null]])) }); return wait({ ok:true, users:us.length }); }
+      else { const us = b.users === "all" ? CO.filter(c => !c.role).map(c => c.id) : b.users; D.mt.unshift({ id:Date.now(), title:b.title, at:`${b.day} ${b.time}`, place:b.place, agenda:b.agenda, scope:"all", cancelled:false, u:Object.fromEntries(us.map(i => [i, [null]])) }); return wait({ ok:true, users:us.length }); }
       return wait({ ok:true }); }
-    const dir = S.role !== "coord";
+    const dir = !["coord", "mentor", "seller"].includes(S.role);
     const items = D.mt.filter(x => dir || x.u[12]).map(x => ({ id:x.id, title:x.title, at:x.at, place:x.place, agenda:x.agenda, scope:x.scope, cancelled:x.cancelled, past:now > x.at,
       my_answer:(x.u[12] || [])[0] || null, my_reason:(x.u[12] || [])[1] || "", my_att:(x.u[12] || [])[2] || null, yes:Object.values(x.u).filter(u => u[0] === "yes").length, no:Object.values(x.u).filter(u => u[0] === "no").length, total:Object.keys(x.u).length,
       ...(dir ? { users:Object.entries(x.u).map(([id, u]) => ({ id:+id, name:CO.find(c => c.id === +id).name, answer:u[0], reason:u[1] || "", attended:u[2] || null })) } : {}) }));

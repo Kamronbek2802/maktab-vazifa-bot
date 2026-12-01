@@ -2591,10 +2591,16 @@ function kTimer(btn, min, mid){
   };
 }
 
+/* IELTS darslarida to‘g‘ri javob ko‘pincha 1-variant edi — ko‘rsatishda aralashtiramiz (savol matniga bog‘liq, har safar bir xil).
+   A–F abzas harflari, i–x va a/an/the/– ro‘yxati tartibda qoladi. Javob matn bo‘lib yuboriladi, shuning uchun saqlangan javoblar buzilmaydi. */
+const kMix = (q, o) => { if (!/^ielts/.test(S.kc || S.course0 || "ielts7") || q.t !== "mcq" || o.some(x => /^–/.test(x)) || o.every(x => /^([A-H]|[ivx]+)$/.test(x))) return o;
+  let h = 2166136261; for (const c of q.q + "|" + o.join("|")) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const a = [...o]; for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
 /* Savollar: test, bo'sh joy, TRUE/FALSE/NOT GIVEN */
 function kQuiz(L, i, box){
   const b = L.blocks[i], R = b.res, given = R ? (R.data.ans || []) : (ls.get(`kq:${L.n}:${b.id}`) || []), oks = R ? (R.data.ok || []) : null;
-  const opt = q => q.t === "tfng" ? ["TRUE", "FALSE", "NOT GIVEN"] : q.t === "ynng" ? ["YES", "NO", "NOT GIVEN"] : q.opts || [];
+  const opt = q => q.t === "tfng" ? ["TRUE", "FALSE", "NOT GIVEN"] : q.t === "ynng" ? ["YES", "NO", "NOT GIVEN"] : kMix(q, q.opts || []);
   box.innerHTML = `<h4 class="kh">Savollar <small>${b.qs.length} ta</small></h4>` + b.qs.map((q, j) => {
     const g = given[j] ?? "", ok = oks ? oks[j] : null;
     return `<div class="kqq${ok === 1 ? " right" : ok === 0 ? " wrong" : ""}" data-q="${j}"><div class="kqn"><span>${j + 1}</span><div data-nolat lang="en">${kmd(q.q)}</div></div>
@@ -3114,7 +3120,7 @@ async function kMistQuiz(o){
     <p class="note" style="margin:-6px 0 10px">${o.mini ? "Mini dars · 2-qadam. " : ""}${d.items.length} ta savol${d.total > d.items.length ? ` (jami ${d.total})` : ""}. To‘g‘ri yechganingiz daftardan o‘chadi.</p><div id="kMq"></div>`);
   el.querySelector(".pn").classList.add("kpn");
   const box = $("#kMq"), shown = new Set();
-  const opt = q => q.t === "tfng" ? ["TRUE", "FALSE", "NOT GIVEN"] : q.t === "ynng" ? ["YES", "NO", "NOT GIVEN"] : q.opts || [];
+  const opt = q => q.t === "tfng" ? ["TRUE", "FALSE", "NOT GIVEN"] : q.t === "ynng" ? ["YES", "NO", "NOT GIVEN"] : kMix(q, q.opts || []);
   box.innerHTML = d.items.map((it, j) => { const q = it.q, cx = it.ctx && d.ctxs[it.ctx];
     return `<div class="kqq" data-mi="${j}"><div class="kqn"><span>${j + 1}</span><div><small class="muted">${it.day < 0 ? "Mock" : `${it.day}-kun`}${cx ? ` · ${esc(cx.title)}` : ""}</small><div data-nolat lang="en">${kmd(q.q)}</div></div></div>
       ${cx && !shown.has(it.ctx) && shown.add(it.ctx) ? `<details class="kdet"><summary>${cx.kind === "reading" ? "📖 Matnni ko‘rish" : "📄 Suhbat matni"}</summary><div class="ktext" style="margin-top:8px;font-size:14px" data-nolat lang="en">${esc(cx.text).replace(/\n/g, "<br>")}</div></details>` : ""}
