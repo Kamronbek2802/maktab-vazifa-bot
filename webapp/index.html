@@ -1172,7 +1172,7 @@ details > summary{padding-block:6px}
 button[data-tg]{min-height:36px}
 :is(a[href^="tg:"], .he){position:relative}:is(a[href^="tg:"], .he)::after{content:"";position:absolute;inset:-10px -4px}
 details > summary.tnote, details > summary.note{padding-block:8px}
-.slact{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.slact .hwsave{margin:0;flex:1 1 100%;padding:12px 14px;border-radius:var(--radius-m);font-weight:600}.kpi4.slk{grid-template-columns:repeat(3,1fr)}.kpi4.slk b{font-size:clamp(16px,5vw,21px)}.kpi4.slk small{font-size:11.5px;opacity:.75}
+.slact{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.slact .hwsave{margin:0;flex:1 1 100%;padding:12px 14px;border-radius:var(--radius-m);font-weight:600}.kpi4.slk{grid-template-columns:repeat(3,1fr)}.kpi4.slk b{font-size:clamp(14px,4.3vw,20px);overflow-wrap:anywhere}.kpi4.slk small{font-size:11.5px;opacity:.75}
 .slrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid rgba(0,0,0,.06)}.slc summary+.slrow,.tcard>.slrow:first-child{border-top:0}.sln{flex:1;min-width:0;text-align:left;font-size:15px;color:var(--ink);overflow-wrap:anywhere}.sln small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:1px}.slprev{color:var(--pom)}
 .slb{flex:none;width:40px;height:36px;border-radius:10px;border:1px solid var(--mist);background:var(--sheet);font-size:16px;opacity:.45}.slb[aria-pressed="true"]{opacity:1}.slb[data-slp="1"][aria-pressed="true"]{background:#E3F4E6;border-color:var(--leaf)}.slb[data-slp="0"][aria-pressed="true"]{background:var(--pom-soft);border-color:var(--pom)}
 .sar{padding:9px 0;border-top:1px solid rgba(0,0,0,.06)}.slc summary+.sar{border-top:0}.sarh{display:flex;align-items:flex-start;gap:8px}.sad{flex:none;font-size:16px;color:var(--ink)}.sanew{font-size:12px;color:var(--leaf)}
@@ -1180,7 +1180,7 @@ details > summary.tnote, details > summary.note{padding-block:8px}
 .sadays{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}.sadays i,.salg i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-style:normal;font-size:11px;font-weight:600;color:var(--ink-2)}
 .salg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 4px;font-size:12.5px;color:var(--ink-3)}.salg span{display:inline-flex;align-items:center;gap:5px}.salg i{width:14px;height:14px;border-radius:4px}
 .sa-p{background:#DDF1DF}.sa-l{background:#FFE9B8}.sa-e{background:#DCE8FF}.sa-u{background:#FFD3D3;color:#B3261E!important}.sa-n{background:transparent;border:1px dashed #BBB}.sa-x{background:transparent;color:#C8C8C8!important}
-.sl-part .sln small{color:#B35800}.slrc{color:#B35800;font-weight:600}.slrcb{border-color:var(--saffron)}.slrcr{padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}.slrcb .slrcr:first-of-type{border-top:0}.slc summary{cursor:pointer;list-style:none}.slc summary::-webkit-details-marker{display:none}.slc[open] summary{margin-bottom:4px}
+.sl-part .sln small{color:#B35800}.slrc{color:#B35800;font-weight:600}.sldis{color:#1565C0;font-weight:600}.sl-nil .sln{opacity:.6}.slrcb{border-color:var(--saffron)}.slrcr{padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}.slrcb .slrcr:first-of-type{border-top:0}.slc summary{cursor:pointer;list-style:none}.slc summary::-webkit-details-marker{display:none}.slc[open] summary{margin-bottom:4px}
 /* ===== 🎨 Bosh koordinator — «A · Panel» ko'rinishi (zafaron hero, oq kartalar; ayrim qismlar B/C/D uslubida) ===== */
 html.dsA body{background:#FAF8F5}
 html.dsA .brand{border-radius:0;margin-bottom:0}
@@ -2127,15 +2127,16 @@ async function openDm(id, nm){
   haptic();
   let r; try { r = await api("/api/contact", { method:"POST", body:{ id } }); } catch(e){ toast(e.message); return; }
   if (r.username) { const u = `https://t.me/${r.username}`; if (tg && tg.openTelegramLink && !DEMO) tg.openTelegramLink(u); else window.open(u, "_blank"); return; }
-  const el = sheetOpen(`✉️ ${esc(nm || r.name || "Ota-ona")}`, `<p class="note" style="margin:0 0 10px">Bu odamning Telegram username’i yo‘q, shuning uchun lichkasi ilovadan ochilmaydi.${r.relay ? " Xabarni shu yerda yozing: bot yetkazadi, unda sizga javob yozish tugmasi chiqadi." : ""}</p>
+  const el = sheetOpen(`✉️ ${esc(nm || r.name || "Ota-ona")}`, `<p class="note" style="margin:0 0 10px">Bu odamning Telegram username’i yo‘q, shuning uchun lichkasi ilovadan to‘g‘ridan-to‘g‘ri ochilmaydi. Bot sizga guruhdagidek ismini havola qilib yuboradi — ismning ustiga bossangiz, lichkasi ochiladi.</p>
+    <button class="btn2" id="dmL" style="margin:0 0 12px">🔗 Lichkasini bot chatiga olish</button>
+    ${r.relay ? `<p class="tnote" style="margin:0 0 6px">Yoki xabarni bot orqali yuboring:</p>` : ""}
     ${r.relay ? `<textarea class="tin" id="dmT" rows="4" maxlength="1000" placeholder="Xabar matni"></textarea>${r.me_username ? "" : `<p class="tnote" style="margin:6px 0 0">⚠️ Sizda ham username yo‘q. Javob tugmasi ishlashi uchun Telegram sozlamalarida username qo‘ying.</p>`}
-      <button class="btn2" id="dmS" style="margin:10px 0 0">📨 Bot orqali yuborish</button>` : ""}
-    ${!r.private ? `<button class="btn2 ghost" id="dmL" style="margin:8px 0 0">🔗 Lichka havolasini bot chatiga olish</button>` : ""}
+      <button class="btn2 ghost" id="dmS" style="margin:10px 0 0">📨 Bot orqali yuborish</button>` : ""}
     ${MOBILE ? `<button class="btn2 ghost" id="dmN" style="margin:8px 0 0">📱 Telefonda ochib ko‘rish</button>` : ""}`);
   const on = (sel, body, ok) => { const b = el.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true;
     try { await api("/api/contact", { method:"POST", body:{ id, ...body() } }); haptic("medium"); closeSheet(); toast(ok); } catch(e){ toast(e.message); b.disabled = false; } }; };
   on("#dmS", () => ({ act:"msg", text:el.querySelector("#dmT").value }), "📨 Xabar yuborildi");
-  on("#dmL", () => ({ act:"link" }), "Bot chatga havola yubordi — ilovani yopib, «Lichkani ochish»ni bosing");
+  on("#dmL", () => ({ act:"link" }), "Bot chatiga yuborildi — ilovani yopib, ismning ustiga bosing");
   const n = el.querySelector("#dmN"); if (n) n.onclick = () => { location.href = `tg://user?id=${id}`; };
 }
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="tg://user?id="]'); if (!a) return;
@@ -9371,21 +9372,21 @@ async function renderMentors(groups){
     try { await api("/api/mentors", { method:"POST", body:{ id:+id, name, groups:gsel } }); haptic("medium"); toast(editing ? "Saqlandi" : "📚 Ustoz tayinlandi"); renderMentors(groups); } catch(e){ toast(e.message); }
   };
 }
-/* 💳 Sotuvchi: butun maktab kitob to'lovlari bitta sahifada — sinflab yoki umumiy ro'yxat. ✅ to'ladi (oy summasi to'liq) / ❌ to'lamadi;
-   qisman — ismiga bosib summa. «Hammasi to'ladi» — sinf yoki butun maktab. Qarzdor ota-onaga 🔔 eslatma (bolaga kuniga bir marta).
-   Koordinator xuddi shu to'lovlarni o'z sinfining «Kitob sotuvi» bo'limida ko'radi. */
+/* 💳 Sotuvchi: maktabning OYLIK TO'LOVI bitta sahifada — sinflab yoki umumiy ro'yxat. ✅ to'ladi (oy summasi to'liq) / ❌ to'lamadi;
+   qisman — ismiga bosib summa. Narx sinf darajasi bo'yicha (💰 Narxlar), o'quvchiga chegirma / alohida summa / qo'shilgan sana / oy summasini tuzatish.
+   Oy o'rtasida kelgan bola — qo'shilgan kundan dars kunlari bo'yicha. Bot ota-onaga o'zi yozmaydi: ✉️ — ota-ona lichkasi. */
 const SL_F = [["all", "Hammasi"], ["no", "❌ To‘lamagan"], ["ok", "✅ To‘lagan"]];
-const slSt = p => p.paid >= p.due ? "ok" : p.paid > 0 ? "part" : "no";
+const slSt = p => !p.due && !p.paid ? "nil" : p.paid >= p.due ? "ok" : p.paid > 0 ? "part" : "no";
 function slTot(ps){
-  const t = { n:ps.length, ok:0, no:0, part:0, due:0, paid:0 };
-  ps.forEach(p => { t[slSt(p)]++; t.due += p.due; t.paid += Math.min(p.paid, p.due); });
+  const t = { n:0, ok:0, no:0, part:0, nil:0, due:0, paid:0 };
+  ps.forEach(p => { const s = slSt(p); t[s]++; if (s === "nil") return; t.n++; t.due += p.due; t.paid += Math.min(p.paid, p.due); });
   return t;
 }
 const slAll = () => S.slD.classes.flatMap(c => c.pupils);
 async function renderSeller(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.slMode = S.slMode || "cls"; S.slF = S.slF || "all"; S.slOpen = S.slOpen || new Set();
-  if (!$("#slbody")) v.innerHTML = `<h2 style="margin:14px 0 8px">💳 Kitob to‘lovlari</h2><div id="slbody"><p class="note">Yuklanmoqda…</p></div>`;
+  if (!$("#slbody")) v.innerHTML = `<h2 style="margin:14px 0 8px">💳 Oylik to‘lovlar</h2><div id="slbody"><p class="note">Yuklanmoqda…</p></div>`;
   let d; try { d = await api(`/api/seller${S.slM ? `?month=${S.slM}` : ""}`); }
   catch(e){ if ($("#slbody")) $("#slbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (S.tab !== "sotuv" || !$("#slbody")) return;
@@ -9394,30 +9395,29 @@ async function renderSeller(){
 }
 function slDraw(){
   const d = S.slD, box = $("#slbody"); if (!box) return;
-  if (!d.classes.length) {
-    box.innerHTML = `${slMonths(d)}${slReceipts(d)}<div class="empty"><b>${esc(ehM(d.month))}: kitob olganlar yo‘q</b>Koordinatorlar «Kitob sotuvi» bo‘limida shu oy kitoblarini va kim olganini belgilagach, shu yerda chiqadi.</div>${slCfgHtml(d)}`;
-    slMonthsBind(box); slReceiptsBind(box); slCfgBind(box); return;
+  const noPrice = !d.fee.prices.some(x => x.price);
+  if (noPrice || !d.classes.length) {
+    box.innerHTML = `<div class="empty"><b>${d.classes.length ? "Avval narxlarni qo‘ying" : "O‘quvchilar yo‘q"}</b>${d.classes.length ? "Har sinf darajasi uchun oylik to‘lov summasini yozing — keyin har o‘quvchining shu oy summasi o‘zi hisoblanadi." : "Koordinatorlar sinf ro‘yxatini kiritgach, shu yerda chiqadi."}</div>${slFeeHtml(d, true)}${slCfgHtml(d)}`;
+    slFeeBind(box); slCfgBind(box); return;
   }
-  box.innerHTML = `${slMonths(d)}${slReceipts(d)}<div id="slkpi"></div>
-    <div class="slact"><button class="hwsave" id="slAllOk">✅ Butun maktab — hammasi to‘ladi</button>
-      <button class="minibtn" id="slRemAll">🔔 Qarzdorlarga eslatish</button><button class="minibtn" id="slXls">📊 Excel</button></div>
+  box.innerHTML = `${slMonths(d)}<div id="slkpi"></div>
+    <div class="slact"><button class="hwsave" id="slAllOk">✅ Butun maktab — hammasi to‘ladi</button><button class="minibtn" id="slXls">📊 Excel</button></div>
     <div class="seg full" role="group" aria-label="Ko‘rinish" style="margin:12px 0 8px"><button data-slm="cls" aria-pressed="${S.slMode === "cls"}">🏫 Sinflab</button><button data-slm="flat" aria-pressed="${S.slMode === "flat"}">📋 Umumiy ro‘yxat</button></div>
     <input class="tin" id="slQ" placeholder="🔍 O‘quvchi ismi yoki sinf" value="${esc(S.slQ || "")}" autocomplete="off">
     <div class="rkpre" id="slFl" style="margin:8px 0 6px"></div><div id="sllist"></div>
-    <p class="tnote" style="margin:12px 0 0">✅ — shu oy summasi to‘liq to‘landi deb yoziladi, ❌ — to‘lanmadi. Qisman to‘lagan bo‘lsa — ismiga bosib summani yozing.
-      Ota-onaga 1 daqiqadan keyin «To‘lov qabul qilindi» xabari boradi (adashib bosib, darhol qaytarsangiz — bormaydi).${d.no_books ? ` Bu oy kitob olmagan sinflar: ${d.no_books} ta.` : ""}</p>
-    ${slCfgHtml(d)}`;
-  slMonthsBind(box); slReceiptsBind(box); slCfgBind(box);
+    <p class="tnote" style="margin:12px 0 0">✅ — shu oy summasi to‘liq to‘landi, ❌ — to‘lanmadi. Qisman to‘lagan bo‘lsa yoki chegirma kerak bo‘lsa — ismiga bosing.
+      Oy o‘rtasida kelgan o‘quvchi summasi qo‘shilgan kundan, dars kunlari bo‘yicha hisoblanadi.${d.fee.no_price ? ` <b class="slprev">Summasi 0 bo‘lgan o‘quvchilar: ${d.fee.no_price}</b> — sinf narxini qo‘ying.` : ""}</p>
+    ${slFeeHtml(d, false)}${slCfgHtml(d)}`;
+  slMonthsBind(box); slFeeBind(box); slCfgBind(box);
   box.querySelectorAll("[data-slm]").forEach(b => b.onclick = () => { S.slMode = b.dataset.slm; haptic(); slDraw(); });
   $("#slQ").oninput = e => { S.slQ = e.target.value; slList(); };
   $("#slAllOk").onclick = () => slPayAll(null);
-  $("#slRemAll").onclick = () => slRemind({ all:true }, "Butun maktab bo‘yicha barcha qarzdor ota-onalarga eslatma yuborilsinmi? (O‘quv yili davomidagi qarz; har bolaga kuniga bir marta.)");
   $("#slXls").onclick = async () => { const b = $("#slXls"); b.disabled = true;
     try { await api("/api/seller/export", { method:"POST", body:{} }); haptic("medium"); toast("📊 Excel botga yuborildi"); } catch(e){ toast(e.message); } b.disabled = false; };
   slList();
 }
 function slMonths(d){
-  return `<div class="ehmonths">${d.months.map(m => `<button class="chip${m === d.month ? " on" : ""}" data-slmo="${m}">${esc(ehM(m))}</button>`).join("")}</div>`;
+  return `<div class="ehmonths">${d.months.map(m => `<button class="chip${m === d.month ? " on" : ""}" data-slmo="${m}">${esc(ehM(m))}${m > d.this_month ? " ⏭" : ""}</button>`).join("")}</div>`;
 }
 function slMonthsBind(box){
   box.querySelectorAll("[data-slmo]").forEach(b => b.onclick = () => { if (b.dataset.slmo === S.slM) return; S.slM = b.dataset.slmo; haptic(); renderSeller(); });
@@ -9427,23 +9427,25 @@ function slKpi(){
   el.innerHTML = `<div class="kpi4 slk"><div><span>To‘lagan</span><b>${T.ok}/${T.n}</b><small>o‘quvchi</small></div>
     <div><span>To‘lamagan</span><b>${T.no + T.part}</b><small>${T.part ? `${T.part} tasi qisman` : "o‘quvchi"}</small></div>
     <div><span>Yig‘ildi</span><b>${som(T.paid)}</b><small>/ ${som(T.due)} so‘m</small></div></div>`;
-  const all = slAll(), cnt = { all:all.length, ok:T.ok, no:T.no + T.part };
+  const cnt = { all:slAll().length, ok:T.ok, no:T.no + T.part };
   $("#slFl").innerHTML = SL_F.map(([k, l]) => `<button class="chip" data-slf="${k}" aria-pressed="${S.slF === k}">${l} · ${cnt[k]}</button>`).join("");
   $("#slFl").querySelectorAll("[data-slf]").forEach(b => b.onclick = () => { S.slF = b.dataset.slf; haptic(); slList(); });
 }
 /* 📅 o'quvchi qachondan beri o'qiydi: aniq — ro'yxatga qo'shilgan kun; ≈ — birinchi davomat kuni (sana yozilmasdan oldin qo'shilganlar) */
 const jnTxt = p => p.joined ? `📅 ${p.exact ? "" : "≈ "}${p.joined.slice(8, 10)}.${p.joined.slice(5, 7)}.${p.joined.slice(0, 4)} dan` : "";
+const slDisc = p => p.own != null ? `<b class="sldis">alohida summa</b>` : p.pct ? `<b class="sldis">−${p.pct}%</b>` : "";
 function slRow(p, flat){
-  const st = slSt(p), note = [flat ? esc(p.cls) : "", `${som(p.due)} so‘m`, jnTxt(p), st === "part" ? `to‘ladi ${som(p.paid)}` : "",
-    p.prev ? `<span class="slprev">oldingi oylar qarzi ${som(p.prev)}</span>` : "", p.receipt ? `<b class="slrc">🧾 chek yubordi</b>` : "", !p.parents ? "ota-ona ulanmagan" : p.rem ? "🔔 bugun eslatildi" : "", p.left ? "sinfdan ketgan" : ""].filter(Boolean).join(" · ");
+  const st = slSt(p), note = [flat ? esc(p.cls) : "", st === "nil" ? "summa 0" : `${som(p.due)} so‘m`, slDisc(p), p.fix ? "✎ qo‘lda" : "",
+    p.exact && p.joined && p.joined.slice(0, 7) === S.slM ? jnTxt(p) : "", st === "part" ? `to‘ladi ${som(p.paid)}` : "",
+    p.prev ? `<span class="slprev">oldingi oylar qarzi ${som(p.prev)}</span>` : "", p.note ? `«${esc(p.note)}»` : ""].filter(Boolean).join(" · ");
   return `<div class="slrow sl-${st}" data-sl="${p.gid}|${p.id}"><button class="sln" data-slx>${esc(p.name)}<small>${note}</small></button>
-    <button class="slb" data-slp="1" aria-pressed="${st === "ok"}" aria-label="To‘ladi">✅</button><button class="slb" data-slp="0" aria-pressed="${st === "no"}" aria-label="To‘lamadi">❌</button></div>`;
+    ${st === "nil" ? `<button class="minibtn" data-slx>✎</button>` : `<button class="slb" data-slp="1" aria-pressed="${st === "ok"}" aria-label="To‘ladi">✅</button><button class="slb" data-slp="0" aria-pressed="${st === "no"}" aria-label="To‘lamadi">❌</button>`}</div>`;
 }
 function slList(){
   const d = S.slD, box = $("#sllist"); if (!box) return;
   slKpi();
   const q = (S.slQ || "").trim().toLowerCase();
-  const ok = p => (S.slF === "all" || (S.slF === "ok" ? slSt(p) === "ok" : slSt(p) !== "ok")) && (!q || p.name.toLowerCase().includes(q) || p.cls.toLowerCase().includes(q));
+  const ok = p => (S.slF === "all" || (S.slF === "ok" ? slSt(p) === "ok" : ["no", "part"].includes(slSt(p)))) && (!q || p.name.toLowerCase().includes(q) || p.cls.toLowerCase().includes(q));
   let html;
   if (S.slMode === "flat") {
     const ps = slAll().filter(ok).sort((a, b) => a.name.localeCompare(b.name));
@@ -9454,7 +9456,7 @@ function slList(){
         <span class="tnote">✅ ${t.ok}/${t.n}${t.no + t.part ? ` · ❌ ${t.no + t.part}` : ""}</span></div>
         <div class="tnote">${c.coordinator ? `${esc(c.coordinator)} · ` : ""}yig‘ildi ${som(t.paid)} / ${som(t.due)} so‘m</div></summary>
         ${ps.map(p => slRow(p)).join("")}
-        ${t.ok < t.n ? `<div class="hwrow" style="margin-top:8px"><button class="minibtn" data-slallc="${c.id}">✅ Hammasi to‘ladi</button><button class="minibtn" data-slremc="${c.id}">🔔 Qarzdorlarga eslatish</button></div>` : ""}</details>`; }).join("");
+        ${t.ok < t.n ? `<div class="hwrow" style="margin-top:8px"><button class="minibtn" data-slallc="${c.id}">✅ Hammasi to‘ladi</button></div>` : ""}</details>`; }).join("");
   }
   box.innerHTML = html || `<div class="empty"><b>Topilmadi</b>${q ? "Qidiruvni o‘zgartiring." : S.slF === "no" ? "Hamma to‘lagan 🎉" : "Hali hech kim to‘lamagan."}</div>`;
   box.querySelectorAll("details[data-slc]").forEach(x => x.ontoggle = () => { const id = +x.dataset.slc; if (x.open) S.slOpen.add(id); else S.slOpen.delete(id); });
@@ -9467,84 +9469,73 @@ function slList(){
       p.paid = r.paid; haptic(on ? "medium" : "light"); slList(); } catch(e){ toast(e.message); b.disabled = false; } });
   box.querySelectorAll("[data-slx]").forEach(b => b.onclick = () => slSheet(find(b)));
   box.querySelectorAll("[data-slallc]").forEach(b => b.onclick = () => slPayAll(+b.dataset.slallc));
-  box.querySelectorAll("[data-slremc]").forEach(b => { const c = d.classes.find(x => x.id === +b.dataset.slremc);
-    b.onclick = () => slRemind({ group_id:c.id }, `${c.title}: qarzdor o‘quvchilarning ota-onalariga eslatma yuborilsinmi? (Har bolaga kuniga bir marta.)`); });
 }
 function slSheet(p){
-  const st = slSt(p), el = sheetOpen(esc(p.name), `<p class="tnote" style="margin:0 0 10px">${esc(p.cls)} · ${esc(ehM(S.slM))}<br>Kitoblar: <b>${som(p.due)} so‘m</b> · to‘langan: <b>${som(p.paid)} so‘m</b>${p.prev ? `<br>Oldingi oylar qarzi: <b>${som(p.prev)} so‘m</b>` : ""}${p.debt ? `<br>O‘quv yili bo‘yicha jami qarz: <b>${som(p.debt)} so‘m</b>` : ""}</p>
+  const base = p.base ? `${som(p.base)} so‘m (sinf narxi)` : "sinf narxi qo‘yilmagan";
+  const el = sheetOpen(esc(p.name), `<p class="tnote" style="margin:0 0 10px">${esc(p.cls)} · ${esc(ehM(S.slM))}<br>Shu oy summasi: <b>${som(p.due)} so‘m</b>${p.fix ? " (qo‘lda)" : ""} · to‘langan: <b>${som(p.paid)} so‘m</b>${p.prev ? `<br>Oldingi oylar qarzi: <b>${som(p.prev)} so‘m</b>` : ""}${p.debt ? `<br>Jami qarz (shu oygacha): <b>${som(p.debt)} so‘m</b>` : ""}${p.joined ? `<br>${jnTxt(p)}` : ""}</p>
     <label class="tnote">Shu oy to‘lagan summasi</label>
     <div class="hwrow" style="margin-top:6px;align-items:center"><input class="tin" id="slAm" inputmode="numeric" maxlength="12" value="${p.paid ? som(p.paid) : ""}" placeholder="0" style="flex:1"><button class="chip" id="slFull">to‘liq</button></div>
     <div class="hwrow" style="margin-top:10px"><button class="hwsave" id="slSave">Saqlash</button></div>
-    ${p.parents && p.debt ? `<button class="btn2 ghost" id="slRem1" style="margin:12px 0 0" ${p.rem ? "disabled" : ""}>${p.rem ? "🔔 Bugun eslatilgan" : "🔔 Ota-onaga eslatish"}</button>` : !p.parents ? `<p class="tnote" style="margin:12px 0 0">Ota-onasi botga ulanmagan — eslatma yuborib bo‘lmaydi.</p>` : ""}`);
+    ${p.parents ? `<button class="btn2 ghost" id="slDm" style="margin:12px 0 0">✉️ Ota-onasiga yozish (lichka)</button>` : `<p class="tnote" style="margin:12px 0 0">Ota-onasi botga ulanmagan — raqamini sinf koordinatoridan oling.</p>`}
+    <details class="tcard" style="margin:14px 0 0" ${p.pct || p.own != null || p.fix || p.since_set ? "open" : ""}><summary><b>⚙️ Hisob: chegirma, sana, oy summasi</b><div class="tnote">Oylik: ${base}</div></summary>
+      <label class="tnote">Chegirma, %</label><input class="tin" id="slPct" inputmode="numeric" maxlength="3" value="${p.pct || ""}" placeholder="0">
+      <label class="tnote" style="display:block;margin-top:8px">Yoki alohida oylik summa (sinf narxi o‘rniga)</label><input class="tin" id="slOwn" inputmode="numeric" maxlength="12" value="${p.own != null ? som(p.own) : ""}" placeholder="bo‘sh — sinf narxi">
+      <label class="tnote" style="display:block;margin-top:8px">Maktabga kelgan sana (shu oyda bo‘lsa — kunlar bo‘yicha hisoblanadi)</label><input class="tin" id="slSince" type="date" value="${p.since_set ? esc(p.joined) : ""}">
+      <label class="tnote" style="display:block;margin-top:8px">Izoh</label><input class="tin" id="slNote" maxlength="120" value="${esc(p.note || "")}" placeholder="masalan: aka-uka chegirmasi">
+      <div class="hwrow" style="margin-top:10px"><button class="hwsave" id="slKid">Hisobni saqlash</button></div>
+      <label class="tnote" style="display:block;margin-top:14px">${esc(ehM(S.slM))} summasini qo‘lda o‘zgartirish</label>
+      <div class="hwrow" style="margin-top:6px;align-items:center"><input class="tin" id="slFix" inputmode="numeric" maxlength="12" value="${p.fix ? som(p.due) : ""}" placeholder="${som(p.due)}" style="flex:1"><button class="minibtn" id="slFixS">Saqlash</button>${p.fix ? `<button class="minibtn" id="slFixX">↺ Hisobga</button>` : ""}</div></details>`);
   el.querySelector("#slFull").onclick = () => { el.querySelector("#slAm").value = som(p.due); haptic(); };
   el.querySelector("#slSave").onclick = async () => {
     try { const r = await api("/api/seller/pay", { method:"POST", body:{ group_id:p.gid, child_id:p.id, month:S.slM, amount:ehNum(el.querySelector("#slAm").value) } });
-      p.paid = r.paid; haptic("medium"); toast(st === slSt(p) && !r.changed ? "O‘zgarish yo‘q" : "Saqlandi"); closeSheet(); slList(); } catch(e){ toast(e.message); } };
-  const rb = el.querySelector("#slRem1");
-  if (rb) rb.onclick = async () => { rb.disabled = true;
-    try { const r = await api("/api/seller/remind", { method:"POST", body:{ group_id:p.gid, child_id:p.id } }); p.rem = true; haptic("medium");
-      toast(`🔔 Yuborildi · ${r.sent} ota-ona`); closeSheet(); slList(); } catch(e){ toast(e.message); rb.disabled = false; } };
+      p.paid = r.paid; haptic("medium"); toast(r.changed ? "Saqlandi" : "O‘zgarish yo‘q"); closeSheet(); slList(); } catch(e){ toast(e.message); } };
+  const kid = async (body, msg) => { try { await api("/api/seller/kid", { method:"POST", body:{ child_id:p.id, ...body } }); haptic("medium"); toast(msg); closeSheet(); renderSeller(); } catch(e){ toast(e.message); } };
+  el.querySelector("#slKid").onclick = () => kid({ pct:ehNum(el.querySelector("#slPct").value), price:el.querySelector("#slOwn").value.trim() ? ehNum(el.querySelector("#slOwn").value) : null,
+    since:el.querySelector("#slSince").value || null, note:el.querySelector("#slNote").value }, "Hisob saqlandi");
+  el.querySelector("#slFixS").onclick = () => { const v = el.querySelector("#slFix").value.trim(); if (!v) { toast("Summani yozing"); return; } kid({ month:S.slM, fix:ehNum(v) }, "Oy summasi o‘zgartirildi"); };
+  const fx = el.querySelector("#slFixX"); if (fx) fx.onclick = () => kid({ month:S.slM, fix:null }, "Hisob bo‘yicha qaytarildi");
+  const dm = el.querySelector("#slDm"); if (dm) dm.onclick = () => { closeSheet(); swMsg({ gid:p.gid, id:p.id, name:p.name, cls:p.cls, debt:p.debt, wrote:"" }); };
 }
 async function slPayAll(gid){
-  const c = gid ? S.slD.classes.find(x => x.id === gid) : null, ps = c ? c.pupils : slAll(), n = ps.filter(p => slSt(p) !== "ok").length;
+  const c = gid ? S.slD.classes.find(x => x.id === gid) : null, ps = c ? c.pupils : slAll(), n = ps.filter(p => ["no", "part"].includes(slSt(p))).length;
   if (!n) { toast("Hamma to‘lagan"); return; }
-  if (!(await confirmBox(`${c ? c.title : "Butun maktab"} · ${ehM(S.slM)}: ${n} o‘quvchi «to‘ladi» deb belgilansinmi? Keyin to‘lamaganlarga ❌ qo‘yasiz. Ota-onalarga «to‘lov qabul qilindi» xabari boradi.`))) return;
+  if (!(await confirmBox(`${c ? c.title : "Butun maktab"} · ${ehM(S.slM)}: ${n} o‘quvchi «to‘ladi» deb belgilansinmi? Keyin to‘lamaganlarga ❌ qo‘yasiz.`))) return;
   try { const r = await api("/api/seller/pay_all", { method:"POST", body:{ month:S.slM, group_id:gid || undefined } }); haptic("medium");
     toast(`✅ ${r.n} o‘quvchi · ${som(r.sum)} so‘m`); renderSeller(); } catch(e){ toast(e.message); }
 }
-async function slRemind(body, msg){
-  if (!(await confirmBox(msg))) return;
-  try { const r = await api("/api/seller/remind", { method:"POST", body }); haptic("medium");
-    toast(r.kids ? `🔔 ${r.kids} o‘quvchi · ${r.sent} ota-onaga${r.no_parents ? ` (${r.no_parents} tasining ota-onasi ulanmagan)` : ""}` : r.no_parents ? `Qarzdorlarning ota-onasi botga ulanmagan (${r.no_parents})` : "Eslatiladigan qarzdor yo‘q (bugun eslatilganlar qayta yuborilmaydi)");
-    renderSeller(); } catch(e){ toast(e.message); }
+/* 💰 Narxlar: sinf darajasi bo'yicha oylik summa, hisob boshlangan oy, yozgi oylar */
+function slFeeHtml(d, open){
+  const f = d.fee, set = f.prices.filter(x => x.price).length;
+  const mo = []; for (let m = d.this_month, i = 0; i < 16; i++) { mo.push(m); const [y, k] = m.split("-").map(Number); m = k === 1 ? `${y - 1}-12` : `${y}-${String(k - 1).padStart(2, "0")}`; }
+  return `<details class="tcard" id="slFee" style="margin-top:14px" ${open ? "open" : ""}><summary><b>💰 Narxlar</b><div class="tnote">${set}/${f.prices.length} sinf darajasiga narx qo‘yilgan · hisob ${esc(ehM(f.start))} dan</div></summary>
+    ${f.prices.map(x => `<div class="slrow"><div class="sln">${esc(x.label)}<small>${x.classes.map(esc).join(", ")} · ${x.pupils} o‘quvchi</small></div>
+      <input class="tin" data-fee="${esc(x.key)}" inputmode="numeric" maxlength="12" value="${x.price ? som(x.price) : ""}" placeholder="so‘m" style="flex:none;width:130px"></div>`).join("")}
+    <div class="hwrow" style="margin-top:10px"><button class="hwsave" id="slFeeS">Narxlarni saqlash</button></div>
+    <label class="tnote" style="display:block;margin-top:12px">Hisob qaysi oydan boshlanadi (undan oldingi oylar qarzga kirmaydi)</label>
+    <select class="tin" id="slStart">${mo.map(m => `<option value="${m}" ${m === f.start ? "selected" : ""}>${esc(ehM(m))}</option>`).join("")}</select>
+    <div class="hdrow" style="margin-top:12px"><div><b>☀️ Yozgi oylar ham to‘lanadi</b><small>Iyun, iyul, avgust. O‘chiq bo‘lsa — bu oylar hisoblanmaydi.</small></div><label class="hsw"><input type="checkbox" id="slSum" ${f.summer ? "checked" : ""}><span></span></label></div></details>`;
 }
-/* 🧾 Ota-ona yuborgan cheklar: ota-ona eslatmadagi «To'ladim» tugmasini bosib chek rasmini yuboradi; sotuvchi ✅ tasdiqlasa — qarz to'liq yopiladi */
-function slReceipts(d){
-  const R = d.receipts || [];
-  if (!R.length) return "";
-  return `<section class="tcard slrcb"><b>🧾 Kelgan cheklar <small class="h2s">${R.length}</small></b>
-    <p class="tnote" style="margin:2px 0 6px">✅ — qarz to‘liq to‘landi deb yoziladi va ota-onaga xabar boradi. Qisman to‘lagan bo‘lsa — rad etmang, o‘quvchi ismiga bosib summani yozing.</p>
-    ${R.map(r => `<div class="slrcr" data-rc="${r.id}"><div class="sln">${esc(r.name)}<small>${esc(r.cls)} · ${esc(r.at.slice(5).replace("-", "."))} · qarz ${som(r.debt)} so‘m${r.note ? ` · «${esc(r.note)}»` : ""}</small></div>
-      <div class="hwrow" style="margin-top:6px"><button class="minibtn" data-rcv="${r.id}">🖼 Chek</button><button class="minibtn" data-rcok="${r.id}">✅ Tasdiqlash</button>
-      <button class="minibtn" data-rcno="${r.id}" style="color:var(--pom);border-color:var(--pom)">❌ Rad etish</button></div></div>`).join("")}</section>`;
+function slFeeBind(box){
+  const el = box.querySelector("#slFee"); if (!el) return;
+  if (S.slFeeOpen) el.open = true; el.ontoggle = () => { S.slFeeOpen = el.open; };
+  const save = async (body, msg) => { try { await api("/api/seller/fee", { method:"POST", body }); haptic("medium"); toast(msg); renderSeller(); } catch(e){ toast(e.message); } };
+  el.querySelector("#slFeeS").onclick = () => { const prices = {}; el.querySelectorAll("[data-fee]").forEach(i => { prices[i.dataset.fee] = ehNum(i.value); }); save({ prices }, "💰 Narxlar saqlandi"); };
+  el.querySelector("#slStart").onchange = e => save({ start:e.target.value }, "Saqlandi");
+  el.querySelector("#slSum").onchange = e => save({ summer:e.target.checked }, "Saqlandi");
 }
-function slReceiptsBind(box){
-  box.querySelectorAll("[data-rcv]").forEach(b => b.onclick = async () => {
-    if (DEMO) { toast("Namuna rejimida chek rasmi yo‘q"); return; }
-    b.disabled = true;
-    try { const r = await rawFetch(`/api/seller/receipt/${b.dataset.rcv}/file`, { timeout:30000 }); if (!r.ok) throw new Error("Chekni ochib bo‘lmadi");
-      const bl = await r.blob(), url = URL.createObjectURL(bl);
-      sheetOpen("🧾 Chek", bl.type === "application/pdf" ? `<a class="btn2 ghost" href="${url}" target="_blank" rel="noopener">PDF faylni ochish</a>` : `<img src="${url}" alt="Chek" style="width:100%;border-radius:12px">`); }
-    catch(e){ toast(e.message); } b.disabled = false; });
-  const go = async (id, ok, b) => {
-    const r0 = (S.slD.receipts || []).find(x => x.id === id);
-    if (!(await confirmBox(ok ? `${r0.name}: chek tasdiqlansinmi? ${som(r0.debt)} so‘m qarz to‘liq to‘landi deb yoziladi.` : `${r0.name}: chek rad etilsinmi? Ota-onaga «tasdiqlanmadi» xabari boradi.`))) return;
-    b.disabled = true;
-    try { const r = await api("/api/seller/receipt", { method:"POST", body:{ id, ok } }); haptic("medium");
-      toast(ok ? `✅ Tasdiqlandi · ${som(r.total)} so‘m` : "❌ Rad etildi"); renderSeller(); } catch(e){ toast(e.message); b.disabled = false; } };
-  box.querySelectorAll("[data-rcok]").forEach(b => b.onclick = () => go(+b.dataset.rcok, true, b));
-  box.querySelectorAll("[data-rcno]").forEach(b => b.onclick = () => go(+b.dataset.rcno, false, b));
-}
-/* ⚙️ Avtomatik eslatma (haftada bir kun, qarzdorlarga) va kunlik hisobot (sotuvchiga) */
+/* 📊 Kunlik hisobot (sotuvchiga): bugun kim to'ladi, oy tushumi, qolgan qarz */
 function slCfgHtml(d){
   const c = d.cfg; if (!c) return "";
-  return `<details class="tcard" id="slCfg" style="margin-top:14px"><summary><b>⚙️ Avtomatik eslatma va hisobot</b><div class="tnote">${c.auto ? `🔔 har ${esc((d.weekdays || [])[c.wd] || "").toLowerCase()} ${c.time}` : "🔔 o‘chiq"} · ${c.rep ? `📊 har kuni ${c.rep_time}` : "📊 o‘chiq"}</div></summary>
-    <div class="hdrow"><div><b>🔔 Qarzdorlarga avtomatik eslatma</b><small>Haftada bir marta, o‘quv yili bo‘yicha qarzi bor o‘quvchilarning ota-onalariga. Ular «To‘ladim» bosib chek yuboradi.</small></div><label class="hsw"><input type="checkbox" id="slcA" ${c.auto ? "checked" : ""}><span></span></label></div>
-    <div class="hwrow" style="margin-top:8px;align-items:center"><select class="tin" id="slcW" style="flex:1">${(d.weekdays || []).map((w, i) => `<option value="${i}" ${i === c.wd ? "selected" : ""}>${esc(w)}</option>`).join("")}</select>
-      <input class="tin" type="time" id="slcT" value="${c.time}" style="flex:none;width:150px"></div>
-    <div class="hdrow" style="margin-top:14px"><div><b>📊 Kunlik hisobot</b><small>Har ish kuni shu soatda botga: bugun kim to‘ladi, jami tushum, qolgan qarz, kutayotgan cheklar.</small></div><label class="hsw"><input type="checkbox" id="slcR" ${c.rep ? "checked" : ""}><span></span></label></div>
+  return `<details class="tcard" id="slCfg" style="margin-top:14px"><summary><b>📊 Kunlik hisobot</b><div class="tnote">${c.rep ? `har ish kuni ${c.rep_time} da botga` : "o‘chiq"}</div></summary>
+    <div class="hdrow"><div><b>📊 Kunlik hisobot</b><small>Har ish kuni shu soatda botga: bugun kim to‘ladi, oy tushumi, qolgan qarz.</small></div><label class="hsw"><input type="checkbox" id="slcR" ${c.rep ? "checked" : ""}><span></span></label></div>
     <div class="hwrow" style="margin-top:8px"><input class="tin" type="time" id="slcRT" value="${c.rep_time}" style="flex:none;width:150px"></div></details>`;
 }
 function slCfgBind(box){
   const el = box.querySelector("#slCfg"); if (!el) return;
   el.open = !!S.slCfgOpen; el.ontoggle = () => { S.slCfgOpen = el.open; };
   const save = async body => { try { const r = await api("/api/seller/cfg", { method:"POST", body }); S.slD.cfg = r.cfg; haptic("light"); toast("Saqlandi");
-      const sm = el.querySelector("summary .tnote"), c = r.cfg; sm.textContent = `${c.auto ? `🔔 har ${((S.slD.weekdays || [])[c.wd] || "").toLowerCase()} ${c.time}` : "🔔 o‘chiq"} · ${c.rep ? `📊 har kuni ${c.rep_time}` : "📊 o‘chiq"}`; }
-    catch(e){ toast(e.message); } };
-  el.querySelector("#slcA").onchange = e => save({ auto:e.target.checked });
+      el.querySelector("summary .tnote").textContent = r.cfg.rep ? `har ish kuni ${r.cfg.rep_time} da botga` : "o‘chiq"; } catch(e){ toast(e.message); } };
   el.querySelector("#slcR").onchange = e => save({ rep:e.target.checked });
-  el.querySelector("#slcW").onchange = e => save({ wd:+e.target.value });
-  el.querySelector("#slcT").onchange = e => e.target.value && save({ time:e.target.value });
   el.querySelector("#slcRT").onchange = e => e.target.value && save({ rep_time:e.target.value });
 }
 /* 💼 Sotuvchi → Ish: o'quv yili bo'yicha qarzdorlar. ✅ qarz to'landi, ❌ to'lamadi, ✉️ ota-onaning shaxsiy chatiga yozish (bot orqali emas) */
@@ -9553,11 +9544,11 @@ const swIn = (x, k) => k === "all" || (k === "new" ? !x.no && !x.wrote : k === "
 async function renderSwork(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.swF = S.swF || "all";
-  if (!$("#swb")) v.innerHTML = `<h2 style="margin:14px 0 4px">💼 Ish</h2><p class="note" style="margin:0 0 10px">Kitob puli to‘lanmagan o‘quvchilar. To‘lamaganini belgilang va ota-onasiga o‘zingiz yozing.</p><div id="swb"><p class="note">Yuklanmoqda…</p></div>`;
+  if (!$("#swb")) v.innerHTML = `<h2 style="margin:14px 0 4px">💼 Ish</h2><p class="note" style="margin:0 0 10px">Oylik to‘lovi to‘lanmagan o‘quvchilar (shu oygacha). To‘lamaganini belgilang va ota-onasiga lichkasida o‘zingiz yozing.</p><div id="swb"><p class="note">Yuklanmoqda…</p></div>`;
   let d; try { d = await api("/api/seller/work"); } catch(e){ if ($("#swb")) $("#swb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (S.tab !== "swork" || !$("#swb")) return;
   S.swD = d;
-  if (!d.items.length) { $("#swb").innerHTML = `<div class="empty"><b>Qarzdor yo‘q 🎉</b>Kitob olgan hamma o‘quvchi to‘lagan.</div>`; return; }
+  if (!d.items.length) { $("#swb").innerHTML = `<div class="empty"><b>Qarzdor yo‘q 🎉</b>Hamma o‘quvchi oylik to‘lovni to‘lagan.</div>`; return; }
   $("#swb").innerHTML = `<div id="swk"></div><input class="tin" id="swQ" placeholder="🔍 O‘quvchi ismi yoki sinf" value="${esc(S.swQ || "")}" autocomplete="off"><div class="rkpre" id="swFl" style="margin:8px 0 6px"></div><div id="swl"></div>`;
   $("#swQ").oninput = e => { S.swQ = e.target.value; swList(); };
   swList();
@@ -9577,30 +9568,29 @@ function swList(){
   const find = el => { const [g, c] = el.closest("[data-sw]").dataset.sw.split("|").map(Number); return I.find(x => x.gid === g && x.id === c); };
   const post = (x, body) => api("/api/seller/work", { method:"POST", body:{ group_id:x.gid, child_id:x.id, ...body } });
   box.querySelectorAll("[data-swp]").forEach(b => b.onclick = async () => { const x = find(b);
-    if (!(await confirmBox(`${x.name}: ${som(x.debt)} so‘m qarz to‘liq to‘landi deb yozilsinmi? Ota-onaga «To‘lov qabul qilindi» xabari boradi. Qisman to‘lagan bo‘lsa — «To‘lovlar» bo‘limida summani yozing.`))) return;
+    if (!(await confirmBox(`${x.name}: ${som(x.debt)} so‘m qarz to‘liq to‘landi deb yozilsinmi? Qisman to‘lagan bo‘lsa — «To‘lovlar» bo‘limida summani yozing.`))) return;
     b.disabled = true;
     try { await post(x, { act:"paid" }); S.swD.items = I.filter(y => y !== x); haptic("medium"); toast(`✅ ${som(x.debt)} so‘m`); if (S.swD.items.length) swList(); else renderSwork(); } catch(e){ toast(e.message); b.disabled = false; } });
   box.querySelectorAll("[data-swn]").forEach(b => b.onclick = async () => { const x = find(b); b.disabled = true;
     try { const r = await post(x, { act:"no", on:!x.no }); x.no = r.at; haptic(); swList(); } catch(e){ toast(e.message); b.disabled = false; } });
   box.querySelectorAll("[data-swm]").forEach(b => b.onclick = () => swMsg(find(b)));
 }
-/* ✉️ Shaxsiy yozish: username bo'lsa — t.me; bo'lmasa telefon raqami bilan Telegram chati, qo'ng'iroq, SMS; raqam yo'q bo'lsa — ota-onadan so'raladi */
+/* ✉️ Shaxsiy yozish: username bo'lsa — t.me; bo'lmasa bot chatiga guruhdagidek ism havolasi (bosganda lichka ochiladi); raqam bo'lsa — qo'ng'iroq, SMS. Bot ota-onaga o'zi yozmaydi */
 const phShow = p => p.replace(/^\+998(\d\d)(\d{3})(\d\d)(\d\d)$/, "+998 $1 $2 $3 $4");
 async function swMsg(x){
   haptic();
   const qs = `group_id=${x.gid}&child_id=${x.id}`;
   let d; try { d = await api(`/api/seller/contact?${qs}`); } catch(e){ toast(e.message); return; }
-  const txt = `Assalomu alaykum! ${x.name} (${x.cls}) kitob to‘lovi bo‘yicha yozyapman. Qarz: ${som(x.debt)} so‘m.`;
+  const txt = `Assalomu alaykum! ${x.name} (${x.cls}) oylik to‘lovi bo‘yicha yozyapman. Qarz: ${som(x.debt)} so‘m.`;
   const ph = p => `<div class="tnote" style="margin:6px 0 4px" data-nolat>📱 ${esc(phShow(p))}</div><button class="btn2" data-go="https://t.me/${esc(p)}" style="margin:0">✈️ Telegram’da yozish (raqam orqali)</button>
       <div class="hwrow" style="margin-top:6px;flex-wrap:wrap"><a class="minibtn" style="text-decoration:none" href="tel:${esc(p)}">📞 Qo‘ng‘iroq</a><a class="minibtn" style="text-decoration:none" href="sms:${esc(p)}">💬 SMS</a><button class="minibtn" data-cp="${esc(p)}">📋 Raqamni nusxalash</button><button class="minibtn" data-card="${esc(p)}">👤 Kontaktini botga olish</button></div>`;
   const el = sheetOpen(`✉️ ${esc(x.name)}`, `<p class="tnote" style="margin:0 0 8px">${esc(x.cls)} · qarz <b>${som(x.debt)} so‘m</b></p>
     <button class="btn2 ghost" id="swT" style="margin:0 0 10px">📋 Tayyor matnni nusxalash</button>
     ${d.parents.map(p => `<section class="tcard" style="margin:0 0 10px"><b>👤 ${esc(p.name)}</b>
       ${p.username ? `<button class="btn2" data-go="https://t.me/${esc(p.username)}" style="margin:8px 0 0">✈️ Telegram’da yozish</button>` : ""}
-      ${p.phone ? ph(p.phone) : p.username ? "" : `<p class="tnote" style="margin:4px 0 6px">Username’i yo‘q, shuning uchun raqam kerak.</p>
-        <button class="btn2" data-ask="${p.id}" style="margin:0" ${p.asked ? "disabled" : ""}>${p.asked ? "📱 Bugun so‘ralgan — javob kutilmoqda" : "📱 Ota-onadan raqam so‘rash"}</button>
-        ${!p.private ? `<button class="btn2 ghost" data-lnk="${p.id}" style="margin:8px 0 0">🔗 Lichka havolasini bot chatiga olish</button>` : ""}
-        ${d.me_username ? "" : `<p class="tnote" style="margin:6px 0 0">⚠️ Sizda username yo‘q. Telegram sozlamalarida qo‘ysangiz, ota-ona sizga o‘zi ham yoza oladi.</p>`}`}</section>`).join("") || `<p class="tnote">Ota-onasi botga ulanmagan. Raqamini sinf koordinatoridan olib, pastga yozing.</p>`}
+      ${p.username ? "" : `<button class="btn2" data-lnk="${p.id}" style="margin:8px 0 0">🔗 Lichkasini bot chatiga olish</button>
+        <p class="tnote" style="margin:4px 0 0">Username’i yo‘q. Bot sizga guruhdagidek ismini havola qilib yuboradi — ismning ustiga bossangiz, lichkasi ochiladi.</p>`}
+      ${p.phone ? ph(p.phone) : ""}</section>`).join("") || `<p class="tnote">Ota-onasi botga ulanmagan. Raqamini sinf koordinatoridan olib, pastga yozing.</p>`}
     <section class="tcard" style="margin:0 0 10px"><b>✍️ Raqamni o‘zim yozaman</b><div class="hwrow" style="margin-top:6px"><input class="tin" id="swP" type="tel" inputmode="tel" maxlength="20" placeholder="90 123 45 67" value="${esc(d.phone ? phShow(d.phone) : "")}" style="flex:1"><button class="minibtn" id="swPs">Saqlash</button></div>${d.phone ? ph(d.phone) : ""}</section>
     <button class="btn2 ghost" id="swW" style="margin:0">${x.wrote ? "↺ «Yozdim» belgisini olish" : "☑️ Yozdim deb belgilash"}</button>`);
   const mark = async on => { try { const r = await api("/api/seller/work", { method:"POST", body:{ group_id:x.gid, child_id:x.id, act:"wrote", on } }); x.wrote = r.at; if (S.tab === "swork") swList(); return true; } catch(e){ toast(e.message); } };
@@ -9610,8 +9600,7 @@ async function swMsg(x){
   el.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => swCopy(b.dataset.cp));
   el.querySelector("#swT").onclick = () => swCopy(txt);
   bind("[data-card]", b => ({ act:"card", phone:b.dataset.card }), "👤 Kontakt bot chatiga yuborildi");
-  bind("[data-ask]", b => ({ act:"ask", user_id:+b.dataset.ask }), "📱 So‘raldi — ulashsa, sizga bot chatida kontakti keladi");
-  bind("[data-lnk]", b => ({ act:"link", user_id:+b.dataset.lnk }), "🔗 Havola bot chatiga yuborildi");
+  bind("[data-lnk]", b => ({ act:"link", user_id:+b.dataset.lnk }), "🔗 Bot chatiga yuborildi — ilovani yopib, ismning ustiga bosing");
   el.querySelector("#swPs").onclick = async () => { try { await post({ act:"phone", phone:el.querySelector("#swP").value }); haptic("medium"); toast("Saqlandi"); swMsg(x); } catch(e){ toast(e.message); } };
   el.querySelector("#swW").onclick = async () => { if (await mark(!x.wrote)) { haptic("medium"); closeSheet(); } };
 }
@@ -11595,18 +11584,17 @@ function demoApi(path, opts){
     const M = D.today.slice(0, 7), PM = (() => { const x = new Date(D.today + "T00:00:00"); x.setDate(1); x.setMonth(x.getMonth() - 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; })();
     const CL = [{ id:-1, title:"5-A sinf", coordinator:"Karimova Dilnoza", kids:[[11, "Aliyeva Nodira"], [12, "Joxongirov Shohruh"], [13, "Karimov Sardor"], [14, "Rahimova Laylo"], [15, "Tursunov Bekzod"]] },
       { id:-2, title:"3-B sinf", coordinator:"Sobirov Anvar", kids:[[21, "Azimov Jasur"], [22, "Ergasheva Madina"], [23, "Qodirov Islom"], [24, "Yusupova Sevara"]] }];
-    if (!D.slp) { D.slp = {}; CL.forEach(c => c.kids.forEach(([id], i) => { D.slp[`${c.id}|${id}|${M}`] = [45000, i % 3 === 0 ? 45000 : i === 4 ? 20000 : 0]; D.slp[`${c.id}|${id}|${PM}`] = [30000, i === 1 ? 0 : 30000]; })); D.slrem = new Set(); }
+    if (!D.slp) { D.slp = {}; CL.forEach(c => c.kids.forEach(([id], i) => { const f = c.id === -1 ? 1500000 : 1200000; D.slp[`${c.id}|${id}|${M}`] = [i === 2 ? f * .9 : f, i % 3 === 0 ? f : i === 4 ? 500000 : 0]; D.slp[`${c.id}|${id}|${PM}`] = [f, i === 1 ? 0 : f]; })); D.slrem = new Set(); }
     const b = opts.body || {}, key = (g, c, m) => `${g}|${c}|${m}`;
     if (p === "/api/sellers") { D.sell = D.sell || [{ id:5551234567, name:"Rahimova Nigora" }];
       if ((opts.method || "GET") === "POST") { D.sell = D.sell.filter(x => x.id !== b.id); if (!b.remove) D.sell.push({ id:b.id, name:b.name || `ID ${b.id}` }); return wait({ ok:true }); }
       return wait({ items:D.sell }); }
+    if (p === "/api/seller/fee") { D.slfee = { ...(D.slfee || {}), ...b }; return wait({ ok:true }); }
+    if (p === "/api/seller/kid") return wait({ ok:true });
     if (p === "/api/seller/pay") { const x = D.slp[key(b.group_id, b.child_id, b.month)]; x[1] = "amount" in b ? b.amount : b.paid ? x[0] : 0; return wait({ ok:true, paid:x[1], due:x[0], changed:true }); }
     if (p === "/api/seller/pay_all") { let n = 0, sum = 0; Object.entries(D.slp).forEach(([k, x]) => { const [g, , m] = k.split("|"); if (m === b.month && (!b.group_id || +g === b.group_id) && x[1] < x[0]) { n++; sum += x[0] - x[1]; x[1] = x[0]; } }); return wait({ ok:true, n, sum }); }
-    if (p === "/api/seller/remind") { const kids = b.child_id ? 1 : 3; if (b.child_id) D.slrem.add(b.child_id); return wait({ ok:true, kids, sent:kids * 2, no_parents:b.child_id ? 0 : 1 }); }
     if (p === "/api/seller/export") return wait({ ok:true });
     if (p === "/api/seller/cfg") { D.slcfg = { ...(D.slcfg || { auto:true, wd:0, time:"10:00", rep:true, rep_time:"18:00" }), ...b }; return wait({ ok:true, cfg:D.slcfg }); }
-    if (p === "/api/seller/receipt") { const r = (D.slrc || []).find(x => x.id === b.id); D.slrc = (D.slrc || []).filter(x => x.id !== b.id);
-      if (b.ok && r) D.slp[key(-1, r.child_id, M)][1] = D.slp[key(-1, r.child_id, M)][0]; return wait({ ok:true, total:b.ok && r ? r.debt : 0, name:r ? r.name : "" }); }
     if (p.startsWith("/api/seller/contact")) { D.swph = D.swph || {}; if ((opts.method || "GET") === "POST") { if (b.act === "phone") D.swph[b.child_id] = b.phone ? "+998" + b.phone.replace(/\D/g, "").slice(-9) : ""; return wait({ ok:true }); }
       const c = +q.get("child_id"); return wait({ phone:D.swph[c] || "", me_username:true, parents:c === 14 ? [] : [{ id:1, name:"Aliyeva Gulnora", username:c % 2 ? "" : "gulnora_a", private:true, phone:c === 13 ? "+998901234567" : "", asked:false }, ...(c === 12 ? [{ id:2, name:"Joxongirov Akmal", username:"", private:true, phone:"", asked:false }] : [])] }); }
     if (p.startsWith("/api/seller/work")) { D.sww = D.sww || {}; const open = (g, c) => [PM, M].filter(m => { const x = D.slp[key(g, c, m)]; return x && x[0] > x[1]; });
@@ -11630,11 +11618,11 @@ function demoApi(path, opts){
       { id:-2, title:"3-B sinf", total:4, taken:true, present:4, absent:[], late:[] }, { id:-3, title:"Quyoshcha guruhi", total:6, taken:false, present:0, absent:[], late:[] }] });
     const mo = q.get("month") || M, debt = (g, c, upto) => [PM, M].filter(m => !upto || m <= upto).reduce((s, m) => { const x = D.slp[key(g, c, m)]; return s + (x ? Math.max(0, x[0] - x[1]) : 0); }, 0);
     const classes = CL.map(c => ({ id:c.id, title:c.title, coordinator:c.coordinator, pupils:c.kids.map(([id, name], i) => { const x = D.slp[key(c.id, id, mo)] || [0, 0];
-      return { id, name, left:false, due:x[0], paid:x[1], prev:mo === M ? debt(c.id, id, PM) : 0, debt:debt(c.id, id), parents:i === 3 ? 0 : 2, rem:D.slrem.has(id) }; }) }));
-    if (!D.slrc) D.slrc = [{ id:1, group_id:-1, child_id:12, name:"Joxongirov Shohruh", cls:"5-A sinf", at:`${D.today} 14:32`, note:"Click orqali", debt:75000 }];
-    classes.forEach(c => c.pupils.forEach(x => { x.receipt = D.slrc.some(r => r.child_id === x.id); }));
-    return wait({ month:mo, months:[PM, M], this_month:M, classes, totals:{}, no_books:1, director:true, receipts:D.slrc,
-      cfg:D.slcfg || { auto:true, wd:0, time:"10:00", rep:true, rep_time:"18:00" }, weekdays:["Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba","Yakshanba"] });
+      return { id, name, due:x[0], paid:x[1], prev:mo === M ? debt(c.id, id, PM) : 0, debt:debt(c.id, id), parents:i === 3 ? 0 : 2, base:c.id === -1 ? 1500000 : 1200000,
+        pct:i === 2 ? 10 : 0, own:null, fix:false, note:i === 2 ? "aka-uka chegirmasi" : "", joined:i === 4 ? `${M}-09` : "", exact:i === 4, since_set:false }; }) }));
+    const pr = { ...{ 3:1200000, 5:1500000 }, ...((D.slfee || {}).prices || {}) };
+    return wait({ month:mo, months:[PM, M], this_month:M, classes, totals:{}, director:true, cfg:D.slcfg || { rep:true, rep_time:"18:00" },
+      fee:{ start:PM, summer:false, no_price:0, prices:[{ key:"3", label:"3-sinflar", classes:["3-B sinf"], pupils:4, price:pr[3] }, { key:"5", label:"5-sinflar", classes:["5-A sinf"], pupils:5, price:pr[5] }] } });
   }
   if (p === "/api/mentors" && (opts.method||"GET") === "GET") { D.ment = D.ment || [{ id:5557654321, name:"Saidova Malika", groups:[-1,-2] }]; return wait({ items:D.ment }); }
   if (p === "/api/mentors") { const b = opts.body; D.ment = (D.ment || []).filter(x => x.id !== b.id); if (!b.remove) D.ment.push({ id:b.id, name:b.name || `ID ${b.id}`, groups:b.groups }); return wait({ ok:true }); }
