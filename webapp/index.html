@@ -1168,6 +1168,11 @@ details > summary.tnote, details > summary.note{padding-block:8px}
 .slact{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.slact .hwsave{margin:0;flex:1 1 100%;padding:12px 14px;border-radius:var(--radius-m);font-weight:600}.kpi4.slk{grid-template-columns:repeat(3,1fr)}.kpi4.slk b{font-size:clamp(16px,5vw,21px)}.kpi4.slk small{font-size:11.5px;opacity:.75}
 .slrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid rgba(0,0,0,.06)}.slc summary+.slrow,.tcard>.slrow:first-child{border-top:0}.sln{flex:1;min-width:0;text-align:left;font-size:15px;color:var(--ink);overflow-wrap:anywhere}.sln small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:1px}.slprev{color:var(--pom)}
 .slb{flex:none;width:40px;height:36px;border-radius:10px;border:1px solid var(--mist);background:var(--sheet);font-size:16px;opacity:.45}.slb[aria-pressed="true"]{opacity:1}.slb[data-slp="1"][aria-pressed="true"]{background:#E3F4E6;border-color:var(--leaf)}.slb[data-slp="0"][aria-pressed="true"]{background:var(--pom-soft);border-color:var(--pom)}
+.sar{padding:9px 0;border-top:1px solid rgba(0,0,0,.06)}.slc summary+.sar{border-top:0}.sarh{display:flex;align-items:flex-start;gap:8px}.sad{flex:none;font-size:16px;color:var(--ink)}.sanew{font-size:12px;color:var(--leaf)}
+.sacnt{font-size:12.5px;color:var(--ink-2);margin-top:3px}.sanotes{font-size:12px;color:var(--ink-3);margin-top:4px;overflow-wrap:anywhere}
+.sadays{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}.sadays i,.salg i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-style:normal;font-size:11px;font-weight:600;color:var(--ink-2)}
+.salg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 4px;font-size:12.5px;color:var(--ink-3)}.salg span{display:inline-flex;align-items:center;gap:5px}.salg i{width:14px;height:14px;border-radius:4px}
+.sa-p{background:#DDF1DF}.sa-l{background:#FFE9B8}.sa-e{background:#DCE8FF}.sa-u{background:#FFD3D3;color:#B3261E!important}.sa-n{background:transparent;border:1px dashed #BBB}.sa-x{background:transparent;color:#C8C8C8!important}
 .sl-part .sln small{color:#B35800}.slrc{color:#B35800;font-weight:600}.slrcb{border-color:var(--saffron)}.slrcr{padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}.slrcb .slrcr:first-of-type{border-top:0}.slc summary{cursor:pointer;list-style:none}.slc summary::-webkit-details-marker{display:none}.slc[open] summary{margin-bottom:4px}
 /* ===== 🎨 Bosh koordinator — «A · Panel» ko'rinishi (zafaron hero, oq kartalar; ayrim qismlar B/C/D uslubida) ===== */
 html.dsA body{background:#FAF8F5}
@@ -9367,8 +9372,10 @@ function slKpi(){
   $("#slFl").innerHTML = SL_F.map(([k, l]) => `<button class="chip" data-slf="${k}" aria-pressed="${S.slF === k}">${l} · ${cnt[k]}</button>`).join("");
   $("#slFl").querySelectorAll("[data-slf]").forEach(b => b.onclick = () => { S.slF = b.dataset.slf; haptic(); slList(); });
 }
+/* 📅 o'quvchi qachondan beri o'qiydi: aniq — ro'yxatga qo'shilgan kun; ≈ — birinchi davomat kuni (sana yozilmasdan oldin qo'shilganlar) */
+const jnTxt = p => p.joined ? `📅 ${p.exact ? "" : "≈ "}${p.joined.slice(8, 10)}.${p.joined.slice(5, 7)}.${p.joined.slice(0, 4)} dan` : "";
 function slRow(p, flat){
-  const st = slSt(p), note = [flat ? esc(p.cls) : "", `${som(p.due)} so‘m`, st === "part" ? `to‘ladi ${som(p.paid)}` : "",
+  const st = slSt(p), note = [flat ? esc(p.cls) : "", `${som(p.due)} so‘m`, jnTxt(p), st === "part" ? `to‘ladi ${som(p.paid)}` : "",
     p.prev ? `<span class="slprev">oldingi oylar qarzi ${som(p.prev)}</span>` : "", p.receipt ? `<b class="slrc">🧾 chek yubordi</b>` : "", !p.parents ? "ota-ona ulanmagan" : p.rem ? "🔔 bugun eslatildi" : "", p.left ? "sinfdan ketgan" : ""].filter(Boolean).join(" · ");
   return `<div class="slrow sl-${st}" data-sl="${p.gid}|${p.id}"><button class="sln" data-slx>${esc(p.name)}<small>${note}</small></button>
     <button class="slb" data-slp="1" aria-pressed="${st === "ok"}" aria-label="To‘ladi">✅</button><button class="slb" data-slp="0" aria-pressed="${st === "no"}" aria-label="To‘lamadi">❌</button></div>`;
@@ -9505,7 +9512,7 @@ function swList(){
   const by = new Map(); L.forEach(x => { if (!by.has(x.gid)) by.set(x.gid, []); by.get(x.gid).push(x); });
   const dm = s => s.slice(8, 10) + "." + s.slice(5, 7);
   box.innerHTML = [...by.values()].map(xs => `<section class="tcard"><b>${esc(xs[0].cls)}</b> <small class="tnote">${xs.length} ta</small>${xs.map(x => `<div class="slrow" style="flex-wrap:wrap" data-sw="${x.gid}|${x.id}">
-      <div class="sln" style="flex:1 1 100%">${esc(x.name)}<small><b class="slprev">${som(x.debt)} so‘m</b> · ${x.months.map(m => esc(ehM(m))).join(", ")}${x.receipt ? ` · <b class="slrc">🧾 chek yubordi</b>` : ""}${x.no ? ` · ❌ ${dm(x.no)}` : ""}${x.wrote ? ` · ☑️ yozilgan ${dm(x.wrote)}` : ""}${x.left ? " · sinfdan ketgan" : ""}</small></div>
+      <div class="sln" style="flex:1 1 100%">${esc(x.name)}<small><b class="slprev">${som(x.debt)} so‘m</b> · ${x.months.map(m => esc(ehM(m))).join(", ")}${x.joined ? ` · ${jnTxt(x)}` : ""}${x.receipt ? ` · <b class="slrc">🧾 chek yubordi</b>` : ""}${x.no ? ` · ❌ ${dm(x.no)}` : ""}${x.wrote ? ` · ☑️ yozilgan ${dm(x.wrote)}` : ""}${x.left ? " · sinfdan ketgan" : ""}</small></div>
       <button class="minibtn" data-swp>✅ To‘ladi</button><button class="minibtn" data-swn aria-pressed="${!!x.no}" style="${x.no ? "background:var(--pom-soft);border-color:var(--pom);color:var(--pom)" : ""}">❌ To‘lamadi</button><button class="minibtn" data-swm>✉️ Yozish</button></div>`).join("")}</section>`).join("")
     || `<div class="empty"><b>Bu yerda hech kim yo‘q</b>Boshqa bo‘limni tanlang.</div>`;
   const find = el => { const [g, c] = el.closest("[data-sw]").dataset.sw.split("|").map(Number); return I.find(x => x.gid === g && x.id === c); };
@@ -9557,9 +9564,13 @@ function swCopy(t){
 /* 💳 Sotuvchi → 📋 Davomat: tanlangan kun sinflar davomati — keldi, kelmaganlar (sababli/sababsiz), kechikkanlar */
 async function renderSellerAtt(){
   const v = $("#view"); $("#cta").classList.add("hidden");
-  S.slDay = S.slDay || S.me.today;
-  v.innerHTML = `<h2 style="margin:14px 0 8px">📋 Sinflar davomati</h2><input class="tin" type="date" id="slDay" value="${S.slDay}" max="${S.me.today}">
+  S.slDay = S.slDay || S.me.today; S.saMode = S.saMode || "month";
+  const seg = `<div class="seg full" role="group" aria-label="Davomat ko‘rinishi" style="margin:0 0 10px"><button data-sam="month" aria-pressed="${S.saMode === "month"}">🗓 Oylik — har o‘quvchi</button><button data-sam="day" aria-pressed="${S.saMode === "day"}">📅 Kunlik</button></div>`;
+  const segBind = () => v.querySelectorAll("[data-sam]").forEach(b => b.onclick = () => { if (S.saMode === b.dataset.sam) return; S.saMode = b.dataset.sam; haptic(); renderSellerAtt(); });
+  if (S.saMode === "month") return renderSellerAttMonth(v, seg, segBind);
+  v.innerHTML = `<h2 style="margin:14px 0 8px">📋 Sinflar davomati</h2>${seg}<input class="tin" type="date" id="slDay" value="${S.slDay}" max="${S.me.today}">
     <div id="slab" style="margin-top:10px"><p class="note">Yuklanmoqda…</p></div>`;
+  segBind();
   $("#slDay").onchange = e => { S.slDay = e.target.value || S.me.today; renderSellerAtt(); };
   let d; try { d = await api(`/api/seller/att?day=${S.slDay}`); }
   catch(e){ if ($("#slab")) $("#slab").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
@@ -9574,6 +9585,59 @@ async function renderSellerAtt(){
       ${c.absent.map(a => `<div class="arow2"><span>${esc(a.name)}${a.note ? `<br><small class="tnote">${esc(a.note)}</small>` : ""}</span><span class="tnote">❌ ${ST[a.st] || "kelmadi"}</span></div>`).join("")}
       ${c.late.map(a => `<div class="arow2"><span>${esc(a.name)}</span><span class="tnote">⏰ ${esc(a.at)} da keldi</span></div>`).join("")}
       ${c.taken && !c.absent.length && !c.late.length ? `<p class="tnote" style="margin:6px 0 0">Hamma keldi 🎉</p>` : !c.taken ? `<p class="tnote" style="margin:6px 0 0">Koordinator bu kun davomatini hali belgilamagan.</p>` : ""}</details>`).join("")}`;
+}
+/* 🗓 Oylik davomat: har o'quvchi — dars kunlari, keldi/kechikdi/sababli/sababsiz, kunma-kun belgilar va qo'shilgan sana (oylik to'lov hisobi uchun) */
+const SA_C = { p:["sa-p","keldi"], l:["sa-l","kechikdi"], e:["sa-e","sababli"], u:["sa-u","sababsiz"], "-":["sa-n","belgilanmagan"], ".":["sa-x","hali qo‘shilmagan"] };
+function saMonths(){
+  const cur = S.me.today.slice(0, 7), y0 = +cur.slice(0, 4) - (+cur.slice(5, 7) < 9 ? 1 : 0), out = [];
+  for (let y = y0, m = 9; `${y}-${String(m).padStart(2, "0")}` <= cur; m === 12 ? (y++, m = 1) : m++) out.push(`${y}-${String(m).padStart(2, "0")}`);
+  return out;
+}
+async function renderSellerAttMonth(v, seg, segBind){
+  S.saM = S.saM || S.me.today.slice(0, 7); S.saOpen = S.saOpen || new Set();
+  v.innerHTML = `<h2 style="margin:14px 0 8px">📋 Sinflar davomati</h2>${seg}
+    <div class="ehmonths">${saMonths().map(m => `<button class="chip${m === S.saM ? " on" : ""}" data-sao="${m}">${esc(ehM(m))}</button>`).join("")}</div>
+    <div id="slab" style="margin-top:10px"><p class="note">Yuklanmoqda…</p></div>`;
+  segBind();
+  v.querySelectorAll("[data-sao]").forEach(b => b.onclick = () => { if (b.dataset.sao === S.saM) return; S.saM = b.dataset.sao; haptic(); renderSellerAtt(); });
+  let d; try { d = await api(`/api/seller/att_month?month=${S.saM}`); }
+  catch(e){ if ($("#slab")) $("#slab").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "satt" || S.saMode !== "month" || !$("#slab")) return;
+  S.saD = d;
+  const all = d.classes.flatMap(c => c.pupils), sd = all.reduce((s, p) => s + p.d, 0), sp = all.reduce((s, p) => s + p.p + p.l, 0);
+  $("#slab").innerHTML = `<div class="kpi4 slk"><div><span>O‘quvchi</span><b>${all.length}</b><small>${d.classes.length} sinf</small></div>
+      <div><span>Davomat</span><b>${sd ? Math.round(sp * 100 / sd) : 0}%</b><small>oy bo‘yicha</small></div>
+      <div><span>Yangi</span><b>${all.filter(p => p.new).length}</b><small>shu oy qo‘shilgan</small></div></div>
+    <div class="slact"><button class="minibtn" id="saXls">📊 Excel — oylik davomat</button></div>
+    <input class="tin" id="saQ" placeholder="🔍 O‘quvchi ismi yoki sinf" value="${esc(S.saQ || "")}" autocomplete="off" style="margin-top:8px">
+    <div class="salg">${["p","l","e","u","-"].map(k => `<span><i class="${SA_C[k][0]}"></i>${SA_C[k][1]}</span>`).join("")}</div>
+    <div id="saL"></div>
+    <p class="tnote" style="margin:12px 0 0">«Dars kuni» — sinf davomati olingan kunlar (o‘quvchi qo‘shilgan kundan boshlab). 📅 — o‘quvchi qachondan beri o‘qiyapti; «≈» — sana yozilishidan oldin qo‘shilgan, birinchi davomat kuni ko‘rsatilgan.</p>`;
+  $("#saQ").oninput = e => { S.saQ = e.target.value; saList(); };
+  $("#saXls").onclick = async () => { const b = $("#saXls"); b.disabled = true;
+    try { await api("/api/seller/att_export", { method:"POST", body:{ month:S.saM } }); haptic("medium"); toast("📊 Excel botga yuborildi"); } catch(e){ toast(e.message); } b.disabled = false; };
+  saList();
+}
+function saList(){
+  const d = S.saD, box = $("#saL"); if (!box) return;
+  const q = (S.saQ || "").trim().toLowerCase();
+  const dn = s => +s.slice(8, 10);
+  box.innerHTML = d.classes.map(c => {
+    const ps = c.pupils.filter(p => !q || p.name.toLowerCase().includes(q) || c.title.toLowerCase().includes(q));
+    if (!ps.length) return "";
+    const sd = c.pupils.reduce((s, p) => s + p.d, 0), sp = c.pupils.reduce((s, p) => s + p.p + p.l, 0);
+    return `<details class="tcard slc" data-sac="${c.id}" ${S.saOpen.has(c.id) || q ? "open" : ""}><summary><div class="toprow"><b>${esc(c.title)}</b>
+      <span class="tnote">${c.days.length ? `${c.days.length} dars kuni · ${sd ? Math.round(sp * 100 / sd) : 0}%` : "davomat olinmagan"}</span></div>
+      <div class="tnote">${c.coordinator ? `${esc(c.coordinator)} · ` : ""}${c.pupils.length} o‘quvchi</div></summary>
+      ${ps.map(p => { const cs = [...p.codes];
+        return `<div class="sar"><div class="sarh"><span class="sln">${esc(p.name)}${p.new ? ` <b class="sanew">🆕 yangi</b>` : ""}<small>${jnTxt(p) || "📅 sana noma’lum"}</small></span>
+          <b class="sad">${p.p + p.l}/${p.d}</b></div>
+          <div class="sacnt">✅ ${p.p + p.l} keldi${p.l ? ` · ⏰ ${p.l} kechikdi` : ""}${p.e ? ` · 🟡 ${p.e} sababli` : ""}${p.u ? ` · ❌ ${p.u} sababsiz` : ""}</div>
+          ${cs.length ? `<div class="sadays">${cs.map((k, i) => { const day = c.days[i], nt = p.notes[day];
+            return `<i class="${SA_C[k][0]}" title="${esc(day.slice(8, 10) + "." + day.slice(5, 7) + " — " + SA_C[k][1] + (nt ? ": " + nt : ""))}">${dn(day)}</i>`; }).join("")}</div>` : ""}
+          ${Object.keys(p.notes).length ? `<div class="sanotes">${Object.entries(p.notes).map(([k, t]) => `<b>${k.slice(8, 10)}.${k.slice(5, 7)}</b> ${esc(t)}`).join(" · ")}</div>` : ""}</div>`; }).join("")}</details>`; }).join("")
+    || `<div class="empty"><b>Hech kim topilmadi</b>Boshqa ism yoki sinf yozib ko‘ring.</div>`;
+  box.querySelectorAll("details[data-sac]").forEach(x => x.ontoggle = () => { const id = +x.dataset.sac; if (x.open) S.saOpen.add(id); else S.saOpen.delete(id); });
 }
 /* Lavozim → 💳 Sotuvchilar (bosh koordinator tayinlaydi) */
 async function renderSellers(){
@@ -11482,6 +11546,18 @@ function demoApi(path, opts){
       if ((opts.method || "GET") === "POST") { const w = D.sww[b.child_id] = D.sww[b.child_id] || {}; if (b.act === "paid") { open(b.group_id, b.child_id).forEach(m => { const x = D.slp[key(b.group_id, b.child_id, m)]; x[1] = x[0]; }); return wait({ ok:true }); }
         w[b.act] = b.on ? `${D.today} 10:00` : ""; return wait({ ok:true, at:w[b.act] }); }
       return wait({ sum:0, items:CL.flatMap(c => c.kids.map(([id, name], i) => ({ gid:c.id, id, name, cls:c.title, months:open(c.id, id), debt:open(c.id, id).reduce((s, m) => s + D.slp[key(c.id, id, m)][0] - D.slp[key(c.id, id, m)][1], 0), parents:i === 3 ? 0 : 2, left:false, receipt:false, no:(D.sww[id] || {}).no || "", wrote:(D.sww[id] || {}).wrote || "" }))).filter(x => x.debt) }); }
+    if (p === "/api/seller/att_export") return wait({ ok:true });
+    if (p.startsWith("/api/seller/att_month")) {
+      const mo = q.get("month") || D.today.slice(0, 7), days = [];
+      for (let i = 1; i <= 28; i++) { const dt = new Date(+mo.slice(0, 4), +mo.slice(5, 7) - 1, i); if (dt.getDay() && dt.getDay() < 6 && `${mo}-${String(i).padStart(2, "0")}` <= D.today) days.push(`${mo}-${String(i).padStart(2, "0")}`); }
+      const mk = (id, name, joined, exact, pat) => { const codes = days.map((dd, i) => exact && dd < joined ? "." : pat[i % pat.length]).join(""), n = { p:0, l:0, e:0, u:0, d:0 }, notes = {};
+        [...codes].forEach((c, i) => { if (c === ".") return; n.d++; if (n[c] !== undefined) n[c]++; if (c === "e") notes[days[i]] = "kasal"; if (c === "l") notes[days[i]] = "08:25 da keldi"; });
+        return { id, name, joined, exact, new: exact && joined >= mo + "-01", codes, notes, ...n }; };
+      return wait({ month:mo, classes:[
+        { id:-1, title:"5-A sinf", coordinator:"Rahimova Dilnoza", days, pupils:[mk(11, "Aliyeva Nodira", "2026-09-02", false, "pppppppppl"), mk(12, "Joxongirov Shohruh", "2026-09-02", false, "pppeppppup"),
+          mk(13, "Karimov Sardor", days[Math.min(5, days.length - 1)] || D.today, true, "pppp"), mk(14, "Abdullayeva Mohinur Baxtiyor qizi", "2026-09-04", false, "pp-pppppp")] },
+        { id:-2, title:"6-B sinf (Mirzo Ulug‘bek)", coordinator:"Saidova Malika", days, pupils:[mk(21, "Nazarova Zebo", "2026-09-02", false, "ppppppu")] }] });
+    }
     if (p.startsWith("/api/seller/att")) return wait({ day:q.get("day") || D.today, off:"", classes:[
       { id:-1, title:"5-A sinf", total:5, taken:true, present:4, absent:[{ name:"Karimov Sardor", st:"excused", note:"Shamollagan" }], late:[{ name:"Tursunov Bekzod", at:"09:20" }] },
       { id:-2, title:"3-B sinf", total:4, taken:true, present:4, absent:[], late:[] }, { id:-3, title:"Quyoshcha guruhi", total:6, taken:false, present:0, absent:[], late:[] }] });

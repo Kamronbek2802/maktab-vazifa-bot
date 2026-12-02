@@ -782,6 +782,7 @@ class DB:
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS requested_at TEXT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS kind TEXT")
                 await con.execute("ALTER TABLE children ADD COLUMN IF NOT EXISTS birthday TEXT")
+                await con.execute("ALTER TABLE children ADD COLUMN IF NOT EXISTS added_at TEXT")
                 for col in ("category", "status", "resolved_at", "resolved_by"):
                     await con.execute(f"ALTER TABLE feedback ADD COLUMN IF NOT EXISTS {col} TEXT")
             logging.info("Postgres bazasiga ulandi")
@@ -853,6 +854,8 @@ class DB:
             c_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(children)")).fetchall()}
             if "birthday" not in c_cols:
                 await self.lite.execute("ALTER TABLE children ADD COLUMN birthday TEXT")
+            if "added_at" not in c_cols:
+                await self.lite.execute("ALTER TABLE children ADD COLUMN added_at TEXT")
             f_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(feedback)")).fetchall()}
             for col in ("category", "status", "resolved_at", "resolved_by"):
                 if col not in f_cols:
@@ -994,8 +997,8 @@ class DB:
     async def add_child(self, parent_id: int, group_id: int, name: str) -> dict:
         """parent_id=0 — koordinator ro'yxatga kiritgan, hali hech kim bog'lanmagan bola."""
         row = await self.insert_returning(
-            "INSERT INTO children(parent_id, group_id, name) VALUES(?, ?, ?) RETURNING id, name, group_id",
-            parent_id, group_id, name)
+            "INSERT INTO children(parent_id, group_id, name, added_at) VALUES(?, ?, ?, ?) RETURNING id, name, group_id",
+            parent_id, group_id, name, now_local().date().isoformat())
         if parent_id:
             await self.link_parent(row["id"], parent_id)
         return row
@@ -9631,6 +9634,7 @@ async def api_seller_get(request: web.Request):
     kids = {r["id"]: r for r in await db.fetch("SELECT id, name, group_id FROM children")}
     pc = await _sl_parents()
     rem = await db.jobs_done_set("kb_rem", today())
+    jn = await child_joined()
     cls: dict = {}
     for (gid, cid), v in acc.items():
         if gid not in titles:
@@ -9640,6 +9644,7 @@ async def api_seller_get(request: web.Request):
             continue
         k = kids.get(cid)
         cls.setdefault(gid, []).append({"id": cid, "name": k["name"] if k else "O‘quvchi", "left": not k or k["group_id"] != gid,
+                                        "joined": jn.get(cid, ("", False))[0] or "", "exact": jn.get(cid, ("", False))[1],
                                         "due": due, "paid": paid, "prev": _sl_debt(v, _mshift(month, -1)), "debt": _sl_debt(v),
                                         "parents": pc.get(cid, 0), "rem": cid in rem})
     classes = sorted([{"id": g, "title": titles[g], "coordinator": coords.get(g) or "", "pupils": sorted(ps, key=lambda p: p["name"].lower())}
@@ -9915,6 +9920,7 @@ async def api_seller_work(request: web.Request):
     cur = now_local().strftime("%Y-%m")
     marks = {(r["group_id"], r["child_id"]): r for r in await db.fetch("SELECT * FROM kb_work")}
     pend = {r["child_id"] for r in await db.fetch("SELECT child_id FROM kb_receipts WHERE status='pending'")}
+    jn = await child_joined()
     out = []
     for (gid, cid), v in acc.items():
         debt = _sl_debt(v)
@@ -9923,6 +9929,7 @@ async def api_seller_work(request: web.Request):
         k, w = kids.get(cid), marks.get((gid, cid)) or {}
         fresh = lambda s: s if s and s[:7] == cur else ""
         out.append({"gid": gid, "id": cid, "name": k["name"] if k else "O‘quvchi", "cls": titles[gid], "debt": debt, "parents": pc.get(cid, 0),
+                    "joined": jn.get(cid, ("", False))[0] or "", "exact": jn.get(cid, ("", False))[1],
                     "months": [m for m in sorted(v["due"]) if v["due"][m] > v["paid"].get(m, 0)], "left": not k or k["group_id"] != gid,
                     "no": fresh(w["no_at"] if w else ""), "wrote": fresh(w["wrote_at"] if w else ""), "receipt": cid in pend})
     out.sort(key=lambda x: (title_key(x["cls"]), x["name"].lower()))
@@ -10078,6 +10085,148 @@ async def api_seller_att(request: web.Request):
                     "absent": a["absent"] if a else [], "late": late.get(g, [])})
     out.sort(key=lambda c: title_key(c["title"]))
     return web.json_response({"day": day, "off": att_off(day) or "", "classes": out})
+
+
+async def child_joined() -> dict:
+    """{bola: (kun, aniq)} — qachondan beri maktabda. Aniq: ro'yxatga qo'shilgan sana (children.added_at, 2026-12-02 dan)
+    yoki «🆕 yangi qabul» yozuvi; undan oldingi bolalarda — birinchi davomat/hisobot kuni (taxminiy)."""
+    out: dict = {}
+    for r in await db.fetch("SELECT child_id, MIN(day) AS d FROM attendance GROUP BY child_id"):
+        out[r["child_id"]] = (r["d"], False)
+    for r in await db.fetch("SELECT child_id, MIN(day) AS d FROM reports GROUP BY child_id"):
+        o = out.get(r["child_id"])
+        if r["d"] and (not o or r["d"] < o[0]):
+            out[r["child_id"]] = (r["d"], False)
+    for r in await db.fetch("SELECT child_id, MIN(day) AS d FROM roster_moves WHERE kind='in' AND active=1 AND child_id IS NOT NULL GROUP BY child_id"):
+        out[r["child_id"]] = (r["d"], True)
+    for r in await db.fetch("SELECT id, added_at FROM children WHERE added_at IS NOT NULL"):
+        out[r["id"]] = (str(r["added_at"])[:10], True)
+    return out
+
+
+async def seller_att_month(month: str) -> dict:
+    """Oy bo'yicha har o'quvchi davomati (oylik to'lov hisobi uchun): sinf dars kunlari, har kun belgisi
+    p keldi · l kechikdi · e sababli · u sababsiz · '-' belgilanmagan · '' hali qo'shilmagan; qo'shilgan sana."""
+    d0 = f"{month}-01"
+    d1 = (datetime.strptime(d0, "%Y-%m-%d").date().replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+    d1 = d1.isoformat()
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    coords = {r["group_id"]: r["name"] for r in await db.fetch("SELECT group_id, name FROM coordinators")}
+    joined = await child_joined()
+    gdays: dict = {}
+    rec: dict = {}
+    for r in await db.fetch("SELECT child_id, day, group_id, status, note FROM attendance WHERE day BETWEEN ? AND ?", d0, d1):
+        gdays.setdefault(r["group_id"], set()).add(r["day"])
+        rec[(r["child_id"], r["day"])] = [r["status"], r["note"] or ""]
+    late = {(r["child_id"], r["day"]): r["arrived"] for r in await db.fetch("SELECT child_id, day, arrived FROM att_late WHERE day BETWEEN ? AND ?", d0, d1)}
+    kids: dict = {}
+    for r in await db.fetch("SELECT id, name, group_id FROM children ORDER BY name"):
+        kids.setdefault(r["group_id"], []).append(r)
+    classes = []
+    for g, t in titles.items():
+        days = sorted(gdays.get(g, ()))
+        pupils = []
+        for k in kids.get(g, []):
+            j, exact = joined.get(k["id"], (None, False))
+            codes, notes, n = [], {}, {"p": 0, "l": 0, "e": 0, "u": 0, "d": 0}
+            for dd in days:
+                if exact and j and dd < j:
+                    codes.append("")
+                    continue
+                x = rec.get((k["id"], dd))
+                n["d"] += 1
+                if not x:
+                    codes.append("-")
+                    continue
+                c = "l" if (k["id"], dd) in late else {"present": "p", "excused": "e", "unexcused": "u"}.get(x[0], "u")
+                codes.append(c)
+                n[c] += 1
+                if c in "eu" and x[1]:
+                    notes[dd] = x[1]
+                if c == "l":
+                    notes[dd] = f"{late[(k['id'], dd)]} da keldi"
+            pupils.append({"id": k["id"], "name": k["name"], "joined": j or "", "exact": bool(exact), "new": bool(j and j >= d0 and exact),
+                           "codes": "".join(c or "." for c in codes), "notes": notes, **n})
+        classes.append({"id": g, "title": t, "coordinator": coords.get(g) or "", "days": days, "pupils": pupils})
+    classes.sort(key=lambda c: title_key(c["title"]))
+    return {"month": month, "d0": d0, "d1": d1, "classes": classes}
+
+
+async def api_seller_att_month(request: web.Request):
+    """?month=YYYY-MM — oylik davomat har o'quvchi bo'yicha (sotuvchi oylik to'lovni shunga qarab hisoblaydi)."""
+    _require_seller(request)
+    month = str(request.query.get("month") or "")
+    if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", month):
+        month = now_local().strftime("%Y-%m")
+    return web.json_response(await seller_att_month(month))
+
+
+def build_att_month_excel(d: dict) -> bytes:
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    wb = Workbook()
+    wb.remove(wb.active)
+    SYM = {"p": "+", "l": "K", "e": "S", "u": "Y", "-": "?", ".": ""}
+    FILL = {"p": "E3F4E1", "l": "FFF1CC", "e": "DDEBFF", "u": "FFDCDC", "-": "EEEEEE"}
+    sd = Side(style="thin", color="CCCCCC")
+    thin = Border(left=sd, right=sd, top=sd, bottom=sd)
+    bold, center = Font(bold=True), Alignment(horizontal="center", vertical="center")
+    for c in d["classes"]:
+        ws = wb.create_sheet(re.sub(r"[\[\]\*\?/\\:]", "", c["title"])[:31] or str(c["id"]))
+        ws.append([f"{c['title']} — davomat, {d['month']}" + (f" · koordinator: {c['coordinator']}" if c["coordinator"] else "")])
+        ws["A1"].font = Font(bold=True, size=13)
+        ws.append(["Belgilar: + keldi · K kechikdi · S sababli · Y sababsiz · ? belgilanmagan · bo‘sh — hali qo‘shilmagan"])
+        head = ["№", "O‘quvchi", "Qo‘shilgan", "Dars kuni", "Keldi", "Kechikdi", "Sababli", "Sababsiz"] + [dd[8:] for dd in c["days"]]
+        ws.append(head)
+        for i in range(1, len(head) + 1):
+            cell = ws.cell(row=3, column=i)
+            cell.font, cell.alignment, cell.border = bold, center, thin
+            cell.fill = PatternFill("solid", fgColor="F2F2F2")
+        for i, p in enumerate(c["pupils"], 1):
+            j = p["joined"]
+            js = f"{j[8:10]}.{j[5:7]}.{j[:4]}" + ("" if p["exact"] else " (taxm.)") if j else "—"
+            ws.append([i, p["name"], js, p["d"], p["p"] + p["l"], p["l"], p["e"], p["u"]] + [SYM.get(ch, "") for ch in p["codes"]])
+            r = ws.max_row
+            for col in range(1, len(head) + 1):
+                ws.cell(row=r, column=col).border = thin
+                if col != 2:
+                    ws.cell(row=r, column=col).alignment = center
+            for k, ch in enumerate(p["codes"]):
+                if ch in FILL:
+                    ws.cell(row=r, column=9 + k).fill = PatternFill("solid", fgColor=FILL[ch])
+        ws.column_dimensions["A"].width = 5
+        ws.column_dimensions["B"].width = 30
+        ws.column_dimensions["C"].width = 18
+        for col in range(4, 9):
+            ws.column_dimensions[get_column_letter(col)].width = 9
+        for col in range(9, len(head) + 1):
+            ws.column_dimensions[get_column_letter(col)].width = 4
+        ws.freeze_panes = "C4"
+    if not wb.sheetnames:
+        wb.create_sheet("Davomat")
+    from io import BytesIO
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+async def api_seller_att_export(request: web.Request):
+    """📊 Oylik davomat Excel (har sinf alohida varaq) — sotuvchining bot chatiga."""
+    from aiogram.types import BufferedInputFile
+    uid = _require_seller(request)
+    body = await request.json()
+    month = str(body.get("month") or "")
+    if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", month):
+        month = now_local().strftime("%Y-%m")
+    data = await asyncio.to_thread(build_att_month_excel, await seller_att_month(month))
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(data, filename=f"Davomat_{month}.xlsx"),
+                                               caption=f"📋 Oylik davomat — {month}. Har sinf alohida varaqda; «Qo‘shilgan» ustunida o‘quvchi qachondan beri o‘qiyotgani.")
+    except Exception:
+        logging.exception("Sotuvchi davomat Excel yuborib bo'lmadi")
+        raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True})
 
 
 async def api_seller_export(request: web.Request):
@@ -27546,6 +27695,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/seller/contact", api_seller_contact)
     app.router.add_post("/api/seller/contact", api_seller_contact)
     app.router.add_get("/api/seller/att", api_seller_att)
+    app.router.add_get("/api/seller/att_month", api_seller_att_month)
+    app.router.add_post("/api/seller/att_export", api_seller_att_export)
     app.router.add_post("/api/seller/export", api_seller_export)
     app.router.add_post("/api/seller/cfg", api_seller_cfg)
     app.router.add_post("/api/seller/receipt", api_seller_receipt)
