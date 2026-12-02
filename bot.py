@@ -567,6 +567,8 @@ CREATE TABLE IF NOT EXISTS app_time (user_id INTEGER NOT NULL, child_id INTEGER 
 CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id INTEGER NOT NULL, status TEXT NOT NULL, note TEXT, marked_by INTEGER, updated_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id INTEGER NOT NULL, day TEXT NOT NULL, message_id INTEGER, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS att_ext (child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (child_id, day));
+CREATE TABLE IF NOT EXISTS sick_ask (user_id INTEGER NOT NULL, day TEXT NOT NULL, kids TEXT, msg_id INTEGER, answered_at TEXT, PRIMARY KEY (user_id, day));
+CREATE TABLE IF NOT EXISTS dine_log (day TEXT PRIMARY KEY, group_id INTEGER NOT NULL, set_by INTEGER, set_at TEXT);
 CREATE TABLE IF NOT EXISTS att_late (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id INTEGER NOT NULL, arrived TEXT NOT NULL, minutes INTEGER NOT NULL, prev_status TEXT, prev_note TEXT, set_by INTEGER, set_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS child_photos (child_id INTEGER PRIMARY KEY, file_id TEXT, approved_by INTEGER, approved_at TEXT, pend_file TEXT, pend_tok TEXT, pend_by INTEGER, pend_role TEXT, pend_at TEXT);
 CREATE TABLE IF NOT EXISTS group_topics (group_id INTEGER NOT NULL, kind TEXT NOT NULL, thread_id INTEGER NOT NULL, PRIMARY KEY (group_id, kind));
@@ -707,6 +709,8 @@ CREATE TABLE IF NOT EXISTS app_time (user_id BIGINT NOT NULL, child_id BIGINT NO
 CREATE TABLE IF NOT EXISTS attendance (child_id INTEGER NOT NULL, day TEXT NOT NULL, group_id BIGINT NOT NULL, status TEXT NOT NULL, note TEXT, marked_by BIGINT, updated_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS attendance_msgs (group_id BIGINT NOT NULL, day TEXT NOT NULL, message_id BIGINT, PRIMARY KEY (group_id, day));
 CREATE TABLE IF NOT EXISTS att_ext (child_id BIGINT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (child_id, day));
+CREATE TABLE IF NOT EXISTS sick_ask (user_id BIGINT NOT NULL, day TEXT NOT NULL, kids TEXT, msg_id BIGINT, answered_at TEXT, PRIMARY KEY (user_id, day));
+CREATE TABLE IF NOT EXISTS dine_log (day TEXT PRIMARY KEY, group_id BIGINT NOT NULL, set_by BIGINT, set_at TEXT);
 CREATE TABLE IF NOT EXISTS att_late (child_id BIGINT NOT NULL, day TEXT NOT NULL, group_id BIGINT NOT NULL, arrived TEXT NOT NULL, minutes INTEGER NOT NULL, prev_status TEXT, prev_note TEXT, set_by BIGINT, set_at TEXT, PRIMARY KEY (child_id, day));
 CREATE TABLE IF NOT EXISTS child_photos (child_id BIGINT PRIMARY KEY, file_id TEXT, approved_by BIGINT, approved_at TEXT, pend_file TEXT, pend_tok TEXT, pend_by BIGINT, pend_role TEXT, pend_at TEXT);
 CREATE TABLE IF NOT EXISTS group_topics (group_id BIGINT NOT NULL, kind TEXT NOT NULL, thread_id BIGINT NOT NULL, PRIMARY KEY (group_id, kind));
@@ -1835,6 +1839,12 @@ async def scheduler_tick(bot: Bot):
         await zx_tick(bot, now)
     except Exception:
         logging.exception("Zaxira kanali")
+    # 🤒 kasal o'quvchilar bo'yicha koordinatorga 18:00 so'rov; 🍽 oshxona navbatchiligi xabarlari
+    for f_ in (sick_tick, dine_tick):
+        try:
+            await f_(bot, now)
+        except Exception:
+            logging.exception("%s xatosi", f_.__name__)
     # 🗂 Ish nazorati: bosh koordinatorga «Bajardingizmi? Ha / Yo'q / Keyinroq» (ish kunlari) + «Keyinroq» eslatmalari
     try:
         await duty_tick(bot, now)
@@ -20036,6 +20046,271 @@ async def api_attendance_save(request: web.Request):
     return web.json_response({"ok": True, "sent": sent, "present": len(clean) - absent, "absent": absent})
 
 
+# ---- 🤒 Kasal o'quvchilar: ish kuni 18:00 da koordinatorga — «Ota-onasi bilan bog'lanib, holidan xabar oldingizmi?» → «✅ Ha».
+SICK_ASK_TIME = "18:00"
+
+
+async def sick_tick(bot: Bot, n):
+    t = n.date()
+    day, hm = t.isoformat(), n.strftime("%H:%M")
+    if att_off(t) or not (SICK_ASK_TIME <= hm < "21:00") or ("sick_ask", day) in _done_mem:
+        return
+    _done_mem.add(("sick_ask", day))
+    rows = await db.fetch("SELECT e.child_id, c.name, c.group_id FROM att_ext e JOIN children c ON c.id = e.child_id "
+                          "JOIN attendance a ON a.child_id = e.child_id AND a.day = e.day "
+                          "WHERE e.day=? AND e.kind='kasal' AND a.status <> 'present'", day)
+    if not rows:
+        return
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    coords: dict = {}
+    for r in await db.fetch("SELECT group_id, user_id FROM coordinators"):
+        coords.setdefault(r["group_id"], []).append(r["user_id"])
+    ids = [r["child_id"] for r in rows]
+    parents: dict = {}
+    for r in await db.fetch(f"SELECT cp.child_id, cp.user_id, u.name FROM child_parents cp LEFT JOIN users u ON u.user_id = cp.user_id "
+                            f"WHERE cp.child_id IN ({','.join('?' * len(ids))})", *ids):
+        parents.setdefault(r["child_id"], []).append((r["user_id"], r["name"] or "Ota-ona"))
+    per: dict = {}
+    for r in sorted(rows, key=lambda r: (title_key(titles.get(r["group_id"], "")), r["name"] or "")):
+        if r["group_id"] not in titles:
+            continue
+        for uid in coords.get(r["group_id"], []):
+            per.setdefault(uid, []).append(r)
+    head = f"🤒 <b>Kasal o‘quvchilar — {WEEKDAYS_GEN[t.weekday()].capitalize()}, {_uz_day(t)}</b>"
+    for uid, kids in per.items():
+        if await db.fetchrow("SELECT 1 AS x FROM sick_ask WHERE user_id=? AND day=?", uid, day):
+            continue
+        many = len({k["group_id"] for k in kids}) > 1
+        lines = [head, "", "Bugun kasal deb belgilagansiz:"]
+        for k in kids:
+            who = ", ".join(f'<a href="tg://user?id={p}">{esc(nm)}</a>' for p, nm in parents.get(k["child_id"], []))
+            lines.append(f"• <b>{esc(k['name'])}</b>" + (f" ({esc(titles[k['group_id']])})" if many else "")
+                         + (f"\n   ota-ona: {who}" if who else ""))
+        lines += ["", "Ota-onasi bilan bog‘lanib, bolaning holidan xabar oldingizmi?"]
+        await db.execute("INSERT INTO sick_ask(user_id, day, kids) VALUES(?, ?, ?) ON CONFLICT DO NOTHING",
+                         uid, day, json.dumps([k["child_id"] for k in kids]))
+        try:
+            m = await bot.send_message(uid, "\n".join(lines), reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="✅ Ha, bog‘landim", callback_data=f"sck:{day}")]]))
+            await db.execute("UPDATE sick_ask SET msg_id=? WHERE user_id=? AND day=?", m.message_id, uid, day)
+        except Exception as e:
+            logging.info("Kasal o'quvchilar so'rovi %s ga yetmadi: %s", uid, e)
+        await asyncio.sleep(0.05)
+
+
+@router.callback_query(F.data.startswith("sck:"))
+async def sick_cb(call: CallbackQuery):
+    day = call.data[4:14]
+    r = await db.fetchrow("SELECT * FROM sick_ask WHERE user_id=? AND day=?", call.from_user.id, day)
+    if not r:
+        await call.answer("Bu so‘rov eskirgan.")
+        return
+    at = now_local().strftime("%Y-%m-%d %H:%M")
+    if not r["answered_at"]:
+        await db.execute("UPDATE sick_ask SET answered_at=? WHERE user_id=? AND day=?", at, call.from_user.id, day)
+    await call.answer("✅ Rahmat!")
+    body = (call.message.html_text or "").rsplit("\n\n", 1)[0]
+    try:
+        await call.message.edit_text(body + f"\n\n✅ Ota-onasi bilan bog‘landingiz — rahmat! <i>({(r['answered_at'] or at)[11:]})</i>")
+    except Exception:
+        pass
+
+
+# ---- 🍽 Oshxona navbatchiligi: har ish kuni bitta sinf (DINE_MIN-sinf va yuqori), ketma-ket. dine_log — belgilangan/xabar qilingan kunlar.
+DINE_MIN, DINE_EVE, DINE_MORN = 5, "18:00", "07:00"
+DINE_SEED = ("2026-12-02", "boborahim")     # boshlanish: 2-dekabr — 5-Boborahim Mashrab, keyin 5-Rumiy …
+
+
+async def dine_cfg() -> dict:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='dine_cfg'")
+    try:
+        v = json.loads(r["value"]) if r else {}
+    except ValueError:
+        v = {}
+    return {"on": v.get("on", True), "min": int(v.get("min") or DINE_MIN), "order": v.get("order") or [], "skip": v.get("skip") or []}
+
+
+async def dine_cfg_save(cfg: dict):
+    await db.execute("INSERT INTO settings(key, value) VALUES('dine_cfg', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(cfg))
+
+
+async def dine_classes(cfg=None, all_=False) -> list:
+    """Navbatdagi sinflar tartibda: [{"id", "title", "skip"}]. all_=True — o'tkazib yuborilganlar ham."""
+    cfg = cfg or await dine_cfg()
+    pos = {g: i for i, g in enumerate(cfg["order"])}
+    out = [{"id": g["chat_id"], "title": g["title"], "skip": g["chat_id"] in cfg["skip"]} for g in await db.all_groups()
+           if gkind(g["chat_id"]) != "zero" and (_career_grade(g["title"]) or 0) >= cfg["min"]]
+    out.sort(key=lambda g: (pos.get(g["id"], 10 ** 6), title_key(g["title"])))
+    return out if all_ else [g for g in out if not g["skip"]]
+
+
+_dine_seeded = False
+
+
+async def _dine_seed():
+    global _dine_seeded
+    if _dine_seeded:
+        return
+    _dine_seeded = True
+    if await db.fetchrow("SELECT 1 AS x FROM dine_log LIMIT 1"):
+        return
+    for g in await dine_classes():
+        if DINE_SEED[1] in (g["title"] or "").lower():
+            await db.execute("INSERT INTO dine_log(day, group_id, set_at) VALUES(?, ?, ?) ON CONFLICT DO NOTHING", DINE_SEED[0], g["id"], DINE_SEED[0])
+            return
+
+
+async def dine_plan(start, n: int, cfg=None) -> list:
+    """Keyingi n ish kuni: [(kun, group_id, belgilanganmi)]. Belgilangan kun bo'lmasa — oldingi navbatchidan keyingi sinf."""
+    await _dine_seed()
+    L = [g["id"] for g in await dine_classes(cfg)]
+    fixed = {r["day"]: r["group_id"] for r in await db.fetch("SELECT day, group_id FROM dine_log WHERE day >= ?", start.isoformat())}
+    if not L and not fixed:
+        return []
+    last = await db.fetchrow("SELECT group_id FROM dine_log WHERE day < ? ORDER BY day DESC LIMIT 1", start.isoformat())
+    prev = last["group_id"] if last else None
+    out, d = [], start
+    for _ in range(n * 3 + 60):
+        if len(out) >= n:
+            break
+        if not att_off(d):
+            iso = d.isoformat()
+            g = fixed.get(iso)
+            if g is None and L:
+                g = L[(L.index(prev) + 1) % len(L)] if prev in L else L[0]
+            if g is not None:
+                out.append((iso, g, iso in fixed))
+                prev = g
+        d += timedelta(days=1)
+    return out
+
+
+def _dine_when(iso: str) -> str:
+    d = datetime.strptime(iso, "%Y-%m-%d").date()
+    return f"{WEEKDAYS_GEN[d.weekday()].capitalize()}, {_uz_day(d)}"
+
+
+async def dine_notify(bot: Bot, iso: str, gid: int, when: str):
+    """Navbatchi sinf koordinator(lar)iga xabar. when: 'eve' — kechqurun, 'morn' — ertalab, 'set' — bosh koordinator o'zgartirdi."""
+    g = await db.get_group_any(gid)
+    title = esc(g["title"] if g else "Sinf")
+    d = datetime.strptime(iso, "%Y-%m-%d").date()
+    t = now_local().date()
+    rel = "Bugun" if d == t else "Ertaga" if d == t + timedelta(days=1) else _dine_when(iso)
+    txt = (f"🍽 <b>Oshxona navbatchiligi</b>\n\n{rel}" + (f" ({_dine_when(iso).lower()})" if rel in ("Bugun", "Ertaga") else "")
+           + f" <b>{title}</b> sinfingiz oshxonada navbatchi.")
+    if when != "morn":
+        txt += "\nO‘quvchilarni oldindan ogohlantirib qo‘ying."
+    for r in await db.fetch("SELECT user_id FROM coordinators WHERE group_id=?", gid):
+        try:
+            await bot.send_message(r["user_id"], txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+        except Exception as e:
+            logging.info("Oshxona navbatchiligi xabari %s ga yetmadi: %s", r["user_id"], e)
+        await asyncio.sleep(0.05)
+
+
+async def dine_tick(bot: Bot, n):
+    t = n.date()
+    hm = n.strftime("%H:%M")
+    if not (DINE_MORN <= hm < "21:00") or att_off(t):
+        return
+    jobs = []
+    if ("dine_m", t.isoformat()) not in _done_mem:
+        jobs.append(("dine_m", t, "morn"))
+    if hm >= DINE_EVE:                       # ish kuni kechqurun — keyingi ish kuni haqida
+        nxt = t + timedelta(days=1)
+        for _ in range(30):
+            if not att_off(nxt):
+                break
+            nxt += timedelta(days=1)
+        if ("dine_e", nxt.isoformat()) not in _done_mem:
+            jobs.append(("dine_e", nxt, "eve"))
+    if not jobs:
+        return
+    cfg = await dine_cfg()
+    for key, d, when in jobs:
+        iso = d.isoformat()
+        _done_mem.add((key, iso))
+        if not cfg["on"]:
+            continue
+        plan = await dine_plan(d, 1, cfg)
+        if not plan or plan[0][0] != iso:
+            continue
+        gid = plan[0][1]
+        await db.execute("INSERT INTO dine_log(day, group_id, set_at) VALUES(?, ?, ?) ON CONFLICT DO NOTHING", iso, gid, n.strftime("%Y-%m-%d %H:%M"))
+        if gid in await db.jobs_done_set(key, iso):
+            continue
+        await db.mark_job(key, gid, iso)
+        await dine_notify(bot, iso, gid, when)
+
+
+async def api_dine(request: web.Request):
+    uid = request["user"].id
+    boss = is_director(uid)
+    mine = set() if boss else {g["id"] for g in await teacher_groups(request.app["bot"], uid)}
+    if not boss and not mine and not is_viewer(uid):
+        raise ApiError("Bu bo‘lim koordinatorlar uchun.", 403)
+    cfg = await dine_cfg()
+    t = now_local().date()
+    if request.method == "POST":
+        if not boss:
+            raise ApiError("Faqat bosh koordinator o‘zgartiradi.", 403)
+        body = await request.json()
+        res = "Saqlandi"
+        if "on" in body:
+            cfg["on"] = bool(body["on"])
+        if "min" in body:
+            cfg["min"] = max(1, min(11, _int(body["min"], "sinf")))
+        if "order" in body:
+            cfg["order"] = [_int(x, "sinf") for x in body.get("order") or []]
+        if "skip" in body:
+            gid = _int(body["skip"], "sinf")
+            cfg["skip"] = [x for x in cfg["skip"] if x != gid] if gid in cfg["skip"] else cfg["skip"] + [gid]
+        await dine_cfg_save(cfg)
+        if body.get("day"):
+            iso = str(body["day"])[:10]
+            try:
+                d = datetime.strptime(iso, "%Y-%m-%d").date()
+            except ValueError:
+                raise ApiError("Sana noto‘g‘ri.")
+            if d < t or att_off(d):
+                raise ApiError("Bu kun uchun navbatchini belgilab bo‘lmaydi.")
+            gid = _int(body.get("group_id"), "sinf")
+            g = await db.get_group(gid)
+            if not g:
+                raise ApiError("Sinf topilmadi.", 404)
+            await db.execute("INSERT INTO dine_log(day, group_id, set_by, set_at) VALUES(?, ?, ?, ?) ON CONFLICT(day) DO UPDATE SET "
+                             "group_id=excluded.group_id, set_by=excluded.set_by, set_at=excluded.set_at",
+                             iso, gid, uid, now_local().strftime("%Y-%m-%d %H:%M"))
+            # shu kun haqida xabar allaqachon ketgan bo'lsa — yangi navbatchiga darhol aytiladi
+            told = await db.jobs_done_set("dine_m", iso) | await db.jobs_done_set("dine_e", iso)
+            if told and gid not in told:
+                await db.mark_job("dine_e", gid, iso)
+                await dine_notify(request.app["bot"], iso, gid, "set")
+                res = "Saqlandi — koordinatorga xabar yuborildi"
+            await audit(request, "dine_set", "group", gid, f"{g['title']} — {iso}", gid)
+        return web.json_response({"ok": True, "result": res})
+    allc = await dine_classes(cfg, all_=True)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    coord: dict = {}
+    for r in await db.fetch("SELECT group_id, name FROM coordinators"):
+        coord.setdefault(r["group_id"], r["name"] or "")
+    live = [g for g in allc if not g["skip"]]
+    plan = await dine_plan(t, max(len(live), 5) + 1, cfg)
+    rows = [{"day": iso, "label": _dine_when(iso), "gid": gid, "title": titles.get(gid, "Sinf"), "coord": coord.get(gid, ""),
+             "fixed": fx, "mine": gid in mine} for iso, gid, fx in plan]
+    nxt: dict = {}
+    for x in rows:
+        nxt.setdefault(x["gid"], x["day"])
+    hist = [{"day": r["day"], "label": _dine_when(r["day"]), "title": titles.get(r["group_id"], "Sinf")}
+            for r in await db.fetch("SELECT day, group_id FROM dine_log WHERE day < ? ORDER BY day DESC LIMIT 7", t.isoformat())]
+    return web.json_response({"today": t.isoformat(), "on": cfg["on"], "min": cfg["min"], "edit": boss, "off": att_off(t) or None,
+                              "plan": rows, "hist": hist, "eve": DINE_EVE, "morn": DINE_MORN,
+                              "classes": [{**g, "coord": coord.get(g["id"], ""), "next": nxt.get(g["id"])} for g in allc],
+                              "mine": [{"id": gid, "title": titles.get(gid, ""), "next": nxt.get(gid)}
+                                       for gid in sorted(mine, key=lambda x: title_key(titles.get(x, "")))]})
+
+
 # ---- ⏰ Kechikib kelganlar: davomat yuborilgandan keyin kelgan bola. Kechikish ATT_LATE_FROM dan hisoblanadi.
 # Bola «keldi» bo'ladi (kelgani rost), oldingi holati (sababli/sababsiz + izoh) saqlanadi — bekor qilinsa qaytadi.
 # Davomat yozuvining updated_at vaqti o'zgarmaydi: koordinatorning «davomat vaqtida» bahosiga ta'sir qilmaydi.
@@ -27539,6 +27814,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/qreport", api_qreport_save)
     app.router.add_post("/api/qreport/export", api_qreport_export)
     app.router.add_get("/api/atthub", api_atthub)
+    app.router.add_get("/api/dine", api_dine)
+    app.router.add_post("/api/dine", api_dine)
     app.router.add_post("/api/atthub", api_atthub)
     app.router.add_get("/api/coordgroup", api_coordgroup)
     app.router.add_post("/api/coordgroup", api_coordgroup)

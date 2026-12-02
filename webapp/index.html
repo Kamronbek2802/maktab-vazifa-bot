@@ -628,6 +628,13 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 .dtic{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--saffron-soft);font-size:17px}
 .dtrow .dtt{flex:1;min-width:0}.dtrow .dtt b{display:block;overflow-wrap:anywhere}.dtw{flex:none;text-align:right;font-size:13px;color:var(--ink-2);max-width:96px}
 .dtw b{display:block;color:var(--ink);font-size:14px}.dtw.now b{color:var(--pom)}.dtnear{border:1.5px solid var(--saffron)}
+.dnpair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 4px}.dnbig{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.dnbig:first-child{border:1.5px solid var(--saffron);background:var(--saffron-soft)}.dnbig small{display:block;font-size:12px;color:var(--ink-2)}.dnbig b{display:block;font-size:16px;margin:2px 0;overflow-wrap:anywhere}
+.dnbig.me b,.dnrow.me .dnt b{color:var(--leaf)}.dnmine{border:1.5px solid var(--leaf);background:var(--leaf-soft)}
+.dnrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.dnrow:first-child{border-top:0}.dnrow.now{font-weight:600}.dnrow.now .dnd{color:var(--saffron)}
+.dnrow.off{opacity:.55}.dnd{flex:none;width:142px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}.dnt{flex:1;min-width:0}.dnt b{display:block;overflow-wrap:anywhere;font-weight:600}.dnt small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
+.dnn{flex:none;width:22px;height:22px;border-radius:50%;background:var(--mist);font-size:12px;display:grid;place-items:center}.dnrow .linkbtn{flex:none;padding:4px 6px;font-size:14px}.dnrow .linkbtn[disabled]{opacity:.3}
+.dnord{margin-top:10px}.dnpick{display:flex;flex-wrap:wrap;gap:6px}.dnpick button{flex:1 1 45%}
 .dtmon > summary{cursor:pointer;font-weight:600;padding:4px 0;list-style:none}.dtmon > summary::-webkit-details-marker{display:none}.dtmon > summary::after{content:" ›";color:var(--ink-2)}.dtmon[open] > summary::after{content:" ⌄"}
 .dtmiss{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.dtmiss span{flex:1;min-width:0;overflow-wrap:anywhere}.dtmiss input{width:150px;flex:none}
 
@@ -3079,6 +3086,7 @@ function SECS(){
     ...(dirMode() ? [{ go:"docs", ic:"📁", bg:"#E6F1FB", t:"Hujjatlar", short:"Hujjatlar", n:0, sub:"shablonlar, ko‘p o‘quvchiga avtomatik" }] : []),
     { go:"ctask", ic:"📌", bg:"#FCE8E3", t:"Topshiriqlar", short:"Topshiriq", n:pendC("tasks"), sub:pendC("tasks") ? "tasdiq kutmoqda" : "koordinatorlarga, reytingda 30%" },
     { go:"meet", ic:"🗓", bg:"#E6F1FB", t:"Majlislar", short:"Majlis", n:0, sub:"belgilash, javoblar, davomat" },
+    { go:"dine", ic:"🍽", bg:"#FFEEDC", t:"Oshxona navbatchiligi", short:"Oshxona", n:0, sub:"har kuni bitta sinf, ketma-ket" },
     { go:"cwork", ic:"🧑‍🏫", bg:"#E1F5EE", t:"Alohida ishlash", short:"Alohida", n:0, sub:"koordinatorlar qaysi o‘quvchi bilan ishlagani" },
     ...(dirMode() ? [{ go:"ehson", ic:"🤲", bg:"#E1F5EE", t:"Ehson hisobi", short:"Ehson", n:0, sub:"yig‘ilgan pul, ehsonlar, qoldiq" }] : []),
     ...(isAdm() ? [{ go:"bus", ic:"🚌", bg:"#E6F1FB", t:"Avtobus buyurtmasi", short:"Avtobus", n:pendC("bus"), sub:pendC("bus") ? "so‘rov tasdiq kutmoqda" : "sayohat, tadbir: manzil, vaqt, odamlar" }] : []),
@@ -3333,7 +3341,7 @@ document.addEventListener("click", e => {
 new MutationObserver(() => { clearTimeout(kidMark._t); kidMark._t = setTimeout(kidMark, 40); }).observe(document.body, { childList:true, subtree:true });
 const bindPerSeg = (v, again) => { v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); again(); }); bindRng(v, "sp", S.schoolPeriod, p => { S.schoolPeriod = p; again(); }, "week"); };
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
-function goSec(go){ S.schFrom = null; if (go === "mmd") S.mdDoc = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "clubs") { S.clFrom = "school"; S.clCls = null; } if (go === "career") { S.crFrom = "school"; S.crTab = "pup"; S.crEmpty = false; } if (go === "dates") S.datesFrom = "school"; if (go === "docs") { S.docMk = null; S.docTab = "tpl"; } if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; if (go === "cwork") { S.cwFrom = "school"; S.cwG = null; S.cwAll = false; } S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
+function goSec(go){ S.schFrom = null; if (go === "mmd") S.mdDoc = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "clubs") { S.clFrom = "school"; S.clCls = null; } if (go === "career") { S.crFrom = "school"; S.crTab = "pup"; S.crEmpty = false; } if (go === "dates") S.datesFrom = "school"; if (go === "dine") S.dineFrom = "school"; if (go === "docs") { S.docMk = null; S.docTab = "tpl"; } if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; if (go === "cwork") { S.cwFrom = "school"; S.cwG = null; S.cwAll = false; } S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
 function drawSecBar(){
   let bar = $("#secbar");
   if (S.tab !== "school") { if (bar) bar.remove(); return; }
@@ -6191,6 +6199,7 @@ async function renderToolsHub(){
       { go:"tt", ic:"🗓", bg:"#E6F1FB", t:"Dars jadvali", sub:"hozirgi dars, uy vazifasi" }, { go:"contest", ic:"🏁", bg:"#FAEEDA", t:"Musobaqa", sub:"kitobxonlik yoki vazifalar — sinflar bellashuvi" }, { go:"essay", ic:"✍️", bg:"#EEEDFE", t:"Insho mavzulari", sub:"haftalik mavzu" }, { go:"ehson", ic:"🤲", bg:"#E1F5EE", t:"Ehson hisobi", sub:"yig‘ilgan pul, ehsonlar, qoldiq" }, { go:"dates", ic:"🎂", bg:"#FBEAF0", t:"Sanalar", sub:"tug‘ilgan kunlar, muhim sanalar" },
       { go:"grades", ic:wItems().includes("insho") ? "📝" : "🤝", bg:"#EEEDFE", t:"Haftalik baholar", sub:wPhrase() },
       { go:"cwork", ic:"🧑‍🏫", bg:"#E1F5EE", t:"Alohida ishlash", sub:"qaysi o‘quvchi bilan ishladingiz — yozing" },
+      { go:"dine", ic:"🍽", bg:"#FFEEDC", t:"Oshxona navbatchiligi", sub:"sinfingiz qachon navbatchi" },
       { go:"events", ic:"🎉", bg:"#FCE8E3", t:"Tadbirlar", sub:"tadbir taklif qilish, topshirilganlari, hisobot" },
       { go:"clubs", ic:"🎨", bg:"#FFEEDC", t:"To‘garaklar", sub:"sinfingiz bandligi, a’zolarni belgilash" },
       { go:"career", ic:"🧑‍🚀", bg:"#E6F1FB", t:"Kasbga yo‘naltirish", sub:"o‘quvchilar qiziqishi, o‘tkazilgan ishlar" },
@@ -6205,6 +6214,7 @@ async function renderToolsHub(){
     if (go === "hub") { S.hubFrom = "tools"; S.hubScope = "cls"; S.hubSel = null; S.hubG = [S.groupId]; }
     if (go === "essay") S.essayFrom = "klass";
     if (go === "dates") S.datesFrom = "tools";
+    if (go === "dine") S.dineFrom = "tools";
     if (go === "events") { S.evFrom = "tools"; S.evEdit = null; }
     if (go === "clubs") { S.clFrom = "tools"; S.clCls = null; }
     if (go === "career") { S.crFrom = "tools"; S.crTab = "pup"; S.crEmpty = false; }
@@ -6220,6 +6230,55 @@ async function renderToolsHub(){
     if (go === "ehson") { S.ehFrom = "tools"; S.ehG = S.groupId; }
     if (go === "kbuy") { S.kbFrom = "tools"; S.kbG = S.groupId; }
     S.tab = go; haptic(); render(); window.scrollTo(0, 0);
+  });
+}
+
+/* ---------------- 🍽 Oshxona navbatchiligi: har ish kuni bitta sinf, ketma-ket (bosh koordinator: Maktab; koordinator: Vositalar) ---------------- */
+async function renderDine(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const school = S.dineFrom !== "tools";
+  const back = school ? ["school", "Maktab"] : [hubBack("tools"), hubLabel("tools")];
+  v.innerHTML = `<div class="top"><button class="back" id="dnBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">🍽 Oshxona navbatchiligi</h2>
+      <p class="note" style="margin:4px 0 10px">Har ish kuni bitta sinf oshxonada navbatchi — sinflar ketma-ket almashadi.</p></div>
+    <div id="dnb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#dnBack").onclick = () => { S.tab = back[0]; haptic(); render(); };
+  let d; try { d = await api("/api/dine"); } catch(e){ $("#dnb").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  const ed = !!d.edit, P = d.plan || [];
+  const nowX = P.find(x => x.day === d.today), nextX = P.find(x => x.day > d.today);
+  const big = (lbl, x) => x ? `<div class="dnbig${x.mine ? " me" : ""}"><small>${lbl} · ${esc(x.label)}</small><b>${esc(x.title)}</b><span class="tnote">${x.coord ? "👤 " + esc(x.coord) : ""}</span></div>` : "";
+  const mine = (d.mine || []).filter(m => m.next);
+  const days = iso => Math.round((new Date(iso) - new Date(d.today)) / 864e5);
+  v.querySelector("#dnb").innerHTML = `
+    ${!d.on ? `<p class="note rt" style="margin:0 0 10px">⏸ Navbatchilik to‘xtatilgan — xabarlar yuborilmaydi.</p>` : ""}
+    ${mine.length ? mine.map(m => `<section class="tcard dnmine"><b>🍽 ${esc(m.title)}</b><p class="tnote" style="margin:4px 0 0">${m.next === d.today ? "<b>Bugun</b> sinfingiz navbatchi." : days(m.next) === 1 ? "<b>Ertaga</b> sinfingiz navbatchi." : `Navbatingiz: <b>${esc((P.find(x => x.day === m.next) || {}).label || m.next)}</b> (${days(m.next)} kundan keyin).`}</p></section>`).join("") : ""}
+    <div class="dnpair">${big(d.off ? "Bugun dam olish" : "Bugun", nowX)}${big("Keyingi", nextX)}</div>
+    <h2>Navbat jadvali</h2>
+    <section class="tcard dnlist">${P.length ? P.map(x => `<div class="dnrow${x.day === d.today ? " now" : ""}${x.mine ? " me" : ""}"><span class="dnd">${esc(x.label)}</span><span class="dnt"><b>${esc(x.title)}</b>${x.coord ? `<small>${esc(x.coord)}</small>` : ""}</span>${ed ? `<button class="linkbtn" data-dnset="${x.day}">✏️</button>` : ""}</div>`).join("")
+      : `<p class="tnote" style="margin:0">Navbatdagi sinf yo‘q. ${d.min}-sinf va undan yuqori sinflar bu yerda chiqadi.</p>`}</section>
+    <p class="tnote" style="margin:6px 2px 0">Koordinatorga xabar: oldingi ish kuni ${d.eve} da va o‘sha kuni ${d.morn} da. Dam olish kunlari o‘tkazib yuboriladi.</p>
+    ${ed ? `<h2>Navbat tartibi</h2>
+    <section class="tcard">
+      <div class="trow" style="align-items:center;gap:8px"><label class="tnote" style="flex:1">Qaysi sinfdan<select class="tin" id="dnMin">${[1,2,3,4,5,6,7,8,9,10,11].map(n => `<option value="${n}" ${n === d.min ? "selected" : ""}>${n}-sinf va yuqori</option>`).join("")}</select></label>
+        <button class="${d.on ? "hwdel" : "hwsave"}" id="dnOn" style="margin-top:16px">${d.on ? "⏸ To‘xtatish" : "▶️ Yoqish"}</button></div>
+      <div class="dnord">${(d.classes || []).map((c, i, A) => `<div class="dnrow${c.skip ? " off" : ""}"><span class="dnn">${i + 1}</span><span class="dnt"><b>${esc(c.title)}</b><small>${c.skip ? "o‘tkazib yuboriladi" : c.next ? "navbati: " + esc((P.find(x => x.day === c.next) || {}).label || c.next) : ""}</small></span>
+        <button class="linkbtn" data-dnup="${i}" ${i ? "" : "disabled"} aria-label="Yuqoriga">↑</button><button class="linkbtn" data-dndn="${i}" ${i < A.length - 1 ? "" : "disabled"} aria-label="Pastga">↓</button><button class="linkbtn" data-dnsk="${c.id}">${c.skip ? "Qo‘shish" : "O‘tkazish"}</button></div>`).join("")}</div>
+      <p class="tnote" style="margin:8px 0 0">Navbat oxirgi navbatchidan keyingi sinfga o‘tadi. Biror kunni o‘zgartirish uchun jadvaldagi ✏️ ni bosing.</p>
+    </section>` : ""}
+    ${(d.hist || []).length ? `<h2>Oldingi kunlar</h2><section class="tcard dnlist">${d.hist.map(x => `<div class="dnrow"><span class="dnd">${esc(x.label)}</span><span class="dnt"><b>${esc(x.title)}</b></span></div>`).join("")}</section>` : ""}`;
+  if (!ed) return;
+  const post = async (body, msg) => { try { const r = await api("/api/dine", { method:"POST", body }); haptic("medium"); toast(msg || r.result); renderDine(); } catch(e){ toast(e.message); } };
+  const ids = (d.classes || []).map(c => c.id);
+  const mv = (i, j) => { const o = ids.slice(); [o[i], o[j]] = [o[j], o[i]]; post({ order:o }, "Tartib saqlandi"); };
+  v.querySelectorAll("[data-dnup]").forEach(b => b.onclick = () => mv(+b.dataset.dnup, +b.dataset.dnup - 1));
+  v.querySelectorAll("[data-dndn]").forEach(b => b.onclick = () => mv(+b.dataset.dndn, +b.dataset.dndn + 1));
+  v.querySelectorAll("[data-dnsk]").forEach(b => b.onclick = () => post({ skip:+b.dataset.dnsk }));
+  $("#dnMin").onchange = e => post({ min:+e.target.value });
+  $("#dnOn").onclick = async () => { if (d.on && !(await confirmBox("Oshxona navbatchiligi to‘xtatilsinmi? Koordinatorlarga xabar bormaydi."))) return; post({ on:!d.on }, d.on ? "To‘xtatildi" : "Yoqildi"); };
+  v.querySelectorAll("[data-dnset]").forEach(b => b.onclick = () => {
+    const x = P.find(y => y.day === b.dataset.dnset);
+    const el = sheetOpen(`${x.label} — navbatchi`, `<p class="tnote" style="margin:0 0 8px">Shu kuni qaysi sinf navbatchi bo‘ladi? Keyingi kunlar shu sinfdan keyin davom etadi.</p>
+      <div class="dnpick">${(d.classes || []).filter(c => !c.skip || c.id === x.gid).map(c => `<button class="${c.id === x.gid ? "hwsave" : "hwdel"}" data-dnpk="${c.id}">${esc(c.title)}</button>`).join("")}</div>`);
+    el.querySelectorAll("[data-dnpk]").forEach(c => c.onclick = () => { closeSheet(); post({ day:x.day, group_id:+c.dataset.dnpk }); });
   });
 }
 
@@ -8946,7 +9005,7 @@ function rjForm(x, d){
 
 /* ---------------- Bosh koordinator: Lavozim (koordinatorlar) va Sinflar (tasdiqlash, tur, o'chirish) ---------------- */
 /* 📊 Umumiy davomat guruhi: butun maktab davomati sinflar kesimida bitta xabarda boradigan guruh — tanlash, almashtirish, yangilash. */
-async function renderHub(){
+async function renderAttHub(){
   const box = $("#hubbox"); if (!box) return;
   let r; try { r = await api("/api/atthub"); } catch(e){ box.innerHTML = ""; return; }
   const g = r.group, ed = !!S.me.director, cands = r.candidates || [];
@@ -8970,7 +9029,7 @@ async function renderHub(){
   });
   if ($("#hubUn")) $("#hubUn").onclick = async () => {
     if (!(await confirmBox(`«${g.title}» uzilsinmi? Umumiy davomat endi hech qayerga yuborilmaydi.`))) return;
-    try { await api("/api/atthub", { method:"POST", body:{ unlink:true } }); haptic("medium"); toast("Uzildi"); renderHub(); } catch(e){ toast(e.message); }
+    try { await api("/api/atthub", { method:"POST", body:{ unlink:true } }); haptic("medium"); toast("Uzildi"); renderAttHub(); } catch(e){ toast(e.message); }
   };
 }
 async function renderCoord(){
@@ -9024,7 +9083,7 @@ async function renderCoord(){
       <div class="kindsw bkrules" role="group" aria-label="Kitob o‘qish talablari"><button data-bkr="${g.group_id}:nomin" aria-pressed="${!g.bk_nomin}" title="Yoqilgan bo‘lsa — «Kitob o‘qish» kamida ${BOOK_MIN} bet bo‘lganda bajarilgan">📏 Kamida ${BOOK_MIN} bet</button><button data-bkr="${g.group_id}:nosum" aria-pressed="${!g.bk_nosum}" title="Yoqilgan bo‘lsa — kitob xulosa yozilgandagina «O‘qigan» bo‘ladi">📝 Xulosa majburiy</button></div>
       <button class="grm" data-grm="${g.group_id}">🗑 Guruhni o‘chirish</button></section>`).join("") || `<p class="note">Hali guruhlar yo‘q. Botni sinf guruhiga qo‘shing.</p>`}`;
   if (pos && dirMode()) { renderViewers(); if (S.me.director) { renderMentors(d.items); renderSellers(); } }
-  if (!pos && dirMode()) renderHub();
+  if (!pos && dirMode()) renderAttHub();
   document.querySelectorAll("[data-bd]").forEach(b => b.onclick = () => {
     const g = d.items.find(x => x.group_id === +b.dataset.bd), box = b.closest(".crd").querySelector(".cbox");
     box.innerHTML = `<div class="hwrow" style="align-items:center"><input class="tin" type="date" value="${g.coordinator.birthday || ""}" max="${S.me.today}" style="flex:1">
@@ -10331,6 +10390,7 @@ async function render(){
     else if (S.tab === "essay") await renderEssays();
     else if (S.tab === "events") await renderEvents();
     else if (S.tab === "dates") await renderDates();
+    else if (S.tab === "dine") await renderDine();
     else if (S.tab === "ish") await renderIsh();
     else if (S.tab === "mybk") await renderMyBooks();
     else if (S.tab === "wbk") await renderWeekBooks();
@@ -10402,7 +10462,8 @@ async function boot(){
   if (!S.me.locked && S.me.seconds_left > 0 && S.me.seconds_left < 86400)
     setTimeout(() => { S.me.locked = true; if (S.tab === "today") renderToday(); toast(`Muddat tugadi (${S.me.deadline})`); }, S.me.seconds_left * 1000);
   { let sp = ""; try { sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get("tgWebAppStartParam") || ""; } catch(e){}
-    if (sp === "contest") { S.contestFrom = S.tab; S.tab = "contest"; } }      // guruhdagi «🏁 Musobaqani kuzatish» tugmasi
+    if (sp === "contest") { S.contestFrom = S.tab; S.tab = "contest"; }
+    if (sp === "dine") { S.dineFrom = dirMode() ? "school" : "tools"; S.tab = "dine"; } }      // guruhdagi «🏁 Musobaqani kuzatish» tugmasi
   render()
   setTimeout(onbMaybe, 600);
   setTimeout(newsMaybe, 1500);
@@ -11053,6 +11114,12 @@ function demoApi(path, opts){
     return wait({ i, title:S.me.tasks[i], label:"Shu hafta, 26-oktabr – 1-noyabr", days_n:6, rate:72, prev:66, delta:6, done:612, submitted:850, did:120, never:9, silent:14, pupils_n:162, full:38,
       days, weekdays:days.map(x => ({ wd:x.wd, pct:x.pct })), kind:i === S.me.book_idx ? "book" : i === S.me.wake_idx ? "wake" : "count", ...(i === S.me.book_idx ? { pages:14820 } : {}),
       classes:[["5-A sinf",86,28],["7-B sinf",79,24],["1-A sinf",74,25],["3-B sinf",68,26],["9-A sinf",61,30],["11-B sinf",55,29]].map(([title, pct, n], k) => ({ id:-1 - k, title, pupils:n, did:n - 3, pct, me:k === 0 })), pupils }); }
+  if (p === "/api/dine") { if ((opts.method || "GET") === "POST") return wait({ ok:true, result:"Saqlandi" });
+    const C = [["5-Boborahim Mashrab","Nazarova Zebo"],["5-Rumiy","Karimova Dilnoza"],["6-Alisher Navoiy","Toshmatova Gulnora"],["6-Zahiriddin Muhammad Bobur","Rahimova Shahnoza"],["7-Imom Buxoriy","Yusupova Malika"],["8-Ibn Sino","Qodirova Nilufar"]];
+    const L = ["Chorshanba, 2-dekabr","Payshanba, 3-dekabr","Juma, 4-dekabr","Dushanba, 7-dekabr","Seshanba, 8-dekabr","Chorshanba, 9-dekabr","Payshanba, 10-dekabr"], D_ = ["2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10"];
+    const plan = D_.map((d, i) => ({ day:d, label:L[i], gid:-(i % 6) - 1, title:C[i % 6][0], coord:C[i % 6][1], fixed:i < 1, mine:!S.me.director && i % 6 === 1 }));
+    return wait({ today:"2026-12-02", on:true, min:5, edit:!!S.me.director, off:null, eve:"18:00", morn:"07:00", plan, hist:[{ day:"2026-12-01", label:"Seshanba, 1-dekabr", title:"11-Al-Xorazmiy" }],
+      classes:C.map((c, i) => ({ id:-i - 1, title:c[0], coord:c[1], skip:false, next:D_[i] })), mine:S.me.director ? [] : [{ id:-2, title:"5-Rumiy", next:"2026-12-03" }] }); }
   if (p === "/api/atthub") { if ((opts.method || "GET") === "POST") return wait({ ok:true, sent:true, result:"Ulandi" }); return wait({ group:{ id:-77, title:"Maktab davomati", alive:true, admin:true, members:12, sent_today:true }, candidates:[{ id:-8, title:"Faqat koordinatorlar", src:"coord" }], off:false }); }
   if (p === "/api/coordgroup") { if ((opts.method || "GET") === "POST") { D.cgOff = true; return wait({ ok:true }); }
     return wait({ group:D.cgOff ? null : { id:-900, title:"Faqat koordinatorlar", members:15, missing:["Sobirov Anvar"], alive:true } }); }
