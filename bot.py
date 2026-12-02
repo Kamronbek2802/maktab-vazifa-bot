@@ -3092,7 +3092,7 @@ async def api_me(request: web.Request):
         "quarter": quarter_key("q"),
         "sunrise": sunrise_str(), "sunrise_city": UZ_GEO[_geo["key"]][0], "wake_step": WAKE_STEP_MIN,
         # o'zi koordinator bo'lgan sinflar (direktor/kuzatuvchi bir vaqtda koordinator ham bo'lsa — rollarni ajratish uchun)
-        "reader": is_director(user.id) or is_viewer(user.id) or is_mentor(user.id) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
+        "reader": is_director(user.id) or is_viewer(user.id) or is_mentor(user.id) or is_seller(user.id) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
         "coord_groups": [r["group_id"] for r in await db.fetch(
             "SELECT c.group_id FROM coordinators c JOIN groups g ON g.chat_id = c.group_id AND g.status = 'approved' "
             "WHERE c.user_id=?", user.id)],
@@ -7381,8 +7381,10 @@ async def reader_child(uid: int, create: bool = True):
         return r
     c = await db.fetchrow("SELECT name FROM coordinators WHERE user_id=? ORDER BY group_id LIMIT 1", uid)
     vw = VIEWERS.get(uid) if is_viewer(uid) else None
-    row = await db.add_child(uid, READER_GID, NAMES.get(uid) or (c["name"] if c else None) or (vw["name"] if vw and vw["name"] else None)
-                             or ("Bosh koordinator" if is_director(uid) else (vw["role"] or "Rahbariyat") if vw else "Koordinator"))
+    staff = (MENTORS.get(uid) or {}).get("name") or (SELLERS.get(uid) or {}).get("name")       # 📚 ustoz / 💳 sotuvchi
+    row = await db.add_child(uid, READER_GID, NAMES.get(uid) or (c["name"] if c else None) or (vw["name"] if vw and vw["name"] else None) or staff
+                             or ("Bosh koordinator" if is_director(uid) else (vw["role"] or "Rahbariyat") if vw else
+                                 "Kitobxonlik ustozi" if is_mentor(uid) else "Sotuvchi" if is_seller(uid) else "Koordinator"))
     return await db.fetchrow("SELECT * FROM children WHERE id=?", row["id"])
 
 
@@ -7515,8 +7517,9 @@ async def coord_reading(start, end, extra=()) -> dict:
 async def api_my_reading(request: web.Request):
     """Koordinator: o'z kitob javoni uchun child_id (birinchi marta — yaratiladi) va kunlik 20 bet holati."""
     uid = request["user"].id
-    if not (is_director(uid) or is_viewer(uid) or await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid)):
-        raise ApiError("Bu bo‘lim koordinatorlar uchun.", 403)
+    if not (is_director(uid) or is_viewer(uid) or is_mentor(uid) or is_seller(uid)
+            or await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid)):
+        raise ApiError("Bu bo‘lim maktab xodimlari uchun.", 403)
     t = now_local().date()
     since = await _read_since()
     fm = fam_mod(uid)

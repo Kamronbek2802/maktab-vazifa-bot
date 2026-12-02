@@ -1180,7 +1180,7 @@ details > summary.tnote, details > summary.note{padding-block:8px}
 .sadays{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}.sadays i,.salg i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-style:normal;font-size:11px;font-weight:600;color:var(--ink-2)}
 .salg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 4px;font-size:12.5px;color:var(--ink-3)}.salg span{display:inline-flex;align-items:center;gap:5px}.salg i{width:14px;height:14px;border-radius:4px}
 .sa-p{background:#DDF1DF}.sa-l{background:#FFE9B8}.sa-e{background:#DCE8FF}.sa-u{background:#FFD3D3;color:#B3261E!important}.sa-n{background:transparent;border:1px dashed #BBB}.sa-x{background:transparent;color:#C8C8C8!important}
-.sl-part .sln small{color:#B35800}.slrc{color:#B35800;font-weight:600}.sldis{color:#1565C0;font-weight:600}.sl-nil .sln{opacity:.6}.slrcb{border-color:var(--saffron)}.slrcr{padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}.slrcb .slrcr:first-of-type{border-top:0}.slc summary{cursor:pointer;list-style:none}.slc summary::-webkit-details-marker{display:none}.slc[open] summary{margin-bottom:4px}
+.sl-part .sln small{color:#B35800}.slrc{color:#B35800;font-weight:600}.mcomp>summary{cursor:pointer;list-style:none}.mcomp>summary::-webkit-details-marker{display:none}.mcomp[open]>summary{margin-bottom:6px}.sldis{color:#1565C0;font-weight:600}.sl-nil .sln{opacity:.6}.slrcb{border-color:var(--saffron)}.slrcr{padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}.slrcb .slrcr:first-of-type{border-top:0}.slc summary{cursor:pointer;list-style:none}.slc summary::-webkit-details-marker{display:none}.slc[open] summary{margin-bottom:4px}
 /* ===== 🎨 Bosh koordinator — «A · Panel» ko'rinishi (zafaron hero, oq kartalar; ayrim qismlar B/C/D uslubida) ===== */
 html.dsA body{background:#FAF8F5}
 html.dsA .brand{border-radius:0;margin-bottom:0}
@@ -8681,7 +8681,8 @@ async function readFix(uid){
 /* ---------------- 📖 Koordinatorning o'z kitoblari: o'quvchilardagidek javon, kuniga 20 bet ---------------- */
 async function renderMyBooks(){
   const v = $("#view"); $("#cta").classList.add("hidden");
-  const back = S.mybkFrom === "ish" && inNav("ish") ? ["ish", "Ish"] : ["kitob", "Kitob"];
+  const back = S.mybkFrom === "ish" && inNav("ish") ? ["ish", "Ish"] : S.mybkFrom === "mentor" && inNav("mentor") ? ["mentor", "Ustoz"]
+    : S.mybkFrom === "sotuv" && inNav("sotuv") ? ["sotuv", "To‘lovlar"] : inNav("kitob") ? ["kitob", "Kitob"] : inNav("sotuv") ? ["sotuv", "To‘lovlar"] : ["profil", "Profil"];
   v.innerHTML = `<div class="top"><button class="back" id="mbBack">‹ ${back[1]}</button><h2 style="margin:0 0 2px">📖 Mening kitoblarim</h2></div><div id="mbHead"><p class="note">Yuklanmoqda…</p></div><div id="booksbox"></div>`;
   $("#mbBack").onclick = () => { S.tab = back[0]; render(); };
   let d; try { d = await api("/api/my/reading"); } catch(e){ $("#mbHead").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
@@ -9140,27 +9141,53 @@ async function renderCoord(){
 const VST = { wait:["⏳","Kutilmoqda"], ok:["✅","Tasdiqlangan"], redo:["🔁","Qayta o‘qisin"], bad:["❌","Tasdiqlanmagan"] };
 const vstTxt = b => b.vstatus === "redo" ? `<div class="tnote yt">🔁 Qayta o‘qish so‘ralgan${b.vnote ? `: ${esc(b.vnote)}` : ""}</div>`
   : b.vstatus === "bad" ? `<div class="tnote" style="color:var(--pom)">❌ Tasdiqlanmagan${b.vnote ? `: ${esc(b.vnote)}` : ""}</div>` : "";
+/* Ustoz sahifasi — koordinatorning «Vositalar»idek: bosh sahifada bo'lim tugmalari, har biri alohida sahifa («‹ Ustoz» bilan qaytiladi) */
+const M_PAGES = { books:"📗 Tugatilgan kitoblar", wb:"📅 Haftalik kitoblar", pages:"📄 Betlar nazorati", spot:"🎯 Haftalik tekshiruv",
+  rank:"🏁 Sinflar bellashuvi", star:"🌟 Oy kitobxoni", idle:"😴 O‘qimaganlar" };
 async function renderMentor(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   const gs = S.me.mentor_groups || [];
   if (!gs.length) { v.innerHTML = `<div class="empty"><b>Sinf biriktirilmagan</b>Bosh koordinator sizga sinf biriktirgach, shu yerda kitoblar chiqadi.</div>`; return; }
   if (!gs.some(g => g.id === S.mGid)) S.mGid = gs[0].id;
-  S.mFlt = S.mFlt || "wait"; S.mView = S.mView || "books";
-  v.innerHTML = `<h2 style="margin:14px 0 8px">📚 Kitobxonlik Ustozi</h2>
-    <div class="seg full mseg" role="group" aria-label="Bo‘lim" style="margin:0 0 12px">${M_VIEWS.map(([k, l]) => `<button data-mv="${k}" aria-pressed="${S.mView === k}">${l}</button>`).join("")}</div>
-    <div id="mbody"><p class="note">Yuklanmoqda…</p></div>`;
-  v.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { S.mView = b.dataset.mv; haptic(); renderMentor(); });
+  S.mFlt = S.mFlt || "wait";
+  if (S.mView === "panel") S.mView = "rank";
+  if (!M_PAGES[S.mView]) return mHub(v, gs);
+  v.innerHTML = `<div class="top"><button class="back" id="mBack">‹ Ustoz</button><h2 style="margin:0 0 8px">${M_PAGES[S.mView]}</h2></div><div id="mbody"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#mBack").onclick = () => { S.mView = ""; haptic(); render(); window.scrollTo(0, 0); };
   if (S.mView === "pages") return mPages(gs);
   if (S.mView === "wb") return mWb(gs);
   if (S.mView === "spot") return mSpot(gs);
-  if (S.mView === "panel") return mPanel();
+  if (["rank", "star", "idle"].includes(S.mView)) return mPanel(S.mView);
+  return mBooks(gs);
+}
+async function mHub(v, gs){
+  const draw = n => {
+    v.innerHTML = `<h2 style="margin:14px 0 4px">📚 Kitobxonlik Ustozi</h2><p class="note" style="margin:0 0 10px">${gs.map(g => esc(g.title)).join(", ")}</p>
+      ${hubTiles([{ go:"books", ic:"📗", bg:"#EAF3DE", t:"Tugatilgan kitoblar", n, sub:n ? "suhbat kutmoqda — tasdiqlang" : "o‘quvchi bilan suhbat va belgi" },
+        { go:"wb", ic:"📅", bg:"#E6F1FB", t:"Haftalik kitoblar", sub:"har o‘quvchi nechanchi betda" },
+        { go:"pages", ic:"📄", bg:"#FCE8E3", t:"Betlar nazorati", sub:"shubhali yozuvlar, tuzatish" },
+        { go:"spot", ic:"🎯", bg:"#FAEEDA", t:"Haftalik tekshiruv", sub:"3 o‘quvchidan mazmun so‘rash" },
+        { go:"rank", ic:"🏁", bg:"#E1F5EE", t:"Sinflar bellashuvi", sub:"oy natijasi, Word hisobot" },
+        { go:"star", ic:"🌟", bg:"#FAEEDA", t:"Oy kitobxoni", sub:"eng faollar, e’lon qilish" },
+        { go:"idle", ic:"😴", bg:"#EEEDFE", t:"O‘qimaganlar", sub:"7 kunda o‘qimaganlar, eslatma" },
+        ...(S.me.reader ? [{ go:"mybk", ic:"📖", bg:"#EAF3DE", t:"Mening kitoblarim", sub:"kuniga 20 bet o‘qish" }] : [])])}`;
+    v.querySelectorAll("[data-hub]").forEach(b => b.onclick = () => { const go = b.dataset.hub; haptic();
+      if (go === "mybk") { S.mybkFrom = "mentor"; S.tab = "mybk"; } else S.mView = go;
+      render(); window.scrollTo(0, 0); });
+  };
+  draw(S.mPend || 0);
+  try { const r = await Promise.all(gs.map(g => api(`/api/mentor/books?group_id=${g.id}`)));
+    const n = r.length ? (r[0].groups || []).reduce((s, g) => s + (g.pending || 0), 0) : 0;
+    if (S.tab === "mentor" && !M_PAGES[S.mView] && n !== (S.mPend || 0)) { S.mPend = n; draw(n); } } catch(e){}
+}
+async function mBooks(gs){
   let d; try { d = await api(`/api/mentor/books?group_id=${S.mGid}`); }
   catch(e){ $("#mbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (S.tab !== "mentor" || !$("#mbody")) return;
   const C = d.counts, list = d.items.filter(x => S.mFlt === "all" || (x.status || "wait") === S.mFlt);
   const card = x => { const st = x.status || "wait", low = x.pages && x.logged < x.pages * 0.5;
-    return `<section class="tcard mbk" data-mb="${x.id}"><div class="toprow"><span>${kp(x.child_id, x.child)}<b>${esc(x.child)}</b></span><span class="tnote">tugatdi ${fmtD(x.finished)}</span></div>
-      <div class="mbt">📖 ${esc(x.title)}${x.author ? ` <small class="tnote">— ${esc(x.author)}</small>` : ""}</div>
+    return `<details class="tcard mbk mcomp" data-mb="${x.id}" ${S.mOpen === x.id ? "open" : ""}><summary><div class="toprow"><span>${kp(x.child_id, x.child)}<b>${esc(x.child)}</b></span><span class="tnote">${x.status ? VST[st][0] : "⏳"} ${fmtD(x.finished)}</span></div>
+      <div class="mbt">📖 ${esc(x.title)}${x.author ? ` <small class="tnote">— ${esc(x.author)}</small>` : ""}${low ? " ⚠️" : ""}</div></summary>
       <div class="tnote">${x.pages ? `${x.pages} bet · ` : ""}kundalikda ${x.logged} bet yozilgan${x.started ? ` · ${fmtD(x.started)}dan` : ""}${x.rating ? ` · ${"★".repeat(x.rating)}` : ""}</div>
       ${low ? `<div class="tnote yt" style="margin-top:3px">⚠️ Kundalikda kitob betlarining faqat ${Math.round(x.logged * 100 / x.pages)}% yozilgan — suhbatda e’tibor bering.</div>` : ""}
       ${x.summary ? `<div class="bsum">📝 <b>Xulosasi:</b> ${esc(x.summary)}</div>` : `<div class="tnote" style="margin-top:4px">Xulosa yozilmagan.</div>`}
@@ -9169,20 +9196,22 @@ async function renderMentor(){
       <div class="mbact">${x.status ? `<button class="minibtn" data-mchg="${x.id}">✎ O‘zgartirish</button><button class="linkbtn" data-mset="${x.id}" data-st="">↩ bekor qilish</button>`
         : `<button class="minibtn" data-mset="${x.id}" data-st="ok">✅ Tasdiqlash</button><button class="minibtn" data-mnote="${x.id}" data-st="redo">🔁 Qayta o‘qisin</button><button class="minibtn" data-mnote="${x.id}" data-st="bad" style="color:var(--pom);border-color:var(--pom)">❌ Rad etish</button>`}</div>
       <div class="mbact" style="margin-top:4px"><button class="linkbtn" data-mpar="${x.child_id}" data-nm="${esc(x.child)}">💬 Ota-onaga yozish</button></div>
-      <div class="mbform"></div></section>`; };
-  $("#mbody").innerHTML = `<p class="note" style="margin:0 0 10px">O‘quvchi kitobni tugatgach, kitob shu yerga tushadi. U bilan 2–3 daqiqa gaplashing: mazmuni, qahramonlari, nimani o‘rgandi. Keyin belgilang. Ota-onaga xabar boradi. Belgi reytingga ta’sir qilmaydi.</p>${gs.length > 1 ? `<div class="mgch" role="group" aria-label="Sinf">${d.groups.map(g => `<button class="chip" data-mg="${g.id}" aria-pressed="${g.id === S.mGid}">${esc(g.title)}${g.pending ? `<sup>${g.pending}</sup>` : ""}</button>`).join("")}</div>` : `<p class="tnote" style="margin:0 0 6px"><b>${esc(gs[0].title)}</b></p>`}
+      <div class="mbform"></div></details>`; };
+  if (S.tab !== "mentor" || S.mView !== "books" || !$("#mbody")) return;
+  $("#mbody").innerHTML = `<p class="tnote" style="margin:0 0 10px">O‘quvchi bilan 2–3 daqiqa gaplashing, keyin belgilang. Kitobni bosing — xulosasi va tugmalar ochiladi.</p>${gs.length > 1 ? `<div class="mgch" role="group" aria-label="Sinf">${d.groups.map(g => `<button class="chip" data-mg="${g.id}" aria-pressed="${g.id === S.mGid}">${esc(g.title)}${g.pending ? `<sup>${g.pending}</sup>` : ""}</button>`).join("")}</div>` : `<p class="tnote" style="margin:0 0 6px"><b>${esc(gs[0].title)}</b></p>`}
     <div class="facts"><div><b>${d.readers}</b><span>kitob tugatgan o‘quvchi (${d.pupils} dan)</span></div><div><b>${d.items.length}</b><span>kitob o‘quv yilida</span></div><div><b>${C.wait}</b><span>kutilmoqda</span></div></div>
     <div class="seg full mseg" role="group" aria-label="Holat" style="margin:12px 0 10px">${["wait","ok","redo","bad","all"].map(k => `<button data-mf="${k}" aria-pressed="${S.mFlt === k}">${k === "all" ? `Hammasi ${d.items.length}` : `${VST[k][0]} ${C[k]}`}</button>`).join("")}</div>
     ${list.map(card).join("") || `<div class="empty"><b>${S.mFlt === "wait" ? "Kutilayotgan kitob yo‘q 🎉" : "Bu ro‘yxat bo‘sh"}</b>${S.mFlt === "wait" ? "Hamma tugatilgan kitoblar ko‘rib chiqilgan. O‘quvchi yangi kitobni tugatsa, shu yerga tushadi." : ""}</div>`}`;
   const box = $("#mbody");
   box.querySelectorAll("[data-mg]").forEach(b => b.onclick = () => { S.mGid = +b.dataset.mg; haptic(); renderMentor(); });
   box.querySelectorAll("[data-mf]").forEach(b => b.onclick = () => { S.mFlt = b.dataset.mf; haptic(); renderMentor(); });
+  box.querySelectorAll("details[data-mb]").forEach(x => x.ontoggle = () => { if (x.open) S.mOpen = +x.dataset.mb; });
   const send = async (id, st, note) => {
     try { await api(`/api/books/${id}/verify`, { method:"POST", body:{ status:st, note:note || "" } }); haptic("medium");
       toast(st ? `${VST[st][0]} ${VST[st][1]} · ota-onaga xabar yuborildi` : "Belgi olib tashlandi"); renderMentor(); }
     catch(e){ toast(e.message); }
   };
-  const form = (id, st) => { const sec = box.querySelector(`[data-mb="${id}"]`), f = sec.querySelector(".mbform"), x = d.items.find(i => i.id === id);
+  const form = (id, st) => { const sec = box.querySelector(`[data-mb="${id}"]`); sec.open = true; S.mOpen = id; const _ = 0, f = sec.querySelector(".mbform"), x = d.items.find(i => i.id === id);
     f.innerHTML = `${st ? "" : `<div class="mbact"><button class="minibtn" data-fst="ok">✅ Tasdiqlash</button><button class="minibtn" data-fst="redo">🔁 Qayta o‘qisin</button><button class="minibtn" data-fst="bad">❌ Rad etish</button></div>`}
       <textarea maxlength="300" placeholder="${st === "ok" ? "Izoh (ixtiyoriy): masalan, mazmunini yaxshi aytib berdi" : "Sababi: masalan, asosiy voqealarni bilmadi — qayta o‘qib, xulosa yozsin"}">${esc(x.vnote || "")}</textarea>
       <div class="hwrow" style="align-items:center"><button class="hwsave" data-fgo>Yuborish</button><button class="linkbtn" data-fx>Bekor</button></div>`;
@@ -9197,9 +9226,8 @@ async function renderMentor(){
     send(+b.dataset.mset, b.dataset.st, ""); });
   box.querySelectorAll("[data-mnote]").forEach(b => b.onclick = () => form(+b.dataset.mnote, b.dataset.st));
   box.querySelectorAll("[data-mchg]").forEach(b => b.onclick = () => form(+b.dataset.mchg, ""));
-  box.querySelectorAll("[data-mpar]").forEach(b => b.onclick = () => mNote(b.closest("section").querySelector(".mbform"), +b.dataset.mpar, b.dataset.nm));
+  box.querySelectorAll("[data-mpar]").forEach(b => b.onclick = () => mNote(b.closest("details").querySelector(".mbform"), +b.dataset.mpar, b.dataset.nm));
 }
-const M_VIEWS = [["books","📗 Kitoblar"],["wb","📅 Haftalik"],["pages","📄 Betlar"],["spot","🎯 Tekshiruv"],["panel","📊 Panel"]];
 const mChips = gs => gs.length > 1 ? `<div class="mgch" role="group" aria-label="Sinf">${gs.map(g => `<button class="chip" data-mg="${g.id}" aria-pressed="${g.id === S.mGid}">${esc(g.title)}</button>`).join("")}</div>`
   : `<p class="tnote" style="margin:0 0 6px"><b>${esc(gs[0].title)}</b></p>`;
 const mBindChips = box => box.querySelectorAll("[data-mg]").forEach(b => b.onclick = () => { S.mGid = +b.dataset.mg; haptic(); renderMentor(); });
@@ -9288,29 +9316,31 @@ async function mSpot(gs){
   if ($("#mSpotBox")) bindSpot($("#mSpotBox"), S.mGid);
 }
 /* 📊 Panel: oy bo'yicha sinflar, 🏁 bellashuv, 🌟 oy kitobxoni, 😴 o'qimaganlar, 📄 Word hisobot */
-async function mPanel(){
+async function mPanel(part){
   const box = $("#mbody");
   let d; try { d = await api(`/api/mentor/panel${S.mYm ? `?ym=${S.mYm}` : ""}`); } catch(e){ return mFail(box, e); }
-  if (S.tab !== "mentor" || S.mView !== "panel") return;
+  if (S.tab !== "mentor" || S.mView !== part) return;
   S.mYm = d.ym;
   const C = d.classes, rank = [...C].sort((a, b) => a.place - b.place), tot = k => C.reduce((s, c) => s + c[k], 0), mx = rank.length ? rank[0].per_pupil : 0;
-  box.innerHTML = `<div class="mgch" role="group" aria-label="Oy">${d.months.map(m => `<button class="chip" data-mym="${m.ym}" aria-pressed="${m.ym === d.ym}">${esc(m.label)}</button>`).join("")}</div>
+  const months = `<div class="mgch" role="group" aria-label="Oy">${d.months.map(m => `<button class="chip" data-mym="${m.ym}" aria-pressed="${m.ym === d.ym}">${esc(m.label)}</button>`).join("")}</div>`;
+  if (part === "rank") box.innerHTML = `${months}
     <div class="facts"><div><b>${tot("pages")}</b><span>bet o‘qildi</span></div><div><b>${tot("readers")}/${tot("pupils")}</b><span>kitobxon</span></div><div><b>${tot("finished")}</b><span>kitob tugatildi, ${tot("verified")} ✅</span></div></div>
-    <h2 style="margin:16px 0 4px">🏁 Sinflar bellashuvi</h2><p class="tnote" style="margin:0 0 8px">O‘quvchi boshiga o‘qilgan bet — kichik va katta sinflar teng solishtiriladi.</p>
+    <p class="tnote" style="margin:12px 0 8px">O‘quvchi boshiga o‘qilgan bet — kichik va katta sinflar teng solishtiriladi.</p>
     <div class="rows">${rank.map(c => `<div class="row rank"><span class="place">${c.place}</span><div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><span class="name">${esc(c.title)}</span><span class="pctv">${c.per_pupil} bet</span></div>
-      <div class="meter"><i style="width:${mx ? Math.round(c.per_pupil * 100 / mx) : 0}%"></i></div><div class="meta" style="margin-top:4px">${c.readers}/${c.pupils} kitobxon · ${c.pages} bet · 📗 ${c.finished}</div></div></div>`).join("")}</div>
-    ${C.map(c => `<section class="tcard mbk" style="margin-top:12px"><div class="toprow"><b>${esc(c.title)}</b><span class="tnote">${c.pending ? `⏳ ${c.pending} kitob kutmoqda` : "✓ hamma kitob ko‘rilgan"}</span></div>
+      <div class="meter"><i style="width:${mx ? Math.round(c.per_pupil * 100 / mx) : 0}%"></i></div><div class="meta" style="margin-top:4px">${c.readers}/${c.pupils} kitobxon · ${c.pages} bet · 📗 ${c.finished}${c.pending ? ` · ⏳ ${c.pending}` : ""}</div></div></div>`).join("")}</div>
+    <button class="btn2" id="mWord" style="margin-top:16px">📄 ${esc(d.label)} — Word hisobot</button>
+    <p class="tnote" style="margin:6px 2px 0">Hisobot botdagi shaxsiy chatingizga keladi: sinflar bellashuvi, oy kitobxonlari, eng faollar va o‘qimaganlar.</p>`;
+  if (part === "star") box.innerHTML = `${months}${C.map(c => `<section class="tcard mbk" style="margin-top:10px"><div class="toprow"><b>${esc(c.title)}</b></div>
       <div class="mbst ${c.star ? "ok" : ""}">${c.star ? `🌟 ${kp(c.star.child_id, c.star.name)}<b>Oy kitobxoni: ${esc(c.star.name)}</b>${d.can_star ? ` <button class="linkbtn" data-sdel="${c.id}" style="display:inline;padding:0 0 0 6px">↩ bekor</button>` : ""}${c.star.note ? `<div class="tnote">${esc(c.star.note)}</div>` : ""}`
         : `🌟 <b>Oy kitobxoni</b> — ${d.can_star ? "faollardan birini 🌟 tugmasi bilan tanlang" : "tanlanmagan"}`}</div>
       ${c.top.length ? `<p class="tnote" style="margin:8px 0 2px">Eng faol kitobxonlar:</p>${c.top.map(x => `<div class="arow2"><span>${kp(x.id, x.name)}${esc(x.name)}</span><span class="tnote">${x.pages} bet${x.books ? ` · 📗 ${x.books}` : ""}${d.can_star && (!c.star || c.star.child_id !== x.id) ? ` <button class="minibtn" data-star="${c.id}:${x.id}" data-nm="${esc(x.name)}" aria-label="Oy kitobxoni">🌟</button>` : ""}</span></div>`).join("")}`
         : `<p class="tnote" style="margin:8px 0 0">Bu oyda hali hech kim bet yozmagan.</p>`}
-      <details style="margin-top:8px"><summary class="tnote"><b>😴 7 kunda o‘qimaganlar: ${c.idle.length}</b></summary>
-        ${c.idle.map(x => `<div class="arow2"><span>${kp(x.id, x.name)}${esc(x.name)}</span><button class="linkbtn" data-inote="${x.id}" data-nm="${esc(x.name)}">💬 ota-onaga</button></div>`).join("") || `<p class="tnote">Hamma o‘qiyapti 👏</p>`}
-        ${c.idle.length ? `<button class="btn2 ghost" data-rem="${c.id}" data-n="${c.idle.length}" style="margin-top:8px">🔔 Hammasining ota-onasiga eslatma</button>` : ""}</details>
-      <div class="mbform"></div></section>`).join("")}
-    <button class="btn2" id="mWord" style="margin-top:16px">📄 ${esc(d.label)} — Word hisobot</button>
-    <p class="tnote" style="margin:6px 2px 0">Hisobot botdagi shaxsiy chatingizga keladi: sinflar bellashuvi, oy kitobxonlari, eng faollar va o‘qimaganlar.</p>`;
-  const sec = b => b.closest("section").querySelector(".mbform");
+      <div class="mbform"></div></section>`).join("")}`;
+  if (part === "idle") box.innerHTML = `${months}<p class="tnote" style="margin:0 0 4px">So‘nggi 7 kunda kitob o‘qimagan o‘quvchilar.</p>${C.map(c => `<details class="tcard mbk" style="margin-top:10px" ${c.idle.length && C.length < 3 ? "open" : ""}><summary><div class="toprow"><b>${esc(c.title)}</b><span class="tnote">${c.idle.length ? `😴 ${c.idle.length}` : "hamma o‘qiyapti 👏"}</span></div></summary>
+        ${c.idle.map(x => `<div class="arow2"><span>${kp(x.id, x.name)}${esc(x.name)}</span><button class="linkbtn" data-inote="${x.id}" data-nm="${esc(x.name)}">💬 ota-onaga</button></div>`).join("")}
+        ${c.idle.length ? `<button class="btn2 ghost" data-rem="${c.id}" data-n="${c.idle.length}" style="margin-top:8px">🔔 Hammasining ota-onasiga eslatma</button>` : ""}
+      <div class="mbform"></div></details>`).join("")}`;
+  const sec = b => b.closest("section, details").querySelector(".mbform");
   box.querySelectorAll("[data-mym]").forEach(b => b.onclick = () => { S.mYm = b.dataset.mym; haptic(); renderMentor(); });
   box.querySelectorAll("[data-inote]").forEach(b => b.onclick = () => mNote(sec(b), +b.dataset.inote, b.dataset.nm));
   box.querySelectorAll("[data-star]").forEach(b => b.onclick = () => { const [gid, cid] = b.dataset.star.split(":").map(Number), f = sec(b);
@@ -9329,7 +9359,7 @@ async function mPanel(){
     b.disabled = true;
     try { const r = await api("/api/mentor/remind", { method:"POST", body:{ group_id:+b.dataset.rem } }); haptic("medium"); toast(`🔔 Yuborildi · ${r.kids} bola, ${r.sent} ota-ona`); }
     catch(e){ toast(e.message); b.disabled = false; } });
-  $("#mWord").onclick = async () => { const w = $("#mWord"); w.disabled = true;
+  if ($("#mWord")) $("#mWord").onclick = async () => { const w = $("#mWord"); w.disabled = true;
     try { await api("/api/mentor/report", { method:"POST", body:{ ym:d.ym } }); haptic("medium"); toast("📄 Hisobot botga yuborildi"); } catch(e){ toast(e.message); }
     w.disabled = false; };
 }
@@ -9386,34 +9416,68 @@ const slAll = () => S.slD.classes.flatMap(c => c.pupils);
 async function renderSeller(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.slMode = S.slMode || "cls"; S.slF = S.slF || "all"; S.slOpen = S.slOpen || new Set();
-  if (!$("#slbody")) v.innerHTML = `<h2 style="margin:14px 0 8px">💳 Oylik to‘lovlar</h2><div id="slbody"><p class="note">Yuklanmoqda…</p></div>`;
+  if (!$("#slbody")) v.innerHTML = `<div id="slhead"></div><div id="slbody"><p class="note">Yuklanmoqda…</p></div>`;
+  slHead();
   let d; try { d = await api(`/api/seller${S.slM ? `?month=${S.slM}` : ""}`); }
   catch(e){ if ($("#slbody")) $("#slbody").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
   if (S.tab !== "sotuv" || !$("#slbody")) return;
   d.classes.forEach(c => c.pupils.forEach(p => { p.gid = c.id; p.cls = c.title; }));
   S.slD = d; S.slM = d.month; slDraw();
 }
+/* To'lovlar — koordinatorning «Vositalar»idek: bosh sahifada bo'lim tugmalari, har biri alohida sahifa («‹ To'lovlar») */
+const SL_PAGES = { list:"💳 Oy to‘lovlari", fee:"💰 Narxlar", rep:"📊 Hisobot va Excel" };
+function slHead(){
+  const h = $("#slhead"); if (!h) return;
+  const pg = SL_PAGES[S.slPage] ? S.slPage : "";
+  h.innerHTML = pg ? `<div class="top"><button class="back" id="slBack">‹ To‘lovlar</button><h2 style="margin:0 0 8px">${SL_PAGES[pg]}</h2></div>` : `<h2 style="margin:14px 0 4px">💳 Oylik to‘lovlar</h2>`;
+  const b = $("#slBack"); if (b) b.onclick = () => { S.slPage = ""; haptic(); slHead(); slDraw(); window.scrollTo(0, 0); };
+}
+function slHub(box, d){
+  const T = slTot(slAll()), noPrice = !d.fee.prices.some(x => x.price);
+  box.innerHTML = `${noPrice ? `<p class="note" style="margin:0 0 10px">Avval «💰 Narxlar»da har sinf darajasi uchun oylik summani yozing — keyin har o‘quvchining summasi o‘zi hisoblanadi.</p>` : ""}
+    ${hubTiles([{ go:"list", ic:"💳", bg:"#E6F1FB", t:"Oy to‘lovlari", n:T.no + T.part, sub:`${ehM(d.month)}: ${T.ok}/${T.n} to‘lagan · ${som(T.paid)} so‘m` },
+      { go:"fee", ic:"💰", bg:"#FAEEDA", t:"Narxlar", sub:noPrice ? "narx qo‘yilmagan" : `hisob ${ehM(d.fee.start)} dan` },
+      { go:"rep", ic:"📊", bg:"#E1F5EE", t:"Hisobot va Excel", sub:"sinflar kesimi, Excel, kunlik hisobot" },
+      ...(S.me.reader ? [{ go:"mybk", ic:"📖", bg:"#EAF3DE", t:"Mening kitoblarim", sub:"kuniga 20 bet o‘qish" }] : [])])}`;
+  box.querySelectorAll("[data-hub]").forEach(b => b.onclick = () => { const go = b.dataset.hub; haptic();
+    if (go === "mybk") { S.mybkFrom = "sotuv"; S.tab = "mybk"; render(); window.scrollTo(0, 0); return; }
+    S.slPage = go; slHead(); slDraw(); window.scrollTo(0, 0); });
+}
+function slRep(box, d){
+  const T = slTot(slAll());
+  box.innerHTML = `${slMonths(d)}<div class="kpi4 slk"><div><span>To‘lagan</span><b>${T.ok}/${T.n}</b><small>o‘quvchi</small></div>
+      <div><span>To‘lamagan</span><b>${T.no + T.part}</b><small>${T.part ? `${T.part} tasi qisman` : "o‘quvchi"}</small></div>
+      <div><span>Yig‘ildi</span><b>${som(T.paid)}</b><small>/ ${som(T.due)} so‘m</small></div></div>
+    <section class="tcard" style="margin-top:12px">${d.classes.map(c => { const t = slTot(c.pupils);
+      return `<div class="slrow"><div class="sln">${esc(c.title)}<small>yig‘ildi ${som(t.paid)} / ${som(t.due)} so‘m</small></div><span class="tnote">✅ ${t.ok}/${t.n}${t.no + t.part ? ` · ❌ ${t.no + t.part}` : ""}</span></div>`; }).join("")}</section>
+    <button class="btn2" id="slXls" style="margin-top:12px">📊 Excel — butun maktab, botga</button>
+    ${slCfgHtml(d)}`;
+  slMonthsBind(box); slCfgBind(box);
+  const el = box.querySelector("#slCfg"); if (el) el.open = true;
+  $("#slXls").onclick = async () => { const b = $("#slXls"); b.disabled = true;
+    try { await api("/api/seller/export", { method:"POST", body:{} }); haptic("medium"); toast("📊 Excel botga yuborildi"); } catch(e){ toast(e.message); } b.disabled = false; };
+}
 function slDraw(){
   const d = S.slD, box = $("#slbody"); if (!box) return;
+  if (!SL_PAGES[S.slPage]) return slHub(box, d);
+  if (S.slPage === "fee") { box.innerHTML = slFeeHtml(d, true); slFeeBind(box); const f = box.querySelector("#slFee"); if (f) f.open = true; return; }
+  if (S.slPage === "rep") return slRep(box, d);
   const noPrice = !d.fee.prices.some(x => x.price);
   if (noPrice || !d.classes.length) {
-    box.innerHTML = `<div class="empty"><b>${d.classes.length ? "Avval narxlarni qo‘ying" : "O‘quvchilar yo‘q"}</b>${d.classes.length ? "Har sinf darajasi uchun oylik to‘lov summasini yozing — keyin har o‘quvchining shu oy summasi o‘zi hisoblanadi." : "Koordinatorlar sinf ro‘yxatini kiritgach, shu yerda chiqadi."}</div>${slFeeHtml(d, true)}${slCfgHtml(d)}`;
-    slFeeBind(box); slCfgBind(box); return;
+    box.innerHTML = `<div class="empty"><b>${d.classes.length ? "Avval narxlarni qo‘ying" : "O‘quvchilar yo‘q"}</b>${d.classes.length ? "Har sinf darajasi uchun oylik to‘lov summasini yozing — keyin har o‘quvchining shu oy summasi o‘zi hisoblanadi." : "Koordinatorlar sinf ro‘yxatini kiritgach, shu yerda chiqadi."}</div>${slFeeHtml(d, true)}`;
+    slFeeBind(box); return;
   }
   box.innerHTML = `${slMonths(d)}<div id="slkpi"></div>
-    <div class="slact"><button class="hwsave" id="slAllOk">✅ Butun maktab — hammasi to‘ladi</button><button class="minibtn" id="slXls">📊 Excel</button></div>
+    <div class="slact"><button class="hwsave" id="slAllOk">✅ Butun maktab — hammasi to‘ladi</button></div>
     <div class="seg full" role="group" aria-label="Ko‘rinish" style="margin:12px 0 8px"><button data-slm="cls" aria-pressed="${S.slMode === "cls"}">🏫 Sinflab</button><button data-slm="flat" aria-pressed="${S.slMode === "flat"}">📋 Umumiy ro‘yxat</button></div>
     <input class="tin" id="slQ" placeholder="🔍 O‘quvchi ismi yoki sinf" value="${esc(S.slQ || "")}" autocomplete="off">
     <div class="rkpre" id="slFl" style="margin:8px 0 6px"></div><div id="sllist"></div>
     <p class="tnote" style="margin:12px 0 0">✅ — shu oy summasi to‘liq to‘landi, ❌ — to‘lanmadi. Qisman to‘lagan bo‘lsa yoki chegirma kerak bo‘lsa — ismiga bosing.
-      Oy o‘rtasida kelgan o‘quvchi summasi qo‘shilgan kundan, dars kunlari bo‘yicha hisoblanadi.${d.fee.no_price ? ` <b class="slprev">Summasi 0 bo‘lgan o‘quvchilar: ${d.fee.no_price}</b> — sinf narxini qo‘ying.` : ""}</p>
-    ${slFeeHtml(d, false)}${slCfgHtml(d)}`;
-  slMonthsBind(box); slFeeBind(box); slCfgBind(box);
+      Oy o‘rtasida kelgan o‘quvchi summasi qo‘shilgan kundan, dars kunlari bo‘yicha hisoblanadi.${d.fee.no_price ? ` <b class="slprev">Summasi 0 bo‘lgan o‘quvchilar: ${d.fee.no_price}</b> — sinf narxini qo‘ying.` : ""}</p>`;
+  slMonthsBind(box);
   box.querySelectorAll("[data-slm]").forEach(b => b.onclick = () => { S.slMode = b.dataset.slm; haptic(); slDraw(); });
   $("#slQ").oninput = e => { S.slQ = e.target.value; slList(); };
   $("#slAllOk").onclick = () => slPayAll(null);
-  $("#slXls").onclick = async () => { const b = $("#slXls"); b.disabled = true;
-    try { await api("/api/seller/export", { method:"POST", body:{} }); haptic("medium"); toast("📊 Excel botga yuborildi"); } catch(e){ toast(e.message); } b.disabled = false; };
   slList();
 }
 function slMonths(d){
