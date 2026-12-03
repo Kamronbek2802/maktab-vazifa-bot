@@ -1235,6 +1235,48 @@ def week_start(d) -> "date":
     return d - timedelta(days=d.weekday())
 
 
+async def subj_hw_counts(children: list, start, end) -> dict:
+    """📐🇬🇧 Fan uy vazifasi foizga: {child_id: [bajarilgan, mumkin]}. Mumkin kun — sinf jadvalida shu fan darsi bor kun
+    (dam olish emas), ustoz «uy vazifasi berilmagan» deb belgilamagan bo'lsa; ustoz baho qo'ygan kun har doim kiradi.
+    Bugun — faqat baho qo'yilgan bo'lsa (ustoz kechroq baholashi mumkin, bola bugun pasaymasin). Baho = bajarildi."""
+    if not children or not SUBJ_T and not await db.fetchrow("SELECT 1 AS x FROM lv_members LIMIT 1"):
+        return {}
+    gid_of = {c["id"]: c.get("group_id") if isinstance(c, dict) else c["group_id"] for c in children}
+    ids = list(gid_of)
+    few = len(ids) <= 300
+    mk = ",".join("?" * len(ids))
+    mem = [r for r in await db.fetch("SELECT child_id, subj, lg_id, at FROM lv_members" + (f" WHERE child_id IN ({mk})" if few else ""), *(ids if few else []))
+           if r["child_id"] in gid_of]
+    if not mem:
+        return {}
+    a, b = start.isoformat(), min(end, now_local().date()).isoformat()
+    t = today()
+    graded: dict = {}                     # (child, fan) -> {kun}
+    for r in await db.fetch(
+        "SELECT child_id, subj, day FROM subj_grades WHERE kind='hw' AND day BETWEEN ? AND ?" + (f" AND child_id IN ({mk})" if few else ""), a, b, *(ids if few else [])):
+        graded.setdefault((r["child_id"], r["subj"]), set()).add(r["day"])
+    offs = await subj_offs(list({m["lg_id"] for m in mem}), a, b)
+    days = [start + timedelta(days=i) for i in range((min(end, now_local().date()) - start).days + 1)]
+    due_c: dict = {}
+    out: dict = {}
+    for m in mem:
+        g = gid_of[m["child_id"]]
+        key = (g, m["subj"])
+        if key not in due_c:
+            due_c[key] = {d.isoformat() for d in days if subj_due(g, m["subj"], d)}
+        o = out.setdefault(m["child_id"], [0, 0])
+        gd = graded.get((m["child_id"], m["subj"]), set())
+        since = str(m["at"] or "")[:10]                 # guruhga joylangan kundan boshlab (oldingi kunlar hisobga kirmaydi)
+        for d in due_c[key]:
+            gr = d in gd
+            if gr or (d < t and d >= since and (m["lg_id"], d, "hw") not in offs):
+                o[1] += 1
+                o[0] += gr
+        o_g = gd - due_c[key]
+        o[0] += len(o_g); o[1] += len(o_g)              # jadvalda yo'q kuni baho qo'yilgan — dars bo'lgan
+    return out
+
+
 async def period_scores(children: list, start, end) -> dict:
     """Davr bo'yicha har bir bola foizi — HAR BIR VAZIFA ULUSHI bilan:
       • kunlik vazifalar: bajarilgan vazifa-kunlar / mumkin bo'lgan vazifa-kunlar
@@ -1276,6 +1318,10 @@ async def period_scores(children: list, start, end) -> dict:
         st["pages"] += r["pages"] or 0
     for cid, st in out.items():
         st["possible"] += max(0, work - work_sub.get(cid, 0)) * n_active(kind_of[cid])
+    for cid, (d_, p_) in (await subj_hw_counts(children, start, end)).items():     # 📐🇬🇧 fan uy vazifalari
+        if cid in out:
+            out[cid]["done"] += d_
+            out[cid]["possible"] += p_
 
     w_first = week_start(start)
     grades = await db.fetch("SELECT child_id, week, insho, xulq FROM weekly_grades WHERE week BETWEEN ? AND ?",
@@ -3667,9 +3713,11 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
         st["of"] = p_ or n_active(gk)
         st["pages"] += r["pages"] or 0
     items = []
+    shw = await subj_hw_counts([dict(c) for c in kids], start, end) if period == "day" else {}
     for c in kids:
         st = stat.get(c["id"], {"full": 0, "submitted": 0, "pages": 0, "done": 0, "of": n_active(gk)})
-        pct = percent(st["done"], st["of"]) if period == "day" else sc[c["id"]]["pct"]
+        sh = shw.get(c["id"], (0, 0))
+        pct = percent(st["done"] + sh[0], st["of"] + sh[1]) if period == "day" else sc[c["id"]]["pct"]
         extra = {k: sc[c["id"]][k] for k in WEEKLY_ITEMS} if period != "day" else {k: None for k in WEEKLY_ITEMS}
         items.append({"id": c["id"], "name": c["name"], "pct": pct, **st, **extra})
     items.sort(key=lambda x: (-x["pct"], -x["pages"], x["name"]))
@@ -3756,9 +3804,11 @@ async def school_stats(period: str, ym=None, my_groups=(), my_children=(), _full
 
     sc = await period_scores(kids, start, end) if period != "day" else {}
     pupils = []
+    shw = await subj_hw_counts([dict(c) for c in kids], start, end) if period == "day" else {}
     for c in kids:
         s_ = st[c["id"]]
-        pct = percent(s_["done"], s_["of"]) if period == "day" else sc[c["id"]]["pct"]
+        sh = shw.get(c["id"], (0, 0))
+        pct = percent(s_["done"] + sh[0], s_["of"] + sh[1]) if period == "day" else sc[c["id"]]["pct"]
         pupils.append({"id": c["id"], "name": c["name"], "group_id": c["group_id"], "cls": groups[c["group_id"]],
                        "pct": pct, "me": c["id"] in my_children, **s_})
 
@@ -14332,7 +14382,7 @@ async def lv_place(bot, child: dict, subj: str, lvl, by: int, notify: bool = Tru
         if not lg:
             raise ApiError("Guruh topilmadi.", 404)
         await db.execute("INSERT INTO lv_members(child_id, subj, lg_id, by_id, at) VALUES(?, ?, ?, ?, ?) "
-                         "ON CONFLICT(child_id, subj) DO UPDATE SET lg_id=excluded.lg_id, by_id=excluded.by_id, at=excluded.at",
+                         "ON CONFLICT(child_id, subj) DO UPDATE SET lg_id=excluded.lg_id, by_id=excluded.by_id",   # at — birinchi joylangan kun (foiz shundan)
                          child["id"], subj, lg["id"], by, now_s)
     await db.execute("INSERT INTO lv_moves(child_id, subj, from_lvl, to_lvl, by_id, at) VALUES(?, ?, ?, ?, ?, ?)", child["id"], subj, old_lv, lvl, by, now_s)
     await db.execute("UPDATE lv_recs SET status='done', decided_by=?, decided_at=? WHERE child_id=? AND subj=? AND status='wait' AND to_level=?",
@@ -14858,6 +14908,9 @@ async def qm_tarbiya(children: list, a, b) -> dict:
             s_["bk"] += 1
     for cid, s_ in st.items():
         s_["poss"] += max(0, work - s_["sub"]) * n_active(kind_of[cid])
+    for cid, (d_, p_) in (await subj_hw_counts(children, a, b)).items():
+        if cid in st:
+            st[cid]["done"] += d_; st[cid]["poss"] += p_
     for g in await db.fetch("SELECT child_id, insho, xulq FROM weekly_grades WHERE week BETWEEN ? AND ?" + flt[0], week_start(a).isoformat(), b.isoformat(), *flt[1]):
         if g["child_id"] in idset:
             st[g["child_id"]]["wk"] += [g[k] for k in WEEKLY_ITEMS if g[k] is not None]
