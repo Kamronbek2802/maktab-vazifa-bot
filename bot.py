@@ -556,6 +556,12 @@ CREATE TABLE IF NOT EXISTS contest_help (id INTEGER PRIMARY KEY, contest_id INTE
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
 CREATE TABLE IF NOT EXISTS reading_stars (group_id BIGINT NOT NULL, ym TEXT NOT NULL, child_id INTEGER NOT NULL, note TEXT, by_user BIGINT, at TEXT, PRIMARY KEY (group_id, ym));
 CREATE TABLE IF NOT EXISTS wb_pages (wb_id INTEGER NOT NULL, child_id INTEGER NOT NULL, page INTEGER NOT NULL, by_user BIGINT, at TEXT, PRIMARY KEY (wb_id, child_id));
+CREATE TABLE IF NOT EXISTS lv_streams (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, groups_json TEXT NOT NULL, created_by INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS lv_groups (id INTEGER PRIMARY KEY AUTOINCREMENT, stream_id INTEGER NOT NULL, subj TEXT NOT NULL, lvl TEXT NOT NULL, teacher_id INTEGER, UNIQUE (stream_id, subj, lvl));
+CREATE TABLE IF NOT EXISTS lv_members (child_id INTEGER NOT NULL, subj TEXT NOT NULL, lg_id INTEGER NOT NULL, by_id INTEGER, at TEXT, PRIMARY KEY (child_id, subj));
+CREATE TABLE IF NOT EXISTS lv_moves (id INTEGER PRIMARY KEY AUTOINCREMENT, child_id INTEGER NOT NULL, subj TEXT NOT NULL, from_lvl TEXT, to_lvl TEXT, by_id INTEGER, at TEXT);
+CREATE TABLE IF NOT EXISTS lv_recs (id INTEGER PRIMARY KEY AUTOINCREMENT, child_id INTEGER NOT NULL, subj TEXT NOT NULL, from_lg INTEGER, to_level TEXT NOT NULL, note TEXT, by_id INTEGER, at TEXT, status TEXT NOT NULL DEFAULT 'wait', decided_by INTEGER, decided_at TEXT);
+CREATE TABLE IF NOT EXISTS subj_grades (child_id INTEGER NOT NULL, day TEXT NOT NULL, subj TEXT NOT NULL, kind TEXT NOT NULL, grade INTEGER NOT NULL, lg_id INTEGER, by_id INTEGER, at TEXT, PRIMARY KEY (child_id, day, subj, kind));
 CREATE TABLE IF NOT EXISTS report_changes (id INTEGER PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
@@ -606,6 +612,9 @@ DB_INDEXES = [
     "CREATE INDEX IF NOT EXISTS ix_kb_books_group_month ON kb_books(group_id, month)",
     "CREATE INDEX IF NOT EXISTS ix_quiz_attempts_child ON quiz_attempts(child_id)",
     "CREATE INDEX IF NOT EXISTS ix_todos_user ON todos(user_id, done)",
+    "CREATE INDEX IF NOT EXISTS ix_subj_grades_day ON subj_grades(day, subj)",
+    "CREATE INDEX IF NOT EXISTS ix_lv_members_lg ON lv_members(lg_id)",
+    "CREATE INDEX IF NOT EXISTS ix_lv_recs_status ON lv_recs(status)",
 ]
 
 PG_SCHEMA = """
@@ -702,6 +711,12 @@ CREATE TABLE IF NOT EXISTS contest_help (id SERIAL PRIMARY KEY, contest_id INTEG
 CREATE TABLE IF NOT EXISTS spot_checks (group_id BIGINT NOT NULL, week TEXT NOT NULL, child_id INTEGER NOT NULL, result TEXT, note TEXT, at TEXT, by_user BIGINT, PRIMARY KEY (group_id, week, child_id));
 CREATE TABLE IF NOT EXISTS reading_stars (group_id BIGINT NOT NULL, ym TEXT NOT NULL, child_id INTEGER NOT NULL, note TEXT, by_user BIGINT, at TEXT, PRIMARY KEY (group_id, ym));
 CREATE TABLE IF NOT EXISTS wb_pages (wb_id INTEGER NOT NULL, child_id INTEGER NOT NULL, page INTEGER NOT NULL, by_user BIGINT, at TEXT, PRIMARY KEY (wb_id, child_id));
+CREATE TABLE IF NOT EXISTS lv_streams (id SERIAL PRIMARY KEY, title TEXT NOT NULL, groups_json TEXT NOT NULL, created_by BIGINT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS lv_groups (id SERIAL PRIMARY KEY, stream_id INTEGER NOT NULL, subj TEXT NOT NULL, lvl TEXT NOT NULL, teacher_id BIGINT, UNIQUE (stream_id, subj, lvl));
+CREATE TABLE IF NOT EXISTS lv_members (child_id INTEGER NOT NULL, subj TEXT NOT NULL, lg_id INTEGER NOT NULL, by_id BIGINT, at TEXT, PRIMARY KEY (child_id, subj));
+CREATE TABLE IF NOT EXISTS lv_moves (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, subj TEXT NOT NULL, from_lvl TEXT, to_lvl TEXT, by_id BIGINT, at TEXT);
+CREATE TABLE IF NOT EXISTS lv_recs (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, subj TEXT NOT NULL, from_lg INTEGER, to_level TEXT NOT NULL, note TEXT, by_id BIGINT, at TEXT, status TEXT NOT NULL DEFAULT 'wait', decided_by BIGINT, decided_at TEXT);
+CREATE TABLE IF NOT EXISTS subj_grades (child_id INTEGER NOT NULL, day TEXT NOT NULL, subj TEXT NOT NULL, kind TEXT NOT NULL, grade INTEGER NOT NULL, lg_id INTEGER, by_id BIGINT, at TEXT, PRIMARY KEY (child_id, day, subj, kind));
 CREATE TABLE IF NOT EXISTS report_changes (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id SERIAL PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
@@ -2205,7 +2220,7 @@ def parent_sleep(n=None):
 
 async def awake_role(uid: int) -> bool:
     """Lavozimi bor (bosh koordinator, kuzatuvchi, koordinator, kitobxonlik ustozi, sotuvchi) — tunda ham ishlatadi."""
-    if not DIRECTOR_IDS or is_director(uid) or is_viewer(uid) or is_mentor(uid) or is_seller(uid) or can_broadcast(uid):
+    if not DIRECTOR_IDS or is_director(uid) or is_viewer(uid) or is_mentor(uid) or is_seller(uid) or is_subj_t(uid) or can_broadcast(uid):
         return True
     hit = _awake_role.get(uid)
     if hit and time.monotonic() - hit[0] < 60:
@@ -3086,13 +3101,15 @@ async def api_me(request: web.Request):
         "viewer_role": VIEWERS[user.id]["role"] if is_viewer(user.id) else "",
         "mentor_groups": await _mentor_groups_out(user.id),
         "seller": is_seller(user.id),
+        "subj_t": (SUBJ_T.get(user.id) or {}).get("subj") or [],
+        "lv_pend": await lv_pending_for(user.id, request.app["bot"]),
         "fb_admin": await feedback_unanswered("admin") if (is_director(user.id) or is_viewer(user.id)) else 0,
         "pending": (await director_pending(counts_only=True, uid=user.id)) if is_director(user.id) else None,
         "quarters": [{k: q[k] for k in ("n", "start", "end", "state", "label", "range", "open")} for q in quarters()],
         "quarter": quarter_key("q"),
         "sunrise": sunrise_str(), "sunrise_city": UZ_GEO[_geo["key"]][0], "wake_step": WAKE_STEP_MIN,
         # o'zi koordinator bo'lgan sinflar (direktor/kuzatuvchi bir vaqtda koordinator ham bo'lsa — rollarni ajratish uchun)
-        "reader": is_director(user.id) or is_viewer(user.id) or is_mentor(user.id) or is_seller(user.id) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
+        "reader": is_director(user.id) or is_viewer(user.id) or is_mentor(user.id) or is_seller(user.id) or is_subj_t(user.id) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
         "coord_groups": [r["group_id"] for r in await db.fetch(
             "SELECT c.group_id FROM coordinators c JOIN groups g ON g.chat_id = c.group_id AND g.status = 'approved' "
             "WHERE c.user_id=?", user.id)],
@@ -3141,6 +3158,7 @@ async def api_get_report(request: web.Request):
     out["reading"] = await _book_state(child["id"], day)
     out["book_pages"] = {str(x["id"]): x["read"] for x in out["reading"] if x["read"]}
     out["lock_min"] = BOOK_LOCK_MIN
+    out["subj"] = await subj_today(child, day)       # 📐🇬🇧 fan uy vazifalari — ustoz baho qo'ysa o'zi ✅
     out["book_min"], out["sum_req"], out["audio_mpp"] = book_min_for(child["group_id"]), not bk_rule(child["group_id"], "nosum"), AUDIO_MIN_PER_PAGE
     return web.json_response(out)
 
@@ -7381,10 +7399,10 @@ async def reader_child(uid: int, create: bool = True):
         return r
     c = await db.fetchrow("SELECT name FROM coordinators WHERE user_id=? ORDER BY group_id LIMIT 1", uid)
     vw = VIEWERS.get(uid) if is_viewer(uid) else None
-    staff = (MENTORS.get(uid) or {}).get("name") or (SELLERS.get(uid) or {}).get("name")       # 📚 ustoz / 💳 sotuvchi
+    staff = (MENTORS.get(uid) or {}).get("name") or (SELLERS.get(uid) or {}).get("name") or (SUBJ_T.get(uid) or {}).get("name")   # 📚 ustoz / 💳 sotuvchi / 📐 fan ustozi
     row = await db.add_child(uid, READER_GID, NAMES.get(uid) or (c["name"] if c else None) or (vw["name"] if vw and vw["name"] else None) or staff
                              or ("Bosh koordinator" if is_director(uid) else (vw["role"] or "Rahbariyat") if vw else
-                                 "Kitobxonlik ustozi" if is_mentor(uid) else "Sotuvchi" if is_seller(uid) else "Koordinator"))
+                                 "Kitobxonlik ustozi" if is_mentor(uid) else "Sotuvchi" if is_seller(uid) else "Fan ustozi" if is_subj_t(uid) else "Koordinator"))
     return await db.fetchrow("SELECT * FROM children WHERE id=?", row["id"])
 
 
@@ -7517,7 +7535,7 @@ async def coord_reading(start, end, extra=()) -> dict:
 async def api_my_reading(request: web.Request):
     """Koordinator: o'z kitob javoni uchun child_id (birinchi marta — yaratiladi) va kunlik 20 bet holati."""
     uid = request["user"].id
-    if not (is_director(uid) or is_viewer(uid) or is_mentor(uid) or is_seller(uid)
+    if not (is_director(uid) or is_viewer(uid) or is_mentor(uid) or is_seller(uid) or is_subj_t(uid)
             or await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid)):
         raise ApiError("Bu bo‘lim maktab xodimlari uchun.", 403)
     t = now_local().date()
@@ -13945,6 +13963,796 @@ async def api_mentors_set(request: web.Request):
     return web.json_response({"ok": True})
 
 
+# ---------------------------- 📐 Fan ustozlari: Matematika va Ingliz tili ----------------------------
+# Bu ikki fanga bolalar sinfma-sinf emas, «oqim» bo'lib kiradi: masalan 5-D + 5-E o'quvchilari bilimiga qarab 3 daraja
+# guruhiga bo'linadi — 🔴 Qizil (past), 🟡 Sariq (o'rta), 🟢 Yashil (yuqori). Har fan alohida.
+# • Oqimni (qaysi sinflar birga) bosh koordinator tuzadi va har daraja guruhiga ustoz tayinlaydi (lv_streams, lv_groups).
+# • O'quvchini guruhga o'z sinfining koordinatori joylaydi va ko'chiradi (lv_members, tarix — lv_moves).
+# • Ustoz uy vazifasiga (hw) va dars oxiriga (les) 2–5 baho qo'yadi (subj_grades). Uy vazifasi bahosi qo'yilsa —
+#   ota-onaning kundalik ro'yxatidagi «📐 Matematika uy vazifasi» o'zi ✅ (faqat dars jadvalida shu fan bor kunlari).
+# • Har bahoda ota-onaga xabar; sinf guruhidagi «📝 Baholar» mavzusiga ham boradi.
+# • Ustoz «⬆ / ⬇ tavsiya» qiladi → sinf koordinatori «✅ Ko'chirish» yoki rad etadi (lv_recs).
+SUBJ = {"math": ("📐", "Matematika"), "eng": ("🇬🇧", "Ingliz tili")}
+SUBJ_RE = {"math": re.compile(r"matem|algebr|geometr", re.I), "eng": re.compile(r"ingliz|english|\beng", re.I)}
+LEVELS = {"red": ("🔴", "Qizil", "past"), "yellow": ("🟡", "Sariq", "o‘rta"), "green": ("🟢", "Yashil", "yuqori")}
+LV_ORDER = ["red", "yellow", "green"]
+GRADE_KINDS = {"hw": "Uy vazifasi", "les": "Darsda"}
+SUBJ_BACK_DAYS = 14          # ustoz shuncha kun orqagacha bahoni qo'yishi / tuzatishi mumkin
+SUBJ_T: dict = {}            # user_id -> {"name": ism, "subj": ["math", "eng"]}
+
+
+def is_subj_t(user_id: int, subj=None) -> bool:
+    t = SUBJ_T.get(user_id)
+    return bool(t) and (subj is None or subj in t["subj"])
+
+
+async def load_subj_t():
+    SUBJ_T.clear()
+    row = await db.fetchrow("SELECT value FROM settings WHERE key='subj_teachers'")
+    if row:
+        try:
+            for v in json.loads(row["value"]):
+                s = [x for x in (v.get("subj") or []) if x in SUBJ]
+                if s:
+                    SUBJ_T[int(v["id"])] = {"name": str(v.get("name") or ""), "subj": s}
+        except Exception:
+            logging.exception("Fan ustozlari ro'yxatini o'qib bo'lmadi")
+
+
+async def save_subj_t():
+    await db.execute("INSERT INTO settings(key, value) VALUES('subj_teachers', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     json.dumps([{"id": k, **v} for k, v in SUBJ_T.items()], ensure_ascii=False))
+
+
+def subj_t(s: str) -> str:
+    return f"{SUBJ[s][0]} {SUBJ[s][1]}"
+
+
+def lv_t(lv: str) -> str:
+    return f"{LEVELS[lv][0]} {LEVELS[lv][1]}"
+
+
+def _subj(v) -> str:
+    s = str(v or "")
+    if s not in SUBJ:
+        raise ApiError("Fan noto‘g‘ri.")
+    return s
+
+
+def _lvl(v) -> str:
+    s = str(v or "")
+    if s not in LEVELS:
+        raise ApiError("Daraja noto‘g‘ri.")
+    return s
+
+
+def subj_lesson_days(gid: int, subj: str):
+    """Sinf dars jadvalida shu fan bor hafta kunlari (0 = dushanba). Jadval kiritilmagan bo'lsa — None (Du–Ju har kuni)."""
+    tt = _tt_cache.get(gid)
+    if not tt or not any(tt.get("days") or []):
+        return None
+    out = set()
+    for i, day in enumerate(tt.get("days") or []):
+        if any(l and SUBJ_RE[subj].search(str(l.get("subject") or "")) for l in day or []):
+            out.add(i)
+    return out
+
+
+def subj_due(gid: int, subj: str, d) -> bool:
+    """Shu kuni sinfda shu fan darsi bormi (uy vazifasi kundalik ro'yxatda chiqadimi)."""
+    d = d if not isinstance(d, str) else datetime.strptime(d, "%Y-%m-%d").date()
+    if holiday(d) or d.weekday() == 6:
+        return False
+    ld = subj_lesson_days(gid, subj)
+    return d.weekday() < 5 if ld is None else d.weekday() in ld
+
+
+def _jl(v) -> list:
+    try:
+        return [int(x) for x in json.loads(v or "[]")]
+    except Exception:
+        return []
+
+
+async def lv_streams() -> list:
+    """[{id, title, groups:[gid], lgs:{(subj, lvl): {id, teacher_id}}}]"""
+    st = [{"id": r["id"], "title": r["title"], "groups": _jl(r["groups_json"]), "lgs": {}}
+          for r in await db.fetch("SELECT id, title, groups_json FROM lv_streams ORDER BY id")]
+    by = {s["id"]: s for s in st}
+    for r in await db.fetch("SELECT id, stream_id, subj, lvl, teacher_id FROM lv_groups"):
+        if r["stream_id"] in by:
+            by[r["stream_id"]]["lgs"][(r["subj"], r["lvl"])] = {"id": r["id"], "teacher_id": r["teacher_id"]}
+    return st
+
+
+async def lg_row(lg_id: int):
+    r = await db.fetchrow("SELECT g.id, g.stream_id, g.subj, g.lvl, g.teacher_id, s.title AS stream, s.groups_json FROM lv_groups g "
+                          "JOIN lv_streams s ON s.id = g.stream_id WHERE g.id=?", lg_id)
+    if not r:
+        raise ApiError("Guruh topilmadi.", 404)
+    return {**r, "groups": _jl(r["groups_json"])}
+
+
+def lg_title(r) -> str:
+    return f"{SUBJ[r['subj']][0]} {r['stream']} · {lv_t(r['lvl'])}"
+
+
+async def _lg_access(request, lg_id) -> dict:
+    """Daraja guruhi: o'z ustozi (yozadi), bosh koordinator (yozadi), kuzatuvchi (faqat ko'radi)."""
+    lg = await lg_row(_int(lg_id, "guruh"))
+    uid = request["user"].id
+    if lg["teacher_id"] == uid or is_director(uid):
+        return lg
+    if is_viewer(uid) and _is_read(request):
+        return lg
+    raise ApiError("Bu guruh sizga biriktirilmagan.", 403)
+
+
+async def lg_pupils(lg_id: int) -> list:
+    return await db.fetch("SELECT c.id, c.name, c.group_id, g.title AS cls FROM lv_members m JOIN children c ON c.id = m.child_id "
+                          "LEFT JOIN groups g ON g.chat_id = c.group_id WHERE m.lg_id=? AND c.group_id != 0 ORDER BY c.name", lg_id)
+
+
+async def subj_today(child: dict, day: str) -> list:
+    """Ota-onaning kundalik ro'yxati uchun: shu kuni darsi bor fanlar (bola daraja guruhiga joylangan bo'lsa)."""
+    mem = {r["subj"]: r for r in await db.fetch(
+        "SELECT m.subj, g.lvl, g.teacher_id FROM lv_members m JOIN lv_groups g ON g.id = m.lg_id WHERE m.child_id=?", child["id"])}
+    if not mem:
+        return []
+    gr = {(r["subj"], r["kind"]): r["grade"] for r in await db.fetch("SELECT subj, kind, grade FROM subj_grades WHERE child_id=? AND day=?", child["id"], day)}
+    out = []
+    for s in SUBJ:
+        if s not in mem or not (subj_due(child["group_id"], s, day) or (s, "hw") in gr or (s, "les") in gr):
+            continue
+        t = mem[s]["teacher_id"]
+        out.append({"subj": s, "title": f"{SUBJ[s][1]} uy vazifasi", "ic": SUBJ[s][0], "lvl": mem[s]["lvl"],
+                    "hw": gr.get((s, "hw")), "les": gr.get((s, "les")),
+                    "teacher": ((SUBJ_T.get(t) or {}).get("name") or NAMES.get(t) or "") if t else ""})
+    return out
+
+
+async def api_subj_teachers_get(request: web.Request):
+    _require_director(request)
+    names = {r["user_id"]: r["name"] for r in await db.fetch("SELECT user_id, name FROM users")} if SUBJ_T else {}
+    lgs: dict = {}
+    for r in await db.fetch("SELECT g.id, g.subj, g.lvl, g.teacher_id, s.title FROM lv_groups g JOIN lv_streams s ON s.id = g.stream_id "
+                            "WHERE g.teacher_id IS NOT NULL ORDER BY s.title"):
+        lgs.setdefault(r["teacher_id"], []).append({"id": r["id"], "subj": r["subj"], "lvl": r["lvl"], "stream": r["title"]})
+    return web.json_response({"items": [{"id": k, "name": v["name"] or names.get(k) or f"ID {k}", "subj": v["subj"], "groups": lgs.get(k, [])}
+                                        for k, v in SUBJ_T.items()]})
+
+
+async def api_subj_teachers_set(request: web.Request):
+    """Bosh koordinator: 📐 Matematika / 🇬🇧 Ingliz tili ustozini qo'shish, fanini o'zgartirish yoki lavozimdan ozod qilish."""
+    if not is_director(request["user"].id):
+        raise ApiError("Fan ustozini faqat bosh koordinator tayinlaydi.", 403)
+    body = await request.json()
+    uid = _int(body.get("id"), "Telegram ID")
+    subj = _subj(body.get("subj"))
+    cur = SUBJ_T.get(uid)
+    if body.get("remove"):
+        if cur and subj in cur["subj"]:
+            cur["subj"].remove(subj)
+            if not cur["subj"]:
+                SUBJ_T.pop(uid, None)
+            await save_subj_t()
+            await db.execute("UPDATE lv_groups SET teacher_id=NULL WHERE teacher_id=? AND subj=?", uid, subj)
+            await audit(request, "subj_teacher_remove", "subj_teacher", uid, f"{subj_t(subj)} ustozi", None, {"id": uid})
+        return web.json_response({"ok": True})
+    name = " ".join(str(body.get("name") or "").split())[:60]
+    if not name:
+        row = await db.fetchrow("SELECT name FROM users WHERE user_id=?", uid)
+        name = (row["name"] if row else "") or (cur or {}).get("name", "")
+    is_new = not cur or subj not in cur["subj"]
+    SUBJ_T[uid] = {"name": name, "subj": sorted(set((cur or {}).get("subj", [])) | {subj}, key=list(SUBJ).index)}
+    await save_subj_t()
+    if is_new:
+        await audit(request, "subj_teacher_add", "subj_teacher", uid, f"{subj_t(subj)} ustozi — {name}", None, {"id": uid})
+        try:
+            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+            await request.app["bot"].send_message(uid, f"{SUBJ[subj][0]} Siz <b>{SUBJ[subj][1]} ustozi</b> etib tayinlandingiz. Bosh koordinator sizga "
+                                                  "daraja guruhlarini biriktirgach, ilovadagi «Baholar» bo‘limida uy vazifasi va dars uchun baho qo‘yasiz. "
+                                                  "Baho qo‘yilsa, ota-onaga xabar boradi.", reply_markup=kb)
+        except Exception as e:
+            logging.info("Fan ustoziga xabar yetmadi: %s", e)
+    return web.json_response({"ok": True})
+
+
+async def api_lv_streams_get(request: web.Request):
+    """Bosh koordinator: oqimlar, har birida fan × daraja guruhlari (ustozi, o'quvchilar soni) va joylanmaganlar soni."""
+    _require_director(request)
+    gt = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    cnt = {(r["lg_id"]): r["n"] for r in await db.fetch("SELECT lg_id, COUNT(*) AS n FROM lv_members GROUP BY lg_id")}
+    pupils = {r["group_id"]: r["n"] for r in await db.fetch("SELECT group_id, COUNT(*) AS n FROM children WHERE group_id != 0 GROUP BY group_id")}
+    placed = {(r["group_id"], r["subj"]): r["n"] for r in await db.fetch(
+        "SELECT c.group_id, m.subj, COUNT(*) AS n FROM lv_members m JOIN children c ON c.id = m.child_id GROUP BY c.group_id, m.subj")}
+    tname = lambda t: ((SUBJ_T.get(t) or {}).get("name") or NAMES.get(t) or f"ID {t}") if t else ""
+    out = []
+    for s in await lv_streams():
+        gs = [g for g in s["groups"] if g in gt]
+        total = sum(pupils.get(g, 0) for g in gs)
+        out.append({"id": s["id"], "title": s["title"], "groups": [{"id": g, "title": gt[g]} for g in gs], "pupils": total,
+                    "subj": {sj: {"unplaced": max(0, total - sum(placed.get((g, sj), 0) for g in gs)),
+                                  "levels": [{"lvl": lv, "id": (s["lgs"].get((sj, lv)) or {}).get("id"),
+                                              "teacher_id": (s["lgs"].get((sj, lv)) or {}).get("teacher_id"),
+                                              "teacher": tname((s["lgs"].get((sj, lv)) or {}).get("teacher_id")),
+                                              "n": cnt.get((s["lgs"].get((sj, lv)) or {}).get("id"), 0)} for lv in LV_ORDER]}
+                             for sj in SUBJ}})
+    used = {g for s in out for g in (x["id"] for x in s["groups"])}
+    return web.json_response({"items": out, "free": sorted([{"id": k, "title": v} for k, v in gt.items() if k not in used], key=lambda g: title_key(g["title"])),
+                              "all": sorted([{"id": k, "title": v} for k, v in gt.items()], key=lambda g: title_key(g["title"])),
+                              "teachers": [{"id": k, "name": v["name"] or f"ID {k}", "subj": v["subj"]} for k, v in SUBJ_T.items()],
+                              "subj": {k: list(v) for k, v in SUBJ.items()}, "levels": {k: list(v) for k, v in LEVELS.items()}})
+
+
+async def api_lv_streams_set(request: web.Request):
+    """Oqimni yaratish / sinflarini o'zgartirish / o'chirish. Har oqimda 2 fan × 3 daraja = 6 guruh o'zi yaratiladi.
+    Bir sinf faqat bitta oqimda bo'ladi. O'chirilsa — guruhlar va joylashuvlar o'chadi, qo'yilgan baholar saqlanadi."""
+    if not is_director(request["user"].id):
+        raise ApiError("Oqimni faqat bosh koordinator tuzadi.", 403)
+    body = await request.json()
+    sid = body.get("id")
+    if body.get("remove"):
+        sid = _int(sid, "oqim")
+        s = await db.fetchrow("SELECT * FROM lv_streams WHERE id=?", sid)
+        if not s:
+            raise ApiError("Oqim topilmadi.", 404)
+        lgs = [r["id"] for r in await db.fetch("SELECT id FROM lv_groups WHERE stream_id=?", sid)]
+        if lgs:
+            mk = ",".join("?" * len(lgs))
+            await db.execute(f"DELETE FROM lv_members WHERE lg_id IN ({mk})", *lgs)
+            await db.execute(f"UPDATE lv_recs SET status='gone' WHERE status='wait' AND from_lg IN ({mk})", *lgs)
+        await db.execute("DELETE FROM lv_groups WHERE stream_id=?", sid)
+        await db.execute("DELETE FROM lv_streams WHERE id=?", sid)
+        await audit(request, "lv_stream_delete", "lv_stream", sid, s["title"], None, {"before": dict(s)})
+        return web.json_response({"ok": True})
+    ok_g = {r["chat_id"]: r["title"] for r in await db.fetch("SELECT chat_id, title FROM groups WHERE status='approved'")}
+    groups = [g for g in dict.fromkeys(_int(x, "sinf") for x in (body.get("groups") or [])) if g in ok_g]
+    if not groups:
+        raise ApiError("Kamida bitta sinfni tanlang.")
+    for s in await lv_streams():
+        if str(s["id"]) != str(sid or "") and set(s["groups"]) & set(groups):
+            raise ApiError(f"{', '.join(ok_g[g] for g in set(s['groups']) & set(groups))} allaqachon «{s['title']}» oqimida.")
+    groups.sort(key=lambda g: title_key(ok_g[g]))
+    title = " ".join(str(body.get("title") or "").split())[:60] or " + ".join(re.sub(r"\s*sinf\w*", "", ok_g[g], flags=re.I).strip() or ok_g[g] for g in groups)
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    if sid:
+        sid = _int(sid, "oqim")
+        old = await db.fetchrow("SELECT * FROM lv_streams WHERE id=?", sid)
+        if not old:
+            raise ApiError("Oqim topilmadi.", 404)
+        await db.execute("UPDATE lv_streams SET title=?, groups_json=? WHERE id=?", title, json.dumps(groups), sid)
+        gone = set(_jl(old["groups_json"])) - set(groups)
+        if gone:          # oqimdan chiqarilgan sinf o'quvchilari guruhlardan chiqadi
+            lgs = [r["id"] for r in await db.fetch("SELECT id FROM lv_groups WHERE stream_id=?", sid)]
+            mk, gk = ",".join("?" * len(lgs)), ",".join("?" * len(gone))
+            if lgs:
+                await db.execute(f"DELETE FROM lv_members WHERE lg_id IN ({mk}) AND child_id IN (SELECT id FROM children WHERE group_id IN ({gk}))", *lgs, *gone)
+        await audit(request, "lv_stream_edit", "lv_stream", sid, title, None, {"before": dict(old), "groups": groups})
+    else:
+        row = await db.insert_returning("INSERT INTO lv_streams(title, groups_json, created_by, created_at) VALUES(?, ?, ?, ?) RETURNING id",
+                                        title, json.dumps(groups), request["user"].id, now_s)
+        sid = row["id"]
+        await audit(request, "lv_stream_add", "lv_stream", sid, title, None, {"groups": groups})
+    for sj in SUBJ:
+        for lv in LV_ORDER:
+            await db.execute("INSERT INTO lv_groups(stream_id, subj, lvl) VALUES(?, ?, ?) ON CONFLICT(stream_id, subj, lvl) DO NOTHING", sid, sj, lv)
+    return web.json_response({"ok": True, "id": sid})
+
+
+async def api_lv_teacher(request: web.Request):
+    """Bosh koordinator: daraja guruhiga ustoz biriktirish (teacher_id=None — olib tashlash)."""
+    if not is_director(request["user"].id):
+        raise ApiError("Ustozni faqat bosh koordinator biriktiradi.", 403)
+    body = await request.json()
+    lg = await lg_row(_int(body.get("lg"), "guruh"))
+    t = body.get("teacher_id")
+    t = _int(t, "ustoz") if t not in (None, "", 0) else None
+    if t is not None and not is_subj_t(t, lg["subj"]):
+        raise ApiError(f"Bu odam {SUBJ[lg['subj']][1]} ustozi emas — avval ustoz qilib tayinlang.")
+    await db.execute("UPDATE lv_groups SET teacher_id=? WHERE id=?", t, lg["id"])
+    if t and t != lg["teacher_id"]:
+        n = len(await lg_pupils(lg["id"]))
+        try:
+            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+            await request.app["bot"].send_message(t, f"{SUBJ[lg['subj']][0]} Sizga yangi guruh biriktirildi: <b>{esc(lg['stream'])} · {lv_t(lg['lvl'])}</b>"
+                                                  f" ({n} o‘quvchi). Baholar — ilovadagi «Baholar» bo‘limida.", reply_markup=kb)
+        except Exception as e:
+            logging.info("Fan ustoziga guruh xabari yetmadi: %s", e)
+    return web.json_response({"ok": True})
+
+
+async def _stream_of(gid: int):
+    for s in await lv_streams():
+        if gid in s["groups"]:
+            return s
+    return None
+
+
+async def api_lv_class(request: web.Request):
+    """Sinf koordinatori: o'z sinfi o'quvchilarini har fan bo'yicha daraja guruhiga joylash; ustozlar tavsiyalari."""
+    gid = await _teacher_group(request, request.query.get("group_id"))
+    s = await _stream_of(gid)
+    kids = await db.group_children(gid)
+    if not s:
+        return web.json_response({"stream": None, "pupils": [{"id": k["id"], "name": k["name"]} for k in kids], "recs": []})
+    lg_by = {v["id"]: {"subj": k[0], "lvl": k[1], "teacher_id": v["teacher_id"]} for k, v in s["lgs"].items()}
+    mem = {}
+    if kids:
+        mk = ",".join("?" * len(kids))
+        for r in await db.fetch(f"SELECT child_id, subj, lg_id FROM lv_members WHERE child_id IN ({mk})", *[k["id"] for k in kids]):
+            if r["lg_id"] in lg_by:
+                mem.setdefault(r["child_id"], {})[r["subj"]] = lg_by[r["lg_id"]]["lvl"]
+    recs = []
+    if kids:
+        for r in await db.fetch("SELECT r.*, c.name FROM lv_recs r JOIN children c ON c.id = r.child_id WHERE r.status='wait' AND c.group_id=? ORDER BY r.id", gid):
+            recs.append({"id": r["id"], "child_id": r["child_id"], "name": r["name"], "subj": r["subj"], "to": r["to_level"],
+                         "from": (lg_by.get(r["from_lg"]) or {}).get("lvl"), "note": r["note"] or "", "at": r["at"],
+                         "by": (SUBJ_T.get(r["by_id"]) or {}).get("name") or NAMES.get(r["by_id"]) or ""})
+    tname = lambda t: ((SUBJ_T.get(t) or {}).get("name") or NAMES.get(t) or "") if t else ""
+    return web.json_response({"stream": {"id": s["id"], "title": s["title"]},
+                              "teachers": {f"{v['subj']}:{v['lvl']}": tname(v["teacher_id"]) for v in lg_by.values()},
+                              "pupils": [{"id": k["id"], "name": k["name"], "lv": mem.get(k["id"], {})} for k in kids], "recs": recs,
+                              "can_edit": not is_viewer(request["user"].id) or is_director(request["user"].id)})
+
+
+async def lv_place(bot, child: dict, subj: str, lvl, by: int, notify: bool = True) -> bool:
+    """O'quvchini fan bo'yicha daraja guruhiga joylaydi (lvl=None — guruhdan chiqaradi). O'zgarsa — True."""
+    s = await _stream_of(child["group_id"])
+    if not s:
+        raise ApiError("Bu sinf hali hech bir oqimga qo‘shilmagan — bosh koordinator Lavozim → 🧩 Oqimlar bo‘limida qo‘shadi.")
+    old = await db.fetchrow("SELECT m.lg_id, g.lvl FROM lv_members m JOIN lv_groups g ON g.id = m.lg_id WHERE m.child_id=? AND m.subj=?", child["id"], subj)
+    old_lv = old["lvl"] if old else None
+    if old_lv == lvl:
+        return False
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    if lvl is None:
+        await db.execute("DELETE FROM lv_members WHERE child_id=? AND subj=?", child["id"], subj)
+    else:
+        lg = s["lgs"].get((subj, lvl))
+        if not lg:
+            raise ApiError("Guruh topilmadi.", 404)
+        await db.execute("INSERT INTO lv_members(child_id, subj, lg_id, by_id, at) VALUES(?, ?, ?, ?, ?) "
+                         "ON CONFLICT(child_id, subj) DO UPDATE SET lg_id=excluded.lg_id, by_id=excluded.by_id, at=excluded.at",
+                         child["id"], subj, lg["id"], by, now_s)
+    await db.execute("INSERT INTO lv_moves(child_id, subj, from_lvl, to_lvl, by_id, at) VALUES(?, ?, ?, ?, ?, ?)", child["id"], subj, old_lv, lvl, by, now_s)
+    await db.execute("UPDATE lv_recs SET status='done', decided_by=?, decided_at=? WHERE child_id=? AND subj=? AND status='wait' AND to_level=?",
+                     by, now_s, child["id"], subj, lvl or "")
+    if notify and old_lv and lvl and bot:            # bir darajadan boshqasiga o'tkazilsa — ota-onaga xabar
+        up = LV_ORDER.index(lvl) > LV_ORDER.index(old_lv)
+        txt = (f"{SUBJ[subj][0]} <b>{esc(child['name'])}</b> {SUBJ[subj][1]} fanidan {lv_t(old_lv)} guruhdan <b>{lv_t(lvl)}</b> guruhga o‘tkazildi."
+               + (" Tabriklaymiz! 🎉" if up else " Ustoz bilan birga harakat qilamiz — albatta qaytadi 💪"))
+        for pid in await db.child_parent_ids(child["id"]):
+            try:
+                await bot.send_message(pid, txt)
+            except Exception as e:
+                logging.info("Daraja o'zgargani haqida ota-onaga xabar yetmadi: %s", e)
+    return True
+
+
+async def api_lv_place(request: web.Request):
+    """Koordinator: {child_id, subj, lvl|null} yoki {group_id, subj, items:{child_id: lvl}} — bir nechtasini birdan."""
+    body = await request.json()
+    subj = _subj(body.get("subj"))
+    items = body.get("items")
+    if not isinstance(items, dict):
+        items = {str(body.get("child_id")): body.get("lvl")}
+    changed = 0
+    for cid, lv in items.items():
+        child = await db.get_child_any(_int(cid, "o‘quvchi"))
+        if not child:
+            continue
+        await _teacher_group(request, child["group_id"])
+        lv = _lvl(lv) if lv else None
+        if await lv_place(request.app["bot"], child, subj, lv, request["user"].id):
+            changed += 1
+    if changed:
+        await audit(request, "lv_place", "lv_member", None, f"{subj_t(subj)}: {changed} o‘quvchi joylandi", None, {"items": items})
+    return web.json_response({"ok": True, "changed": changed})
+
+
+async def lv_decide(bot, rid: int, ok: bool, by: int) -> str:
+    r = await db.fetchrow("SELECT r.*, c.name, c.group_id FROM lv_recs r JOIN children c ON c.id = r.child_id WHERE r.id=?", rid)
+    if not r or r["status"] != "wait":
+        raise ApiError("Tavsiya topilmadi yoki allaqachon ko‘rib chiqilgan.", 404)
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    child = await db.get_child_any(r["child_id"])
+    if ok:
+        await lv_place(bot, child, r["subj"], r["to_level"], by)
+    await db.execute("UPDATE lv_recs SET status=?, decided_by=?, decided_at=? WHERE id=?", "done" if ok else "no", by, now_s, rid)
+    res = f"{esc(r['name'])} — {lv_t(r['to_level'])} guruhga ko‘chirildi" if ok else f"{esc(r['name'])} — tavsiya rad etildi"
+    try:
+        await bot.send_message(r["by_id"], f"{SUBJ[r['subj']][0]} Tavsiyangiz: {res}.")
+    except Exception as e:
+        logging.info("Ustozga tavsiya natijasi yetmadi: %s", e)
+    return res
+
+
+async def api_lv_rec_decide(request: web.Request):
+    body = await request.json()
+    rid = _int(body.get("id"), "tavsiya")
+    r = await db.fetchrow("SELECT c.group_id FROM lv_recs r JOIN children c ON c.id = r.child_id WHERE r.id=?", rid)
+    if not r:
+        raise ApiError("Tavsiya topilmadi.", 404)
+    await _teacher_group(request, r["group_id"])
+    return web.json_response({"ok": True, "result": await lv_decide(request.app["bot"], rid, bool(body.get("ok")), request["user"].id)})
+
+
+@router.callback_query(F.data.startswith("lvr:"))
+async def cb_lv_rec(call: CallbackQuery, bot: Bot):
+    try:
+        _, act, rid = call.data.split(":")
+        rid = int(rid)
+    except ValueError:
+        await call.answer()
+        return
+    r = await db.fetchrow("SELECT c.group_id FROM lv_recs r JOIN children c ON c.id = r.child_id WHERE r.id=?", rid)
+    if not r:
+        await call.answer("Tavsiya topilmadi.", show_alert=True)
+        return
+    if not any(g["id"] == r["group_id"] for g in await teacher_groups(bot, call.from_user.id)):
+        await call.answer("Buni faqat shu sinf koordinatori qila oladi.", show_alert=True)
+        return
+    try:
+        res = await lv_decide(bot, rid, act == "ok", call.from_user.id)
+    except ApiError as e:
+        await call.answer(str(e), show_alert=True)
+        return
+    await call.answer("Bajarildi")
+    try:
+        await call.message.edit_text((call.message.html_text or "") + f"\n\n{'✅' if act == 'ok' else '❌'} {res}", reply_markup=None)
+    except Exception:
+        pass
+
+
+async def api_subj_my(request: web.Request):
+    """Fan ustozi: o'z daraja guruhlari (bugun baholangan / darsi bor), yuborgan tavsiyalari."""
+    uid = request["user"].id
+    if not (is_subj_t(uid) or is_director(uid)):
+        raise ApiError("Bu bo‘lim fan ustozlari uchun.", 403)
+    day = today()
+    rows = await db.fetch("SELECT g.id, g.subj, g.lvl, g.stream_id, s.title, s.groups_json FROM lv_groups g JOIN lv_streams s ON s.id = g.stream_id "
+                          "WHERE g.teacher_id=? ORDER BY s.title, g.subj", uid)
+    out = []
+    for r in sorted(rows, key=lambda r: (title_key(r["title"]), list(SUBJ).index(r["subj"]), LV_ORDER.index(r["lvl"]))):
+        ps = await lg_pupils(r["id"])
+        graded = {x["child_id"] for x in await db.fetch("SELECT child_id FROM subj_grades WHERE lg_id=? AND day=?", r["id"], day)}
+        out.append({"id": r["id"], "subj": r["subj"], "lvl": r["lvl"], "stream": r["title"], "n": len(ps),
+                    "graded": len(graded & {p["id"] for p in ps}),
+                    "lesson": any(subj_due(g, r["subj"], day) for g in _jl(r["groups_json"]))})
+    recs = [{"id": x["id"], "name": x["name"], "subj": x["subj"], "to": x["to_level"], "status": x["status"], "at": x["at"]}
+            for x in await db.fetch("SELECT r.*, c.name FROM lv_recs r JOIN children c ON c.id = r.child_id WHERE r.by_id=? ORDER BY r.id DESC LIMIT 30", uid)]
+    return web.json_response({"groups": out, "recs": recs, "today": day, "name": (SUBJ_T.get(uid) or {}).get("name") or NAMES.get(uid) or "",
+                              "subj": (SUBJ_T.get(uid) or {}).get("subj") or []})
+
+
+async def api_subj_sheet(request: web.Request):
+    """Baho varag'i: guruh o'quvchilari va tanlangan kunning baholari."""
+    lg = await _lg_access(request, request.query.get("lg"))
+    day = request.query.get("day") or today()
+    try:
+        d = datetime.strptime(day, "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sana noto‘g‘ri.")
+    ps = await lg_pupils(lg["id"])
+    gr = {}
+    if ps:
+        mk = ",".join("?" * len(ps))
+        for r in await db.fetch(f"SELECT child_id, kind, grade FROM subj_grades WHERE subj=? AND day=? AND child_id IN ({mk})", lg["subj"], day, *[p["id"] for p in ps]):
+            gr.setdefault(r["child_id"], {})[r["kind"]] = r["grade"]
+    pend = {r["child_id"]: r["to_level"] for r in await db.fetch("SELECT child_id, to_level FROM lv_recs WHERE status='wait' AND subj=?", lg["subj"])}
+    t = now_local().date()
+    return web.json_response({"lg": {"id": lg["id"], "subj": lg["subj"], "lvl": lg["lvl"], "stream": lg["stream"], "title": lg_title(lg)},
+                              "day": day, "min": (t - timedelta(days=SUBJ_BACK_DAYS)).isoformat(), "max": t.isoformat(),
+                              "holiday": holiday(d) or ("Yakshanba" if d.weekday() == 6 else ""),
+                              "pupils": [{"id": p["id"], "name": p["name"], "cls": p["cls"] or "", "hw": gr.get(p["id"], {}).get("hw"),
+                                          "les": gr.get(p["id"], {}).get("les"), "due": subj_due(p["group_id"], lg["subj"], d),
+                                          "rec": pend.get(p["id"])} for p in ps],
+                              "can_edit": lg["teacher_id"] == request["user"].id or is_director(request["user"].id)})
+
+
+_grade_topic_fail: dict = {}     # group_id -> sana: «📝 Baholar» mavzusini yaratib bo'lmadi (bugun qayta urinilmaydi)
+
+
+async def grades_thread(bot, gid: int):
+    """Sinf guruhidagi «📝 Baholar» mavzusi: sozlangan bo'lsa — o'sha; bo'lmasa (guruhda mavzular yoqilgan va botda huquq bo'lsa)
+    o'zi yaratiladi. Mavzu bo'lmasa — None (baholar umumiy chatga yuborilmaydi, faqat ota-onaga)."""
+    m = _topics.get(gid) or {}
+    if m.get("grades"):
+        return m["grades"]
+    if _grade_topic_fail.get(gid) == today():
+        return None
+    known = {_tname(n): tid for tid, n in (_topic_names.get(gid) or {}).items()}
+    tid = known.get(_tname("📝 Baholar"))
+    if not tid:
+        try:
+            st = await bot_status_in(bot, gid)
+            if st["forum"] and st["manage_topics"]:
+                t = await bot.create_forum_topic(gid, "📝 Baholar")
+                tid = t.message_thread_id
+                await remember_topic(gid, tid, "📝 Baholar")
+        except Exception as e:
+            logging.info("«📝 Baholar» mavzusini yaratib bo'lmadi (%s): %s", gid, e)
+    if not tid:
+        _grade_topic_fail[gid] = today()
+        return None
+    await set_topic(gid, tid, "grades")
+    return tid
+
+
+def _gtxt(g) -> str:
+    return f"<b>{g}</b>" if g else "—"
+
+
+async def api_subj_grades_save(request: web.Request):
+    """Ustoz: {lg, day, items:[{child_id, hw, les}]} — 2..5 yoki null (olib tashlash). O'zgarganlar bo'yicha ota-onaga xabar,
+    sinf guruhlarining «📝 Baholar» mavzusiga — har sinfga bitta xabar."""
+    body = await request.json()
+    lg = await _lg_access(request, body.get("lg"))
+    uid = request["user"].id
+    if not (lg["teacher_id"] == uid or is_director(uid)):
+        raise ApiError("Baho faqat shu guruh ustozi qo‘yadi.", 403)
+    day = str(body.get("day") or today())
+    try:
+        d = datetime.strptime(day, "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sana noto‘g‘ri.")
+    t = now_local().date()
+    if d > t or (t - d).days > SUBJ_BACK_DAYS:
+        raise ApiError(f"Baho faqat bugun va oxirgi {SUBJ_BACK_DAYS} kun uchun qo‘yiladi.")
+    members = {p["id"]: p for p in await lg_pupils(lg["id"])}
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    bot = request.app["bot"]
+    changed = []          # (pupil, {kind: (old, new)})
+    for it in body.get("items") or []:
+        cid = _int(it.get("child_id"), "o‘quvchi")
+        p = members.get(cid)
+        if not p:
+            continue
+        old = {r["kind"]: r["grade"] for r in await db.fetch("SELECT kind, grade FROM subj_grades WHERE child_id=? AND day=? AND subj=?", cid, day, lg["subj"])}
+        diff = {}
+        for k in GRADE_KINDS:
+            if k not in it:
+                continue
+            v = it.get(k)
+            v = None if v in (None, "", 0) else _int(v, "baho")
+            if v is not None and not 2 <= v <= 5:
+                raise ApiError("Baho 2 dan 5 gacha bo‘ladi.")
+            if old.get(k) == v:
+                continue
+            if v is None:
+                await db.execute("DELETE FROM subj_grades WHERE child_id=? AND day=? AND subj=? AND kind=?", cid, day, lg["subj"], k)
+            else:
+                await db.execute("INSERT INTO subj_grades(child_id, day, subj, kind, grade, lg_id, by_id, at) VALUES(?, ?, ?, ?, ?, ?, ?, ?) "
+                                 "ON CONFLICT(child_id, day, subj, kind) DO UPDATE SET grade=excluded.grade, lg_id=excluded.lg_id, by_id=excluded.by_id, at=excluded.at",
+                                 cid, day, lg["subj"], k, v, lg["id"], uid, now_s)
+            diff[k] = (old.get(k), v)
+        if diff:
+            changed.append((p, diff))
+    if not changed:
+        return web.json_response({"ok": True, "changed": 0})
+    await audit(request, "subj_grades", "subj_grades", lg["id"], f"{lg_title(lg)} — {pretty_date(day)}: {len(changed)} o‘quvchi", None,
+                {"day": day, "items": [{"child_id": p["id"], **{k: list(v) for k, v in df.items()}} for p, df in changed]})
+    teacher = (((SUBJ_T.get(lg["teacher_id"]) or {}).get("name") or NAMES.get(lg["teacher_id"]) or "") if lg["teacher_id"] else "")
+    ic, sname = SUBJ[lg["subj"]]
+    dl = f"{d.day}-{UZ_MONTHS_GEN[d.month]}"
+    sent = 0
+    for p, df in changed:            # 👪 ota-onaga — har bola uchun bitta xabar
+        lines = []
+        for k, (o, n) in df.items():
+            if n is None:
+                lines.append(f"{'🏠' if k == 'hw' else '🏫'} {GRADE_KINDS[k]}: baho olib tashlandi")
+            else:
+                lines.append(f"{'🏠' if k == 'hw' else '🏫'} {GRADE_KINDS[k]}: <b>{n}</b>" + (" ✅ bajarildi" if k == "hw" else "") + (f" <i>(tuzatildi, oldin {o})</i>" if o else ""))
+        txt = (f"{ic} <b>{sname}</b> · {lv_t(lg['lvl'])} guruh\n<b>{esc(p['name'])}</b>, {dl}:\n" + "\n".join(lines)
+               + (f"\n👩‍🏫 Ustoz: {esc(teacher)}" if teacher else ""))
+        for pid in await db.child_parent_ids(p["id"]):
+            try:
+                await bot.send_message(pid, txt)
+                sent += 1
+            except Exception as e:
+                logging.info("Baho haqida ota-onaga xabar yetmadi: %s", e)
+            await asyncio.sleep(0.04)
+    by_cls: dict = {}
+    for p, df in changed:
+        by_cls.setdefault(p["group_id"], []).append((p, df))
+    for gid, lst in by_cls.items():          # 📝 sinf guruhidagi «Baholar» mavzusi
+        try:
+            th = await grades_thread(bot, gid)
+            if not th:
+                continue
+            rows = []
+            for i, (p, df) in enumerate(sorted(lst, key=lambda x: x[0]["name"]), 1):
+                g = {r["kind"]: r["grade"] for r in await db.fetch("SELECT kind, grade FROM subj_grades WHERE child_id=? AND day=? AND subj=?", p["id"], day, lg["subj"])}
+                rows.append(f"{i}. {esc(p['name'])} — 🏠 {_gtxt(g.get('hw'))} · 🏫 {_gtxt(g.get('les'))}")
+            txt = (f"📝 <b>Baholar — {ic} {sname}</b>\n{lv_t(lg['lvl'])} guruh · {esc(lg['stream'])} · {dl}" + (f"\n👩‍🏫 {esc(teacher)}" if teacher else "")
+                   + "\n\n" + "\n".join(rows) + "\n\n<i>🏠 — uy vazifasi, 🏫 — darsdagi baho</i>")
+            with send_kind("grades"):
+                await bot.send_message(gid, txt, message_thread_id=th, disable_notification=True)
+        except Exception as e:
+            logging.info("Baholar mavzusiga yuborib bo'lmadi (%s): %s", gid, e)
+    return web.json_response({"ok": True, "changed": len(changed), "sent": sent})
+
+
+async def api_subj_rec(request: web.Request):
+    """Ustoz: o'quvchini yuqori/past guruhga o'tkazishni tavsiya qiladi → sinf koordinatoriga (tugmalar bilan)."""
+    body = await request.json()
+    uid = request["user"].id
+    cid = _int(body.get("child_id"), "o‘quvchi")
+    subj = _subj(body.get("subj"))
+    m = await db.fetchrow("SELECT m.lg_id, g.lvl, g.teacher_id FROM lv_members m JOIN lv_groups g ON g.id = m.lg_id WHERE m.child_id=? AND m.subj=?", cid, subj)
+    if not m:
+        raise ApiError("O‘quvchi bu fan bo‘yicha guruhga joylanmagan.")
+    if not (m["teacher_id"] == uid or is_director(uid)):
+        raise ApiError("Faqat o‘quvchining shu fan ustozi tavsiya qiladi.", 403)
+    i = LV_ORDER.index(m["lvl"]) + (1 if body.get("dir") == "up" else -1)
+    if not 0 <= i < len(LV_ORDER):
+        raise ApiError("Bundan yuqori guruh yo‘q." if body.get("dir") == "up" else "Bundan past guruh yo‘q.")
+    to = LV_ORDER[i]
+    if await db.fetchrow("SELECT 1 AS x FROM lv_recs WHERE child_id=? AND subj=? AND status='wait'", cid, subj):
+        raise ApiError("Bu o‘quvchi bo‘yicha tavsiya allaqachon koordinatorda kutmoqda.")
+    note = " ".join(str(body.get("note") or "").split())[:300]
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    row = await db.insert_returning("INSERT INTO lv_recs(child_id, subj, from_lg, to_level, note, by_id, at) VALUES(?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                                    cid, subj, m["lg_id"], to, note, uid, now_s)
+    child = await db.get_child_any(cid)
+    coord = await get_coordinator(child["group_id"])
+    to_ids = [coord["user_id"]] if coord else sorted(DIRECTOR_IDS)
+    g = await db.get_group_any(child["group_id"])
+    who = (SUBJ_T.get(uid) or {}).get("name") or NAMES.get(uid) or "Ustoz"
+    txt = (f"{SUBJ[subj][0]} <b>Ustoz tavsiyasi — {esc(g['title'] if g else '')}</b>\n\n{esc(who)} <b>{esc(child['name'])}</b>ni {SUBJ[subj][1]} fanidan "
+           f"{lv_t(m['lvl'])} guruhdan <b>{lv_t(to)}</b> guruhga o‘tkazishni tavsiya qilmoqda." + (f"\n💬 {esc(note)}" if note else ""))
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Ko‘chirish", callback_data=f"lvr:ok:{row['id']}"),
+                                                InlineKeyboardButton(text="❌ Rad etish", callback_data=f"lvr:no:{row['id']}")]])
+    for u in to_ids:
+        try:
+            await request.app["bot"].send_message(u, txt, reply_markup=kb)
+        except Exception as e:
+            logging.info("Koordinatorga tavsiya yetmadi: %s", e)
+    return web.json_response({"ok": True})
+
+
+def _subj_period(q) -> tuple:
+    """(boshi, oxiri, nomi): week | month | q (joriy chorak) | q1..q4 | year; pweek / pmonth — o'tgan hafta / oy."""
+    t = now_local().date()
+    p = str(q.get("period") or "week")
+    if p == "week":
+        a = week_start(t); return a, t, f"Shu hafta ({_uz_day(a)} – {_uz_day(t)})"
+    if p == "pweek":
+        a = week_start(t) - timedelta(days=7); b = a + timedelta(days=6); return a, b, f"O‘tgan hafta ({_uz_day(a)} – {_uz_day(b)})"
+    if p == "month":
+        a = t.replace(day=1); return a, t, f"{MONTHS[t.month]} {t.year}"
+    if p == "pmonth":
+        b = t.replace(day=1) - timedelta(days=1); a = b.replace(day=1)
+        return a, b, f"{MONTHS[a.month]} {a.year}"
+    if p == "year":
+        a = school_year_start(t); return a, t, f"{school_year(t)} o‘quv yili"
+    n = quarter_key(p)
+    if n is None:
+        raise ApiError("Davr noto‘g‘ri.")
+    return quarter_bounds(n)
+
+
+async def subj_report_data(uid: int, q) -> dict:
+    """Davr bo'yicha har o'quvchi: uy vazifasi (bajargan / darsi bo'lgan kunlar, o'rtacha baho) va darsdagi o'rtacha baho."""
+    a, b, label = _subj_period(q)
+    if is_director(uid) or is_viewer(uid):
+        lgs = await db.fetch("SELECT g.id, g.subj, g.lvl, g.teacher_id, s.title AS stream, s.groups_json FROM lv_groups g JOIN lv_streams s ON s.id = g.stream_id")
+    elif is_subj_t(uid):
+        lgs = await db.fetch("SELECT g.id, g.subj, g.lvl, g.teacher_id, s.title AS stream, s.groups_json FROM lv_groups g JOIN lv_streams s ON s.id = g.stream_id "
+                             "WHERE g.teacher_id=?", uid)
+    else:
+        raise ApiError("Bu hisobot fan ustozlari va bosh koordinator uchun.", 403)
+    if q.get("subj") in SUBJ:
+        lgs = [g for g in lgs if g["subj"] == q.get("subj")]
+    if q.get("lg"):
+        lgs = [g for g in lgs if str(g["id"]) == str(q.get("lg"))]
+    lgs = sorted(lgs, key=lambda g: (title_key(g["stream"]), list(SUBJ).index(g["subj"]), LV_ORDER.index(g["lvl"])))
+    days = [a + timedelta(days=i) for i in range((b - a).days + 1)]
+    out = []
+    for g in lgs:
+        ps = await lg_pupils(g["id"])
+        gr: dict = {}
+        if ps:
+            mk = ",".join("?" * len(ps))
+            for r in await db.fetch(f"SELECT child_id, day, kind, grade FROM subj_grades WHERE subj=? AND day BETWEEN ? AND ? AND child_id IN ({mk})",
+                                    g["subj"], a.isoformat(), b.isoformat(), *[p["id"] for p in ps]):
+                gr.setdefault(r["child_id"], []).append(r)
+        due_by_cls = {}
+        rows = []
+        for p in ps:
+            if p["group_id"] not in due_by_cls:
+                due_by_cls[p["group_id"]] = {d.isoformat() for d in days if subj_due(p["group_id"], g["subj"], d)}
+            G = gr.get(p["id"], [])
+            hw_days = {r["day"] for r in G if r["kind"] == "hw"}
+            due = due_by_cls[p["group_id"]] | hw_days          # jadvalda yo'q kuni baho qo'yilgan bo'lsa ham — dars bo'lgan
+            hw = [r["grade"] for r in G if r["kind"] == "hw"]
+            les = [r["grade"] for r in G if r["kind"] == "les"]
+            hw_due_done = len(hw_days)
+            avg = lambda L: round(sum(L) / len(L), 2) if L else None
+            rows.append({"id": p["id"], "name": p["name"], "cls": p["cls"] or "", "due": len(due), "hw_n": len(hw), "hw_done": hw_due_done,
+                         "hw_pct": round(hw_due_done * 100 / len(due)) if due else None, "hw_avg": avg(hw), "les_n": len(les), "les_avg": avg(les),
+                         "avg": avg(hw + les)})
+        allg = [x for r in rows for x in ([r["hw_avg"]] * r["hw_n"] if r["hw_avg"] else []) + ([r["les_avg"]] * r["les_n"] if r["les_avg"] else [])]
+        tdue = sum(r["due"] for r in rows)
+        out.append({"id": g["id"], "subj": g["subj"], "lvl": g["lvl"], "stream": g["stream"],
+                    "teacher": ((SUBJ_T.get(g["teacher_id"]) or {}).get("name") or NAMES.get(g["teacher_id"]) or "") if g["teacher_id"] else "",
+                    "pupils": rows, "n": len(rows), "avg": round(sum(allg) / len(allg), 2) if allg else None,
+                    "hw_pct": round(sum(r["hw_done"] for r in rows) * 100 / tdue) if tdue else None})
+    return {"label": label, "from": a.isoformat(), "to": b.isoformat(), "groups": out}
+
+
+async def api_subj_report(request: web.Request):
+    return web.json_response(await subj_report_data(request["user"].id, request.query))
+
+
+async def api_subj_report_export(request: web.Request):
+    """Excel: «Umumiy» (guruhlar) + har guruh varag'i (o'quvchilar) → shaxsiy chatga."""
+    body = await request.json()
+    uid = request["user"].id
+    d = await subj_report_data(uid, body)
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    wb = Workbook(); ws = wb.active; ws.title = "Umumiy"
+    F = "Arial"
+    hf, hfill = Font(name=F, bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1565C0")
+    thin = Side(style="thin", color="D0DAE8"); box = Border(left=thin, right=thin, top=thin, bottom=thin)
+    fills = {"red": PatternFill("solid", fgColor="FFCDD2"), "yellow": PatternFill("solid", fgColor="FFF3C4"), "green": PatternFill("solid", fgColor="C8E6C9")}
+
+    def head(w, row, cols, widths):
+        for i, (c, wd) in enumerate(zip(cols, widths), 1):
+            x = w.cell(row=row, column=i, value=c); x.font, x.fill, x.border = hf, hfill, box
+            x.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            w.column_dimensions[get_column_letter(i)].width = wd
+        w.row_dimensions[row].height = 36
+
+    ws["A1"] = f"MATEMATIKA VA INGLIZ TILI BAHOLARI — {d['label']}"; ws["A1"].font = Font(name=F, bold=True, size=14)
+    ws["A2"] = f"Tayyorlandi: {now_local().strftime('%d.%m.%Y %H:%M')}"; ws["A2"].font = Font(name=F, italic=True, color="666666", size=9)
+    head(ws, 4, ["Fan", "Oqim", "Daraja", "Ustoz", "O‘quvchilar", "Uy vazifasi bajarilishi, %", "O‘rtacha baho"], [16, 18, 12, 24, 12, 14, 12])
+    r = 5
+    for g in d["groups"]:
+        for i, v in enumerate([SUBJ[g["subj"]][1], g["stream"], LEVELS[g["lvl"]][1], g["teacher"], g["n"], g["hw_pct"], g["avg"]], 1):
+            x = ws.cell(row=r, column=i, value=v); x.border = box
+        ws.cell(row=r, column=3).fill = fills[g["lvl"]]
+        r += 1
+    used = set()
+    for g in d["groups"]:
+        nm = re.sub(r"[\[\]:*?/\\]", "", f"{SUBJ[g['subj']][1][:4]} {g['stream']} {LEVELS[g['lvl']][1]}")[:30]
+        while nm in used:
+            nm = nm[:28] + str(len(used))
+        used.add(nm)
+        w = wb.create_sheet(nm)
+        w["A1"] = f"{SUBJ[g['subj']][1]} — {g['stream']} · {LEVELS[g['lvl']][1]} guruh"; w["A1"].font = Font(name=F, bold=True, size=13)
+        w["A2"] = f"{d['label']}" + (f" · Ustoz: {g['teacher']}" if g["teacher"] else ""); w["A2"].font = Font(name=F, italic=True, color="666666", size=9)
+        head(w, 4, ["№", "O‘quvchi", "Sinf", "Darsi bo‘lgan kunlar", "Uy vazifasi bajargan", "Bajarilishi, %", "Uy vazifasi o‘rtacha", "Darsdagi baholar soni", "Darsdagi o‘rtacha", "Umumiy o‘rtacha"],
+             [5, 28, 10, 11, 11, 11, 11, 11, 11, 11])
+        rr = 5
+        for i, p in enumerate(g["pupils"], 1):
+            for j, v in enumerate([i, p["name"], p["cls"], p["due"], p["hw_done"], p["hw_pct"], p["hw_avg"], p["les_n"], p["les_avg"], p["avg"]], 1):
+                x = w.cell(row=rr, column=j, value=v); x.border = box
+            rr += 1
+        w.freeze_panes = "C5"
+    buf = BytesIO(); wb.save(buf)
+    fname = f"Baholar_{d['from']}_{d['to']}.xlsx"
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(buf.getvalue(), filename=fname), caption=f"📊 Matematika va Ingliz tili baholari — {d['label']}")
+    except Exception:
+        logging.exception("Baholar Excel'ini yuborib bo'lmadi")
+        raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True, "file": fname})
+
+
+async def lv_pending_for(uid: int, bot) -> int:
+    """Koordinator/bosh koordinator: o'z sinflaridagi kutilayotgan ko'chirish tavsiyalari soni."""
+    gs = [g["id"] for g in await teacher_groups(bot, uid)] if (is_director(uid) or await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid)) else []
+    if not gs:
+        return 0
+    mk = ",".join("?" * len(gs))
+    return (await db.fetchrow(f"SELECT COUNT(*) AS n FROM lv_recs r JOIN children c ON c.id = r.child_id WHERE r.status='wait' AND c.group_id IN ({mk})", *gs))["n"]
+
+
 async def mentor_news_tick(bot: Bot, n: datetime):
     """📗 Har kuni 09:00 dan: kecha tugatilgan, hali ko'rilmagan kitoblar — o'z sinflarining Kitobxonlik Ustoziga bitta xabarda."""
     day = n.date().isoformat()
@@ -19208,16 +20016,17 @@ TOPIC_KINDS = {   # key: (nom, tavsif, sukut bo'yicha qayerga: "main" yoki None=
     "att": ("📋 Davomat", "Kelmagan bolalar ro‘yxati", "main"),
     "live": ("🟢 Dars jarayoni", "Hozir qaysi dars ketyapti, tanaffus, uy vazifasi (jonli xabar)", None),
     "contest": ("🏁 Musobaqa", "Musobaqa e’loni, oraliq holat, eslatma va g‘oliblar", "main"),
+    "grades": ("📝 Baholar", "Matematika va Ingliz tili baholari (uy vazifasi, darsda)", None),
     "main": ("🔔 Qolgan xabarlar", "Koordinator tayinlanishi va boshqa bot xabarlari", None),
 }
 TASK_SUBKINDS = ("report", "remind", "daily", "month")
 TOPIC_COMMANDS = {"vazifalar": TASK_SUBKINDS, "natijalar": ("report",), "eslatma": ("remind",), "kunlik": ("daily",),
                   "oylik_hisobot": ("month",), "sertifikatlar": ("cert",), "davomat": ("att",), "dars": ("live",),
-                  "muhim": ("main",), "musobaqa": ("contest",)}
+                  "muhim": ("main",), "musobaqa": ("contest",), "baholar": ("grades",)}
 # Ko'p uchraydigan boshqacha yozilishlar ham qabul qilinadi (/vazifa, /natija ...)
 TOPIC_ALIASES = {"vazifa": "vazifalar", "natija": "natijalar", "eslatmalar": "eslatma", "kunlik_natija": "kunlik",
                  "oylikhisobot": "oylik_hisobot", "sertifikat": "sertifikatlar", "jonli": "dars", "darslar": "dars",
-                 "muhimlar": "muhim", "boshqa": "muhim"}
+                 "muhimlar": "muhim", "boshqa": "muhim", "baho": "baholar"}
 # Buyruqdan keyin bo'sh joy qo'yilmagan bo'lsa ham (masalan: "/vazifalar(natija, eslatma...)") ishlaydi
 TOPIC_CMD_RE = re.compile(r"^/([A-Za-z_]+)(?:@\w+)?(?=$|[^A-Za-z0-9_@])(.*)$", re.S)
 
@@ -19876,7 +20685,7 @@ async def api_contact(request: web.Request):
         uname_, private, full = ch.username or "", bool(ch.has_private_forwards), ch.full_name or ""
     except Exception as e:
         logging.info("Lichka: %s topilmadi: %s", target, e)
-    staff = is_director(uid) or is_mentor(uid) or bool(await teacher_groups(bot, uid))
+    staff = is_director(uid) or is_mentor(uid) or is_subj_t(uid) or bool(await teacher_groups(bot, uid))
     row = await db.fetchrow("SELECT name FROM users WHERE user_id=?", target)
     name = NAMES.get(target) or (row or {}).get("name") or full or "Ota-ona"
     if act == "link":
@@ -19891,7 +20700,8 @@ async def api_contact(request: web.Request):
         k = (uid, today())
         if _contact_cnt.get(k, 0) >= CONTACT_DAY:
             raise ApiError(f"Bugun {CONTACT_DAY} ta xabar yubordingiz — yetarli.", 429)
-        role = "Bosh koordinator" if is_director(uid) else "Kitobxonlik ustozi" if is_mentor(uid) and not await teacher_groups(bot, uid) else "Koordinator"
+        role = ("Bosh koordinator" if is_director(uid) else "Kitobxonlik ustozi" if is_mentor(uid) and not await teacher_groups(bot, uid)
+                else " va ".join(SUBJ[x][1] for x in SUBJ_T[uid]["subj"]) + " ustozi" if is_subj_t(uid) and not await teacher_groups(bot, uid) else "Koordinator")
         msg = signed(f'✉️ <b>{role}dan xabar</b>\n👤 <a href="tg://user?id={uid}">{esc(uname(user))}</a>\n\n{esc(text)}')
         url = f"https://t.me/{user.username}" if user.username else f"tg://user?id={uid}"
         kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="↩️ Javob yozish", url=url)]])
@@ -24449,6 +25259,13 @@ async def api_my_stats(request: web.Request):
             raise ApiError("Ruxsat yo‘q.", 403)
         return web.json_response({"role": "mentor", "name": name, **me_n, "title": "Kitobxonlik ustozi", "groups": [g["title"] for g in await _mentor_groups_out(uid)],
                                   "stats": {**common, "checked": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM books WHERE verified_by=? AND finished >= ?", uid, sy_s))}})
+    if request.query.get("as") == "subj":
+        if not is_subj_t(uid):
+            raise ApiError("Ruxsat yo‘q.", 403)
+        gs = await db.fetch("SELECT g.subj, g.lvl, s.title FROM lv_groups g JOIN lv_streams s ON s.id = g.stream_id WHERE g.teacher_id=?", uid)
+        return web.json_response({"role": "subj", "name": name, **me_n, "title": " va ".join(SUBJ[x][1] for x in SUBJ_T[uid]["subj"]) + " ustozi",
+                                  "groups": [f"{SUBJ[g['subj']][0]} {g['title']} · {lv_t(g['lvl'])}" for g in gs],
+                                  "stats": {**common, "graded": cnt(await db.fetchrow("SELECT COUNT(*) AS n FROM subj_grades WHERE by_id=? AND day >= ?", uid, sy_s))}})
     if request.query.get("as") == "seller":
         if not is_seller(uid):
             raise ApiError("Ruxsat yo‘q.", 403)
@@ -27996,6 +28813,20 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/mentor/remind", api_mentor_remind)
     app.router.add_post("/api/mentor/report", api_mentor_report)
     app.router.add_get("/api/mentors", api_mentors_get)
+    app.router.add_get("/api/subj/teachers", api_subj_teachers_get)
+    app.router.add_post("/api/subj/teachers", api_subj_teachers_set)
+    app.router.add_get("/api/lv/streams", api_lv_streams_get)
+    app.router.add_post("/api/lv/streams", api_lv_streams_set)
+    app.router.add_post("/api/lv/teacher", api_lv_teacher)
+    app.router.add_get("/api/lv/class", api_lv_class)
+    app.router.add_post("/api/lv/place", api_lv_place)
+    app.router.add_post("/api/lv/rec", api_lv_rec_decide)
+    app.router.add_get("/api/subj/my", api_subj_my)
+    app.router.add_get("/api/subj/sheet", api_subj_sheet)
+    app.router.add_post("/api/subj/grades", api_subj_grades_save)
+    app.router.add_post("/api/subj/rec", api_subj_rec)
+    app.router.add_get("/api/subj/report", api_subj_report)
+    app.router.add_post("/api/subj/report/export", api_subj_report_export)
     app.router.add_post("/api/mentors", api_mentors_set)
     app.router.add_get("/api/sellers", api_sellers_get)
     app.router.add_post("/api/sellers", api_sellers_set)
@@ -28140,6 +28971,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
     await load_book_rules()
     await load_viewers()
     await load_mentors()
+    await load_subj_t()
     await load_sellers()
     await seen_load()
     await load_bk_distinct()
