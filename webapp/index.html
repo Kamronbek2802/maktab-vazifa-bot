@@ -1520,8 +1520,8 @@ html.dk.dkWide #cta{max-width:1240px;margin:0 auto;box-shadow:0 0 0 16px #FAF8F5
 .mdl{padding:4px 14px}.mdr{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--mist)}.mdr:first-child{border-top:0}.mdc{flex:none;width:24px;height:24px;border-radius:8px;border:1.5px solid var(--line);background:var(--sheet);color:#fff;font-size:14px;line-height:1;padding:0}.mdc[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf)}
 .mdt{flex:1;min-width:0;text-align:left;border:0;background:none;padding:0;color:var(--ink)}.mdt b{display:block;font-size:14px;font-weight:600;line-height:1.35}.mdt small{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}.mdadd{border:0;background:none;padding:8px 4px;font:inherit;font-size:13.5px;font-weight:600;color:var(--saffron)}.mochips{display:flex;flex-wrap:wrap;gap:6px}.mkf textarea{width:100%;box-sizing:border-box}
 #ptr{position:fixed;left:50%;top:calc(var(--topoff, 0px) + env(safe-area-inset-top, 0px));z-index:9000;width:40px;height:40px;margin-top:6px;border-radius:50%;display:grid;place-items:center;background:var(--sheet,#fff);color:var(--ink-3,#888);box-shadow:0 2px 10px rgba(0,0,0,.18);opacity:0;transform:translate(-50%,-52px);pointer-events:none}
-#ptr.ready{color:var(--saffron)}#ptr.back{transition:transform .25s,opacity .25s}#ptr.spin svg{animation:ptrs .8s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#ptr.spin svg{animation-duration:2.4s}}
+#ptr.ready{color:var(--saffron)}#ptr.back{transition:transform .25s,opacity .25s}#ptr.spin .ptrl{animation:ptrs .9s linear infinite}#ptr .ptrl{display:block;width:28px;height:18px;opacity:.55;transition:opacity .15s;}#ptr.ready .ptrl,#ptr.spin .ptrl{opacity:1}@keyframes ptrs{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#ptr.spin .ptrl{animation-duration:2.4s}}
 </style>
 </head>
 <body>
@@ -10863,7 +10863,7 @@ const PTR_RUN = async () => { MEM.clear(); try { const me = await api("/api/me")
   const TH = 72, MAX = 120;
   let y0 = null, x0 = 0, dy = 0, busy = false, on = false;
   const box = () => { let e = document.getElementById("ptr"); if (!e) { e = document.createElement("div"); e.id = "ptr"; e.setAttribute("aria-hidden", "true");
-    e.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+    e.innerHTML = '<i class="ptrl logo"></i>';
     document.body.appendChild(e); } return e; };
   const blocked = t => PTR_BLOCK() || (t && t.closest && t.closest("input,textarea,select,[contenteditable],.noptr")) || (() => {
     for (let n = t; n && n !== document.body && n !== document.documentElement; n = n.parentElement) { if (n.scrollTop > 0) return true; } return false; })();
