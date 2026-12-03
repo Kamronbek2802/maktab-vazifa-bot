@@ -110,6 +110,9 @@ h2{font-size:15.5px;margin:14px 2px 7px}
 .sheet .grab{width:40px;height:4px;border-radius:9px;background:var(--line);margin:4px auto 10px}
 .sheet h3{font-size:17px;margin-bottom:10px;gap:8px;display:flex;justify-content:space-between;align-items:center}
 .lbl{font-size:13px;color:var(--ink-2);margin:12px 2px 6px;display:block}
+.remc{display:flex;flex-wrap:wrap;gap:6px}.remc button{border:1px solid var(--line);background:var(--sheet);color:var(--ink);border-radius:99px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+.remc button[aria-pressed="true"]{background:var(--me-soft);border-color:var(--me);color:var(--me-ink);font-weight:600}.remc .remplus{border-style:dashed;color:var(--ink-2)}
+.remadd[hidden]{display:none}.remadd{display:flex;gap:6px;margin-top:8px;align-items:center}.remadd input,.remadd select{flex:1;min-width:0;margin:0}.remadd .btn{flex:none;width:auto;padding:10px 14px}.remsum{margin:6px 2px 0;font-size:13px;color:var(--ink-3)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .days{display:flex;gap:5px}.days button{flex:1;padding:9px 0;border-radius:10px;border:1px solid var(--line);background:var(--sheet);font-size:13px}
 .days button[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
@@ -7147,7 +7150,7 @@ async function openAudit(){
     try { await api("/fapi/audit", { restore:+b.dataset.rst }); haptic("medium"); toast("Tiklandi ↩︎"); openAudit(); render(); } catch(e){ toast(e.message); } });
 }
 /* ---------- Bildirishnomalar va zaxira ---------- */
-const NOTIFY_T = { hikmat:["🌿 Kunning hikmati — ertalabki xabarda","Har kuni ertalabki rejaga bitta hikmat qo‘shiladi (diniy kitoblardan — G‘azzoliy, Rumiy, Qarniy — bet bilan)"], worktime:["💼 Ish eslatmalari","Soatli ish — 1 kun va 1 soat oldin, o‘z vaqtida (✅ / +1 soat / ertaga); soatsiz — o‘sha kuni 18:00 da «Qildingizmi?»; bajarilmasa — ertasi 09:00 da yana"], islamic:["🌙 Islomiy sanalar","Juma, Ramazon, Qadr kechasi, hayitlar, Arafa — ertalabki va kechki xabarda"], dates:["📅 Muhim sanalar","Tug‘ilgan kun, yillik, ziyorat — ertalabki xabarda"],
+const NOTIFY_T = { hikmat:["🌿 Kunning hikmati — ertalabki xabarda","Har kuni ertalabki rejaga bitta hikmat qo‘shiladi (diniy kitoblardan — G‘azzoliy, Rumiy, Qarniy — bet bilan)"], worktime:["💼 Ish eslatmalari","Har ishda eslatmalarni o‘zingiz tanlaysiz (ish formasida «🔔 Eslatmalar»). Tanlanmagan bo‘lsa: soatli ish — 1 kun va 1 soat oldin, o‘z vaqtida (✅ / +1 soat / ertaga); soatsiz — o‘sha kuni 18:00 da «Qildingizmi?»; bajarilmasa — ertasi 09:00 da yana"], islamic:["🌙 Islomiy sanalar","Juma, Ramazon, Qadr kechasi, hayitlar, Arafa — ertalabki va kechki xabarda"], dates:["📅 Muhim sanalar","Tug‘ilgan kun, yillik, ziyorat — ertalabki xabarda"],
   budget:["⚠️ Byudjet ogohlantirishi","Limitning 80% va 100% iga yetganda ikkalangizga"], backup:["🗄 Kunlik, haftalik va oylik zaxira","Har kuni kun yakunidan keyin har bir a’zoga Excel fayl (faqat o‘zi ko‘radigan ma’lumotlar); yakshanba — haftalik, oyning oxirgi kuni — oylik (shu davr yozuvlari). Menejerga har kuni to‘liq JSON ham keladi — uni botga yuborsangiz, yo‘qolgan yozuvlar qayta qo‘shiladi"],
   prayer:["🕌 Namoz savoli va eslatmasi (iqtibos bilan)","Vaqti kirishi bilan «o‘qidingizmi?» savoli; belgilanmasa — tugashidan 30 daqiqa oldin yana (Xufton va Vitr — 22:30)"],
   hadith:["📿 Kitoblardan iqtibos va motivatsiya","Vazifa vaqti o‘tganda (1 soatdan keyin), kun yakunida qolgan vazifalar, ertalab kecha qoldirilganlar, qazoga o‘tgan namozlar"], work:["💼 Ish — ertalabki xabarda","Bugungi ishlar va muddati o‘tganlar — nomlari bilan (faqat o‘zingizga)"],
@@ -7396,6 +7399,32 @@ function openWork(x, d){
   const fc = $("#wFoc"); if (fc) fc.onclick = () => { S.tTask = x.id; S.wSub = "focus"; closeSheet(); render(); window.scrollTo(0, 0); };
   $("#wEd").onclick = () => workForm(x, d);
 }
+/* 🔔 Ish eslatmalari: har kim o'zi tanlaydi — necha marta va muddatdan qancha oldin (ko'pi bilan 5 ta). rem: daqiqalar, 0 = aynan vaqtida */
+const REM_OPTS = [0, 5, 15, 30, 60, 120, 180, 1440, 2880, 10080];
+const remLbl = m => !m ? "Vaqtida" : m % 10080 === 0 ? `${m / 10080} hafta` : m % 1440 === 0 ? `${m / 1440} kun` : m % 60 === 0 ? `${m / 60} soat` : m > 60 ? `${Math.floor(m / 60)} soat ${m % 60} daq` : `${m} daq`;
+const remHtml = () => `<span class="lbl">🔔 Eslatmalar — bir nechtasini tanlang (ko‘pi 5 ta)</span><div class="remc" id="remC"></div>
+  <div class="remadd" id="remAdd" hidden><input type="number" id="remN" min="1" max="999" inputmode="numeric" placeholder="Masalan: 45"><select id="remU"><option value="1">daqiqa</option><option value="60">soat</option><option value="1440">kun</option></select><button type="button" class="btn ghost" id="remOk">Qo‘shish</button></div>
+  <p class="remsum" id="remS"></p>`;
+function remWire(el, init, timed){
+  const sel = new Set(init), st = { touched:false };
+  const draw = () => {
+    const all = [...new Set([...REM_OPTS, ...sel])].sort((a, b) => a - b);
+    el.querySelector("#remC").innerHTML = all.map(m => `<button type="button" data-rem="${m}" aria-pressed="${sel.has(m)}">${remLbl(m)}</button>`).join("") + `<button type="button" class="remplus" id="remPl">＋ Boshqa</button>`;
+    const L = [...sel].sort((a, b) => b - a), t = timed();
+    el.querySelector("#remS").textContent = (!L.length ? "🔕 Oldindan eslatma yo‘q." :
+      `Bot ${L.length} marta eslatadi: ${L.map(m => m ? `${remLbl(m)} oldin` : "aynan vaqtida").join(", ")}.`) + (t ? "" : " Soat qo‘yilmagan — vaqt 09:00 deb hisoblanadi, kechqurun «Qildingizmi?» deb so‘raydi.");
+    el.querySelectorAll("[data-rem]").forEach(b => b.onclick = () => { const m = +b.dataset.rem;
+      if (sel.has(m)) sel.delete(m); else if (sel.size >= 5) { toast("Ko‘pi bilan 5 ta eslatma"); return; } else sel.add(m);
+      st.touched = true; haptic("light"); draw(); });
+    el.querySelector("#remPl").onclick = () => { const a = el.querySelector("#remAdd"); a.hidden = !a.hidden; if (!a.hidden) el.querySelector("#remN").focus(); };
+  };
+  el.querySelector("#remOk").onclick = () => { const n = parseInt(el.querySelector("#remN").value, 10), m = n * +el.querySelector("#remU").value;
+    if (!n || n < 1 || m > 43200) { toast("1 daqiqadan 30 kungacha yozing"); return; }
+    if (!sel.has(m) && sel.size >= 5) { toast("Ko‘pi bilan 5 ta eslatma"); return; }
+    sel.add(m); st.touched = true; el.querySelector("#remN").value = ""; el.querySelector("#remAdd").hidden = true; draw(); };
+  draw();
+  return { get:() => st.touched ? [...sel] : undefined, redraw:draw };
+}
 function workForm(x, d){
   const st = { quad:x ? x.quad : 2, status:x ? x.status : "todo", scope:x && x.scope ? x.scope : (S.wScope === "school" ? "school" : "home") };
   const projs = [...new Set(d.items.map(y => y.project).filter(Boolean))];
@@ -7411,6 +7440,7 @@ function workForm(x, d){
     <span class="lbl">Holati</span><div class="seg" style="margin:0">${Object.entries(WST).map(([k, [l]]) => `<button data-wsx="${k}" aria-pressed="${st.status === k}">${l}</button>`).join("")}</div>
     <div id="wWw" style="${st.status === "wait" ? "" : "display:none"}"><span class="lbl">Kimdan / nimani kutyapsiz?</span><input id="wW" maxlength="80" placeholder="Masalan: Akmal aka — hisob raqami" value="${esc(x ? x.waiting : "")}"></div>
     ${d.shared ? `<span class="lbl">Qaysi ish</span><div class="seg" style="margin:0">${[["home","🏠 Oila"],["school","🏫 Maktab"]].map(([k, l]) => `<button data-wsco="${k}" aria-pressed="${st.scope === k}">${l}</button>`).join("")}</div>` : ""}
+    ${remHtml()}
     ${!x || !x.id ? `<label class="both"><input type="checkbox" id="wTp"> ⭐ Bugungi asosiy ishlarimga qo‘shilsin</label>` : ""}
     <div class="acts">${x && x.id ? `<button class="btn danger" id="wDel">O‘chirish</button>` : ""}<button class="btn" id="wS">Saqlash</button></div>`);
   el.querySelectorAll("[data-wq]").forEach(b => b.onclick = () => { st.quad = +b.dataset.wq; el.querySelectorAll("[data-wq]").forEach(y => y.setAttribute("aria-pressed", y === b)); });
@@ -7418,7 +7448,9 @@ function workForm(x, d){
   el.querySelectorAll("[data-wsx]").forEach(b => b.onclick = () => { st.status = b.dataset.wsx; el.querySelectorAll("[data-wsx]").forEach(y => y.setAttribute("aria-pressed", y === b)); $("#wWw").style.display = st.status === "wait" ? "" : "none"; });
   if (!x) setTimeout(() => $("#wT").focus(), 250);
   if (x && x.status === "wait" && !x.waiting) setTimeout(() => $("#wW").focus(), 250);
-  $("#wS").onclick = async () => { try { await api("/fapi/work/task", { id:x && x.id ? x.id : null, title:$("#wT").value, quad:st.quad, due:$("#wD").value, time:$("#wH").value, project:$("#wP").value,
+  const rem = remWire(el, x && x.rem ? x.rem : x && x.due && !x.time ? [] : st.scope === "school" ? [1440, 60] : [1440, 60, 0], () => !!$("#wH").value);
+  $("#wH").addEventListener("change", rem.redraw);
+  $("#wS").onclick = async () => { try { await api("/fapi/work/task", { ...(rem.get() ? { rem:rem.get() } : {}), id:x && x.id ? x.id : null, title:$("#wT").value, quad:st.quad, due:$("#wD").value, time:$("#wH").value, project:$("#wP").value,
       note:$("#wN").value, status:st.status, repeat:$("#wR").value, est:+$("#wE").value, checklist:$("#wC").value, waiting:$("#wW").value, top:!!($("#wTp") && $("#wTp").checked), ...(d.shared ? { scope:st.scope } : {}) });
     closeSheet(); haptic("medium"); toast("Saqlandi"); render(); } catch(e){ toast(e.message); } };
   if (x && x.id) $("#wDel").onclick = async () => { if (await confirmBox("Ish o‘chirilsinmi?")) { await api("/fapi/work/task", { id:x.id, delete:true }); closeSheet(); render(); } };
@@ -7705,7 +7737,7 @@ function demo(path, b){
     D.pr = { [D.me]:{ [D.today]:["bomdod","peshin","asr"] }, [D.sp]:{ [D.today]:[] } };
     D.qz7 = { [D.me]:{ base:{ bomdod:300, peshin:300, asr:300, shom:300, xufton:300, vitr:300 }, missed:{ asr:1, vitr:2 }, done:{ bomdod:42, peshin:30, asr:28, shom:35, xufton:25, vitr:20 }, today:{ bomdod:1, asr:1 } },
       [D.sp]:{ base:{ bomdod:150, peshin:150, asr:150, shom:150, xufton:150, vitr:150 }, missed:{}, done:{ bomdod:10, peshin:10, asr:9, shom:12, xufton:8, vitr:7 }, today:{} } };
-    D.wk = [{ id:1, title:"Oylik hisobotni tayyorlash", project:"Maktab", quad:1, due:D.today, time:"16:00", status:"doing", note:"", top:true, est:120, spent:75,
+    D.wk = [{ id:1, title:"Oylik hisobotni tayyorlash", project:"Maktab", quad:1, due:D.today, time:"16:00", status:"doing", note:"", top:true, est:120, spent:75, rem:[1440, 120, 15, 0],
         checklist:[{ t:"Ma’lumot yig‘ish", d:true }, { t:"Jadval tuzish", d:true }, { t:"Xulosa yozish", d:false }, { t:"Direktorga yuborish", d:false }] },
       { id:2, title:"Koordinatorlar yig‘ilishi taqdimoti", project:"Maktab", quad:1, due:addDays(D.today, -1), time:null, status:"todo", note:"" },
       { id:3, title:"Yangi kurs dasturini o‘rganish", project:"O‘qish", quad:2, due:addDays(D.today, 5), time:null, status:"todo", note:"" },
@@ -7749,6 +7781,7 @@ function demo(path, b){
     const old = x ? Object.fromEntries((x.checklist || []).map(c => [c.t, c.d])) : {};
     const v = { title:b.title, project:b.project, quad:+b.quad, due:b.due || null, time:b.time || null, status:b.status, note:b.note, done_at:b.status === "done" ? D.today + " 12:00" : null,
       est:+b.est || null, repeat:b.repeat || null, waiting:b.status === "wait" ? b.waiting : "", checklist:String(b.checklist || "").split("\n").map(t => t.trim()).filter(Boolean).map(t => ({ t, d:!!old[t] })) };
+    if (b.rem) v.rem = b.rem;
     if (!x && b.top) v.top = true;
     if (x) Object.assign(x, v); else D.wk.unshift({ id:D.next++, ...v }); return w({ ok:true }); }
   if (p === "/fapi/work/focus") { D.wfocus[D.today] = (D.wfocus[D.today] || 0) + +b.minutes; return w({ ok:true }); }

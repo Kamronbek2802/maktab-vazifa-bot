@@ -74,7 +74,7 @@ MIGRATE = (("expenses", "area TEXT"), ("expenses", "private INTEGER"), ("tasks",
            ("books", "summary TEXT"), ("goals", "kind TEXT"), ("fdates", "private INTEGER"),
            ("work_tasks", "checklist TEXT"), ("work_tasks", "est INTEGER"), ("work_tasks", "repeat TEXT"), ("work_tasks", "top TEXT"),
            ("work_tasks", "waiting TEXT"), ("work_tasks", "scope TEXT"), ("books", "private INTEGER"), ("spirit_log", "qazo_rak INTEGER"),
-           ("books", "fmt TEXT"), ("library", "returned TEXT"), ("books", "link TEXT"))       # 🔗 link — Mutolaa sahifasi       # 🎧 fmt='audio' — pages/current/book_log.page daqiqada
+           ("books", "fmt TEXT"), ("library", "returned TEXT"), ("books", "link TEXT"), ("work_tasks", "rem TEXT"))       # 🔗 link — Mutolaa sahifasi       # 🎧 fmt='audio' — pages/current/book_log.page daqiqada
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS members (user_id BIGINT PRIMARY KEY, name TEXT, emoji TEXT, morning TEXT, evening TEXT, remind_before INTEGER);
 CREATE TABLE IF NOT EXISTS tasks (id {pk}, title TEXT NOT NULL, note TEXT, owner_id BIGINT, start_date TEXT NOT NULL, end_date TEXT,
@@ -5770,7 +5770,7 @@ async def f_work(request, body):
                       "created": (r["created_at"] or "")[:10], "overdue": r["status"] != "done" and bool(r["due"]) and r["due"] < d_iso(t),
                       "checklist": cl, "cl_done": sum(1 for c in cl if c["d"]), "est": r["est"], "spent": spent.get(r["id"], 0),
                       "repeat": r["repeat"] if r["repeat"] in WORK_REPEAT else None, "top": r["top"] == d_iso(t) and r["status"] != "done",
-                      "waiting": r["waiting"] or "", "scope": r["scope"] if r["scope"] in WORK_SCOPE else "home"})
+                      "waiting": r["waiting"] or "", "scope": r["scope"] if r["scope"] in WORK_SCOPE else "home", "rem": _rem_list(r.get("rem"))})
     open_ = [x for x in items if x["status"] != "done"]
     week0 = t - timedelta(days=6)
     focus = await db.fetch("SELECT day, SUM(minutes) AS m FROM work_focus WHERE user_id=? AND day >= ? GROUP BY day", uid, d_iso(t - timedelta(days=29)))
@@ -5871,20 +5871,63 @@ async def f_work_save(request, body):
     waiting = " ".join(str(body.get("waiting") or "").split())[:80] or None if st == "wait" else None
     ext = (json.dumps(cl, ensure_ascii=False) if cl else None, est, rp, waiting)
     sc = body.get("scope") if body.get("scope") in WORK_SCOPE else None
+    rem = _rem_json(body.get("rem")) if "rem" in body else (r["rem"] if r else None)
     if r:
         await db.execute("UPDATE work_tasks SET title=?, note=?, project=?, quad=?, due=?, due_time=?, status=?, done_at=?, checklist=?, est=?, repeat=?, waiting=? "
                          "WHERE id=?", *vals, (r["done_at"] or now().strftime("%Y-%m-%d %H:%M")) if st == "done" else None, *ext, r["id"])
         if sc:
             await db.execute("UPDATE work_tasks SET scope=? WHERE id=?", sc, r["id"])
+        if rem != r["rem"]:
+            await db.execute("UPDATE work_tasks SET rem=? WHERE id=?", rem, r["id"])
         await audit(uid, "edit", "work", r["id"], title, private=1, before=r, after=await db.fetchrow("SELECT * FROM work_tasks WHERE id=?", r["id"]))
         nxt = None
         if st == "done" and r["status"] != "done":
             nxt = await _work_repeat(uid, await db.fetchrow("SELECT * FROM work_tasks WHERE id=?", r["id"]))
         return {"ok": True, "next": nxt}
-    wid = await db.insert("INSERT INTO work_tasks(user_id, title, note, project, quad, due, due_time, status, created_at, done_at, checklist, est, repeat, waiting, top, scope) "
-                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", uid, *vals, now().strftime("%Y-%m-%d %H:%M"),
-                          now().strftime("%Y-%m-%d %H:%M") if st == "done" else None, *ext, d_iso(today()) if body.get("top") else None, sc)
+    wid = await db.insert("INSERT INTO work_tasks(user_id, title, note, project, quad, due, due_time, status, created_at, done_at, checklist, est, repeat, waiting, top, scope, rem) "
+                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", uid, *vals, now().strftime("%Y-%m-%d %H:%M"),
+                          now().strftime("%Y-%m-%d %H:%M") if st == "done" else None, *ext, d_iso(today()) if body.get("top") else None, sc, rem)
     return {"ok": True, "id": wid}
+
+
+# 🔔 Ish eslatmalarini o'zi tanlaydi: rem — muddatdan necha daqiqa oldin (0 = aynan vaqtida), ko'pi bilan 5 ta;
+# NULL — eski standart (1 kun, 1 soat oldin va vaqtida), "[]" — eslatma yo'q. Soat qo'yilmagan bo'lsa — 09:00 dan hisoblanadi.
+def _rem_list(v):
+    try:
+        x = json.loads(v) if v else None
+    except (TypeError, ValueError):
+        return None
+    return sorted({int(i) for i in x if isinstance(i, int) and 0 <= i <= 43200}, reverse=True) if isinstance(x, list) else None
+
+
+def _rem_json(v):
+    if v is None or v == "default":
+        return None
+    if not isinstance(v, list):
+        raise FamError("Eslatmalarni qaytadan tanlang.")
+    out = set()
+    for i in v:
+        try:
+            i = int(i)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= i <= 43200:
+            out.add(i)
+    if len(out) > 5:
+        raise FamError("Eng ko‘pi 5 ta eslatma tanlang.")
+    return json.dumps(sorted(out, reverse=True))
+
+
+def rem_label(m: int) -> str:
+    if not m:
+        return "aynan vaqtida"
+    if m % 10080 == 0:
+        return f"{m // 10080} hafta"
+    if m % 1440 == 0:
+        return f"{m // 1440} kun"
+    if m % 60 == 0:
+        return f"{m // 60} soat"
+    return f"{m // 60} soat {m % 60} daqiqa" if m > 60 else f"{m} daqiqa"
 
 
 async def _work_repeat(uid, r):
@@ -5895,9 +5938,9 @@ async def _work_repeat(uid, r):
     while nd < today():
         nd = _wnext(nd, r["repeat"])
     cl = [{"t": c["t"], "d": False} for c in _wjson(r["checklist"])]
-    await db.insert("INSERT INTO work_tasks(user_id, title, note, project, quad, due, due_time, status, created_at, checklist, est, repeat, scope) "
-                    "VALUES(?, ?, ?, ?, ?, ?, ?, 'todo', ?, ?, ?, ?, ?) RETURNING id", uid, r["title"], r["note"], r["project"], r["quad"], d_iso(nd),
-                    r["due_time"], now().strftime("%Y-%m-%d %H:%M"), json.dumps(cl, ensure_ascii=False) if cl else None, r["est"], r["repeat"], r["scope"])
+    await db.insert("INSERT INTO work_tasks(user_id, title, note, project, quad, due, due_time, status, created_at, checklist, est, repeat, scope, rem) "
+                    "VALUES(?, ?, ?, ?, ?, ?, ?, 'todo', ?, ?, ?, ?, ?, ?) RETURNING id", uid, r["title"], r["note"], r["project"], r["quad"], d_iso(nd),
+                    r["due_time"], now().strftime("%Y-%m-%d %H:%M"), json.dumps(cl, ensure_ascii=False) if cl else None, r["est"], r["repeat"], r["scope"], r.get("rem"))
     await db.execute("UPDATE work_tasks SET repeat=NULL WHERE id=?", r["id"])
     return d_iso(nd)
 
@@ -7172,15 +7215,34 @@ async def tick_v11(bot: Bot, n: datetime):
         return
     d, hm = n.date(), n.strftime("%H:%M")
     iso, tmr, yst = d_iso(d), d_iso(d + timedelta(days=1)), d_iso(d - timedelta(days=1))
-    rows = await db.fetch("SELECT id, user_id, title, due, due_time FROM work_tasks WHERE status != 'done' AND due IN (?, ?, ?) "
-                          "AND (scope IS NULL OR scope != 'school')", yst, iso, tmr)
+    rows = await db.fetch("SELECT id, user_id, title, due, due_time, rem FROM work_tasks WHERE status != 'done' AND due BETWEEN ? AND ? "
+                          "AND (scope IS NULL OR scope != 'school')", yst, d_iso(d + timedelta(days=31)))
+    nn = n.replace(tzinfo=None)
     for r in rows:
         if r["user_id"] not in FAMILY_IDS:
             continue
         t, tag = r["due_time"], f"{r['id']}:{r['due']} {r['due_time'] or ''}"
         msg = None
         win = lambda at: at <= hm < _plus(at, REMIND_WINDOW)
-        if t:
+        rem = _rem_list(r["rem"])
+        if rem is not None:                                   # 🔔 o'zi tanlagan eslatmalar
+            due = datetime.strptime(f"{r['due']} {t or '09:00'}", "%Y-%m-%d %H:%M")
+            for o in rem:
+                at = due - timedelta(minutes=o)
+                if not at <= nn < at + timedelta(minutes=REMIND_WINDOW) or f"wr{o}:{tag}" in _sent:
+                    continue
+                when = f"{'bugun' if r['due'] == iso else 'ertaga' if r['due'] == tmr else uz_day(due.date())}{', soat ' + t if t else ''}"
+                txt = ((f"💼 <b>Vaqti keldi — {t}</b>\n\n{esc(r['title'])}" if t else f"📅 <b>Bugun</b>\n\n💼 {esc(r['title'])}") if not o else
+                       f"🔔 <b>Eslatma: {rem_label(o)} qoldi</b>\n\n💼 {esc(r['title'])}\n🗓 {when}")
+                if await _notify(bot, r["user_id"], txt, work_kb(r["id"], not o and bool(t))):
+                    await _mark(f"wr{o}:{tag}")
+            if not t and r["due"] == iso and win("18:00"):
+                msg = ("wq", f"❓ <b>Qildingizmi?</b>\n\n💼 {esc(r['title'])}\n🗓 bugun", work_kb(r["id"], False))
+            elif r["due"] == yst and win("09:00"):
+                msg = ("wy", f"❓ <b>Kechagi ish bajarildimi?</b>\n\n💼 {esc(r['title'])}", work_kb(r["id"], False))
+        elif r["due"] not in (yst, iso, tmr):
+            continue
+        elif t:
             if r["due"] == tmr and win(t):
                 msg = ("w1d", f"📅 <b>Ertaga, soat {t}</b>\n\n💼 {esc(r['title'])}", work_kb(r["id"], False))
             elif r["due"] == iso and _plus(t, -60) < t and win(_plus(t, -60)):

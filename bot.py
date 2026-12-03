@@ -562,6 +562,9 @@ CREATE TABLE IF NOT EXISTS lv_members (child_id INTEGER NOT NULL, subj TEXT NOT 
 CREATE TABLE IF NOT EXISTS lv_moves (id INTEGER PRIMARY KEY AUTOINCREMENT, child_id INTEGER NOT NULL, subj TEXT NOT NULL, from_lvl TEXT, to_lvl TEXT, by_id INTEGER, at TEXT);
 CREATE TABLE IF NOT EXISTS lv_recs (id INTEGER PRIMARY KEY AUTOINCREMENT, child_id INTEGER NOT NULL, subj TEXT NOT NULL, from_lg INTEGER, to_level TEXT NOT NULL, note TEXT, by_id INTEGER, at TEXT, status TEXT NOT NULL DEFAULT 'wait', decided_by INTEGER, decided_at TEXT);
 CREATE TABLE IF NOT EXISTS subj_grades (child_id INTEGER NOT NULL, day TEXT NOT NULL, subj TEXT NOT NULL, kind TEXT NOT NULL, grade INTEGER NOT NULL, lg_id INTEGER, by_id INTEGER, at TEXT, PRIMARY KEY (child_id, day, subj, kind));
+CREATE TABLE IF NOT EXISTS subj_off (lg_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, by_id INTEGER, at TEXT, PRIMARY KEY (lg_id, day, kind));
+CREATE TABLE IF NOT EXISTS qmon_cls (group_id INTEGER NOT NULL, sy TEXT NOT NULL, track TEXT, s1 TEXT, s2 TEXT, by_id INTEGER, at TEXT, PRIMARY KEY (group_id, sy));
+CREATE TABLE IF NOT EXISTS qmon (child_id INTEGER NOT NULL, sy TEXT NOT NULL, qn INTEGER NOT NULL, s1 REAL, s2 REAL, tarb REAL, t_note TEXT, by_id INTEGER, at TEXT, PRIMARY KEY (child_id, sy, qn));
 CREATE TABLE IF NOT EXISTS report_changes (id INTEGER PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
@@ -613,6 +616,7 @@ DB_INDEXES = [
     "CREATE INDEX IF NOT EXISTS ix_quiz_attempts_child ON quiz_attempts(child_id)",
     "CREATE INDEX IF NOT EXISTS ix_todos_user ON todos(user_id, done)",
     "CREATE INDEX IF NOT EXISTS ix_subj_grades_day ON subj_grades(day, subj)",
+    "CREATE INDEX IF NOT EXISTS ix_qmon_q ON qmon(sy, qn)",
     "CREATE INDEX IF NOT EXISTS ix_lv_members_lg ON lv_members(lg_id)",
     "CREATE INDEX IF NOT EXISTS ix_lv_recs_status ON lv_recs(status)",
 ]
@@ -717,6 +721,9 @@ CREATE TABLE IF NOT EXISTS lv_members (child_id INTEGER NOT NULL, subj TEXT NOT 
 CREATE TABLE IF NOT EXISTS lv_moves (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, subj TEXT NOT NULL, from_lvl TEXT, to_lvl TEXT, by_id BIGINT, at TEXT);
 CREATE TABLE IF NOT EXISTS lv_recs (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, subj TEXT NOT NULL, from_lg INTEGER, to_level TEXT NOT NULL, note TEXT, by_id BIGINT, at TEXT, status TEXT NOT NULL DEFAULT 'wait', decided_by BIGINT, decided_at TEXT);
 CREATE TABLE IF NOT EXISTS subj_grades (child_id INTEGER NOT NULL, day TEXT NOT NULL, subj TEXT NOT NULL, kind TEXT NOT NULL, grade INTEGER NOT NULL, lg_id INTEGER, by_id BIGINT, at TEXT, PRIMARY KEY (child_id, day, subj, kind));
+CREATE TABLE IF NOT EXISTS subj_off (lg_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, by_id BIGINT, at TEXT, PRIMARY KEY (lg_id, day, kind));
+CREATE TABLE IF NOT EXISTS qmon_cls (group_id BIGINT NOT NULL, sy TEXT NOT NULL, track TEXT, s1 TEXT, s2 TEXT, by_id BIGINT, at TEXT, PRIMARY KEY (group_id, sy));
+CREATE TABLE IF NOT EXISTS qmon (child_id INTEGER NOT NULL, sy TEXT NOT NULL, qn INTEGER NOT NULL, s1 REAL, s2 REAL, tarb REAL, t_note TEXT, by_id BIGINT, at TEXT, PRIMARY KEY (child_id, sy, qn));
 CREATE TABLE IF NOT EXISTS report_changes (id SERIAL PRIMARY KEY, child_id INTEGER NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, user_id BIGINT, before TEXT, after TEXT);
 CREATE TABLE IF NOT EXISTS book_quotes (id SERIAL PRIMARY KEY, book_id INTEGER NOT NULL, text TEXT NOT NULL, page INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rec_votes (rec_id INTEGER NOT NULL, user_id BIGINT NOT NULL, name TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL, PRIMARY KEY (rec_id, user_id));
@@ -801,7 +808,7 @@ class DB:
                     await con.execute(f"ALTER TABLE weekly_grades ADD COLUMN IF NOT EXISTS {col} TEXT")
                 for col, typ in (("norms", "TEXT"), ("target", "INTEGER"), ("note", "TEXT"), ("stopped_at", "TEXT"), ("kind", "TEXT"), ("tasks", "TEXT"), ("announce", "INTEGER"), ("stages", "TEXT")):
                     await con.execute(f"ALTER TABLE contests ADD COLUMN IF NOT EXISTS {col} {typ}")
-                for col, typ in (("note", "TEXT"), ("project", "TEXT"), ("quad", "INTEGER"), ("status", "TEXT"), ("checklist", "TEXT"), ("est", "INTEGER"), ("repeat", "TEXT"), ("waiting", "TEXT"), ("top", "TEXT"), ("done_at", "TEXT")):
+                for col, typ in (("note", "TEXT"), ("project", "TEXT"), ("quad", "INTEGER"), ("status", "TEXT"), ("checklist", "TEXT"), ("est", "INTEGER"), ("repeat", "TEXT"), ("waiting", "TEXT"), ("top", "TEXT"), ("done_at", "TEXT"), ("rem", "TEXT")):
                     await con.execute(f"ALTER TABLE todos ADD COLUMN IF NOT EXISTS {col} {typ}")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS topic_id BIGINT")
                 await con.execute("ALTER TABLE groups ADD COLUMN IF NOT EXISTS status TEXT")
@@ -866,7 +873,7 @@ class DB:
                 if col not in ks_cols:
                     await self.lite.execute(f"ALTER TABLE kb_sales ADD COLUMN {col} {typ}")
             td_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(todos)")).fetchall()}
-            for col, typ in (("note", "TEXT"), ("project", "TEXT"), ("quad", "INTEGER"), ("status", "TEXT"), ("checklist", "TEXT"), ("est", "INTEGER"), ("repeat", "TEXT"), ("waiting", "TEXT"), ("top", "TEXT"), ("done_at", "TEXT")):
+            for col, typ in (("note", "TEXT"), ("project", "TEXT"), ("quad", "INTEGER"), ("status", "TEXT"), ("checklist", "TEXT"), ("est", "INTEGER"), ("repeat", "TEXT"), ("waiting", "TEXT"), ("top", "TEXT"), ("done_at", "TEXT"), ("rem", "TEXT")):
                 if col not in td_cols:
                     await self.lite.execute(f"ALTER TABLE todos ADD COLUMN {col} {typ}")
             b_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(books)")).fetchall()}
@@ -14093,13 +14100,24 @@ async def lg_pupils(lg_id: int) -> list:
                           "LEFT JOIN groups g ON g.chat_id = c.group_id WHERE m.lg_id=? AND c.group_id != 0 ORDER BY c.name", lg_id)
 
 
+async def subj_offs(lg_ids, a: str, b: str) -> set:
+    """{(lg_id, kun, 'hw'|'les')} — ustoz belgilagan: shu kuni uy vazifasi berilmagan / darsda baho qo'yilmagan."""
+    lg_ids = [x for x in lg_ids if x]
+    if not lg_ids:
+        return set()
+    mk = ",".join("?" * len(lg_ids))
+    return {(r["lg_id"], r["day"], r["kind"]) for r in await db.fetch(f"SELECT lg_id, day, kind FROM subj_off WHERE day BETWEEN ? AND ? AND lg_id IN ({mk})",
+                                                                        a, b, *lg_ids)}
+
+
 async def subj_today(child: dict, day: str) -> list:
     """Ota-onaning kundalik ro'yxati uchun: shu kuni darsi bor fanlar (bola daraja guruhiga joylangan bo'lsa)."""
     mem = {r["subj"]: r for r in await db.fetch(
-        "SELECT m.subj, g.lvl, g.teacher_id FROM lv_members m JOIN lv_groups g ON g.id = m.lg_id WHERE m.child_id=?", child["id"])}
+        "SELECT m.subj, m.lg_id, g.lvl, g.teacher_id FROM lv_members m JOIN lv_groups g ON g.id = m.lg_id WHERE m.child_id=?", child["id"])}
     if not mem:
         return []
     gr = {(r["subj"], r["kind"]): r["grade"] for r in await db.fetch("SELECT subj, kind, grade FROM subj_grades WHERE child_id=? AND day=?", child["id"], day)}
+    offs = await subj_offs([m["lg_id"] for m in mem.values()], day, day)
     out = []
     for s in SUBJ:
         if s not in mem or not (subj_due(child["group_id"], s, day) or (s, "hw") in gr or (s, "les") in gr):
@@ -14107,6 +14125,7 @@ async def subj_today(child: dict, day: str) -> list:
         t = mem[s]["teacher_id"]
         out.append({"subj": s, "title": f"{SUBJ[s][1]} uy vazifasi", "ic": SUBJ[s][0], "lvl": mem[s]["lvl"],
                     "hw": gr.get((s, "hw")), "les": gr.get((s, "les")),
+                    "off_hw": (mem[s]["lg_id"], day, "hw") in offs and (s, "hw") not in gr, "off_les": (mem[s]["lg_id"], day, "les") in offs,
                     "teacher": ((SUBJ_T.get(t) or {}).get("name") or NAMES.get(t) or "") if t else ""})
     return out
 
@@ -14417,8 +14436,9 @@ async def api_subj_my(request: web.Request):
     for r in sorted(rows, key=lambda r: (title_key(r["title"]), list(SUBJ).index(r["subj"]), LV_ORDER.index(r["lvl"]))):
         ps = await lg_pupils(r["id"])
         graded = {x["child_id"] for x in await db.fetch("SELECT child_id FROM subj_grades WHERE lg_id=? AND day=?", r["id"], day)}
+        offs = await subj_offs([r["id"]], day, day)
         out.append({"id": r["id"], "subj": r["subj"], "lvl": r["lvl"], "stream": r["title"], "n": len(ps),
-                    "graded": len(graded & {p["id"] for p in ps}),
+                    "graded": len(graded & {p["id"] for p in ps}), "off": {k: (r["id"], day, k) in offs for k in GRADE_KINDS},
                     "lesson": any(subj_due(g, r["subj"], day) for g in _jl(r["groups_json"]))})
     recs = [{"id": x["id"], "name": x["name"], "subj": x["subj"], "to": x["to_level"], "status": x["status"], "at": x["at"]}
             for x in await db.fetch("SELECT r.*, c.name FROM lv_recs r JOIN children c ON c.id = r.child_id WHERE r.by_id=? ORDER BY r.id DESC LIMIT 30", uid)]
@@ -14441,9 +14461,11 @@ async def api_subj_sheet(request: web.Request):
         for r in await db.fetch(f"SELECT child_id, kind, grade FROM subj_grades WHERE subj=? AND day=? AND child_id IN ({mk})", lg["subj"], day, *[p["id"] for p in ps]):
             gr.setdefault(r["child_id"], {})[r["kind"]] = r["grade"]
     pend = {r["child_id"]: r["to_level"] for r in await db.fetch("SELECT child_id, to_level FROM lv_recs WHERE status='wait' AND subj=?", lg["subj"])}
+    offs = await subj_offs([lg["id"]], day, day)
     t = now_local().date()
     return web.json_response({"lg": {"id": lg["id"], "subj": lg["subj"], "lvl": lg["lvl"], "stream": lg["stream"], "title": lg_title(lg)},
                               "day": day, "min": (t - timedelta(days=SUBJ_BACK_DAYS)).isoformat(), "max": t.isoformat(),
+                              "off": {k: (lg["id"], day, k) in offs for k in GRADE_KINDS},
                               "holiday": holiday(d) or ("Yakshanba" if d.weekday() == 6 else ""),
                               "pupils": [{"id": p["id"], "name": p["name"], "cls": p["cls"] or "", "hw": gr.get(p["id"], {}).get("hw"),
                                           "les": gr.get(p["id"], {}).get("les"), "due": subj_due(p["group_id"], lg["subj"], d),
@@ -14503,6 +14525,15 @@ async def api_subj_grades_save(request: web.Request):
     members = {p["id"]: p for p in await lg_pupils(lg["id"])}
     now_s = now_local().strftime("%Y-%m-%d %H:%M")
     bot = request.app["bot"]
+    cur_off = {k for (_g, _d, k) in await subj_offs([lg["id"]], day, day)}
+    new_off = set(cur_off)
+    for k, v in (body.get("off") or {}).items():       # 🚫 shu kuni uy vazifasi berilmagan / darsda baho qo'yilmagan
+        if k in GRADE_KINDS:
+            (new_off.add if v else new_off.discard)(k)
+    for it in body.get("items") or []:
+        for k in new_off:
+            if it.get(k) not in (None, "", 0):
+                raise ApiError("Uy vazifasi berilmagan kunga uy vazifasi bahosi qo‘yilmaydi." if k == "hw" else "«Darsda baho qo‘yilmadi» belgilangan — dars bahosi qo‘yilmaydi.")
     changed = []          # (pupil, {kind: (old, new)})
     for it in body.get("items") or []:
         cid = _int(it.get("child_id"), "o‘quvchi")
@@ -14529,8 +14560,20 @@ async def api_subj_grades_save(request: web.Request):
             diff[k] = (old.get(k), v)
         if diff:
             changed.append((p, diff))
+    if new_off != cur_off:
+        for k in GRADE_KINDS:
+            if k in new_off and k not in cur_off:
+                if members and await db.fetchrow(f"SELECT 1 AS x FROM subj_grades WHERE subj=? AND day=? AND kind=? AND child_id IN ({','.join('?' * len(members))})",
+                                                 lg["subj"], day, k, *members):
+                    raise ApiError("Bu kunga uy vazifasi baholari qo‘yilgan — avval ularni olib tashlang." if k == "hw"
+                                   else "Bu kunga dars baholari qo‘yilgan — avval ularni olib tashlang.")
+                await db.execute("INSERT INTO subj_off(lg_id, day, kind, by_id, at) VALUES(?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", lg["id"], day, k, uid, now_s)
+            elif k in cur_off and k not in new_off:
+                await db.execute("DELETE FROM subj_off WHERE lg_id=? AND day=? AND kind=?", lg["id"], day, k)
+        await audit(request, "subj_off", "subj_grades", lg["id"], f"{lg_title(lg)} — {pretty_date(day)}: "
+                    + (", ".join(("uy vazifasi berilmagan" if k == "hw" else "darsda baho qo‘yilmagan") for k in sorted(new_off)) or "belgi olib tashlandi"), None)
     if not changed:
-        return web.json_response({"ok": True, "changed": 0})
+        return web.json_response({"ok": True, "changed": 0, "off": sorted(new_off)})
     await audit(request, "subj_grades", "subj_grades", lg["id"], f"{lg_title(lg)} — {pretty_date(day)}: {len(changed)} o‘quvchi", None,
                 {"day": day, "items": [{"child_id": p["id"], **{k: list(v) for k, v in df.items()}} for p, df in changed]})
     teacher = (((SUBJ_T.get(lg["teacher_id"]) or {}).get("name") or NAMES.get(lg["teacher_id"]) or "") if lg["teacher_id"] else "")
@@ -14660,9 +14703,11 @@ async def subj_report_data(uid: int, q) -> dict:
                 gr.setdefault(r["child_id"], []).append(r)
         due_by_cls = {}
         rows = []
+        offs = await subj_offs([g["id"]], a.isoformat(), b.isoformat())
+        off_hw = {d_ for (_g, d_, k) in offs if k == "hw"}
         for p in ps:
             if p["group_id"] not in due_by_cls:
-                due_by_cls[p["group_id"]] = {d.isoformat() for d in days if subj_due(p["group_id"], g["subj"], d)}
+                due_by_cls[p["group_id"]] = {d.isoformat() for d in days if subj_due(p["group_id"], g["subj"], d)} - off_hw
             G = gr.get(p["id"], [])
             hw_days = {r["day"] for r in G if r["kind"] == "hw"}
             due = due_by_cls[p["group_id"]] | hw_days          # jadvalda yo'q kuni baho qo'yilgan bo'lsa ham — dars bo'lgan
@@ -14678,6 +14723,7 @@ async def subj_report_data(uid: int, q) -> dict:
         out.append({"id": g["id"], "subj": g["subj"], "lvl": g["lvl"], "stream": g["stream"],
                     "teacher": ((SUBJ_T.get(g["teacher_id"]) or {}).get("name") or NAMES.get(g["teacher_id"]) or "") if g["teacher_id"] else "",
                     "pupils": rows, "n": len(rows), "avg": round(sum(allg) / len(allg), 2) if allg else None,
+                    "off_hw": len(off_hw), "off_les": sum(1 for (_g, _d, k) in offs if k == "les"),
                     "hw_pct": round(sum(r["hw_done"] for r in rows) * 100 / tdue) if tdue else None})
     return {"label": label, "from": a.isoformat(), "to": b.isoformat(), "groups": out}
 
@@ -14751,6 +14797,326 @@ async def lv_pending_for(uid: int, bot) -> int:
         return 0
     mk = ",".join("?" * len(gs))
     return (await db.fetchrow(f"SELECT COUNT(*) AS n FROM lv_recs r JOIN children c ON c.id = r.child_id WHERE r.status='wait' AND c.group_id IN ({mk})", *gs))["n"]
+
+
+# 📋 CHORAKLIK MONITORING: har chorak sinf koordinatori o'z sinfi o'quvchilariga 100 ball qo'yadi:
+# Tarbiya 25 (bot tavsiya qiladi: kundalik vazifalar 10, haftalik xulq va insho 6, davomat va kechikish 5, kitobxonlik 4;
+# koordinator o'zgartirsa — sababi majburiy, bosh koordinator ikkalasini ham ko'radi) + 1-fan 37,5 + 2-fan 37,5.
+# Fanlarni koordinator tanlaydi: Aniq — Ingliz tili + Matematika, Tabiiy — Biologiya + Kimyo, yoki o'zi yozadi.
+QM_TRACKS = {"aniq": ("Aniq fanlar", "Ingliz tili", "Matematika"), "tabiiy": ("Tabiiy fanlar", "Biologiya", "Kimyo"), "boshqa": ("Boshqa fanlar", "", "")}
+QM_SUBJ_MAX, QM_TARB_MAX = 37.5, 25.0
+QM_PARTS = (("tasks", "Kundalik vazifalar", 10), ("weekly", "Haftalik xulq va insho", 6), ("att", "Davomat va kechikish", 5), ("read", "Kitobxonlik", 4))
+
+
+def _half(x) -> float:
+    return math.floor(float(x) * 2 + 0.5) / 2
+
+
+def _qm_sy() -> str:
+    return str(school_year_start(now_local().date()).year)
+
+
+def _qm_num(v, mx: float, what: str):
+    if v in (None, ""):
+        return None
+    try:
+        x = float(str(v).replace(",", "."))
+    except ValueError:
+        raise ApiError(f"{what}: son yozing.")
+    if not 0 <= x <= mx:
+        raise ApiError(f"{what}: 0 dan {_num(mx)} gacha.")
+    return _half(x)
+
+
+async def qm_tarbiya(children: list, a, b) -> dict:
+    """{child_id: {"parts": {k: {"pct", "pts", "max"} | None}, "rec": 0..25 | None}} — chorak (a..b) ma'lumotlaridan tavsiya."""
+    ids = [c["id"] for c in children]
+    if not ids:
+        return {}
+    b = min(b, now_local().date())
+    few = len(ids) <= 300
+    mk = ",".join("?" * len(ids))
+    flt = (f" AND child_id IN ({mk})" if few else "", ids if few else [])
+    idset = set(ids)
+    kind_of = {c["id"]: gkind(c.get("group_id")) for c in children}
+    off = holidays_between(a, b)
+    work = max(0, (b - a).days + 1 - len(off))
+    st = {i: {"done": 0.0, "poss": 0.0, "sub": 0, "bk": 0, "wk": [], "att": [0, 0], "late": 0} for i in ids}
+    for r in await db.fetch("SELECT child_id, day, tasks, pages, wake_time FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL" + flt[0],
+                            a.isoformat(), b.isoformat(), *flt[1]):
+        s_ = st.get(r["child_id"])
+        if s_ is None:
+            continue
+        stored = tasks_scored(r)
+        k_ = kind_of[r["child_id"]]
+        d_, p_ = task_counts(stored, k_)
+        s_["done"] += d_
+        s_["poss"] += p_ or n_active(k_)
+        if r["day"] not in off:
+            s_["sub"] += 1
+        if BOOK_TASK_INDEX is not None and BOOK_TASK_INDEX < len(stored) and stored[BOOK_TASK_INDEX]:
+            s_["bk"] += 1
+    for cid, s_ in st.items():
+        s_["poss"] += max(0, work - s_["sub"]) * n_active(kind_of[cid])
+    for g in await db.fetch("SELECT child_id, insho, xulq FROM weekly_grades WHERE week BETWEEN ? AND ?" + flt[0], week_start(a).isoformat(), b.isoformat(), *flt[1]):
+        if g["child_id"] in idset:
+            st[g["child_id"]]["wk"] += [g[k] for k in WEEKLY_ITEMS if g[k] is not None]
+    for r in await db.fetch("SELECT child_id, status FROM attendance WHERE day BETWEEN ? AND ?" + flt[0], a.isoformat(), b.isoformat(), *flt[1]):
+        if r["child_id"] in idset:
+            st[r["child_id"]]["att"][0] += 1
+            st[r["child_id"]]["att"][1] += r["status"] == "unexcused"
+    for r in await db.fetch("SELECT child_id FROM att_late WHERE day BETWEEN ? AND ?" + flt[0], a.isoformat(), b.isoformat(), *flt[1]):
+        if r["child_id"] in idset:
+            st[r["child_id"]]["late"] += 1
+    out = {}
+    for cid, s_ in st.items():
+        book_on = BOOK_TASK_INDEX is not None and task_mask(kind_of[cid])[BOOK_TASK_INDEX] and work > 0
+        m_, u_ = s_["att"]
+        pct = {"tasks": s_["done"] / s_["poss"] if s_["poss"] else None,
+               "weekly": sum(s_["wk"]) / len(s_["wk"]) / 100 if s_["wk"] else None,
+               "att": max(0.0, (m_ - u_ - 0.5 * s_["late"]) / m_) if m_ else None,
+               "read": min(1.0, s_["bk"] / work) if book_on else None}
+        parts = {k: ({"pct": round(pct[k] * 100), "pts": round(pct[k] * mx, 1), "max": mx} if pct[k] is not None else None) for k, _t, mx in QM_PARTS}
+        have = [(pct[k], mx) for k, _t, mx in QM_PARTS if pct[k] is not None]
+        rec = _half(sum(p * mx for p, mx in have) / sum(mx for _p, mx in have) * QM_TARB_MAX) if have else None
+        out[cid] = {"parts": parts, "rec": rec}
+    return out
+
+
+async def _qm_cls(gid: int) -> dict:
+    r = await db.fetchrow("SELECT track, s1, s2 FROM qmon_cls WHERE group_id=? AND sy=?", gid, _qm_sy())
+    if not r or r["track"] not in QM_TRACKS:
+        return {"track": None, "s1": "1-fan", "s2": "2-fan", "set": False}
+    return {"track": r["track"], "s1": r["s1"] or "1-fan", "s2": r["s2"] or "2-fan", "set": True}
+
+
+def _qm_q(q) -> int:
+    n = quarter_key(q or "q")
+    if n is None:
+        raise ApiError("Chorakni tanlang.")
+    return n
+
+
+async def qm_class_data(gid: int, n: int) -> dict:
+    a, b, label = quarter_bounds(n)
+    kids = [dict(c) for c in await db.group_children(gid)]
+    tb = await qm_tarbiya(kids, a, b)
+    saved = {}
+    if kids:
+        mk = ",".join("?" * len(kids))
+        saved = {r["child_id"]: r for r in await db.fetch(f"SELECT * FROM qmon WHERE sy=? AND qn=? AND child_id IN ({mk})", _qm_sy(), n, *[c["id"] for c in kids])}
+    pupils = []
+    for c in kids:
+        s_ = saved.get(c["id"]) or {}
+        t_ = tb.get(c["id"]) or {"parts": {}, "rec": None}
+        tarb = s_.get("tarb")
+        fin = tarb if tarb is not None else t_["rec"]
+        s1, s2 = s_.get("s1"), s_.get("s2")
+        pupils.append({"id": c["id"], "name": c["name"], "s1": s1, "s2": s2, "tarb": tarb, "rec": t_["rec"], "parts": t_["parts"], "t_note": s_.get("t_note") or "",
+                       "tarb_final": fin, "filled": s1 is not None and s2 is not None,
+                       "total": _half(s1 + s2 + fin) if s1 is not None and s2 is not None and fin is not None else None})
+    avg = lambda L: round(sum(L) / len(L), 1) if L else None
+    f_ = [p for p in pupils if p["filled"]]
+    return {"label": label, "from": a.isoformat(), "to": b.isoformat(), "pupils": pupils, "n": len(pupils), "filled": len(f_),
+            "avg": {"s1": avg([p["s1"] for p in f_]), "s2": avg([p["s2"] for p in f_]), "tarb": avg([p["tarb_final"] for p in pupils if p["tarb_final"] is not None]),
+                    "total": avg([p["total"] for p in f_ if p["total"] is not None])},
+            "changed": sum(1 for p in pupils if p["tarb"] is not None)}
+
+
+async def _qm_can_edit(uid: int, gid: int) -> bool:
+    co = await get_coordinator(gid)
+    return bool(co and co["user_id"] == uid) or (is_director(uid) and not co)
+
+
+def _qm_quarters() -> list:
+    return [{"n": q["n"], "label": q["label"], "range": q["range"], "state": q["state"]} for q in quarters() if q["state"] != "soon"]
+
+
+async def api_qmon_get(request: web.Request):
+    """GET ?group=&q= — sinf monitoringi; group bo'lmasa — butun maktab (bosh koordinator / kuzatuvchi)."""
+    uid = request["user"].id
+    n = _qm_q(request.query.get("q"))
+    if not request.query.get("group"):
+        if not (is_director(uid) or is_viewer(uid)):
+            raise ApiError("Maktab bo‘yicha monitoringni bosh koordinator ko‘radi.", 403)
+        return web.json_response(await qm_school_data(n))
+    gid = await _teacher_group(request, request.query.get("group"))
+    g = await db.get_group_any(gid)
+    d = await qm_class_data(gid, n)
+    co = await get_coordinator(gid)
+    d.update({"group": {"id": gid, "title": g["title"] if g else ""}, "cls": await _qm_cls(gid), "q": n, "quarters": _qm_quarters(),
+              "tracks": {k: list(v) for k, v in QM_TRACKS.items()}, "parts": [list(x) for x in QM_PARTS], "max": {"s": QM_SUBJ_MAX, "tarb": QM_TARB_MAX},
+              "can_edit": await _qm_can_edit(uid, gid), "coord": (co.get("name") or "") if co else ""})
+    return web.json_response(d)
+
+
+async def qm_school_data(n: int) -> dict:
+    a, b, label = quarter_bounds(n)
+    groups = sorted(await db.all_groups(), key=lambda g: title_key(g["title"]))
+    kids = [dict(c) for c in await db.fetch("SELECT id, name, group_id FROM children WHERE group_id != 0")]
+    tb = await qm_tarbiya(kids, a, b)
+    saved = {r["child_id"]: r for r in await db.fetch("SELECT * FROM qmon WHERE sy=? AND qn=?", _qm_sy(), n)}
+    cls = {r["group_id"]: r for r in await db.fetch("SELECT * FROM qmon_cls WHERE sy=?", _qm_sy())}
+    by_g: dict = {}
+    for c in kids:
+        by_g.setdefault(c["group_id"], []).append(c)
+    rows = []
+    for g in groups:
+        ks = by_g.get(g["chat_id"], [])
+        if not ks:
+            continue
+        tot, s1, s2, tr, ch = [], [], [], [], 0
+        for c in ks:
+            s_ = saved.get(c["id"]) or {}
+            fin = s_.get("tarb") if s_.get("tarb") is not None else (tb.get(c["id"]) or {}).get("rec")
+            if fin is not None:
+                tr.append(fin)
+            ch += s_.get("tarb") is not None
+            if s_.get("s1") is not None and s_.get("s2") is not None:
+                s1.append(s_["s1"]); s2.append(s_["s2"])
+                if fin is not None:
+                    tot.append(s_["s1"] + s_["s2"] + fin)
+        avg = lambda L: round(sum(L) / len(L), 1) if L else None
+        cr = cls.get(g["chat_id"])
+        rows.append({"id": g["chat_id"], "title": g["title"], "n": len(ks), "filled": len(s1), "track": cr["track"] if cr else None,
+                     "s1n": (cr["s1"] if cr else "") or "1-fan", "s2n": (cr["s2"] if cr else "") or "2-fan",
+                     "s1": avg(s1), "s2": avg(s2), "tarb": avg(tr), "total": avg(tot), "changed": ch})
+    alln = sum(r["n"] for r in rows)
+    return {"label": label, "q": n, "quarters": _qm_quarters(), "classes": rows, "n": alln, "filled": sum(r["filled"] for r in rows),
+            "avg": round(sum(r["total"] * r["filled"] for r in rows if r["total"] is not None) / max(1, sum(r["filled"] for r in rows if r["total"] is not None)), 1)
+            if any(r["total"] is not None for r in rows) else None,
+            "tracks": {k: list(v) for k, v in QM_TRACKS.items()}}
+
+
+async def api_qmon_save(request: web.Request):
+    """POST {group, q, cls:{track, s1, s2}} — fanlar; {group, q, items:[{child_id, s1, s2, tarb, t_note}]} — ballar (faqat sinf koordinatori)."""
+    body = await request.json()
+    uid = request["user"].id
+    gid = await _teacher_group(request, body.get("group"))
+    if not await _qm_can_edit(uid, gid):
+        raise ApiError("Choraklik monitoringni shu sinf koordinatori kiritadi.", 403)
+    n = _qm_q(f"q{_int(body.get('q'), 'chorak')}" if body.get("q") else "q")
+    a, b, _l = quarter_bounds(n)
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    sy = _qm_sy()
+    if body.get("cls"):
+        c = body["cls"]
+        tr = c.get("track")
+        if tr not in QM_TRACKS:
+            raise ApiError("Yo‘nalishni tanlang.")
+        s1, s2 = QM_TRACKS[tr][1:]
+        if tr == "boshqa":
+            s1, s2 = (" ".join(str(c.get(k) or "").split())[:40] for k in ("s1", "s2"))
+            if len(s1) < 2 or len(s2) < 2:
+                raise ApiError("Ikkala fan nomini yozing.")
+            if s1.lower() == s2.lower():
+                raise ApiError("1-fan va 2-fan har xil bo‘lsin.")
+        await db.execute("INSERT INTO qmon_cls(group_id, sy, track, s1, s2, by_id, at) VALUES(?, ?, ?, ?, ?, ?, ?) ON CONFLICT(group_id, sy) DO UPDATE SET "
+                         "track=excluded.track, s1=excluded.s1, s2=excluded.s2, by_id=excluded.by_id, at=excluded.at", gid, sy, tr, s1, s2, uid, now_s)
+        await audit(request, "qmon_cls", "qmon", gid, f"📋 Monitoring fanlari: {s1} + {s2}", gid)
+    items = body.get("items") or []
+    if items:
+        kids = {c["id"]: dict(c) for c in await db.group_children(gid)}
+        tb = await qm_tarbiya([kids[_int(it.get("child_id"), "o‘quvchi")] for it in items if _int(it.get("child_id"), "o‘quvchi") in kids], a, b)
+        cnt = 0
+        for it in items:
+            cid = _int(it.get("child_id"), "o‘quvchi")
+            c = kids.get(cid)
+            if not c:
+                continue
+            s1 = _qm_num(it.get("s1"), QM_SUBJ_MAX, f"{c['name']} — 1-fan")
+            s2 = _qm_num(it.get("s2"), QM_SUBJ_MAX, f"{c['name']} — 2-fan")
+            tarb = _qm_num(it.get("tarb"), QM_TARB_MAX, f"{c['name']} — Tarbiya")
+            rec = (tb.get(cid) or {}).get("rec")
+            note = " ".join(str(it.get("t_note") or "").split())[:300]
+            if tarb is not None and rec is not None and abs(tarb - rec) < 0.01:
+                tarb = None
+            if tarb is not None and len(note) < 3:
+                raise ApiError(f"{c['name']}: Tarbiya bahosini o‘zgartirish sababini yozing.")
+            await db.execute("INSERT INTO qmon(child_id, sy, qn, s1, s2, tarb, t_note, by_id, at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                             "ON CONFLICT(child_id, sy, qn) DO UPDATE SET s1=excluded.s1, s2=excluded.s2, tarb=excluded.tarb, t_note=excluded.t_note, "
+                             "by_id=excluded.by_id, at=excluded.at", cid, sy, n, s1, s2, tarb, note if tarb is not None else None, uid, now_s)
+            cnt += 1
+        await audit(request, "qmon", "qmon", gid, f"📋 {n}-chorak monitoringi: {cnt} o‘quvchi", gid)
+    return web.json_response({"ok": True})
+
+
+async def api_qmon_export(request: web.Request):
+    """Excel → shaxsiy chatga: {q, group} — bitta sinf; {q} — bosh koordinator: Umumiy + har sinf varag'i."""
+    body = await request.json()
+    uid = request["user"].id
+    n = _qm_q(f"q{_int(body.get('q'), 'chorak')}" if body.get("q") else "q")
+    if body.get("group"):
+        gids = [await _teacher_group(request, body.get("group"))]
+        school = None
+    else:
+        if not (is_director(uid) or is_viewer(uid)):
+            raise ApiError("Faqat bosh koordinator.", 403)
+        school = await qm_school_data(n)
+        gids = [c["id"] for c in school["classes"]]
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    wb = Workbook()
+    F = "Arial"
+    hf, hfill = Font(name=F, bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1565C0")
+    thin = Side(style="thin", color="D0DAE8"); box = Border(left=thin, right=thin, top=thin, bottom=thin)
+    yel = PatternFill("solid", fgColor="FFF3C4")
+
+    def head(w, row, cols, widths):
+        for i, (c, wd) in enumerate(zip(cols, widths), 1):
+            x = w.cell(row=row, column=i, value=c); x.font, x.fill, x.border = hf, hfill, box
+            x.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            w.column_dimensions[get_column_letter(i)].width = wd
+        w.row_dimensions[row].height = 40
+
+    label = ""
+    if school:
+        ws = wb.active; ws.title = "Umumiy"; label = school["label"]
+        ws["A1"] = f"CHORAKLIK MONITORING — {label}"; ws["A1"].font = Font(name=F, bold=True, size=14)
+        ws["A2"] = f"Tayyorlandi: {now_local().strftime('%d.%m.%Y %H:%M')}"; ws["A2"].font = Font(name=F, italic=True, color="666666", size=9)
+        head(ws, 4, ["Sinf", "Yo‘nalish", "O‘quvchilar", "Kiritilgan", "1-fan", "1-fan o‘rtacha (37,5)", "2-fan", "2-fan o‘rtacha (37,5)",
+                     "Tarbiya o‘rtacha (25)", "Jami o‘rtacha (100)", "Tarbiyasi o‘zgartirilgan"], [16, 14, 11, 11, 14, 12, 14, 12, 12, 12, 13])
+        for r, c in enumerate(school["classes"], 5):
+            for i, v in enumerate([c["title"], QM_TRACKS[c["track"]][0] if c["track"] else "tanlanmagan", c["n"], c["filled"], c["s1n"], c["s1"], c["s2n"], c["s2"],
+                                   c["tarb"], c["total"], c["changed"]], 1):
+                ws.cell(row=r, column=i, value=v).border = box
+        ws.freeze_panes = "B5"
+    used = set()
+    for gid in gids:
+        d = await qm_class_data(gid, n)
+        label = d["label"]
+        g = await db.get_group_any(gid)
+        cl = await _qm_cls(gid)
+        t = (g["title"] if g else str(gid))
+        nm = re.sub(r"[\[\]:*?/\\]", "", t)[:30] or "Sinf"
+        while nm in used:
+            nm = nm[:28] + str(len(used))
+        used.add(nm)
+        w = wb.create_sheet(nm) if school else wb.active
+        w.title = nm
+        w["A1"] = f"{t} — choraklik monitoring"; w["A1"].font = Font(name=F, bold=True, size=13)
+        w["A2"] = f"{d['label']} · 1-fan: {cl['s1']}, 2-fan: {cl['s2']}"; w["A2"].font = Font(name=F, italic=True, color="666666", size=9)
+        cols = ["№", "O‘quvchi", f"{cl['s1']} (37,5)", f"{cl['s2']} (37,5)", "Tarbiya — bot tavsiyasi (25)", "Tarbiya — qo‘yilgan (25)", "O‘zgartirish sababi", "Jami (100)"]
+        cols += [f"{t_} ({mx})" for _k, t_, mx in QM_PARTS]
+        head(w, 4, cols, [5, 28, 12, 12, 13, 13, 30, 10] + [12] * len(QM_PARTS))
+        for i, p in enumerate(d["pupils"], 1):
+            vals = [i, p["name"], p["s1"], p["s2"], p["rec"], p["tarb_final"], p["t_note"] if p["tarb"] is not None else "", p["total"]]
+            vals += [(p["parts"].get(k) or {}).get("pts") for k, _t, _m in QM_PARTS]
+            for j, v in enumerate(vals, 1):
+                x = w.cell(row=4 + i, column=j, value=v); x.border = box
+                if p["tarb"] is not None and j in (6, 7):
+                    x.fill = yel
+        w.freeze_panes = "C5"
+    buf = BytesIO(); wb.save(buf)
+    fname = f"Monitoring_{n}-chorak.xlsx"
+    try:
+        await request.app["bot"].send_document(uid, BufferedInputFile(buf.getvalue(), filename=fname), caption=f"📋 Choraklik monitoring — {label}")
+    except Exception:
+        logging.exception("Monitoring Excel'ini yuborib bo'lmadi")
+        raise ApiError("Faylni yuborib bo‘lmadi. Botga shaxsiy chatda /start yozib, qayta urinib ko‘ring.", 502)
+    return web.json_response({"ok": True, "file": fname})
 
 
 async def mentor_news_tick(bot: Bot, n: datetime):
@@ -26974,8 +27340,63 @@ async def cmd_coord_group(message: Message, bot: Bot):
 # ---------------------------- Rejalarim (koordinator va bosh koordinator) ----------------------------
 # Kelajakdagi ish: matn + sana va soat. Bot 1 kun qolganda va 1 soat qolganda shaxsan eslatadi.
 # Xotirada saqlanadi (har daqiqa bazaga murojaat qilinmaydi); yuborilgani bazada belgilanadi.
-_todos: dict = {}          # id -> {"id", "user_id", "text", "due_at", "r1d", "r1h"} (faqat bajarilmaganlar)
+_todos: dict = {}          # id -> {"id", "user_id", "text", "due_at", "r1d", "r1h", "rem"} (faqat bajarilmaganlar)
 TODO_FMT = "%Y-%m-%d %H:%M"
+
+# 🔔 Eslatmalarni har kim o'zi tanlaydi: rem — muddatdan necha daqiqa oldin (0 = aynan vaqtida), ko'pi bilan 5 ta.
+# rem NULL — eski standart (1 kun va 1 soat oldin); "[]" — eslatma yo'q. Faqat sana bo'lsa — vaqt 09:00 deb hisoblanadi.
+REM_MAX, REM_LIMIT, REM_GRACE = 5, 60 * 24 * 30, timedelta(minutes=15)
+
+
+def rem_norm(v):
+    if v is None or v == "default":
+        return None
+    if isinstance(v, str):
+        try:
+            v = json.loads(v)
+        except ValueError:
+            return None
+    if not isinstance(v, list):
+        return None
+    out = set()
+    for x in v:
+        try:
+            x = int(x)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= x <= REM_LIMIT:
+            out.add(x)
+    if len(out) > REM_MAX:
+        raise ApiError(f"Eng ko‘pi {REM_MAX} ta eslatma tanlang.")
+    return sorted(out, reverse=True)
+
+
+def rem_json(v):
+    n_ = rem_norm(v)
+    return None if n_ is None else json.dumps(n_)
+
+
+def rem_label(m: int) -> str:
+    if not m:
+        return "aynan vaqtida"
+    if m % 10080 == 0:
+        return f"{m // 10080} hafta"
+    if m % 1440 == 0:
+        return f"{m // 1440} kun"
+    if m % 60 == 0:
+        return f"{m // 60} soat"
+    return f"{m // 60} soat {m % 60} daqiqa" if m > 60 else f"{m} daqiqa"
+
+
+def rem_now(rem: list, due: datetime, now: datetime) -> list:
+    """Hozir yuborilishi kerak bo'lgan eslatmalar (vaqti kelgan, 15 daqiqadan oshmagan)."""
+    return [o for o in rem if due - timedelta(minutes=o) <= now < due - timedelta(minutes=o) + REM_GRACE]
+
+
+def rem_text(o: int, title: str, due: datetime, with_time: bool, ic: str = "📝") -> str:
+    if not o:
+        return f"⏰ <b>Vaqti keldi — {due.strftime('%H:%M')}</b>\n\n{ic} {esc(title)}" if with_time else f"📅 <b>Bugun</b>\n\n{ic} {esc(title)}"
+    return f"🔔 <b>Eslatma: {rem_label(o)} qoldi</b>\n\n{ic} {esc(title)}\n\n🗓 {_todo_when(due, with_time)}"
 
 
 def _todo_flags(due: datetime, now: datetime) -> tuple:
@@ -26986,7 +27407,7 @@ def _todo_flags(due: datetime, now: datetime) -> tuple:
 
 async def load_todos():
     _todos.clear()
-    for r in await db.fetch("SELECT id, user_id, text, due_at, r1d, r1h FROM todos WHERE done=0 AND due_at != ''"):
+    for r in await db.fetch("SELECT id, user_id, text, due_at, r1d, r1h, rem FROM todos WHERE done=0 AND due_at != ''"):
         _todos[r["id"]] = dict(r)
 
 
@@ -27057,7 +27478,7 @@ def _todo_out(r: dict, spent=None) -> dict:
             "quad": r.get("quad") or 2, "status": st, "done_at": r.get("done_at"), "created": (r.get("created_at") or "")[:10],
             "overdue": st != "done" and bool(due_at) and due_at[:10] < t, "checklist": cl, "cl_done": sum(1 for c in cl if c["d"]),
             "est": r.get("est"), "spent": (spent or {}).get(r["id"], 0), "repeat": r.get("repeat") if r.get("repeat") in TODO_REPEAT else None,
-            "top": r.get("top") == t and st != "done", "waiting": r.get("waiting") or ""}
+            "top": r.get("top") == t and st != "done", "waiting": r.get("waiting") or "", "rem": rem_norm(r.get("rem"))}
 
 
 def _todo_mem(r: dict):
@@ -27065,7 +27486,7 @@ def _todo_mem(r: dict):
     if r["done"] or not (r["due_at"] or ""):
         _todos.pop(r["id"], None)
     else:
-        _todos[r["id"]] = {"id": r["id"], "user_id": r["user_id"], "text": r["text"], "due_at": r["due_at"], "r1d": r["r1d"], "r1h": r["r1h"]}
+        _todos[r["id"]] = {"id": r["id"], "user_id": r["user_id"], "text": r["text"], "due_at": r["due_at"], "r1d": r["r1d"], "r1h": r["r1h"], "rem": r.get("rem")}
 
 
 async def api_todos_get(request: web.Request):
@@ -27168,6 +27589,8 @@ def _todo_fields(body: dict, r=None) -> dict:
         f["repeat"] = body["repeat"] if body.get("repeat") in TODO_REPEAT else None
         if f["repeat"] and not (f.get("due_at", r["due_at"] if r else "")):
             raise ApiError("Takrorlanadigan ish uchun muddat (sana) qo‘ying.")
+    if "rem" in body:
+        f["rem"] = rem_json(body.get("rem"))
     if "checklist" in body:
         old = {c["t"]: c["d"] for c in _cl(r["checklist"])} if r else {}
         raw = body.get("checklist")
@@ -27200,11 +27623,11 @@ async def api_todos_create(request: web.Request):
         if k_ and k_["n"] >= TODO_TOP_MAX:
             raise ApiError(f"Kuniga eng ko‘pi {TODO_TOP_MAX} ta asosiy ish — avval bittasini olib tashlang.")
     row = await db.insert_returning(
-        "INSERT INTO todos(user_id, text, due_at, created_at, r1d, r1h, done, note, project, quad, status, checklist, est, repeat, waiting, top, done_at) "
-        "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+        "INSERT INTO todos(user_id, text, due_at, created_at, r1d, r1h, done, note, project, quad, status, checklist, est, repeat, waiting, top, done_at, rem) "
+        "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
         uid, f["text"], f["due_at"], now.strftime(TODO_FMT), r1d, r1h, int(st == "done"), f.get("note"), f.get("project"), f.get("quad", 2), st,
         f.get("checklist"), f.get("est"), f.get("repeat"), f.get("waiting") if st == "wait" else None, today() if body.get("top") else None,
-        now.strftime(TODO_FMT) if st == "done" else None)
+        now.strftime(TODO_FMT) if st == "done" else None, f.get("rem"))
     _todo_mem(dict(await db.fetchrow("SELECT * FROM todos WHERE id=?", row["id"])))
     return web.json_response({"ok": True, "id": row["id"]})
 
@@ -27225,9 +27648,9 @@ async def _todo_repeat(uid, r: dict):
     if len(due_at) == 10:
         r1h = 1
     row = await db.insert_returning(
-        "INSERT INTO todos(user_id, text, due_at, created_at, r1d, r1h, done, note, project, quad, status, checklist, est, repeat) "
-        "VALUES(?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 'todo', ?, ?, ?) RETURNING id", uid, r["text"], due_at, now.strftime(TODO_FMT), r1d, r1h,
-        r.get("note"), r.get("project"), r.get("quad") or 2, json.dumps(cl, ensure_ascii=False) if cl else None, r.get("est"), r["repeat"])
+        "INSERT INTO todos(user_id, text, due_at, created_at, r1d, r1h, done, note, project, quad, status, checklist, est, repeat, rem) "
+        "VALUES(?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 'todo', ?, ?, ?, ?) RETURNING id", uid, r["text"], due_at, now.strftime(TODO_FMT), r1d, r1h,
+        r.get("note"), r.get("project"), r.get("quad") or 2, json.dumps(cl, ensure_ascii=False) if cl else None, r.get("est"), r["repeat"], r.get("rem"))
     await db.execute("UPDATE todos SET repeat=NULL WHERE id=?", r["id"])
     _todo_mem(dict(await db.fetchrow("SELECT * FROM todos WHERE id=?", row["id"])))
     return nd.isoformat()
@@ -27427,7 +27850,7 @@ async def fw_get(request):
                               **{k: r[k] for k in ("review", "stats", "days", "projects", "note", "notes")}})
 
 
-_FW_KEYS = ("note", "project", "quad", "status", "checklist", "est", "repeat", "waiting")
+_FW_KEYS = ("note", "project", "quad", "status", "checklist", "est", "repeat", "waiting", "rem")
 
 
 async def fw_create(request, body):
@@ -27457,7 +27880,8 @@ async def fw_update(request, tid, body):
     if not r:
         raise ApiError("Reja topilmadi.", 404)
     fb = {"id": tid, "title": r["title"], "note": r["note"], "project": r["project"], "quad": r["quad"] or 2, "due": r["due"], "time": r["due_time"],
-          "status": r["status"], "checklist": m._wjson(r["checklist"]), "est": r["est"], "repeat": r["repeat"], "waiting": r["waiting"]}
+          "status": r["status"], "checklist": m._wjson(r["checklist"]), "est": r["est"], "repeat": r["repeat"], "waiting": r["waiting"],
+          "rem": rem_norm(dict(r).get("rem"))}
     if "title" in body or "text" in body:
         fb["title"] = body.get("title") if body.get("title") is not None else body.get("text")
     if "due" in body or "time" in body:
@@ -27479,8 +27903,8 @@ async def fam_todo_tick(bot: Bot, now: datetime):
     now = now.replace(tzinfo=None)
     d0 = now.date()
     marks = ",".join("?" * len(users))
-    rows = await m.db.fetch(f"SELECT id, user_id, title, due, due_time FROM work_tasks WHERE scope='school' AND status != 'done' AND due IS NOT NULL "
-                            f"AND due BETWEEN ? AND ? AND user_id IN ({marks})", (d0 - timedelta(days=2)).isoformat(), (d0 + timedelta(days=2)).isoformat(), *users)
+    rows = await m.db.fetch(f"SELECT id, user_id, title, due, due_time, rem FROM work_tasks WHERE scope='school' AND status != 'done' AND due IS NOT NULL "
+                            f"AND due BETWEEN ? AND ? AND user_id IN ({marks})", (d0 - timedelta(days=2)).isoformat(), (d0 + timedelta(days=31)).isoformat(), *users)
     for r in rows:
         due_at = r["due"] + (f" {r['due_time']}" if r["due_time"] else "")
         due = _due_dt(due_at)
@@ -27496,8 +27920,26 @@ async def fam_todo_tick(bot: Bot, now: datetime):
                 except Exception as e:
                     logging.info("«Qildingizmi?» (umumiy ish) %s ga yetmadi: %s", r["user_id"], e)
                 await asyncio.sleep(0.05)
-            if left <= timedelta(0):
+            if left <= -REM_GRACE:
                 continue
+        rem = rem_norm(r["rem"])
+        if rem is not None:                                       # 🔔 o'zi tanlagan eslatmalar
+            for o in rem_now(rem, due, now):
+                if not o and r["due_time"]:
+                    continue                                      # aynan vaqtida — «Qildingizmi?» o'zi boradi
+                k_ = f"sch_rem{o}:{r['id']}:{due_at}"
+                if await m.db.fetchrow("SELECT key FROM sent WHERE key=?", k_):
+                    continue
+                await m.db.execute("INSERT INTO sent(key, day) VALUES(?, ?) ON CONFLICT DO NOTHING", k_, d0.isoformat())
+                try:
+                    await bot.send_message(r["user_id"], rem_text(o, r["title"], due, bool(r["due_time"])), reply_markup=InlineKeyboardMarkup(
+                        inline_keyboard=[[InlineKeyboardButton(text="☑️ Bajarildi deb belgilash", callback_data=f"ftd:{r['id']}")]]))
+                except Exception as e:
+                    logging.info("Umumiy ish eslatmasi %s ga yetmadi: %s", r["user_id"], e)
+                await asyncio.sleep(0.05)
+            continue
+        if r["due"] > (d0 + timedelta(days=2)).isoformat():
+            continue
         kind = "r1h" if timedelta(0) < left <= timedelta(hours=1) else "r1d" if timedelta(hours=1) < left <= timedelta(days=1) else None
         if not kind:
             continue
@@ -27615,8 +28057,26 @@ async def todo_tick(bot: Bot, now: datetime):
                 except Exception as e:
                     logging.info("«Qildingizmi?» %s ga yetmadi: %s", t["user_id"], e)
                 await asyncio.sleep(0.05)
-            if left <= timedelta(0):
+            if left <= -REM_GRACE:
                 continue
+        rem = rem_norm(t.get("rem"))
+        if rem is not None:                                      # 🔔 o'zi tanlagan eslatmalar
+            timed = len(str(t["due_at"])) > 10
+            for o in rem_now(rem, due, now):
+                if not o and timed:
+                    continue                                     # aynan vaqtida — «Qildingizmi?» o'zi boradi
+                key = ("tdrem", o, t["id"], t["due_at"])
+                if key in _ask_mem or t["id"] in await db.jobs_done_set(f"tdrem{o}", t["due_at"]):
+                    _ask_mem.add(key)
+                    continue
+                await db.mark_job(f"tdrem{o}", t["id"], t["due_at"])
+                _ask_mem.add(key)
+                try:
+                    await bot.send_message(t["user_id"], rem_text(o, t["text"], due, timed), reply_markup=todo_keyboard(t["id"]))
+                except Exception as e:
+                    logging.info("Reja eslatmasi %s ga yetmadi: %s", t["user_id"], e)
+                await asyncio.sleep(0.05)
+            continue
         kind = None
         if not t["r1h"] and timedelta(0) < left <= timedelta(hours=1):
             kind = "r1h"
@@ -28827,6 +29287,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/subj/rec", api_subj_rec)
     app.router.add_get("/api/subj/report", api_subj_report)
     app.router.add_post("/api/subj/report/export", api_subj_report_export)
+    app.router.add_get("/api/qmon", api_qmon_get)
+    app.router.add_post("/api/qmon", api_qmon_save)
+    app.router.add_post("/api/qmon/export", api_qmon_export)
     app.router.add_post("/api/mentors", api_mentors_set)
     app.router.add_get("/api/sellers", api_sellers_get)
     app.router.add_post("/api/sellers", api_sellers_set)
