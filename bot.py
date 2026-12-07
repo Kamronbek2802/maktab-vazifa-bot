@@ -20713,7 +20713,9 @@ async def api_roster_get(request: web.Request):
                           "WHERE r.group_id=? AND r.status='pending' ORDER BY r.id", gid)
     for x in reqs:
         x["is_new"] = bool(x["is_new"])
-    return web.json_response({"children": kids, "requests": reqs, "max_parents": MAX_PARENTS})
+    classes = sorted(({"id": c["chat_id"], "title": c["title"]} for c in await db.all_groups() if c["chat_id"] != gid),
+                     key=lambda c: title_key(c["title"]))      # 🔀 boshqa sinfga o'tkazish uchun — maktabdagi barcha sinflar
+    return web.json_response({"children": kids, "requests": reqs, "max_parents": MAX_PARENTS, "classes": classes})
 
 
 def _norm_name(s: str) -> str:
@@ -20770,6 +20772,49 @@ async def api_roster_update(request: web.Request):
         for pid in await db.child_parent_ids(child["id"]):
             await db.link_parent_group(pid, gid)
     return web.json_response({"ok": True})
+
+
+async def api_roster_transfer(request: web.Request):
+    """🔀 O'quvchini boshqa sinfga o'tkazish: shu sinf koordinatori (yoki bosh koordinator) maktabdagi istalgan sinfga o'tkazadi.
+    Bola barcha natijalari (kunlik, kitob, baho, to'lov…) va bog'langan ota-onalari bilan ko'chadi; eski kunlarning davomati
+    eski sinfda qoladi. «Kelgan-ketgan»ga tushmaydi — maktabdan ketmadi. Yangi sinf koordinatori va ota-onalarga xabar boradi."""
+    child = await _roster_child(request, request.match_info["child_id"])
+    body = await request.json()
+    to = _int(body.get("group_id"), "sinf")
+    if to == child["group_id"]:
+        raise ApiError("O‘quvchi allaqachon shu sinfda.")
+    old_g, new_g = await db.get_group(child["group_id"]), await db.get_group(to)
+    if not new_g:
+        raise ApiError("Sinf topilmadi.", 404)
+    if any(_norm_name(c["name"]) == _norm_name(child["name"]) for c in await db.group_children(to)):
+        raise ApiError(f"«{new_g['title']}» ro‘yxatida shu ismli o‘quvchi bor. Takror bo‘lmasin — avval o‘sha yozuvni tekshiring.")
+    await db.execute("UPDATE reports SET message_chat=? WHERE child_id=? AND message_id IS NOT NULL AND message_chat IS NULL",
+                     child["group_id"], child["id"])
+    await db.execute("UPDATE children SET group_id=? WHERE id=?", to, child["id"])
+    pids = await db.child_parent_ids(child["id"])
+    for pid in pids:
+        await db.link_parent_group(pid, to)
+    await db.execute("DELETE FROM link_requests WHERE child_id=? AND status='pending'", child["id"])
+    old_t = old_g["title"] if old_g else "?"
+    await audit(request, "child_transfer", "child", child["id"], f"{child['name']}: {old_t} → {new_g['title']}", to,
+                {"from": child["group_id"], "to": to})
+    bot, me = request.app["bot"], request["user"].id
+    by = esc(uname(request["user"]))
+    for r in await db.fetch("SELECT user_id FROM coordinators WHERE group_id=?", to):
+        if r["user_id"] == me:
+            continue
+        try:
+            await bot.send_message(r["user_id"], f"🔀 <b>{esc(child['name'])}</b> «{esc(old_t)}» sinfidan sizning "
+                                   f"«{esc(new_g['title'])}» sinfingizga o‘tkazildi ({by}). Endi u sinf ro‘yxatingizda.")
+        except Exception:
+            pass
+    for pid in pids:
+        try:
+            await bot.send_message(pid, f"🔀 Farzandingiz <b>{esc(child['name'])}</b> endi «{esc(new_g['title'])}» sinfida "
+                                   f"(avval «{esc(old_t)}»). Natijalari saqlanib qoldi, vazifalarni avvalgidek belgilayverasiz.")
+        except Exception:
+            pass
+    return web.json_response({"ok": True, "to": new_g["title"]})
 
 
 async def api_roster_delete(request: web.Request):
@@ -25453,7 +25498,7 @@ async def api_nudge(request: web.Request):
 # qaytarish mumkin. Tarix 120 kun saqlanadi. Ko'radi: bosh koordinator va kuzatuvchi — hammasini, koordinator — o'z sinfini.
 AUDIT_RESTORE_DAYS = 30
 AUDIT_KEEP_DAYS = 120
-AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "report_edit": "Kunlik natija tuzatildi", "grade_edit": "Haftalik baho o‘zgardi",
+AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "child_transfer": "O‘quvchi boshqa sinfga o‘tkazildi", "report_edit": "Kunlik natija tuzatildi", "grade_edit": "Haftalik baho o‘zgardi",
                "contest_delete": "Musobaqa o‘chirildi", "contest_announce": "Musobaqa e’loni yoqildi/o‘chirildi", "contest_topics": "Musobaqa mavzusi tanlandi", "quiz_delete": "Kitob testi o‘chirildi", "recbook_delete": "Tavsiya kitobi o‘chirildi", "recbook_edit": "Tavsiya kitobi tahrirlandi", "recbook_clear": "Tavsiya ro‘yxati tozalandi",
                "rate_cfg": "Reyting ball tizimi o‘zgardi", "cls_cfg": "Sinflar reytingi ball tizimi o‘zgardi", "incident_add": "Urush holati yozildi", "incident_delete": "Urush holati o‘chirildi",
                "cbonus_add": "Sinfga qo‘shimcha ball", "cbonus_delete": "Qo‘shimcha ball o‘chirildi", "oly_add": "Olimpiada kiritildi", "oly_approve": "Olimpiada tasdiqlandi",
@@ -29244,6 +29289,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/class/roster", api_roster_get)
     app.router.add_post("/api/class/roster", api_roster_add)
     app.router.add_patch("/api/class/roster/{child_id}", api_roster_update)
+    app.router.add_post("/api/class/roster/{child_id}/transfer", api_roster_transfer)
     app.router.add_delete("/api/class/roster/{child_id}", api_roster_delete)
     app.router.add_delete("/api/class/roster/{child_id}/parents/{user_id}", api_roster_unlink)
     app.router.add_get("/api/groups/pending", api_groups_pending)

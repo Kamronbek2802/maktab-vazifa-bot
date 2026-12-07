@@ -5049,11 +5049,25 @@ async function renderRoster(){
     const k = d.children.find(x => x.id === +b.dataset.ed), row = v.querySelector(`[data-k="${k.id}"]`);
     row.innerHTML = `<div style="flex:1;min-width:0"><input class="ed-name" value="${esc(k.name)}" maxlength="60" aria-label="Ism-familiya">
       <label class="tnote" style="display:block;margin-top:6px">🎂 Tug‘ilgan sana<input class="tin ed-bd" type="date" value="${k.birthday || ""}" max="${S.me.today}"></label>
-      ${groups.length > 1 ? `<select class="ed-grp" aria-label="Sinf">${groups.map(x => `<option value="${x.id}" ${x.id===g.id?"selected":""}>${esc(x.title)}</option>`).join("")}</select>` : ""}
-      <div class="hwrow"><button class="hwsave" data-save>Saqlash</button><button class="hwdel" data-delk>O‘chirish</button></div></div>`;
+      <div class="hwrow"><button class="hwsave" data-save>Saqlash</button><button class="hwdel" data-delk>O‘chirish</button></div>
+      ${(d.classes || []).length ? `<button class="btn2" data-trk style="margin-top:8px">🔀 Boshqa sinfga o‘tkazish</button>` : ""}</div>`;
     row.querySelector("[data-save]").onclick = async () => {
-      const body = { name: row.querySelector(".ed-name").value, birthday: row.querySelector(".ed-bd").value || "" }; const gs = row.querySelector(".ed-grp"); if (gs) body.group_id = +gs.value;
+      const body = { name: row.querySelector(".ed-name").value, birthday: row.querySelector(".ed-bd").value || "" };
       try { await api(`/api/class/roster/${k.id}`, { method:"PATCH", body }); toast("Saqlandi"); renderRoster(); } catch(e){ toast(e.message); }
+    };
+    const trk = row.querySelector("[data-trk]");
+    if (trk) trk.onclick = () => {
+      sheetOpen("🔀 Boshqa sinfga o‘tkazish", `<p class="tnote" style="margin:0 0 10px"><b>${esc(k.name)}</b> qaysi sinfga o‘tadi? Barcha natijalari, kitoblari va bog‘langan ota-onalari ham birga o‘tadi. O‘tgan kunlar davomati «${esc(g.title)}»da qoladi.</p>
+        <select class="tin" id="trTo" aria-label="Yangi sinf"><option value="">— sinfni tanlang —</option>${d.classes.map(x => `<option value="${x.id}">${esc(x.title)}</option>`).join("")}</select>
+        <button class="btn2" id="trGo" style="margin-top:10px">🔀 O‘tkazish</button>
+        <p class="tnote" style="margin:6px 0 0">Yangi sinf koordinatori va ota-onalarga xabar boradi. «Kelgan-ketgan»ga tushmaydi — bola maktabda qoladi.</p>`);
+      $("#trGo").onclick = async () => {
+        const to = +$("#trTo").value; if (!to) { toast("Sinfni tanlang"); return; }
+        const t = d.classes.find(x => x.id === to).title;
+        if (!(await confirmBox(`${k.name} «${t}» sinfiga o‘tkazilsinmi?`))) return;
+        closeSheet();
+        try { await api(`/api/class/roster/${k.id}/transfer`, { method:"POST", body:{ group_id:to } }); haptic("medium"); toast(`O‘tkazildi → ${t}`); renderRoster(); } catch(e){ toast(e.message); }
+      };
     };
     row.querySelector("[data-delk]").onclick = () => {
       sheetOpen("🗑 O‘quvchini o‘chirish", `<p class="tnote" style="margin:0 0 10px"><b>${esc(k.name)}</b> nega o‘chirilyapti? Uning BARCHA natijalari ham o‘chadi.</p>
@@ -12617,7 +12631,8 @@ function demoApi(path, opts){
     if (opts.body.ok) { let k = D.ros.children.find(x => x.id === (opts.body.child_id || r.child_id)); if (!k) { k = { id:D.ros.next++, name:opts.body.name || r.child_name, parents:[] }; D.ros.children.push(k); D.ros.children.sort((a,b) => a.name.localeCompare(b.name)); } k.parents.push({ id:r.user_id, name:r.parent_name }); }
     return wait({ ok:true }); }
   if (p.startsWith("/api/link/")) { D.myReq = (D.myReq||[]).filter(r => r.id !== +p.split("/").pop()); return wait({ ok:true }); }
-  if (p.startsWith("/api/class/roster") && (opts.method||"GET") === "GET") return wait({ children:D.ros.children, requests:D.ros.requests, max_parents:3 });
+  if (p.startsWith("/api/class/roster") && (opts.method||"GET") === "GET") return wait({ children:D.ros.children, requests:D.ros.requests, max_parents:3, classes:[{id:-1002,title:"5-B sinf"},{id:-1003,title:"6-A sinf"}] });
+  if (p.startsWith("/api/class/roster/") && p.endsWith("/transfer")) { D.ros.children = D.ros.children.filter(x => x.id !== +p.split("/")[4]); return wait({ ok:true }); }
   if (p === "/api/class/roster") { const have = new Set(D.ros.children.map(k => k.name.toLowerCase())); let added = 0; const skipped = [];
     for (const n0 of opts.body.names) { const n = n0.replace(/^\s*\d+[.)]\s*/, ""); if (have.has(n.toLowerCase())) { skipped.push(n); continue; } D.ros.children.push({ id:D.ros.next++, name:n, parents:[] }); have.add(n.toLowerCase()); added++; }
     D.ros.children.sort((a,b) => a.name.localeCompare(b.name)); return wait({ added, skipped }); }
