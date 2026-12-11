@@ -1,0 +1,575 @@
+=== maktab_oquvchi_malumotnoma | maktab | O'quvchi maktabda o'qishi haqida ma'lumotnoma
+@ Talab qilingan joyga: o'quvchi shu maktabda o'qishi
+# {MAKTAB}
+~ «___» __________ {yil}-yil                                                       № ____
+# MA'LUMOTNOMA
+Ushbu ma'lumotnoma ________________________________ ga berildi. U haqiqatan ham ____.____.______ yilda tug'ilgan va {maktab} ning ____ «___» sinfida {oquv_yili} o'quv yilida ta'lim oladi.
+Asos: ____.____.______ dagi ____-son qabul buyrug'i.
+Ma'lumotnoma talab qilingan joyga (________________________________) taqdim etish uchun berildi.
+~ Direktor: ________________ {direktor}            M.O'.
+Bajaruvchi: ________________
+
+=== maktab_buyruq_qabul | maktab | Buyruq: o'quvchini (1-sinfga yoki boshqa maktabdan) qabul qilish
+@ Ota-ona arizasi asosida qabul, ro'yxat ilovasi bilan
+!buyruq
+# O'quvchilarni maktabga qabul qilish to'g'risida
+Ota-onalarning (qonuniy vakillarning) arizalari va taqdim etilgan hujjatlar asosida
+# BUYURAMAN:
+1. Ilovada ko'rsatilgan o'quvchilar ____.____.{yil} dan maktabga qabul qilinsin.
+2. Sinf rahbarlari o'quvchilarni sinf ro'yxatiga va elektron jurnalga kiritsinlar.
+3. Kotib o'quvchilarning shaxsiy yig'majildlarini rasmiylashtirib, alifbo kitobiga qayd etsin.
+4. Kutubxonachi o'quvchilarni darsliklar bilan ta'minlasin.
+5. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+Asos: ota-onalarning arizalari, shaxsiy hujjatlar.
+## Ilova: qabul qilingan o'quvchilar
+| № | O'quvchining F.I.Sh. | Tug'ilgan sana | Sinf | Qayerdan kelgan |
+!qator 5 5
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== maktab_buyruq_chiqarish | maktab | Buyruq: o'quvchini maktabdan chiqarish (ko'chib ketish)
+@ Boshqa maktabga o'tish munosabati bilan
+!buyruq
+# O'quvchini maktab ro'yxatidan chiqarish to'g'risida
+Ota-onasining ____.____.{yil} dagi arizasi hamda qabul qiluvchi maktabning tasdiqnomasi (talonnomasi) asosida
+# BUYURAMAN:
+1. ____ «___» sinf o'quvchisi ________________________________ ____.____.{yil} dan ________________________________ ga ko'chib ketishi munosabati bilan maktab o'quvchilari ro'yxatidan chiqarilsin.
+2. Sinf rahbari ________________________ o'quvchining joriy baholari ko'rsatkichini rasmiylashtirsin va elektron jurnalga tegishli o'zgartirish kiritsin.
+3. Kutubxonachi o'quvchidan darsliklarni qabul qilib olsin.
+4. Kotib o'quvchining shaxsiy yig'majildini belgilangan tartibda bersin va alifbo kitobiga qayd etsin.
+5. Buyruq ijrosini nazorat qilishni o'z zimmamda qoldiraman.
+Asos: ota-onaning arizasi, qabul qiluvchi maktab tasdiqnomasi.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== maktab_buyruq_kochirish | maktab | Buyruq: o'quvchilarni keyingi sinfga ko'chirish
+@ Pedagogik kengash qarori asosida sinfdan sinfga ko'chirish
+!buyruq
+# {oquv_yili} o'quv yili yakuni bo'yicha o'quvchilarni sinfdan sinfga ko'chirish to'g'risida
+Pedagogik kengashning ____.____.{yil} dagi ____-son qarori va o'quvchilarning yillik o'zlashtirish natijalari asosida
+# BUYURAMAN:
+1. Ilovada ko'rsatilgan sinflarning jami ____ nafar o'quvchisi keyingi sinfga ko'chirilsin.
+2. Quyidagi o'quvchilar a'lo o'qishi va namunali xulqi uchun Faxriy yorliq bilan taqdirlansin: ________________________________.
+3. Yillik bahosi qoniqarsiz bo'lgan ____ nafar o'quvchiga yozgi topshiriqlar berilib, qayta topshirish ____.____.{yil} gacha tashkil etilsin.
+4. Sinf rahbarlari o'quvchilarning shaxsiy yig'majildlariga va jurnallarga tegishli yozuvlarni ____.____.{yil} gacha kiritsinlar.
+5. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+## Ilova: ko'chirilgan sinflar
+| № | Sinf | Sinf rahbari | O'quvchilar soni | Ko'chirildi | Qayta topshiradi | Qaysi sinfga |
+!qator 8 7
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== maktab_buyruq_bitiruv | maktab | Buyruq: bitiruvchilarga hujjat (attestat) berish
+@ 9- yoki 11-sinf bitiruvchilariga ta'lim hujjatlarini berish
+!buyruq
+# ____-sinf bitiruvchilariga ta'lim to'g'risidagi davlat hujjatlarini berish to'g'risida
+Yakuniy davlat attestatsiyasi natijalari hamda pedagogik kengashning ____.____.{yil} dagi ____-son qarori asosida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yilida ____-sinfni tamomlagan ____ nafar o'quvchiga ta'lim to'g'risidagi hujjat (shahodatnoma / attestat) berilsin.
+2. Quyidagi bitiruvchilarga imtiyozli hujjat berilsin: ________________________________.
+3. Hujjatlarni to'ldirish va berish bo'yicha komissiya tuzilsin: rais — {oibdo}; a'zolar — sinf rahbari ________________________, kotib ________________________.
+4. Komissiya hujjatlarni to'g'ri to'ldirish, qayd daftariga kiritish va imzo ostida topshirishni ta'minlasin.
+5. Hujjatlarni tantanali topshirish marosimi ____.____.{yil} kuni o'tkazilsin. Mas'ul: MMIBDO'.
+6. Buyruq ijrosini nazorat qilishni o'z zimmamda qoldiraman.
+## Ilova: bitiruvchilar ro'yxati
+| № | F.I.Sh. | Tug'ilgan sana | Hujjat turi | Seriya va raqami | Imzo |
+!qator 8 6
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== maktab_buyruq_sinf_rahbar | maktab | Buyruq: sinf rahbarlari va kabinet mudirlarini tayinlash
+@ Sinf rahbarlari va kabinet mudirlari — ikki ilova bilan
+!buyruq
+# {oquv_yili} o'quv yilida sinf rahbarlari va kabinet mudirlarini tayinlash to'g'risida
+Sinflarda tarbiyaviy ishlarni tashkil etish hamda o'quv kabinetlaridan samarali foydalanishni ta'minlash maqsadida
+# BUYURAMAN:
+1. Sinf rahbarlari 1-ilovaga, kabinet mudirlari 2-ilovaga muvofiq tayinlansin.
+2. Sinf rahbarlari 10-sentabrga qadar yillik ish rejasini va sinfning ijtimoiy pasportini topshirsinlar.
+3. Kabinet mudirlari 10-sentabrga qadar kabinet pasporti va ish rejasini tayyorlab, jihozlarni hisobga olsinlar hamda xavfsizlik qoidalari taxtachasini yangilasinlar.
+4. Qo'shimcha haq amaldagi tartibda belgilansin.
+5. Ijro nazorati: sinf rahbarlari bo'yicha MMIBDO', kabinetlar bo'yicha O'IBDO' {oibdo} zimmasiga yuklansin.
+## 1-ilova: sinf rahbarlari
+| № | Sinf | F.I.Sh. | O'quvchilar soni |
+!qator 8 4
+## 2-ilova: kabinet mudirlari
+| № | Kabinet | Xona | F.I.Sh. |
+!qator 6 4
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== maktab_buyruq_tarifikatsiya | maktab | Buyruq: tarifikatsiya (o'qituvchilar dars yuklamasi)
+@ Yuklama va toifalar tasdiqlanadi — ilova jadvali bilan
+!buyruq
+# {oquv_yili} o'quv yili uchun pedagog xodimlar tarifikatsiyasini tasdiqlash to'g'risida
+O'quv rejasi, sinflar soni va pedagoglarning malaka toifalari asosida, kasaba uyushmasi qo'mitasi bilan kelishilgan holda
+# BUYURAMAN:
+1. {oquv_yili} o'quv yili uchun pedagog xodimlarning dars yuklamasi va tarifikatsiyasi ilovaga muvofiq ____.____.{yil} dan tasdiqlansin.
+2. Tarifikatsiya komissiyasi quyidagi tarkibda tasdiqlansin: rais — {direktor}; a'zolar — {oibdo}, hisobchi ________________________, kasaba uyushmasi raisi ________________________.
+3. O'qituvchilar o'z yuklamasi bilan imzo ostida tanishtirilsin.
+4. Hisobchi ish haqini tasdiqlangan tarifikatsiya asosida hisoblasin.
+5. Buyruq ijrosini nazorat qilishni o'z zimmamda qoldiraman.
+## Ilova: tarifikatsiya ro'yxati
+| № | F.I.Sh. | Ma'lumoti | Staj | Toifa | Fan | Sinflar | Soat | Qo'shimcha haq | Imzo |
+!qator 8 10
+~ Direktor: ________________ {direktor}
+Kelishildi: kasaba uyushmasi raisi ________________
+
+=== maktab_tatil_jadval | maktab | Xodimlarning mehnat ta'tillari jadvali
+@ Kasaba uyushmasi bilan kelishilgan ta'til grafigi
+!tasdiq
+# {MAKTAB} XODIMLARINING ______-YIL UCHUN MEHNAT TA'TILLARI JADVALI
+| № | F.I.Sh. | Lavozimi | Ta'til kunlari | Qaysi davr uchun | Boshlanishi | Tugashi | Tanishdim (imzo) |
+!qator 14 8
+Izoh: pedagog xodimlarga mehnat ta'tili, qoida tariqasida, yozgi ta'til davrida beriladi. Jadval xodimlarga imzo ostida tanishtiriladi.
+Kelishildi: kasaba uyushmasi qo'mitasi raisi ________________  «___» __________ {yil}-yil
+~ Tuzuvchi: ________________________
+
+=== maktab_ichki_tartib | maktab | Ichki mehnat tartibi qoidalari
+@ Xodimlar uchun: ish vaqti, huquq va burchlar, rag'bat, intizom
+!tasdiq
+Kelishildi: kasaba uyushmasi qo'mitasi raisi ________________  «___» __________ {yil}-yil
+# {MAKTAB} NING ICHKI MEHNAT TARTIBI QOIDALARI
+## 1. Umumiy qoidalar
+1.1. Mazkur qoidalar O'zbekiston Respublikasining Mehnat kodeksi, «Ta'lim to'g'risida»gi Qonun va maktab ustaviga muvofiq ishlab chiqilgan.
+1.2. Qoidalar maktabning barcha xodimlari uchun majburiydir va ishga qabul qilishda imzo ostida tanishtiriladi.
+## 2. Ishga qabul qilish va mehnat shartnomasini bekor qilish
+2.1. Xodim yozma mehnat shartnomasi asosida ishga qabul qilinadi va direktor buyrug'i bilan rasmiylashtiriladi.
+2.2. Ishga kirishda pasport (ID-karta), ma'lumoti to'g'risidagi hujjat, mehnat faoliyati haqidagi ma'lumot va qonunchilikda nazarda tutilgan boshqa hujjatlar taqdim etiladi.
+2.3. Dastlabki sinov qonunchilikda belgilangan muddatdan oshmasligi kerak.
+2.4. Mehnat shartnomasi Mehnat kodeksida nazarda tutilgan asoslar bo'yicha bekor qilinadi.
+## 3. Xodimlarning huquqlari
+- mehnat shartnomasida kelishilgan ish va unga o'z vaqtida haq olish;
+- xavfsiz mehnat sharoiti, dam olish va yillik haq to'lanadigan ta'til;
+- malaka oshirish va attestatsiyadan o'tish;
+- maktabni boshqarishda kengashlar orqali ishtirok etish.
+## 4. Xodimlarning majburiyatlari
+- mehnat vazifalarini halol bajarish, intizomga rioya qilish;
+- darsga ____ daqiqa oldin kelish, darsni qo'ng'iroq bilan boshlash va tugatish;
+- o'quv hujjatlarini (elektron jurnal, rejalar) o'z vaqtida yuritish;
+- o'quvchilarning hayoti va sog'lig'ini himoya qilish, pedagogik odobga rioya qilish;
+- maktab mulkini asrash, yong'in xavfsizligi qoidalarini bajarish;
+- ishga kela olmasa, shu kuni ertalab ma'muriyatni xabardor qilish.
+## 5. Ma'muriyatning majburiyatlari
+- xodimlarni ish joyi va zarur vositalar bilan ta'minlash;
+- ish haqini o'z vaqtida to'lash;
+- mehnat muhofazasi va sanitariya talablarini bajarish;
+- dars jadvali va navbatchilik grafigini oldindan e'lon qilish.
+## 6. Ish vaqti va dam olish
+6.1. Maktab ____ kunlik ish haftasida, ____ smenada ishlaydi.
+| Smena | Boshlanishi | Tugashi | Katta tanaffus |
+| 1-smena |  |  |  |
+| 2-smena |  |  |  |
+6.2. O'qituvchining ish vaqti dars jadvali, sinfdan tashqari ishlar va navbatchilik grafigi bilan belgilanadi.
+6.3. Texnik xodimlar ish jadvali XIBDO' tomonidan tuziladi.
+6.4. Yillik mehnat ta'tili tasdiqlangan jadval asosida beriladi.
+## 7. Man etiladi
+- dars jadvalini o'zboshimchalik bilan o'zgartirish, darsni qoldirish yoki qisqartirish;
+- o'quvchini darsdan chiqarib yuborish, unga nisbatan tazyiq o'tkazish;
+- maktab hududida chekish, spirtli ichimlik iste'mol qilish;
+- dars vaqtida shaxsiy ishlar va telefon bilan mashg'ul bo'lish.
+## 8. Rag'batlantirish
+Yaxshi ishlagan xodimlarga tashakkur e'lon qilish, mukofot puli berish, Faxriy yorliq bilan taqdirlash, davlat mukofotlariga tavsiya etish qo'llaniladi.
+## 9. Intizomiy javobgarlik
+9.1. Mehnat intizomini buzganlik uchun Mehnat kodeksida nazarda tutilgan intizomiy jazolar (hayfsan, jarima, mehnat shartnomasini bekor qilish) qo'llaniladi.
+9.2. Jazo qo'llashdan oldin xodimdan yozma tushuntirish xati olinadi.
+9.3. Xodim jazo ustidan qonunchilikda belgilangan tartibda shikoyat qilishi mumkin.
+Qoidalar mehnat jamoasining ____.____.{yil} dagi umumiy yig'ilishida ma'qullangan (____-son bayonnoma).
+## Tanishuv varaqasi
+| № | F.I.Sh. | Lavozimi | Sana | Imzo |
+!qator 8 5
+
+=== maktab_oquvchi_qoidalari | maktab | O'quvchilar uchun ichki tartib qoidalari
+@ O'quvchining huquq va burchlari, forma, telefon, xavfsizlik
+!tasdiq
+# {MAKTAB} O'QUVCHILARI UCHUN ICHKI TARTIB QOIDALARI
+## 1. Umumiy qoidalar
+1.1. Qoidalar «Ta'lim to'g'risida»gi Qonun va maktab ustavi asosida tuzilgan, barcha o'quvchilar uchun majburiydir.
+1.2. Sinf rahbari o'quvchi va ota-onalarni qoidalar bilan o'quv yili boshida tanishtiradi.
+## 2. O'quvchining huquqlari
+- bepul umumiy o'rta ta'lim olish, darsliklardan foydalanish;
+- hurmat va xavfsiz muhitda o'qish;
+- baholash mezonlarini bilish, bahosi bo'yicha izoh olish;
+- to'garak, olimpiada va tanlovlarda qatnashish.
+## 3. O'quvchining burchlari
+- darsga qo'ng'iroqdan 10 daqiqa oldin kelish;
+- uyga vazifani bajarish, darslik va daftarlarni olib kelish;
+- o'qituvchi va xodimlarni, kattalarni hurmat qilish, kichiklarga yordam berish;
+- maktab mulki va darsliklarni asrash;
+- sinf va hududda tozalikni saqlash, navbatchilikda qatnashish;
+- dars qoldirgan bo'lsa, ota-onasi izohi yoki shifokor ma'lumotnomasini topshirish.
+## 4. Tashqi ko'rinish
+O'quvchi maktabda belgilangan maktab formasida, toza va ozoda holda yuradi. Jismoniy tarbiya darsida sport kiyimi kiyiladi.
+## 5. Dars vaqti
+5.1. Darslar soat ____:____ da boshlanadi. Har bir dars ____ daqiqa davom etadi.
+5.2. Darsdan faqat o'qituvchi ruxsati bilan chiqiladi, maktab hududidan ma'muriyat ruxsatisiz chiqilmaydi.
+## 6. Mobil telefondan foydalanish
+Dars vaqtida telefon o'chirilgan (ovozsiz) holda sumkada saqlanadi. Undan faqat o'qituvchi ruxsati bilan o'quv maqsadida foydalaniladi.
+## 7. Taqiqlanadi
+- sovuq qurol, portlovchi va yonuvchi moddalar, sigaret, elektron sigaret olib kelish;
+- janjallashish, haqoratlash, boshqalarni kamsitish (bulling);
+- yo'lak va zinalarda yugurish, derazaga chiqish;
+- ruxsatsiz boshqalarni suratga olish va tarqatish.
+## 8. Rag'batlantirish va choralar
+8.1. A'lo o'qish, g'oliblik va namunali xulq uchun tashakkur, Faxriy yorliq, sovg'alar beriladi.
+8.2. Qoidabuzarlikda: suhbat, ota-onani chaqirish, sinf yig'ilishi yoki ma'muriyatda ko'rib chiqish. Maktab mulkiga yetkazilgan zararni ota-ona qoplaydi.
+## Tanishdim
+| № | O'quvchining F.I.Sh. | O'quvchi imzosi | Ota-ona imzosi |
+!qator 6 4
+
+=== maktab_jamoa_shartnoma | maktab | Jamoa shartnomasi
+@ Ma'muriyat va kasaba uyushmasi o'rtasida — 3 yilgacha muddatga
+# {MAKTAB}
+# JAMOA SHARTNOMASI
+^ ______–______-yillar uchun
+Mehnat jamoasining ____.____.{yil} dagi umumiy yig'ilishida qabul qilingan (____-son bayonnoma).
+## 1. Umumiy qoidalar
+1.1. Shartnoma ish beruvchi — {maktab} direktori {direktor} va xodimlar nomidan kasaba uyushmasi qo'mitasi raisi ________________________ o'rtasida O'zbekiston Respublikasi Mehnat kodeksiga muvofiq tuzildi.
+1.2. Shartnoma maktabning barcha xodimlariga, jumladan o'rindoshlarga ham tatbiq etiladi.
+1.3. Amal qilish muddati: ____.____.______ dan ____.____.______ gacha.
+## 2. Mehnat shartnomasi va bandlik
+2.1. Ish beruvchi xodimni u bilan kelishilmagan ishni bajarishga majburlamaydi.
+2.2. O'qituvchining yangi o'quv yilidagi yuklamasi ta'tilga chiqishidan oldin ma'lum qilinadi.
+2.3. Xodimlar soni qisqarsa, ular qonunchilikda belgilangan muddatda yozma ogohlantiriladi; yuqori malakali va stajli xodimlarga ustunlik beriladi.
+## 3. Ish vaqti va dam olish
+3.1. Ish vaqti ichki mehnat tartibi qoidalari va dars jadvali bilan belgilanadi.
+3.2. Ortiqcha ish faqat xodim roziligi bilan bajariladi va Mehnat kodeksiga muvofiq haq to'lanadi.
+3.3. Yillik ta'til jadvali kasaba uyushmasi bilan kelishib tasdiqlanadi.
+3.4. Xodimga quyidagi hollarda ish haqi saqlangan qisqa ta'til beriladi: nikohdan o'tish — ____ kun; farzand tug'ilishi — ____ kun; yaqin qarindoshi vafoti — ____ kun.
+## 4. Mehnatga haq to'lash
+4.1. Ish haqi oyiga ____ marta: har oyning ____ va ____ kunlari to'lanadi.
+4.2. Direktor jamg'armasidan ustama va mukofotlar tasdiqlangan nizom asosida, komissiya qarori bilan belgilanadi.
+4.3. Sinf rahbarligi, daftar tekshirish va kabinet mudirligi uchun qo'shimcha haq amaldagi tartibda to'lanadi.
+## 5. Mehnat muhofazasi
+5.1. Ish beruvchi xonalarda sanitariya, yoritish va harorat me'yorlarini ta'minlaydi.
+5.2. Xodimlar bilan mehnat muhofazasi bo'yicha yo'riqnoma o'tkazadi, texnik xodimlarni maxsus kiyim bilan ta'minlaydi.
+5.3. Xodimlarning davriy tibbiy ko'rigi tashkil etiladi.
+## 6. Ijtimoiy kafolatlar va imtiyozlar
+- yubiley yoshida (50, 55, 60 yosh) moddiy rag'batlantirish: ______________;
+- og'ir kasallik, yaqin qarindoshi vafoti, tabiiy ofatda moddiy yordam: ______________;
+- bolalar uchun oromgoh va sanatoriy yo'llanmalari;
+- bayramlarda sovg'alar.
+## 7. Yoshlar va ayollar uchun qo'shimcha kafolatlar
+7.1. Yosh mutaxassislarga ustoz biriktiriladi, metodik yordam ko'rsatiladi.
+7.2. Homilador va kichik yoshdagi bolasi bor ayollarga Mehnat kodeksidagi barcha imtiyozlar ta'minlanadi.
+## 8. Kasaba uyushmasi faoliyatining kafolatlari
+8.1. Ish beruvchi kasaba uyushmasiga xona, aloqa va majlislar uchun sharoit yaratadi.
+8.2. Xodimlarning yozma arizasi asosida a'zolik badali ish haqidan ushlab, o'tkazib beriladi.
+8.3. Xodimlar manfaatiga oid buyruqlar kasaba uyushmasi bilan kelishiladi.
+## 9. Mehnat nizolari
+Nizolar mehnat nizolari komissiyasida yoki sudda ko'rib chiqiladi.
+## 10. Yakuniy qoidalar
+10.1. Taraflar shartnoma bajarilishi haqida yilda kamida bir marta umumiy yig'ilishda hisobot beradi.
+10.2. O'zgartirishlar taraflar kelishuvi va umumiy yig'ilish qarori bilan kiritiladi.
+| Ish beruvchi | Xodimlar nomidan |
+| {maktab} direktori {direktor} | Kasaba uyushmasi qo'mitasi raisi |
+| Imzo: | Imzo: |
+| M.O'.  Sana: | Sana: |
+
+=== maktab_kengash_bayonnoma | maktab | Maktab kengashi (vasiylik kengashi) yig'ilishi bayonnomasi
+@ Kun tartibi, eshitildi, qaror qilindi
+# {MAKTAB}
+# MAKTAB KENGASHI (VASIYLIK KENGASHI) YIG'ILISHI BAYONNOMASI № ____
+~ «___» __________ {yil}-yil                                             Vaqti: ____:____
+Kengash a'zolari jami: ____ nafar. Qatnashdi: ____ nafar.
+Kengash raisi: ________________________. Kotib: ________________________.
+Taklif qilinganlar: {direktor} (direktor), ________________________________________.
+## KUN TARTIBI:
+1. Maktabning moddiy-texnik bazasini mustahkamlash va homiylik yordami haqida.
+2. Homiylik mablag'larining sarflanishi bo'yicha hisobot.
+3. Joriy masalalar: ________________________________________________.
+## 1. ESHITILDI:
+{direktor} — maktab binosining holati, zarur ta'mirlash va jihozlar haqida ma'lumot berdi: ________________________________________________.
+## SO'ZGA CHIQDILAR:
+______________________________________________________________
+## QAROR QILINDI:
+1. Maktab ehtiyojlari ro'yxati tasdiqlansin: ________________________________________.
+2. Homiylarni ixtiyoriy jalb qilish ishlari ________________________ zimmasiga yuklansin.
+## 2. ESHITILDI:
+________________________ — homiylik mablag'lari bo'yicha hisobot: tushum ______________ so'm, sarf ______________ so'm, qoldiq ______________ so'm.
+## QAROR QILINDI:
+1. Hisobot ma'lumot uchun qabul qilinsin va ota-onalar e'tiboriga yetkazilsin.
+Ovoz berish natijasi: «Yoqlab» — ____, «Qarshi» — ____, «Betaraf» — ____.
+~ Kengash raisi: ________________
+~ Kotib: ________________
+
+=== maktab_nomenklatura | maktab | Ish yuritish yig'ma jildlari nomenklaturasi
+@ Bo'limlar bo'yicha yig'ma jildlar ro'yxati, indekslari bilan
+!tasdiq
+# {MAKTAB} NING ______-YIL UCHUN YIG'MA JILDLAR NOMENKLATURASI
+Saqlash muddatlari amaldagi na'munaviy ro'yxatga muvofiq arxiv bilan kelishib to'ldiriladi.
+| Indeks | Yig'ma jild nomi | Jildlar soni | Saqlash muddati | Izoh |
+| 01 | 01. DIREKTOR |  |  |  |
+| 01-01 | Maktab ustavi, guvohnoma va litsenziyalar |  |  |  |
+| 01-02 | Yuqori tashkilotlarning buyruq va qarorlari |  |  |  |
+| 01-03 | Asosiy faoliyat bo'yicha buyruqlar |  |  |  |
+| 01-04 | Pedagogik kengash bayonnomalari |  |  |  |
+| 01-05 | Maktabning yillik ish rejasi |  |  |  |
+| 01-06 | Lavozim yo'riqnomalari |  |  |  |
+| 01-07 | Fuqarolarning murojaatlari |  |  |  |
+| 02 | 02. O'IBDO' |  |  |  |
+| 02-01 | O'quv rejasi, dars jadvali, tarifikatsiya |  |  |  |
+| 02-02 | Ichki nazorat rejasi va ma'lumotnomalar |  |  |  |
+| 02-03 | Sinf jurnallari |  |  |  |
+| 02-04 | BSB/ChSB materiallari va tahlili |  |  |  |
+| 02-05 | Metodik birlashma hujjatlari |  |  |  |
+| 02-06 | Attestatsiya hujjatlari |  |  |  |
+| 03 | 03. MMIBDO' |  |  |  |
+| 03-01 | Tarbiyaviy ishlar rejasi va hisobotlari |  |  |  |
+| 03-02 | Ijtimoiy pasport, nazoratdagi o'quvchilar |  |  |  |
+| 03-03 | Ota-onalar yig'ilishi bayonnomalari |  |  |  |
+| 03-04 | To'garaklar hujjatlari |  |  |  |
+| 04 | 04. XIBDO' |  |  |  |
+| 04-01 | Inventarizatsiya hujjatlari |  |  |  |
+| 04-02 | Yong'in xavfsizligi va mehnat muhofazasi jurnallari |  |  |  |
+| 04-03 | Moddiy javobgarlik shartnomalari |  |  |  |
+| 05 | 05. KOTIB VA KADRLAR |  |  |  |
+| 05-01 | Kadrlar bo'yicha buyruqlar |  |  |  |
+| 05-02 | Xodimlarning shaxsiy yig'majildlari |  |  |  |
+| 05-03 | O'quvchilarning alifbo kitobi |  |  |  |
+| 05-04 | O'quvchilarning shaxsiy yig'majildlari |  |  |  |
+| 05-05 | Attestat va shahodatnomalarni berish daftari |  |  |  |
+| 05-06 | Kiruvchi va chiquvchi hujjatlar jurnali |  |  |  |
+~ Kotib: ________________________         Imzo: ____________
+
+=== maktab_rasmiy_xat | maktab | Tuman (shahar) maktabgacha va maktab ta'limi bo'limiga xat
+@ So'rov yoki ma'lumot yuborish uchun rasmiy xat
+# {MAKTAB}
+~ «___» __________ {yil}-yil № ______
+> ________________ tuman (shahar) maktabgacha
+> va maktab ta'limi bo'limi mudiri
+> ________________________ ga
+Sizning ____.____.{yil} dagi ____-son xatingizga javoban / murojaat mazmuni: {maktab} ma'muriyati Sizga quyidagilarni ma'lum qiladi.
+______________________________________________________________
+______________________________________________________________
+Yuqoridagilarni inobatga olib, ________________________________________________ masalasida amaliy yordam berishingizni so'raymiz.
+Ilova: ________________________________ — ____ varaqda.
+~ Direktor: ________________ {direktor}            M.O'.
+Ijrochi: ________________  Tel.: {telefon}
+
+=== maktab_malumotnoma_faoliyat | maktab | Maktab faoliyati haqida ma'lumotnoma (yuqori tashkilotga)
+@ Umumiy ma'lumot, kadrlar, natijalar, moddiy baza, muammolar
+# {MAKTAB}
+# MAKTAB FAOLIYATI HAQIDA MA'LUMOTNOMA
+> «___» __________ {yil}-yil holatiga
+## 1. Umumiy ma'lumot
+Manzil: {manzil}. Telefon: {telefon}. Direktor: {direktor}. Maktab ______-yilda qurilgan, loyiha quvvati ____ o'rin, ta'lim tili — ________________.
+| Ko'rsatkich | Soni |
+| Sinflar soni |  |
+| O'quvchilar soni |  |
+| shundan qizlar |  |
+| Smenalar |  |
+| Bog'lanish koeffitsiyenti (quvvatga nisbatan) |  |
+## 2. Pedagog kadrlar
+| Jami | Oliy ma'lumotli | Oliy toifa | 1-toifa | 2-toifa | Mutaxassis | Bo'sh o'rin |
+|  |  |  |  |  |  |  |
+## 3. O'quv natijalari
+| Ko'rsatkich | O'tgan yil | Joriy yil |
+| O'zlashtirish, % |  |  |
+| Sifat, % |  |  |
+| Olimpiada g'oliblari |  |  |
+| OTMga kirganlar, % |  |  |
+## 4. Ma'naviy-ma'rifiy ishlar
+To'garaklar soni — ____, ularga jalb qilingan o'quvchilar — ____ nafar (____ %). Profilaktik hisobda turuvchilar — ____ nafar.
+## 5. Moddiy-texnik baza
+| Nomi | Bor | Yetishmaydi | Holati |
+| Kompyuterlar |  |  |  |
+| Interaktiv doska, proyektor |  |  |  |
+| Fizika, kimyo, biologiya kabineti |  |  |  |
+| Sport zali |  |  |  |
+| Oshxona |  |  |  |
+| Internet (tezligi) |  |  |  |
+## 6. Muammolar va takliflar
+1. ______________________________________________________________
+2. ______________________________________________________________
+~ Direktor: ________________ {direktor}            M.O'.
+
+=== maktab_direktor_hisobot | maktab | Direktorning o'quv yili yakuni bo'yicha hisoboti
+@ O'quv, tarbiya, xo'jalik, kadrlar va moliya bo'yicha to'liq hisobot
+# {MAKTAB}
+# DIREKTOR {DIREKTOR} NING {oquv_yili} O'QUV YILI YAKUNI BO'YICHA HISOBOTI
+## 1. Umumiy ma'lumot
+Maktabda {oquv_yili} o'quv yilida ____ ta sinfda ____ nafar o'quvchi ta'lim oldi. Ularga ____ nafar pedagog dars berdi.
+## 2. Yil boshida qo'yilgan vazifalar va ijrosi
+| № | Vazifa | Bajarilishi | Izoh |
+!qator 5 4
+## 3. O'quv ishlari natijalari
+| Ko'rsatkich | O'tgan yil | Shu yil | Farqi |
+| O'zlashtirish, % |  |  |  |
+| Sifat, % |  |  |  |
+| A'lochilar soni |  |  |  |
+| Davomat, % |  |  |  |
+| Olimpiada g'oliblari (tuman / viloyat / respublika) |  |  |  |
+| OTMga kirgan bitiruvchilar, % |  |  |  |
+## 4. Pedagog kadrlar bilan ishlash
+- malaka oshirganlar: ____ nafar; attestatsiyadan o'tganlar: ____ nafar; toifasi oshganlar: ____ nafar;
+- ishga qabul qilinganlar: ____ nafar; ketganlar: ____ nafar;
+- tanlov g'oliblari va mukofotlanganlar: ________________________________.
+## 5. Tarbiyaviy ishlar
+| Ko'rsatkich | Soni |
+| O'tkazilgan tadbirlar |  |
+| To'garaklar |  |
+| To'garaklarga jalb qilinganlar, % |  |
+| Profilaktik hisobdagi o'quvchilar (yil boshi / oxiri) |  |
+| Ota-onalar yig'ilishlari |  |
+## 6. Moddiy-texnik baza va xo'jalik ishlari
+Yil davomida bajarilgan ta'mirlash ishlari: ________________________________________.
+Xarid qilingan jihozlar: ________________________________________.
+## 7. Moliyaviy holat
+| Manba | Tushum, so'm | Sarf, so'm | Asosiy yo'nalish |
+| Budjet |  |  |  |
+| Budjetdan tashqari |  |  |  |
+| Homiylik |  |  |  |
+## 8. Ota-onalar, mahalla va homiylar bilan hamkorlik
+______________________________________________________________
+## 9. Muammolar
+1. ______________________________________________________________
+2. ______________________________________________________________
+## 10. Kelgusi o'quv yili vazifalari
+1. Ta'lim sifatini oshirish: sifat ko'rsatkichi ____ %.
+2. Pedagoglarning ____ % ini toifali o'qituvchilarga yetkazish.
+3. Moddiy bazani mustahkamlash: ________________________________.
+4. To'garaklarga qamrovni ____ % ga yetkazish.
+~ Direktor: ________________ {direktor}            M.O'.
+
+=== maktab_rivojlanish_dastur | maktab | Maktabni rivojlantirish dasturi (3–5 yillik)
+@ Holat tahlili, maqsadlar, yo'nalishlar, bosqichlar va ko'rsatkichlar
+!tasdiq
+# {MAKTAB} NI RIVOJLANTIRISH DASTURI
+^ ______–______-yillar
+## 1. Dastur pasporti
+| Band | Mazmuni |
+| Dastur nomi | Maktabni rivojlantirish dasturi |
+| Maqsad | Sifatli, xavfsiz va zamonaviy ta'lim muhitini yaratish |
+| Muddat |  |
+| Ijrochilar | Maktab ma'muriyati, pedagogik jamoa, vasiylik kengashi |
+| Moliyalashtirish | Budjet, budjetdan tashqari va homiylik mablag'lari |
+## 2. Hozirgi holat tahlili (SWOT)
+| Kuchli tomonlar | Zaif tomonlar |
+|  |  |
+| Imkoniyatlar | Xavflar |
+|  |  |
+## 3. Asosiy maqsad va vazifalar
+- ta'lim sifatini xalqaro talablar darajasiga yaqinlashtirish;
+- pedagoglarning kasbiy rivojlanishini tizimli yo'lga qo'yish;
+- raqamli ta'lim muhitini shakllantirish;
+- o'quvchilarning iqtidori va sog'lom turmush tarzini rivojlantirish;
+- moddiy-texnik bazani yangilash.
+## 4. Yo'nalishlar va tadbirlar
+| № | Yo'nalish | Tadbirlar | Muddat | Mas'ul | Mablag' |
+| 1 | Ta'lim sifati | Fanlar bo'yicha chuqurlashtirilgan guruhlar, muntazam monitoring |  | O'IBDO' |  |
+| 2 | Pedagog kadrlar | Malaka oshirish, ustoz-shogird, chet tili va AKT kurslari |  | O'IBDO' |  |
+| 3 | Raqamlashtirish | Kompyuter sinfi, tezkor internet, elektron kutubxona |  | Direktor |  |
+| 4 | Tarbiya | To'garaklar, sport, kitobxonlik loyihalari |  | MMIBDO' |  |
+| 5 | Infratuzilma | Ta'mirlash, kabinetlarni jihozlash, obodonlashtirish |  | XIBDO' |  |
+| 6 | Hamkorlik | OTM, korxona, mahalla va homiylar bilan kelishuvlar |  | Direktor |  |
+## 5. Bosqichlar
+| Bosqich | Muddat | Asosiy ishlar |
+| Tayyorgarlik |  | Tahlil, rejalar, mas'ullarni belgilash |
+| Asosiy |  | Tadbirlarni amalga oshirish, yillik monitoring |
+| Yakuniy |  | Natijalarni baholash, yangi dastur loyihasi |
+## 6. Kutilayotgan natijalar
+| Ko'rsatkich | Hozir | 1-yil | 2-yil | 3-yil |
+| Sifat, % |  |  |  |  |
+| Toifali o'qituvchilar, % |  |  |  |  |
+| Til sertifikatiga ega o'qituvchilar |  |  |  |  |
+| Olimpiada g'oliblari |  |  |  |  |
+| OTMga kirish, % |  |  |  |  |
+| To'garakka qamrov, % |  |  |  |  |
+## 7. Dastur ijrosini nazorat qilish
+Dastur ijrosi har yili may oyida pedagogik kengashda ko'rib chiqiladi, natijalar vasiylik kengashi va ota-onalarga e'lon qilinadi.
+~ Direktor: ________________ {direktor}
+
+=== maktab_xodim_tavsifnoma | maktab | O'qituvchiga tavsifnoma (maktab direktoridan)
+@ Talab qilingan joyga o'qituvchi haqida tavsifnoma
+# {MAKTAB}
+# TAVSIFNOMA
+________________________________ (F.I.Sh.), ______-yilda tug'ilgan, ma'lumoti ______________, ______________________ ni ______-yilda tamomlagan. {maktab} da ______-yildan buyon ________________ fani o'qituvchisi bo'lib ishlaydi. Umumiy pedagogik ish staji ____ yil, malaka toifasi — ______________.
+U ish davomida o'z fanini chuqur biladigan, mas'uliyatli va intiluvchan pedagog sifatida o'zini ko'rsatdi. Darslarini zamonaviy pedagogik va axborot texnologiyalari asosida o'tadi. O'quvchilarining o'zlashtirishi ____ %, sifat ko'rsatkichi ____ % ni tashkil etadi.
+O'quvchilari ______________________ olimpiada va tanlovlarida ____ o'rinni egallagan. O'zi ______________________ da qatnashgan (g'olib bo'lgan).
+Jamoada hurmatga ega, hamkasblari va ota-onalar bilan muomalada odobli. Yosh o'qituvchilarga metodik yordam beradi. Mehnat intizomini buzmagan.
+Tavsifnoma ________________________________ ga taqdim etish uchun berildi.
+~ Direktor: ________________ {direktor}            M.O'.
+«___» __________ {yil}-yil
+
+=== maktab_xodim_taqdimnoma | maktab | O'qituvchini mukofotga taqdim etish (taqdimnoma)
+@ Ko'krak nishoni, Faxriy yorliq yoki davlat mukofotiga
+# {MAKTAB}
+# TAQDIMNOMA
+^ ________________________________ mukofoti (ko'krak nishoni) ga
+| Ma'lumot | |
+| F.I.Sh. |  |
+| Lavozimi va ish joyi | {maktab}, |
+| Tug'ilgan sanasi va joyi |  |
+| Ma'lumoti (OTM, yili, mutaxassisligi) |  |
+| Umumiy / pedagogik ish staji |  |
+| Shu maktabdagi ish staji |  |
+| Malaka toifasi |  |
+| Avvalgi mukofotlari |  |
+| Yashash manzili |  |
+## Mehnatdagi alohida xizmatlari
+Nomzod pedagogik faoliyati davomida o'quvchilarga puxta bilim berish, ularni vatanparvar va mustaqil fikrlaydigan inson qilib tarbiyalashga munosib hissa qo'shib kelmoqda.
+1. O'quvchilari bilimi: o'zlashtirish ____ %, sifat ____ %, OTMga kirgan shogirdlari — ____ nafar.
+2. Olimpiada va tanlovlar: ________________________________________________.
+3. Metodik ishlari (qo'llanma, maqola, mahorat darslari): __________________________.
+4. Jamoatchilik ishlari: ________________________________________________.
+Nomzod maktab pedagogik kengashining ____.____.{yil} dagi ____-son yig'ilishida muhokama qilinib, mukofotga tavsiya etildi.
+~ Direktor: ________________ {direktor}            M.O'.
+~ Kasaba uyushmasi raisi: ________________
+«___» __________ {yil}-yil
+
+=== maktab_direktor_yoriqnoma | maktab | Maktab direktori lavozim yo'riqnomasi
+@ Direktorning vazifa, huquq va javobgarligi
+# {MAKTAB}
+# MAKTAB DIREKTORINING LAVOZIM YO'RIQNOMASI
+## 1. Umumiy qoidalar
+1.1. Direktor maktabga umumiy rahbarlikni amalga oshiradi, qonunchilikda belgilangan tartibda lavozimga tayinlanadi va ozod etiladi.
+1.2. Direktor tuman (shahar) maktabgacha va maktab ta'limi bo'limiga hisobdordir.
+1.3. O'z faoliyatida Konstitutsiya, «Ta'lim to'g'risida»gi Qonun, Mehnat kodeksi, maktab ustavi va mazkur yo'riqnomaga amal qiladi.
+1.4. Direktor yo'qligida uning vazifasini buyruq asosida o'rinbosarlaridan biri bajaradi.
+## 2. Asosiy vazifalari
+- maktab faoliyatini rejalashtirish, yillik reja va rivojlanish dasturini ishlab chiqish;
+- davlat ta'lim standartlari va o'quv dasturlarining bajarilishini ta'minlash;
+- pedagog va boshqa xodimlarni tanlash, joylashtirish, malakasini oshirish;
+- pedagogik kengashga rahbarlik qilish;
+- ichki nazoratni tashkil etish, darslarni kuzatish va tahlil qilish;
+- o'quvchilar kontingentini saqlash, 7–17 yoshdagi bolalarning ta'limga to'liq jalb etilishini ta'minlash;
+- o'quvchi va xodimlarning hayoti, sog'lig'i hamda mehnat muhofazasini ta'minlash;
+- budjet va homiylik mablag'laridan maqsadli foydalanish;
+- moddiy-texnik bazani mustahkamlash;
+- ota-onalar, mahalla va jamoat tashkilotlari bilan hamkorlik qilish;
+- fuqarolarni qabul qilish va murojaatlarni o'z vaqtida ko'rib chiqish.
+## 3. Huquqlari
+- maktab nomidan ishonchnomasiz ish yuritish, shartnomalar tuzish;
+- buyruqlar chiqarish, xodimlarni ishga qabul qilish va bo'shatish;
+- xodimlarni rag'batlantirish va intizomiy javobgarlikka tortish;
+- o'quvchi va xodimlar uchun majburiy bo'lgan ko'rsatmalar berish.
+## 4. Javobgarligi
+Direktor ta'lim sifati, o'quvchilarning hayoti va sog'lig'i, mablag'larning maqsadli sarflanishi, mehnat qonunchiligiga rioya etilishi va hisobotlarning ishonchliligi uchun qonunchilikda belgilangan tartibda javob beradi.
+~ Yo'riqnoma bilan tanishdim: ________________ {direktor}
+> «___» __________ {yil}-yil
+
+=== maktab_kotib_yoriqnoma | maktab | Kotib (ish yurituvchi) lavozim yo'riqnomasi
+@ Hujjat aylanishi, qabul, shaxsiy yig'majildlar, arxiv
+!tasdiq
+# {MAKTAB}
+# KOTIB (ISH YURITUVCHI) NING LAVOZIM YO'RIQNOMASI
+## 1. Umumiy qoidalar
+1.1. Kotib direktor buyrug'i bilan ishga qabul qilinadi va bevosita direktorga bo'ysunadi.
+1.2. Kotib ish yuritish qoidalari, davlat tili va imlo me'yorlari, kompyuterda ishlash hamda elektron hujjat aylanishi tizimini bilishi kerak.
+## 2. Asosiy vazifalari
+- kiruvchi va chiquvchi hujjatlarni qabul qilish, ro'yxatga olish va ijrochilarga yetkazish;
+- buyruq, xat, ma'lumotnoma va boshqa hujjatlarni tayyorlash;
+- hujjatlar ijrosi muddatini nazorat qilib, direktorga axborot berish;
+- o'quvchilarning alifbo kitobi va shaxsiy yig'majildlarini yuritish;
+- xodimlarning shaxsiy yig'majildlari va kadrlar buyruqlarini yuritish;
+- yig'ma jildlar nomenklaturasini tuzish, hujjatlarni arxivga topshirish;
+- direktor qabuliga kelganlarni ro'yxatga olish, murojaatlar jurnalini yuritish;
+- muhr va shtamplardan belgilangan tartibda foydalanish.
+## 3. Huquqlari
+- xodimlardan hujjatlarni o'z vaqtida va to'g'ri rasmiylashtirishni talab qilish;
+- ish yuritishni takomillashtirish bo'yicha taklif kiritish;
+- zarur jihoz va sharoit bilan ta'minlanish.
+## 4. Javobgarligi
+Hujjatlarning saqlanishi, maxfiy va shaxsiy ma'lumotlarning oshkor etilmasligi, yozuvlarning to'g'riligi va muddatlarga rioya etilishi uchun javob beradi.
+~ Yo'riqnoma bilan tanishdim: ________________ (kotib)
+> «___» __________ {yil}-yil

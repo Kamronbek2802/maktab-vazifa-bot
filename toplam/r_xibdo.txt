@@ -1,0 +1,377 @@
+=== xibdo_yillik_reja | xibdo | Yillik xo'jalik ishlari rejasi
+@ Ta'mirlash, xaridlar, xavfsizlik va hudud ishlari oylar bo'yicha
+!tasdiq
+# {MAKTAB} NING {oquv_yili} O'QUV YILI UCHUN XO'JALIK ISHLARI REJASI
+| № | Ish turi | Muddat | Mas'ul | Izoh |
+| 1 | Binolar va jihozlarni yangi o'quv yiliga tayyorlash, qabul dalolatnomasi | Avgust | XIBDO' |  |
+| 2 | Isitish tizimini sinovdan o'tkazish, kuz-qishga tayyorlash | Sentabr–oktabr | XIBDO', mutaxassislar |  |
+| 3 | Yong'in xavfsizligi vositalarini tekshirish va qayta to'ldirish | Sentabr, mart | XIBDO' |  |
+| 4 | Asosiy vositalar va inventar inventarizatsiyasi | Noyabr | Komissiya |  |
+| 5 | Elektr, gaz va suv tizimlarining sozligini tekshirish | Har chorak | Mas'ul xodimlar |  |
+| 6 | Sanitariya holatini tekshirish | Har oy | XIBDO', shifokor |  |
+| 7 | Yaroqsiz mulkni hisobdan chiqarish | Dekabr | Komissiya |  |
+| 8 | Hududni obodonlashtirish, daraxt ekish (hasharlar) | Mart–aprel | XIBDO' |  |
+| 9 | Joriy ta'mirlash uchun nosozlik dalolatnomalari va smeta | Aprel | XIBDO' |  |
+| 10 | Yozgi joriy ta'mirlash | Iyun–avgust | XIBDO' |  |
+| 11 | Texnik xodimlar bilan mehnat muhofazasi yo'riqnomalari | Chorakda 1 marta | XIBDO' |  |
+| 12 | Yillik hisobot | Iyun | XIBDO' |  |
+~ XIBDO': ________________________         Imzo: ____________
+
+=== xibdo_yangi_yil_tayyorlov | xibdo | Maktabni yangi o'quv yiliga tayyorlash rejasi
+@ Ta'mirlanadigan xonalar va tizimlar, materiallar, muddatlar
+!tasdiq
+# {MAKTAB} NI {oquv_yili} O'QUV YILIGA TAYYORLASH REJASI
+| № | Ish | Joy (xona, tizim) | Kerakli materiallar | Muddat | Mas'ul | Bajarildi |
+| 1 | Sinf xonalarini bo'yash, oqlash |  |  |  |  |  |
+| 2 | Partalar va stullarni ta'mirlash |  |  |  |  |  |
+| 3 | Deraza va eshiklarni ta'mirlash |  |  |  |  |  |
+| 4 | Elektr tarmog'i va yoritishni tekshirish |  |  |  |  |  |
+| 5 | Suv va kanalizatsiya tizimi |  |  |  |  |  |
+| 6 | Hojatxonalar va qo'l yuvish joylari |  |  |  |  |  |
+| 7 | Oshxona (bufet) jihozlari |  |  |  |  |  |
+| 8 | Sport zali va maydoncha |  |  |  |  |  |
+| 9 | Yong'in o'chirish vositalari |  |  |  |  |  |
+| 10 | Hudud tozaligi, ko'kalamzorlashtirish |  |  |  |  |  |
+Tayyorlik muddati: ____.08.{yil}. Komissiya qabul dalolatnomasi ____.08.{yil} gacha rasmiylashtiriladi.
+~ XIBDO': ________________________         Imzo: ____________
+
+=== xibdo_qish_tayyorlov | xibdo | Maktabni kuz-qish mavsumiga tayyorlash rejasi va dalolatnomasi
+@ Isitish, deraza-eshik, tom, zaxira — reja va komissiya xulosasi
+!tasdiq
+# KUZ-QISH MAVSUMIGA TAYYORGARLIK REJASI
+| № | Ish | Muddat | Mas'ul | Bajarildi |
+| 1 | Qozonxona (isitish qozoni) va quvurlarni sinash |  |  |  |
+| 2 | Radiatorlarni yuvish, sizishlarni bartaraf etish |  |  |  |
+| 3 | Deraza va eshiklarni zichlash, oynalarni almashtirish |  |  |  |
+| 4 | Tom va tarnovlarni ta'mirlash |  |  |  |
+| 5 | Zaxira yoqilg'i (ko'mir, o'tin) yoki gaz ta'minoti |  |  |  |
+| 6 | Elektr isitgichlarning xavfsizligini tekshirish |  |  |  |
+# DALOLATNOMA
+# maktabning kuz-qish mavsumiga tayyorligi haqida
+> ____.____.{yil}
+Komissiya tarkibi: ________________________________________________ maktab binolari, isitish tizimi, deraza-eshiklar va tomni ko'rikdan o'tkazib, quyidagilarni aniqladi: ________________________________________________________________
+Xulosa: maktab kuz-qish mavsumiga TAYYOR / TAYYOR EMAS (keraksizini o'chiring). Bartaraf etilishi kerak bo'lgan kamchiliklar: ________________________________
+~ Komissiya a'zolari: ________________   ________________   ________________
+
+=== xibdo_buyruq_inventarizatsiya | xibdo | Buyruq: inventarizatsiya o'tkazish
+@ Inventarizatsiya obyekti, sanasi va komissiya tarkibi
+!buyruq
+# Asosiy vositalar va tovar-moddiy boyliklar inventarizatsiyasini o'tkazish to'g'risida
+Buxgalteriya hisobi ma'lumotlarining haqqoniyligini ta'minlash va maktab mol-mulkining saqlanishini nazorat qilish maqsadida
+# BUYURAMAN:
+1. ____.____.{yil} holatiga maktabdagi asosiy vositalar, inventar va tovar-moddiy boyliklarning inventarizatsiyasi o'tkazilsin.
+2. Inventarizatsiya komissiyasi quyidagi tarkibda tasdiqlansin:
+- rais: ________________________ (XIBDO');
+- a'zolar: ________________________, ________________________, ________________________.
+3. Komissiya inventarizatsiyani ____.____.{yil} gacha yakunlab, dalolatnomani direktorga taqdim etsin.
+4. Moddiy javobgar shaxslar inventarizatsiya boshlangunga qadar barcha kirim-chiqim hujjatlarini topshirsinlar.
+5. Buyruq ijrosini nazorat qilishni o'z zimmamda qoldiraman.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== xibdo_inventarizatsiya_dalolatnoma | xibdo | Inventarizatsiya dalolatnomasi
+@ Komissiya, moddiy javobgar shaxs, mulk jadvali, kamomad va ortiqcha
+# INVENTARIZATSIYA DALOLATNOMASI № ____
+> {maktab}
+> ____.____.{yil}
+Direktorning ____.____.{yil} dagi № ____ buyrug'iga asosan komissiya (rais ________________________, a'zolar ________________________, ________________________) moddiy javobgar shaxs ________________________ ishtirokida ________________ (xona, ombor) dagi mol-mulkni inventarizatsiyadan o'tkazdi.
+| № | Nomi | Inventar raqami | O'lchov birligi | Hisob bo'yicha soni | Haqiqatda soni | Holati |
+| 1 |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |
+| 5 |  |  |  |  |  |  |
+| 6 |  |  |  |  |  |  |
+Kamomad: ________________. Ortiqcha: ________________.
+Xulosa: ________________________________________________
+Moddiy javobgar shaxs: inventarizatsiya mening ishtirokimda o'tkazildi, e'tirozim yo'q.
+~ Komissiya: ________________   ________________   ________________
+~ Moddiy javobgar shaxs: ________________________
+
+=== xibdo_hisobdan_chiqarish | xibdo | Asosiy vositalarni hisobdan chiqarish dalolatnomasi
+@ Mulk nomi, inventar raqami, yaroqsizlik sababi va komissiya xulosasi
+# DALOLATNOMA
+# asosiy vositalarni hisobdan chiqarish haqida
+> {maktab}, ____.____.{yil}
+Komissiya (rais ________________________, a'zolar ________________________, ________________________) quyidagi asosiy vositalarni ko'rikdan o'tkazib, ularni keyinchalik foydalanish va ta'mirlashga yaroqsiz deb topdi:
+| № | Nomi | Inventar raqami | Foydalanishga kiritilgan yil | Soni | Yaroqsizlik sababi |
+| 1 |  |  |  |  |  |
+| 2 |  |  |  |  |  |
+| 3 |  |  |  |  |  |
+| 4 |  |  |  |  |  |
+Komissiya xulosasi: yuqoridagi asosiy vositalar belgilangan tartibda hisobdan chiqarilsin, yaroqli qismlari kirim qilinsin.
+~ Komissiya: ________________   ________________   ________________
+~ Tasdiqlayman, direktor: ________________ {direktor}
+
+=== xibdo_qabul_dalolatnoma | xibdo | Tovar-moddiy boyliklarni qabul qilish dalolatnomasi
+@ Yetkazib beruvchi yoki homiy, mollar ro'yxati, soni va holati
+# QABUL QILISH DALOLATNOMASI № ____
+> {maktab}, ____.____.{yil}
+Biz, quyida imzo chekuvchilar, topshiruvchi ________________________________ (tashkilot yoki homiy) vakili ________________________ va qabul qiluvchi {maktab} vakili ________________________, ushbu dalolatnomani quyidagilar haqida tuzdik:
+| № | Nomi | O'lchov birligi | Soni | Narxi, so'm | Summasi, so'm | Holati |
+| 1 |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |
+Jami: ________________ so'm. Tomonlarning bir-biriga e'tirozi yo'q.
+~ Topshirdi: ________________________     Qabul qildi: ________________________
+
+=== xibdo_moddiy_javobgarlik | xibdo | To'liq moddiy javobgarlik shartnomasi
+@ Maktab va xodim o'rtasida: majburiyatlar va javobgarlik
+# TO'LIQ MODDIY JAVOBGARLIK TO'G'RISIDA SHARTNOMA
+> ____.____.{yil}
+{maktab} (keyingi o'rinlarda — Ish beruvchi) nomidan direktor {direktor} bir tomondan, ________________ lavozimidagi xodim ________________________________ (keyingi o'rinlarda — Xodim) ikkinchi tomondan, ushbu shartnomani quyidagilar haqida tuzdilar:
+## 1. Xodimning majburiyatlari
+1.1. Xodim o'ziga topshirilgan mol-mulkning saqlanishi uchun to'liq moddiy javobgarlikni o'z zimmasiga oladi.
+1.2. Mol-mulkni ehtiyotkorlik bilan saqlash, uning kirim-chiqimini o'z vaqtida rasmiylashtirish, inventarizatsiyada qatnashish.
+1.3. Mol-mulkning saqlanishiga tahdid soluvchi holatlar haqida Ish beruvchini darhol xabardor qilish.
+## 2. Ish beruvchining majburiyatlari
+2.1. Xodimga mol-mulkni saqlash uchun zarur shart-sharoit yaratish.
+2.2. Xodimni moddiy javobgarlikka oid qonunchilik bilan tanishtirish.
+## 3. Yakuniy qoidalar
+3.1. Zarar yetkazilganda uning miqdori va undirish tartibi O'zbekiston Respublikasi Mehnat kodeksiga muvofiq belgilanadi.
+3.2. Shartnoma Xodim topshirilgan mol-mulk bilan ishlagan butun davrda amal qiladi va ikki nusxada tuziladi.
+| Ish beruvchi | Xodim |
+| {maktab} | ________________________________ |
+| Direktor: ________ {direktor} | Pasport: ________________ |
+| Imzo: ________   M.O'. | Imzo: ________ |
+
+=== xibdo_nosozlik_dalolatnoma | xibdo | Nosozlik (defekt) dalolatnomasi
+@ Bino yoki jihoz, nosozlik, sababi va bajariladigan ishlar
+# NOSOZLIK (DEFEKT) DALOLATNOMASI
+> {maktab}, ____.____.{yil}
+Komissiya (________________________, ________________________, ________________________) ________________________________ (bino, xona, jihoz) ni ko'rikdan o'tkazib, quyidagilarni aniqladi:
+Nosozlik: ________________________________________________________________
+Sababi: ________________________________________________
+| № | Bajarilishi kerak bo'lgan ish | O'lchov birligi | Hajmi | Kerakli material |
+| 1 |  |  |  |  |
+| 2 |  |  |  |  |
+| 3 |  |  |  |  |
+Xulosa: ________________________________________________
+~ Komissiya: ________________   ________________   ________________
+
+=== xibdo_tamirlash_reja | xibdo | Joriy ta'mirlash rejasi va ishlar ro'yxati
+@ Joylar, ish turlari, materiallar, muddatlar va mablag' manbai
+!tasdiq
+# {yil}-YIL JORIY TA'MIRLASH REJASI
+| № | Joy | Ish turi | Materiallar | Taxminiy summa | Mablag' manbai | Muddat | Mas'ul |
+| 1 |  |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |  |
+| 5 |  |  |  |  |  |  |  |
+| 6 |  |  |  |  |  |  |  |
+Jami: ________________ so'm.
+~ XIBDO': ________________________         Imzo: ____________
+
+=== xibdo_talabnoma | xibdo | Materiallar va jihozlarga talabnoma
+@ Kerakli narsalar ro'yxati, soni, maqsad va muddat
+> {maktab} direktori
+> {direktor} ga
+> XIBDO' ________________________ dan
+# TALABNOMA
+________________________________ maqsadida quyidagi materiallar (jihozlar) ni ____.____.{yil} gacha ajratishingizni so'rayman:
+| № | Nomi | O'lchov birligi | Soni | Izoh |
+| 1 |  |  |  |  |
+| 2 |  |  |  |  |
+| 3 |  |  |  |  |
+| 4 |  |  |  |  |
+| 5 |  |  |  |  |
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== xibdo_buyruq_yongin | xibdo | Buyruq: yong'in xavfsizligi uchun mas'ulni tayinlash
+@ Mas'ul xodim, binolar va vazifalar
+!buyruq
+# Maktabda yong'in xavfsizligini ta'minlash uchun mas'ul shaxsni tayinlash to'g'risida
+O'zbekiston Respublikasining «Yong'in xavfsizligi to'g'risida»gi Qonuni talablarini bajarish, o'quvchilar va xodimlar xavfsizligini ta'minlash maqsadida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yilida maktab binolarida yong'in xavfsizligini ta'minlash uchun mas'ul etib ________________________ (lavozimi) tayinlansin.
+2. Mas'ul shaxs:
+- o't o'chirish vositalarining sozligi va muddatini nazorat qilsin;
+- evakuatsiya yo'llari va chiqish eshiklarini doimo ochiq tutsin;
+- xodimlar bilan yong'in xavfsizligi bo'yicha yo'riqnomani chorakda bir marta o'tkazsin;
+- yilda ikki marta evakuatsiya mashg'ulotini tashkil etsin.
+3. Xonalarda elektr isitgichlardan ruxsatsiz foydalanish taqiqlansin.
+4. Buyruq ijrosini nazorat qilish XIBDO' zimmasiga yuklansin.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== xibdo_yongin_yoriqnoma | xibdo | Yong'in xavfsizligi yo'riqnomasi
+@ Umumiy talablar, taqiqlar, yong'in chiqqanda harakatlar
+!tasdiq
+# MAKTABDA YONG'IN XAVFSIZLIGI BO'YICHA YO'RIQNOMA
+## 1. Umumiy talablar
+1.1. Maktabning barcha xodimlari va o'quvchilari ushbu yo'riqnomani bilishi va unga rioya qilishi shart.
+1.2. Har bir qavatda evakuatsiya rejasi, o't o'chirgichlar va yong'in xavfsizligi belgilari bo'lishi kerak.
+## 2. Taqiqlanadi
+- Evakuatsiya yo'llari va chiqish eshiklarini to'sib qo'yish;
+- nosoz elektr jihozlari va ruxsat etilmagan isitgichlardan foydalanish;
+- binoda chekish va ochiq olovdan foydalanish;
+- o't oluvchi suyuqliklarni sinf xonalarida saqlash.
+## 3. Yong'in chiqqanda
+- Darhol 101 raqamiga qo'ng'iroq qilish, manzil va nima yonayotganini aytish;
+- o'quvchilarni evakuatsiya rejasi bo'yicha binodan olib chiqish, ro'yxat bo'yicha sanash;
+- elektr ta'minotini o'chirish;
+- imkon bo'lsa, o't o'chirgich bilan yong'inni o'chirish;
+- o't o'chiruvchilarni kutib olish va binoda odam qolgan-qolmaganini aytish.
+## 4. O't o'chirgichdan foydalanish
+Plombani uzing, chekani chiqaring, shlangni olov o'chog'iga qarating va dastakni bosing.
+~ Yong'in xavfsizligi uchun mas'ul: ________________________   Imzo: ____________
+
+=== xibdo_evakuatsiya | xibdo | Favqulodda vaziyatda evakuatsiya qilish tartibi
+@ Signal, harakatlar ketma-ketligi, chiqish yo'llari va yig'ilish joyi
+!tasdiq
+# FAVQULODDA VAZIYATDA O'QUVCHILAR VA XODIMLARNI EVAKUATSIYA QILISH TARTIBI
+Signal: ________________ (uzun qo'ng'iroq, ovozli xabar).
+Yig'ilish joyi: ________________________________ (binodan kamida 50 metr uzoqlikda).
+| № | Harakat | Kim bajaradi |
+| 1 | Signal berish, 101 / 112 ga xabar qilish | Navbatchi, qorovul |
+| 2 | Darsni to'xtatish, o'quvchilarni saf bilan chiqarish (sinf jurnali bilan) | Dars o'tayotgan o'qituvchi |
+| 3 | Chiqish eshiklarini to'liq ochish | Texnik xodimlar |
+| 4 | Elektr va gazni o'chirish | XIBDO', elektrik |
+| 5 | Yig'ilish joyida o'quvchilarni ro'yxat bo'yicha sanash | O'qituvchilar |
+| 6 | Natijani direktorga xabar qilish | O'qituvchilar, MMIBDO' |
+## Qavatlar bo'yicha chiqish yo'llari
+| Qavat | Xonalar | Chiqish yo'li |
+| 1-qavat |  |  |
+| 2-qavat |  |  |
+| 3-qavat |  |  |
+~ XIBDO': ________________________         Imzo: ____________
+
+=== xibdo_mehnat_muhofazasi | xibdo | Mehnat muhofazasi bo'yicha kirish yo'riqnomasi
+@ Yangi xodimlar uchun: xavfli omillar, talablar, birinchi yordam
+!tasdiq
+# MEHNAT MUHOFAZASI BO'YICHA KIRISH YO'RIQNOMASI
+## 1. Umumiy ma'lumot
+Maktabning ish tartibi, ichki mehnat tartibi qoidalari, ish vaqti va dam olish vaqti bilan tanishtirish.
+## 2. Asosiy xavfli omillar
+- Elektr toki (nosoz rozetka, uzaytgichlar);
+- sirpanchiq pol, zinapoyalar;
+- kimyo va fizika laboratoriyalaridagi moddalar va asboblar;
+- ustaxonalardagi dastgohlar va o'tkir asboblar.
+## 3. Xodimning majburiyatlari
+- Faqat o'ziga topshirilgan ishni, xavfsiz usullar bilan bajarish;
+- nosozlik va baxtsiz hodisa haqida darhol rahbarga xabar berish;
+- maxsus kiyim va himoya vositalaridan foydalanish.
+## 4. Baxtsiz hodisa yuz berganda
+Jabrlanuvchiga birinchi yordam ko'rsatish, 103 ga qo'ng'iroq qilish, hodisa joyini o'zgartirmasdan rahbarga xabar berish.
+| № | Sana | Xodim F.I.Sh. | Lavozimi | Xodim imzosi | Yo'riqnoma bergan |
+| 1 |  |  |  |  |  |
+| 2 |  |  |  |  |  |
+| 3 |  |  |  |  |  |
+~ Mehnat muhofazasi uchun mas'ul: ________________________
+
+=== xibdo_buyruq_xavfsizlik | xibdo | Buyruq: elektr, gaz va suv xo'jaligi uchun mas'ullarni tayinlash
+@ Tizimlar va mas'ul xodimlar
+!buyruq
+# Elektr, gaz va suv xo'jaligining xavfsiz ishlashi uchun mas'ullarni tayinlash to'g'risida
+Maktabdagi muhandislik tizimlarining uzluksiz va xavfsiz ishlashini ta'minlash maqsadida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yilida quyidagi mas'ullar tayinlansin:
+- elektr xo'jaligi uchun — ________________________;
+- gaz xo'jaligi (isitish qozoni) uchun — ________________________;
+- suv ta'minoti va kanalizatsiya uchun — ________________________.
+2. Mas'ullar tizimlarni oyda kamida bir marta ko'rikdan o'tkazib, natijani jurnalda qayd etsinlar.
+3. Nosozlik aniqlanganda tegishli xizmatlarga darhol xabar berilsin.
+4. Buyruq ijrosini nazorat qilish XIBDO' zimmasiga yuklansin.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== xibdo_texnik_grafik | xibdo | Texnik xodimlar ish jadvali va vazifalari
+@ Xodimlar, smenalar, biriktirilgan hudud
+!tasdiq
+# TEXNIK XODIMLARNING ISH JADVALI
+| № | F.I.Sh. | Lavozimi | Ish vaqti | Biriktirilgan joy | Asosiy vazifalari |
+| 1 |  | Farrosh |  |  | Xonalar va yo'laklarni tozalash |
+| 2 |  | Farrosh |  |  |  |
+| 3 |  | Qorovul |  |  | Binoni qo'riqlash, kirish-chiqish nazorati |
+| 4 |  | Qorovul |  |  |  |
+| 5 |  | Bog'bon |  | Hudud | Daraxt va gullarni parvarishlash |
+| 6 |  | Elektrik |  |  | Elektr tarmog'ini nazorat qilish |
+~ XIBDO': ________________________         Imzo: ____________
+
+=== xibdo_qorovul_yoriqnoma | xibdo | Qorovul (qo'riqchi) yo'riqnomasi
+@ Qo'riqlash vaqti, kirish-chiqish tartibi, favqulodda holatlar
+!tasdiq
+# MAKTAB QOROVULINING YO'RIQNOMASI
+## 1. Umumiy qoidalar
+Qorovul XIBDO'ga bo'ysunadi, navbatni ____:____ dan ____:____ gacha o'taydi va navbatni jurnal orqali qabul qiladi va topshiradi.
+## 2. Vazifalari
+- Navbatni qabul qilishda binoni, eshik-derazalarni va qulflarni tekshirish;
+- begona shaxslarni hujjatsiz binoga kiritmaslik, tashrif buyuruvchilarni jurnalga yozish;
+- dars vaqtida o'quvchilarning ruxsatsiz chiqib ketishiga yo'l qo'ymaslik;
+- tunda hududni kamida 3 marta aylanib chiqish;
+- har qanday shubhali holat haqida rahbarga xabar berish.
+## 3. Favqulodda holatlar
+Yong'in — 101, ichki ishlar — 102, tez yordam — 103, gaz xizmati — 104, favqulodda vaziyatlar — 112.
+Direktor tel.: ________________   XIBDO' tel.: ________________
+~ Yo'riqnoma bilan tanishdim: ________________________   Imzo: ____________
+
+=== xibdo_sanitariya_malumotnoma | xibdo | Ma'lumotnoma: sanitariya-gigiyena holatini tekshirish
+@ Tekshirilgan joylar, holat va takliflar
+# MA'LUMOTNOMA
+# maktabning sanitariya-gigiyena holatini tekshirish natijalari haqida
+> {maktab}, ____.____.{yil}
+Tekshiruvni o'tkazdi: ________________________________________________
+| № | Joy | Holat (yaxshi / qoniqarli / qoniqarsiz) | Kamchilik |
+| 1 | Sinf xonalari |  |  |
+| 2 | Yo'laklar va zinapoyalar |  |  |
+| 3 | Hojatxonalar, qo'l yuvish joylari |  |  |
+| 4 | Oshxona (bufet) |  |  |
+| 5 | Sport zali |  |  |
+| 6 | Hudud |  |  |
+## Takliflar
+- ________________________________________________ (mas'ul: ________, muddat: ________)
+- ________________________________________________ (mas'ul: ________, muddat: ________)
+~ XIBDO': ________________________         Imzo: ____________
+
+=== xibdo_obodonlashtirish | xibdo | Hududni obodonlashtirish va ko'kalamzorlashtirish rejasi
+@ Ekiladigan daraxtlar, hasharlar, biriktirilgan sinflar
+!tasdiq
+# {yil}-YIL MAKTAB HUDUDINI OBODONLASHTIRISH VA KO'KALAMZORLASHTIRISH REJASI
+| № | Ish | Joy | Soni (hajmi) | Muddat | Mas'ul (sinf) |
+| 1 | Mevali daraxt ko'chatlari ekish |  |  |  |  |
+| 2 | Manzarali daraxtlar va butalar |  |  |  |  |
+| 3 | Gulzorlar barpo etish |  |  |  |  |
+| 4 | Ariq va yo'laklarni tozalash |  |  |  |  |
+| 5 | Umumiy hashar |  |  |  |  |
+| 6 | Sug'orish va parvarishlash jadvali |  |  |  |  |
+~ XIBDO': ________________________         Imzo: ____________
+
+=== xibdo_hisobot | xibdo | Xo'jalik ishlari bo'yicha yillik hisobot
+@ Ta'mirlash, xaridlar, homiylik, muammolar va kelgusi vazifalar
+# {oquv_yili} O'QUV YILIDA XO'JALIK ISHLARI BO'YICHA HISOBOT
+> {maktab}
+| № | Yo'nalish | Bajarilgan ishlar | Summa, so'm |
+| 1 | Joriy ta'mirlash |  |  |
+| 2 | Jihoz va inventar xaridi |  |  |
+| 3 | Homiylik yordami |  |  |
+| 4 | Yong'in va mehnat xavfsizligi |  |  |
+| 5 | Obodonlashtirish |  |  |
+## Muammolar
+________________________________________________________________
+## Kelgusi yil vazifalari
+- ________________________________________________
+- ________________________________________________
+~ XIBDO': ________________________         Imzo: ____________
+
+=== xibdo_lavozim_yoriqnoma | xibdo | XIBDÖ lavozim yo'riqnomasi
+@ Umumiy qoidalar, vazifalar, huquqlar va javobgarlik
+!tasdiq
+# XO'JALIK ISHLARI BO'YICHA DIREKTOR O'RINBOSARINING LAVOZIM YO'RIQNOMASI
+## 1. Umumiy qoidalar
+1.1. Xo'jalik ishlari bo'yicha direktor o'rinbosari (keyingi o'rinlarda — XIBDO') {maktab} direktorining buyrug'i bilan lavozimga tayinlanadi va bevosita direktorga bo'ysunadi.
+1.2. XIBDO' o'z faoliyatida amaldagi qonunchilik, maktab ustavi, mehnat muhofazasi va yong'in xavfsizligi qoidalari hamda ushbu yo'riqnomaga amal qiladi.
+## 2. Vazifalari
+- Maktab binolari, hududi va jihozlarini saqlash, ta'mirlashni tashkil etish;
+- moddiy boyliklar hisobini yuritish, inventarizatsiyada qatnashish;
+- isitish, elektr, gaz va suv tizimlarining uzluksiz ishlashini ta'minlash;
+- yong'in xavfsizligi va mehnat muhofazasi talablariga rioya etilishini nazorat qilish;
+- texnik xodimlar ishini tashkil etish va nazorat qilish;
+- maktabni yangi o'quv yiliga va kuz-qish mavsumiga tayyorlash.
+## 3. Huquqlari
+- Texnik xodimlarga topshiriq berish, ularning ishini baholash;
+- xo'jalik ehtiyojlari bo'yicha direktorga takliflar kiritish.
+## 4. Javobgarligi
+XIBDO' moddiy boyliklarning saqlanishi va o'z vazifalarini bajarmagani uchun amaldagi qonunchilikka muvofiq javobgar bo'ladi.
+~ Yo'riqnoma bilan tanishdim: ________________________   Imzo: ____________   ____.____.{yil}

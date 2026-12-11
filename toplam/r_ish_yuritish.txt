@@ -1,0 +1,331 @@
+=== bildirgi | ish_yuritish | Bildirgi (xizmat xati)
+@ Rahbarga muammo yoki taklif haqida
+!xodim
+# BILDIRGI
+Sizga shuni ma'lum qilamanki, ________________________________________________________________
+______________________________________________________________
+Bu holat ________________________________________________ ga sabab bo'lmoqda (bo'lishi mumkin).
+Yuqoridagilarni inobatga olib, quyidagilarni so'rayman (taklif qilaman):
+1. ______________________________________________________________
+2. ______________________________________________________________
+Ilova (bo'lsa): ________________________________.
+!imzo
+
+=== rasmiy_xat | ish_yuritish | Rasmiy xat (tashkilotga)
+@ So'rov, taklif yoki ma'lumot xati
+!blank
+> ________________________________ (tashkilot)
+> rahbari ________________________ ga
+# ________________________________ to'g'risida
+Hurmatli ________________________!
+________________________________ (tashkilot) Sizga hurmat bildirgan holda quyidagilarni ma'lum qiladi.
+______________________________________________________________
+______________________________________________________________
+Yuqoridagilarni inobatga olib, ________________________________________________ ni so'raymiz. Javobingizni ____.____.{yil} gacha kutamiz.
+Ilova: ________________________________ — ____ varaqda.
+~ Rahbar: ________________  /________________________/        M.O'.
+Ijrochi: ________________  Tel.: ________________
+
+=== javob_xat | ish_yuritish | Rasmiy xatga javob
+@ Kelgan xatga javob qaytarish
+!blank
+> ________________________________ (tashkilot)
+> rahbari ________________________ ga
+____.____.{yil} dagi ____-son xatingizga javoban
+Hurmatli ________________________!
+Sizning ________________________________ masalasidagi xatingiz ko'rib chiqildi. Shu munosabat bilan quyidagilarni ma'lum qilamiz:
+1. ______________________________________________________________
+2. ______________________________________________________________
+Xulosa: so'rovingiz qanoatlantirildi / qisman qanoatlantirildi / quyidagi sababga ko'ra qanoatlantirilmadi: ________________________________.
+Qo'shimcha ma'lumot uchun: ________________________, tel.: ________________.
+Ilova: ________________________________ — ____ varaqda.
+~ Rahbar: ________________  /________________________/        M.O'.
+Ijrochi: ________________  Tel.: ________________
+
+=== buyruq_umumiy | ish_yuritish | Buyruq (asosiy faoliyat bo'yicha)
+@ Asos, bandlar, mas'ul va muddatlar bilan
+!orgbuyruq
+# ________________________________ to'g'risida
+________________________________ ijrosini ta'minlash hamda ________________________________ maqsadida
+# BUYURAMAN:
+1. ______________________________________________________________ (nima qilinsin).
+2. ________________________ bo'limi (mas'ul: ________________________) ____.____.{yil} gacha ________________________________ ni ta'minlasin.
+3. ________________________ (mas'ul: ________________________) ____.____.{yil} gacha ________________________________ ni amalga oshirsin.
+4. Hisobxona zarur mablag'larni belgilangan tartibda ajratsin.
+5. Mazkur buyruq ijrosini nazorat qilish ________________________ zimmasiga yuklansin.
+Asos: ________________________________.
+!orgimzo
+
+=== farmoyish | ish_yuritish | Farmoyish
+@ Tezkor ichki masala bo'yicha
+^ ________________________________________ (tashkilot nomi)
+^^ FARMOYISH
+~ «___» __________ {yil}-yil                                        № ______
+# ________________________________ to'g'risida
+________________________________ munosabati bilan:
+1. ________________________ ____.____.{yil} gacha ________________________________ ni bajarsin.
+2. ________________________ ____.____.{yil} gacha ________________________________ ni ta'minlasin.
+3. Bajarilgan ishlar haqida ____.____.{yil} gacha yozma axborot berilsin.
+4. Ijro nazorati ________________________ zimmasiga yuklansin.
+!orgimzo
+
+=== majlis_bayonnoma | ish_yuritish | Majlis bayonnomasi
+@ Kun tartibi, eshitildi, qaror qilindi
+^ ________________________________________ (tashkilot nomi)
+# MAJLIS BAYONNOMASI № ____
+~ «___» __________ {yil}-yil        Joyi: ________________        Vaqti: ____:____
+Raislik qiluvchi: ________________________. Kotib: ________________________.
+Qatnashdilar: ____ nafar (ro'yxat ilova qilinadi). Taklif qilinganlar: ________________________.
+## KUN TARTIBI:
+1. ______________________________________________________________. Ma'ruzachi: ________________
+2. ______________________________________________________________. Ma'ruzachi: ________________
+## 1. ESHITILDI:
+________________________ — ______________________________________________________________
+## SO'ZGA CHIQDILAR:
+________________________ — ______________________________________________________________
+________________________ — ______________________________________________________________
+## QAROR QILINDI:
+| № | Topshiriq | Mas'ul | Muddat |
+!qator 3 4
+## 2. ESHITILDI:
+________________________ — ______________________________________________________________
+## SO'ZGA CHIQDILAR:
+________________________ — ______________________________________________________________
+## QAROR QILINDI:
+| № | Topshiriq | Mas'ul | Muddat |
+!qator 3 4
+Ovoz berish natijasi: «Yoqlab» — ____, «Qarshi» — ____, «Betaraf» — ____. Majlis soat ____:____ da tugadi.
+~ Raislik qiluvchi: ________________
+~ Kotib: ________________
+
+=== dalolatnoma | ish_yuritish | Dalolatnoma (akt)
+@ Istalgan holatni komissiya bilan qayd etish
+^ ________________________________________ (tashkilot nomi)
+> TASDIQLAYMAN: rahbar ________________
+> «___» __________ {yil}-yil
+# DALOLATNOMA
+^ ________________________________ haqida
+~ «___» __________ {yil}-yil                              Joyi: ________________
+Asos: ____.____.{yil} dagi ____-son buyruq.
+Komissiya tarkibi: rais — ________________________; a'zolar — ________________________, ________________________.
+Komissiya ____.____.{yil} kuni ________________________________ ni o'rganib, quyidagilarni aniqladi:
+1. ______________________________________________________________
+2. ______________________________________________________________
+3. ______________________________________________________________
+Xulosa: ______________________________________________________________
+Taklif: ______________________________________________________________
+Dalolatnoma ____ nusxada tuzildi.
+~ Komissiya raisi: ________________
+~ A'zolar: ________________   ________________
+
+=== faoliyat_hisobot | ish_yuritish | Faoliyat hisoboti (oylik, yillik)
+@ Bo'lim yoki tashkilot natijalari: reja, bajarilish, muammo, vazifa
+^ ________________________________________ (tashkilot, bo'lim nomi)
+# ______-YIL ____________ (OY, CHORAK, YIL) FAOLIYATI HAQIDA HISOBOT
+## 1. Umumiy ma'lumot
+Hisobot davrida bo'limda ____ nafar xodim faoliyat yuritdi. Asosiy yo'nalish: ________________________________________________.
+## 2. Asosiy ko'rsatkichlar
+| № | Ko'rsatkich | Reja | Amalda | Bajarilishi, % | O'tgan davrga nisbatan |
+!qator 6 6
+## 3. Bajarilgan ishlar
+| № | Ish (loyiha) | Natija | Mas'ul | Sana |
+!qator 6 5
+## 4. Moliyaviy natijalar
+| Ko'rsatkich | Reja, so'm | Amalda, so'm | Farqi |
+| Tushum |  |  |  |
+| Xarajat |  |  |  |
+| Natija (foyda) |  |  |  |
+## 5. Kadrlar
+Qabul qilindi — ____, bo'shadi — ____, malaka oshirdi — ____, rag'batlantirildi — ____ nafar.
+## 6. Yutuqlar
+- ______________________________________________________________
+- ______________________________________________________________
+## 7. Muammolar va ularning yechimi
+| Muammo | Sababi | Taklif etilgan yechim |
+|  |  |  |
+|  |  |  |
+## 8. Keyingi davr vazifalari
+1. ______________________________________________________________
+2. ______________________________________________________________
+3. ______________________________________________________________
+~ Bo'lim boshlig'i: ________________  /________________/
+«___» __________ {yil}-yil
+
+=== ish_reja | ish_yuritish | Ish rejasi (yillik, choraklik)
+@ Yo'nalishlar bo'yicha jadval: muddat, mas'ul, natija
+> TASDIQLAYMAN
+> ________________________________ rahbari
+> __________ /________________/  «___» __________ {yil}-yil
+# ________________________________ NING ______-YIL (____-CHORAK) UCHUN ISH REJASI
+Asosiy maqsad: ______________________________________________________________
+## 1. Tashkiliy ishlar
+| № | Tadbir | Muddat | Mas'ul | Kutilayotgan natija | Bajarildi |
+| 1 | Yig'ilishlar o'tkazish | Har hafta | Rahbar | Bayonnoma |  |
+| 2 | Hisobotlarni tayyorlash | Har oy |  | Hisobot |  |
+| 3 |  |  |  |  |  |
+## 2. Asosiy faoliyat
+| № | Tadbir | Muddat | Mas'ul | Kutilayotgan natija | Bajarildi |
+!qator 6 6
+## 3. Kadrlar va malaka oshirish
+| № | Tadbir | Muddat | Mas'ul | Kutilayotgan natija | Bajarildi |
+!qator 3 6
+## 4. Moddiy-texnik ta'minot
+| № | Tadbir | Muddat | Mas'ul | Kutilayotgan natija | Bajarildi |
+!qator 3 6
+## 5. Nazorat va hisobot
+Reja ijrosi har ____ da ko'rib chiqiladi. Nazorat uchun mas'ul: ________________________.
+~ Tuzuvchi: ________________  /________________/
+
+=== nizom | ish_yuritish | Nizom (bo'lim yoki tashkilot)
+@ Bo'lim haqidagi nizom: vazifa, huquq, tuzilma, javobgarlik
+> TASDIQLAYMAN
+> ________________________________ rahbari
+> __________ /________________/  «___» __________ {yil}-yil
+# ________________________________ BO'LIMI TO'G'RISIDA NIZOM
+## 1. Umumiy qoidalar
+1.1. Mazkur Nizom ________________________________ (bundan buyon — «Tashkilot») ning ________________________ bo'limi (bundan buyon — «Bo'lim») maqsadi, vazifalari, huquqlari va javobgarligini belgilaydi.
+1.2. Bo'lim Tashkilotning tarkibiy bo'linmasi bo'lib, bevosita ________________________ ga bo'ysunadi.
+1.3. Bo'lim rahbar buyrug'i bilan tashkil etiladi, qayta tashkil etiladi va tugatiladi.
+1.4. Bo'lim qonun hujjatlari, Tashkilot ustavi, rahbar buyruqlari va mazkur Nizomga amal qiladi.
+## 2. Bo'limning asosiy vazifalari
+2.1. ______________________________________________________________
+2.2. ______________________________________________________________
+2.3. ______________________________________________________________
+## 3. Bo'limning funksiyalari
+- ish rejalarini tuzadi va ularning bajarilishini ta'minlaydi;
+- ________________________________ ni tashkil etadi va nazorat qiladi;
+- hisobot va tahliliy ma'lumotlarni tayyorlaydi;
+- murojaatlarni belgilangan muddatda ko'rib chiqadi;
+- o'z yo'nalishidagi hujjatlarni yuritadi va saqlaydi.
+## 4. Bo'limning huquqlari
+- boshqa bo'limlardan zarur ma'lumot va hujjatlarni so'rash;
+- yig'ilishlar o'tkazish, rahbariyatga takliflar kiritish;
+- o'z vakolati doirasida boshqa tashkilotlar bilan yozishmalar olib borish.
+## 5. Tuzilmasi va boshqaruvi
+5.1. Bo'limni ________________________ boshqaradi, u rahbar buyrug'i bilan tayinlanadi.
+5.2. Bo'lim tarkibi:
+| № | Lavozim | Soni | Asosiy vazifasi |
+!qator 4 4
+5.3. Bo'lim boshlig'i vazifalarni taqsimlaydi, ijroni nazorat qiladi, xodimlarni rag'batlantirish yoki jazolash bo'yicha taklif kiritadi.
+## 6. Boshqa bo'limlar bilan o'zaro munosabatlar
+| Bo'lim | Oladi | Beradi |
+|  |  |  |
+|  |  |  |
+## 7. Javobgarlik
+7.1. Bo'lim boshlig'i vazifalarning o'z vaqtida va sifatli bajarilishi uchun javobgardir.
+7.2. Xodimlarning javobgarligi lavozim yo'riqnomalari bilan belgilanadi.
+## 8. Yakuniy qoidalar
+8.1. Nizom tasdiqlangan kundan kuchga kiradi.
+8.2. O'zgartirishlar rahbar buyrug'i bilan kiritiladi.
+~ Kelishildi: yurist ________________        Bo'lim boshlig'i ________________
+
+=== yoriqnoma | ish_yuritish | Yo'riqnoma (mehnat muhofazasi va boshqalar)
+@ Ish boshlashdan oldin, ish vaqtida, avariya holatida
+> TASDIQLAYMAN
+> ________________________________ rahbari
+> __________ /________________/  «___» __________ {yil}-yil
+# ________________________________ UCHUN MEHNAT MUHOFAZASI BO'YICHA YO'RIQNOMA № ____
+## 1. Umumiy talablar
+1.1. Ishga 18 yoshga to'lgan, tibbiy ko'rikdan o'tgan, kirish va ish joyidagi yo'riqnomani olgan shaxslar qo'yiladi.
+1.2. Xodim ichki tartib qoidalariga rioya qiladi, faqat topshirilgan ishni bajaradi.
+1.3. Xavfli omillar: elektr toki, harakatlanuvchi qismlar, sirpanchiq pol, ________________________.
+1.4. Xodim belgilangan maxsus kiyim va himoya vositalaridan foydalanadi.
+1.5. Baxtsiz hodisa yoki nosozlik haqida darhol rahbarga xabar beradi.
+## 2. Ish boshlashdan oldin
+- maxsus kiyim va himoya vositalarini kiyish;
+- ish joyini tartibga keltirish, yoritish va shamollatishni tekshirish;
+- uskuna, sim va vilkalarning sozligini ko'zdan kechirish;
+- nosozlik bo'lsa, ishni boshlamaslik va rahbarga aytish.
+## 3. Ish vaqtida
+- faqat soz uskuna bilan, texnologik tartibda ishlash;
+- ho'l qo'l bilan elektr jihozlarga tegmaslik;
+- uskunani qarovsiz qoldirmaslik, begonalarni kiritmaslik;
+- yo'laklarni to'sib qo'ymaslik;
+- belgilangan tanaffuslarga rioya qilish.
+## 4. Avariya holatlarida
+- ishni to'xtatish, elektr ta'minotini o'chirish;
+- yong'inda 101 (112) ga qo'ng'iroq qilish, o't o'chirgichdan foydalanish, odamlarni olib chiqish;
+- jarohatlanganga birinchi yordam ko'rsatish, 103 (112) ga qo'ng'iroq qilish;
+- voqea joyini tekshiruvga qadar o'zgartirmaslik.
+## 5. Ish tugagach
+- uskunani o'chirish va tozalash;
+- ish joyini yig'ishtirish, kiyim va vositalarni joyiga qo'yish;
+- yuvinish, kamchiliklar haqida rahbarga aytish.
+## 6. Javobgarlik
+Yo'riqnoma talablarini buzgan xodim qonunchilikka muvofiq javobgar bo'ladi.
+~ Ishlab chiqdi: ________________        Kelishildi (mehnat muhofazasi): ________________
+| № | Tanishdim (F.I.Sh.) | Sana | Imzo |
+!qator 5 4
+
+=== elon | ish_yuritish | E'lon
+@ Tadbir, yig'ilish yoki xizmat haqida
+^^ E'LON
+!bosh 1
+^ Hurmatli ________________________________!
+^ {yil}-yil «___» __________ kuni soat ____:____ da
+# ________________________________
+^ bo'lib o'tadi (tashkil etiladi).
+!bosh 1
+Joyi: ________________________________________________
+Kimlar uchun: ________________________________________________
+Dasturda: ________________________________________________
+Ishtirok sharti (o'zi bilan olib kelish kerak): ________________________________
+!bosh 1
+^ Murojaat uchun telefon: ________________    Telegram: ________________
+^ Barchangizni kutib qolamiz!
+> Ma'muriyat
+
+=== taqdimnoma | ish_yuritish | Taqdimnoma (mukofotga, unvonga)
+@ Xodimni mukofotga taqdim etish
+^ ________________________________________ (tashkilot nomi)
+# TAQDIMNOMA
+^ ________________________________ (mukofot, unvon) ga
+| Ma'lumot | |
+| F.I.Sh. |  |
+| Lavozimi |  |
+| Tug'ilgan sanasi va joyi |  |
+| Ma'lumoti, mutaxassisligi |  |
+| Umumiy ish staji / tashkilotdagi staji |  |
+| Ilmiy daraja, unvoni |  |
+| Avvalgi mukofotlari |  |
+| Yashash manzili |  |
+## Nomzodning xizmatlari
+________________________________ tashkilotda ______-yildan buyon samarali mehnat qilib kelmoqda. Shu davrda quyidagi natijalarga erishdi:
+1. ______________________________________________________________
+2. ______________________________________________________________
+3. ______________________________________________________________
+U tashabbuskor, talabchan va mas'uliyatli, jamoada hurmatga sazovor. Yoshlarga ustozlik qiladi, jamoat ishlarida faol.
+Nomzod jamoaning ____.____.{yil} dagi yig'ilishida (____-son bayonnoma) muhokama qilinib, mukofotga tavsiya etildi.
+~ Rahbar: ________________  /________________________/        M.O'.
+~ Kasaba uyushmasi raisi: ________________
+«___» __________ {yil}-yil
+
+=== minnatdorchilik | ish_yuritish | Minnatdorchilik xati
+@ Xodim, hamkor yoki homiyga
+!bosh 2
+^^ MINNATDORCHILIK XATI
+!bosh 1
+^ Hurmatli ________________________________!
+!bosh 1
+________________________________ jamoasi Sizga ________________________________________________ uchun chin dildan minnatdorchilik bildiradi.
+Sizning mas'uliyatingiz, bag'rikengligingiz va fidoyiligingiz tufayli ________________________________________________ ga erishildi. Ko'rsatgan yordamingiz biz uchun g'oyat qadrlidir.
+Sizga mustahkam sog'liq, oilaviy baxt, kelgusi ishlaringizda ulkan muvaffaqiyatlar tilaymiz. Hamkorligimiz davomli bo'lishiga ishonamiz.
+!bosh 1
+Hurmat bilan,
+~ ________________________ (lavozimi)         ____________  /________________/        M.O'.
+«___» __________ {yil}-yil
+
+=== tabriknoma | ish_yuritish | Tabriknoma (rasmiy)
+@ Bayram yoki yubiley munosabati bilan
+!bosh 2
+^^ TABRIKNOMA
+!bosh 1
+^ Hurmatli ________________________________!
+!bosh 1
+________________________________ jamoasi nomidan Sizni ________________________________ bilan samimiy muborakbod etamiz!
+Sizning ko'p yillik halol mehnatingiz, bilim va tajribangiz ________________________________ rivojiga munosib hissa bo'lib qo'shilmoqda. Insoniy fazilatlaringiz barchamizga o'rnakdir.
+Ushbu qutlug' kunda Sizga sihat-salomatlik, uzoq umr, xonadoningizga tinchlik va fayzu baraka, ezgu ishlaringizda ulkan zafarlar tilaymiz!
+!bosh 1
+Ehtirom bilan,
+~ ________________________ (lavozimi)         ____________  /________________/
+«___» __________ {yil}-yil

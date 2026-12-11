@@ -1,0 +1,534 @@
+=== oibdo_yillik_reja | oibdo | Yillik o'quv-tarbiya ishlari rejasi
+@ Maktab yillik rejasi: vazifalar, o'quv, metodik, nazorat va tarbiya ishlari
+!tasdiq
+# {MAKTAB} NING {oquv_yili} O'QUV YILI UCHUN O'QUV-TARBIYA ISHLARI REJASI
+## 1. Maktab haqida umumiy ma'lumot
+| Ko'rsatkich | Soni |
+| Sinflar |  |
+| O'quvchilar |  |
+| Pedagog xodimlar |  |
+| Oliy toifali o'qituvchilar |  |
+| Birinchi toifali o'qituvchilar |  |
+| Yosh o'qituvchilar (3 yilgacha) |  |
+## 2. O'tgan o'quv yili natijalari
+| Ko'rsatkich | 1–4-sinflar | 5–9-sinflar | 10–11-sinflar | Jami |
+| O'zlashtirish, % |  |  |  |  |
+| Sifat, % |  |  |  |  |
+| A'lochilar soni |  |  |  |  |
+| Olimpiada g'oliblari |  |  |  |  |
+## 3. Yangi o'quv yilining ustuvor vazifalari
+- davlat ta'lim standartlari va o'quv dasturlarining to'liq bajarilishini ta'minlash;
+- o'zlashtirish va sifat ko'rsatkichini oshirish, past o'zlashtiruvchilar bilan yakka ishlash;
+- o'qituvchilarning kasbiy mahoratini oshirish, zamonaviy metodlarni joriy etish;
+- iqtidorli o'quvchilarni aniqlash va olimpiadalarga tayyorlash;
+- o'quvchilar davomatini ta'minlash, oila va mahalla bilan hamkorlikni kuchaytirish;
+- bitiruvchilarni kasb-hunarga va oliy ta'limga yo'naltirish.
+## 4. Tashkiliy ishlar
+| № | Tadbir | Muddat | Mas'ul |
+| 1 | Dars yuklamasini taqsimlash, dars jadvalini tuzish | Avgust | O'IBDO' |
+| 2 | 1- va 10-sinflarga qabulni yakunlash, o'quvchilar ro'yxatini tasdiqlash | Avgust | Direktor, kotib |
+| 3 | Sinf rahbarlari, kabinet mudirlari va MB rahbarlarini tayinlash | Avgust | Direktor |
+| 4 | Darsliklar bilan ta'minlash | Avgust–sentabr | Kutubxonachi |
+| 5 | Taqvim-mavzu rejalarini tasdiqlash | 10-sentabrgacha | O'IBDO' |
+| 6 | To'garaklarni tashkil etish | Sentabr | MMIBDO' |
+| 7 | Yillik va bitiruv nazorat ishlarini tashkil etish | May–iyun | O'IBDO' |
+## 5. Pedagogik kengash yig'ilishlari
+| № | Mavzu | Muddat | Mas'ul |
+| 1 | O'tgan yil yakunlari va yangi o'quv yili vazifalari | Avgust | Direktor, O'IBDO' |
+| 2 | 1-chorak yakunlari. 1- va 5-sinflar moslashuvi | Noyabr | O'IBDO' |
+| 3 | Dars samaradorligini oshirish, zamonaviy metodlar | Yanvar | O'IBDO' |
+| 4 | Tarbiyaviy ishlar, oila va maktab hamkorligi | Mart | MMIBDO' |
+| 5 | Bitiruvchilarni nazorat ishlariga qo'yish, sinfdan sinfga ko'chirish | May | O'IBDO' |
+## 6. Metodik ishlar
+| № | Tadbir | Muddat | Mas'ul |
+| 1 | Metodik birlashma yig'ilishlari | Har chorak | MB rahbarlari |
+| 2 | Ochiq darslar va o'zaro dars kuzatish | Grafik bo'yicha | MB rahbarlari |
+| 3 | Fan haftaliklari | Grafik bo'yicha | MB rahbarlari |
+| 4 | Yosh o'qituvchilar bilan ishlash (ustoz-shogird) | Yil davomida | O'IBDO', ustozlar |
+| 5 | O'qituvchilar attestatsiyasi va malaka oshirishi | Grafik bo'yicha | O'IBDO' |
+## 7. Ichki nazorat
+| № | Nazorat obyekti | Muddat | Mas'ul | Natija |
+| 1 | Sinf jurnallari (elektron jurnal) | Har oy | O'IBDO' | Ma'lumotnoma |
+| 2 | Darslarni kuzatish | Haftasiga kamida 2 ta | Direktor, O'IBDO' | Tahlil varaqasi |
+| 3 | O'quvchi daftarlari va kundaliklari | Chorakda 1 marta | MB rahbarlari | Dalolatnoma |
+| 4 | Davomat | Har kuni | MMIBDO', sinf rahbarlari | Ma'lumot |
+| 5 | BSB/ChSB natijalari | Har chorak | O'IBDO' | Tahlil |
+## 8. O'quvchilar bilan ishlash
+| № | Tadbir | Muddat | Mas'ul |
+| 1 | Past o'zlashtiruvchilar bilan qo'shimcha mashg'ulotlar | Yil davomida | Fan o'qituvchilari |
+| 2 | Fan olimpiadasining maktab bosqichi | Oktabr–noyabr | O'IBDO' |
+| 3 | Kasb-hunarga yo'naltirish tadbirlari | Yil davomida | Psixolog |
+| 4 | Ma'naviy-ma'rifiy tadbirlar (alohida reja asosida) | Yil davomida | MMIBDO' |
+## 9. Ota-onalar va mahalla bilan ishlash
+| № | Tadbir | Muddat | Mas'ul |
+| 1 | Umummaktab ota-onalar yig'ilishi | Yilda 2 marta | Direktor, MMIBDO' |
+| 2 | Sinf ota-onalar majlislari | Har chorak | Sinf rahbarlari |
+| 3 | Xonadonlarga tashrif | Yil davomida | Sinf rahbarlari |
+~ O'IBDO': ________________ {oibdo}
+Reja pedagogik kengashning ____.____.{yil} dagi ____-son yig'ilishida ko'rib chiqilgan.
+
+=== oibdo_ichki_nazorat | oibdo | Ichki nazorat rejasi (oylar bo'yicha)
+!nusxa rej_ichki_nazorat
+
+=== oibdo_oylik_reja | oibdo | Oylik ish rejasi
+@ Bir oylik o'quv, metodik va nazorat ishlari — haftalar bo'yicha
+!tasdiq
+# {MAKTAB} NING {yil}-YIL ______________ OYI UCHUN ISH REJASI
+## 1. Tashkiliy va o'quv ishlari
+| № | Tadbir | Sana | Mas'ul | Bajarildi |
+| 1 | Ma'muriy yig'ilish (har dushanba) |  | Direktor |  |
+| 2 | Dars jadvali va almashtirishlar nazorati | Har kuni | O'IBDO' |  |
+| 3 | Davomat tahlili | Har hafta | MMIBDO' |  |
+| 4 | Elektron jurnal to'ldirilishini tekshirish |  | O'IBDO' |  |
+| 5 |  |  |  |  |
+## 2. Metodik ishlar
+| № | Tadbir | Sana | Mas'ul | Bajarildi |
+| 1 | Metodik birlashma yig'ilishi |  | MB rahbari |  |
+| 2 | Ochiq dars: ______________ |  |  |  |
+| 3 | Yosh o'qituvchilar bilan mashg'ulot |  | Ustozlar |  |
+| 4 |  |  |  |  |
+## 3. Nazorat
+| № | Nazorat obyekti | Sinflar | Sana | Mas'ul | Natija |
+| 1 | Darslarni kuzatish |  |  | O'IBDO' | Tahlil varaqasi |
+| 2 | Daftar va kundaliklar |  |  | MB rahbari | Dalolatnoma |
+| 3 |  |  |  |  |  |
+## 4. O'quvchilar va ota-onalar bilan ishlash
+| № | Tadbir | Sana | Mas'ul | Bajarildi |
+| 1 | Past o'zlashtiruvchilar bilan qo'shimcha dars |  | Fan o'qituvchilari |  |
+| 2 | Iqtidorli o'quvchilar bilan mashg'ulot |  | Fan o'qituvchilari |  |
+| 3 | Ota-onalar bilan suhbat |  | Sinf rahbarlari |  |
+~ O'IBDO': ________________ {oibdo}
+
+=== oibdo_pedkengash_maruza | oibdo | Pedagogik kengashga ma'ruza
+@ Chorak (yil) yakuni bo'yicha ma'ruza: natija, yutuq, muammo, taklif
+# {MAKTAB}
+# PEDAGOGIK KENGASHGA MA'RUZA
+^ Mavzu: {oquv_yili} o'quv yilining ____-choragi yakunlari va navbatdagi vazifalar
+^ Ma'ruzachi: O'IBDO' {oibdo}
+Hurmatli pedagogik kengash a'zolari!
+Bugungi yig'ilishda ____-chorak natijalarini tahlil qilish, erishilgan yutuqlar va yo'l qo'yilgan kamchiliklarni ko'rib chiqish hamda navbatdagi vazifalarni belgilash ko'zda tutilgan.
+## 1. Umumiy ko'rsatkichlar
+Chorak boshida maktabda ____ nafar, chorak oxirida ____ nafar o'quvchi ta'lim oldi. Chorak davomida ____ nafar o'quvchi keldi, ____ nafar o'quvchi ketdi.
+| Sinflar | O'quvchilar | «5» | «4» | «3» | «2» | O'zlashtirish, % | Sifat, % |
+| 2–4-sinflar |  |  |  |  |  |  |  |
+| 5–9-sinflar |  |  |  |  |  |  |  |
+| 10–11-sinflar |  |  |  |  |  |  |  |
+| Jami |  |  |  |  |  |  |  |
+O'tgan chorakka nisbatan sifat ko'rsatkichi ____ foizga oshdi (kamaydi).
+## 2. Yutuqlar
+- yuqori natija ko'rsatgan sinflar: ________________________________________________;
+- fan olimpiadasi va tanlovlardagi g'oliblar: ______________________________________;
+- namunali dars bergan o'qituvchilar: ______________________________________________.
+## 3. Ichki nazorat natijalari
+Chorak davomida ____ ta dars kuzatildi, shundan ____ tasi a'lo, ____ tasi yaxshi, ____ tasi qoniqarli baholandi. Sinf jurnallari ____ marta, o'quvchi daftarlari ____ marta tekshirildi.
+## 4. Muammo va kamchiliklar
+- ayrim sinflarda sifat ko'rsatkichi past: ________________________________________;
+- sababsiz dars qoldirish holatlari: ____ nafar o'quvchi, ____ soat;
+- ayrim o'qituvchilar past o'zlashtiruvchilar bilan yakka ishlamayapti;
+- jurnal va daftarlarni yuritishda kamchiliklar: __________________________________.
+## 5. Takliflar
+1. Sifat ko'rsatkichi past sinflarda fan o'qituvchilari tuzatish rejasini tuzib, ____.____.{yil} gacha taqdim etsin.
+2. Past o'zlashtiruvchi o'quvchilar uchun haftasiga ____ soat qo'shimcha mashg'ulot jadvali tasdiqlansin.
+3. MB rahbarlari o'zaro dars kuzatishni tashkil etib, natijasini birlashma yig'ilishida muhokama qilsin.
+4. Sinf rahbarlari dars qoldiruvchi o'quvchilarning ota-onasi bilan yakka suhbat o'tkazsin.
+E'tiboringiz uchun rahmat!
+~ O'IBDO': ________________ {oibdo}
+
+=== oibdo_pedkengash_qaror | oibdo | Pedagogik kengash qarori
+@ Kengash qarorining tayyor shakli: bandlar, mas'ul va muddat
+# {MAKTAB}
+# PEDAGOGIK KENGASH QARORI
+~ «___» __________ {yil}-yil                                                       № ____
+# {oquv_yili} o'quv yilining ____-choragi yakunlari to'g'risida
+O'IBDO' {oibdo} ning ma'ruzasini tinglab va muhokama qilib, pedagogik kengash
+# QAROR QILADI:
+1. O'IBDO'ning ____-chorak yakunlari haqidagi ma'lumoti e'tiborga olinsin.
+2. Yuqori natija ko'rsatgan o'qituvchilar ______________________________ faoliyati ma'qullansin va tajribasi ommalashtirilsin.
+3. Fan o'qituvchilari past o'zlashtiruvchi o'quvchilar bilan yakka ishlash rejasini tuzib, qo'shimcha mashg'ulotlarni yo'lga qo'ysin.
+4. MB rahbarlari BSB/ChSB natijalarini birlashma yig'ilishida tahlil qilib, tuzatish choralarini belgilasin.
+5. Sinf rahbarlari o'quvchilar davomatini kundalik nazorat qilib, sababsiz dars qoldirganlar haqida MMIBDO'ga shu kuni xabar bersin.
+| Band | Mas'ul | Muddat |
+| 2-band | O'IBDO' |  |
+| 3-band | Fan o'qituvchilari |  |
+| 4-band | MB rahbarlari |  |
+| 5-band | Sinf rahbarlari, MMIBDO' | Doimiy |
+6. Qaror ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+Ovoz berish natijasi: «Yoqlab» — ____, «Qarshi» — ____, «Betaraf» — ____.
+~ Rais: ________________ {direktor}
+~ Kotib: ________________
+
+=== oibdo_mb_reja | oibdo | Metodik birlashma yillik ish rejasi
+@ MB rejasi: yig'ilishlar, ochiq darslar, fan haftaligi, a'zolar ro'yxati
+!tasdiq
+# {MAKTAB}
+# ________________________ FANLARI METODIK BIRLASHMASINING {oquv_yili} O'QUV YILI UCHUN ISH REJASI
+Metodik mavzu: ______________________________________________________________
+## 1. Maqsad va vazifalar
+- fanlarni o'qitish sifatini oshirish, davlat ta'lim standartlarining bajarilishini ta'minlash;
+- zamonaviy pedagogik va axborot texnologiyalarini darsga joriy etish;
+- iqtidorli va past o'zlashtiruvchi o'quvchilar bilan maqsadli ishlash;
+- yosh o'qituvchilarga metodik yordam ko'rsatish.
+## 2. Birlashma a'zolari
+| № | F.I.Sh. | Fan | Toifa | Staj | Dars soati | O'z ustida ishlash mavzusi |
+!qator 6 7
+## 3. Yig'ilishlar
+| № | Kun tartibi | Muddat | Mas'ul |
+| 1 | Yillik rejani tasdiqlash. Taqvim-mavzu rejalarini ko'rib chiqish. Yangi darsliklar bilan tanishuv | Avgust | MB rahbari |
+| 2 | 1-chorak BSB/ChSB topshiriqlari va natijalari. Daftar tekshirish talablari | Oktabr | MB rahbari |
+| 3 | Olimpiadaga tayyorgarlik. Iqtidorli o'quvchilar bilan ishlash tajribasi | Dekabr | A'zolar |
+| 4 | Ochiq darslar tahlili. Interfaol metodlar bo'yicha tajriba almashish | Fevral | A'zolar |
+| 5 | Yil yakuni tahlili. Kelgusi yil vazifalari | May | MB rahbari |
+## 4. Ochiq darslar grafigi
+| № | O'qituvchi | Sinf | Mavzu | Sana |
+!qator 5 5
+## 5. Boshqa ishlar
+| № | Tadbir | Muddat | Mas'ul | Bajarildi |
+| 1 | O'zaro dars kuzatish | Yil davomida | A'zolar |  |
+| 2 | Fan haftaligi |  | MB rahbari |  |
+| 3 | Olimpiadaning maktab bosqichi | Oktabr–noyabr | A'zolar |  |
+| 4 | Yosh o'qituvchiga ustoz biriktirish | Sentabr | MB rahbari |  |
+| 5 | Daftarlarni o'zaro tekshirish | Har chorak | A'zolar |  |
+| 6 | Past o'zlashtiruvchilar bilan qo'shimcha dars | Yil davomida | A'zolar |  |
+~ MB rahbari: ________________________         Imzo: ____________
+
+=== oibdo_mb_hisobot | oibdo | Metodik birlashma faoliyati hisoboti
+@ MB yillik (choraklik) hisoboti: yig'ilishlar, darslar, natijalar
+# {MAKTAB}
+# ________________________ METODIK BIRLASHMASINING {oquv_yili} O'QUV YILI (____-CHORAK) FAOLIYATI HAQIDA HISOBOT
+Metodik birlashmada ____ nafar o'qituvchi faoliyat yuritadi: oliy toifali — ____, birinchi toifali — ____, ikkinchi toifali — ____, mutaxassis — ____.
+Hisobot davrida birlashma «________________________________» metodik mavzusi ustida ishladi.
+## 1. Yig'ilishlar
+Rejadagi ____ ta yig'ilishdan ____ tasi o'tkazildi. Muhokama qilingan asosiy masalalar:
+- ______________________________________________________________
+- ______________________________________________________________
+## 2. Ochiq darslar va tadbirlar
+| № | O'qituvchi | Sinf, mavzu | Sana | Baho (xulosa) |
+!qator 5 5
+Fan haftaligi ____.____.{yil} – ____.____.{yil} kunlari o'tkazildi, ____ nafar o'quvchi qatnashdi.
+## 3. O'quvchilar bilimi
+| O'qituvchi | Fan, sinf | O'zlashtirish, % | Sifat, % | O'tgan davrga nisbatan |
+|  |  |  |  |  |
+|  |  |  |  |  |
+|  |  |  |  |  |
+Olimpiada va tanlovlar g'oliblari: ______________________________________________
+## 4. Yosh o'qituvchilar bilan ishlash
+______________________________________________________________
+## 5. Muammolar va kelgusi vazifalar
+Muammolar: ______________________________________________________________
+Vazifalar:
+1. ______________________________________________________________
+2. ______________________________________________________________
+~ MB rahbari: ________________________         Imzo: ____________
+
+=== oibdo_buyruq_oquv_yili | oibdo | Buyruq: o'quv yilini boshlash va dars soatlarini taqsimlash
+!nusxa buy_oquv_yili
+
+=== oibdo_buyruq_nazorat | oibdo | Buyruq: BSB/ChSB nazorat ishlarini o'tkazish
+!nusxa buy_bsb
+
+=== oibdo_buyruq_attestatsiya | oibdo | Buyruq: o'qituvchilar attestatsiyasini o'tkazish
+@ Maktab attestatsiya komissiyasi, vazifalar va o'qituvchilar ro'yxati
+!buyruq
+# {oquv_yili} o'quv yilida pedagog kadrlarni attestatsiyadan o'tkazishni tashkil etish to'g'risida
+Pedagog kadrlarni attestatsiyadan o'tkazishning amaldagi tartibiga muvofiq, o'qituvchilarning kasbiy darajasini aniqlash va malakasini oshirishni rag'batlantirish maqsadida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yilida attestatsiyadan o'tuvchi pedagog xodimlar ro'yxati ilovaga muvofiq tasdiqlansin.
+2. Maktabda quyidagi tarkibda ishchi komissiya tuzilsin:
+- rais: {direktor}, direktor;
+- rais o'rinbosari: {oibdo}, O'IBDO';
+- a'zolar: ________________________, ________________________, kasaba uyushmasi raisi ________________________.
+3. Komissiya:
+- attestatsiyadan o'tuvchi o'qituvchilarni tartib va muddatlar bilan tanishtirsin;
+- ularning darslarini kuzatib, tahlil varaqalarini rasmiylashtirsin;
+- ____.____.{yil} gacha zarur hujjatlarni to'plab, taqdimnomalarni tayyorlasin.
+4. Attestatsiyadan o'tuvchi o'qituvchilar ____.____.{yil} gacha portfolio va belgilangan hujjatlarni topshirsinlar.
+5. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+## Ilova: attestatsiyadan o'tuvchi pedagog xodimlar
+| № | F.I.Sh. | Fan | Amaldagi toifa | Oxirgi attestatsiya yili | Da'vogar toifa |
+!qator 5 6
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== oibdo_buyruq_olimpiada | oibdo | Buyruq: fan olimpiadasining maktab bosqichini o'tkazish
+!nusxa buy_olimpiada
+
+=== oibdo_malumotnoma_jurnal | oibdo | Ma'lumotnoma: sinf jurnallarini (elektron jurnalni) tekshirish
+@ Jurnal tekshiruvi yakuni: yutuqlar, kamchiliklar, takliflar
+# {MAKTAB}
+# SINF JURNALLARI (ELEKTRON JURNAL) YURITILISHINI TEKSHIRISH NATIJALARI BO'YICHA MA'LUMOTNOMA
+> «___» __________ {yil}-yil
+Ichki nazorat rejasiga muvofiq ____.____.{yil} – ____.____.{yil} kunlari ____ – ____-sinflarning jurnallari O'IBDO' {oibdo} tomonidan tekshirildi.
+Maqsad: mavzularning taqvim-mavzu rejasiga mosligi, baholarning muntazam qo'yilishi, davomatning o'z vaqtida qayd etilishini o'rganish.
+## 1. Umumiy holat
+Jami ____ ta sinf jurnali tekshirildi, shundan ____ tasi namunali, ____ tasi yaxshi, ____ tasi qoniqarsiz yuritilmoqda.
+| № | Sinf | Sinf rahbari | Mavzular | Baholar | Davomat | Kamchilik |
+!qator 6 7
+## 2. Ijobiy jihatlar
+- mavzular taqvim-mavzu rejasiga muvofiq yozilgan sinflar: ________________________;
+- namunali yuritgan o'qituvchilar: ________________________________________________.
+## 3. Aniqlangan kamchiliklar
+- baholar siyrak qo'yilgan: ______________________________________________________;
+- mavzu yoki uyga vazifa yozilmagan: ______________________________________________;
+- davomat qayd etilmagan: ________________________________________________________.
+## 4. Takliflar
+1. Kamchiliklar ____.____.{yil} gacha bartaraf etilsin.
+2. Kamchilikka yo'l qo'ygan o'qituvchilar bilan suhbat o'tkazilsin.
+3. Ma'lumotnoma metodik birlashma rahbarlari yig'ilishida muhokama qilinsin.
+~ O'IBDO': ________________ {oibdo}
+Tanishdim: ________________________________________________
+
+=== oibdo_malumotnoma_dars | oibdo | Ma'lumotnoma: darslarni kuzatish natijalari
+@ Bir necha o'qituvchi darsini kuzatish yakuni
+# {MAKTAB}
+# DARSLARNI KUZATISH NATIJALARI BO'YICHA MA'LUMOTNOMA
+> «___» __________ {yil}-yil
+Ichki nazorat rejasiga asosan ____.____.{yil} – ____.____.{yil} kunlari ____ nafar o'qituvchining ____ ta darsi kuzatildi.
+Maqsad: dars sifatini, zamonaviy metodlardan foydalanishni va o'quvchilar faolligini o'rganish.
+| № | O'qituvchi | Fan, sinf | Mavzu | Sana | Baho |
+!qator 6 6
+## 1. Kuchli tomonlar
+- dars maqsadi aniq qo'yilgan, bosqichlar mantiqan bog'langan: ______________________;
+- interfaol metod va ko'rgazmali vositalardan unumli foydalanilgan: _________________;
+- o'quvchilar faol, guruhda ishlash tashkil etilgan: ______________________________.
+## 2. Kamchiliklar
+- o'quvchilarni baholash mezonlari e'lon qilinmagan: _______________________________;
+- vaqt noto'g'ri taqsimlangan, mustahkamlashga vaqt qolmagan: ______________________;
+- past o'zlashtiruvchilar darsga jalb qilinmagan: _________________________________.
+## 3. Xulosa va takliflar
+1. Namunali darslar tajribasi metodik birlashmada ommalashtirilsin.
+2. Kamchiligi bor o'qituvchilarga ustoz biriktirilib, ____.____.{yil} da darslari qayta kuzatilsin.
+3. Har bir o'qituvchi chorakda kamida ____ ta hamkasbining darsiga kirsin.
+~ O'IBDO': ________________ {oibdo}
+Tanishdim: ________________________________________________
+
+=== oibdo_malumotnoma_bsb | oibdo | Ma'lumotnoma: BSB/ChSB natijalari tahlili
+@ Fanlar va sinflar bo'yicha natija jadvali, sabab va choralar
+# {MAKTAB}
+# ____-CHORAK BSB/ChSB NATIJALARI TAHLILI BO'YICHA MA'LUMOTNOMA
+> «___» __________ {yil}-yil
+____-chorakda ____ ta fandan ____ – ____-sinflarda nazorat ishlari o'tkazildi. Jami ____ nafar o'quvchidan ____ nafari qatnashdi.
+## 1. Fanlar bo'yicha natijalar
+| № | Fan | Qatnashdi | «5» | «4» | «3» | «2» | O'zlashtirish, % | Sifat, % |
+!qator 8 9
+## 2. Sinflar bo'yicha natijalar
+| Sinf | O'quvchilar | O'zlashtirish, % | Sifat, % | O'tgan chorakka nisbatan |
+|  |  |  |  |  |
+|  |  |  |  |  |
+|  |  |  |  |  |
+|  |  |  |  |  |
+## 3. Eng ko'p xato qilingan mavzular
+| Fan, sinf | Mavzu | Xato qilganlar, % | Sababi |
+|  |  |  |  |
+|  |  |  |  |
+|  |  |  |  |
+## 4. Xulosa
+Yuqori natija: ______________________________________________________________
+Past natija: ______________________________________________________________
+## 5. Choralar
+1. Fan o'qituvchilari xatolar ustida ishlash darslarini ____.____.{yil} gacha o'tkazsin.
+2. «2» olgan o'quvchilar uchun qayta topshirish ____.____.{yil} kuni tashkil etilsin.
+3. Natijalar metodik birlashma va pedagogik kengashda muhokama qilinsin.
+4. Ota-onalar natijalar bilan tanishtirilsin.
+~ O'IBDO': ________________ {oibdo}
+
+=== oibdo_malumotnoma_davomat | oibdo | Ma'lumotnoma: o'quvchilar davomati tahlili
+@ Sinflar bo'yicha davomat, sabablar va ko'rilgan choralar
+# {MAKTAB}
+# O'QUVCHILAR DAVOMATI TAHLILI BO'YICHA MA'LUMOTNOMA
+> «___» __________ {yil}-yil
+____.____.{yil} – ____.____.{yil} davrida maktab o'quvchilarining davomati o'rganildi. Maktabda ____ nafar o'quvchi ta'lim oladi.
+| № | Sinf | O'quvchilar | Qoldirilgan darslar | Sababli | Sababsiz | Davomat, % |
+!qator 8 7
+## Sababsiz dars qoldirgan o'quvchilar
+| № | F.I.Sh. | Sinf | Soat | Ko'rilgan chora |
+!qator 4 5
+## Asosiy sabablar
+- kasallik — ____ nafar; oilaviy sharoit — ____ nafar; sababsiz — ____ nafar;
+- boshqa: ______________________________________________________________
+## Ko'rilgan choralar va takliflar
+1. Ota-onalar bilan suhbat o'tkazildi: ____ ta; xonadonga tashrif: ____ ta.
+2. Sinf rahbarlari har kuni 1-soatdan keyin davomat haqida ma'lumot bersin.
+3. Muntazam dars qoldiruvchilar masalasi ota-onalar ishtirokida ma'muriyat yig'ilishida ko'rilsin.
+~ O'IBDO': ________________ {oibdo}
+
+=== oibdo_malumotnoma_daftar | oibdo | Ma'lumotnoma: o'quvchi daftarlarini tekshirish
+@ Daftarlar holati, o'qituvchi tekshiruvi, takliflar
+# {MAKTAB}
+# O'QUVCHI DAFTARLARINI TEKSHIRISH NATIJALARI BO'YICHA MA'LUMOTNOMA
+> «___» __________ {yil}-yil
+Ichki nazorat rejasiga muvofiq ____.____.{yil} kuni ________________ fanidan ____ – ____-sinf o'quvchilarining daftarlari tekshirildi.
+Maqsad: yagona imlo rejimiga rioya qilinishi, daftarlarning tekshirilishi va baholanishini o'rganish.
+| № | Sinf | O'qituvchi | O'quvchilar | Tekshirilgan daftar | Muntazam tekshirilgan | Baho |
+!qator 6 7
+## Ijobiy jihatlar
+- daftarlar ozoda, sana va mavzu yozilgan, xatolar ustida ishlangan sinflar: __________________.
+## Kamchiliklar
+- ayrim daftarlar o'qituvchi tomonidan o'z vaqtida tekshirilmagan: __________________;
+- xatolar ustida ish bajarilmagan: ______________________________________________;
+- husnixat va ozodalik talabga javob bermaydi: ___________________________________.
+## Takliflar
+1. Daftarlar belgilangan muddatlarda tekshirib borilsin.
+2. Har nazorat ishidan keyin xatolar ustida ish tashkil etilsin.
+3. Qayta tekshiruv ____.____.{yil} kuni o'tkazilsin.
+~ Tekshiruvchi: ________________ {oibdo}
+Tanishdim: ________________________________________________
+
+=== oibdo_dars_tahlil | oibdo | Dars tahlili varaqasi (bitta dars)
+!nusxa bl_dars_tahlil
+
+=== oibdo_ustoz_shogird | oibdo | Ustoz-shogird (yosh o'qituvchi bilan ishlash) rejasi
+@ Oylar bo'yicha ish mazmuni va yakuniy xulosa
+!tasdiq
+# «USTOZ-SHOGIRD» ISH REJASI
+^ {oquv_yili} o'quv yili
+Ustoz: ________________________________ (fan: ______________, toifa: ______________)
+Shogird: ________________________________ (fan: ______________, ish staji: ______)
+## Maqsad
+Yosh o'qituvchining maktab hayotiga moslashishi, dars o'tish mahorati va hujjat yuritish ko'nikmalarini shakllantirish.
+| Oy | Ish mazmuni | Shakli | Natija |
+| Sentabr | O'quv dasturi, taqvim-mavzu rejasi, jurnal yuritish bilan tanishtirish | Amaliy yordam | Reja tayyorlandi |
+| Oktabr | Dars ishlanmasi tuzish, ustoz darslarini kuzatish | Dars kuzatish | Dars ishlanmalari |
+| Noyabr | Shogird darslarini kuzatish va tahlil qilish | Dars tahlili | Tahlil varaqasi |
+| Dekabr | BSB/ChSB tuzish va baholash mezonlari | Maslahat | Topshiriqlar to'plami |
+| Yanvar | Sinfni boshqarish, o'quvchilar bilan muloqot | Suhbat, trening | Tavsiyalar |
+| Fevral | Interfaol metodlar va axborot texnologiyalari | Amaliy mashg'ulot | Dars ishlanmasi |
+| Mart | Shogirdning ochiq darsi | Ochiq dars | Dars tahlili |
+| Aprel | Past o'zlashtiruvchi va iqtidorli o'quvchilar bilan ishlash | Maslahat | Yakka rejalar |
+| May | Yil yakuni: o'z-o'zini baholash, keyingi yil rejasi | Suhbat | Xulosa |
+## Ustozning yakuniy xulosasi
+______________________________________________________________
+______________________________________________________________
+~ Ustoz: ________________            Shogird: ________________
+~ O'IBDO': ________________ {oibdo}
+
+=== oibdo_fan_haftaligi | oibdo | Fan haftaligini o'tkazish rejasi
+@ Olti kunlik fan haftaligi: tadbirlar, sinflar, mas'ullar
+!tasdiq
+# «________________» FAN HAFTALIGINI O'TKAZISH REJASI
+^ ____.____.{yil} – ____.____.{yil}
+Maqsad: o'quvchilarning fanga qiziqishini oshirish, iqtidorlilarni aniqlash va bilimlarini hayotda qo'llashga o'rgatish.
+| Kun | Tadbir | Sinflar | Joy, vaqt | Mas'ul |
+| Dushanba | Haftalikning tantanali ochilishi, fan burchagi va gazetalar ko'rgazmasi |  |  |  |
+| Seshanba | Viktorina «Bilimdonlar bellashuvi» |  |  |  |
+| Chorshanba | Ochiq dars va amaliy mashg'ulot (tajriba, loyiha) |  |  |  |
+| Payshanba | Sinflararo «Zakovat» intellektual o'yini |  |  |  |
+| Juma | Eng yaxshi daftar va ijodiy ishlar tanlovi, insho (referat) himoyasi |  |  |  |
+| Shanba | Yakun: g'oliblarni taqdirlash, yopilish marosimi |  |  |  |
+## Hakamlar hay'ati
+Rais: ________________________; a'zolar: ________________________, ________________________.
+Yakunida ma'lumotnoma tayyorlanib, fotosuratlar va ishlar to'plami O'IBDO'ga topshiriladi.
+~ MB rahbari: ________________________         Imzo: ____________
+
+=== oibdo_olimpiada_hisobot | oibdo | Fan olimpiadasi natijalari bo'yicha hisobot
+@ Ishtirokchilar, g'oliblar jadvali, tahlil va takliflar
+# {MAKTAB}
+# FAN OLIMPIADASINING ____________ BOSQICHI NATIJALARI BO'YICHA HISOBOT
+> «___» __________ {yil}-yil
+Olimpiada ____.____.{yil} – ____.____.{yil} kunlari ____ ta fandan o'tkazildi. Unda ____-sinflardan jami ____ nafar o'quvchi qatnashdi.
+## 1. Fanlar bo'yicha natijalar
+| № | Fan | Ishtirokchilar | Eng yuqori ball | 1-o'rin | 2-o'rin | 3-o'rin |
+!qator 8 7
+## 2. Keyingi bosqichga yo'llangan o'quvchilar
+| № | F.I.Sh. | Sinf | Fan | Ball | Tayyorlagan o'qituvchi |
+!qator 5 6
+## 3. Tahlil
+O'tgan yilga nisbatan g'oliblar soni ____ nafarga ko'paydi (kamaydi). Yuqori natija fanlari: ______________________. Past natija fanlari: ______________________, sababi: ______________________________.
+## 4. Takliflar
+1. G'oliblar va ularning o'qituvchilari rag'batlantirilsin.
+2. Keyingi bosqichga yo'llangan o'quvchilar bilan haftasiga ____ soat qo'shimcha mashg'ulot o'tkazilsin.
+3. Past natija qayd etilgan fanlardan iqtidorli o'quvchilar guruhi qayta tuzilsin.
+~ O'IBDO': ________________ {oibdo}
+
+=== oibdo_chorak_hisobot | oibdo | Chorak yakuni bo'yicha o'quv ishlari hisoboti
+@ Kontingent, o'zlashtirish, dastur bajarilishi, nazorat va muammolar
+# {MAKTAB}
+# {oquv_yili} O'QUV YILINING ____-CHORAGI YAKUNI BO'YICHA O'QUV ISHLARI HISOBOTI
+## 1. O'quvchilar kontingenti
+| Ko'rsatkich | 1–4-sinflar | 5–9-sinflar | 10–11-sinflar | Jami |
+| Chorak boshida |  |  |  |  |
+| Keldi |  |  |  |  |
+| Ketdi |  |  |  |  |
+| Chorak oxirida |  |  |  |  |
+## 2. O'zlashtirish
+| Sinf | O'quvchilar | A'lochi | Yaxshi | «3» bilan | «2» bilan | O'zlashtirish, % | Sifat, % |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+| Jami |  |  |  |  |  |  |  |
+## 3. O'quv dasturlarining bajarilishi
+Rejadagi ____ soatdan ____ soat dars o'tildi (____ %). Qoldirilgan darslar ____ soat, ularning o'rnini to'ldirish jadvali ____.____.{yil} gacha tuzildi.
+## 4. Davomat
+Jami qoldirilgan darslar: ____ soat, shundan sababsiz — ____ soat. O'rtacha davomat — ____ %.
+## 5. Ichki nazorat va metodik ishlar
+| Ish turi | Reja | Bajarildi |
+| Darslarni kuzatish |  |  |
+| Jurnal tekshiruvi |  |  |
+| Ochiq darslar |  |  |
+| MB yig'ilishlari |  |  |
+## 6. Yutuqlar
+______________________________________________________________
+## 7. Muammolar va keyingi chorak vazifalari
+1. Past o'zlashtiruvchi ____ nafar o'quvchi bilan yakka reja asosida ishlash.
+2. Sifati past fanlar: ______________________ bo'yicha darslarni nazoratga olish.
+3. ______________________________________________________________
+~ O'IBDO': ________________ {oibdo}
+
+=== oibdo_yil_tahlil | oibdo | O'quv yili yakuniy tahlili
+@ Yil yakuni: kadrlar, o'zlashtirish, olimpiada, nazorat, yangi yil vazifalari
+!tasdiq
+# {MAKTAB} NING {oquv_yili} O'QUV YILI YAKUNIY TAHLILI
+## 1. Maktab haqida ma'lumot
+Maktabda ____ ta sinf, ____ nafar o'quvchi, ____ nafar pedagog xodim bor. Ta'lim ____ smenada, ________________ tilida olib boriladi.
+## 2. Pedagog kadrlar
+| Ko'rsatkich | Soni | Foizi |
+| Oliy ma'lumotli |  |  |
+| Oliy toifali |  |  |
+| Birinchi toifali |  |  |
+| Ikkinchi toifali |  |  |
+| Mutaxassis |  |  |
+| Yil davomida malaka oshirgan |  |  |
+## 3. O'zlashtirish dinamikasi
+| Ko'rsatkich | O'tgan yil | 1-chorak | 2-chorak | 3-chorak | 4-chorak | Yillik |
+| O'zlashtirish, % |  |  |  |  |  |  |
+| Sifat, % |  |  |  |  |  |  |
+| A'lochilar |  |  |  |  |  |  |
+| Davomat, % |  |  |  |  |  |  |
+## 4. Fanlar bo'yicha sifat
+| Fan | Sifat, % (o'tgan yil) | Sifat, % (shu yil) | Farqi |
+| Ona tili va adabiyot |  |  |  |
+| Matematika |  |  |  |
+| Chet tili |  |  |  |
+| Tarix |  |  |  |
+| Biologiya |  |  |  |
+| Fizika |  |  |  |
+| Kimyo |  |  |  |
+## 5. Bitiruvchilar
+| Ko'rsatkich | 9-sinf | 11-sinf |
+| Bitiruvchilar soni |  |  |
+| Imtiyozli hujjat olganlar |  |  |
+| O'qishni davom ettiradi (10-sinf, texnikum, OTM) |  |  |
+| Ishga joylashadi |  |  |
+## 6. Olimpiada va tanlovlar
+Tuman bosqichi g'oliblari — ____, viloyat — ____, respublika — ____ nafar.
+## 7. Metodik ish va ichki nazorat
+Yil davomida ____ ta dars kuzatildi, ____ ta ochiq dars, ____ ta fan haftaligi o'tkazildi, ____ nafar o'qituvchi attestatsiyadan o'tdi.
+## 8. Yutuqlar
+- ______________________________________________________________
+- ______________________________________________________________
+## 9. Kamchiliklar va sabablari
+| Kamchilik | Sababi | Bartaraf etish yo'li |
+|  |  |  |
+|  |  |  |
+|  |  |  |
+## 10. Kelgusi o'quv yili vazifalari
+1. Sifat ko'rsatkichini ____ % ga yetkazish.
+2. Past o'zlashtiruvchilar sonini ____ nafarga kamaytirish.
+3. Yosh o'qituvchilar bilan «Ustoz-shogird» ishini kuchaytirish.
+4. Olimpiadaga maqsadli tayyorgarlik guruhlarini sentabrdan boshlash.
+5. ______________________________________________________________
+~ O'IBDO': ________________ {oibdo}
+
+=== oibdo_lavozim_yoriqnoma | oibdo | ÖIBDÖ lavozim yo'riqnomasi
+!nusxa lav_oibdo

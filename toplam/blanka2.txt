@@ -1,0 +1,100 @@
+=== bl_mb_bayonnoma | blanka | Metodik birlashma yig'ilishi bayonnomasi (shablon)
+@ MB yig'ilishi: qatnashchilar, kun tartibi, eshitildi, qaror
+# {MAKTAB}
+# ________________ METODIK BIRLASHMASI YIG'ILISHI BAYONNOMASI № ____
+> «___» __________ {yil}-yil
+A'zolar soni: ____ nafar. Qatnashdi: ____ nafar.
+MB rahbari: ________________
+Kotib: ________________
+## KUN TARTIBI:
+1. ______________________________________________________________
+2. ______________________________________________________________
+3. Joriy masalalar.
+## 1. ESHITILDI:
+________________ — ______________________________________________________________
+## SO'ZGA CHIQDILAR:
+______________________________________________________________
+## QAROR QILINDI:
+| № | Qaror bandi | Mas'ul | Muddati |
+| 1 |  |  |  |
+| 2 |  |  |  |
+| 3 |  |  |  |
+~ MB rahbari: ________________
+~ Kotib: ________________
+
+=== bl_otaona_bayonnoma | blanka | Sinf ota-onalar majlisi bayonnomasi (shablon)
+@ Sinf majlisi: qatnashganlar, kun tartibi, takliflar va qarorlar
+# {MAKTAB}
+# ____ -SINF OTA-ONALAR MAJLISI BAYONNOMASI № ____
+> «___» __________ {yil}-yil
+Sinfdagi o'quvchilar soni: ____ nafar. Qatnashgan ota-onalar: ____ nafar.
+Sinf rahbari: ________________
+Ota-onalar qo'mitasi raisi: ________________
+## KUN TARTIBI:
+1. ____-chorak o'quv natijalari va davomat.
+2. ______________________________________________________________
+3. Turli masalalar.
+## ESHITILDI:
+______________________________________________________________
+______________________________________________________________
+## OTA-ONALAR TAKLIFLARI:
+______________________________________________________________
+## QAROR QILINDI:
+1. ______________________________________________________________
+2. ______________________________________________________________
+## Qatnashgan ota-onalar ro'yxati
+| № | Ota-onaning F.I.Sh. | O'quvchi | Imzo |
+| 1 |  |  |  |
+| 2 |  |  |  |
+| 3 |  |  |  |
+| 4 |  |  |  |
+| 5 |  |  |  |
+~ Sinf rahbari: ________________
+~ Ota-onalar qo'mitasi raisi: ________________
+
+=== bl_yoriqnoma_jurnal | blanka | O'quvchilar bilan xavfsizlik yo'riqnomasi qayd varag'i
+@ Yo'riqnoma o'tkazilgani haqida o'quvchilar imzosi bilan jadval
+# {MAKTAB}
+# O'QUVCHILAR BILAN XAVFSIZLIK YO'RIQNOMASI O'TKAZILGANLIGI QAYD VARAG'I
+Sinf: ____        Yo'riqnoma turi: ________________ (kirish / takroriy / tadbir oldidan)
+Mavzu: ______________________________________________________________
+Yo'riqnoma o'tkazgan: ________________        Sana: «___» __________ {yil}-yil
+| № | O'quvchining F.I.Sh. | Imzo | № | O'quvchining F.I.Sh. | Imzo |
+| 1 |  |  | 16 |  |  |
+| 2 |  |  | 17 |  |  |
+| 3 |  |  | 18 |  |  |
+| 4 |  |  | 19 |  |  |
+| 5 |  |  | 20 |  |  |
+| 6 |  |  | 21 |  |  |
+| 7 |  |  | 22 |  |  |
+| 8 |  |  | 23 |  |  |
+| 9 |  |  | 24 |  |  |
+| 10 |  |  | 25 |  |  |
+| 11 |  |  | 26 |  |  |
+| 12 |  |  | 27 |  |  |
+| 13 |  |  | 28 |  |  |
+| 14 |  |  | 29 |  |  |
+| 15 |  |  | 30 |  |  |
+~ Yo'riqnoma o'tkazgan: ________________
+
+=== bl_tadbir_tahlil | blanka | Tarbiyaviy tadbir (sinf soati) tahlili varaqasi
+@ Sinf soati yoki tadbirni kuzatish: mezonlar, xulosa va tavsiyalar
+# {MAKTAB}
+# TARBIYAVIY TADBIR (SINF SOATI) TAHLILI VARAQASI
+Tadbir mavzusi: ______________________________________________
+Sinf: ____        Sana: «___» __________ {yil}-yil
+O'tkazuvchi: ________________        Kuzatuvchi: ________________
+| № | Mezon | Ball (0–3) | Izoh |
+| 1 | Mavzuning dolzarbligi va o'quvchilar yoshiga mosligi |  |  |
+| 2 | Tadbir maqsadi aniq, tarbiyaviy g'oya yetkazilgan |  |  |
+| 3 | Puxta tayyorgarlik, ssenariy va jihozlar |  |  |
+| 4 | O'quvchilarning faol ishtiroki |  |  |
+| 5 | Interfaol shakllar (munozara, o'yin, sahna ko'rinishi) |  |  |
+| 6 | Vaqtdan unumli foydalanish |  |  |
+| 7 | Xulosa va o'quvchilar fikri olingan |  |  |
+|  | JAMI (21 balldan) |  |  |
+## Xulosa va tavsiyalar:
+______________________________________________________________
+______________________________________________________________
+~ Kuzatuvchi: ________________
+~ Tahlil bilan tanishdim: ________________

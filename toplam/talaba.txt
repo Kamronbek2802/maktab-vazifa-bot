@@ -1,0 +1,202 @@
+=== t_referat_titul | talaba | Referat titul varag'i (OTM talabasi)
+@ Vazirlik, OTM, kafedra, fan, mavzu, talaba va o'qituvchi uchun joylar
+^ O'ZBEKISTON RESPUBLIKASI OLIY TA'LIM, FAN VA INNOVATSIYALAR VAZIRLIGI
+^ ________________________________________________
+^ (oliy ta'lim muassasasi nomi)
+^ «________________________» kafedrasi
+!bosh 5
+^ «________________________» fanidan
+^^ REFERAT
+!bosh 1
+^ Mavzu: «____________________________________________»
+!bosh 5
+> Bajardi: ______-guruh talabasi
+> ________________________________
+> Qabul qildi:
+> ________________________________
+!bosh 5
+^ ________________ – {yil}
+
+=== t_mustaqil_titul | talaba | Mustaqil ish titul varag'i
+@ OTM, fakultet, kafedra, fan va mavzu — mustaqil ta'lim topshirig'i uchun
+^ O'ZBEKISTON RESPUBLIKASI OLIY TA'LIM, FAN VA INNOVATSIYALAR VAZIRLIGI
+^ ________________________________________________
+^ ________________________ fakulteti
+^ «________________________» kafedrasi
+!bosh 5
+^ «________________________» fanidan
+^^ MUSTAQIL ISH
+!bosh 1
+^ Mavzu: «____________________________________________»
+!bosh 5
+> Bajardi: ______-guruh talabasi
+> ________________________________
+> Tekshirdi:
+> ________________________________
+!bosh 5
+^ ________________ – {yil}
+
+=== t_kurs_titul | talaba | Kurs ishi titul varag'i
+@ Kurs ishi: ta'lim yo'nalishi, ilmiy rahbar, baho va komissiya imzolari
+^ O'ZBEKISTON RESPUBLIKASI OLIY TA'LIM, FAN VA INNOVATSIYALAR VAZIRLIGI
+^ ________________________________________________
+^ «________________________» kafedrasi
+!bosh 4
+^ «________________________» fanidan
+^^ KURS ISHI
+!bosh 1
+^ Mavzu: «____________________________________________»
+!bosh 4
+> Bajardi: ______-guruh talabasi
+> ________________________________
+> Ta'lim yo'nalishi: ________________
+> Ilmiy rahbar: ________________________
+!bosh 2
+| Kurs ishi himoya qilindi | Baho | Komissiya a'zolari imzosi |
+| «___» __________ {yil} |  |  |
+!bosh 3
+^ ________________ – {yil}
+
+=== t_amaliyot_titul | talaba | Amaliyot hisoboti titul varag'i
+@ Amaliyot turi, joyi, muddati, OTM va korxona rahbarlari
+^ O'ZBEKISTON RESPUBLIKASI OLIY TA'LIM, FAN VA INNOVATSIYALAR VAZIRLIGI
+^ ________________________________________________
+^ «________________________» kafedrasi
+!bosh 4
+^^ AMALIYOT HISOBOTI
+^ (________________________ amaliyoti)
+!bosh 2
+> Talaba: ________________________________
+> Guruh: ________   Kurs: ___
+> Amaliyot joyi: ________________________________
+> Muddati: ____.____.{yil} – ____.____.{yil}
+> OTM dan rahbar: ________________________
+> Korxonadan rahbar: ________________________
+!bosh 4
+^ ________________ – {yil}
+
+=== t_akademik_tatil | talaba | Ariza: akademik ta'til
+@ Rektor nomiga: sabab, muddat va ilova hujjatlar
+> ________________________________ rektori
+> ________________________ ga
+> ________________ fakulteti ___-kurs, ______-guruh talabasi
+> ________________________________ dan
+> Tel.: ________________
+# ARIZA
+Menga ________________________________________________ sababli ____.____.{yil} dan ____.____.______ gacha akademik ta'til berishingizni so'rayman.
+Ilova: ________________________________ (tibbiy xulosa yoki sababni tasdiqlovchi boshqa hujjat).
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== t_qayta_topshirish | talaba | Ariza: fanni qayta topshirish (akademik qarzdorlik)
+@ Dekan nomiga: fan, semestr, sabab
+> ________________ fakulteti dekani
+> ________________________ ga
+> ___-kurs, ______-guruh talabasi
+> ________________________________ dan
+# ARIZA
+______ semestrda «________________________» fanidan ________________________________ sababli yakuniy nazoratni topshira olmadim (qoniqarsiz baho oldim). Ushbu fandan qayta topshirishga ruxsat berishingizni so'rayman.
+Qayta o'qish (topshirish) to'lovini belgilangan tartibda amalga oshirishga roziman.
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== t_yotoqxona | talaba | Ariza: talabalar turar joyiga joylashish
+@ Doimiy manzil, imtiyoz va kurs ko'rsatiladi
+> ________________________________ rektori
+> ________________________ ga
+> ________________ fakulteti ___-kurs, ______-guruh talabasi
+> ________________________________ dan
+> Doimiy manzil: ________________________________
+# ARIZA
+Doimiy yashash joyim ________________________________ bo'lgani sababli, {oquv_yili} o'quv yilida meni talabalar turar joyiga joylashtirishingizni so'rayman.
+Imtiyozim (bo'lsa): ________________________________ (tasdiqlovchi hujjat ilova qilinadi).
+Turar joyning ichki tartib qoidalariga rioya qilishga va'da beraman.
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== t_kontrakt | talaba | Ariza: kontrakt to'lovini bo'lib to'lash
+@ Kontrakt summasi va to'lov jadvali bilan
+> ________________________________ rektori
+> ________________________ ga
+> ________________ fakulteti ___-kurs, ______-guruh talabasi
+> ________________________________ dan
+# ARIZA
+{oquv_yili} o'quv yili uchun kontrakt to'lovim ________________ so'mni tashkil etadi. ________________________________ sababli uni quyidagi jadval asosida bo'lib to'lashimga ruxsat berishingizni so'rayman:
+| № | To'lov muddati | Summa, so'm |
+| 1 | ____.____.{yil} |  |
+| 2 | ____.____.______ |  |
+| 3 | ____.____.______ |  |
+| 4 | ____.____.______ |  |
+To'lovlarni ko'rsatilgan muddatlarda amalga oshirishni o'z zimmamga olaman.
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== t_kochirish | talaba | Ariza: boshqa OTM (yo'nalish) ga o'qishni ko'chirish
+@ Qayerdan va qayerga, kurs, sabab
+> ________________________________ rektori
+> ________________________ ga
+> ________________________________ ning
+> ________________ yo'nalishi ___-kurs talabasi
+> ________________________________ dan
+# ARIZA
+Meni ________________________________________________ munosabati bilan ________________________________ (OTM) ning ________________ yo'nalishi ___-kursidan Sizning universitetingizning ________________ yo'nalishi ___-kursiga o'qishni ko'chirishingizni so'rayman.
+Ilova: akademik ma'lumotnoma (transkript), pasport nusxasi, ________________.
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== t_tushuntirish | talaba | Talabaning tushuntirish xati
+@ Dars qoldirish, kechikish yoki boshqa holat bo'yicha dekanga
+> ________________ fakulteti dekani
+> ________________________ ga
+> ___-kurs, ______-guruh talabasi
+> ________________________________ dan
+# TUSHUNTIRISH XATI
+Men ____.____.{yil} dan ____.____.{yil} gacha ________________________________________________ sababli mashg'ulotlarga qatnasha olmadim.
+Sababni tasdiqlovchi hujjat: ________________________________ (ilova qilinadi).
+Qoldirilgan mashg'ulotlarni o'qituvchilar bilan kelishilgan holda belgilangan muddatda o'zlashtirib olaman.
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== t_amaliyot_kundalik | talaba | Amaliyot kundaligi
+@ Har kuni bajarilgan ishlar, rahbar imzosi va yakuniy baho
+# AMALIYOT KUNDALIGI
+> Talaba: ________________________________, ______-guruh
+> Amaliyot joyi: ________________________________
+> Muddati: ____.____.{yil} – ____.____.{yil}
+| № | Sana | Bajarilgan ishlar | Rahbar imzosi |
+| 1 |  |  |  |
+| 2 |  |  |  |
+| 3 |  |  |  |
+| 4 |  |  |  |
+| 5 |  |  |  |
+| 6 |  |  |  |
+| 7 |  |  |  |
+| 8 |  |  |  |
+| 9 |  |  |  |
+| 10 |  |  |  |
+| 11 |  |  |  |
+| 12 |  |  |  |
+## Korxona rahbarining xulosasi
+________________________________________________________________________________________________
+Baho: ________
+~ Korxonadan rahbar: ________________________         Imzo: ____________   M.O'.
+
+=== t_mundarija | talaba | Kurs ishi (referat) mundarijasi va tuzilmasi
+@ Kirish, boblar, xulosa va adabiyotlar — talab qilinadigan tuzilma
+# MUNDARIJA
+| Bo'lim | Sahifa |
+| KIRISH | 3 |
+| I BOB. ________________________________ |  |
+| 1.1. ________________________________ |  |
+| 1.2. ________________________________ |  |
+| II BOB. ________________________________ |  |
+| 2.1. ________________________________ |  |
+| 2.2. ________________________________ |  |
+| XULOSA |  |
+| FOYDALANILGAN ADABIYOTLAR RO'YXATI |  |
+| ILOVALAR |  |
+## Kirish qismida bo'lishi kerak
+- Mavzuning dolzarbligi;
+- ishning maqsadi va vazifalari;
+- tadqiqot obyekti va predmeti;
+- tadqiqot usullari;
+- ishning tuzilishi (necha bob, sahifa, jadval, rasm).
+## Rasmiylashtirish talablari (odatiy)
+- Shrift Times New Roman, 14 pt, qatorlar orasi 1,5;
+- hoshiyalar: chap 3 sm, o'ng 1,5 sm, yuqori va pastki 2 sm;
+- sahifa raqami pastda, o'rtada; titul varag'ida raqam qo'yilmaydi;
+- adabiyotlar alifbo tartibida, kamida 15–20 manba.

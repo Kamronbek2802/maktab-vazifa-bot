@@ -1,0 +1,694 @@
+=== kredit_ariza | moliya | Kredit olish uchun ariza
+@ Bankka kredit so'rab murojaat
+> ________________________________ banki
+> ________________________ filiali boshqaruvchisiga
+!fuqaro
+# ARIZA
+Menga ________________________________ (iste'mol, ipoteka, avtokredit, mikroqarz, tadbirkorlik) maqsadida ______________ (________________________________) so'm miqdorida ____ oy muddatga, yillik ____ % stavka bilan kredit ajratishingizni so'rayman.
+| Ma'lumot | |
+| Ish joyi, lavozimi, staji |  |
+| Oylik daromadi (sof), so'm |  |
+| Qo'shimcha daromad, so'm |  |
+| Boshqa kreditlari, oylik to'lovi |  |
+| Oila tarkibi, qaramog'idagilar |  |
+| Ta'minot (garov, kafil, sug'urta) |  |
+Kreditni annuitet / differensial usulda, har oyning ____ sanasida to'lashga roziman. Kredit tarixim haqidagi ma'lumotlarni kredit byurosidan olishga rozilik beraman. Ma'lumotlar to'g'riligini tasdiqlayman.
+Ilova: pasport nusxasi, daromad ma'lumotnomasi, ta'minot hujjatlari.
+!imzo
+
+=== kredit_restruktur | moliya | Kreditni qayta tuzish (restrukturizatsiya) arizasi
+@ To'lovni yengillashtirish so'rovi
+> ________________________________ banki
+> ________________________ filiali boshqaruvchisiga
+!fuqaro
+# ARIZA
+Men bankingizdan ____.____.______ dagi ____-son kredit shartnomasi bo'yicha ______________ so'm kredit olganman. Qoldiq qarz ______________ so'm, oylik to'lov ______________ so'm.
+Moliyaviy ahvolim quyidagi sababga ko'ra og'irlashdi: ________________________________________________ (ishdan bo'shash, kasallik, daromad kamayishi). Hozirgi oylik daromadim ______________ so'm.
+Kreditni quyidagi shartlarda qayta tuzishingizni so'rayman (keraklisini qoldiring):
+1. Muddatni ____ oyga uzaytirib, oylik to'lovni ______________ so'mgacha kamaytirish.
+2. Asosiy qarz to'loviga ____ oylik imtiyozli davr berish.
+3. Hisoblangan penyadan ozod qilish yoki bo'lib to'lash.
+Qarzdorlikni to'liq to'lash niyatidaman.
+Ilova: sababni tasdiqlovchi hujjatlar, daromad ma'lumotnomasi, kredit shartnomasi nusxasi.
+!imzo
+
+=== kredit_tatil | moliya | Kredit to'lovini kechiktirish arizasi
+@ Bir necha oyga to'lov ta'tili
+> ________________________________ banki
+> ________________________ filiali boshqaruvchisiga
+!fuqaro
+# ARIZA
+____.____.______ dagi ____-son kredit shartnomasi bo'yicha to'lovlarni ____.____.{yil} dan ____ oy muddatga kechiktirishingizni (kredit ta'tili berishingizni) so'rayman.
+Sababi: ________________________________________________. Shu vaqtgacha to'lovlarni o'z vaqtida to'lab kelganman (kechikkan to'lov: ______________ so'm).
+Kechiktirish davri tugagach, to'lovlarni yangilangan jadval bo'yicha davom ettirish majburiyatini olaman. Yangi jadval va umumiy qiymat haqida yozma ma'lumot berishingizni so'rayman.
+Ilova: ________________________________ (tasdiqlovchi hujjat).
+!imzo
+
+=== bank_shikoyat | moliya | Bankka shikoyat
+@ Karta, o'tkazma, komissiya yoki xizmat bo'yicha
+> ________________________________ banki
+> boshqaruvi raisiga
+!fuqaro
+> Karta (hisob) raqami: **** **** **** ________
+# SHIKOYAT
+____.____.{yil} kuni soat ____:____ da ________________________________________________ (kartamdan ruxsatsiz pul yechildi, komissiya noto'g'ri ushlandi, bankomat pul bermadi, xizmat rad etildi). Summa: ______________ so'm, tranzaksiya raqami ______________.
+Shu kuni bankning ________________ raqamiga murojaat qildim (murojaat № ______), natija: ________________________________.
+So'rayman:
+1. Holatni tekshirib, ______________ so'mni hisobimga qaytarishingizni.
+2. Kartam xavfsizligini ta'minlash choralarini ko'rishingizni.
+3. Qonunda belgilangan muddatda yozma javob berishingizni. Aks holda Markaziy bankka murojaat qilaman.
+Ilova: SMS, chek, ilovadan ko'chirma nusxasi.
+!imzo
+
+=== pul_qaytarish | moliya | Noto'g'ri o'tkazilgan pulni qaytarish arizasi
+@ Xato karta yoki hisobga ketgan pul
+> ________________________________ banki
+> ________________________ filiali boshqaruvchisiga
+!fuqaro
+# ARIZA
+____.____.{yil} kuni soat ____:____ da ________________________________ ilovasi (bankomati) orqali **** **** **** ________ kartamdan xato tufayli **** **** **** ________ kartaga (egasi: ________________________) ______________ (________________________________) so'm o'tkazib yuborildi. Tranzaksiya raqami: ______________.
+Aslida pul **** **** **** ________ ga yuborilishi kerak edi. Oluvchi bilan hech qanday majburiyatim yo'q, Fuqarolik kodeksiga ko'ra asossiz olingan mol-mulk qaytarilishi shart.
+So'rayman: oluvchi bilan bog'lanib, pulni qaytarish choralarini ko'rishingizni; imkon bo'lmasa, sudga murojaat qilishim uchun tranzaksiya haqida rasmiy ma'lumotnoma berishingizni.
+Ilova: chek (skrinshot), pasport nusxasi.
+!imzo
+
+=== soliq_imtiyoz | moliya | Soliq imtiyozi berish to'g'risida ariza
+@ Mol-mulk, yer yoki daromad solig'i
+> ________________________ tumani (shahri) davlat soliq
+> inspeksiyasi boshlig'iga
+!fuqaro
+> STIR (JSHSHIR): ______________
+# ARIZA
+Soliq kodeksiga muvofiq menga ________________________________ solig'i bo'yicha ______-yil uchun imtiyoz qo'llashingizni so'rayman.
+Imtiyozga asos: ________________________________ (pensioner, nogironligi bor shaxs, ko'p bolali oila, ta'lim to'lovi, ipoteka va h.k.).
+Soliq obyekti: ________________________________ (manzil, kadastr raqami, maydoni).
+Ilova: pasport nusxasi, imtiyozni tasdiqlovchi guvohnoma (ma'lumotnoma), mulk hujjati nusxasi.
+!imzo
+
+=== soliq_qaytarish | moliya | Ortiqcha to'langan soliqni qaytarish arizasi
+@ Qaytarish yoki hisobga o'tkazish
+> ________________________ tumani (shahri) davlat soliq
+> inspeksiyasi boshlig'iga
+!fuqaro
+> STIR (JSHSHIR): ______________
+# ARIZA
+____.____.______ – ____.____.______ davrida men ________________________________ solig'i bo'yicha ______________ so'm to'ladim, to'lanishi kerak bo'lgan summa esa ______________ so'm. Ortiqcha to'langan summa ______________ so'm.
+Sababi: ________________________________ (ikki marta to'langan, hisob xato, imtiyoz qo'llanmagan, ta'lim/ipoteka xarajati).
+Ortiqcha summani quyidagi hisobraqamga qaytarishingizni (boshqa soliqlar hisobiga o'tkazishingizni) so'rayman: karta (h/r) ________________________, bank ________________________, MFO ________.
+Ilova: to'lov hujjatlari, solishtirma dalolatnoma, imtiyoz hujjati (bo'lsa).
+!imzo
+
+=== soliq_tushuntirish | moliya | Soliq organiga tushuntirish xati
+@ So'rovnoma yoki tafovut bo'yicha javob
+> ________________________ tumani (shahri) davlat soliq
+> inspeksiyasi boshlig'iga
+> ________________________________ (soliq to'lovchi) dan
+> STIR (JSHSHIR): ______________  Tel.: ________________
+# TUSHUNTIRISH XATI
+Inspeksiyangizning ____.____.{yil} dagi ____-son so'rovi (talabnomasi) ga javoban quyidagilarni ma'lum qilaman.
+So'rovda ______-yil ____-chorak bo'yicha ________________________________ hisobotida ______________ so'm tafovut borligi ko'rsatilgan.
+Tafovut sababi: ________________________________________________________________.
+| Ko'rsatkich | Hisobotda, so'm | Aslida, so'm | Farqi, izoh |
+|  |  |  |  |
+|  |  |  |  |
+Kamchilik ____.____.{yil} da aniqlashtirilgan hisobot topshirish orqali bartaraf etildi (etiladi). Qo'shimcha soliq ______________ so'm to'landi / hisoblanmaydi.
+Ilova: ________________________________ — ____ varaqda.
+~ Rahbar (soliq to'lovchi): ____________  /________________/        «___» __________ {yil}-yil
+
+=== sugurta_ariza | moliya | Sug'urta tovonini to'lash to'g'risida ariza
+@ Sug'urta hodisasi yuz berganda
+> ________________________________ sug'urta kompaniyasi
+> rahbariga
+!fuqaro
+> Polis raqami: ______________, sanasi ____.____.______
+# ARIZA
+____.____.{yil} kuni soat ____:____ da ________________________________ da quyidagi sug'urta hodisasi yuz berdi: ________________________________________________________________.
+Hodisa natijasida ________________________________ ga taxminan ______________ so'm zarar yetkazildi. Hodisa haqida ________________________________ (YHXB, yong'in xizmati, IIB) ga xabar berilgan, hujjat № ______________.
+Sug'urta shartnomasiga muvofiq menga sug'urta tovonini to'lashingizni so'rayman. Mulkni ko'rikdan o'tkazish uchun tayyorman.
+To'lov rekvizitlari: karta (h/r) ________________________, bank ________________________.
+Ilova: polis nusxasi, hodisa haqidagi hujjat, suratlar, zarar hisob-kitobi, pasport nusxasi.
+!imzo
+
+=== tibbiyot_shikoyat | sogliq | Tibbiyot muassasasi ustidan shikoyat
+@ Sifatsiz davolash yoki qo'pol muomala
+> ________________________________ (sog'liqni saqlash boshqarmasi,
+> vazirlik) rahbariga
+!fuqaro
+# SHIKOYAT
+____.____.{yil} kuni men (yaqinim ________________________________) ________________________________ (muassasa) ga ________________________________ shikoyati bilan murojaat qildim. Shifokor: ________________________________.
+Quyidagi kamchiliklarga yo'l qo'yildi: ________________________________________________________________ (yordam ko'rsatilmadi, noto'g'ri davolandi, noqonuniy pul talab qilindi, qo'pol muomala).
+Natijada sog'lig'imga (yaqinimga) quyidagi zarar yetdi: ________________________________. Muassasa rahbariyatiga murojaatim natijasi: ________________________________.
+«Fuqarolar sog'lig'ini saqlash to'g'risida»gi Qonunga asosan so'rayman:
+1. Holatni xolis ekspert komissiyasi bilan o'rganishingizni.
+2. Aybdorlarga chora ko'rishingizni va kerakli tibbiy yordamni ta'minlashingizni.
+3. Yozma javob berishingizni.
+Ilova: tibbiy hujjatlar, cheklar nusxasi.
+!imzo
+
+=== tibbiy_hujjat_sorov | sogliq | Tibbiy hujjatlar nusxasini so'rash arizasi
+@ Kasallik tarixi, tahlil, ko'chirma
+> ________________________________ (tibbiyot muassasasi)
+> bosh shifokoriga
+!fuqaro
+# ARIZA
+Men (farzandim, yaqinim ________________________________, ____.____.______ da tug'ilgan) ____.____.______ dan ____.____.______ gacha muassasangizning ________________________ bo'limida davolanganman.
+Bemorning o'z sog'lig'i haqidagi ma'lumotni olish huquqiga asosan quyidagi hujjatlarning tasdiqlangan nusxasini berishingizni so'rayman:
+- kasallik tarixidan ko'chirma (epikriz);
+- tahlil, rentgen, UTT (MRT, KT) natijalari;
+- ________________________________.
+Hujjatlar ________________________________ uchun zarur. Nusxa xarajatini to'lashga roziman.
+Ilova: pasport nusxasi (vakil bo'lsa — vakolatni tasdiqlovchi hujjat).
+!imzo
+
+=== nogironlik_ariza | sogliq | Nogironlik belgilash (TMEK) uchun ariza
+@ Tibbiy-mehnat ekspert komissiyasiga
+> ________________________ tibbiy-mehnat ekspert komissiyasi
+> (TMEK) raisiga
+!fuqaro
+# ARIZA
+Men ______-yildan buyon ________________________________ kasalligi (jarohati) bilan davolanib kelaman, ________________________________ shifoxonasida hisobda turaman. Sog'lig'im mehnat qilish va kundalik hayotga to'sqinlik qilmoqda: ________________________________.
+Menga nogironlik guruhini belgilash (muddatini uzaytirish, guruhini o'zgartirish) uchun tibbiy-ijtimoiy ekspertizadan o'tkazishingizni so'rayman. Avvalgi guruhim (bo'lsa): ____-guruh, muddati ____.____.______.
+Ish joyim, kasbim: ________________________________.
+Ilova: pasport nusxasi, davolovchi muassasa yo'llanmasi, kasallik tarixidan ko'chirma, tahlillar, mehnat faoliyati haqida ma'lumot.
+!imzo
+
+=== pensiya_ariza | sogliq | Pensiya tayinlash to'g'risida ariza
+@ Yoshga doir, nogironlik yoki boquvchini yo'qotish
+> ________________________ tumani (shahri) Pensiya jamg'armasi
+> bo'limi boshlig'iga
+!fuqaro
+# ARIZA
+Menga «Fuqarolarning davlat pensiya ta'minoti to'g'risida»gi Qonunga muvofiq ________________________________ (yoshga doir, nogironlik, boquvchisini yo'qotganlik) pensiyasini tayinlashingizni so'rayman.
+Tug'ilgan sanam: ____.____.______. Umumiy ish stajim: ____ yil ____ oy. Imtiyozli staj: ____ yil. Oxirgi ish joyim: ________________________________.
+Pensiyani ________________________________ (bank kartasi № ______________, pochta orqali) ga o'tkazishingizni so'rayman. Hozirda ishlayman / ishlamayman.
+Ilova: pasport nusxasi, mehnat daftarchasi (elektron mehnat faoliyati ma'lumoti), ish haqi ma'lumotnomasi (60 oylik), bolalar guvohnomalari, harbiy guvohnoma, diplom nusxasi.
+!imzo
+
+=== pensiya_qayta | sogliq | Pensiyani qayta hisoblash arizasi
+@ Staj yoki ish haqi hisobga olinmagan bo'lsa
+> ________________________ tumani (shahri) Pensiya jamg'armasi
+> bo'limi boshlig'iga
+!fuqaro
+> Pensiya guvohnomasi: ______________
+# ARIZA
+Men ____.____.______ dan ________________________ pensiyasini olaman, miqdori ______________ so'm. Pensiyam hisoblanganda ________________________________________________ (____ yillik staj, ish haqi ma'lumotnomasi, imtiyozli staj, nogironlik guruhi o'zgarishi) hisobga olinmagan.
+Pensiyamni yangi hujjatlar asosida qayta hisoblab, farqini belgilangan tartibda to'lashingizni va hisob-kitob varaqasi nusxasini berishingizni so'rayman.
+Ilova: pasport, pensiya guvohnomasi nusxasi, qo'shimcha hujjatlar: ________________________________.
+!imzo
+
+=== bola_nafaqa | sogliq | Bolalar nafaqasi so'rash arizasi
+@ Kam ta'minlangan oilalar uchun
+> ________________________ («Inson» ijtimoiy xizmatlar markazi,
+> mahalla) rahbariga
+!fuqaro
+# ARIZA
+Menga voyaga yetmagan farzandlarim uchun bolalar nafaqasini tayinlashingizni so'rayman.
+| № | Farzandning F.I.Sh. | Tug'ilgan sanasi | O'qish (bog'cha) joyi |
+!qator 4 4
+Oilam ____ kishidan iborat, jami oylik daromad ______________ so'm. Turmush o'rtog'im: ________________________________, ish joyi: ________________________________. Nafaqani ______________ kartasiga o'tkazishingizni so'rayman.
+Ma'lumotlar to'g'riligini tasdiqlayman, daromadim o'zgarsa xabar berish majburiyatini olaman.
+Ilova: pasport nusxalari, bolalar guvohnomalari, nikoh guvohnomasi, daromad ma'lumotnomasi.
+!imzo
+
+=== sanatoriy_ariza | sogliq | Sanatoriyga yo'llanma so'rash arizasi
+@ Ish joyi, kasaba uyushmasi yoki jamg'armadan
+> ________________________________ (tashkilot, kasaba uyushmasi)
+> raisiga
+!fuqaro
+# ARIZA
+Menga (farzandim ________________________________ ga) ____.____.{yil} dan ____ kun muddatga ________________________________ sanatoriysiga (davolanish maskaniga) imtiyozli yo'llanma ajratishingizni so'rayman.
+Sababi: ________________________________ kasalligi, shifokor tavsiyasi bor. Imtiyozim: ________________________ (pensioner, nogironligi bor, kasaba uyushmasi a'zosi ____ yildan beri).
+Oxirgi marta yo'llanma olgan yilim: ______ / olmaganman.
+Ilova: shifokor tavsiyanomasi, pasport nusxasi, imtiyoz guvohnomasi nusxasi.
+!imzo
+
+=== rozilik_tibbiy | sogliq | Tibbiy aralashuvga xabardor rozilik
+@ Operatsiya, muolaja yoki tekshiruv uchun
+^ ________________________________ (tibbiyot muassasasi)
+# TIBBIY ARALASHUVGA XABARDOR ROZILIK
+Men, ________________________________ (F.I.Sh.), ____.____.______ da tug'ilgan, pasport (ID) ______________ / bemorning qonuniy vakili (bemor: ________________________________),
+shifokor ________________________________ taklif qilgan ________________________________________________ (aralashuv, operatsiya, muolaja) ga ixtiyoriy rozilik beraman.
+Shifokor menga tushunarli tilda quyidagilarni tushuntirdi:
+- tashxis va davolash maqsadi;
+- aralashuvning borishi, og'riqsizlantirish usuli;
+- ehtimoliy xavf va asoratlar: ________________________________;
+- muqobil usullar va rad etish oqibatlari;
+- davolanishdan keyingi tartib va cheklovlar.
+Allergiyam: ________________________. Qabul qilayotgan dorilarim: ________________________. Surunkali kasalliklarim: ________________________.
+Savollarimga to'liq javob oldim. Rozilikni istalgan vaqtda qaytarib olishim mumkinligini bilaman.
+Men haqimda ma'lumot berish mumkin bo'lgan shaxs: ________________________, tel. ________________.
+~ Bemor (vakil): ____________  /________________/         «___» __________ {yil}-yil
+~ Shifokor: ____________  /________________/
+
+=== sh_avto | transport | Avtomobil oldi-sotdi shartnomasi
+@ Avtomobil ma'lumotlari, narx va topshirish dalolatnomasi
+!shartnoma AVTOTRANSPORT VOSITASI OLDI-SOTDI SHARTNOMASI
+!ikkishaxs Sotuvchi | Xaridor
+## 1. Shartnoma predmeti
+1.1. Sotuvchi o'ziga mulk huquqi asosida tegishli quyidagi avtomobilni Xaridorga sotadi:
+| Ma'lumot | |
+| Rusumi, modeli |  |
+| Ishlab chiqarilgan yili |  |
+| Davlat raqami |  |
+| VIN (kuzov) raqami |  |
+| Dvigatel raqami |  |
+| Rangi |  |
+| Yurgan masofasi, km |  |
+| Texpasport (seriya, raqam, sana) |  |
+1.2. Sotuvchi avtomobil garovda, taqiqda, qidiruvda emasligi, uchinchi shaxslarning da'vosi va to'lanmagan jarimasi yo'qligiga kafolat beradi.
+1.3. Xaridor avtomobilning texnik holatini tekshirdi. Ma'lum kamchiliklar: ________________________________.
+## 2. Narx va to'lov
+2.1. Narx ______________ (________________________________) so'm, shartnoma imzolanganda to'liq to'lanadi (naqd / o'tkazma).
+## 3. Topshirish
+3.1. Sotuvchi avtomobil, texpasport va ____ ta kalitni to'lov kuni topshiradi.
+3.2. Xaridor qonunda belgilangan muddatda avtomobilni o'z nomiga qayta ro'yxatdan o'tkazadi.
+3.3. Ro'yxatdan o'tkazish va notarial xarajatlar ________________________ hisobidan.
+## 4. Yakuniy qoidalar
+4.1. 1.2-band noto'g'ri bo'lib chiqsa, Sotuvchi pulni qaytaradi va zararni qoplaydi.
+4.2. Nizolar sudda hal qilinadi. Shartnoma qonunchilikda belgilangan tartibda tasdiqlanadi va uch nusxada tuzildi.
+!shaxslar Sotuvchi | Xaridor
+Pulni to'liq oldim: ____________ (Sotuvchi).  Avtomobilni qabul qildim: ____________ (Xaridor).
+
+=== ishonchnoma_avto | transport | Avtomobilni boshqarish uchun ishonchnoma
+@ Notarial tasdiqlash uchun matn
+# ISHONCHNOMA
+^ ________________ shahri, «___» __________ {yil}-yil
+Men, ________________________________ (F.I.Sh.), pasport (ID) ______________, ________________________________ manzilida yashovchi, o'zimga tegishli
+________________________ rusumli, davlat raqami ______________, ______-yilda ishlab chiqarilgan, VIN ________________________, texpasport ______________ avtomobilni
+________________________________ ga (F.I.Sh., pasport ______________, haydovchilik guvohnomasi ______________, manzili ________________________________)
+boshqarish va undan foydalanishni ishonib topshiraman. Vakilga quyidagi vakolatlar beriladi:
+- avtomobilni O'zbekiston hududida (chet elda) boshqarish;
+- YHXB organlarida manfaatimni ifodalash, texnik ko'rikdan o'tkazish;
+- sug'urta polisini rasmiylashtirish, jarima va yig'imlarni to'lash;
+- avtomobilni sotish va hisobdan chiqarish (bu vakolat: berildi / berilmadi).
+Ishonchnoma ____.____.______ gacha, boshqaga o'tkazish huquqisiz / huquqi bilan berildi.
+~ Avtomobil egasi: ____________  /________________/
+
+=== sh_avto_ijara | transport | Avtomobil ijarasi shartnomasi
+@ Kunlik yoki oylik ijara, qabul-topshirish bilan
+!shartnoma AVTOTRANSPORT VOSITASI IJARASI SHARTNOMASI
+!ikkishaxs Ijaraga beruvchi | Ijarachi
+## 1. Shartnoma predmeti
+1.1. Ijaraga beruvchi ________________________ rusumli, davlat raqami ______________, ______-yilda chiqarilgan, VIN ________________________ avtomobilni haydovchisiz (haydovchi bilan) ijaraga beradi.
+1.2. Muddat: ____.____.{yil} soat ____:____ dan ____.____.{yil} soat ____:____ gacha.
+1.3. Ijarachining haydovchilik guvohnomasi: ______________, staji ____ yil.
+## 2. Ijara haqi
+2.1. Haq kuniga (oyiga) ______________ so'm, oldindan to'lanadi. Garov puli: ______________ so'm.
+2.2. Kunlik masofa chegarasi ____ km, ortig'i uchun har km ga ______________ so'm.
+2.3. Yoqilg'i, yuvish, jarimalar — Ijarachi hisobidan; sug'urta va texnik xizmat — Ijaraga beruvchi hisobidan.
+## 3. Ijarachining majburiyatlari
+- avtomobilni shaxsan boshqarish, boshqaga bermaslik, hududdan (________________) tashqariga olib chiqmaslik;
+- yo'l harakati qoidalariga rioya qilish, mast holda boshqarmaslik;
+- YTH yuz bersa, YHXB va Ijaraga beruvchini darhol chaqirish;
+- aybi bilan yetgan zararni to'liq qoplash, avtomobilni toza va soz qaytarish.
+## 4. Ijaraga beruvchining majburiyatlari
+- soz avtomobilni hujjatlari va amaldagi sug'urta polisi bilan topshirish;
+- eskirish tufayli buzilishlarni o'z hisobidan tuzatish;
+- avtomobil soz qaytarilgach garov pulini qaytarish.
+!javob 5
+!nizo 6
+!shaxslar Ijaraga beruvchi | Ijarachi
+## Qabul-topshirish
+| Ko'rsatkich | Topshirishda | Qaytarishda |
+| Sana, vaqt |  |  |
+| Yurgan masofasi, km |  |  |
+| Yoqilg'i darajasi |  |  |
+| Kuzov (chizilish, pachoq) |  |  |
+| Jihozlar (zaxira g'ildirak, domkrat) |  |  |
+| Imzolar |  |  |
+
+=== yth_tushuntirish | transport | YTH (avtohalokat) bo'yicha tushuntirish xati
+@ YHXB xodimiga voqea tafsiloti
+> ________________________ IIO yo'l harakati xavfsizligi
+> bo'limi boshlig'iga
+!fuqaro
+# TUSHUNTIRISH XATI
+Men, ________________________________, haydovchilik guvohnomasi ______________ (toifa ____, staj ____ yil), ________________________ rusumli, davlat raqami ______________ avtomobilni boshqaraman.
+{yil}-yil «___» __________ kuni soat ____:____ da ________________________________ ko'chasida ________________ yo'nalishida taxminan ____ km/soat tezlikda harakatlanayotgan edim. Ob-havo: ______________, yo'l: ______________, yorug'lik: ______________. Avtomobilda ____ nafar yo'lovchi bor edi.
+Voqea tafsiloti: ________________________________________________________________
+______________________________________________________________
+______________________________________________________________
+Natijada ________________________________ rusumli, ______________ raqamli avtomobil bilan to'qnashuv sodir bo'ldi. Shikastlar: ________________________________. Jarohat olganlar: yo'q / ________________________.
+Spirtli ichimlik ichmaganman. Guvohlar: ________________________, tel. ________________. Videoregistrator yozuvi: bor / yo'q.
+Yozganlarim to'g'ri.
+!imzo
+
+=== jarima_shikoyat | transport | Jarima (bayonnoma) ustidan shikoyat
+@ YHXB qarori yoki radar jarimasiga e'tiroz
+> ________________________________ (yuqori YHXB organi boshlig'iga /
+> jinoyat ishlari bo'yicha tuman sudiga)
+!fuqaro
+# SHIKOYAT
+^ ma'muriy jarima qarori ustidan
+____.____.{yil} dagi ______________-son qaror (bayonnoma) bilan men Ma'muriy javobgarlik to'g'risidagi kodeksning ____-moddasi bo'yicha ______________ so'm jarimaga tortildim. Qaror nusxasini ____.____.{yil} da oldim.
+Qarorga roziman emasman, chunki:
+1. ________________________________________________ (qoidani buzmaganman, avtomobilni boshqa shaxs boshqargan, raqam noto'g'ri o'qilgan, belgi yo'q edi).
+2. ______________________________________________________________
+Dalillar: ________________________________ (video, surat, guvoh, ishonchnoma, avtomobil sotilgani haqidagi hujjat).
+So'rayman:
+1. ______________-son qarorni bekor qilib, ma'muriy ishni tugatishingizni.
+2. Shikoyat ko'rilgunga qadar jarima ijrosini to'xtatib turishingizni.
+Ilova: qaror nusxasi, dalillar, haydovchilik guvohnomasi nusxasi.
+!imzo
+Izoh: shikoyat berish muddati qaror nusxasi olingan kundan 10 kun; uzrli sabab bilan o'tgan bo'lsa, tiklashni so'rang.
+
+=== avto_hisobdan | transport | Avtomobilni hisobdan chiqarish arizasi
+@ Utilizatsiya, chet elga olib chiqish yoki boshqa sabab
+> ________________________ IIO YHXB ro'yxatdan o'tkazish
+> bo'linmasi boshlig'iga
+!fuqaro
+# ARIZA
+Menga tegishli ________________________ rusumli, davlat raqami ______________, ______-yilda ishlab chiqarilgan, VIN ________________________, dvigatel raqami ______________, texpasporti ______________ avtomobilni davlat hisobidan chiqarishingizni so'rayman.
+Sababi: ________________________________ (yaroqsiz holga kelgan va utilizatsiya qilinadi, chet elga olib chiqiladi, o'g'irlangan, boshqa sabab).
+Davlat raqami belgilari va texpasportni topshiraman. Jarima va soliq qarzdorligim yo'q.
+Ilova: pasport nusxasi, texpasport, davlat raqami belgilari (2 dona), yig'im kvitansiyasi.
+!imzo
+
+=== cv_xalqaro | xorij | CV (xalqaro format)
+@ Xalqaro talabga mos tuzilma (inglizcha varianti ham bor)
+^^ ________________________________ (Ism Familiya)
+^ Telefon | E-mail | Shahar, davlat | LinkedIn / portfolio
+## PROFIL
+________________________ sohasida ____ yillik tajribaga ega mutaxassis. Kuchli tomonlarim: ________________________, ________________________. Maqsadim: ________________________.
+## ISH TAJRIBASI
+| Davr | Lavozim, kompaniya, shahar | Natijalar (raqam bilan) |
+|  |  |  |
+|  |  |  |
+|  |  |  |
+## MA'LUMOTI
+| Davr | Universitet, daraja | Yo'nalish, GPA |
+|  |  |  |
+|  |  |  |
+## TIL BILISH
+| Til | CEFR darajasi | Sertifikat (ball, sana) |
+| O'zbek tili | Ona tili |  |
+| Ingliz tili |  |  |
+| Rus tili |  |  |
+## KO'NIKMALAR
+- texnik: ________________________________;
+- dasturlar: ________________________________;
+- shaxsiy: jamoada ishlash, muloqot, muammoni hal qilish.
+## LOYIHA, NASHR VA MUKOFOTLAR
+- ______________________________________________________________
+- ______________________________________________________________
+## KO'NGILLILIK
+- ______________________________________________________________
+## TAVSIYA BERUVCHILAR
+| F.I.Sh. | Lavozimi, tashkilot | E-mail |
+|  |  |  |
+|  |  |  |
+
+=== cover_letter | xorij | Cover letter (ishga yo'llanma xat)
+@ Ishga ariza xati (inglizcha varianti ham bor)
+> ________________________________ (Ism Familiya)
+> Tel., e-mail: ________________________________
+> «___» __________ {yil}-yil
+________________________________ (kompaniya) kadrlar bo'limiga
+Hurmatli ________________________!
+________________________________ saytida e'lon qilingan ________________________ lavozimi uchun nomzodimni taqdim etmoqdaman. ________________________ sohasidagi ____ yillik tajribam va ________________________ ko'nikmalarim jamoangizga foyda keltirishiga ishonaman.
+Oxirgi ish joyim — ________________________________ da ________________________ lavozimida ishlab, ________________________________ natijaga erishdim (masalan: sotuvni ____ % ga oshirdim, ____ ta loyihani yakunladim). Bu tajriba e'londa ko'rsatilgan ________________________ talabiga to'liq mos keladi.
+Aynan kompaniyangizda ishlashni xohlashimning sababi — ________________________________________________. Sizning ________________________ loyihangiz menga ayniqsa yaqin.
+Suhbatda batafsil gaplashishdan mamnun bo'laman. Rezyumeni ilova qilmoqdaman. E'tiboringiz uchun rahmat!
+Hurmat bilan,
+~ ________________________________
+
+=== motivatsion_grant | xorij | Motivatsion xat (grant, xorijiy OTM)
+@ Grant va xorijiy dastur uchun (inglizcha varianti ham bor)
+> ________________________________ (dastur, universitet)
+> tanlov komissiyasiga
+# MOTIVATSION XAT
+Hurmatli tanlov komissiyasi!
+______-yil yozida ________________________________ voqeasi menga ________________________ muammosi qanchalik muhimligini ko'rsatdi. O'shandan beri ________________________ sohasi mening asosiy maqsadimga aylandi. Shu sababli ________________________________ dasturiga (grantiga) ariza topshirmoqdaman.
+Men ________________________________ universitetida ________________________ yo'nalishi bo'yicha o'qidim, GPA — ____. O'qish davomida ________________________________ mavzusida tadqiqot olib bordim, natijasi ________________________________ da e'lon qilindi. Bundan tashqari, ________________________________ da ishlab, ________________________________ ko'nikmasini egalladim.
+Yetakchilik tajribam: ________________________________ loyihasini boshqardim. Unda ____ nafar ishtirokchi qatnashdi va ________________________________ natijaga erishdik. Bu menga jamoani boshqarish va mas'uliyatni o'rgatdi.
+Aynan sizning dasturingizni tanladim, chunki ________________________ moduli, professor ________________________ ning ________________________ bo'yicha tadqiqotlari va ________________________ imkoniyatlari mening maqsadimga mos. O'zbekistonda bu yo'nalishda bunday imkoniyat cheklangan.
+O'qishni tugatgach, vatanimga qaytib, ________________________________ sohasida ________________________________ loyihasini amalga oshirmoqchiman: birinchi yili ________________________, uch yil ichida ________________________. Bu ________________________________ muammosini hal qilishga yordam beradi.
+Dasturingizga nafaqat bilim olish, balki ________________________________ tajribam bilan hissa qo'shish uchun ham tayyorman. Arizamni ko'rib chiqqaningiz uchun minnatdorman.
+Hurmat bilan,
+~ ________________________________         «___» __________ {yil}-yil
+
+=== sop_esse | xorij | Statement of Purpose (maqsad bayoni)
+@ Magistratura va PhD uchun (inglizcha varianti ham bor)
+# MAQSAD BAYONI (STATEMENT OF PURPOSE)
+^ ________________________________ — ________________________ dasturi
+## 1. Kirish: ilmiy qiziqishim qanday paydo bo'ldi
+________________________ sohasiga qiziqishim ________________________________ dan boshlangan. Meni ayniqsa «________________________________» savoli o'ylantiradi. Ushbu dasturda shu savolga javob izlamoqchiman.
+## 2. Akademik tayyorgarlik
+________________________________ universitetida ________________________ bo'yicha ____ GPA bilan tahsil oldim. ________________________, ________________________ fanlari menga mustahkam asos berdi. Bitiruv ishim «________________________________» mavzusida bo'lib, unda ________________________ metodidan foydalanib, ________________________________ xulosaga keldim.
+## 3. Tadqiqot va ish tajribasi
+________________________________ da ________________________ sifatida ________________________ vazifasini bajardim. Natijada ________________________________. Bu tajriba menga ________________________ ko'nikmasini berdi.
+## 4. Tadqiqot rejam
+Dasturda ________________________________ mavzusini o'rganmoqchiman. Asosiy savollarim:
+1. ______________________________________________________________
+2. ______________________________________________________________
+Tadqiqot usullari: ________________________________.
+## 5. Nega aynan shu universitet
+Professor ________________________ ning ________________________ bo'yicha ishlari mening mavzumga yaqin. ________________________ laboratoriyasi va ________________________ kurslari tadqiqotimni amalga oshirish imkonini beradi.
+## 6. Kelajak rejalarim
+Qisqa muddatda: ________________________________. Uzoq muddatda: ________________________________. Olgan bilimlarimni O'zbekistonda ________________________________ ni rivojlantirishga yo'naltiraman.
+~ ________________________________         «___» __________ {yil}-yil
+
+=== tavsiya_xat | xorij | Tavsiya xati (Recommendation letter)
+@ Ustoz yoki rahbardan (inglizcha varianti ham bor)
+> ________________________________ (tavsiya beruvchi)
+> ________________________________ (lavozimi, tashkilot)
+> Tel., e-mail: ________________________________
+> «___» __________ {yil}-yil
+# TAVSIYA XATI
+Tegishli komissiyaga!
+________________________________ ni ________________________________ dasturiga mamnuniyat bilan tavsiya etaman. Men uni ____ yildan buyon ________________________ sifatida bilaman; u mening ________________________ fanimda o'qigan (rahbarligimda ishlagan).
+U guruhidagi eng kuchli ____ % talaba qatoriga kiradi. ________________________________ bo'yicha bajargan ishi ayniqsa e'tiborga loyiq: mustaqil ravishda ________________________________ va ________________________________ natijaga erishdi.
+Bilimidan tashqari, u mas'uliyati, qiziquvchanligi va jamoada ishlash qobiliyati bilan ajralib turadi. Masalan, ________________________________________________.
+Uning dasturingizda muvaffaqiyat qozonishiga va jamoangizga munosib hissa qo'shishiga ishonaman. Qo'shimcha ma'lumot kerak bo'lsa, bemalol murojaat qiling.
+Hurmat bilan,
+~ ________________________________         Imzo: ____________        M.O'.
+
+=== homiylik_xat | xorij | Homiylik xati (viza uchun)
+@ Xarajatlarni qoplash kafolati (inglizcha varianti ham bor)
+> ________________________________ elchixonasi
+> viza bo'limiga
+> «___» __________ {yil}-yil
+# HOMIYLIK XATI
+Men, ________________________________ (F.I.Sh.), ____.____.______ da tug'ilgan, pasport ______________, ________________________________ manzilida yashovchi, ________________________________ da ________________________ lavozimida ishlayman, oylik daromadim ______________.
+Ushbu xat bilan ________________________________ (F.I.Sh., pasport ______________), menga ________________________ (qarindoshligi), ning ____.____.______ dan ____.____.______ gacha ________________________________ davlatiga safarini to'liq moliyaviy ta'minlashni kafolatlayman.
+Men quyidagi xarajatlarni o'z zimmamga olaman:
+- borish-kelish aviachiptalari;
+- yashash, ovqatlanish va ichki transport;
+- tibbiy sug'urta va kutilmagan xarajatlar.
+U safar muddati tugagach O'zbekistonga qaytadi va viza shartlariga rioya qiladi.
+Ilova: pasport nusxasi, ish joyidan ma'lumotnoma, bank hisobidan ko'chirma, qarindoshlik hujjati.
+Aloqa: tel. ________________, e-mail ________________________.
+~ Homiy: ________________________________         Imzo: ____________
+
+=== taklif_xat | xorij | Taklifnoma (chet ellik mehmon uchun)
+@ Viza uchun taklif xati (inglizcha varianti ham bor)
+> ________________________________ elchixonasi
+> viza bo'limiga
+> «___» __________ {yil}-yil
+# TAKLIF XATI
+Men, ________________________________ (F.I.Sh.), ________________________________ fuqarosi, pasport ______________, ________________________________ manzilida yashovchi, quyidagi shaxsni mehmonga taklif qilaman:
+| Ma'lumot | |
+| F.I.Sh. (pasport bo'yicha) |  |
+| Tug'ilgan sanasi |  |
+| Fuqaroligi |  |
+| Pasport raqami, muddati |  |
+| Menga kim bo'ladi |  |
+Tashrif maqsadi: ________________________________. Muddati: ____.____.______ dan ____.____.______ gacha. Yashash joyi: ________________________________.
+Mehmonning yashash joyi va (to'liq / qisman) xarajatlarini ta'minlayman, uni belgilangan muddatda jo'nab ketishiga javobgarman.
+Aloqa: tel. ________________, e-mail ________________________.
+Ilova: pasport nusxasi, yashash joyi hujjati.
+~ Taklif qiluvchi: ________________________________         Imzo: ____________
+
+=== viza_malumotnoma | xorij | Ish joyidan ma'lumotnoma (viza uchun)
+@ Elchixonaga: lavozim, maosh, ta'til (inglizcha varianti ham bor)
+!blank
+> ________________________________ elchixonasi
+> viza bo'limiga
+# MA'LUMOTNOMA
+Ushbu ma'lumotnoma ________________________________ (pasport ______________) haqiqatan ham ____.____.______ dan buyon ________________________________ da doimiy asosda ________________________ lavozimida ishlayotganini tasdiqlaydi.
+Oylik ish haqi: ______________ so'm (taxminan ________ AQSH dollari).
+Unga ____.____.______ dan ____.____.______ gacha ________________________________ davlatiga safari uchun mehnat ta'tili berilgan. Ta'til davrida ish joyi saqlanadi va u ____.____.______ da ishga qaytishi lozim. Safar xarajatlarini ________________________ qoplaydi.
+Qo'shimcha ma'lumot uchun: ________________________, tel. ________________.
+~ Rahbar: ________________  /________________________/        M.O'.
+
+=== elchixona_xat | xorij | Elchixona yoki konsullikka xat
+@ So'rov yoki ariza xati (inglizcha varianti ham bor)
+> ________________________________ ning
+> O'zbekistondagi elchixonasi (konsulligi) ga
+> ________________________________ dan
+> Pasport: ______________  Tel.: ________________
+> E-mail: ________________________
+# ARIZA
+Hurmatli konsul!
+Men, ________________________________, O'zbekiston Respublikasi fuqarosi, Sizga quyidagi masala yuzasidan murojaat qilmoqdaman: ________________________________________________________________ (viza rad etilishi, hujjat muddati, uchrashuv vaqti, hujjatni tasdiqlash).
+Safar maqsadi: ________________________________, muddati: ____.____.______ – ____.____.______. Viza arizasi raqami (bo'lsa): ______________.
+Yuqoridagilarni inobatga olib, ________________________________________________ ni so'rayman.
+Ilova: pasport nusxasi, ________________________________.
+Oldindan minnatdorchilik bildiraman.
+!imzo
+
+=== cv_xalqaro@en | xorij | CV (xalqaro format)
+@ English CV template
+^^ ________________________________ (First name, Last name)
+^ Phone | E-mail | City, Country | LinkedIn / Portfolio
+## PROFILE
+________________________ professional with ____ years of experience in ________________________. Skilled in ________________________ and ________________________. Seeking a position as ________________________.
+## WORK EXPERIENCE
+| Dates | Position, company, city | Key achievements (with figures) |
+|  |  |  |
+|  |  |  |
+|  |  |  |
+## EDUCATION
+| Dates | University, degree | Major, GPA |
+|  |  |  |
+|  |  |  |
+## LANGUAGES
+| Language | CEFR level | Certificate (score, date) |
+| Uzbek | Native |  |
+| English |  |  |
+| Russian |  |  |
+## SKILLS
+- Technical: ________________________________
+- Software: ________________________________
+- Personal: teamwork, communication, problem solving
+## PROJECTS, PUBLICATIONS AND AWARDS
+- ______________________________________________________________
+- ______________________________________________________________
+## VOLUNTEERING
+- ______________________________________________________________
+## REFERENCES
+| Name | Position, organisation | E-mail |
+|  |  |  |
+|  |  |  |
+
+=== cover_letter@en | xorij | Cover letter (ishga yo'llanma xat)
+@ English cover letter template
+> ________________________________ (First name, Last name)
+> Phone, e-mail: ________________________________
+> Date: ______________ {yil}
+Hiring Manager
+________________________________ (Company)
+Dear ________________________,
+I am writing to apply for the position of ________________________ advertised on ________________________. With ____ years of experience in ________________________ and strong skills in ________________________, I am confident that I can contribute to your team.
+In my current role as ________________________ at ________________________________, I have ________________________________ (for example: increased sales by ____ %, completed ____ projects). This experience matches your requirement for ________________________.
+I am particularly interested in your company because ________________________________________________. Your work on ________________________ strongly appeals to me.
+I would welcome the opportunity to discuss my application in an interview. Please find my CV attached. Thank you for your time and consideration.
+Yours sincerely,
+~ ________________________________
+
+=== motivatsion_grant@en | xorij | Motivatsion xat (grant, xorijiy OTM)
+@ English motivation letter template
+> ________________________________ (programme, university)
+> Admissions / Scholarship Committee
+# MOTIVATION LETTER
+Dear Members of the Selection Committee,
+In ______, ________________________________ (event or experience) made me realise how important the problem of ________________________ is for my country. Since then, ________________________ has become my main academic and professional goal. For this reason I am applying for the ________________________________ programme.
+I studied ________________________ at ________________________________ University, graduating with a GPA of ____. During my studies I carried out research on ________________________________, which was published in (presented at) ________________________________. I also worked at ________________________________, where I developed skills in ________________________.
+My leadership experience includes ________________________________. I coordinated ____ participants, and as a result we achieved ________________________________. This taught me responsibility and teamwork.
+I have chosen your programme because the ________________________ module, the research of Professor ________________________ on ________________________, and the opportunities for ________________________ fully match my goals. Such opportunities are still limited in Uzbekistan.
+After graduation I plan to return to Uzbekistan and work on ________________________________. In the first year I intend to ________________________, and within three years to ________________________. This will help to solve the problem of ________________________.
+I am ready not only to learn but also to contribute my experience in ________________________ to your community. Thank you for considering my application.
+Yours faithfully,
+~ ________________________________         Date: ______________ {yil}
+
+=== sop_esse@en | xorij | Statement of Purpose (maqsad bayoni)
+@ English Statement of Purpose template
+# STATEMENT OF PURPOSE
+^ ________________________________ — ________________________ programme
+## 1. Introduction: my academic interest
+My interest in ________________________ began with ________________________________. I am especially concerned with the question of «________________________________», which I hope to explore in this programme.
+## 2. Academic background
+I studied ________________________ at ________________________________ University with a GPA of ____. Courses such as ________________________ and ________________________ gave me a solid foundation. My thesis, «________________________________», applied ________________________ methods and showed that ________________________________.
+## 3. Research and professional experience
+As a ________________________ at ________________________________, I was responsible for ________________________. As a result, ________________________________. This experience gave me practical skills in ________________________.
+## 4. Research plan
+I would like to study ________________________________. My main research questions are:
+1. ______________________________________________________________
+2. ______________________________________________________________
+I plan to use the following methods: ________________________________.
+## 5. Why this university
+The work of Professor ________________________ on ________________________ is closely related to my topic. The ________________________ laboratory and courses in ________________________ will allow me to carry out my research.
+## 6. Future plans
+In the short term, I intend to ________________________________. In the long term, I aim to ________________________________ and apply my knowledge to the development of ________________________ in Uzbekistan.
+~ ________________________________         Date: ______________ {yil}
+
+=== tavsiya_xat@en | xorij | Tavsiya xati (Recommendation letter)
+@ English recommendation letter template
+> ________________________________ (referee)
+> ________________________________ (position, organisation)
+> Phone, e-mail: ________________________________
+> Date: ______________ {yil}
+# LETTER OF RECOMMENDATION
+To whom it may concern,
+I am pleased to recommend ________________________________ for the ________________________________ programme. I have known the candidate for ____ years as their ________________________ (teacher, supervisor) at ________________________________.
+The candidate ranks among the top ____ % of students I have taught. Their work on ________________________________ was particularly impressive: they independently ________________________________ and achieved ________________________________.
+In addition to strong academic ability, the candidate is responsible, curious and an excellent team member. For example, ________________________________________________.
+I am confident that the candidate will succeed in your programme and make a valuable contribution. Please do not hesitate to contact me for further information.
+Yours faithfully,
+~ ________________________________         Signature: ____________        (Stamp)
+
+=== homiylik_xat@en | xorij | Homiylik xati (viza uchun)
+@ English sponsorship letter template
+> To: Embassy of ________________________________
+> Visa Section
+> Date: ______________ {yil}
+# SPONSORSHIP LETTER
+I, ________________________________ (full name), born on ____.____.______, passport No. ______________, residing at ________________________________, work at ________________________________ as a ________________________ with a monthly income of ______________.
+I hereby confirm that I will fully cover the expenses of my ________________________ (relationship), ________________________________ (full name, passport No. ______________), during the trip to ________________________________ from ____.____.______ to ____.____.______.
+I undertake to pay for:
+- return air tickets;
+- accommodation, meals and local transport;
+- medical insurance and any unforeseen expenses.
+The traveller will comply with the visa conditions and return to Uzbekistan before the visa expires.
+Enclosures: passport copy, certificate of employment, bank statement, proof of relationship.
+Contact: phone ________________, e-mail ________________________
+~ Sponsor: ________________________________         Signature: ____________
+
+=== taklif_xat@en | xorij | Taklifnoma (chet ellik mehmon uchun)
+@ English invitation letter template
+> To: Embassy of ________________________________
+> Visa Section
+> Date: ______________ {yil}
+# INVITATION LETTER
+I, ________________________________ (full name), a citizen of ________________________________, passport No. ______________, residing at ________________________________, would like to invite the following person to visit me:
+| Details | |
+| Full name (as in passport) |  |
+| Date of birth |  |
+| Nationality |  |
+| Passport No., expiry date |  |
+| Relationship to me |  |
+Purpose of visit: ________________________________. Dates: from ____.____.______ to ____.____.______. Address of stay: ________________________________.
+I will provide accommodation and cover (all / part of) the expenses, and I will make sure that my guest leaves the country before the visa expires.
+Contact: phone ________________, e-mail ________________________
+Enclosures: passport copy, proof of residence.
+~ Host: ________________________________         Signature: ____________
+
+=== viza_malumotnoma@en | xorij | Ish joyidan ma'lumotnoma (viza uchun)
+@ English employment certificate template
+^ ________________________________________ (company name, address, phone)
+~ Date: ______________ {yil}    No. ______
+> To: Embassy of ________________________________
+> Visa Section
+# CERTIFICATE OF EMPLOYMENT
+This is to certify that ________________________________ (passport No. ______________) has been working at ________________________________ as a ________________________ on a permanent basis since ____.____.______.
+Monthly salary: ______________ UZS (approximately ________ USD).
+The employee has been granted annual leave from ____.____.______ to ____.____.______ to travel to ________________________________. The position will be retained during this period, and the employee is expected to return to work on ____.____.______. Travel expenses will be covered by ________________________.
+For further information please contact ________________________, phone ________________.
+~ Director: ________________  /________________________/        (Stamp)
+
+=== elchixona_xat@en | xorij | Elchixona yoki konsullikka xat
+@ English letter to an embassy
+> To: Embassy (Consulate) of ________________________________
+> in Uzbekistan
+> From: ________________________________
+> Passport No.: ______________  Phone: ________________
+> E-mail: ________________________
+# LETTER OF REQUEST
+Dear Consul,
+My name is ________________________________, and I am a citizen of the Republic of Uzbekistan. I am writing to you regarding ________________________________________________ (visa refusal, document expiry, appointment date, document legalisation).
+Purpose of travel: ________________________________. Dates: ____.____.______ – ____.____.______. Visa application number (if any): ______________.
+In view of the above, I kindly request you to ________________________________________________.
+Enclosures: passport copy, ________________________________.
+Thank you in advance for your assistance.
+Yours faithfully,
+~ ________________________________         Date: ______________ {yil}

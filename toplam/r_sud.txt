@@ -1,0 +1,336 @@
+=== dava_umumiy | sud | Da'vo arizasi (fuqarolik ishi)
+@ Istalgan fuqarolik nizosi uchun
+!sud
+# DA'VO ARIZASI
+^ ________________________________ to'g'risida
+Men, Da'vogar ________________________________, Javobgar bilan ____.____.______ da ________________________________________________ munosabatga kirishganman.
+Holat quyidagicha: ________________________________________________________________
+______________________________________________________________
+Javobgar ________________________________________________ majburiyatini bajarmadi (huquqimni buzdi). Bu quyidagi dalillar bilan tasdiqlanadi:
+1. ______________________________________________________________
+2. ______________________________________________________________
+Nizoni sudgacha hal qilish uchun ____.____.______ da Javobgarga murojaat qildim (talabnoma yubordim), biroq ________________________________.
+Yuqoridagilarga ko'ra, O'zbekiston Respublikasi Fuqarolik kodeksi va Fuqarolik protsessual kodeksining tegishli moddalariga asoslanib
+# SUDDAN SO'RAYMAN:
+1. Javobgardan ________________________________________________ ni undirishni (majburiyat yuklashni).
+2. Sud xarajatlari va davlat bojini Javobgardan undirishni.
+Ilova:
+- ariza nusxasi (Javobgar uchun);
+- davlat boji to'langani haqida kvitansiya;
+- pasport (ID-karta) nusxasi;
+- dalillar: ________________________________.
+!imzo
+
+=== dava_qarz | sud | Qarzni undirish to'g'risida da'vo arizasi
+@ Tilxat yoki shartnoma bo'yicha qarz
+!sud
+# DA'VO ARIZASI
+^ qarz summasini undirish to'g'risida
+____.____.______ kuni Javobgar mendan ______________ (________________________________) so'm miqdorida pulni ____.____.______ gacha qaytarish sharti bilan qarzga oldi. Bu ____.____.______ dagi tilxat (qarz shartnomasi) bilan tasdiqlanadi.
+Belgilangan muddat o'tgan bo'lsa-da, Javobgar qarzni qaytarmadi (faqat ______________ so'mini qaytardi). ____.____.______ da og'zaki va yozma talab qildim, ammo natija bo'lmadi.
+Fuqarolik kodeksining qarz shartnomasiga oid moddalariga ko'ra, qarz oluvchi olingan summani shartnomada belgilangan muddat va tartibda qaytarishi shart; muddat kechiktirilganda qonunda belgilangan foizlar to'lanadi.
+| Hisob-kitob | Summa, so'm |
+| Asosiy qarz |  |
+| Kechiktirilgan davr uchun foiz (penya) |  |
+| Davlat boji va xarajatlar |  |
+| Jami |  |
+# SUDDAN SO'RAYMAN:
+1. Javobgardan foydamga ______________ so'm asosiy qarzni undirishni.
+2. Javobgardan ______________ so'm foiz (penya)ni undirishni.
+3. Sud xarajatlarini Javobgar zimmasiga yuklashni.
+4. Da'voni ta'minlash uchun Javobgar mol-mulkini xatlashni (zarur bo'lsa).
+Ilova: da'vo arizasi nusxasi, tilxat (shartnoma) nusxasi, talabnoma nusxasi, davlat boji kvitansiyasi, pasport nusxasi.
+!imzo
+
+=== dava_aliment | sud | Aliment undirish to'g'risida da'vo arizasi
+@ Voyaga yetmagan bolalar ta'minoti uchun
+!sud
+# DA'VO ARIZASI
+^ voyaga yetmagan bolalar ta'minoti uchun aliment undirish to'g'risida
+Men Javobgar bilan ____.____.______ da qonuniy nikohdan o'tganman (____.____.______ da nikohimiz bekor qilingan). Birgalikdagi turmushimizdan quyidagi farzandlarimiz bor:
+| № | Farzandning F.I.Sh. | Tug'ilgan sanasi |
+!qator 3 3
+Farzandlarim mening qaramog'imda yashaydi. Javobgar ____.____.______ dan buyon ularning ta'minoti uchun mablag' bermayapti. U ________________________________ da ishlaydi (ish joyi noma'lum), boshqa aliment majburiyati yo'q (bor: ________________).
+O'zbekiston Respublikasi Oila kodeksiga muvofiq, ota-ona voyaga yetmagan bolalariga ta'minot berishi shart; aliment miqdori bir bola uchun daromadning to'rtdan bir, ikki bola uchun uchdan bir, uch va undan ortiq bola uchun yarmi qismida belgilanadi.
+# SUDDAN SO'RAYMAN:
+1. Javobgardan foydamga farzand(lar)im ta'minoti uchun har oylik daromadining ____ qismi miqdorida, ariza berilgan kundan boshlab, bola(lar) voyaga yetgunga qadar aliment undirishni.
+2. Ijro varaqasini ijroga yuborishni.
+Ilova: da'vo arizasi nusxasi, nikoh (ajrim) guvohnomasi nusxasi, bolalarning tug'ilganlik guvohnomalari nusxasi, yashash joyidan ma'lumotnoma, pasport nusxasi.
+Izoh: aliment undirish bo'yicha da'vogar davlat bojidan ozod etiladi.
+!imzo
+
+=== dava_ajrim | sud | Nikohni bekor qilish to'g'risida da'vo arizasi
+@ Bolalar va mulk masalasi bilan
+!sud
+# DA'VO ARIZASI
+^ nikohni bekor qilish to'g'risida
+Men Javobgar bilan ____.____.______ da ________________________________ FHDYO bo'limida nikohdan o'tganman (dalolatnoma yozuvi № ______). Birgalikda ____.____.______ gacha yashadik.
+Turmushimizdan ____ nafar farzand bor:
+| № | F.I.Sh. | Tug'ilgan sanasi | Kim bilan yashaydi |
+!qator 2 4
+Oilaviy hayotimiz ________________________________________________________________ sababli yuz bermadi. ____.____.______ dan buyon alohida yashaymiz, er-xotinlik munosabatlari to'xtagan. Yarashish uchun mahalla va yaqinlar orqali qilingan harakatlar natija bermadi. Oilani saqlab qolish imkoni yo'q deb hisoblayman.
+Bolalarning yashash joyi va ta'minoti, birgalikdagi mol-mulk bo'yicha: kelishuvga erishilgan / nizo bor / alohida da'vo qilinadi.
+O'zbekiston Respublikasi Oila kodeksining tegishli moddalariga asosan
+# SUDDAN SO'RAYMAN:
+1. Men bilan Javobgar o'rtasida ____.____.______ da qayd etilgan nikohni bekor qilishni.
+2. Voyaga yetmagan farzandlarimiz yashash joyini ________________________ bilan belgilashni (zarur bo'lsa).
+3. Javobgardan farzandlar ta'minoti uchun aliment undirishni (zarur bo'lsa).
+4. Familiyamni ________________________ ga o'zgartirishni (zarur bo'lsa).
+Ilova: ariza nusxasi, nikoh guvohnomasi (asl nusxa), bolalar guvohnomalari nusxasi, mahalla ma'lumotnomasi, davlat boji kvitansiyasi, pasport nusxasi.
+!imzo
+
+=== dava_ishga_tiklash | sud | Ishga tiklash to'g'risida da'vo arizasi
+@ Noqonuniy bo'shatilgan xodim uchun
+!sud
+# DA'VO ARIZASI
+^ ishga tiklash va majburiy progul vaqti uchun haq undirish to'g'risida
+Men Javobgar tashkilotda ____.____.______ dan ________________________ lavozimida ____.____.______ dagi ____-son mehnat shartnomasi asosida ishlaganman. O'rtacha oylik maoshim ______________ so'm.
+____.____.______ dagi ____-son buyruq bilan men Mehnat kodeksining ____-moddasiga asosan ishdan bo'shatildim. Buyruq nusxasini ____.____.______ da oldim.
+Bo'shatishni noqonuniy deb hisoblayman, chunki:
+1. ________________________________________________ (asos mavjud emas).
+2. Meni qonunda belgilangan muddatda yozma ogohlantirishmagan (tushuntirish olinmagan, kasaba uyushmasi roziligi olinmagan).
+3. ______________________________________________________________
+Mehnat kodeksiga muvofiq, mehnat shartnomasi noqonuniy bekor qilingan xodim avvalgi ishiga tiklanishi va majburiy progul vaqti uchun haq olishi shart.
+# SUDDAN SO'RAYMAN:
+1. ____.____.______ dagi ____-son buyruqni haqiqiy emas deb topishni.
+2. Meni ________________________ lavozimiga ishga tiklashni.
+3. Javobgardan majburiy progul vaqti uchun o'rtacha ish haqini undirishni.
+4. Ma'naviy zarar uchun ______________ so'm undirishni.
+Ilova: ariza nusxasi, bo'shatish buyrug'i nusxasi, mehnat shartnomasi nusxasi, ish haqi ma'lumotnomasi, pasport nusxasi.
+Izoh: ishga tiklash nizolarida sudga murojaat muddati qisqa — buyruq nusxasi olingan kundan hisoblanadi, kechiktirmang.
+!imzo
+
+=== dava_zarar | sud | Zararni undirish to'g'risida da'vo arizasi
+@ Moddiy va ma'naviy zarar
+!sud
+# DA'VO ARIZASI
+^ yetkazilgan moddiy va ma'naviy zararni undirish to'g'risida
+____.____.______ kuni soat ____:____ da ________________________________ da Javobgarning aybi bilan menga zarar yetkazildi. Holat quyidagicha: ________________________________________________________________.
+Javobgarning aybi ________________________________ (bayonnoma, dalolatnoma, guvohlar, ekspertiza) bilan tasdiqlanadi.
+| Zarar turi | Asos (hujjat) | Summa, so'm |
+| Ta'mirlash (tiklash) xarajati |  |  |
+| Davolanish xarajati |  |  |
+| Boy berilgan daromad |  |  |
+| Ma'naviy zarar |  |  |
+| Ekspertiza, yurist, davlat boji |  |  |
+| Jami |  |  |
+Javobgar zararni ixtiyoriy qoplashdan bosh tortmoqda. Fuqarolik kodeksiga muvofiq, g'ayriqonuniy harakat bilan yetkazilgan zarar uni yetkazgan shaxs tomonidan to'liq qoplanishi kerak.
+# SUDDAN SO'RAYMAN:
+1. Javobgardan ______________ so'm moddiy zararni undirishni.
+2. Javobgardan ______________ so'm ma'naviy zarar kompensatsiyasini undirishni.
+3. Sud xarajatlarini Javobgar zimmasiga yuklashni.
+Ilova: ariza nusxasi, dalillar (____ varaqda), xarajat cheklari, ekspertiza xulosasi, davlat boji kvitansiyasi, pasport nusxasi.
+!imzo
+
+=== dava_istemolchi | sud | Iste'molchi huquqlarini himoya qilish bo'yicha da'vo
+@ Sifatsiz tovar yoki xizmat
+!sud
+# DA'VO ARIZASI
+^ iste'molchi huquqlarini himoya qilish to'g'risida
+____.____.______ kuni men Javobgardan ________________________________ (tovar, xizmat) ni ______________ so'mga xarid qildim. Buni chek (shartnoma, kafolat taloni) tasdiqlaydi.
+Foydalanish davomida quyidagi kamchilik aniqlandi: ________________________________________________.
+____.____.______ da Javobgarga tovarni almashtirish (pulini qaytarish, tuzatish) haqida talabnoma berdim. Javobgar talabimni qanoatlantirmadi, javobi: ________________________________.
+«Iste'molchilarning huquqlarini himoya qilish to'g'risida»gi Qonunga ko'ra, sifatsiz tovar sotilganda iste'molchi uni almashtirish, narxini kamaytirish, kamchilikni bepul tuzatish yoki shartnomani bekor qilib, pulini qaytarishni talab qilishga haqli.
+# SUDDAN SO'RAYMAN:
+1. Shartnomani bekor qilib, Javobgardan ______________ so'mni foydamga undirishni.
+2. Talab muddatida bajarilmagani uchun ______________ so'm penya undirishni.
+3. Yetkazilgan ma'naviy zarar uchun ______________ so'm undirishni.
+Ilova: ariza nusxasi, chek va kafolat taloni nusxasi, talabnoma va javob nusxasi, kamchilik haqida xulosa (foto), pasport nusxasi.
+Izoh: iste'molchi huquqlarini himoya qilish da'volarida da'vogar davlat bojidan ozod etiladi.
+!imzo
+
+=== etiroz | sud | Da'vo arizasiga e'tiroz (izoh)
+@ Javobgarning da'voga qarshi yozma fikri
+> Fuqarolik ishlari bo'yicha ________________________
+> tumanlararo (tuman, shahar) sudiga
+> Ish raqami: ______________
+> Da'vogar: ________________________________
+> Javobgar: ________________________________
+> manzil: ________________________, tel.: ________________
+# DA'VO ARIZASIGA E'TIROZ
+Da'vogar ________________________________ ni undirish (majburiyat yuklash) haqida da'vo qilgan. Da'vo talablarini quyidagi sabablarga ko'ra to'liq (qisman) tan olmayman:
+1. Da'vogar ko'rsatgan «________________________________» holati haqiqatga to'g'ri kelmaydi, chunki ________________________________. Dalil: ________________________.
+2. Majburiyatim bajarilgan: ________________________________. Dalil: ________________________.
+3. Da'vo muddati o'tgan (zarur bo'lsa): ________________________________.
+4. Summa noto'g'ri hisoblangan. To'g'ri hisob: ______________ so'm.
+Yuqoridagilarga asosan
+# SUDDAN SO'RAYMAN:
+1. Da'voni qanoatlantirishni to'liq (______________ so'mlik qismida) rad etishni.
+2. Guvoh sifatida ________________________________ ni chaqirishni (zarur bo'lsa).
+Ilova: e'tiroz nusxasi, dalillar — ____ varaqda.
+!imzo
+
+=== apellyatsiya | sud | Apellyatsiya shikoyati
+@ Kuchga kirmagan hal qiluv qarori ustidan
+> ________________________ viloyat (shahar) sudi
+> fuqarolik ishlari bo'yicha sudlov hay'atiga
+> (________________________ tumanlararo sudi orqali)
+> Arizachi: ________________________________ (da'vogar / javobgar)
+> manzil: ________________________, tel.: ________________
+> Ikkinchi taraf: ________________________________
+# APELLYATSIYA SHIKOYATI
+^ ____.____.{yil} dagi ______-son ish bo'yicha hal qiluv qarori ustidan
+Fuqarolik ishlari bo'yicha ________________________ sudining ____.____.{yil} dagi hal qiluv qarori bilan ________________________________ da'vosi qanoatlantirildi (rad etildi).
+Ushbu qarorni noqonuniy va asossiz deb hisoblayman, chunki:
+1. Sud ish uchun ahamiyatli holatlarni to'liq aniqlamagan: ________________________________.
+2. Sud xulosalari ish holatlariga mos emas: ________________________________.
+3. Dalillarga noto'g'ri baho berilgan (dalil ko'rilmagan): ________________________________.
+4. Moddiy yoki protsessual huquq normalari buzilgan: ________________________________.
+Fuqarolik protsessual kodeksining apellyatsiya tartibiga oid moddalariga asosan
+# SO'RAYMAN:
+1. ________________________ sudining ____.____.{yil} dagi hal qiluv qarorini to'liq (____ qismini) bekor qilishni.
+2. Yangi qaror qabul qilib, da'voni qanoatlantirishni (rad etishni).
+Ilova: shikoyat nusxalari, hal qiluv qarori nusxasi, davlat boji kvitansiyasi, dalillar — ____ varaqda.
+!imzo
+Izoh: shikoyat berish muddati qarorda ko'rsatilgan. Muddat o'tgan bo'lsa, uni tiklash haqida iltimosnoma ilova qiling.
+
+=== kassatsiya | sud | Kassatsiya shikoyati
+@ Qonuniy kuchga kirgan sud qarori ustidan
+> ________________________________ sudining
+> fuqarolik ishlari bo'yicha sudlov hay'atiga
+> Arizachi: ________________________________
+> manzil: ________________________, tel.: ________________
+> Ikkinchi taraf: ________________________________
+# KASSATSIYA SHIKOYATI
+^ ______-son fuqarolik ishi bo'yicha
+Birinchi instansiya: ________________________ sudining ____.____.______ dagi qarori bilan ________________________________.
+Apellyatsiya instansiyasi: ________________________ sudining ____.____.______ dagi ajrimi bilan ________________________________.
+Sud hujjatlari qonunga xilof deb hisoblayman. Quyidagi normalar buzilgan yoki noto'g'ri qo'llanilgan:
+1. Moddiy huquq: ________________________________ (modda, nima noto'g'ri qo'llangan).
+2. Protsessual huquq: ________________________________ (xabardor qilinmagan, dalil olinmagan va h.k.).
+Ushbu buzilishlar ishning noto'g'ri hal qilinishiga olib keldi, chunki ________________________________________________.
+# SO'RAYMAN:
+1. ________________________ sudining ____.____.______ dagi qarori va ____.____.______ dagi ajrimini bekor qilishni.
+2. Ishni yangidan ko'rishga yuborishni (yangi qaror qabul qilishni).
+3. Qaror ijrosini shikoyat ko'rilgunga qadar to'xtatib turishni (zarur bo'lsa).
+Ilova: shikoyat nusxalari, barcha sud hujjatlarining nusxalari, davlat boji kvitansiyasi.
+!imzo
+
+=== iltimosnoma | sud | Sudga iltimosnoma
+@ Guvoh chaqirish, ishni kechiktirish, dalil talab qilish
+> ________________________________ sudiga
+> Ish raqami: ______________
+> Arizachi: ________________________________ (da'vogar / javobgar)
+> manzil: ________________________, tel.: ________________
+# ILTIMOSNOMA
+Sudingiz ish yurituvida ________________________________ ning ________________________________ ga nisbatan ________________________________ to'g'risidagi ishi mavjud. Sud majlisi ____.____.{yil} soat ____:____ ga belgilangan.
+________________________________________________________________ sababli suddan quyidagini so'rayman (keraklisini qoldiring):
+1. Sud majlisini boshqa kunga qoldirishni, chunki ________________________________.
+2. Guvoh sifatida ________________________________ (manzili: ________________________) ni chaqirishni; u ________________________________ ni tasdiqlaydi.
+3. ________________________________ tashkilotidan ________________________________ hujjatini so'rab olishni.
+4. ________________________________ bo'yicha sud ekspertizasi tayinlashni.
+5. Ishni mening ishtirokimsiz ko'rishni.
+Ilova: ________________________________.
+!imzo
+
+=== pretenziya | sud | Pretenziya (sudgacha talabnoma)
+@ Sudga murojaatdan oldingi yozma talab
+> Kimga: ________________________________
+> manzil: ________________________________
+> Kimdan: ________________________________
+> manzil, tel.: ________________________________
+# TALABNOMA (PRETENZIYA)
+____.____.______ da o'rtamizda tuzilgan ____-son ________________________ shartnomasiga ko'ra, Siz ________________________________ majburiyatini ____.____.______ gacha bajarishingiz kerak edi. Men o'z majburiyatimni to'liq bajardim: ________________________________.
+Biroq Siz ________________________________________________ (to'lamadingiz, yetkazmadingiz, sifatsiz bajardingiz). Natijada ______________ so'm qarzdorlik (zarar) yuzaga keldi.
+Shartnomaning ____-bandi va Fuqarolik kodeksiga asosan TALAB QILAMAN:
+1. ______________ so'mni ushbu talabnoma olingan kundan boshlab ____ kun ichida to'lashingizni.
+2. ______________ so'm penya to'lashingizni.
+Talab belgilangan muddatda bajarilmasa, sudga murojaat qilaman; bunda qarzga qo'shimcha ravishda davlat boji, yurist xarajatlari va zararlar ham Sizdan undiriladi.
+Rekvizitlar: karta (h/r) ________________________, bank ________________________.
+Ilova: shartnoma nusxasi, hisob-kitob.
+!imzo
+
+=== prokuratura_shikoyat | sud | Prokuraturaga shikoyat
+@ Qonun buzilishi holati bo'yicha
+> ________________________ tuman (shahar) prokuroriga
+!fuqaro
+# SHIKOYAT
+____.____.______ kuni ________________________________ (shaxs, mansabdor, tashkilot) tomonidan mening qonuniy huquqlarim buzildi. Holat quyidagicha:
+______________________________________________________________
+______________________________________________________________
+Bu holat ________________________________ bilan tasdiqlanadi. Men ____.____.______ da ________________________________ ga murojaat qilganman, natija: ________________________________.
+«Prokuratura to'g'risida»gi va «Jismoniy va yuridik shaxslarning murojaatlari to'g'risida»gi Qonunlarga asosan so'rayman:
+1. Yuqoridagi holatni qonuniy tekshirishingizni.
+2. Qonun buzilishini bartaraf etish va aybdorlarni javobgarlikka tortish choralarini ko'rishingizni.
+3. Natija haqida qonunda belgilangan muddatda yozma javob berishingizni.
+Ilova: dalillar nusxasi — ____ varaqda.
+!imzo
+
+=== iib_ariza | sud | Ichki ishlar organiga ariza (jinoyat haqida xabar)
+@ O'g'irlik, firibgarlik, tan jarohati va boshqalar
+> ________________________ tuman (shahar) ichki ishlar
+> organi boshlig'iga
+!fuqaro
+# ARIZA
+____.____.{yil} kuni soat taxminan ____:____ da ________________________________ (joy) da quyidagi voqea sodir bo'ldi:
+______________________________________________________________
+______________________________________________________________
+Menga yetkazilgan zarar: ______________ so'm (________________________________). Gumon qilinayotgan shaxs va belgilari: ________________________________. Guvohlar: ________________________, tel. ________________.
+Voqeani isbotlovchi dalillar: ________________________________ (video, surat, yozishma, chek).
+Yuqoridagi holat bo'yicha tergovga qadar tekshiruv o'tkazib, aybdorni aniqlash va qonuniy chora ko'rishingizni, natijasi haqida xabar berishingizni so'rayman.
+Bila turib yolg'on xabar berganlik uchun jinoiy javobgarlik haqida ogohlantirildim: ____________ (imzo).
+!imzo
+
+=== tilxat_qarz | sud | Qarz tilxati
+@ Qarz oluvchi o'z qo'li bilan to'ldiradi
+# TILXAT
+Men, ________________________________ (F.I.Sh.), ____.____.______ da tug'ilgan, pasport (ID-karta) ______________, ____.____.______ da ________________________ tomonidan berilgan, JSHSHIR ______________, ________________________________ manzilida yashovchi,
+ushbu tilxatni shu haqda berdimki, ________________________________ (F.I.Sh., pasport ______________) dan ______________ (________________________________________________ so'z bilan) so'm pulni qarzga oldim.
+Qarzni ____.____.______ gacha to'liq qaytarish majburiyatini olaman. Qarz foizsiz / oyiga ____ % bilan.
+Muddatida qaytarmasam, har bir kechiktirilgan kun uchun ____ % penya to'layman.
+Pulni to'liq sanab oldim. Tilxat o'z qo'lim bilan, ixtiyoriy yozildi.
+~ «___» __________ {yil}-yil         Qarz oluvchi: ____________  /________________/
+Guvohlar:
+1. ________________________________, pasport ______________, imzo ____________
+2. ________________________________, pasport ______________, imzo ____________
+
+=== tilxat_olish | sud | Pul yoki mulk olganlik haqida tilxat
+@ Pul, narsa yoki hujjat olingani haqida
+# TILXAT
+Men, ________________________________ (F.I.Sh.), pasport (ID-karta) ______________, ________________________________ manzilida yashovchi,
+ushbu tilxatni shu haqda berdimki, ________________________________ (F.I.Sh., pasport ______________) dan ________________________________________________ uchun quyidagilarni oldim:
+- pul: ______________ (________________________________) so'm;
+- mol-mulk (hujjat): ________________________________________________, holati: ______________.
+Yuqoridagilarni to'liq qabul qilib oldim, da'voim yo'q.
+Qaytarish muddati (bo'lsa): ____.____.______.
+~ «___» __________ {yil}-yil         Oldim: ____________  /________________/
+Guvoh: ________________________________, imzo ____________
+
+=== ishonchnoma_sud | sud | Sudda vakillik uchun ishonchnoma
+@ Vakil yoki advokatga vakolat (notarial tasdiq uchun matn)
+# ISHONCHNOMA
+^ ________________ shahri, «___» __________ {yil}-yil
+Men, ________________________________ (F.I.Sh.), ____.____.______ da tug'ilgan, pasport (ID-karta) ______________, JSHSHIR ______________, ________________________________ manzilida yashovchi, ushbu ishonchnoma bilan
+________________________________ (F.I.Sh.), pasport (ID-karta) ______________, ________________________________ manzilida yashovchiga
+barcha sudlarda (fuqarolik, iqtisodiy, ma'muriy) va majburiy ijro organlarida ________________________________ ishi bo'yicha manfaatlarimni ifodalashni ishonib topshiraman.
+Vakilga quyidagi vakolatlar beriladi:
+- da'vo arizasini imzolash va taqdim etish, hujjatlar bilan tanishish, nusxa olish;
+- dalillar taqdim etish, iltimosnoma va e'tiroz bildirish, sud majlislarida qatnashish;
+- da'vodan to'liq yoki qisman voz kechish, da'voni tan olish, asos va predmetini o'zgartirish;
+- kelishuv bitimi tuzish;
+- apellyatsiya, kassatsiya shikoyatlarini berish;
+- ijro varaqasini olish va undiruvga qaratish, undirilgan mol-mulk yoki pulni olish.
+Ishonchnoma ____ yil muddatga berildi. Vakolatlarni boshqa shaxsga o'tkazish huquqisiz / huquqi bilan.
+Ishonchnomaning mazmuni menga tushunarli.
+~ Ishonch bildiruvchi: ____________  /________________/
+Izoh: ishonchnoma notarius tomonidan tasdiqlanadi.
+
+=== mediativ_kelishuv | sud | Mediativ (yarashuv) kelishuv
+@ Nizoni kelishuv bilan tugatish
+!shartnoma MEDIATIV KELISHUV
+Bir tomondan ________________________________ (bundan buyon — «Birinchi taraf»), ikkinchi tomondan ________________________________ (bundan buyon — «Ikkinchi taraf»), mediator ________________________________ ishtirokida «Mediatsiya to'g'risida»gi Qonunga muvofiq ushbu kelishuvni tuzdilar:
+## 1. Nizo predmeti
+1.1. Taraflar o'rtasida ________________________________________________ yuzasidan nizo kelib chiqqan (sud ishi № ______________, bo'lsa).
+1.2. Mediatsiya ____.____.{yil} dan ____.____.{yil} gacha ixtiyoriylik, maxfiylik va teng huquqlilik asosida o'tkazildi.
+## 2. Kelishuv shartlari
+2.1. Birinchi taraf ____.____.{yil} gacha ________________________________________________ majburiyatini oladi.
+2.2. Ikkinchi taraf ____.____.{yil} gacha ________________________________________________ majburiyatini oladi.
+2.3. To'lov (bo'lsa): ______________ so'm, quyidagi tartibda: ________________________________.
+2.4. Taraflar majburiyatlar bajarilgach, bir-biriga da'vosi qolmasligini tasdiqlaydi.
+2.5. Sud xarajatlari va mediator haqi: ________________________________.
+## 3. Yakuniy qoidalar
+3.1. Kelishuv taraflarning ixtiyoriy xohishi bilan tuzildi, uning oqibatlari tushunarli.
+3.2. Kelishuv bajarilmasa, manfaatdor taraf sudga murojaat qilishga haqli.
+3.3. Kelishuv imzolangan kundan kuchga kiradi va ____ nusxada tuzildi.
+!shaxslar Birinchi taraf | Ikkinchi taraf
+~ Mediator: ____________  /________________/

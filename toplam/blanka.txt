@@ -1,0 +1,94 @@
+=== bl_dars_tahlil | blanka | Dars kuzatuvi va tahlili varaqasi (bo'sh blanka)
+@ Qo'lda to'ldiriladigan varaqa: 15 mezon, ball, xulosa va tavsiyalar
+# {MAKTAB}
+# DARS KUZATUVI VA TAHLILI VARAQASI
+| O'qituvchi |  |
+| Fan / sinf |  |
+| Mavzu |  |
+| Sana / soat |  |
+| Kuzatuvchi |  |
+| Kuzatuv maqsadi |  |
+## Mezonlar bo'yicha baholash (0 — yo'q, 1 — qisman, 2 — yaxshi, 3 — a'lo)
+| № | Mezon | Ball | Izoh |
+| 1 | Dars ishlanmasi bor, puxta tuzilgan |  |  |
+| 2 | Dars maqsadi aniq qo'yilgan va o'quvchilarga yetkazilgan |  |  |
+| 3 | Tashkiliy qism va vaqt to'g'ri taqsimlangan |  |  |
+| 4 | Uy vazifasi tekshirilgan, o'tilgan mavzu bilan bog'langan |  |  |
+| 5 | Yangi mavzu ilmiy, tushunarli, hayot bilan bog'lab bayon qilingan |  |  |
+| 6 | Interfaol metodlar va pedagogik texnologiyalar qo'llangan |  |  |
+| 7 | Ko'rgazmali qurollar va AKT o'rinli ishlatilgan |  |  |
+| 8 | O'quvchilar faol, darsga ko'pchilik jalb qilingan |  |  |
+| 9 | Differensial yondashuv bor |  |  |
+| 10 | Mavzu mustahkamlangan, qayta aloqa bor |  |  |
+| 11 | Baholash mezonlar asosida, adolatli va izohli |  |  |
+| 12 | Uyga vazifa aniq, hajmi me'yorida |  |  |
+| 13 | Tarbiyaviy jihat, sinf intizomi |  |  |
+| 14 | O'qituvchi nutqi savodli, pedagogik odob saqlangan |  |  |
+| 15 | Dars maqsadiga erishilgan |  |  |
+|  | JAMI (45 balldan) |  |  |
+Daraja: 39–45 ball — a'lo; 32–38 — yaxshi; 26–31 — qoniqarli; 25 va undan kam — qoniqarsiz.
+## Xulosa va tavsiyalar:
+______________________________________________________________
+______________________________________________________________
+______________________________________________________________
+~ Kuzatuvchi: ________________
+~ Tahlil bilan tanishdim (o'qituvchi): ________________
+
+=== bl_jurnal | blanka | Sinf jurnallarini tekshirish dalolatnomasi
+@ Jurnal tekshiruvi: sinflar bo'yicha jadval, kamchiliklar va takliflar
+# {MAKTAB}
+# SINF JURNALLARINI TEKSHIRISH NATIJALARI BO'YICHA DALOLATNOMA
+> «___» __________ {yil}-yil
+Maktab ichki nazorati rejasiga muvofiq ____.____.{yil} kuni ____ – ____ -sinflarning sinf jurnallari (elektron jurnal) tekshirildi.
+Tekshiruv maqsadi: jurnallarning belgilangan talablar asosida yuritilishi, dastur bajarilishi, baholarning muntazam qo'yilishi va davomat qayd etilishini o'rganish.
+| № | Sinf | Fan / o'qituvchi | Mavzular o'z vaqtida yozilgan | Baholar muntazam | Davomat qayd etilgan | Kamchilik |
+| 1 |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |
+| 5 |  |  |  |  |  |  |
+| 6 |  |  |  |  |  |  |
+## Aniqlangan kamchiliklar:
+1. ______________________________________________________________
+2. ______________________________________________________________
+## Takliflar:
+1. Kamchiliklar ____.____.{yil} gacha bartaraf etilsin.
+2. ______________________________________________________________
+~ Tekshiruvchi: ________________ {oibdo}
+Dalolatnoma bilan tanishdim: ________________________________________________
+
+=== bl_daftar | blanka | O'quvchi daftarlarini tekshirish dalolatnomasi
+@ Daftar tekshiruvi: soni, yuritilishi, o'qituvchi tekshiruvi, kamchiliklar
+# {MAKTAB}
+# O'QUVCHI DAFTARLARINI TEKSHIRISH NATIJALARI BO'YICHA DALOLATNOMA
+> «___» __________ {yil}-yil
+Ichki nazorat rejasi asosida ________________ fanidan ____ -sinflar o'quvchilarining daftarlari tekshirildi.
+| № | Sinf | O'qituvchi | Tekshirilgan daftarlar soni | Yagona imlo rejimi | O'qituvchi tekshiruvi muntazam | Ish hajmi me'yorida | Izoh |
+| 1 |  |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |  |
+## Xulosa:
+______________________________________________________________
+## Takliflar:
+1. ______________________________________________________________
+2. ______________________________________________________________
+~ Tekshiruvchi: ________________ {oibdo}
+Dalolatnoma bilan tanishdim: ________________________________________________
+
+=== bl_kundalik | blanka | O'quvchi kundaliklarini tekshirish dalolatnomasi
+@ Kundaliklar: baholar, sinf rahbari va ota-ona imzosi, tashqi ko'rinish
+# {MAKTAB}
+# O'QUVCHI KUNDALIKLARINI TEKSHIRISH NATIJALARI BO'YICHA DALOLATNOMA
+> «___» __________ {yil}-yil
+____.____.{yil} kuni ____ -sinflar o'quvchilarining kundaliklari tekshirildi.
+| № | Sinf | Sinf rahbari | Tekshirildi | Baholar qo'yilgan | Sinf rahbari imzosi | Ota-ona imzosi | Izoh |
+| 1 |  |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |  |
+## Aniqlangan kamchiliklar va takliflar:
+______________________________________________________________
+______________________________________________________________
+~ Tekshiruvchi: ________________ {oibdo}
+Dalolatnoma bilan tanishdim: ________________________________________________

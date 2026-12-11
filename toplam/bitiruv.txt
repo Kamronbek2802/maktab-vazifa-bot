@@ -1,0 +1,120 @@
+=== b_bmi_titul | bitiruv | Bitiruv malakaviy ishi (BMI) titul varag'i
+@ OTM, kafedra, yo'nalish, ilmiy rahbar, taqrizchi va himoyaga ruxsat
+^ O'ZBEKISTON RESPUBLIKASI OLIY TA'LIM, FAN VA INNOVATSIYALAR VAZIRLIGI
+^ ________________________________________________
+^ «________________________» kafedrasi
+!bosh 2
+> «Himoyaga ruxsat etildi»
+> Kafedra mudiri ________________________
+> «___» __________ {yil}
+!bosh 3
+^ ________________________________ ning
+^ ________________ ta'lim yo'nalishi bo'yicha bakalavr darajasini olish uchun
+^^ BITIRUV MALAKAVIY ISHI
+!bosh 1
+^ Mavzu: «____________________________________________»
+!bosh 4
+> Ilmiy rahbar: ________________________
+> Taqrizchi: ________________________
+!bosh 4
+^ ________________ – {yil}
+
+=== b_mag_titul | bitiruv | Magistrlik dissertatsiyasi titul varag'i
+@ Mutaxassislik, ilmiy rahbar, himoyaga ruxsat va qo'lyozma huquqi
+^ O'ZBEKISTON RESPUBLIKASI OLIY TA'LIM, FAN VA INNOVATSIYALAR VAZIRLIGI
+^ ________________________________________________
+> Qo'lyozma huquqida
+> UDK ________
+!bosh 3
+^ ________________________________
+^^ ________________________________________________
+^ (dissertatsiya mavzusi)
+!bosh 2
+^ ________________ — «________________________» mutaxassisligi
+^ Magistr akademik darajasini olish uchun yozilgan
+^^ DISSERTATSIYA
+!bosh 3
+> Ilmiy rahbar: ________________________
+> (ilmiy darajasi, unvoni)
+!bosh 2
+> «Himoyaga ruxsat etildi»
+> Kafedra mudiri ________________________
+> «___» __________ {yil}
+!bosh 3
+^ ________________ – {yil}
+
+=== b_topshiriq | bitiruv | BMI topshiriq varaqasi
+@ Ilmiy rahbar beradigan topshiriq: mavzu, dastlabki ma'lumotlar, bo'limlar, muddatlar
+!tasdiq
+# BITIRUV MALAKAVIY ISHI BO'YICHA TOPSHIRIQ
+Talaba: ________________________________, ______-guruh
+Ta'lim yo'nalishi: ________________________________
+1. Ish mavzusi: «________________________________________________» (OTM ning ____.____.{yil} dagi № ____ buyrug'i bilan tasdiqlangan).
+2. Ishni topshirish muddati: ____.____.______
+3. Dastlabki ma'lumotlar: ________________________________________________________________
+4. Ishda ko'rib chiqiladigan masalalar: ________________________________________________________________
+5. Grafik (ko'rgazmali) materiallar ro'yxati: ________________________________________________
+## Ishni bajarish kalendar rejasi
+| № | Ish bosqichlari | Muddat | Bajarilgani haqida belgi |
+| 1 | Adabiyotlarni o'rganish, reja tuzish |  |  |
+| 2 | Nazariy qism (I bob) |  |  |
+| 3 | Amaliy qism (II bob) |  |  |
+| 4 | Tahlil va takliflar (III bob) |  |  |
+| 5 | Xulosa, rasmiylashtirish |  |  |
+| 6 | Dastlabki himoya |  |  |
+~ Ilmiy rahbar: ________________________         Imzo: ____________
+~ Topshiriqni oldim: ________________________     Imzo: ____________   ____.____.{yil}
+
+=== b_rahbar_xulosa | bitiruv | Ilmiy rahbarning xulosasi (fikri)
+@ BMI yoki dissertatsiya bo'yicha ilmiy rahbar yozadigan fikr shabloni
+# ILMIY RAHBARNING XULOSASI
+________________________________ ning «________________________________________________» mavzusidagi bitiruv malakaviy ishiga
+1. Mavzuning dolzarbligi: ________________________________________________________________
+2. Talabaning ish jarayonidagi mustaqilligi va tashabbuskorligi: ________________________________________________
+3. Ishning tuzilishi va mazmuni (boblar, foydalanilgan manbalar soni): ________________________________________________
+4. Ishning yutuqlari va amaliy ahamiyati: ________________________________________________
+5. Kamchiliklar (bo'lsa): ________________________________________________
+Xulosa: bitiruv malakaviy ishi qo'yilgan talablarga javob beradi va himoyaga tavsiya etiladi. Tavsiya etilayotgan baho: ________.
+~ Ilmiy rahbar: ________________________ (ilmiy darajasi, lavozimi)      Imzo: ____________   ____.____.{yil}
+
+=== b_taqriz | bitiruv | Taqriz (tashqi taqrizchi)
+@ BMI yoki magistrlik dissertatsiyasiga taqriz shabloni
+# TAQRIZ
+________________________________ ning «________________________________________________» mavzusidagi bitiruv malakaviy ishiga (magistrlik dissertatsiyasiga)
+Ish ______ sahifadan, kirish, ___ bob, xulosa, foydalanilgan adabiyotlar ro'yxati (___ manba) va ilovalardan iborat.
+Mavzuning dolzarbligi: ________________________________________________________________
+Ishning ilmiy va amaliy ahamiyati: ________________________________________________________________
+Ijobiy tomonlari: ________________________________________________________________
+Kamchiliklar va takliflar: ________________________________________________________________
+Xulosa: ish qo'yilgan talablarga javob beradi va «________» bahoga loyiq deb hisoblayman.
+~ Taqrizchi: ________________________ (tashkilot, lavozimi, ilmiy darajasi)
+~ Imzo: ____________   M.O'.   ____.____.{yil}
+
+=== b_annotatsiya | bitiruv | Annotatsiya (uch tilda) shabloni
+@ O'zbek, rus va ingliz tilida qisqa mazmun uchun tuzilma
+# ANNOTATSIYA
+Ushbu bitiruv malakaviy ishi ________________________________ mavzusiga bag'ishlangan. Ishning maqsadi — ________________________________. Tadqiqotda ________________________________ usullaridan foydalanildi. Natijada ________________________________ aniqlandi va ________________________________ bo'yicha takliflar ishlab chiqildi.
+Kalit so'zlar: ________, ________, ________, ________.
+# АННОТАЦИЯ
+Данная выпускная квалификационная работа посвящена теме ________________________________. Цель работы — ________________________________. В исследовании использованы методы ________________________________. В результате выявлено ________________________________ и разработаны предложения по ________________________________.
+Ключевые слова: ________, ________, ________, ________.
+# ANNOTATION
+This graduation thesis is devoted to ________________________________. The aim of the work is ________________________________. The study used ________________________________ methods. As a result, ________________________________ was identified and recommendations on ________________________________ were developed.
+Keywords: ________, ________, ________, ________.
+
+=== b_himoya_nutq | bitiruv | Himoya nutqining tuzilmasi (7–10 daqiqa)
+@ Har slayd uchun nima aytiladi: kirish, maqsad, natija, xulosa
+# HIMOYA NUTQINING TUZILMASI
+| № | Qism | Vaqt | Nima aytiladi |
+| 1 | Salomlashish | 0,5 daq | «Hurmatli komissiya rahbari va a'zolari! Sizning e'tiboringizga ... mavzusidagi bitiruv malakaviy ishimni havola etaman.» |
+| 2 | Dolzarblik | 1 daq | Muammo nimada va nega hozir muhim (1–2 dalil, raqam) |
+| 3 | Maqsad va vazifalar | 1 daq | Ishning maqsadi, 3–4 vazifa, obyekt va predmet |
+| 4 | Usullar | 0,5 daq | Qanday usullar qo'llandi (so'rovnoma, tajriba, tahlil) |
+| 5 | Asosiy natijalar | 3–4 daq | Har bobdan eng muhim natija: jadval, diagramma bilan |
+| 6 | Takliflar | 1 daq | Amaliyotga 2–3 aniq taklif |
+| 7 | Xulosa | 0,5 daq | Maqsadga erishildi; ishning ahamiyati |
+| 8 | Minnatdorchilik | 0,5 daq | «E'tiboringiz uchun rahmat! Savollaringizga javob berishga tayyorman.» |
+## Maslahat
+- Nutqni yod olmang, slayd tayanchida gapiring; har slaydga 1 daqiqadan oshmasin.
+- Raqam va xulosalarni aniq ayting: «... foizga oshdi», «... ta korxonada sinaldi».
+- Komissiya beradigan 5 ta ehtimoliy savolni oldindan yozib, javobini tayyorlang.

@@ -1,0 +1,155 @@
+=== buy_imtihon | buyruq | Buyruq: bitiruv imtihonlarini tashkil etish va o'tkazish
+@ 9- va 11-sinf imtihonlari: jadval, imtihon komissiyalari, mas'ullar
+!buyruq
+# {oquv_yili} o'quv yili yakunida bitiruv imtihonlarini tashkil etish va o'tkazish to'g'risida
+9- va 11-sinf o'quvchilarining bitiruv imtihonlarini belgilangan tartibda, xolis va uyushqoqlik bilan o'tkazish maqsadida
+# BUYURAMAN:
+1. 9- va 11-sinf o'quvchilarining bitiruv imtihonlari ilovadagi jadval asosida o'tkazilsin.
+2. Har bir fan bo'yicha imtihon komissiyasi tarkibi tasdiqlansin (ilova).
+3. O'IBDO' {oibdo}:
+- imtihon materiallarining saqlanishi va o'z vaqtida yetkazilishini ta'minlasin;
+- imtihon xonalarini tayyorlash, navbatchi o'qituvchilarni belgilash ishlarini tashkil etsin;
+- imtihon bayonnomalari va natijalar qaydnomasini rasmiylashtirsin.
+4. Sinf rahbarlari o'quvchilar va ota-onalarni imtihon jadvali va tartibi bilan tilxat asosida tanishtirsinlar.
+5. Tibbiyot xodimi imtihon kunlari maktabda navbatchilik qilsin.
+6. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+## Ilova: imtihonlar jadvali va komissiyalar
+| № | Sinf | Fan | Sana | Komissiya raisi | Imtihon oluvchi | Assistent |
+| 1 |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_kochirish | buyruq | Buyruq: o'quvchilarni keyingi sinfga ko'chirish
+@ Yil yakuni: pedkengash qaroriga asosan ko'chirish, shartli ko'chirilganlar
+!buyruq
+# 1–8- va 10-sinf o'quvchilarini keyingi sinfga ko'chirish to'g'risida
+Pedagogik kengashning ____.____.{yil} dagi ____-sonli qaroriga asosan
+# BUYURAMAN:
+1. {oquv_yili} o'quv yili yakunlari bo'yicha barcha fanlardan ijobiy yillik baho olgan 1–8- va 10-sinf o'quvchilari keyingi sinfga ko'chirilsin.
+2. Ayrim fanlardan qoniqarsiz yillik baho olgan o'quvchilar (ilova) yozgi qo'shimcha mashg'ulotlardan so'ng qayta sinov asosida ko'chirilsin.
+3. Fan o'qituvchilari qayta sinovga tayyorlanish uchun yozgi topshiriqlar va mashg'ulotlar jadvalini tuzsinlar.
+4. Sinf rahbarlari sinf jurnali va o'quvchilarning shaxsiy ishlariga tegishli yozuvlarni kiritsinlar, ota-onalarni xabardor qilsinlar.
+5. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+## Ilova: qayta sinovga qoldirilgan o'quvchilar
+| № | O'quvchining F.I.Sh. | Sinf | Fan | Qayta sinov sanasi |
+| 1 |  |  |  |  |
+| 2 |  |  |  |  |
+| 3 |  |  |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_attestatsiya | buyruq | Buyruq: o'qituvchilar attestatsiyasiga tayyorgarlik
+@ Attestatsiyadan o'tuvchilar ro'yxati, maktab ichki komissiyasi, muddatlar
+!buyruq
+# {oquv_yili} o'quv yilida pedagog xodimlarni attestatsiyaga tayyorlash to'g'risida
+Pedagog xodimlarning kasbiy mahoratini baholash va attestatsiyaga sifatli tayyorgarligini ta'minlash maqsadida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yilida attestatsiyadan o'tuvchi pedagog xodimlar ro'yxati tasdiqlansin (ilova).
+2. Attestatsiyaga tayyorgarlikni o'rganish uchun maktab ichki komissiyasi tuzilsin: rais — {oibdo} (O'IBDO'), a'zolar — metodik birlashma rahbarlari.
+3. Komissiya attestatsiyadan o'tuvchilarning darslarini kuzatsin, hujjatlarini (portfolio, hisobot) ko'rib chiqsin va xulosa tayyorlasin.
+4. Attestatsiyadan o'tuvchilar ochiq dars o'tkazib, ish tajribasi bo'yicha hisobot tayyorlasinlar.
+5. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+## Ilova: attestatsiyadan o'tuvchilar
+| № | F.I.Sh. | Fan | Hozirgi toifa | Da'vo qilinayotgan toifa | Muddat |
+| 1 |  |  |  |  |  |
+| 2 |  |  |  |  |  |
+| 3 |  |  |  |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_ustoz | buyruq | Buyruq: yosh o'qituvchilarga ustoz biriktirish
+@ Ustoz-shogird juftliklari va ustozning vazifalari
+!buyruq
+# Yosh mutaxassislarga ustoz biriktirish to'g'risida
+Yosh o'qituvchilarning kasbiy moslashuvi va pedagogik mahoratini oshirish maqsadida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yilida yosh o'qituvchilarga ilovaga muvofiq tajribali ustoz-o'qituvchilar biriktirilsin.
+2. Ustozlar:
+- shogird bilan birgalikda yillik ish rejasini tuzsinlar;
+- shogirdning darslarini oyiga kamida ikki marta kuzatib, tahlil qilsinlar;
+- shogirdni o'z darslariga taklif qilib, ilg'or tajribasini o'rgatsinlar.
+3. Yosh o'qituvchilar ustoz va hamkasblarining darslarida muntazam qatnashsinlar.
+4. Ustoz-shogird ishining natijalari o'quv yili yakunida metodik birlashmada muhokama qilinsin.
+5. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+## Ilova: ustoz-shogird juftliklari
+| № | Ustoz (F.I.Sh., fan) | Yosh o'qituvchi (F.I.Sh., fan) | Ish staji |
+| 1 |  |  |  |
+| 2 |  |  |  |
+| 3 |  |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_fan_haftaligi | buyruq | Buyruq: fan haftaligini o'tkazish
+@ Fan haftaligi muddati, mas'ul MB va tadbirlar
+!buyruq
+# ________________ fanidan fan haftaligini o'tkazish to'g'risida
+O'quvchilarning fanga qiziqishini oshirish, iqtidorli o'quvchilarni aniqlash va o'qituvchilarning ijodiy tajribasini ommalashtirish maqsadida
+# BUYURAMAN:
+1. ____.____.{yil} dan ____.____.{yil} gacha ________________ fanidan fan haftaligi o'tkazilsin.
+2. Fan haftaligini tashkil etish ________________ metodik birlashmasi (rahbari ________________) zimmasiga yuklansin.
+3. Fan haftaligi rejasiga ochiq darslar, viktorina, bilimlar bellashuvi, ko'rgazma va devoriy gazeta tanlovi kiritilsin.
+4. Faol ishtirokchilar va g'oliblar maktab ma'muriyati tomonidan rag'batlantirilsin.
+5. Fan haftaligi yakunlari bo'yicha hisobot ____.____.{yil} gacha topshirilsin.
+6. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_xavfsizlik | buyruq | Buyruq: mehnat muhofazasi va xavfsizlik bo'yicha mas'ullarni tayinlash
+@ Yong'in, elektr xavfsizligi, xonalar bo'yicha mas'ullar, yo'riqnomalar
+!buyruq
+# {oquv_yili} o'quv yilida mehnat muhofazasi va xavfsizlik texnikasi bo'yicha mas'ullarni tayinlash to'g'risida
+O'quvchilar va xodimlarning hayoti va sog'lig'ini muhofaza qilish, baxtsiz hodisalarning oldini olish maqsadida
+# BUYURAMAN:
+1. Maktabda mehnat muhofazasi bo'yicha umumiy mas'ul etib xo'jalik ishlari bo'yicha direktor o'rinbosari tayinlansin.
+2. Yong'in xavfsizligi va elektr xavfsizligi uchun mas'ullar, shuningdek fan xonalari (kimyo, fizika, informatika, sport zali, ustaxona) bo'yicha mas'ullar ilovaga muvofiq tayinlansin.
+3. Mas'ullar:
+- xonalarda xavfsizlik yo'riqnomalarini ko'rinadigan joyga ilsinlar;
+- o'quvchilar bilan xavfsizlik bo'yicha yo'riqnomani o'tkazib, jurnalga qayd etsinlar;
+- jihozlarning soz holatini muntazam tekshirsinlar.
+4. Xodimlar bilan kirish va takroriy yo'riqnomalar belgilangan muddatlarda o'tkazilsin.
+5. Buyruq ijrosini nazorat qilishni o'z zimmamda qoldiraman.
+## Ilova: mas'ullar ro'yxati
+| № | Yo'nalish / xona | Mas'ulning F.I.Sh. | Lavozimi |
+| 1 | Yong'in xavfsizligi |  |  |
+| 2 | Elektr xavfsizligi |  |  |
+| 3 | Kimyo xonasi |  |  |
+| 4 | Fizika xonasi |  |  |
+| 5 | Informatika xonasi |  |  |
+| 6 | Sport zali |  |  |
+| 7 | Ustaxona |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_darslik | buyruq | Buyruq: o'quvchilarni darsliklar bilan ta'minlash
+@ Darsliklarni berish-qabul qilish tartibi va mas'ullar
+!buyruq
+# {oquv_yili} o'quv yilida o'quvchilarni darsliklar bilan ta'minlash to'g'risida
+O'quvchilarni darsliklar bilan to'liq ta'minlash va kutubxona fondining saqlanishini ta'minlash maqsadida
+# BUYURAMAN:
+1. Darsliklarni sinflar bo'yicha berish ____.____.{yil} gacha yakunlansin.
+2. Kutubxonachi:
+- darsliklarni sinf rahbarlariga hisob daftari asosida tilxat bilan bersin;
+- darsliklar bilan ta'minlanganlik bo'yicha ma'lumotnoma tayyorlasin.
+3. Sinf rahbarlari darsliklarni o'quvchilarga tilxat bilan tarqatsinlar, ularning saqlanishini nazorat qilsinlar.
+4. O'quv yili yakunida darsliklar ____.____.{yil} gacha kutubxonaga qaytarilsin; yo'qotilgan yoki yaroqsiz holga keltirilgan darsliklar belgilangan tartibda qoplansin.
+5. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_yozgi | buyruq | Buyruq: yozgi ta'tilni tashkil etish
+@ Yozgi mashg'ulotlar, lagerlar, ta'mirlash va xavfsizlik
+!buyruq
+# O'quvchilarning yozgi ta'tilini mazmunli tashkil etish to'g'risida
+O'quvchilarning yozgi ta'til davridagi bandligini ta'minlash, sog'lomlashtirish va xavfsizligini ta'minlash maqsadida
+# BUYURAMAN:
+1. O'quvchilarning yozgi ta'tili ____.____.{yil} dan ____.____.{yil} gacha belgilansin.
+2. Yozgi ta'til davrida maktabda to'garaklar, sport mashg'ulotlari va kitobxonlik tadbirlari reja asosida o'tkazilsin.
+3. Qayta sinovga qoldirilgan o'quvchilar bilan qo'shimcha mashg'ulotlar jadval asosida tashkil etilsin.
+4. Sinf rahbarlari ta'til oldidan o'quvchilar bilan suv havzalari, yo'l harakati va yong'in xavfsizligi bo'yicha suhbat o'tkazib, qayd etsinlar.
+5. XIBDO' maktabni yangi o'quv yiliga tayyorlash bo'yicha ta'mirlash ishlari rejasini ____.____.{yil} gacha taqdim etsin.
+6. Buyruq ijrosini nazorat qilish MMIBDO' zimmasiga yuklansin.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________

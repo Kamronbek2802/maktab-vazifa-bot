@@ -1,0 +1,220 @@
+=== q_dars_ishlanma | oqituvchi | Dars ishlanmasi blankasi (an'anaviy)
+@ Maqsadlar, jihozlar, dars bosqichlari vaqt bilan, baholash va uy vazifasi
+> «Tasdiqlayman» O'IBDO' ________________ {oibdo}
+> «___» __________ {yil}
+# DARS ISHLANMASI
+| Fan | Sinf | Sana | Dars № |
+|  |  |  |  |
+Mavzu: ________________________________________________
+## Darsning maqsadlari
+- Ta'limiy: ________________________________________________
+- Tarbiyaviy: ________________________________________________
+- Rivojlantiruvchi: ________________________________________________
+Dars turi: ________________   Dars usuli (metodi): ________________
+Jihozlar: darslik, ________________________________________________
+## Darsning borishi
+| № | Dars bosqichi | Vaqt | O'qituvchi faoliyati | O'quvchi faoliyati |
+| 1 | Tashkiliy qism | 2 daq |  |  |
+| 2 | Uy vazifasini tekshirish | 5 daq |  |  |
+| 3 | Yangi mavzu bayoni | 15 daq |  |  |
+| 4 | Mustahkamlash | 13 daq |  |  |
+| 5 | Baholash | 5 daq |  |  |
+| 6 | Uyga vazifa | 5 daq |  |  |
+Uyga vazifa: ________________________________________________
+~ O'qituvchi: ________________________         Imzo: ____________
+
+=== q_dars_zamonaviy | oqituvchi | Dars ishlanmasi blankasi (zamonaviy: kompetensiyalar, interfaol)
+@ Kompetensiyalar, kutilayotgan natija, interfaol usul va refleksiya bilan
+# DARS ISHLANMASI
+| Fan | Sinf | Sana | Soat |
+|  |  |  | 45 daqiqa |
+Mavzu: ________________________________________________
+## Shakllantiriladigan kompetensiyalar
+- Tayanch: ________________________________________________
+- Fanga oid: ________________________________________________
+## Kutilayotgan natija (o'quvchi dars oxirida...)
+- biladi: ________________________________________________
+- qila oladi: ________________________________________________
+Interfaol usul: ________________ (masalan, «Klaster», «Aqliy hujum», «Insert», «Zig-zag»).
+## Darsning borishi
+| Bosqich | Vaqt | Faoliyat | Usul va resurs |
+| Motivatsiya (kirish) | 5 daq |  |  |
+| Yangi bilim (o'rganish) | 15 daq |  |  |
+| Amaliy topshiriq (guruhda, juftlikda) | 12 daq |  |  |
+| Mustaqil ish (tekshiruv) | 7 daq |  |  |
+| Refleksiya va baholash | 4 daq |  |  |
+| Uyga vazifa | 2 daq |  |  |
+## Baholash mezonlari
+| Mezon | Ball |
+| To'g'ri javob va tushuntirish |  |
+| Guruhdagi faollik |  |
+| Topshiriqni o'z vaqtida bajarish |  |
+~ O'qituvchi: ________________________         Imzo: ____________
+
+=== q_sinf_soati | oqituvchi | Sinf soati (tarbiya soati) ishlanmasi blankasi
+@ Mavzu, maqsad, jihozlar va tadbir rejasi
+# SINF SOATI ISHLANMASI
+> Sinf: ______   Sana: ____.____.{yil}
+> Sinf rahbari: ________________________
+Mavzu: «________________________________________________»
+Maqsad: ________________________________________________________________
+Shakli: suhbat / bahs / viktorina / uchrashuv / ________________
+Jihozlar: ________________________________________________
+## Sinf soatining borishi
+| № | Qism | Vaqt | Mazmuni |
+| 1 | Kirish so'zi | 5 daq |  |
+| 2 | Asosiy qism | 20 daq |  |
+| 3 | O'yin, topshiriq yoki bahs | 10 daq |  |
+| 4 | Xulosa va refleksiya | 5 daq |  |
+Mehmonlar (bo'lsa): ________________________________
+~ Sinf rahbari: ________________________         Imzo: ____________
+
+=== q_sinf_rahbar_reja | oqituvchi | Sinf rahbarining yillik ish rejasi (namuna)
+@ Yo'nalishlar va oylar bo'yicha tadbirlar jadvali — tahrirlab olasiz
+!tasdiq
+# ___-SINF RAHBARINING {oquv_yili} O'QUV YILI UCHUN ISH REJASI
+Sinf rahbari: ________________________   O'quvchilar soni: ____ (o'g'il ____, qiz ____)
+## Sinfning tarbiyaviy maqsadi
+O'quvchilarda vatanparvarlik, mehnatsevarlik, mustaqil fikrlash va sog'lom turmush tarzi ko'nikmalarini shakllantirish; o'zlashtirish va davomatni yaxshilash.
+| № | Tadbir | Muddat | Yo'nalish | Belgi |
+| 1 | Sinf o'quvchilari ro'yxati va ijtimoiy pasportini tuzish | Sentabr | Tashkiliy |  |
+| 2 | «Bilimlar kuni» sinf soati | 2-sentabr | Ma'naviy |  |
+| 3 | Sinf faollarini saylash, navbatchilik jadvali | Sentabr | Tashkiliy |  |
+| 4 | Ota-onalar majlisi: o'quv yili vazifalari | Sentabr | Oila bilan ishlash |  |
+| 5 | «O'qituvchi va murabbiylar kuni»ga tayyorgarlik | Oktabr | Ma'naviy |  |
+| 6 | Yo'l harakati qoidalari bo'yicha suhbat | Oktabr | Xavfsizlik |  |
+| 7 | O'quvchilar xonadoniga tashrif (zarurat bo'yicha) | Noyabr | Oila bilan ishlash |  |
+| 8 | 1-chorak yakuni: o'zlashtirish va davomat tahlili | Noyabr | O'quv |  |
+| 9 | «Konstitutsiya kuni» sinf soati | Dekabr | Huquqiy |  |
+| 10 | Yangi yil tadbiri, qishki ta'til xavfsizligi | Dekabr | Ma'naviy |  |
+| 11 | Ota-onalar majlisi: 2-chorak natijalari | Yanvar | Oila bilan ishlash |  |
+| 12 | «Vatan himoyachilari kuni» sinf soati | Yanvar | Vatanparvarlik |  |
+| 13 | Kasb tanlash bo'yicha suhbat | Fevral | Kasbga yo'naltirish |  |
+| 14 | «Navro'z» bayramiga tayyorgarlik | Mart | Ma'naviy |  |
+| 15 | Sog'lom turmush tarzi: zararli odatlarning oldini olish | Aprel | Sog'lom turmush |  |
+| 16 | «Xotira va qadrlash kuni» tadbiri | May | Vatanparvarlik |  |
+| 17 | Yil yakuni: ota-onalar majlisi, yozgi ta'til rejasi | May | Oila bilan ishlash |  |
+~ Sinf rahbari: ________________________         Imzo: ____________
+
+=== q_otaona_bayonnoma | oqituvchi | Sinf ota-onalar majlisi bayonnomasi
+@ Kun tartibi, so'zga chiqqanlar va qarorlar uchun blanka
+# ___-SINF OTA-ONALAR MAJLISI BAYONNOMASI № ____
+> Sana: ____.____.{yil}
+Qatnashdi: ____ nafar ota-ona (jami ____ nafardan). Taklif etilganlar: ________________________________
+Rais: ________________________   Kotib: ________________________
+## Kun tartibi
+1. ________________________________________________
+2. ________________________________________________
+3. Turli masalalar.
+## Eshitildi
+1. ________________________ (sinf rahbari): ________________________________________________________________
+2. ________________________: ________________________________________________________________
+## Qaror qilindi
+1. ________________________________________________
+2. ________________________________________________
+3. ________________________________________________
+~ Rais: ________________________     Kotib: ________________________
+
+=== q_tavsifnoma | oqituvchi | O'quvchiga tavsifnoma blankasi
+@ O'qishi, xulqi, qiziqishlari va jamoadagi o'rni uchun bo'limlar
+# TAVSIFNOMA
+{maktab} ning ___-sinf o'quvchisi ________________________________ ga (______ yilda tug'ilgan)
+## O'qishi
+________________________________________________________________________________________________
+## Xulqi va odobi
+________________________________________________________________________________________________
+## Qiziqishlari va qobiliyatlari
+________________________________________________________________________________________________
+## Jamoadagi o'rni va ijtimoiy faolligi
+________________________________________________________________________________________________
+Tavsifnoma ________________________________ ga taqdim etish uchun berildi.
+~ Sinf rahbari: ________________________         Imzo: ____________
+~ Direktor: ________________ {direktor}         M.O'.
+
+=== q_ochiq_dars_tahlil | oqituvchi | Ochiq darsni o'z-o'zini tahlil qilish varaqasi
+@ O'qituvchi o'z darsini mezonlar bo'yicha baholaydi va xulosa yozadi
+# OCHIQ DARSNING O'Z-O'ZINI TAHLILI
+> O'qituvchi: ________________________   Fan: ________________
+> Sinf: ______   Sana: ____.____.{yil}
+Mavzu: ________________________________________________
+| № | Mezon | Bajarildi (ha / qisman / yo'q) | Izoh |
+| 1 | Dars maqsadi aniq qo'yildi va o'quvchilarga yetkazildi |  |  |
+| 2 | Dars bosqichlari va vaqt to'g'ri taqsimlandi |  |  |
+| 3 | Interfaol usullar va ko'rgazmalardan foydalanildi |  |  |
+| 4 | O'quvchilarning ko'pchiligi faol ishtirok etdi |  |  |
+| 5 | Yangi mavzu hayot bilan bog'landi |  |  |
+| 6 | Mustahkamlash va tekshiruv o'tkazildi |  |  |
+| 7 | Baholash adolatli va asosli bo'ldi |  |  |
+| 8 | Uyga vazifa tushuntirildi |  |  |
+## Darsning yutuqlari
+________________________________________________________________
+## Keyingi darslarda yaxshilanadigan jihatlar
+________________________________________________________________
+~ O'qituvchi: ________________________         Imzo: ____________
+
+=== q_ijodiy_reja | oqituvchi | O'qituvchining shaxsiy ijodiy (kasbiy rivojlanish) rejasi
+@ Metodik mavzu, malaka oshirish, ochiq darslar va portfolio rejasi
+!tasdiq
+# O'QITUVCHINING {oquv_yili} O'QUV YILI UCHUN SHAXSIY IJODIY REJASI
+O'qituvchi: ________________________   Fan: ________________   Toifasi: ________   Ish staji: ____ yil
+Metodik mavzu: «________________________________________________»
+| № | Yo'nalish va tadbir | Muddat | Natija shakli | Belgi |
+| 1 | Metodik mavzu bo'yicha adabiyotlarni o'rganish | Sentabr–oktabr | Konspekt, ro'yxat |  |
+| 2 | Ochiq dars o'tkazish | ________ | Dars ishlanmasi, tahlil |  |
+| 3 | Hamkasblar darslarini kuzatish (kamida 4 ta) | O'quv yili davomida | Kuzatuv varaqalari |  |
+| 4 | Malaka oshirish kursi (onlayn kurs) | ________ | Sertifikat |  |
+| 5 | Metodik birlashmada ma'ruza | ________ | Ma'ruza matni |  |
+| 6 | O'quvchilarni olimpiada va tanlovlarga tayyorlash | O'quv yili davomida | Natijalar |  |
+| 7 | Uslubiy qo'llanma, maqola yoki tezis | ________ | Nashr |  |
+| 8 | Portfolio va attestatsiya hujjatlarini yangilash | May | Portfolio |  |
+~ O'qituvchi: ________________________         Imzo: ____________
+
+=== q_portfolio | oqituvchi | Attestatsiya uchun portfolio mundarijasi
+@ Portfolioga qo'yiladigan hujjatlar ro'yxati va tartibi
+# O'QITUVCHI PORTFOLIOSI
+> O'qituvchi: ________________________
+> Fan: ________________   Toifasi: ________
+| № | Bo'lim | Hujjatlar | Varaq |
+| 1 | Shaxsiy ma'lumotlar | Obyektivka, diplom, malaka oshirish sertifikatlari nusxalari |  |
+| 2 | Kasbiy faoliyat | Tarifikatsiya, ish rejasi, metodik mavzu |  |
+| 3 | O'quvchilar natijalari | Oxirgi 3 yil o'zlashtirish va sifat foizlari, olimpiada va tanlov g'oliblari |  |
+| 4 | Ochiq darslar | Ishlanmalar va ularning tahlili |  |
+| 5 | Metodik ishlar | Ma'ruzalar, maqolalar, qo'llanmalar |  |
+| 6 | Yutuqlar | Faxriy yorliqlar, minnatdorchiliklar, mukofotlar |  |
+| 7 | Tavsifnoma | Maktab direktorining tavsifnomasi |  |
+
+=== q_togarak_reja | oqituvchi | To'garak ish rejasi (yillik)
+@ To'garak nomi, a'zolari, mashg'ulotlar mavzusi va soatlar jadvali
+!tasdiq
+# «________________________» TO'GARAGINING {oquv_yili} O'QUV YILI UCHUN ISH REJASI
+To'garak rahbari: ________________________   A'zolar soni: ____   Mashg'ulot kunlari: ________________
+Maqsad: ________________________________________________________________
+| № | Mashg'ulot mavzusi | Soat | Oy | Belgi |
+| 1 | Kirish mashg'uloti. To'garak rejasi bilan tanishtirish | 1 | Sentabr |  |
+| 2 |  |  |  |  |
+| 3 |  |  |  |  |
+| 4 |  |  |  |  |
+| 5 |  |  |  |  |
+| 6 |  |  |  |  |
+| 7 |  |  |  |  |
+| 8 | Yakuniy mashg'ulot: ko'rgazma (tanlov, konsert) | 2 | May |  |
+~ To'garak rahbari: ________________________         Imzo: ____________
+
+=== q_instruktaj | oqituvchi | Xavfsizlik texnikasi bo'yicha o'quvchilar instruktaji jurnali
+@ Sana, instruktaj turi, o'quvchi imzosi — kimyo, fizika, texnologiya, sport uchun
+# O'QUVCHILAR BILAN XAVFSIZLIK TEXNIKASI BO'YICHA INSTRUKTAJ JURNALI
+> Fan (xona): ________________   Sinf: ______
+> Mas'ul o'qituvchi: ________________________
+| № | Sana | O'quvchining F.I.Sh. | Instruktaj turi (kirish, takroriy, rejadan tashqari) | O'quvchi imzosi | O'qituvchi imzosi |
+| 1 |  |  |  |  |  |
+| 2 |  |  |  |  |  |
+| 3 |  |  |  |  |  |
+| 4 |  |  |  |  |  |
+| 5 |  |  |  |  |  |
+| 6 |  |  |  |  |  |
+| 7 |  |  |  |  |  |
+| 8 |  |  |  |  |  |
+| 9 |  |  |  |  |  |
+| 10 |  |  |  |  |  |
+| 11 |  |  |  |  |  |
+| 12 |  |  |  |  |  |

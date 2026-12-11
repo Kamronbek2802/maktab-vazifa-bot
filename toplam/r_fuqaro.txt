@@ -1,0 +1,512 @@
+=== murojaat_hokim | davlat | Hokimiyatga murojaat
+@ Tuman, shahar yoki viloyat hokimiga
+> ________________________ tumani (shahri) hokimi
+> ________________________ ga
+!fuqaro
+# ARIZA
+Men ________________________________ mahallasida yashayman. Sizga quyidagi masala yuzasidan murojaat qilmoqdaman: ________________________________________________________________
+______________________________________________________________
+Bu masalada ____.____.______ da ________________________________ ga murojaat qildim, natija: ________________________________.
+«Jismoniy va yuridik shaxslarning murojaatlari to'g'risida»gi Qonunga asosan so'rayman:
+1. ________________________________________________ masalasini hal etishda amaliy yordam berishingizni.
+2. Natija haqida yozma javob berishingizni.
+Ilova: ________________________________ — ____ varaqda.
+!imzo
+
+=== murojaat_prezident | davlat | Prezident virtual qabulxonasiga murojaat
+@ Virtual yoki Xalq qabulxonasi uchun matn
+> O'zbekiston Respublikasi Prezidentining
+> Virtual (Xalq) qabulxonasiga
+!fuqaro
+# MUROJAAT
+Assalomu alaykum! Men, ________________________________, ________________________ viloyati ________________________ tumanida yashayman. Oilam ____ kishidan iborat.
+Muammo mazmuni: ________________________________________________________________
+______________________________________________________________
+Muammo ____.____.______ dan buyon hal bo'lmayapti. Avval quyidagi organlarga murojaat qilganman:
+| Organ | Sana | Javob (natija) |
+|  |  |  |
+|  |  |  |
+Ushbu javoblar meni qanoatlantirmadi, chunki ________________________________________________.
+So'rayman: ________________________________________________ masalasini o'rganib, qonuniy hal qilishda yordam berishingizni.
+Ilova: hujjatlar nusxasi — ____ varaqda (fayllar).
+!imzo
+
+=== shikoyat_davlat | davlat | Davlat organi yoki mansabdor ustidan shikoyat
+@ Yuqori turuvchi organga
+> ________________________________ (yuqori organ) rahbariga
+!fuqaro
+# SHIKOYAT
+____.____.______ kuni men ________________________________ masalasida ________________________________ (organ) ga murojaat qildim. Mansabdor shaxs ________________________________ (F.I.Sh., lavozimi) tomonidan quyidagi qonunbuzarlikka yo'l qo'yildi:
+______________________________________________________________
+______________________________________________________________
+Bu harakat (harakatsizlik) ________________________________ qonunining (nizomning) talablariga zid va mening ________________________________ huquqimni buzmoqda. Dalillar: ________________________________.
+So'rayman:
+1. Shikoyatimni qonuniy va xolis ko'rib chiqishingizni.
+2. Buzilgan huquqimni tiklashingizni: ________________________________.
+3. Aybdor mansabdorga nisbatan chora ko'rishingizni va yozma javob berishingizni.
+Ilova: ________________________________.
+!imzo
+
+=== taklif_murojaat | davlat | Taklif tarzidagi murojaat
+@ Davlat organiga tashabbus va taklif
+> ________________________________ (organ) rahbariga
+!fuqaro
+# TAKLIF
+«Jismoniy va yuridik shaxslarning murojaatlari to'g'risida»gi Qonunga muvofiq ________________________________ sohasini yaxshilash bo'yicha taklif bildiraman.
+Hozirgi holat: ________________________________________________________________.
+Taklifim: ________________________________________________________________
+______________________________________________________________
+Uni amalga oshirish uchun:
+1. ______________________________________________________________
+2. ______________________________________________________________
+Kutilayotgan natija (foyda): ________________________________________________. Taxminiy xarajat: ______________ so'm.
+Taklifimni ko'rib chiqib, natijasini ma'lum qilishingizni so'rayman.
+!imzo
+
+=== axborot_sorov | davlat | Axborot olish uchun so'rov
+@ Davlat organidan rasmiy ma'lumot so'rash
+> ________________________________ (organ) rahbariga
+!fuqaro
+# SO'ROV
+«Axborot olish kafolatlari va erkinligi to'g'risida»gi hamda «Davlat hokimiyati va boshqaruvi organlari faoliyatining ochiqligi to'g'risida»gi Qonunlarga asosan quyidagi ma'lumotlarni taqdim etishingizni so'rayman:
+1. ______________________________________________________________
+2. ______________________________________________________________
+3. ______________________________________________________________
+Davr: ____.____.______ – ____.____.______. Ma'lumot ________________________________ uchun zarur.
+Javobni quyidagi shaklda so'rayman: elektron pochta ________________________ / yozma, ko'rsatilgan manzilga.
+!imzo
+
+=== mahalla_ariza | davlat | Mahalla fuqarolar yig'iniga ariza
+@ Mahalla raisiga ariza
+> ________________________ mahalla fuqarolar yig'ini
+> raisi ________________________ ga
+!fuqaro
+# ARIZA
+Men mahallamizning ________________________________ ko'chasi ____-uyida yashayman. Sizdan quyidagi masalada yordam so'rayman: ________________________________________________________________
+______________________________________________________________
+Iltimos, ________________________________________________ (ma'lumotnoma berishingizni, masalani ko'rib chiqishingizni, tegishli tashkilotga murojaat qilishingizni) so'rayman.
+Ilova (bo'lsa): ________________________________.
+!imzo
+
+=== mahalla_tavsifnoma | davlat | Mahalla tavsifnomasi
+@ Mahalladan fuqaroga tavsif
+^ ________________________ tumani ________________________ mahalla fuqarolar yig'ini
+~ «___» __________ {yil}-yil № ______
+# TAVSIFNOMA
+Fuqaro ________________________________, ______-yilda tug'ilgan, ________________________________ ko'chasi ____-uyda ______-yildan buyon yashaydi. Oilasi ____ kishidan iborat. ________________________________ da ________________________ bo'lib ishlaydi (o'qiydi).
+Mahallada o'zini odobli, kamtar va mehnatsevar inson sifatida tanitgan. Qo'ni-qo'shnilari bilan ahil, kattalarga hurmat, kichiklarga izzatda bo'ladi. Mahalla hasharlari va tadbirlarida faol qatnashadi.
+Spirtli ichimlik va giyohvandlikka ruju qo'ymagan, jamoat tartibini buzmagan, u haqda shikoyat tushmagan. Oilasida tinchlik-totuvlik hukm suradi.
+Tavsifnoma ________________________________ ga taqdim etish uchun berildi.
+~ Mahalla raisi: ________________  /________________/        M.O'.
+~ Qo'shnilar: 1. ________________   2. ________________
+
+=== ijtimoiy_yordam | davlat | Ijtimoiy nafaqa yoki moddiy yordam so'rash arizasi
+@ Kam ta'minlangan oila uchun
+> ________________________ («Inson» ijtimoiy xizmatlar markazi,
+> mahalla) rahbariga
+!fuqaro
+# ARIZA
+Oilamning og'ir moddiy ahvoli sababli menga ijtimoiy nafaqa (moddiy yordam) tayinlashingizni so'rayman.
+| № | Oila a'zosi (F.I.Sh.) | Tug'ilgan yili | Qarindoshligi | Ish (o'qish) joyi | Oylik daromadi, so'm |
+!qator 5 6
+Oilaning jami oylik daromadi: ______________ so'm, jon boshiga ______________ so'm. Uy-joy: o'zimizniki / ijara. Mol-mulk (avtomobil, chorva): ________________________.
+Yordamga ehtiyoj sababi: ________________________________________________ (boquvchini yo'qotish, kasallik, nogironlik, ishsizlik).
+Ma'lumotlarning to'g'riligini tasdiqlayman, oila sharoitini o'rganishga roziman.
+Ilova: pasport nusxalari, bolalar guvohnomalari, daromad ma'lumotnomasi, tibbiy hujjatlar.
+!imzo
+
+=== harbiy_kechiktirish | davlat | Harbiy xizmatga chaqiruvni kechiktirish arizasi
+@ O'qish, sog'liq yoki oilaviy sabab bilan
+> ________________________ tumani (shahri) mudofaa ishlari
+> bo'limi boshlig'iga
+!fuqaro
+# ARIZA
+Men, ________________________________, ____.____.______ da tug'ilgan, harbiy hisobda turaman. «Umumiy harbiy majburiyat va harbiy xizmat to'g'risida»gi Qonunga muvofiq menga muddatli harbiy xizmatga chaqiruvni ____.____.______ gacha kechiktirish huquqini berishingizni so'rayman.
+Asos (keraklisini qoldiring):
+- ________________________________ da kunduzgi ta'limda o'qiyapman (____-kurs, tugash yili ______);
+- sog'ligim sababli: ________________________________;
+- oilaviy sharoit: ________________________________ (qaramog'imda ____ nafar shaxs bor).
+Ilova: o'qish joyidan ma'lumotnoma, tibbiy xulosa, oila tarkibi haqida ma'lumotnoma, pasport nusxasi.
+!imzo
+
+=== hujjat_tiklash | davlat | Yo'qolgan hujjatni tiklash arizasi
+@ Pasport, ID, diplom, guvohnoma
+> ________________________________ (organ, tashkilot) rahbariga
+!fuqaro
+# ARIZA
+____.____.______ kuni ________________________________ da menga tegishli ________________________________ (hujjat nomi, seriyasi va raqami ______________, berilgan sanasi ____.____.______) yo'qoldi (o'g'irlandi, yaroqsiz holga keldi).
+Yo'qolish holati: ________________________________________________. Qidirish natija bermadi. Ichki ishlar organiga murojaat qilganman: ha / yo'q.
+Ushbu hujjatning dublikatini (yangisini) berishingizni so'rayman. Hujjat topilsa, topshirish majburiyatini olaman.
+Ilova: pasport (ID) nusxasi, foto ____ dona, to'lov kvitansiyasi, yo'qolgan hujjat nusxasi (bo'lsa).
+!imzo
+
+=== ism_ozgartirish | davlat | Familiya yoki ism o'zgartirish arizasi (FHDYO)
+@ FHDYO bo'limiga ariza
+> ________________________ tumani (shahri) FHDYO bo'limi
+> mudiri ________________________ ga
+!fuqaro
+# ARIZA
+Men, ____.____.______ da ________________________________ da tug'ilganman. Familiyam, ismim, otamning ismini quyidagicha o'zgartirishingizni so'rayman:
+| Ma'lumot | Hozirgi | Yangi |
+| Familiya |  |  |
+| Ism |  |  |
+| Otasining ismi |  |  |
+Sababi: ________________________________________________.
+Oilaviy holatim: ________________. Voyaga yetmagan farzandlarim: ________________________________. Sudlanmaganman, tergov ostida emasman, ijro varaqasi bo'yicha qarzim yo'q.
+Ilova: pasport (ID), tug'ilganlik guvohnomasi, nikoh guvohnomasi, bolalar guvohnomalari, foto, davlat boji kvitansiyasi.
+!imzo
+
+=== deputat_murojaat | davlat | Deputatga murojaat
+@ Oliy Majlis yoki mahalliy kengash deputatiga
+> ________________________________ (Oliy Majlis Qonunchilik palatasi,
+> xalq deputatlari kengashi) deputati
+> ________________________ ga
+!fuqaro
+# MUROJAAT
+Hurmatli deputat! Men Siz saylangan ________________________ saylov okrugida yashayman. Sizga okrugimiz aholisini qiynayotgan quyidagi muammo yuzasidan murojaat qilmoqdaman:
+______________________________________________________________
+______________________________________________________________
+Bu muammo taxminan ____ nafar aholiga taalluqli. ________________________________ ga qilingan murojaatlar natija bermadi.
+Sizdan so'raymiz:
+1. Ushbu masala bo'yicha mas'ul organga deputatlik so'rovi yuborishingizni.
+2. Masalani nazoratga olib, natijasini aholiga ma'lum qilishingizni.
+Ilova: aholi imzolari, suratlar, avvalgi javoblar nusxasi — ____ varaqda.
+!imzo
+
+=== kommunal_shikoyat | uy | Kommunal xizmat sifati ustidan shikoyat
+@ Gaz, elektr, suv, issiqlik, chiqindi
+> ________________________________ (kommunal tashkilot)
+> rahbariga
+!fuqaro
+> Abonent hisob raqami: ________________
+# SHIKOYAT
+Yuqoridagi manzilda ____.____.{yil} dan buyon ________________________________ (gaz, elektr, suv, issiqlik) ta'minoti sifatsiz: ________________________________________________ (bosim past, o'chib qolmoqda, sifat talabga javob bermaydi).
+Bu haqda ____.____.{yil} da ________________ raqamiga qo'ng'iroq qildim (murojaat № ______), lekin kamchilik bartaraf etilmadi. To'lovlarni o'z vaqtida to'lab kelmoqdaman.
+So'rayman:
+1. Mutaxassis yuborib, kamchilikni ____ kun ichida bartaraf etishingizni.
+2. Xizmat ko'rsatilmagan kunlar uchun to'lovni qayta hisoblashingizni.
+3. Yozma javob berishingizni.
+Ilova: to'lov kvitansiyasi nusxasi, suratlar.
+!imzo
+
+=== qayta_hisoblash | uy | Kommunal to'lovni qayta hisoblash arizasi
+@ Noto'g'ri hisoblangan to'lov uchun
+> ________________________________ (kommunal tashkilot)
+> rahbariga
+!fuqaro
+> Abonent hisob raqami: ________________
+# ARIZA
+____.____.______ – ____.____.______ davri uchun ________________________________ xizmati bo'yicha menga ______________ so'm to'lov hisoblangan. Bu hisob noto'g'ri, chunki ________________________________ (hisoblagich ko'rsatkichi xato, xonadonda yashalmagan, xizmat ko'rsatilmagan, odam soni noto'g'ri).
+| Ko'rsatkich | Hisoblangan | Aslida |
+| Hisoblagich ko'rsatkichi |  |  |
+| Iste'mol hajmi |  |  |
+| Summa, so'm |  |  |
+To'lovni qayta hisoblab, ortiqcha summani keyingi to'lovlar hisobiga o'tkazishingizni (qaytarishingizni) so'rayman.
+Ilova: hisoblagich surati, kvitansiyalar, tasdiqlovchi hujjat.
+!imzo
+
+=== hisoblagich_ariza | uy | Hisoblagich o'rnatish yoki almashtirish arizasi
+@ Elektr, gaz yoki suv hisoblagichi
+> ________________________________ (kommunal tashkilot)
+> rahbariga
+!fuqaro
+> Abonent hisob raqami: ________________
+# ARIZA
+Yuqoridagi manzildagi xonadonimga (binoimga) ________________________ (elektr, gaz, suv) hisoblagichini o'rnatish (almashtirish, tekshiruvdan o'tkazish) uchun mutaxassis yuborishingizni so'rayman.
+Hozirgi hisoblagich: rusumi ________________, zavod raqami ________________, ko'rsatkichi ______________. Sababi: yangi ulanish / muddati o'tgan / nosoz.
+O'rnatish uchun qulay vaqt: ____.____.{yil}, soat ____:____. Xizmat haqini to'lashga roziman.
+Ilova: pasport nusxasi, uy-joy hujjati nusxasi.
+!imzo
+
+=== qoshni_shikoyat | uy | Qo'shnilar ustidan shikoyat
+@ Shovqin, suv quyish, chegara va boshqa nizolar
+> ________________________________ (mahalla raisi /
+> profilaktika inspektori) ga
+!fuqaro
+# SHIKOYAT
+________________________________ manzilida yashovchi qo'shnim ________________________________ muntazam ravishda ________________________________________________ (tunda shovqin qiladi, suv oqizadi, hududimga chiqindi tashlaydi, chegarani buzadi).
+Bu holat ____.____.{yil} dan buyon davom etmoqda, oxirgi marta ____.____.{yil} kuni soat ____:____ da sodir bo'ldi. Og'zaki iltimoslarim natija bermadi.
+Guvohlar: ________________________________, ________________________________.
+So'rayman: qo'shnim bilan profilaktik suhbat o'tkazib, qonunbuzarlikni to'xtatish choralarini ko'rishingizni; zarur bo'lsa, ma'muriy javobgarlik masalasini ko'rib chiqishingizni.
+Ilova: surat, video, guvohlar imzosi.
+!imzo
+
+=== shirkat_ariza | uy | Uy-joy mulkdorlari shirkatiga ariza
+@ Ta'mir, tozalash, tom va yerto'la masalalari
+> ________________________________ (shirkat, boshqaruv
+> kompaniyasi) raisiga
+!fuqaro
+# ARIZA
+Men ________________________________ manzilidagi ko'p qavatli uyning ____-xonadoni mulkdoriman. Majburiy badallarni to'lab kelaman.
+Uyimizda quyidagi muammo bor: ________________________________________________ (tom oqishi, quvur yorilishi, kirish yo'lagi, lift, yoritish, tozalash).
+So'rayman: ____.____.{yil} gacha ko'rik o'tkazib, ________________________________ ishlarini bajarishingizni va natijasini ma'lum qilishingizni.
+Ilova: suratlar, qo'shnilar imzosi (____ ta).
+!imzo
+
+=== shirkat_bayonnoma | uy | Uy-joy mulkdorlari yig'ilishi bayonnomasi
+@ Ko'p qavatli uy mulkdorlari yig'ilishi
+# UY-JOY MULKDORLARI UMUMIY YIG'ILISHI BAYONNOMASI № ____
+~ Manzil: ________________________________        «___» __________ {yil}-yil, soat ____:____
+Uydagi xonadonlar soni: ____. Qatnashdi: ____ nafar mulkdor (umumiy maydonning ____ % i). Kvorum mavjud.
+Yig'ilish raisi: ________________________. Kotib: ________________________.
+## KUN TARTIBI:
+1. Uyni joriy ta'mirlash va obodonlashtirish.
+2. Majburiy badal miqdorini belgilash.
+3. Uy boshqaruvchisi (mas'uli) ni saylash.
+## 1. ESHITILDI:
+________________________ — uyning holati va zarur ta'mirlash haqida: ________________________________.
+QAROR: ________________________________ ishlari ____.____.{yil} gacha bajarilsin, xarajat ______________ so'm. «Yoqlab» — ____, «Qarshi» — ____, «Betaraf» — ____.
+## 2. ESHITILDI:
+________________________ — badallar haqida hisobot.
+QAROR: badal 1 m² uchun oyiga ______________ so'm etib belgilansin. «Yoqlab» — ____, «Qarshi» — ____, «Betaraf» — ____.
+## 3. ESHITILDI:
+________________________ — uy mas'ulini saylash.
+QAROR: ________________________________ saylansin. «Yoqlab» — ____, «Qarshi» — ____, «Betaraf» — ____.
+## Qatnashchilar ro'yxati
+| № | F.I.Sh. | Xonadon | Maydoni, m² | Imzo |
+!qator 8 5
+~ Rais: ________________            Kotib: ________________
+
+=== qayta_rejalash | uy | Kvartirani qayta rejalashtirish uchun ariza
+@ Qayta qurish va rejalashga ruxsat
+> ________________________ tumani (shahri) hokimligi
+> (qurilish va uy-joy kommunal xo'jaligi bo'limi) ga
+!fuqaro
+# ARIZA
+Menga ________________________________ asosida tegishli ________________________________ manzilidagi ____ xonali, ____ m² kvartirani qayta rejalashtirish (qayta jihozlash) uchun ruxsat berishingizni so'rayman.
+Mo'ljallangan ishlar: ________________________________________________ (devorni olish, eshik ochish, balkonni qo'shish). Yuk ko'taruvchi devorlarga tegilmaydi / loyiha tashkiloti xulosasi ilova qilinadi.
+Ishlar ____.____.{yil} dan ____.____.{yil} gacha, qurilish me'yorlariga rioya qilgan holda bajariladi. Qo'shnilarga yetkazilgan zararni qoplash majburiyatini olaman.
+Ilova: kadastr pasporti nusxasi, loyiha (chizma), qo'shni mulkdorlar roziligi, pasport nusxasi.
+!imzo
+
+=== yer_ajratish | uy | Yer uchastkasi ajratish to'g'risida ariza
+@ Uy-joy yoki dehqonchilik uchun
+> ________________________ tumani (shahri) hokimi
+> ________________________ ga
+!fuqaro
+# ARIZA
+Menga ________________________________ (yakka tartibda uy-joy qurish, dehqon xo'jaligi, tadbirkorlik) maqsadida ________________________________ hududidan ____ sotix yer uchastkasini qonunchilikda belgilangan tartibda (elektron onlayn-auksion orqali) ajratish masalasini ko'rib chiqishingizni so'rayman.
+Oilam ____ kishidan iborat, hozirda ________________________________ da yashaymiz (____ m²). Avval yer uchastkasi olmaganman / olganman.
+Mazkur hududda bo'sh yerlar va auksionga chiqariladigan uchastkalar haqida ma'lumot berishingizni so'rayman.
+Ilova: pasport nusxasi, oila tarkibi haqida ma'lumotnoma, yer haqida taklif (sxema).
+!imzo
+
+=== propiska_ariza | uy | Doimiy ro'yxatga olish (propiska) arizasi
+@ Uy egasi roziligi bilan
+> ________________________ tumani (shahri) IIO migratsiya va
+> fuqarolikni rasmiylashtirish bo'limiga
+!fuqaro
+# ARIZA
+Meni ________________________________ manzili bo'yicha doimiy (vaqtincha, ____.____.______ gacha) ro'yxatga olishingizni so'rayman.
+Avvalgi manzilim: ________________________________. Ko'chish sababi: ________________________________. Men bilan birga ro'yxatga olinadigan voyaga yetmagan farzandlarim: ________________________________.
+!imzo
+## Uy egasining roziligi
+Men, ________________________________, pasport (ID) ______________, yuqoridagi manzildagi uy-joyning mulkdori, ________________________________ ni ushbu manzilga doimiy (vaqtincha) ro'yxatga olishga roziman.
+~ «___» __________ {yil}-yil         Uy egasi: ____________
+Ilova: pasport (ID), uy-joy hujjati, mulkdor pasporti nusxasi, davlat boji kvitansiyasi.
+
+=== zarar_dalolatnoma | uy | Suv bosgani (zarar) haqida dalolatnoma
+@ Xonadonga yetkazilgan zararni qayd etish
+# XONADONNI SUV BOSGANI HAQIDA DALOLATNOMA
+~ Manzil: ________________________________        «___» __________ {yil}-yil, soat ____:____
+Komissiya: shirkat (boshqaruv kompaniyasi) vakili ________________________, mahalla vakili ________________________, guvohlar ________________________, ____-xonadon egasi ________________________.
+____.____.{yil} kuni soat ____:____ da ____-xonadon (egasi ________________________________) dan suv oqishi natijasida ____-xonadonga zarar yetkazilgani aniqlandi. Sababi: ________________________________.
+| № | Joy (xona) | Shikastlangan narsa | Hajmi (m², dona) | Taxminiy zarar, so'm |
+!qator 5 5
+Xulosa: zarar ________________________________ aybi bilan yetkazilgan. Taxminiy umumiy zarar ______________ so'm. Aniq summa baholovchi xulosasi bilan belgilanadi.
+Surat (video) olindi: ____ dona.
+~ Komissiya a'zolari: ________________   ________________   ________________
+Zarar ko'rgan xonadon egasi: ____________    Aybdor xonadon egasi: ____________ (imzolashdan bosh tortdi)
+
+=== nikoh_shartnoma | oila | Nikoh shartnomasi
+@ Mol-mulk rejimi (notarial tasdiq uchun matn)
+!shartnoma NIKOH SHARTNOMASI
+!ikkishaxs Er | Xotin
+Nikoh ____.____.______ da ________________________ FHDYO bo'limida qayd etilgan (qayd etiladi).
+## 1. Umumiy qoidalar
+1.1. Shartnoma Oila kodeksiga muvofiq er-xotinning nikoh davridagi va nikoh bekor qilingandagi mulkiy huquq va majburiyatlarini belgilaydi.
+1.2. Nikohgacha bo'lgan mol-mulk har birining o'z mulki bo'lib qoladi: erniki — ________________________; xotinniki — ________________________.
+## 2. Mol-mulk rejimi
+2.1. Nikoh davrida orttirilgan mol-mulk: birgalikdagi / ulushli (er ____ %, xotin ____ %) / alohida mulk hisoblanadi.
+2.2. Uy-joy (________________________________) ________________________ ning mulki hisoblanadi.
+2.3. Avtotransport (________________________) ________________________ ning mulki hisoblanadi.
+2.4. Bank omonatlari kimning nomiga qo'yilgan bo'lsa, o'shaning mulki hisoblanadi.
+2.5. Sovg'a va meros sifatida olingan mulk olgan shaxsniki bo'ladi.
+2.6. Qarz (kredit) bo'yicha uni olgan shaxs javob beradi; oila ehtiyoji uchun olingan qarzlar birga qoplanadi.
+## 3. Oila xarajatlari
+3.1. Er oila ehtiyojlari uchun oyiga kamida ______________ so'm, xotin ______________ so'm ajratadi.
+3.2. Bolalarning ta'lim va sog'liq xarajatlari ________________________ tartibda qoplanadi.
+## 4. Nikoh bekor qilinganda
+4.1. Mol-mulk 2-bo'limga muvofiq bo'linadi.
+4.2. Uy-joydan foydalanish huquqi: ________________________________.
+4.3. Bolalar ta'minoti qonunchilikda belgilangandan kam bo'lmaydi.
+## 5. Yakuniy qoidalar
+5.1. Shartnoma er-xotinning shaxsiy nomulkiy munosabatlarini va bolalarga nisbatan huquqlarini cheklamaydi.
+5.2. Shartnoma yozma kelishuv bilan istalgan vaqtda o'zgartiriladi yoki bekor qilinadi.
+5.3. Shartnoma notarial tasdiqlanadi, nikohdan oldin tuzilgan bo'lsa, nikoh qayd etilgan kundan kuchga kiradi.
+5.4. Shartnoma uch nusxada tuzildi.
+!shaxslar Er | Xotin
+
+=== aliment_kelishuv | oila | Aliment to'lash to'g'risida kelishuv
+@ Ixtiyoriy kelishuv (notarial tasdiq uchun)
+!shartnoma ALIMENT TO'LASH TO'G'RISIDA KELISHUV
+!ikkishaxs To'lovchi | Oluvchi
+## 1. Kelishuv predmeti
+1.1. To'lovchi quyidagi farzand(lar) ta'minoti uchun aliment to'lash majburiyatini oladi:
+| № | Farzandning F.I.Sh. | Tug'ilgan sanasi |
+!qator 3 3
+## 2. Miqdori va tartibi
+2.1. Aliment har oyda ______________ so'm (daromadning ____ qismi) miqdorida to'lanadi, bu qonunda belgilangan miqdordan kam emas.
+2.2. To'lov har oyning ____ sanasigacha ________________________ (karta raqami) ga o'tkaziladi.
+2.3. Summa har yili inflyatsiyaga (mehnatga haq to'lash miqdoriga) mutanosib oshiriladi.
+2.4. Qo'shimcha xarajatlar (davolanish, o'qish, to'garak) ____ % dan teng qoplanadi.
+2.5. To'lov farzand 18 yoshga to'lguncha davom etadi.
+## 3. Javobgarlik
+3.1. Kechiktirilgan har bir kun uchun qonunchilikda belgilangan miqdorda penya to'lanadi.
+3.2. To'lovchi ish yoki yashash joyi o'zgarsa, ____ kun ichida xabar beradi.
+## 4. Yakuniy qoidalar
+4.1. Kelishuv notarial tasdiqlangach ijro varaqasi kuchiga ega bo'ladi.
+4.2. Kelishuv taraflar roziligi yoki sud qarori bilan o'zgartiriladi yoxud bekor qilinadi.
+!shaxslar To'lovchi | Oluvchi
+
+=== vasiyatnoma | oila | Vasiyatnoma
+@ Notarial tasdiqlash uchun matn
+# VASIYATNOMA
+^ ________________ shahri, «___» __________ {yil}-yil
+Men, ________________________________ (F.I.Sh.), ____.____.______ da tug'ilgan, pasport (ID-karta) ______________, JSHSHIR ______________, ________________________________ manzilida yashovchi, aql-hushim joyida, o'z xohishim bilan ushbu vasiyatnoma orqali vafotimdan keyin mol-mulkimni quyidagicha taqsimlanishini vasiyat qilaman:
+1. ________________________________ manzilidagi uy-joyimni — ________________________________ (F.I.Sh., tug'ilgan sanasi, qarindoshligi) ga.
+2. ________________________________ (avtomobil, omonat, boshqa mulk) ni — ________________________________ ga.
+3. Vafotim kunida menga tegishli bo'lgan qolgan barcha mol-mulkni — ________________________________ ga.
+4. Merosxo'r mendan oldin vafot etsa yoki merosdan voz kechsa, uning ulushi ________________________________ ga o'tadi.
+5. Vasiyatni ijro etuvchi etib ________________________________ ni tayinlayman.
+Majburiy ulushga ega merosxo'rlar haqidagi qonun normalari menga tushuntirildi.
+Vasiyatnoma ikki nusxada tuzildi: biri notariusda saqlanadi, ikkinchisi menga berildi.
+~ Vasiyat qiluvchi: ____________  /________________/
+Izoh: vasiyatnoma notarius tomonidan tasdiqlanadi.
+
+=== ishonchnoma_shaxsiy | oila | Ishonchnoma (shaxsiy ishlar uchun)
+@ Hujjat olish, vakillik, mol-mulkni boshqarish
+# ISHONCHNOMA
+^ ________________ shahri, «___» __________ {yil}-yil
+Men, ________________________________ (F.I.Sh.), ____.____.______ da tug'ilgan, pasport (ID-karta) ______________, JSHSHIR ______________, ________________________________ manzilida yashovchi, ushbu ishonchnoma bilan
+________________________________ ga (F.I.Sh., pasport ______________, manzili ________________________________)
+mening nomimdan quyidagi harakatlarni bajarishni ishonib topshiraman:
+- ________________________________ (tashkilot) da manfaatlarimni ifodalash;
+- ariza berish, hujjatlarni topshirish va olish: ________________________________;
+- zarur to'lovlarni amalga oshirish;
+- mening nomimdan imzo chekish va shu topshiriq bilan bog'liq barcha qonuniy harakatlarni bajarish.
+Ishonchnoma ____ (yil, oy) muddatga, vakolatni boshqaga o'tkazish huquqisiz / huquqi bilan berildi.
+~ Ishonch bildiruvchi: ____________  /________________/
+Izoh: bank, notarial va mol-mulk bilan bog'liq ishonchnomalar notarius tomonidan tasdiqlanadi.
+
+=== rozilik_chet | oila | Bolani chet elga olib chiqishga rozilik
+@ Notarial tasdiqlash uchun matn
+# ROZILIK XATI
+^ ________________ shahri, «___» __________ {yil}-yil
+Men (biz), ________________________________ (F.I.Sh.), pasport ______________, ________________________________ manzilida yashovchi, voyaga yetmagan farzandim
+________________________________ (F.I.Sh.), ____.____.______ da tug'ilgan, pasport (guvohnoma) ______________ ning
+____.____.______ dan ____.____.______ gacha ________________________________ davlat(lar)iga ________________________________ (sayohat, davolanish, o'qish) maqsadida
+________________________________ (F.I.Sh., pasport ______________, qarindoshligi ______________) hamrohligida O'zbekiston Respublikasidan chiqishi va qaytishiga rozilik beraman.
+Hamroh shaxsga farzandimning hayoti va sog'lig'i uchun javobgarlikni, zarur hollarda tibbiy yordam ko'rsatilishiga rozilik berish hamda hujjatlarni rasmiylashtirish huquqini topshiraman.
+Farzandimni chet elda farzandlikka berish yoki doimiy qoldirishga rozilik bermayman.
+~ Ota (ona): ____________  /________________/
+Izoh: rozilik notarius tomonidan tasdiqlanadi.
+
+=== rozilik_tadbir | oila | Ota-ona roziligi (sayohat, tadbir, sport)
+@ Maktab yoki to'garak uchun
+> ________________________________ (maktab, tashkilot) rahbariga
+> ________________________________ dan
+> Tel.: ________________
+# OTA-ONA ROZILIGI
+Men, ________________________________, farzandim ________________________________ (____-sinf, ____.____.______ da tug'ilgan) ning {yil}-yil ____ ______________ kuni (____:____ dan ____:____ gacha) ________________________________ da o'tkaziladigan ________________________________ (sayohat, musobaqa, tadbir) da qatnashishiga roziman.
+Mas'ul shaxs: ________________________________, tel. ________________.
+Farzandimning sog'lig'i haqida: surunkali kasalligi yo'q / bor: ________________________; allergiyasi: ________________________; doimiy dorisi: ________________________.
+Zarur holatda birinchi tibbiy yordam ko'rsatilishiga roziman. Farzandim bilan xavfsizlik qoidalari haqida suhbatlashdim. Suratga olinishiga roziman / rozi emasman.
+Favqulodda bog'lanish uchun: ________________________, tel. ________________.
+!imzo
+
+=== meros_ariza | oila | Merosni qabul qilish to'g'risida ariza (notariusga)
+@ Meros ochilgandan keyin notariusga
+> ________________________ tumani (shahri) notariusi
+> ________________________ ga
+!fuqaro
+# ARIZA
+____.____.______ kuni mening ________________________ (otam, onam va h.k.) ________________________________ vafot etdi (o'lim haqidagi guvohnoma № ______________). U oxirgi vaqtda ________________________________ manzilida yashagan.
+Men qonun bo'yicha (vasiyat bo'yicha) merosxo'rman va merosni qabul qilaman. Menga merosga bo'lgan huquq to'g'risida guvohnoma berishingizni so'rayman.
+Meros mulki: ________________________________________________ (uy-joy, avtomobil, omonat, yer).
+Boshqa merosxo'rlar:
+| № | F.I.Sh. | Qarindoshligi | Manzili, telefoni |
+!qator 3 4
+Merosxo'rlarni yashirmaganimni, ma'lumotlar to'g'riligini tasdiqlayman.
+Ilova: pasport, o'lim haqidagi guvohnoma, qarindoshlikni tasdiqlovchi hujjatlar, mulk hujjatlari nusxasi.
+!imzo
+Izoh: merosni qabul qilish muddati, qoida tariqasida, meros ochilgan kundan olti oy.
+
+=== vasiylik_ariza | oila | Vasiylik yoki homiylik belgilash arizasi
+@ Vasiylik va homiylik organiga
+> ________________________ tumani (shahri) vasiylik va
+> homiylik organiga
+!fuqaro
+# ARIZA
+Meni ________________________________ (F.I.Sh., ____.____.______ da tug'ilgan) ga vasiy (homiy) etib tayinlashingizni so'rayman. U menga ________________________ (qarindoshligi) bo'ladi.
+Sababi: ________________________________________________ (ota-onasi vafot etgan, uzoq muddatga chet elda, ota-onalik huquqidan mahrum qilingan, muomalaga layoqatsiz).
+Hozirda ________________________________ manzilida yashayman, uy-joyim ____ m², oilam ____ kishidan iborat, oylik daromadim ______________ so'm. Sog'lig'im yaxshi, sudlanmaganman.
+Bolaning (shaxsning) tarbiyasi, sog'lig'i va mol-mulkini himoya qilish, belgilangan tartibda hisobot berish majburiyatini olaman.
+Ilova: pasport nusxasi, bola guvohnomasi, ota-onasi haqidagi hujjatlar, tibbiy xulosa, daromad ma'lumotnomasi, uy-joy hujjati, oila a'zolarining roziligi.
+!imzo
+
+=== toy_taklifnoma | oila | To'y taklifnomasi
+@ Nikoh to'yi uchun tayyor matn
+!bosh 3
+^^ TAKLIFNOMA
+!bosh 1
+^ Hurmatli ________________________________!
+!bosh 1
+^ Sizni (oilangiz bilan) farzandlarimiz
+^^ ________________ va ________________
+^ ning nikoh to'yi munosabati bilan yoziladigan
+^ to'kin dasturxonimizga lutfan taklif etamiz.
+!bosh 1
+^ To'y {yil}-yil «___» __________ kuni
+^ soat ____:____ da bo'lib o'tadi.
+!bosh 1
+^ Manzil: ________________________________
+^ («________________________» to'yxonasi)
+!bosh 1
+^ Quvonchli kunimizda birga bo'lishingizni intizorlik bilan kutamiz!
+!bosh 1
+^ Hurmat ila, ________________________________ oilasi
+
+=== tabrik_matn | oila | Tabrik matni (tug'ilgan kun, yubiley)
+@ Uch xil: rasmiy, samimiy va qisqa
+# TABRIK MATNLARI
+## 1. Rasmiy (hamkasb, rahbar)
+Hurmatli ________________________________!
+Sizni tug'ilgan kuningiz (____ yoshlik yubileyingiz) bilan jamoamiz nomidan samimiy muborakbod etamiz! Ko'p yillik halol mehnatingiz, boy tajribangiz va insonparvarligingiz barchamizga namuna.
+Sizga sihat-salomatlik, uzoq umr, oilangizga tinchlik va farovonlik, ishlaringizga omad tilaymiz. Baxtimizga hamisha omon bo'ling!
+Hurmat bilan, ________________________________
+## 2. Samimiy (ota-ona, yaqin inson)
+Mehribon ________________________________!
+Siz borligingiz — biz uchun eng katta baxt. Mehringiz yo'limizni yoritadi, duolaringiz bizga qanot. Tug'ilgan kuningiz muborak bo'lsin!
+Yuzingizdan tabassum, qalbingizdan quvonch arimasin. Yana uzoq yillar sog'-omon, farzandu nevaralar davrasida, to'ylar to'rida yuring. Sizni juda yaxshi ko'ramiz!
+Sizni sevuvchi: ________________________________
+## 3. Qisqa (do'st, SMS)
+Tug'ilgan kuning muborak, ________________! Sog'liq, omad va katta-katta yutuqlar hamrohing bo'lsin. Orzularing ro'yobga chiqsin, do'stim!
+
+=== nutq | oila | Nutq (to'y, yubiley, tadbir)
+@ Tayyor nutqlar: to'y va yubiley
+# NUTQ
+## 1. Nikoh to'yida (2–3 daqiqa)
+Assalomu alaykum, aziz mehmonlar, qadrli yaqinlar!
+Bugun ikki yosh — ________________ va ________________ hayotining eng unutilmas kuni. Ikki qalb birlashib, yangi oila dunyoga kelmoqda. Bu quvonchli damda shu davrada turganimdan baxtiyorman.
+Men ________________ ni ____ yildan beri bilaman. U mehnatsevar, samimiy va bag'rikeng inson. Esimda, ________________________________ (qisqa, iliq voqea). ________________ ham o'z odobi va mehri bilan oilaga fayz olib kirishiga ishonaman.
+Aziz yoshlar! Oila — bu mehr, sabr va hurmat. Bir-biringizni tinglang, kechirishni biling, ota-onangizning duosini oling. Qiyin kunda bir-biringizga suyanchiq, yaxshi kunda sherik bo'ling.
+Ikki tomon ota-onalariga alohida rahmat: shunday farzandlarni voyaga yetkazdingiz. Endi nevaralar quvonchini ko'ring!
+Qo'sha qaringlar, uvali-juvali bo'linglar! Baxtingiz abadiy bo'lsin!
+## 2. Yubileyda (2–3 daqiqa)
+Assalomu alaykum, hurmatli davra ahli!
+Bugun hammamizni bir aziz inson — ________________________ ning ____ yoshlik tabarruk to'yi jamladi.
+Siz hayotingizning ____ yilini ________________________ sohasiga bag'ishladingiz. Qancha-qancha insonlarga yo'l ko'rsatdingiz, ________________________________ kabi xayrli ishlarga bosh bo'ldingiz. Uyda esa mehribon ota (ona), oqila bekaning suyanchig'i, farzandlarga ibrat bo'ldingiz.
+Esimda, bir kuni ________________________________ (qisqa voqea). O'shanda Siz aytgan «________________________________» degan so'zlar menga umrlik saboq bo'lgan.
+Yoshingiz tabarruk, qalbingiz navqiron bo'lsin. Xonadoningizdan qut-baraka, yuzingizdan nur ketmasin. ____ yoshingizni ham shu davrada nishonlaylik!
+Yubileyingiz muborak bo'lsin!

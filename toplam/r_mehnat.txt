@@ -1,0 +1,370 @@
+=== ishga_ariza | mehnat | Ishga qabul qilish arizasi
+@ Ishga kirish uchun ariza
+> ________________________________ (tashkilot)
+> rahbari ________________________ ga
+!fuqaro
+# ARIZA
+Meni ____.____.{yil} dan ________________________________ (bo'lim) ga ________________________________ lavozimiga ____ stavkada ishga qabul qilishingizni so'rayman.
+Ma'lumotim: ________________________. Mutaxassisligim: ________________________. Ish stajim: ____ yil.
+Ichki mehnat tartibi qoidalari va lavozim yo'riqnomasi bilan tanishishga tayyorman.
+Ilova: pasport (ID-karta) nusxasi, diplom nusxasi, rezyume.
+!imzo
+
+=== boshash_ariza | mehnat | Ishdan bo'shash arizasi (o'z xohishi bilan)
+@ Mehnat shartnomasini xodim tashabbusi bilan bekor qilish
+!xodim
+# ARIZA
+Men bilan tuzilgan mehnat shartnomasini o'z tashabbusimga ko'ra Mehnat kodeksiga muvofiq ____.____.{yil} dan bekor qilishingizni so'rayman.
+Foydalanilmagan mehnat ta'tili uchun kompensatsiya va boshqa to'lovlarni hisoblab berishingizni so'rayman.
+!imzo
+Izoh: ariza, qoida tariqasida, bo'shashdan 14 kalendar kun oldin beriladi; tomonlar kelishsa, muddat qisqartiriladi.
+
+=== tatil_ariza | mehnat | Mehnat ta'tili arizasi
+@ Yillik haq to'lanadigan ta'til
+!xodim
+# ARIZA
+Menga ____.____.______ dan ____.____.______ gacha bo'lgan ish davri uchun yillik haq to'lanadigan mehnat ta'tilini ____.____.{yil} dan ____ ish kuniga berishingizni so'rayman.
+Ta'til davrida vazifalarimni ________________________________ bajarib turadi (kelishilgan).
+!imzo
+Kelishildi: bo'lim boshlig'i ________________
+
+=== tatil_haqsiz | mehnat | Haq to'lanmaydigan ta'til arizasi
+@ Ish haqi saqlanmagan ta'til
+!xodim
+# ARIZA
+Menga ________________________________________________ sababli ____.____.{yil} dan ____.____.{yil} gacha (____ kalendar kun) ish haqi saqlanmaydigan ta'til berishingizni so'rayman.
+Ilova (bo'lsa): ________________________________.
+!imzo
+Kelishildi: bo'lim boshlig'i ________________
+
+=== tatil_bola | mehnat | Bola parvarishi ta'tili arizasi
+@ Bola 2 yoki 3 yoshga to'lguncha
+!xodim
+# ARIZA
+____.____.______ da tug'ilgan farzandim ________________________________ ni parvarishlash uchun menga ____.____.{yil} dan bola ____ yoshga to'lgunga qadar, ya'ni ____.____.______ gacha bola parvarishi ta'tilini berishingizni va qonunchilikda nazarda tutilgan nafaqani tayinlashingizni so'rayman.
+Ilova: bolaning tug'ilganlik haqidagi guvohnomasi nusxasi.
+!imzo
+
+=== otkazish_ariza | mehnat | Boshqa lavozimga o'tkazish arizasi
+@ Ichki o'tkazish uchun
+!xodim
+# ARIZA
+Meni ____.____.{yil} dan egallab turgan ________________________________ lavozimimdan ________________________________ bo'limidagi ________________________________ lavozimiga o'tkazishingizni so'rayman.
+Sababi: ________________________________________________. Ushbu lavozim talablariga mos ma'lumot va tajribaga egaman: ________________________________.
+!imzo
+Rozi: hozirgi bo'lim boshlig'i ________________    yangi bo'lim boshlig'i ________________
+
+=== moddiy_yordam | mehnat | Moddiy yordam so'rash arizasi
+@ Ish joyi yoki kasaba uyushmasidan
+!xodim
+# ARIZA
+________________________________________________________________ (kasallik, yaqin qarindoshim vafoti, to'y, og'ir moliyaviy ahvol) sababli menga moddiy yordam ko'rsatishingizni so'rayman.
+Oilam ____ kishidan iborat, so'ralayotgan summa (bo'lsa): ______________ so'm.
+Ilova: ________________________________ (tasdiqlovchi hujjat nusxasi).
+!imzo
+
+=== orindoshlik_ariza | mehnat | O'rindoshlik asosida ishlash arizasi
+@ Ichki yoki tashqi o'rindoshlik
+!xodim
+# ARIZA
+Meni ____.____.{yil} dan ________________________________ lavozimiga o'rindoshlik asosida ____ stavkada ishga qabul qilishingizni so'rayman.
+Asosiy ish joyim: ________________________________, lavozimim: ________________________. Asosiy ish vaqtim: ____:____ – ____:____. O'rindoshlik ishini ____:____ – ____:____ oralig'ida bajara olaman.
+Ilova: pasport nusxasi, diplom nusxasi, asosiy ish joyidan ma'lumotnoma.
+!imzo
+
+=== tushuntirish_ish | mehnat | Tushuntirish xati (kechikish, ishga kelmaslik)
+@ Intizom masalasida yozma tushuntirish
+!xodim
+# TUSHUNTIRISH XATI
+Men ____.____.{yil} kuni soat ____:____ da ishga ____ daqiqa kechikib keldim (ishga kelmadim).
+Sababi: ________________________________________________________________
+______________________________________________________________
+Rahbariyatni bu haqda ________________________________ orqali xabardor qilganman (qila olmaganman, chunki ________________________).
+Tasdiqlovchi hujjat (bo'lsa): ________________________________. Bundan keyin bunday holat takrorlanmasligiga harakat qilaman.
+!imzo
+
+=== rezyume | mehnat | Rezyume
+@ Bir-ikki betlik ishga kirish rezyumesi
+^^ ________________________________
+^ Istalgan lavozim: ________________________________
+| Aloqa | |
+| Tug'ilgan sanasi |  |
+| Telefon |  |
+| E-mail, Telegram |  |
+| Yashash joyi |  |
+| Kutilayotgan maosh |  |
+## Qisqacha o'zim haqimda
+________________________ sohasida ____ yillik tajribaga ega, mas'uliyatli va natijaga yo'naltirilgan mutaxassisman. Kuchli tomonlarim: ________________________________.
+## Ish tajribasi
+| Davr | Tashkilot va lavozim | Asosiy vazifalar va natijalar |
+|  |  |  |
+|  |  |  |
+|  |  |  |
+## Ma'lumoti
+| Yillar | Ta'lim muassasasi | Mutaxassislik, daraja |
+|  |  |  |
+|  |  |  |
+## Kurs va sertifikatlar
+| Yil | Nomi | Tashkilot |
+|  |  |  |
+|  |  |  |
+## Ko'nikmalar
+- kasbiy: ________________________________________________;
+- kompyuter dasturlari: ________________________________________________;
+- shaxsiy: muloqotga kirishuvchan, tashabbuskor, jamoada ishlay oladi.
+## Tillar
+| Til | Daraja |
+| O'zbek tili | Ona tili |
+| Rus tili |  |
+| Ingliz tili |  |
+## Qo'shimcha
+Haydovchilik guvohnomasi: ______. Oilaviy holati: ______________. Tavsiya beruvchilar: ________________________________.
+
+=== obyektivka | mehnat | Obyektivka (ma'lumotnoma)
+@ Rasmiy ma'lumotnoma shakli: shaxsiy ma'lumot, mehnat faoliyati, qarindoshlar
+# MA'LUMOTNOMA
+^^ ________________________________
+~ ______-yil ____ ______________ dan:
+______________________________________________________________ (hozirgi ish joyi va lavozimi)
+| Tug'ilgan yili: | Tug'ilgan joyi: |
+| ____.____.______ |  |
+| Millati: | Partiyaviyligi: |
+|  |  |
+| Ma'lumoti: | Tamomlagan (qachon, qaysi OTM): |
+|  |  |
+| Ma'lumoti bo'yicha mutaxassisligi: | Qaysi chet tillarini biladi: |
+|  |  |
+| Ilmiy darajasi: | Ilmiy unvoni: |
+|  |  |
+| Davlat mukofotlari bilan taqdirlanganmi (qanaqa): | Saylanadigan organlar a'zosimi (to'liq ko'rsatilsin): |
+|  |  |
+# MEHNAT FAOLIYATI
+______–______ yy. — ______________________________________________________________
+______–______ yy. — ______________________________________________________________
+______–______ yy. — ______________________________________________________________
+______–h.v. — ______________________________________________________________
+!sahifa
+# ________________________________ NING YAQIN QARINDOSHLARI HAQIDA MA'LUMOT
+| Qarindoshligi | F.I.Sh. | Tug'ilgan yili va joyi | Ish joyi va lavozimi | Turar joyi |
+| Otasi |  |  |  |  |
+| Onasi |  |  |  |  |
+| Akasi (ukasi) |  |  |  |  |
+| Opasi (singlisi) |  |  |  |  |
+| Turmush o'rtog'i |  |  |  |  |
+| O'g'li (qizi) |  |  |  |  |
+| Qaynotasi |  |  |  |  |
+| Qaynonasi |  |  |  |  |
+
+=== tarjimai_hol | mehnat | Tarjimai hol
+@ Erkin shakldagi avtobiografiya
+# TARJIMAI HOL
+Men, ________________________________, ______-yil ____ ______________ da ________________________ viloyati, ________________________ tumanida (shahrida) ________________ oilasida tug'ilganman. Millatim — ______________.
+______-yilda ____-sonli maktabning 1-sinfiga bordim va ______-yilda uni ______________ baholar bilan tamomladim. ______–______-yillarda ________________________________ da ________________________ mutaxassisligi bo'yicha o'qidim.
+Mehnat faoliyatimni ______-yilda ________________________________ da ________________________ lavozimida boshlaganman. ______-yildan hozirgi kungacha ________________________________ da ________________________ bo'lib ishlab kelmoqdaman.
+Oilaliman (turmush qurmaganman). Turmush o'rtog'im — ________________________________, ______-yilda tug'ilgan, ________________________ da ishlaydi. ____ nafar farzandim bor.
+Otam — ________________________________, ______-yilda tug'ilgan, ________________________. Onam — ________________________________, ______-yilda tug'ilgan, ________________________.
+Sudlanmaganman. Yashash manzilim: ________________________________. Tel.: ________________.
+!imzo
+
+=== tavsifnoma_ish | mehnat | Ish joyidan tavsifnoma
+@ Xodimga rasmiy tavsif
+!blank
+# TAVSIFNOMA
+________________________________ (F.I.Sh.), ______-yilda tug'ilgan, ma'lumoti — ______________, ________________________________ da ______-yildan buyon ________________________ lavozimida ishlaydi. Umumiy ish staji — ____ yil.
+Ish davomida o'zini malakali, mas'uliyatli va tashabbuskor xodim sifatida ko'rsatdi. Vazifalarini o'z vaqtida va sifatli bajaradi, kasbiy bilimini muntazam oshirib boradi. Uning ishtirokida ________________________________ amalga oshirildi.
+Jamoada hurmatga sazovor, muomalasi madaniyatli, hamkasblariga yordam berishga tayyor. Mehnat va ijro intizomiga qat'iy rioya qiladi, intizomiy jazo olmagan. ________________________________ bilan rag'batlantirilgan.
+Tavsifnoma ________________________________ ga taqdim etish uchun berildi.
+~ Rahbar: ________________  /________________________/        M.O'.
+
+=== malumotnoma_ish | mehnat | Ish joyidan ma'lumotnoma
+@ Ishlayotgani va (kerak bo'lsa) maoshi haqida
+!blank
+# MA'LUMOTNOMA
+Ushbu ma'lumotnoma ________________________________ ga berildi. U haqiqatan ham ____.____.______ dan (____-son buyruq) hozirgi vaqtga qadar ________________________________ da ________________________ lavozimida ishlaydi.
+O'rtacha oylik ish haqi: ______________ so'm (oxirgi ____ oy bo'yicha).
+Ma'lumotnoma ________________________________ ga taqdim etish uchun berildi.
+~ Rahbar: ________________  /________________________/        M.O'.
+~ Bosh hisobchi: ________________  /________________________/
+
+=== mehnat_shartnoma | mehnat | Mehnat shartnomasi
+@ Ish beruvchi va xodim o'rtasida, rekvizitlari bilan
+!shartnoma MEHNAT SHARTNOMASI
+________________________________ (bundan buyon — «Ish beruvchi») nomidan ______________ asosida ish yurituvchi ________________________, bir tomondan, va fuqaro ________________________________ (bundan buyon — «Xodim»), ikkinchi tomondan, O'zbekiston Respublikasi Mehnat kodeksiga muvofiq mazkur shartnomani tuzdilar.
+## 1. Shartnoma predmeti
+1.1. Xodim ________________________ bo'limiga ________________________ lavozimiga ishga qabul qilinadi.
+1.2. Ish joyi manzili: ________________________________.
+1.3. Ish asosiy / o'rindoshlik hisoblanadi (keraksizini o'chiring).
+1.4. Shartnoma muddati: nomuayyan / ____.____.______ gacha (asosi: ________________________).
+1.5. Ish boshlanadigan kun: ____.____.{yil}. Dastlabki sinov: ____ oy (3 oydan ko'p emas) / belgilanmaydi.
+## 2. Xodimning majburiyatlari
+- lavozim yo'riqnomasida belgilangan vazifalarni halol va sifatli bajarish;
+- ichki mehnat tartibi, mehnat muhofazasi va yong'in xavfsizligi qoidalariga rioya qilish;
+- ish beruvchining mulkini asrash, tijorat sirini oshkor qilmaslik.
+## 3. Xodimning huquqlari
+- xavfsiz va sog'lom mehnat sharoiti, o'z vaqtida ish haqi olish;
+- dam olish, yillik ta'til, ijtimoiy sug'urta va qonunchilikdagi boshqa kafolatlar.
+## 4. Ish beruvchining majburiyatlari
+- shartlashilgan ishni berish, ish joyini jihozlash;
+- ish haqini to'liq va o'z vaqtida to'lash;
+- mehnat qonunchiligi talablariga rioya qilish, mehnat shartnomasini belgilangan tartibda ro'yxatga olish.
+## 5. Ish vaqti va dam olish vaqti
+5.1. Ish haftasi ____ kun, haftasiga ____ soat. Ish vaqti: ____:____ dan ____:____ gacha, tanaffus ____:____ – ____:____.
+5.2. Yillik asosiy ta'til — ____ kalendar kun, qo'shimcha ta'til — ____ kun.
+## 6. Mehnatga haq to'lash
+6.1. Oylik ish haqi: ______________ (________________________________) so'm.
+6.2. Ish haqi oyiga ____ marta: ____ va ____ sanalarda to'lanadi.
+6.3. Qo'shimcha to'lov va mukofotlar: ________________________________.
+## 7. Shartnomani o'zgartirish va bekor qilish
+7.1. Shartlar tomonlarning yozma kelishuvi bilan o'zgartiriladi.
+7.2. Shartnoma Mehnat kodeksida nazarda tutilgan asoslar bo'yicha bekor qilinadi.
+## 8. Javobgarlik va yakuniy qoidalar
+8.1. Tomonlar majburiyatlarini bajarmaganlik uchun qonunchilikka muvofiq javob beradi.
+8.2. Nizolar muzokara, mehnat nizolari komissiyasi yoki sud orqali hal qilinadi.
+8.3. Shartnoma ikki nusxada tuzildi, har bir tomonga bir nusxadan beriladi.
+| Ish beruvchi | Xodim |
+| Nomi: | F.I.Sh.: |
+| Manzil: | Pasport (ID), JSHSHIR: |
+| STIR: | Manzil: |
+| Rahbar: | Telefon: |
+| Imzo, M.O': | Imzo: |
+Shartnomaning bir nusxasini oldim: ________________  «___» __________ {yil}-yil
+
+=== lavozim_yoriqnoma | mehnat | Lavozim yo'riqnomasi
+@ Istalgan lavozim uchun tayyor qolip
+> TASDIQLAYMAN
+> ________________________________ rahbari
+> __________ /________________/
+> «___» __________ {yil}-yil
+# ________________________________ NING LAVOZIM YO'RIQNOMASI
+## 1. Umumiy qoidalar
+1.1. Mazkur yo'riqnoma ________________________ (bundan buyon — «Xodim») ning vazifa, huquq va javobgarligini belgilaydi.
+1.2. Xodim ________________________ ga bevosita bo'ysunadi, rahbar buyrug'i bilan tayinlanadi va ozod etiladi.
+1.3. Lavozimga ________________________ ma'lumotli, kamida ____ yillik ish stajiga ega shaxs tayinlanadi.
+1.4. Xodim qonun hujjatlari, tashkilot ustavi, ichki mehnat tartibi qoidalari va mazkur yo'riqnomaga amal qiladi.
+1.5. Xodim yo'qligida uning vazifasini ________________________ bajaradi.
+## 2. Xodim bilishi kerak
+- sohaga oid qonunchilik va me'yoriy hujjatlar;
+- ish jarayoni texnologiyasi, hujjat yuritish tartibi;
+- kompyuter dasturlari: ________________________;
+- mehnat muhofazasi va yong'in xavfsizligi qoidalari.
+## 3. Lavozim vazifalari
+3.1. ______________________________________________________________
+3.2. ______________________________________________________________
+3.3. ______________________________________________________________
+3.4. ______________________________________________________________
+3.5. Belgilangan muddatlarda hisobot tayyorlaydi va rahbariyatga taqdim etadi.
+3.6. Rahbarning faoliyatiga oid boshqa topshiriqlarini bajaradi.
+## 4. Huquqlari
+- vazifasini bajarish uchun zarur ma'lumot va hujjatlarni olish;
+- ishni yaxshilash bo'yicha takliflar kiritish;
+- malakasini oshirish, zarur sharoit bilan ta'minlanishni talab qilish.
+## 5. Javobgarligi
+- vazifalarni bajarmaganlik yoki sifatsiz bajarganlik uchun;
+- moddiy zarar yetkazganlik uchun — qonunchilikda belgilangan doirada;
+- tijorat siri va shaxsiy ma'lumotlarni oshkor qilganlik uchun.
+## 6. O'zaro munosabatlar
+| Bo'lim (lavozim) | Nima oladi | Nima beradi |
+|  |  |  |
+|  |  |  |
+~ Yo'riqnoma bilan tanishdim: ________________  /________________/
+> «___» __________ {yil}-yil
+
+=== buyruq_qabul | mehnat | Ishga qabul qilish buyrug'i
+@ Kadrlar bo'yicha buyruq
+!orgbuyruq
+# Ishga qabul qilish to'g'risida
+________________________________ ____.____.{yil} dan ________________________ bo'limiga ________________________ lavozimiga ______________ so'm oylik ish haqi bilan, ____ oylik sinov muddati bilan (sinovsiz) ishga qabul qilinsin.
+1. Kadrlar bo'limi mehnat shartnomasini ro'yxatdan o'tkazsin va xodimni ichki tartib qoidalari bilan tanishtirsin.
+2. Hisobxona ish haqini belgilangan tartibda hisoblasin.
+Asos: xodimning arizasi, ____.____.{yil} dagi ____-son mehnat shartnomasi.
+!orgimzo
+
+=== buyruq_boshatish | mehnat | Ishdan bo'shatish buyrug'i
+@ Mehnat shartnomasini bekor qilish
+!orgbuyruq
+# Mehnat shartnomasini bekor qilish to'g'risida
+________________________ bo'limining ________________________ lavozimidagi xodimi ________________________________ bilan tuzilgan ____.____.______ dagi ____-son mehnat shartnomasi ____.____.{yil} dan O'zbekiston Respublikasi Mehnat kodeksining ____-moddasiga muvofiq (xodim tashabbusi / taraflar kelishuvi / muddati tugashi) bekor qilinsin.
+1. Hisobxona xodim bilan to'liq hisob-kitob qilsin, foydalanilmagan ____ kunlik ta'til uchun kompensatsiya to'lasin.
+2. Xodim o'ziga biriktirilgan mol-mulk va hujjatlarni ________________________ ga topshirsin.
+Asos: ________________________________ (ariza, bildirgi va h.k.).
+!orgimzo
+
+=== buyruq_tatil | mehnat | Ta'til berish buyrug'i
+@ Mehnat, haq to'lanmaydigan yoki ijtimoiy ta'til
+!orgbuyruq
+# Ta'til berish to'g'risida
+________________________ bo'limining ________________________ lavozimidagi xodimi ________________________________ ga ____.____.______ – ____.____.______ ish davri uchun yillik mehnat ta'tili (haq to'lanmaydigan ta'til) ____.____.{yil} dan ____.____.{yil} gacha ____ kun muddatga berilsin. Ishga chiqish sanasi — ____.____.{yil}.
+1. Ta'til davrida vazifasini bajarish ________________________________ zimmasiga yuklansin.
+2. Hisobxona ta'til pulini ta'til boshlanishidan oldin to'lasin.
+Asos: xodimning arizasi, ta'tillar jadvali.
+!orgimzo
+
+=== buyruq_intizomiy | mehnat | Intizomiy jazo qo'llash buyrug'i
+@ Hayfsan yoki jarima
+!orgbuyruq
+# Intizomiy jazo qo'llash to'g'risida
+________________________ bo'limining ________________________ lavozimidagi xodimi ________________________________ ____.____.{yil} kuni ________________________________________________ bilan mehnat majburiyatlarini buzdi. Xodimdan yozma tushuntirish olindi (tushuntirish berishdan bosh tortgani haqida dalolatnoma tuzildi).
+O'zbekiston Respublikasi Mehnat kodeksining intizomiy javobgarlikka oid moddalariga asosan
+# BUYURAMAN:
+1. ________________________________ ga hayfsan e'lon qilinsin (o'rtacha oylik ish haqining ____ foizi miqdorida jarima qo'llansin).
+2. Kadrlar bo'limi xodimni buyruq bilan imzo ostida tanishtirsin.
+3. Bo'lim boshlig'i bunday holatlar takrorlanmasligi choralarini ko'rsin.
+Asos: bildirgi, xodimning tushuntirish xati (dalolatnoma).
+!orgimzo
+
+=== buyruq_mukofot | mehnat | Rag'batlantirish (mukofot) buyrug'i
+@ Pul mukofoti, tashakkur yoki yorliq
+!orgbuyruq
+# Xodimlarni rag'batlantirish to'g'risida
+________________________________ munosabati bilan hamda o'z vazifalarini namunali bajarib, ________________________________ da erishgan yutuqlari uchun
+# BUYURAMAN:
+1. Quyidagi xodimlar rag'batlantirilsin:
+| № | F.I.Sh. | Lavozimi | Rag'bat turi | Summa, so'm |
+!qator 4 5
+2. Hisobxona mukofotlarni ____.____.{yil} gacha to'lasin.
+Asos: bo'lim boshliqlarining taqdimnomalari.
+!orgimzo
+
+=== buyruq_safar | mehnat | Xizmat safari buyrug'i
+@ Safar joyi, muddati va maqsadi
+!orgbuyruq
+# Xizmat safariga yuborish to'g'risida
+1. ________________________ lavozimidagi ________________________________ ____.____.{yil} dan ____.____.{yil} gacha ____ kunga ________________________________ (shahar, tashkilot) ga xizmat safariga yuborilsin.
+2. Safar maqsadi: ________________________________________________.
+3. Hisobxona kunlik xarajat, yo'l va yashash xarajatlarini amaldagi me'yorlar bo'yicha to'lasin (avans: ______________ so'm).
+4. Xodim safardan qaytgach 3 ish kuni ichida yozma va avans hisobotini topshirsin.
+Asos: ________________________________ (chaqiruv xati, reja).
+!orgimzo
+
+=== safar_hisobot | mehnat | Xizmat safari bo'yicha hisobot
+@ Safar natijasi va xarajatlar
+!xodim
+# XIZMAT SAFARI BO'YICHA HISOBOT
+____.____.{yil} dagi ____-son buyruqqa asosan ____.____.{yil} – ____.____.{yil} kunlari ________________________________ da xizmat safarida bo'ldim.
+Safar maqsadi: ________________________________________________.
+## Bajarilgan ishlar
+| № | Sana | Bajarilgan ish, uchrashuv | Natija |
+!qator 5 4
+## Xarajatlar
+| Xarajat turi | Hujjat (chek, chipta) | Summa, so'm |
+| Yo'l kira |  |  |
+| Yashash |  |  |
+| Kunlik xarajat |  |  |
+| Jami |  |  |
+Olingan avans: ______________ so'm. Qoldiq (ortiqcha sarf): ______________ so'm.
+## Xulosa va takliflar
+______________________________________________________________
+______________________________________________________________
+!imzo
+Hisobot qabul qilindi: ________________ (rahbar)
+
+=== dalolatnoma_kelmaslik | mehnat | Ishga kelmaganlik haqida dalolatnoma
+@ Xodim ishda yo'qligini qayd etish
+!blank
+# ISHGA KELMAGANLIK HAQIDA DALOLATNOMA
+Biz, quyida imzo chekuvchilar: ________________________ (lavozimi, F.I.Sh.), ________________________, ________________________, ushbu dalolatnomani quyidagilar haqida tuzdik:
+________________________ bo'limining ________________________ lavozimidagi xodimi ________________________________ ____.____.{yil} kuni soat ____:____ dan ____:____ gacha ish joyida bo'lmadi. Jami yo'q bo'lgan vaqti: ____ soat.
+Xodim kelmaslik sababi haqida rahbariyatni xabardor qilmagan. Telefon orqali bog'lanish natijasi: ________________________________.
+Dalolatnoma tuzilgan vaqt: soat ____:____.
+~ Imzolar: 1. ________________   2. ________________   3. ________________
+Xodim dalolatnoma bilan tanishdi (tanishishdan bosh tortdi): ________________  «___» __________ {yil}-yil

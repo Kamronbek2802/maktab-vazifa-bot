@@ -1,0 +1,44 @@
+=== ken_grafik | kengash | Pedagogik kengash yig'ilishlarining yillik reja-grafigi
+@ O'quv yili davomidagi 6 ta pedkengash: sanalar, kun tartibi, ma'ruzachilar — jadvalda
+!tasdiq
+# {MAKTAB}
+# {oquv_yili} O'QUV YILIDA PEDAGOGIK KENGASH YIG'ILISHLARINING REJA-GRAFIGI
+| № | Muddati | Kun tartibidagi masalalar | Ma'ruzachi |
+| 1 | Avgust oxiri | 1. O'tgan o'quv yili yakunlari va yangi o'quv yilining vazifalari. 2. Yillik o'quv-tarbiya ishlari rejasini tasdiqlash. 3. O'qituvchilar dars yuklamasi va sinf rahbarlarini tasdiqlash. 4. Ichki tartib qoidalari va mehnat muhofazasi. | Direktor, O'IBDO' |
+| 2 | Noyabr (1-chorak yakuni) | 1. 1-chorak yakunlari: o'zlashtirish, sifat, davomat. 2. BSB/ChSB natijalari tahlili. 3. 5-sinf o'quvchilarining moslashuvi (adaptatsiya). 4. Joriy masalalar. | O'IBDO', sinf rahbarlari |
+| 3 | Dekabr oxiri (2-chorak yakuni) | 1. 2-chorak va birinchi yarim yil yakunlari. 2. Fan olimpiadasi maktab va tuman bosqichlari natijalari. 3. O'zlashtirishi past o'quvchilar bilan ishlash. 4. Joriy masalalar. | O'IBDO', MB rahbarlari |
+| 4 | Mart (3-chorak yakuni) | 1. 3-chorak yakunlari. 2. Ichki nazorat natijalari: darslar sifati, jurnal va daftarlar. 3. Bitiruv imtihonlariga tayyorgarlik. 4. Joriy masalalar. | O'IBDO' |
+| 5 | May | 1. 9- va 11-sinf o'quvchilarini bitiruv imtihonlariga qo'yish. 2. 1–8- va 10-sinf o'quvchilarini keyingi sinfga ko'chirish. 3. Yozgi ta'tilni tashkil etish. | Direktor, O'IBDO' |
+| 6 | Iyun | 1. Bitiruvchilarni maktabni tamomlagani haqida hujjat bilan taqdirlash. 2. O'quv yili yakunlari va keyingi yil vazifalari. | Direktor |
+Eslatma: zarur hollarda navbatdan tashqari pedagogik kengash yig'ilishlari o'tkaziladi. Har bir yig'ilish bayonnoma bilan rasmiylashtiriladi.
+~ Pedagogik kengash kotibi: ________________
+~ O'IBDO': ________________ {oibdo}
+
+=== ken_bayonnoma | kengash | Pedagogik kengash bayonnomasi (to'ldiriladigan shablon)
+@ Bayonnoma shakli: ishtirokchilar, kun tartibi, eshitildi, so'zga chiqdilar, qaror qilindi
+# {MAKTAB}
+# PEDAGOGIK KENGASH YIG'ILISHI BAYONNOMASI № ____
+> «___» __________ {yil}-yil
+Jami pedagog xodimlar: ____ nafar. Ishtirok etdi: ____ nafar. Sababli qatnashmadi: ____ nafar.
+Rais: {direktor}
+Kotib: ________________
+## KUN TARTIBI:
+1. ______________________________________________________________
+2. ______________________________________________________________
+3. Joriy masalalar.
+## 1. ESHITILDI:
+________________ (F.I.Sh., lavozimi) — ______________________________________________________________
+______________________________________________________________
+## SO'ZGA CHIQDILAR:
+______________________________________________________________
+______________________________________________________________
+## QAROR QILINDI:
+1. ______________________________________________________________
+2. ______________________________________________________________
+| № | Qaror bandi | Mas'ul | Muddati |
+| 1 |  |  |  |
+| 2 |  |  |  |
+| 3 |  |  |  |
+Ovoz berish natijasi: «Yoqlab» — ____, «Qarshi» — ____, «Betaraf» — ____.
+~ Rais: ________________ {direktor}
+~ Kotib: ________________

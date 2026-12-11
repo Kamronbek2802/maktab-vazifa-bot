@@ -1,0 +1,130 @@
+=== lav_mmibdo | lavozim | Ma'naviy-ma'rifiy ishlar bo'yicha direktor o'rinbosarining lavozim yo'riqnomasi
+@ Tarbiyaviy ishlar, sinf rahbarlari, to'garaklar, ota-onalar bilan ishlash
+!tasdiq
+# {MAKTAB}
+# MA'NAVIY-MA'RIFIY ISHLAR BO'YICHA DIREKTOR O'RINBOSARINING LAVOZIM YO'RIQNOMASI
+## 1. Umumiy qoidalar
+1.1. Ma'naviy-ma'rifiy ishlar bo'yicha direktor o'rinbosari (keyingi o'rinlarda — MMIBDO') maktab direktori buyrug'i bilan lavozimga tayinlanadi va lavozimdan ozod etiladi.
+1.2. Lavozimga oliy pedagogik ma'lumotli, pedagogik ish staji kamida 3 yil bo'lgan shaxs tayinlanadi.
+1.3. MMIBDO' bevosita maktab direktoriga bo'ysunadi.
+1.4. O'z faoliyatida ta'lim va yoshlarga oid davlat siyosati to'g'risidagi qonunchilik, Xalq ta'limi vazirligining me'yoriy hujjatlari, maktab ustavi va ushbu yo'riqnomaga amal qiladi.
+## 2. Asosiy vazifalari
+- maktabning yillik ma'naviy-ma'rifiy va tarbiyaviy ishlar rejasini tuzish va bajarilishini tashkil etish;
+- sinf rahbarlari faoliyatini muvofiqlashtirish, ularning ish rejalarini ko'rib chiqish, sinf soatlarini kuzatish;
+- bayramlar, tadbirlar, tanlovlar va ma'rifiy uchrashuvlarni tashkil etish;
+- to'garaklar faoliyatini tashkil etish va o'quvchilarni bandligini ta'minlash;
+- ota-onalar, mahalla va jamoat tashkilotlari bilan hamkorlikni yo'lga qo'yish;
+- huquqbuzarlik va zararli odatlarning oldini olish bo'yicha profilaktik ishlarni olib borish;
+- alohida e'tibor talab qiluvchi o'quvchilar bilan individual ishlashni tashkil etish, psixolog bilan hamkorlik qilish;
+- o'quvchilar davomatini nazorat qilishda sinf rahbarlariga yordam berish;
+- yoshlar tashkiloti va o'quvchilar o'zini o'zi boshqarish organlari faoliyatini qo'llab-quvvatlash;
+- tarbiyaviy ishlar yuzasidan hisobot va ma'lumotnomalarni tayyorlash.
+## 3. Huquqlari
+- sinf soatlari va tarbiyaviy tadbirlarda qatnashish va ularni tahlil qilish;
+- sinf rahbarlari va o'qituvchilardan tarbiyaviy ishlarga oid ma'lumotlar talab qilish;
+- o'quvchilarni rag'batlantirish va ularga tarbiyaviy chora ko'rish bo'yicha taklif kiritish;
+- pedagogik kengash va ma'muriy yig'ilishlar ishida qatnashish.
+## 4. Javobgarligi
+4.1. Belgilangan vazifalarni bajarmaganlik yoki lozim darajada bajarmaganlik uchun qonunchilikda belgilangan tartibda javob beradi.
+4.2. Tadbirlar vaqtida o'quvchilar hayoti va sog'lig'i muhofazasi uchun mas'ul hisoblanadi.
+~ Yo'riqnoma bilan tanishdim: ________________ (MMIBDO')
+> «___» __________ {yil}-yil
+
+=== lav_xibdo | lavozim | Xo'jalik ishlari bo'yicha direktor o'rinbosarining lavozim yo'riqnomasi
+@ Bino, inventar, ta'mirlash, xavfsizlik va texnik xodimlar
+!tasdiq
+# {MAKTAB}
+# XO'JALIK ISHLARI BO'YICHA DIREKTOR O'RINBOSARINING LAVOZIM YO'RIQNOMASI
+## 1. Umumiy qoidalar
+1.1. Xo'jalik ishlari bo'yicha direktor o'rinbosari (keyingi o'rinlarda — XIBDO') direktor buyrug'i bilan lavozimga tayinlanadi va bevosita direktorga bo'ysunadi.
+1.2. Lavozimga oliy yoki o'rta maxsus ma'lumotli, xo'jalik ishlarida tajribaga ega shaxs tayinlanadi.
+## 2. Asosiy vazifalari
+- maktab binosi, inshootlari, hududi va kommunal tizimlarining soz holatini ta'minlash;
+- moddiy boyliklar, jihozlar va inventarni hisobga olish, saqlash, inventarizatsiyada qatnashish;
+- joriy ta'mirlash ishlarini rejalashtirish va tashkil etish, maktabni yangi o'quv yiliga va kuz-qish mavsumiga tayyorlash;
+- yong'in xavfsizligi, elektr xavfsizligi va sanitariya talablariga rioya etilishini ta'minlash;
+- texnik xodimlar (farrosh, qorovul, bog'bon va boshqalar) ishini tashkil etish va nazorat qilish;
+- issiqlik, suv va elektr energiyasidan tejamkor foydalanishni nazorat qilish;
+- xo'jalik ishlari bo'yicha hujjatlar, dalolatnomalar va hisobotlarni yuritish.
+## 3. Huquqlari
+- texnik xodimlarga topshiriqlar berish, ularni rag'batlantirish yoki intizomiy chora ko'rish bo'yicha taklif kiritish;
+- xodimlar va o'quvchilardan mol-mulkka ehtiyotkorona munosabatda bo'lishni talab qilish.
+## 4. Javobgarligi
+Maktab mol-mulkining butligi, bino va jihozlarning xavfsiz holati, xo'jalik hujjatlarining to'g'ri yuritilishi uchun qonunchilikda belgilangan tartibda javob beradi.
+~ Yo'riqnoma bilan tanishdim: ________________ (XIBDO')
+> «___» __________ {yil}-yil
+
+=== lav_psixolog | lavozim | Amaliyotchi psixologning lavozim yo'riqnomasi
+@ Diagnostika, maslahat, korreksion ishlar, kasbga yo'naltirish
+!tasdiq
+# {MAKTAB}
+# AMALIYOTCHI PSIXOLOGNING LAVOZIM YO'RIQNOMASI
+## 1. Umumiy qoidalar
+1.1. Amaliyotchi psixolog direktor buyrug'i bilan ishga qabul qilinadi, MMIBDO'ga bo'ysunadi.
+1.2. Lavozimga psixologiya yo'nalishida oliy ma'lumotli shaxs tayinlanadi.
+1.3. Psixolog kasb etikasiga amal qiladi, o'quvchi va oilaga oid ma'lumotlarning maxfiyligini saqlaydi.
+## 2. Asosiy vazifalari
+- o'quvchilarning psixologik holatini o'rganish, diagnostik tekshiruvlar o'tkazish;
+- 1- va 5-sinf o'quvchilarining maktabga va yangi bosqichga moslashuvini kuzatish;
+- o'qishda, xulqda va muloqotda qiyinchiligi bor o'quvchilar bilan korreksion ishlar olib borish;
+- o'quvchilar, ota-onalar va o'qituvchilarga individual va guruhli maslahatlar berish;
+- yuqori sinf o'quvchilarini kasbga yo'naltirish ishlarini tashkil etish;
+- bitiruv imtihonlari oldidan o'quvchilarga psixologik yordam ko'rsatish;
+- o'tkazilgan ishlar bo'yicha hujjatlar va hisobotlarni yuritish.
+## 3. Huquqlari
+- ota-onalar roziligi bilan o'quvchilar bilan diagnostik va korreksion ishlar o'tkazish;
+- darslar va tadbirlarda kuzatuv o'tkazish;
+- pedagogik kengashda o'quvchilarga oid psixologik xulosa va tavsiyalar bilan chiqish.
+## 4. Javobgarligi
+Xulosalarning asosliligi, ma'lumotlar maxfiyligi va belgilangan vazifalarni bajarish uchun qonunchilikda belgilangan tartibda javob beradi.
+~ Yo'riqnoma bilan tanishdim: ________________ (psixolog)
+> «___» __________ {yil}-yil
+
+=== lav_ish_yurituvchi | lavozim | Ish yurituvchi (kotib) lavozim yo'riqnomasi
+@ Kiruvchi-chiquvchi hujjatlar, buyruqlar kitobi, shaxsiy ishlar, arxiv
+!tasdiq
+# {MAKTAB}
+# ISH YURITUVCHI (KOTIB) LAVOZIM YO'RIQNOMASI
+## 1. Umumiy qoidalar
+1.1. Ish yurituvchi direktor buyrug'i bilan ishga qabul qilinadi va bevosita direktorga bo'ysunadi.
+1.2. O'z faoliyatida ish yuritish bo'yicha amaldagi qoidalar, maktab ustavi va ushbu yo'riqnomaga amal qiladi.
+## 2. Asosiy vazifalari
+- kiruvchi va chiquvchi hujjatlarni ro'yxatga olish, ijrochilarga yetkazish va ijro muddatini nazorat qilish;
+- buyruqlar kitobi (asosiy faoliyat, shaxsiy tarkib, o'quvchilar harakati) yuritish;
+- xodimlar va o'quvchilarning shaxsiy ishlarini rasmiylashtirish va saqlash;
+- ma'lumotnomalar tayyorlash va berish, ularni ro'yxatga olish;
+- hujjatlarni nomenklatura bo'yicha yig'ish va arxivga topshirish;
+- maktab muhri va shtamplarining saqlanishini ta'minlash.
+## 3. Huquqlari
+- xodimlardan hujjatlarni belgilangan talablar asosida rasmiylashtirishni talab qilish;
+- noto'g'ri rasmiylashtirilgan hujjatlarni qabul qilmaslik.
+## 4. Javobgarligi
+Hujjatlarning butligi, o'z vaqtida ro'yxatga olinishi va ma'lumotlarning maxfiyligi uchun javob beradi.
+~ Yo'riqnoma bilan tanishdim: ________________ (ish yurituvchi)
+> «___» __________ {yil}-yil
+
+=== lav_boshlangich | lavozim | Boshlang'ich sinf o'qituvchisining lavozim yo'riqnomasi
+@ 1–4-sinf o'qituvchisi: o'qitish, tarbiya, ota-onalar bilan ishlash
+!tasdiq
+# {MAKTAB}
+# BOSHLANG'ICH SINF O'QITUVCHISINING LAVOZIM YO'RIQNOMASI
+## 1. Umumiy qoidalar
+1.1. Boshlang'ich sinf o'qituvchisi direktor buyrug'i bilan ishga qabul qilinadi, O'IBDO'ga va boshlang'ich ta'lim metodik birlashmasi rahbariga bo'ysunadi.
+1.2. Lavozimga boshlang'ich ta'lim yo'nalishida oliy yoki o'rta maxsus pedagogik ma'lumotli shaxs tayinlanadi.
+1.3. Boshlang'ich sinf o'qituvchisi o'z sinfining sinf rahbari vazifasini ham bajaradi.
+## 2. Asosiy vazifalari
+- o'quv rejasidagi fanlar bo'yicha taqvim-mavzu rejasini tuzish va darslarni dastur asosida o'tkazish;
+- o'quvchilarda savod, yozuv, hisob ko'nikmalarini va o'qish madaniyatini shakllantirish;
+- o'quvchilarning yosh xususiyatlarini hisobga olib, o'yin va ko'rgazmali metodlardan foydalanish;
+- o'quvchilar daftarlarini har kuni tekshirish, yozuv rejimiga rioya etilishini nazorat qilish;
+- 1-sinf o'quvchilarining maktabga moslashuvini psixolog bilan hamkorlikda kuzatish;
+- ota-onalar bilan doimiy aloqa o'rnatish, majlislarni o'tkazish;
+- o'quvchilarning sog'lig'i va xavfsizligini ta'minlash, ovqatlanish va kun tartibini nazorat qilish.
+## 3. Huquqlari
+- o'qitish metodlari va qo'llanmalarni dasturga muvofiq tanlash;
+- malaka oshirish va attestatsiyadan o'tish;
+- pedagogik kengash va metodik birlashma ishida qatnashish.
+## 4. Javobgarligi
+Dars sifati, o'quvchilar xavfsizligi va o'quv hujjatlarining to'g'ri yuritilishi uchun javob beradi.
+~ Yo'riqnoma bilan tanishdim: ________________ (o'qituvchi)
+> «___» __________ {yil}-yil

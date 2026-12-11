@@ -1,0 +1,164 @@
+=== buy_oquv_yili | buyruq | Buyruq: yangi o'quv yilini boshlash va dars yuklamasini taqsimlash
+@ O'quv yilini tashkil etish, yuklama, o'quv jadvali va mas'ullar — ilova jadvali bilan
+!buyruq
+# {oquv_yili} o'quv yilini tashkiliy boshlash va o'qituvchilar dars yuklamasini taqsimlash to'g'risida
+Maktabda {oquv_yili} o'quv yilini uyushqoqlik bilan boshlash, o'quv rejasini to'liq bajarish va dars yuklamasini o'qituvchilar o'rtasida adolatli taqsimlash maqsadida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yili ____.____.{yil} dan boshlansin; o'quv mashg'ulotlari tasdiqlangan o'quv rejasi va dars jadvali asosida olib borilsin.
+2. O'qituvchilarning dars yuklamasi ilovaga muvofiq tasdiqlansin.
+3. O'IBDO' {oibdo}:
+- 1-sentabrga qadar dars jadvalini tuzib, tasdiqlash uchun taqdim etsin;
+- o'qituvchilarning taqvim-mavzu rejalarini 10-sentabrga qadar ko'rib chiqib, tasdiqlashga tayyorlasin;
+- sinf jurnallari (elektron jurnal) to'g'ri yuritilishini nazoratga olsin.
+4. Metodik birlashma rahbarlari birlashmalarning yillik ish rejasini 15-sentabrga qadar tasdiqlatsinlar.
+5. Sinf rahbarlari 5-sentabrga qadar sinf o'quvchilari ro'yxatini, ijtimoiy pasportini va yillik ish rejasini topshirsinlar.
+6. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+## Ilova: o'qituvchilarning dars yuklamasi
+| № | O'qituvchining F.I.Sh. | Fan | Sinflar | Haftalik soat |
+| 1 |  |  |  |  |
+| 2 |  |  |  |  |
+| 3 |  |  |  |  |
+| 4 |  |  |  |  |
+| 5 |  |  |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_sinf_rahbari | buyruq | Buyruq: sinf rahbarlarini tayinlash
+@ Sinflarga sinf rahbarlarini biriktirish — ilova jadvali bilan
+!buyruq
+# {oquv_yili} o'quv yilida sinf rahbarlarini tayinlash to'g'risida
+Sinf jamoalarida tarbiyaviy ishlarni samarali tashkil etish, o'quvchilar davomati va o'zlashtirishini doimiy nazorat qilish maqsadida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yili uchun sinf rahbarlari ilovaga muvofiq tayinlansin.
+2. Sinf rahbarlari:
+- sinf rahbarining lavozim yo'riqnomasi bilan tanishib chiqsinlar;
+- 10-sentabrga qadar yillik ish rejasini tuzib, tasdiqlatsinlar;
+- o'quvchilar davomatini kundalik nazorat qilib borsinlar.
+3. Sinf rahbarligi uchun belgilangan qo'shimcha haq amaldagi tartibda to'lansin.
+4. Buyruq ijrosini nazorat qilish ma'naviy-ma'rifiy ishlar bo'yicha direktor o'rinbosari zimmasiga yuklansin.
+## Ilova: sinf rahbarlari ro'yxati
+| № | Sinf | Sinf rahbarining F.I.Sh. | O'quvchilar soni |
+| 1 |  |  |  |
+| 2 |  |  |  |
+| 3 |  |  |  |
+| 4 |  |  |  |
+| 5 |  |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_mb | buyruq | Buyruq: metodik birlashmalar va ularning rahbarlarini tasdiqlash
+@ MB tarkibi, rahbarlari va yillik metodik mavzu
+!buyruq
+# {oquv_yili} o'quv yilida metodik birlashmalarni tashkil etish to'g'risida
+O'qituvchilarning kasbiy mahoratini oshirish, metodik ishlarni tizimli olib borish maqsadida
+# BUYURAMAN:
+1. Maktabda quyidagi metodik birlashmalar tashkil etilsin va ularning rahbarlari tasdiqlansin (ilova).
+2. Maktabning {oquv_yili} o'quv yilidagi yagona metodik mavzusi: «________________________________________» deb belgilansin.
+3. Metodik birlashma rahbarlari:
+- 15-sentabrga qadar birlashmaning yillik ish rejasini tuzib, tasdiqlatsinlar;
+- yig'ilishlarni chorakda kamida bir marta o'tkazib, bayonnomalarini yuritsinlar;
+- yosh o'qituvchilarga ustoz biriktirsinlar.
+4. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+## Ilova: metodik birlashmalar
+| № | Metodik birlashma (fanlar) | Rahbarining F.I.Sh. | A'zolar soni |
+| 1 | Ona tili va adabiyot |  |  |
+| 2 | Aniq fanlar (matematika, fizika, informatika) |  |  |
+| 3 | Tabiiy fanlar (kimyo, biologiya, geografiya) |  |  |
+| 4 | Chet tillari |  |  |
+| 5 | Boshlang'ich ta'lim |  |  |
+| 6 | Ijtimoiy fanlar, jismoniy tarbiya va san'at |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_bsb | buyruq | Buyruq: BSB/ChSB nazorat ishlarini o'tkazish
+@ Chorak nazorat ishlari: muddatlar, komissiya, tahlil
+!buyruq
+# ____-chorak yakuni bo'yicha BSB/ChSB nazorat ishlarini o'tkazish to'g'risida
+O'quvchilarning bilim darajasini aniqlash, o'quv dasturlarining bajarilishini nazorat qilish maqsadida
+# BUYURAMAN:
+1. ____-chorak bo'yicha BSB/ChSB nazorat ishlari ____.____.{yil} dan ____.____.{yil} gacha tasdiqlangan grafik asosida o'tkazilsin.
+2. Nazorat ishlarini o'tkazish va tekshirish uchun quyidagi tarkibda komissiya tuzilsin:
+- rais: {oibdo}, O'IBDO';
+- a'zolar: metodik birlashma rahbarlari.
+3. Fan o'qituvchilari nazorat ishi topshiriqlarini o'tkazishdan kamida 3 kun oldin metodik birlashmada ko'rib chiqib, O'IBDO'ga topshirsinlar.
+4. Nazorat ishlari natijalari 3 kun ichida tahlil qilinib, o'zlashtirish va sifat foizlari ko'rsatilgan ma'lumotnoma tayyorlansin.
+5. Natijalar pedagogik kengashda muhokama qilinsin.
+6. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_olimpiada | buyruq | Buyruq: fan olimpiadasining maktab bosqichini o'tkazish
+@ Olimpiada muddatlari, hakamlar hay'ati, natijalar
+!buyruq
+# Fan olimpiadasining maktab bosqichini o'tkazish to'g'risida
+Iqtidorli o'quvchilarni aniqlash va qo'llab-quvvatlash, ularni tuman bosqichiga tayyorlash maqsadida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yilida fan olimpiadasining maktab bosqichi ____.____.{yil} dan ____.____.{yil} gacha o'tkazilsin.
+2. Olimpiadada 5–11-sinf o'quvchilari ishtirok etsin.
+3. Olimpiada topshiriqlarini tayyorlash va tekshirish uchun har bir fan bo'yicha hakamlar hay'ati tuzilsin (ilova).
+4. Har bir fan bo'yicha g'olib va sovrindorlar aniqlanib, tuman bosqichiga tavsiya etilsin.
+5. Natijalar bo'yicha bayonnoma va hisobot olimpiada tugaganidan keyin 3 kun ichida taqdim etilsin.
+6. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+## Ilova: hakamlar hay'ati
+| № | Fan | Hay'at raisi | A'zolar |
+| 1 |  |  |  |
+| 2 |  |  |  |
+| 3 |  |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_navbatchilik | buyruq | Buyruq: o'qituvchilar va sinflar navbatchiligi
+@ Haftalik navbatchilik jadvali va navbatchi vazifalari
+!buyruq
+# O'qituvchilar va sinflar navbatchiligini tashkil etish to'g'risida
+Maktabda tartib-intizomni ta'minlash, o'quvchilarning xavfsizligini nazorat qilish maqsadida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yilida o'qituvchilar va sinflar navbatchiligi ilovadagi jadval asosida tashkil etilsin.
+2. Navbatchi o'qituvchi:
+- darslar boshlanishidan 20 daqiqa oldin maktabga kelsin;
+- tanaffuslarda yo'laklar va hovlida tartibni nazorat qilsin;
+- navbatchilik daftariga kun davomidagi holatni yozib borsin.
+3. Navbatchi sinf o'quvchilari sinf rahbari rahbarligida tozalik va tartibga rioya etilishiga ko'maklashsin.
+4. Buyruq ijrosini nazorat qilish ma'naviy-ma'rifiy ishlar bo'yicha direktor o'rinbosari zimmasiga yuklansin.
+## Ilova: navbatchilik jadvali
+| Hafta kuni | Navbatchi ma'muriyat vakili | Navbatchi o'qituvchi | Navbatchi sinf |
+| Dushanba |  |  |  |
+| Seshanba |  |  |  |
+| Chorshanba |  |  |  |
+| Payshanba |  |  |  |
+| Juma |  |  |  |
+| Shanba |  |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_ichki_nazorat | buyruq | Buyruq: ichki nazorat rejasini tasdiqlash
+@ Yillik ichki nazorat rejasi va mas'ullar
+!buyruq
+# {oquv_yili} o'quv yili uchun maktab ichki nazorati rejasini tasdiqlash to'g'risida
+Ta'lim sifatini muntazam o'rganish, o'quv-tarbiya jarayonidagi kamchiliklarni o'z vaqtida aniqlash va bartaraf etish maqsadida
+# BUYURAMAN:
+1. {oquv_yili} o'quv yili uchun maktab ichki nazorati rejasi tasdiqlansin (ilova).
+2. Ichki nazorat quyidagi yo'nalishlarda olib borilsin: darslar sifati, o'quv dasturlarining bajarilishi, sinf jurnallari, o'quvchi daftarlari va kundaliklari, davomat, BSB/ChSB natijalari.
+3. Har bir nazorat yakuni bo'yicha ma'lumotnoma tayyorlanib, ma'muriy yig'ilish yoki pedagogik kengashda muhokama qilinsin.
+4. O'qituvchilar ichki nazorat rejasi bilan tanishtirilsin.
+5. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== buy_chorak_yakuni | buyruq | Buyruq: chorak yakunlari va ta'tilni tashkil etish
+@ Chorak baholarini chiqarish, hisobot va ta'til davridagi ishlar
+!buyruq
+# ____-chorak yakunlari va o'quvchilar ta'tilini tashkil etish to'g'risida
+____-chorak o'quv jarayonini uyushqoqlik bilan yakunlash va ta'til davrini mazmunli tashkil etish maqsadida
+# BUYURAMAN:
+1. ____-chorak ____.____.{yil} da yakunlansin; o'quvchilar ta'tili ____.____.{yil} dan ____.____.{yil} gacha belgilansin.
+2. Fan o'qituvchilari chorak baholarini ____.____.{yil} gacha jurnalga qo'yib, o'quv dasturining bajarilishi bo'yicha hisobot topshirsinlar.
+3. Sinf rahbarlari:
+- chorak yakunlari bo'yicha sinf hisobotini tayyorlasinlar;
+- ota-onalar majlisini o'tkazib, o'quvchilar natijalari bilan tanishtirsinlar;
+- ta'til davrida o'quvchilar xavfsizligi bo'yicha suhbat o'tkazsinlar.
+4. Ta'til davrida to'garaklar, sport musobaqalari va madaniy tadbirlar reja asosida o'tkazilsin.
+5. Chorak yakunlari pedagogik kengashda muhokama qilinsin.
+6. Buyruq ijrosini nazorat qilish O'IBDO' {oibdo} zimmasiga yuklansin.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________

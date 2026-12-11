@@ -1,0 +1,495 @@
+=== sh_oldisotdi | shartnoma | Oldi-sotdi shartnomasi
+@ Mol-mulk oldi-sotdisi, topshirish dalolatnomasi bilan
+!shartnoma OLDI-SOTDI SHARTNOMASI
+!ikkishaxs Sotuvchi | Xaridor
+## 1. Shartnoma predmeti
+1.1. Sotuvchi quyidagi mol-mulkni Xaridorga mulk qilib topshiradi, Xaridor esa uni qabul qilib, haqini to'laydi: ________________________________________________ (nomi, soni, belgilari).
+1.2. Mol-mulk Sotuvchiga ________________________________ asosida tegishli. Sotuvchi u sotilmagan, garovga qo'yilmagan, nizoda va taqiqda turmaganiga kafolat beradi.
+1.3. Mol-mulkning holati: ________________________________. Xaridor uni ko'zdan kechirgan.
+## 2. Narx va to'lov tartibi
+2.1. Shartnoma bahosi ______________ (________________________________) so'm.
+2.2. To'lov tartibi: shartnoma imzolanganda ______________ so'm, qoldig'i ____.____.{yil} gacha (naqd / o'tkazma).
+## 3. Taraflarning majburiyatlari
+3.1. Sotuvchi mol-mulkni va unga tegishli hujjatlarni ____.____.{yil} gacha topshiradi, yashirin kamchiliklar haqida xabar beradi.
+3.2. Xaridor mol-mulkni qabul qilib oladi va haqini o'z vaqtida to'laydi.
+3.3. Mulk huquqi va tasodifiy nobud bo'lish xavfi mol-mulk topshirilgan (qonunda belgilangan hollarda — davlat ro'yxatidan o'tgan) paytdan Xaridorga o'tadi.
+!javob 4
+!fors 5
+!nizo 6
+!shaxslar Sotuvchi | Xaridor
+# TOPSHIRISH-QABUL QILISH DALOLATNOMASI
+«___» __________ {yil}-yil kuni Sotuvchi mol-mulkni topshirdi, Xaridor qabul qildi, hisob-kitob to'liq amalga oshirildi. Taraflarning bir-biriga da'vosi yo'q.
+~ Topshirdi: ________________            Qabul qildi: ________________
+
+=== sh_ijara_uy | shartnoma | Uy-joy ijarasi shartnomasi
+@ Kvartira yoki hovlini ijaraga berish, jihozlar ro'yxati bilan
+!shartnoma UY-JOY IJARASI SHARTNOMASI
+!ikkishaxs Ijaraga beruvchi | Ijaraga oluvchi
+## 1. Shartnoma predmeti
+1.1. Ijaraga beruvchi ________________________________ manzilidagi ____ xonali, umumiy maydoni ____ m² uy-joyni yashash uchun ijaraga beradi.
+1.2. Uy-joy Ijaraga beruvchiga ________________________________ asosida tegishli.
+1.3. Ijara muddati: ____.____.{yil} dan ____.____.______ gacha.
+1.4. Birga yashovchilar: ________________________________.
+## 2. Ijara haqi va to'lovlar
+2.1. Ijara haqi oyiga ______________ (________________________________) so'm, har oyning ____ sanasigacha oldindan to'lanadi.
+2.2. Garov puli (depozit): ______________ so'm; shartnoma tugagach, yetkazilgan zarar chegirilib qaytariladi.
+2.3. Kommunal to'lovlarni to'laydi: elektr — ______________, gaz — ______________, suv — ______________, internet — ______________.
+2.4. Hisoblagichlar ko'rsatkichi: elektr ______, gaz ______, suv ______.
+2.5. Ijara haqi muddat ichida bir tomonlama oshirilmaydi.
+## 3. Ijaraga beruvchining majburiyatlari
+- uy-joyni jihozlari bilan yashashga yaroqli holda topshirish;
+- kapital ta'mirlash, muhim nosozliklarni bartaraf etish;
+- ijarachini oldindan ogohlantirmasdan uyga kirmaslik;
+- shartnomani qonunchilikda belgilangan tartibda ro'yxatdan (soliq hisobidan) o'tkazish.
+## 4. Ijaraga oluvchining majburiyatlari
+- uydan faqat yashash uchun foydalanish, tartib va tozalikni saqlash;
+- ijara haqi va kommunal to'lovlarni o'z vaqtida to'lash;
+- roziliksiz qayta ijaraga bermaslik, qayta jihozlamaslik;
+- yetkazilgan zararni qoplash, muddat tugagach uyni topshirish.
+## 5. Shartnomani muddatidan oldin bekor qilish
+5.1. Tomonlar ____ kun oldin yozma ogohlantirib, shartnomani bekor qilishi mumkin.
+5.2. Ijara haqi ____ kundan ortiq to'lanmasa yoki uyga jiddiy zarar yetkazilsa, Ijaraga beruvchi shartnomani qonunchilikda belgilangan tartibda bekor qilishga haqli.
+!javob 6
+!nizo 7
+!shaxslar Ijaraga beruvchi | Ijaraga oluvchi
+## Ilova: jihozlar ro'yxati (qabul-topshirish)
+| № | Nomi | Soni | Holati |
+!qator 6 4
+~ Topshirdi: ________________            Qabul qildi: ________________
+
+=== sh_ijara_bino | shartnoma | Noturar joy (ofis, do'kon) ijarasi shartnomasi
+@ Ofis, do'kon yoki ombor ijarasi
+!shartnoma NOTURAR JOY IJARASI SHARTNOMASI
+!ikkiorg Ijaraga beruvchi | Ijarachi
+## 1. Shartnoma predmeti
+1.1. Ijaraga beruvchi ________________________________ manzilida joylashgan, umumiy maydoni ____ m² bo'lgan noturar joyni ________________________ maqsadida foydalanish uchun vaqtincha haq evaziga beradi.
+1.2. Mulk huquqini tasdiqlovchi hujjat: ________________________ (kadastr raqami ________________).
+1.3. Ijara muddati: ____.____.{yil} dan ____.____.______ gacha. Joy qabul-topshirish dalolatnomasi bilan topshiriladi.
+## 2. Ijara haqi va to'lov tartibi
+2.1. Ijara haqi oyiga ______________ (________________________________) so'm (1 m² uchun ______________ so'm), QQS bilan / QQSsiz.
+2.2. To'lov har oyning ____ sanasigacha bank orqali o'tkaziladi. Avans (depozit): ______________ so'm.
+2.3. Kommunal xizmatlar, qo'riqlash va tozalash haqini ________________________ to'laydi.
+2.4. Ijara haqi yilda bir martadan ko'p bo'lmagan holda, taraflar kelishuvi bilan o'zgartiriladi.
+## 3. Ijaraga beruvchining majburiyatlari
+- joyni dalolatnoma asosida yaroqli holatda topshirish;
+- kapital ta'mirlashni o'z hisobidan amalga oshirish;
+- muhandislik tarmoqlarining ishlashini ta'minlash, foydalanishga to'sqinlik qilmaslik.
+## 4. Ijarachining majburiyatlari
+- joydan maqsadli foydalanish, sanitariya va yong'in xavfsizligi qoidalariga rioya qilish;
+- joriy ta'mirlashni o'z hisobidan bajarish;
+- yozma roziliksiz qayta qurmaslik va qayta ijaraga bermaslik;
+- muddat tugagach joyni tabiiy eskirishni hisobga olgan holda qaytarish.
+## 5. Shartnomani bekor qilish
+5.1. Taraflar ____ kun oldin yozma xabardor qilib bekor qilishi mumkin.
+5.2. Ijaraga beruvchi ijara haqi ____ oydan ortiq to'lanmaganda yoki joyga zarar yetkazilganda bekor qilishni talab qilishga haqli.
+!javob 6
+!fors 7
+!nizo 8
+Bir yil va undan ortiq muddatga tuzilgan ko'chmas mulk ijarasi shartnomasi qonunchilikda belgilangan tartibda davlat ro'yxatidan o'tkaziladi.
+!orglar Ijaraga beruvchi | Ijarachi
+
+=== sh_qarz | shartnoma | Qarz shartnomasi
+@ Jismoniy shaxslar o'rtasida qarz
+!shartnoma QARZ SHARTNOMASI
+!ikkishaxs Qarz beruvchi | Qarz oluvchi
+## 1. Shartnoma predmeti
+1.1. Qarz beruvchi Qarz oluvchiga ______________ (________________________________) so'm miqdorida pul mablag'ini qarzga beradi, Qarz oluvchi uni belgilangan muddatda qaytarish majburiyatini oladi.
+1.2. Qarz foizsiz / yillik ____ % ustama bilan beriladi.
+1.3. Pul shartnoma imzolangan kuni naqd (bank o'tkazmasi orqali) topshirildi; mazkur shartnoma pul olinganini tasdiqlovchi tilxat kuchiga ega.
+## 2. Qaytarish tartibi
+2.1. Qarz ____.____.______ gacha to'liq (quyidagi jadval bo'yicha) qaytariladi.
+| № | To'lov sanasi | Summa, so'm | To'landi (imzo) |
+!qator 4 4
+2.2. Qarz oluvchi qarzni muddatidan oldin qaytarishga haqli.
+2.3. Har bir to'lov tilxat yoki bank hujjati bilan tasdiqlanadi.
+## 3. Taraflarning huquq va majburiyatlari
+3.1. Qarz beruvchi muddat o'tganda qarzni va penyani talab qilishga haqli.
+3.2. Qarz oluvchi manzili yoki telefoni o'zgarsa, ____ kun ichida xabar beradi.
+!javob 4
+!nizo 5
+!shaxslar Qarz beruvchi | Qarz oluvchi
+Guvohlar: 1. ________________________   2. ________________________
+
+=== sh_xizmat | shartnoma | Xizmat ko'rsatish shartnomasi
+@ Pullik xizmat: texnik topshiriq, qabul qilish, to'lov
+!shartnoma PULLIK XIZMAT KO'RSATISH SHARTNOMASI
+!ikkiorg Buyurtmachi | Ijrochi
+## 1. Shartnoma predmeti
+1.1. Ijrochi Buyurtmachining topshirig'i bo'yicha quyidagi xizmatlarni ko'rsatadi, Buyurtmachi ularning haqini to'laydi:
+| № | Xizmat nomi | Hajmi | Narxi, so'm | Jami, so'm |
+!qator 3 5
+1.2. Xizmat ko'rsatish muddati: ____.____.{yil} dan ____.____.{yil} gacha. Joyi: ________________________.
+## 2. Narx va to'lov tartibi
+2.1. Umumiy narx ______________ (________________________________) so'm, QQS bilan / QQSsiz.
+2.2. Avans ____ % — shartnoma imzolangach ____ bank kuni ichida; qoldig'i — dalolatnoma imzolangach ____ bank kuni ichida.
+## 3. Ijrochining huquq va majburiyatlari
+- xizmatni sifatli va o'z vaqtida ko'rsatish, uning borishi haqida xabar berish;
+- kamchiliklarni o'z hisobidan ____ kun ichida bartaraf etish;
+- Buyurtmachining maxfiy ma'lumotlarini oshkor qilmaslik;
+- kelishgan holda uchinchi shaxslarni jalb qilish huquqi.
+## 4. Buyurtmachining huquq va majburiyatlari
+- zarur ma'lumot, hujjat va sharoitni ta'minlash;
+- xizmatni qabul qilish va haqini o'z vaqtida to'lash;
+- ishning borishini istalgan vaqtda tekshirish huquqi.
+## 5. Qabul qilish tartibi
+5.1. Xizmat tugagach Ijrochi dalolatnoma taqdim etadi. Buyurtmachi ____ kun ichida uni imzolaydi yoki asosli e'tiroz bildiradi.
+5.2. Shu muddatda e'tiroz bildirilmasa, xizmat qabul qilingan hisoblanadi.
+!javob 6
+!fors 7
+!nizo 8
+!orglar Buyurtmachi | Ijrochi
+
+=== sh_pudrat | shartnoma | Pudrat (qurilish, ta'mirlash) shartnomasi
+@ Ish hajmi, smeta, kafolat muddati bilan
+!shartnoma PUDRAT SHARTNOMASI
+!ikkiorg Buyurtmachi | Pudratchi
+## 1. Shartnoma predmeti
+1.1. Pudratchi ________________________________ manzilidagi obyektda quyidagi ishlarni bajaradi, Buyurtmachi ularni qabul qilib, haqini to'laydi:
+| № | Ish turi | O'lchov birligi | Hajmi | Narxi, so'm | Jami, so'm |
+!qator 4 6
+1.2. Materiallarni ________________________ o'z hisobidan ta'minlaydi.
+1.3. Ish muddati: boshlanishi ____.____.{yil}, tugashi ____.____.{yil}.
+## 2. Ish bahosi va to'lov tartibi
+2.1. Umumiy baho (smeta) ______________ (________________________________) so'm. Smeta qat'iy / taxminiy.
+2.2. To'lov: avans ____ %, bajarilgan ishlar bo'yicha bosqichma-bosqich, yakuniy hisob-kitob dalolatnomadan keyin ____ kun ichida.
+## 3. Pudratchining majburiyatlari
+- ishni loyiha, smeta va qurilish me'yorlariga muvofiq sifatli bajarish;
+- mehnat muhofazasi va yong'in xavfsizligini ta'minlash;
+- yashirin ishlarni Buyurtmachi ishtirokida dalolatnoma bilan rasmiylashtirish;
+- kamchiliklarni o'z hisobidan bartaraf etish, ish joyini tozalab topshirish.
+## 4. Buyurtmachining majburiyatlari
+- obyektni, elektr va suv ta'minotini ta'minlash;
+- ishni o'z vaqtida qabul qilish va to'lash.
+Buyurtmachi ish sifatini istalgan vaqtda tekshirishga haqli.
+## 5. Qabul qilish va kafolat
+5.1. Ish dalolatnoma asosida qabul qilinadi.
+5.2. Kafolat muddati — ____ oy. Shu davrda aniqlangan nuqsonlar Pudratchi hisobidan ____ kun ichida tuzatiladi.
+!javob 6
+!fors 7
+!nizo 8
+!orglar Buyurtmachi | Pudratchi
+
+=== sh_yetkazish | shartnoma | Yetkazib berish shartnomasi
+@ Tovar yetkazish: spetsifikatsiya, sifat, muddat
+!shartnoma YETKAZIB BERISH SHARTNOMASI
+!ikkiorg Yetkazib beruvchi | Xaridor
+## 1. Shartnoma predmeti
+1.1. Yetkazib beruvchi quyidagi tovarlarni Xaridorga yetkazib beradi, Xaridor ularni qabul qilib, haqini to'laydi:
+| № | Tovar nomi | Birligi | Miqdori | Narxi, so'm | Jami, so'm |
+!qator 4 6
+1.2. Umumiy summa: ______________ (________________________________) so'm, QQS bilan / QQSsiz.
+## 2. Yetkazish shartlari
+2.1. Muddat: avans tushgach ____ kun ichida. Manzil: ________________________________.
+2.2. Transport xarajatlari ________________________ hisobidan.
+2.3. Tovar hisobvaraq-faktura va ishonchnoma asosida topshiriladi.
+## 3. Sifat va qabul qilish
+3.1. Tovar sifati standart va sertifikat talablariga mos bo'lishi kerak. Kafolat muddati — ____ oy.
+3.2. Kamomad yoki nuqson dalolatnoma bilan qayd etiladi; Yetkazib beruvchi uni ____ kun ichida almashtiradi.
+## 4. To'lov tartibi
+4.1. Avans ____ % (kamida qonunchilikda belgilangan miqdorda), qolgani tovar qabul qilingach ____ bank kuni ichida.
+## 5. Taraflarning majburiyatlari
+5.1. Yetkazib beruvchi tovarni o'z vaqtida, to'liq va hujjatlari bilan topshiradi.
+5.2. Xaridor tovarni qabul qilish uchun sharoit yaratadi va to'lovni amalga oshiradi.
+!javob 6
+!fors 7
+!nizo 8
+!orglar Yetkazib beruvchi | Xaridor
+
+=== sh_hadya | shartnoma | Hadya shartnomasi
+@ Mol-mulkni bepul berish
+!shartnoma HADYA SHARTNOMASI
+!ikkishaxs Hadya qiluvchi | Hadya oluvchi
+1. Hadya qiluvchi o'ziga ________________________________ asosida tegishli bo'lgan quyidagi mol-mulkni Hadya oluvchiga bepul mulk qilib beradi, Hadya oluvchi uni hadya sifatida qabul qiladi: ________________________________________________.
+2. Mol-mulkning taraflar kelishgan qiymati: ______________ (________________________________) so'm.
+3. Hadya qiluvchi mol-mulk sotilmagan, garovga qo'yilmagan, nizoda va taqiqda turmaganini, uchinchi shaxslarning huquqlaridan xoli ekanini tasdiqlaydi.
+4. Hadya qiluvchi mol-mulkning o'ziga ma'lum kamchiliklari haqida xabar berdi: ________________________.
+5. Hadya qiluvchi va Hadya oluvchi o'rtasidagi qarindoshlik: ________________________.
+6. Mol-mulk umumiy mulk bo'lsa, er (xotin) yoki sheriklarning yozma roziligi ilova qilinadi.
+7. Mulk huquqi mol-mulk topshirilgan paytdan, ro'yxatdan o'tkazilishi shart bo'lgan mol-mulkda esa davlat ro'yxatidan o'tkazilgan paytdan Hadya oluvchiga o'tadi.
+8. Shartnoma ma'nosi, oqibatlari taraflarga tushunarli, u ixtiyoriy ravishda tuzildi.
+9. Ko'chmas mulk va avtotransport hadyasi notarius tomonidan tasdiqlanadi.
+10. Shartnoma ____ nusxada tuzildi.
+!shaxslar Hadya qiluvchi | Hadya oluvchi
+
+=== sh_ayirboshlash | shartnoma | Ayirboshlash shartnomasi
+@ Mol-mulkni mol-mulkka almashtirish
+!shartnoma AYIRBOSHLASH SHARTNOMASI
+!ikkishaxs Birinchi taraf | Ikkinchi taraf
+## 1. Shartnoma predmeti
+1.1. Taraflar o'zlariga tegishli quyidagi mol-mulkni bir-biriga mulk qilib almashtiradi:
+| Taraf | Mol-mulk (nomi, belgilari) | Egalik hujjati | Qiymati, so'm |
+| Birinchi taraf |  |  |  |
+| Ikkinchi taraf |  |  |  |
+1.2. Qiymatlar farqi ______________ so'm; uni ________________________ taraf ____.____.{yil} gacha to'laydi (farq yo'q).
+## 2. Taraflarning kafolatlari va majburiyatlari
+2.1. Har bir taraf mol-mulki sotilmagan, garovda, nizoda va taqiqda turmaganiga kafolat beradi.
+2.2. Mol-mulk va hujjatlar ____.____.{yil} gacha bir vaqtda topshiriladi.
+2.3. Topshirish xarajatlarini taraflar teng ko'taradi (________________________).
+2.4. Mulk huquqi ikkala taraf majburiyatini bajargach, qonunda belgilangan hollarda ro'yxatdan o'tgach o'tadi.
+!javob 3
+!nizo 4
+!shaxslar Birinchi taraf | Ikkinchi taraf
+
+=== sh_saqlash | shartnoma | Saqlash shartnomasi
+@ Mol-mulkni saqlashga topshirish
+!shartnoma SAQLASH SHARTNOMASI
+!ikkishaxs Saqlovchi | Topshiruvchi
+## 1. Shartnoma predmeti
+1.1. Saqlovchi Topshiruvchining quyidagi mol-mulkini saqlaydi va butun holda qaytaradi:
+| № | Nomi | Soni | Holati | Bahosi, so'm |
+!qator 4 5
+1.2. Saqlash joyi: ________________________________. Muddati: ____.____.{yil} dan ____.____.{yil} gacha.
+## 2. Saqlash haqi
+2.1. Haq oyiga ______________ so'm (bepul), har oyning ____ sanasigacha to'lanadi.
+## 3. Majburiyatlar
+3.1. Saqlovchi: mol-mulkning saqlanishini ta'minlaydi, undan ruxsatsiz foydalanmaydi, talab qilinganda qaytaradi, xavf tug'ilsa darhol xabar beradi.
+3.2. Topshiruvchi: mol-mulkning xususiyatlari haqida ogohlantiradi, haqni to'laydi va muddat tugagach olib ketadi.
+3.3. Mol-mulk yo'qolsa yoki shikastlansa, Saqlovchi 1.1-banddagi bahoda zararni qoplaydi.
+!javob 4
+!nizo 5
+!shaxslar Saqlovchi | Topshiruvchi
+
+=== sh_tashish | shartnoma | Yuk tashish shartnomasi
+@ Yo'nalish, yuk, narx va javobgarlik
+!shartnoma YUK TASHISH SHARTNOMASI
+!ikkiorg Tashuvchi | Yuk jo'natuvchi
+## 1. Shartnoma predmeti
+1.1. Tashuvchi Yuk jo'natuvchining yukini belgilangan manzilga yetkazib, vakolatli qabul qiluvchiga topshiradi, Yuk jo'natuvchi yo'l haqini to'laydi.
+| Ma'lumot | |
+| Yuk nomi, qadoqlanishi |  |
+| Og'irligi, hajmi, o'rinlar soni |  |
+| Yukning bahosi, so'm |  |
+| Ortish manzili va sanasi |  |
+| Tushirish manzili va sanasi |  |
+| Qabul qiluvchi, telefoni |  |
+| Avtomobil, davlat raqami, haydovchi |  |
+## 2. Tashish haqi
+2.1. Haq ______________ (________________________________) so'm. To'lov: avans ____ %, qolgani yuk yetkazilgach ____ kun ichida.
+2.2. Ortish-tushirish xarajatlari ________________________ hisobidan. Bekor turib qolish haqi — soatiga ______________ so'm.
+## 3. Tashuvchining majburiyatlari
+- soz transport vositasini belgilangan vaqtda taqdim etish;
+- yukni butun holda va muddatida yetkazish;
+- kechikish yoki hodisa haqida darhol xabar berish.
+## 4. Yuk jo'natuvchining majburiyatlari
+- yukni to'g'ri qadoqlash, ortish va hujjatlarini (tovar-transport yuk xati) rasmiylashtirish;
+- yukning alohida xususiyatlari haqida ogohlantirish;
+- haqni o'z vaqtida to'lash.
+## 5. Yukning saqlanishi
+Tashuvchi yuk qabul qilingan paytdan topshirilgunga qadar uning yo'qolishi, kam chiqishi yoki shikastlanishi uchun yuk bahosi doirasida javob beradi.
+!javob 6
+!fors 7
+!nizo 8
+!orglar Tashuvchi | Yuk jo'natuvchi
+
+=== sh_hamkorlik | shartnoma | Hamkorlik (oddiy shirkat) shartnomasi
+@ Birgalikdagi faoliyat: hissalar, foyda taqsimoti
+!shartnoma BIRGALIKDAGI FAOLIYAT (HAMKORLIK) SHARTNOMASI
+!ikkiorg Birinchi sherik | Ikkinchi sherik
+## 1. Shartnoma predmeti
+1.1. Sheriklar yuridik shaxs tuzmasdan, hissalarini birlashtirib, ________________________________________________ maqsadida birgalikda faoliyat yuritadi.
+1.2. Muddat: ____.____.{yil} dan ____.____.______ gacha.
+## 2. Sheriklarning hissalari
+| Sherik | Hissa turi (pul, mulk, mehnat, tajriba) | Bahosi, so'm | Ulushi, % | Kiritish muddati |
+| Birinchi sherik |  |  |  |  |
+| Ikkinchi sherik |  |  |  |  |
+Hissalar va faoliyat natijasida olingan mulk sheriklarning umumiy ulushli mulki hisoblanadi.
+## 3. Umumiy ishlarni yuritish
+3.1. Umumiy ishlarni ________________________ ishonchnoma asosida yuritadi.
+3.2. Muhim qarorlar (______________ so'mdan ortiq bitim, kredit, sherik qo'shish) birgalikda, yozma qabul qilinadi.
+3.3. Hisob-kitob va soliqlarni ________________________ yuritadi, har oyda hisobot beradi.
+## 4. Foyda va zararlarni taqsimlash
+4.1. Foyda soliqlardan keyin ulushlarga mutanosib: ____ % va ____ % taqsimlanadi, to'lov har ____ da.
+4.2. Xarajat va zararlar ham ulushlarga mutanosib qoplanadi.
+## 5. Sheriklarning majburiyatlari
+- hissani o'z vaqtida kiritish, umumiy ish manfaatida harakat qilish;
+- raqobatlashuvchi faoliyat yuritmaslik, maxfiylikni saqlash;
+- hujjatlar bilan tanishish imkonini berish.
+## 6. Shartnomadan chiqish
+Sherik ____ oy oldin yozma xabar berib chiqishi mumkin. Uning ulushi ____ oy ichida hisob-kitob qilinadi.
+!javob 7
+!fors 8
+!nizo 9
+!orglar Birinchi sherik | Ikkinchi sherik
+
+=== sh_agent | shartnoma | Agentlik yoki komissiya shartnomasi
+@ Agent principal uchun mijoz topadi yoki tovar sotadi
+!shartnoma AGENTLIK (KOMISSIYA) SHARTNOMASI
+!ikkiorg Prinsipal | Agent
+## 1. Shartnoma predmeti
+1.1. Agent haq evaziga Prinsipalning topshirig'i bo'yicha uning hisobidan va Prinsipal (o'z) nomidan quyidagi harakatlarni bajaradi: ________________________________________________ (mijoz jalb qilish, tovar sotish va h.k.).
+1.2. Hudud: ________________________. Muddat: ____.____.{yil} dan ____.____.______ gacha.
+1.3. Agent shu hududda istisno huquqqa ega / ega emas.
+## 2. Agentning majburiyatlari
+- topshiriqni Prinsipal ko'rsatmalari va manfaatiga muvofiq bajarish;
+- tovarni belgilangan narxdan past sotmaslik;
+- har oyning ____ sanasigacha hisobot va tasdiqlovchi hujjatlarni taqdim etish;
+- tushgan pulni ____ kun ichida Prinsipalga o'tkazish;
+- maxfiylikni saqlash.
+## 3. Prinsipalning majburiyatlari
+- Agentni tovar, narxnoma, namuna va hujjatlar bilan ta'minlash;
+- hisobotni ____ kun ichida ko'rib chiqish, mukofotni to'lash;
+- zarur ishonchnomani berish.
+## 4. Mukofot va hisob-kitob
+4.1. Mukofot — tuzilgan bitim (sotilgan tovar) summasining ____ foizi (kamida ______________ so'm).
+4.2. Mukofot hisobot tasdiqlangach ____ kun ichida to'lanadi (tushumdan ushlab qolinadi).
+4.3. Agent xarajatlari: kelishilgan holda qoplanadi / mukofotga kiradi.
+!javob 5
+!fors 6
+!nizo 7
+!orglar Prinsipal | Agent
+
+=== sh_maxfiylik | shartnoma | Maxfiylik to'g'risida kelishuv (NDA)
+@ Tijorat siri va maxfiy ma'lumotni himoya qilish
+!shartnoma MAXFIYLIK TO'G'RISIDA KELISHUV
+!ikkiorg Oshkor qiluvchi taraf | Qabul qiluvchi taraf
+## 1. Kelishuv predmeti
+1.1. Oshkor qiluvchi taraf ________________________________ maqsadida maxfiy ma'lumot beradi, Qabul qiluvchi taraf uni sir saqlaydi.
+1.2. Maxfiy ma'lumotga kiradi: mijozlar va hamkorlar bazasi, narx siyosati, moliyaviy ko'rsatkichlar, texnologiya, dastur kodi, biznes-rejalar, ________________________.
+1.3. Ochiq manbalarda e'lon qilingan, qonuniy ravishda boshqalardan olingan yoki qonun bo'yicha ochiq bo'lishi shart ma'lumotlar maxfiy hisoblanmaydi.
+## 2. Qabul qiluvchi tarafning majburiyatlari
+- ma'lumotdan faqat 1.1-banddagi maqsadda foydalanish;
+- uchinchi shaxslarga bermaslik, nusxa ko'paytirmaslik;
+- faqat zarur xodimlarga ishonib topshirish va ularning javobgarligini ta'minlash;
+- talab qilinganda ____ kun ichida qaytarish yoki yo'q qilish;
+- sizib chiqish haqida darhol xabar berish.
+## 3. Istisnolar
+Vakolatli davlat organi qonuniy talab qilganda ma'lumot zarur hajmda beriladi, bu haqda ikkinchi taraf xabardor qilinadi.
+## 4. Javobgarlik
+4.1. Maxfiylik buzilsa, aybdor taraf ______________ so'm jarima to'laydi va yetkazilgan zararni to'liq qoplaydi.
+## 5. Amal qilish muddati va yakuniy qoidalar
+5.1. Kelishuv imzolangan kundan kuchga kiradi, maxfiylik majburiyati hamkorlik tugagach yana ____ yil amal qiladi.
+5.2. Nizolar qonunchilikka muvofiq sudda hal qilinadi. Kelishuv ikki nusxada tuzildi.
+!orglar Oshkor qiluvchi taraf | Qabul qiluvchi taraf
+
+=== sh_mualliflik | shartnoma | Mualliflik shartnomasi (asar buyurtmasi)
+@ Asar yaratish va mulkiy huquqlarni berish
+!shartnoma MUALLIFLIK SHARTNOMASI
+!ikkishaxs Muallif | Buyurtmachi
+## 1. Shartnoma predmeti
+1.1. Muallif Buyurtmachi topshirig'i bo'yicha quyidagi asarni yaratadi va topshiradi: ________________________________________________ (nomi, turi, hajmi, shakli).
+1.2. Topshirish muddati: ____.____.{yil}. Asarga talablar ilovadagi topshiriqda belgilanadi.
+## 2. Huquqlarni berish
+2.1. Muallif Buyurtmachiga asardan foydalanishning mutlaq / nomutlaq mulkiy huquqlarini beradi: takrorlash, tarqatish, ommaga yetkazish, tarjima qilish, qayta ishlash.
+2.2. Hudud: ________________________. Muddat: ____ yil.
+2.3. Mualliflik huquqi va asarning daxlsizligi kabi shaxsiy huquqlar Muallifda qoladi.
+2.4. Muallif asar o'ziniki ekani va uchinchi shaxslar huquqlarini buzmasligiga kafolat beradi.
+## 3. Mualliflik haqi
+3.1. Haq ______________ (________________________________) so'm (yoki tushumning ____ foizi).
+3.2. To'lov: avans ____ %, qolgani asar qabul qilingach ____ kun ichida. Soliqlar qonunchilikka muvofiq ushlanadi.
+## 4. Asarni qabul qilish
+4.1. Buyurtmachi asarni ____ kun ichida ko'rib chiqadi, qabul qiladi yoki asosli tuzatishlarni yozma bildiradi.
+4.2. Muallif tuzatishlarni ____ kun ichida bajaradi (____ martagacha).
+## 5. Taraflarning majburiyatlari
+5.1. Buyurtmachi zarur ma'lumotlarni beradi, foydalanganda Muallif ismini ko'rsatadi.
+5.2. Muallif asarni kelishilgan muddatgacha boshqalarga bermaydi.
+!javob 6
+!nizo 7
+!shaxslar Muallif | Buyurtmachi
+
+=== sh_oquv | shartnoma | Ta'lim xizmatlari (o'quv markazi) shartnomasi
+@ O'quv markazi va ota-ona (o'quvchi) o'rtasida
+!shartnoma PULLIK TA'LIM XIZMATLARI SHARTNOMASI
+________________________________ (bundan buyon — «O'quv markazi») nomidan ________________________, bir tomondan, va ________________________________ (bundan buyon — «Buyurtmachi»), ikkinchi tomondan, o'quvchi ________________________________ manfaatida quyidagilar haqida shartnoma tuzdilar:
+## 1. Shartnoma predmeti
+1.1. O'quv markazi «________________________» kursi bo'yicha ta'lim beradi. Davomiyligi: ____ oy, haftasiga ____ marta ____ daqiqadan. Boshlanishi: ____.____.{yil}.
+1.2. Kurs tugagach, yakuniy sinovdan o'tgan o'quvchiga sertifikat beriladi.
+## 2. To'lov
+2.1. Kurs narxi oyiga ______________ so'm, har oyning ____ sanasigacha oldindan to'lanadi.
+2.2. Sababli (kasallik) qoldirilgan darslar qo'shimcha o'tiladi yoki keyingi oyga hisoblanadi.
+2.3. Buyurtmachi voz kechsa, o'tilmagan darslar puli qaytariladi (arizadan so'ng ____ kun ichida).
+## 3. O'quv markazining majburiyatlari
+- malakali o'qituvchi, dastur va jihozlangan xona bilan ta'minlash;
+- o'quvchining davomati va natijasi haqida xabar berish;
+- darslar vaqtida xavfsizlikni ta'minlash.
+## 4. Buyurtmachi va o'quvchining majburiyatlari
+- darslarga o'z vaqtida qatnashish, vazifalarni bajarish;
+- to'lovni o'z vaqtida amalga oshirish;
+- ichki tartibga rioya qilish, mulkka yetkazilgan zararni qoplash.
+!javob 5
+!nizo 6
+| O'quv markazi | Buyurtmachi |
+| Nomi: | F.I.Sh.: |
+| Manzil: | Pasport (ID): |
+| STIR, h/r: | Manzil: |
+| Telefon: | Telefon: |
+| Imzo, M.O': | Imzo: |
+
+=== sh_kafillik | shartnoma | Kafillik shartnomasi
+@ Kafil qarzdor uchun javob beradi
+!shartnoma KAFILLIK SHARTNOMASI
+!ikkishaxs Kreditor | Kafil
+## 1. Shartnoma predmeti
+1.1. Kafil Kreditor oldida ________________________________ (bundan buyon — «Qarzdor») ning ____.____.______ dagi ____-son ________________________ shartnomasi (asosiy shartnoma) bo'yicha majburiyatlari uchun javob berish majburiyatini oladi.
+1.2. Asosiy majburiyat summasi: ______________ (________________________________) so'm, qaytarish muddati: ____.____.______.
+1.3. Kafil asosiy shartnoma mazmuni bilan tanish.
+## 2. Kafilning javobgarligi
+2.1. Kafil Qarzdor bilan solidar / subsidiar javob beradi.
+2.2. Javobgarlik hajmi: asosiy qarz, foizlar, penya va undirish xarajatlari (yoki ______________ so'm bilan cheklangan).
+2.3. Kafil Kreditorning yozma talabidan keyin ____ kun ichida majburiyatni bajaradi.
+## 3. Taraflarning huquqlari
+3.1. Majburiyatni bajargan Kafilga Kreditorning huquqlari o'tadi, u Qarzdordan to'langan summani undirishga haqli.
+3.2. Kreditor asosiy shartnoma o'zgarishi haqida Kafilni xabardor qiladi; javobgarlikni oshiruvchi o'zgarish Kafil roziligini talab qiladi.
+## 4. Kafillikning tugashi
+Kafillik asosiy majburiyat bajarilganda yoki ____.____.______ da tugaydi.
+!nizo 5
+!shaxslar Kreditor | Kafil
+
+=== sh_garov | shartnoma | Garov shartnomasi
+@ Mol-mulkni majburiyat ta'minoti sifatida garovga qo'yish
+!shartnoma GAROV SHARTNOMASI
+!ikkishaxs Garovga qo'yuvchi | Garovga oluvchi
+## 1. Shartnoma predmeti
+1.1. Garovga qo'yuvchi ____.____.______ dagi ____-son ________________________ shartnomasi bo'yicha majburiyatlarni ta'minlash uchun quyidagi mol-mulkni garovga qo'yadi:
+| Ma'lumot | |
+| Mol-mulk nomi va belgilari |  |
+| Egalik hujjati |  |
+| Joylashgan joyi |  |
+| Kelishilgan bahosi, so'm |  |
+1.2. Asosiy majburiyat: ______________ (________________________________) so'm, muddati ____.____.______, foizi ____ %.
+1.3. Mol-mulk Garovga qo'yuvchida qoladi / Garovga oluvchiga topshiriladi.
+1.4. Garovga qo'yuvchi mol-mulk sotilmagan, boshqa garovda, nizoda va taqiqda turmaganini kafolatlaydi.
+## 2. Garovga qo'yuvchining huquq va majburiyatlari
+- mol-mulkdan vazifasiga ko'ra foydalanish;
+- uni saqlash, kerak bo'lsa sug'urta qilish;
+- yozma roziliksiz sotmaslik, hadya qilmaslik, ijaraga bermaslik;
+- zarar yoki xavf haqida darhol xabar berish.
+## 3. Garovga oluvchining huquq va majburiyatlari
+- mol-mulkning holatini hujjat bo'yicha va amalda tekshirish;
+- asosiy majburiyat bajarilmasa, undiruvni garovga qaratish;
+- majburiyat bajarilgach garovni ____ kun ichida bekor qilish, hujjatlarni qaytarish.
+## 4. Undiruvni garovga qaratish
+4.1. Undiruv qonunchilikda belgilangan tartibda sud orqali (taraflar kelishuvi bilan suddan tashqari) qaratiladi.
+4.2. Sotishdan tushgan summa qarzdan ortsa, farqi Garovga qo'yuvchiga qaytariladi.
+!javob 5
+!nizo 6
+Ko'chmas mulk va avtotransport garovi notarial tasdiqlanadi va qonunchilikda belgilangan tartibda ro'yxatga olinadi.
+!shaxslar Garovga qo'yuvchi | Garovga oluvchi
+
+=== sh_qoshimcha | shartnoma | Shartnomaga qo'shimcha kelishuv
+@ Amaldagi shartnoma shartlarini o'zgartirish
+# ____.____.______ DAGI ____-SON SHARTNOMAGA
+!shartnoma QO'SHIMCHA KELISHUV
+________________________________ (bundan buyon — «Birinchi taraf») va ________________________________ (bundan buyon — «Ikkinchi taraf») o'zaro kelishib, ____.____.______ dagi ____-son ________________________ shartnomasiga quyidagi o'zgartirishlarni kiritishga kelishdilar:
+1. Shartnomaning ____-bandi quyidagi tahrirda bayon etilsin: «________________________________________________».
+2. Shartnoma quyidagi mazmundagi ____-band bilan to'ldirilsin: «________________________________________________».
+3. Shartnomaning amal qilish muddati ____.____.______ gacha uzaytirilsin (kerak bo'lsa).
+4. Shartnomaning o'zgartirilmagan bandlari o'z kuchida qoladi.
+5. Kelishuv imzolangan kundan kuchga kiradi, shartnomaning ajralmas qismi hisoblanadi va ikki nusxada tuzildi.
+| Birinchi taraf | Ikkinchi taraf |
+| Nomi (F.I.Sh.): | Nomi (F.I.Sh.): |
+| Rekvizitlari: | Rekvizitlari: |
+| Imzo, M.O': | Imzo, M.O': |
+
+=== sh_bekor | shartnoma | Shartnomani bekor qilish to'g'risida kelishuv
+@ Taraflar roziligi bilan shartnomani tugatish
+!shartnoma SHARTNOMANI BEKOR QILISH TO'G'RISIDA KELISHUV
+________________________________ (bundan buyon — «Birinchi taraf») va ________________________________ (bundan buyon — «Ikkinchi taraf») quyidagilar haqida kelishdilar:
+1. Taraflar o'rtasida ____.____.______ da tuzilgan ____-son ________________________ shartnomasi o'zaro kelishuvga binoan ____.____.{yil} dan bekor qilinsin.
+2. Bekor qilish paytida o'zaro hisob-kitoblar: bajarilgan majburiyatlar ______________ so'mni, to'langan summa ______________ so'mni tashkil etadi.
+3. ________________________ taraf ____.____.{yil} gacha ikkinchi tarafga ______________ so'm to'laydi (mol-mulkni qaytaradi). Shundan so'ng taraflarning bir-biriga da'vosi bo'lmaydi.
+4. Shartnoma bo'yicha majburiyatlar, maxfiylik va hisob-kitobga oid bandlardan tashqari, to'xtatiladi.
+5. Kelishuv imzolangan kundan kuchga kiradi va ikki nusxada tuzildi.
+| Birinchi taraf | Ikkinchi taraf |
+| Nomi (F.I.Sh.): | Nomi (F.I.Sh.): |
+| Rekvizitlari: | Rekvizitlari: |
+| Imzo, M.O': | Imzo, M.O': |

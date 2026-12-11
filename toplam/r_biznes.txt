@@ -1,0 +1,429 @@
+=== biznes_reja | biznes | Biznes-reja
+@ To'liq tuzilma: bozor, marketing, moliyaviy hisob jadvallari
+!bosh 4
+^^ BIZNES-REJA
+^ «________________________________» loyihasi
+!bosh 3
+| Ma'lumot | |
+| Tashabbuskor (korxona) |  |
+| Manzil, telefon |  |
+| Loyiha qiymati, so'm |  |
+| shundan o'z mablag'i |  |
+| shundan kredit (investitsiya) |  |
+| Yaratiladigan ish o'rinlari |  |
+| O'zini qoplash muddati |  |
+!sahifa
+# 1. REZYUME
+Loyiha ________________________________ da ________________________________ (mahsulot, xizmat) ni yo'lga qo'yishni ko'zda tutadi. Umumiy qiymati ______________ so'm. Yillik tushum ______________ so'm, sof foyda ______________ so'm bo'lishi kutilmoqda. Loyiha ____ oyda o'zini qoplaydi.
+# 2. TASHABBUSKOR HAQIDA
+Korxona (yakka tadbirkor) nomi: ________________________. Ro'yxatdan o'tgan sanasi: ____.____.______. Faoliyat turi: ________________________. Rahbar tajribasi: ________________________________.
+# 3. MAHSULOT (XIZMAT) TAVSIFI
+Mahsulot: ________________________________. Afzalliklari: sifat, qulay narx, ________________________. Sertifikat yoki ruxsatnoma: ________________________.
+| Mahsulot turi | Birligi | Tannarxi, so'm | Sotish narxi, so'm | Ustama, % |
+|  |  |  |  |  |
+|  |  |  |  |  |
+|  |  |  |  |  |
+# 4. BOZOR TAHLILI
+Maqsadli mijozlar: ________________________________ (yoshi, daromadi, joyi). Hududda taxminan ____ ming potensial mijoz bor.
+| Raqobatchi | Kuchli tomoni | Zaif tomoni | Narxi | Bizning ustunligimiz |
+|  |  |  |  |  |
+|  |  |  |  |  |
+## SWOT tahlil
+| Kuchli tomonlar | Zaif tomonlar |
+|  |  |
+| Imkoniyatlar | Xavflar |
+|  |  |
+# 5. MARKETING REJASI
+| Yo'nalish | Mazmuni | Oylik xarajat, so'm |
+| Ijtimoiy tarmoqlar (Telegram, Instagram) |  |  |
+| Tashqi reklama |  |  |
+| Aksiya va chegirmalar |  |  |
+| Doimiy mijozlar dasturi |  |  |
+# 6. ISHLAB CHIQARISH REJASI
+Bino: ________________________ (____ m², ijara / o'z mulki). Ish tartibi: ____ kun, ____:____–____:____. Xomashyo yetkazib beruvchilar: ________________________.
+| Uskuna (jihoz) | Soni | Narxi, so'm | Jami, so'm |
+|  |  |  |  |
+|  |  |  |  |
+|  |  |  |  |
+| Jami |  |  |  |
+# 7. TASHKILIY REJA
+| Lavozim | Soni | Oylik maosh, so'm | Jami (soliq bilan), so'm |
+|  |  |  |  |
+|  |  |  |  |
+|  |  |  |  |
+| Jami |  |  |  |
+Ish boshlash jadvali:
+| Bosqich | Muddat |
+| Ro'yxatdan o'tish, ruxsatnoma olish |  |
+| Bino tayyorlash, uskuna xaridi |  |
+| Xodimlarni yollash |  |
+| Ish boshlash |  |
+# 8. MOLIYAVIY REJA
+## Boshlang'ich xarajatlar
+| Xarajat | Summa, so'm | O'z mablag'i | Kredit |
+| Ta'mirlash |  |  |  |
+| Uskuna va jihoz |  |  |  |
+| Xomashyo (aylanma mablag'lar) |  |  |  |
+| Hujjat va reklama |  |  |  |
+| Zaxira (10 %) |  |  |  |
+| Jami |  |  |  |
+## Daromad va xarajatlar
+| Ko'rsatkich, so'm | 1-oy | 6-oy | 12-oy | 1-yil jami | 2-yil jami |
+| Sotish hajmi (dona) |  |  |  |  |  |
+| Tushum |  |  |  |  |  |
+| Xomashyo |  |  |  |  |  |
+| Ish haqi va soliqlar |  |  |  |  |  |
+| Ijara va kommunal |  |  |  |  |  |
+| Reklama, transport |  |  |  |  |  |
+| Kredit to'lovi |  |  |  |  |  |
+| Soliqlar |  |  |  |  |  |
+| Sof foyda |  |  |  |  |  |
+Zararsizlik nuqtasi = doimiy xarajatlar ÷ (narx − o'zgaruvchan xarajat) = ______ dona.
+O'zini qoplash muddati = boshlang'ich xarajat ÷ o'rtacha oylik sof foyda = ______ oy.
+# 9. XAVFLAR VA ULARNI KAMAYTIRISH
+| Xavf | Ehtimoli | Chora |
+| Talab kutilganidan past bo'lishi | O'rta | Assortimentni kengaytirish, aksiyalar |
+| Xomashyo narxining oshishi | O'rta | Bir necha yetkazib beruvchi, zaxira |
+| Yangi raqobatchi paydo bo'lishi | O'rta | Sifat va xizmat, doimiy mijozlar dasturi |
+| Uskunaning buzilishi | Past | Kafolat va xizmat shartnomasi |
+# 10. XULOSA
+Hisob-kitoblarga ko'ra, loyiha iqtisodiy jihatdan samarali: rentabellik ____ %, o'zini qoplash ____ oy, ____ ta yangi ish o'rni yaratiladi.
+!imzo
+
+=== tijorat_taklif | biznes | Tijorat taklifi
+@ Mijozga narxlar jadvali bilan taklif
+!blank
+> ________________________________ (kompaniya)
+> ________________________ ga
+# TIJORAT TAKLIFI
+Hurmatli ________________________!
+________________________________ kompaniyasi Sizga ________________________________ (mahsulot, xizmat) ni taklif etadi. Biz ____ yildan buyon bozorda faoliyat yuritamiz, ____ dan ortiq mijozimiz bor.
+## Sizga qanday foyda beradi
+- vaqt va xarajatni tejaydi: ________________________________;
+- sifat kafolati — ____ oy, bepul servis;
+- yetkazib berish — ____ kun ichida, o'rnatish va o'qitish bilan;
+- qulay to'lov: naqd, o'tkazma, bo'lib to'lash.
+## Narxlar
+| № | Mahsulot (xizmat) | Birligi | Narxi, so'm | Chegirma bilan, so'm |
+!qator 5 5
+Maxsus taklif: ____.____.{yil} gacha buyurtma berganlarga ____ % chegirma.
+## Mijozlarimiz
+________________________, ________________________, ________________________.
+## Keyingi qadam
+Buyurtma yoki bepul maslahat uchun ________________ raqamiga qo'ng'iroq qiling yoki ________________ (Telegram) ga yozing. Taklif ____.____.{yil} gacha amal qiladi.
+~ ________________________ (lavozimi)         ____________  /________________/        M.O'.
+
+=== hamkorlik_taklif | biznes | Hamkorlikka taklif xati
+@ Yangi hamkorga rasmiy taklif
+!blank
+> ________________________________ (tashkilot)
+> rahbari ________________________ ga
+# HAMKORLIK TO'G'RISIDA TAKLIF
+Hurmatli ________________________!
+________________________________ Sizga o'z ehtiromini bildiradi. Biz ________________________ sohasida ____ yildan buyon faoliyat yuritamiz. Tashkilotingizning ________________________________ dagi yutuqlarini kuzatib, o'zaro manfaatli hamkorlik o'rnatishni taklif qilamiz.
+Hamkorlik yo'nalishlari:
+1. ______________________________________________________________
+2. ______________________________________________________________
+Hamkorlik Sizga ________________________________, bizga esa ________________________________ imkonini beradi.
+Batafsil muhokama qilish uchun ____.____.{yil} kuni qulay vaqtda uchrashuv (onlayn suhbat) o'tkazishni taklif etamiz. Aloqa: ________________________, tel.: ________________.
+Hurmat bilan,
+~ Rahbar: ________________  /________________________/        M.O'.
+
+=== kafolat_xat | biznes | Kafolat xati
+@ To'lov yoki majburiyatni bajarishga kafolat
+!blank
+> ________________________________ (tashkilot)
+> rahbari ________________________ ga
+# KAFOLAT XATI
+________________________________ shu xat bilan ____.____.______ dagi ____-son shartnoma bo'yicha ______________ (________________________________) so'm miqdoridagi to'lovni (________________________________ majburiyatini) ____.____.{yil} gacha to'liq bajarishni kafolatlaydi.
+Majburiyat belgilangan muddatda bajarilmasa, shartnoma va qonunchilikda nazarda tutilgan penya hamda jarimalarni to'lashga rozimiz.
+Bank rekvizitlarimiz: h/r ________________________, bank ________________________, MFO ________, STIR ______________.
+~ Rahbar: ________________  /________________________/        M.O'.
+~ Bosh hisobchi: ________________  /________________________/
+
+=== tolov_kechiktirish | biznes | To'lovni kechiktirish haqida iltimos xati
+@ Kreditordan muddatni uzaytirishni so'rash
+!blank
+> ________________________________ (tashkilot)
+> rahbari ________________________ ga
+Hurmatli ________________________!
+Tashkilotlarimiz o'rtasida ____.____.______ da tuzilgan ____-son shartnomaga muvofiq ____.____.{yil} gacha ______________ so'm to'lashimiz lozim edi. Biroq ________________________________________________ sababli vaqtincha moliyaviy qiyinchilik yuzaga keldi.
+Shu munosabat bilan to'lov muddatini ____.____.{yil} gacha uzaytirishingizni (quyidagi jadval bo'yicha bo'lib to'lashga ruxsat berishingizni) so'raymiz:
+| № | Sana | Summa, so'm |
+!qator 3 3
+Majburiyatimizni to'liq bajarishni kafolatlaymiz va ko'p yillik hamkorligimizni qadrlaymiz. Javobingizni ____.____.{yil} gacha kutamiz.
+~ Rahbar: ________________  /________________________/        M.O'.
+
+=== ustav_mchj | biznes | MChJ ustavi
+@ Mas'uliyati cheklangan jamiyat ustavi — asosiy bandlar bilan
+> Ta'sischilar umumiy yig'ilishining
+> ____.____.{yil} dagi ____-son bayonnomasi
+> (yagona ta'sischi qarori) bilan TASDIQLANGAN
+!bosh 4
+^^ «________________________»
+^ mas'uliyati cheklangan jamiyati
+^^ USTAVI
+!bosh 6
+^ ________________ – {yil}
+!sahifa
+## 1. Umumiy qoidalar
+1.1. «________________________» mas'uliyati cheklangan jamiyati (bundan buyon — «Jamiyat») O'zbekiston Respublikasi Fuqarolik kodeksi va «Mas'uliyati cheklangan hamda qo'shimcha mas'uliyatli jamiyatlar to'g'risida»gi Qonunga muvofiq tashkil etilgan.
+1.2. To'liq nomi: «________________________» mas'uliyati cheklangan jamiyati. Qisqartirilgan nomi: «________________________» MChJ.
+1.3. Joylashgan joyi: ________________________________________________.
+1.4. Jamiyat davlat ro'yxatidan o'tgan kundan yuridik shaxs huquqiga ega bo'ladi, mustaqil balans, bank hisobraqami, muhr va blankka ega bo'lishi mumkin.
+1.5. Jamiyat o'z majburiyatlari bo'yicha butun mol-mulki bilan javob beradi. Ishtirokchilar Jamiyat majburiyatlari bo'yicha javob bermaydi va zararlar xavfini o'z hissalari qiymati doirasida ko'taradi.
+1.6. Jamiyat nomuayyan muddatga tuzilgan.
+## 2. Jamiyatning maqsadi va faoliyat turlari
+2.1. Asosiy maqsad — foyda olish.
+2.2. Faoliyat turlari:
+- ________________________________________________ (IFUT kodi ______);
+- ________________________________________________ (IFUT kodi ______);
+- qonunchilikda taqiqlanmagan boshqa faoliyat turlari.
+2.3. Litsenziya talab qilinadigan faoliyat tegishli ruxsatnoma olingach amalga oshiriladi.
+## 3. Ishtirokchilar va ustav fondi
+3.1. Ustav fondi ______________ (________________________________) so'm.
+| № | Ishtirokchi (F.I.Sh., pasport) | Ulush summasi, so'm | Ulush, % |
+!qator 3 4
+3.2. Ishtirokchilar hissalarini davlat ro'yxatidan o'tgan kundan boshlab ____ oy ichida (bir yildan ko'p emas) to'liq kiritadi.
+3.3. Ustav fondi umumiy yig'ilish qarori bilan qonunda belgilangan tartibda ko'paytiriladi yoki kamaytiriladi.
+## 4. Ishtirokchilarning huquq va majburiyatlari
+4.1. Huquqlari: boshqaruvda qatnashish; hujjatlar bilan tanishish; foydadan ulush olish; ulushini sotish yoki boshqacha o'zgaga o'tkazish; tugatilganda mulkning bir qismini olish.
+4.2. Majburiyatlari: hissani o'z vaqtida kiritish; maxfiy ma'lumotni oshkor qilmaslik; qonun va ustavdagi boshqa talablarni bajarish.
+4.3. Ulush uchinchi shaxsga sotilganda boshqa ishtirokchilar uni sotib olishda imtiyozli huquqqa ega; ular ____ kun ichida javob beradi.
+## 5. Jamiyatni boshqarish
+5.1. Oliy organ — ishtirokchilarning umumiy yig'ilishi, u yilida kamida bir marta o'tkaziladi.
+5.2. Umumiy yig'ilish vakolatiga kiradi: ustavni o'zgartirish, ustav fondi miqdorini o'zgartirish, direktorni tayinlash va ozod etish, yillik hisobotni tasdiqlash, foydani taqsimlash, yirik bitimlarni ma'qullash, qayta tashkil etish va tugatish.
+5.3. Ishtirokchilarning ovozi ulushiga mutanosib. Ustavni o'zgartirish va qonunda belgilangan masalalar malakali ko'pchilik yoki yakdillik bilan hal qilinadi.
+5.4. Ishtirokchi bitta bo'lsa, umumiy yig'ilish vakolatidagi qarorlarni u yakka tartibda yozma qabul qiladi.
+5.5. Ijro organi — direktor; u ____ yil muddatga tayinlanadi, Jamiyat nomidan ishonchnomasiz ish yuritadi, bitimlar tuzadi, buyruqlar chiqaradi, xodimlarni qabul qiladi.
+## 6. Mol-mulk, foyda va hisob
+6.1. Jamiyat mulki ustav fondi, daromad va qonunda taqiqlanmagan boshqa manbalardan shakllanadi.
+6.2. Sof foyda har chorakda (yarim yilda, yilda) umumiy yig'ilish qarori bilan ulushlarga mutanosib taqsimlanadi.
+6.3. Jamiyat zaxira fondini tashkil etishi mumkin.
+6.4. Buxgalteriya hisobi va soliq hisoboti qonunchilikka muvofiq yuritiladi. Moliya yili — 1-yanvardan 31-dekabrgacha.
+## 7. Mehnat munosabatlari
+Xodimlar bilan munosabatlar Mehnat kodeksi va mehnat shartnomalari bilan tartibga solinadi.
+## 8. Filial va vakolatxonalar
+Jamiyat umumiy yig'ilish qarori bilan filial va vakolatxona ochishi mumkin.
+## 9. Qayta tashkil etish va tugatish
+9.1. Jamiyat umumiy yig'ilish qarori yoki sud qarori bilan qayta tashkil etiladi yoxud tugatiladi.
+9.2. Kreditorlar talablari qanoatlantirilgach, qolgan mulk ishtirokchilar o'rtasida ulushlarga mutanosib taqsimlanadi.
+## 10. Yakuniy qoidalar
+10.1. Ustav davlat ro'yxatidan o'tkazilgan paytdan kuchga kiradi.
+10.2. Ustavda tartibga solinmagan masalalarda qonunchilik qo'llaniladi.
+| Ishtirokchi (F.I.Sh.) | Imzo |
+|  |  |
+|  |  |
+
+=== tasischi_qaror | biznes | Yagona ta'sischi qarori
+@ Direktor tayinlash, manzil o'zgartirish va boshqalar
+# «________________________» MChJ YAGONA TA'SISCHISINING QARORI № ____
+~ ________________ shahri                              «___» __________ {yil}-yil
+Men, «________________________» MChJ ning 100 % ulushiga ega yagona ta'sischisi ________________________________ (pasport (ID) ______________), qonunchilik va ustavga muvofiq
+# QAROR QILDIM:
+1. ________________________________ (F.I.Sh., pasport ______________) ____.____.{yil} dan «________________________» MChJ direktori lavozimiga ____ yil muddatga tayinlansin.
+2. Direktorga birinchi imzo huquqi berilsin, u bilan mehnat shartnomasi imzolansin.
+3. Jamiyatning yuridik manzili: ________________________________ deb belgilansin (kerak bo'lsa).
+4. Ustavning yangi tahriri tasdiqlansin (kerak bo'lsa).
+5. Direktor tegishli o'zgarishlarni belgilangan tartibda davlat ro'yxatidan o'tkazsin, bank va soliq organiga xabar bersin.
+~ Yagona ta'sischi: ________________  /________________________/
+
+=== tasischilar_bayonnoma | biznes | Ta'sischilar umumiy yig'ilishi bayonnomasi
+@ Kun tartibi, ovoz berish va qarorlar
+# «________________________» MChJ TA'SISCHILARI UMUMIY YIG'ILISHI BAYONNOMASI № ____
+~ ________________ shahri      «___» __________ {yil}-yil      Vaqti: ____:____
+| № | Ta'sischi (F.I.Sh. yoki vakili) | Ulushi, % | Qatnashdi (imzo) |
+!qator 3 4
+Yig'ilishda ____ % ovozga ega ta'sischilar qatnashmoqda. Kvorum mavjud, yig'ilish vakolatli.
+Yig'ilish raisi etib ________________________, kotib etib ________________________ saylandi.
+## KUN TARTIBI:
+1. Jamiyat direktorini saylash (tayinlash).
+2. Yillik hisobotni tasdiqlash va sof foydani taqsimlash.
+3. Ustavga o'zgartirish kiritish: ________________________.
+## 1. ESHITILDI:
+________________________ direktor lavozimiga ________________________________ nomzodini taklif qildi.
+QAROR: ________________________________ ____.____.{yil} dan ____ yilga direktor etib tayinlansin. «Yoqlab» — ____ %, «Qarshi» — ____ %, «Betaraf» — ____ %.
+## 2. ESHITILDI:
+Direktor ______-yil natijalari haqida hisobot berdi: tushum ______________ so'm, sof foyda ______________ so'm.
+QAROR: hisobot tasdiqlansin; sof foydaning ____ % i rivojlanishga, ____ % i dividendga yo'naltirilsin. «Yoqlab» — ____ %, «Qarshi» — ____ %, «Betaraf» — ____ %.
+## 3. ESHITILDI:
+________________________ ustavga o'zgartirish haqida ma'lumot berdi.
+QAROR: ustavning yangi tahriri tasdiqlansin; direktor uni davlat ro'yxatidan o'tkazsin. «Yoqlab» — ____ %, «Qarshi» — ____ %, «Betaraf» — ____ %.
+~ Yig'ilish raisi: ________________            Kotib: ________________
+~ Ta'sischilar: ________________   ________________   ________________
+
+=== ishonchnoma_tashkilot | biznes | Ishonchnoma (tashkilot nomidan)
+@ Xodim yoki vakilga vakolat berish
+!blank
+# ISHONCHNOMA
+________________________________ (STIR ______________) direktori ________________________ shaxsida, ustav asosida ish yuritib, ushbu ishonchnoma bilan
+________________________________ ga (F.I.Sh., lavozimi; pasport (ID) ______________, JSHSHIR ______________)
+tashkilot nomidan quyidagi vakolatlarni beradi:
+- ________________________________ (tashkilot) da manfaatlarimizni ifodalash;
+- hujjatlarni topshirish, olish va imzolash;
+- tovar-moddiy boyliklarni qabul qilish: ________________________________;
+- ushbu topshiriqqa bog'liq boshqa qonuniy harakatlarni bajarish.
+Ishonchnoma ____.____.______ gacha amal qiladi. Vakolatni boshqa shaxsga o'tkazish huquqi: berilgan / berilmagan.
+Vakil imzosi ____________ ni tasdiqlayman.
+~ Direktor: ________________  /________________________/        M.O'.
+
+=== dalolatnoma_bajarilgan | biznes | Bajarilgan ishlar dalolatnomasi
+@ Xizmat yoki ishni topshirish, summa bilan
+# BAJARILGAN ISHLAR (KO'RSATILGAN XIZMATLAR) DALOLATNOMASI № ____
+~ ________________ shahri                              «___» __________ {yil}-yil
+Biz, quyida imzo chekuvchilar, «Buyurtmachi» ________________________________ nomidan ________________________ va «Ijrochi» ________________________________ nomidan ________________________, ____.____.______ dagi ____-son shartnoma bo'yicha quyidagi ishlar bajarilgani haqida dalolatnoma tuzdik:
+| № | Ish (xizmat) nomi | Birligi | Hajmi | Narxi, so'm | Summa, so'm |
+!qator 4 6
+Jami: ______________ (________________________________) so'm, shu jumladan QQS ______________ so'm.
+Ishlar to'liq hajmda, sifatli va o'z vaqtida bajarildi. Buyurtmachining e'tirozi yo'q. Avans: ______________ so'm. To'lanishi kerak: ______________ so'm.
+| Topshirdi: Ijrochi | Qabul qildi: Buyurtmachi |
+| Imzo: | Imzo: |
+| M.O'. | M.O'. |
+
+=== dalolatnoma_qabul | biznes | Qabul-topshirish dalolatnomasi
+@ Mol-mulk, hujjat yoki ishni topshirish
+# QABUL-TOPSHIRISH DALOLATNOMASI № ____
+~ ________________ shahri                              «___» __________ {yil}-yil
+Topshiruvchi: ________________________________. Qabul qiluvchi: ________________________________.
+Asos: ____.____.______ dagi ____-son shartnoma (buyruq).
+Topshiruvchi quyidagilarni topshirdi, Qabul qiluvchi qabul qildi:
+| № | Nomi | Belgisi, raqami | Soni | Holati | Qiymati, so'm |
+!qator 6 6
+Jami ____ ta, umumiy qiymati ______________ so'm.
+Kamchilik va izohlar: ________________________________ (yo'q). Taraflarning bir-biriga da'vosi yo'q. Dalolatnoma ikki nusxada tuzildi.
+| Topshirdi | Qabul qildi |
+| F.I.Sh.: | F.I.Sh.: |
+| Imzo: | Imzo: |
+
+=== marketing_reja | biznes | Marketing rejasi
+@ Maqsad, auditoriya, kanallar, byudjet va KPI
+# «________________________» NING ______-YIL UCHUN MARKETING REJASI
+## 1. Hozirgi holat
+Mahsulot (xizmat): ________________________. O'rtacha oylik sotuv: ______________ so'm. Mijozlar soni: ____. Asosiy muammo: ________________________________.
+## 2. Maqsadlar (SMART)
+| № | Maqsad | Hozir | Maqsad | Muddat |
+| 1 | Oylik sotuvni oshirish |  |  |  |
+| 2 | Yangi mijozlar soni |  |  |  |
+| 3 | Ijtimoiy tarmoq obunachilari |  |  |  |
+| 4 | Qayta xarid ulushi, % |  |  |  |
+## 3. Maqsadli auditoriya
+| Segment | Yoshi, jinsi | Daromadi | Ehtiyoji | Qayerdan topamiz |
+|  |  |  |  |  |
+|  |  |  |  |  |
+## 4. Raqobat tahlili
+| Raqobatchi | Narxi | Kuchli tomoni | Zaif tomoni |
+|  |  |  |  |
+|  |  |  |  |
+## 5. Marketing aralashmasi (4P)
+| Element | Strategiya |
+| Mahsulot |  |
+| Narx |  |
+| Joy (sotish kanallari) |  |
+| Targ'ibot |  |
+## 6. Kanallar va byudjet
+| Kanal | Ish turi | Oylik byudjet, so'm | Kutilgan mijoz | 1 mijoz narxi, so'm |
+| Telegram |  |  |  |  |
+| Instagram |  |  |  |  |
+| Google (qidiruv) |  |  |  |  |
+| Tashqi reklama |  |  |  |  |
+| Aksiya, tavsiya dasturi |  |  |  |  |
+| Jami |  |  |  |  |
+## 7. Tadbirlar taqvimi
+| Oy | Tadbir (kampaniya) | Mas'ul | Natija |
+| 1-oy | Brend ko'rinishi, sahifalarni tayyorlash |  |  |
+| 2-oy | Reklama sinovi (A/B test) |  |  |
+| 3-oy | Aksiya va bloger hamkorligi |  |  |
+| 4–6-oy | Samarali kanallarni kuchaytirish |  |  |
+## 8. Nazorat ko'rsatkichlari
+Har hafta: reklama xarajati, murojaatlar soni, sotuvlar. Har oy: 1 mijoz narxi, o'rtacha chek, ROI = (foyda − xarajat) ÷ xarajat × 100 %.
+~ Mas'ul: ________________________
+
+=== investitsiya_taklif | biznes | Investitsiya taklifi
+@ Investorga loyiha: summa, qaytish, shartlar
+# INVESTITSIYA TAKLIFI
+^ «________________________________» loyihasi
+| Ma'lumot | |
+| Loyiha egasi, aloqa |  |
+| Soha, hudud |  |
+| Loyihaning umumiy qiymati |  |
+| So'ralayotgan investitsiya |  |
+| Investor ulushi (daromadi) |  |
+| Qaytish muddati |  |
+## 1. Muammo va yechim
+Muammo: ________________________________________________. Bizning yechimimiz: ________________________________________________.
+## 2. Bozor imkoniyati
+Bozor hajmi ______________ so'm, yillik o'sish ____ %. Maqsadli mijozlar: ________________________. Raqobatchilardan ustunligimiz: ________________________.
+## 3. Biznes-model
+Daromad manbalari: ________________________. O'rtacha chek: ______________ so'm. Foyda marjasi: ____ %.
+## 4. Hozirgi natijalar
+| Ko'rsatkich | O'tgan yil | Hozir | 1 yildan keyin |
+| Tushum, so'm |  |  |  |
+| Sof foyda, so'm |  |  |  |
+| Mijozlar |  |  |  |
+## 5. Mablag'dan foydalanish
+| Yo'nalish | Summa, so'm | Ulushi, % | Muddat |
+| Uskuna |  |  |  |
+| Aylanma mablag' |  |  |  |
+| Marketing |  |  |  |
+| Kadrlar |  |  |  |
+## 6. Investorga taklif
+Shakli: ulush / qarz / foydada ishtirok. Kutilgan yillik daromad: ____ %. Chiqish varianti: ulushni ____ yildan keyin qayta sotib olish. Kafolatlar: ________________________.
+## 7. Xavflar
+| Xavf | Kamaytirish chorasi |
+|  |  |
+|  |  |
+## 8. Jamoa
+________________________ — asoschi, ____ yil tajriba; ________________________ — ________________________.
+Aloqa: tel. ________________, e-mail ________________________.        «___» __________ {yil}-yil
+
+=== tender_taklif | biznes | Tender (tanlov) taklifi
+@ Tanlov komissiyasiga taklif, tajriba va narx jadvali
+!blank
+> ________________________________ (buyurtmachi)
+> tanlov (tender) komissiyasiga
+# TANLOV TAKLIFI
+____-son «________________________________» tanlovi (lot № ______) hujjatlarini o'rganib chiqib, ________________________________ tanlov shartlariga roziligini bildiradi va quyidagi taklifni taqdim etadi.
+## 1. Ishtirokchi haqida
+| Ma'lumot | |
+| To'liq nomi |  |
+| STIR, ro'yxatdan o'tgan sanasi |  |
+| Manzil, telefon |  |
+| Bank rekvizitlari |  |
+| Rahbar |  |
+| Xodimlar soni, malakasi |  |
+| Litsenziya, sertifikatlar |  |
+## 2. Tajriba
+| № | Buyurtmachi | Bajarilgan ish | Yil | Summa, so'm |
+!qator 3 5
+## 3. Texnik taklif
+Ish (tovar) tavsifi: ________________________________________________. Bajarish usuli va texnikasi: ________________________________. Sifat nazorati: ________________________________. Kafolat: ____ oy.
+| Bosqich | Mazmuni | Muddat |
+|  |  |  |
+|  |  |  |
+|  |  |  |
+## 4. Narx taklifi
+| № | Nomi | Birligi | Miqdori | Narxi, so'm | Summa, so'm |
+!qator 4 6
+Umumiy narx: ______________ (________________________________) so'm, QQS bilan / QQSsiz. To'lov sharti: ________________________. Taklif ____.____.{yil} gacha amal qiladi.
+## 5. Kafolatlar
+Bankrotlik yoki tugatish jarayonida emasmiz, soliq qarzdorligimiz yo'q, vijdonsiz ijrochilar reyestrida turmaymiz, manfaatlar to'qnashuvi yo'q.
+Ilova: ________________________________ — ____ varaqda.
+~ Rahbar: ________________  /________________________/        M.O'.
+
+=== reklama_matn | biznes | Reklama va e'lon matni
+@ Telegram, Instagram va e'lon uchun tayyor qoliplar
+# REKLAMA MATNI — 3 TA TAYYOR QOLIP
+## 1. Telegram / Instagram posti
+________________________ kerakmi? (mijozning muammosi yoki orzusi)
+Biz bilan ________________________ atigi ____ kunda!
+- ________________________ — sifat kafolati ____ oy;
+- ________________________ — yetkazib berish bepul;
+- ________________________ — bo'lib to'lash mumkin.
+Narxi: ______________ so'm (avval ______________ so'm).
+Aksiya ____.____.{yil} gacha! Dastlabki ____ ta mijozga ________________ sovg'a.
+Buyurtma: ________________ (tel.)  |  ________________ (Telegram)
+Manzil: ________________________________
+## 2. Qisqa e'lon (bozor, gazeta, devor)
+________________________ SOTILADI / XIZMATI. Sifatli, kafolatli, arzon. Narxi ______________ so'mdan. Yetkazib beramiz. Tel.: ________________.
+## 3. 15 soniyalik video (audio) matni
+«Hali ham ________________________ bilan qiynalyapsizmi? ________________________ bilan muammo hal! Tez, sifatli, hamyonbop. Hoziroq qo'ng'iroq qiling: ________________. ________________________ — sizning ishonchli tanlovingiz!»

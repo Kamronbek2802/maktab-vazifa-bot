@@ -1,0 +1,162 @@
+=== o_referat_titul | oquvchi | Referat titul varag'i (maktab o'quvchisi)
+@ Maktab nomi profildan qo'yiladi: mavzu, o'quvchi va o'qituvchi uchun joylar
+^ O'ZBEKISTON RESPUBLIKASI MAKTABGACHA VA MAKTAB TA'LIMI VAZIRLIGI
+^ {MAKTAB}
+!bosh 6
+^ ________________ fanidan
+^^ REFERAT
+!bosh 1
+^ Mavzu: «____________________________________________»
+!bosh 6
+> Bajardi: ___-sinf o'quvchisi
+> ________________________________
+> Tekshirdi: fan o'qituvchisi
+> ________________________________
+!bosh 6
+^ {yil}-yil
+
+=== o_mustaqil_titul | oquvchi | Mustaqil ish (loyiha ishi) titul varag'i
+@ Mustaqil ish yoki loyiha ishi uchun: fan, mavzu, o'quvchi va rahbar
+^ {MAKTAB}
+!bosh 6
+^ ________________ fanidan
+^^ LOYIHA ISHI
+!bosh 1
+^ Mavzu: «____________________________________________»
+!bosh 6
+> Bajardi: ___-sinf o'quvchisi
+> ________________________________
+> Loyiha rahbari:
+> ________________________________
+!bosh 6
+^ {oquv_yili} o'quv yili
+
+=== o_ariza_dars | oquvchi | Ariza: dars qoldirish uchun (ota-onadan)
+@ Oilaviy sabab bilan dars qoldirish uchun direktor nomiga ariza
+> {maktab} direktori
+> {direktor} ga
+> ___-sinf o'quvchisi ________________________ ning
+> otasi (onasi) ________________________ dan
+> Manzil: ________________________________
+> Tel.: ________________
+# ARIZA
+Farzandim ________________________________, ___-sinf o'quvchisi, ____.____.{yil} dan ____.____.{yil} gacha ________________________________________________ sababli darslarga qatnasha olmasligi munosabati bilan unga ruxsat berishingizni so'rayman.
+Qoldirilgan darslarni farzandim mustaqil o'zlashtirishi va o'qituvchilar bergan topshiriqlarni o'z vaqtida bajarishi uchun mas'uliyatni o'z zimmamga olaman.
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== o_ariza_kasal | oquvchi | Tushuntirish xati: kasallik sababli dars qoldirilgani haqida
+@ Sinf rahbari nomiga: kasallik kunlari va tibbiy ma'lumotnoma
+> ___-sinf rahbari
+> ________________________ ga
+> ___-sinf o'quvchisi ________________________ ning
+> otasi (onasi) ________________________ dan
+# TUSHUNTIRISH XATI
+Farzandim ________________________________ ____.____.{yil} dan ____.____.{yil} gacha kasal bo'lgani sababli darslarga qatnasha olmadi. Shifokor ko'rigi va davolanish haqidagi tibbiy ma'lumotnoma (№ ______) ilova qilinadi.
+Farzandim qoldirilgan mavzularni o'qituvchilar bilan kelishilgan holda o'zlashtirib oladi.
+Ilova: tibbiy ma'lumotnoma — 1 varaq.
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== o_ariza_kochish | oquvchi | Ariza: boshqa maktabga o'tish (ota-onadan)
+@ Yashash joyi o'zgarishi va boshqa sabab bilan hujjatlarni berish so'rovi
+> {maktab} direktori
+> {direktor} ga
+> ___-sinf o'quvchisi ________________________ ning
+> otasi (onasi) ________________________ dan
+> Tel.: ________________
+# ARIZA
+Farzandim ________________________________, ___-sinf o'quvchisini ________________________________________________ munosabati bilan ________________________________________ (maktab, tuman) maktabiga o'qishga o'tkazish uchun shaxsiy hujjatlarini (shaxsiy varaqa, baholar qaydnomasi va tibbiy kartasi) berishingizni so'rayman.
+Qabul qiluvchi maktabning roziligi (ma'lumotnomasi) ilova qilinadi.
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== o_ariza_togarak | oquvchi | Ariza: to'garakka (sport seksiyasiga) yozilish
+@ O'quvchi nomidan, ota-ona roziligi bilan
+> {maktab} direktori
+> {direktor} ga
+> ___-sinf o'quvchisi ________________________ dan
+# ARIZA
+Meni maktabdagi «________________________» to'garagiga (seksiyasiga) qabul qilishingizni so'rayman. To'garak mashg'ulotlariga muntazam qatnashishga, ichki tartib qoidalariga rioya qilishga va'da beraman.
+~ ____.____.{yil}                                        Imzo: ____________
+Ota-onaning roziligi: farzandimning to'garakka qatnashishiga roziman.
+~ Ota (ona): ________________________              Imzo: ____________
+
+=== o_tushuntirish | oquvchi | O'quvchining tushuntirish xati
+@ Kechikish, darsdan qolish yoki boshqa holat bo'yicha
+> {maktab} direktori
+> {direktor} ga
+> ___-sinf o'quvchisi ________________________ dan
+# TUSHUNTIRISH XATI
+Men ____.____.{yil} kuni ________________________________________________________________ .
+Bunga ________________________________________________________________ sabab bo'ldi.
+Bundan buyon bunday holat takrorlanmasligiga va maktab ichki tartib qoidalariga rioya qilishga va'da beraman.
+~ ____.____.{yil}                                        Imzo: ____________
+
+=== o_kun_tartibi | oquvchi | Kun tartibi va haftalik dars tayyorlash rejasi
+@ Kunlik tartib jadvali va hafta kunlari bo'yicha uy vazifasi rejasi
+# MENING KUN TARTIBIM
+> O'quvchi: ________________________, ___-sinf
+| Vaqt | Ish-faoliyat |
+| 07:00 | Uyg'onish, badantarbiya, yuvinish |
+| 07:20 | Nonushta |
+| 08:00 – 13:00 | Maktabdagi darslar |
+| 13:30 | Tushlik va dam olish |
+| 15:00 – 17:00 | Uy vazifalarini bajarish |
+| 17:00 – 18:30 | To'garak, sport, sayr |
+| 18:30 – 19:30 | Kitob o'qish, takrorlash |
+| 20:00 | Kechki ovqat, oila davrasi |
+| 21:30 | Uyqu |
+## Haftalik uy vazifasi rejasi
+| Kun | Fanlar | Vazifa | Bajarildi |
+| Dushanba |  |  |  |
+| Seshanba |  |  |  |
+| Chorshanba |  |  |  |
+| Payshanba |  |  |  |
+| Juma |  |  |  |
+| Shanba |  |  |  |
+
+=== o_kitobxon | oquvchi | Kitobxonlik kundaligi
+@ O'qilgan kitoblar: muallif, sahifa, asosiy fikr va baho
+# KITOBXONLIK KUNDALIGI
+> O'quvchi: ________________________, ___-sinf
+> {oquv_yili} o'quv yili
+| № | Kitob nomi | Muallifi | O'qilgan sana | Sahifalar | Asosiy fikr, menga yoqqan joyi | Bahom (1–5) |
+| 1 |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |
+| 5 |  |  |  |  |  |  |
+| 6 |  |  |  |  |  |  |
+| 7 |  |  |  |  |  |  |
+| 8 |  |  |  |  |  |  |
+| 9 |  |  |  |  |  |  |
+| 10 |  |  |  |  |  |  |
+## Eng yoqqan kitobim haqida
+Kitob nomi va muallifi: ________________________________________________
+Qisqacha mazmuni: ________________________________________________________________
+Undan nimani o'rgandim: ________________________________________________________________
+
+=== o_imtihon_reja | oquvchi | Imtihon (test) ga tayyorlanish rejasi
+@ Mavzular, sanalar, takrorlash va sinov testlari jadvali
+# IMTIHONGA TAYYORLANISH REJASI
+> O'quvchi: ________________________, ___-sinf
+> Fan: ________________   Imtihon sanasi: ____.____.{yil}
+## Maqsad
+Kutilayotgan natija (ball yoki baho): ________   Hozirgi daraja: ________
+## Mavzular bo'yicha reja
+| № | Mavzu | Sana | Nima qilaman (o'qish, masala, test) | Bajarildi |
+| 1 |  |  |  |  |
+| 2 |  |  |  |  |
+| 3 |  |  |  |  |
+| 4 |  |  |  |  |
+| 5 |  |  |  |  |
+| 6 |  |  |  |  |
+| 7 |  |  |  |  |
+| 8 |  |  |  |  |
+## Sinov testlari
+| № | Sana | To'g'ri javoblar | Ball | Xatolar ustida ishladim |
+| 1 |  |  |  |  |
+| 2 |  |  |  |  |
+| 3 |  |  |  |  |
+## Eslatma
+- Har kuni kamida 1 soat shu fanga ajrataman.
+- Har bir xato javobni daftarga yozib, sababini tushunib olaman.
+- Imtihondan oldingi kuni yangi mavzu o'qimayman, faqat takrorlayman va yaxshi uxlayman.

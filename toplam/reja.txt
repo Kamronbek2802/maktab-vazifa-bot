@@ -1,0 +1,100 @@
+=== rej_ichki_nazorat | reja | Ichki nazorat rejasi (oylar bo'yicha jadval)
+@ Sentabr–may: nazorat obyekti, maqsadi, shakli, mas'ul va natija — tayyor jadval
+!tasdiq
+# {MAKTAB}
+# {oquv_yili} O'QUV YILI UCHUN MAKTAB ICHKI NAZORATI REJASI
+| Oy | Nazorat obyekti | Maqsadi | Shakli | Mas'ul | Natija |
+| Sentabr | Taqvim-mavzu rejalari, sinf jurnallari | Rejalar dasturga mosligi, jurnallarning to'g'ri ochilishi | Hujjatlarni o'rganish | O'IBDO' | Ma'lumotnoma |
+| Sentabr | 1- va 5-sinflar | O'quvchilarning moslashuvi | Darslarni kuzatish, suhbat | O'IBDO', psixolog | Ma'lumotnoma |
+| Oktabr | Yosh o'qituvchilar darslari | Metodik yordam ko'rsatish | Darslarni kuzatish | O'IBDO', ustozlar | Tahlil varaqalari |
+| Oktabr | O'quvchi daftarlari (ona tili, matematika) | Yagona imlo rejimi, tekshirish me'yori | Daftarlarni tekshirish | MB rahbarlari | Dalolatnoma |
+| Noyabr | 1-chorak BSB/ChSB natijalari | O'zlashtirish va sifat darajasi | Natijalar tahlili | O'IBDO' | Pedkengashga ma'lumot |
+| Dekabr | Sinf jurnallari | Baholarning muntazamligi, dastur bajarilishi | Hujjatlarni o'rganish | O'IBDO' | Ma'lumotnoma |
+| Yanvar | O'quv dasturlarining 1-yarim yilda bajarilishi | Soatlar va amaliy ishlar bajarilishi | Hisobotlarni o'rganish | O'IBDO' | Ma'lumotnoma |
+| Fevral | Bitiruv sinflaridagi darslar | Imtihonlarga tayyorgarlik | Darslarni kuzatish | O'IBDO' | Tahlil varaqalari |
+| Mart | O'quvchi kundaliklari | Sinf rahbari va ota-ona nazorati | Kundaliklarni tekshirish | MMIBDO' | Dalolatnoma |
+| Aprel | Attestatsiyadan o'tuvchi o'qituvchilar | Tayyorgarlik darajasi | Darslarni kuzatish, hujjatlar | Ichki komissiya | Xulosa |
+| May | Yillik nazorat ishlari, dastur bajarilishi | Yil yakuniy natijalari | Natijalar tahlili | O'IBDO' | Yil yakuni tahlili |
+~ O'IBDO': ________________ {oibdo}
+
+=== rej_ochiq_dars | reja | Ochiq darslar grafigi
+@ Metodik birlashmalar bo'yicha ochiq darslar jadvali
+!tasdiq
+# {MAKTAB}
+# {oquv_yili} O'QUV YILIDA OCHIQ DARSLAR GRAFIGI
+| № | O'qituvchining F.I.Sh. | Fan | Sinf | Mavzu | Sana | Metodik birlashma |
+| 1 |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |
+| 5 |  |  |  |  |  |  |
+| 6 |  |  |  |  |  |  |
+| 7 |  |  |  |  |  |  |
+| 8 |  |  |  |  |  |  |
+Eslatma: har bir ochiq dars metodik birlashma a'zolari tomonidan kuzatilib, tahlil varaqasi bilan rasmiylashtiriladi.
+~ O'IBDO': ________________ {oibdo}
+
+=== rej_past_ozlashtirish | reja | O'zlashtirishi past o'quvchilar bilan ishlash rejasi
+@ Sabablarni aniqlash, qo'shimcha mashg'ulotlar, ota-onalar bilan ishlash — jadval
+!tasdiq
+# {MAKTAB}
+# O'ZLASHTIRISHI PAST O'QUVCHILAR BILAN ISHLASH REJASI ({oquv_yili} o'quv yili)
+| № | Tadbir | Muddat | Mas'ul |
+| 1 | Chorak natijalari asosida o'zlashtirishi past o'quvchilar ro'yxatini tuzish | Har chorak boshida | Sinf rahbarlari, O'IBDO' |
+| 2 | Past o'zlashtirish sabablarini aniqlash (suhbat, psixologik tekshiruv) | Sentabr–oktabr | Sinf rahbarlari, psixolog |
+| 3 | Fanlar bo'yicha individual qo'shimcha mashg'ulotlar jadvalini tuzish | Oktabr | Fan o'qituvchilari |
+| 4 | Darslarda differensial topshiriqlar berish | Doimiy | Fan o'qituvchilari |
+| 5 | Ota-onalar bilan individual suhbatlar o'tkazish | Oyda bir marta | Sinf rahbarlari |
+| 6 | O'quvchilarga ustoz o'quvchilar (a'lochilar) biriktirish | Oktabr | Sinf rahbarlari |
+| 7 | Qo'shimcha mashg'ulotlar davomati va natijasini nazorat qilish | Har oy | O'IBDO' |
+| 8 | Natijalarni pedagogik kengashda muhokama qilish | Chorak yakunida | O'IBDO' |
+~ O'IBDO': ________________ {oibdo}
+
+=== rej_iqtidorli | reja | Iqtidorli o'quvchilar bilan ishlash rejasi
+@ Aniqlash, olimpiadaga tayyorlash, to'garaklar, rag'batlantirish
+!tasdiq
+# {MAKTAB}
+# IQTIDORLI O'QUVCHILAR BILAN ISHLASH REJASI ({oquv_yili} o'quv yili)
+| № | Tadbir | Muddat | Mas'ul |
+| 1 | Iqtidorli o'quvchilarni aniqlash: o'tgan yil natijalari, test va kuzatuv | Sentabr | Fan o'qituvchilari, psixolog |
+| 2 | Iqtidorli o'quvchilar ma'lumotlar bankini shakllantirish | Sentabr | O'IBDO' |
+| 3 | Olimpiadaga tayyorlov mashg'ulotlari jadvalini tuzish | Sentabr–oktabr | MB rahbarlari |
+| 4 | Fan olimpiadasining maktab bosqichini o'tkazish | Oktabr–noyabr | O'IBDO' |
+| 5 | Tuman va viloyat bosqichlariga tayyorlash | Noyabr–fevral | Fan o'qituvchilari |
+| 6 | Fan haftaliklari, tanlov va ko'rik-tanlovlarda ishtirok etish | Yil davomida | MB rahbarlari |
+| 7 | Ilmiy-amaliy loyihalar va to'garaklarga jalb qilish | Yil davomida | Fan o'qituvchilari |
+| 8 | G'olib va sovrindorlarni rag'batlantirish | Har bosqich yakunida | Ma'muriyat |
+~ O'IBDO': ________________ {oibdo}
+
+=== rej_otaona | reja | Ota-onalar bilan ishlash rejasi
+@ Majlislar, ochiq eshiklar kuni, individual suhbatlar, pedagogik targ'ibot
+!tasdiq
+# {MAKTAB}
+# OTA-ONALAR BILAN ISHLASH REJASI ({oquv_yili} o'quv yili)
+| № | Tadbir | Muddat | Mas'ul |
+| 1 | Umummaktab ota-onalar yig'ilishi: o'quv yili vazifalari | Sentabr | Direktor |
+| 2 | Sinf ota-onalar majlislari | Har chorakda | Sinf rahbarlari |
+| 3 | Ota-onalar qo'mitasini saylash va ish rejasini tasdiqlash | Sentabr | MMIBDO' |
+| 4 | «Ochiq eshiklar kuni» — darslarga taklif | Har chorakda bir marta | O'IBDO' |
+| 5 | O'zlashtirishi past va davomati yomon o'quvchilarning ota-onalari bilan suhbat | Oyda bir marta | Sinf rahbarlari |
+| 6 | Pedagogik va psixologik maslahatlar (oila tarbiyasi) | Yil davomida | Psixolog |
+| 7 | Bitiruvchilar ota-onalari bilan imtihonlar va kasb tanlash bo'yicha uchrashuv | Aprel | O'IBDO', psixolog |
+| 8 | Yil yakuni: faol ota-onalarni taqdirlash | May | Direktor |
+~ MMIBDO': ________________
+
+=== rej_navbat_majlis | reja | Ma'muriy (direktor huzuridagi) yig'ilishlar rejasi
+@ Har oy ko'riladigan masalalar va ma'ruzachilar
+!tasdiq
+# {MAKTAB}
+# DIREKTOR HUZURIDAGI YIG'ILISHLAR REJASI ({oquv_yili} o'quv yili)
+| Oy | Ko'riladigan masalalar | Ma'ruzachi |
+| Sentabr | Maktabning yangi o'quv yiliga tayyorligi; darsliklar bilan ta'minlanganlik; o'quvchilar bandligi | XIBDO', kutubxonachi, MMIBDO' |
+| Oktabr | 1- va 5-sinflar moslashuvi; davomat holati | O'IBDO', psixolog |
+| Noyabr | Ichki nazorat natijalari: daftarlar, jurnallar | O'IBDO' |
+| Dekabr | Kuz-qish mavsumiga tayyorgarlik; olimpiada natijalari | XIBDO', O'IBDO' |
+| Yanvar | 1-yarim yil yakunlari; dastur bajarilishi | O'IBDO' |
+| Fevral | Bitiruv sinflari tayyorgarligi; profilaktika ishlari | O'IBDO', MMIBDO' |
+| Mart | Attestatsiyaga tayyorgarlik; kundaliklar tekshiruvi | O'IBDO', MMIBDO' |
+| Aprel | Yakuniy imtihonlarga tayyorgarlik; yozgi ta'til rejasi | O'IBDO', MMIBDO' |
+| May | O'quv yili yakunlari; ta'mirlash rejasi | Direktor, XIBDO' |
+~ Direktor: ________________ {direktor}

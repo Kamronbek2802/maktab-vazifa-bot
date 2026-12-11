@@ -1,0 +1,288 @@
+=== qabul_ariza | talim | O'qishga qabul qilish arizasi
+@ Maktab, litsey yoki texnikumga qabul uchun ariza
+> ________________________________ (ta'lim muassasasi)
+> direktori ________________________ ga
+> ________________________________ (ota-ona F.I.Sh.) dan
+> Manzil: ________________________________
+> Tel.: ________________
+# ARIZA
+Farzandim ________________________________ ni (tug'ilgan sanasi ____.____.______) {oquv_yili} o'quv yilidan boshlab ____-sinfga (________________ yo'nalishiga) o'qishga qabul qilishingizni so'rayman.
+Ta'lim tili: ________________. Avval o'qigan joyi (bo'lsa): ________________________________.
+Muassasa ustavi va ichki tartib qoidalari bilan tanishdim, ularga rioya qilinishini ta'minlayman.
+Ilova:
+- tug'ilganlik haqidagi guvohnoma nusxasi;
+- ota-ona pasporti (ID-karta) nusxasi;
+- tibbiy ma'lumotnoma;
+- avvalgi ta'lim hujjati (shaxsiy yig'majild) — bo'lsa.
+| Ma'lumot | Otasi | Onasi |
+| F.I.Sh. |  |  |
+| Ish joyi, lavozimi |  |  |
+| Telefon |  |  |
+!imzo
+
+=== kochirish_ariza | talim | O'qishni ko'chirish arizasi
+!nusxa t_kochirish
+
+=== akademik_tatil | talim | Akademik ta'til arizasi
+!nusxa t_akademik_tatil
+
+=== chetlash_ariza | talim | O'qishdan chetlashtirish (o'z xohishi bilan) arizasi
+@ O'z xohishi bilan o'qishni to'xtatish
+> ________________________________ rektoriga
+> ________________________ fakulteti ___-kurs, ______-guruh talabasi
+> ________________________________ dan
+> Tel.: ________________
+# ARIZA
+Meni ____.____.{yil} dan o'z xohishimga ko'ra talabalar safidan chetlashtirishingizni so'rayman.
+Sababi: ________________________________________________________________.
+Hujjatlarimning asl nusxalari va akademik ma'lumotnomani (transkript) berishingizni so'rayman. Kutubxona va turar joydan qarzdorligim yo'q, to'lov-kontrakt bo'yicha hisob-kitobni qonunchilikka muvofiq amalga oshirishingizni so'rayman.
+!imzo
+
+=== tiklash_ariza | talim | O'qishni tiklash arizasi
+@ Chetlashtirilgan talabaning o'qishga qaytish arizasi
+> ________________________________ rektoriga
+> ________________________________ dan
+> Manzil: ________________________________
+> Tel.: ________________
+# ARIZA
+Men ______–______-yillarda ________________________ fakultetining ________________________ yo'nalishida (to'lov-kontrakt / davlat granti) tahsil olganman. ____.____.______ dagi ____-son buyruq bilan ________________________________ sababli ____-kursdan chetlashtirilganman.
+Hozirda chetlashtirish sabablari bartaraf etildi. Meni {oquv_yili} o'quv yilida ____-kursga o'qishga qayta tiklashingizni so'rayman.
+O'quv rejalaridagi farqlardan kelib chiqadigan fanlarni belgilangan muddatda topshirish majburiyatini olaman.
+Ilova:
+- pasport (ID-karta) nusxasi;
+- akademik ma'lumotnoma (transkript);
+- chetlashtirish haqidagi buyruqdan ko'chirma;
+- sababni tasdiqlovchi hujjatlar.
+!imzo
+
+=== kontrakt_ariza | talim | Kontrakt to'lovini bo'lib to'lash arizasi
+!nusxa t_kontrakt
+
+=== yotoqxona_ariza | talim | Talabalar turar joyiga joylashish arizasi
+!nusxa t_yotoqxona
+
+=== qayta_topshirish | talim | Qayta topshirish (akademik qarzdorlik) arizasi
+!nusxa t_qayta_topshirish
+
+=== dars_qoldirish | talim | Dars qoldirish uchun ota-ona arizasi
+!nusxa o_ariza_dars
+
+=== tushuntirish_oquvchi | talim | O'quvchi yoki talabaning tushuntirish xati
+!nusxa o_tushuntirish
+
+=== tavsifnoma_oquvchi | talim | O'quvchiga tavsifnoma
+!nusxa q_tavsifnoma
+
+=== tavsifnoma_talaba | talim | Talabaga tavsifnoma
+@ Dekanat yoki guruh murabbiyidan tavsifnoma
+^ ________________________________ (oliy ta'lim muassasasi)
+^ ________________________ fakulteti
+# TAVSIFNOMA
+________________________________ (F.I.Sh.), ______-yilda tug'ilgan, {oquv_yili} o'quv yilida ________________________ yo'nalishining ____-kurs, ______-guruhida ________________ shaklida tahsil oladi.
+O'qish davomida o'zini mas'uliyatli, intizomli va bilimga chanqoq talaba sifatida ko'rsatdi. Mashg'ulotlarda muntazam qatnashadi, o'rtacha o'zlashtirish ko'rsatkichi (GPA) ____. Ayniqsa ________________________ fanlarini yaxshi o'zlashtirgan.
+Fakultet va guruhning ijtimoiy hayotida faol: ________________________________ da qatnashgan. ________________________ bo'yicha ilmiy to'garak a'zosi, ____ ta maqola (tezis) muallifi.
+Xulqi yaxshi, guruhdoshlari va ustozlari bilan muomalada odobli, qiyinchilikda yordamga tayyor. Ichki tartib qoidalarini buzmagan, intizomiy jazo olmagan.
+Tavsifnoma ________________________________ ga taqdim etish uchun berildi.
+~ Fakultet dekani: ________________  /________________/        M.O'.
+~ Guruh murabbiyi: ________________  /________________/
+«___» __________ {yil}-yil
+
+=== tavsiyanoma | talim | Tavsiyanoma (o'qituvchi yoki rahbardan)
+@ O'qish, tanlov yoki ishga tavsiya
+# TAVSIYANOMA
+Men, ________________________________ (F.I.Sh.), ________________________________ da ________________________ lavozimida ishlayman. ________________________________ ni ____ yildan buyon ________________________ sifatida bilaman va uni ________________________________ ga tavsiya etaman.
+Shu davr ichida u quyidagi fazilatlari bilan ajralib turdi:
+- bilimi va qobiliyati: ________________________________________________;
+- mas'uliyati va tashabbuskorligi: topshiriqlarni o'z vaqtida va sifatli bajaradi;
+- jamoada ishlashi: hamkasblari (tengdoshlari) bilan til topisha oladi.
+Asosiy yutuqlari:
+1. ______________________________________________________________
+2. ______________________________________________________________
+Uning bilim va salohiyati ________________________________ talablariga to'liq javob beradi deb hisoblayman va munosib nomzod sifatida tavsiya qilaman. Qo'shimcha savollar bo'yicha bog'lanishingiz mumkin.
+~ ________________________ (lavozimi)         Imzo: ____________  /________________/
+Tel., e-mail: ________________________________        «___» __________ {yil}-yil
+
+=== motivatsion_xat | talim | Motivatsion xat (OTM, magistratura)
+@ Tayyor tuzilma: gaplarni o'z ma'lumotingiz bilan to'ldirasiz
+> ________________________________ (OTM)
+> qabul komissiyasiga
+> ________________________________ dan
+> Tel., e-mail: ________________________________
+# MOTIVATSION XAT
+Hurmatli qabul komissiyasi a'zolari!
+Men, ________________________________, universitetingizning ________________________ yo'nalishida (mutaxassisligida) tahsil olish istagida Sizga murojaat qilmoqdaman.
+Men ______-yilda ________________________________ ni ________________________ yo'nalishi bo'yicha ____ o'rtacha ball bilan tamomladim. O'qish davomida meni ayniqsa ________________________ sohasi qiziqtirdi, chunki ________________________________________________.
+Bu qiziqishim amaliy tajriba bilan mustahkamlandi: ______-yilda ________________________________ da ________________________ sifatida ishladim (amaliyot o'tadim). U yerda ________________________________ ni o'rgandim va ________________________________ natijaga erishdim.
+Asosiy yutuqlarim:
+- ______________________________________________________________
+- til bilish darajam: ________________ (sertifikat: ______________, ball: ______);
+- loyiha, maqola yoki tanlovlar: ________________________________________________.
+Aynan sizning universitetingizni tanlaganimning sababi — ________________________________ bo'yicha kuchli ilmiy maktab, ________________________ kursi va amaliyot imkoniyatlari. Men ayniqsa ________________________________ mavzusida bilimimni chuqurlashtirmoqchiman.
+O'qishni tugatgach, ________________________________ sohasida ishlab, ________________________________ muammosini hal qilishga hissa qo'shishni maqsad qilganman. Besh yildan keyin o'zimni ________________________ sifatida ko'raman.
+Mas'uliyatli, tartibli va yangilikka ochiq ekanim bu dasturda muvaffaqiyatli o'qishimga yordam berishiga ishonaman. Arizamni ko'rib chiqqaningiz uchun tashakkur bildiraman.
+Hurmat bilan,
+!imzo
+
+=== amaliyot_hisobot | talim | Amaliyot hisoboti
+@ Titul varaq, mundarija va bo'limlar — to'ldirish uchun tayyor
+^ O'ZBEKISTON RESPUBLIKASI OLIY TA'LIM, FAN VA INNOVATSIYALAR VAZIRLIGI
+^ ________________________________________
+^ ________________________ fakulteti
+!bosh 5
+^^ AMALIYOT HISOBOTI
+^ ________________________ amaliyoti bo'yicha
+!bosh 4
+> Bajardi: ______-guruh talabasi ________________________
+> Amaliyot joyi: ________________________________
+> Amaliyot muddati: ____.____.{yil} – ____.____.{yil}
+> OTMdan rahbar: ________________________
+> Tashkilotdan rahbar: ________________________
+!bosh 6
+^ ________________ – {yil}
+!sahifa
+# MUNDARIJA
+Kirish
+1. Amaliyot joyi haqida umumiy ma'lumot
+2. Amaliyot davomida bajarilgan ishlar
+3. Yakka topshiriq
+4. Xulosa va takliflar
+Foydalanilgan adabiyotlar
+Ilovalar
+# KIRISH
+Amaliyotning maqsadi — ________________________ yo'nalishi bo'yicha olingan nazariy bilimlarni mustahkamlash va amaliy ko'nikmalarni egallash.
+Vazifalari:
+- tashkilot tuzilmasi va faoliyati bilan tanishish;
+- ________________________ jarayonini o'rganish va unda qatnashish;
+- yakka topshiriqni bajarish, natijalarni tahlil qilish.
+# 1. AMALIYOT JOYI HAQIDA UMUMIY MA'LUMOT
+Tashkilotning to'liq nomi: ________________________________. Manzili: ________________________________. Tashkil topgan yili: ______. Asosiy faoliyati: ________________________________________________.
+Tuzilmasi (bo'limlar va vazifalari): ________________________________________________
+______________________________________________________________
+# 2. AMALIYOT DAVOMIDA BAJARILGAN ISHLAR
+| № | Sana | Bajarilgan ish | Natija |
+!qator 8 4
+Bajarilgan ishlarning batafsil bayoni: ________________________________________________
+______________________________________________________________
+# 3. YAKKA TOPSHIRIQ
+Mavzu: ________________________________________________
+Bajarilishi: ________________________________________________
+______________________________________________________________
+Natija: ________________________________________________
+# 4. XULOSA VA TAKLIFLAR
+Amaliyot davomida ________________________________ ko'nikmalarini egalladim. Nazariy bilimlarni ________________________________ da qo'lladim.
+Takliflar:
+1. ______________________________________________________________
+2. ______________________________________________________________
+# FOYDALANILGAN ADABIYOTLAR
+1. ______________________________________________________________
+2. ______________________________________________________________
+3. ______________________________________________________________
+~ Talaba: ________________        Tashkilotdan rahbar: ________________  M.O'.
+
+=== amaliyot_kundalik | talim | Amaliyot kundaligi
+!nusxa t_amaliyot_kundalik
+
+=== amaliyot_tavsifnoma | talim | Amaliyot joyidan tavsifnoma
+@ Amaliyot rahbari talabaga beradigan tavsif va baho
+!blank
+# TAVSIFNOMA
+________________________________ (OTM) ning ________________________ yo'nalishi ____-kurs talabasi ________________________________ ____.____.{yil} dan ____.____.{yil} gacha tashkilotimizda ________________________ amaliyotini o'tadi.
+Amaliyot davomida talaba quyidagi ishlarni bajardi:
+1. ______________________________________________________________
+2. ______________________________________________________________
+3. ______________________________________________________________
+Talaba ishga o'z vaqtida kelib, ichki tartib qoidalariga rioya qildi, topshiriqlarga mas'uliyat bilan yondashdi. Nazariy bilimlarini amalda qo'llay oladi, jamoa bilan tez til topishdi. Kamchiliklari (bo'lsa): ________________________________.
+Amaliyot dasturi to'liq bajarildi. Tavsiya etiladigan baho: ______________.
+~ Amaliyot rahbari: ________________  /________________/
+~ Tashkilot rahbari: ________________  /________________/        M.O'.
+
+=== dars_ishlanma | talim | Dars ishlanmasi (konspekt)
+!nusxa q_dars_ishlanma
+
+=== sinf_rahbar_reja | talim | Sinf rahbarining yillik ish rejasi
+!nusxa q_sinf_rahbar_reja
+
+=== otaona_bayonnoma | talim | Ota-onalar majlisi bayonnomasi
+!nusxa q_otaona_bayonnoma
+
+=== pedkengash_bayonnoma | talim | Pedagogik kengash bayonnomasi
+!nusxa ken_bayonnoma
+
+=== attestatsiya_hisobot | talim | O'qituvchining attestatsiya hisoboti
+@ Attestatsiya davri uchun o'z-o'zini tahlil qilish hisoboti
+# {MAKTAB}
+# O'QITUVCHI ________________________________ NING ______–______-YILLARDAGI PEDAGOGIK FAOLIYATI HAQIDA HISOBOT
+## 1. Umumiy ma'lumot
+| Ma'lumot | |
+| Fani |  |
+| Ma'lumoti (OTM, yili, mutaxassisligi) |  |
+| Pedagogik ish staji |  |
+| Amaldagi toifasi, berilgan yili |  |
+| Da'vogar toifasi |  |
+| Malaka oshirgan joyi va yili |  |
+| Dars beradigan sinflari, haftalik soati |  |
+## 2. O'z ustida ishlash mavzusi
+«________________________________________________». Bu mavzu bo'yicha ________________________________ o'rganildi, darslarda qo'llanildi.
+## 3. O'quvchilar bilimi dinamikasi
+| O'quv yili | Sinflar | O'zlashtirish, % | Sifat, % |
+|  |  |  |  |
+|  |  |  |  |
+|  |  |  |  |
+## 4. Olimpiada va tanlovlar
+| O'quv yili | O'quvchi F.I.Sh. | Tanlov, bosqich | Natija |
+|  |  |  |  |
+|  |  |  |  |
+|  |  |  |  |
+## 5. Qo'llanilgan metod va texnologiyalar
+- interfaol metodlar: klaster, BBB, «Aqliy hujum», guruhlarda ishlash, ______________;
+- raqamli vositalar: taqdimotlar, onlayn testlar, ______________;
+- natijasi: ________________________________________________.
+## 6. Metodik ishlar
+| Ish turi | Mavzu | Sana |
+| Ochiq dars |  |  |
+| Seminar, mahorat darsi |  |  |
+| Maqola, metodik qo'llanma |  |  |
+| Yosh o'qituvchiga ustozlik |  |  |
+## 7. Sinfdan tashqari va ota-onalar bilan ishlash
+To'garak: ________________________; fan haftaligi: ________________________; ota-onalar bilan ishlash: ________________________.
+## 8. Xulosa va kelgusi rejalar
+Yutuqlarim: ________________________________________________
+Rivojlantirishim kerak: ________________________________________________
+Keyingi davr maqsadlarim: ________________________________________________
+~ O'qituvchi: ________________        O'IBDO': ________________ {oibdo}
+«___» __________ {yil}-yil
+
+=== tadbir_ssenariy | talim | Tadbir ssenariysi (bayram, sinf soati)
+@ Boshlovchilar matni bilan tayyor ssenariy qolipi
+# «________________________________» MAVZUSIDAGI TADBIR SSENARIYSI
+| Ma'lumot | |
+| Sana, vaqt, joy |  |
+| Qatnashchilar |  |
+| Maqsad | O'quvchilarda Vatanga muhabbat, milliy qadriyatlarga hurmat va jamoaviylikni shakllantirish |
+| Jihozlar | Mikrofon, proyektor, musiqa, shior va sharlar |
+| Davomiyligi |  |
+## I. Ochilish (5 daqiqa)
+Zal bezatilgan, musiqa yangraydi. Sahnaga boshlovchilar chiqadi.
+1-boshlovchi: Assalomu alaykum, aziz ustozlar, hurmatli mehmonlar, qadrli tengdoshlar!
+2-boshlovchi: Assalomu alaykum! Bugungi «________________________________» tadbirimizga xush kelibsiz!
+1-boshlovchi: Tadbirimizni davlat madhiyasi bilan boshlaymiz.
+(O'zbekiston Respublikasining Davlat madhiyasi yangraydi.)
+2-boshlovchi: Tabrik so'zi uchun maktabimiz direktori {direktor} ni sahnaga taklif etamiz.
+## II. Asosiy qism (25–30 daqiqa)
+1-boshlovchi: Bugungi kun biz uchun nega qadrli? Bu savolga ____-sinf o'quvchilari she'rlari bilan javob beradi.
+(She'rlar: 1-o'quvchi — ______________; 2-o'quvchi — ______________.)
+2-boshlovchi: Rahmat! Endi navbat kuy va qo'shiqqa. Kutib oling: ________________________.
+(Qo'shiq yoki raqs: ________________________.)
+1-boshlovchi: Endi esa bilimlarimizni sinab ko'ramiz! Ikki jamoani sahnaga taklif qilamiz.
+| Bosqich | Mazmuni | Ball |
+| 1. Tanishuv | Jamoa nomi, shiori | 5 |
+| 2. Savol-javob | Mavzu bo'yicha 5 tadan savol | 10 |
+| 3. Sahna ko'rinishi | Mavzu bo'yicha 3 daqiqalik sahna | 10 |
+| 4. Sardorlar bahsi | Maqolni davom ettirish | 5 |
+(Sahna ko'rinishi: ________________________. Rollar: ________________________.)
+## III. Yakun (5 daqiqa)
+2-boshlovchi: So'z hakamlar hay'atiga! (G'oliblar e'lon qilinadi, sovg'alar topshiriladi.)
+1-boshlovchi: Tadbirimiz sizga manzur bo'ldi degan umiddamiz.
+2-boshlovchi: Yurtimiz tinch, kelajagimiz porloq bo'lsin! Salomat bo'ling!
+(Umumiy qo'shiq, esdalik surat.)
+~ Mas'ul: ________________________         Imzo: ____________

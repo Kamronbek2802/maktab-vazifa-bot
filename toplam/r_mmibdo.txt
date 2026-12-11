@@ -1,0 +1,398 @@
+=== mmibdo_yillik_reja | mmibdo | Yillik ma'naviy-ma'rifiy (tarbiyaviy) ishlar rejasi
+@ Yo'nalishlar va oylar bo'yicha tadbirlar jadvali, mas'ullar bilan
+!tasdiq
+# {MAKTAB} NING {oquv_yili} O'QUV YILI UCHUN MA'NAVIY-MA'RIFIY ISHLAR REJASI
+## Maqsad va vazifalar
+O'quvchilarni milliy va umuminsoniy qadriyatlar ruhida tarbiyalash, ularda vatanparvarlik, huquqiy madaniyat, sog'lom turmush tarzi va kasbga qiziqishni shakllantirish; huquqbuzarliklarning oldini olish; oila, mahalla va maktab hamkorligini mustahkamlash.
+| № | Tadbir | Muddat | Mas'ul | Natija shakli |
+| 1 | Sinflar ijtimoiy pasportini tuzish, nazoratdagi o'quvchilar ro'yxatini yangilash | Sentabr | MMIBDO', sinf rahbarlari | Ijtimoiy pasport |
+| 2 | «Bilimlar kuni» tantanali yig'ilishi va birinchi dars | 2-sentabr | MMIBDO' | Ssenariy, fotohisobot |
+| 3 | To'garaklar faoliyatini tashkil etish, o'quvchilarni qamrab olish | Sentabr | MMIBDO', to'garak rahbarlari | Jadval, buyruq |
+| 4 | Sinf rahbarlari MB yig'ilishi: yillik rejalar | Sentabr | MB rahbari | Bayonnoma |
+| 5 | «O'qituvchi va murabbiylar kuni» bayram tadbiri | Oktabr | MMIBDO' | Ssenariy |
+| 6 | Yo'l harakati xavfsizligi oyligi | Oktabr | Sinf rahbarlari | Ma'lumotnoma |
+| 7 | Ota-onalar umumiy yig'ilishi | Oktabr | Direktor, MMIBDO' | Bayonnoma |
+| 8 | Huquqbuzarlik profilaktikasi bo'yicha IIB inspektori bilan uchrashuv | Noyabr | MMIBDO' | Ma'lumotnoma |
+| 9 | Nazoratdagi o'quvchilar xonadonlarini o'rganish | Noyabr | Sinf rahbarlari, mahalla | Dalolatnomalar |
+| 10 | «Konstitutsiya kuni»ga bag'ishlangan tadbirlar | Dekabr | Tarix o'qituvchilari | Fotohisobot |
+| 11 | Yangi yil bayrami, qishki ta'tilni tashkil etish | Dekabr | MMIBDO' | Reja |
+| 12 | «Vatan himoyachilari kuni» tadbirlari | Yanvar | Chaqiruvgacha ta'lim o'qituvchisi | Ssenariy |
+| 13 | Kasbga yo'naltirish haftaligi | Fevral | MMIBDO', psixolog | Ma'lumotnoma |
+| 14 | «8-mart» va «Navro'z» bayramlari | Mart | MMIBDO' | Ssenariy, fotohisobot |
+| 15 | Sog'lom turmush tarzi oyligi: zararli odatlarning oldini olish | Aprel | Shifokor, sinf rahbarlari | Ma'lumotnoma |
+| 16 | «Xotira va qadrlash kuni» | May | MMIBDO' | Fotohisobot |
+| 17 | So'nggi qo'ng'iroq, yozgi ta'til rejasi | May | MMIBDO' | Reja |
+| 18 | Chorak va yil yakunlari bo'yicha tarbiyaviy ishlar hisoboti | Har chorak | MMIBDO' | Hisobot |
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_oylik_reja | mmibdo | Oylik tarbiyaviy tadbirlar rejasi
+@ Bir oylik tadbirlar: sana, sinflar, mas'ul
+!tasdiq
+# ________________ OYI UCHUN TARBIYAVIY TADBIRLAR REJASI
+> {maktab}, {oquv_yili} o'quv yili
+| № | Tadbir | Sana | Sinflar | Mas'ul | Belgi |
+| 1 |  |  |  |  |  |
+| 2 |  |  |  |  |  |
+| 3 |  |  |  |  |  |
+| 4 |  |  |  |  |  |
+| 5 |  |  |  |  |  |
+| 6 |  |  |  |  |  |
+| 7 |  |  |  |  |  |
+| 8 |  |  |  |  |  |
+Oy davomida: haftalik «Ma'naviyat soati», navbatchilik, davomat nazorati, to'garaklar faoliyati.
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_sr_mb_reja | mmibdo | Sinf rahbarlari metodik birlashmasi yillik rejasi
+@ Yig'ilishlar mavzulari, seminarlar, ochiq tarbiya soatlari
+!tasdiq
+# SINF RAHBARLARI METODIK BIRLASHMASINING {oquv_yili} O'QUV YILI UCHUN ISH REJASI
+MB rahbari: ________________________   Sinf rahbarlari soni: ____
+Metodik mavzu: «Sinf jamoasida zamonaviy tarbiya texnologiyalarini qo'llash»
+| № | Mazmuni | Muddat | Mas'ul | Natija |
+| 1 | 1-yig'ilish: yillik reja, ijtimoiy pasportlar, sinf rahbarining hujjatlari | Avgust–sentabr | MB rahbari | Bayonnoma |
+| 2 | Seminar: o'quvchilar bilan individual ishlash, nazoratdagi o'quvchilar | Oktabr | Psixolog | Seminar materiallari |
+| 3 | Ochiq tarbiya soatlari (har chorakda 2 ta) | Chorak davomida | Sinf rahbarlari | Ishlanma, tahlil |
+| 4 | 2-yig'ilish: 1-chorak davomat va xulq tahlili | Noyabr | MMIBDO' | Bayonnoma |
+| 5 | Davra suhbati: ota-onalar bilan samarali ishlash | Yanvar | MB rahbari | Tavsiyalar |
+| 6 | 3-yig'ilish: huquqbuzarlik profilaktikasi natijalari | Mart | MMIBDO' | Bayonnoma |
+| 7 | Tajriba almashish: eng yaxshi sinf rahbari ish tajribasi | Aprel | MB rahbari | Taqdimot |
+| 8 | 4-yig'ilish: yil yakuni, yozgi ta'til, kelgusi yil rejasi | May | MB rahbari | Bayonnoma, hisobot |
+~ MB rahbari: ________________________         Imzo: ____________
+
+=== mmibdo_sr_mb_hisobot | mmibdo | Sinf rahbarlari metodik birlashmasi hisoboti
+@ Davr, yig'ilishlar, ochiq tadbirlar, natijalar va vazifalar
+# SINF RAHBARLARI METODIK BIRLASHMASINING ________________ DAVRDAGI FAOLIYATI HAQIDA HISOBOT
+> {maktab}, {oquv_yili} o'quv yili
+Hisobot davrida birlashmaning ____ ta yig'ilishi, ____ ta seminar va ____ ta ochiq tarbiya soati o'tkazildi.
+| № | Tadbir | Sana | Natija |
+| 1 |  |  |  |
+| 2 |  |  |  |
+| 3 |  |  |  |
+| 4 |  |  |  |
+## Yutuqlar
+________________________________________________________________
+## Muammolar
+________________________________________________________________
+## Kelgusi davr vazifalari
+- ________________________________________________
+- ________________________________________________
+~ MB rahbari: ________________________         Imzo: ____________
+
+=== mmibdo_profilaktika_reja | mmibdo | Huquqbuzarlik va jinoyatchilik profilaktikasi rejasi
+@ IIB, mahalla va ota-onalar bilan hamkorlikdagi tadbirlar
+!tasdiq
+# {oquv_yili} O'QUV YILIDA VOYAGA YETMAGANLAR O'RTASIDA HUQUQBUZARLIK VA JINOYATCHILIKNING OLDINI OLISH REJASI
+| № | Tadbir | Muddat | Mas'ul | Hamkor |
+| 1 | Nazoratdagi va «xavf guruhi»dagi o'quvchilar ro'yxatini tuzish | Sentabr | MMIBDO', sinf rahbarlari | Profilaktika inspektori |
+| 2 | Har bir nazoratdagi o'quvchiga individual ish rejasi | Sentabr | Sinf rahbarlari | Psixolog |
+| 3 | O'quvchilarni to'garak va seksiyalarga jalb qilish | Sentabr–oktabr | MMIBDO' | To'garak rahbarlari |
+| 4 | Davomatni kundalik nazorat qilish, sababsiz qoldirganlar bilan ishlash | Doimiy | Sinf rahbarlari | Mahalla |
+| 5 | Huquqiy bilimlar oyligi: uchrashuv, suhbat, viktorina | Noyabr–dekabr | Huquq o'qituvchisi | IIB |
+| 6 | Xonadonlarni o'rganish (nazoratdagi o'quvchilar) | Chorakda 1 marta | Sinf rahbarlari | Mahalla raisi |
+| 7 | Internetdan xavfsiz foydalanish bo'yicha suhbatlar | Yanvar | Informatika o'qituvchisi | — |
+| 8 | Ota-onalar uchun huquqiy savodxonlik yig'ilishi | Fevral | MMIBDO' | Inspektor |
+| 9 | Kechki reydlar | Oyda 1 marta | MMIBDO' | IIB, mahalla |
+| 10 | Yozgi ta'tilda nazoratdagi o'quvchilar bandligini ta'minlash | May | MMIBDO' | Mahalla |
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_nazorat_oquvchi | mmibdo | Alohida nazoratdagi o'quvchi bilan ishlash rejasi va tavsifnomasi
+@ O'quvchi haqida ma'lumot, sabab va individual ish rejasi
+# ALOHIDA NAZORATDAGI O'QUVCHI BILAN INDIVIDUAL ISH REJASI
+> {maktab}
+O'quvchi: ________________________________, ___-sinf, ______ yilda tug'ilgan
+Manzil: ________________________________   Ota-onasi: ________________________________
+Nazoratga olingan sana va sabab: ________________________________________________
+## Qisqacha tavsif
+O'qishi: ________________________________________________
+Xulqi: ________________________________________________
+Qiziqishlari: ________________________________________________
+Oilaviy sharoiti: ________________________________________________
+| № | Ish turi | Muddat | Mas'ul | Natija |
+| 1 | Individual suhbat | Haftada 1 marta | Sinf rahbari |  |
+| 2 | Psixolog bilan mashg'ulot | Oyda 2 marta | Psixolog |  |
+| 3 | To'garak yoki seksiyaga jalb qilish | Sentabr | MMIBDO' |  |
+| 4 | Xonadonga tashrif | Chorakda 1 marta | Sinf rahbari, mahalla |  |
+| 5 | Davomat va baholarini nazorat qilish | Doimiy | Sinf rahbari |  |
+| 6 | Ota-onasi bilan suhbat | Oyda 1 marta | Sinf rahbari |  |
+~ Sinf rahbari: ________________________     MMIBDO': ________________________
+
+=== mmibdo_xonadon_dalolatnoma | mmibdo | O'quvchi xonadonini o'rganish dalolatnomasi
+@ Komissiya, oila tarkibi, yashash sharoiti va xulosa
+# DALOLATNOMA
+# o'quvchining yashash sharoitini o'rganish haqida
+> ____.____.{yil}
+Biz, quyida imzo chekuvchilar: ________________________________ (sinf rahbari), ________________________________ (MMIBDO'), ________________________________ (mahalla vakili), {maktab} ning ___-sinf o'quvchisi ________________________________ ning ________________________________ manzilidagi xonadonini o'rganib, ushbu dalolatnomani tuzdik.
+## Oila tarkibi
+| № | F.I.Sh. | Qarindoshligi | Tug'ilgan yili | Ish (o'qish) joyi |
+| 1 |  |  |  |  |
+| 2 |  |  |  |  |
+| 3 |  |  |  |  |
+| 4 |  |  |  |  |
+## Yashash sharoiti
+Uy-joy: ________________. O'quvchining dars tayyorlash joyi: ________________. Oilaning moddiy ahvoli: ________________.
+## Aniqlangan holat va xulosa
+________________________________________________________________
+## Tavsiyalar
+________________________________________________________________
+~ Imzolar: ________________   ________________   ________________
+Ota-ona (vasiy) tanishdi: ________________________
+
+=== mmibdo_ijtimoiy_pasport | mmibdo | Maktab (sinf) ijtimoiy pasporti
+@ O'quvchilar soni, oilalar toifalari va imtiyozli toifalar jadvali
+# {MAKTAB} NING {oquv_yili} O'QUV YILI UCHUN IJTIMOIY PASPORTI
+| № | Ko'rsatkich | Soni |
+| 1 | Jami o'quvchilar |  |
+| 2 | O'g'il bolalar / qiz bolalar |  |
+| 3 | To'liq oilalar farzandlari |  |
+| 4 | To'liqsiz oilalar farzandlari |  |
+| 5 | Chin yetimlar |  |
+| 6 | Bir ota-onasi yo'q bolalar |  |
+| 7 | Vasiylikdagi bolalar |  |
+| 8 | Nogironligi bor o'quvchilar |  |
+| 9 | Kam ta'minlangan oilalar farzandlari |  |
+| 10 | Ko'p bolali oilalar farzandlari |  |
+| 11 | Ichki nazoratdagi o'quvchilar |  |
+| 12 | IIB hisobidagi o'quvchilar |  |
+| 13 | To'garaklarga qatnashadiganlar |  |
+| 14 | Ota-onasi xorijda ishlaydigan o'quvchilar |  |
+~ MMIBDO': ________________________     Direktor: ________________ {direktor}
+
+=== mmibdo_otaona_reja | mmibdo | Ota-onalar bilan ishlash rejasi (oila-mahalla-maktab hamkorligi)
+@ Yig'ilishlar, ota-onalar universiteti, mahalla bilan tadbirlar
+!tasdiq
+# {oquv_yili} O'QUV YILIDA OTA-ONALAR BILAN ISHLASH REJASI
+| № | Tadbir | Muddat | Mas'ul |
+| 1 | Ota-onalar qo'mitasini saylash, ish rejasini tasdiqlash | Sentabr | Direktor, MMIBDO' |
+| 2 | Ota-onalar umumiy yig'ilishi | Chorakda 1 marta | Direktor |
+| 3 | Sinf ota-onalar majlislari | Chorakda 1 marta | Sinf rahbarlari |
+| 4 | «Ota-onalar universiteti»: bola psixologiyasi, internet xavfsizligi | Oyda 1 marta | Psixolog |
+| 5 | Ochiq eshiklar kuni | Noyabr, aprel | MMIBDO' |
+| 6 | Mahalla bilan hamkorlikda kam ta'minlangan oilalarni o'rganish | Oktabr | MMIBDO', mahalla |
+| 7 | Ota-onalar ishtirokida bayram tadbirlari | Bayramlar arafasida | MMIBDO' |
+| 8 | Bitiruvchilar ota-onalari bilan kasb tanlash bo'yicha suhbat | Mart | Psixolog |
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_otaona_yigilish | mmibdo | Ota-onalar umumiy yig'ilishi bayonnomasi
+@ Kun tartibi, so'zga chiqqanlar, qarorlar
+# OTA-ONALAR UMUMIY YIG'ILISHI BAYONNOMASI № ____
+> {maktab}
+> Sana: ____.____.{yil}
+Qatnashdi: ____ nafar ota-ona, ____ nafar o'qituvchi. Taklif etilganlar: ________________________________
+Rais: ________________________   Kotib: ________________________
+## Kun tartibi
+1. ________________________________________________
+2. ________________________________________________
+3. Turli masalalar.
+## 1-masala bo'yicha
+Eshitildi: ________________________ — ________________________________________________
+So'zga chiqdilar: ________________________________________________
+Qaror qilindi: ________________________________________________
+## 2-masala bo'yicha
+Eshitildi: ________________________ — ________________________________________________
+Qaror qilindi: ________________________________________________
+~ Rais: ________________________     Kotib: ________________________
+
+=== mmibdo_togarak_reja | mmibdo | To'garaklar faoliyati rejasi va jadvali
+@ To'garaklar, rahbarlar, kunlar, soatlar va qamrov
+!tasdiq
+# {oquv_yili} O'QUV YILIDA TO'GARAKLAR FAOLIYATI JADVALI
+| № | To'garak nomi | Rahbar | Sinflar | Kunlari | Vaqti | Xona | A'zolar soni |
+| 1 |  |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |  |
+| 5 |  |  |  |  |  |  |  |
+| 6 |  |  |  |  |  |  |  |
+| 7 |  |  |  |  |  |  |  |
+| 8 |  |  |  |  |  |  |  |
+Jami to'garaklar: ____, qamrab olingan o'quvchilar: ____ nafar (umumiy sonning ____ %).
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_togarak_malumotnoma | mmibdo | Ma'lumotnoma: to'garaklar faoliyatini o'rganish
+@ Maqsad, tekshirilgan to'garaklar, holat, xulosa va takliflar
+# MA'LUMOTNOMA
+# to'garaklar faoliyatini o'rganish natijalari haqida
+> {maktab}, ____.____.{yil}
+Maqsad: to'garaklar ish rejasining bajarilishi, mashg'ulotlarga qatnashish va natijadorlikni o'rganish.
+O'rganish usuli: mashg'ulotlarni kuzatish, jurnallarni tekshirish, o'quvchilar bilan suhbat.
+| № | To'garak | Rahbar | Ro'yxatda | Qatnashdi | Holat |
+| 1 |  |  |  |  |  |
+| 2 |  |  |  |  |  |
+| 3 |  |  |  |  |  |
+| 4 |  |  |  |  |  |
+## Aniqlangan holat
+________________________________________________________________
+## Xulosa va takliflar
+- ________________________________________________ (mas'ul: ________, muddat: ________)
+- ________________________________________________ (mas'ul: ________, muddat: ________)
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_davomat_ishlash | mmibdo | Ma'lumotnoma: dars qoldiruvchi o'quvchilar bilan olib borilgan ishlar
+@ Sababsiz dars qoldirganlar, ko'rilgan choralar va natija
+# MA'LUMOTNOMA
+# sababsiz dars qoldiruvchi o'quvchilar bilan olib borilgan ishlar haqida
+> {maktab}, ________________ davri
+Hisobot davrida ____ nafar o'quvchi jami ____ kun darsni sababsiz qoldirgan.
+| № | O'quvchi | Sinf | Qoldirgan kunlar | Sababi | Ko'rilgan chora | Natija |
+| 1 |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |
+## Ko'rilgan choralar
+- O'quvchi va ota-onalari bilan individual suhbatlar o'tkazildi;
+- xonadonlarga tashrif buyurildi (dalolatnomalar ilova qilinadi);
+- mahalla va profilaktika inspektori xabardor qilindi.
+## Takliflar
+________________________________________________________________
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_tadbir_reja | mmibdo | Bayram yoki tadbirni o'tkazish rejasi
+@ Tayyorgarlik bosqichlari, dastur, mas'ullar
+!tasdiq
+# «________________________» TADBIRINI O'TKAZISH REJASI
+Sana va vaqt: ____.____.{yil}, ____:____   Joyi: ________________   Qatnashuvchilar: ________________
+| № | Ish | Muddat | Mas'ul |
+| 1 | Ssenariy tayyorlash va tasdiqlash |  |  |
+| 2 | Ishtirokchilarni tanlash, mashqlar |  |  |
+| 3 | Zalni bezash, jihozlar (ovoz, ekran) |  |  |
+| 4 | Mehmonlarni taklif qilish |  |  |
+| 5 | Tadbirni o'tkazish |  |  |
+| 6 | Fotohisobot va ma'lumotnoma tayyorlash |  |  |
+## Tadbir dasturi
+| Vaqt | Qism | Ijrochi |
+|  | Ochilish, madhiya |  |
+|  | Tabrik so'zi |  |
+|  | Badiiy qism |  |
+|  | Taqdirlash |  |
+|  | Yakun |  |
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_tadbir_malumotnoma | mmibdo | Tadbir o'tkazilgani haqida ma'lumotnoma (hisobot)
+@ Tadbir, ishtirokchilar, mehmonlar, mazmuni va natija
+# MA'LUMOTNOMA
+# «________________________» tadbiri o'tkazilgani haqida
+> {maktab}, ____.____.{yil}
+Maktabda ____.____.{yil} kuni «________________________» tadbiri o'tkazildi. Tadbirda ____ nafar o'quvchi, ____ nafar o'qituvchi va ____ nafar mehmon ishtirok etdi.
+Mehmonlar: ________________________________________________
+Tadbir dasturi: ________________________________________________________________
+Faol ishtirokchilar: ________________________________________________
+Natija: tadbir o'quvchilarda ________________________________ fazilatlarini shakllantirishga xizmat qildi. Tadbir fotosuratlari ilova qilinadi.
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_buyruq_tadbir | mmibdo | Buyruq: bayram tadbirini o'tkazish
+@ Tadbir, mas'ullar va tayyorgarlik muddatlari
+!buyruq
+# «________________________» bayram tadbirini o'tkazish to'g'risida
+«________________________» munosabati bilan o'quvchilarda milliy qadriyatlarga hurmat va bayram ruhini shakllantirish maqsadida
+# BUYURAMAN:
+1. ____.____.{yil} kuni soat ____:____ da maktab ________________ ida «________________________» tadbiri o'tkazilsin.
+2. Tadbirni tayyorlash va o'tkazish uchun mas'ul etib MMIBDO' ________________________ tayinlansin.
+3. Ssenariy ____.____.{yil} gacha tayyorlanib, tasdiqlash uchun taqdim etilsin.
+4. Sinf rahbarlari o'quvchilarning ishtirokini va tadbir davomida xavfsizlikni ta'minlasinlar.
+5. Xo'jalik ishlari bo'yicha direktor o'rinbosari zalni jihozlash va tozalikni ta'minlasin.
+6. Buyruq ijrosini nazorat qilish MMIBDO' zimmasiga yuklansin.
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== mmibdo_buyruq_navbatchilik | mmibdo | Buyruq: maktabda navbatchilikni tashkil etish
+@ Navbatchi o'qituvchilar va sinflar jadvali bilan
+!buyruq
+# {oquv_yili} o'quv yilida maktabda navbatchilikni tashkil etish to'g'risida
+Maktabda tartib-intizom, tozalik va o'quvchilar xavfsizligini ta'minlash maqsadida
+# BUYURAMAN:
+1. Maktabda o'qituvchilar va sinflar navbatchiligi ilovadagi jadval asosida tashkil etilsin.
+2. Navbatchi o'qituvchi darsdan 20 daqiqa oldin kelib, o'quvchilarni kutib olsin, tanaffuslarda tartibni ta'minlasin va navbatchilik jurnalini yuritsin.
+3. Navbatchi sinf maktab binosi va hududi tozaligiga mas'ul bo'lsin.
+4. Navbatchilik yakunlari haftalik yig'ilishda ko'rib chiqilsin.
+5. Buyruq ijrosini nazorat qilish MMIBDO' zimmasiga yuklansin.
+## Ilova: navbatchilik jadvali
+| Hafta kuni | Navbatchi o'qituvchi | Navbatchi sinf |
+| Dushanba |  |  |
+| Seshanba |  |  |
+| Chorshanba |  |  |
+| Payshanba |  |  |
+| Juma |  |  |
+| Shanba |  |  |
+~ Direktor: ________________ {direktor}
+Buyruq bilan tanishdim: ________________________________________________
+
+=== mmibdo_yozgi_tatil | mmibdo | Yozgi ta'tilni mazmunli tashkil etish rejasi
+@ Oromgohlar, to'garaklar, sayohatlar va nazoratdagi o'quvchilar bandligi
+!tasdiq
+# {yil}-YIL YOZGI TA'TILNI MAZMUNLI TASHKIL ETISH REJASI
+| № | Tadbir | Muddat | Mas'ul |
+| 1 | O'quvchilarning yozgi bandligi ro'yxatini tuzish | May | Sinf rahbarlari |
+| 2 | Maktab qoshidagi kunduzgi oromgohni tashkil etish | Iyun | MMIBDO' |
+| 3 | Yozgi to'garak va sport seksiyalari | Iyun–avgust | To'garak rahbarlari |
+| 4 | Muzey, teatr va tarixiy joylarga sayohatlar | Iyun–iyul | Sinf rahbarlari |
+| 5 | «Yozgi kitobxonlik» tanlovi | Iyun–avgust | Kutubxonachi |
+| 6 | Nazoratdagi o'quvchilar bandligini haftalik nazorat qilish | Iyun–avgust | MMIBDO', mahalla |
+| 7 | Suvda va yo'lda xavfsizlik bo'yicha yo'riqnoma | May | Sinf rahbarlari |
+| 8 | Yozgi ta'til natijalari bo'yicha ma'lumotnoma | Avgust | MMIBDO' |
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_pedkengash_maruza | mmibdo | Pedagogik kengashga ma'ruza (tarbiyaviy masala)
+@ Ma'ruza tuzilmasi: holat, raqamlar, muammolar, takliflar va qaror loyihasi
+# PEDAGOGIK KENGASHDA MA'RUZA
+# «________________________________________________»
+> MMIBDO' ________________________
+> ____.____.{yil}
+Hurmatli hamkasblar!
+## 1. Masalaning dolzarbligi
+________________________________________________________________
+## 2. Hozirgi holat
+Maktabda ____ nafar o'quvchi, shundan ____ nafari ichki nazoratda. Hisobot davrida ____ ta tarbiyaviy tadbir o'tkazildi, to'garaklarga ____ % o'quvchi qamrab olindi, sababsiz dars qoldirish ____ kunni tashkil etdi.
+## 3. Yutuqlar
+________________________________________________________________
+## 4. Muammolar va ularning sabablari
+________________________________________________________________
+## 5. Takliflar (qaror loyihasi)
+1. ________________________________________________ (mas'ul: ________, muddat: ________)
+2. ________________________________________________ (mas'ul: ________, muddat: ________)
+3. ________________________________________________ (mas'ul: ________, muddat: ________)
+E'tiboringiz uchun rahmat.
+
+=== mmibdo_chorak_hisobot | mmibdo | Chorak yoki o'quv yili yakuni bo'yicha tarbiyaviy ishlar hisoboti
+@ Tadbirlar, to'garaklar, davomat, huquqbuzarliklar, yutuqlar va vazifalar
+# ________________ YAKUNI BO'YICHA TARBIYAVIY ISHLAR HISOBOTI
+> {maktab}, {oquv_yili} o'quv yili
+| № | Ko'rsatkich | Natija |
+| 1 | O'tkazilgan tarbiyaviy tadbirlar |  |
+| 2 | To'garaklar soni / qamrab olingan o'quvchilar |  |
+| 3 | Sababsiz qoldirilgan dars kunlari |  |
+| 4 | Ichki nazoratdagi o'quvchilar (davr boshida / oxirida) |  |
+| 5 | Huquqbuzarlik holatlari |  |
+| 6 | Ota-onalar yig'ilishlari |  |
+| 7 | Tanlov va musobaqalarda g'oliblar |  |
+## Yutuqlar
+________________________________________________________________
+## Kamchiliklar
+________________________________________________________________
+## Kelgusi davr vazifalari
+- ________________________________________________
+- ________________________________________________
+~ MMIBDO': ________________________         Imzo: ____________
+
+=== mmibdo_lavozim_yoriqnoma | mmibdo | MMIBDÖ lavozim yo'riqnomasi
+@ Umumiy qoidalar, vazifalar, huquqlar va javobgarlik
+!tasdiq
+# MA'NAVIY-MA'RIFIY ISHLAR BO'YICHA DIREKTOR O'RINBOSARINING LAVOZIM YO'RIQNOMASI
+## 1. Umumiy qoidalar
+1.1. Ma'naviy-ma'rifiy ishlar bo'yicha direktor o'rinbosari (keyingi o'rinlarda — MMIBDO') {maktab} direktorining buyrug'i bilan lavozimga tayinlanadi va lavozimdan ozod etiladi.
+1.2. MMIBDO' bevosita maktab direktoriga bo'ysunadi.
+1.3. MMIBDO' o'z faoliyatida O'zbekiston Respublikasining «Ta'lim to'g'risida»gi Qonuni, boshqa normativ-huquqiy hujjatlar, maktab ustavi va ushbu yo'riqnomaga amal qiladi.
+## 2. Vazifalari
+- Maktabda ma'naviy-ma'rifiy va tarbiyaviy ishlarni rejalashtirish, tashkil etish va nazorat qilish;
+- sinf rahbarlari metodik birlashmasi faoliyatini boshqarish;
+- to'garaklar va bo'sh vaqtni mazmunli tashkil etish;
+- huquqbuzarlik profilaktikasi, nazoratdagi o'quvchilar bilan ishlash;
+- oila, mahalla va maktab hamkorligini tashkil etish;
+- bayram va tadbirlarni o'tkazish, o'quvchilar davomatini nazorat qilish;
+- tarbiyaviy ishlar bo'yicha hisobotlarni tayyorlash.
+## 3. Huquqlari
+- Tarbiyaviy tadbirlar va sinf soatlarida qatnashish, ularni tahlil qilish;
+- sinf rahbarlari va to'garak rahbarlaridan hisobot talab qilish;
+- tarbiyaviy ishlarni yaxshilash bo'yicha direktorga takliflar kiritish.
+## 4. Javobgarligi
+MMIBDO' o'z vazifalarini bajarmagani yoki lozim darajada bajarmagani uchun amaldagi qonunchilikka muvofiq javobgar bo'ladi.
+~ Yo'riqnoma bilan tanishdim: ________________________   Imzo: ____________   ____.____.{yil}

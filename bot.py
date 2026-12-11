@@ -541,6 +541,8 @@ CREATE TABLE IF NOT EXISTS career_acts (id INTEGER PRIMARY KEY AUTOINCREMENT, ki
 CREATE TABLE IF NOT EXISTS contest_wins (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT NOT NULL, stage TEXT NOT NULL, place INTEGER NOT NULL, day TEXT NOT NULL, pupils TEXT, note TEXT, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS mm_plan (id INTEGER PRIMARY KEY AUTOINCREMENT, year INTEGER NOT NULL, kind TEXT NOT NULL, sec TEXT NOT NULL, task TEXT NOT NULL, due TEXT, resp TEXT, result TEXT, done INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT);
 CREATE TABLE IF NOT EXISTS council (year INTEGER NOT NULL, role TEXT NOT NULL, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, votes INTEGER, PRIMARY KEY (year, role, group_id));
+CREATE TABLE IF NOT EXISTS trips (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, title TEXT NOT NULL, day TEXT NOT NULL, day_to TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft', data TEXT, kids TEXT, checks TEXT, report TEXT, review TEXT, created_by INTEGER, created_by_name TEXT, created_at TEXT NOT NULL, updated_at TEXT, approved_by INTEGER, approved_at TEXT, asked_at TEXT);
+CREATE TABLE IF NOT EXISTS trip_consent (trip_id INTEGER NOT NULL, child_id INTEGER NOT NULL, answer TEXT NOT NULL, user_id INTEGER, by_name TEXT, src TEXT, at TEXT, PRIMARY KEY (trip_id, child_id));
 CREATE TABLE IF NOT EXISTS child_work (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, by_user INTEGER, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
@@ -700,6 +702,8 @@ CREATE TABLE IF NOT EXISTS career_acts (id SERIAL PRIMARY KEY, kind TEXT, title 
 CREATE TABLE IF NOT EXISTS contest_wins (id SERIAL PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, stage TEXT NOT NULL, place INTEGER NOT NULL, day TEXT NOT NULL, pupils TEXT, note TEXT, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS mm_plan (id SERIAL PRIMARY KEY, year INTEGER NOT NULL, kind TEXT NOT NULL, sec TEXT NOT NULL, task TEXT NOT NULL, due TEXT, resp TEXT, result TEXT, done INTEGER NOT NULL DEFAULT 0, created_by BIGINT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS council (year INTEGER NOT NULL, role TEXT NOT NULL, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, votes INTEGER, PRIMARY KEY (year, role, group_id));
+CREATE TABLE IF NOT EXISTS trips (id SERIAL PRIMARY KEY, group_id BIGINT, title TEXT NOT NULL, day TEXT NOT NULL, day_to TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft', data TEXT, kids TEXT, checks TEXT, report TEXT, review TEXT, created_by BIGINT, created_by_name TEXT, created_at TEXT NOT NULL, updated_at TEXT, approved_by BIGINT, approved_at TEXT, asked_at TEXT);
+CREATE TABLE IF NOT EXISTS trip_consent (trip_id INTEGER NOT NULL, child_id INTEGER NOT NULL, answer TEXT NOT NULL, user_id BIGINT, by_name TEXT, src TEXT, at TEXT, PRIMARY KEY (trip_id, child_id));
 CREATE TABLE IF NOT EXISTS child_work (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, by_user BIGINT, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
@@ -2348,6 +2352,8 @@ async def scheduler_loop(bot: Bot):
             await quarter_end_tick(bot, now_local())
             await events_tick(bot, now_local())
             await events_report_tick(bot, now_local())
+            await trips_tick(bot, now_local())
+            await cwq_tick(bot, now_local())
             await late_ask_tick(bot, now_local())
             await hub_tick(bot, now_local())
             await sl_tick(bot, now_local())
@@ -2749,7 +2755,7 @@ GROUP_ID_TABLES = (("parent_groups", "group_id"), ("children", "group_id"), ("co
                    ("timetable", "group_id"), ("homework", "group_id"), ("announcements", "group_id"),
                    ("attendance", "group_id"), ("attendance_msgs", "group_id"), ("live_status", "group_id"),
                    ("link_requests", "group_id"), ("monthly_sent", "group_id"), ("reports", "message_chat"),
-                   ("group_topics", "group_id"), ("topics_seen", "group_id"), ("polls", "group_id"), ("feedback", "group_id"), ("essay_topics", "group_id"), ("key_dates", "group_id"))
+                   ("group_topics", "group_id"), ("topics_seen", "group_id"), ("polls", "group_id"), ("feedback", "group_id"), ("essay_topics", "group_id"), ("key_dates", "group_id"), ("trips", "group_id"))
 
 
 async def migrate_group_id(old: int, new: int):
@@ -3160,6 +3166,7 @@ async def api_me(request: web.Request):
         "pending": (await director_pending(counts_only=True, uid=user.id)) if is_director(user.id) else None,
         "quarters": [{k: q[k] for k in ("n", "start", "end", "state", "label", "range", "open")} for q in quarters()],
         "quarter": quarter_key("q"),
+        "cw_left": await cw_left_n(user.id),
         "sunrise": sunrise_str(), "sunrise_city": UZ_GEO[_geo["key"]][0], "wake_step": WAKE_STEP_MIN,
         # o'zi koordinator bo'lgan sinflar (direktor/kuzatuvchi bir vaqtda koordinator ham bo'lsa — rollarni ajratish uchun)
         "reader": is_director(user.id) or is_viewer(user.id) or is_mentor(user.id) or is_seller(user.id) or is_subj_t(user.id) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", user.id)),
@@ -12509,7 +12516,7 @@ async def api_qreport_get(request: web.Request):
     a, b, st = _qr_range(n, ys)
     auto = await _qr_auto(a, b)
     if not r and auto:                       # yangi hisobot: bot raqamlari darhol qo'yiladi (tahrirlash mumkin)
-        for k in ("books_n", "pages", "essays_n", "essay_kids", "ehson_sum", "events_n"):
+        for k in ("books_n", "pages", "essays_n", "essay_kids", "ehson_sum", "events_n", "trips_n"):
             data[k] = str(auto[k]) if auto.get(k) else ""
         for k in ("top_readers", "best_essays", "help", "holidays"):
             data[k] = auto.get(k) or ""
@@ -16970,6 +16977,7 @@ async def director_pending(counts_only: bool = False, uid: int = None) -> dict:
     out["seen"] = [k for k in PEND_INFO if out.get(k) and seen.get(k) == t.isoformat()]
     out["bus"] = (await db.fetchrow("SELECT COUNT(*) AS n FROM bus_orders WHERE approval='wait'"))["n"]
     out["ev"] = (await db.fetchrow("SELECT COUNT(*) AS n FROM school_events WHERE appr='wait'"))["n"]                                  # 🎉 tadbir taklifi
+    out["trip"] = (await db.fetchrow("SELECT COUNT(*) AS n FROM trips WHERE status='wait'"))["n"]                                   # 🚌 sayohat tasdig'i
     out["evc"] = (await db.fetchrow("SELECT COUNT(*) AS n FROM school_events WHERE cost_state='sent' AND COALESCE(appr, '')=''"))["n"]   # 💰 tadbir xarajati
     out["mv"] = 0                       # 🚸 o'zi koordinator bo'lgan sinflar: juma 18:00 dan tasdiqlanmagan bo'lsa
     if uid:
@@ -16979,7 +16987,7 @@ async def director_pending(counts_only: bool = False, uid: int = None) -> dict:
             done_ = {r["group_id"] for r in await db.fetch("SELECT group_id FROM class_moves WHERE week=?", mvw)}
             out["mv"] = sum(1 for g in mine if g not in done_)
             out["mv_week"] = mvw
-    out["total"] = out["mv"] + out["bus"] + out["ev"] + out["evc"] + out["tasks"] + out["oly"] + fb + pg + out["wreport"] + sum(1 for k in PEND_INFO if out.get(k) and k not in out["seen"])
+    out["total"] = out["mv"] + out["trip"] + out["bus"] + out["ev"] + out["evc"] + out["tasks"] + out["oly"] + fb + pg + out["wreport"] + sum(1 for k in PEND_INFO if out.get(k) and k not in out["seen"])
     if counts_only:
         return out
     people = {x["id"]: x for x in await coord_people()}
@@ -17020,7 +17028,7 @@ def _duty_pend(key):
     async def f(uid, t):
         p = await director_pending(counts_only=True)
         if key == "inbox":
-            n = p["tasks"] + p["oly"] + p["fb"] + p["groups"] + p["bus"] + p["ev"] + p["evc"]
+            n = p["tasks"] + p["oly"] + p["fb"] + p["groups"] + p["bus"] + p["ev"] + p["evc"] + p["trip"]
             return f"{n} ta: topshiriq hisobotlari, murojaatlar, so‘rovlar" if n else None
         n = p.get(key) or 0
         if key == "attn":
@@ -17042,6 +17050,11 @@ async def _duty_quarter(uid, t):
     return quarter_nag(t)
 
 
+async def _duty_cwq(uid, t):
+    m = await cw_must(await _cw_all_gids())
+    return f"{m['covered']}/{m['pupils']} öquvçi bilan işlangan" if m and m["left"] else None
+
+
 async def _duty_always(uid, t):
     return ""
 
@@ -17056,6 +17069,7 @@ DUTIES = [   # (kalit, tur, savol, tekshiruv: None qaytarsa — bajarilgan, so'r
     ("moves", "w", "🔁 Kelgan-ketgan o‘quvchilar tasdiqlanganini tekshirdingizmi?", _duty_always),
     ("rating", "w", "🏅 Koordinatorlar reytingini ko‘rib, orqada qolganlarga fikr bildirdingizmi?", _duty_always),
     ("plan", "w", "🗓 Keyingi hafta rejasini tuzdingizmi?", _duty_always),
+    ("cwq", "w", "🧑‍🏫 Koordinatorlar şu çorakda har öquvçi bilan alohida işlayotganini tekşirdingizmi?", _duty_cwq),
     ("wbk", "m", "📅 Keyingi oy kitob rejasi hamma sinfda kiritilganmi?", None),
     ("mreport", "m", "📊 Oylik hisobotni ko‘rib chiqdingizmi?", _duty_always),
     ("kbpay", "m", "💳 Kitob to‘lovlari tekshirildimi?", _duty_always),
@@ -18785,7 +18799,7 @@ BACKUP_TABLES = list(dict.fromkeys(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)
 SERIAL_TABLES = list(dict.fromkeys(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(\s*id SERIAL", PG_SCHEMA)))
 # Excel nusxada varaq nomlari (o'qish uchun); qolganlari jadval nomi bilan chiqadi
 BACKUP_SHEETS = {
-    "groups": "Sinflar", "children": "O‘quvchilar", "parents": "Ota-onalar", "child_parents": "Bola–ota-ona",
+    "trips": "Sayohatlar", "trip_consent": "Sayohat roziligi", "groups": "Sinflar", "children": "O‘quvchilar", "parents": "Ota-onalar", "child_parents": "Bola–ota-ona",
     "reports": "Kunlik natijalar", "attendance": "Davomat", "books": "Kitoblar", "book_log": "Kitob betlari",
     "book_summary": "Kitob xulosalari", "book_quotes": "Iqtiboslar", "coordinators": "Koordinatorlar",
     "users": "Foydalanuvchilar", "user_profile": "Ismlar", "timetable": "Dars jadvali", "homework": "Uy vazifalari",
@@ -18900,7 +18914,7 @@ PERIOD_SKIP = {"jobs_done", "live_status", "attendance_msgs", "app_time", "app_s
                "topics_seen", "doc_seq"}
 PERIOD_FULL = {"books", "kb_books", "rec_books", "quizzes", "doc_tpl", "book_alias", "staff_birthdays", "holidays", "key_dates",
                "timetable", "user_profile", "users", "coordinators", "child_parents", "contests", "essay_topics", "week_books",
-               "school_events", "child_info", "child_photos", "clubs", "club_members", "career", "mm_plan", "council", "contest_wins"}
+               "school_events", "child_info", "child_photos", "clubs", "club_members", "career", "mm_plan", "council", "contest_wins", "trips", "trip_consent"}
 
 
 def _period_backups_due(n) -> list:
@@ -25172,7 +25186,8 @@ async def _ev_quarter(a, b) -> dict:
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     rows = await db.fetch("SELECT title, day, group_id, rating FROM school_events WHERE status='done' AND day BETWEEN ? AND ? ORDER BY day",
                           a.isoformat(), b.isoformat())
-    return {"events_n": len(rows), "holidays": "\n".join(
+    trips = (await db.fetchrow("SELECT COUNT(*) AS n FROM trips WHERE status IN ('ok', 'done') AND day_to BETWEEN ? AND ?", a.isoformat(), b.isoformat()))["n"]
+    return {"events_n": len(rows), "trips_n": trips, "holidays": "\n".join(
         f"{_uz_day(datetime.strptime(r['day'], '%Y-%m-%d').date())} — {r['title']}" + (f" ({titles[r['group_id']]})" if r["group_id"] in titles else "")
         for r in rows)}
 
@@ -28706,7 +28721,7 @@ async def api_cwork_get(request: web.Request):
         g_ = _int(gq, "sinf") if gq not in (None, "", "all") else None
         gids = [g_] if g_ in own else list(own)
     d = await _cw_data(gids, f, t)
-    return web.json_response({**d, "from": f, "to": t, "kinds": CW_KINDS, "results": CW_RES, "role": "dir" if is_dir else "coord",
+    return web.json_response({**d, "must": await cw_must(gids), "from": f, "to": t, "kinds": CW_KINDS, "results": CW_RES, "role": "dir" if is_dir else "coord",
                               "can_edit": is_director(uid) or not is_dir, "groups": [{"id": k, "title": v} for k, v in own.items()] if not is_dir else
                               [{"id": g["chat_id"], "title": g["title"]} for g in sorted(await db.all_groups(), key=lambda g: title_key(g["title"]))],
                               "today": now_local().date().isoformat(), "back_days": CW_BACK_DAYS})
@@ -28810,6 +28825,10 @@ def build_cwork_excel(d: dict, title: str, multi: bool, kinds: dict, results: di
           [[x["day"], x["group"], x["child"], kinds.get(x["kind"], x["kind"]), x["note"], results.get(x["result"], ""), x["next_step"], x["minutes"], x["by"]]
            for x in d["items"]], [11, 14, 24, 20, 50, 15, 30, 8, 18])
     sheet(wb.create_sheet("Ishlanmagan o‘quvchilar"), ["O‘quvchi", "Sinf"], [[k["name"], k["group"]] for k in d["idle"]], [30, 18])
+    m = d.get("must")
+    if m:
+        sheet(wb.create_sheet("Chorak majburiyati"), ["Sinf", "O‘quvchi", "Ishlangan", "Qoldi", "%"],
+              [[g["title"], g["pupils"], g["covered"], g["pupils"] - g["covered"], round(g["covered"] * 100 / g["pupils"])] for g in m["groups"]], [24, 11, 11, 9, 8])
     out = BytesIO()
     wb.save(out)
     return out.getvalue()
@@ -28826,7 +28845,7 @@ async def api_cwork_report(request: web.Request):
     else:
         g_ = _int(gq, "sinf") if gq not in (None, "", "all") else None
         gids = [g_] if g_ in own else list(own)
-    d = await _cw_data(gids, f, t)
+    d = {**await _cw_data(gids, f, t), "must": await cw_must(gids)}
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     scope = titles.get(gids[0], "") if len(gids) == 1 else "Butun maktab"
     label = " ".join(str(body.get("label") or "").split())[:60] or f"{pretty_date(f)} – {pretty_date(t)}"
@@ -28839,6 +28858,765 @@ async def api_cwork_report(request: web.Request):
     except Exception:
         raise ApiError("Bot sizga yoza olmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
     return web.json_response({"ok": True})
+
+
+# ---------------------------- 🚌 Sayohat (sayyor tadbir): reja → tasdiq → rozilik → yo'qlama → hisobot; huquqiy hujjatlar (huquqiy.py) ----------------------------
+# Koordinator yaratadi, bosh koordinator tasdiqlaydi. Ota-ona roziligi: bot tugmasi (elektron) yoki qog'oz (koordinator belgilaydi) — 288-buyruq 1-ilova, 9-band.
+# status: draft → wait → ok → done; rej — qaytarilgan, cancel — bekor. Tasdiqlangan sayohatning asosiy ma'lumoti o'zgarsa — yana wait.
+TR_ST = {"draft": "📝 Qoralama", "wait": "⏳ Tasdiq kutmoqda", "ok": "✅ Tasdiqlangan", "rej": "↩️ Qaytarilgan", "done": "🏁 Yakunlangan", "cancel": "🚫 Bekor qilingan"}
+TR_TXT = {"place": 160, "address": 200, "goal": 400, "dep": 5, "ret": 5, "meet": 120, "stay": 200, "food": 200, "medic": 160, "clinic": 200,
+          "risks": 800, "rules": 800, "emerg": 800, "program": 3000}
+TR_TR = {"kind": 6, "plate": 30, "driver": 80, "phone": 30, "license": 60, "company": 120, "insurance": 80, "tech": 80}
+TR_KIND = {"bus": "Avtobus", "car": "Yengil avtomobil", "train": "Poyezd", "pub": "Jamoat transporti", "foot": "Piyoda"}
+TR_STAGE = {"dep": "Yölga çiqişda", "mid": "Manzilda", "back": "Qaytişda"}
+TR_REP = {"goal": 600, "active": 400, "mood": 400, "safety": 400, "org": 400, "cases": 600, "ideas": 600}
+
+
+def _tr_s(x, n) -> str:
+    return str(x if x is not None else "").strip()[:n]
+
+
+def _tr_person(x) -> dict:
+    x = x if isinstance(x, dict) else {}
+    return {"name": _tr_s(x.get("name"), 80), "post": _tr_s(x.get("post"), 80), "phone": _tr_s(x.get("phone"), 30), "duty": _tr_s(x.get("duty"), 120)}
+
+
+def _tr_in(d) -> dict:
+    """Sayohat ma'lumotlari (data JSON) — faqat ma'lum maydonlar, uzunligi cheklangan."""
+    d = d if isinstance(d, dict) else {}
+    tr = d.get("transport") if isinstance(d.get("transport"), dict) else {}
+    t = {k: _tr_s(tr.get(k), n) for k, n in TR_TR.items()}
+    if t["kind"] not in TR_KIND:
+        t["kind"] = ""
+    staff = [_tr_person(x) for x in (d.get("staff") if isinstance(d.get("staff"), list) else [])[:15]]
+    out = {**{k: _tr_s(d.get(k), n) for k, n in TR_TXT.items()}, "kit": bool(d.get("kit")), "instr": bool(d.get("instr")),
+           "lead": _tr_person(d.get("lead")), "staff": [x for x in staff if x["name"]], "transport": t}
+    for k in ("dep", "ret"):
+        if out[k] and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", out[k]):
+            out[k] = ""
+    return out
+
+
+def _js(v, default):
+    try:
+        x = json.loads(v or "")
+        return x if isinstance(x, type(default)) else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _tr_key(r) -> str:
+    """Tasdiqqa tegishli asosiy maydonlar (o'zgarsa — qayta tasdiq)."""
+    d = _tr_in(_js(r.get("data"), {}))
+    return json.dumps([r["title"], r["day"], r["day_to"], d["place"], d["dep"], d["ret"], d["lead"]["name"], d["transport"]["kind"], d["stay"]], ensure_ascii=False)
+
+
+def _tr_ver(r) -> str:
+    import hashlib
+    return hashlib.md5((_tr_key(r) + str(r.get("kids") or "")).encode()).hexdigest()[:8]
+
+
+def _tr_kids(r) -> list:
+    return [i for i in _js(r["kids"], []) if isinstance(i, int)]
+
+
+def _tr_going(r) -> list:
+    """Yo'lga chiqqanlar: ro'yxatdagilar, yo'lga chiqishda kelmaganlardan tashqari."""
+    miss = set((_js(r["checks"], {}).get("dep") or {}).get("missing") or [])
+    return [i for i in _tr_kids(r) if i not in miss]
+
+
+def _tr_ready(r, d, kids, cons) -> list:
+    """Tayyorlik ro'yxati: [(nom, bajarildimi)]."""
+    n, t = len(kids), d["transport"]
+    need = max(1, -(-n // 15)) if n else 1
+    yes = sum(1 for i in kids if (cons.get(i) or {}).get("answer") == "yes")
+    out = [("Guruh rahbari va telefoni", bool(d["lead"]["name"] and d["lead"]["phone"])),
+           (f"Hamrohlar: kamida {need} nafar (har 15 bolaga 1 nafar)", len(d["staff"]) >= need),
+           ("Öquvçilar röyxati", n > 0),
+           (f"Ota-ona roziligi: {yes}/{n}", n > 0 and yes == n),
+           ("Vaqt va yiğiliş joyi", bool(d["dep"] and d["ret"] and d["meet"])),
+           ("Transport" + (": raqami va haydovçi telefoni" if t["kind"] in ("bus", "car") else ""),
+            bool(t["kind"] and (t["kind"] not in ("bus", "car") or (t["plate"] and t["driver"] and t["phone"]))))]
+    if r["day_to"] != r["day"]:
+        out.append(("Tunaş joyi", bool(d["stay"])))
+    out += [("Dastur", bool(d["program"])), ("Xavfsizlik yöriqnomasi ötkazildi", d["instr"]), ("Dori qutisi", d["kit"]),
+            ("Eng yaqin şifoxona", bool(d["clinic"])), ("Boş koordinator tasdiği", r["status"] in ("ok", "done"))]
+    return out
+
+
+async def _tr_row(tid) -> dict:
+    r = await db.fetchrow("SELECT * FROM trips WHERE id=?", _int(tid, "sayohat"))
+    if not r:
+        raise ApiError("Sayohat topilmadi.", 404)
+    return dict(r)
+
+
+async def _tr_cons(tid) -> dict:
+    return {r["child_id"]: dict(r) for r in await db.fetch("SELECT * FROM trip_consent WHERE trip_id=?", tid)}
+
+
+async def _tr_names(ids) -> dict:
+    ids = list(dict.fromkeys(ids))
+    if not ids:
+        return {}
+    got = {r["id"]: dict(r) for r in await db.fetch(f"SELECT id, name, group_id FROM children WHERE id IN ({','.join('?' * len(ids))})", *ids)}
+    return {i: got[i] for i in ids if i in got}
+
+
+async def _tr_who(request) -> tuple:
+    """(uid, is_dir, can_dir — bosh koordinator sifatida o'zgartira oladi, o'z sinflari)."""
+    uid, is_dir, own = await _cw_access(request)
+    return uid, is_dir, is_dir and is_director(uid), own
+
+
+def _tr_mine(r, uid, own) -> bool:
+    return r["created_by"] == uid or r["group_id"] in own
+
+
+async def _tr_edit(request, tid) -> tuple:
+    """(uid, can_dir, own, r) — o'zgartirish huquqi bilan."""
+    uid, is_dir, can_dir, own = await _tr_who(request)
+    r = await _tr_row(tid)
+    if is_dir and not can_dir:
+        raise ApiError("Köriş rejimida özgartirib bölmaydi.", 403)
+    if not can_dir and not _tr_mine(r, uid, own):
+        raise ApiError("Bu sayohat sizning sinfingizniki emas.", 403)
+    return uid, can_dir, own, r
+
+
+def _tr_span(r) -> str:
+    a, b = (datetime.strptime(r[k], "%Y-%m-%d").date() for k in ("day", "day_to"))
+    return _uz_day(a) if a == b else f"{_uz_day(a)} – {_uz_day(b)}"
+
+
+def _tr_out(r, uid, is_dir, can_dir, own, titles, names, cons) -> dict:
+    d = _tr_in(_js(r["data"], {}))
+    kids = [i for i in _tr_kids(r) if i in names]
+    rd = _tr_ready(r, d, kids, cons)
+    t = now_local().date().isoformat()
+    ed = can_dir or (not is_dir and _tr_mine(r, uid, own))
+    return {"id": r["id"], "title": r["title"], "day": r["day"], "day_to": r["day_to"], "span": _tr_span(r), "status": r["status"], "group_id": r["group_id"],
+            "data": d, "review": r["review"] or "", "by_name": r["created_by_name"] or "", "asked_at": r["asked_at"] or "",
+            "kids": [{"id": i, "name": names[i]["name"], "group": titles.get(names[i]["group_id"], ""), "consent": (cons.get(i) or {}).get("answer") or "",
+                      "src": (cons.get(i) or {}).get("src") or ""} for i in kids],
+            "checks": _js(r["checks"], {}), "report": _js(r["report"], {}), "ready": [[a, b] for a, b in rd],
+            "pct": round(sum(1 for _, b in rd if b) * 100 / len(rd)), "can_edit": ed and (r["status"] not in ("done", "cancel") or can_dir),
+            "started": r["day"] <= t, "over": r["day_to"] <= t, "past": r["day_to"] < t or r["status"] in ("done", "cancel")}
+
+
+async def api_trips_get(request: web.Request):
+    import huquqiy
+    uid, is_dir, can_dir, own = await _tr_who(request)
+    y = _int(request.query["year"], "yil") if request.query.get("year") else school_year_start(now_local().date()).year
+    rows = [dict(r) for r in await db.fetch("SELECT * FROM trips WHERE day BETWEEN ? AND ? ORDER BY day DESC, id DESC", f"{y}-09-01", f"{y + 1}-08-31")]
+    if is_dir:
+        rows = [r for r in rows if r["status"] != "draft" or r["created_by"] == uid]
+    else:
+        rows = [r for r in rows if _tr_mine(r, uid, own)]
+    names = await _tr_names([i for r in rows for i in _tr_kids(r)])
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    cons: dict = {}
+    if rows:
+        for c in await db.fetch(f"SELECT * FROM trip_consent WHERE trip_id IN ({','.join('?' * len(rows))})", *[r["id"] for r in rows]):
+            cons.setdefault(c["trip_id"], {})[c["child_id"]] = dict(c)
+    return web.json_response({"items": [_tr_out(r, uid, is_dir, can_dir, own, titles, names, cons.get(r["id"], {})) for r in rows], "statuses": TR_ST,
+                              "kinds": TR_KIND, "stages": TR_STAGE, "docs": huquqiy.DOCS, "role": "dir" if is_dir else "coord", "can_dir": can_dir,
+                              "can_add": can_dir or not is_dir, "year": y, "label": f"{y}–{y + 1} öquv yili", "today": now_local().date().isoformat(),
+                              "me": {"name": uname(request["user"])[:60], "post": "boş koordinator" if can_dir else "sinf koordinatori"},
+                              "groups": [{"id": k, "title": v} for k, v in sorted(own.items(), key=lambda x: title_key(x[1]))]})
+
+
+async def api_trips_kids(request: web.Request):
+    """?group_id — sinf o'quvchilari (ro'yxatga qo'shish uchun)."""
+    _uid, _is_dir, can_dir, own = await _tr_who(request)
+    g = _int(request.query.get("group_id"), "sinf")
+    if not can_dir and g not in own:
+        raise ApiError("Faqat öz sinfingiz öquvçilari.", 403)
+    return web.json_response({"items": [{"id": k["id"], "name": k["name"]} for k in await db.fetch("SELECT id, name FROM children WHERE group_id=? ORDER BY name", g)]})
+
+
+async def _tr_notify_dir(bot, r):
+    """Bosh koordinatorga: yangi (yoki o'zgargan) sayohat tasdiq kutmoqda."""
+    d = _tr_in(_js(r["data"], {}))
+    g = await db.fetchrow("SELECT title FROM groups WHERE chat_id=?", r["group_id"]) if r["group_id"] else None
+    txt = (f"🚌 <b>Sayohat tasdiq kutmoqda</b>\n\n<b>{esc(r['title'])}</b>\n📅 {_tr_span(r)}" + (f", {d['dep']}" if d["dep"] else "")
+           + (f"\n📍 {esc(d['place'])}" if d["place"] else "") + (f"\n🏫 {esc(g['title'])}" if g else "") + f"\n👥 {len(_tr_kids(r))} öquvçi, {len(d['staff'])} hamroh"
+           + (f"\n👤 Rahbar: {esc(d['lead']['name'])}" if d["lead"]["name"] else "") + f"\n✍️ {esc(r['created_by_name'] or '')}")
+    kb = [[InlineKeyboardButton(text="✅ Tasdiqlaş", callback_data=f"tra:{r['id']}:{_tr_ver(r)}")]] + ([[app_button()]] if BASE_URL else [])
+    for u in DIRECTOR_IDS:
+        try:
+            await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb))
+        except Exception as e:
+            logging.info("Sayohat xabari %s ga yetmadi: %s", u, e)
+
+
+async def _tr_decide(bot, r, ok: bool, note: str, by: int):
+    """Faqat kutayotgan sayohat uchun; natijani yaratgan koordinatorga yozadi."""
+    now = now_local().strftime("%Y-%m-%d %H:%M")
+    await db.execute("UPDATE trips SET status=?, review=?, approved_by=?, approved_at=?, updated_at=? WHERE id=?", "ok" if ok else "rej", note or None, by, now, now, r["id"])
+    if r["created_by"] and r["created_by"] != by:
+        try:
+            await bot.send_message(r["created_by"], (f"✅ <b>Sayohat tasdiqlandi</b>\n{esc(r['title'])} — {_tr_span(r)}\n\nEndi ilovada «🚌 Sayohat»da ota-onalarga rozilik söroği yuboring va hujjatlarni oling."
+                                                     if ok else f"↩️ <b>Sayohat qaytarildi</b>\n{esc(r['title'])} — {_tr_span(r)}") + (f"\n💬 {esc(note)}" if note else ""),
+                                   reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+        except Exception as e:
+            logging.info("Sayohat javobi yetmadi: %s", e)
+
+
+async def api_trips_save(request: web.Request):
+    """{id?, title, day, day_to, data, kids:[id], submit?} — saqlash; {id, act: "cancel"|"delete"}."""
+    body = await request.json()
+    bot = request.app["bot"]
+    now = now_local().strftime("%Y-%m-%d %H:%M")
+    old = None
+    if body.get("id"):
+        uid, can_dir, own, old = await _tr_edit(request, body["id"])
+        if old["status"] in ("done", "cancel") and not can_dir:
+            raise ApiError("Yakunlangan sayohatni faqat boş koordinator özgartiradi.", 403)
+    else:
+        uid, is_dir, can_dir, own = await _tr_who(request)
+        if is_dir and not can_dir:
+            raise ApiError("Köriş rejimida özgartirib bölmaydi.", 403)
+    act = body.get("act") or ""
+    if act == "delete" and old:
+        if not can_dir and old["status"] not in ("draft", "wait", "rej"):
+            raise ApiError("Tasdiqlangan sayohat öçirilmaydi — uni bekor qiliş mumkin.", 403)
+        await db.execute("DELETE FROM trip_consent WHERE trip_id=?", old["id"])
+        await db.execute("DELETE FROM trips WHERE id=?", old["id"])
+        await audit(request, "trip_del", "trip", old["id"], f"🚌 {old['title']} — öçirildi", old["group_id"], {"before": old})
+        return web.json_response({"ok": True})
+    if act == "cancel" and old:
+        await db.execute("UPDATE trips SET status='cancel', updated_at=? WHERE id=?", now, old["id"])
+        await audit(request, "trip_cancel", "trip", old["id"], f"🚌 {old['title']} — bekor qilindi", old["group_id"])
+        sent = 0
+        if old["status"] == "ok" and old["asked_at"] and old["day"] >= now[:10]:          # rozilik so'ralgan ota-onalar ham bilsin
+            sent = (await _tr_parents(bot, _tr_kids(old), lambda nm: f"🚫 <b>Sayohat bekor qilindi</b>\n{esc(old['title'])} — {_tr_span(old)} (farzandingiz: {esc(nm)})"))[0]
+        return web.json_response({"ok": True, "sent": sent})
+    title = " ".join(str(body.get("title") or "").split())[:120]
+    if len(title) < 3:
+        raise ApiError("Sayohat nomini yozing.")
+    try:
+        a = datetime.strptime(str(body.get("day") or ""), "%Y-%m-%d").date()
+        b = datetime.strptime(str(body.get("day_to") or body.get("day") or ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError("Sanani tanlang.")
+    if b < a or (b - a).days > 30:
+        raise ApiError("Qaytiş sanasi notöğri.")
+    if not old and a < now_local().date() - timedelta(days=60):
+        raise ApiError("Sana juda eski.")
+    ids = [_int(x, "öquvçi") for x in (body.get("kids") if isinstance(body.get("kids"), list) else [])[:300]]
+    names = await _tr_names(ids)
+    had = set(_tr_kids(old)) if old else set()
+    ids = [i for i in names if can_dir or i in had or names[i]["group_id"] in own]
+    data = _tr_in(body.get("data"))
+    gid = names[ids[0]]["group_id"] if ids else (old["group_id"] if old else (next(iter(own)) if len(own) == 1 else None))
+    if not can_dir and gid not in own:
+        gid = old["group_id"] if old else next(iter(own))
+    new = {"title": title, "day": a.isoformat(), "day_to": b.isoformat(), "data": json.dumps(data, ensure_ascii=False), "kids": json.dumps(ids)}
+    st = old["status"] if old else "draft"
+    if body.get("submit") and st in ("draft", "rej"):
+        if not data["place"] or not data["lead"]["name"] or not ids:
+            raise ApiError("Yuborişdan oldin joy, guruh rahbari va öquvçilarni kiriting.")
+        st = "ok" if can_dir else "wait"
+    re_ask = bool(old) and st == "ok" and old["status"] == "ok" and not can_dir and _tr_key(old) != _tr_key({**old, **new})
+    if re_ask:
+        st = "wait"
+    if old:
+        await db.execute("UPDATE trips SET title=?, day=?, day_to=?, data=?, kids=?, group_id=?, status=?, updated_at=? WHERE id=?",
+                         title, new["day"], new["day_to"], new["data"], new["kids"], gid, st, now, old["id"])
+        tid = old["id"]
+    else:
+        tid = (await db.insert_returning("INSERT INTO trips(group_id, title, day, day_to, status, data, kids, checks, report, created_by, created_by_name, created_at, updated_at) "
+                                         "VALUES(?, ?, ?, ?, ?, ?, ?, '{}', '{}', ?, ?, ?, ?) RETURNING id", gid, title, new["day"], new["day_to"], st, new["data"], new["kids"],
+                                         uid, uname(request["user"])[:60], now, now))["id"]
+    await audit(request, "trip_edit" if old else "trip_add", "trip", tid, f"🚌 {title}", gid)
+    r = await _tr_row(tid)
+    if st == "wait" and (not old or old["status"] != "wait" or _tr_ver(old) != _tr_ver(r)):
+        await _tr_notify_dir(bot, r)
+    return web.json_response({"ok": True, "id": tid, "status": st, "re_ask": re_ask})
+
+
+async def api_trips_decide(request: web.Request):
+    """{id, ok: bool, note?} — bosh koordinator."""
+    uid, _is_dir, can_dir, _own = await _tr_who(request)
+    if not can_dir:
+        raise ApiError("Faqat boş koordinator tasdiqlaydi.", 403)
+    body = await request.json()
+    r = await _tr_row(body.get("id"))
+    if r["status"] != "wait":
+        raise ApiError("Bu sayohat allaqaçon körib çiqilgan.")
+    ok = body.get("ok") is True
+    await _tr_decide(request.app["bot"], r, ok, _tr_s(body.get("note"), 400), uid)
+    await audit(request, "trip_ok" if ok else "trip_rej", "trip", r["id"], f"🚌 {r['title']}", r["group_id"])
+    return web.json_response({"ok": True})
+
+
+@router.callback_query(F.data.startswith("tra:"))
+async def cb_trip_approve(call: CallbackQuery, bot: Bot):
+    try:
+        if not is_director(call.from_user.id):
+            await call.answer("Faqat boş koordinator tasdiqlaydi.", show_alert=True)
+            return
+        _, tid, ver = call.data.split(":")
+        r = await db.fetchrow("SELECT * FROM trips WHERE id=?", int(tid))
+        if not r or r["status"] != "wait":
+            await call.answer("Bu sayohat allaqaçon körib çiqilgan yoki öçirilgan.", show_alert=True)
+            return
+        if _tr_ver(dict(r)) != ver:
+            await call.answer("Koordinator keyin özgartirgan — ilovada yoki yangi xabarda tasdiqlang.", show_alert=True)
+            return
+        await _tr_decide(bot, dict(r), True, "", call.from_user.id)
+        await call.answer("Tasdiqlandi ✅")
+        try:
+            await call.message.edit_text(call.message.html_text + "\n\n✅ <i>Tasdiqlandi</i>", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+        except TelegramBadRequest:
+            pass
+    except Exception:
+        logging.exception("Sayohat tasdig'i")
+
+
+async def _tr_parents(bot, kids: list, text, kb=None) -> tuple:
+    """Bolalarning ota-onalariga xabar: (yetgan bolalar soni, yetmagan bolalar ismi). text(ism) → matn, kb(child_id) → tugmalar."""
+    names = await _tr_names(kids)
+    par: dict = {}
+    if names:
+        for p in await db.fetch(f"SELECT child_id, user_id FROM child_parents WHERE child_id IN ({','.join('?' * len(names))})", *names):
+            par.setdefault(p["child_id"], []).append(p["user_id"])
+    ok, bad = 0, []
+    for i, k in names.items():
+        got = False
+        for u in par.get(i, []):
+            try:
+                await bot.send_message(u, text(k["name"]), reply_markup=kb(i) if kb else None)
+                got = True
+            except Exception as e:
+                logging.info("Sayohat xabari ota-onaga yetmadi: %s", e)
+            await asyncio.sleep(0.05)
+        ok += got
+        if not got:
+            bad.append(k["name"])
+    return ok, bad
+
+
+async def _tr_cons_put(tid, cid, ans, uid, name, src):
+    await db.execute("INSERT INTO trip_consent(trip_id, child_id, answer, user_id, by_name, src, at) VALUES(?, ?, ?, ?, ?, ?, ?) ON CONFLICT(trip_id, child_id) "
+                     "DO UPDATE SET answer=excluded.answer, user_id=excluded.user_id, by_name=excluded.by_name, src=excluded.src, at=excluded.at",
+                     tid, cid, ans, uid, name, src, now_local().strftime("%Y-%m-%d %H:%M"))
+
+
+async def api_trips_consent(request: web.Request):
+    """{id, ask:true} — javob bermagan ota-onalarga bot so'rovi; {id, child_id, answer: yes|no|""} — qog'ozdagi rozilik."""
+    body = await request.json()
+    uid, _can_dir, _own, r = await _tr_edit(request, body.get("id"))
+    cons = await _tr_cons(r["id"])
+    if body.get("ask"):
+        if r["status"] != "ok":
+            raise ApiError("Rozilik söroği sayohat tasdiqlangandan keyin yuboriladi.")
+        if r["day"] < now_local().date().isoformat():
+            raise ApiError("Sayohat kuni ötib ketgan.")
+        if night_sleep(now_local()):
+            raise ApiError("Hozir tun — ota-onalarga ertalab yuboring.")
+        ids = [i for i in _tr_kids(r) if not (cons.get(i) or {}).get("answer")]
+        if not ids:
+            raise ApiError("Hamma javob bergan.")
+        d = _tr_in(_js(r["data"], {}))
+        rows = [f"🚌 <b>{esc(r['title'])}</b>", f"📅 {_tr_span(r)}" + (f", yölga çiqiş {d['dep']}" if d["dep"] else "") + (f", qaytiş {d['ret']}" if d["ret"] else "")]
+        for ic, v in (("📍", ", ".join(x for x in (d["place"], d["address"]) if x)), ("🚏 Yiğiliş joyi:", d["meet"]), ("🚍 Transport:", TR_KIND.get(d["transport"]["kind"], "")),
+                      ("🍽 Ovqat:", d["food"]), ("👤 Rahbar:", " ".join(x for x in (d["lead"]["name"], d["lead"]["phone"]) if x)), ("🎯 Maqsad:", d["goal"])):
+            if v:
+                rows.append(f"{ic} {esc(v)}")
+        head = "\n".join(rows)
+
+        def kb(i):
+            return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Roziman", callback_data=f"trc:{r['id']}:{i}:y"),
+                                                          InlineKeyboardButton(text="❌ Rozi emasman", callback_data=f"trc:{r['id']}:{i}:n")]])
+        ok, bad = await _tr_parents(request.app["bot"], ids, lambda nm: f"{head}\n\nFarzandingiz <b>{esc(nm)}</b>ning şu sayohatga borişiga rozimisiz?", kb)
+        await db.execute("UPDATE trips SET asked_at=? WHERE id=?", now_local().strftime("%Y-%m-%d %H:%M"), r["id"])
+        return web.json_response({"ok": True, "sent": ok, "bad": bad})
+    cid = _int(body.get("child_id"), "öquvçi")
+    if cid not in _tr_kids(r):
+        raise ApiError("Öquvçi bu sayohat röyxatida emas.")
+    ans = body.get("answer") if body.get("answer") in ("yes", "no") else ""
+    was = cons.get(cid) or {}
+    if was.get("src") == "bot" and was.get("answer") == "no" and ans != "no":
+        raise ApiError("Ota-ona botda «rozi emasman» degan — javobni faqat ota-onaning özi özgartira oladi.")
+    if not ans:
+        await db.execute("DELETE FROM trip_consent WHERE trip_id=? AND child_id=?", r["id"], cid)
+    else:
+        await _tr_cons_put(r["id"], cid, ans, uid, uname(request["user"])[:60], "paper")
+    return web.json_response({"ok": True})
+
+
+@router.callback_query(F.data.startswith("trc:"))
+async def cb_trip_consent(call: CallbackQuery, bot: Bot):
+    """Ota-ona roziligi (elektron)."""
+    try:
+        _, tid, cid, ans = call.data.split(":")
+        tid, cid, uid = int(tid), int(cid), call.from_user.id
+        if not await db.fetchrow("SELECT 1 AS x FROM child_parents WHERE child_id=? AND user_id=?", cid, uid):
+            await call.answer("Bu savol boşqa oila uçun.", show_alert=True)
+            return
+        r = await db.fetchrow("SELECT * FROM trips WHERE id=?", tid)
+        if not r or cid not in _tr_kids(r) or r["status"] != "ok" or r["day"] < now_local().date().isoformat():
+            await call.answer("Bu söroq endi faol emas.", show_alert=True)
+            return
+        nm = (await _tr_names([cid])).get(cid, {}).get("name", "")
+        await _tr_cons_put(tid, cid, "yes" if ans == "y" else "no", uid, uname(call.from_user)[:60], "bot")
+        await call.answer("Rahmat, javobingiz yozildi.")
+        base = call.message.html_text.split("\n\n☑️")[0]
+        try:
+            await call.message.edit_text(base + "\n\n☑️ <i>Javobingiz: " + ("roziman ✅" if ans == "y" else "rozi emasman ❌") + " (özgartirsangiz — tugmani qayta bosing)</i>",
+                                         reply_markup=call.message.reply_markup)
+        except TelegramBadRequest:
+            pass
+        if ans != "y" and r["created_by"]:
+            try:
+                await bot.send_message(r["created_by"], f"❌ <b>{esc(nm)}</b>ning ota-onasi sayohatga rozilik bermadi.\n🚌 {esc(r['title'])} — {_tr_span(r)}")
+            except Exception:
+                pass
+    except Exception:
+        logging.exception("Sayohat roziligi")
+
+
+async def api_trips_roll(request: web.Request):
+    """Yo'qlama: {id, stage: dep|mid|back, missing:[id], notify?} — notify: ota-onalarga «yo'lga chiqdi» / «qaytib keldi»."""
+    body = await request.json()
+    _uid, _can_dir, _own, r = await _tr_edit(request, body.get("id"))
+    st = body.get("stage")
+    if st not in TR_STAGE:
+        raise ApiError("Bosqiçni tanlang.")
+    if r["status"] != "ok":
+        raise ApiError("Yöqlama faqat tasdiqlangan sayohatda.")
+    if r["day"] > now_local().date().isoformat():
+        raise ApiError("Yöqlama sayohat kuni oçiladi.")
+    names = await _tr_names(_tr_kids(r) if st == "dep" else _tr_going(r))
+    ids = list(names)
+    sent_miss = {x for x in (body.get("missing") if isinstance(body.get("missing"), list) else []) if isinstance(x, int)}
+    miss = [i for i in ids if i in sent_miss]
+    ch = _js(r["checks"], {})
+    told = bool((ch.get(st) or {}).get("told"))
+    tell = bool(body.get("notify")) and st != "mid" and not told
+    ch[st] = {"at": now_local().strftime("%d.%m %H:%M"), "by": uname(request["user"])[:60], "missing": miss, "total": len(ids), "told": told or tell}
+    bot, sent = request.app["bot"], 0
+    await db.execute("UPDATE trips SET checks=?, updated_at=? WHERE id=?", json.dumps(ch, ensure_ascii=False), now_local().strftime("%Y-%m-%d %H:%M"), r["id"])
+    if miss and st != "dep":
+        for u in DIRECTOR_IDS:
+            try:
+                await bot.send_message(u, f"🚨 <b>Sayohat yöqlamasi: {len(miss)} nafar öquvçi joyida emas</b>\n{esc(r['title'])} — {TR_STAGE[st].lower()}\n" + "\n".join("• " + esc(names[i]["name"]) for i in miss)
+                                       + f"\n\nYöqlama ötkazdi: {esc(uname(request['user']))}")
+            except Exception as e:
+                logging.info("Sayohat ogohlantirishi yetmadi: %s", e)
+    if tell:
+        msg = "yölga çiqdi. Oq yöl!" if st == "dep" else "sayohatdan qaytib keldi."
+        sent = (await _tr_parents(bot, [i for i in ids if i not in miss], lambda nm: f"🚌 <b>{esc(nm)}</b> {msg}\n{esc(r['title'])}"))[0]
+    return web.json_response({"ok": True, "missing": len(miss), "sent": sent})
+
+
+async def api_trips_finish(request: web.Request):
+    """{id, report:{…}} — yakuniy hisobot (20-band), holat done."""
+    body = await request.json()
+    _uid, _can_dir, _own, r = await _tr_edit(request, body.get("id"))
+    if r["status"] not in ("ok", "done"):
+        raise ApiError("Avval sayohat tasdiqlanişi kerak.")
+    if r["day_to"] > now_local().date().isoformat():
+        raise ApiError("Sayohat hali tugamagan.")
+    rep = body.get("report") if isinstance(body.get("report"), dict) else {}
+    rep = {k: _tr_s(rep.get(k), n) for k, n in TR_REP.items()}
+    if len(rep["goal"]) < 3:
+        raise ApiError("Maqsadga erişilganini qisqaça yozing.")
+    await db.execute("UPDATE trips SET report=?, status='done', updated_at=? WHERE id=?", json.dumps(rep, ensure_ascii=False), now_local().strftime("%Y-%m-%d %H:%M"), r["id"])
+    await audit(request, "trip_done", "trip", r["id"], f"🚌 {r['title']} — yakunlandi", r["group_id"])
+    return web.json_response({"ok": True})
+
+
+async def _legal_kids(ids: list, cons: dict = None) -> list:
+    """Huquqiy hujjatlar uchun o'quvchilar: F.I.Sh., tug'ilgan sana, ota-ona, telefon, rozilik (ids tartibida)."""
+    vals = await _doc_pupil_vals(ids)
+    phone: dict = {}
+    if ids:
+        q = ",".join("?" * len(ids))
+        for p in await db.fetch(f"SELECT cp.child_id, k.phone FROM child_parents cp JOIN kb_phone k ON k.user_id = cp.user_id AND k.user_id != 0 WHERE cp.child_id IN ({q})", *ids):
+            phone.setdefault(p["child_id"], p["phone"])
+        for p in await db.fetch(f"SELECT child_id, phone FROM kb_phone WHERE user_id=0 AND child_id IN ({q})", *ids):
+            phone[p["child_id"]] = p["phone"]
+    out = []
+    for i in ids:
+        v, c = vals.get(i), (cons or {}).get(i) or {}
+        if v:
+            at = c.get("at") or ""
+            out.append({"fio": v["fio"], "birth": v["tugilgan_sana"], "cls": v["sinf"], "parent": v["ota_ona"], "phone": v.get("telefon") or phone.get(i, ""), "note": "",
+                        "consent": c.get("answer") or "", "consent_by": c.get("by_name") or "", "consent_at": (f"{_doc_dmy(at[:10])} {at[11:16]}" if c.get("src") == "bot" else "")})
+    return out
+
+
+async def _tr_ctx(r) -> dict:
+    d = _tr_in(_js(r["data"], {}))
+    kids = _tr_kids(r)
+    K = await _legal_kids(kids, await _tr_cons(r["id"]))
+    names = await _tr_names(kids)
+    ch = _js(r["checks"], {})
+    t = d["transport"]
+    cls = sorted({k["cls"] for k in K if k["cls"]}, key=title_key)
+    return {**d, "kind": "trip", "title": r["title"], "day": datetime.strptime(r["day"], "%Y-%m-%d").date(), "day_to": datetime.strptime(r["day_to"], "%Y-%m-%d").date(),
+            "cls": ", ".join(cls), "n": len(K), "kids": K, "transport": {**t, "label": TR_KIND.get(t["kind"], "")}, "program": d["program"].split("\n"), "report": _js(r["report"], {}),
+            "checks": [{"label": TR_STAGE[k], "at": ch[k]["at"], "by": ch[k]["by"], "total": ch[k]["total"],
+                        "missing": [(names.get(i) or {}).get("name", "öquvçi") for i in ch[k]["missing"]]} for k in TR_STAGE if k in ch]}
+
+
+async def _legal_send(request, uid, ctx, keys, allowed):
+    import huquqiy
+    keys = [k for k in allowed if k in (keys if isinstance(keys, list) else [])]
+    if not keys:
+        raise ApiError("Kamida bitta hujjatni tanlang.")
+    nm = re.sub(r"[^\w\- ]+", "", ctx["title"])[:50].strip()
+    what = huquqiy.DOCS[keys[0]] if len(keys) == 1 else "Hujjatlar"
+    await _mk_send(request, uid, huquqiy.build, (ctx, keys, await doc_req(), await doc_blank()), f"{what} — {nm}.docx",
+                   f"⚖️ <b>{esc(ctx['title'])}</b>\n" + "\n".join(f"• {esc(huquqiy.DOCS[k])}" for k in keys))
+    return len(keys)
+
+
+async def api_trips_word(request: web.Request):
+    """{id, docs:[…]} — huquqiy hujjatlar bitta Word faylda, bot chatiga."""
+    import huquqiy
+    body = await request.json()
+    uid, is_dir, _cd, own = await _tr_who(request)
+    r = await _tr_row(body.get("id"))
+    if not is_dir and not _tr_mine(r, uid, own):
+        raise ApiError("Bu sayohat sizning sinfingizniki emas.", 403)
+    return web.json_response({"ok": True, "n": await _legal_send(request, uid, await _tr_ctx(r), body.get("docs"), huquqiy.TRIP_DOCS)})
+
+
+async def api_trips_xlsx(request: web.Request):
+    """{year} — sayohatlar jurnali (Excel), bot chatiga."""
+    import huquqiy
+    body = await request.json()
+    uid, is_dir, _cd, own = await _tr_who(request)
+    y = _int(body.get("year") or school_year_start(now_local().date()).year, "yil")
+    rows = [dict(r) for r in await db.fetch("SELECT * FROM trips WHERE day BETWEEN ? AND ? AND status != 'draft' ORDER BY day", f"{y}-09-01", f"{y + 1}-08-31")]
+    rows = [r for r in rows if is_dir or _tr_mine(r, uid, own)]
+    if not rows:
+        raise ApiError("Bu öquv yilida sayohat yöq.")
+    out = []
+    for r in rows:
+        c = await _tr_ctx(r)
+        yes = sum(1 for k in c["kids"] if k["consent"] == "yes")
+        rep = c["report"]
+        out.append([_tr_span(r), c["cls"], r["title"], c["place"], c["lead"]["name"], c["n"], f"{yes}/{c['n']}", ", ".join(x for x in (c["transport"]["label"], c["transport"]["plate"]) if x),
+                    TR_ST[r["status"]].split(" ", 1)[1], "; ".join(x for x in (rep.get("goal"), rep.get("ideas")) if x)])
+    await _mk_send(request, uid, huquqiy.jurnal_xlsx, (out, f"{y}–{y + 1} öquv yili"), f"Sayohatlar jurnali {y}-{y + 1}.xlsx", f"🚌 Sayohatlar jurnali — {y}–{y + 1} öquv yili, {len(out)} ta")
+    return web.json_response({"ok": True, "n": len(out)})
+
+
+async def api_events_legal(request: web.Request):
+    """{id, docs:[…], groups:[sinf id]} — tadbir ma'lumotlari asosida huquqiy hujjatlar (Word, bot chatiga)."""
+    import huquqiy
+    uid, is_dir, own = await _ev_access(request)
+    body = await request.json()
+    r = dict(await _ev_row(body.get("id")))
+    if not (is_dir or r["group_id"] in own or r.get("created_by") == uid or (r.get("resp_id") and r["resp_id"] == uid)):
+        raise ApiError("Bu tadbir sizga topşirilmagan.", 403)
+    e = (await _ev_pack_rows([r]))[0]
+    p, s = _ev_pass(r), _ev_safe(r)
+    gids = [_int(g, "sinf") for g in (body.get("groups") if isinstance(body.get("groups"), list) else [])[:40]]
+    if not is_dir and any(g not in own for g in gids):
+        raise ApiError("Faqat öz sinfingiz uçun.", 403)
+    keys = body.get("docs") if isinstance(body.get("docs"), list) else []
+    if "rozilik" in keys and len(gids) > 6:
+        raise ApiError("Rozilik xati har öquvçiga alohida sahifa — bir martada köpi bilan 6 ta sinf tanlang.")
+    ids = [k["id"] for k in await db.fetch(f"SELECT id FROM children WHERE group_id IN ({','.join('?' * len(gids))}) ORDER BY group_id, name", *gids)] if gids else []
+    K = await _legal_kids(ids)
+    cls = sorted({k["cls"] for k in K if k["cls"]}, key=title_key)
+    lead, staff = e["resp"], [x.strip() for x in re.split(r"[,;\n]", p["resp_extra"]) if x.strip()]
+    if not lead and r["group_id"]:
+        c = await db.fetchrow("SELECT user_id, name FROM coordinators WHERE group_id=?", r["group_id"])
+        lead = (NAMES.get(c["user_id"]) or c["name"] or "") if c else ""
+    npart = re.sub(r"\D", "", p["n_part"])
+    ctx = {"kind": "event", "title": r["title"], "place": p["place"], "goal": p["goal"] or (r["note"] or ""), "day": datetime.strptime(r["day"], "%Y-%m-%d").date(),
+           "time": p["time"], "dur": s["dur"], "audience": p["audience"], "cls": ", ".join(cls) or e["group"], "n": int(npart) if npart else len(K), "guests": p["guests"],
+           "program": p["program"].split("\n"), "lead": {"name": lead, "post": "sinf koordinatori" if lead else "", "phone": s["phone"]},
+           "staff": [{"name": x} for x in staff], "medic": s["aid"], "evac": s["evac"], "escort": s["escort"],
+           "emerg": s["emerg"], "risks": s["measures"], "cond": s["cond"], "phone": s["phone"], "kids": K, "costs": e["costs"],
+           "report": {"goal": p["result"] or r["report"]} if (p["result"] or r["report"]) else {}}
+    return web.json_response({"ok": True, "n": await _legal_send(request, uid, ctx, keys, huquqiy.EVENT_DOCS)})
+
+
+async def trips_tick(bot, n):
+    """Koordinatorga: 3 va 1 kun oldin (09:00), kuni (07:00) va tugagan kundan keyin (10:00) eslatma — har biri bir marta."""
+    hm, t = n.strftime("%H:%M"), n.date()
+    for job, col, shift, at, sts in (("trrem3", "day", 3, "09:00", "'ok', 'wait', 'draft', 'rej'"), ("trrem1", "day", 1, "09:00", "'ok', 'wait', 'draft', 'rej'"),
+                                     ("trrem0", "day", 0, "07:00", "'ok'"), ("trrep", "day_to", -1, "10:00", "'ok'")):
+        if hm < at:
+            continue
+        day = (t + timedelta(days=shift)).isoformat()
+        rows = await db.fetch(f"SELECT * FROM trips WHERE {col}=? AND status IN ({sts})", day)
+        if not rows:
+            continue
+        done = await db.jobs_done_set(job, day)
+        for r in map(dict, rows):
+            if r["id"] in done:
+                continue
+            await db.mark_job(job, r["id"], day)
+            kids = _tr_kids(r)
+            left = [a for a, b in _tr_ready(r, _tr_in(_js(r["data"], {})), kids, await _tr_cons(r["id"])) if not b]
+            if job == "trrep":
+                txt = f"📝 <b>{esc(r['title'])}</b> yakunlandi.\nIlovada «🚌 Sayohat»da qisqa hisobot yozing — yakuniy ma’lumotnoma özi tayyorlanadi."
+            else:
+                when = {"trrem3": "3 kun qoldi", "trrem1": "ertaga", "trrem0": "bugun"}[job]
+                txt = f"🚌 <b>Sayohat — {when}</b>\n{esc(r['title'])} · {_tr_span(r)}\n" + ("\nHali tayyor emas:\n" + "\n".join("▫️ " + esc(x) for x in left) if left else "\n✅ Hammasi tayyor.")
+                if job == "trrem0":
+                    txt += "\n\nYölga çiqişda, manzilda va qaytişda yöqlama qilişni unutmang."
+            for u in dict.fromkeys([r["created_by"], *await _ev_coords(r["group_id"])]):
+                try:
+                    await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+                except Exception as e:
+                    logging.info("Sayohat eslatmasi yetmadi: %s", e)
+
+
+# ---------------------------- 📚 Umumiy hujjatlar: hamma lavozimga tayyor Word/Excel shablonlar (toplam_hujjat.py) ----------------------------
+async def api_hlib(request: web.Request):
+    """GET — katalog; POST {key} — fayl bot chatiga, {key, preview:true} — matnini ko'rish."""
+    uid = request["user"].id
+    if not (is_director(uid) or is_viewer(uid) or is_mentor(uid) or is_seller(uid) or is_subj_t(uid)
+            or await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid)):
+        raise ApiError("Bu bölim maktab xodimlari uçun.", 403)
+    th = await asyncio.to_thread(__import__, "toplam_hujjat")
+    if request.method == "GET":
+        return web.json_response({"sections": await asyncio.to_thread(th.katalog)})
+    body = await request.json()
+    key = str(body.get("key") or "")
+    if key not in th.KATALOG:
+        raise ApiError("Hujjat topilmadi.", 404)
+    req = await doc_req()
+    if body.get("preview"):
+        return web.json_response({"rows": (await asyncio.to_thread(th.korinish, key, req))[:400]})
+    nm = th.nomi(key)
+    await _mk_send(request, uid, th.build, (key, req), re.sub(r"[^\w\- ’]+", "", nm)[:70].strip() + "." + th.KATALOG[key]["ext"], f"📄 {esc(nm)}")
+    return web.json_response({"ok": True})
+
+
+# ---------------------------- 🧑‍🏫 Alohida ishlash — chorak majburiyati: har o'quvchi bilan chorakda kamida 1 marta ----------------------------
+def cw_quarter(t=None):
+    """Joriy chorak {n, label, start, end|None} yoki None (ta'til)."""
+    t = t or now_local().date()
+    q = next((x for x in quarters(t) if x["state"] == "now"), None)
+    if not q:
+        return None
+    end = q["end"]
+    if not end:                                              # tugash sanasi kiritilmagan — rasmiy chorak jadvalidan
+        z = quarter_of(t)
+        if not z or z[1] > t:
+            return {"n": q["n"], "label": q["label"], "start": q["start"], "end": None}
+        n = {"I": 1, "II": 2, "III": 3, "IV": 4}.get(z[0].split()[0], q["n"])
+        return {"n": n, "label": f"{n}-chorak", "start": max(z[1].isoformat(), q["start"]) if n == q["n"] else z[1].isoformat(), "end": z[2].isoformat()}
+    return {"n": q["n"], "label": q["label"], "start": q["start"], "end": end}
+
+
+async def cw_must(gids: list, q: dict = None):
+    """Chorak bajarilishi: {label, start, end, days_left, pupils, covered, groups:[…], left:[qolgan o'quvchilar]}; chorak bo'lmasa None."""
+    t = now_local().date()
+    q = q or cw_quarter(t)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    gids = [g for g in gids if g in titles and gkind(g) != "coord"]
+    if not q or not gids:
+        return None
+    kids = await db.fetch(f"SELECT id, name, group_id FROM children WHERE group_id IN ({','.join('?' * len(gids))}) ORDER BY name", *gids)
+    if not kids:
+        return None
+    did = {r["child_id"] for r in await db.fetch("SELECT DISTINCT child_id FROM child_work WHERE day BETWEEN ? AND ?", q["start"], q["end"] or t.isoformat())}
+    groups = []
+    for g in sorted(gids, key=lambda x: title_key(titles[x])):
+        gk = [k for k in kids if k["group_id"] == g]
+        if gk:
+            groups.append({"id": g, "title": titles[g], "pupils": len(gk), "covered": sum(1 for k in gk if k["id"] in did)})
+    left = [{"id": k["id"], "name": k["name"], "group_id": k["group_id"], "group": titles[k["group_id"]]} for k in kids if k["id"] not in did]
+    end = datetime.strptime(q["end"], "%Y-%m-%d").date() if q["end"] else None
+    return {**q, "days_left": (end - t).days if end else None, "pupils": len(kids), "covered": len(kids) - len(left), "groups": groups, "left": left}
+
+
+async def cw_left_n(uid: int) -> int:
+    """Koordinatorning shu chorakda hali alohida ishlanmagan o'quvchilari soni."""
+    g = [r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid)]
+    m = await cw_must(g) if g else None
+    return len(m["left"]) if m else 0
+
+
+async def _cw_nudge(bot, m: dict) -> int:
+    """Orqada qolgan koordinatorlarga xabar (kuniga bir marta)."""
+    day = now_local().date().isoformat()
+    done = await db.jobs_done_set("cwrem", day)
+    by: dict = {}
+    for c in await db.fetch("SELECT group_id, user_id FROM coordinators"):
+        for g in m["groups"]:
+            if g["id"] == c["group_id"] and g["covered"] < g["pupils"]:
+                by.setdefault(c["user_id"], []).append(g)
+    n, dl = 0, m["days_left"]
+    for u, gs in by.items():
+        if u in done:
+            continue
+        await db.mark_job("cwrem", u, day)
+        ids = {g["id"] for g in gs}
+        left = [x["name"] for x in m["left"] if x["group_id"] in ids]
+        txt = (f"🧑‍🏫 <b>Alohida işlaş — {m['n']}-çorak</b>\nHar öquvçi bilan çorakda kamida bir marta alohida işlaş kerak.\n\n"
+               + "\n".join(f"🏫 {esc(g['title'])}: {g['covered']}/{g['pupils']}" for g in gs)
+               + (f"\n⏳ Çorak oxirigaça {dl} kun" if dl else "\n⏳ Bugun çorakning oxirgi kuni" if dl == 0 else "")
+               + f"\n\nQolganlar ({len(left)}): " + esc(", ".join(left[:15])) + ("…" if len(left) > 15 else ""))
+        try:
+            await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+            n += 1
+        except Exception as e:
+            logging.info("Alohida ishlash eslatmasi yetmadi: %s", e)
+    return n
+
+
+async def _cw_all_gids() -> list:
+    return [g["chat_id"] for g in await db.all_groups() if gkind(g["chat_id"]) != "coord"]
+
+
+async def api_cwork_remind(request: web.Request):
+    """Bosh koordinator: orqada qolgan koordinatorlarga eslatma."""
+    uid, is_dir, _own = await _cw_access(request)
+    if not (is_dir and is_director(uid)):
+        raise ApiError("Faqat boş koordinator.", 403)
+    m = await cw_must(await _cw_all_gids())
+    if not m:
+        raise ApiError("Hozir çorak emas.")
+    return web.json_response({"ok": True, "n": await _cw_nudge(request.app["bot"], m)})
+
+
+async def cwq_tick(bot, n):
+    """09:00–20:00: dushanba; oxirgi 14 kunda payshanba ham; oxirgi 3 kunda har kuni — orqadagi koordinatorlarga. Chorak tugagach — bosh koordinatorga xulosa."""
+    if not "09:00" <= n.strftime("%H:%M") < "20:00":
+        return
+    t = n.date()
+    for q in quarters(t):                                    # tugagan chorak xulosasi (5 kun ichida, bir marta)
+        if q["state"] != "done" or not q["end"] or not 1 <= (t - datetime.strptime(q["end"], "%Y-%m-%d").date()).days <= 5:
+            continue
+        if 0 in await db.jobs_done_set("cwqend", q["end"]):
+            continue
+        await db.mark_job("cwqend", 0, q["end"])
+        m = await cw_must(await _cw_all_gids(), {k: q[k] for k in ("n", "label", "start", "end")})
+        if not m:
+            continue
+        txt = (f"🧑‍🏫 <b>Alohida işlaş — {q['n']}-çorak yakuni</b>\n{m['covered']}/{m['pupils']} öquvçi bilan işlangan\n\n"
+               + "\n".join(f"{'✅' if g['covered'] >= g['pupils'] else '❌'} {esc(g['title'])}: {g['covered']}/{g['pupils']}" for g in m["groups"]))
+        for u in DIRECTOR_IDS:
+            try:
+                await bot.send_message(u, txt)
+            except Exception as e:
+                logging.info("Chorak xulosasi yetmadi: %s", e)
+    q = cw_quarter(t)
+    if not q:
+        return
+    dl = (datetime.strptime(q["end"], "%Y-%m-%d").date() - t).days if q["end"] else 99
+    if t.weekday() == 6 or not (t.weekday() == 0 or (dl <= 14 and t.weekday() == 3) or dl <= 3) or (dl > 3 and att_off(t)):
+        return
+    if 0 in await db.jobs_done_set("cwqt", t.isoformat()):
+        return
+    await db.mark_job("cwqt", 0, t.isoformat())
+    m = await cw_must(await _cw_all_gids())
+    if m and m["left"]:
+        await _cw_nudge(bot, m)
 
 
 # ---------------------------- QR plakat (ota-onalar ulanishi uchun) ----------------------------
@@ -29460,6 +30238,19 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/cwork", api_cwork_get)
     app.router.add_post("/api/cwork", api_cwork_save)
     app.router.add_post("/api/cwork/report", api_cwork_report)
+    app.router.add_post("/api/cwork/remind", api_cwork_remind)
+    app.router.add_get("/api/trips", api_trips_get)
+    app.router.add_post("/api/trips", api_trips_save)
+    app.router.add_get("/api/trips/kids", api_trips_kids)
+    app.router.add_post("/api/trips/decide", api_trips_decide)
+    app.router.add_post("/api/trips/consent", api_trips_consent)
+    app.router.add_post("/api/trips/roll", api_trips_roll)
+    app.router.add_post("/api/trips/finish", api_trips_finish)
+    app.router.add_post("/api/trips/word", api_trips_word)
+    app.router.add_post("/api/trips/xlsx", api_trips_xlsx)
+    app.router.add_post("/api/events/legal", api_events_legal)
+    app.router.add_get("/api/hlib", api_hlib)
+    app.router.add_post("/api/hlib", api_hlib)
     app.router.add_post("/api/events/xibdo", api_events_xibdo_year)
     app.router.add_post("/api/events/decide", api_events_decide)
     app.router.add_get("/api/events/plan288", api_events_plan288)
