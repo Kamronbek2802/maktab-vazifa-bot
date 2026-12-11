@@ -1527,6 +1527,7 @@ html.dk.dkWide #cta{max-width:1240px;margin:0 auto;box-shadow:0 0 0 16px #FAF8F5
 .trf{display:block;margin:8px 0 0}.trf>span,.trl{display:block;font-size:13px;color:var(--ink-2);margin:0 0 3px}.trl{margin-top:10px}.trfm .tin{font:inherit;font-size:16px;min-width:0;max-width:100%}.trfm details{border-top:1px solid var(--mist);margin-top:12px;padding-top:10px}.trfm summary{font-weight:600;cursor:pointer}.trst{display:grid;grid-template-columns:3fr 2fr;gap:6px;margin:0 0 8px}.trst [data-sd]{grid-column:1/-1}.rlk button[aria-pressed="true"]{background:var(--pom-soft);border-color:var(--pom);color:var(--pom)}
 .hls summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;align-items:baseline}.hls summary small{flex:none}.hlr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--mist)}.hlt{flex:1;min-width:0;text-align:left;font:inherit;color:inherit}.hlt span{display:block;font-size:14.5px;overflow-wrap:anywhere}.hlt small{display:block}.hlr .minibtn{flex:none}.hlr .lnk{flex:none;font-size:20px}
 .cwfold{margin:10px 0}.cwfold>summary{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none;font-size:17px;min-height:28px}.cwfold>summary::-webkit-details-marker{display:none}.cwfold>summary::after{content:"⌄";margin-left:auto;font-size:20px;line-height:1;opacity:.55;transition:transform .15s}.cwfold[open]>summary::after{transform:rotate(180deg)}.cwfold[open]>summary{margin-bottom:6px}
+.cwsaid{margin:6px 0 0;padding:8px 10px;border-left:3px solid var(--saffron);background:var(--mist);border-radius:8px}.cwsaid p{margin:2px 0 0;white-space:pre-wrap}
 .cwone{border:1px solid var(--mist);border-radius:14px;padding:10px 12px;margin:8px 0}.cwone.on{border-color:var(--saffron)}.cwone>b{display:block;margin-bottom:6px}.cwone .anntext{margin-bottom:6px}.cwone .seg button{font-size:12.5px}.cwqs{margin:8px 0;border:1px solid var(--mist);border-radius:14px;padding:10px 12px}.cwqs summary{cursor:pointer;font-weight:600;font-size:14.5px}.cwqs button{display:block;width:100%;text-align:left;font-size:14px;padding:8px 0;border-top:1px solid var(--mist)}.cwqs p+button{border-top:0}
 </style>
 </head>
@@ -7988,20 +7989,20 @@ async function renderCwork(){
   const kindBars = Object.entries(d.by_kind).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="cwk"><span>${esc(K[k] || k)}</span><i style="width:${Math.round(n * 100 / Math.max(...Object.values(d.by_kind)))}%"></i><b>${n}</b></div>`).join("");
   const rec = x => `<div class="cwr"><div class="toprow"><span>${kp(x.child_id, x.child)}<b>${esc(x.child)}</b></span><span class="tnote">${fmtD(x.day)}</span></div>
       <div class="tnote">${esc(K[x.kind] || x.kind)}${multi || isDir ? ` · ${esc(x.group)}` : ""}${x.minutes ? ` · ${x.minutes} daq` : ""}${x.result ? ` · <b>${esc(RS[x.result])}</b>` : ""}</div>
-      <p style="margin:4px 0 0;white-space:pre-wrap">${esc(x.note)}</p>${x.next_step ? `<p class="tnote" style="margin:2px 0 0">➡️ ${esc(x.next_step)}</p>` : ""}
-      <div class="toprow" style="margin-top:4px"><span class="tnote">${esc(x.by)}</span>${d.can_edit && (isDir || x.by_user === S.me.user.id) ? `<span><button class="lnk" data-cwe="${x.id}">✏️</button> <button class="lnk" data-cwd="${x.id}">🗑</button></span>` : ""}</div></div>`;
+      ${x.note ? `<p style="margin:4px 0 0;white-space:pre-wrap">${esc(x.note)}</p>` : ""}${x.said ? `<div class="cwsaid"><small class="tnote">💬 ${x.kind === "parent" ? "Ota-onasi" : "Öquvçi"} nima dedi</small><p>${esc(x.said)}</p></div>` : ""}${x.next_step ? `<p class="tnote" style="margin:2px 0 0">➡️ ${esc(x.next_step)}</p>` : ""}
+      <div class="toprow" style="margin-top:4px"><span class="tnote">${esc(x.by)}</span><span><button class="lnk" data-cww="${x.id}">📄 Word</button>${d.can_edit && (isDir || x.by_user === S.me.user.id) ? ` <button class="lnk" data-cwe="${x.id}">✏️</button> <button class="lnk" data-cwd="${x.id}">🗑</button>` : ""}</span></div></div>`;
   const N = S.cwAll ? d.items.length : 15;
   $("#cwb").innerHTML = `
     ${isDir && S.cwFrom !== "tools" ? `<select id="cwG" style="margin:10px 0 0"><option value="">🏫 Barcha sinflar</option>${d.groups.map(g => `<option value="${g.id}" ${S.cwG === g.id ? "selected" : ""}>${esc(g.title)}</option>`).join("")}</select>` : ""}
     ${!isDir && d.groups.length > 1 ? `<div class="kchips" style="margin-top:8px">${d.groups.map(g => `<button data-cwg="${g.id}" aria-pressed="${S.cwG === g.id}">${esc(g.title)}</button>`).join("")}</div>` : ""}
     ${cwMust(d.must, d, multi)}
     <div class="akpi" style="margin-top:10px">${kpi(d.items.length, "yozuv")}${kpi(`${d.covered}/${d.pupils}`, `o‘quvchi bilan ishlangan · ${pct}%`, pct >= 50 ? "g" : "")}${kpi(d.items.filter(x => x.result === "better").length, "✅ yaxshilandi", "g")}</div>
-    <div class="xlrow"><p class="note" style="margin:0">${esc(R.label)}${multi ? " · butun maktab" : ""}</p><button class="xlbtn" id="cwXl">📥 Excel hisobot</button></div>
+    <div class="xlrow"><p class="note" style="margin:0">${esc(R.label)}${multi ? " · butun maktab" : ""}</p><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${!multi && d.items.length ? `<button class="xlbtn" id="cwWd">📄 Word</button>` : ""}<button class="xlbtn" id="cwXl">📥 Excel hisobot</button></span></div>
     ${d.can_edit && (!multi) ? `<button class="btn2" id="cwNew" style="margin:10px 0">＋ O‘quvchi bilan ishladim</button>` : multi && d.can_edit ? `<p class="tnote" style="margin:8px 0">Yozuv kiritish uchun yuqorida sinfni tanlang.</p>` : ""}
     ${kindBars ? `<h2>Yo‘nalishlar</h2><section class="tcard">${kindBars}</section>` : ""}
     ${multi ? `<h2>Sinflar kesimida</h2><section class="tcard cwtab"><div class="cwtr h"><span>Sinf</span><span>Yozuv</span><span>Qamrov</span><span>⚠️</span></div>
         ${d.by_group.map(g => `<button class="cwtr" data-cwgo="${g.id}"><span>${esc(g.title)}</span><span>${g.records}</span><span class="${g.pupils && g.covered * 2 >= g.pupils ? "gt" : g.records ? "" : "rt"}">${g.covered}/${g.pupils}</span><span>${g.watch || ""}</span></button>`).join("")}</section>`
-      : d.by_child.length ? `<details class="tcard cwfold" data-cwo="kids"${(S.cwOpen || {}).kids ? " open" : ""}><summary><b>👥 Öquvçilar</b><small class="h2s">${d.by_child.length}</small></summary>${d.by_child.slice(0, 40).map(c => `<div class="arow2"><span>${kp(c.child_id, c.child)}${esc(c.child)}<br><small class="tnote">oxirgi: ${fmtD(c.last)}${c.result ? ` · ${esc(RS[c.result])}` : ""}</small></span><b>${c.n}</b></div>`).join("")}</details>` : ""}
+      : d.by_child.length ? `<details class="tcard cwfold" data-cwo="kids"${(S.cwOpen || {}).kids ? " open" : ""}><summary><b>👥 Öquvçilar</b><small class="h2s">${d.by_child.length}</small></summary>${d.by_child.slice(0, 40).map(c => `<div class="arow2"><span>${kp(c.child_id, c.child)}${esc(c.child)}<br><small class="tnote">oxirgi: ${fmtD(c.last)}${c.result ? ` · ${esc(RS[c.result])}` : ""}</small></span><span style="white-space:nowrap"><b>${c.n} marta</b> · <button class="lnk" data-cwwk="${c.child_id}">📄 Word</button></span></div>`).join("")}</details>` : ""}
     ${!multi && d.idle.length ? `<details class="tcard cwfold" data-cwo="idle"${(S.cwOpen || {}).idle ? " open" : ""}><summary><b>⏳ Hali alohida işlanmagan</b><small class="h2s">${d.idle.length}</small></summary><p class="tnote" style="margin:6px 0 0">${d.idle.map(k => esc(k.name)).join(" · ")}</p></details>` : ""}
     ${d.items.length ? `<details class="tcard cwfold" data-cwo="recs"${(S.cwOpen || {}).recs ? " open" : ""}><summary><b>📝 Sönggi yozuvlar</b><small class="h2s">${d.items.length}</small></summary>${d.items.slice(0, N).map(rec).join("")}${d.items.length > N ? `<button class="btn2 ghost" id="cwMore">Hammasini körsatiş (${d.items.length})</button>` : ""}</details>`
       : `<div class="empty" style="padding:20px"><b>Bu davrda yozuv yöq</b>${d.can_edit && !multi ? "«＋ O‘quvchi bilan ishladim» ni bosing." : ""}</div>`}`;
@@ -8014,6 +8015,13 @@ async function renderCwork(){
   $("#cwXl").onclick = async () => { const b = $("#cwXl"); b.disabled = true; b.textContent = "⏳ Tayyorlanmoqda…";
     try { await api("/api/cwork/report" + (asC() ? "?as=coord" : ""), { method:"POST", body:{ from:R.from, to:R.to, label:R.label, group_id:S.cwG || null } }); haptic("medium"); toast("Excel hisobot bot chatiga yuborildi"); }
     catch(e){ toast(e.message); } b.disabled = false; b.textContent = "📥 Excel hisobot"; };
+  const word = async (btn, body) => { const o = btn.textContent; btn.disabled = true; btn.textContent = "⏳";
+    try { await api("/api/cwork/word" + (asC() ? "?as=coord" : ""), { method:"POST", body:{ from:R.from, to:R.to, ...body } }); haptic("medium"); toast("Word hujjat bot çatiga yuborildi"); }
+    catch(e){ toast(e.message); } btn.disabled = false; btn.textContent = o; };
+  const wg = S.cwG || (d.groups[0] || {}).id;
+  if ($("#cwWd")) $("#cwWd").onclick = e => word(e.currentTarget, { group_id:S.cwG || (d.items[0] || {}).group_id || wg });
+  v.querySelectorAll("[data-cww]").forEach(b => b.onclick = () => word(b, { id:+b.dataset.cww }));
+  v.querySelectorAll("[data-cwwk]").forEach(b => b.onclick = () => { const id = +b.dataset.cwwk; word(b, { child_id:id, group_id:(d.items.find(x => x.child_id === id) || {}).group_id || wg }); });
   const nb = $("#cwNew"); if (nb) nb.onclick = () => cwForm(d, null);
   v.querySelectorAll("[data-cwe]").forEach(b => b.onclick = () => cwForm(d, d.items.find(x => x.id === +b.dataset.cwe)));
   v.querySelectorAll("[data-cwd]").forEach(b => b.onclick = async () => { if (!confirmTwice(b, "✓?")) return;
@@ -8034,8 +8042,8 @@ function cwForm(d, x){
   const gid = x ? x.group_id : (S.cwG || (d.groups[0] || {}).id), kids = d.kids.filter(k => k.group_id === gid);
   const sel = new Set(x ? [x.child_id] : (S.cwPre || [])); S.cwPre = null;
   let kind = x ? x.kind : "", cur = x ? x.child_id : [...sel][0] || null;
-  const val = {}, V = id => val[id] = val[id] || { note:"", result:"", next_step:"" };
-  if (x) val[x.child_id] = { note:x.note || "", result:x.result || "", next_step:x.next_step || "" };
+  const val = {}, V = id => val[id] = val[id] || { note:"", said:"", result:"", next_step:"" };
+  if (x) val[x.child_id] = { note:x.note || "", said:x.said || "", result:x.result || "", next_step:x.next_step || "" };
   const nm = id => (kids.find(k => k.id === id) || {}).name || (x && x.child) || "Öquvçi";
   const minD = (() => { const t = new Date(S.me.today + "T00:00"); t.setDate(t.getDate() - d.back_days); return t.toISOString().slice(0, 10); })();
   const el = sheetOpen(x ? "✏️ Yozuvni tahrirlaş" : "🧑‍🏫 Öquvçi bilan işladim", `
@@ -8048,35 +8056,39 @@ function cwForm(d, x){
       <label class="tnote" style="flex:1">Daqiqa<input class="tin" id="cwM" inputmode="numeric" maxlength="3" placeholder="20" value="${x && x.minutes ? x.minutes : ""}"></label></div>
     <div class="acts"><button class="pri" id="cwS">Saqlaş</button></div>`);
   const mark = () => el.querySelectorAll(".cwone").forEach(b => b.classList.toggle("on", sel.size > 1 && +b.dataset.c === cur));
+  const saidL = () => kind === "parent" ? "💬 Ota-onasi nima dedi?" : "💬 Bola nima dedi?";
   const drawN = () => {
     if (!sel.has(cur)) cur = [...sel][0] || null;
     $("#cwNs").innerHTML = [...sel].map(id => { const v = V(id); return `<div class="cwone" data-c="${id}"><b>${esc(nm(id))}</b>
-      <textarea class="anntext" data-cn rows="3" maxlength="1500" placeholder="Nima qilindi, bola nima dedi? *">${esc(v.note)}</textarea>
+      <textarea class="anntext" data-cn rows="3" maxlength="1500" placeholder="Nima qilindi?">${esc(v.note)}</textarea>
+      <label class="tnote" data-cl>${saidL()}</label><textarea class="anntext" data-ca rows="4" maxlength="3000" placeholder="Öz sözi bilan yozing. Yuqoridagi savollarni bossangiz, şu yerga tuşadi.">${esc(v.said)}</textarea>
       <div class="seg full">${Object.entries(d.results).map(([k, l]) => `<button type="button" data-cwr="${k}" aria-pressed="${v.result === k}">${l}</button>`).join("")}</div>
       <input class="tin" data-cx maxlength="300" style="margin-top:6px" placeholder="Keyingi qadam (ixtiyoriy)" value="${esc(v.next_step)}"></div>`; }).join("") || `<p class="tnote">Öquvçini tanlang — izoh joyi çiqadi.</p>`;
     el.querySelectorAll(".cwone").forEach(box => { const id = +box.dataset.c, v = V(id);
       box.addEventListener("focusin", () => { cur = id; mark(); });
       box.querySelector("[data-cn]").oninput = e => v.note = e.target.value;
+      box.querySelector("[data-ca]").oninput = e => v.said = e.target.value;
       box.querySelector("[data-cx]").oninput = e => v.next_step = e.target.value;
       box.querySelectorAll("[data-cwr]").forEach(b => b.onclick = () => { v.result = v.result === b.dataset.cwr ? "" : b.dataset.cwr; haptic(); box.querySelectorAll("[data-cwr]").forEach(y => y.setAttribute("aria-pressed", String(y.dataset.cwr === v.result))); }); });
     mark();
   };
   const drawA = () => { const L = CW_ASK[kind]; if (!L) { $("#cwAsk").innerHTML = ""; return; }
-    $("#cwAsk").innerHTML = `<details class="cwqs" open><summary>💬 Söraş uçun namuna savollar</summary><p class="tnote">Savolni bosing — izohga tuşadi, yoniga javobni yozasiz.</p>${L.map((t, i) => `<button type="button" data-cq="${i}">${esc(t)}</button>`).join("")}</details>`;
+    $("#cwAsk").innerHTML = `<details class="cwqs" open><summary>💬 Söraş uçun namuna savollar</summary><p class="tnote">Savolni bosing — pastga tuşadi, yoniga javobini yozasiz.</p>${L.map((t, i) => `<button type="button" data-cq="${i}">${esc(t)}</button>`).join("")}</details>`;
     el.querySelectorAll("[data-cq]").forEach(b => b.onclick = () => { if (!cur) return toast("Avval öquvçini tanlang");
-      const v = V(cur), t = L[+b.dataset.cq].replace("(Ota-onaga) ", ""); v.note = (v.note.trim() ? v.note.trimEnd() + "\n" : "") + `${t} — `; haptic();
-      const a = el.querySelector(`.cwone[data-c="${cur}"] [data-cn]`); a.value = v.note; a.focus(); a.setSelectionRange(a.value.length, a.value.length); }); };
+      const v = V(cur), t = L[+b.dataset.cq].replace("(Ota-onaga) ", ""); v.said = (v.said.trim() ? v.said.trimEnd() + "\n" : "") + `${t} — `; haptic();
+      const a = el.querySelector(`.cwone[data-c="${cur}"] [data-ca]`); a.value = v.said; a.focus(); a.setSelectionRange(a.value.length, a.value.length); }); };
   el.querySelectorAll("[data-cwk]").forEach(b => b.onclick = () => { const id = +b.dataset.cwk; if (x && !sel.has(id)) { val[id] = V([...sel][0]); sel.clear(); el.querySelectorAll("[data-cwk]").forEach(y => y.setAttribute("aria-pressed", "false")); }
     else if (x) return;
     sel.has(id) ? sel.delete(id) : sel.add(id); if (sel.has(id)) cur = id; b.setAttribute("aria-pressed", String(sel.has(id))); haptic(); drawN(); });
-  el.querySelectorAll("[data-cwkd]").forEach(b => b.onclick = () => { kind = b.dataset.cwkd; haptic(); el.querySelectorAll("[data-cwkd]").forEach(y => y.setAttribute("aria-pressed", String(y === b))); drawA(); });
+  el.querySelectorAll("[data-cwkd]").forEach(b => b.onclick = () => { kind = b.dataset.cwkd; haptic(); el.querySelectorAll("[data-cl]").forEach(y => y.textContent = saidL()); el.querySelectorAll("[data-cwkd]").forEach(y => y.setAttribute("aria-pressed", String(y === b))); drawA(); });
   const q = $("#cwQ"); if (q) q.oninput = () => { const t = fold(q.value); el.querySelectorAll("[data-cwk]").forEach(b => b.style.display = fold(b.textContent).includes(t) ? "" : "none"); };
   drawN(); drawA();
   $("#cwS").onclick = async e => {
     if (!sel.size) return toast("Öquvçini tanlang"); if (!kind) return toast("Yönalişni tanlang");
     const ids = [...sel], asked = new Set((CW_ASK[kind] || []).map(t => t.replace("(Ota-onaga) ", "") + " —"));
-    for (const id of ids) { const own = V(id).note.split("\n").filter(l => !asked.has(l.trim())).join("\n").trim(); if (own.length < 5) return toast(`${nm(id)}: izoh yozing`); V(id).note = own; }
-    if (new Set(ids.map(id => V(id).note.toLowerCase().split(/\s+/).join(" "))).size < ids.length) return toast("Izohlar bir xil bölmasin — har bola uçun alohida yozing");
+    for (const id of ids) { const v = V(id); v.said = v.said.split("\n").filter(l => !asked.has(l.trim())).join("\n").trim();
+      if (Math.max(v.note.trim().length, v.said.length) < 5) return toast(`${nm(id)}: nima qilindi yoki nima dedi — yozing`); }
+    if (new Set(ids.map(id => `${V(id).note} ${V(id).said}`.toLowerCase().split(/\s+/).join(" ").trim())).size < ids.length) return toast("Izohlar bir xil bölmasin — har bola uçun alohida yozing");
     const b = e.currentTarget, base = { group_id:gid, child_ids:ids, day:$("#cwD").value, kind, minutes:$("#cwM").value.replace(/\D/g, "") };
     const body = x ? { ...base, ...V(ids[0]), id:x.id, child_id:ids[0] } : { ...base, notes:Object.fromEntries(ids.map(id => [id, V(id)])) };
     b.disabled = true;
@@ -12721,7 +12733,7 @@ function demoApi(path, opts){
     const addD = n => { const x = new Date(S.me.today + "T00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`; };
     const GR = [[-1,"5-A sinf"],[-2,"3-B sinf"],[-3,"7-B sinf"]], NM = ["Aliyeva Malika","Joxongirov Shohinur","Karimov Sardor","Nazarova Zebo","Rahimov Bekzod","To‘xtayeva Madina","Usmonov Jasur","Yusupova Sevara"];
     const kids = GR.flatMap(([g], gi) => NM.map((n, i) => ({ id:gi * 100 + i + 1, name:n, group_id:g })));
-    D.cw = D.cw || [{ id:1, group_id:-1, child_id:3, day:addD(-1), kind:"read", note:"Kitob o‘qish tezligi bo‘yicha 20 daqiqa mashq, «Kichik shahzoda»dan parcha o‘qidik.", result:"better", next_step:"Haftada 2 marta takrorlash", minutes:20, by_user:900, by:"Tursunov Azizbek" },
+    D.cw = D.cw || [{ id:1, group_id:-1, child_id:3, day:addD(-1), kind:"read", note:"Kitob o‘qish tezligi bo‘yicha 20 daqiqa mashq, «Kichik shahzoda»dan parcha o‘qidik.", result:"better", said:"Hozir qaysi kitobni öqiyapsan, nima haqida? — «Kiçik şahzoda», tulki bilan döstlaşgani haqida.\nÖqişga nima xalaqit beryapti? — Keçqurun telefon öynab, vaqt qolmaydi.", next_step:"Haftada 2 marta takrorlash", minutes:20, by_user:900, by:"Tursunov Azizbek" },
       { id:2, group_id:-1, child_id:5, day:addD(-2), kind:"behav", note:"Darsdagi intizom haqida suhbat; o‘zi xulosa qildi.", result:"same", next_step:"Ota-onasi bilan uchrashish", minutes:15, by_user:900, by:"Tursunov Azizbek" },
       { id:3, group_id:-3, child_id:204, day:addD(-3), kind:"parent", note:"Kechikishlar bo‘yicha onasi bilan telefonda gaplashdik.", result:"watch", next_step:"", minutes:10, by_user:901, by:"Karimova Dilnoza" },
       { id:4, group_id:-1, child_id:8, day:addD(-5), kind:"study", note:"Matematika uy vazifasini birga ko‘rib chiqdik.", result:"better", next_step:"", minutes:25, by_user:900, by:"Tursunov Azizbek" }];
