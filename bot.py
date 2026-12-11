@@ -45,6 +45,7 @@ from aiogram.filters import JOIN_TRANSITION, LEAVE_TRANSITION, ChatMemberUpdated
 from aiogram.types import (
     CallbackQuery,
     ChatMemberUpdated,
+    ForceReply,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     MenuButtonWebApp,
@@ -2269,6 +2270,33 @@ def _fam_any():
     import sys
     m = sys.modules.get("family")
     return m if m and hasattr(m, "mut_search") else None
+
+
+_ctv_wait: dict = {}          # (chat, «sababni yozing» xabari) -> (topshiriq, koordinator, versiya, tasdiq xabari)
+
+
+@router.message(F.chat.type == ChatType.PRIVATE, F.text, F.reply_to_message.func(lambda r: bool(r) and (r.chat.id, r.message_id) in _ctv_wait))
+async def ctask_reject_note(message: Message, bot: Bot):
+    """Bosh koordinator qaytarish sababini yozdi (tugma: «✍️ Sababni yozaman»)."""
+    key = (message.chat.id, message.reply_to_message.message_id)
+    tid, cu, ver, mid = _ctv_wait[key]
+    if not message.from_user or not is_director(message.from_user.id):
+        return
+    note = message.text.strip()[:500]
+    if len(note) < 3:
+        await message.answer("Sababni töliqroq yozing.")
+        return
+    _ctv_wait.pop(key, None)
+    x = next(iter(await _ctv_pending(tid, cu)), None)
+    if not x or _ctv_ver(x["done_at"]) != ver:
+        await message.answer("Bu topşiriq allaqaçon körib çiqilgan.")
+        return
+    await _ctv_do(bot, message.from_user, x, False, note)
+    try:
+        await bot.edit_message_reply_markup(chat_id=message.chat.id, message_id=mid, reply_markup=None)
+    except TelegramBadRequest:
+        pass
+    await message.answer(f"↩️ <b>Koordinatorga qaytarildi</b>\n\n📌 {esc(x['title'])}\n💬 {esc(note)}")
 
 
 @router.message(F.chat.type == ChatType.PRIVATE, Command("menyu"))
@@ -27469,19 +27497,8 @@ async def api_ctasks_save(request: web.Request):
                 raise ApiError("Bu koordinatorga topshiriq yuklanmagan.", 404)
             act, note = rv.get("action"), str(rv.get("note") or "").strip()[:500]
             nm = (people.get(cu) or {}).get("name") or "Koordinator"
-            if act == "approve":
-                if r["status"] != "done":
-                    raise ApiError("Koordinator hali «Bajardim» demagan.")
-                await db.execute("UPDATE coord_task_users SET approved_at=?, approved_by=?, review=? WHERE task_id=? AND user_id=?", now_s, uid, note or None, t["id"], cu)
-                await _coord_send(bot, cu, f"✅ <b>Topshiriq tasdiqlandi</b>\n\n📌 {esc(t['title'])}" + (f"\n💬 {esc(note)}" if note else ""))
-            elif act == "reject":
-                if r["status"] != "done":
-                    raise ApiError("Koordinator hali «Bajardim» demagan.")
-                if len(note) < 3:
-                    raise ApiError("Qaytarish sababini yozing.")
-                await db.execute("UPDATE coord_task_users SET status='open', done_at=NULL, approved_at=NULL, approved_by=NULL, review=?, rejected_at=? "
-                                 "WHERE task_id=? AND user_id=?", note, now_s, t["id"], cu)
-                await _coord_send(bot, cu, f"↩️ <b>Topshiriq qaytarildi</b>\n\n📌 {esc(t['title'])}\n💬 {esc(note)}\n\nKamchilikni tuzatib, qayta «✅ Bajardim» deng.", ct_keyboard(t["id"]))
+            if act in ("approve", "reject"):
+                await _ct_review(bot, t, cu, uid, act == "approve", note)
             elif act == "mark":                                   # bosh koordinator o'zi belgilaydi: bajardi (sanasi bilan)
                 at = _ct_due(rv.get("day"), rv.get("time")) if rv.get("day") else now_s
                 await db.execute("UPDATE coord_task_users SET status='done', done_at=?, approved_at=?, approved_by=?, review=? WHERE task_id=? AND user_id=?",
@@ -27585,17 +27602,202 @@ async def _ct_mark(tid: int, uid: int, done: bool, report=None):
     return now_s
 
 
+async def _ct_review(bot, t, cu: int, by: int, ok: bool, note: str = ""):
+    """Bosh koordinator qarori: tasdiqlash yoki (sababi bilan) qaytarish — ilovadan ham, bot tugmasidan ham."""
+    now_s = now_local().strftime(CT_FMT)
+    r = await db.fetchrow("SELECT status FROM coord_task_users WHERE task_id=? AND user_id=?", t["id"], cu)
+    if not r or r["status"] != "done":
+        raise ApiError("Koordinator hali «Bajardim» demagan.")
+    if ok:
+        await db.execute("UPDATE coord_task_users SET approved_at=?, approved_by=?, review=? WHERE task_id=? AND user_id=?", now_s, by, note or None, t["id"], cu)
+        await _coord_send(bot, cu, f"✅ <b>Topşiriq tasdiqlandi</b>\n\n📌 {esc(t['title'])}" + (f"\n💬 {esc(note)}" if note else ""))
+        return
+    if len(note) < 3:
+        raise ApiError("Qaytarish sababini yozing.")
+    await db.execute("UPDATE coord_task_users SET status='open', done_at=NULL, approved_at=NULL, approved_by=NULL, review=?, rejected_at=? "
+                     "WHERE task_id=? AND user_id=?", note, now_s, t["id"], cu)
+    await _coord_send(bot, cu, f"↩️ <b>Topşiriq qaytarildi</b>\n\n📌 {esc(t['title'])}\n💬 {esc(note)}\n\nKamçilikni tuzatib, qayta «✅ Bajardim» deng.", ct_keyboard(t["id"]))
+
+
+# 📨 Topshiriqni ilovaga kirmasdan tasdiqlash: bosh koordinatorga kelgan xabardagi tugmalar va /tasdiq ro'yxati.
+# callback: ctv:<amal>:<topshiriq>:<koordinator>:<versiya>[:sabab]; amal — a tasdiq, r qaytarish sabablari, q tayyor sabab, w sabab yozish,
+# b ortga, la/lr — ro'yxatdagi tasdiq/qaytarish, all — ro'yxatdagilarning hammasi (versiya — ro'yxat chizilgan vaqt).
+CTV_WHY = ["Töliq bajarilmagan", "Hisobot yoki dalil yöq", "Xatosi bor, tuzating", "Qaytadan bajaring"]
+CTV_LIST = 8
+
+
+def _ctv_ver(done_at) -> str:
+    return re.sub(r"\D", "", str(done_at or ""))[2:12]
+
+
+async def _ctv_pending(tid=None, uid=None) -> list:
+    q = ("SELECT u.task_id, u.user_id, u.done_at, u.report, t.title, t.due_at FROM coord_task_users u JOIN coord_tasks t ON t.id = u.task_id "
+         "WHERE u.status='done' AND u.approved_at IS NULL")
+    args = []
+    if tid is not None:
+        q += " AND u.task_id=? AND u.user_id=?"
+        args = [tid, uid]
+    return [dict(r) for r in await db.fetch(q + " ORDER BY u.done_at, u.task_id, u.user_id", *args)]
+
+
+async def _ctv_names() -> dict:
+    return {p["id"]: p["name"] for p in await coord_people()}
+
+
+def _ctv_text(x: dict, names: dict, cut: int = 2500) -> str:
+    rep = str(x["report"] or "")
+    late = " · 🔴 kech" if (x["done_at"] or "") > (x["due_at"] or "") else ""
+    return (f"📌 {esc(x['title'])}\n👤 {esc(names.get(x['user_id']) or 'Koordinator')}{late}" +
+            (f"\n💬 {esc(rep[:cut])}{'…' if len(rep) > cut else ''}" if rep else ""))
+
+
+def _ctv_kb(x: dict, n: int = 1) -> InlineKeyboardMarkup:
+    k = f"{x['task_id']}:{x['user_id']}:{_ctv_ver(x['done_at'])}"
+    rows = [[InlineKeyboardButton(text="✅ Tasdiqlaş", callback_data=f"ctv:a:{k}"), InlineKeyboardButton(text="↩️ Qaytariş", callback_data=f"ctv:r:{k}")]]
+    if n > 1:
+        rows.append([InlineKeyboardButton(text=f"📋 Hammasi: {n} ta kutmoqda", callback_data="ctv:list")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def _ctv_why_kb(k: str) -> InlineKeyboardMarkup:
+    rows = [[InlineKeyboardButton(text=w, callback_data=f"ctv:q:{k}:{i}")] for i, w in enumerate(CTV_WHY)]
+    return InlineKeyboardMarkup(inline_keyboard=rows + [[InlineKeyboardButton(text="✍️ Sababni yozaman", callback_data=f"ctv:w:{k}")],
+                                                        [InlineKeyboardButton(text="‹ Ortga", callback_data=f"ctv:b:{k}")]])
+
+
+async def _ctv_list() -> tuple:
+    """/tasdiq: (matn, tugmalar). Bir xabarda eng eski CTV_LIST ta; qolgani tasdiqlangan sari chiqadi."""
+    P = await _ctv_pending()
+    if not P:
+        return "✅ <b>Tasdiq kutayotgan topşiriq yöq</b>", None
+    names = await _ctv_names()
+    L = P[:CTV_LIST]
+    text = f"📨 <b>Tasdiq kutmoqda: {len(P)} ta</b>\n\n" + "\n\n".join(f"<b>{i}.</b> {_ctv_text(x, names, 120)}" for i, x in enumerate(L, 1))
+    if len(P) > len(L):
+        text += f"\n\n… yana {len(P) - len(L)} ta, bulardan keyin çiqadi"
+    rows = []
+    for i, x in enumerate(L, 1):
+        k = f"{x['task_id']}:{x['user_id']}:{_ctv_ver(x['done_at'])}"
+        rows.append([InlineKeyboardButton(text=f"{i}. ✅ Tasdiqlaş", callback_data=f"ctv:la:{k}"), InlineKeyboardButton(text=f"{i}. ↩️ Qaytariş", callback_data=f"ctv:lr:{k}")])
+    if len(L) > 1:
+        rows.append([InlineKeyboardButton(text=f"✅ Şu {len(L)} tasini tasdiqlaş", callback_data=f"ctv:all:{len(L)}:{_ctv_sig(L)}")])
+    return text, InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def _ctv_sig(L: list) -> str:
+    return hashlib.md5("|".join(f"{x['task_id']}:{x['user_id']}:{x['done_at']}" for x in L).encode()).hexdigest()[:12]
+
+
+async def _ctv_do(bot, user, x: dict, ok: bool, note: str = ""):
+    await _ct_review(bot, {"id": x["task_id"], "title": x["title"]}, x["user_id"], user.id, ok, note)
+    nm = (await _ctv_names()).get(x["user_id"]) or "Koordinator"
+    await audit({"user": user}, "ctask_approve" if ok else "ctask_reject", "ctask", x["task_id"], f"{x['title']} — {nm}")
+
+
+async def _ctv_edit(call, text, kb):
+    try:
+        await call.message.edit_text(text, reply_markup=kb)
+    except TelegramBadRequest as e:
+        if "not modified" not in str(e):
+            logging.info("Tasdiq xabarini yangilab bo'lmadi: %s", e)
+
+
+@router.callback_query(F.data.startswith("ctv:"))
+async def cb_ctask_review(call: CallbackQuery, bot: Bot):
+    if not is_director(call.from_user.id):
+        await call.answer("Faqat boş koordinator tasdiqlaydi.", show_alert=True)
+        return
+    p = call.data.split(":")
+    act = p[1]
+    try:
+        if act == "list":
+            text, kb = await _ctv_list()
+            await call.message.answer(text, reply_markup=kb)
+            await call.answer()
+            return
+        if act == "all":
+            L = (await _ctv_pending())[:int(p[2])]
+            if _ctv_sig(L) != p[3]:                       # ro'yxat chizilgandan keyin o'zgargan — ko'rilmagan ish tasdiqlanib ketmasin
+                await _ctv_edit(call, *(await _ctv_list()))
+                await call.answer("Röyxat yangilandi, qayta tekşirib bosing.", show_alert=True)
+                return
+            for x in L:
+                await _ctv_do(bot, call.from_user, x, True)
+            await _ctv_edit(call, *(await _ctv_list()))
+            await call.answer(f"{len(L)} ta topşiriq tasdiqlandi ✅")
+            return
+        tid, cu, ver = int(p[2]), int(p[3]), p[4]
+        x = next(iter(await _ctv_pending(tid, cu)), None)
+        if not x or _ctv_ver(x["done_at"]) != ver:
+            await call.answer("Bu topşiriq allaqaçon körib çiqilgan.", show_alert=True)
+            if act in ("la", "lr"):
+                await _ctv_edit(call, *(await _ctv_list()))
+            else:
+                await call.message.edit_reply_markup(reply_markup=None)
+            return
+        k = f"{tid}:{cu}:{ver}"
+        body = _ctv_text(x, await _ctv_names())
+        if act == "r":
+            await call.message.edit_reply_markup(reply_markup=_ctv_why_kb(k))
+            await call.answer("Sababini tanlang")
+        elif act == "lr":
+            await call.message.answer(f"↩️ <b>Nega qaytarilmoqda?</b>\n\n{body}", reply_markup=_ctv_why_kb(k))
+            await call.answer()
+        elif act == "b":
+            await call.message.edit_reply_markup(reply_markup=_ctv_kb(x, len(await _ctv_pending())))
+            await call.answer()
+        elif act == "w":
+            m = await call.message.answer(f"✍️ Qaytariş sababini şu xabarga javob qilib yozing:\n\n{body}",
+                                          reply_markup=ForceReply(input_field_placeholder="Masalan: rasmlarini ham yuboring"))
+            _ctv_wait[(call.message.chat.id, m.message_id)] = (tid, cu, ver, call.message.message_id)
+            await call.answer()
+        elif act == "q":
+            note = CTV_WHY[int(p[5])]
+            await _ctv_do(bot, call.from_user, x, False, note)
+            await _ctv_edit(call, f"↩️ <b>Qaytarildi</b>: {esc(note)}\n\n{body}", None)
+            await call.answer("Koordinatorga qaytarildi")
+        elif act == "la":
+            await _ctv_do(bot, call.from_user, x, True)
+            await _ctv_edit(call, *(await _ctv_list()))
+            await call.answer("Tasdiqlandi ✅")
+        elif act == "a":
+            await _ctv_do(bot, call.from_user, x, True)
+            left = len(await _ctv_pending())
+            await _ctv_edit(call, f"✅ <b>Tasdiqlandi</b>\n\n{body}", InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text=f"📋 Yana {left} ta kutmoqda", callback_data="ctv:list")]]) if left else None)
+            await call.answer("Tasdiqlandi ✅")
+        else:
+            await call.answer()
+    except ApiError as e:
+        await call.answer(str(e), show_alert=True)
+    except TelegramBadRequest as e:
+        logging.info("Tasdiq tugmasi: %s", e)
+    except Exception:
+        logging.exception("Topshiriq tasdig'i xatosi")
+        await call.answer("Xatolik, qayta bosing.", show_alert=True)
+
+
+@router.message(Command("tasdiq"), F.chat.type == ChatType.PRIVATE)
+async def cmd_ctask_review(message: Message):
+    if not message.from_user or not is_director(message.from_user.id):
+        await message.answer("Bu buyruq boş koordinator uçun.")
+        return
+    text, kb = await _ctv_list()
+    await message.answer(text, reply_markup=kb)
+
+
 async def _ct_notify_dir(bot, tid: int, uid: int):
     """Koordinator «Bajardim» dedi — bosh koordinatorga tasdiqlash uchun (xabarlar yoqilgan bo'lsa)."""
     if not COORD_MSG_ON or not bot:
         return
-    t = await db.fetchrow("SELECT title FROM coord_tasks WHERE id=?", tid)
-    r = await db.fetchrow("SELECT report FROM coord_task_users WHERE task_id=? AND user_id=?", tid, uid)
-    nm = next((p_["name"] for p_ in await coord_people() if p_["id"] == uid), "Koordinator")
-    text = f"📨 <b>Tasdiqlash kutilmoqda</b>\n\n📌 {esc(t['title'] if t else '')}\n👤 {esc(nm)}" + (f"\n💬 {esc(r['report'])}" if r and r["report"] else "")
+    x = next(iter(await _ctv_pending(tid, uid)), None)
+    if not x:
+        return
+    text = f"📨 <b>Tasdiqlaş kutilmoqda</b>\n\n{_ctv_text(x, await _ctv_names())}"
+    kb = _ctv_kb(x, len(await _ctv_pending()))
     for d in sorted(DIRECTOR_IDS):
         try:
-            await bot.send_message(d, signed(text), reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+            await bot.send_message(d, text, reply_markup=kb)
         except Exception as e:
             logging.info("Bosh koordinatorga yetmadi: %s", e)
 
