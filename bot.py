@@ -7726,7 +7726,7 @@ async def contest_bonus(start, end) -> dict:
     return out
 
 
-# ---------------------------- 👔 Koordinatorlar reytingi: 16 mezon (ballarni bosh koordinator o'zgartiradi) ----------------------------
+# ---------------------------- 👔 Koordinatorlar reytingi: 17 mezon (ballarni bosh koordinator o'zgartiradi) ----------------------------
 # Har mezon 0..1 ulush beradi; ball = mezon balli × ulush. Mezon shu davrda qo'llanmasa (masalan, musobaqa bo'lmagan,
 # 0-sinfda insho yo'q) — hisobga kirmaydi va umumiy ball 100 ga keltiriladi. Bir necha sinfi bor koordinator uchun
 # sinf mezonlari sinflari bo'yicha o'rtacha (har sinf teng).
@@ -7747,6 +7747,7 @@ RATE_CRIT = [   # (kalit, nomi, sukut bo'yicha ball, qayerdan)
     ("nolate", "Kechikkan o‘quvchi yo‘qligi", 5, "class"),
     ("c_avg", "Musobaqada maktab o‘rtachasidan yuqori", 5, "class"),
     ("c_place", "Musobaqadagi o‘rni", 5, "class"),
+    ("cwork", "Har öquvçi bilan alohida işlaş (çorakda)", 5, "class"),
 ]
 RATE_RULES = {"att_deadline": "09:30", "grade_days": 2, "read_norm": 10, "c_pts": [5, 4, 3, 1],
               "t_decay_h": 72, "g_decay_d": 7, "att_decay_m": 120}      # kechikish shu vaqtga yetsa — 0 ball (oraliqda — kamayib boradi)
@@ -7856,6 +7857,7 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
         gr[(r["child_id"], r["week"])] = dict(r)
     contests = await _contest_rows(start, end)
     book_i = BOOK_TASK_INDEX
+    cw_exp, cw_did_, cw_n = await _cw_pace(min(end, today_d))
 
     def day_list(a, b):
         out, d = [], a
@@ -7980,6 +7982,12 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
             info["c_place"] = ", ".join(f"«{t_}»: {r['place']}-o‘rin" if r["pct"] > 0 else f"«{t_}»: qatnashmadi" for t_, r, _a in cs)
         else:
             F["c_avg"] = F["c_place"] = None
+        # 17: har o'quvchi bilan chorakda alohida ishlash (chorakning o'tgan qismiga nisbatan)
+        F["cwork"] = None
+        if cw_exp:
+            cw_c = sum(1 for i in ids if i in cw_did_)
+            F["cwork"] = min(1.0, cw_c / n / cw_exp)
+            info["cwork"] = f"{cw_n}-çorak: {cw_c}/{n} öquvçi (hozirgaça kamida {min(n, max(1, round(n * cw_exp)))} nafar kerak)"
         students = round(sum(scores[i]["pct"] for i in ids) / n)
         c = coords.get(gid)
         items.append({"group_id": gid, "title": title, "coordinator": ({"id": c["user_id"], "name": c["name"]} if c else None),
@@ -18070,7 +18078,7 @@ async def report_specs(parts: list, period: str) -> "tuple[list, list]":
                         f"eng past {P_['min'] if P_['min'] is not None else '—'}"
                         + (f" · {P_['prev_label']}ga nisbatan {P_['delta']:+d}" if P_["delta"] is not None else "")))
         CR = r["crit"]
-        sheet("Koordinatorlar", "Koordinatorlar reytingi", r["label"] + " · 16 mezon, ball 100 ga keltirilgan (qo‘llanmagan mezon hisobga kirmaydi)",
+        sheet("Koordinatorlar", "Koordinatorlar reytingi", r["label"] + " · 17 mezon, ball 100 ga keltirilgan (qo‘llanmagan mezon hisobga kirmaydi)",
               ["O‘rin", "Koordinator", "Sinflari", "O‘quvchi", "Umumiy ball", "To‘plagan / mumkin"] + [f"{c['title']} ({c['points']:g})" for c in CR]
               + [f"Ball ({r['pro']['prev_label']})", "Ball o‘zgarishi", "O‘rin o‘zgarishi", "Kuchli tomon", "O‘sish nuqtasi"],
               [[x["rank"], x["coordinator"]["name"], ", ".join(c["title"] for c in x["classes"]), x["children"], x["score"], f"{x['earned']:g} / {x['possible']:g}"]
@@ -18195,7 +18203,7 @@ HUB_SECTIONS = [  # key, belgi, nomi, tavsif, qayerda: c — sinf, s — maktab
     ("roster", "👥", "O‘quvchilar va ota-onalar", "ro‘yxat, ulangan ota-onalar, tug‘ilgan kun", "cs"),
     ("audit", "🕓", "O‘zgarishlar tarixi", "kim, qachon, nimani o‘zgartirdi", "cs"),
     ("school", "🏫", "Maktab reytinglari", "sinflar va o‘quvchilar reytingi, vazifalar", "s"),
-    ("coord", "🧑‍🏫", "Koordinatorlar", "16 mezonli reyting", "s"),
+    ("coord", "🧑‍🏫", "Koordinatorlar", "17 mezonli reyting", "s"),
 ]
 HUB_KEYS = [k for k, *_r in HUB_SECTIONS]
 HUB_TITLE = {k: f"{ic} {t}" for k, ic, t, _d, _w in HUB_SECTIONS}
@@ -28758,7 +28766,8 @@ async def api_cwork_save(request: web.Request):
     if not kind:
         raise ApiError("Yo‘nalishni tanlang.")
     note = str(body.get("note") or "").strip()[:1500]
-    if len(note) < 5:
+    notes = body.get("notes") if isinstance(body.get("notes"), dict) else None       # yangi yozuv: {bola id: {note, result, next_step}}
+    if not notes and len(note) < 5:
         raise ApiError("Nima qilinganini qisqacha yozing.")
     result = body.get("result") if body.get("result") in CW_RES else None
     nxt = " ".join(str(body.get("next_step") or "").split())[:300] or None
@@ -28780,7 +28789,18 @@ async def api_cwork_save(request: web.Request):
     ids = list(dict.fromkeys(i for i in ids if i in kids))
     if not ids:
         raise ApiError("Kamida bitta o‘quvchini tanlang.")
+    per = {}
     for cid in ids:
+        x = (notes or {}).get(str(cid))
+        x = x if isinstance(x, dict) else {}
+        per[cid] = ((str(x.get("note") or "").strip()[:1500], x.get("result") if x.get("result") in CW_RES else None,
+                     " ".join(str(x.get("next_step") or "").split())[:300] or None) if notes else (note, result, nxt))
+    if any(len(v[0]) < 5 for v in per.values()):
+        raise ApiError("Har bir öquvçi uçun alohida izoh yozing.")
+    if len({" ".join(v[0].lower().split()) for v in per.values()}) < len(per):
+        raise ApiError("Izohlar bir xil bölmasin — har bir öquvçi uçun alohida yozing.")
+    for cid in ids:
+        note, result, nxt = per[cid]
         await db.execute("INSERT INTO child_work(group_id, child_id, day, kind, note, result, next_step, minutes, by_user, by_name, created_at) "
                          "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", gid, cid, d.isoformat(), kind, note, result, nxt, mins, uid, name, stamp)
     await audit(request, "cwork_add", "cwork", None, f"🧑‍🏫 Alohida ishlash — {len(ids)} o‘quvchi, {CW_KINDS[kind]}", gid)
@@ -29000,6 +29020,7 @@ def _tr_out(r, uid, is_dir, can_dir, own, titles, names, cons) -> dict:
             "data": d, "review": r["review"] or "", "by_name": r["created_by_name"] or "", "asked_at": r["asked_at"] or "",
             "kids": [{"id": i, "name": names[i]["name"], "group": titles.get(names[i]["group_id"], ""), "consent": (cons.get(i) or {}).get("answer") or "",
                       "src": (cons.get(i) or {}).get("src") or ""} for i in kids],
+            "refused": [{"id": i, "name": names[i]["name"], "src": c["src"] or ""} for i, c in cons.items() if c["answer"] == "no" and i in names and i not in kids],
             "checks": _js(r["checks"], {}), "report": _js(r["report"], {}), "ready": [[a, b] for a, b in rd],
             "pct": round(sum(1 for _, b in rd if b) * 100 / len(rd)), "can_edit": ed and (r["status"] not in ("done", "cancel") or can_dir),
             "started": r["day"] <= t, "over": r["day_to"] <= t, "past": r["day_to"] < t or r["status"] in ("done", "cancel")}
@@ -29014,12 +29035,12 @@ async def api_trips_get(request: web.Request):
         rows = [r for r in rows if r["status"] != "draft" or r["created_by"] == uid]
     else:
         rows = [r for r in rows if _tr_mine(r, uid, own)]
-    names = await _tr_names([i for r in rows for i in _tr_kids(r)])
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     cons: dict = {}
     if rows:
         for c in await db.fetch(f"SELECT * FROM trip_consent WHERE trip_id IN ({','.join('?' * len(rows))})", *[r["id"] for r in rows]):
             cons.setdefault(c["trip_id"], {})[c["child_id"]] = dict(c)
+    names = await _tr_names([i for r in rows for i in _tr_kids(r)] + [i for c in cons.values() for i in c])
     return web.json_response({"items": [_tr_out(r, uid, is_dir, can_dir, own, titles, names, cons.get(r["id"], {})) for r in rows], "statuses": TR_ST,
                               "kinds": TR_KIND, "stages": TR_STAGE, "docs": huquqiy.DOCS, "role": "dir" if is_dir else "coord", "can_dir": can_dir,
                               "can_add": can_dir or not is_dir, "year": y, "label": f"{y}–{y + 1} öquv yili", "today": now_local().date().isoformat(),
@@ -29109,6 +29130,11 @@ async def api_trips_save(request: web.Request):
     names = await _tr_names(ids)
     had = set(_tr_kids(old)) if old else set()
     ids = [i for i in names if can_dir or i in had or names[i]["group_id"] in own]
+    drop = []
+    if old and "dep" not in _js(old["checks"], {}):              # ota-onasi rozi bo'lmagan bola qayta qo'shilmaydi («Rozilik» oynasidan qaytariladi)
+        refused = {i for i, c in (await _tr_cons(old["id"])).items() if c["answer"] == "no"}
+        drop = [names[i]["name"] for i in ids if i in refused]
+        ids = [i for i in ids if i not in refused]
     data = _tr_in(body.get("data"))
     gid = names[ids[0]]["group_id"] if ids else (old["group_id"] if old else (next(iter(own)) if len(own) == 1 else None))
     if not can_dir and gid not in own:
@@ -29134,7 +29160,7 @@ async def api_trips_save(request: web.Request):
     r = await _tr_row(tid)
     if st == "wait" and (not old or old["status"] != "wait" or _tr_ver(old) != _tr_ver(r)):
         await _tr_notify_dir(bot, r)
-    return web.json_response({"ok": True, "id": tid, "status": st, "re_ask": re_ask})
+    return web.json_response({"ok": True, "id": tid, "status": st, "re_ask": re_ask, "drop": drop})
 
 
 async def api_trips_decide(request: web.Request):
@@ -29205,6 +29231,31 @@ async def _tr_cons_put(tid, cid, ans, uid, name, src):
                      tid, cid, ans, uid, name, src, now_local().strftime("%Y-%m-%d %H:%M"))
 
 
+_tr_lock = asyncio.Lock()
+
+
+async def _tr_answer(tid, cid, ans, uid, name, src) -> str:
+    """Rozilik javobi (ans: yes | no | ""). «no» — bola ro'yxatdan chiqadi, keyin «yes»/bekor — qaytadi. Yo'lga chiqilgach ro'yxat o'zgarmaydi.
+    Natija: "out" | "in" | ""."""
+    async with _tr_lock:
+        r, was = await _tr_row(tid), (await _tr_cons(tid)).get(cid) or {}
+        if ans:
+            await _tr_cons_put(tid, cid, ans, uid, name, src)
+        else:
+            await db.execute("DELETE FROM trip_consent WHERE trip_id=? AND child_id=?", tid, cid)
+        kids, res = _tr_kids(r), ""
+        if "dep" not in _js(r["checks"], {}):
+            if ans == "no" and cid in kids:
+                kids.remove(cid)
+                res = "out"
+            elif ans != "no" and was.get("answer") == "no" and cid not in kids:
+                kids.append(cid)
+                res = "in"
+        if res:
+            await db.execute("UPDATE trips SET kids=? WHERE id=?", json.dumps(kids), tid)
+        return res
+
+
 async def api_trips_consent(request: web.Request):
     """{id, ask:true} — javob bermagan ota-onalarga bot so'rovi; {id, child_id, answer: yes|no|""} — qog'ozdagi rozilik."""
     body = await request.json()
@@ -29235,17 +29286,13 @@ async def api_trips_consent(request: web.Request):
         await db.execute("UPDATE trips SET asked_at=? WHERE id=?", now_local().strftime("%Y-%m-%d %H:%M"), r["id"])
         return web.json_response({"ok": True, "sent": ok, "bad": bad})
     cid = _int(body.get("child_id"), "öquvçi")
-    if cid not in _tr_kids(r):
+    was = cons.get(cid) or {}
+    if cid not in _tr_kids(r) and was.get("answer") != "no":
         raise ApiError("Öquvçi bu sayohat röyxatida emas.")
     ans = body.get("answer") if body.get("answer") in ("yes", "no") else ""
-    was = cons.get(cid) or {}
     if was.get("src") == "bot" and was.get("answer") == "no" and ans != "no":
         raise ApiError("Ota-ona botda «rozi emasman» degan — javobni faqat ota-onaning özi özgartira oladi.")
-    if not ans:
-        await db.execute("DELETE FROM trip_consent WHERE trip_id=? AND child_id=?", r["id"], cid)
-    else:
-        await _tr_cons_put(r["id"], cid, ans, uid, uname(request["user"])[:60], "paper")
-    return web.json_response({"ok": True})
+    return web.json_response({"ok": True, "res": await _tr_answer(r["id"], cid, ans, uid, uname(request["user"])[:60], "paper")})
 
 
 @router.callback_query(F.data.startswith("trc:"))
@@ -29258,11 +29305,12 @@ async def cb_trip_consent(call: CallbackQuery, bot: Bot):
             await call.answer("Bu savol boşqa oila uçun.", show_alert=True)
             return
         r = await db.fetchrow("SELECT * FROM trips WHERE id=?", tid)
-        if not r or cid not in _tr_kids(r) or r["status"] != "ok" or r["day"] < now_local().date().isoformat():
+        was = ((await _tr_cons(tid)).get(cid) or {}).get("answer") or ""
+        if not r or (cid not in _tr_kids(r) and was != "no") or r["status"] != "ok" or r["day"] < now_local().date().isoformat() or "dep" in _js(r["checks"], {}):
             await call.answer("Bu söroq endi faol emas.", show_alert=True)
             return
         nm = (await _tr_names([cid])).get(cid, {}).get("name", "")
-        await _tr_cons_put(tid, cid, "yes" if ans == "y" else "no", uid, uname(call.from_user)[:60], "bot")
+        res = await _tr_answer(tid, cid, "yes" if ans == "y" else "no", uid, uname(call.from_user)[:60], "bot")
         await call.answer("Rahmat, javobingiz yozildi.")
         base = call.message.html_text.split("\n\n☑️")[0]
         try:
@@ -29270,9 +29318,10 @@ async def cb_trip_consent(call: CallbackQuery, bot: Bot):
                                          reply_markup=call.message.reply_markup)
         except TelegramBadRequest:
             pass
-        if ans != "y" and r["created_by"]:
+        if res and r["created_by"]:
             try:
-                await bot.send_message(r["created_by"], f"❌ <b>{esc(nm)}</b>ning ota-onasi sayohatga rozilik bermadi.\n🚌 {esc(r['title'])} — {_tr_span(r)}")
+                await bot.send_message(r["created_by"], (f"❌ <b>{esc(nm)}</b>ning ota-onasi sayohatga rozilik bermadi — röyxatdan çiqarildi." if res == "out"
+                                                         else f"✅ <b>{esc(nm)}</b>ning ota-onasi endi rozi — röyxatga qaytarildi.") + f"\n🚌 {esc(r['title'])} — {_tr_span(r)}")
             except Exception:
                 pass
     except Exception:
@@ -29512,6 +29561,29 @@ def cw_quarter(t=None):
     return {"n": q["n"], "label": q["label"], "start": q["start"], "end": end}
 
 
+async def _cw_did(a: str, b: str) -> set:
+    """Davrda alohida ishlangan o'quvchilar. Bir kunda bir necha bolaga ayni bir xil izoh yozilgan bo'lsa — hisoblanmaydi (har bolaga alohida izoh kerak)."""
+    by: dict = {}
+    for r in await db.fetch("SELECT child_id, by_user, day, note FROM child_work WHERE day BETWEEN ? AND ?", a, b):
+        by.setdefault((r["by_user"], r["day"], " ".join(str(r["note"] or "").lower().split())), set()).add(r["child_id"])
+    return {next(iter(s)) for s in by.values() if len(s) == 1}
+
+
+CW_RATE_FROM = date(2026, 12, 12)      # mezon reytingga shu kundan qo'shilgan: sur'at shundan oldingi kunlar uchun talab qilinmaydi
+
+
+async def _cw_pace(ref) -> tuple:
+    """Reyting uchun: (shu kungacha kutilgan ulush 0..1 yoki None, ishlangan o'quvchilar, chorak raqami). Sur'atning dastlabki 7 kuni hisobga kirmaydi."""
+    q = cw_quarter(ref)
+    if not q or not q["end"]:
+        return None, set(), 0
+    a, e = (datetime.strptime(q[k], "%Y-%m-%d").date() for k in ("start", "end"))
+    a0 = max(a, CW_RATE_FROM)
+    if (ref - a0).days < 7 or e <= a0:
+        return None, set(), q["n"]
+    return min(1.0, (ref - a0).days / (e - a0).days), await _cw_did(q["start"], ref.isoformat()), q["n"]
+
+
 async def cw_must(gids: list, q: dict = None):
     """Chorak bajarilishi: {label, start, end, days_left, pupils, covered, groups:[…], left:[qolgan o'quvchilar]}; chorak bo'lmasa None."""
     t = now_local().date()
@@ -29523,7 +29595,7 @@ async def cw_must(gids: list, q: dict = None):
     kids = await db.fetch(f"SELECT id, name, group_id FROM children WHERE group_id IN ({','.join('?' * len(gids))}) ORDER BY name", *gids)
     if not kids:
         return None
-    did = {r["child_id"] for r in await db.fetch("SELECT DISTINCT child_id FROM child_work WHERE day BETWEEN ? AND ?", q["start"], q["end"] or t.isoformat())}
+    did = await _cw_did(q["start"], q["end"] or t.isoformat())
     groups = []
     for g in sorted(gids, key=lambda x: title_key(titles[x])):
         gk = [k for k in kids if k["group_id"] == g]
