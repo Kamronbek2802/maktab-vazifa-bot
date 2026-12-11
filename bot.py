@@ -588,6 +588,7 @@ CREATE TABLE IF NOT EXISTS att_late (child_id INTEGER NOT NULL, day TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS child_photos (child_id INTEGER PRIMARY KEY, file_id TEXT, approved_by INTEGER, approved_at TEXT, pend_file TEXT, pend_tok TEXT, pend_by INTEGER, pend_role TEXT, pend_at TEXT);
 CREATE TABLE IF NOT EXISTS group_topics (group_id INTEGER NOT NULL, kind TEXT NOT NULL, thread_id INTEGER NOT NULL, PRIMARY KEY (group_id, kind));
 CREATE TABLE IF NOT EXISTS topics_seen (group_id INTEGER NOT NULL, thread_id INTEGER NOT NULL, name TEXT, PRIMARY KEY (group_id, thread_id));
+CREATE TABLE IF NOT EXISTS tt_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, day TEXT NOT NULL, slots TEXT, to_day TEXT, to_slot INTEGER, how TEXT, groups_json TEXT, reason TEXT, created_by INTEGER, created_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS holidays (day TEXT PRIMARY KEY, title TEXT);
 CREATE TABLE IF NOT EXISTS polls (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, question TEXT NOT NULL, options TEXT NOT NULL, author TEXT, created_at TEXT NOT NULL, closed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS poll_votes (poll_id INTEGER NOT NULL, user_id INTEGER NOT NULL, option INTEGER NOT NULL, voted_at TEXT NOT NULL, PRIMARY KEY (poll_id, user_id));
@@ -749,6 +750,7 @@ CREATE TABLE IF NOT EXISTS att_late (child_id BIGINT NOT NULL, day TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS child_photos (child_id BIGINT PRIMARY KEY, file_id TEXT, approved_by BIGINT, approved_at TEXT, pend_file TEXT, pend_tok TEXT, pend_by BIGINT, pend_role TEXT, pend_at TEXT);
 CREATE TABLE IF NOT EXISTS group_topics (group_id BIGINT NOT NULL, kind TEXT NOT NULL, thread_id BIGINT NOT NULL, PRIMARY KEY (group_id, kind));
 CREATE TABLE IF NOT EXISTS topics_seen (group_id BIGINT NOT NULL, thread_id BIGINT NOT NULL, name TEXT, PRIMARY KEY (group_id, thread_id));
+CREATE TABLE IF NOT EXISTS tt_changes (id SERIAL PRIMARY KEY, kind TEXT NOT NULL, day TEXT NOT NULL, slots TEXT, to_day TEXT, to_slot INTEGER, how TEXT, groups_json TEXT, reason TEXT, created_by BIGINT, created_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS holidays (day TEXT PRIMARY KEY, title TEXT);
 CREATE TABLE IF NOT EXISTS polls (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, question TEXT NOT NULL, options TEXT NOT NULL, author TEXT, created_at TEXT NOT NULL, closed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS poll_votes (poll_id INTEGER NOT NULL, user_id BIGINT NOT NULL, option INTEGER NOT NULL, voted_at TEXT NOT NULL, PRIMARY KEY (poll_id, user_id));
@@ -1209,6 +1211,124 @@ async def load_holidays():
     _holidays.clear()
     for r in await db.fetch("SELECT day, title FROM holidays"):
         _holidays[r["day"]] = r["title"] or "Dam olish kuni"
+
+
+# 🔁 Dars o'zgarishlari (bosh koordinator): darsni boshqa kunga ko'chirish yoki bekor qilish — butun maktab yoki tanlangan sinflar,
+# butun kun yoki bitta dars. Asosiy jadval (timetable) o'zgarmaydi; kunning haqiqiy darslari — tt_plan(gid, kun).
+# Bekor kuni davomat va fan vazifasi so'ralmaydi, uydagi kunlik vazifalar odatdagidek davom etadi (dam olish kunidan farqi).
+_ttc: dict = {}             # id -> {"id", "kind": cancel|move, "day", "slots": [..]|None, "to", "to_slot", "how", "groups": set|None, "reason", ...}
+_ttc_day: dict = {}         # "YYYY-MM-DD" -> [o'zgarish, ...] (kiritilgan tartibda)
+
+
+async def load_tt_changes():
+    rows = await db.fetch("SELECT * FROM tt_changes ORDER BY id")
+    _ttc.clear()
+    _ttc_day.clear()
+    for r in rows:
+        try:
+            c = {"id": r["id"], "kind": r["kind"], "day": r["day"], "slots": json.loads(r["slots"]) if r["slots"] else None,
+                 "to": r["to_day"], "to_slot": r["to_slot"], "how": r["how"] or "replace",
+                 "groups": set(json.loads(r["groups_json"])) if r["groups_json"] else None,
+                 "reason": r["reason"] or "", "by": r["created_name"] or "", "at": r["created_at"] or ""}
+        except (TypeError, ValueError):
+            continue
+        _ttc[c["id"]] = c
+        for d in {c["day"], c["to"]} - {None}:
+            _ttc_day.setdefault(d, []).append(c)
+
+
+def _weekend_or_holiday(d):
+    """Kalendar bo'yicha dars yo'q kun (o'zgarishlarsiz): shanba/yakshanba yoki dam olish kuni — nomi, aks holda None."""
+    d = datetime.strptime(d, "%Y-%m-%d").date() if isinstance(d, str) else d
+    if d.weekday() >= ATT_WEEKDAYS:
+        return WEEKDAYS_GEN[d.weekday()].capitalize()
+    return holiday(d)
+
+
+def tt_base(gid: int, d, hol: bool = True) -> list:
+    """Asosiy jadval bo'yicha shu kungi darslar (hol — dam olish kunida bo'sh)."""
+    d = datetime.strptime(d, "%Y-%m-%d").date() if isinstance(d, str) else d
+    tt = _tt_cache.get(gid) or {}
+    days, wd = tt.get("days") or [], d.weekday()
+    if wd >= (6 if tt.get("week") == 6 else 5) or wd >= len(days) or (hol and holiday(d)):
+        return []
+    return list(days[wd] or [])
+
+
+def _ttc_why(c: dict) -> str:
+    if c["kind"] == "cancel":
+        return "Darslar bekor qilingan" + (f" ({c['reason']})" if c["reason"] else "")
+    return f"Darslar {_uz_day(datetime.strptime(c['to'], '%Y-%m-%d').date())}ga köçirilgan"
+
+
+def tt_plan(gid: int, d) -> dict:
+    """Sinfning shu kungi haqiqiy darslari: {"lessons", "state": "on"|"off"|None, "why", "changes"}.
+    state — o'zgarish tufayli kun darsli (on) yoki darssiz (off) bo'lgan; None — odatdagidek."""
+    iso = _iso(d)
+    les, state, why = tt_base(gid, d), None, None
+    ch = [c for c in _ttc_day.get(iso, ()) if c["groups"] is None or gid in c["groups"]]
+    used = []
+
+    def moved(l, frm):
+        return {**l, "from": frm} if l else None
+
+    def put(slot, l):
+        while len(les) <= slot:
+            les.append(None)
+        les[slot] = l
+    for c in ch:
+        had = any(les)
+        if c["slots"] is None:                                    # butun kun
+            if c["kind"] == "cancel":
+                les, state = [], "off"
+            elif iso == c["day"]:
+                les = [moved(l, c["to"]) for l in tt_base(gid, c["to"], False)] if c["how"] == "swap" else []
+                state = "on" if c["how"] == "swap" and not _weekend_or_holiday(c["to"]) else "off"
+            else:
+                src = [moved(l, c["day"]) for l in tt_base(gid, c["day"], False)]
+                les = (les + src)[:TT_MAX_LESSONS] if c["how"] == "add" else src
+                state = "on"
+        elif c["kind"] == "cancel":                               # bitta yoki bir nechta dars bekor
+            hit = [x for x in c["slots"] if x < len(les) and les[x]]
+            if not hit:
+                continue
+            for x in hit:
+                les[x] = None
+            if had and not any(les):
+                state = "off"
+        else:                                                     # bitta dars ko'chadi
+            a, b = c["slots"][0], c["to_slot"] or 0
+            src, dst = tt_base(gid, c["day"], False), tt_base(gid, c["to"], False)
+            la, lb = src[a] if a < len(src) else None, dst[b] if b < len(dst) else None
+            if la is None:                                        # bu sinfda shu dars yo'q
+                continue
+            if iso == c["day"]:
+                put(a, moved(lb, c["to"]) if c["how"] == "swap" else None)
+                if had and not any(les):
+                    state = "off"
+            if iso == c["to"]:
+                put(b, moved(la, c["day"]))
+                state = "on"
+        if state == "off":
+            why = _ttc_why(c)
+        used.append(c)
+    while les and les[-1] is None:
+        les.pop()
+    return {"lessons": les, "state": state, "why": why if state == "off" else None, "changes": used}
+
+
+def _ttc_school_state(iso: str):
+    """Butun maktab bo'yicha: ("on", None) — bironta sinf ko'chirilgan dars bilan keladi; ("off", sabab) — hamma sinfda dars yo'q."""
+    st = None
+    for c in _ttc_day.get(iso, ()):
+        if c["kind"] == "move" and iso == c["to"]:
+            st = ("on", None)
+        elif c["groups"] is None and c["slots"] is None:
+            if c["kind"] == "cancel" or c["how"] != "swap" or _weekend_or_holiday(c["to"]):
+                st = ("off", _ttc_why(c))
+            else:
+                st = ("on", None)
+    return st
 
 
 def prev_month(year: int, month: int):
@@ -1972,15 +2092,11 @@ def _span(a, b) -> str:
     return f"{a}–{b}" if a and b else (a or "")
 
 
-def live_state(data: dict, title: str, now: datetime):
-    """(holat kaliti, xabar matni). Darsdan oldin yoki dars bo'lmasa — (None, None)."""
+def live_state(data: dict, title: str, now: datetime, day: list, changed: bool = False):
+    """(holat kaliti, xabar matni). day — shu kungi darslar (tt_plan). Darsdan oldin yoki dars bo'lmasa — (None, None)."""
     if not data or data.get("live") is False:
         return None, None
-    week = 6 if data.get("week") == 6 else 5
     wd = now.weekday()
-    if wd >= week:
-        return None, None
-    day = (data.get("days") or [])[wd] if wd < len(data.get("days") or []) else []
     bells = data.get("bells") or []
     items = []            # (boshlanish, tugash, tur, indeks, dars)
     for i, l in enumerate(day):
@@ -1989,6 +2105,8 @@ def live_state(data: dict, title: str, now: datetime):
             continue
         st = _mins(b["start"])
         en = _mins(b["end"]) if b.get("end") else st + 45
+        if changed and not l and not items:          # birinchi dars(lar) ko'chgan yoki bekor — kun keyingi darsdan boshlanadi
+            continue
         items.append((st, en, "lesson" if l else "free", i, l))
     lunch = data.get("lunch")
     if lunch and lunch.get("enabled") and lunch.get("start"):
@@ -2018,7 +2136,7 @@ def live_state(data: dict, title: str, now: datetime):
 
     active = next((it for it in items if it[0] <= cur < it[1]), None)
     upcoming = next((it for it in items if it[0] > cur), None)
-    head = f"📍 <b>{esc(title)} — hozir</b> ({_uz_day(now.date())}, {WEEKDAYS_GEN[wd]})"
+    head = f"📍 <b>{esc(title)} — hozir</b> ({_uz_day(now.date())}, {WEEKDAYS_GEN[wd]})" + ("\n🔁 <i>Bugun dars jadvali özgargan</i>" if changed else "")
     if active:
         st, en, kind, i, l = active
         key = f"{kind}:{i}" if kind != "lunch" else "lunch"
@@ -2073,7 +2191,7 @@ _group_titles: dict = {}
 @as_kind("live")
 async def live_tick(bot: Bot, now: datetime):
     day = now.date().isoformat()
-    if holiday(day):
+    if holiday(day) and day not in _ttc_day:
         return
     for gid, data in list(_tt_cache.items()):
         try:
@@ -2081,10 +2199,19 @@ async def live_tick(bot: Bot, now: datetime):
             if title is None:
                 g = await db.get_group(gid)
                 title = _group_titles[gid] = g["title"] if g else "Sinf"
-            key, text = live_state(data, title, now)
-            if key is None:
-                continue
+            plan = tt_plan(gid, now.date())
+            key, text = live_state(data, title, now, plan["lessons"], bool(plan["changes"]))
             cur = _live.get(gid)
+            if key is None:
+                if plan["state"] == "off" and cur and cur["day"] == day and cur.get("message_id") and cur["state"] not in ("off", "done"):
+                    cur["state"] = "off"                    # dars kuni o'rtasida bekor qilindi — eskirgan jonli xabar yopiladi
+                    await _save_live(gid)
+                    try:
+                        await bot.edit_message_text(f"🚫 <b>{esc(title)}</b>: {esc(plan['why'] or 'bugun darslar yöq')}", chat_id=gid, message_id=cur["message_id"])
+                        await bot.unpin_chat_message(gid, message_id=cur["message_id"])
+                    except TelegramBadRequest:
+                        pass
+                continue
             if key == "done" and not (cur and cur["day"] == day and cur["state"] == key):
                 text += await homework_block(gid, data, now.date())
             if cur and cur["day"] == day and cur["state"] == key:
@@ -2247,7 +2374,9 @@ async def group_now(message: Message):
     if not data:
         await message.reply("Bu sinf uchun dars jadvali hali kiritilmagan. Admin ilovadagi «Jadval» bo‘limidan kiritadi.")
         return
-    key, text = live_state({**data, "live": True}, message.chat.title or "Sinf", now_local())
+    _tt_cache.setdefault(gid, data)
+    plan = tt_plan(gid, now_local().date())
+    key, text = live_state({**data, "live": True}, message.chat.title or "Sinf", now_local(), plan["lessons"], bool(plan["changes"]))
     if key == "done":
         text += await homework_block(gid, data, now_local().date())
     if key is None:
@@ -2359,6 +2488,7 @@ async def scheduler_loop(bot: Bot):
             await cwq_tick(bot, now_local())
             await late_ask_tick(bot, now_local())
             await hub_tick(bot, now_local())
+            await ttc_tick(bot, now_local())
             await sl_tick(bot, now_local())
             await mentor_news_tick(bot, now_local())
         except Exception:
@@ -2771,6 +2901,11 @@ async def migrate_group_id(old: int, new: int):
             await db.execute(f"UPDATE {table} SET {col}=? WHERE {col}=?", new, old)
         except Exception as e:      # ikki tomonda ham yozuv bo'lsa (kamdan-kam) — eskisi qoladi
             logging.warning("%s jadvalini ko'chirib bo'lmadi: %s", table, e)
+    for r in await db.fetch("SELECT id, groups_json FROM tt_changes WHERE groups_json IS NOT NULL"):
+        gl = json.loads(r["groups_json"])
+        if old in gl:
+            await db.execute("UPDATE tt_changes SET groups_json=? WHERE id=?", json.dumps([new if x == old else x for x in gl]), r["id"])
+    await load_tt_changes()
     for cache in (_tt_cache, _live, _topics, _group_kind, _topic_names):
         if old in cache:
             cache[new] = cache.pop(old)
@@ -4124,8 +4259,18 @@ async def api_timetable_get(request: web.Request):
     data["week"] = 6 if data.get("week") == 6 else 5
     data.setdefault("lunch", None)
     data["live"] = data.get("live") is not False
-    return web.json_response({"group_id": gid, "title": group["title"] if group else "", "can_edit": can_edit,
-                              "year": (row or {}).get("year") or school_year(), "data": data,
+    if row and gid not in _tt_cache:
+        _tt_cache[gid] = data
+    t0 = week_start(now_local().date())
+    plan = {}
+    for i in range(14):                                # shu va keyingi hafta: faqat o'zgarishi bor kunlar
+        d = t0 + timedelta(days=i)
+        p = tt_plan(gid, d)
+        if p["changes"]:
+            plan[d.isoformat()] = {"lessons": p["lessons"], "state": p["state"], "why": p["why"], "notes": [ttc_text(c, gid) for c in p["changes"]]}
+    chg = [ttc_text(c, gid) for c in ttc_list(today(), gid) if c["slots"] is None or c in tt_plan(gid, c["day"])["changes"] or c in tt_plan(gid, c["to"] or c["day"])["changes"]]
+    return web.json_response({"group_id": gid, "title": group["title"] if group else "", "can_edit": can_edit, "plan": plan, "changes": chg,
+                              "ttc": is_director(request["user"].id), "year": (row or {}).get("year") or school_year(), "data": data,
                               "updated_at": (row or {}).get("updated_at"), "updated_by": (row or {}).get("updated_by")})
 
 
@@ -4146,6 +4291,219 @@ async def api_timetable_save(request: web.Request):
         gid, json.dumps(data, ensure_ascii=False), year, when, who)
     _tt_cache[gid] = data          # jonli holat uchun xotiradagi nusxa
     return web.json_response({"ok": True, "data": data, "year": year, "updated_at": when, "updated_by": who})
+
+
+# ---------------------------- 🔁 Dars o'zgarishlari: ko'chirish / bekor qilish (bosh koordinator) ----------------------------
+TTC_REMIND = ("19:00", "21:00")       # o'zgarishdan bir kun oldin guruhga eslatma
+
+
+def _ttc_d(iso: str) -> str:
+    d = datetime.strptime(iso, "%Y-%m-%d").date()
+    wd = ["duşanba", "seşanba", "çorşanba", "payşanba", "juma", "şanba", "yakşanba"][d.weekday()]
+    return f"{_uz_day(d)} ({wd})"
+
+
+def _ttc_subj(gid, iso: str, slot: int) -> str:
+    """Asosiy jadvaldagi dars nomi: «3-dars (Matematika)» yoki «3-dars»."""
+    b = tt_base(gid, iso, False) if gid is not None else []
+    l = b[slot] if slot < len(b) else None
+    return f"{slot + 1}-dars" + (f" ({l['subject']})" if l else "")
+
+
+def ttc_text(c: dict, gid: int = None) -> str:
+    """O'zgarishning bir qatorli matni (gid — fan nomlari shu sinf jadvalidan)."""
+    a = _ttc_d(c["day"])
+    if c["kind"] == "cancel":
+        what = "darslar" if c["slots"] is None else ", ".join(_ttc_subj(gid, c["day"], x) for x in c["slots"])
+        t = f"🚫 {a}: {what} bekor qilindi"
+    else:
+        b = _ttc_d(c["to"])
+        if c["slots"] is None:
+            t = (f"🔀 {a} va {b} darslari örin almaşadi" if c["how"] == "swap" else
+                 f"➡️ {a} darslari {b} kuni " + ("şu kungi darslardan keyin ötiladi" if c["how"] == "add" else "ötiladi"))
+        else:
+            x = _ttc_subj(gid, c["day"], c["slots"][0])
+            t = (f"🔀 {a}, {x} bilan {b}, {_ttc_subj(gid, c['to'], c['to_slot'] or 0)} örin almaşadi" if c["how"] == "swap" else
+                 f"➡️ {a}, {x} — {b} kuni {(c['to_slot'] or 0) + 1}-dars bölib ötiladi")
+    return t + (f". Sabab: {c['reason']}" if c["reason"] else "")
+
+
+def _ttc_last(c: dict) -> str:
+    return max(c["day"], c["to"] or c["day"])
+
+
+def ttc_list(since: str = None, gid: int = None) -> list:
+    out = [c for c in _ttc.values() if (not since or _ttc_last(c) >= since) and (gid is None or c["groups"] is None or gid in c["groups"])]
+    return sorted(out, key=lambda c: (min(c["day"], c["to"] or c["day"]), c["id"]))
+
+
+async def _ttc_groups(c: dict) -> list:
+    """O'zgarish tegishli guruhlar (bitta darslik bo'lsa — jadvalida shu dars bor sinflargina)."""
+    gids = [g["chat_id"] for g in await db.all_groups() if c["groups"] is None or g["chat_id"] in c["groups"]]
+    if c["slots"] is not None:
+        gids = [g for g in gids if any(x < len(b) and b[x] for b in (tt_base(g, c["day"], False),) for x in c["slots"])]
+    return gids
+
+
+@as_kind("main")
+async def _ttc_tell(bot: Bot, c: dict, gids: list, undo: bool = False):
+    quiet = not 7 <= now_local().hour < 22
+    for gid in gids:
+        t = esc(ttc_text(c, gid))
+        text = (f"↩️ <b>Özgariş bekor qilindi, darslar jadval böyiça ötiladi</b>\n\n<s>{t}</s>" if undo else f"🔁 <b>Dars jadvalida özgariş</b>\n\n{t}")
+        try:
+            await bot.send_message(gid, signed(text), disable_notification=quiet)
+        except Exception as e:
+            logging.info("Dars o'zgarishi xabari yetmadi (%s): %s", gid, e)
+        await asyncio.sleep(0.05)
+
+
+def _ttc_spawn(coro):
+    t = asyncio.create_task(coro)
+    _bg_tasks.add(t)
+    t.add_done_callback(_bg_tasks.discard)
+
+
+@as_kind("main")
+async def ttc_tick(bot: Bot, n: datetime):
+    """Bir kun oldin kechqurun: ertaga dars o'zgarishi bor sinflar guruhiga bitta eslatma."""
+    if not (TTC_REMIND[0] <= n.strftime("%H:%M") < TTC_REMIND[1]):
+        return
+    tm = (n.date() + timedelta(days=1)).isoformat()
+    if tm not in _ttc_day or ("ttc", tm) in _done_mem:
+        return
+    start = n.strftime("%Y-%m-%d ") + "16:00"                 # shu kuni 16:00 dan keyin e'lon qilingani — hozirgina aytilgan, takrorlanmaydi
+    chs = [c for c in _ttc_day[tm] if c["at"] < start]
+    _done_mem.add(("ttc", tm))
+    if not chs:
+        return
+    done = await db.jobs_done_set("ttc", tm)
+    per: dict = {}
+    for c in chs:
+        for g in await _ttc_groups(c):
+            per.setdefault(g, []).append(c)
+    for gid, cs in per.items():
+        if gid in done:
+            continue
+        await db.mark_job("ttc", gid, tm)
+        text = "🔔 <b>Eslatma: ertaga dars jadvalida özgariş bor</b>\n\n" + "\n".join(esc(ttc_text(c, gid)) for c in cs)
+        les = [f"{i + 1}. {esc(l['subject'])}" for i, l in enumerate(tt_plan(gid, tm)["lessons"]) if l]
+        if les:
+            text += "\n\n📚 <b>Ertangi darslar:</b>\n" + "\n".join(les)
+        try:
+            await bot.send_message(gid, signed(text))
+        except Exception as e:
+            logging.info("Dars o'zgarishi eslatmasi yetmadi (%s): %s", gid, e)
+        await asyncio.sleep(0.05)
+
+
+def _ttc_refresh_live(gids, days):
+    """Bugungi jonli dars xabari keyingi daqiqada qayta chizilsin."""
+    if today() in days:
+        for g in gids:
+            if _live.get(g, {}).get("day") == today():
+                _live[g]["state"] = ""
+
+
+async def api_ttchanges(request: web.Request):
+    """Bosh koordinator. GET — ro'yxat va sinflar; POST {kind, day, slots?, to?, to_slot?, how?, groups?, reason?} — qo'shish;
+    POST {remove: id} — olib tashlash; POST {check: true, ...} — saqlamasdan oldindan ko'rish."""
+    if not is_director(request["user"].id):
+        raise ApiError("Dars özgarişlarini faqat boş koordinator belgilaydi.", 403)
+    bot = request.app["bot"]
+    all_g = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+
+    def one(c):
+        return next(iter(c["groups"])) if c["groups"] and len(c["groups"]) == 1 else None
+
+    def out(c):
+        names = None if c["groups"] is None else sorted((all_g[g] for g in c["groups"] if g in all_g), key=title_key)
+        return {"id": c["id"], "kind": c["kind"], "day": c["day"], "to": c["to"], "text": ttc_text(c, one(c)), "classes": names, "by": c["by"], "at": c["at"],
+                "past": _ttc_last(c) < today()}
+    if request.method == "GET":
+        since = (now_local().date() - timedelta(days=60)).isoformat()
+        groups = [{"id": g, "title": t, "days": (_tt_cache.get(g) or {}).get("days") or []} for g, t in sorted(all_g.items(), key=lambda x: title_key(x[1]))]
+        return web.json_response({"items": [out(c) for c in ttc_list(since)], "groups": groups, "today": today(), "max": TT_MAX_LESSONS})
+    body = await request.json()
+    if body.get("remove"):
+        c = _ttc.get(_int(body["remove"], "o‘zgarish"))
+        if not c:
+            raise ApiError("Özgariş topilmadi, sahifani yangilang.", 404)
+        gids = await _ttc_groups(c)
+        await db.execute("DELETE FROM tt_changes WHERE id=?", c["id"])
+        await load_tt_changes()
+        _ttc_refresh_live(gids, {c["day"], c["to"]})
+        await audit(request, "ttc_del", "tt_changes", c["id"], ttc_text(c, one(c)))
+        if _ttc_last(c) >= today():
+            _ttc_spawn(_ttc_tell(bot, c, gids, undo=True))
+        return web.json_response({"ok": True, "n": len(gids)})
+
+    def day_of(v):
+        try:
+            d = datetime.strptime(str(v or ""), "%Y-%m-%d").date()
+        except ValueError:
+            raise ApiError("Sanani töğri tanlang.")
+        if abs((d - now_local().date()).days) > 300:
+            raise ApiError("Sana juda uzoq, joriy öquv yilidan tanlang.")
+        return d.isoformat()
+    kind = body.get("kind")
+    if kind not in ("cancel", "move"):
+        raise ApiError("Amalni tanlang: köçiriş yoki bekor qiliş.")
+    c = {"id": 0, "kind": kind, "day": day_of(body.get("day")), "to": None, "to_slot": None, "how": "replace", "slots": None, "groups": None,
+         "reason": _clean_text(body.get("reason"), 80), "by": uname(request["user"])[:60], "at": now_local().strftime("%Y-%m-%d %H:%M")}
+    if body.get("groups") is not None:
+        gl = {_int(x, "sinf") for x in body["groups"]} & set(all_g)
+        if not gl:
+            raise ApiError("Kamida bitta sinfni tanlang.")
+        c["groups"] = None if gl == set(all_g) else gl
+    if body.get("slots") is not None:
+        sl = sorted({_int(x, "dars") for x in body["slots"]})
+        if not sl or sl[0] < 0 or sl[-1] >= TT_MAX_LESSONS:
+            raise ApiError("Darsni tanlang.")
+        if kind == "move" and len(sl) > 1:
+            raise ApiError("Bir martada bitta dars köçiriladi.")
+        c["slots"] = sl
+    if kind == "move":
+        c["to"] = day_of(body.get("to"))
+        how = body.get("how")
+        c["how"] = how if how in (("swap", "replace") if c["slots"] is not None else ("swap", "replace", "add")) else "replace"
+        if c["slots"] is not None:
+            c["to_slot"] = _int(body.get("to_slot"), "dars")
+            if not 0 <= c["to_slot"] < TT_MAX_LESSONS:
+                raise ApiError("Dars raqami notöğri.")
+        if c["to"] == c["day"] and (c["slots"] is None or c["to_slot"] == c["slots"][0]):
+            raise ApiError("Dars özi turgan joyga köçirilmaydi, boşqa kunni tanlang.")
+    if _ttc_last(c) < today():
+        raise ApiError("Ikkala kun ham ötib ketgan." if kind == "move" else "Bu kun ötib ketgan.")
+    gids = await _ttc_groups(c)
+    if not gids:
+        raise ApiError("Tanlangan sinflar jadvalida bu kuni şunday dars yöq.")
+    warn = []
+    for d in sorted({c["day"], c["to"]} - {None}):
+        both = [x for x in _ttc_day.get(d, ()) if x["groups"] is None or c["groups"] is None or x["groups"] & c["groups"]]
+        warn += [w for x in both if (w := f"Bu kunda özgariş allaqaçon bor: {ttc_text(x, one(x))}") not in warn]
+    if c["slots"] is None:
+        n = len({r["group_id"] for r in await db.fetch("SELECT DISTINCT group_id FROM attendance WHERE day=?", c["day"])} & set(gids))
+        if n and c["how"] != "swap":
+            warn.append(f"{_ttc_d(c['day'])} uçun {n} ta sinf davomat yuborgan. U hisobotlarga kirmaydi.")
+        if kind == "move" and c["how"] == "replace":
+            k = sum(1 for g in gids if any(tt_base(g, c["to"])))
+            if k:
+                warn.append(f"{_ttc_d(c['to'])} kuni {k} ta sinfning öz darslari bor. Ular örniga köçirilgan darslar ötiladi.")
+        nt = sum(1 for g in gids if not any((_tt_cache.get(g) or {}).get("days") or []))
+        if nt and kind == "move":
+            warn.append(f"{nt} ta sinfning dars jadvali kiritilmagan: ularda fanlar körinmaydi, faqat davomat kuni almaşadi.")
+    if body.get("check"):
+        return web.json_response({"ok": True, "text": ttc_text(c, one(c)), "n": len(gids), "warn": warn})
+    await db.execute("INSERT INTO tt_changes(kind, day, slots, to_day, to_slot, how, groups_json, reason, created_by, created_name, created_at) "
+                     "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", c["kind"], c["day"], json.dumps(c["slots"]) if c["slots"] is not None else None, c["to"],
+                     c["to_slot"], c["how"], json.dumps(sorted(c["groups"])) if c["groups"] is not None else None, c["reason"],
+                     request["user"].id, c["by"], c["at"])
+    await load_tt_changes()
+    _ttc_refresh_live(gids, {c["day"], c["to"]})
+    await audit(request, "ttc_add", "tt_changes", None, ttc_text(c, one(c)))
+    _ttc_spawn(_ttc_tell(bot, c, gids))
+    return web.json_response({"ok": True, "n": len(gids)})
 
 
 async def api_school(request: web.Request):
@@ -6055,7 +6413,7 @@ async def homework_block(gid: int, data: dict, d) -> str:
     rows = await db.fetch("SELECT slot, text FROM homework WHERE group_id=? AND day=? ORDER BY slot", gid, d.isoformat())
     if not rows:
         return ""
-    day = (data.get("days") or [])[d.weekday()] if d.weekday() < len(data.get("days") or []) else []
+    day = tt_plan(gid, d)["lessons"]
     lines = ["", "📝 <b>Bugungi uy vazifalari</b>"]
     for r in rows:
         l = day[r["slot"]] if r["slot"] < len(day) else None
@@ -6981,19 +7339,27 @@ ATT_DEADLINE = "09:30"       # koordinator davomatni shu vaqtgacha belgilashi ke
 ATT_WEEKDAYS = 5             # davomat dushanbadan jumagacha olinadi; shanba va yakshanba — olinmaydi
 
 
-def att_off(d):
-    """Shu kuni davomat olinmasa — sababi (shanba/yakshanba yoki dam olish kuni nomi), aks holda None."""
-    d = datetime.strptime(d, "%Y-%m-%d").date() if isinstance(d, str) else d
-    if d.weekday() >= ATT_WEEKDAYS:
-        return WEEKDAYS_GEN[d.weekday()].capitalize()
-    return holiday(d.isoformat())
+def att_off(d, gid: int = None):
+    """Shu kuni davomat olinmasa — sababi (shanba/yakshanba, dam olish kuni yoki bekor qilingan/ko'chirilgan darslar), aks holda None.
+    gid berilsa — aynan shu sinf bo'yicha; berilmasa — butun maktab (bironta sinf ko'chirilgan dars bilan kelsa — None)."""
+    iso = _iso(d)
+    if iso in _ttc_day:
+        if gid is not None:
+            p = tt_plan(gid, d)
+            if p["state"]:
+                return None if p["state"] == "on" else p["why"] or "Darslar yöq"
+        else:
+            st = _ttc_school_state(iso)
+            if st:
+                return st[1]
+    return _weekend_or_holiday(d)
 
 
 def _school_days(gid: int, start, end) -> list:
     t = now_local().date()
     out, d = [], start
     while d <= min(end, t):
-        if not att_off(d):
+        if not att_off(d, gid):
             out.append(d.isoformat())
         d += timedelta(days=1)
     return out
@@ -7862,10 +8228,10 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
     book_i = BOOK_TASK_INDEX
     cw_exp, cw_did_, cw_n = await _cw_pace(min(end, today_d))
 
-    def day_list(a, b):
+    def day_list(a, b, g=None):
         out, d = [], a
         while d <= b:
-            if not att_off(d):
+            if not (att_off(d, g) if g is not None else _weekend_or_holiday(d)):     # g — davomat kunlari (o'zgarishlar bilan); g'siz — kunlik vazifalar
                 out.append(d.isoformat())
             d += timedelta(days=1)
         return out
@@ -7942,7 +8308,7 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
             info[it] = f"{put}/{need} baho" if need else ""
             info[it + "_t"] = f"{ontime}/{need} vaqtida (hafta tugagach {RU['grade_days']} kun ichida), kechikkani kamaytirilgan ball bilan" if need else ""
         # 10–11, 14: davomat va kechikish
-        ad = day_list(att_since, min(end, att_last)) if att_since else []
+        ad = day_list(att_since, min(end, att_last), gid) if att_since else []
         if ad:
             marks = await _att_marks(gid, ids, ad[0], ad[-1])
             full = sum(1 for d in ad if _att_is_full(d, ids, marks, att_first, att_fx.get((gid, d))))
@@ -8121,7 +8487,7 @@ async def api_att_fix(request: web.Request):
         out, d = [], t
         while d >= a:
             ds = d.isoformat()
-            if not att_off(d):
+            if not att_off(d, gid):
                 m = marks.get(ds) or (set(), None)
                 need = [i for i in ids if not first.get(i) or first[i] <= ds]
                 tm = str(m[1] or "").replace("T", " ")[:16]
@@ -8291,7 +8657,7 @@ async def attendance_stats(period: str) -> dict:
     for c in kids.values():
         size[c["group_id"]] = size.get(c["group_id"], 0) + 1
     rows = [r for r in await db.fetch("SELECT child_id, day, group_id, status, updated_at FROM attendance WHERE day BETWEEN ? AND ?",
-                                      start.isoformat(), end.isoformat()) if r["group_id"] in groups and not att_off(r["day"])]
+                                      start.isoformat(), end.isoformat()) if r["group_id"] in groups and not att_off(r["day"], r["group_id"])]
     today_iso = now_local().date().isoformat()
     now_hm = now_local().strftime("%H:%M")
     tot = {"present": 0, "excused": 0, "unexcused": 0}
@@ -8377,7 +8743,7 @@ async def attendance_stats(period: str) -> dict:
                     "unexcused_share": pct(tot["unexcused"], tot["excused"] + tot["unexcused"]),
                     "coverage": pct(marked_total, due_total), "ontime": pct(ontime_total, due_total),
                     "classes": len(classes), "children": sum(size.values()),
-                    "today_unmarked": [x["title"] for x in sorted(classes, key=lambda x: title_key(x["title"])) if not x["today_marked"]]
+                    "today_unmarked": [x["title"] for x in sorted(classes, key=lambda x: title_key(x["title"])) if not x["today_marked"] and not att_off(now_local().date(), x["group_id"])]
                     if start <= now_local().date() <= end and not att_off(now_local().date()) else [],
                     "today_off": att_off(now_local().date())},
             "days": days, "weekdays": weekdays, "classes": classes, "top": top, "discipline": discipline}
@@ -11029,7 +11395,7 @@ async def _wr_auto(f: str, t: str) -> dict:
     groups = {g["chat_id"] for g in await db.all_groups()}
     kids = [c for c in await db.fetch("SELECT id, group_id FROM children") if c["group_id"] in groups]
     rows = [r for r in await db.fetch("SELECT status, group_id, day FROM attendance WHERE day BETWEEN ? AND ?", f, t)
-            if r["group_id"] in groups and not att_off(r["day"])]
+            if r["group_id"] in groups and not att_off(r["day"], r["group_id"])]
     pres = sum(1 for r in rows if r["status"] == "present")
     fb = [r for r in await db.fetch("SELECT from_role, answered_at, created_at FROM feedback WHERE created_at >= ? AND created_at <= ?",
                                     f, t + " 23:59") if r["from_role"] == "parent"]
@@ -11074,7 +11440,7 @@ async def _wr_suggest(f: str, t: str) -> dict:
                          f"{gavg[-1][1]} koordinatori bilan alohida suhbat; ota-onalar majlisida natijalar muhokamasi."))
     # davomat
     rows = [r for r in await db.fetch("SELECT child_id, status, group_id, day FROM attendance WHERE day BETWEEN ? AND ?", fd.isoformat(), td.isoformat())
-            if r["group_id"] in groups and not att_off(r["day"])]
+            if r["group_id"] in groups and not att_off(r["day"], r["group_id"])]
     if rows:
         pres = sum(1 for r in rows if r["status"] == "present")
         rate = round(pres * 100 / len(rows), 1)
@@ -14116,6 +14482,14 @@ def subj_lesson_days(gid: int, subj: str):
 def subj_due(gid: int, subj: str, d) -> bool:
     """Shu kuni sinfda shu fan darsi bormi (uy vazifasi kundalik ro'yxatda chiqadimi)."""
     d = d if not isinstance(d, str) else datetime.strptime(d, "%Y-%m-%d").date()
+    if d.isoformat() in _ttc_day:                    # 🔁 ko'chirilgan / bekor qilingan darslar
+        p = tt_plan(gid, d)
+        if p["state"] == "off":
+            return False
+        if p["changes"] and any((_tt_cache.get(gid) or {}).get("days") or []):
+            return any(l and SUBJ_RE[subj].search(str(l.get("subject") or "")) for l in p["lessons"])
+        if p["state"] == "on":
+            return True
     if holiday(d) or d.weekday() == 6:
         return False
     ld = subj_lesson_days(gid, subj)
@@ -16694,7 +17068,7 @@ async def class_rating(period: str = "month", rng=None) -> dict:
             put(g, "nolate", C["nolate"] * max(0.0, 1 - lates.get(g, 0) / len(adays)), f"{lates.get(g, 0)} kun kechikkan bor" if lates.get(g) else "kechikish qayd etilmagan")
     att: dict = {}
     for r in await db.fetch("SELECT group_id, status, day FROM attendance WHERE day BETWEEN ? AND ?", start.isoformat(), end.isoformat()):
-        if r["group_id"] in res and not att_off(r["day"]):
+        if r["group_id"] in res and not att_off(r["day"], r["group_id"]):
             a = att.setdefault(r["group_id"], [0, 0]); a[1] += 1
             if r["status"] == "present":
                 a[0] += 1
@@ -16962,11 +17336,12 @@ async def director_pending(counts_only: bool = False, uid: int = None) -> dict:
     groups = await db.all_groups()
     off = att_off(t)
     marked = {r["group_id"] for r in await db.fetch("SELECT group_id FROM late_marks WHERE day=?", t.isoformat())}
-    late_left = 0 if off else sum(1 for g in groups if g["chat_id"] not in marked)
+    came = [g for g in groups if not att_off(t, g["chat_id"])]           # bugun darsi bor sinflar
+    late_left = 0 if off else sum(1 for g in came if g["chat_id"] not in marked)
     fb = await feedback_unanswered("admin")
     pg = (await db.fetchrow("SELECT COUNT(*) AS n FROM groups WHERE status='pending'"))["n"]
     old = [_hours_since(r["done_at"]) for r in tasks] + [_hours_since(r["created_at"]) for r in oly]
-    out = {"tasks": len(tasks), "oly": len(oly), "late": late_left, "late_total": 0 if off else len(groups), "fb": fb, "groups": pg,
+    out = {"tasks": len(tasks), "oly": len(oly), "late": late_left, "late_total": 0 if off else len(came), "fb": fb, "groups": pg,
            "oldest_h": max(old) if old else 0}
     # e'tibor kerak — koordinator 2+ ish kunidan beri «E'tibor berdim» demagan bolalar
     att = await attention_list([g["chat_id"] for g in groups], acked=False)
@@ -17031,7 +17406,7 @@ async def _duty_att(uid, t):
         return None
     groups = await db.all_groups()
     sent = {r["group_id"] for r in await db.fetch("SELECT DISTINCT group_id FROM attendance WHERE day=?", t.isoformat())}
-    n = sum(1 for g in groups if g["chat_id"] not in sent)
+    n = sum(1 for g in groups if g["chat_id"] not in sent and not att_off(t, g["chat_id"]))
     return f"{n} ta sinf hali yubormagan" if n else None
 
 
@@ -17355,7 +17730,7 @@ async def coord_pending(uid: int, gids: list) -> dict:
     for gid in sorted(gids, key=lambda g: title_key(titles[g])):
         kids = [c["id"] for c in await db.group_children(gid)]
         x = {"id": gid, "title": titles[gid]}
-        if kids and not att_off(t) and not await db.fetchrow("SELECT 1 AS x FROM attendance WHERE group_id=? AND day=? LIMIT 1", gid, t.isoformat()):
+        if kids and not att_off(t, gid) and not await db.fetchrow("SELECT 1 AS x FROM attendance WHERE group_id=? AND day=? LIMIT 1", gid, t.isoformat()):
             x["att"] = True
         items = weekly_items(gkind(gid))
         if kids and items:
@@ -18364,7 +18739,7 @@ async def hub_reading(ctx):
 
 async def hub_att(ctx):
     rows_ = [r for r in await db.fetch("SELECT child_id, day, group_id, status, note FROM attendance WHERE day BETWEEN ? AND ?", ctx.A, ctx.B)
-             if r["child_id"] in ctx.kid and not att_off(r["day"])]
+             if r["child_id"] in ctx.kid and not att_off(r["day"], r["group_id"])]
     per: dict = {}
     days: dict = {}
     for r in rows_:
@@ -18538,7 +18913,7 @@ async def hub_hw(ctx):
         t = tts.get(gid)
         try:
             wd = datetime.strptime(day, "%Y-%m-%d").weekday()
-            d_ = (t.get("days") or t)[wd] if isinstance(t, dict) else t[wd]
+            d_ = tt_plan(gid, day)["lessons"] if day in _ttc_day and gid in _tt_cache else (t.get("days") or t)[wd] if isinstance(t, dict) else t[wd]
             x = d_[slot]
             return (x.get("name") or x.get("subject") or "") if isinstance(x, dict) else str(x or "")
         except Exception:
@@ -18818,7 +19193,7 @@ BACKUP_SHEETS = {
     "rec_votes": "Tavsiya ovozlari", "rec_comments": "Tavsiya fikrlari", "contests": "Musobaqalar",
     "contest_help": "Musobaqa yordami", "quizzes": "Testlar", "quiz_questions": "Test savollari",
     "quiz_attempts": "Test natijalari", "feedback": "Murojaatlar", "polls": "So‘rovnomalar", "poll_votes": "So‘rovnoma ovozlari",
-    "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
+    "spot_checks": "Tekshiruvlar", "report_changes": "O‘zgartirishlar", "holidays": "Bayramlar", "tt_changes": "Dars o‘zgarishlari", "staff_birthdays": "Tug‘ilgan kunlar", "key_dates": "Muhim sanalar", "book_alias": "Kitob nomlari (to‘g‘ri yozilishi)",
     "rec_ratings": "Tavsiya baholari", "coord_tasks": "Topshiriqlar", "coord_task_users": "Topshiriq bajarilishi", "meetings": "Majlislar", "meeting_users": "Majlis qatnashchilari", "todos": "Rejalarim", "todo_focus": "Fokus vaqti", "todo_notes": "Ish kundaligi", "todo_review": "Haftalik sharh", "week_books": "Haftalik kitoblar", "weekly_reports": "Haftalik hisobotlar (Word)", "quarter_reports": "Choraklik hisobotlar (Word)", "late_marks": "Kechikishlar cheklisti", "attention_acks": "E’tibor berildi belgilari", "coord_chat": "Koordinatorlar guruhi muhokamasi", "class_incidents": "Urush holatlari", "class_bonus": "Sinflarga qo‘shimcha ball", "olympiads": "Olimpiadalar", "broadcasts": "Maktab e’lonlari", "bc_msgs": "E’lon yuborilganlar", "bc_reads": "E’lonni o‘qiganlar", "kb_books": "Sotiladigan kitoblar", "kb_sales": "Kitob olganlar", "kb_pay": "Kitob to‘lovlari", "fee_pay": "Oylik to‘lovlar", "fee_kid": "Oylik to‘lov chegirmalari", "fee_fix": "Oylik to‘lov tuzatishlari", "fee_log": "Oylik to‘lov tarixi", "kb_orders": "Kitob buyurtmalari", "ehson_in": "Ehson — tushum", "ehson_out": "Ehson — sarflangan", "audit": "Amallar tarixi", "weekly_grades": "Haftalik baholar", "bus_orders": "Avtobus buyurtmalari", "event_costs": "Tadbir xarajatlari", "clubs": "To‘garaklar", "club_members": "To‘garak a’zolari", "club_att": "To‘garak davomati", "contest_wins": "Tanlov g‘oliblari (KPI)", "mm_plan": "MMIBDO‘ rejalari", "council": "O‘quvchilar kengashi", "career": "Kasbiy qiziqish", "career_acts": "Kasbga yo‘naltirish ishlari", "child_work": "Alohida ishlangan o‘quvchilar", "duty_log": "Ish nazorati (Ha/Yo‘q)",
 }
 
@@ -18923,7 +19298,7 @@ async def send_backup(bot: Bot, user_ids) -> int:
 # ro'yxatlar (sinflar, o'quvchilar, ota-onalar, kitoblar…) to'liq. To'liq tiklash fayli (.json.gz) — kunlik zaxirada.
 PERIOD_SKIP = {"jobs_done", "live_status", "attendance_msgs", "app_time", "app_seen", "msg_rotation", "monthly_sent", "settings",
                "topics_seen", "doc_seq"}
-PERIOD_FULL = {"books", "kb_books", "rec_books", "quizzes", "doc_tpl", "book_alias", "staff_birthdays", "holidays", "key_dates",
+PERIOD_FULL = {"books", "kb_books", "rec_books", "quizzes", "doc_tpl", "book_alias", "staff_birthdays", "holidays", "tt_changes", "key_dates",
                "timetable", "user_profile", "users", "coordinators", "child_parents", "contests", "essay_topics", "week_books",
                "school_events", "child_info", "child_photos", "clubs", "club_members", "career", "mm_plan", "council", "contest_wins", "trips", "trip_consent"}
 
@@ -20990,6 +21365,8 @@ async def att_hub_text(day: str) -> str:
             continue
         nm = names[g["chat_id"]]
         if not any(c["id"] in att for c in ks):
+            if att_off(day, g["chat_id"]):          # bu sinfda bugun dars yo'q (ko'chirilgan / bekor)
+                continue
             pend.append(nm)
             continue
         un, ex, lt = [], [], []
@@ -21238,10 +21615,10 @@ async def api_attendance_get(request: web.Request):
                                      gid, start, end))["n"]
     summary = sorted((v for v in month.values() if v["excused"] or v["unexcused"]),
                      key=lambda v: (-(v["excused"] + v["unexcused"]), v["name"]))
-    off = att_off(day)
+    off = att_off(day, gid)
     return web.json_response({"day": day, "today": today(), "children": kids, "marked": bool(rows), "sent": sent, "late_from": ATT_LATE_FROM,
-                              "off": (f"{off} — dam olish kuni" if off and datetime.strptime(day, "%Y-%m-%d").weekday() >= ATT_WEEKDAYS else off),
-                              "last_school_day": _last_school_day(day),
+                              "off": (f"{off} — dam olish kuni" if off and off.lower() in WEEKDAYS_GEN else off),
+                              "last_school_day": _last_school_day(day, gid),
                               "month": {"label": f"{MONTHS[d.month]} {d.year}", "days": marked_days, "absent": summary},
                               "min_day": (now_local().date() - timedelta(days=ADMIN_EDIT_DAYS)).isoformat()})
 
@@ -21321,11 +21698,11 @@ def _natural(s: str):
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", s)]
 
 
-def _last_school_day(day: str) -> str:
+def _last_school_day(day: str, gid: int = None) -> str:
     """Shu kundan oldingi (yoki o'zi) oxirgi davomat olinadigan kun."""
     d = datetime.strptime(day, "%Y-%m-%d").date()
     for _ in range(30):
-        if not att_off(d):
+        if not att_off(d, gid):
             return d.isoformat()
         d -= timedelta(days=1)
     return day
@@ -21335,8 +21712,8 @@ async def api_attendance_save(request: web.Request):
     body = await request.json()
     gid = await _teacher_group(request, body.get("group_id"))
     day = _admin_day(str(body.get("day") or today()))
-    if att_off(day):
-        raise ApiError(f"{_uz_day(datetime.strptime(day, '%Y-%m-%d').date())} — dam olish kuni, davomat olinmaydi.")
+    if att_off(day, gid):
+        raise ApiError(f"{_uz_day(datetime.strptime(day, '%Y-%m-%d').date())} — dars yöq kun, davomat olinmaydi.")
     kids = {c["id"]: c for c in await db.group_children(gid)}
     items = body.get("items") or []
     if not isinstance(items, list) or not items:
@@ -23219,7 +23596,7 @@ async def api_mmibdo_today(request: web.Request):
         kids = {}
         for c in await db.fetch("SELECT group_id FROM children"):
             kids[c["group_id"]] = kids.get(c["group_id"], 0) + 1
-        need = [g for g in titles if kids.get(g)]
+        need = [g for g in titles if kids.get(g) and not att_off(t, g)]
         att = {"marked": sum(1 for g in need if g in marked), "total": len(need),
                "left": sorted((titles[g] for g in need if g not in marked), key=title_key)}
     pend = await director_pending(counts_only=True, uid=uid)
@@ -25783,7 +26160,7 @@ async def api_my_stats(request: web.Request):
             sc = await period_scores([{"id": i, "group_id": g["id"]} for i in ids], m1, t) if ids else {}
             pcts = [v["pct"] for v in sc.values()]
             groups.append({"id": g["id"], "title": g["title"], "kind": gkind(g["id"]), "children": len(ids), "linked": len(linked),
-                           "today_sent": sub, "school_day": not att_off(t), "month_pct": round(sum(pcts) / len(pcts)) if pcts else None,
+                           "today_sent": sub, "school_day": not att_off(t, g["id"]), "month_pct": round(sum(pcts) / len(pcts)) if pcts else None,
                            "since": (g.get("assigned_at") or "")[:10] or None})
         mk = ",".join("?" * len(gids))
         st = {
@@ -30192,6 +30569,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/topics", api_topics_set)
     app.router.add_post("/api/topics/create", api_topics_create)
     app.router.add_get("/api/holidays", api_holidays_get)
+    app.router.add_get("/api/ttchanges", api_ttchanges)
+    app.router.add_post("/api/ttchanges", api_ttchanges)
     app.router.add_get("/api/attention", api_attention_get)
     app.router.add_get("/api/pending", api_pending)
     app.router.add_get("/api/pending/coord", api_pending_coord)
@@ -30449,6 +30828,7 @@ async def on_startup(bot: Bot, dispatcher: Dispatcher):
         await db.execute("INSERT INTO settings(key, value) VALUES('ct_appr_mig', '1') ON CONFLICT(key) DO NOTHING")
     await load_todos()
     await load_holidays()
+    await load_tt_changes()
     try:
         await seed_quizzes()
     except Exception:

@@ -364,6 +364,7 @@ nav.six button svg{width:22px;height:22px}
 .lesson.lunch .ls{font-weight:600}
 .lunchbox{background:var(--sheet);border:1px solid var(--mist);border-radius:var(--radius-m);padding:12px;margin-bottom:12px}
 .lunchbox .switch{margin:0}
+.tcr{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.tcr>div{flex:1;min-width:0;overflow-wrap:anywhere}.tcfrom{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--saffron-soft);white-space:nowrap}.tcdot{color:var(--pom);font-size:8px;margin-left:1px}.tcnote{margin:8px 0 0}.tccls{max-height:230px;overflow:auto}
 .lunchrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 8px}
 .lunchrow label{font-size:14px;color:var(--ink-2)}
 .lunchrow select{width:auto;margin:0;padding:8px 10px}
@@ -2950,6 +2951,92 @@ function ttLive(){
     box.innerHTML = `<span class="pulse"></span><div><b>${first ? "☀️ Darslar hali boshlanmadi" : "☕ Tanaffus"}</b><small>${esc(nxt.nm)}${nxt.no ? ` (${nxt.no}-dars)` : ""} ${mins(nxt.s - now)}dan keyin boshlanadi</small></div>`;
   } else { box.className = "ttnow done"; box.innerHTML = `<span>✅</span><div><b>Bugungi darslar tugadi</b><small>Uy vazifalarini tekshirib qo‘ying</small></div>`; }
 }
+/* ---------------- 🔁 Dars özgarişlari (boş koordinator): darsni boşqa kunga köçiriş yoki bekor qiliş ---------------- */
+const WD7 = ["Duşanba","Seşanba","Çorşanba","Payşanba","Juma","Şanba","Yakşanba"], WD7_S = ["Du","Se","Ço","Pa","Ju","Şa","Ya"];
+const isoAdd = (iso, n) => { const x = new Date(iso + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const isoWd = iso => (new Date(iso + "T00:00:00Z").getUTCDay() + 6) % 7;
+async function renderTtch(){
+  const v = $("#view"); $("#cta").classList.add("hidden");
+  const F = S.tcF, toTT = S.tcFrom === "tt";
+  v.innerHTML = `<div class="top"><button class="back" id="tcBack">‹ ${F ? "Dars özgarişlari" : toTT ? "Jadval" : "Maktab"}</button><h2 style="margin:0 0 2px">${F ? "Yangi özgariş" : "🔁 Dars özgarişlari"}</h2></div><div id="tcb"><p class="note">Yuklanmoqda…</p></div>`;
+  $("#tcBack").onclick = () => { if (S.tcF) S.tcF = null; else S.tab = toTT ? "tt" : "school"; haptic(); render(); window.scrollTo(0, 0); };
+  let d; try { d = await api("/api/ttchanges"); } catch(e){ if ($("#tcb")) $("#tcb").innerHTML = `<div class="empty"><b>Oçib bölmadi</b>${esc(e.message)}</div>`; return; }
+  if (S.tab !== "ttch" || !$("#tcb")) return;
+  if (F) return ttchForm(d);
+  const now = d.items.filter(x => !x.past), old = d.items.filter(x => x.past).reverse();
+  const card = x => `<section class="tcard"><div class="tcr"><div><b>${esc(x.text)}</b>
+      <div class="tnote">${x.classes ? esc(x.classes.join(", ")) : "Butun maktab"} · ${esc(x.by)}</div></div>
+      <button class="minibtn" data-tcdel="${x.id}" style="color:var(--pom);border-color:var(--pom)">Öçiriş</button></div></section>`;
+  $("#tcb").innerHTML = `<p class="note" style="margin:4px 0 8px">Bir kunning darslarini boşqa kunga (masalan, şanbaga) köçiring yoki bekor qiling. Asosiy jadval özgarmaydi, sinf guruhlariga xabar özi boradi.</p>
+    <button class="btn2" id="tcNew" style="margin:0 0 10px">＋ Yangi özgariş</button>
+    ${now.map(card).join("") || `<div class="empty" style="padding:20px"><b>Kutilayotgan özgariş yöq</b>Darslar jadval böyiça ötiladi.</div>`}
+    ${old.length ? `<details class="tcard"><summary><b>Ötgan özgarişlar</b> <span class="tnote">· ${old.length} ta</span></summary>${old.map(x => `<div class="tcr" style="padding:8px 0;border-top:1px solid var(--mist)"><div>${esc(x.text)}<div class="tnote">${x.classes ? esc(x.classes.join(", ")) : "Butun maktab"}</div></div><button class="minibtn" data-tcdel="${x.id}">Öçiriş</button></div>`).join("")}</details>` : ""}`;
+  $("#tcNew").onclick = () => { S.tcF = { kind:"move", one:false, all:true, groups:[], day:d.today, to:"", how:"replace", slots:[], to_slot:null, reason:"" }; haptic(); render(); window.scrollTo(0, 0); };
+  v.querySelectorAll("[data-tcdel]").forEach(b => b.onclick = async () => {
+    const x = d.items.find(y => y.id === +b.dataset.tcdel);
+    if (!(await confirmBox(`«${x.text}»\n\n` + (x.past ? "Öçirilsinmi?" : "Öçirilsinmi? Darslar yana jadval böyiça ötiladi, guruhga xabar boradi.")))) return;
+    try { await api("/api/ttchanges", { method:"POST", body:{ remove:x.id } }); haptic("medium"); toast("Öçirildi"); renderTtch(); } catch(e){ toast(e.message); }
+  });
+}
+function ttchForm(d){
+  const F = S.tcF, box = $("#tcb");
+  const chip = (k, val, label, on) => `<button data-tc="${k}" data-v="${val}" aria-pressed="${!!on}">${label}</button>`;
+  const dl = iso => iso ? `${WD7[isoWd(iso)]}, ${fmtDay(iso)}` : "";
+  const one = !F.all && F.groups.length === 1 ? d.groups.find(g => g.id === F.groups[0]) : null;
+  const les = iso => one && iso ? one.days[isoWd(iso)] || [] : [];
+  const slotChips = (key, iso, on) => Array.from({ length:one && key === "slots" ? les(iso).length : d.max }, (_, i) => {
+    const l = les(iso)[i]; if (one && key === "slots" && !l) return "";
+    return chip(key, i, `${i + 1}-dars${l ? ` · ${esc(l.subject)}` : ""}`, on(i)); }).join("");
+  const mv = F.kind === "move", toBusy = mv && F.to && isoWd(F.to) < 5;
+  const how = F.one ? [["replace", "Örniga"], ["swap", "Almaştiriş"]] : [["replace", "Örniga"], ["add", "Qöşib"], ["swap", "Almaştiriş"]];
+  const hint = F.one ? { replace:"U yerdagi dars (bölsa) ötilmaydi.", swap:"Ikkala dars örin almaşadi." }
+    : { replace:"U kunning öz darslari ötilmaydi.", add:"Avval u kunning öz darslari, keyin köçirilganlari ötiladi.", swap:"Ikkala kunning darslari örin almaşadi." };
+  if (F.one && F.how === "add") F.how = "replace";
+  const slotH = slotChips("slots", F.day, i => F.slots.includes(i));
+  box.innerHTML = `<section class="tcard">
+      <div class="seg full" role="group" aria-label="Amal"><button data-tc="kind" data-v="move" aria-pressed="${mv}">➡️ Köçiriş</button><button data-tc="kind" data-v="cancel" aria-pressed="${!mv}">🚫 Bekor qiliş</button></div>
+      <div class="seg full" role="group" aria-label="Nima" style="margin-top:8px"><button data-tc="one" data-v="" aria-pressed="${!F.one}">Butun kun</button><button data-tc="one" data-v="1" aria-pressed="${F.one}">Alohida dars</button></div></section>
+    <section class="tcard"><b>Kimga</b><div class="kchips">${chip("all", "1", "🏫 Butun maktab", F.all)}${chip("all", "", "Tanlangan sinflar", !F.all)}</div>
+      ${F.all ? "" : `<div class="kchips tccls">${d.groups.map(g => chip("g", g.id, esc(g.title), F.groups.includes(g.id))).join("")}</div>`}</section>
+    <section class="tcard"><label class="trf"><span>${mv ? "Qaysi kunning darslari" : "Qaysi kun"}</span><input class="tin" type="date" id="tcDay" value="${F.day}"></label><div class="tnote">${dl(F.day)}</div>
+      ${F.one ? `<div class="trl">${mv ? "Qaysi dars" : "Qaysi darslar bekor"}</div>${slotH ? `<div class="kchips">${slotH}</div>` : `<p class="tnote">Bu sinf jadvalida şu kuni dars yöq.</p>`}${one ? "" : `<p class="tnote" style="margin:0">Fan nomlari köriniş uçun bitta sinfni tanlang.</p>`}` : ""}
+      ${mv ? `<label class="trf" style="margin-top:14px"><span>Qaysi kunga</span><input class="tin" type="date" id="tcTo" value="${F.to}"></label><div class="tnote">${dl(F.to)}</div>
+        ${F.one && F.to ? `<div class="trl">Neçançi dars bölib ötiladi</div><div class="kchips">${slotChips("to_slot", F.to, i => F.to_slot === i)}</div>` : ""}
+        ${toBusy || (F.one && F.to) ? `<div class="trl">U kungi darslar</div><div class="kchips">${how.map(([k, l]) => chip("how", k, l, F.how === k)).join("")}</div><p class="tnote" style="margin:0">${hint[F.how]}</p>` : ""}` : ""}</section>
+    <section class="tcard"><label class="trf"><span>Sabab (ixtiyoriy)</span><input class="tin" id="tcWhy" maxlength="80" placeholder="Masalan: sovuq havo sababli" value="${esc(F.reason)}"></label></section>
+    <button class="btn2" id="tcGo">Davom etiş</button>
+    <p class="note">${mv ? "Darslar köçirilgan kuni davomat olinadi, eski kunda olinmaydi. Matematika va Ingliz tili vazifasi ham yangi kunga ötadi." : F.one ? "Bekor qilingan darsning uy vazifasi söralmaydi." : "Bu kuni davomat va fan vazifalari söralmaydi. Kitob öqiş va boşqa kunlik vazifalar odatdagidek davom etadi."}</p>`;
+  const keep = () => { F.day = $("#tcDay").value || F.day; if ($("#tcTo")) F.to = $("#tcTo").value; F.reason = $("#tcWhy").value; };
+  const re = () => { keep(); const y = window.scrollY; ttchForm(d); window.scrollTo(0, y); };
+  box.querySelectorAll("[data-tc]").forEach(b => b.onclick = () => {
+    const k = b.dataset.tc, x = b.dataset.v; haptic();
+    if (k === "g") { const id = +x; F.groups = F.groups.includes(id) ? F.groups.filter(y => y !== id) : [...F.groups, id]; F.slots = []; }
+    else if (k === "slots") { const i = +x; F.slots = mv ? [i] : F.slots.includes(i) ? F.slots.filter(y => y !== i) : [...F.slots, i]; }
+    else if (k === "to_slot") F.to_slot = +x;
+    else if (k === "one" || k === "all") { F[k] = !!x; F.slots = []; }
+    else { F[k] = x; if (k === "kind") F.slots = []; }
+    re();
+  });
+  $("#tcDay").onchange = () => { F.slots = []; re(); };
+  if ($("#tcTo")) $("#tcTo").onchange = re;
+  $("#tcGo").onclick = async () => {
+    keep();
+    if (!F.all && !F.groups.length) return toast("Sinflarni tanlang");
+    if (F.one && !F.slots.length) return toast("Darsni tanlang");
+    if (mv && !F.to) return toast("Qaysi kunga köçirilişini tanlang");
+    if (mv && F.one && F.to_slot == null) return toast("Neçançi dars bölişini tanlang");
+    const body = { kind:F.kind, day:F.day, reason:F.reason, groups:F.all ? null : F.groups, slots:F.one ? F.slots : null };
+    if (mv) Object.assign(body, { to:F.to, how:F.one || toBusyNow() ? F.how : "replace", to_slot:F.one ? F.to_slot : null });
+    let r; try { r = await api("/api/ttchanges", { method:"POST", body:{ ...body, check:true } }); } catch(e){ return toast(e.message); }
+    sheetOpen("Tekşiring", `<p style="margin:0 0 8px"><b>${esc(r.text)}</b></p><p class="tnote" style="margin:0 0 8px">${F.all ? "Butun maktab" : "Tanlangan sinflar"}: ${r.n} ta sinf guruhiga hozir xabar boradi, bir kun oldin keçqurun yana eslatiladi.</p>
+      ${r.warn.map(w => `<div class="status lock"><i>!</i><div>${esc(w)}</div></div>`).join("")}<button class="btn2" id="tcOk" style="margin:10px 0 0">✅ Saqlaş va xabar yuboriş</button>`);
+    $("#tcOk").onclick = async () => { $("#tcOk").disabled = true;
+      try { const s = await api("/api/ttchanges", { method:"POST", body }); closeSheet(); haptic("medium"); toast(`Saqlandi, ${s.n} ta guruhga xabar ketdi`); S.tcF = null; render(); window.scrollTo(0, 0); }
+      catch(e){ toast(e.message); if ($("#tcOk")) $("#tcOk").disabled = false; } };
+  };
+  function toBusyNow(){ return F.to && isoWd(F.to) < 5; }
+}
+
 async function renderTT(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   if (!S.ttInfo) S.ttInfo = await api("/api/timetable/groups");
@@ -2962,19 +3049,22 @@ async function renderTT(){
   const T = await api(`/api/timetable?group_id=${S.ttGroup}`);
   if (multiRole() && S.role === "parent") T.can_edit = false;      // ota-ona rolida uy vazifasi va jadvalni o'zgartirib bo'lmaydi
   S.tt = T;
-  const week = T.data.week === 6 ? 6 : 5;                 // shu sinf haftada necha kun o'qiydi (sukut: 5)
-  if (S.ttDay == null || S.ttDay >= week) S.ttDay = I.weekday >= week ? 0 : I.weekday;   // dam olish kuni — dushanba
-  const lessons = (T.data.days[S.ttDay] || []);
-  const bells = T.data.bells || [];
+  const baseWeek = T.data.week === 6 ? 6 : 5;             // shu sinf haftada necha kun o'qiydi (sukut: 5)
+  const bells = T.data.bells || [], plan = T.plan || {};  // plan — dars o'zgarishi bor kunlar (ko'chirilgan / bekor)
   // tanlangan kunning sanasi: shu hafta (dam olish kunida — keyingi hafta)
   const [ty, tm, td] = S.me.today.split("-").map(Number);
   const todayD = new Date(Date.UTC(ty, tm-1, td)), wdNow = (todayD.getUTCDay() + 6) % 7;
-  const mon = new Date(todayD); mon.setUTCDate(todayD.getUTCDate() - wdNow + (wdNow >= week ? 7 : 0));
-  const dayIso = i => { const x = new Date(mon); x.setUTCDate(mon.getUTCDate() + i); return x.toISOString().slice(0,10); };
-  const selIso = dayIso(S.ttDay);
+  const mon0 = isoAdd(S.me.today, -wdNow);
+  const weekLen = m => { for (let i = 6; i >= baseWeek; i--) if (((plan[isoAdd(m, i)] || {}).lessons || []).some(Boolean)) return i + 1; return baseWeek; };   // shanbaga dars ko'chgan bo'lsa — shanba ham chiqadi
+  const auto = wdNow >= weekLen(mon0), canNext = !auto && Object.keys(plan).some(k => k >= isoAdd(mon0, 7));
+  const mon = isoAdd(mon0, auto || (canNext && S.ttNext) ? 7 : 0), week = weekLen(mon);
+  if (S.ttDay == null || S.ttDay >= week) S.ttDay = I.weekday >= week ? 0 : I.weekday;   // dam olish kuni — dushanba
+  const dayIso = i => isoAdd(mon, i);
+  const selIso = dayIso(S.ttDay), P = plan[selIso];
+  const baseL = S.ttDay < baseWeek ? T.data.days[S.ttDay] || [] : [], lessons = P ? P.lessons : baseL;
   let hw = {};
   try { hw = (await api(`/api/homework?group_id=${S.ttGroup}&from=${dayIso(0)}&to=${dayIso(week-1)}`)).items[selIso] || {}; } catch(e){}
-  const today = I.weekday === S.ttDay;
+  const today = selIso === S.me.today;
   const lunch = T.data.lunch;
   const lunchRow = lunch && lunch.enabled ? `<div class="lesson lunch" data-ls="${esc(lunch.start || "")}" data-le="${esc(lunch.end || "")}" data-nm="Tushlik"><span class="ln">🍽</span><div class="lb"><div class="ls">Tushlik</div></div>
       <span class="lt">${lunch.start ? `${esc(lunch.start)}${lunch.end ? `–${esc(lunch.end)}` : ""}` : ""}</span></div>` : "";
@@ -2985,10 +3075,11 @@ async function renderTT(){
   function lessonRow(l, i){
     const b = bells[i] || {};
     const time = b.start ? `${esc(b.start)}${b.end ? `–${esc(b.end)}` : ""}` : "";
+    if (!l && P && baseL[i]) return `<div class="lesson empty-l" data-ls="" data-le="" data-nm=""><span class="ln">${i+1}</span><div class="lb"><div class="ls"><s>${esc(baseL[i].subject)}</s></div><div class="lteach">bekor qilingan yoki köçirilgan</div></div><span class="lt">${time}</span></div>`;
     if (!l) return `<div class="lesson empty-l" data-ls="${esc(b.start || "")}" data-le="${esc(b.end || "")}" data-nm="Bo‘sh dars"><span class="ln">${i+1}</span><div class="lb"><div class="ls">Bo‘sh</div></div><span class="lt">${time}</span></div>`;
     const h = hw[String(i)];
     return `<div class="lesson" data-ls="${esc(b.start || "")}" data-le="${esc(b.end || "")}" data-nm="${esc(l.subject)}" data-no="${i + 1}"><span class="ln">${i+1}</span>
-      <div class="lb"><div class="ls">${esc(l.subject)}</div>
+      <div class="lb"><div class="ls">${esc(l.subject)}${l.from ? ` <span class="tcfrom">🔁 ${esc(fmtDay(l.from))}dan</span>` : ""}</div>
         ${l.teachers.length ? `<div class="lteach">${l.teachers.map(esc).join(" · ")}</div>` : ""}
         ${h ? `<div class="hw">📝 ${esc(h.text)}</div>` : ""}
         ${T.can_edit ? `<button class="hwbtn" data-hw="${i}">${h ? "Uy vazifasini o‘zgartirish" : "+ Uy vazifasi"}</button>
@@ -3000,11 +3091,15 @@ async function renderTT(){
   v.innerHTML = `<div class="top">${tb ? `<button class="back" id="ttBack">‹ ${tb === "tools" ? "Vositalar" : "Sinf"}</button>` : ""}
       <div class="tthead"><div><h2 style="margin:0">${esc(T.title)}</h2><p class="note" style="margin:2px 0 0">Dars jadvali, ${esc(T.year)} o‘quv yili</p></div>
         ${T.can_edit ? `<button class="editbtn" id="ttEdit">Tahrirlash</button>` : ""}</div>
-      <div class="seg full days" role="group" aria-label="Hafta kuni">${WD_S.slice(0, week).map((d,i) =>
-        `<button data-ttd="${i}" aria-pressed="${i===S.ttDay}" ${i===I.weekday?'class="istoday"':""}>${d}</button>`).join("")}</div></div>
-    <p class="note" style="margin:10px 0">${WD[S.ttDay]}, ${fmtDay(selIso)}${today ? ", bugun" : ""}${lessons.filter(Boolean).length ? `, ${lessons.filter(Boolean).length} ta dars` : ""}</p>
+      ${canNext ? `<div class="seg full" role="group" aria-label="Hafta" style="margin-bottom:6px"><button data-ttn="" aria-pressed="${!S.ttNext}">Şu hafta</button><button data-ttn="1" aria-pressed="${!!S.ttNext}">Keyingi hafta</button></div>` : ""}
+      <div class="seg full days" role="group" aria-label="Hafta kuni">${WD7_S.slice(0, week).map((d,i) =>
+        `<button data-ttd="${i}" aria-pressed="${i===S.ttDay}" ${dayIso(i)===S.me.today?'class="istoday"':""}>${d}${plan[dayIso(i)] ? `<sup class="tcdot">●</sup>` : ""}</button>`).join("")}</div></div>
+    ${P ? `<div class="status lock tcnote"><i>🔁</i><div>${P.notes.map(esc).join("<br>")}</div></div>` : ""}
+    ${(T.changes || []).length && !(P && T.changes.length === 1) ? `<details class="tcard tcnote"><summary><b>🔁 Yaqin özgarişlar</b> <span class="tnote">· ${T.changes.length} ta</span></summary>${T.changes.map(x => `<p style="margin:8px 0 0">${esc(x)}</p>`).join("")}</details>` : ""}
+    ${T.ttc && dirMode() ? `<button class="btn2 ghost" id="ttCh" style="margin:8px 0 0">🔁 Darsni köçiriş yoki bekor qiliş</button>` : ""}
+    <p class="note" style="margin:10px 0">${WD7[S.ttDay]}, ${fmtDay(selIso)}${today ? ", bugun" : ""}${lessons.filter(Boolean).length ? `, ${lessons.filter(Boolean).length} ta dars` : ""}</p>
     ${today && rows ? `<div class="ttnow" id="ttNow" aria-live="polite"></div>` : ""}
-    <div class="rows lessons">${rows || `<div class="row"><span class="meta">${T.can_edit ? "Jadval hali kiritilmagan. «Tahrirlash» ni bosib kiriting." : "Jadval hali kiritilmagan."}</span></div>`}</div>
+    <div class="rows lessons">${rows || `<div class="row"><span class="meta">${P ? "Bu kuni dars yöq." : T.can_edit ? "Jadval hali kiritilmagan. «Tahrirlash» ni bosib kiriting." : "Jadval hali kiritilmagan."}</span></div>`}</div>
     ${T.updated_at ? `<p class="note">Oxirgi o‘zgartirish: ${esc(T.updated_at)}${T.updated_by ? `, ${esc(T.updated_by)}` : ""}</p>` : ""}
     ${S.me.children.length && !(multiRole() && S.role !== "parent") ? `<button class="reccard" id="goEssay" style="margin:6px 0 12px"><i>✍️</i><div><b>Insholar</b><span>haftalik mavzular va farzandingiz baholari</span></div><em>›</em></button>` : ""}`;
   if ($("#goEssay")) $("#goEssay").onclick = () => { S.essayFrom = "today"; S.essayBack = "tt"; S.tab = "essay"; haptic(); render(); window.scrollTo(0, 0); };
@@ -3013,6 +3108,8 @@ async function renderTT(){
   if (today && rows) { ttLive(); S.ttTimer = setInterval(() => { if (!document.querySelector(".lessons")) { clearInterval(S.ttTimer); return; } ttLive(); }, 20000); }
   const ttPick = id => { S.ttGroup = id; if ((S.me.teacher_groups || []).some(g => g.id === id)) S.groupId = id; haptic(); renderTT(); };
   setPicker(I.groups, S.ttGroup, ttPick);
+  v.querySelectorAll("[data-ttn]").forEach(b => b.onclick = () => { S.ttNext = !!b.dataset.ttn; haptic(); renderTT(); });
+  if ($("#ttCh")) $("#ttCh").onclick = () => { S.tcFrom = "tt"; S.tcF = null; S.tab = "ttch"; haptic(); render(); window.scrollTo(0, 0); };
   v.querySelectorAll("[data-ttd]").forEach(b => b.onclick = () => { S.ttDay = +b.dataset.ttd; haptic(); renderTT(); });
   v.querySelectorAll("[data-hw]").forEach(b => b.onclick = () => { const e = v.querySelector(`[data-hwe="${b.dataset.hw}"]`); e.hidden = !e.hidden; if (!e.hidden) e.querySelector("textarea").focus(); });
   const saveHw = async (slot, text) => {
@@ -3024,7 +3121,7 @@ async function renderTT(){
   const e = $("#ttEdit"); if (e) e.onclick = () => {
     S.ttDraft = JSON.parse(JSON.stringify(T.data));
     while (S.ttDraft.days.length < I.days) S.ttDraft.days.push([]);
-    S.ttDraft.week = week;
+    S.ttDraft.week = baseWeek;
     S.ttEditDay = S.ttDay; S.tab = "ttedit"; render();
   };
 }
@@ -3163,6 +3260,7 @@ function SECS(){
   return [
     { go:"grp", ic:"🏫", bg:"#E1F5EE", t:"Sinflar", short:"Sinflar", n:S.me.pending_groups || 0, sub:S.me.pending_groups ? "tasdiq kutmoqda" : "tur, tasdiqlash" },
     { go:"set", ic:"⚙️", bg:"#F1EFE8", t:"Sozlamalar", short:"Sozlama", n:0, sub:"vazifalar, ta’til" },
+    ...(dirMode() ? [{ go:"ttch", ic:"🔁", bg:"#E1F5EE", t:"Dars özgarişlari", short:"Darslar", n:0, sub:"darsni köçiriş, bekor qiliş" }] : []),
     ...(dirMode() ? [{ go:"mmt", ic:"🧭", bg:"#FFEEDC", t:"MMIBDO‘ bugun", short:"Bugun", n:0, sub:"tadbirlar, majlislar, topshiriqlar · oylik hisobot" }] : []),
     ...(dirMode() ? [{ go:"mmd", ic:"📑", bg:"#E6F1FB", t:"MMIBDO‘ hujjatlari", short:"Hujjatlar", n:0, sub:"ish reja, yil yakuni, kengashlar, varaqalar" }] : []),
     ...(dirMode() ? [{ go:"mmk", ic:"📊", bg:"#EEEDFE", t:"MMIBDO‘ baholash", short:"Baholash", n:0, sub:"ichki baholash (120 ball), KPI (15 ball) · Word" }] : []),
@@ -3219,7 +3317,7 @@ function STATS(){
 const qSub = () => { const q = qGet("q" + S.me.quarter); return q ? (q.state === "now" ? `${q.n}-chorak davom etmoqda` : `${q.n}-chorak yakunlandi`) : "eng yaxshi sinf, o‘quvchilar, koordinatorlar"; };
 /* Bo'limlar guruhlari: sarlavha qoladi, ichidagi qismlar kartochkalarga ko'chadi */
 const SEC_GROUPS = [
-  { k:"mgmt", ic:"🧭", t:"Boshqaruv", gos:["mmt","mmd","mmk","grp","ctask","docs","hlib","inbox","meet","cwork","todo","set","audit"] },
+  { k:"mgmt", ic:"🧭", t:"Boshqaruv", gos:["mmt","mmd","mmk","grp","ttch","ctask","docs","hlib","inbox","meet","cwork","todo","set","audit"] },
   { k:"comm", ic:"📣", t:"Aloqa va tadbirlar", gos:["trip","bus","bcast","essay","events","clubs","career","dates","ehson"] },
   { k:"stat", ic:"🏆", t:"Reyting va statistika", gos:null }];
 function secGroups(){
@@ -3428,7 +3526,7 @@ document.addEventListener("click", e => {
 new MutationObserver(() => { clearTimeout(kidMark._t); kidMark._t = setTimeout(kidMark, 40); }).observe(document.body, { childList:true, subtree:true });
 const bindPerSeg = (v, again) => { v.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.schoolPeriod = b.dataset.sp; haptic(); again(); }); bindRng(v, "sp", S.schoolPeriod, p => { S.schoolPeriod = p; again(); }, "week"); };
 const prevTxt = d => d.pro && d.pro.prev_label ? d.pro.prev_label + "ga nisbatan" : "";
-function goSec(go){ S.schFrom = null; if (go === "qmon") { S.qmFrom = "school"; S.qmG = null; S.qmDraft = {}; } if (go === "mmd") S.mdDoc = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "clubs") { S.clFrom = "school"; S.clCls = null; } if (go === "career") { S.crFrom = "school"; S.crTab = "pup"; S.crEmpty = false; } if (go === "dates") S.datesFrom = "school"; if (go === "dine") S.dineFrom = "school"; if (go === "docs") { S.docMk = null; S.docTab = "tpl"; } if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; if (go === "cwork") { S.cwFrom = "school"; S.cwG = null; S.cwAll = false; } if (go === "trip") { S.trFrom = "school"; S.trId = null; S.trFl = null; } if (go === "hlib") S.hlFrom = "school"; S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
+function goSec(go){ S.schFrom = null; if (go === "qmon") { S.qmFrom = "school"; S.qmG = null; S.qmDraft = {}; } if (go === "mmd") S.mdDoc = null; if (go === "bcast") S.bcFrom = "school"; if (go === "ehson") { S.ehFrom = "school"; S.ehG = null; } if (go === "kbuy") { S.kbFrom = "school"; S.kbG = null; } if (go === "audit") S.auditFrom = "school"; if (go === "inbox") S.inboxScope = "admin"; if (go === "todo") S.todoFrom = "school"; if (go === "essay") S.essayFrom = "school"; if (go === "events") { S.evFrom = "school"; S.evEdit = null; } if (go === "clubs") { S.clFrom = "school"; S.clCls = null; } if (go === "career") { S.crFrom = "school"; S.crTab = "pup"; S.crEmpty = false; } if (go === "dates") S.datesFrom = "school"; if (go === "dine") S.dineFrom = "school"; if (go === "docs") { S.docMk = null; S.docTab = "tpl"; } if (go === "ctask" || go === "meet" || go === "bus") S.ctFrom = "school"; if (go === "cwork") { S.cwFrom = "school"; S.cwG = null; S.cwAll = false; } if (go === "trip") { S.trFrom = "school"; S.trId = null; S.trFl = null; } if (go === "hlib") S.hlFrom = "school"; if (go === "ttch") { S.tcFrom = "school"; S.tcF = null; } S.tab = go; haptic(); render(); window.scrollTo(0, 0); }
 function drawSecBar(){
   let bar = $("#secbar");
   if (S.tab !== "school") { if (bar) bar.remove(); return; }
@@ -7165,7 +7263,7 @@ async function renderSet(){
   v.innerHTML = `<div class="top"><button class="back" id="sBack">‹ Maktab</button><h2 style="margin:0 0 10px">Sozlamalar</h2></div>
     <button class="btn2" id="openTasks" style="margin:0 0 18px">⚙️ Kunlik vazifalar ro‘yxati</button>
     <h2>🌴 Dam olish kunlari</h2>
-    <p class="note" style="margin:-6px 0 10px">Bayram va ta’til kunlari: bot eslatma va kunlik natija yubormaydi, jonli dars xabari chiqmaydi, yubormagan bolalar foizi tushmaydi.</p>
+    <p class="note" style="margin:-6px 0 10px">Faqat darslar bekor bölsa yoki boşqa kunga köçsa, <b>Maktab → Dars özgarişlari</b>dan belgilang. Bayram va ta’til kunlari: bot eslatma va kunlik natija yubormaydi, jonli dars xabari chiqmaydi, yubormagan bolalar foizi tushmaydi.</p>
     <div id="hbox"><p class="note">Yuklanmoqda…</p></div>
     <h2>🏁 Choraklar</h2>
     <p class="note" style="margin:-6px 0 10px">Chorak chegaralari ta’tillardan o‘zi hisoblanadi: 5 kun va undan uzun dam olish — chorak oralig‘i. Kerak bo‘lsa sanani qo‘lda ham o‘zgartirish mumkin.</p>
@@ -11281,6 +11379,7 @@ async function render(){
     else if (S.tab === "clubs") await renderClubs();
     else if (S.tab === "career") await renderCareer();
     else if (S.tab === "set") await renderSet();
+    else if (S.tab === "ttch") await renderTtch();
     else if (S.tab === "poll") await renderPolls();
     else if (S.tab === "todo") await renderTodo();
     else if (S.tab === "pread") await renderParentRead();
@@ -12893,6 +12992,13 @@ function demoApi(path, opts){
       children:names.map((n,i) => ({ id:100+i, name:n, insho:(g[100+i]||{}).insho ?? (w<cur ? [95,80,100,70,85][i] : null), xulq:(g[100+i]||{}).xulq ?? (w<cur ? 100 : null) })) });
   }
   if (p === "/api/grades") { D.gr = D.gr || {}; const m = D.gr[opts.body.week] = {}; opts.body.grades.forEach(g => m[g.child_id] = g); return wait({ ok:true }); }
+  if (p === "/api/ttchanges") {
+    const gs = [{ id:-1, title:"5-A sinf", days:[[{subject:"Ona tili"},{subject:"Matematika"},{subject:"Ingliz tili"},{subject:"Tarix"}],[{subject:"Matematika"},{subject:"Adabiyot"}],[{subject:"Ona tili"},{subject:"Informatika"},{subject:"Matematika"}],[],[]] },{ id:-2, title:"3-B sinf", days:[] },{ id:-3, title:"7-Mahmudxo‘ja Behbudiy", days:[] }];
+    D.ttc = D.ttc || [{ id:1, kind:"move", text:"➡️ 14-dekabr (duşanba) darslari 19-dekabr (şanba) kuni ötiladi", classes:null, by:"Toşmatov Anvar", past:false },{ id:2, kind:"cancel", text:"🚫 16-dekabr (çorşanba): 3-dars (Matematika) bekor qilindi. Sabab: ustoz kursda", classes:["5-A sinf"], by:"Toşmatov Anvar", past:false },{ id:3, kind:"cancel", text:"🚫 2-dekabr (çorşanba): darslar bekor qilindi. Sabab: sovuq havo", classes:null, by:"Toşmatov Anvar", past:true }];
+    if ((opts.method||"GET") === "POST") { const b = opts.body; if (b.remove) D.ttc = D.ttc.filter(x => x.id !== b.remove); else if (b.check) return wait({ ok:true, text:"➡️ " + b.day + " darslari " + b.to + " kuni ötiladi", n:3, warn:["1 ta sinfning dars jadvali kiritilmagan: ularda fanlar körinmaydi, faqat davomat kuni almaşadi."] });
+      else D.ttc.push({ id:Date.now(), kind:b.kind, text:b.day + " özgariş", classes:null, by:"Demo", past:false }); return wait({ ok:true, n:3 }); }
+    return wait({ items:D.ttc, groups:gs, today:D.today, max:10 });
+  }
   if (p === "/api/timetable/groups") return wait({ groups:[{id:-1,title:"5-A sinf",can_edit:true},{id:-2,title:"3-B sinf",can_edit:false}], year:"2026–2027", weekday:new Date().getDay()===0?6:new Date().getDay()-1, max_lessons:10, max_teachers:3, days:6 });
   if (p === "/api/timetable" && (opts.method||"GET") === "GET") {
     D.tt = D.tt || {};
@@ -12905,7 +13011,8 @@ function demoApi(path, opts){
             [L("Adabiyot",["Karimova Dilnoza"]),L("Tarix",["Usmonov Akmal"]),L("Jismoniy tarbiya",["Qodirov Islom"]),L("Tasviriy san’at",["Mirzayeva Shahlo"])],
             [L("Matematika",["Rahimov Botir"]),L("Ona tili",["Karimova Dilnoza"]),L("Sinf soati",["Tursunov Azizbek"])]] };
     const g = +q.get("group_id");
-    return wait({ group_id:g, title: g===-1 ? "5-A sinf" : "3-B sinf", can_edit: g===-1, year:"2026–2027", data: D.tt[g] || base, updated_at:"02.09.2026 18:40", updated_by:"Tursunov Azizbek" });
+    return wait({ group_id:g, title: g===-1 ? "5-A sinf" : "3-B sinf", can_edit: g===-1, ttc:true, ...(() => { const m = isoAdd(D.today, -isoWd(D.today)), t = isoWd(D.today), sat = isoAdd(m, 5), d0 = base.days; const n1 = `➡️ ${fmtDay(m)} (duşanba) darslari ${fmtDay(sat)} (şanba) kuni ötiladi`;
+      return { changes:[n1, `🚫 ${fmtDay(isoAdd(m, 4))} (juma): 3-dars (Jismoniy tarbiya) bekor qilindi`], plan:{ [m]:{ lessons:[], state:"off", notes:[n1] }, [sat]:{ lessons:d0[0].map(l => ({ ...l, from:m })), state:"on", notes:[n1] }, [isoAdd(m, 4)]:{ lessons:[d0[4][0], d0[4][1], null, d0[4][3]], state:null, notes:[`🚫 ${fmtDay(isoAdd(m, 4))} (juma): 3-dars (Jismoniy tarbiya) bekor qilindi`] }, [isoAdd(m, 8)]:{ lessons:[], state:"off", notes:["🚫 Darslar bekor qilindi"] } } }; })(), year:"2026–2027", data: D.tt[g] || base, updated_at:"02.09.2026 18:40", updated_by:"Tursunov Azizbek" });
   }
   if (p === "/api/timetable") { D.tt = D.tt || {}; D.tt[opts.body.group_id] = opts.body.data; return wait({ ok:true }); }
   if (p === "/api/school") {
