@@ -9972,8 +9972,8 @@ async def f_kurs_answer(request, body):
     # Writing / Speaking
     text = str(body.get("text") or "").strip()[:6000]
     nw = len(text.split())
-    if b["kind"] == "writing" and nw < 20:
-        raise FamError("Kamida 20 so‘z yozing — keyin tekshiramiz.")
+    if b["kind"] == "writing" and nw < 1:
+        raise FamError("Javobingizni yozing — keyin topshiring.")
     fb, band = None, None
     best = await prev_best(uid, key, b["kind"][:5])
     if body.get("ai"):

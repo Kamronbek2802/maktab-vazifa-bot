@@ -2716,7 +2716,8 @@ function kFreeBind(L, i, el){
   const b = L.blocks[i], tx = $("#kTx"), wc = () => { const n = tx.value.trim() ? tx.value.trim().split(/\s+/).length : 0; $("#kWc").textContent = b.kind === "speaking" ? spkWc(tx.value) : `${n} so‘z`; return n; };
   wc(); tx.oninput = () => { wc(); ls.set(`kw:${L.n}:${b.id}`, tx.value); };
   const send = async ai => {
-    if (b.kind === "writing" && wc() < 20) return toast("Kamida 20 so‘z yozing");
+    if (b.kind === "writing" && wc() < 1) return toast("Javobingizni yozing");
+    if (ai && wc() < 15) return toast("SI tekshiruvi uchun kamida 15 so‘z kerak");
     if (ai) { const fb = $("#kFb"); fb.innerHTML = `<div class="kwait">🤖 SI o‘qiyapti… 10–30 soniya</div>`; }
     const rp = $("#kRec"), pid = rp && rp.dataset.pid ? rp.dataset.pid : undefined;
     try { const r = await api("/fapi/kurs/answer", { c:S.kc, d:L.n, block:b.id, text:tx.value, ai, pid });
