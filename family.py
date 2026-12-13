@@ -8731,10 +8731,10 @@ def kurs_get(key):
 
 
 def _norm_ans(s) -> str:
-    s = str(s or "").lower().replace("’", "'").replace("‘", "'").strip()
+    s = str(s or "").lower().replace("ё", "е").replace("’", "'").replace("‘", "'").strip()
     s = re.sub(r"[^\w' ]+", " ", s)
     s = re.sub(r"\s+", " ", s).strip()
-    return re.sub(r"^(the|a|an) ", "", s)
+    return re.sub(r"^(the|a|an) ", "", s).replace(" ", "")          # ortiqcha bo'shliq xato emas
 
 
 def ans_ok(q: dict, given) -> bool:
