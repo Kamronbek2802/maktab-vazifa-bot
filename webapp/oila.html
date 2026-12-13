@@ -2232,12 +2232,12 @@ function uchAiSet(A){ if (A.ais) { UCH.ais = A.ais; UCH.provs = A.provs || []; U
 async function uchAiPick(fresh = true){
   haptic();
   if (fresh) { try { uchAiSet(await rawJ(`/fapi/kurs/ask?${kq()}&st=${Date.now()}`, null, { timeout:8000 })); } catch(e){} }     // holati (tayyor / band) yangilanadi
-  const on = (UCH.ais || []).filter(x => x.on), add = (UCH.provs || []).filter(x => !x.on), own = (UCH.provs || []).filter(x => x.own);
+  const on = (UCH.ais || []).filter(x => x.on), add = (UCH.provs || []).filter(x => !x.on), own = (UCH.provs || []).filter(x => x.on && x.site);
   sheet(`<h3>🤖 AI tanlash · ${on.filter(x => x.k !== "avto").length} ta<button data-close aria-label="Yopish">✕</button></h3>
     <div class="aipk">${on.map(x => `<button class="aiit${x.k === UCH.sel ? " on" : ""}" data-ai="${x.k}" aria-pressed="${x.k === UCH.sel}"><span class="aii">${x.i}</span><div class="body"><div class="t">${esc(x.n)}${x.by ? ` <small>${esc(x.by)}</small>` : ""}</div><div class="meta">${esc(x.d)}</div></div>
       <div class="aist">${x.k === "avto" ? "" : x.ok ? `<span class="ok">● tayyor</span>` : `<span>⏳ ${x.min} daqiqa</span>`}${x.k === UCH.sel ? `<b>✓ tanlangan</b>` : ""}</div></button>`).join("")}</div>
     ${UCH.canKey && add.length ? `<div class="lbl" style="margin:12px 2px 6px">🔑 Yana bepul AI qo‘shish</div><div class="list">${add.map(x => `<button class="item" data-aik="${x.k}" style="width:100%;text-align:left"><span style="font-size:20px">🔑</span><div class="body"><div class="t">${esc(x.n)}</div><div class="meta">Kalit qo‘shish — ${esc(x.d)}</div></div></button>`).join("")}</div>` : ""}
-    ${UCH.canKey && own.length ? `<p class="note" style="margin:8px 2px 0">🔑 Kalitni almashtirish yoki o‘chirish: ${own.map(x => `<button class="lnk" data-aik="${x.k}">${esc(x.n)}</button>`).join(", ")}</p>` : ""}
+    ${UCH.canKey && own.length ? `<p class="note" style="margin:8px 2px 0">🔑 Kalitni ko‘rish, nusxalash yoki almashtirish: ${own.map(x => `<button class="lnk" data-aik="${x.k}">${esc(x.n)}</button>`).join(", ")}</p>` : ""}
     <p class="note" style="margin:8px 2px 0">Tanlangan AI band bo‘lsa, boshqasi javob beradi va sizga aytiladi (bepullarning hammasi band bo‘lsa — Claude). Tanlov faqat Ustoz suhbati uchun, har kim o‘ziniki; Writing va Speaking bahosi — Claude’da. Bepul AI’larga oxirgi yozishmalar ham yuboriladi.</p>`, { full:false });
   document.querySelectorAll("#sheet [data-aik]").forEach(b => b.onclick = () => uchKeyForm(UCH.provs.find(y => y.k === b.dataset.aik)));
   document.querySelectorAll("#sheet [data-ai]").forEach(b => b.onclick = async () => {
@@ -2247,14 +2247,21 @@ async function uchAiPick(fresh = true){
 /* 🔑 bepul AI kaliti: saytdan olinadi, shu yerga qo'yiladi; server avval sinaydi, keyin saqlaydi (zaxiraga tushmaydi) */
 function uchKeyForm(x){
   sheet(`<h3>🔑 ${esc(x.n)} kaliti<button data-close aria-label="Yopish">✕</button></h3>
-    <p class="note" style="margin:0 2px 8px">1) <button class="lnk" id="kSite">${esc(x.site.replace("https://", ""))}</button> saytiga kiring va bepul API kalit oling.<br>2) Kalitni nusxalab, shu yerga qo‘ying — avval sinab ko‘riladi, ishlasa saqlanadi.${x.own ? "<br>Hozir kalit qo‘shilgan — yangisi eskisining o‘rniga yoziladi." : ""}</p>
-    <input id="kKey" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kalitni shu yerga qo‘ying">
+    <p class="note" style="margin:0 2px 8px">1) <button class="lnk" id="kSite">${esc(x.site.replace("https://", ""))}</button> saytiga kiring va bepul API kalit oling.<br>2) Kalitni nusxalab, shu yerga qo‘ying — avval sinab ko‘riladi, ishlasa saqlanadi.${x.on ? "<br>Hozirgi kalit pastda (yashirin). Uni ko‘rish, nusxalash yoki tahrirlab qayta saqlash mumkin." : ""}</p>
+    <div style="display:flex;gap:6px;align-items:center"><input id="kKey" type="${x.on ? "password" : "text"}" style="flex:1;min-width:0;margin:0" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${x.on ? "Yuklanmoqda…" : "Kalitni shu yerga qo‘ying"}">${x.on ? `<button class="btn ghost" id="kEye" style="width:auto;padding:0 12px" aria-label="Ko‘rsatish">👁</button><button class="btn ghost" id="kCopy" style="width:auto;padding:0 12px" aria-label="Nusxalash">📋</button>` : ""}</div>
     <div class="acts"><button class="btn" id="kKs">Sinash va saqlash</button>${x.own ? `<button class="btn ghost" id="kKd">Kalitni o‘chirish</button>` : ""}</div>`, { full:false });
   $("#kSite").onclick = () => { try { tg.openLink(x.site); } catch(_){ window.open(x.site, "_blank"); } };
   const send = async v => { const b = $("#kKs"); b.disabled = true; b.textContent = "Sinanmoqda…";
     try { const r = await api("/fapi/kurs/ask", { c:S.kc, p:x.k, ai_key:v }); uchAiSet(r); haptic("medium"); toast(v ? `✅ ${x.n} ulandi — endi uning AI’larini tanlashingiz mumkin` : "Kalit o‘chirildi"); uchAiPick(false); }
     catch(e){ toast(e.message); if (b.isConnected) { b.disabled = false; b.textContent = "Sinash va saqlash"; } } };
   $("#kKs").onclick = () => { const v = $("#kKey").value.trim(); if (!v) return toast("Kalitni qo‘ying"); send(v); };
+  if (x.on) {
+    const inp = $("#kKey");
+    api("/fapi/kurs/ask", { c:S.kc, p:x.k, show_key:1 }).then(r => { if (inp.isConnected && !inp.value) { inp.value = r.key || ""; inp.placeholder = "Kalitni shu yerga qo‘ying"; } }).catch(e => { inp.placeholder = "Kalitni shu yerga qo‘ying"; toast(e.message); });
+    $("#kEye").onclick = () => { inp.type = inp.type === "password" ? "text" : "password"; };
+    $("#kCopy").onclick = async () => { const v = inp.value.trim(); if (!v) return toast("Kalit hali yuklanmadi");
+      try { await navigator.clipboard.writeText(v); } catch(e){ inp.type = "text"; inp.select(); try { document.execCommand("copy"); } catch(_){} } haptic(); toast("Kalit nusxalandi"); };
+  }
   const kd = $("#kKd"); if (kd) kd.onclick = async () => { if (await confirmBox(`${x.n} kaliti o‘chirilsinmi?`)) send(""); };
 }
 let uchIo = null;

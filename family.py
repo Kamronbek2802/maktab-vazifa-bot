@@ -10070,6 +10070,14 @@ async def f_kurs_ask(request, body):
         items = [{**r, "text": tutor_clean(r["text"])} for r in reversed(rows[:30])]          # 31-qator — yuqorida yana bormi
         return {"items": items, "more": len(rows) > 30, "left": max(0, KURS_ASK_DAY + await ask_extra(uid, key) - await kurs_ai_used(uid, "user")), "ai": bool(tutor_on()),
                 "ais": tutor_list(), "provs": prov_list(), "ai_sel": await tutor_sel(uid), "can_key": uid in COUPLE_IDS or uid in MANAGER_IDS}
+    if body.get("show_key"):         # 🔑 ulangan kalitni ko'rish / nusxalash (faqat er-xotin va Menejer)
+        if uid not in COUPLE_IDS and uid not in MANAGER_IDS:
+            raise FamError("Kalitni faqat oila a’zolari ko‘radi.", 403)
+        p = str(body.get("p") or "")
+        if p not in AIK_SITES:
+            raise FamError("Bu AI kaliti ko‘rsatilmaydi.")
+        log.info("AI kaliti ko‘rildi: %s (uid=%s)", p, uid)
+        return {"p": p, "key": ai_key(p), "own": p in AIK}
     if "ai_key" in body:             # 🔑 bepul AI kaliti ilovadan (er-xotin va Menejer); saqlashdan oldin sinab ko'riladi
         if uid not in COUPLE_IDS and uid not in MANAGER_IDS:
             raise FamError("Kalitni faqat oila a’zolari qo‘shadi.", 403)
