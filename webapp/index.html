@@ -8878,10 +8878,11 @@ function kbBookBind(root, d, x, all, done){
 async function renderClassRating(){
   const v = $("#view"); $("#cta").classList.add("hidden");
   S.clsPer = S.clsPer || "month";
+  if (isRng(S.clsPer) && !dirMode()) S.clsPer = "month";              // istalgan davr — faqat bosh koordinator
   v.innerHTML = `<button class="back" id="crBack" style="margin-top:12px">‹ Maktab</button>
     <h2 style="margin:0 0 2px">🏆 Eng yaxshi sinf</h2><p class="note" style="margin:0 0 10px">14 mezon bo‘yicha ball. Hamma ko‘rsatkich o‘quvchilar soniga nisbatan olinadi — kichik va katta sinflar teng solishtiriladi.</p>
     <div class="seg full" style="margin:0 0 8px"><button data-clv="ball" aria-pressed="true">🏅 Ball reytingi</button><button data-clv="pct">📊 Foiz natijalari</button></div>
-    <div class="seg full" style="margin:0 0 10px">${[["week","Shu hafta"],["month","Shu oy"],["year","O‘quv yili"]].map(([k, l]) => `<button data-crp="${k}" aria-pressed="${S.clsPer === k}">${l}</button>`).join("")}</div>${rngBtn("crp", S.clsPer, true)}
+    <div class="seg full" style="margin:0 0 10px">${[["week","Shu hafta"],["month","Shu oy"],["year","O‘quv yili"]].map(([k, l]) => `<button data-crp="${k}" aria-pressed="${S.clsPer === k}">${l}</button>`).join("")}</div>${rngBtn("crp", S.clsPer, !dirMode())}
     <div id="crb"><p class="note">Yuklanmoqda…</p></div>`;
   $("#crBack").onclick = () => { S.tab = "school"; haptic(); render(); };
   v.querySelectorAll("[data-clv]").forEach(b => b.onclick = () => { S.clsView = b.dataset.clv; haptic(); renderSchClasses(); });

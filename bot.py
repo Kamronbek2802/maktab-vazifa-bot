@@ -17199,6 +17199,11 @@ async def api_class_rating(request: web.Request):
     if quarter_key(p) is not None:
         a_, b_, l_ = quarter_bounds(quarter_key(p))
         d = await class_rating(p, rng=(a_, b_, l_))
+    elif is_range(p):
+        if not is_director(uid):                      # istalgan davr — faqat bosh koordinator
+            raise ApiError("Istalgan davr natijalarini faqat bosh koordinator ko‘radi.", 403)
+        a_, b_ = parse_range(p)
+        d = await class_rating(p, rng=(a_, b_, range_label(a_, b_)))
     else:
         d = await class_rating(p if p in ("week", "month", "year") else "month")
     mine = {c["group_id"] for c in await db.children_of(uid)} | {g["id"] for g in await teacher_groups(request.app["bot"], uid)} if not is_director(uid) else set()
