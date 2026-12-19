@@ -79,3 +79,27 @@ def build(items: list, label: str, one: bool, req: dict, blank: bytes = None) ->
                 _yozuv(w, r)
         w.sign([("Suhbatni ötkazdi", n) for n in dict.fromkeys(_c(r["by"]) for r in rows)])
     return w.out()
+
+
+def partalar(sinf: str, rows: int, cols: int, names: list, req: dict, blank) -> bytes:
+    """🪑 Partalar sxemasi: 1-qator doskaga yaqin. Sabablar (munosabat, sog'liq) hujjatga yozilmaydi."""
+    w = W(blank)
+    w.page(req, True)
+    w.title("PARTALAR SXEMASI", _c(sinf))
+    w.p("DOSKA", "c", True, 13, before=4, after=6)
+    k = cols * 2
+    while rows > 1 and not any(names[(rows - 1) * k:rows * k]):       # orqadagi bo'sh qatorlar chiqmaydi
+        rows -= 1
+    w.t([""] + [f"{c + 1}-parta, {s}" for c in range(cols) for s in ("çap", "öng")], [[f"{r + 1}"] + [_c(x) for x in names[r * k:r * k + k]] for r in range(rows)],
+        [.6] + [2] * k, 10 if cols > 2 else 11, True)
+    return w.out()
+
+
+def aytdingiz(items: list, oy: str, req: dict, blank) -> bytes:
+    """📢 «Siz aytdingiz — biz qildik» plakati (ismsiz)."""
+    w = W(blank)
+    w.page(req, True)
+    w.title("SIZ AYTDINGIZ — BIZ QILDIK", oy)
+    w.t(["Siz aytdingiz", "Biz qildik"], [(_c(x["said"]), _c(x["did"])) for x in items], (1, 1), 13)
+    w.p("Fikringizni sinfdagi «Bolalar qutisi» QR kodi orqali yozing. Ismingiz ixtiyoriy.", "c", False, 12, before=8)
+    return w.out()

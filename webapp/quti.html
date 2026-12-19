@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Bolalar qutisi</title>
+<style>
+:root{--o:#C25F00;--bg:#FFF7EE;--ink:#1E1E22;--ink2:#5A5A62;--ln:#E9DCCB;--ok:#1E7B45;--red:#B3261E}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:18px 16px 40px}h1{font-size:24px;margin:0 0 2px}h2{font-size:19px;margin:0 0 8px}p{margin:0 0 10px}.s{color:var(--ink2);font-size:15px}
+section{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:16px;margin:14px 0}label,.l{display:block;font-weight:600;margin:14px 0 6px}
+button{font:inherit;color:inherit;cursor:pointer}.ch{display:flex;flex-wrap:wrap;gap:8px}.ch button{border:1.5px solid var(--ln);background:#fff;border-radius:12px;padding:10px 12px;min-height:44px}
+.ch button[aria-pressed=true]{border-color:var(--o);background:#FFEBD3;font-weight:600}.ch button.x[aria-pressed=true]{border-color:var(--red);background:#FDE7E5}
+textarea,input[type=text]{width:100%;font:inherit;padding:12px;border:1.5px solid var(--ln);border-radius:12px;background:#fff;color:inherit}textarea{min-height:130px;resize:vertical}
+:focus-visible{outline:3px solid #F2A654;outline-offset:2px}.go{display:block;width:100%;margin-top:16px;border:0;border-radius:14px;background:var(--o);color:#fff;font-weight:700;padding:14px;min-height:50px}.go[disabled]{opacity:.5}
+.al{background:#FDE7E5;border:1px solid #F0B9B4;border-radius:12px;padding:12px;margin:12px 0 0}.code{font:700 28px/1.2 ui-monospace,Consolas,monospace;letter-spacing:3px;text-align:center;padding:12px;background:var(--bg);border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
+.err{color:var(--red);font-weight:600;margin:10px 0 0}.pub{border-top:1px solid var(--ln);padding:10px 0}.pub:first-of-type{border-top:0}.pub b{color:var(--ok)}.hp{position:absolute;left:-9999px}[hidden]{display:none!important}
+.f{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.f button{border:1.5px solid var(--ln);background:#fff;border-radius:12px;padding:10px 4px;min-height:64px;font-size:15px}.f button span{display:block;font-size:24px}.f button[aria-pressed=true]{border-color:var(--o);background:#FFEBD3;font-weight:600}
+.row{display:flex;gap:8px}.row input{flex:1;min-width:0}.row button{border:1.5px solid var(--o);background:#fff;border-radius:12px;padding:10px 14px;font-weight:600}
+</style>
+</head>
+<body><main id="m"><p>Yuklanmoqda…</p></main>
+<script>
+"use strict";
+const U = location.pathname.replace(/\/+$/, ""), $ = s => document.querySelector(s), M = $("#m");
+const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+async function J(p, body){
+  let r; try { r = await fetch(U + p, body ? { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) } : {}); } catch(e){ throw new Error("Internet bilan aloqa yöq. Qayta urinib kör."); }
+  let d = {}; try { d = await r.json(); } catch(e){}
+  if (!r.ok) throw new Error(d.error || "Hozir işlamadi. Birozdan keyin qayta urinib kör."); return d;
+}
+const mem = { get:k => { try { return localStorage.getItem(k); } catch(e){ return null; } }, set:(k, v) => { try { localStorage.setItem(k, v); } catch(e){} } };
+const pick = (box, fn) => box.querySelectorAll("button").forEach(b => b.onclick = () => { box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); fn(b.dataset.v); });
+function draw(d){
+  const st = { kind:"", cat:"" }, mk = "kayfiyat:" + U + ":" + d.ym, done = mem.get(mk);
+  document.title = "Bolalar qutisi — " + d.group;
+  M.innerHTML = `<h1>📮 Bolalar qutisi</h1><p class="s">${E(d.school)} · ${E(d.group)}</p>
+    <section id="sw"><h2>Fikringni yoz</h2><p class="s">Yozganingni faqat boş koordinator öqiydi. Sinf rahbaring va ustozlar körmaydi.</p>
+      <div class="l">Nima haqida?</div><div class="ch" id="k">${Object.entries(d.kinds).map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="false"${k === "xavf" ? ' class="x"' : ""}>${E(l)}</button>`).join("")}</div>
+      <div class="al" id="al" hidden><b>Avval şu yerda isming va sinfingni yoz, senga yordam beramiz.</b><br>Ismsiz yozsang, seni topa olmaymiz. Hozir xavf bölsa, kutma: yoningdagi işongan katta odamga ayt yoki 102 ga qöñğiroq qil. Xabaringni biz keçroq körişimiz mumkin.</div>
+      <div id="cw"><div class="l">Mavzu</div><div class="ch" id="c">${Object.entries(d.cats).map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="false">${E(l)}</button>`).join("")}</div></div>
+      <label for="t">Yozadiganing</label><textarea id="t" maxlength="2000" placeholder="Öz sözing bilan yoz"></textarea>
+      <label for="n">Isming <span class="s">(xohlasang)</span></label><input type="text" id="n" maxlength="80" autocomplete="off" placeholder="Böş qoldirsang, ismsiz ketadi">
+      <input class="hp" id="w" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="err" id="e" role="alert" hidden></p><button class="go" id="g">Yuboriş</button></section>
+    ${d.mood ? `<section id="sm"><h2>😊 Bu oy özingni qanday his qilyapsan?</h2>${done ? `<p>Rahmat, bu oy javob berding. Keyingi oy yana söraymiz.</p>` : `<p class="s">3 ta savol. Ism söralmaydi, kim nima deganini heç kim bilmaydi.</p>
+      ${d.qs.map((q, i) => `<div class="l">${E(q)}</div><div class="f" data-q="${i}"><button type="button" data-v="2" aria-pressed="false"><span>😊</span>Ha</button><button type="button" data-v="1" aria-pressed="false"><span>😐</span>Ba’zan</button><button type="button" data-v="0" aria-pressed="false"><span>😟</span>Yöq</button></div>`).join("")}
+      <p class="err" id="me" role="alert" hidden></p><button class="go" id="mg">Javobni yuboriş</button>`}</section>` : ""}
+    <section><h2>🔑 Javobni köriş</h2><p class="s">Yozganingda berilgan kodni kirit.</p><div class="row"><input type="text" id="q" aria-label="Kod" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Kod"><button id="qg">Köriş</button></div><div id="qa" aria-live="polite"></div></section>
+    ${d.pub.length ? `<section><h2>📢 Siz aytdingiz — biz qildik</h2>${d.pub.map(x => `<div class="pub"><p class="s" style="margin:0 0 2px">${E(x.said)}</p><b>✅ ${E(x.did)}</b></div>`).join("")}</section>` : ""}`;
+  pick($("#k"), v => { st.kind = v; const x = v === "xavf"; $("#al").hidden = !x; $("#cw").hidden = x; });
+  pick($("#c"), v => st.cat = v);
+  const fail = (id, t) => { const e = $(id); e.textContent = t; e.hidden = false; };
+  $("#g").onclick = async () => {
+    $("#e").hidden = true;
+    if (!st.kind) return fail("#e", "Nima haqida yozayotganingni tanla.");
+    if (!st.cat && st.kind !== "xavf") return fail("#e", "Mavzuni tanla.");
+    if ($("#t").value.trim().length < 5) return fail("#e", "Fikringni yoz.");
+    const b = $("#g"); b.disabled = true;
+    try { const r = await J("/send", { ...st, text:$("#t").value, name:$("#n").value, w:$("#w").value });
+      $("#sw").innerHTML = `<h2>✅ Yuborildi</h2><p>Rahmat, yozganing yaxşi böldi. Boş koordinator öqiydi.</p>${st.kind === "xavf" ? `<div class="al" style="margin:0 0 12px">Javobni kutib turma: hozir xavf bölsa, işongan katta odamga ayt yoki 102 ga qöñğiroq qil.</div>` : ""}<p>Javobni köriş uçun bu kodni yozib ol yoki rasmga ol:</p><div class="code">${E(r.code)}</div><p class="s">Kod faqat senda. Yöqotsang, javobni köra olmaysan.</p>`;
+      scrollTo(0, 0); }
+    catch(e){ fail("#e", e.message); b.disabled = false; } };
+  $("#qg").onclick = async () => { const a = $("#qa"); a.innerHTML = "";
+    try { const r = await J("/answer", { code:$("#q").value }); a.innerHTML = `<p style="margin-top:12px"><b>${E(r.status)}</b></p>${r.answer ? `<p style="white-space:pre-wrap">${E(r.answer)}</p>` : `<p class="s">Javob hali yozilmagan. Bir neça kundan keyin yana qara.</p>`}`; }
+    catch(e){ a.innerHTML = `<p class="err">${E(e.message)}</p>`; } };
+  if ($("#mg")) { const A = {}; document.querySelectorAll("[data-q]").forEach(x => pick(x, v => A[x.dataset.q] = +v));
+    $("#mg").onclick = async () => { $("#me").hidden = true; if (Object.keys(A).length < d.qs.length) return fail("#me", "Uçala savolga javob ber.");
+      const b = $("#mg"); b.disabled = true;
+      try { await J("/mood", { a:[A[0], A[1], A[2]] }); mem.set(mk, "1"); $("#sm").innerHTML = `<h2>Rahmat!</h2><p>Javobing yuborildi.${A[2] === 0 ? " Özingni xavfsiz his qilmayotgan bölsang, yuqorida bizga yoz yoki işongan kattaga ayt." : ""}</p>`; }
+      catch(e){ fail("#me", e.message); b.disabled = false; } }; }
+}
+J("/info").then(draw).catch(e => { M.innerHTML = `<h1>📮 Bolalar qutisi</h1><section><p>${E(e.message)}</p></section>`; });
+</script>
+</body>
+</html>
