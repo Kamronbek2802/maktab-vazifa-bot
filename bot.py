@@ -545,6 +545,9 @@ CREATE TABLE IF NOT EXISTS council (year INTEGER NOT NULL, role TEXT NOT NULL, g
 CREATE TABLE IF NOT EXISTS trips (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, title TEXT NOT NULL, day TEXT NOT NULL, day_to TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft', data TEXT, kids TEXT, checks TEXT, report TEXT, review TEXT, created_by INTEGER, created_by_name TEXT, created_at TEXT NOT NULL, updated_at TEXT, approved_by INTEGER, approved_at TEXT, asked_at TEXT);
 CREATE TABLE IF NOT EXISTS trip_consent (trip_id INTEGER NOT NULL, child_id INTEGER NOT NULL, answer TEXT NOT NULL, user_id INTEGER, by_name TEXT, src TEXT, at TEXT, PRIMARY KEY (trip_id, child_id));
 CREATE TABLE IF NOT EXISTS child_work (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, said TEXT, by_user INTEGER, by_name TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS child_voice (id INTEGER PRIMARY KEY AUTOINCREMENT, work_id INTEGER, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, cat TEXT NOT NULL, text TEXT NOT NULL, secret INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'open', due TEXT, resp TEXT, up INTEGER NOT NULL DEFAULT 0, answer TEXT, told INTEGER NOT NULL DEFAULT 0, done_at TEXT, rem_at TEXT, by_user INTEGER, by_name TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS child_info_req (child_id INTEGER PRIMARY KEY, data TEXT, by_user INTEGER, by_name TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS child_rel (child_id INTEGER NOT NULL, other_id INTEGER NOT NULL, kind TEXT NOT NULL, by_user INTEGER, at TEXT, PRIMARY KEY (child_id, other_id));
 CREATE TABLE IF NOT EXISTS key_dates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, day TEXT NOT NULL, title TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by INTEGER, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NULL, book_id INTEGER NOT NULL, pages INTEGER NOT NULL, at TEXT, PRIMARY KEY (child_id, day, book_id));
@@ -707,6 +710,9 @@ CREATE TABLE IF NOT EXISTS council (year INTEGER NOT NULL, role TEXT NOT NULL, g
 CREATE TABLE IF NOT EXISTS trips (id SERIAL PRIMARY KEY, group_id BIGINT, title TEXT NOT NULL, day TEXT NOT NULL, day_to TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft', data TEXT, kids TEXT, checks TEXT, report TEXT, review TEXT, created_by BIGINT, created_by_name TEXT, created_at TEXT NOT NULL, updated_at TEXT, approved_by BIGINT, approved_at TEXT, asked_at TEXT);
 CREATE TABLE IF NOT EXISTS trip_consent (trip_id INTEGER NOT NULL, child_id INTEGER NOT NULL, answer TEXT NOT NULL, user_id BIGINT, by_name TEXT, src TEXT, at TEXT, PRIMARY KEY (trip_id, child_id));
 CREATE TABLE IF NOT EXISTS child_work (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, said TEXT, by_user BIGINT, by_name TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS child_voice (id SERIAL PRIMARY KEY, work_id INTEGER, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, cat TEXT NOT NULL, text TEXT NOT NULL, secret INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'open', due TEXT, resp TEXT, up INTEGER NOT NULL DEFAULT 0, answer TEXT, told INTEGER NOT NULL DEFAULT 0, done_at TEXT, rem_at TEXT, by_user BIGINT, by_name TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS child_info_req (child_id INTEGER PRIMARY KEY, data TEXT, by_user BIGINT, by_name TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS child_rel (child_id INTEGER NOT NULL, other_id INTEGER NOT NULL, kind TEXT NOT NULL, by_user BIGINT, at TEXT, PRIMARY KEY (child_id, other_id));
 CREATE TABLE IF NOT EXISTS key_dates (id SERIAL PRIMARY KEY, group_id BIGINT, day TEXT NOT NULL, title TEXT NOT NULL, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS essay_topics (id SERIAL PRIMARY KEY, group_id BIGINT, week TEXT NOT NULL, title TEXT NOT NULL, note TEXT, author TEXT, created_by BIGINT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS book_log (child_id INTEGER NOT NULL, day TEXT NOT NULL, book_id INTEGER NOT NULL, pages INTEGER NOT NULL, at TEXT, PRIMARY KEY (child_id, day, book_id));
@@ -795,6 +801,8 @@ class DB:
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS at TEXT")
                 await con.execute("ALTER TABLE book_log ADD COLUMN IF NOT EXISTS mins INTEGER")
                 await con.execute("ALTER TABLE child_work ADD COLUMN IF NOT EXISTS said TEXT")               # 🧑‍🏫 bola o'z so'zi bilan nima dedi
+                for col, typ in (("due", "TEXT"), ("due_done", "TEXT"), ("due_sent", "TEXT"), ("secret", "INTEGER")):      # ⏰ keyingi qadam sanasi, 🔒 maxfiy
+                    await con.execute(f"ALTER TABLE child_work ADD COLUMN IF NOT EXISTS {col} {typ}")
                 for col, typ in (("group_id", "BIGINT"), ("approval", "TEXT"), ("approved_by", "BIGINT"), ("approved_at", "TEXT"), ("review", "TEXT")):
                     await con.execute(f"ALTER TABLE bus_orders ADD COLUMN IF NOT EXISTS {col} {typ}")     # 🚌 koordinator so'rovi — tasdiq
                 for col, typ in (("resp_id", "BIGINT"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT"), ("appr", "TEXT"), ("appr_note", "TEXT"), ("safety", "TEXT")):
@@ -844,8 +852,10 @@ class DB:
             for col, typ in (("at", "TEXT"), ("mins", "INTEGER")):
                 if col not in bl_cols:
                     await self.lite.execute(f"ALTER TABLE book_log ADD COLUMN {col} {typ}")
-            if "said" not in {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(child_work)")).fetchall()}:
-                await self.lite.execute("ALTER TABLE child_work ADD COLUMN said TEXT")
+            cw_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(child_work)")).fetchall()}
+            for col, typ in (("said", "TEXT"), ("due", "TEXT"), ("due_done", "TEXT"), ("due_sent", "TEXT"), ("secret", "INTEGER")):
+                if col not in cw_cols:
+                    await self.lite.execute(f"ALTER TABLE child_work ADD COLUMN {col} {typ}")
             se_cols = {r["name"] for r in await (await self.lite.execute("PRAGMA table_info(school_events)")).fetchall()}
             for col, typ in (("resp_id", "INTEGER"), ("cost_state", "TEXT"), ("cost_note", "TEXT"), ("xib_at", "TEXT"), ("passport", "TEXT"), ("appr", "TEXT"), ("appr_note", "TEXT"), ("safety", "TEXT")):
                 if col not in se_cols:
@@ -2514,6 +2524,7 @@ async def scheduler_loop(bot: Bot):
             await events_report_tick(bot, now_local())
             await trips_tick(bot, now_local())
             await cwq_tick(bot, now_local())
+            await cws_tick(bot, now_local())
             await late_ask_tick(bot, now_local())
             await hub_tick(bot, now_local())
             await ttc_tick(bot, now_local())
@@ -11579,19 +11590,26 @@ async def api_wreport_save(request: web.Request):
 
 async def cw_brief(a: str, b: str) -> dict:
     """🧑‍🏫 Alohida ishlash — davr bo'yicha qisqa xulosa (Word hisobotlar uchun, butun maktab)."""
-    d = await _cw_data([g["chat_id"] for g in await db.all_groups()], a, b)
+    gids = [g["chat_id"] for g in await db.all_groups()]
+    d = await _cw_data(gids, a, b)
     items = d["items"]
     kinds = {}
     for x in items:
         kinds[x["kind"]] = kinds.get(x["kind"], 0) + 1
-    kname = lambda k: CW_KINDS.get(k, k).split(" ", 1)[-1].lower()          # «📖 Kitob o'qish» → «kitob o'qish»
-    kinds_txt = ", ".join(f"{kname(k)} — {n}" for k, n in sorted(kinds.items(), key=lambda kv: -kv[1]))
+    kinds_txt = ", ".join(f"{CW_KINDS.get(k, k).split(' ', 1)[-1].lower()} — {n}" for k, n in sorted(kinds.items(), key=lambda kv: -kv[1]))
     watch = sorted({f"{x['child']} ({x['group']})" for x in items if x["result"] == "watch"})
     kids = len({x["child_id"] for x in items})
     better = sum(1 for x in items if x["result"] == "better")
-    line = (f"O‘quvchilar bilan alohida ishlash: {kids} nafar o‘quvchi bilan {len(items)} marta ({kinds_txt})"
-            + (f"; {better} holatda yaxshilanish" if better else "") + (f"; e’tibor kerak: {len(watch)} nafar" if watch else "") + ".") if items else         "O‘quvchilar bilan alohida ishlash: shu davrda yozuv yo‘q."
-    return {"n": len(items), "kids": kids, "better": better, "kinds": kinds_txt, "watch": watch, "line": line, "pupils": len(d["kids"])}
+    line = (f"Öquvçilar bilan alohida işlaş: {kids} nafar öquvçi bilan {len(items)} marta ({kinds_txt})" + (f"; {better} holatda yaxşilaniş" if better else "")
+            + (f"; e’tibor kerak: {len(watch)} nafar" if watch else "") + ".") if items else "Öquvçilar bilan alohida işlaş: şu davrda yozuv yöq."
+    an = await _cv_analysis(gids, a, b, None, items)
+    voice = cats = ""
+    if an["need"]:
+        voice = (", ".join(f"{an['kinds'][k]['n']} ta {CV_KINDS[k].split(' ', 1)[1].lower()}" for k in ("taklif", "shikoyat", "iltimos") if an["kinds"][k]["n"])
+                 + f"; {an['resolved']} tasi hal qilindi")
+        cats = ", ".join(f"{CV_CATS[c['cat']].split(' ', 1)[1].lower()} — {c['n']}" for c in an["cats"][:5])
+        line += f" Bolalar aytgan masalalar: {voice} (mavzular: {cats})."
+    return {"n": len(items), "kids": kids, "better": better, "kinds": kinds_txt, "watch": watch, "line": line, "pupils": len(d["kids"]), "voice": voice, "cats": cats}
 
 
 def build_wreport_docx(d: dict) -> bytes:
@@ -12543,7 +12561,8 @@ async def api_docs_pupils(request: web.Request):
     gid = _int(request.query.get("group_id"), "sinf")
     rows = await db.fetch("SELECT id, name, birthday FROM children WHERE group_id=? ORDER BY name", gid)
     info = await _doc_child_info([r["id"] for r in rows])
-    return web.json_response({"items": [{"id": r["id"], "name": r["name"], "birthday": r["birthday"] or "", "saved": info.get(r["id"], {})} for r in rows]})
+    return web.json_response({"items": [{"id": r["id"], "name": r["name"], "birthday": r["birthday"] or "",
+                                         "saved": {k: v for k, v in info.get(r["id"], {}).items() if k in DOC_SAVED}} for r in rows]})
 
 
 def _doc_dmy(iso: str) -> str:
@@ -13064,6 +13083,9 @@ def build_qreport_docx(d: dict) -> bytes:
         item("Yaxshilanish kuzatilgan holatlar", str(cw["better"]), "ta")
         item_long("Yo‘nalishlar bo‘yicha", cw["kinds"] or "—")
         item_long("E’tibor talab qiladigan o‘quvchilar", ", ".join(cw["watch"]) or "—")
+        if cw.get("voice"):
+            item_long("Bolalar aytgan taklif va şikoyatlar", cw["voice"])
+            item_long("Qaysi mavzularda", cw["cats"])
     head(f"{9 if d.get('cw') else 8}. YAKUNIY XULOSA VA REJALAR")
     item_long("Chorak davomidagi yutuqlar", d["achievements"])
     item_long("Mavjud muammolar", d["problems"])
@@ -19080,9 +19102,17 @@ async def hub_cwork(ctx):
     if d["idle"]:
         specs.append(ctx.spec("Alohida — qamralmagan", "Shu davrda alohida ishlanmagan o‘quvchilar", ["O‘quvchi"] + (["Sinf"] if ctx.multi else []),
                               [[k["name"]] + ([k["group"]] if ctx.multi else []) for k in d["idle"]], [30] + ([16] if ctx.multi else [])))
+    v = await _cv_report(list(ctx.gids), ctx.A, ctx.B, items)
+    if v["rows"]:
+        specs.append(ctx.spec("Alohida — tahlil", "Bolalar aytgan masalalar — mavzular kesimi", ["Mavzu", "Jami", "Taklif", "Şikoyat", "Iltimos", "Neça bola", "Hal qilindi"],
+                              [[CV_CATS.get(c["cat"], ""), c["n"], c["taklif"], c["shikoyat"], c["iltimos"], c["kids"], c["resolved"]] for c in v["an"]["cats"]], [28, 9, 10, 10, 10, 11, 12]))
+        specs.append(ctx.spec("Alohida — bola ovozi", "Bolalar aytgan taklif, şikoyat va iltimoslar", ["Sana"] + (["Sinf"] if ctx.multi else []) + ["Öquvçi", "Turi", "Mavzu", "Nima dedi", "Holati", "Nima qilindi"],
+                              [[_hd(x["day"])] + ([x["group"]] if ctx.multi else []) + [x["child"], CV_KINDS.get(x["kind"], ""), CV_CATS.get(x["cat"], ""), x["text"],
+                                                                                         "" if x["kind"] == "rahmat" else CV_STATUS.get(x["status"], ""), x["answer"]] for x in v["rows"]],
+                              [12] + ([16] if ctx.multi else []) + [26, 18, 22, 46, 16, 40], wrap_cols=(4 + ctx.multi, 6 + ctx.multi)))
     better = sum(1 for x in items if x["result"] == "better")
     summ = (f"{len(items)} ta yozuv · {len({x['child_id'] for x in items})} o‘quvchi bilan" + (f" · yaxshilandi {better}" if better else "")
-            + (f" · qamralmagan {len(d['idle'])}" if d["idle"] else "")) if items else "Shu davrda yozuv yo‘q"
+            + (f" · bola ovozi {len(v['rows'])}" if v["rows"] else "") + (f" · qamralmagan {len(d['idle'])}" if d["idle"] else "")) if items or v["rows"] else "Şu davrda yozuv yöq"
     return summ, specs
 
 
@@ -19218,6 +19248,7 @@ BACKUP_TABLES = list(dict.fromkeys(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)
 SERIAL_TABLES = list(dict.fromkeys(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(\s*id SERIAL", PG_SCHEMA)))
 # Excel nusxada varaq nomlari (o'qish uchun); qolganlari jadval nomi bilan chiqadi
 BACKUP_SHEETS = {
+    "child_voice": "Bola ovozi", "child_rel": "Sinfdagi munosabatlar", "child_info": "Anketalar", "child_info_req": "Anketa (tasdiq kutmoqda)",
     "trips": "Sayohatlar", "trip_consent": "Sayohat roziligi", "groups": "Sinflar", "children": "O‘quvchilar", "parents": "Ota-onalar", "child_parents": "Bola–ota-ona",
     "reports": "Kunlik natijalar", "attendance": "Davomat", "books": "Kitoblar", "book_log": "Kitob betlari",
     "book_summary": "Kitob xulosalari", "book_quotes": "Iqtiboslar", "coordinators": "Koordinatorlar",
@@ -19333,7 +19364,7 @@ PERIOD_SKIP = {"jobs_done", "live_status", "attendance_msgs", "app_time", "app_s
                "topics_seen", "doc_seq"}
 PERIOD_FULL = {"books", "kb_books", "rec_books", "quizzes", "doc_tpl", "book_alias", "staff_birthdays", "holidays", "tt_changes", "key_dates",
                "timetable", "user_profile", "users", "coordinators", "child_parents", "contests", "essay_topics", "week_books",
-               "school_events", "child_info", "child_photos", "clubs", "club_members", "career", "mm_plan", "council", "contest_wins", "trips", "trip_consent"}
+               "school_events", "child_info", "child_info_req", "child_rel", "child_photos", "clubs", "club_members", "career", "mm_plan", "council", "contest_wins", "trips", "trip_consent"}
 
 
 def _period_backups_due(n) -> list:
@@ -21224,6 +21255,7 @@ async def api_roster_transfer(request: web.Request):
     await db.execute("UPDATE reports SET message_chat=? WHERE child_id=? AND message_id IS NOT NULL AND message_chat IS NULL",
                      child["group_id"], child["id"])
     await db.execute("UPDATE children SET group_id=? WHERE id=?", to, child["id"])
+    await db.execute("UPDATE child_voice SET group_id=? WHERE child_id=? AND secret=0 AND status IN ('open', 'progress')", to, child["id"])      # 💬 ochiq masalalar yangi koordinatorga
     pids = await db.child_parent_ids(child["id"])
     for pid in pids:
         await db.link_parent_group(pid, to)
@@ -25934,7 +25966,9 @@ async def api_nudge(request: web.Request):
 # qaytarish mumkin. Tarix 120 kun saqlanadi. Ko'radi: bosh koordinator va kuzatuvchi — hammasini, koordinator — o'z sinfini.
 AUDIT_RESTORE_DAYS = 30
 AUDIT_KEEP_DAYS = 120
-AUDIT_LABEL = {"child_delete": "O‘quvchi o‘chirildi", "child_transfer": "O‘quvchi boshqa sinfga o‘tkazildi", "report_edit": "Kunlik natija tuzatildi", "grade_edit": "Haftalik baho o‘zgardi",
+AUDIT_LABEL = {"cwork_add": "Alohida işlaş yozildi", "cwork_edit": "Alohida işlaş tahrirlandi", "cwork_del": "Alohida işlaş yozuvi öçirildi",
+               "cvoice_add": "Bola ovozi yozildi", "cvoice_edit": "Bola ovozi yangilandi", "cvoice_del": "Bola ovozi öçirildi", "anketa_edit": "Öquvçi anketasi özgardi",
+               "child_delete": "O‘quvchi o‘chirildi", "child_transfer": "O‘quvchi boshqa sinfga o‘tkazildi", "report_edit": "Kunlik natija tuzatildi", "grade_edit": "Haftalik baho o‘zgardi",
                "contest_delete": "Musobaqa o‘chirildi", "contest_announce": "Musobaqa e’loni yoqildi/o‘chirildi", "contest_topics": "Musobaqa mavzusi tanlandi", "quiz_delete": "Kitob testi o‘chirildi", "recbook_delete": "Tavsiya kitobi o‘chirildi", "recbook_edit": "Tavsiya kitobi tahrirlandi", "recbook_clear": "Tavsiya ro‘yxati tozalandi",
                "rate_cfg": "Reyting ball tizimi o‘zgardi", "cls_cfg": "Sinflar reytingi ball tizimi o‘zgardi", "incident_add": "Urush holati yozildi", "incident_delete": "Urush holati o‘chirildi",
                "cbonus_add": "Sinfga qo‘shimcha ball", "cbonus_delete": "Qo‘shimcha ball o‘chirildi", "oly_add": "Olimpiada kiritildi", "oly_approve": "Olimpiada tasdiqlandi",
@@ -29242,9 +29276,9 @@ async def api_bus_report(request: web.Request):
 # ---------------------------- 🧑‍🏫 Alohida ishlash: koordinator qaysi o'quvchi bilan alohida ishlaganini yozadi ----------------------------
 # Yozuv: sana, o'quvchi(lar), yo'nalish, nima qilindi, natija, keyingi qadam, davomiyligi. Koordinator — o'z sinflari; bosh koordinator —
 # hamma sinflar (ko'ruvchi — faqat ko'rish). Hisobot: tanlangan davr — jami, yo'nalishlar, sinflar / o'quvchilar kesimi, hali ishlanmaganlar; Excel.
-CW_KINDS = {"read": "📖 Kitob o‘qish", "study": "📚 Darslar, uy vazifasi", "behav": "🤝 Xulq-odob", "att": "🕘 Davomat, kechikish",
-            "parent": "👨‍👩‍👧 Ota-ona bilan suhbat", "talk": "💬 Shaxsiy suhbat", "talent": "⭐ Iqtidor, olimpiada", "other": "📌 Boshqa"}
-CW_RES = {"better": "✅ Yaxshilandi", "same": "➖ O‘zgarmadi", "watch": "⚠️ E’tibor kerak"}
+CW_KINDS = {"read": "📖 Kitob öqiş", "study": "📚 Darslar, uy vazifasi", "behav": "🤝 Xulq-odob", "att": "🕘 Davomat, keçikiş",
+            "parent": "👨‍👩‍👧 Ota-ona bilan suhbat", "talk": "💬 Şaxsiy suhbat", "talent": "⭐ Iqtidor, olimpiada", "other": "📌 Boşqa"}
+CW_RES = {"better": "✅ Yaxşilandi", "same": "➖ Özgarmadi", "watch": "⚠️ E’tibor kerak"}
 CW_BACK_DAYS = 60
 
 
@@ -29275,8 +29309,16 @@ def _cw_text(x, n: int) -> str:
     return re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", str(x or "")).strip()[:n]
 
 
-async def _cw_data(gids: list, f: str, t: str) -> dict:
-    """Davrdagi yozuvlar va qamrov: {items, kids, by_kind, by_group, by_child, idle}."""
+def _cw_item(r, name, titles: dict) -> dict:
+    return {"id": r["id"], "group_id": r["group_id"], "group": titles.get(r["group_id"], ""), "child_id": r["child_id"],
+            "child": name or "Öquvçi (sinfdan çiqqan)", "day": r["day"], "kind": r["kind"],
+            "note": r["note"] or "", "result": r["result"] or "", "next_step": r["next_step"] or "", "minutes": r["minutes"], "said": r["said"] or "",
+            "due": r["due"] or "", "due_done": r["due_done"] or "", "secret": r["secret"] or 0, "by_user": r["by_user"], "by": r["by_name"] or ""}
+
+
+async def _cw_data(gids: list, f: str, t: str, uid: int = None) -> dict:
+    """Davrdagi yozuvlar va qamrov: {items, kids, by_kind, by_group, by_child, idle}. uid — kim ko'ryapti (🔒 maxfiylar shunga qarab);
+    uid berilmasa (hisobot fayllari) maxfiy yozuvlar chiqmaydi, lekin bola «ishlangan» hisoblanadi."""
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     gids = [g for g in gids if g in titles]
     if not gids:
@@ -29285,10 +29327,7 @@ async def _cw_data(gids: list, f: str, t: str) -> dict:
     kids = await db.fetch(f"SELECT id, name, group_id FROM children WHERE group_id IN ({mk}) ORDER BY name", *gids)
     kname = {k["id"]: k for k in kids}
     rows = await db.fetch(f"SELECT * FROM child_work WHERE group_id IN ({mk}) AND day BETWEEN ? AND ? ORDER BY day DESC, id DESC", *gids, f, t)
-    items = [{"id": r["id"], "group_id": r["group_id"], "group": titles.get(r["group_id"], ""), "child_id": r["child_id"],
-              "child": (kname.get(r["child_id"]) or {}).get("name") or "O‘quvchi (sinfdan chiqqan)", "day": r["day"], "kind": r["kind"],
-              "note": r["note"] or "", "result": r["result"] or "", "next_step": r["next_step"] or "", "minutes": r["minutes"], "said": r["said"] or "",
-              "by_user": r["by_user"], "by": r["by_name"] or ""} for r in rows]
+    items = [_cw_item(r, (kname.get(r["child_id"]) or {}).get("name"), titles) for r in rows if _cw_sees(r, uid)]
     by_kind: dict = {}
     by_child: dict = {}
     for x in items:
@@ -29297,12 +29336,12 @@ async def _cw_data(gids: list, f: str, t: str) -> dict:
                                                 "kinds": {}, "result": x["result"]})
         c["n"] += 1
         c["kinds"][x["kind"]] = c["kinds"].get(x["kind"], 0) + 1
-    covered = {x["child_id"] for x in items}
+    covered = {r["child_id"] for r in rows}
     by_group = []
     for g in sorted(gids, key=lambda g: title_key(titles[g])):
         gk = [k for k in kids if k["group_id"] == g]
         gi = [x for x in items if x["group_id"] == g]
-        by_group.append({"id": g, "title": titles[g], "records": len(gi), "pupils": len(gk), "covered": len({x["child_id"] for x in gi if x["child_id"] in kname}),
+        by_group.append({"id": g, "title": titles[g], "records": len(gi), "pupils": len(gk), "covered": len({r["child_id"] for r in rows if r["group_id"] == g and r["child_id"] in kname}),
                          "better": sum(1 for x in gi if x["result"] == "better"), "watch": sum(1 for x in gi if x["result"] == "watch")})
     idle = [{"id": k["id"], "name": k["name"], "group": titles.get(k["group_id"], "")} for k in kids if k["id"] not in covered]
     return {"items": items, "kids": [{"id": k["id"], "name": k["name"], "group_id": k["group_id"]} for k in kids], "by_kind": by_kind,
@@ -29320,8 +29359,19 @@ async def api_cwork_get(request: web.Request):
     else:
         g_ = _int(gq, "sinf") if gq not in (None, "", "all") else None
         gids = [g_] if g_ in own else list(own)
-    d = await _cw_data(gids, f, t)
-    return web.json_response({**d, "must": await cw_must(gids), "from": f, "to": t, "kinds": CW_KINDS, "results": CW_RES, "role": "dir" if is_dir else "coord",
+    d = await _cw_data(gids, f, t, uid)
+    today, vs, steps = now_local().date().isoformat(), {}, []
+    if gids:
+        mk, titles, nm = ",".join("?" * len(gids)), {g["chat_id"]: g["title"] for g in await db.all_groups()}, {k["id"]: k["name"] for k in d["kids"]}
+        for r in await db.fetch(f"SELECT * FROM child_voice WHERE group_id IN ({mk}) AND work_id IS NOT NULL ORDER BY id", *gids):
+            if _cw_sees(r, uid):
+                vs.setdefault(r["work_id"], []).append(_cv_out(r, nm, titles, today))
+        steps = [{**_cw_item(r, nm[r["child_id"]], titles), "late": r["due"] < today} for r in await db.fetch(
+                 f"SELECT * FROM child_work WHERE group_id IN ({mk}) AND due IS NOT NULL AND due_done IS NULL ORDER BY due, id", *gids)
+                 if _cw_sees(r, uid) and r["child_id"] in nm]
+    for x in d["items"]:
+        x["voices"] = vs.get(x["id"], [])
+    return web.json_response({**d, "steps": steps[:60], "steps_n": len(steps), "vkinds": CV_KINDS, "cats": CV_CATS, "statuses": CV_STATUS, "must": await cw_must(gids), "from": f, "to": t, "kinds": CW_KINDS, "results": CW_RES, "role": "dir" if is_dir else "coord",
                               "can_edit": is_director(uid) or not is_dir, "groups": [{"id": k, "title": v} for k, v in own.items()] if not is_dir else
                               [{"id": g["chat_id"], "title": g["title"]} for g in sorted(await db.all_groups(), key=lambda g: title_key(g["title"]))],
                               "today": now_local().date().isoformat(), "back_days": CW_BACK_DAYS})
@@ -29340,9 +29390,12 @@ async def api_cwork_save(request: web.Request):
             raise ApiError("Yozuv topilmadi.", 404)
         if not is_dir and (old["group_id"] not in own or (old["by_user"] and old["by_user"] != uid)):
             raise ApiError("Faqat o‘zingiz kiritgan yozuvni o‘zgartirasiz.", 403)
+        if not _cw_sees(old, uid):
+            raise ApiError("Yozuv topilmadi.", 404)
         if body.get("delete"):
             await db.execute("DELETE FROM child_work WHERE id=?", old["id"])
-            await audit(request, "cwork_del", "cwork", old["id"], "🧑‍🏫 Alohida ishlash — yozuv o‘chirildi", old["group_id"], {"before": dict(old)})
+            await db.execute("UPDATE child_voice SET work_id=NULL WHERE work_id=?", old["id"])          # bola aytgan masalalar ro'yxatda qoladi
+            await audit(request, "cwork_del", "cwork", old["id"], "🧑‍🏫 Alohida işlaş — yozuv öçirildi", old["group_id"], None if old["secret"] else {"before": dict(old)})
             return web.json_response({"ok": True})
     gid = _int(body.get("group_id"), "sinf")
     if not is_dir and gid not in own:
@@ -29367,16 +29420,28 @@ async def api_cwork_save(request: web.Request):
     mins = _int(body.get("minutes"), "daqiqa") if body.get("minutes") not in (None, "", 0, "0") else None
     if mins is not None and not 1 <= mins <= 600:
         raise ApiError("Davomiyligi 1–600 daqiqa.")
-    kids = {r["id"] for r in await db.fetch("SELECT id FROM children WHERE group_id=?", gid)}
+    secret = 2 if body.get("secret") == 2 else 1 if body.get("secret") else 0                # 🔒 maxfiy / 🚨 jiddiy
+    due = None if body.get("id") and body.get("due") and body["due"] == old["due"] else _cw_date(body.get("due"), "Keyingi qadam sanasi")
+    new_v = [_cv_parse(x) for x in (body.get("voices") or [])[:CV_MAX] if isinstance(x, dict)]
+    kids = {r["id"]: r["name"] for r in await db.fetch("SELECT id, name FROM children WHERE group_id=?", gid)}
     stamp = now_local().strftime("%Y-%m-%d %H:%M")
     name = uname(request["user"])[:60]
     if body.get("id"):
         cid = _int(body.get("child_id") or (body.get("child_ids") or [old["child_id"]])[0], "o‘quvchi")
         if cid not in kids and cid != old["child_id"]:
             raise ApiError("O‘quvchi bu sinfda emas.")
-        await db.execute("UPDATE child_work SET group_id=?, child_id=?, day=?, kind=?, note=?, result=?, next_step=?, minutes=?, said=? WHERE id=?",
-                         gid, cid, d.isoformat(), kind, note, result, nxt, mins, said or None, old["id"])
-        await audit(request, "cwork_edit", "cwork", old["id"], f"🧑‍🏫 Alohida ishlash — {CW_KINDS[kind]}", gid, {"before": dict(old)})
+        same = bool(body.get("due")) and body["due"] == old["due"]                          # sana o'zgarmagan — bajarilgani va eslatmasi saqlanadi
+        await db.execute("UPDATE child_work SET group_id=?, child_id=?, day=?, kind=?, note=?, result=?, next_step=?, minutes=?, said=?, secret=?, due=?, due_done=?, "
+                         "due_sent=? WHERE id=?", gid, cid, d.isoformat(), kind, note, result, nxt, mins, said or None, secret, old["due"] if same else due,
+                         old["due_done"] if same else None, old["due_sent"] if same else None, old["id"])
+        if secret:
+            await db.execute("UPDATE child_voice SET secret=? WHERE work_id=? AND secret<?", secret, old["id"], secret)
+        for v in new_v:
+            await _cv_add(v, old["id"], gid, cid, d.isoformat(), request["user"], secret)
+        if secret == 2 and (old["secret"] or 0) < 2:
+            await _cw_urgent(request, gid, [kids.get(cid, "Öquvçi")])
+        await audit(request, "cwork_edit", "cwork", old["id"], f"🧑‍🏫 Alohida işlaş — {'🔒 maxfiy' if secret else CW_KINDS[kind]}", gid,
+                    None if secret or old["secret"] else {"before": dict(old)})
         return web.json_response({"ok": True, "n": 1})
     ids = [_int(x, "o‘quvchi") for x in (body.get("child_ids") or [])][:60]
     ids = list(dict.fromkeys(i for i in ids if i in kids))
@@ -29387,16 +29452,23 @@ async def api_cwork_save(request: web.Request):
         x = (notes or {}).get(str(cid))
         x = x if isinstance(x, dict) else {}
         per[cid] = ((str(x.get("note") or "").strip()[:1500], x.get("result") if x.get("result") in CW_RES else None,
-                     " ".join(str(x.get("next_step") or "").split())[:300] or None, _cw_text(x.get("said"), 3000)) if notes else (note, result, nxt, said))
+                     " ".join(str(x.get("next_step") or "").split())[:300] or None, _cw_text(x.get("said"), 3000),
+                     _cw_date(x.get("due"), "Keyingi qadam sanasi"), [_cv_parse(v) for v in (x.get("voices") or [])[:CV_MAX] if isinstance(v, dict)])
+                    if notes else (note, result, nxt, said, due, new_v))
     if any(max(len(v[0]), len(v[3])) < 5 for v in per.values()):
         raise ApiError("Har bir öquvçi uçun alohida izoh yozing.")
     if len({" ".join(f"{v[0]} {v[3]}".lower().split()) for v in per.values()}) < len(per):
         raise ApiError("Izohlar bir xil bölmasin — har bir öquvçi uçun alohida yozing.")
     for cid in ids:
-        note, result, nxt, said = per[cid]
-        await db.execute("INSERT INTO child_work(group_id, child_id, day, kind, note, result, next_step, minutes, said, by_user, by_name, created_at) "
-                         "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", gid, cid, d.isoformat(), kind, note, result, nxt, mins, said or None, uid, name, stamp)
-    await audit(request, "cwork_add", "cwork", None, f"🧑‍🏫 Alohida ishlash — {len(ids)} o‘quvchi, {CW_KINDS[kind]}", gid)
+        note, result, nxt, said, due, vs = per[cid]
+        w = await db.insert_returning(
+            "INSERT INTO child_work(group_id, child_id, day, kind, note, result, next_step, minutes, said, due, secret, by_user, by_name, created_at) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", gid, cid, d.isoformat(), kind, note, result, nxt, mins, said or None, due, secret, uid, name, stamp)
+        for v in vs:
+            await _cv_add(v, w["id"], gid, cid, d.isoformat(), request["user"], secret)
+    if secret == 2:
+        await _cw_urgent(request, gid, [kids[i] for i in ids])
+    await audit(request, "cwork_add", "cwork", None, f"🧑‍🏫 Alohida işlaş — {len(ids)} öquvçi, {'🔒 maxfiy' if secret else CW_KINDS[kind]}", gid)
     return web.json_response({"ok": True, "n": len(ids)})
 
 
@@ -29423,24 +29495,36 @@ def build_cwork_excel(d: dict, title: str, multi: bool, kinds: dict, results: di
     ws = wb.active
     ws.title = "Jami"
     ws["A1"] = title; ws["A1"].font = Font(name=F, bold=True, size=14)
-    ws["A2"] = (f"Yozuvlar: {len(d['items'])} · ishlangan o‘quvchilar: {d['covered']} / {d['pupils']} · "
+    ws["A2"] = (f"Yozuvlar: {len(d['items'])} · işlangan öquvçilar: {d['covered']} / {d['pupils']} · "
                 + " · ".join(f"{kinds[k]}: {v}" for k, v in sorted(d["by_kind"].items(), key=lambda x: -x[1])))
     ws["A2"].font = Font(name=F, italic=True, color="666666", size=9)
     if multi:
-        sheet(ws, ["Sinf", "Yozuvlar", "Ishlangan o‘quvchi", "Jami o‘quvchi", "Qamrov %", "✅ Yaxshilandi", "⚠️ E’tibor kerak"],
+        sheet(ws, ["Sinf", "Yozuvlar", "Işlangan öquvçi", "Jami öquvçi", "Qamrov %", "✅ Yaxşilandi", "⚠️ E’tibor kerak"],
               [[g["title"], g["records"], g["covered"], g["pupils"], round(g["covered"] * 100 / g["pupils"]) if g["pupils"] else 0, g["better"], g["watch"]]
                for g in d["by_group"]], [22, 11, 16, 13, 10, 13, 15])
     else:
-        sheet(ws, ["O‘quvchi", "Yozuvlar", "Oxirgi sana", "Yo‘nalishlar", "Oxirgi natija"],
+        sheet(ws, ["Öquvçi", "Yozuvlar", "Oxirgi sana", "Yönalişlar", "Oxirgi natija"],
               [[c["child"], c["n"], c["last"], ", ".join(f"{kinds.get(k, k)} ({v})" for k, v in c["kinds"].items()), results.get(c["result"], "")]
                for c in d["by_child"]], [28, 10, 12, 50, 16])
-    sheet(wb.create_sheet("Yozuvlar"), ["Sana", "Sinf", "O‘quvchi", "Yo‘nalish", "Nima qilindi", "Öquvçi nima dedi", "Natija", "Keyingi qadam", "Daqiqa", "Kim kiritdi"],
-          [[x["day"], x["group"], x["child"], kinds.get(x["kind"], x["kind"]), x["note"], x["said"], results.get(x["result"], ""), x["next_step"], x["minutes"], x["by"]]
-           for x in d["items"]], [11, 14, 24, 20, 50, 50, 15, 30, 8, 18])
-    sheet(wb.create_sheet("Ishlanmagan o‘quvchilar"), ["O‘quvchi", "Sinf"], [[k["name"], k["group"]] for k in d["idle"]], [30, 18])
+    sheet(wb.create_sheet("Yozuvlar"), ["Sana", "Sinf", "Öquvçi", "Yönaliş", "Nima qilindi", "Öquvçi nima dedi", "Natija", "Keyingi qadam", "Qadam sanasi", "Bajarildi", "Daqiqa", "Kim kiritdi"],
+          [[x["day"], x["group"], x["child"], kinds.get(x["kind"], x["kind"]), x["note"], x["said"], results.get(x["result"], ""), x["next_step"], x["due"], x["due_done"], x["minutes"], x["by"]]
+           for x in d["items"]], [11, 14, 24, 20, 50, 50, 15, 30, 12, 12, 8, 18])
+    v = d.get("voice")
+    if v and v["rows"]:
+        an = v["an"]
+        sheet(wb.create_sheet("Bola ovozi"), ["Sana", "Sinf", "Öquvçi", "Turi", "Mavzu", "Nima dedi", "Holati", "Muddat", "Mas’ul", "Nima qilindi", "Bolaga aytildi", "Yopilgan sana", "Kim kiritdi"],
+              [[x["day"], x["group"], x["child"], CV_KINDS.get(x["kind"], ""), CV_CATS.get(x["cat"], ""), x["text"], "" if x["kind"] == "rahmat" else CV_STATUS.get(x["status"], ""), x["due"], x["resp"],
+                x["answer"], "ha" if x["told"] else "", x["done_at"][:10], x["by"]] for x in v["rows"]], [11, 14, 24, 18, 22, 50, 16, 12, 18, 40, 12, 12, 18])
+        ws = wb.create_sheet("Tahlil")
+        ws["A1"] = (f"Masalalar: {an['need']} · hal qilindi: {an['resolved']}" + (f" ({an['pct']}%)" if an["pct"] is not None else "") + f" · muddati ötgan: {an['late']}"
+                    + (f" · örtaça {an['avg_days']} kunda" if an["avg_days"] is not None else "") + f" · bolaga javob aytildi: {an['told']}/{an['closed']}")
+        ws["A1"].font = Font(name=F, bold=True)
+        sheet(ws, ["Mavzu", "Jami", "Ötgan davrda", "Taklif", "Şikoyat", "Iltimos", "Neça bola", "Hal qilindi"],
+              [[CV_CATS.get(c["cat"], ""), c["n"], c["prev"], c["taklif"], c["shikoyat"], c["iltimos"], c["kids"], c["resolved"]] for c in an["cats"]], [28, 9, 13, 9, 9, 9, 11, 12])
+    sheet(wb.create_sheet("Işlanmagan öquvçilar"), ["Öquvçi", "Sinf"], [[k["name"], k["group"]] for k in d["idle"]], [30, 18])
     m = d.get("must")
     if m:
-        sheet(wb.create_sheet("Chorak majburiyati"), ["Sinf", "O‘quvchi", "Ishlangan", "Qoldi", "%"],
+        sheet(wb.create_sheet("Çorak majburiyati"), ["Sinf", "Öquvçi", "Işlangan", "Qoldi", "%"],
               [[g["title"], g["pupils"], g["covered"], g["pupils"] - g["covered"], round(g["covered"] * 100 / g["pupils"])] for g in m["groups"]], [24, 11, 11, 9, 8])
     out = BytesIO()
     wb.save(out)
@@ -29458,16 +29542,17 @@ async def api_cwork_report(request: web.Request):
     else:
         g_ = _int(gq, "sinf") if gq not in (None, "", "all") else None
         gids = [g_] if g_ in own else list(own)
-    d = {**await _cw_data(gids, f, t), "must": await cw_must(gids)}
+    d = {**await _cw_data(gids, f, t), "must": await cw_must(gids)}                          # 🔒 maxfiylarsiz
+    d["voice"] = await _cv_report(gids, f, t, d["items"])
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     scope = titles.get(gids[0], "") if len(gids) == 1 else "Butun maktab"
     label = " ".join(str(body.get("label") or "").split())[:60] or f"{pretty_date(f)} – {pretty_date(t)}"
     from aiogram.types import BufferedInputFile
-    xls = await asyncio.to_thread(build_cwork_excel, d, f"Alohida ishlangan o‘quvchilar — {scope}, {label}", len(gids) > 1, CW_KINDS, CW_RES)
+    xls = await asyncio.to_thread(build_cwork_excel, d, f"Alohida işlangan öquvçilar — {scope}, {label}", len(gids) > 1, CW_KINDS, CW_RES)
     try:
         await request.app["bot"].send_document(uid, BufferedInputFile(xls, filename=f"alohida_ishlash_{f}_{t}.xlsx"),
-                                               caption=f"🧑‍🏫 Alohida ishlash — {esc(scope)}, {esc(label)}\n{len(d['items'])} ta yozuv · "
-                                                       f"{d['covered']}/{d['pupils']} o‘quvchi bilan ishlangan")
+                                               caption=f"🧑‍🏫 Alohida işlaş — {esc(scope)}, {esc(label)}\n{len(d['items'])} ta yozuv · "
+                                                       f"{d['covered']}/{d['pupils']} öquvçi bilan işlangan\n🔒 Maxfiy yozuvlar faylga kiritilmaydi.")
     except Exception:
         raise ApiError("Bot sizga yoza olmadi — botga /start yozib, qayta urinib ko‘ring.", 502)
     return web.json_response({"ok": True})
@@ -30145,8 +30230,8 @@ async def api_cwork_word(request: web.Request):
     f, t = _cw_range(body)
     one = None
     if body.get("id"):
-        one = await db.fetchrow("SELECT id, group_id, day FROM child_work WHERE id=?", _int(body["id"], "yozuv"))
-        if not one:
+        one = await db.fetchrow("SELECT id, group_id, day, secret, by_user FROM child_work WHERE id=?", _int(body["id"], "yozuv"))
+        if not one or not _cw_sees(one, uid):
             raise ApiError("Yozuv topilmadi.", 404)
         gid, f, t = one["group_id"], one["day"], one["day"]
     else:
@@ -30154,10 +30239,17 @@ async def api_cwork_word(request: web.Request):
     if not is_dir and gid not in own:
         raise ApiError("Faqat öz sinfingiz öquvçilari.", 403)
     cid = _int(body["child_id"], "öquvçi") if body.get("child_id") and not one else None
-    d = await _cw_data([gid], f, t)
+    who = uid if one else None                                 # 🔒 maxfiy suhbat — faqat alohida so'ralganda
+    d = await _cw_data([gid], f, t, who)
     items = [x for x in d["items"] if (x["id"] == one["id"] if one else cid in (None, x["child_id"]))]
     if not items:
-        raise ApiError("Bu davrda yozuv yöq.")
+        raise ApiError("Bu davrda yozuv yöq. Maxfiy suhbat umumiy faylga kiritilmaydi.")
+    vs: dict = {}
+    for r in await _cv_rows([gid], "2000-01-01", t, who):
+        vs.setdefault(r["work_id"], []).append({"kind": CV_KINDS[r["kind"]], "cat": CV_CATS[r["cat"]], "text": r["text"],
+                                                "status": "" if r["kind"] == "rahmat" else CV_STATUS[r["status"]], "answer": r["answer"] or ""})
+    for x in items:
+        x["voices"] = vs.get(x["id"], [])
     label = f"{pretty_date(f)} – {pretty_date(t)}"
     kids = {x["child_id"]: x["child"] for x in items}
     what = next(iter(kids.values())) if len(kids) == 1 else items[0]["group"]
@@ -30313,6 +30405,793 @@ async def cwq_tick(bot, n):
     m = await cw_must(await _cw_all_gids())
     if m and m["left"]:
         await _cw_nudge(bot, m)
+
+
+# ---------------------------- 💬 Bola ovozi: suhbatda öquvçi aytgan taklif, şikoyat, iltimos, minnatdorçilik ----------------------------
+# Yozuv suhbat bilan birga (work_id) yoki alohida kiritiladi. Holati, muddati, natijasi va «bolaga javob aytildi» belgisi bor.
+# 🔒 Maxfiy (secret=1) va 🚨 jiddiy (secret=2) yozuvni faqat yozgan odam va bosh koordinator ko'radi; hisobot fayllariga tushmaydi.
+# Ustoz ustidan shikoyat har doim maxfiy. Shikoyat soni reytingga ta'sir qilmaydi.
+CV_KINDS = {"taklif": "💡 Taklif", "shikoyat": "⚠️ Şikoyat", "iltimos": "🙏 Iltimos", "rahmat": "🌟 Minnatdorçilik"}
+CV_CATS = {"talim": "📚 Ta’lim, darslar", "tarbiya": "🤝 Tarbiya, intizom", "tengdosh": "👫 Tengdoşlar", "ustoz": "👩‍🏫 Ustoz", "ovqat": "🍽 Ovqatlaniş",
+           "transport": "🚌 Transport", "tolov": "💳 Tölov, moliya", "sogliq": "🩺 Soğliq, xavfsizlik", "bino": "🏫 Bino, jihozlar", "bot": "📱 Bot va ilova",
+           "boshqa": "📝 Boşqa"}
+CV_STATUS = {"open": "🆕 Yangi", "progress": "⏳ Jarayonda", "resolved": "✅ Hal qilindi", "unresolved": "❌ Hal qilinmadi"}
+CV_DAYS = {"shikoyat": 7, "taklif": 14, "iltimos": 14}      # muddat kiritilmasa — shuncha kun
+CV_REPEAT = 3                                              # bir mavzu shuncha boladan chiqsa — «takrorlanayotgan muammo»
+CV_MAX = 6
+
+
+def _cw_sees(r, uid) -> bool:
+    """Maxfiy yozuv — faqat yozgan odam va bosh koordinatorga. uid=None — hisobot fayllari: maxfiysi hech kimga chiqmaydi."""
+    return not r["secret"] or (uid is not None and (r["by_user"] == uid or is_director(uid)))
+
+
+def _cw_date(x, what: str = "Muddat"):
+    """'' -> None; aks holda ISO sana (bugundan bir yilgacha)."""
+    x = str(x or "").strip()
+    if not x:
+        return None
+    try:
+        d = datetime.strptime(x, "%Y-%m-%d").date()
+    except ValueError:
+        raise ApiError(f"{what}: sana notöğri.")
+    t = now_local().date()
+    if d < t or d > t + timedelta(days=366):
+        raise ApiError(f"{what}: bugundan keyingi bir yil içidagi kunni tanlang.")
+    return d.isoformat()
+
+
+def _cv_parse(x: dict) -> dict:
+    kind, cat = x.get("kind"), x.get("cat") or "boshqa"
+    if kind not in CV_KINDS:
+        raise ApiError("Turini tanlang: taklif, şikoyat, iltimos yoki minnatdorçilik.")
+    if cat not in CV_CATS:
+        raise ApiError("Mavzuni tanlang.")
+    text = _cw_text(x.get("text"), 2000)
+    if len(text) < 5:
+        raise ApiError("Bola nima deganini yozing.")
+    return {"kind": kind, "cat": cat, "text": text, "secret": 1 if x.get("secret") or (kind == "shikoyat" and cat == "ustoz") else 0}
+
+
+async def _cv_add(v: dict, work_id, gid: int, cid: int, day: str, user, secret: int = 0, due=None):
+    thanks = v["kind"] == "rahmat"
+    if not thanks and not due:
+        due = (now_local().date() + timedelta(days=CV_DAYS[v["kind"]])).isoformat()
+    await db.execute("INSERT INTO child_voice(work_id, group_id, child_id, day, kind, cat, text, secret, status, due, by_user, by_name, created_at) "
+                     "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", work_id, gid, cid, day, v["kind"], v["cat"], v["text"], max(v["secret"], secret),
+                     "resolved" if thanks else "open", None if thanks else due, user.id, uname(user)[:60], now_local().strftime("%Y-%m-%d %H:%M"))
+
+
+def _cv_out(r, kids: dict, titles: dict, t: str) -> dict:
+    live = r["status"] in ("open", "progress")
+    return {"id": r["id"], "work_id": r["work_id"], "group_id": r["group_id"], "group": titles.get(r["group_id"], ""), "child_id": r["child_id"],
+            "child": kids.get(r["child_id"]) or "Öquvçi (sinfdan çiqqan)", "day": r["day"], "kind": r["kind"], "cat": r["cat"], "text": r["text"],
+            "secret": r["secret"] or 0, "status": r["status"], "due": r["due"] or "", "late": bool(live and r["due"] and r["due"] < t),
+            "resp": r["resp"] or "", "up": bool(r["up"]), "answer": r["answer"] or "", "told": bool(r["told"]), "done_at": r["done_at"] or "",
+            "by_user": r["by_user"], "by": r["by_name"] or ""}
+
+
+async def _cv_names(ids) -> dict:
+    ids = list(set(ids))
+    return {r["id"]: r["name"] for r in await db.fetch(f"SELECT id, name FROM children WHERE id IN ({','.join('?' * len(ids))})", *ids)} if ids else {}
+
+
+async def _cv_rows(gids: list, f: str, t: str, uid, live: bool = False) -> list:
+    """Davrdagi yozuvlar; live — davrdan oldingi, lekin hali hal bo'lmaganlari ham."""
+    if not gids:
+        return []
+    mk = ",".join("?" * len(gids))
+    rows = await db.fetch(f"SELECT * FROM child_voice WHERE group_id IN ({mk}) AND day <= ? AND (day >= ?"
+                          + (" OR status IN ('open', 'progress')" if live else "") + ") ORDER BY day DESC, id DESC", *gids, t, f)
+    return [r for r in rows if _cw_sees(r, uid)]
+
+
+def _cv_days(r) -> "int | None":
+    try:
+        return max(0, (datetime.strptime(r["done_at"][:10], "%Y-%m-%d") - datetime.strptime(r["day"], "%Y-%m-%d")).days)
+    except (TypeError, ValueError):
+        return None
+
+
+def cv_analysis(rows: list, prev: list, items: list, titles: dict, t: str) -> dict:
+    """Tahlil: turlar, mavzular, sinflar, hal qilish sur'ati, takrorlanayotgan muammolar va suhbatlar natijasi."""
+    def cnt(rs, k):
+        return sum(1 for r in rs if r["kind"] == k)
+    need = [r for r in rows if r["kind"] != "rahmat"]
+    ok = [r for r in need if r["status"] == "resolved"]
+    closed = [r for r in need if r["status"] in ("resolved", "unresolved")]
+    days = [x for x in map(_cv_days, ok) if x is not None]
+    intime = [r for r in ok if not r["due"] or (r["done_at"] or "")[:10] <= r["due"]]
+    cats, groups, rep = {}, {}, {}
+    for r in need:
+        c = cats.setdefault(r["cat"], {"cat": r["cat"], "n": 0, "prev": 0, "taklif": 0, "shikoyat": 0, "iltimos": 0, "kids": set(), "resolved": 0})
+        c["n"] += 1
+        c[r["kind"]] += 1
+        c["kids"].add(r["child_id"])
+        c["resolved"] += r["status"] == "resolved"
+        g = groups.setdefault(r["group_id"], {"id": r["group_id"], "title": titles.get(r["group_id"], ""), "n": 0, "taklif": 0, "shikoyat": 0, "iltimos": 0,
+                                              "resolved": 0, "late": 0})
+        g["n"] += 1
+        g[r["kind"]] += 1
+        g["resolved"] += r["status"] == "resolved"
+        g["late"] += bool(r["status"] in ("open", "progress") and r["due"] and r["due"] < t)
+        if r["kind"] != "taklif":
+            rep.setdefault((r["group_id"], r["cat"]), set()).add(r["child_id"])
+    for r in prev:
+        if r["kind"] != "rahmat" and r["cat"] in cats:
+            cats[r["cat"]]["prev"] += 1
+    kinds: dict = {}
+    for x in items:
+        k = kinds.setdefault(x["kind"], {"kind": x["kind"], "n": 0, "better": 0, "same": 0, "watch": 0})
+        k["n"] += 1
+        if x["result"] in ("better", "same", "watch"):
+            k[x["result"]] += 1
+    steps = [x for x in items if x["due"]]
+    return {"total": len(rows), "kinds": {k: {"n": cnt(rows, k), "prev": cnt(prev, k)} for k in CV_KINDS}, "need": len(need), "resolved": len(ok),
+            "unresolved": len(closed) - len(ok), "open": len(need) - len(closed), "pct": round(len(ok) * 100 / len(need)) if need else None,
+            "late": sum(1 for r in need if r["status"] in ("open", "progress") and r["due"] and r["due"] < t),
+            "avg_days": round(sum(days) / len(days), 1) if days else None, "intime": round(len(intime) * 100 / len(ok)) if ok else None,
+            "told": sum(1 for r in closed if r["told"]), "closed": len(closed),
+            "cats": sorted(({**c, "kids": len(c["kids"])} for c in cats.values()), key=lambda c: (-c["n"], c["cat"])),
+            "groups": sorted(groups.values(), key=lambda g: (-g["n"], title_key(g["title"]))),
+            "repeat": [{"group_id": g, "group": titles.get(g, ""), "cat": c, "kids": len(s)} for (g, c), s in
+                       sorted(rep.items(), key=lambda kv: -len(kv[1])) if len(s) >= CV_REPEAT],
+            "talks": sorted(kinds.values(), key=lambda k: -k["n"]),
+            "steps": {"n": len(steps), "done": sum(1 for x in steps if x["due_done"]), "late": sum(1 for x in steps if not x["due_done"] and x["due"] < t)}}
+
+
+async def _cv_analysis(gids: list, f: str, t: str, uid, items: list = None) -> dict:
+    a, b = (datetime.strptime(x, "%Y-%m-%d").date() for x in (f, t))
+    pb = a - timedelta(days=1)
+    pa = pb - max(b - a, timedelta(0))
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    if items is None:
+        items = (await _cw_data(gids, f, t, uid))["items"]
+    return {**cv_analysis(await _cv_rows(gids, f, t, uid), await _cv_rows(gids, pa.isoformat(), pb.isoformat(), uid), items, titles,
+                          now_local().date().isoformat()), "prev_label": f"{pretty_date(pa.isoformat())} – {pretty_date(pb.isoformat())}"}
+
+
+async def _cv_report(gids: list, f: str, t: str, items: list) -> dict:
+    """Hisobot fayllari uchun (maxfiylarsiz): {rows, an}."""
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    rows = await _cv_rows(gids, f, t, None)
+    names = await _cv_names(r["child_id"] for r in rows)
+    return {"rows": [_cv_out(r, names, titles, now_local().date().isoformat()) for r in rows], "an": await _cv_analysis(gids, f, t, None, items)}
+
+
+async def _cw_scope(request, q) -> tuple:
+    """(uid, is_dir, own, gids) — so'ralgan sinf(lar)."""
+    uid, is_dir, own = await _cw_access(request)
+    gq = q.get("group_id")
+    g_ = _int(gq, "sinf") if gq not in (None, "", "all") else None
+    if is_dir:
+        return uid, is_dir, own, [g_] if g_ else await _cw_all_gids()
+    return uid, is_dir, own, [g_] if g_ in own else list(own)
+
+
+async def api_cw_voice_get(request: web.Request):
+    """?group_id&from&to — bola ovozi: ro'yxat (hal bo'lmagan eskilari ham) va tahlil."""
+    uid, is_dir, own, gids = await _cw_scope(request, request.query)
+    f, t = _cw_range(request.query)
+    rows = await _cv_rows(gids, f, t, uid, live=True)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    names, today = await _cv_names(r["child_id"] for r in rows), now_local().date().isoformat()
+    return web.json_response({"items": [_cv_out(r, names, titles, today) for r in rows][:600], "an": await _cv_analysis(gids, f, t, uid),
+                              "kinds": CV_KINDS, "cats": CV_CATS, "statuses": CV_STATUS, "today": today, "dir": is_director(uid),
+                              "can_edit": is_director(uid) or not is_dir})
+
+
+def _cw_app_kb():
+    return InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+
+
+async def _cw_tell_dirs(bot, txt: str, me: int):
+    for u in DIRECTOR_IDS:
+        if u != me:
+            try:
+                await bot.send_message(u, txt, reply_markup=_cw_app_kb())
+            except Exception as e:
+                logging.info("Alohida ishlash xabari %s ga yetmadi: %s", u, e)
+
+
+async def _cw_urgent(request, gid: int, names: list):
+    """🚨 Jiddiy holat: bosh koordinatorga darhol. Tafsilot chatga yozilmaydi — faqat ilovada."""
+    g = await db.get_group(gid)
+    await _cw_tell_dirs(request.app["bot"], f"🚨 <b>Jiddiy holat — alohida suhbat</b>\n👤 {esc(', '.join(names))}\n🏫 {esc(g['title'] if g else '')}\n"
+                        f"✍️ {esc(uname(request['user']))}\n\nMaxfiy yozuv: tafsiloti faqat ilovada — «Alohida işlaş».", request["user"].id)
+
+
+async def api_cw_voice_save(request: web.Request):
+    """Yangi: {group_id, child_id, kind, cat, text, secret?, due?}; holat: {id, status?, answer?, resp?, due?, told?}; {id, up:true}; {id, delete:true}."""
+    uid, is_dir, own = await _cw_access(request)
+    if is_dir and not is_director(uid):
+        raise ApiError("Köriş rejimida özgartirib bölmaydi.", 403)
+    b, bot = await request.json(), request.app["bot"]
+    today, stamp = now_local().date().isoformat(), now_local().strftime("%Y-%m-%d %H:%M")
+    if not b.get("id"):
+        gid, cid = _int(b.get("group_id"), "sinf"), _int(b.get("child_id"), "öquvçi")
+        if not is_director(uid) and gid not in own:
+            raise ApiError("Faqat öz sinfingiz öquvçilari.", 403)
+        if not await db.fetchrow("SELECT 1 AS x FROM children WHERE id=? AND group_id=?", cid, gid):
+            raise ApiError("Öquvçini tanlang.")
+        v = _cv_parse(b)
+        await _cv_add(v, None, gid, cid, today, request["user"], due=_cw_date(b.get("due")))
+        await audit(request, "cvoice_add", "cvoice", None, "💬 Bola ovozi — " + ("🔒 maxfiy" if v["secret"] else CV_KINDS[v["kind"]]), gid)
+        return web.json_response({"ok": True})
+    r = await db.fetchrow("SELECT * FROM child_voice WHERE id=?", _int(b["id"], "yozuv"))
+    if not r or not _cw_sees(r, uid):
+        raise ApiError("Yozuv topilmadi.", 404)
+    if not is_director(uid) and r["group_id"] not in own and r["by_user"] != uid:
+        raise ApiError("Faqat öz sinfingiz yozuvlari.", 403)
+    if b.get("delete"):
+        if not is_director(uid) and r["by_user"] != uid:
+            raise ApiError("Faqat özingiz kiritgan yozuvni öçirasiz.", 403)
+        await db.execute("DELETE FROM child_voice WHERE id=?", r["id"])
+        await audit(request, "cvoice_del", "cvoice", r["id"], "💬 Bola ovozi — yozuv öçirildi", r["group_id"], None if r["secret"] else {"before": dict(r)})
+        return web.json_response({"ok": True})
+    name = (await _cv_names([r["child_id"]])).get(r["child_id"], "Öquvçi")
+    if b.get("up"):
+        if is_director(uid):
+            raise ApiError("Bu yozuv sizda — holatini belgilang.")
+        if r["status"] not in ("open", "progress"):
+            raise ApiError("Bu masala yopilgan.")
+        if r["up"]:
+            raise ApiError("Boş koordinatorga allaqaçon yuborilgan.")
+        await db.execute("UPDATE child_voice SET up=1, status='progress' WHERE id=?", r["id"])
+        g = await db.get_group(r["group_id"])
+        await _cw_tell_dirs(bot, f"📨 <b>Koordinator yordam sörayapti</b>\n{CV_KINDS[r['kind']]} · {CV_CATS[r['cat']]}\n👤 {esc(name)} · {esc(g['title'] if g else '')}\n"
+                            + ("🔒 Maxfiy — matni ilovada." if r["secret"] else f"\n«{esc(r['text'][:600])}»") + f"\n\n✍️ {esc(uname(request['user']))}", uid)
+        await audit(request, "cvoice_edit", "cvoice", r["id"], "💬 Bola ovozi — boş koordinatorga yuborildi", r["group_id"])
+        return web.json_response({"ok": True})
+    st = b.get("status") if b.get("status") in CV_STATUS else r["status"]
+    ans = _cw_text(b["answer"], 1500) if "answer" in b else (r["answer"] or "")
+    resp = " ".join(str(b["resp"] or "").split())[:80] if "resp" in b else (r["resp"] or "")
+    due = r["due"]
+    if "due" in b and (b["due"] or None) != r["due"]:
+        due = _cw_date(b["due"])
+    told = (1 if b["told"] else 0) if "told" in b else (r["told"] or 0)
+    closed = st in ("resolved", "unresolved")
+    if closed and len(ans) < 3 and r["kind"] != "rahmat":
+        raise ApiError("Nima qilinganini yoki sababini qisqaça yozing.")
+    done = (r["done_at"] or stamp) if closed else None
+    await db.execute("UPDATE child_voice SET status=?, answer=?, resp=?, due=?, told=?, done_at=?, rem_at=? WHERE id=?",
+                     st, ans or None, resp or None, due, told, done, r["rem_at"] if due == r["due"] else None, r["id"])
+    await audit(request, "cvoice_edit", "cvoice", r["id"], f"💬 Bola ovozi — {CV_STATUS[st]}", r["group_id"])
+    if is_director(uid) and r["by_user"] and r["by_user"] != uid and (st != r["status"] or ans != (r["answer"] or "")):
+        txt = f"📩 <b>Boş koordinator javobi</b>\n{CV_KINDS[r['kind']]} · {esc(name)}\nHolati: {CV_STATUS[st]}"
+        if ans:
+            txt += "\n🔒 Matni ilovada." if r["secret"] else f"\n\n{esc(ans)}"
+        try:
+            await bot.send_message(r["by_user"], txt + "\n\nBolaga ham javobini aytib qöying.", reply_markup=_cw_app_kb())
+        except Exception as e:
+            logging.info("Bola ovozi javobi yetmadi: %s", e)
+    return web.json_response({"ok": True})
+
+
+# ---------------------------- ⏰ Keyingi qadam: sanasi kelganda eslatma ----------------------------
+async def _cw_step_done(r, result):
+    """Qadam bajarildi; natija berilsa — suhbat natijasi yangilanadi."""
+    await db.execute("UPDATE child_work SET due_done=?, result=? WHERE id=?", now_local().date().isoformat(),
+                     result if result in CW_RES else r["result"], r["id"])
+
+
+async def api_cw_step(request: web.Request):
+    """{id, done:true, result?} | {id, due} — qadamni yakunlash yoki sanasini surish. Faqat yozgan odam yoki bosh koordinator."""
+    uid, _is_dir, _own = await _cw_access(request)
+    b = await request.json()
+    r = await db.fetchrow("SELECT * FROM child_work WHERE id=?", _int(b.get("id"), "yozuv"))
+    if not r or not _cw_sees(r, uid):
+        raise ApiError("Yozuv topilmadi.", 404)
+    if not is_director(uid) and r["by_user"] != uid:
+        raise ApiError("Faqat özingiz yozgan qadamni belgilaysiz.", 403)
+    if b.get("done"):
+        await _cw_step_done(r, b.get("result"))
+    else:
+        d = _cw_date(b.get("due"), "Sana")
+        if not d:
+            raise ApiError("Sanani tanlang.")
+        await db.execute("UPDATE child_work SET due=?, due_done=NULL, due_sent=NULL WHERE id=?", d, r["id"])
+    return web.json_response({"ok": True})
+
+
+def _cws_kb(i: int, ask: bool = False):
+    def btn(t, a):
+        return InlineKeyboardButton(text=t, callback_data=f"cws:{a}:{i}")
+    return InlineKeyboardMarkup(inline_keyboard=[[btn("✅ Yaxşilandi", "better")], [btn("➖ Özgarmadi", "same"), btn("⚠️ E’tibor kerak", "watch")]] if ask
+                                else [[btn("✅ Bajarildi", "ask")], [btn("⏰ Ertaga", "d1"), btn("📅 Bir haftadan keyin", "d7")]])
+
+
+@router.callback_query(F.data.startswith("cws:"))
+async def cb_cw_step(call: CallbackQuery):
+    try:
+        _, act, i = call.data.split(":")
+        r = await db.fetchrow("SELECT * FROM child_work WHERE id=?", int(i))
+        if not r or r["by_user"] != call.from_user.id:
+            await call.answer("Bu yozuv topilmadi.", show_alert=True)
+            return
+        if r["due_done"]:
+            await call.answer("Bu qadam allaqaçon bajarilgan.", show_alert=True)
+            return
+        if act == "ask":
+            await call.answer("Natija qanday?")
+            await call.message.edit_reply_markup(reply_markup=_cws_kb(r["id"], True))
+            return
+        if act in CW_RES:
+            await _cw_step_done(r, act)
+            end = f"✅ <i>Bajarildi · {CW_RES[act]}</i>"
+        elif act in ("d1", "d7"):
+            d = now_local().date() + timedelta(days=int(act[1:]))
+            for _x in range(30):                             # dam olish kuniga tushmasin
+                if not att_off(d):
+                    break
+                d += timedelta(days=1)
+            await db.execute("UPDATE child_work SET due=?, due_sent=NULL WHERE id=?", d.isoformat(), r["id"])
+            end = f"⏰ <i>{_uz_day(d)} kuni yana eslataman</i>"
+        else:
+            return
+        await call.answer("Yozildi")
+        await call.message.edit_text(call.message.html_text + "\n\n" + end, reply_markup=None)
+    except TelegramBadRequest:
+        pass
+    except Exception:
+        logging.exception("Keyingi qadam tugmasi")
+
+
+async def cws_tick(bot, n):
+    """Ish kunlari 09:00–20:00, kuniga bir marta: sanasi kelgan qadamlar (bajarilmasa har 3 kunda, 2 haftagacha) va muddati o'tgan bola ovozi."""
+    t = n.date()
+    if not "09:00" <= n.strftime("%H:%M") < "20:00" or att_off(t) or 0 in await db.jobs_done_set("cwstep", t.isoformat()):
+        return
+    await db.mark_job("cwstep", 0, t.isoformat())
+    day, old, again = t.isoformat(), (t - timedelta(days=14)).isoformat(), (t - timedelta(days=3)).isoformat()
+    rows = await db.fetch("SELECT * FROM child_work WHERE due IS NOT NULL AND due_done IS NULL AND due <= ? AND due >= ? AND (due_sent IS NULL OR due_sent <= ?) "
+                          "ORDER BY due, id", day, old, again)
+    names = await _cv_names(r["child_id"] for r in rows)
+    for r in rows:
+        if not r["by_user"] or r["child_id"] not in names:
+            continue
+        await db.execute("UPDATE child_work SET due_sent=? WHERE id=?", day, r["id"])
+        step = "🔒 Maxfiy yozuv — matni ilovada." if r["secret"] else f"➡️ {esc(r['next_step'] or 'Qayta suhbat')}"
+        try:
+            await bot.send_message(r["by_user"], f"🔔 <b>Keyingi qadam vaqti keldi</b>\n👤 {esc(names[r['child_id']])} · {CW_KINDS.get(r['kind'], '')}\n"
+                                   f"🗓 Suhbat: {_uz_day(datetime.strptime(r['day'], '%Y-%m-%d').date())}\n\n{step}\n\nBajarildimi, natija qanday?",
+                                   reply_markup=_cws_kb(r["id"]))
+        except Exception as e:
+            logging.info("Keyingi qadam eslatmasi yetmadi: %s", e)
+        await asyncio.sleep(0.05)
+    vs = await db.fetch("SELECT * FROM child_voice WHERE status IN ('open', 'progress') AND due IS NOT NULL AND due < ? AND (rem_at IS NULL OR rem_at <= ?) "
+                        "ORDER BY due, id", day, again)
+    names = await _cv_names(r["child_id"] for r in vs)
+    by: dict = {}
+    for r in vs:
+        if r["child_id"] not in names:
+            continue
+        await db.execute("UPDATE child_voice SET rem_at=? WHERE id=?", day, r["id"])
+        for u in (DIRECTOR_IDS if r["up"] else [r["by_user"]]):
+            by.setdefault(u, []).append(r)
+    for u, rs in by.items():
+        if not u:
+            continue
+        lines = [f"• {CV_KINDS[r['kind']]} · {esc(names[r['child_id']])} — " + ("🔒 maxfiy" if r["secret"] else CV_CATS[r["cat"]]) for r in rs[:15]]
+        try:
+            await bot.send_message(u, f"⏳ <b>Bolalar aytgan masalalar: muddati ötdi ({len(rs)})</b>\n\n" + "\n".join(lines) + ("\n…" if len(rs) > 15 else "")
+                                   + "\n\nIlovada natijasini yozing va bolaga javobini ayting.", reply_markup=_cw_app_kb())
+        except Exception as e:
+            logging.info("Bola ovozi eslatmasi yetmadi: %s", e)
+        await asyncio.sleep(0.05)
+
+
+# ---------------------------- 🧭 Avval kim bilan gaplashish kerak ----------------------------
+async def api_cw_focus(request: web.Request):
+    """?group_id — davomat, vazifa, xulq va oldingi suhbatlarga qarab e'tibor kerak bo'lgan bolalar (sababi bilan)."""
+    uid, _is_dir, _own, gids = await _cw_scope(request, request.query)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    gids = [g for g in gids if g in titles]
+    if not gids:
+        return web.json_response({"items": [], "n": 0})
+    t = now_local().date()
+    mk, two, today = ",".join("?" * len(gids)), (t - timedelta(days=14)).isoformat(), t.isoformat()
+    kids = {r["id"]: r for r in await db.fetch(f"SELECT id, name, group_id FROM children WHERE group_id IN ({mk})", *gids)}
+    why: dict = {}
+
+    def add(cid, score, txt):
+        if cid in kids:
+            why.setdefault(cid, []).append((score, txt))
+    for rs in (await attention_list(gids, acked=False)).values():
+        for x in rs:
+            add(x["id"], 3, f"{x['days']} iş kuni vazifa yubormadi")
+    for r in await db.fetch(f"SELECT child_id, COUNT(*) AS n FROM attendance WHERE group_id IN ({mk}) AND day >= ? AND status='unexcused' GROUP BY child_id", *gids, two):
+        if r["n"] >= 2:
+            add(r["child_id"], 3, f"2 haftada {r['n']} kun sababsiz kelmadi")
+    for r in await db.fetch(f"SELECT l.child_id, COUNT(*) AS n FROM att_late l JOIN attendance a ON a.child_id = l.child_id AND a.day = l.day "
+                            f"WHERE l.group_id IN ({mk}) AND l.day >= ? AND a.status='present' GROUP BY l.child_id", *gids, two):
+        if r["n"] >= 3:
+            add(r["child_id"], 2, f"2 haftada {r['n']} marta keçikdi")
+    xq: dict = {}
+    for r in await db.fetch(f"SELECT w.child_id, w.xulq FROM weekly_grades w JOIN children c ON c.id = w.child_id WHERE c.group_id IN ({mk}) AND w.week >= ? "
+                            "AND w.xulq IS NOT NULL ORDER BY w.week DESC", *gids, (t - timedelta(days=42)).isoformat()):
+        xq.setdefault(r["child_id"], []).append(r["xulq"])
+    for cid, v in xq.items():
+        if len(v) > 1:
+            base = sum(v[1:4]) / len(v[1:4])
+            if base - v[0] >= 15:
+                add(cid, 3, f"xulq bahosi {round(base)} dan {v[0]} ga tuşdi")
+    last: dict = {}
+    for r in await db.fetch(f"SELECT * FROM child_work WHERE group_id IN ({mk}) AND day >= ? ORDER BY day DESC, id DESC", *gids, (t - timedelta(days=120)).isoformat()):
+        if not _cw_sees(r, uid):
+            continue
+        if r["due"] and not r["due_done"] and r["due"] < today:
+            add(r["child_id"], 2, f"keyingi qadam muddati ötgan ({_uz_day(datetime.strptime(r['due'], '%Y-%m-%d').date())})")
+        if r["child_id"] not in last:
+            last[r["child_id"]] = r
+            if r["result"] == "watch" and not r["due"] and r["day"] <= two:
+                add(r["child_id"], 2, "oxirgi suhbatda «E’tibor kerak», keyin qaytilmagan")
+    for r in await db.fetch(f"SELECT * FROM child_voice WHERE group_id IN ({mk}) AND status IN ('open', 'progress') AND due < ?", *gids, today):
+        if _cw_sees(r, uid):
+            add(r["child_id"], 2, f"{CV_KINDS[r['kind']].split(' ', 1)[1].lower()}iga javob kutyapti")
+    out = [{"id": c, "name": kids[c]["name"], "group_id": kids[c]["group_id"], "group": titles[kids[c]["group_id"]], "score": sum(s for s, _ in rs),
+            "why": list(dict.fromkeys(x for _, x in sorted(rs, key=lambda y: -y[0]))), "last": last[c]["day"] if c in last else ""} for c, rs in why.items()]
+    out.sort(key=lambda x: (-x["score"], x["last"], x["name"]))
+    return web.json_response({"items": out[:12], "n": len(out)})
+
+
+# ---------------------------- 📋 O'quvchi anketasi ----------------------------
+# child_info.data (JSON) — hujjatlar bo'limi bilan umumiy: otasi, onasi, manzil, telefon kalitlari bitta joyda. Tug'ilgan kun — children.birthday.
+# Ko'radi va yozadi: sinf koordinatori va bosh koordinator. Ota-ona o'z farzandiniki (par=1 maydonlar) — koordinator tasdiqlagach saqlanadi.
+# (kalit, nomi, turi: text|long|date|tel|sel, ota-ona ham ko'radimi)
+ANK = [
+    ("shaxsiy", "👤 Şaxsiy", [("birthday", "Tuğilgan sanasi", "date", 1), ("jins", "Jinsi", "sel", 1), ("hujjat", "Guvohnoma yoki ID raqami", "text", 1),
+                              ("tel_bola", "Öquvçining telefoni", "tel", 1), ("eski_maktab", "Oldingi maktabi", "text", 1), ("kelgan", "Maktabga kelgan sanasi", "date", 1)]),
+    ("oila", "👨‍👩‍👧 Oila", [("otasi", "Otasi (F.I.Ş.)", "text", 1), ("ota_tel", "Otasining telefoni", "tel", 1), ("ota_ish", "Otasining iş joyi", "text", 1),
+                            ("onasi", "Onasi (F.I.Ş.)", "text", 1), ("ona_tel", "Onasining telefoni", "tel", 1), ("ona_ish", "Onasining iş joyi", "text", 1),
+                            ("telefon", "Asosiy aloqa telefoni", "tel", 1), ("manzil", "Yaşaş manzili", "text", 1), ("yashaydi", "Kim bilan yaşaydi", "text", 1),
+                            ("aka_uka", "Aka-uka va opa-singillari", "text", 1), ("shoshilinch", "Şoşilinç aloqa: yana bir kişi (ism, telefon)", "text", 1)]),
+    ("sogliq", "🩺 Soğliq", [("allergiya", "Allergiya", "text", 1), ("kasallik", "Surunkali kasallik", "text", 1), ("dori", "Doimiy dori", "text", 1),
+                             ("koz", "Köziş va eşitiş", "text", 1), ("shifokor", "Şifokor tavsiyasi", "long", 1)]),
+    ("oqish", "📚 Öqiş", [("kuchli", "Kuçli fanlari", "text", 1), ("qiyin", "Qiyin fanlari", "text", 1), ("til", "Çet tili darajasi", "text", 1),
+                          ("togarak", "Töğaraklari", "text", 1), ("repetitor", "Repetitor", "text", 1)]),
+    ("qiziqish", "⭐ Qiziqiş", [("iqtidor", "Iqtidori", "text", 1), ("sport", "Sport", "text", 1), ("kasb", "Orzusidagi kasb", "text", 1), ("maqsad", "Maqsadi", "long", 1)]),
+    ("xarakter", "🤝 Xarakter", [("ilhom", "Nimadan ilhomlanadi", "long", 0), ("xafa", "Nimadan xafa böladi", "long", 0), ("yondashuv", "Qanday yondaşiş kerak", "long", 0)]),
+    ("boshqa", "📎 Boşqa", [("izoh", "Erkin izoh", "long", 0)]),
+]
+ANK_F = {k: (lab, typ, par) for _, _, fs in ANK for k, lab, typ, par in fs}
+ANK_JINS = ["Öğil bola", "Qiz bola"]
+ANK_EXTRA = 12
+
+
+def _ank_val(k: str, v) -> str:
+    """Bitta maydon qiymati tozalangan holda; sana — ISO (Excel'dan 12.03.2015 ham)."""
+    lab, typ, _ = ANK_F[k]
+    v = _cw_text(v, 600 if typ == "long" else 160)
+    if typ != "long":
+        v = " ".join(v.split())
+    if not v:
+        return ""
+    if typ == "date":
+        d = None
+        for fm in ("%Y-%m-%d", "%d.%m.%Y"):
+            try:
+                d = datetime.strptime(v, fm).date()
+                break
+            except ValueError:
+                pass
+        if not d or d > now_local().date() or d.year < 1990:
+            raise ApiError(f"{lab}: sana notöğri.")
+        return d.isoformat()
+    if typ == "tel" and (not re.fullmatch(r"[\d+()\-\s,;/]{5,60}", v) or len(re.sub(r"\D", "", v)) < 7):
+        raise ApiError(f"{lab}: raqam notöğri.")
+    if typ == "sel":
+        v = next((x for x in ANK_JINS if _norm_name(x)[:2] == _norm_name(v)[:2]), "")
+        if not v:
+            raise ApiError(f"{lab}: «{ANK_JINS[0]}» yoki «{ANK_JINS[1]}» deb yozing.")
+    return v
+
+
+def _ank_fill(d: dict) -> int:
+    return round(sum(1 for k in ANK_F if d.get(k)) * 100 / len(ANK_F))
+
+
+async def _ank_load(ids: list) -> dict:
+    """{bola: anketa} — tug'ilgan kuni bilan birga."""
+    if not ids:
+        return {}
+    info = await _doc_child_info(ids)
+    return {r["id"]: {**info.get(r["id"], {}), "birthday": r["birthday"] or ""} for r in
+            await db.fetch(f"SELECT id, birthday FROM children WHERE id IN ({','.join('?' * len(ids))})", *ids)}
+
+
+async def _ank_store(cid: int, new: dict):
+    """Faqat berilgan maydonlarni yangilaydi (bo'sh qiymat — o'chiradi)."""
+    if "birthday" in new:
+        await db.execute("UPDATE children SET birthday=? WHERE id=?", _parse_bday(new["birthday"]), cid)
+    old = (await _doc_child_info([cid])).get(cid, {})
+    cur = {k: v for k, v in {**old, **{k: v for k, v in new.items() if k != "birthday"}}.items() if v}
+    await db.execute("INSERT INTO child_info(child_id, data) VALUES(?, ?) ON CONFLICT(child_id) DO UPDATE SET data=excluded.data",
+                     cid, json.dumps(cur, ensure_ascii=False))
+
+
+async def _ank_staff(uid: int, gid: int) -> bool:
+    return is_director(uid) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=? AND group_id=?", uid, gid))
+
+
+async def _ank_access(request, cid: int) -> tuple:
+    """(bola, 'staff' | 'parent')."""
+    uid = request["user"].id
+    child = await db.get_child_any(cid)
+    if not child:
+        raise ApiError("Öquvçi topilmadi.", 404)
+    if request.query.get("as") != "parent" and await _ank_staff(uid, child["group_id"]):
+        return child, "staff"
+    if await db.get_child(cid, uid):
+        return child, "parent"
+    raise ApiError("Anketani faqat sinf koordinatori va boş koordinator köradi.", 403)
+
+
+def _ank_clean(raw, role: str) -> dict:
+    if not isinstance(raw, dict):
+        raise ApiError("Ma’lumot yöq.")
+    out = {k: _ank_val(k, v) for k, v in raw.items() if k in ANK_F and (role == "staff" or ANK_F[k][2])}
+    if role == "staff" and isinstance(raw.get("extra"), list):
+        ex = [[" ".join(_cw_text(x[0], 60).split()), _cw_text(x[1], 600)] for x in raw["extra"][:ANK_EXTRA] if isinstance(x, list) and len(x) == 2]
+        out["extra"] = [x for x in ex if x[0] and x[1]]
+    return out
+
+
+def _ank_schema(role: str) -> list:
+    return [{"key": s, "title": t, "fields": [{"k": k, "l": lab, "t": typ} for k, lab, typ, par in fs if role == "staff" or par]}
+            for s, t, fs in ANK if role == "staff" or any(x[3] for x in fs)]
+
+
+async def api_anketa_get(request: web.Request):
+    cid = _int(request.query.get("child_id"), "öquvçi")
+    child, role = await _ank_access(request, cid)
+    d = (await _ank_load([cid])).get(cid, {})
+    rq = await db.fetchrow("SELECT * FROM child_info_req WHERE child_id=?", cid)
+    if role == "parent" and rq and rq["by_user"] != request["user"].id:
+        rq = None                                             # ikkinchi ota-onaning tasdiqlanmagan kiritgani ko'rinmaydi
+    vis = {k: v for k, v in d.items() if (k in ANK_F and (role == "staff" or ANK_F[k][2])) or (k == "extra" and role == "staff")}
+    shown = [k for k in ANK_F if role == "staff" or ANK_F[k][2]]
+    return web.json_response({"child": {"id": cid, "name": child["name"], "group": child["group_title"], "group_id": child["group_id"]}, "role": role,
+                              "data": vis, "fill": round(sum(1 for k in shown if d.get(k)) * 100 / len(shown)), "schema": _ank_schema(role), "jins": ANK_JINS,
+                              "req": {"data": json.loads(rq["data"] or "{}"), "by": rq["by_name"] or "Ota-ona", "at": rq["at"]} if rq else None})
+
+
+async def api_anketa_save(request: web.Request):
+    """{child_id, data:{maydon: qiymat}} — xodim: darhol saqlanadi; ota-ona: koordinator tasdig'iga ketadi."""
+    b = await request.json()
+    cid = _int(b.get("child_id"), "öquvçi")
+    child, role = await _ank_access(request, cid)
+    new = _ank_clean(b.get("data"), role)
+    cur = (await _ank_load([cid])).get(cid, {})
+    new = {k: v for k, v in new.items() if v != (cur.get(k) or ([] if k == "extra" else ""))}
+    uid = request["user"].id
+    if role == "staff":
+        if new:
+            await _ank_store(cid, new)
+            await audit(request, "anketa_edit", "child", cid, f"📋 {child['name']} — anketa: "
+                        + ", ".join("qöşimça maydonlar" if k == "extra" else ANK_F[k][0] for k in new), child["group_id"])
+        return web.json_response({"ok": True, "n": len(new), "fill": _ank_fill({**cur, **new})})
+    new = {k: v for k, v in new.items() if v}                  # ota-ona mavjud ma'lumotni o'chira olmaydi, faqat to'ldiradi yoki tuzatadi
+    if not new:
+        raise ApiError("Yangi ma’lumot kiritilmadi.")
+    rq = await db.fetchrow("SELECT * FROM child_info_req WHERE child_id=?", cid)
+    old = json.loads(rq["data"] or "{}") if rq else {}
+    await db.execute("INSERT INTO child_info_req(child_id, data, by_user, by_name, at) VALUES(?, ?, ?, ?, ?) ON CONFLICT(child_id) DO UPDATE SET "
+                     "data=excluded.data, by_user=excluded.by_user, by_name=excluded.by_name, at=excluded.at",
+                     cid, json.dumps({**old, **new}, ensure_ascii=False), uid, uname(request["user"])[:60], now_local().strftime("%Y-%m-%d %H:%M:%S"))
+    if not rq:                                                # har tahrirda emas — faqat birinchi yuborilganda
+        c = await get_coordinator(child["group_id"])
+        for u in ([c["user_id"]] if c else sorted(DIRECTOR_IDS)):
+            try:
+                await request.app["bot"].send_message(u, f"📋 <b>{esc(child['name'])}</b> ({esc(child['group_title'])}): ota-onasi anketani töldirdi.\n"
+                                                      "Ilovada körib, tasdiqlang: «Alohida işlaş» → «📋 Anketa».", reply_markup=_cw_app_kb())
+            except Exception as e:
+                logging.info("Anketa xabari yetmadi: %s", e)
+    return web.json_response({"ok": True, "wait": True, "n": len(new)})
+
+
+async def api_anketa_decide(request: web.Request):
+    """{child_id, keys:[tasdiqlangan maydonlar], at} — keys bo'sh bo'lsa rad etiladi."""
+    b = await request.json()
+    cid = _int(b.get("child_id"), "öquvçi")
+    child, role = await _ank_access(request, cid)
+    if role != "staff":
+        raise ApiError("Faqat koordinator tasdiqlaydi.", 403)
+    rq = await db.fetchrow("SELECT * FROM child_info_req WHERE child_id=?", cid)
+    if not rq:
+        raise ApiError("Bu sörov körib çiqilgan.", 404)
+    if b.get("at") != rq["at"]:
+        raise ApiError("Ota-ona ma’lumotni yangiladi — oynani qayta oçing.", 409)
+    keys = [k for k in (b.get("keys") or []) if k in ANK_F]
+    new = {k: v for k, v in json.loads(rq["data"] or "{}").items() if k in keys}
+    if new:
+        await _ank_store(cid, new)
+    await db.execute("DELETE FROM child_info_req WHERE child_id=?", cid)
+    await audit(request, "anketa_edit", "child", cid, f"📋 {child['name']} — ota-ona anketasi: {len(new)} ta maydon tasdiqlandi", child["group_id"])
+    end = f"{len(new)} ta ma’lumot qabul qilindi. Rahmat!" if new else "ma’lumotlar qabul qilinmadi. Sinf koordinatori bilan gaplaşing."
+    try:
+        await request.app["bot"].send_message(rq["by_user"], f"📋 <b>{esc(child['name'])}</b> anketasi: {end}")
+    except Exception as e:
+        logging.info("Anketa javobi yetmadi: %s", e)
+    return web.json_response({"ok": True, "n": len(new)})
+
+
+async def _ank_class(request, gid: int) -> list:
+    """Sinf anketalari uchun ruxsat: koordinator — o'z sinfi, bosh koordinator — hammasi. Qaytaradi: o'quvchilar."""
+    if not await _ank_staff(request["user"].id, gid):
+        raise ApiError("Anketalarni faqat sinf koordinatori va boş koordinator köradi.", 403)
+    return await db.fetch("SELECT id, name, birthday FROM children WHERE group_id=? ORDER BY name", gid)
+
+
+async def api_anketa_class(request: web.Request):
+    """?group_id — o'quvchilar to'ldirilganligi; sinfsiz (bosh koordinator) — sinflar kesimi."""
+    gq = request.query.get("group_id")
+    rq = {r["child_id"] for r in await db.fetch("SELECT child_id FROM child_info_req")}
+    if gq:
+        kids = await _ank_class(request, _int(gq, "sinf"))
+        info = await _ank_load([k["id"] for k in kids])
+        return web.json_response({"items": [{"id": k["id"], "name": k["name"], "fill": _ank_fill(info[k["id"]]), "req": k["id"] in rq,
+                                             "miss": [t.split(" ", 1)[1] for _, t, fs in ANK if not any(info[k["id"]].get(x[0]) for x in fs)]} for k in kids]})
+    if not is_director(request["user"].id):
+        raise ApiError("Anketalarni faqat sinf koordinatori va boş koordinator köradi.", 403)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups() if gkind(g["chat_id"]) != "coord"}
+    info = {r["child_id"]: json.loads(r["data"] or "{}") for r in await db.fetch("SELECT child_id, data FROM child_info")}
+    by: dict = {}
+    for k in await db.fetch("SELECT id, group_id, birthday FROM children"):
+        if k["group_id"] in titles:
+            by.setdefault(k["group_id"], []).append((_ank_fill({**info.get(k["id"], {}), "birthday": k["birthday"]}), k["id"] in rq))
+    return web.json_response({"groups": [{"id": g, "title": titles[g], "pupils": len(v), "fill": round(sum(x for x, _ in v) / len(v)), "req": sum(1 for _, q in v if q)}
+                                         for g, v in sorted(by.items(), key=lambda kv: title_key(titles[kv[0]]))]})
+
+
+async def api_anketa_file(request: web.Request):
+    """{child_id} — Word anketa; {group_id} — sinf uchun Excel (kiritilganlari bilan): to'ldirib, qayta yuklanadi."""
+    import anketa_hujjat
+    uid, b = request["user"].id, await request.json()
+
+    def clean(x):
+        return re.sub(r"[^\w\- ]+", "", x)[:50].strip()
+    if b.get("child_id"):
+        cid = _int(b["child_id"], "öquvçi")
+        child, role = await _ank_access(request, cid)
+        if role != "staff":
+            raise ApiError("Faqat koordinator.", 403)
+        d = (await _ank_load([cid])).get(cid, {})
+        await _mk_send(request, uid, anketa_hujjat.word, (child["name"], child["group_title"], ANK, d, await doc_req(), await doc_blank()),
+                       f"Anketa — {clean(child['name'])}.docx", f"📋 <b>{esc(child['name'])}</b> — öquvçi anketasi")
+        return web.json_response({"ok": True})
+    gid = _int(b.get("group_id"), "sinf")
+    kids = await _ank_class(request, gid)
+    if not kids:
+        raise ApiError("Bu sinfda öquvçi yöq.")
+    g = await db.get_group(gid)
+    info = await _ank_load([k["id"] for k in kids])
+    await _mk_send(request, uid, anketa_hujjat.excel, (ANK, [(k["id"], k["name"], info[k["id"]]) for k in kids]), f"Anketa — {clean(g['title'])}.xlsx",
+                   f"📋 <b>{esc(g['title'])}</b> — anketa jadvali\nTöldirib, ilovada «📤 Excel yuklaş» bilan qayta yuklang. Böş kataklar eski ma’lumotni öçirmaydi.")
+    return web.json_response({"ok": True})
+
+
+async def api_anketa_xlsx(request: web.Request):
+    """{group_id, xlsx: base64, apply?} — avval tekshiruv (nechta o'quvchi, nechta maydon), apply bilan saqlanadi."""
+    import anketa_hujjat
+    b = await request.json()
+    gid = _int(b.get("group_id"), "sinf")
+    kids = await _ank_class(request, gid)
+    try:
+        rows = await asyncio.to_thread(anketa_hujjat.read, base64.b64decode(str(b.get("xlsx") or "").split(",")[-1]), ANK)
+    except Exception:
+        raise ApiError("Faylni öqib bölmadi. Ilovadan olingan Excel jadvalini yuklang.")
+    ids, byname = {k["id"] for k in kids}, {}
+    for k in kids:
+        byname.setdefault(_norm_name(k["name"]), []).append(k["id"])
+    info, bad, plan = await _ank_load(list(ids)), [], {}
+    for rid, nm, vals in rows:
+        same = byname.get(_norm_name(nm), [])
+        cid = rid if rid in ids and (not nm or rid in same) else same[0] if len(same) == 1 else None      # ID va ism mos kelsin
+        if not cid:
+            bad.append(f"{nm or rid}: bu sinf röyxatida topilmadi")
+            continue
+        new = {}
+        for k, v in vals.items():
+            try:
+                x = _ank_val(k, v)
+            except ApiError as e:
+                bad.append(f"{nm}: {e}")
+                continue
+            if x and x != (info[cid].get(k) or ""):
+                new[k] = x
+        if new:
+            plan[cid] = new
+    n = sum(len(v) for v in plan.values())
+    if b.get("apply") and n:
+        for cid, new in plan.items():
+            await _ank_store(cid, new)
+        await audit(request, "anketa_edit", "group", gid, f"📋 Anketa Excel: {len(plan)} öquvçi, {n} ta maydon", gid)
+    return web.json_response({"ok": True, "pupils": len(plan), "fields": n, "bad": bad[:12], "bad_n": len(bad),
+                              "over": sum(1 for c, new in plan.items() for k in new if info[c].get(k)), "applied": bool(b.get("apply") and n)})
+
+
+async def api_cw_child(request: web.Request):
+    """?child_id — bitta o'quvchining barcha suhbatlari, aytganlari va qadamlari (hamma davr)."""
+    uid, is_dir, own = await _cw_access(request)
+    cid = _int(request.query.get("child_id"), "öquvçi")
+    child = await db.get_child_any(cid)
+    if not child:
+        raise ApiError("Öquvçi topilmadi.", 404)
+    if not is_dir and child["group_id"] not in own:
+        raise ApiError("Faqat öz sinfingiz öquvçilari.", 403)
+    titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    today = now_local().date().isoformat()
+    works = [r for r in await db.fetch("SELECT * FROM child_work WHERE child_id=? ORDER BY day DESC, id DESC", cid) if _cw_sees(r, uid)]
+    voices = [r for r in await db.fetch("SELECT * FROM child_voice WHERE child_id=? ORDER BY day DESC, id DESC", cid) if _cw_sees(r, uid)]
+    d = (await _ank_load([cid])).get(cid, {}) if await _ank_staff(uid, child["group_id"]) else None
+    tips = [{"l": ANK_F[k][0], "v": d[k]} for k in ("allergiya", "kasallik", "yondashuv", "xafa", "qiyin", "maqsad") if d.get(k)] if d is not None else []
+    return web.json_response({"child": {"id": cid, "name": child["name"], "group": child["group_title"], "group_id": child["group_id"]},
+                              "works": [_cw_item(r, child["name"], titles) for r in works], "voices": [_cv_out(r, {cid: child["name"]}, titles, today) for r in voices],
+                              "kinds": CW_KINDS, "results": CW_RES, "vkinds": CV_KINDS, "cats": CV_CATS, "statuses": CV_STATUS,
+                              "fill": _ank_fill(d) if d is not None else None, "tips": tips, "today": today})
+
+
+# ---------------------------- 👫 Sinfdagi munosabatlar: bola kim bilan yaxshi chiqishadi, kim bilan kelishmaydi ----------------------------
+# Suhbatda bolaning o'zi aytgani: child_id → other_id, kind: like | dislike. Juda nozik ma'lumot: faqat sinf koordinatori va bosh koordinator
+# ko'radi; ota-onaga, kuzatuvchiga, Word/Excel hisobotlarga chiqmaydi. Faqat hozirgi sinfdoshlar hisobga olinadi.
+def rel_analysis(kids: dict, rels: list) -> dict:
+    """kids — {id: ism}; rels — [(kim, kimni, tur)]. So'ralmagan bolalar ko'p bo'lsa, «hech kim tanlamagan» xulosasi chiqarilmaydi."""
+    like, dis = {(a, b) for a, b, k in rels if k == "like"}, {(a, b) for a, b, k in rels if k == "dislike"}
+    asked = {a for a, _, _ in rels}
+    liked, disliked = {}, {}
+    for _, b in like:
+        liked[b] = liked.get(b, 0) + 1
+    for _, b in dis:
+        disliked[b] = disliked.get(b, 0) + 1
+
+    def top(d, least):
+        return [{"id": i, "name": kids[i], "n": n} for i, n in sorted(d.items(), key=lambda x: (-x[1], kids[x[0]])) if n >= least]
+    enough = len(asked) * 2 >= len(kids) and len(asked) >= 3
+    return {"asked": len(asked), "pupils": len(kids), "enough": enough, "liked": top(liked, 2)[:5], "disliked": top(disliked, 2),
+            "alone": [{"id": i, "name": n} for i, n in sorted(kids.items(), key=lambda x: x[1]) if i not in liked] if enough else [],
+            "clash": [{"a": kids[a], "b": kids[b]} for a, b in sorted(dis) if a < b and (b, a) in dis],
+            "friends": sum(1 for a, b in like if a < b and (b, a) in like)}
+
+
+async def api_cw_rel(request: web.Request):
+    """GET ?group_id | ?child_id — sinfdagi munosabatlar va tahlil; POST {child_id, other_id, kind: like|dislike|""} — belgilash / olib tashlash."""
+    uid = request["user"].id
+    post = request.method == "POST"
+    b = await request.json() if post else request.query
+    if b.get("child_id"):
+        child = await db.get_child_any(_int(b["child_id"], "öquvçi"))
+        if not child:
+            raise ApiError("Öquvçi topilmadi.", 404)
+        gid = child["group_id"]
+    else:
+        child, gid = None, _int(b.get("group_id"), "sinf")
+    if not await _ank_staff(uid, gid):
+        raise ApiError("Munosabatlarni faqat sinf koordinatori va boş koordinator köradi.", 403)
+    kids = {r["id"]: r["name"] for r in await db.fetch("SELECT id, name FROM children WHERE group_id=? ORDER BY name", gid)}
+    if post:
+        if not child:
+            raise ApiError("Öquvçini tanlang.")
+        cid, oid, kind = child["id"], _int(b.get("other_id"), "sinfdoş"), b.get("kind") or ""
+        if oid not in kids or oid == cid:
+            raise ApiError("Sinfdoşini tanlang.")
+        if kind not in ("like", "dislike", ""):
+            raise ApiError("Belgi notöğri.")
+        if kind:
+            await db.execute("INSERT INTO child_rel(child_id, other_id, kind, by_user, at) VALUES(?, ?, ?, ?, ?) ON CONFLICT(child_id, other_id) DO UPDATE SET "
+                             "kind=excluded.kind, by_user=excluded.by_user, at=excluded.at", cid, oid, kind, uid, now_local().strftime("%Y-%m-%d %H:%M"))
+        else:
+            await db.execute("DELETE FROM child_rel WHERE child_id=? AND other_id=?", cid, oid)
+        return web.json_response({"ok": True})
+    rels = [(r["child_id"], r["other_id"], r["kind"]) for r in await db.fetch(
+        "SELECT r.child_id, r.other_id, r.kind FROM child_rel r JOIN children c ON c.id = r.child_id WHERE c.group_id=?", gid) if r["other_id"] in kids]
+    out = {"kids": [{"id": i, "name": n} for i, n in kids.items()]}
+    if child:
+        out["out"] = {o: k for c, o, k in rels if c == child["id"]}
+        out["in"] = [{"id": c, "name": kids[c], "kind": k} for c, o, k in rels if o == child["id"]]
+    else:
+        out["an"] = rel_analysis(kids, rels)
+    return web.json_response(out)
 
 
 # ---------------------------- QR plakat (ota-onalar ulanishi uchun) ----------------------------
@@ -30938,6 +31817,19 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/cwork/report", api_cwork_report)
     app.router.add_post("/api/cwork/word", api_cwork_word)
     app.router.add_post("/api/cwork/remind", api_cwork_remind)
+    app.router.add_get("/api/cwork/voice", api_cw_voice_get)
+    app.router.add_post("/api/cwork/voice", api_cw_voice_save)
+    app.router.add_post("/api/cwork/step", api_cw_step)
+    app.router.add_get("/api/cwork/focus", api_cw_focus)
+    app.router.add_get("/api/cwork/child", api_cw_child)
+    app.router.add_get("/api/cwork/rel", api_cw_rel)
+    app.router.add_post("/api/cwork/rel", api_cw_rel)
+    app.router.add_get("/api/anketa", api_anketa_get)
+    app.router.add_post("/api/anketa", api_anketa_save)
+    app.router.add_post("/api/anketa/decide", api_anketa_decide)
+    app.router.add_get("/api/anketa/class", api_anketa_class)
+    app.router.add_post("/api/anketa/file", api_anketa_file)
+    app.router.add_post("/api/anketa/xlsx", api_anketa_xlsx)
     app.router.add_get("/api/trips", api_trips_get)
     app.router.add_post("/api/trips", api_trips_save)
     app.router.add_get("/api/trips/kids", api_trips_kids)

@@ -47,7 +47,12 @@ def _yozuv(w, x):
             for _, a in qa:
                 for ln in a.splitlines():
                     w.p(f"— {ln}")
-    tail = [(a, v) for a, v in (("Natija", NAT.get(x["result"], "")), ("Keyingi qadam", _c(x["next_step"]))) if v]
+    if x.get("voices"):
+        w.h("Taklif va murojaatlari")
+        w.t(["Turi va mavzusi", "Mazmuni", "Natijasi"], [(f"{v['kind'].split(' ', 1)[1]}: {v['cat'].split(' ', 1)[1]}", _c(v["text"]),
+                                                          "\n".join(y for y in (v["status"].split(" ", 1)[-1], _c(v["answer"])) if y)) for v in x["voices"]], (4.5, 8, 4.5))
+    due = x.get("due") and kun(datetime.strptime(x["due"], "%Y-%m-%d").date())
+    tail = [(a, v) for a, v in (("Natija", NAT.get(x["result"], "")), ("Keyingi qadam", _c(x["next_step"])), ("Qadam sanasi", due)) if v]
     if tail:
         w.kv(tail)
 
