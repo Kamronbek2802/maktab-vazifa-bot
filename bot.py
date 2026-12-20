@@ -27869,6 +27869,9 @@ VJ_APK = Path(__file__).parent / "vidjet" / "yuksalish_vidjet.apk"
 VJ_VER = "2.0"          # build.sh dagi versiya nomi bilan bir xil bo'lsin
 
 
+_vj_lock = asyncio.Lock()       # kalitlar bitta yozuvda: bir vaqtda o'qib-yozilsa, yangi kalit yo'qolmasin
+
+
 def _vj_hash(k: str) -> str:
     return hashlib.sha256(k.encode()).hexdigest()
 
@@ -27892,18 +27895,21 @@ async def _vj_can(uid: int) -> bool:
 async def _vj_uid(request) -> int:
     k = request.headers.get("X-Vidjet", "").strip()
     if not k.startswith("YV1.") or len(k) > 120:
-        raise ApiError("Kalit noto‘g‘ri. Botda /vidjet yozib, yangisini oling.", 401)
+        raise ApiError("Kalit notöğri. Maktab yoki oila botida /vidjet yozib, yangisini oling.", 401)
     m = await _vj_keys()
     e = m.get(_vj_hash(k))
     if not e:
-        raise ApiError("Bu kalit öçirilgan. Botda /vidjet yozib, yangisini oling.", 401)
+        raise ApiError("Bu kalit öçirilgan. Maktab yoki oila botida /vidjet yozib, yangisini oling.", 401)
     uid = int(e["uid"])
     if not await _vj_can(uid):
         raise ApiError("Vidjet boş koordinator, koordinatorlar va oila a’zolari uçun.", 403)
     now_s = now_local().strftime("%Y-%m-%d %H:%M")
     if (e.get("last") or "")[:15] != now_s[:15]:            # oxirgi ulanish — 10 daqiqada bir yoziladi
-        e["last"] = now_s
-        await _vj_save(m)
+        async with _vj_lock:
+            m = await _vj_keys()
+            if _vj_hash(k) in m:
+                m[_vj_hash(k)]["last"] = now_s
+                await _vj_save(m)
     return uid
 
 
@@ -28276,26 +28282,33 @@ async def vapi_apk(request: web.Request):
 
 @router.message(Command("vidjet"), F.chat.type == ChatType.PRIVATE)
 async def cmd_vidjet(message: Message, bot: Bot):
+    await vidjet_send(message, bot)
+
+
+async def vidjet_send(message, bot):
+    """Kalit + APK. Ikkala botdagi /vidjet shuni chaqiradi (oila boti — family.VIDJET orqali, bot = oila boti)."""
     uid = message.from_user.id if message.from_user else 0
     if not uid or not await _vj_can(uid):
-        await message.answer("📲 Telefon vidjeti boş koordinator va koordinatorlar uçun.")
+        await message.answer("📲 Telefon vidjeti boş koordinator, koordinatorlar va oila aʼzolari uçun.")
         return
     key = "YV1." + secrets.token_urlsafe(24)
-    m = await _vj_keys()
-    mine = sorted((h for h, e in m.items() if int(e["uid"]) == uid), key=lambda h: m[h].get("at") or "")
-    for h in mine[:max(0, len(mine) - VJ_MAX + 1)]:
-        m.pop(h, None)
-    m[_vj_hash(key)] = {"uid": uid, "at": now_local().strftime("%Y-%m-%d %H:%M")}
-    await _vj_save(m)
-    what = ("tasdiq kutayotgan topşiriqlar (✅ tasdiqlaş, ↩️ qaytariş)" if is_director(uid) else "sizga yuklangan topşiriqlar (✅ Bajardim)") \
-        + (" va oiladagi bugungi işlaringiz" if fam_work(uid) else "")
+    async with _vj_lock:
+        m = await _vj_keys()
+        mine = sorted((h for h, e in m.items() if int(e["uid"]) == uid), key=lambda h: m[h].get("at") or "")
+        for h in mine[:max(0, len(mine) - VJ_MAX + 1)]:
+            m.pop(h, None)
+        m[_vj_hash(key)] = {"uid": uid, "at": now_local().strftime("%Y-%m-%d %H:%M")}
+        await _vj_save(m)
+    coord = bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid))
+    what = " va ".join((["tasdiq kutayotgan topşiriqlar (✅ tasdiqlaş, ↩️ qaytariş)"] if is_director(uid) else ["sizga yuklangan topşiriqlar (✅ Bajardim)"] if coord else [])
+                       + (["namozlar hamda öz vazifalaringiz (✅)"] if fam_work(uid) else []))
     text = ("📲 <b>Telefon vidjeti</b> (Android)\n\n"
             f"Telefon ekranida {what} turadi — ilovani oçmasdan bosasiz.\n\n"
             f"1️⃣ Pastdagi <b>yuksalish_vidjet_{VJ_VER}.apk</b> faylini bosib örnating (eskisi bölsa, ustidan yangilanadi; Telegram'ga «nomaʼlum ilovalarni örnatiş»ga ruxsat söraladi).\n"
             "2️⃣ Şu kalitni bosing — nusxa olinadi:\n"
             f"<code>{key}</code>\n"
             "3️⃣ «Yuksalish vidjet» ilovasini oçing: kalit özi qöyiladi → «Ulaş» → «Vidjetni ekranga qöşiş».\n\n"
-            "🔒 Kalitni hec kimga bermang. Telefon yöqolsa yoki almaşsa: /vidjet_ochir — eski kalitlar işlamay qoladi.")
+            "🔒 Kalitni heç kimga bermang, har kim özinikini oladi. Telefon yöqolsa yoki almaşsa: /vidjet_ochir — eski kalitlar işlamay qoladi.")
     await message.answer(text)
     if VJ_APK.exists():
         from aiogram.types import FSInputFile
@@ -28308,9 +28321,10 @@ async def cmd_vidjet(message: Message, bot: Bot):
 @router.message(Command("vidjet_ochir"), F.chat.type == ChatType.PRIVATE)
 async def cmd_vidjet_off(message: Message):
     uid = message.from_user.id if message.from_user else 0
-    m = await _vj_keys()
-    n = sum(1 for e in m.values() if int(e["uid"]) == uid)
-    await _vj_save({h: e for h, e in m.items() if int(e["uid"]) != uid})
+    async with _vj_lock:
+        m = await _vj_keys()
+        n = sum(1 for e in m.values() if int(e["uid"]) == uid)
+        await _vj_save({h: e for h, e in m.items() if int(e["uid"]) != uid})
     await message.answer(f"🔒 {n} ta vidjet kaliti öçirildi. Yangisi kerak bölsa: /vidjet" if n else "Sizda faol vidjet kaliti yöq.")
 
 
@@ -33261,6 +33275,7 @@ def main():
         family.SCHOOL_LINK = school_staff
         family.SCHOOL_MORNING = school_morning_lines
         family.SCHOOL_BOT_MAIN = lambda: BOT_MAIN
+        family.VIDJET = (vidjet_send, cmd_vidjet_off)
         family.SCHOOL_BOT_URL = lambda: f"https://t.me/{BOT_USERNAME}?startapp" if BOT_USERNAME else None
     except Exception:
         logging.exception("Oilaviy botni ulab bo'lmadi — maktab boti ishlashda davom etadi")

@@ -4846,7 +4846,8 @@ def mq_kb(tok: str, items: list, q: str):
 @router.message(F.chat.type == ChatType.PRIVATE, Command("menyu"), F.func(lambda m: bool(m.from_user) and m.from_user.id in ALL_IDS))
 async def menu_cmd(message: Message):
     await message.answer("Pastdagi tugmalar:\n📚 <b>Kitob qidirish</b> — Mutolaa'dan topib javonga qo‘shadi"
-                         + ("\n♻️ <b>Zaxirani tiklash</b> — oila-zaxira faylini qabul qiladi" if message.from_user.id in fbk_recipients() else ""),
+                         + ("\n♻️ <b>Zaxirani tiklash</b> — oila-zaxira faylini qabul qiladi" if message.from_user.id in fbk_recipients() else "")
+                         + ("\n\n📲 Telefon ekraniga vidjet (Android): /vidjet" if message.from_user.id in FAMILY_IDS else ""),
                          reply_markup=menu_kb(message.from_user.id))
 
 
@@ -5713,6 +5714,7 @@ BOT_USERNAME = ""           # ishga tushganda get_me() dan; maktab ilovasidagi �
 BOT_MAIN = False            # BotFather'da «Main Mini App» yoqilganmi (yo'q bo'lsa kompyuterda ?startapp — BOT_INVALID)
 SCHOOL_BOT_MAIN = None      # maktab boti o'rnatadi: lambda -> bool
 SCHOOL_BOT_URL = None       # maktab boti o'rnatadi: lambda -> "https://t.me/<maktab boti>?startapp" (ilovadagi «🏫 Maktab» tugmasi)
+VIDJET = None               # maktab boti o'rnatadi: (vidjet_send(message, bot), cmd_vidjet_off(message)) — 📲 telefon vidjeti
 SCHOOL_MORNING = None       # maktab boti o'rnatadi: async (uid, kun) -> ertalabki xabarga «🏫 Maktab» qatorlari (bo'sh — qo'shilmaydi)
 SCHOOL_LINK = None          # maktab boti (bot.py) o'rnatadi: async (uid) -> shu odam maktab botida xodimmi (umumiy javon va ish ro'yxati)
 
@@ -6121,7 +6123,23 @@ async def cmd_start(message: Message):
                          "\n\nKundalik vazifalar, ruhiyat (kitob, Qur’on, qazo), maqsadlar va xarid ro‘yxati shu yerda. "
                          "Ertalab bugungi reja, vazifa vaqtida eslatma va kechqurun kun yakuni keladi."
                          + ("\nMenejer sifatida turmush o‘rtog‘ingizning ma’lumotlarini ham tahrirlaysiz va ruhiyat me’yorlarini belgilaysiz."
-                            if is_manager(uid) else ""), reply_markup=app_kb())
+                            if is_manager(uid) else "")
+                         + "\n\n📲 Telefon ekraniga vidjet (Android): /vidjet", reply_markup=app_kb())
+
+
+@router.message(Command("vidjet", "vidjet_ochir"), F.chat.type == ChatType.PRIVATE)
+async def cmd_vidjet(message: Message, bot: Bot):
+    """📲 Android vidjet: kalit va APK shu botning o'zidan (kalitlar maktab boti bazasida, kod — bot.py → vidjet_send)."""
+    if message.from_user.id not in FAMILY_IDS:
+        await message.answer("📲 Telefon vidjeti faqat oila aʼzolari uçun.")
+        return
+    if not VIDJET:
+        await message.answer("📲 Vidjet hozir tayyor emas. Birozdan keyin yana /vidjet yozing.")
+        return
+    if (message.text or "").startswith("/vidjet_ochir"):
+        await VIDJET[1](message)
+    else:
+        await VIDJET[0](message, bot)
 
 
 @router.message(Command("bugun"), F.chat.type == ChatType.PRIVATE)
