@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="4dp" android:paddingBottom="2dp">
+<LinearLayout android:id="@+id/card" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:background="@drawable/card" android:padding="10dp">
+    <TextView android:id="@+id/t" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#2A2118"
+        android:textSize="14sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
+    <TextView android:id="@+id/s" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#7A6A58"
+        android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="2dp" />
+    <TextView android:id="@+id/r" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#4A3F33"
+        android:textSize="12sp" android:maxLines="2" android:ellipsize="end" android:layout_marginTop="4dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+        <TextView android:id="@+id/ok" android:layout_width="0dp" android:layout_weight="1" android:layout_height="36dp" android:gravity="center"
+            android:background="@drawable/b_ok" android:text="✅ Tasdiqlaş" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+        <TextView android:id="@+id/no" android:layout_width="0dp" android:layout_weight="1" android:layout_height="36dp" android:gravity="center"
+            android:layout_marginStart="8dp" android:background="@drawable/b_no" android:text="↩️ Qaytariş" android:textColor="#E2621B" android:textSize="13sp" android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>
+</FrameLayout>

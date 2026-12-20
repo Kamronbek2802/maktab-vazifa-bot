@@ -8086,7 +8086,7 @@ const presList = () => { const it = PRES.j && PRES.j.items ? Object.entries(PRES
   return it.map(([id, p]) => `<div class="rowx"><span>${esc(label(+id) || p.name)}</span>${p.at ? presBadge(id) : `<span class="muted">hali kirmagan</span>`}</div>`).join(""); };
 /* 🔗 Bot xabaridagi tugma: /oila?go=bo'lim[-raqam] — o'sha bo'lim va o'sha ish ochiladi */
 function goLink(){
-  let g = ""; try { g = new URLSearchParams(location.search).get("go") || ""; } catch(e){}
+  let g = ""; try { g = new URLSearchParams(location.search).get("go") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ""; } catch(e){}
   const [k, id] = g.split("-"), tab = k === "shop" ? "money" : k;
   if (!["today", "work", "money", "kurs"].includes(tab)) return null;
   if (S.role === "manager" && dual()) S.view = "member";          // xabar a'zo sifatida kelgan; tanlov saqlanmaydi

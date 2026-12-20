@@ -12149,7 +12149,10 @@ async function boot(){
 const GO_TABS = ["ctask", "meet", "trip", "events", "cwork", "dine", "att", "wbk", "moves", "inbox", "mentor", "school", "rep"];
 function goLink(){
   let q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
-  const [tab, id, sub] = (q.get("go") || "").split("-"), r = q.get("r");
+  let g = q.get("go") || "", r = q.get("r");
+  if (!g) { let sp = ""; try { sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || q.get("tgWebAppStartParam") || ""; } catch(e){}
+    if (/^[a-z]+(-\d+)*(_[a-z]+)?$/.test(sp)) [g, r] = sp.split("_"); }       // 📲 vidjetdan: t.me/bot?startapp=ctask-12-34_dir
+  const [tab, id, sub] = g.split("-");
   if (!GO_TABS.includes(tab)) return null;
   if (multiRole() && r && r !== S.role && roles().some(x => x[0] === r)) setRole(r, true);
   const adm = isAdm(), from = adm ? "school" : "tools", n = +id || null;

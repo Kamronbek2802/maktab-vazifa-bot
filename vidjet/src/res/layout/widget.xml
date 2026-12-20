@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:background="@drawable/head" android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="4dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+        <LinearLayout android:id="@+id/head" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Yuksalish · topşiriqlar"
+                android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Yuklanmoqda…"
+                android:textColor="#FFE9D2" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+        <TextView android:id="@+id/refresh" android:layout_width="40dp" android:layout_height="40dp" android:gravity="center" android:text="⟳"
+            android:textColor="#FFFFFF" android:textSize="22sp" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null"
+            android:dividerHeight="0dp" android:paddingTop="4dp" android:paddingBottom="6dp" android:clipToPadding="false" />
+        <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+            android:padding="16dp" android:text="@string/empty" android:textColor="#7A6A58" android:textSize="14sp" />
+    </FrameLayout>
+</LinearLayout>

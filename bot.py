@@ -27857,6 +27857,202 @@ async def cmd_ctask_review(message: Message):
     await message.answer(text, reply_markup=kb)
 
 
+# ---------------------------- 📲 Telefon vidjeti (Android ilova «Yuksalish vidjet») ----------------------------
+# Ilova Telegram'siz ishlaydi: botdagi /vidjet shaxsiy kalit beradi (YV1.…), ilova uni X-Vidjet sarlavhasida yuboradi.
+# Bazada faqat kalitning sha256 izi saqlanadi (settings: vidjet_keys). /vidjet_ochir — hamma kalitlar o'chadi.
+# Vidjetda: bosh koordinatorga — tasdiq kutayotgan topshiriqlar (✅ / ↩️), koordinatorga — o'z topshiriqlari (✅ Bajardim),
+# oila botida ham bo'lsa — bugungi va kechikkan ishlari (✅). Qatorni bossa — ilova o'sha joyida ochiladi (startapp).
+VJ_MAX = 3                       # bitta odamga nechta kalit (telefon) — eskisi o'chadi
+VJ_APK = Path(__file__).parent / "vidjet" / "yuksalish_vidjet.apk"
+
+
+def _vj_hash(k: str) -> str:
+    return hashlib.sha256(k.encode()).hexdigest()
+
+
+async def _vj_keys() -> dict:
+    r = await db.fetchrow("SELECT value FROM settings WHERE key='vidjet_keys'")
+    try:
+        return json.loads(r["value"]) if r else {}
+    except (ValueError, TypeError):
+        return {}
+
+
+async def _vj_save(m: dict):
+    await db.execute("INSERT INTO settings(key, value) VALUES('vidjet_keys', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", json.dumps(m))
+
+
+async def _vj_can(uid: int) -> bool:
+    return is_director(uid) or bool(await db.fetchrow("SELECT 1 AS x FROM coordinators WHERE user_id=?", uid)) or bool(fam_work(uid))
+
+
+async def _vj_uid(request) -> int:
+    k = request.headers.get("X-Vidjet", "").strip()
+    if not k.startswith("YV1.") or len(k) > 120:
+        raise ApiError("Kalit noto‘g‘ri. Botda /vidjet yozib, yangisini oling.", 401)
+    m = await _vj_keys()
+    e = m.get(_vj_hash(k))
+    if not e:
+        raise ApiError("Bu kalit öçirilgan. Botda /vidjet yozib, yangisini oling.", 401)
+    uid = int(e["uid"])
+    if not await _vj_can(uid):
+        raise ApiError("Vidjet boş koordinator, koordinatorlar va oila a’zolari uçun.", 403)
+    now_s = now_local().strftime("%Y-%m-%d %H:%M")
+    if (e.get("last") or "")[:15] != now_s[:15]:            # oxirgi ulanish — 10 daqiqada bir yoziladi
+        e["last"] = now_s
+        await _vj_save(m)
+    return uid
+
+
+def _vj_user(uid: int):
+    from aiogram.types import User
+    return User(id=uid, is_bot=False, first_name=NAMES.get(uid) or "Boş koordinator")
+
+
+async def _vj_items(uid: int) -> list:
+    out = []
+    now_s = now_local().strftime(CT_FMT)
+    if is_director(uid):
+        names = await _ctv_names()
+        for x in await _ctv_pending():
+            rep = " ".join(str(x["report"] or "").split())
+            out.append({"k": "rev", "id": f"{x['task_id']}:{x['user_id']}:{_ctv_ver(x['done_at'])}", "t": x["title"],
+                        "s": f"👤 {names.get(x['user_id']) or NAMES.get(x['user_id']) or 'Koordinator'}" + (" · 🔴 kech" if (x["done_at"] or "") > (x["due_at"] or "") else "")
+                             + f" · {_ct_when(x['done_at'])}",
+                        "r": rep[:160] + ("…" if len(rep) > 160 else ""), "go": f"ctask-{x['task_id']}-{x['user_id']}_dir"})
+    for r in await db.fetch("SELECT t.id, t.title, t.due_at, u.rejected_at FROM coord_task_users u JOIN coord_tasks t ON t.id = u.task_id "
+                            "WHERE u.user_id=? AND u.status != 'done' ORDER BY t.due_at", uid):
+        late = (r["due_at"] or "") < now_s
+        out.append({"k": "do", "id": str(r["id"]), "t": r["title"], "s": ("🔴 Muddati ötgan · " if late else "⏰ ") + _ct_when(r["due_at"])
+                    + (" · ↩️ qaytarilgan" if r["rejected_at"] else ""), "r": "", "go": f"ctask-{r['id']}_coord"})
+    fm = fam_work(uid)
+    if fm:
+        try:
+            t = fm.d_iso(fm.today())
+            for r in await fm.db.fetch("SELECT id, title, due, due_time FROM work_tasks WHERE user_id=? AND status != 'done' AND due IS NOT NULL AND due <= ? "
+                                       "ORDER BY due, due_time", uid, t):
+                out.append({"k": "fw", "id": str(r["id"]), "t": r["title"], "r": "", "go": f"work-{r['id']}",
+                            "s": ("🔴 Kechikkan · " + r["due"][8:10] + "." + r["due"][5:7] if r["due"] < t else "🏠 Bugun")
+                                 + (f" · {r['due_time']}" if r["due_time"] else "")})
+        except Exception:
+            logging.exception("Vidjet: oila işlari")
+    return out
+
+
+async def _vj_json(request, fn):
+    try:
+        return web.json_response(await fn(), headers={"Cache-Control": "no-store"})
+    except ApiError as e:
+        return web.json_response({"error": str(e)}, status=e.status)
+    except Exception:
+        logging.exception("Vidjet API xatosi")
+        return web.json_response({"error": "Serverda xatolik. Birozdan keyin qayta urinib köring."}, status=500)
+
+
+async def vapi_get(request: web.Request):
+    async def go():
+        uid = await _vj_uid(request)
+        fm = fam_work(uid)
+        items = await _vj_items(uid)
+        return {"ok": True, "me": NAMES.get(uid) or "", "at": now_local().strftime("%H:%M"), "items": items, "why": CTV_WHY,
+                "bot": f"https://t.me/{BOT_USERNAME}" if BOT_USERNAME else "",
+                "fbot": f"https://t.me/{fm.BOT_USERNAME}" if fm and fm.BOT_USERNAME else ""}
+    return await _vj_json(request, go)
+
+
+async def vapi_post(request: web.Request):
+    """{k: rev|do|fw, id, a: ok|no, note?} — ✅ tasdiq / ↩️ qaytariş (sababi bilan) / ✅ bajardim."""
+    async def go():
+        uid = await _vj_uid(request)
+        try:
+            body = await request.json()
+        except ValueError:
+            raise ApiError("Söröv noto‘g‘ri.")
+        k, i, a, bot = body.get("k"), str(body.get("id") or ""), body.get("a"), request.app.get("bot")
+        if k == "rev":
+            if not is_director(uid):
+                raise ApiError("Faqat boş koordinator tasdiqlaydi.", 403)
+            try:
+                tid, cu, ver = i.split(":")
+                tid, cu = int(tid), int(cu)
+            except ValueError:
+                raise ApiError("Söröv noto‘g‘ri.")
+            x = next(iter(await _ctv_pending(tid, cu)), None)
+            if not x or _ctv_ver(x["done_at"]) != ver:
+                raise ApiError("Bu topşiriq allaqaçon körib çiqilgan.", 409)
+            note = " ".join(str(body.get("note") or "").split())[:500]
+            if a == "no" and len(note) < 3:
+                raise ApiError("Qaytariş sababini yozing.")
+            await _ctv_do(bot, _vj_user(uid), x, a == "ok", "" if a == "ok" else note)
+            msg = "✅ Tasdiqlandi" if a == "ok" else "↩️ Qaytarildi"
+        elif k == "do":
+            tid = _int(i, "topshiriq")
+            await _ct_mark(tid, uid, True)
+            await _ct_notify_dir(bot, tid, uid)
+            msg = "✅ Yuborildi — boş koordinator tasdiqlaydi"
+        elif k == "fw":
+            fm = fam_work(uid)
+            r = fm and await fm.db.fetchrow("SELECT id FROM work_tasks WHERE id=? AND user_id=?", _int(i, "iş"), uid)
+            if not r:
+                raise ApiError("Iş topilmadi.", 404)
+            try:
+                await fm.f_work_save.inner({"uid": uid}, {"id": r["id"], "status": "done"})
+            except fm.FamError as e:
+                raise ApiError(str(e))
+            msg = "✅ Bajarildi"
+        else:
+            raise ApiError("Söröv noto‘g‘ri.")
+        return {"ok": True, "msg": msg, "items": await _vj_items(uid), "at": now_local().strftime("%H:%M")}
+    return await _vj_json(request, go)
+
+
+async def vapi_apk(request: web.Request):
+    if not VJ_APK.exists():
+        raise web.HTTPNotFound()
+    return web.FileResponse(VJ_APK, headers={"Content-Type": "application/vnd.android.package-archive",
+                                             "Content-Disposition": 'attachment; filename="yuksalish_vidjet.apk"'})
+
+
+@router.message(Command("vidjet"), F.chat.type == ChatType.PRIVATE)
+async def cmd_vidjet(message: Message, bot: Bot):
+    uid = message.from_user.id if message.from_user else 0
+    if not uid or not await _vj_can(uid):
+        await message.answer("📲 Telefon vidjeti boş koordinator va koordinatorlar uçun.")
+        return
+    key = "YV1." + secrets.token_urlsafe(24)
+    m = await _vj_keys()
+    mine = sorted((h for h, e in m.items() if int(e["uid"]) == uid), key=lambda h: m[h].get("at") or "")
+    for h in mine[:max(0, len(mine) - VJ_MAX + 1)]:
+        m.pop(h, None)
+    m[_vj_hash(key)] = {"uid": uid, "at": now_local().strftime("%Y-%m-%d %H:%M")}
+    await _vj_save(m)
+    what = ("tasdiq kutayotgan topşiriqlar (✅ tasdiqlaş, ↩️ qaytariş)" if is_director(uid) else "sizga yuklangan topşiriqlar (✅ Bajardim)") \
+        + (" va oiladagi bugungi işlaringiz" if fam_work(uid) else "")
+    text = ("📲 <b>Telefon vidjeti</b> (Android)\n\n"
+            f"Telefon ekranida {what} turadi — ilovani oçmasdan bosasiz.\n\n"
+            "1️⃣ Pastdagi <b>yuksalish_vidjet.apk</b> faylini bosib örnating (Telegram'ga «nomaʼlum ilovalarni örnatiş»ga ruxsat söraladi).\n"
+            "2️⃣ Şu kalitni bosing — nusxa olinadi:\n"
+            f"<code>{key}</code>\n"
+            "3️⃣ «Yuksalish vidjet» ilovasini oçing: kalit özi qöyiladi → «Ulaş» → «Vidjetni ekranga qöşiş».\n\n"
+            "🔒 Kalitni hec kimga bermang. Telefon yöqolsa yoki almaşsa: /vidjet_ochir — eski kalitlar işlamay qoladi.")
+    await message.answer(text)
+    if VJ_APK.exists():
+        from aiogram.types import FSInputFile
+        try:
+            await bot.send_document(uid, FSInputFile(VJ_APK, filename="yuksalish_vidjet.apk"), caption="📲 Yuksalish vidjet — Android ilova")
+        except Exception as e:
+            logging.info("Vidjet APK yuborilmadi: %s", e)
+
+
+@router.message(Command("vidjet_ochir"), F.chat.type == ChatType.PRIVATE)
+async def cmd_vidjet_off(message: Message):
+    uid = message.from_user.id if message.from_user else 0
+    m = await _vj_keys()
+    n = sum(1 for e in m.values() if int(e["uid"]) == uid)
+    await _vj_save({h: e for h, e in m.items() if int(e["uid"]) != uid})
+    await message.answer(f"🔒 {n} ta vidjet kaliti öçirildi. Yangisi kerak bölsa: /vidjet" if n else "Sizda faol vidjet kaliti yöq.")
+
+
 async def _ct_notify_dir(bot, tid: int, uid: int):
     """Koordinator «Bajardim» dedi — bosh koordinatorga tasdiqlash uchun (xabarlar yoqilgan bo'lsa)."""
     if not COORD_MSG_ON or not bot:
@@ -32613,6 +32809,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/my/fbook", api_my_fbook)
     app.router.add_get("/api/ctasks", api_ctasks_get)
     app.router.add_post("/api/ctasks", api_ctasks_save)
+    app.router.add_get("/vapi/w", vapi_get)
+    app.router.add_post("/vapi/w", vapi_post)
+    app.router.add_get("/vidjet.apk", vapi_apk)
     app.router.add_post("/api/ctasks/{task_id}/done", api_ctask_done)
     app.router.add_get("/api/meetings", api_meetings_get)
     app.router.add_get("/api/bus", api_bus_get)
