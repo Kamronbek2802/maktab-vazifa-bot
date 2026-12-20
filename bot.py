@@ -27928,6 +27928,39 @@ def _vj_day(iso: str, today: date) -> str:
     return "bugun" if n == 0 else "ertaga" if n == 1 else "keça" if n == -1 else f"{d.day:02d}.{d.month:02d}"
 
 
+VJ_PIC = {"bomdod": "🌅", "peshin": "🕛", "asr": "🌤", "shom": "🌇", "xufton": "🌙", "vitr": "✨"}
+
+
+def _vj_pn(n: str) -> str:
+    return n.replace("Sh", "Ş").replace("sh", "ş")
+
+
+async def _vj_fixed(fm, uid: int, td: date, hm: str, add):
+    """🕌 Oila botidagi o'zgarmas vazifalar: namozlar, Qur'on/kitob/qazo me'yori, odatlar. «Birga» odatlar chiqmaydi (faqat o'ziniki)."""
+    iso, yd = td.isoformat(), td - timedelta(days=1)
+    own = lambda xs: [x for x in xs if not x["excused"] and not x["common"]]
+    num = lambda x: f"{x['count']}/{x['target']} {x['unit']}".strip()
+    win = fm.prayer_windows(td)
+    for x in own(await fm.fixed_state(uid, td)):
+        if x["key"] == "prayers":
+            for p in x["slots"]:
+                a, e = win[p["key"]]
+                here = a <= hm
+                st = "✓ öqildi" if p["ok"] else f"⏰ {a} da kiradi" if not here else f"🔴 vaqti ötdi ({e})" if hm > e else f"⏰ {e} gaça"
+                add("fx", f"{p['key']}:{iso}", f"{VJ_PIC.get(p['key'], '🕌')} {_vj_pn(p['name'])}", st, "b" if p["ok"] or not here else "zba", "🕌 Namozlar", "today",
+                    b=[["ok", "✅"]] if here and not p["ok"] else [], d=1 if p["ok"] else 0)
+            continue
+        wk = x["period"] == "week"
+        one = x["key"].startswith("h:") and x["target"] <= 20          # odat bir bosishda +1; Qur'on, kitob, qazo — ilovada (bet va kitob so'raladi)
+        s = ("✓ bajarildi" if x["done"] else "📅 bu hafta" if wk else "bugun") + (f" · {num(x)}" if x["target"] > 1 else "")
+        add("fx", f"{x['key']}:{iso}", f"{x['icon']} {x['title']}", s, "b" if x["done"] else "ba", "🔁 Haftalik vazifalar" if wk else "🔁 Kundalik vazifalar", "today",
+            b=[["ok", "✅" if x["target"] == 1 else "+1"]] if one and not x["done"] else [], d=1 if x["done"] else 0)
+    for x in own(await fm.fixed_state(uid, yd)):
+        if x["period"] == "week" or not x["count"] or not (x["done"] or x["key"] == "prayers"):
+            continue
+        add("fx", f"{x['key']}:{yd.isoformat()}", f"{x['icon']} {x['title']}", f"✓ keça {x['count']}/{x['target']} {x['unit']}".strip(), "k", "🔁 Kundalik (keça)", "today", d=1)
+
+
 async def _vj_items(uid: int) -> list:
     """Vidjet yozuvlari. sec — qaysi bo'limlarda: z ⚡ Zarur, b ☀️ Bugun, a 📋 Hammasi, e ➡️ Ertaga, k ✓ Keça (bajarilganlar), m 🗓 Majlis va tadbirlar.
     g — guruh sarlavhasi; b — tugmalar [[amal, yozuv]]; q — «no» uchun tayyor sabablar; d — bajarilgan (kulrang)."""
@@ -27987,16 +28020,18 @@ async def _vj_items(uid: int) -> list:
             for k_, d_ in ((-1, td - timedelta(days=1)), (0, td), (1, td + timedelta(days=1))):
                 iso = d_.isoformat()
                 for t in fm.tasks_on(d_, uid, viewer=uid):
+                    if t["owner_id"] != uid:          # «Ikkalamiz» — vidjetga chiqmaydi: faqat o'ziga biriktirilgan vazifalar
+                        continue
                     dn = dm.get((t["id"], iso))
                     if k_ == -1 and not dn:
                         continue
                     mine = fm.can_touch_task(uid, t["owner_id"], t)
-                    who = "" if t["owner_id"] == uid else " · 👥 umumiy" if t["owner_id"] is None else f" · 👤 {fm.member_name(t['owner_id'])}"
                     s = (f"✓ {'keça' if k_ == -1 else 'bajarildi'} {str(dn['at'] or '')[11:16]}" if dn else
-                         ("📅 ertaga" if k_ == 1 else "⏰ bugun") + (f" {t['time']}" if t["time"] else "")) + who
+                         ("📅 ertaga" if k_ == 1 else "⏰ bugun") + (f" {t['time']}" if t["time"] else ""))
                     add("ft", f"{t['id']}:{iso}", t["title"], s, "k" if k_ == -1 else "e" if k_ == 1 else ("b" if dn else "zba"),
                         "🏠 Oila vazifalari" + (" (keça)" if k_ == -1 else ""), f"today-{t['id']}" + ("-1" if k_ == 1 else ""),
                         b=[["ok", "✅"]] if (k_ == 0 and not dn and mine) else [], d=1 if dn else 0)
+            await _vj_fixed(fm, uid, td, now.strftime("%H:%M"), add)
         except Exception:
             logging.exception("Vidjet: oila işlari")
     else:
@@ -28070,6 +28105,14 @@ async def vapi_get(request: web.Request):
     return await _vj_json(request, go)
 
 
+async def _vj_coins(fm, uid: int, d: date):
+    """🪙 Vidjetdan belgilangan kundalik ishlar uchun ham ilovadagi kabi tanga."""
+    try:
+        await fm.award_daily(uid, d, [])
+    except Exception:
+        logging.exception("Vidjet: tanga berilmadi")
+
+
 async def vapi_post(request: web.Request):
     """{k: rev|do|fw, id, a: ok|no, note?} — ✅ tasdiq / ↩️ qaytariş (sababi bilan) / ✅ bajardim."""
     async def go():
@@ -28136,7 +28179,30 @@ async def vapi_post(request: web.Request):
                 raise ApiError("Kelajakdagi vazifani hali belgilab bölmaydi.")
             await fm.db.execute("INSERT INTO done(task_id, day, by_id, at) VALUES(?, ?, ?, ?) ON CONFLICT DO NOTHING",
                                 t["id"], dd.isoformat(), uid, fm.now().strftime("%Y-%m-%d %H:%M"))
+            await _vj_coins(fm, uid, dd)
             msg = "✅ Bajarildi"
+        elif k == "fx":
+            fm = fam_work(uid)
+            if not fm:
+                raise ApiError("Oila boti ulanmagan.", 403)
+            key_, _, day_ = i.rpartition(":")
+            if day_ != now_local().date().isoformat():
+                raise ApiError("Kun almaşgan — vidjetni yangilang.", 409)
+            try:
+                if key_ in fm.RAK:
+                    await fm._prayer_mark(uid, uid, {"prayer": key_, "day": day_, "ok": True})
+                    msg = f"✅ {_vj_pn(fm.PNAME[key_])} — qabul bölsin 🤲"
+                elif key_.startswith("h:"):
+                    h = fm._habits.get(_int(key_[2:], "vazifa"))
+                    if not h or h["scope"] == "common":
+                        raise ApiError("Vazifa topilmadi.", 404)
+                    await fm.f_fixed_log.inner({"uid": uid}, {"key": key_, "day": day_, "delta": 1})
+                    msg = "✅ Belgilandi"
+                else:
+                    raise ApiError("Buni ilovada belgilang.")
+            except fm.FamError as e:
+                raise ApiError(str(e))
+            await _vj_coins(fm, uid, now_local().date())
         elif k == "fw":
             fm = fam_work(uid)
             r = fm and await fm.db.fetchrow("SELECT id FROM work_tasks WHERE id=? AND user_id=?", _int(i, "iş"), uid)
