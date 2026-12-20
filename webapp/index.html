@@ -1580,7 +1580,7 @@ html.dk .gfull .gsp,html.dk.fs .gfull .gsp,html.tb .gfull .gsp,html.tb.fs .gfull
 .cwres{margin:0 0 4px}.cwadd2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cwadd2 button{border:1px dashed var(--line);border-radius:999px;padding:6px 11px;font-size:13.5px;color:var(--ink-2)}
 .cwone [data-p]{margin-top:8px;padding-top:8px;border-top:1px dashed var(--mist)}.cwopt{margin-top:12px}.cwopt summary{font-size:13.5px}
 .ankr{display:flex!important;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--mist);margin:0!important;font-size:14px;color:var(--ink)!important}.ankq>.ankr:first-child{border-top:0}.ankr .kav{width:30px;height:30px;font-size:11px;margin:0}
-.ankr>span{flex:1;min-width:0;overflow-wrap:anywhere}.ankr .tin{width:52%!important;flex:none;margin:0!important;padding:8px 10px}.ankr.ok>span::after{content:" ✓";color:var(--leaf);font-weight:700}
+.ankr>span:not(.kav){flex:1;min-width:0;overflow-wrap:anywhere}.ankr .kav{flex:none}.ankr .tin{width:52%!important;flex:none;margin:0!important;padding:8px 10px}.ankr.ok>span:not(.kav)::after{content:" ✓";color:var(--leaf);font-weight:700}
 #ankS{margin:0 0 4px}
 </style>
 </head>
@@ -8687,6 +8687,18 @@ async function cwDrafts(box, put){
     q.querySelector("[data-dx]").onclick = async e => { if (!confirmTwice(e.currentTarget, "✓?")) return; try { await api("/api/cwork/draft", { method:"POST", body:{ id:x.id } }); q.remove(); } catch(er){ toast(er.message); } }; });
 }
 /* ---------- 📋 Anketa ---------- */
+const ANK_ASK_DAYS = 2;
+const ankRecent = x => !!x.asked && new Date(x.asked.replace(" ", "T")) > Date.now() - ANK_ASK_DAYS * 864e5;
+function ankAskMsg(z){
+  const why = [z.recent && `${z.recent} tasi yaqinda söralgan`, z.wait && `${z.wait} tasi tasdiq kutmoqda`, z.nopar && `${z.nopar} tasining ota-onasi botga ulanmagan`, z.fail && `${z.fail} tasiga xabar yetmadi`, z.full && !z.kids && "böş savol yöq"].filter(Boolean).join(", ");
+  return z.kids ? `📨 ${z.kids} ta bolaning ota-onasiga yuborildi (${z.parents} kişi)${why ? `. ${why}` : ""}` : `Hech kimga yuborilmadi: ${why || "söraydigan savol yöq"}`;
+}
+async function ankAsk(b, body, after){
+  b.disabled = true;
+  try { const z = await cwPost("/api/anketa/ask", body); haptic(z.kids ? "medium" : "light"); toast(ankAskMsg(z)); if (z.kids && after && after(z)) return; }
+  catch(er){ toast(er.message); }
+  b.disabled = false;
+}
 function cwAnk(box, d, r, gid){
   const bar = n => `<div class="cwbar" style="margin:4px 0 0"><i style="width:${n}%"></i></div>`;
   if (r.groups) {
@@ -8695,6 +8707,7 @@ function cwAnk(box, d, r, gid){
   }
   const L = r.items, F = r.fields || [], FK = Object.fromEntries(F.map(f => [f.k, f])), M = F.length && S.ankM !== "kid" ? "q" : "kid";
   const avg = L.length ? Math.round(L.reduce((s, x) => s + x.fill, 0) / L.length) : 0, nq = L.filter(x => x.req).length;
+  const hasAsk = L.some(x => "pmiss" in x), askN = hasAsk ? L.filter(x => x.pmiss && x.par && !x.req) : [], askF = askN.filter(x => !ankRecent(x)), noPar = hasAsk ? L.filter(x => x.pmiss && !x.par).length : 0;
   const fk = FK[S.ankF] ? S.ankF : (ANK_QUICK.find(k => FK[k]) || (F[0] || {}).k), f = FK[fk], has = x => !!((x.data || {})[fk] || "").trim();
   const QS = [...new Set([fk, ...ANK_QUICK.filter(k => FK[k])])].slice(0, 5);
   const inp = x => { const v = esc((x.data || {})[fk] || ""), a = `data-av="${x.id}" aria-label="${esc(x.name)}"`;
@@ -8703,6 +8716,10 @@ function cwAnk(box, d, r, gid){
   const sogl = ["allergiya", "kasallik", "dori", "koz"].includes(fk);
   box.innerHTML = `<div class="seg full" style="margin:0 0 10px"><button data-ankm="q" aria-pressed="${M === "q"}"${F.length ? "" : " disabled"}>Savol böyiça</button><button data-ankm="kid" aria-pressed="${M === "kid"}">Öquvçi böyiça</button></div>
     ${nq ? `<div class="status admin" style="margin:0 0 10px"><i>!</i><div>${nq} ta ota-ona anketani töldirdi. «Öquvçi böyiça» da ismni bosib, tasdiqlang.</div></div>` : ""}
+    ${askN.length || noPar ? `<section class="tcard ankask"><div class="toprow"><b>📨 Ota-onalardan söraş</b><span class="tnote">${askN.length} bolada böş savol</span></div>
+      <p class="tnote" style="margin:4px 0 0">Har ota-onaga faqat özi töldira oladigan böş savollar boradi. Yuborganini siz tasdiqlaysiz.</p>
+      ${askF.length ? `<button class="btn2" id="ankAsk" style="margin:10px 0 0">📨 ${askF.length} ta bolaning ota-onasidan söraş</button>${askN.length > askF.length ? `<p class="tnote" style="margin:6px 0 0">${askN.length - askF.length} tasidan yaqinda söralgan.</p>` : ""}` : askN.length ? `<p class="tnote gt" style="margin:8px 0 0">✓ Hammasidan söralgan. ${ANK_ASK_DAYS} kundan keyin qayta eslatiş mumkin.</p>` : ""}
+      ${noPar ? `<p class="tnote" style="margin:6px 0 0">${noPar} bolaning ota-onasi botga ulanmagan, ularga xabar bormaydi.</p>` : ""}</section>` : ""}
     ${M === "q" ? `<div class="kchips srt">${QS.map(k => `<button data-ankf="${k}" aria-pressed="${k === fk}">${esc(FK[k].l)}</button>`).join("")}</div>
       <select class="tin" id="ankS" aria-label="Savol">${[...new Set(F.map(x => x.sec))].map(s => `<optgroup label="${esc(s)}">${F.filter(x => x.sec === s).map(x => `<option value="${x.k}" ${x.k === fk ? "selected" : ""}>${esc(x.l)}</option>`).join("")}</optgroup>`).join("")}</select>
       <div class="cwhh"><b>${esc(f.l)}</b><span class="tnote" id="ankN">${L.filter(has).length} / ${L.length}</span></div>
@@ -8710,7 +8727,7 @@ function cwAnk(box, d, r, gid){
       ${sogl ? `<button class="btn2 ghost" id="ankNo">Böş qolganlariga «Yöq» deb yoziş</button>` : ""}
       <p class="tnote">Har katak yozib bölingaç özi saqlanadi (✓). Keyingi savolni tepadan tanlang.</p>`
     : `<section class="tcard"><div class="toprow"><b>Sinf anketalari</b><b>${avg}% tölgan</b></div>${bar(avg)}</section>
-      <section class="tcard">${[...L].sort((a, b) => b.req - a.req).map(x => `<button class="cvt cwgb" data-ank="${x.id}"><div class="toprow"><span>${esc(x.name)}</span><span>${x.req ? `<b class="yt">yangi</b> ` : ""}<b>${x.fill}%</b></span></div>${bar(x.fill)}${x.miss.length && x.fill ? `<small class="tnote">Böş: ${x.miss.map(esc).join(", ")}</small>` : ""}</button>`).join("") || `<p class="note">Öquvçi yöq.</p>`}</section>`}
+      <section class="tcard">${[...L].sort((a, b) => b.req - a.req).map(x => `<button class="cvt cwgb" data-ank="${x.id}"><div class="toprow"><span>${esc(x.name)}</span><span>${x.req ? `<b class="yt">yangi</b> ` : ""}<b>${x.fill}%</b></span></div>${bar(x.fill)}${x.miss.length && x.fill ? `<small class="tnote">Böş: ${x.miss.map(esc).join(", ")}</small>` : ""}${x.asked ? `<small class="tnote">📨 ota-onasidan söralgan: ${fmtD(x.asked.slice(0, 10))}</small>` : ""}</button>`).join("") || `<p class="note">Öquvçi yöq.</p>`}</section>`}
     <details class="tcard cwfold"><summary><b>📥 Excel orqali</b></summary><p class="tnote" style="margin:8px 0 0">Jadvalni oling, töldiring va qayta yuklang. Böş kataklar eski ma’lumotni öçirmaydi.</p>
       <div class="trtwo"><button class="xlbtn" id="anX">📥 Excel jadval</button><button class="xlbtn" id="anU">📤 Excel yuklaş</button></div><input type="file" id="anF" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></details>
     <p class="note">🔒 Anketani faqat sinf koordinatori va boş koordinator köradi. Hamma maydon ixtiyoriy.</p>`;
@@ -8718,6 +8735,7 @@ function cwAnk(box, d, r, gid){
   box.querySelectorAll("[data-ankf]").forEach(b => b.onclick = () => { S.ankF = b.dataset.ankf; haptic(); cwAnk(box, d, r, gid); });
   if ($("#ankS")) $("#ankS").onchange = e => { S.ankF = e.target.value; cwAnk(box, d, r, gid); };
   box.querySelectorAll("[data-ank]").forEach(b => b.onclick = () => { haptic(); ankSheet(+b.dataset.ank); });
+  if ($("#ankAsk")) $("#ankAsk").onclick = e => { if (confirmTwice(e.currentTarget, `📨 ${askF.length} ta bola uçun yuborilsinmi?`)) ankAsk(e.currentTarget, { group_id:gid }, () => { renderCwork(); return true; }); };
   const cnt = () => { const n = $("#ankN"); if (n) n.textContent = `${L.filter(has).length} / ${L.length}`; };
   const save = async (i, v) => { const x = L.find(y => y.id === +i.dataset.av), row = i.closest("[data-ar]"), was = (x.data || {})[fk] || ""; if (v === was) return;
     i.disabled = true; try { await api("/api/anketa", { method:"POST", body:{ child_id:x.id, data:{ [fk]:v } } }); x.data = { ...(x.data || {}), [fk]:v }; row.classList.toggle("ok", !!v); haptic(); }
@@ -8747,6 +8765,7 @@ async function ankSheet(cid, parent){
       : `<input class="tin" ${a} value="${v}" ${f.t === "date" ? `type="date" max="${S.me.today}"` : f.t === "tel" ? `type="tel" maxlength="60" placeholder="+998 90 123 45 67"` : `maxlength="160"`}>`}</label>`; };
   const cnt = s => `${s.fields.filter(f => cur[f.k]).length}/${s.fields.length}`;
   box.innerHTML = `<div class="toprow"><b>${esc(r.child.name)}</b><span class="tnote">${esc(r.child.group)}</span></div><div class="cwbar"><i style="width:${r.fill}%"></i></div><p class="tnote" style="margin:0 0 8px">${r.fill}% tölgan · hamma maydon ixtiyoriy${staff ? "" : ". Kiritganlaringizni sinf koordinatori tasdiqlaydi; ularni faqat siz, sinf koordinatori va boş koordinator köradi."}</p>
+    ${staff && !Q && r.fill < 100 ? `<button class="btn2 ghost" id="akAsk" style="margin:0 0 10px">📨 Böş savollarni ota-onasidan söraş</button>` : ""}
     ${staff && Q ? `<section class="tcard cvrep"><b>📨 ${esc(Q.by)} yubordi</b><p class="tnote" style="margin:2px 0 6px">Töğri bölganlarini belgilab qoldiring.</p>${Object.entries(Q.data).filter(([k]) => lab[k]).map(([k, v]) => `<label class="cwsec"><input type="checkbox" data-aq="${k}" checked><span><b>${esc(lab[k].l)}</b><small>${r.data[k] ? `${esc(show(k, r.data[k]))} → ` : ""}<b>${esc(show(k, v))}</b></small></span></label>`).join("")}
       <div class="acts"><button id="aqN">Rad etiş</button><button class="pri" id="aqY">✅ Tasdiqlaş</button></div></section>` : ""}
     ${r.schema.map((s, i) => `<details class="tcard cwfold anks"${i === 0 && !(staff && Q) ? " open" : ""}><summary><b>${esc(s.title)}</b><small class="h2s">${cnt(s)}</small></summary>${s.fields.map(inp).join("")}${s.key === "sogliq" ? `<button type="button" class="lnk" data-ano>Böş qolganlariga «Yöq» deb yoziş</button>` : ""}${s.key === "boshqa" && staff ? `<div id="akX"></div><button type="button" class="lnk" id="akP">＋ Öz maydonimni qöşiş</button>` : ""}</details>`).join("")}
@@ -8762,6 +8781,7 @@ async function ankSheet(cid, parent){
     if (staff && ex.some(x => !x[0].trim() !== !x[1].trim())) return toast("Qöşimça maydonning nomi va ma’lumotini töldiring");
     b.disabled = true; try { const z = await api(u("/api/anketa"), { method:"POST", body:{ child_id:cid, data:o } }); done(z.wait ? "✅ Yuborildi — koordinator tasdiqlaydi" : "✅ Saqlandi"); } catch(er){ toast(er.message); b.disabled = false; } };
   if ($("#akW")) $("#akW").onclick = async e => { const b = e.currentTarget; if (Object.keys(changed()).length) return toast("Avval saqlang"); b.disabled = true; try { await cwPost("/api/anketa/file", { child_id:cid }); haptic("medium"); toast("Word anketa bot çatiga yuborildi"); } catch(er){ toast(er.message); } b.disabled = false; };
+  if ($("#akAsk")) $("#akAsk").onclick = e => { const b = e.currentTarget; ankAsk(b, { group_id:r.child.group_id, child_id:cid }, () => { b.textContent = "✓ Söraldi"; return true; }); };
   const dec = async (b, keys) => { b.disabled = true; try { await api("/api/anketa/decide", { method:"POST", body:{ child_id:cid, keys, at:Q.at } }); done(keys.length ? `✅ ${keys.length} ta ma’lumot saqlandi` : "Rad etildi"); } catch(er){ toast(er.message); b.disabled = false; } };
   if ($("#aqY")) { $("#aqY").onclick = e => { const k = [...box.querySelectorAll("[data-aq]:checked")].map(x => x.dataset.aq); k.length ? dec(e.currentTarget, k) : toast("Kamida bittasini belgilang yoki rad eting"); }; $("#aqN").onclick = e => { if (confirmTwice(e.currentTarget, "Rad etilsinmi?")) dec(e.currentTarget, []); }; }
 }
@@ -12153,6 +12173,7 @@ function goLink(){
   if (!g) { let sp = ""; try { sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || q.get("tgWebAppStartParam") || ""; } catch(e){}
     if (/^[a-z]+(-\d+)*(_[a-z]+)?$/.test(sp)) [g, r] = sp.split("_"); }       // 📲 vidjetdan: t.me/bot?startapp=ctask-12-34_dir
   const [tab, id, sub] = g.split("-");
+  if (tab === "ank" && +id) { if (multiRole() && r && r !== S.role && roles().some(x => x[0] === r)) setRole(r, true); return { tab, id:+id }; }   // 📋 ota-onaga «anketani to'ldiring» xabari
   if (!GO_TABS.includes(tab)) return null;
   if (multiRole() && r && r !== S.role && roles().some(x => x[0] === r)) setRole(r, true);
   const adm = isAdm(), from = adm ? "school" : "tools", n = +id || null;
@@ -12170,6 +12191,7 @@ function goLink(){
   return { tab, id:n, sub:+sub || null };
 }
 function goFocus(g){
+  if (g.tab === "ank") return ankSheet(g.id, true);
   if (!g.id || S.tab !== g.tab || (g.tab !== "ctask" && g.tab !== "events")) return;
   const v = $("#view"), el = g.tab === "events" ? v.querySelector(`[data-ev="${g.id}"]`)
     : (g.sub && v.querySelector(`[data-gu="${g.id}-${g.sub}"]`)) || v.querySelector(`[data-gt="${g.id}"]`);
@@ -13542,13 +13564,14 @@ function demoApi(path, opts){
   if (p.startsWith("/api/anketa")) {        // 📋 namuna
     const F = (k, l, t = "text") => ({ k, l, t }), par = q.get("as") === "parent";
     if (p === "/api/anketa/xlsx") return wait({ ok:true, pupils:6, fields:41, bad:["Rahimov Bekzod: Onasining telefoni: raqam notöğri."], bad_n:1, over:2, applied:!!opts.body.apply });
-    if (p === "/api/anketa/class") return wait(+q.get("group_id") ? { items:["Aliyeva Malika","Joxongirov Shohinur","Karimov Sardor","Nazarova Zebo","Rahimov Bekzod"].map((name, i) => ({ id:i + 1, name, fill:[92,35,64,0,18][i], req:i === 2, miss:i === 1 ? ["Soğliq","Qiziqiş","Xarakter"] : ["Boşqa"], data:{ ...[{ allergiya:"Yöq", telefon:"+998 90 111 22 33" }, {}, { allergiya:"Yong‘oq", sport:"Futbol" }, {}, { koz:"Yaqindan köradi" }][i], ...((D.ankC || {})[i + 1] || {}) } })),
+    if (p === "/api/anketa/ask") { const ids = opts.body.child_id ? [+opts.body.child_id] : [1, 5]; D.ankAsk = { ...(D.ankAsk || {}), ...Object.fromEntries(ids.map(i => [i, `${D.today} 10:00`])) }; return wait({ ok:true, kids:ids.length, parents:ids.length * 2, full:0, recent:opts.body.child_id ? 0 : 1, wait:opts.body.child_id ? 0 : 1, nopar:opts.body.child_id ? 0 : 1, fail:0, at:`${D.today} 10:00` }); }
+    if (p === "/api/anketa/class") return wait(+q.get("group_id") ? { items:["Aliyeva Malika","Joxongirov Shohinur","Karimov Sardor","Nazarova Zebo","Rahimov Bekzod"].map((name, i) => ({ id:i + 1, name, fill:[92,35,64,0,18][i], req:i === 2, asked:(D.ankAsk || {})[i + 1] || (i === 1 ? `${new Date(Date.now() - 864e5).toISOString().slice(0, 10)} 18:30` : ""), pmiss:[1,6,3,9,7][i], par:i !== 3, miss:i === 1 ? ["Soğliq","Qiziqiş","Xarakter"] : ["Boşqa"], data:{ ...[{ allergiya:"Yöq", telefon:"+998 90 111 22 33" }, {}, { allergiya:"Yong‘oq", sport:"Futbol" }, {}, { koz:"Yaqindan köradi" }][i], ...((D.ankC || {})[i + 1] || {}) } })),
       fields:[["birthday","Tuğilgan sanasi","date","Şaxsiy"],["jins","Jinsi","sel","Şaxsiy"],["telefon","Asosiy aloqa telefoni","tel","Oila"],["manzil","Yaşaş manzili","text","Oila"],["allergiya","Allergiya","text","Soğliq"],["kasallik","Surunkali kasallik","text","Soğliq"],["koz","Köziş va eşitiş","text","Soğliq"],["sport","Sport","text","Qiziqiş"],["kasb","Orzusidagi kasb","text","Qiziqiş"]].map(([k, l, t, sec]) => ({ k, l, t, sec })), jins:["Öğil bola","Qiz bola"] } : { groups:[{ id:-1, title:"5-A sinf", pupils:28, fill:54, req:3 }, { id:-2, title:"3-B sinf", pupils:26, fill:12, req:0 }, { id:-3, title:"7-B sinf", pupils:31, fill:80, req:0 }] });
     if (opts.body) { if (p === "/api/anketa") { D.ank = { ...(D.ank || {}), ...opts.body.data }; const c = (D.ankC = D.ankC || {})[opts.body.child_id] = { ...((D.ankC || {})[opts.body.child_id] || {}), ...opts.body.data }; Object.keys(c).forEach(k => { if (!c[k]) delete c[k]; }); } return wait({ ok:true, n:3, wait:par }); }
     const schema = [{ key:"shaxsiy", title:"👤 Şaxsiy", fields:[F("birthday","Tuğilgan sanasi","date"),F("jins","Jinsi","sel"),F("hujjat","Guvohnoma yoki ID raqami"),F("tel_bola","Öquvçining telefoni","tel")] }, { key:"oila", title:"👨‍👩‍👧 Oila", fields:[F("otasi","Otasi (F.I.Ş.)"),F("ota_tel","Otasining telefoni","tel"),F("onasi","Onasi (F.I.Ş.)"),F("shoshilinch","Şoşilinç aloqa: yana bir kişi (ism, telefon)")] },
       { key:"sogliq", title:"🩺 Soğliq", fields:[F("allergiya","Allergiya"),F("kasallik","Surunkali kasallik"),F("shifokor","Şifokor tavsiyasi","long")] }, { key:"qiziqish", title:"⭐ Qiziqiş", fields:[F("sport","Sport"),F("kasb","Orzusidagi kasb")] }, ...(par ? [] : [{ key:"xarakter", title:"🤝 Xarakter", fields:[F("yondashuv","Qanday yondaşiş kerak","long")] }, { key:"boshqa", title:"📎 Boşqa", fields:[F("izoh","Erkin izoh","long")] }])];
-    return wait({ child:{ id:3, name:"Karimov Sardor", group:"5-A sinf", group_id:-1 }, role:par ? "parent" : "staff", jins:["Öğil bola","Qiz bola"], fill:64, schema, data:{ birthday:"2015-03-12", jins:"Öğil bola", otasi:"Karimov Anvar Baxtiyorovich", ota_tel:"+998 90 123 45 67", allergiya:"Yong‘oq", ...(par ? {} : { yondashuv:"Boşqalar oldida emas, yakka gaplaşilsa oçiladi.", extra:[["Velosiped", "bor, özi keladi"]] }), ...(D.ank || {}) },
-      req:par ? null : { data:{ sport:"Futbol, haftada 3 marta", ota_tel:"+998 91 765 43 21" }, by:"Karimov Anvar", at:"2026-12-18 20:14:05" } });
+    const aid = +q.get("child_id") || 3; return wait({ child:{ id:aid, name:["Aliyeva Malika","Joxongirov Shohinur","Karimov Sardor","Nazarova Zebo","Rahimov Bekzod"][aid - 1] || "Karimov Sardor", group:"5-A sinf", group_id:-1 }, role:par ? "parent" : "staff", jins:["Öğil bola","Qiz bola"], fill:64, schema, data:{ birthday:"2015-03-12", jins:"Öğil bola", otasi:"Karimov Anvar Baxtiyorovich", ota_tel:"+998 90 123 45 67", allergiya:"Yong‘oq", ...(par ? {} : { yondashuv:"Boşqalar oldida emas, yakka gaplaşilsa oçiladi.", extra:[["Velosiped", "bor, özi keladi"]] }), ...(D.ank || {}) },
+      req:par || aid !== 3 ? null : { data:{ sport:"Futbol, haftada 3 marta", ota_tel:"+998 91 765 43 21" }, by:"Karimov Anvar", at:"2026-12-18 20:14:05" } });
   }
   if (p.startsWith("/api/cwork")) {
     const KD = { read:"📖 Kitob o‘qish", study:"📚 Darslar, uy vazifasi", behav:"🤝 Xulq-odob", att:"🕘 Davomat, kechikish", parent:"👨‍👩‍👧 Ota-ona bilan suhbat", talk:"💬 Shaxsiy suhbat", talent:"⭐ Iqtidor, olimpiada", other:"📌 Boshqa" };

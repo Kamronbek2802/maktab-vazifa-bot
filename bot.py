@@ -548,6 +548,7 @@ CREATE TABLE IF NOT EXISTS trip_consent (trip_id INTEGER NOT NULL, child_id INTE
 CREATE TABLE IF NOT EXISTS child_work (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, said TEXT, by_user INTEGER, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS child_voice (id INTEGER PRIMARY KEY AUTOINCREMENT, work_id INTEGER, group_id INTEGER NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, cat TEXT NOT NULL, text TEXT NOT NULL, secret INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'open', due TEXT, resp TEXT, up INTEGER NOT NULL DEFAULT 0, answer TEXT, told INTEGER NOT NULL DEFAULT 0, done_at TEXT, rem_at TEXT, by_user INTEGER, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS child_info_req (child_id INTEGER PRIMARY KEY, data TEXT, by_user INTEGER, by_name TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS child_info_ask (child_id INTEGER PRIMARY KEY, at TEXT, by_user INTEGER);
 CREATE TABLE IF NOT EXISTS child_rel (child_id INTEGER NOT NULL, other_id INTEGER NOT NULL, kind TEXT NOT NULL, by_user INTEGER, at TEXT, PRIMARY KEY (child_id, other_id));
 CREATE TABLE IF NOT EXISTS child_trel (child_id INTEGER NOT NULL, teacher TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, by_user INTEGER, at TEXT, PRIMARY KEY (child_id, teacher));
 CREATE TABLE IF NOT EXISTS child_box (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, kind TEXT NOT NULL, cat TEXT NOT NULL, text TEXT NOT NULL, name TEXT, code TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', answer TEXT, at TEXT);
@@ -722,6 +723,7 @@ CREATE TABLE IF NOT EXISTS trip_consent (trip_id INTEGER NOT NULL, child_id INTE
 CREATE TABLE IF NOT EXISTS child_work (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, result TEXT, next_step TEXT, minutes INTEGER, said TEXT, by_user BIGINT, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS child_voice (id SERIAL PRIMARY KEY, work_id INTEGER, group_id BIGINT NOT NULL, child_id INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, cat TEXT NOT NULL, text TEXT NOT NULL, secret INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'open', due TEXT, resp TEXT, up INTEGER NOT NULL DEFAULT 0, answer TEXT, told INTEGER NOT NULL DEFAULT 0, done_at TEXT, rem_at TEXT, by_user BIGINT, by_name TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS child_info_req (child_id INTEGER PRIMARY KEY, data TEXT, by_user BIGINT, by_name TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS child_info_ask (child_id INTEGER PRIMARY KEY, at TEXT, by_user BIGINT);
 CREATE TABLE IF NOT EXISTS child_rel (child_id INTEGER NOT NULL, other_id INTEGER NOT NULL, kind TEXT NOT NULL, by_user BIGINT, at TEXT, PRIMARY KEY (child_id, other_id));
 CREATE TABLE IF NOT EXISTS child_trel (child_id INTEGER NOT NULL, teacher TEXT NOT NULL, kind TEXT NOT NULL, note TEXT, by_user BIGINT, at TEXT, PRIMARY KEY (child_id, teacher));
 CREATE TABLE IF NOT EXISTS child_box (id SERIAL PRIMARY KEY, group_id BIGINT NOT NULL, kind TEXT NOT NULL, cat TEXT NOT NULL, text TEXT NOT NULL, name TEXT, code TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', answer TEXT, at TEXT);
@@ -19273,7 +19275,7 @@ SERIAL_TABLES = list(dict.fromkeys(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)
 # Excel nusxada varaq nomlari (o'qish uchun); qolganlari jadval nomi bilan chiqadi
 BACKUP_SHEETS = {
     "child_trel": "Bola va ustozlar", "child_box": "Bolalar qutisi", "child_mood": "Kayfiyat sörovi", "box_key": "Quti havolalari", "cw_plan": "Suhbat rejasi", "cw_seat": "Partalar", "cw_pub": "Siz aytdingiz", "cw_ai": "AI xulosalar",
-    "child_voice": "Bola ovozi", "child_rel": "Sinfdagi munosabatlar", "child_info": "Anketalar", "child_info_req": "Anketa (tasdiq kutmoqda)",
+    "child_voice": "Bola ovozi", "child_rel": "Sinfdagi munosabatlar", "child_info": "Anketalar", "child_info_req": "Anketa (tasdiq kutmoqda)", "child_info_ask": "Anketa (söralgan)",
     "trips": "Sayohatlar", "trip_consent": "Sayohat roziligi", "groups": "Sinflar", "children": "O‘quvchilar", "parents": "Ota-onalar", "child_parents": "Bola–ota-ona",
     "reports": "Kunlik natijalar", "attendance": "Davomat", "books": "Kitoblar", "book_log": "Kitob betlari",
     "book_summary": "Kitob xulosalari", "book_quotes": "Iqtiboslar", "coordinators": "Koordinatorlar",
@@ -19389,7 +19391,7 @@ PERIOD_SKIP = {"jobs_done", "live_status", "attendance_msgs", "app_time", "app_s
                "topics_seen", "doc_seq", "cw_draft"}
 PERIOD_FULL = {"books", "kb_books", "rec_books", "quizzes", "doc_tpl", "book_alias", "staff_birthdays", "holidays", "tt_changes", "key_dates",
                "timetable", "user_profile", "users", "coordinators", "child_parents", "contests", "essay_topics", "week_books",
-               "school_events", "child_info", "child_info_req", "child_rel", "child_trel", "cw_seat", "box_key", "child_photos", "clubs", "club_members", "career", "mm_plan", "council", "contest_wins", "trips", "trip_consent"}
+               "school_events", "child_info", "child_info_req", "child_info_ask", "child_rel", "child_trel", "cw_seat", "box_key", "child_photos", "clubs", "club_members", "career", "mm_plan", "council", "contest_wins", "trips", "trip_consent"}
 
 
 def _period_backups_due(n) -> list:
@@ -31390,7 +31392,10 @@ async def api_anketa_class(request: web.Request):
     if gq:
         kids = await _ank_class(request, _int(gq, "sinf"))
         info = await _ank_load([k["id"] for k in kids])
+        ask = {r["child_id"]: r["at"] for r in await db.fetch("SELECT child_id, at FROM child_info_ask")}
+        par = {r["child_id"] for r in await db.fetch("SELECT DISTINCT child_id FROM child_parents")}
         return web.json_response({"items": [{"id": k["id"], "name": k["name"], "fill": _ank_fill(info[k["id"]]), "req": k["id"] in rq,
+                                             "asked": ask.get(k["id"], ""), "pmiss": len(_ank_pmiss(info[k["id"]])), "par": k["id"] in par,
                                              "miss": [t.split(" ", 1)[1] for _, t, fs in ANK if not any(info[k["id"]].get(x[0]) for x in fs)],
                                              "data": {f: info[k["id"]][f] for f in ANK_F if info[k["id"]].get(f)}} for k in kids],
                                   "fields": [{"k": f, "l": lab, "t": typ, "sec": t.split(" ", 1)[1]} for _, t, fs in ANK for f, lab, typ, _p in fs], "jins": ANK_JINS})
@@ -31404,6 +31409,73 @@ async def api_anketa_class(request: web.Request):
             by.setdefault(k["group_id"], []).append((_ank_fill({**info.get(k["id"], {}), "birthday": k["birthday"]}), k["id"] in rq))
     return web.json_response({"groups": [{"id": g, "title": titles[g], "pupils": len(v), "fill": round(sum(x for x, _ in v) / len(v)), "req": sum(1 for _, q in v if q)}
                                          for g, v in sorted(by.items(), key=lambda kv: title_key(titles[kv[0]]))]})
+
+
+ANK_ASK_DAYS = 2          # bitta bolaning ota-onasidan 2 kunda bir martadan ko'p so'ralmaydi
+
+
+def _ank_pmiss(d: dict) -> list:
+    """Ota-ona to'ldira oladigan, lekin bo'sh qolgan maydonlar (yorliqlari)."""
+    return [lab for k, (lab, _t, par) in ANK_F.items() if par and not d.get(k)]
+
+
+async def api_anketa_ask(request: web.Request):
+    """{group_id, child_id?} — ota-onalarga bot orqali «anketada bo'sh savollar bor» xabari (faqat bo'sh qolganlari, tugma anketani ochadi).
+    Tunda (PARENT_SLEEP) yuborilmaydi; bitta bolaga ANK_ASK_DAYS kunda bir marta; tasdiq kutayotganlar so'ralmaydi."""
+    b = await request.json()
+    gid = _int(b.get("group_id"), "sinf")
+    kids = await _ank_class(request, gid)
+    if b.get("child_id"):
+        kids = [k for k in kids if k["id"] == _int(b.get("child_id"), "öquvçi")]
+        if not kids:
+            raise ApiError("Öquvçi topilmadi.", 404)
+    if parent_sleep():
+        raise ApiError(f"Hozir ota-onalar uçun tungi vaqt ({PARENT_SLEEP[0]:02d}:00–{PARENT_SLEEP[1]:02d}:00). Ertalab yuboring.", 409)
+    if not BASE_URL:
+        raise ApiError("Ilova manzili sozlanmagan.", 409)
+    info = await _ank_load([k["id"] for k in kids])
+    rq = {r["child_id"] for r in await db.fetch("SELECT child_id FROM child_info_req")}
+    ask = {r["child_id"]: r["at"] for r in await db.fetch("SELECT child_id, at FROM child_info_ask")}
+    lim = (now_local() - timedelta(days=ANK_ASK_DAYS)).strftime("%Y-%m-%d %H:%M")
+    stamp, uid, bot = now_local().strftime("%Y-%m-%d %H:%M"), request["user"].id, request.app["bot"]
+    res = {"kids": 0, "parents": 0, "full": 0, "recent": 0, "wait": 0, "nopar": 0, "fail": 0}
+    for k in kids:
+        miss = _ank_pmiss(info.get(k["id"], {}))
+        if not miss:
+            res["full"] += 1
+            continue
+        if k["id"] in rq:
+            res["wait"] += 1
+            continue
+        if ask.get(k["id"], "") > lim:
+            res["recent"] += 1
+            continue
+        pids = [r["user_id"] for r in await db.fetch("SELECT user_id FROM child_parents WHERE child_id=?", k["id"])]
+        if not pids:
+            res["nopar"] += 1
+            continue
+        txt = (f"📋 Assalomu alaykum! <b>{esc(k['name'])}</b> anketasida {len(miss)} ta savol böş qolgan:\n"
+               + ", ".join(miss[:8]) + (f" va yana {len(miss) - 8} ta" if len(miss) > 8 else "")
+               + ".\n\nTöldirsangiz, sinf koordinatori körib tasdiqlaydi. Hamma savol ixtiyoriy, bilganingizni yozing.")
+        kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("📋 Anketani töldiriş", go=f"ank-{k['id']}", role="parent")]])
+        ok = 0
+        for p in pids:
+            try:
+                await bot.send_message(p, txt, reply_markup=kb)
+                ok += 1
+            except Exception as e:
+                logging.info("Anketa sörovi yetmadi: %s", e)
+            await asyncio.sleep(0.05)
+        if not ok:
+            res["fail"] += 1
+            continue
+        res["kids"] += 1
+        res["parents"] += ok
+        await db.execute("INSERT INTO child_info_ask(child_id, at, by_user) VALUES(?, ?, ?) ON CONFLICT(child_id) DO UPDATE SET at=excluded.at, by_user=excluded.by_user",
+                         k["id"], stamp, uid)
+    if res["kids"]:
+        await audit(request, "anketa_edit", "group", gid, f"📨 Anketa: {res['kids']} ta bolaning ota-onasidan böş savollar söraldi ({res['parents']} kişi)", gid)
+    return web.json_response({"ok": True, **res, "at": stamp})
 
 
 async def api_anketa_file(request: web.Request):
@@ -32885,6 +32957,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/anketa", api_anketa_get)
     app.router.add_post("/api/anketa", api_anketa_save)
     app.router.add_post("/api/anketa/decide", api_anketa_decide)
+    app.router.add_post("/api/anketa/ask", api_anketa_ask)
     app.router.add_get("/api/anketa/class", api_anketa_class)
     app.router.add_post("/api/anketa/file", api_anketa_file)
     app.router.add_post("/api/anketa/xlsx", api_anketa_xlsx)
