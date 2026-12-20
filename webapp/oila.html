@@ -8084,6 +8084,27 @@ function presPaint(){
 const presList = () => { const it = PRES.j && PRES.j.items ? Object.entries(PRES.j.items) : []; if (!it.length) return `<p class="note" style="margin:6px 0">Hali ma’lumot yo‘q</p>`;
   it.sort((a, b) => (a[1].sec ?? 1e12) - (b[1].sec ?? 1e12));
   return it.map(([id, p]) => `<div class="rowx"><span>${esc(label(+id) || p.name)}</span>${p.at ? presBadge(id) : `<span class="muted">hali kirmagan</span>`}</div>`).join(""); };
+/* 🔗 Bot xabaridagi tugma: /oila?go=bo'lim[-raqam] — o'sha bo'lim va o'sha ish ochiladi */
+function goLink(){
+  let g = ""; try { g = new URLSearchParams(location.search).get("go") || ""; } catch(e){}
+  const [k, id] = g.split("-"), tab = k === "shop" ? "money" : k;
+  if (!["today", "work", "money", "kurs"].includes(tab)) return null;
+  if (S.role === "manager" && dual()) S.view = "member";          // xabar a'zo sifatida kelgan; tanlov saqlanmaydi
+  if (!TABS_ALL().some(t => t[0] === tab)) return null;
+  S.tab = tab; if (tab === "money") S.mSub = k === "shop" ? "shop" : "exp"; if (tab === "work") S.wSub = "tasks";
+  return { tab, id:+id || null };
+}
+async function goFocus(g){
+  if (!g.id || S.tab !== g.tab) return;
+  if (g.tab === "work") {
+    const d = await api("/fapi/work"), x = d.items.find(y => y.id === g.id);
+    if (x && S.tab === "work") openWork(x, d); else if (!x) toast("Bu iş röyxatda yöq, öçirilgan bölişi mumkin");
+    return;
+  }
+  const b = document.querySelector(`#app .chk[data-done="${g.id}"], #app .lnd[data-done="${g.id}"]`); if (!b) return;
+  const el = b.closest(".item") || b.parentElement;
+  el.scrollIntoView({ block:"center" }); el.style.outline = "3px solid var(--me)"; el.style.borderRadius = "12px"; setTimeout(() => { el.style.outline = ""; }, 3500);
+}
 (async function boot(){
   try {
     const m = await api("/fapi/me");
@@ -8096,8 +8117,10 @@ const presList = () => { const it = PRES.j && PRES.j.items ? Object.entries(PRES
     $("#app").innerHTML = `<div class="hdr"><div><h1>Oilaviy reja</h1></div></div><div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; hideSplash(); return;
   }
   await presPing();
+  const gl = goLink();
   await render();
   hideSplash();
+  if (gl) goFocus(gl).catch(() => {});
   presStart();
   // «Kitob» bo'limi tez ochilishi uchun — og'irroq ma'lumotlar orqa fonda oldindan yuklanadi
   setTimeout(() => { if (DEMO) return; const u = S.spUser || defPerson();

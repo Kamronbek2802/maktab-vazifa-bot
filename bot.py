@@ -2570,8 +2570,11 @@ async def scheduler_loop(bot: Bot):
 
 
 # ---------------------------- Telegram: guruh ----------------------------
-def app_button(text: str = "📱 Ilovani ochish"):
-    return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=f"{BASE_URL}/app"))
+def app_button(text: str = "📱 Ilovani ochish", go: str = "", role: str = ""):
+    """go — ilova qaysi bo'limda ochilsin: «bo'lim» yoki «bo'lim-raqam[-odam]» (masalan ctask-12); role — qaysi rolda (coord, dir...).
+    Ilova tomoni: webapp/index.html → goLink()."""
+    q = (f"?go={go}" + (f"&r={role}" if role else "")) if go else ""
+    return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=f"{BASE_URL}/app{q}"))
 
 
 GROUP_PENDING_TEXT = ("Assalomu alaykum! 👋\n\nBot bu guruhda ishlashi uchun maktab ma’muriyati tasdiqlashi kerak. "
@@ -7140,7 +7143,7 @@ async def api_feedback_send(request: web.Request):
     sender = "koordinator" if role == "coord" else "ota-ona"
     msg = (f"{FB_KINDS[kind]} — <b>{esc(g['title']) if g else 'maktab'}</b> ({sender}: {who})\n\n{esc(text)}\n\n"
            "Javob berish uchun ilovani oching.")
-    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("💬 Javob berish")]]) if BASE_URL else None
+    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("💬 Javob berish", "inbox", "coord" if coord else "dir")]]) if BASE_URL else None
     for uid in recipients:
         if uid == user.id:
             continue
@@ -11999,7 +12002,7 @@ async def mv_tick(bot: Bot, n: datetime):
     day = n.date().isoformat()
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     coords = [r for r in await db.fetch("SELECT group_id, user_id FROM coordinators") if r["group_id"] in groups]
-    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("🚸 Belgilash")]]) if BASE_URL else None
+    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button("🚸 Belgilash", "moves", "coord")]]) if BASE_URL else None
     _, due = mv_times(week)
     dd = datetime.strptime(week, "%Y-%m-%d").date() + timedelta(days=MV_DUE[0])
     due_txt = f"{dd.day}-{MONTHS[dd.month].lower()}, shanba soat {MV_DUE[1]}"
@@ -12051,7 +12054,7 @@ async def mv_tick(bot: Bot, n: datetime):
         for u in todo:
             await db.mark_job("mvsum", u, day)
             try:
-                await bot.send_message(u, txt, reply_markup=kb)
+                await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button(go="rep", role="dir")]]) if BASE_URL else None)
             except Exception as e:
                 logging.info("Kelgan-ketgan xulosasi %s ga yetmadi: %s", u, e)
 
@@ -13316,7 +13319,7 @@ async def wb_remind_tick(bot: Bot, n: datetime):
         needs = [x for x in needs if (x["ym"] == ym0) == (d.day < WB_PLAN_DAY)]     # 20-sanadan — keyingi oy; oy boshida — shu oy
         if needs:
             try:
-                kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+                kb = InlineKeyboardMarkup(inline_keyboard=[[app_button(go="wbk", role="coord")]]) if BASE_URL else None
                 await bot.send_message(r["user_id"], wb_remind_text(groups[gid], needs), reply_markup=kb)
             except Exception as e:
                 logging.info("Haftalik kitob eslatmasi %s ga yetmadi: %s", r["user_id"], e)
@@ -15660,7 +15663,7 @@ async def mentor_news_tick(bot: Bot, n: datetime):
                 lines.append(f"… va yana {len(rows) - 20} ta")
             wait = (await db.fetchrow(f"SELECT COUNT(*) AS n FROM books b JOIN children c ON c.id = b.child_id WHERE c.group_id IN ({mk}) AND b.finished >= ? "
                                       "AND b.verified_at IS NULL AND b.verify_status IS NULL", *gs, school_year_start(n.date()).isoformat()))["n"]
-            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+            kb = InlineKeyboardMarkup(inline_keyboard=[[app_button(go="mentor", role="mentor")]]) if BASE_URL else None
             await bot.send_message(uid, f"📗 <b>Kecha tugatilgan kitoblar: {len(rows)} ta</b>\n" + "\n".join(lines) + f"\n\n⏳ Jami ko‘rilmagan: <b>{wait}</b> ta", reply_markup=kb)
         except Exception as e:
             logging.info("Ustozga yangi kitoblar xabari yetmadi (%s): %s", uid, e)
@@ -17992,7 +17995,7 @@ async def pending_tick(bot: Bot, n: datetime):
         txt = pending_text(p) if p["total"] else ""
         if txt:
             try:
-                kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+                kb = InlineKeyboardMarkup(inline_keyboard=[[app_button(go="school", role="dir")]]) if BASE_URL else None
                 await bot.send_message(u, txt, reply_markup=kb)
             except Exception as e:
                 logging.info("«Sizni kutmoqda» %s ga yetmadi: %s", u, e)
@@ -22002,7 +22005,7 @@ async def dine_notify(bot: Bot, iso: str, gid: int, when: str):
         txt += "\nO‘quvchilarni oldindan ogohlantirib qo‘ying."
     for r in await db.fetch("SELECT user_id FROM coordinators WHERE group_id=?", gid):
         try:
-            await bot.send_message(r["user_id"], txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+            await bot.send_message(r["user_id"], txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button(go="dine", role="coord")]]) if BASE_URL else None)
         except Exception as e:
             logging.info("Oshxona navbatchiligi xabari %s ga yetmadi: %s", r["user_id"], e)
         await asyncio.sleep(0.05)
@@ -22207,7 +22210,7 @@ async def late_ask_tick(bot: Bot, n: datetime):
                             "WHERE a.day=? AND a.status != 'present' ORDER BY ch.name", day):
         absent.setdefault(r["group_id"], []).append(r["name"])
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
-    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button(go="att", role="coord")]]) if BASE_URL else None
     for gid, uid in coords.items():
         await db.mark_job("late_ask", gid, day)
         names = absent.get(gid)
@@ -23090,7 +23093,7 @@ async def _ev_ask(bot, eid, who, again=False):
     v = _ev_ver(r, tot)
     kb = [[InlineKeyboardButton(text="✅ Tadbir va xarajatni tasdiqlash", callback_data=f"evap:{eid}:c:{v}")]] if e["costs"] else []
     kb += [[InlineKeyboardButton(text="✅ Faqat tadbirni tasdiqlash" if e["costs"] else "✅ Tasdiqlash", callback_data=f"evap:{eid}:e:{v}")]]
-    kb += [[app_button()]] if BASE_URL else []
+    kb += [[app_button(go=f"events-{eid}", role="dir")]] if BASE_URL else []
     for u in DIRECTOR_IDS:
         try:
             await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb))
@@ -23188,7 +23191,7 @@ async def _ev_notify_assign(bot, eid):
            + (f"\n\n{esc(r['note'])}" if r["note"] else "")
            + "\n\nIlovada «🎉 Tadbirlar» bo‘limida: tayyorgarlik holati, 💰 kerakli xarajatlar (nima, nechta, qancha) — bosh koordinatorga yuborasiz; "
              "tadbirdan keyin — hisobot va rasmlar. Bot tadbirgacha eslatib turadi.")
-    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+    kb = InlineKeyboardMarkup(inline_keyboard=[[app_button(go=f"events-{r['id']}", role="coord")]]) if BASE_URL else None
     for u in await _ev_coords(r["group_id"], r.get("resp_id")):
         try:
             await bot.send_message(u, txt, reply_markup=kb)
@@ -23260,7 +23263,7 @@ async def api_events_act(request: web.Request):
             if u != uid:
                 try:
                     await request.app["bot"].send_message(u, f"🎉 <b>{esc(r['title'])}</b> — hisobot keldi:\n\n{esc(rep[:800])}",
-                                                          reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+                                                          reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button(go=f"events-{r['id']}", role="dir")]]) if BASE_URL else None)
                 except Exception:
                     pass
     return web.json_response({"ok": True, "n_photos": len(photos)})
@@ -25595,7 +25598,7 @@ async def events_tick(bot, n):
                    + (f"\n🏫 {esc(g['title'])}" if g else "") + f"\nHolat: {EV_STATUS.get(r['status'] or 'plan')}\n{cost_line}" + (f"\n\n✅ {todo_}" if todo_ else ""))
             kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Ha, tayyorlanyapmiz", callback_data=f"evp:{r['id']}:y"),
                                                         InlineKeyboardButton(text="🆘 Yordam kerak", callback_data=f"evp:{r['id']}:h")]]
-                                        + ([[app_button()]] if BASE_URL else []))
+                                        + ([[app_button(go=f"events-{r['id']}", role="coord")]] if BASE_URL else []))
             for u in await _ev_coords(r["group_id"], r.get("resp_id")):
                 try:
                     await bot.send_message(u, txt, reply_markup=kb)
@@ -25648,7 +25651,7 @@ async def events_report_tick(bot, n):
         if r["id"] in done:
             continue
         await db.mark_job("evrep", r["id"], day)
-        kb = InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+        kb = InlineKeyboardMarkup(inline_keyboard=[[app_button(go=f"events-{r['id']}", role="coord")]]) if BASE_URL else None
         for u in await _ev_coords(r["group_id"], r.get("resp_id")):
             try:
                 await bot.send_message(u, f"📝 <b>{esc(r['title'])}</b> kecha bo‘lib o‘tdi.\nIlovada «✅ O‘tkazildi» ni bosib, qisqa hisobot va rasmlarni yuboring.", reply_markup=kb)
@@ -26769,8 +26772,12 @@ def _ct_when(due_at: str) -> str:
 def ct_keyboard(tid: int, done: bool = False) -> InlineKeyboardMarkup:
     rows = [[InlineKeyboardButton(text="✅ Bajarildi" if done else "✅ Bajardim", callback_data=f"ctd:{tid}")]]
     if BASE_URL:
-        rows.append([app_button()])
+        rows.append([app_button("📱 Topşiriqni oçiş", f"ctask-{tid}", "coord")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def ct_open_kb(tid: int):
+    return InlineKeyboardMarkup(inline_keyboard=[[app_button("📱 Topşiriqni oçiş", f"ctask-{tid}", "coord")]]) if BASE_URL else None
 
 
 async def _coord_send(bot, uid, text, kb=None):
@@ -27671,7 +27678,8 @@ async def _ct_review(bot, t, cu: int, by: int, ok: bool, note: str = ""):
         raise ApiError("Koordinator hali «Bajardim» demagan.")
     if ok:
         await db.execute("UPDATE coord_task_users SET approved_at=?, approved_by=?, review=? WHERE task_id=? AND user_id=?", now_s, by, note or None, t["id"], cu)
-        await _coord_send(bot, cu, f"✅ <b>Topşiriq tasdiqlandi</b>\n\n📌 {esc(t['title'])}" + (f"\n💬 {esc(note)}" if note else ""))
+        await _coord_send(bot, cu, f"✅ <b>Topşiriq tasdiqlandi</b>\n\n📌 {esc(t['title'])}" + (f"\n💬 {esc(note)}" if note else ""),
+                          ct_open_kb(t["id"]))
         return
     if len(note) < 3:
         raise ApiError("Qaytarish sababini yozing.")
@@ -27717,6 +27725,8 @@ def _ctv_kb(x: dict, n: int = 1) -> InlineKeyboardMarkup:
     rows = [[InlineKeyboardButton(text="✅ Tasdiqlaş", callback_data=f"ctv:a:{k}"), InlineKeyboardButton(text="↩️ Qaytariş", callback_data=f"ctv:r:{k}")]]
     if n > 1:
         rows.append([InlineKeyboardButton(text=f"📋 Hammasi: {n} ta kutmoqda", callback_data="ctv:list")])
+    if BASE_URL:
+        rows.append([app_button("📱 Topşiriqni oçiş", f"ctask-{x['task_id']}-{x['user_id']}", "dir")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -27978,7 +27988,7 @@ async def api_meetings_save(request: web.Request):
     text = (f"🗓 <b>Majlis</b>\n\n<b>{esc(title)}</b>\n📅 {_ct_when(at)}" + (f"\n📍 {esc(place)}" if place else "") +
             (f"\n\n{esc(agenda)}" if agenda else ""))
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Boraman", callback_data=f"mt:{mid}:yes"),
-                                                InlineKeyboardButton(text="❌ Bora olmayman", callback_data=f"mt:{mid}:no")]])
+                                                InlineKeyboardButton(text="❌ Bora olmayman", callback_data=f"mt:{mid}:no")]] + ([[app_button("📱 Majlisni oçiş", "meet", "coord")]] if BASE_URL else []))
     sent = 0
     for u in users:
         sent += await _coord_send(bot, u, text + "\n\nIltimos, qatnashishingizni belgilang.", kb)
@@ -29764,7 +29774,7 @@ async def _tr_notify_dir(bot, r):
     txt = (f"🚌 <b>Sayohat tasdiq kutmoqda</b>\n\n<b>{esc(r['title'])}</b>\n📅 {_tr_span(r)}" + (f", {d['dep']}" if d["dep"] else "")
            + (f"\n📍 {esc(d['place'])}" if d["place"] else "") + (f"\n🏫 {esc(g['title'])}" if g else "") + f"\n👥 {len(_tr_kids(r))} öquvçi, {len(d['staff'])} hamroh"
            + (f"\n👤 Rahbar: {esc(d['lead']['name'])}" if d["lead"]["name"] else "") + f"\n✍️ {esc(r['created_by_name'] or '')}")
-    kb = [[InlineKeyboardButton(text="✅ Tasdiqlaş", callback_data=f"tra:{r['id']}:{_tr_ver(r)}")]] + ([[app_button()]] if BASE_URL else [])
+    kb = [[InlineKeyboardButton(text="✅ Tasdiqlaş", callback_data=f"tra:{r['id']}:{_tr_ver(r)}")]] + ([[app_button(go=f"trip-{r['id']}", role="dir")]] if BASE_URL else [])
     for u in DIRECTOR_IDS:
         try:
             await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb))
@@ -29780,7 +29790,7 @@ async def _tr_decide(bot, r, ok: bool, note: str, by: int):
         try:
             await bot.send_message(r["created_by"], (f"✅ <b>Sayohat tasdiqlandi</b>\n{esc(r['title'])} — {_tr_span(r)}\n\nEndi ilovada «🚌 Sayohat»da ota-onalarga rozilik söroği yuboring va hujjatlarni oling."
                                                      if ok else f"↩️ <b>Sayohat qaytarildi</b>\n{esc(r['title'])} — {_tr_span(r)}") + (f"\n💬 {esc(note)}" if note else ""),
-                                   reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+                                   reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button(go=f"trip-{r['id']}", role="coord")]]) if BASE_URL else None)
         except Exception as e:
             logging.info("Sayohat javobi yetmadi: %s", e)
 
@@ -30217,7 +30227,7 @@ async def trips_tick(bot, n):
                     txt += "\n\nYölga çiqişda, manzilda va qaytişda yöqlama qilişni unutmang."
             for u in dict.fromkeys([r["created_by"], *await _ev_coords(r["group_id"])]):
                 try:
-                    await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+                    await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button(go=f"trip-{r['id']}", role="coord")]]) if BASE_URL else None)
                 except Exception as e:
                     logging.info("Sayohat eslatmasi yetmadi: %s", e)
 
@@ -30372,7 +30382,7 @@ async def _cw_nudge(bot, m: dict) -> int:
                + (f"\n⏳ Çorak oxirigaça {dl} kun" if dl else "\n⏳ Bugun çorakning oxirgi kuni" if dl == 0 else "")
                + f"\n\nQolganlar ({len(left)}): " + esc(", ".join(left[:15])) + ("…" if len(left) > 15 else ""))
         try:
-            await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None)
+            await bot.send_message(u, txt, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[app_button(go="cwork", role="coord")]]) if BASE_URL else None)
             n += 1
         except Exception as e:
             logging.info("Alohida ishlash eslatmasi yetmadi: %s", e)
@@ -30606,7 +30616,7 @@ async def api_cw_voice_get(request: web.Request):
 
 
 def _cw_app_kb():
-    return InlineKeyboardMarkup(inline_keyboard=[[app_button()]]) if BASE_URL else None
+    return InlineKeyboardMarkup(inline_keyboard=[[app_button(go="cwork")]]) if BASE_URL else None
 
 
 async def _cw_tell_dirs(bot, txt: str, me: int):

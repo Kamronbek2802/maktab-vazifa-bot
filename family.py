@@ -1752,7 +1752,7 @@ async def f_nudge(request, body):
         raise FamError("Buni yaqinda eslatgansiz — biroz kuting.", 429)
     bot = request.app.get("fam_bot")
     if bot:
-        await _notify(bot, target, text, app_kb())
+        await _notify(bot, target, text, app_kb(go="shop" if key == "shop" else f"today-{t['id']}"))
     sent_today[key] = now().isoformat(timespec="seconds")
     await kv_set(f"nudge:{uid}:{d_iso(today())}", json.dumps(sent_today))
     return {"ok": True, "to": member_name(target), "left": NUDGE_DAY_MAX - len(sent_today)}
@@ -5372,7 +5372,7 @@ async def budget_alerts(bot, uid_spender, cat: str):
         txt = (f"⚠️ <b>Byudjet</b>: {lab} «{EXP_CATS[cat]}»ga {x['pct']}% sarflandi — {nf_(x['spent'])} / {nf_(x['limit'])} so‘m."
                + (" Limitdan oshdi." if lvl == 100 else f" Qoldi: {nf_(x['left'])} so‘m."))
         for u in ALL_IDS:
-            await _notify(bot, u, txt, app_kb())
+            await _notify(bot, u, txt, app_kb(go="money"))
 
 
 def nf_(n) -> str:
@@ -6048,7 +6048,7 @@ async def tick_v7(bot, n: datetime):
                 if (t["id"], iso) in dm:
                     continue
                 await _notify(bot, uid, f"⌛ <b>{esc(t['title'])}</b> — vaqti o‘tdi ({t['time']}), hali bajarilmagan.\n\n{quote('task', key)}",
-                              app_kb([InlineKeyboardButton(text="✅ Bajarildi", callback_data=f"fd:{t['id']}:{iso}")]))
+                              app_kb([InlineKeyboardButton(text="✅ Bajarildi", callback_data=f"fd:{t['id']}:{iso}")], f"today-{t['id']}"))
 
 
 async def cb_prayer(call: CallbackQuery):
@@ -6085,10 +6085,11 @@ async def evening_quote(uid, d: date):
 
 
 # ---------------------------- Bot ----------------------------
-def app_kb(extra=None):
+def app_kb(extra=None, go: str = ""):
+    """go — ilova qaysi bo'limda ochilsin: «bo'lim» yoki «bo'lim-raqam» (work-12, today-5, shop...). Ilova tomoni: oila.html → goLink()."""
     rows = [extra] if extra else []
     if BASE_URL:
-        rows.append([InlineKeyboardButton(text="📱 Ilovani ochish", web_app=WebAppInfo(url=f"{BASE_URL}/oila"))])
+        rows.append([InlineKeyboardButton(text="📱 Ilovani ochish", web_app=WebAppInfo(url=f"{BASE_URL}/oila" + (f"?go={go}" if go else "")))])
     return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
 
 
@@ -6335,7 +6336,7 @@ async def tick(bot: Bot):
                 last = "bugun haftaning oxirgi kuni" if d.weekday() == 6 else "hafta tugashiga 2 kun qoldi"
                 await _notify(bot, uid, "📅 <b>Haftalik vazifalar</b> — " + last + ":\n" +
                               "\n".join(f"{x['icon']} {esc(x['title'])}: {x['count']}/{x['target']}" + (" (birga)" if x["common"] else "") for x in wl),
-                              app_kb())
+                              app_kb(go="today"))
     # vazifa vaqtida eslatma
     due = []
     for t in tasks_on(d):
@@ -6357,7 +6358,7 @@ async def tick(bot: Bot):
             txt = f"⏰ <b>{t['time']}{soon}</b> — {esc(t['title'])}" + (f"\n<i>{esc(t['note'])}</i>" if t["note"] else "")
             if t["owner_id"] is None:
                 txt += "\n👥 umumiy vazifa"
-            await _notify(bot, uid, txt, app_kb([InlineKeyboardButton(text="✅ Bajarildi", callback_data=f"fd:{t['id']}:{iso}")]))
+            await _notify(bot, uid, txt, app_kb([InlineKeyboardButton(text="✅ Bajarildi", callback_data=f"fd:{t['id']}:{iso}")], f"today-{t['id']}"))
 
 
 def due_days(d: date, at: str, hm: str, span: int = 180) -> list:
@@ -7204,7 +7205,7 @@ def work_kb(wid: int, snooze: bool = True):
     if snooze:
         row.append(InlineKeyboardButton(text="⏰ +1 soat", callback_data=f"wk:h:{wid}"))
     row.append(InlineKeyboardButton(text="📅 Ertaga", callback_data=f"wk:t:{wid}"))
-    return InlineKeyboardMarkup(inline_keyboard=[row])
+    return app_kb(row, f"work-{wid}")
 
 
 async def tick_v11(bot: Bot, n: datetime):
@@ -11127,25 +11128,25 @@ async def kurs_tick(bot, n: datetime):
                     continue
                 await _mark(k)
                 ic, nm = KIND_UZ[kind]
-                await _notify(bot, uid, KMSG["block"].format(icon=ic, kind=nm, n=s["cur"], title=esc(b["title"]), min=b.get("min") or 0), app_kb())
+                await _notify(bot, uid, KMSG["block"].format(icon=ic, kind=nm, n=s["cur"], title=esc(b["title"]), min=b.get("min") or 0), app_kb(go="kurs"))
             if win(cfg["streak"]) and f"kn:streak:{uid}:{iso}" not in _sent:
                 dates = await kurs_dates(uid, key)
                 if iso not in dates:
                     await _mark(f"kn:streak:{uid}:{iso}")
                     st = kurs_streak(dates)
-                    await _notify(bot, uid, KMSG["streak"].format(streak=st) if st >= 2 else KMSG["start"], app_kb())
+                    await _notify(bot, uid, KMSG["streak"].format(streak=st) if st >= 2 else KMSG["start"], app_kb(go="kurs"))
             if n.weekday() == 6 and win(cfg["mock"]) and f"kn:mock:{uid}:{iso}" not in _sent:
                 mn = max(1, (s["cal"]) // 7)
                 if mn in c["mocks"] and mock_unlocked(s, mn):
                     rows = await mock_rows(uid, key, mn)
                     if not all(rows.get(p) and rows[p]["finished"] for p in MOCK_PARTS):
                         await _mark(f"kn:mock:{uid}:{iso}")
-                        await _notify(bot, uid, KMSG["mock"].format(n=mn), app_kb())
+                        await _notify(bot, uid, KMSG["mock"].format(n=mn), app_kb(go="kurs"))
             if n.weekday() in (2, 5) and win(cfg["talk"]) and f"kn:talk:{uid}:{iso}" not in _sent:
                 t = talk_topic(c, enr)
                 if t:
                     await _mark(f"kn:talk:{uid}:{iso}")
-                    await _notify(bot, uid, KMSG["talk"].format(topic=esc(t.get("title_uz") or t["title"])), app_kb())
+                    await _notify(bot, uid, KMSG["talk"].format(topic=esc(t.get("title_uz") or t["title"])), app_kb(go="kurs"))
 
 
 # ---------------------------- 🪙 Kurs tangalari: aniqlik, tezlik va natija uchun mukofot ----------------------------

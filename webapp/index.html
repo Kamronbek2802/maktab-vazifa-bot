@@ -618,6 +618,7 @@ select{width:100%;padding:10px 12px;border-radius:var(--radius-s);border:1px sol
 .sc small.tnote{font-size:12px;font-weight:400}.ccarr{padding:8px 0;border-bottom:1px solid var(--mist)}.ccarr>span{display:block;font-size:14px;margin-bottom:4px}.ccarr .crin{justify-content:flex-start}.crin{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.crin .tin{width:56px;margin:0;padding:6px 6px;text-align:right}
 .ctbonus{margin-top:8px;background:var(--saffron-soft);border-radius:10px;padding:6px 10px;font-size:13.5px}
 
+.gohit{outline:3px solid #FB8204;outline-offset:-3px;border-radius:12px}
 .ctk.overdue{border-left:3px solid var(--pom)}.ctk.done{opacity:.85}.mtx{opacity:.6}.mtatt{display:inline-flex;gap:2px;flex:none}.mtatt button{border:1px solid var(--line);background:none;border-radius:8px;padding:3px 6px;font-size:14px;cursor:pointer}.mtatt button[aria-pressed="true"]{background:var(--saffron-soft);border-color:var(--saffron)}
 
 .recst{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 2px}.stars{display:inline-flex;gap:1px}.stars button{background:none;border:0;padding:0 2px;font-size:20px;line-height:1;color:var(--mist);cursor:pointer}.stars button.on{color:#F2B544}
@@ -7827,7 +7828,7 @@ async function renderCtasks(){
   if (S.tab !== "ctask") return;
   const box = $("#ctkb");
   if (d.role === "coord") {
-    const st = d.stats, row = x => `<section class="tcard ctk ${x.state}"><div class="toprow"><b>${esc(x.title)}</b><span class="tnote ${CK_ST[x.state][2]}">${CK_ST[x.state][0]} ${CK_ST[x.state][1]}</span></div>
+    const st = d.stats, row = x => `<section class="tcard ctk ${x.state}" data-gt="${x.id}"><div class="toprow"><b>${esc(x.title)}</b><span class="tnote ${CK_ST[x.state][2]}">${CK_ST[x.state][0]} ${CK_ST[x.state][1]}</span></div>
       <div class="tnote">⏰ ${ctWhen(x.due_at)}${x.done_at ? ` · bajarildi: ${ctWhen(x.done_at)}` : ""}${x.scope === "all" ? " · 👥 hammaga" : ""}${x.repeat_label ? ` · 🔁 ${esc(x.repeat_label)}` : ""}</div>
       ${x.state === "open" || x.state === "overdue" ? ctPlayer(x) : ""}
       ${x.note ? `<p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.note)}</p>` : ""}${x.report ? `<p class="tnote" style="margin:6px 0 0;white-space:pre-wrap">📝 Javobingiz: ${esc(x.report)}</p>` : ""}
@@ -7860,13 +7861,13 @@ async function renderCtasks(){
       <p class="tnote" style="margin:8px 0 0">${d.msg_on ? "Koordinatorga darhol xabar boradi, muddatga 30 daqiqa qolganda qayta eslatiladi." : "Bot xabarlari matnlar tasdiqlangach yoqiladi — hozircha topshiriq ilovada ko‘rinadi."}</p>
       ${d.group && d.group.id ? `<label class="syncb"><input type="checkbox" id="ckG" checked><span>📣 Koordinatorlar guruhida ham e’lon qilinsin${d.group.title ? ` <small class="tnote">(${esc(d.group.title)})</small>` : ""}</span></label>` : ""}
       <div class="hwrow" style="margin-top:8px"><button class="hwsave" id="ckS">📌 Yuklash</button></div></details>` : "";
-  const now = d.now, row = x => `<section class="tcard ctk"><div class="toprow"><b>${esc(x.title)}</b><span class="tnote ${x.done === x.total ? "gt" : x.overdue ? "rt" : ""}">${x.done}/${x.total}</span></div>
+  const now = d.now, row = x => `<section class="tcard ctk" data-gt="${x.id}"><div class="toprow"><b>${esc(x.title)}</b><span class="tnote ${x.done === x.total ? "gt" : x.overdue ? "rt" : ""}">${x.done}/${x.total}</span></div>
       <div class="tnote">⏰ ${ctWhen(x.due_at)}${x.past ? " · muddat o‘tdi" : ""} · ${x.scope === "all" ? "👥 hammaga" : `👤 ${x.total} kishiga`}${x.repeat_label ? ` · 🔁 ${esc(x.repeat_label)}` : ""}${x.live ? " · 📣 guruhda jonli" : ""}</div>
       ${x.note ? `<p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.note)}</p>` : ""}
       ${!x.past && x.done < x.total ? ctPlayer(x) : ""}
       <div class="meter" style="margin:8px 0 4px"><i style="width:${x.total ? x.done * 100 / x.total : 0}%"></i></div><p class="tnote" style="margin:0 0 4px">✅ ${x.done}/${x.total} bajardi</p>
       ${x.review ? `<p class="tnote yt" style="margin:0 0 4px">⏳ ${x.review} ta javob tasdiqlashingizni kutmoqda</p>` : ""}
-      <details ${x.review ? "open" : ""}><summary class="tnote" style="cursor:pointer">Koordinatorlar bo‘yicha</summary>${x.users.map(u => `<div class="ctu"><div class="arow2"><span>${ulink(u.id, u.name)}</span><span class="tnote ${CK_ST[u.state][2]}">${CK_ST[u.state][0]} ${CK_ST[u.state][1]}${u.done_at ? ` · ${ctWhen(u.done_at)}` : ""}${u.warned_at ? " · ⚠️" : ""}</span></div>
+      <details ${x.review ? "open" : ""}><summary class="tnote" style="cursor:pointer">Koordinatorlar bo‘yicha</summary>${x.users.map(u => `<div class="ctu" data-gu="${x.id}-${u.id}"><div class="arow2"><span>${ulink(u.id, u.name)}</span><span class="tnote ${CK_ST[u.state][2]}">${CK_ST[u.state][0]} ${CK_ST[u.state][1]}${u.done_at ? ` · ${ctWhen(u.done_at)}` : ""}${u.warned_at ? " · ⚠️" : ""}</span></div>
         ${u.report ? `<p class="tnote ctrep">📝 ${esc(u.report)}</p>` : ""}${u.review ? `<p class="tnote" style="margin:2px 0 0">💬 ${esc(u.review)}</p>` : ""}
         ${ed ? `<div class="ctact">${u.state === "review" ? `<button class="chip" data-cka="${x.id}|${u.id}|approve">✅ Tasdiqlash</button><button class="chip" data-cka="${x.id}|${u.id}|reject">↩️ Qaytarish</button>`
           : u.state === "open" || u.state === "overdue" ? `<button class="chip" data-cka="${x.id}|${u.id}|mark">✓ Bajardi deb belgilash</button>` : `<button class="chip" data-cka="${x.id}|${u.id}|unmark">↺ Bajarilmagan deb qaytarish</button>`}</div>` : ""}</div>`).join("")}</details>
@@ -11887,9 +11888,41 @@ async function boot(){
   { let sp = ""; try { sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get("tgWebAppStartParam") || ""; } catch(e){}
     if (sp === "contest") { S.contestFrom = S.tab; S.tab = "contest"; }
     if (sp === "dine") { S.dineFrom = dirMode() ? "school" : "tools"; S.tab = "dine"; } }      // guruhdagi «🏁 Musobaqani kuzatish» tugmasi
-  render()
+  const gl = goLink();
+  const r0 = render();
+  if (gl) { r0.then(() => goFocus(gl)); return; }       // xabardan kelgan — yo'riqnoma va yangiliklar oynasi to'smasin
   setTimeout(onbMaybe, 600);
   setTimeout(newsMaybe, 1500);
+}
+/* ---------------- 🔗 Bot xabaridagi tugma: /app?go=bo'lim[-raqam[-odam]]&r=rol — o'sha bo'lim va o'sha yozuv ochiladi ---------------- */
+const GO_TABS = ["ctask", "meet", "trip", "events", "cwork", "dine", "att", "wbk", "moves", "inbox", "mentor", "school", "rep"];
+function goLink(){
+  let q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
+  const [tab, id, sub] = (q.get("go") || "").split("-"), r = q.get("r");
+  if (!GO_TABS.includes(tab)) return null;
+  if (multiRole() && r && r !== S.role && roles().some(x => x[0] === r)) setRole(r, true);
+  const adm = isAdm(), from = adm ? "school" : "tools", n = +id || null;
+  if (tab === "mentor" && !ROLE_TABS.mentor.some(t => t[0] === S.tab)) return null;
+  if ((tab === "school" || tab === "rep") && !adm) return null;
+  if (tab === "ctask" || tab === "meet") S.ctFrom = adm ? "school" : "ish";
+  else if (tab === "trip") { S.trFrom = from; S.trId = n; S.trFl = null; }
+  else if (tab === "events") { S.evFrom = from; S.evEdit = null; S.evOpen = n; }
+  else if (tab === "cwork") { S.cwFrom = from; S.cwG = null; S.cwAll = false; }
+  else if (tab === "dine") S.dineFrom = from;
+  else if (tab === "moves") S.mvFrom = "tools";
+  else if (tab === "inbox") S.inboxScope = adm ? "admin" : "coord";
+  S.tab = tab;
+  return { tab, id:n, sub:+sub || null };
+}
+function goFocus(g){
+  if (!g.id || S.tab !== g.tab || (g.tab !== "ctask" && g.tab !== "events")) return;
+  const v = $("#view"), el = g.tab === "events" ? v.querySelector(`[data-ev="${g.id}"]`)
+    : (g.sub && v.querySelector(`[data-gu="${g.id}-${g.sub}"]`)) || v.querySelector(`[data-gt="${g.id}"]`);
+  if (!el) { if (g.tab === "ctask") toast("Bu topşiriq röyxatda yöq, öçirilgan bölişi mumkin"); return; }
+  secCollapse();                                         // bosh koordinatorda bo'limlar kechikib yig'iladi — avval yig'ib, keraklisini ochamiz
+  { const s = el.closest(".scx:not(.open)"); if (s) s.querySelector(".scxh").click(); }
+  for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+  el.scrollIntoView({ block:"center" }); el.classList.add("gohit"); setTimeout(() => el.classList.remove("gohit"), 3500);
 }
 
 /* ---------------- Birinchi kirish: 3 qadamli yo'riqnoma (har rol uchun bir marta) ---------------- */
