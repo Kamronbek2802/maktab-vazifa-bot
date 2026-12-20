@@ -27913,6 +27913,12 @@ async def _vj_uid(request) -> int:
     return uid
 
 
+def _vj_name(uid: int) -> str:
+    """Maktab botidagi ism; u yerda bo'lmasa (masalan, faqat oila a'zosi) — oila botidagi ism."""
+    fm = fam_work(uid)
+    return NAMES.get(uid) or (((fm._members.get(uid) or {}).get("name") or "") if fm else "")
+
+
 def _vj_user(uid: int):
     from aiogram.types import User
     return User(id=uid, is_bot=False, first_name=NAMES.get(uid) or "Boş koordinator")
@@ -28151,7 +28157,7 @@ async def vapi_get(request: web.Request):
     async def go():
         uid = await _vj_uid(request)
         fm = fam_work(uid)
-        return {"ok": True, "v": 4, "me": NAMES.get(uid) or "", "at": now_local().strftime("%H:%M"), **_vj_out(request, await _vj_items(uid)), "why": CTV_WHY,
+        return {"ok": True, "v": 4, "me": _vj_name(uid), "at": now_local().strftime("%H:%M"), **_vj_out(request, await _vj_items(uid)), "why": CTV_WHY,
                 "bot": f"https://t.me/{BOT_USERNAME}" if BOT_USERNAME else "",
                 "fbot": f"https://t.me/{fm.BOT_USERNAME}" if fm and fm.BOT_USERNAME else ""}
     return await _vj_json(request, go)
