@@ -27866,6 +27866,7 @@ async def cmd_ctask_review(message: Message):
 # oila botida ham bo'lsa — bugungi va kechikkan ishlari (✅). Qatorni bossa — ilova o'sha joyida ochiladi (startapp).
 VJ_MAX = 3                       # bitta odamga nechta kalit (telefon) — eskisi o'chadi
 VJ_APK = Path(__file__).parent / "vidjet" / "yuksalish_vidjet.apk"
+VJ_VER = "1.3"          # build.sh dagi versiya nomi bilan bir xil bo'lsin
 
 
 def _vj_hash(k: str) -> str:
@@ -28157,7 +28158,8 @@ async def vapi_apk(request: web.Request):
     if not VJ_APK.exists():
         raise web.HTTPNotFound()
     return web.FileResponse(VJ_APK, headers={"Content-Type": "application/vnd.android.package-archive",
-                                             "Content-Disposition": 'attachment; filename="yuksalish_vidjet.apk"'})
+                                             "Cache-Control": "no-store",          # Cloudflare .apk ni 4 soat keşlab, eskisini berardi
+                                             "Content-Disposition": f'attachment; filename="yuksalish_vidjet_{VJ_VER}.apk"'})
 
 
 @router.message(Command("vidjet"), F.chat.type == ChatType.PRIVATE)
@@ -28177,7 +28179,7 @@ async def cmd_vidjet(message: Message, bot: Bot):
         + (" va oiladagi bugungi işlaringiz" if fam_work(uid) else "")
     text = ("📲 <b>Telefon vidjeti</b> (Android)\n\n"
             f"Telefon ekranida {what} turadi — ilovani oçmasdan bosasiz.\n\n"
-            "1️⃣ Pastdagi <b>yuksalish_vidjet.apk</b> faylini bosib örnating (Telegram'ga «nomaʼlum ilovalarni örnatiş»ga ruxsat söraladi).\n"
+            f"1️⃣ Pastdagi <b>yuksalish_vidjet_{VJ_VER}.apk</b> faylini bosib örnating (eskisi bölsa, ustidan yangilanadi; Telegram'ga «nomaʼlum ilovalarni örnatiş»ga ruxsat söraladi).\n"
             "2️⃣ Şu kalitni bosing — nusxa olinadi:\n"
             f"<code>{key}</code>\n"
             "3️⃣ «Yuksalish vidjet» ilovasini oçing: kalit özi qöyiladi → «Ulaş» → «Vidjetni ekranga qöşiş».\n\n"
@@ -28186,7 +28188,7 @@ async def cmd_vidjet(message: Message, bot: Bot):
     if VJ_APK.exists():
         from aiogram.types import FSInputFile
         try:
-            await bot.send_document(uid, FSInputFile(VJ_APK, filename="yuksalish_vidjet.apk"), caption="📲 Yuksalish vidjet — Android ilova")
+            await bot.send_document(uid, FSInputFile(VJ_APK, filename=f"yuksalish_vidjet_{VJ_VER}.apk"), caption=f"📲 Yuksalish vidjet {VJ_VER} — Android ilova")
         except Exception as e:
             logging.info("Vidjet APK yuborilmadi: %s", e)
 
