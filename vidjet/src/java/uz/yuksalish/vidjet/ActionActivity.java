@@ -59,7 +59,7 @@ public class ActionActivity extends Activity {
         if (why == null) why = new JSONArray();
         for (int n = 0; n < why.length(); n++) {
             final String w = why.optString(n);
-            Button b = Ui.button(this, w, 0xFFFFFFFF, Ui.INK, 0xFFE6D8C6);
+            Button b = Ui.button(this, w, 0xFFFFFFFF, Ui.INK, 0xFFD9DCE1);
             b.setOnClickListener(v -> send("no", w));
             box.addView(b, Ui.lp(this, 8));
         }

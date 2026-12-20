@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/row" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <TextView android:id="@+id/tm" android:layout_width="40dp" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="end" android:textSize="11.5sp" android:textColor="#5F656E" android:maxLines="1" android:includeFontPadding="false" android:fontFeatureSettings="tnum" />
+    <LinearLayout android:id="@+id/card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="64dp" android:layout_marginEnd="8dp" android:layout_marginTop="2dp" android:layout_marginBottom="3dp" android:minHeight="46dp" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/card" android:paddingStart="10dp" android:paddingEnd="4dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/t" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#1B1D21" android:textSize="13.5sp" android:fontFamily="sans-serif-medium" android:maxLines="2" android:ellipsize="end" />
+            <TextView android:id="@+id/s" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11.5sp" android:textColor="#5F656E" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="1dp" />
+        </LinearLayout>
+        <ImageView android:id="@+id/no" android:layout_width="34dp" android:layout_height="34dp" android:padding="8dp" android:layout_marginStart="5dp" android:background="@drawable/c_soft" android:src="@drawable/i_back" android:contentDescription="Qaytariş" />
+        <ImageView android:id="@+id/ok" android:layout_width="34dp" android:layout_height="34dp" android:padding="8dp" android:layout_marginStart="5dp" android:background="@drawable/c_acc" android:src="@drawable/i_check" android:contentDescription="Bajarildi" />
+        <TextView android:id="@+id/plus" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginStart="5dp" android:gravity="center" android:background="@drawable/c_acc" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="13sp" />
+        <ImageView android:id="@+id/op" android:layout_width="28dp" android:layout_height="38dp" android:paddingTop="10dp" android:paddingBottom="10dp" android:paddingStart="5dp" android:paddingEnd="5dp" android:src="@drawable/i_open" android:contentDescription="Oçiş" />
+    </LinearLayout>
+    <ImageView android:id="@+id/ln" android:layout_width="2dp" android:layout_height="0dp" android:layout_alignTop="@id/card" android:layout_alignBottom="@id/card" android:layout_marginStart="51dp" android:layout_marginTop="-2dp" android:layout_marginBottom="-3dp" android:background="#DDE0E4" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/dt" android:layout_width="11dp" android:layout_height="11dp" android:layout_marginStart="46.5dp" android:layout_marginTop="15dp" android:importantForAccessibility="no" />
+</RelativeLayout>

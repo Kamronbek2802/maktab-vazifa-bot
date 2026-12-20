@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad, pad, pad);
-        box.setBackgroundColor(0xFFFFFBF6);
+        box.setBackgroundColor(0xFFFFFFFF);
 
         box.addView(Ui.text(this, "📲 Yuksalish vidjet", 24, Ui.INK, true));
         box.addView(Ui.text(this, "Telefon ekranida topşiriqlar, oila vazifalari, majlis va tadbirlar turadi: ⚡ zarur, bugungi, ertangi va keçagi işlar. Tasdiqlaş, qaytariş, «Bajardim» — Telegram'ni oçmasdan. Har 5 daqiqada özi yangilanadi.", 15, Ui.MUTED, false), Ui.lp(this, 6));

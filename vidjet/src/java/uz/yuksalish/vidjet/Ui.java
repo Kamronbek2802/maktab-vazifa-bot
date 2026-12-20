@@ -11,7 +11,7 @@ import android.widget.TextView;
 
 /** Kichik yordamchilar: kodda chiziladigan oddiy elementlar. */
 final class Ui {
-    static final int ORANGE = 0xFFFB8204, INK = 0xFF2A2118, MUTED = 0xFF7A6A58, GREEN = 0xFF1F9D55, RED = 0xFFE2621B;
+    static final int ORANGE = 0xFFC24E00, INK = 0xFF1B1D21, MUTED = 0xFF5F656E, GREEN = 0xFF1F7A45, RED = 0xFFB3261E;
 
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
@@ -53,7 +53,7 @@ final class Ui {
         GradientDrawable g = new GradientDrawable();
         g.setColor(Color.WHITE);
         g.setCornerRadius(dp(c, 12));
-        g.setStroke(dp(c, 1), 0xFFE6D8C6);
+        g.setStroke(dp(c, 1), 0xFFD9DCE1);
         return g;
     }
 }

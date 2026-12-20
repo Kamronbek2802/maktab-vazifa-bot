@@ -27866,7 +27866,7 @@ async def cmd_ctask_review(message: Message):
 # oila botida ham bo'lsa — bugungi va kechikkan ishlari (✅). Qatorni bossa — ilova o'sha joyida ochiladi (startapp).
 VJ_MAX = 3                       # bitta odamga nechta kalit (telefon) — eskisi o'chadi
 VJ_APK = Path(__file__).parent / "vidjet" / "yuksalish_vidjet.apk"
-VJ_VER = "1.3"          # build.sh dagi versiya nomi bilan bir xil bo'lsin
+VJ_VER = "2.0"          # build.sh dagi versiya nomi bilan bir xil bo'lsin
 
 
 def _vj_hash(k: str) -> str:
@@ -27947,18 +27947,18 @@ async def _vj_fixed(fm, uid: int, td: date, hm: str, add):
                 a, e = win[p["key"]]
                 here = a <= hm
                 st = "✓ öqildi" if p["ok"] else f"⏰ {a} da kiradi" if not here else f"🔴 vaqti ötdi ({e})" if hm > e else f"⏰ {e} gaça"
-                add("fx", f"{p['key']}:{iso}", f"{VJ_PIC.get(p['key'], '🕌')} {_vj_pn(p['name'])}", st, "b" if p["ok"] or not here else "zba", "🕌 Namozlar", "today",
+                add("fx", f"{p['key']}:{iso}", f"{VJ_PIC.get(p['key'], '🕌')} {_vj_pn(p['name'])}", st, "b" if p["ok"] or not here else "zba", "🕌 Namozlar", "today", tm=a, o=1,
                     b=[["ok", "✅"]] if here and not p["ok"] else [], d=1 if p["ok"] else 0)
             continue
         wk = x["period"] == "week"
         one = x["key"].startswith("h:") and x["target"] <= 20          # odat bir bosishda +1; Qur'on, kitob, qazo — ilovada (bet va kitob so'raladi)
         s = ("✓ bajarildi" if x["done"] else "📅 bu hafta" if wk else "bugun") + (f" · {num(x)}" if x["target"] > 1 else "")
         add("fx", f"{x['key']}:{iso}", f"{x['icon']} {x['title']}", s, "b" if x["done"] else "ba", "🔁 Haftalik vazifalar" if wk else "🔁 Kundalik vazifalar", "today",
-            b=[["ok", "✅" if x["target"] == 1 else "+1"]] if one and not x["done"] else [], d=1 if x["done"] else 0)
+            b=[["ok", "✅" if x["target"] == 1 else "+1"]] if one and not x["done"] else [], d=1 if x["done"] else 0, o=1)
     for x in own(await fm.fixed_state(uid, yd)):
         if x["period"] == "week" or not x["count"] or not (x["done"] or x["key"] == "prayers"):
             continue
-        add("fx", f"{x['key']}:{yd.isoformat()}", f"{x['icon']} {x['title']}", f"✓ keça {x['count']}/{x['target']} {x['unit']}".strip(), "k", "🔁 Kundalik (keça)", "today", d=1)
+        add("fx", f"{x['key']}:{yd.isoformat()}", f"{x['icon']} {x['title']}", f"✓ keça {x['count']}/{x['target']} {x['unit']}".strip(), "k", "🔁 Kundalik (keça)", "today", d=1, o=1)
 
 
 async def _vj_items(uid: int) -> list:
@@ -27971,8 +27971,8 @@ async def _vj_items(uid: int) -> list:
     soon = (td + timedelta(days=14)).isoformat()
     dirr = is_director(uid)
 
-    def add(k, id_, t, s, sec, g, go="", r="", b=None, q=None, d=0):
-        out.append({"k": k, "id": str(id_), "t": t, "s": s, "r": r, "go": go, "sec": sec, "g": g, "b": b or [], "q": q or [], "d": d})
+    def add(k, id_, t, s, sec, g, go="", r="", b=None, q=None, d=0, tm="", o=0):
+        out.append({"tm": tm, "o": o, "k": k, "id": str(id_), "t": t, "s": s, "r": r, "go": go, "sec": sec, "g": g, "b": b or [], "q": q or [], "d": d})
 
     def dsec(due: str, base="a") -> str:          # muddatga qarab: o'tgan yoki bugun — zarur, ertaga — ertaga
         d10 = str(due or "")[:10]
@@ -27985,7 +27985,7 @@ async def _vj_items(uid: int) -> list:
             rep = " ".join(str(x["report"] or "").split())
             add("rev", f"{x['task_id']}:{x['user_id']}:{_ctv_ver(x['done_at'])}", x["title"],
                 f"👤 {nm(x['user_id'])}" + (" · 🔴 kech" if (x["done_at"] or "") > (x["due_at"] or "") else "") + f" · {_vj_day(x['done_at'], td)} {_vj_hm(x['done_at'])}",
-                "za", "📨 Tasdiq kutmoqda", f"ctask-{x['task_id']}-{x['user_id']}_dir", rep[:160] + ("…" if len(rep) > 160 else ""),
+                "zba", "📨 Tasdiq kutmoqda", f"ctask-{x['task_id']}-{x['user_id']}_dir", rep[:160] + ("…" if len(rep) > 160 else ""),
                 [["ok", "✅"], ["no", "↩️"]], CTV_WHY)
         for r in await db.fetch("SELECT id, title, day FROM school_events WHERE appr='wait' ORDER BY day"):
             add("ev", r["id"], r["title"], f"🎉 Tadbir taklifi · {_vj_day(r['day'], td)}", "zam", "🎉 Tadbir taklifi tasdiq kutmoqda", f"events-{r['id']}_dir")
@@ -28009,12 +28009,13 @@ async def _vj_items(uid: int) -> list:
     fm = fam_work(uid)
     if fm:
         try:
-            for r in await fm.db.fetch("SELECT id, title, due, due_time FROM work_tasks WHERE user_id=? AND status != 'done' ORDER BY due IS NULL, due, due_time", uid):
+            for r in await fm.db.fetch("SELECT id, title, due, due_time, scope FROM work_tasks WHERE user_id=? AND status != 'done' ORDER BY due IS NULL, due, due_time", uid):
                 due = r["due"] or ""
                 add("fw", r["id"], r["title"], ("🔴 Kechikkan · " if due and due < T else "📅 ") + (_vj_day(due, td) if due else "muddatsiz")
-                    + (f" {r['due_time']}" if r["due_time"] else ""), dsec(due), "💼 Işlarim", f"work-{r['id']}", b=[["ok", "✅"]])
-            for r in await fm.db.fetch("SELECT id, title, done_at FROM work_tasks WHERE user_id=? AND status='done' AND done_at LIKE ?", uid, Y + "%"):
-                add("fw", r["id"], r["title"], f"✓ keça {_vj_hm(r['done_at'])}", "k", "💼 Bajarilgan işlar", f"work-{r['id']}", d=1)
+                    + (f" {r['due_time']}" if r["due_time"] else ""), dsec(due), "💼 Işlarim", f"work-{r['id']}", b=[["ok", "✅"]], o=int(r["scope"] != "school"))
+            for r in await fm.db.fetch("SELECT id, title, done_at, scope FROM work_tasks WHERE user_id=? AND status='done' AND done_at >= ? ORDER BY done_at", uid, Y):
+                add("fw", r["id"], r["title"], f"✓ {_vj_day(r['done_at'], td)} {_vj_hm(r['done_at'])}", "k" if r["done_at"] < T else "b", "💼 Bajarilgan işlar", f"work-{r['id']}",
+                    d=1, o=int(r["scope"] != "school"))
             # 🏠 oila botidagi vazifalar (Bugun ro'yxati): kecha bajarilganlar, bugungilar, ertangilar
             dm = await fm.done_map(td - timedelta(days=1), td + timedelta(days=1))
             for k_, d_ in ((-1, td - timedelta(days=1)), (0, td), (1, td + timedelta(days=1))):
@@ -28030,7 +28031,7 @@ async def _vj_items(uid: int) -> list:
                          ("📅 ertaga" if k_ == 1 else "⏰ bugun") + (f" {t['time']}" if t["time"] else ""))
                     add("ft", f"{t['id']}:{iso}", t["title"], s, "k" if k_ == -1 else "e" if k_ == 1 else ("b" if dn else "zba"),
                         "🏠 Oila vazifalari" + (" (keça)" if k_ == -1 else ""), f"today-{t['id']}" + ("-1" if k_ == 1 else ""),
-                        b=[["ok", "✅"]] if (k_ == 0 and not dn and mine) else [], d=1 if dn else 0)
+                        b=[["ok", "✅"]] if (k_ == 0 and not dn and mine) else [], d=1 if dn else 0, o=1, tm=(t["time"] or "") if k_ >= 0 else "")
             await _vj_fixed(fm, uid, td, now.strftime("%H:%M"), add)
         except Exception:
             logging.exception("Vidjet: oila işlari")
@@ -28038,8 +28039,8 @@ async def _vj_items(uid: int) -> list:
         for r in await db.fetch("SELECT id, text, due_at FROM todos WHERE user_id=? AND done=0 ORDER BY due_at", uid):
             add("td", r["id"], r["text"], ("🔴 Kechikkan · " if str(r["due_at"])[:10] < T else "📅 ") + _vj_day(r["due_at"], td)
                 + (f" {_vj_hm(r['due_at'])}" if len(str(r["due_at"])) > 10 else ""), dsec(r["due_at"]), "💼 Işlarim", f"todo-{r['id']}", b=[["ok", "✅"]])
-        for r in await db.fetch("SELECT id, text, done_at FROM todos WHERE user_id=? AND done=1 AND done_at LIKE ?", uid, Y + "%"):
-            add("td", r["id"], r["text"], f"✓ keça {_vj_hm(r['done_at'])}", "k", "💼 Bajarilgan işlar", "todo", d=1)
+        for r in await db.fetch("SELECT id, text, done_at FROM todos WHERE user_id=? AND done=1 AND done_at >= ? ORDER BY done_at", uid, Y):
+            add("td", r["id"], r["text"], f"✓ {_vj_day(r['done_at'], td)} {_vj_hm(r['done_at'])}", "k" if r["done_at"] < T else "b", "💼 Bajarilgan işlar", "todo", d=1)
     # 🗓 majlislar (14 kun ichida)
     if dirr:
         rows = await db.fetch("SELECT m.id, m.title, m.at, m.place, SUM(CASE WHEN u.answer='yes' THEN 1 ELSE 0 END) AS y, "
@@ -28064,17 +28065,65 @@ async def _vj_items(uid: int) -> list:
             if not dirr and r["group_id"] not in own and r.get("resp_id") != uid:
                 continue
             add("ev", r["id"], r["title"], f"🎉 {_vj_day(r['day'], td)}" + (f" · 🏫 {titles[r['group_id']]}" if r["group_id"] in titles else "")
-                + f" · {EV_STATUS.get(r['status'] or 'plan', '')}", dsec(r["day"], "m"), "🎉 Tadbirlar", f"events-{r['id']}_{'dir' if dirr else 'coord'}")
+                + f" · {_vj_pn(EV_STATUS.get(r['status'] or 'plan', ''))}", dsec(r["day"], "m"), "🎉 Tadbirlar", f"events-{r['id']}_{'dir' if dirr else 'coord'}")
     # ✓ kecha bajarilganlar
     if dirr:
         for r in await db.fetch("SELECT t.id, t.title, u.user_id, u.approved_at FROM coord_task_users u JOIN coord_tasks t ON t.id = u.task_id "
-                                "WHERE u.approved_at LIKE ? ORDER BY u.approved_at", Y + "%"):
-            add("ct", r["id"], r["title"], f"✓ tasdiqlandi · 👤 {nm(r['user_id'])}", "k", "📌 Keça tasdiqlangan", f"ctask-{r['id']}_dir", d=1)
+                                "WHERE u.approved_at >= ? ORDER BY u.approved_at", Y):
+            add("ct", r["id"], r["title"], f"✓ tasdiqlandi · 👤 {nm(r['user_id'])}", "k" if r["approved_at"] < T else "b", "📌 Tasdiqlangan", f"ctask-{r['id']}_dir", d=1,
+                tm=_vj_hm(r["approved_at"]))
     for r in await db.fetch("SELECT t.id, t.title, u.done_at, u.approved_at FROM coord_task_users u JOIN coord_tasks t ON t.id = u.task_id "
-                            "WHERE u.user_id=? AND u.status='done' AND u.done_at LIKE ?", uid, Y + "%"):
-        add("ct", r["id"], r["title"], f"✓ keça {_vj_hm(r['done_at'])} · " + ("tasdiqlangan" if r["approved_at"] else "tasdiq kutmoqda"),
-            "k", "📌 Keça bajarilgan topşiriqlar", f"ctask-{r['id']}_coord", d=1)
+                            "WHERE u.user_id=? AND u.status='done' AND u.done_at >= ?", uid, Y):
+        add("ct", r["id"], r["title"], f"✓ {_vj_day(r['done_at'], td)} {_vj_hm(r['done_at'])} · " + ("tasdiqlangan" if r["approved_at"] else "tasdiq kutmoqda"),
+            "k" if r["done_at"] < T else "b", "📌 Bajarilgan topşiriqlar", f"ctask-{r['id']}_coord", d=1)
     return out
+
+
+_VJ_EMO = re.compile("[\u2190-\u21ff\u2300-\u27bf\u2b00-\u2bff\ufe0f\u200d\U0001f000-\U0001faff]+ ?")
+
+
+def _vj_v4(items: list) -> dict:
+    """Vidjet 2.x: emojisiz matn, tm — soat (vaqt chizig'i), o — 1 oila / 0 maktab, lt — kechikkan, nw — hozirgi namoz,
+    w — vaqt chizig'i uchun qisqa izoh; pr — namozlar qatori, st — kun hisobi [bajarilgan, jami], hd — sarlavha ostidagi yozuv."""
+    now = now_local()
+    hm, out, pr, hd = now.strftime("%H:%M"), [], [], ""
+    for x in items:
+        x, s = dict(x), x["s"]
+        x["lt"] = int("🔴" in s and not x["d"])
+        key = x["id"].rpartition(":")[0]
+        if x["k"] == "fx":
+            if x["t"].split(" ", 1)[0] in (*VJ_PIC.values(), "🕌") or x["id"][:1] != "h":
+                x["t"] = x["t"].split(" ", 1)[-1]
+            if key in VJ_PIC:
+                can = bool(x["b"])
+                x["nw"] = int(can and not x["lt"])
+                pr.append({"id": x["id"], "n": x["t"], "tm": x["tm"], "c": int(can), "d": x["d"], "nw": x["nw"]})
+                if x["nw"]:
+                    hd = f"{x['t']} {s.split()[1]} gaça"
+                elif not hd and not can and not x["d"]:
+                    hd = f"{x['t']} {x['tm']} da"
+        s = re.sub(r"✅ (\d+) ❌ \d+ / (\d+)", r"\1/\2 kişi boradi", s)
+        s = re.sub(r"\s+", " ", _VJ_EMO.sub("", s)).strip(" ·")
+        if not x["tm"] and x["k"] != "ev" and {"b", "e", "k"} & set(x["sec"]):
+            m = re.search(r"\b(\d\d:\d\d)\b", s)
+            x["tm"] = m.group(1) if m else ""
+        w = re.sub(r"\b(bugun|ertaga|keça)\b( \d\d:\d\d)?|\bbajarildi \d\d:\d\d", "", s)
+        w = " · ".join(y for y in (z.strip() for z in w.split("·")) if y)
+        x["s"], x["w"] = s, (("Oila" if x["o"] else "Maktab") + (f" · {w}" if w else ""))
+        if key in VJ_PIC and x["k"] == "fx":
+            x["w"] = s[:1].upper() + s[1:]
+        x["t"] = _VJ_EMO.sub("", x["t"]).strip() or x["t"]
+        if x["k"] == "rev" and x["r"]:
+            x["r"] = x["r"][:90]
+        x.pop("g", None)
+        out.append(x)
+    day = [x for x in out if "b" in x["sec"]]
+    return {"items": out, "pr": pr, "hd": hd, "st": [sum(x["d"] for x in day), len(day)], "hm": hm, "dt": _uz_day(now.date())}
+
+
+def _vj_out(request, items: list) -> dict:
+    v = str(request.headers.get("X-Vidjet-V") or "")
+    return _vj_v4(items) if v.isdigit() and int(v) >= 4 else {"items": items if v else _vj_old(items)}
 
 
 def _vj_old(items: list) -> list:
@@ -28096,10 +28145,7 @@ async def vapi_get(request: web.Request):
     async def go():
         uid = await _vj_uid(request)
         fm = fam_work(uid)
-        items = await _vj_items(uid)
-        if not request.headers.get("X-Vidjet-V"):
-            items = _vj_old(items)
-        return {"ok": True, "v": 3, "me": NAMES.get(uid) or "", "at": now_local().strftime("%H:%M"), "items": items, "why": CTV_WHY,
+        return {"ok": True, "v": 4, "me": NAMES.get(uid) or "", "at": now_local().strftime("%H:%M"), **_vj_out(request, await _vj_items(uid)), "why": CTV_WHY,
                 "bot": f"https://t.me/{BOT_USERNAME}" if BOT_USERNAME else "",
                 "fbot": f"https://t.me/{fm.BOT_USERNAME}" if fm and fm.BOT_USERNAME else ""}
     return await _vj_json(request, go)
@@ -28216,7 +28262,7 @@ async def vapi_post(request: web.Request):
         else:
             raise ApiError("Söröv noto‘g‘ri.")
         items = await _vj_items(uid)
-        return {"ok": True, "msg": msg, "items": items if request.headers.get("X-Vidjet-V") else _vj_old(items), "at": now_local().strftime("%H:%M")}
+        return {"ok": True, "msg": msg, **_vj_out(request, items), "at": now_local().strftime("%H:%M")}
     return await _vj_json(request, go)
 
 

@@ -1,32 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
-    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
-        android:background="@drawable/head" android:paddingStart="8dp" android:paddingEnd="4dp" android:paddingTop="4dp" android:paddingBottom="6dp">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-            <LinearLayout android:id="@+id/head" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="6dp">
-                <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Yuksalish"
-                    android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" />
-                <TextView android:id="@+id/sub" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Yuklanmoqda…"
-                    android:layout_marginStart="8dp" android:textColor="#FFE9D2" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
-            </LinearLayout>
-            <TextView android:id="@+id/refresh" android:layout_width="34dp" android:layout_height="30dp" android:gravity="center" android:text="⟳"
-                android:textColor="#FFFFFF" android:textSize="19sp" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg" android:clipToOutline="true">
+    <LinearLayout android:id="@+id/head" android:layout_width="match_parent" android:layout_height="48dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="6dp" android:layout_marginTop="6dp">
+        <FrameLayout android:id="@+id/stat" android:layout_width="40dp" android:layout_height="40dp">
+            <ProgressBar android:id="@+id/ring" style="?android:attr/progressBarStyleHorizontal" android:layout_width="40dp" android:layout_height="40dp" android:indeterminate="false" android:max="100" android:progressDrawable="@drawable/ring" />
+            <TextView android:id="@+id/pct" android:layout_width="40dp" android:layout_height="40dp" android:textSize="10.5sp" android:textColor="#1B1D21" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:gravity="center" android:textStyle="bold" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="10dp">
+            <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:textColor="#1B1D21" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:text="Yuksalish" android:textStyle="bold" />
+            <TextView android:id="@+id/sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#6B7078" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:text="Yuklanmoqda…" android:layout_marginTop="3dp" />
         </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingEnd="4dp">
-            <TextView android:id="@+id/tab0" style="@style/Tab" />
-            <TextView android:id="@+id/tab1" style="@style/Tab" />
-            <TextView android:id="@+id/tab2" style="@style/Tab" />
-            <TextView android:id="@+id/tab3" style="@style/Tab" />
-            <TextView android:id="@+id/tab4" style="@style/Tab" />
-            <TextView android:id="@+id/tab5" style="@style/Tab" />
-        </LinearLayout>
+        <ImageView android:id="@+id/refresh" android:layout_width="44dp" android:layout_height="44dp" android:padding="12dp" android:src="@drawable/i_ref" android:contentDescription="Yangilaş" />
     </LinearLayout>
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null"
-            android:dividerHeight="0dp" android:paddingTop="2dp" android:paddingBottom="6dp" android:clipToPadding="false" />
-        <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
-            android:padding="16dp" android:text="@string/empty" android:textColor="#7A6A58" android:textSize="13sp" />
-    </FrameLayout>
+    <LinearLayout android:id="@+id/pr" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="4dp" android:paddingBottom="2dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp">
+        <LinearLayout android:id="@+id/rail" android:layout_width="56dp" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/rail" android:padding="3dp" android:layout_marginBottom="10dp" />
+        <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+            <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:paddingBottom="10dp" android:clipToPadding="false" android:scrollbars="none" android:listSelector="@android:color/transparent" />
+            <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:padding="16dp" android:text="@string/empty" android:textColor="#6B7078" android:textSize="13sp" />
+        </FrameLayout>
+    </LinearLayout>
 </LinearLayout>
