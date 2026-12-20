@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
         box.setBackgroundColor(0xFFFFFBF6);
 
         box.addView(Ui.text(this, "📲 Yuksalish vidjet", 24, Ui.INK, true));
-        box.addView(Ui.text(this, "Telefon ekranida topşiriqlar turadi: tasdiqlaş, qaytariş va «Bajardim» — Telegram'ni oçmasdan.", 15, Ui.MUTED, false), Ui.lp(this, 6));
+        box.addView(Ui.text(this, "Telefon ekranida topşiriqlar, majlis va tadbirlar turadi: ⚡ zarur, ertaga, keçagi işlar. Tasdiqlaş, qaytariş, «Bajardim» — Telegram'ni oçmasdan. Har 5 daqiqada özi yangilanadi.", 15, Ui.MUTED, false), Ui.lp(this, 6));
 
         box.addView(Ui.text(this, "1. Botga /vidjet deb yozing — kalit keladi.\n2. Kalitni bosib nusxa oling va şu yerga qöying.\n3. «Ulaş», keyin «Vidjetni ekranga qöşiş».", 15, Ui.INK, false), Ui.lp(this, 18));
 
@@ -119,6 +119,7 @@ public class MainActivity extends Activity {
                 JSONArray a = j.optJSONArray("items");
                 msg = "✅ Ulandi" + (j.optString("me").isEmpty() ? "" : ": " + j.optString("me")) + " · hozir " + (a == null ? 0 : a.length()) + " ta";
                 RefreshJob.schedule(this);
+                Alarm.schedule(this);
             } catch (Exception e) {
                 Api.fail(this, e.getMessage());
                 msg = "❌ " + e.getMessage();

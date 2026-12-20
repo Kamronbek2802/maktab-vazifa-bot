@@ -27909,34 +27909,124 @@ def _vj_user(uid: int):
     return User(id=uid, is_bot=False, first_name=NAMES.get(uid) or "Boş koordinator")
 
 
+VJ_MT_WHY = ["Darsim bor", "Kasalman", "Safardaman", "Boşqa iş bilan bandman"]
+
+
+def _vj_hm(s) -> str:
+    return str(s or "")[11:16]
+
+
+def _vj_day(iso: str, today: date) -> str:
+    try:
+        d = date.fromisoformat(str(iso)[:10])
+    except ValueError:
+        return ""
+    n = (d - today).days
+    return "bugun" if n == 0 else "ertaga" if n == 1 else "keça" if n == -1 else f"{d.day:02d}.{d.month:02d}"
+
+
 async def _vj_items(uid: int) -> list:
+    """Vidjet yozuvlari. sec — qaysi bo'limlarda: z ⚡ Zarur, a 📋 Hammasi, e ➡️ Ertaga, k ✓ Keça (bajarilganlar), m 🗓 Majlis va tadbirlar.
+    g — guruh sarlavhasi; b — tugmalar [[amal, yozuv]]; q — «no» uchun tayyor sabablar; d — bajarilgan (kulrang)."""
     out = []
-    now_s = now_local().strftime(CT_FMT)
-    if is_director(uid):
-        names = await _ctv_names()
+    now = now_local()
+    now_s, td = now.strftime(CT_FMT), now.date()
+    T, E, Y = td.isoformat(), (td + timedelta(days=1)).isoformat(), (td - timedelta(days=1)).isoformat()
+    soon = (td + timedelta(days=14)).isoformat()
+    dirr = is_director(uid)
+
+    def add(k, id_, t, s, sec, g, go="", r="", b=None, q=None, d=0):
+        out.append({"k": k, "id": str(id_), "t": t, "s": s, "r": r, "go": go, "sec": sec, "g": g, "b": b or [], "q": q or [], "d": d})
+
+    def dsec(due: str, base="a") -> str:          # muddatga qarab: o'tgan yoki bugun — zarur, ertaga — ertaga
+        d10 = str(due or "")[:10]
+        return base + ("z" if d10 and d10 <= T else "") + ("e" if d10 == E else "")
+
+    names = await _ctv_names() if dirr else {}
+    nm = lambda u: names.get(u) or NAMES.get(u) or "Koordinator"
+    if dirr:
         for x in await _ctv_pending():
             rep = " ".join(str(x["report"] or "").split())
-            out.append({"k": "rev", "id": f"{x['task_id']}:{x['user_id']}:{_ctv_ver(x['done_at'])}", "t": x["title"],
-                        "s": f"👤 {names.get(x['user_id']) or NAMES.get(x['user_id']) or 'Koordinator'}" + (" · 🔴 kech" if (x["done_at"] or "") > (x["due_at"] or "") else "")
-                             + f" · {_ct_when(x['done_at'])}",
-                        "r": rep[:160] + ("…" if len(rep) > 160 else ""), "go": f"ctask-{x['task_id']}-{x['user_id']}_dir"})
+            add("rev", f"{x['task_id']}:{x['user_id']}:{_ctv_ver(x['done_at'])}", x["title"],
+                f"👤 {nm(x['user_id'])}" + (" · 🔴 kech" if (x["done_at"] or "") > (x["due_at"] or "") else "") + f" · {_vj_day(x['done_at'], td)} {_vj_hm(x['done_at'])}",
+                "za", "📨 Tasdiq kutmoqda", f"ctask-{x['task_id']}-{x['user_id']}_dir", rep[:160] + ("…" if len(rep) > 160 else ""),
+                [["ok", "✅"], ["no", "↩️"]], CTV_WHY)
+        for r in await db.fetch("SELECT id, title, day FROM school_events WHERE appr='wait' ORDER BY day"):
+            add("ev", r["id"], r["title"], f"🎉 Tadbir taklifi · {_vj_day(r['day'], td)}", "zam", "🎉 Tadbir taklifi tasdiq kutmoqda", f"events-{r['id']}_dir")
+    # 📌 koordinatorning o'z topshiriqlari
     for r in await db.fetch("SELECT t.id, t.title, t.due_at, u.rejected_at FROM coord_task_users u JOIN coord_tasks t ON t.id = u.task_id "
                             "WHERE u.user_id=? AND u.status != 'done' ORDER BY t.due_at", uid):
         late = (r["due_at"] or "") < now_s
-        out.append({"k": "do", "id": str(r["id"]), "t": r["title"], "s": ("🔴 Muddati ötgan · " if late else "⏰ ") + _ct_when(r["due_at"])
-                    + (" · ↩️ qaytarilgan" if r["rejected_at"] else ""), "r": "", "go": f"ctask-{r['id']}_coord"})
+        add("do", r["id"], r["title"], ("🔴 Muddati ötgan · " if late else "⏰ ") + f"{_vj_day(r['due_at'], td)} {_vj_hm(r['due_at'])}"
+            + (" · ↩️ qaytarilgan" if r["rejected_at"] else ""), dsec(r["due_at"]) + ("z" if r["rejected_at"] else ""), "📌 Topşiriqlarim",
+            f"ctask-{r['id']}_coord", b=[["ok", "✅"]])
+    if dirr:                                       # bosh koordinator bergan, hali hamma bajarmagan topshiriqlar
+        rows = await db.fetch("SELECT t.id, t.title, t.due_at, SUM(CASE WHEN u.status='done' THEN 1 ELSE 0 END) AS dn, COUNT(*) AS n "
+                              "FROM coord_tasks t JOIN coord_task_users u ON u.task_id = t.id WHERE t.due_at >= ? GROUP BY t.id, t.title, t.due_at ORDER BY t.due_at",
+                              (td - timedelta(days=7)).isoformat())
+        for r in rows:
+            if r["dn"] >= r["n"]:
+                continue
+            add("ct", r["id"], r["title"], f"✅ {r['dn']}/{r['n']} bajardi · ⏰ {_vj_day(r['due_at'], td)} {_vj_hm(r['due_at'])}",
+                dsec(r["due_at"]), "📌 Berilgan topşiriqlar", f"ctask-{r['id']}_dir")
+    # 💼 o'z ishlari: oila boti bilan umumiy ro'yxat (work_tasks) yoki maktab «Rejalarim» (todos)
     fm = fam_work(uid)
     if fm:
         try:
-            t = fm.d_iso(fm.today())
-            for r in await fm.db.fetch("SELECT id, title, due, due_time FROM work_tasks WHERE user_id=? AND status != 'done' AND due IS NOT NULL AND due <= ? "
-                                       "ORDER BY due, due_time", uid, t):
-                out.append({"k": "fw", "id": str(r["id"]), "t": r["title"], "r": "", "go": f"work-{r['id']}",
-                            "s": ("🔴 Kechikkan · " + r["due"][8:10] + "." + r["due"][5:7] if r["due"] < t else "🏠 Bugun")
-                                 + (f" · {r['due_time']}" if r["due_time"] else "")})
+            for r in await fm.db.fetch("SELECT id, title, due, due_time FROM work_tasks WHERE user_id=? AND status != 'done' ORDER BY due IS NULL, due, due_time", uid):
+                due = r["due"] or ""
+                add("fw", r["id"], r["title"], ("🔴 Kechikkan · " if due and due < T else "📅 ") + (_vj_day(due, td) if due else "muddatsiz")
+                    + (f" {r['due_time']}" if r["due_time"] else ""), dsec(due), "💼 Işlarim", f"work-{r['id']}", b=[["ok", "✅"]])
+            for r in await fm.db.fetch("SELECT id, title, done_at FROM work_tasks WHERE user_id=? AND status='done' AND done_at LIKE ?", uid, Y + "%"):
+                add("fw", r["id"], r["title"], f"✓ keça {_vj_hm(r['done_at'])}", "k", "💼 Bajarilgan işlar", f"work-{r['id']}", d=1)
         except Exception:
             logging.exception("Vidjet: oila işlari")
+    else:
+        for r in await db.fetch("SELECT id, text, due_at FROM todos WHERE user_id=? AND done=0 ORDER BY due_at", uid):
+            add("td", r["id"], r["text"], ("🔴 Kechikkan · " if str(r["due_at"])[:10] < T else "📅 ") + _vj_day(r["due_at"], td)
+                + (f" {_vj_hm(r['due_at'])}" if len(str(r["due_at"])) > 10 else ""), dsec(r["due_at"]), "💼 Işlarim", "todo", b=[["ok", "✅"]])
+        for r in await db.fetch("SELECT id, text, done_at FROM todos WHERE user_id=? AND done=1 AND done_at LIKE ?", uid, Y + "%"):
+            add("td", r["id"], r["text"], f"✓ keça {_vj_hm(r['done_at'])}", "k", "💼 Bajarilgan işlar", "todo", d=1)
+    # 🗓 majlislar (14 kun ichida)
+    if dirr:
+        rows = await db.fetch("SELECT m.id, m.title, m.at, m.place, SUM(CASE WHEN u.answer='yes' THEN 1 ELSE 0 END) AS y, "
+                              "SUM(CASE WHEN u.answer='no' THEN 1 ELSE 0 END) AS nn, COUNT(u.user_id) AS n FROM meetings m LEFT JOIN meeting_users u ON u.meeting_id = m.id "
+                              "WHERE m.cancelled=0 AND m.at >= ? AND m.at <= ? GROUP BY m.id, m.title, m.at, m.place ORDER BY m.at", now_s, soon + " 23:59")
+        for r in rows:
+            add("mt", r["id"], r["title"], f"🗓 {_vj_day(r['at'], td)} {_vj_hm(r['at'])}" + (f" · 📍 {r['place']}" if r["place"] else "")
+                + f" · ✅ {r['y']} ❌ {r['nn']} / {r['n']}", dsec(r["at"], "m"), "🗓 Majlislar", "meet_dir")
+    else:
+        for r in await db.fetch("SELECT m.id, m.title, m.at, m.place, u.answer FROM meetings m JOIN meeting_users u ON u.meeting_id = m.id "
+                                "WHERE u.user_id=? AND m.cancelled=0 AND m.at >= ? AND m.at <= ? ORDER BY m.at", uid, now_s, soon + " 23:59"):
+            ans = r["answer"]
+            add("mt", r["id"], r["title"], f"🗓 {_vj_day(r['at'], td)} {_vj_hm(r['at'])}" + (f" · 📍 {r['place']}" if r["place"] else "")
+                + (" · ✅ boraman" if ans == "yes" else " · ❌ bora olmayman" if ans == "no" else " · javob bering"),
+                dsec(r["at"], "m") + ("z" if not ans else ""), "🗓 Majlislar", "meet_coord", b=[] if ans else [["ok", "✅ Boraman"], ["no", "❌"]], q=VJ_MT_WHY)
+    # 🎉 tadbirlar (14 kun ichida)
+    own = {r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid)}
+    if dirr or own:
+        titles = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+        for r in await db.fetch("SELECT * FROM school_events WHERE day >= ? AND day <= ? AND COALESCE(appr, '')='' ORDER BY day, id", T, soon):
+            r = dict(r)
+            if not dirr and r["group_id"] not in own and r.get("resp_id") != uid:
+                continue
+            add("ev", r["id"], r["title"], f"🎉 {_vj_day(r['day'], td)}" + (f" · 🏫 {titles[r['group_id']]}" if r["group_id"] in titles else "")
+                + f" · {EV_STATUS.get(r['status'] or 'plan', '')}", dsec(r["day"], "m"), "🎉 Tadbirlar", f"events-{r['id']}_{'dir' if dirr else 'coord'}")
+    # ✓ kecha bajarilganlar
+    if dirr:
+        for r in await db.fetch("SELECT t.id, t.title, u.user_id, u.approved_at FROM coord_task_users u JOIN coord_tasks t ON t.id = u.task_id "
+                                "WHERE u.approved_at LIKE ? ORDER BY u.approved_at", Y + "%"):
+            add("ct", r["id"], r["title"], f"✓ tasdiqlandi · 👤 {nm(r['user_id'])}", "k", "📌 Keça tasdiqlangan", f"ctask-{r['id']}_dir", d=1)
+    for r in await db.fetch("SELECT t.id, t.title, u.done_at, u.approved_at FROM coord_task_users u JOIN coord_tasks t ON t.id = u.task_id "
+                            "WHERE u.user_id=? AND u.status='done' AND u.done_at LIKE ?", uid, Y + "%"):
+        add("ct", r["id"], r["title"], f"✓ keça {_vj_hm(r['done_at'])} · " + ("tasdiqlangan" if r["approved_at"] else "tasdiq kutmoqda"),
+            "k", "📌 Keça bajarilgan topşiriqlar", f"ctask-{r['id']}_coord", d=1)
     return out
+
+
+def _vj_old(items: list) -> list:
+    """1-versiya ilova uchun: faqat tugmali, bajarilmagan yozuvlar."""
+    return [x for x in items if x["k"] in ("rev", "do", "fw") and not x["d"]]
 
 
 async def _vj_json(request, fn):
@@ -27954,7 +28044,9 @@ async def vapi_get(request: web.Request):
         uid = await _vj_uid(request)
         fm = fam_work(uid)
         items = await _vj_items(uid)
-        return {"ok": True, "me": NAMES.get(uid) or "", "at": now_local().strftime("%H:%M"), "items": items, "why": CTV_WHY,
+        if not request.headers.get("X-Vidjet-V"):
+            items = _vj_old(items)
+        return {"ok": True, "v": 3, "me": NAMES.get(uid) or "", "at": now_local().strftime("%H:%M"), "items": items, "why": CTV_WHY,
                 "bot": f"https://t.me/{BOT_USERNAME}" if BOT_USERNAME else "",
                 "fbot": f"https://t.me/{fm.BOT_USERNAME}" if fm and fm.BOT_USERNAME else ""}
     return await _vj_json(request, go)
@@ -27990,6 +28082,24 @@ async def vapi_post(request: web.Request):
             await _ct_mark(tid, uid, True)
             await _ct_notify_dir(bot, tid, uid)
             msg = "✅ Yuborildi — boş koordinator tasdiqlaydi"
+        elif k == "mt":
+            mid = _int(i, "majlis")
+            m = await db.fetchrow("SELECT * FROM meetings WHERE id=?", mid)
+            if not m or m["cancelled"]:
+                raise ApiError("Majlis topilmadi yoki bekor qilingan.", 404)
+            note = " ".join(str(body.get("note") or "").split())[:300]
+            if a == "no" and len(note) < 3:
+                raise ApiError("Bora olmasangiz, sababini yozing.")
+            await _mt_answer(mid, uid, "yes" if a == "ok" else "no", note)
+            msg = "✅ Boraman deb belgilandi" if a == "ok" else "❌ Bora olmaysiz — sababi yuborildi"
+        elif k == "td":
+            r = await db.fetchrow("SELECT * FROM todos WHERE id=? AND user_id=?", _int(i, "reja"), uid)
+            if not r:
+                raise ApiError("Reja topilmadi.", 404)
+            if not r["done"]:
+                await _todo_set_status(uid, dict(r), "done")
+                _todos.pop(r["id"], None)
+            msg = "✅ Bajarildi"
         elif k == "fw":
             fm = fam_work(uid)
             r = fm and await fm.db.fetchrow("SELECT id FROM work_tasks WHERE id=? AND user_id=?", _int(i, "iş"), uid)
@@ -28002,7 +28112,8 @@ async def vapi_post(request: web.Request):
             msg = "✅ Bajarildi"
         else:
             raise ApiError("Söröv noto‘g‘ri.")
-        return {"ok": True, "msg": msg, "items": await _vj_items(uid), "at": now_local().strftime("%H:%M")}
+        items = await _vj_items(uid)
+        return {"ok": True, "msg": msg, "items": items if request.headers.get("X-Vidjet-V") else _vj_old(items), "at": now_local().strftime("%H:%M")}
     return await _vj_json(request, go)
 
 

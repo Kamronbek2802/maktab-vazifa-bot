@@ -12146,7 +12146,7 @@ async function boot(){
   setTimeout(newsMaybe, 1500);
 }
 /* ---------------- 🔗 Bot xabaridagi tugma: /app?go=bo'lim[-raqam[-odam]]&r=rol — o'sha bo'lim va o'sha yozuv ochiladi ---------------- */
-const GO_TABS = ["ctask", "meet", "trip", "events", "cwork", "dine", "att", "wbk", "moves", "inbox", "mentor", "school", "rep"];
+const GO_TABS = ["ctask", "todo", "meet", "trip", "events", "cwork", "dine", "att", "wbk", "moves", "inbox", "mentor", "school", "rep"];
 function goLink(){
   let q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
   let g = q.get("go") || "", r = q.get("r");
@@ -12164,6 +12164,7 @@ function goLink(){
   else if (tab === "cwork") { S.cwFrom = from; S.cwG = null; S.cwAll = false; }
   else if (tab === "dine") S.dineFrom = from;
   else if (tab === "moves") S.mvFrom = "tools";
+  else if (tab === "todo") S.todoFrom = adm ? "school" : "ish";
   else if (tab === "inbox") S.inboxScope = adm ? "admin" : "coord";
   S.tab = tab;
   return { tab, id:n, sub:+sub || null };

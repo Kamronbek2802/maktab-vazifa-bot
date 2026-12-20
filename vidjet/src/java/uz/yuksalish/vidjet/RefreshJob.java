@@ -20,6 +20,7 @@ public class RefreshJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters p) {
+        Alarm.schedule(getApplicationContext());               // 5 daqiqalik yangilash yo'qolgan bo'lsa — qayta qo'yiladi
         new Thread(() -> { Api.refresh(getApplicationContext()); jobFinished(p, false); }).start();
         return true;
     }

@@ -19,7 +19,7 @@ import org.json.JSONObject;
 public class ActionActivity extends Activity {
     LinearLayout box;
     TextView info;
-    String k, id, title;
+    String k, id, title, q;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -29,6 +29,7 @@ public class ActionActivity extends Activity {
         k = i.getStringExtra("k");
         id = i.getStringExtra("id");
         title = i.getStringExtra("t");
+        q = i.getStringExtra("q");
         if ("open".equals(op)) { open(i.getStringExtra("go")); return; }
         int pad = Ui.dp(this, 20);
         box = new LinearLayout(this);
@@ -50,8 +51,11 @@ public class ActionActivity extends Activity {
     }
 
     void askWhy() {
-        head("↩️ Nega qaytarilmoqda?");
-        JSONArray why = Api.data(this).optJSONArray("why");
+        boolean mt = "mt".equals(k);
+        head(mt ? "❌ Nega bora olmaysiz?" : "↩️ Nega qaytarilmoqda?");
+        JSONArray why = null;
+        try { if (q != null && !q.isEmpty()) why = new JSONArray(q); } catch (Exception ignored) { }
+        if (why == null || why.length() == 0) why = Api.data(this).optJSONArray("why");
         if (why == null) why = new JSONArray();
         for (int n = 0; n < why.length(); n++) {
             final String w = why.optString(n);
@@ -66,7 +70,7 @@ public class ActionActivity extends Activity {
         e.setBackground(Ui.field(this));
         e.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
         box.addView(e, Ui.lp(this, 12));
-        Button s = Ui.button(this, "↩️ Qaytariş", Ui.RED, 0xFFFFFFFF, 0);
+        Button s = Ui.button(this, mt ? "❌ Bora olmayman" : "↩️ Qaytariş", Ui.RED, 0xFFFFFFFF, 0);
         s.setOnClickListener(v -> {
             String t = e.getText().toString().trim();
             if (t.length() < 3) { info.setText("Sababni yozing (kamida 3 harf)."); return; }
@@ -79,7 +83,7 @@ public class ActionActivity extends Activity {
     }
 
     void send(String a, String note) {
-        if ("no".equals(a)) head("↩️ Qaytarilmoqda…");
+        if ("no".equals(a)) head("mt".equals(k) ? "❌ Yuborilmoqda…" : "↩️ Qaytarilmoqda…");
         info.setTextColor(Ui.MUTED);
         info.setText("⏳ Serverga yuborilmoqda…");
         new Thread(() -> {

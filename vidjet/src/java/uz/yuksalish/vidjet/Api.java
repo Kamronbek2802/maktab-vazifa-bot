@@ -27,7 +27,8 @@ final class Api {
         h.setRequestMethod(body == null ? "GET" : "POST");
         h.setRequestProperty("X-Vidjet", key(c));
         h.setRequestProperty("Accept", "application/json");
-        h.setRequestProperty("User-Agent", "YuksalishVidjet/1");
+        h.setRequestProperty("User-Agent", "YuksalishVidjet/3");
+        h.setRequestProperty("X-Vidjet-V", "3");
         if (body != null) {
             h.setDoOutput(true);
             h.setRequestProperty("Content-Type", "application/json; charset=utf-8");
