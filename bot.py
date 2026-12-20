@@ -31084,7 +31084,9 @@ async def api_anketa_class(request: web.Request):
         kids = await _ank_class(request, _int(gq, "sinf"))
         info = await _ank_load([k["id"] for k in kids])
         return web.json_response({"items": [{"id": k["id"], "name": k["name"], "fill": _ank_fill(info[k["id"]]), "req": k["id"] in rq,
-                                             "miss": [t.split(" ", 1)[1] for _, t, fs in ANK if not any(info[k["id"]].get(x[0]) for x in fs)]} for k in kids]})
+                                             "miss": [t.split(" ", 1)[1] for _, t, fs in ANK if not any(info[k["id"]].get(x[0]) for x in fs)],
+                                             "data": {f: info[k["id"]][f] for f in ANK_F if info[k["id"]].get(f)}} for k in kids],
+                                  "fields": [{"k": f, "l": lab, "t": typ, "sec": t.split(" ", 1)[1]} for _, t, fs in ANK for f, lab, typ, _p in fs], "jins": ANK_JINS})
     if not is_director(request["user"].id):
         raise ApiError("Anketalarni faqat sinf koordinatori va boş koordinator köradi.", 403)
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups() if gkind(g["chat_id"]) != "coord"}
@@ -31764,7 +31766,8 @@ async def _pub_cand() -> list:
 
 
 async def api_cw_pub(request: web.Request):
-    """Faqat bosh koordinator. GET — nomzodlar va oxirgi e'lon; POST {items: [{said, did}], force?} — e'lon qilish + Word plakat."""
+    """Faqat bosh koordinator. GET — nomzodlar va oxirgi e'lon; POST {items: [{said, did}], force?, add?} — e'lon qilish + Word plakat.
+    add — masala yopilganda bittasini hozirgi e'longa qo'shish (Word yuborilmaydi; 12 tadan oshsa eskisi tushib qoladi)."""
     import suhbat_hujjat
     uid = request["user"].id
     if not is_director(uid):
@@ -31782,8 +31785,13 @@ async def api_cw_pub(request: web.Request):
         if bad:
             raise ApiError("Matnda öquvçi ismiga öxşaş söz bor: " + ", ".join(bad[:5]) + ". Tekşiring.", 409)
     stamp = now_local().strftime("%Y-%m-%d %H:%M")
+    if b.get("add"):
+        new = [x for x in await _pub_now() if x not in items]
+        items = (new + items)[-12:]
     await db.execute("INSERT INTO cw_pub(items, at, by_user) VALUES(?, ?, ?)", json.dumps(items, ensure_ascii=False), stamp, uid)
-    await audit(request, "cvoice_edit", "cwpub", None, f"📢 «Siz aytdingiz — biz qildik» e’lon qilindi: {len(items)} ta", None)
+    await audit(request, "cvoice_edit", "cwpub", None, f"📢 «Siz aytdingiz — biz qildik» e’lon {'yangilandi' if b.get('add') else 'qilindi'}: {len(items)} ta", None)
+    if b.get("add"):
+        return web.json_response({"ok": True, "n": len(items)})
     n = now_local()
     await _mk_send(request, uid, suhbat_hujjat.aytdingiz, (items, f"{MONTHS_UZ_CW[n.month - 1]} {n.year}", await doc_req(), await doc_blank()),
                    f"Siz aytdingiz — biz qildik, {n:%m.%Y}.docx", "📢 <b>Siz aytdingiz — biz qildik</b>\nÇop etib iling yoki guruhlarga yuboring. Bolalar qutisi sahifasida ham körinadi.")
