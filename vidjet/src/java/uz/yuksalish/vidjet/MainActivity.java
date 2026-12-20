@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
         box.setBackgroundColor(0xFFFFFBF6);
 
         box.addView(Ui.text(this, "📲 Yuksalish vidjet", 24, Ui.INK, true));
-        box.addView(Ui.text(this, "Telefon ekranida topşiriqlar, majlis va tadbirlar turadi: ⚡ zarur, bugungi, ertangi va keçagi işlar. Tasdiqlaş, qaytariş, «Bajardim» — Telegram'ni oçmasdan. Har 5 daqiqada özi yangilanadi.", 15, Ui.MUTED, false), Ui.lp(this, 6));
+        box.addView(Ui.text(this, "Telefon ekranida topşiriqlar, oila vazifalari, majlis va tadbirlar turadi: ⚡ zarur, bugungi, ertangi va keçagi işlar. Tasdiqlaş, qaytariş, «Bajardim» — Telegram'ni oçmasdan. Har 5 daqiqada özi yangilanadi.", 15, Ui.MUTED, false), Ui.lp(this, 6));
 
         box.addView(Ui.text(this, "1. Botga /vidjet deb yozing — kalit keladi.\n2. Kalitni bosib nusxa oling va şu yerga qöying.\n3. «Ulaş», keyin «Vidjetni ekranga qöşiş».", 15, Ui.INK, false), Ui.lp(this, 18));
 

@@ -9148,7 +9148,7 @@ async function renderMeet(){
       <div id="mtU" style="${S.mtWho === "some" ? "" : "display:none"};margin-top:6px">${d.coordinators.map(c => `<label class="bkv"><input type="checkbox" data-mtu="${c.id}"><span>${esc(c.name)}</span></label>`).join("")}</div>
       <p class="tnote" style="margin:8px 0 0">${d.msg_on ? "Koordinatorlarga va guruhga xabar boradi, 30 daqiqa oldin eslatiladi." : "Bot xabarlari matnlar tasdiqlangach yoqiladi — hozircha majlis ilovada ko‘rinadi."}</p>
       <div class="hwrow" style="margin-top:8px"><button class="hwsave" id="mtS">🗓 Belgilash</button></div></details>` : "";
-  const row = x => `<section class="tcard${x.cancelled ? " mtx" : ""}"><div class="toprow"><b>${x.cancelled ? "❌ " : ""}${esc(x.title)}</b>${dir ? `<span class="tnote">✅ ${x.yes} · ❌ ${x.no} / ${x.total}</span>` : ""}</div>
+  const row = x => `<section class="tcard${x.cancelled ? " mtx" : ""}" data-mid="${x.id}"><div class="toprow"><b>${x.cancelled ? "❌ " : ""}${esc(x.title)}</b>${dir ? `<span class="tnote">✅ ${x.yes} · ❌ ${x.no} / ${x.total}</span>` : ""}</div>
       <div class="tnote">📅 ${ctWhen(x.at)}${x.place ? ` · 📍 ${esc(x.place)}` : ""}${x.cancelled ? " · bekor qilingan" : ""}</div>
       ${x.agenda ? `<p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.agenda)}</p>` : ""}
       ${!dir && !x.past && !x.cancelled ? `<div class="seg full" style="margin-top:8px"><button data-mta="${x.id}|yes" aria-pressed="${x.my_answer === "yes"}">${x.my_answer === "yes" ? "✅ Belgilandi" : "✅ Boraman"}</button><button data-mta="${x.id}|no" aria-pressed="${x.my_answer === "no"}">${x.my_answer === "no" ? "❌ Belgilandi" : "❌ Bora olmayman"}</button></div>${x.my_answer === "no" && x.my_reason ? `<p class="tnote" style="margin:4px 0 0">Sabab: ${esc(x.my_reason)}</p>` : ""}` : ""}
@@ -12185,15 +12185,17 @@ function goLink(){
   else if (tab === "cwork") { S.cwFrom = from; S.cwG = null; S.cwAll = false; }
   else if (tab === "dine") S.dineFrom = from;
   else if (tab === "moves") S.mvFrom = "tools";
-  else if (tab === "todo") S.todoFrom = adm ? "school" : "ish";
+  else if (tab === "todo") { S.todoFrom = adm ? "school" : "ish"; if (n) { S.rjSub = "tasks"; S.rjF = "all"; S.rjQ = ""; S.rjScope = "all"; } }
   else if (tab === "inbox") S.inboxScope = adm ? "admin" : "coord";
   S.tab = tab;
   return { tab, id:n, sub:+sub || null };
 }
 function goFocus(g){
   if (g.tab === "ank") return ankSheet(g.id, true);
-  if (!g.id || S.tab !== g.tab || (g.tab !== "ctask" && g.tab !== "events")) return;
-  const v = $("#view"), el = g.tab === "events" ? v.querySelector(`[data-ev="${g.id}"]`)
+  if (!g.id || S.tab !== g.tab || !["ctask", "events", "meet", "todo"].includes(g.tab)) return;
+  const v = $("#view");
+  if (g.tab === "todo") { const b = v.querySelector(`[data-rje="${g.id}"]`); if (b) b.click(); else toast("Bu iş röyxatda yöq, bajarilgan yoki öçirilgan bölişi mumkin"); return; }
+  const el = g.tab === "events" ? v.querySelector(`[data-ev="${g.id}"]`) : g.tab === "meet" ? v.querySelector(`[data-mid="${g.id}"]`)
     : (g.sub && v.querySelector(`[data-gu="${g.id}-${g.sub}"]`)) || v.querySelector(`[data-gt="${g.id}"]`);
   if (!el) { if (g.tab === "ctask") toast("Bu topşiriq röyxatda yöq, öçirilgan bölişi mumkin"); return; }
   secCollapse();                                         // bosh koordinatorda bo'limlar kechikib yig'iladi — avval yig'ib, keraklisini ochamiz

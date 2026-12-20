@@ -27981,12 +27981,27 @@ async def _vj_items(uid: int) -> list:
                     + (f" {r['due_time']}" if r["due_time"] else ""), dsec(due), "💼 Işlarim", f"work-{r['id']}", b=[["ok", "✅"]])
             for r in await fm.db.fetch("SELECT id, title, done_at FROM work_tasks WHERE user_id=? AND status='done' AND done_at LIKE ?", uid, Y + "%"):
                 add("fw", r["id"], r["title"], f"✓ keça {_vj_hm(r['done_at'])}", "k", "💼 Bajarilgan işlar", f"work-{r['id']}", d=1)
+            # 🏠 oila botidagi vazifalar (Bugun ro'yxati): kecha bajarilganlar, bugungilar, ertangilar
+            dm = await fm.done_map(td - timedelta(days=1), td + timedelta(days=1))
+            for k_, d_ in ((-1, td - timedelta(days=1)), (0, td), (1, td + timedelta(days=1))):
+                iso = d_.isoformat()
+                for t in fm.tasks_on(d_, uid, viewer=uid):
+                    dn = dm.get((t["id"], iso))
+                    if k_ == -1 and not dn:
+                        continue
+                    mine = fm.can_touch_task(uid, t["owner_id"], t)
+                    who = "" if t["owner_id"] == uid else " · 👥 umumiy" if t["owner_id"] is None else f" · 👤 {fm.member_name(t['owner_id'])}"
+                    s = (f"✓ {'keça' if k_ == -1 else 'bajarildi'} {str(dn['at'] or '')[11:16]}" if dn else
+                         ("📅 ertaga" if k_ == 1 else "⏰ bugun") + (f" {t['time']}" if t["time"] else "")) + who
+                    add("ft", f"{t['id']}:{iso}", t["title"], s, "k" if k_ == -1 else "e" if k_ == 1 else ("b" if dn else "zba"),
+                        "🏠 Oila vazifalari" + (" (keça)" if k_ == -1 else ""), f"today-{t['id']}" + ("-1" if k_ == 1 else ""),
+                        b=[["ok", "✅"]] if (k_ == 0 and not dn and mine) else [], d=1 if dn else 0)
         except Exception:
             logging.exception("Vidjet: oila işlari")
     else:
         for r in await db.fetch("SELECT id, text, due_at FROM todos WHERE user_id=? AND done=0 ORDER BY due_at", uid):
             add("td", r["id"], r["text"], ("🔴 Kechikkan · " if str(r["due_at"])[:10] < T else "📅 ") + _vj_day(r["due_at"], td)
-                + (f" {_vj_hm(r['due_at'])}" if len(str(r["due_at"])) > 10 else ""), dsec(r["due_at"]), "💼 Işlarim", "todo", b=[["ok", "✅"]])
+                + (f" {_vj_hm(r['due_at'])}" if len(str(r["due_at"])) > 10 else ""), dsec(r["due_at"]), "💼 Işlarim", f"todo-{r['id']}", b=[["ok", "✅"]])
         for r in await db.fetch("SELECT id, text, done_at FROM todos WHERE user_id=? AND done=1 AND done_at LIKE ?", uid, Y + "%"):
             add("td", r["id"], r["text"], f"✓ keça {_vj_hm(r['done_at'])}", "k", "💼 Bajarilgan işlar", "todo", d=1)
     # 🗓 majlislar (14 kun ichida)
@@ -27996,14 +28011,14 @@ async def _vj_items(uid: int) -> list:
                               "WHERE m.cancelled=0 AND m.at >= ? AND m.at <= ? GROUP BY m.id, m.title, m.at, m.place ORDER BY m.at", now_s, soon + " 23:59")
         for r in rows:
             add("mt", r["id"], r["title"], f"🗓 {_vj_day(r['at'], td)} {_vj_hm(r['at'])}" + (f" · 📍 {r['place']}" if r["place"] else "")
-                + f" · ✅ {r['y']} ❌ {r['nn']} / {r['n']}", dsec(r["at"], "m"), "🗓 Majlislar", "meet_dir")
+                + f" · ✅ {r['y']} ❌ {r['nn']} / {r['n']}", dsec(r["at"], "m"), "🗓 Majlislar", f"meet-{r['id']}_dir")
     else:
         for r in await db.fetch("SELECT m.id, m.title, m.at, m.place, u.answer FROM meetings m JOIN meeting_users u ON u.meeting_id = m.id "
                                 "WHERE u.user_id=? AND m.cancelled=0 AND m.at >= ? AND m.at <= ? ORDER BY m.at", uid, now_s, soon + " 23:59"):
             ans = r["answer"]
             add("mt", r["id"], r["title"], f"🗓 {_vj_day(r['at'], td)} {_vj_hm(r['at'])}" + (f" · 📍 {r['place']}" if r["place"] else "")
                 + (" · ✅ boraman" if ans == "yes" else " · ❌ bora olmayman" if ans == "no" else " · javob bering"),
-                dsec(r["at"], "m") + ("z" if not ans else ""), "🗓 Majlislar", "meet_coord", b=[] if ans else [["ok", "✅ Boraman"], ["no", "❌"]], q=VJ_MT_WHY)
+                dsec(r["at"], "m") + ("z" if not ans else ""), "🗓 Majlislar", f"meet-{r['id']}_coord", b=[] if ans else [["ok", "✅ Boraman"], ["no", "❌"]], q=VJ_MT_WHY)
     # 🎉 tadbirlar (14 kun ichida)
     own = {r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", uid)}
     if dirr or own:
@@ -28101,6 +28116,25 @@ async def vapi_post(request: web.Request):
             if not r["done"]:
                 await _todo_set_status(uid, dict(r), "done")
                 _todos.pop(r["id"], None)
+            msg = "✅ Bajarildi"
+        elif k == "ft":
+            fm = fam_work(uid)
+            if not fm:
+                raise ApiError("Oila boti ulanmagan.", 403)
+            tid_, _, day_ = str(i).partition(":")
+            t = fm._tasks.get(_int(tid_, "vazifa"))
+            if not t:
+                raise ApiError("Vazifa topilmadi.", 404)
+            if not fm.can_touch_task(uid, t["owner_id"], t):
+                raise ApiError("Bu vazifani egasi belgilaydi.", 403)
+            try:
+                dd = date.fromisoformat(day_ or now_local().date().isoformat())
+            except ValueError:
+                raise ApiError("Kun notöğri.")
+            if dd > now_local().date():
+                raise ApiError("Kelajakdagi vazifani hali belgilab bölmaydi.")
+            await fm.db.execute("INSERT INTO done(task_id, day, by_id, at) VALUES(?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                                t["id"], dd.isoformat(), uid, fm.now().strftime("%Y-%m-%d %H:%M"))
             msg = "✅ Bajarildi"
         elif k == "fw":
             fm = fam_work(uid)

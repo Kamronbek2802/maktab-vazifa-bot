@@ -8087,10 +8087,11 @@ const presList = () => { const it = PRES.j && PRES.j.items ? Object.entries(PRES
 /* 🔗 Bot xabaridagi tugma: /oila?go=bo'lim[-raqam] — o'sha bo'lim va o'sha ish ochiladi */
 function goLink(){
   let g = ""; try { g = new URLSearchParams(location.search).get("go") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ""; } catch(e){}
-  const [k, id] = g.split("-"), tab = k === "shop" ? "money" : k;
+  const [k, id, off] = g.split("-"), tab = k === "shop" ? "money" : k;
   if (!["today", "work", "money", "kurs"].includes(tab)) return null;
   if (S.role === "manager" && dual()) S.view = "member";          // xabar a'zo sifatida kelgan; tanlov saqlanmaydi
   if (!TABS_ALL().some(t => t[0] === tab)) return null;
+  if (tab === "today" && off === "1" && S.today) S.day = addDays(S.today, 1);      // 📲 vidjetdagi ertangi vazifa
   S.tab = tab; if (tab === "money") S.mSub = k === "shop" ? "shop" : "exp"; if (tab === "work") S.wSub = "tasks";
   return { tab, id:+id || null };
 }

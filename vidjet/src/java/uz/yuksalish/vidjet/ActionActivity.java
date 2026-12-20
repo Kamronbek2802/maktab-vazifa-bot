@@ -113,7 +113,7 @@ public class ActionActivity extends Activity {
 
     void open(String go) {
         JSONObject d = Api.data(this);
-        String bot = "fw".equals(k) ? d.optString("fbot") : d.optString("bot");
+        String bot = k != null && k.startsWith("f") ? d.optString("fbot") : d.optString("bot");
         try {
             if (bot.isEmpty()) throw new Exception();
             Intent v = new Intent(Intent.ACTION_VIEW, Uri.parse(bot + (go == null || go.isEmpty() ? "?startapp" : "?startapp=" + go)));

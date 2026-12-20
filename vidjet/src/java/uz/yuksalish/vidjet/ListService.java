@@ -89,6 +89,8 @@ public class ListService extends RemoteViewsService {
                 v.setOnClickFillInIntent(ids[n], fill(x, bt.optString(0)));
             }
             v.setOnClickFillInIntent(R.id.card, fill(x, "open"));
+            v.setViewVisibility(R.id.op, done ? View.GONE : View.VISIBLE);     // ↗ hali qilinmagan ish — bir bosishda o'sha joy ochiladi
+            v.setOnClickFillInIntent(R.id.op, fill(x, "open"));
             return v;
         }
 
