@@ -20,6 +20,7 @@
             <TextView android:id="@+id/tab2" style="@style/Tab" />
             <TextView android:id="@+id/tab3" style="@style/Tab" />
             <TextView android:id="@+id/tab4" style="@style/Tab" />
+            <TextView android:id="@+id/tab5" style="@style/Tab" />
         </LinearLayout>
     </LinearLayout>
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">

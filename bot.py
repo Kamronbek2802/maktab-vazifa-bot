@@ -27926,7 +27926,7 @@ def _vj_day(iso: str, today: date) -> str:
 
 
 async def _vj_items(uid: int) -> list:
-    """Vidjet yozuvlari. sec — qaysi bo'limlarda: z ⚡ Zarur, a 📋 Hammasi, e ➡️ Ertaga, k ✓ Keça (bajarilganlar), m 🗓 Majlis va tadbirlar.
+    """Vidjet yozuvlari. sec — qaysi bo'limlarda: z ⚡ Zarur, b ☀️ Bugun, a 📋 Hammasi, e ➡️ Ertaga, k ✓ Keça (bajarilganlar), m 🗓 Majlis va tadbirlar.
     g — guruh sarlavhasi; b — tugmalar [[amal, yozuv]]; q — «no» uchun tayyor sabablar; d — bajarilgan (kulrang)."""
     out = []
     now = now_local()
@@ -27940,7 +27940,7 @@ async def _vj_items(uid: int) -> list:
 
     def dsec(due: str, base="a") -> str:          # muddatga qarab: o'tgan yoki bugun — zarur, ertaga — ertaga
         d10 = str(due or "")[:10]
-        return base + ("z" if d10 and d10 <= T else "") + ("e" if d10 == E else "")
+        return base + ("z" if d10 and d10 <= T else "") + ("b" if d10 == T else "") + ("e" if d10 == E else "")
 
     names = await _ctv_names() if dirr else {}
     nm = lambda u: names.get(u) or NAMES.get(u) or "Koordinator"

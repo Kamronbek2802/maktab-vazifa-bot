@@ -14,10 +14,10 @@ import org.json.JSONObject;
 
 public class WidgetProvider extends AppWidgetProvider {
     static final String REFRESH = "uz.yuksalish.vidjet.REFRESH", AUTO = "uz.yuksalish.vidjet.AUTO", TAB = "uz.yuksalish.vidjet.TAB";
-    /** Bo'limlar: z ⚡ zarur, a 📋 hammasi, e ➡️ ertaga, k ✓ kecha bajarilgan, m 🗓 majlis va tadbirlar. */
-    static final String[] SEC = {"z", "a", "e", "k", "m"}, ICON = {"⚡", "📋", "➡️", "✓", "🗓"}, NAME = {"Zarur", "Hammasi", "Ertaga", "Keça", "Majlis"};
-    static final int[] TABS = {R.id.tab0, R.id.tab1, R.id.tab2, R.id.tab3, R.id.tab4};
-    static final String[] EMPTY = {"Zarur iş yöq — hammasi joyida ✨", "Hozirça vazifa yöq ✨", "Ertaga uçun hec narsa yöq", "Keça bajarilgan iş yöq", "Yaqin 2 haftada majlis yoki tadbir yöq"};
+    /** Bo'limlar: z ⚡ zarur, b ☀️ bugun, e ➡️ ertaga, k ✓ kecha bajarilgan, m 🗓 majlis va tadbirlar, a 📋 hammasi. */
+    static final String[] SEC = {"z", "b", "e", "k", "m", "a"}, ICON = {"⚡", "☀️", "➡️", "✓", "🗓", "📋"}, NAME = {"Zarur", "Bugun", "Ertaga", "Keça", "Majlis", "Hammasi"};
+    static final int[] TABS = {R.id.tab0, R.id.tab1, R.id.tab2, R.id.tab3, R.id.tab4, R.id.tab5};
+    static final String[] EMPTY = {"Zarur iş yöq — hammasi joyida ✨", "Bugunga hec narsa yöq ✨", "Ertaga uçun hec narsa yöq", "Keça bajarilgan iş yöq", "Yaqin 2 haftada majlis yoki tadbir yöq", "Hozirça vazifa yöq ✨"};
 
     @Override
     public void onReceive(Context c, Intent i) {
