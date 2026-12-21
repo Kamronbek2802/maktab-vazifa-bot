@@ -1582,14 +1582,19 @@ html.dk .gfull .gsp,html.dk.fs .gfull .gsp,html.tb .gfull .gsp,html.tb.fs .gfull
 .ankr{display:flex!important;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--mist);margin:0!important;font-size:14px;color:var(--ink)!important}.ankq>.ankr:first-child{border-top:0}.ankr .kav{width:30px;height:30px;font-size:11px;margin:0}
 .ankr>span:not(.kav){flex:1;min-width:0;overflow-wrap:anywhere}.ankr .kav{flex:none}.ankr .tin{width:52%!important;flex:none;margin:0!important;padding:8px 10px}.ankr.ok>span:not(.kav)::after{content:" ✓";color:var(--leaf);font-weight:700}
 #ankS{margin:0 0 4px}
-/* ✨ Ekran animatsiyalari (Ustoz AI boti bilan bir xil, 2026-12-21): menyu — «prujina», ichki bo'lim — «pastdan ko'tarilish», orqaga — pastga tushadi */
+/* ✨ Ekran animatsiyalari (Ustoz AI boti bilan bir xil, 2026-12-21): menyu — «prujina», ichki bo'lim — «pastdan ko'tarilish»,
+   orqaga (1-variant) — yopilayotgan ekran pastki menyu ustidan o'ngga ketadi, oldingisi chapdan (-28%) yengil soya bilan qaytadi */
 .mAn>.mi,.mAn>*>.mi{animation:mIn .55s calc(var(--mi) * 55ms) cubic-bezier(.34,1.56,.64,1) both}
 @keyframes mIn{from{opacity:0;transform:scale(.82) translateY(10px)}}
 .uIn>.ui{animation:uRise .45s calc(var(--ui) * 40ms) cubic-bezier(.22,1,.36,1) both}
 @keyframes uRise{from{opacity:0;transform:translateY(46px)}20%{opacity:1}}
-.uOut{position:fixed;z-index:9;margin:0;overflow:hidden;pointer-events:none;animation:uOut .34s cubic-bezier(.65,0,.35,1) forwards}
-@keyframes uOut{to{opacity:0;transform:translateY(80px)}}
-@media (prefers-reduced-motion:reduce){.mAn>.mi,.mAn>*>.mi,.uIn>.ui{animation:none}.uOut{display:none}}
+.uOut{position:fixed;z-index:21;margin:0;overflow:hidden;pointer-events:none;box-shadow:-6px 0 24px rgba(20,24,40,.12);will-change:transform;animation:uOut .42s cubic-bezier(.25,.8,.25,1) forwards}
+@keyframes uOut{to{transform:translateX(100%)}}
+.uBk{position:relative;will-change:transform;animation:uBk .42s cubic-bezier(.25,.8,.25,1) both}
+.uBk::after{content:"";position:absolute;inset:0;z-index:8;background:#000;pointer-events:none;animation:uDim .42s cubic-bezier(.25,.8,.25,1) both}
+@keyframes uBk{from{transform:translateX(-28%)}}
+@keyframes uDim{from{opacity:.1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.mAn>.mi,.mAn>*>.mi,.uIn>.ui,.uBk{animation:none}.uOut,.uBk::after{display:none}}
 /* 💧 Tomchi: surilganda tepadan tushadigan ixcham qator — shisha polosa + markazda tomchi, chetida oq hoshiya (zarg'aldoq qator o'rniga) */
 .minibar{left:0;right:0;width:auto;transform:translateY(-14px);opacity:0;visibility:hidden;transition:opacity .3s,transform .38s cubic-bezier(.2,.8,.2,1),visibility 0s .38s}
 body.compact .minibar{transform:none;opacity:1;visibility:visible;transition:opacity .3s,transform .38s cubic-bezier(.2,.8,.2,1)}
@@ -14581,7 +14586,7 @@ boot();
 window.ANIM_CFG = { box:"#view", bars:".tomchi", flat:".secgrid", key:".back, h2" };
 /* ✨ Ekran animatsiyalari — Ustoz AI (referat) boti bilan bir xil (2026-12-21):
    menyu tugmasi — kartalar «prujina» bilan birin-ketin chiqadi; ichki bo'limga kirish — qatorlar pastdan ko'tariladi;
-   «‹ Orqaga» — eski ekran pastga tushib yo'qoladi. Bir ekranning o'zi qayta chizilsa (belgilash, yangilash) — animatsiyasiz.
+   «‹ Orqaga» — eski ekran o'ngga surilib ketadi, oldingisi chapdan qaytib keladi. Bir ekranning o'zi qayta chizilsa (belgilash, yangilash) — animatsiyasiz.
    render() o'raladi: qaysi tugma bosilgani (menyu / orqaga / boshqa) va ekran kaliti (bo'lim + sarlavha) solishtiriladi. */
 (function(){
   if (typeof render !== "function") return;
@@ -14601,7 +14606,7 @@ window.ANIM_CFG = { box:"#view", bars:".tomchi", flat:".secgrid", key:".back, h2
   const bandmi = e => !e.offsetHeight || getComputedStyle(e).animationName !== "none" || getComputedStyle(e).position === "fixed";
   const qatorlar = b => [...b.children].flatMap(e => FLAT && e.matches(FLAT) ? [...e.children] : [e]);
   function tozala(b){
-    clearTimeout(b._at); b.classList.remove("mAn", "uIn");
+    clearTimeout(b._at); b.classList.remove("mAn", "uIn", "uBk");
     b.querySelectorAll(".mi, .ui").forEach(e => e.classList.remove("mi", "ui"));
   }
   function menyu(b){   // «prujina»: sarlavhadan tashqari ko'rinib turgan kartalar 55 ms oraliqda
@@ -14622,7 +14627,7 @@ window.ANIM_CFG = { box:"#view", bars:".tomchi", flat:".secgrid", key:".back, h2
     for (const e of [document.body, document.documentElement]) { const c = getComputedStyle(e).backgroundColor; if (c && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c)) return c; }
     return "var(--paper, #fff)";
   };
-  function chiqish(prev, r){  // orqaga: eski ekran (uzilgan tugunlar) o'z joyida qoplama bo'lib pastga tushadi
+  function chiqish(prev, r, b){  // orqaga: eski ekran (uzilgan tugunlar) qoplama bo'lib o'ngga ketadi, yangisi chapdan keladi
     if (!prev.length || prev.some(e => e.isConnected) || !r || !r.width) return;
     document.querySelectorAll(".uOut").forEach(x => x.remove());
     const o = document.createElement("div"); o.className = "uOut " + (C.outCls || ""); o.setAttribute("aria-hidden", "true");
@@ -14630,7 +14635,8 @@ window.ANIM_CFG = { box:"#view", bars:".tomchi", flat:".secgrid", key:".back, h2
       height: Math.max(innerHeight - r.top, 0) + "px", background: fonRang() });
     prev.forEach(e => { if (e.nodeType === 1) e.classList.remove("mi", "ui"); o.appendChild(e); });
     document.body.appendChild(o);
-    setTimeout(() => o.remove(), 400);
+    setTimeout(() => o.remove(), 480);
+    if (b) { tozala(b); void b.offsetWidth; b.classList.add("uBk"); b._at = setTimeout(() => tozala(b), 480); }
   }
   const asl = render;
   render = async function(){
@@ -14642,7 +14648,7 @@ window.ANIM_CFG = { box:"#view", bars:".tomchi", flat:".secgrid", key:".back, h2
         const b = box(), k = kalit(), boshqa = key0 !== null && k !== key0; key0 = k;
         if (b && c && !RM.matches) {
           if (c === "menu") menyu(b);
-          else if (boshqa && c === "back") chiqish(prev, r);
+          else if (boshqa && c === "back") chiqish(prev, r, b);
           else if (boshqa) kirish(b);
         }
       }

@@ -1058,14 +1058,19 @@ html.wd .wdbig,#wdBig{align-items:center;justify-content:center;gap:8px;width:10
 #ptr{position:fixed;left:50%;top:max(var(--topoff, 0px), env(safe-area-inset-top, 0px));z-index:9000;width:40px;height:40px;margin-top:6px;border-radius:50%;display:grid;place-items:center;background:var(--sheet,#fff);color:var(--ink-3,#888);box-shadow:0 2px 10px rgba(0,0,0,.18);opacity:0;transform:translate(-50%,-52px);pointer-events:none}
 #ptr.ready{color:var(--me)}#ptr.back{transition:transform .25s,opacity .25s}#ptr.spin .ptrl{animation:ptrs .9s linear infinite}#ptr .ptrl{display:block;width:28px;height:18px;opacity:.55;transition:opacity .15s;background:url("data:image/png;base64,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") center/contain no-repeat;}#ptr.ready .ptrl,#ptr.spin .ptrl{opacity:1}@keyframes ptrs{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#ptr.spin .ptrl{animation-duration:2.4s}}
-/* ✨ Ekran animatsiyalari (Ustoz AI boti bilan bir xil, 2026-12-21): menyu — «prujina», ichki bo'lim — «pastdan ko'tarilish», orqaga — pastga tushadi */
+/* ✨ Ekran animatsiyalari (Ustoz AI boti bilan bir xil, 2026-12-21): menyu — «prujina», ichki bo'lim — «pastdan ko'tarilish»,
+   orqaga (1-variant) — yopilayotgan ekran pastki menyu ustidan o'ngga ketadi, oldingisi chapdan (-28%) yengil soya bilan qaytadi */
 .mAn>.mi,.mAn>*>.mi{animation:mIn .55s calc(var(--mi) * 55ms) cubic-bezier(.34,1.56,.64,1) both}
 @keyframes mIn{from{opacity:0;transform:scale(.82) translateY(10px)}}
 .uIn>.ui{animation:uRise .45s calc(var(--ui) * 40ms) cubic-bezier(.22,1,.36,1) both}
 @keyframes uRise{from{opacity:0;transform:translateY(46px)}20%{opacity:1}}
-.uOut{position:fixed;z-index:9;margin:0;overflow:hidden;pointer-events:none;animation:uOut .34s cubic-bezier(.65,0,.35,1) forwards}
-@keyframes uOut{to{opacity:0;transform:translateY(80px)}}
-@media (prefers-reduced-motion:reduce){.mAn>.mi,.mAn>*>.mi,.uIn>.ui{animation:none}.uOut{display:none}}
+.uOut{position:fixed;z-index:21;margin:0;overflow:hidden;pointer-events:none;box-shadow:-6px 0 24px rgba(20,24,40,.12);will-change:transform;animation:uOut .42s cubic-bezier(.25,.8,.25,1) forwards}
+@keyframes uOut{to{transform:translateX(100%)}}
+.uBk{position:relative;will-change:transform;animation:uBk .42s cubic-bezier(.25,.8,.25,1) both}
+.uBk::after{content:"";position:absolute;inset:0;z-index:8;background:#000;pointer-events:none;animation:uDim .42s cubic-bezier(.25,.8,.25,1) both}
+@keyframes uBk{from{transform:translateX(-28%)}}
+@keyframes uDim{from{opacity:.1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.mAn>.mi,.mAn>*>.mi,.uIn>.ui,.uBk{animation:none}.uOut,.uBk::after{display:none}}
 /* 💧 Tomchi sarlavha: tepada oddiy, surilganda shisha polosa + markazda tomchi, chetida oq hoshiya */
 :root{--tmtop:0px}html.fs{--tmtop:calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))}
 #app>.tomchi{position:sticky;top:var(--tmtop);z-index:7;background:none;box-sizing:border-box}
@@ -8256,7 +8261,7 @@ if (TGV8 && !MOBILE && !DEMO) {
 window.ANIM_CFG = { box:"#app", bars:".hdr, .bpbar" };
 /* ✨ Ekran animatsiyalari — Ustoz AI (referat) boti bilan bir xil (2026-12-21):
    menyu tugmasi — kartalar «prujina» bilan birin-ketin chiqadi; ichki bo'limga kirish — qatorlar pastdan ko'tariladi;
-   «‹ Orqaga» — eski ekran pastga tushib yo'qoladi. Bir ekranning o'zi qayta chizilsa (belgilash, yangilash) — animatsiyasiz.
+   «‹ Orqaga» — eski ekran o'ngga surilib ketadi, oldingisi chapdan qaytib keladi. Bir ekranning o'zi qayta chizilsa (belgilash, yangilash) — animatsiyasiz.
    render() o'raladi: qaysi tugma bosilgani (menyu / orqaga / boshqa) va ekran kaliti (bo'lim + sarlavha) solishtiriladi. */
 (function(){
   if (typeof render !== "function") return;
@@ -8276,7 +8281,7 @@ window.ANIM_CFG = { box:"#app", bars:".hdr, .bpbar" };
   const bandmi = e => !e.offsetHeight || getComputedStyle(e).animationName !== "none" || getComputedStyle(e).position === "fixed";
   const qatorlar = b => [...b.children].flatMap(e => FLAT && e.matches(FLAT) ? [...e.children] : [e]);
   function tozala(b){
-    clearTimeout(b._at); b.classList.remove("mAn", "uIn");
+    clearTimeout(b._at); b.classList.remove("mAn", "uIn", "uBk");
     b.querySelectorAll(".mi, .ui").forEach(e => e.classList.remove("mi", "ui"));
   }
   function menyu(b){   // «prujina»: sarlavhadan tashqari ko'rinib turgan kartalar 55 ms oraliqda
@@ -8297,7 +8302,7 @@ window.ANIM_CFG = { box:"#app", bars:".hdr, .bpbar" };
     for (const e of [document.body, document.documentElement]) { const c = getComputedStyle(e).backgroundColor; if (c && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c)) return c; }
     return "var(--paper, #fff)";
   };
-  function chiqish(prev, r){  // orqaga: eski ekran (uzilgan tugunlar) o'z joyida qoplama bo'lib pastga tushadi
+  function chiqish(prev, r, b){  // orqaga: eski ekran (uzilgan tugunlar) qoplama bo'lib o'ngga ketadi, yangisi chapdan keladi
     if (!prev.length || prev.some(e => e.isConnected) || !r || !r.width) return;
     document.querySelectorAll(".uOut").forEach(x => x.remove());
     const o = document.createElement("div"); o.className = "uOut " + (C.outCls || ""); o.setAttribute("aria-hidden", "true");
@@ -8305,7 +8310,8 @@ window.ANIM_CFG = { box:"#app", bars:".hdr, .bpbar" };
       height: Math.max(innerHeight - r.top, 0) + "px", background: fonRang() });
     prev.forEach(e => { if (e.nodeType === 1) e.classList.remove("mi", "ui"); o.appendChild(e); });
     document.body.appendChild(o);
-    setTimeout(() => o.remove(), 400);
+    setTimeout(() => o.remove(), 480);
+    if (b) { tozala(b); void b.offsetWidth; b.classList.add("uBk"); b._at = setTimeout(() => tozala(b), 480); }
   }
   const asl = render;
   render = async function(){
@@ -8317,7 +8323,7 @@ window.ANIM_CFG = { box:"#app", bars:".hdr, .bpbar" };
         const b = box(), k = kalit(), boshqa = key0 !== null && k !== key0; key0 = k;
         if (b && c && !RM.matches) {
           if (c === "menu") menyu(b);
-          else if (boshqa && c === "back") chiqish(prev, r);
+          else if (boshqa && c === "back") chiqish(prev, r, b);
           else if (boshqa) kirish(b);
         }
       }
