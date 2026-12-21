@@ -1058,6 +1058,30 @@ html.wd .wdbig,#wdBig{align-items:center;justify-content:center;gap:8px;width:10
 #ptr{position:fixed;left:50%;top:max(var(--topoff, 0px), env(safe-area-inset-top, 0px));z-index:9000;width:40px;height:40px;margin-top:6px;border-radius:50%;display:grid;place-items:center;background:var(--sheet,#fff);color:var(--ink-3,#888);box-shadow:0 2px 10px rgba(0,0,0,.18);opacity:0;transform:translate(-50%,-52px);pointer-events:none}
 #ptr.ready{color:var(--me)}#ptr.back{transition:transform .25s,opacity .25s}#ptr.spin .ptrl{animation:ptrs .9s linear infinite}#ptr .ptrl{display:block;width:28px;height:18px;opacity:.55;transition:opacity .15s;background:url("data:image/png;base64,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") center/contain no-repeat;}#ptr.ready .ptrl,#ptr.spin .ptrl{opacity:1}@keyframes ptrs{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#ptr.spin .ptrl{animation-duration:2.4s}}
+/* ✨ Ekran animatsiyalari (Ustoz AI boti bilan bir xil, 2026-12-21): menyu — «prujina», ichki bo'lim — «pastdan ko'tarilish», orqaga — pastga tushadi */
+.mAn>.mi,.mAn>*>.mi{animation:mIn .55s calc(var(--mi) * 55ms) cubic-bezier(.34,1.56,.64,1) both}
+@keyframes mIn{from{opacity:0;transform:scale(.82) translateY(10px)}}
+.uIn>.ui{animation:uRise .45s calc(var(--ui) * 40ms) cubic-bezier(.22,1,.36,1) both}
+@keyframes uRise{from{opacity:0;transform:translateY(46px)}20%{opacity:1}}
+.uOut{position:fixed;z-index:9;margin:0;overflow:hidden;pointer-events:none;animation:uOut .34s cubic-bezier(.65,0,.35,1) forwards}
+@keyframes uOut{to{opacity:0;transform:translateY(80px)}}
+@media (prefers-reduced-motion:reduce){.mAn>.mi,.mAn>*>.mi,.uIn>.ui{animation:none}.uOut{display:none}}
+/* 💧 Tomchi sarlavha: tepada oddiy, surilganda shisha polosa + markazda tomchi, chetida oq hoshiya */
+:root{--tmtop:0px}html.fs{--tmtop:calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))}
+#app>.tomchi{position:sticky;top:var(--tmtop);z-index:7;background:none;box-sizing:border-box}
+body.nb #app>.tomchi{position:relative;top:auto}
+#tmFon,#tmChiz{position:fixed;top:0;z-index:6;pointer-events:none}
+#tmFon{background:var(--paper);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);transition:background-color .38s}
+html.tmsur #tmFon{background:rgba(255,255,255,.58);background:color-mix(in srgb, var(--paper) 58%, transparent)}
+#tmChiz{overflow:visible;opacity:0;transition:opacity .3s}
+html.tmsur #tmChiz{opacity:1;transition-delay:.2s}
+#tmChiz path{fill:none;stroke:rgba(255,255,255,.85);stroke:color-mix(in srgb, var(--sheet) 85%, transparent);stroke-width:1}
+html.tmsur #app>.tomchi{justify-content:center;align-items:center;gap:8px;padding-top:4px;padding-bottom:10px;pointer-events:none}
+html.tmsur #app>.tomchi>*{pointer-events:auto}
+html.tmsur #app>.hdr.tomchi small{display:none}
+html.tmsur #perPin{top:calc(var(--tmh, 0px) + 6px)}
+html.tmsur #app>.hdr.tomchi h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+@media (prefers-reduced-motion:reduce){#tmFon,#tmChiz{transition:none}}
 </style>
 </head>
 <body>
@@ -8208,7 +8232,7 @@ wdApply();
 function pinPer(){
   let f = $("#perPin");
   const src = [...document.querySelectorAll("#app .daynav, #app .pnav, #app .xrhn, #app .stnav")].find(e => e.offsetParent && !e.closest(".sheet"));
-  const r = src && src.getBoundingClientRect(), gone = !!src && r.bottom < 6 && !$("#sheet");
+  const r = src && src.getBoundingClientRect(), gone = !!src && r.bottom < 6 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tmh")) || 0) && !$("#sheet");   // 💧 tomchi ostiga kirganda
   if (!gone) { if (f) f.hidden = true; return; }
   if (!f) { f = document.createElement("div"); f.id = "perPin"; document.body.appendChild(f); }
   if (f._src !== src || f._t !== src.textContent) {
@@ -8227,6 +8251,164 @@ if (TGV8 && !MOBILE && !DEMO) {
   try { if (localStorage.getItem("oila_fs_pc") === "1" && !tg.isFullscreen) tg.requestFullscreen(); } catch(e){}
   setTimeout(() => { try { tg.onEvent("fullscreenChanged", () => { try { localStorage.setItem("oila_fs_pc", tg.isFullscreen ? "1" : "0"); } catch(e){} }); } catch(e){} }, 1500);
 }
+</script>
+<script>
+window.ANIM_CFG = { box:"#app", bars:".hdr, .bpbar" };
+/* ✨ Ekran animatsiyalari — Ustoz AI (referat) boti bilan bir xil (2026-12-21):
+   menyu tugmasi — kartalar «prujina» bilan birin-ketin chiqadi; ichki bo'limga kirish — qatorlar pastdan ko'tariladi;
+   «‹ Orqaga» — eski ekran pastga tushib yo'qoladi. Bir ekranning o'zi qayta chizilsa (belgilash, yangilash) — animatsiyasiz.
+   render() o'raladi: qaysi tugma bosilgani (menyu / orqaga / boshqa) va ekran kaliti (bo'lim + sarlavha) solishtiriladi. */
+(function(){
+  if (typeof render !== "function") return;
+  const C = window.ANIM_CFG || {}, BOX = C.box || "#app", BARS = C.bars || ".hdr, .bpbar", FLAT = C.flat || "";
+  const KEYSEL = C.key || ".hdr h1, .bpbar span, .back, .kuh b, h2";
+  const BACK = '[aria-label="Orqaga"], [aria-label^="Orqaga"], .back, [data-back]';
+  const RM = matchMedia("(prefers-reduced-motion: reduce)");
+  let cue = null, key0 = null, seq = 0;
+  document.addEventListener("click", e => {
+    const t = e.target; if (!t || !t.closest) return;
+    if (t.closest(".sheet, .gsheet, #sheet, .gsp")) return;      // oyna ichidagi tugmalar — ekran almashmaydi
+    cue = { k: t.closest("#nav button, #nav [data-t], #nav [data-tab]") ? "menu" : t.closest(BACK) ? "back" : "go", t: performance.now() };
+  }, true);
+  const box = () => document.querySelector(BOX);
+  const kalit = () => { const b = box(), e = b && b.querySelector(KEYSEL);
+    return (window.S ? S.tab : "") + "|" + (e ? e.textContent.replace(/[\d\s.,:;/%·()+\-−–—›‹▾]+/g, "") : ""); };
+  const bandmi = e => !e.offsetHeight || getComputedStyle(e).animationName !== "none" || getComputedStyle(e).position === "fixed";
+  const qatorlar = b => [...b.children].flatMap(e => FLAT && e.matches(FLAT) ? [...e.children] : [e]);
+  function tozala(b){
+    clearTimeout(b._at); b.classList.remove("mAn", "uIn");
+    b.querySelectorAll(".mi, .ui").forEach(e => e.classList.remove("mi", "ui"));
+  }
+  function menyu(b){   // «prujina»: sarlavhadan tashqari ko'rinib turgan kartalar 55 ms oraliqda
+    tozala(b); let i = 0; const H = innerHeight;
+    qatorlar(b).forEach(e => { if (e.matches(BARS) || bandmi(e) || e.getBoundingClientRect().top > H) return;
+      e.style.setProperty("--mi", Math.min(i++, 10)); e.classList.add("mi"); });
+    void b.offsetWidth; b.classList.add("mAn");
+    b._at = setTimeout(() => tozala(b), 1300);
+  }
+  function kirish(b){  // «pastdan ko'tarilish»: qatorlar 40 ms oraliqda
+    tozala(b); let i = 0; const H = innerHeight;
+    [...b.children].forEach(e => { if (e.matches(BARS) || bandmi(e) || e.getBoundingClientRect().top > H) return;  // sarlavha joyida turadi (tomchi shakli unga qarab chiziladi)
+      e.style.setProperty("--ui", Math.min(i++, 10)); e.classList.add("ui"); });
+    void b.offsetWidth; b.classList.add("uIn");
+    b._at = setTimeout(() => tozala(b), 1000);
+  }
+  const fonRang = () => {   // sahifa foni: body yoki html (Maktab ilovasida body shaffof)
+    for (const e of [document.body, document.documentElement]) { const c = getComputedStyle(e).backgroundColor; if (c && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c)) return c; }
+    return "var(--paper, #fff)";
+  };
+  function chiqish(prev, r){  // orqaga: eski ekran (uzilgan tugunlar) o'z joyida qoplama bo'lib pastga tushadi
+    if (!prev.length || prev.some(e => e.isConnected) || !r || !r.width) return;
+    document.querySelectorAll(".uOut").forEach(x => x.remove());
+    const o = document.createElement("div"); o.className = "uOut " + (C.outCls || ""); o.setAttribute("aria-hidden", "true");
+    Object.assign(o.style, { left: r.left + "px", width: r.width + "px", top: Math.min(r.top, innerHeight) + "px",
+      height: Math.max(innerHeight - r.top, 0) + "px", background: fonRang() });
+    prev.forEach(e => { if (e.nodeType === 1) e.classList.remove("mi", "ui"); o.appendChild(e); });
+    document.body.appendChild(o);
+    setTimeout(() => o.remove(), 400);
+  }
+  const asl = render;
+  render = async function(){
+    const b0 = box(), c = cue && performance.now() - cue.t < 900 ? cue.k : null; cue = null;
+    const prev = b0 ? [...b0.childNodes] : [], r = b0 && b0.getBoundingClientRect(), id = ++seq;
+    const res = await asl.apply(this, arguments);
+    try {
+      if (id === seq) {
+        const b = box(), k = kalit(), boshqa = key0 !== null && k !== key0; key0 = k;
+        if (b && c && !RM.matches) {
+          if (c === "menu") menyu(b);
+          else if (boshqa && c === "back") chiqish(prev, r);
+          else if (boshqa) kirish(b);
+        }
+      }
+    } catch(e){}
+    return res;
+  };
+  setTimeout(() => { try { key0 = kalit(); } catch(e){} }, 0);
+})();
+/* 💧 Tomchi sarlavha — Ustoz AI boti bilan bir xil (2026-12-21): tepada oddiy sarlavha (.hdr yoki «‹» qatori),
+   pastga surilganda (html.tmsur) shisha polosa + markazda tomchi, chetida oq hoshiya chizig'i.
+   Fon va hoshiya — #app dan tashqaridagi qotirilgan qatlam (#app overflow-x:clip uni kesmasin); shakl clip-path bilan (tmChiz),
+   holat almashishi — FLIP (tmHolat: elementlar joyidan suzib boradi, fon shakli torayib tomchiga aylanadi).
+   O'z yopishqoq qatori bor sahifalarda (dars, mutolaa, kitob paneli…) tomchi yoqilmaydi. */
+(function(){
+  const app = document.getElementById("app"); if (!app || !window.ResizeObserver) return;
+  const R = document.documentElement, NS = "http://www.w3.org/2000/svg", RM = matchMedia("(prefers-reduced-motion: reduce)");
+  const STICKY = '.mbar, .kuh, .hlbar, .appin, .bkap, [style*="position:sticky"]';
+  const fon = document.createElement("div"); fon.id = "tmFon"; fon.hidden = true;
+  const chiz = document.createElementNS(NS, "svg"); chiz.id = "tmChiz"; chiz.setAttribute("aria-hidden", "true"); chiz.style.display = "none";
+  const yol = document.createElementNS(NS, "path"); chiz.appendChild(yol);
+  document.body.append(fon, chiz);
+  const TM = { s:false, b:null, an:[] }, n = v => Math.round(v * 10) / 10;
+  const ro = new ResizeObserver(() => tmChiz());
+  function topBar(){
+    let e = app.firstElementChild; while (e && e.matches(".demo")) e = e.nextElementSibling;
+    return e && e.matches(".hdr, .bpbar") && !app.querySelector(STICKY) ? e : null;
+  }
+  function tmSozla(){
+    const b = topBar();
+    if (b === TM.b) return tmChiz();
+    if (TM.b) TM.b.classList.remove("tomchi");
+    TM.an.forEach(a => a.cancel()); TM.an = []; ro.disconnect();
+    TM.b = b;
+    if (!b) { TM.s = false; R.classList.remove("tmsur"); return tmChiz(); }
+    b.classList.add("tomchi");
+    const on = R.classList.contains("tmsur"); if (on) R.classList.remove("tmsur");
+    b.style.minHeight = b.offsetHeight + "px";       // tomchida pastki yozuv yashiriladi — sarlavha balandligi o'zgarmasin (sahifa sakramasin)
+    if (on) R.classList.add("tmsur");
+    [b, ...b.children].forEach(e => ro.observe(e));
+    tmHolat(); tmChiz();
+  }
+  // shakl: polosa (sarlavha ustidagi joy — to'liq ekranda Telegram tugmalari) + markazdagi tomchi, yelkalari ichkariga egilgan
+  function tmChiz(){
+    const b = TM.b;
+    if (!b || !b.isConnected || !b.offsetWidth) { fon.hidden = true; chiz.style.display = "none"; R.style.setProperty("--tmh", "0px"); return; }
+    const a = app.getBoundingClientRect(), r = b.getBoundingClientRect();
+    const x0 = Math.max(0, a.left - 14), W = n(Math.min(innerWidth, a.right + 14) - x0);
+    let L = 1e9, Rr = -1e9, Bt = 0;
+    [...b.children].forEach(e => { if (e.offsetWidth) { L = Math.min(L, e.offsetLeft); Rr = Math.max(Rr, e.offsetLeft + e.offsetWidth); Bt = Math.max(Bt, e.offsetTop + e.offsetHeight); } });
+    if (L > Rr) return;
+    const B = n(Math.max(0, r.top)), Hb = n(Math.max(0, r.bottom));
+    let T, H, Lx, Rx;
+    if (TM.s) { T = 0; H = n(B + Bt + 7); Lx = n(r.left - x0 + L - 18); Rx = n(r.left - x0 + Rr + 18); }   // offsetLeft — FLIP transform hisobga olinmaydi
+    else { T = B; H = Hb; Lx = -60; Rx = n(W + 60); }
+    const k = Math.max(0, Math.min(1, (H - B) / 38)), r1 = n(16 * k), r2 = n(22 * k);   // sayoz tomchida burchaklar ham kichrayadi
+    const d = `M0,${T} H${W} V${B} H${Rx + r1} Q${Rx},${B} ${Rx},${B + r1} V${H - r2} Q${Rx},${H} ${Rx - r2},${H} H${Lx + r2} Q${Lx},${H} ${Lx},${H - r2} V${B + r1} Q${Lx},${B} ${Lx - r1},${B} H0 Z`;
+    const Hf = Math.max(Hb, H) + 2;
+    R.style.setProperty("--tmh", (TM.s ? H : 0) + "px");   // 📌 tepadagi nusxalar (#perPin) tomchi ostidan chiqadi
+    fon.hidden = false; Object.assign(fon.style, { left: x0 + "px", width: W + "px", height: Hf + "px", clipPath: `path("${d}")` });
+    chiz.style.display = ""; Object.assign(chiz.style, { left: x0 + "px", width: W + "px", height: Hf + "px" });
+    chiz.setAttribute("viewBox", `0 0 ${W} ${Hf}`);
+    yol.setAttribute("d", TM.s ? `M${Lx - r1},${B} Q${Lx},${B} ${Lx},${B + r1} V${H - r2} Q${Lx},${H} ${Lx + r2},${H} H${Rx - r2} Q${Rx},${H} ${Rx},${H - r2} V${B + r1} Q${Rx},${B} ${Rx + r1},${B}` : "");
+  }
+  // holat almashishi: elementlar eski joyidan yangisiga suzadi (FLIP), fon shakli torayib tomchiga aylanadi
+  function tmHolat(){
+    const b = TM.b; if (!b || !b.isConnected) return;
+    const y = window.scrollY || 0;
+    const s = !document.body.classList.contains("nb") && (TM.s ? y > 4 : y > 24);   // gisterezis: chegarada lipillamasin
+    if (s === TM.s) return;
+    const els = [...b.children], old = els.map(e => e.getBoundingClientRect());
+    const f0 = getComputedStyle(fon).clipPath;
+    TM.an.forEach(a => a.cancel()); TM.an = [];
+    els.forEach(e => { e.style.transition = "none"; });
+    TM.s = s; R.classList.toggle("tmsur", s); tmChiz();
+    const tt = els.map(e => getComputedStyle(e).transform);
+    els.forEach(e => { e.style.transition = ""; });
+    if (RM.matches) return;
+    const o = { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" };
+    els.forEach((e, i) => { const nw = e.getBoundingClientRect(), a = old[i]; if (!nw.width || !a.width) return;
+      const dx = a.left - nw.left, dy = a.top - nw.top, t0 = tt[i] === "none" ? "" : tt[i];
+      if (Math.abs(dx) + Math.abs(dy) > .5) TM.an.push(e.animate([{ transform: `translate(${dx}px,${dy}px) ${t0}` }, { transform: t0 || "none" }], o)); });
+    if (f0 && f0 !== "none" && fon.style.clipPath && f0 !== fon.style.clipPath) TM.an.push(fon.animate([{ clipPath: f0 }, { clipPath: fon.style.clipPath }], o));
+  }
+  let raf = 0;
+  const kadr = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; tmHolat(); tmChiz(); }); };
+  addEventListener("scroll", kadr, { passive:true });
+  addEventListener("resize", kadr);
+  new MutationObserver(() => requestAnimationFrame(tmSozla)).observe(app, { childList:true });
+  new MutationObserver(kadr).observe(document.body, { attributes:true, attributeFilter:["class"] });   // body.nb (internet yo'q qatori)
+  tmSozla();
+})();
 </script>
 </body>
 </html>

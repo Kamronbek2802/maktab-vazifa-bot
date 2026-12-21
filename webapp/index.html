@@ -1582,6 +1582,29 @@ html.dk .gfull .gsp,html.dk.fs .gfull .gsp,html.tb .gfull .gsp,html.tb.fs .gfull
 .ankr{display:flex!important;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--mist);margin:0!important;font-size:14px;color:var(--ink)!important}.ankq>.ankr:first-child{border-top:0}.ankr .kav{width:30px;height:30px;font-size:11px;margin:0}
 .ankr>span:not(.kav){flex:1;min-width:0;overflow-wrap:anywhere}.ankr .kav{flex:none}.ankr .tin{width:52%!important;flex:none;margin:0!important;padding:8px 10px}.ankr.ok>span:not(.kav)::after{content:" ✓";color:var(--leaf);font-weight:700}
 #ankS{margin:0 0 4px}
+/* ✨ Ekran animatsiyalari (Ustoz AI boti bilan bir xil, 2026-12-21): menyu — «prujina», ichki bo'lim — «pastdan ko'tarilish», orqaga — pastga tushadi */
+.mAn>.mi,.mAn>*>.mi{animation:mIn .55s calc(var(--mi) * 55ms) cubic-bezier(.34,1.56,.64,1) both}
+@keyframes mIn{from{opacity:0;transform:scale(.82) translateY(10px)}}
+.uIn>.ui{animation:uRise .45s calc(var(--ui) * 40ms) cubic-bezier(.22,1,.36,1) both}
+@keyframes uRise{from{opacity:0;transform:translateY(46px)}20%{opacity:1}}
+.uOut{position:fixed;z-index:9;margin:0;overflow:hidden;pointer-events:none;animation:uOut .34s cubic-bezier(.65,0,.35,1) forwards}
+@keyframes uOut{to{opacity:0;transform:translateY(80px)}}
+@media (prefers-reduced-motion:reduce){.mAn>.mi,.mAn>*>.mi,.uIn>.ui{animation:none}.uOut{display:none}}
+/* 💧 Tomchi: surilganda tepadan tushadigan ixcham qator — shisha polosa + markazda tomchi, chetida oq hoshiya (zarg'aldoq qator o'rniga) */
+.minibar{left:0;right:0;width:auto;transform:translateY(-14px);opacity:0;visibility:hidden;transition:opacity .3s,transform .38s cubic-bezier(.2,.8,.2,1),visibility 0s .38s}
+body.compact .minibar{transform:none;opacity:1;visibility:visible;transition:opacity .3s,transform .38s cubic-bezier(.2,.8,.2,1)}
+.minibar>div{position:relative;justify-content:center;background:none;box-shadow:none;color:var(--ink);border-radius:0;padding:6px 16px 9px;pointer-events:none}
+.minibar>div>:not(.tmfon,.tmchiz){position:relative;z-index:1;pointer-events:auto}
+.minibar .tmfon,.minibar .tmchiz{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.minibar .tmfon{background:rgba(255,255,255,.58);background:color-mix(in srgb, var(--paper) 58%, transparent);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8)}
+.minibar .tmchiz{overflow:visible}
+.minibar .tmchiz path{fill:none;stroke:rgba(255,255,255,.85);stroke:color-mix(in srgb, var(--sheet) 85%, transparent);stroke-width:1}
+.minibar .logo{filter:none}
+.minibar .mp{margin-left:0}
+.minibar span.mp{color:var(--ink-2)!important}
+.minibar .rolebtn{background:rgba(251,130,4,.14);color:#B35800}
+.minibar .mpk{background:#FB8204;color:#fff}
+@media (prefers-reduced-motion:reduce){.minibar,body.compact .minibar{transition:none}}
 </style>
 </head>
 <body>
@@ -14553,6 +14576,110 @@ function mdCouncil(d){
   B.querySelectorAll("[data-skg]").forEach(b => b.onclick = () => { const g = d.groups.find(x => x.id === +b.dataset.skg); pick(`Sinf vakili · ${g.title}`, { group_id:g.id }, d.reps[g.id], d.kids, false); });
 }
 boot();
+</script>
+<script>
+window.ANIM_CFG = { box:"#view", bars:".tomchi", flat:".secgrid", key:".back, h2" };
+/* ✨ Ekran animatsiyalari — Ustoz AI (referat) boti bilan bir xil (2026-12-21):
+   menyu tugmasi — kartalar «prujina» bilan birin-ketin chiqadi; ichki bo'limga kirish — qatorlar pastdan ko'tariladi;
+   «‹ Orqaga» — eski ekran pastga tushib yo'qoladi. Bir ekranning o'zi qayta chizilsa (belgilash, yangilash) — animatsiyasiz.
+   render() o'raladi: qaysi tugma bosilgani (menyu / orqaga / boshqa) va ekran kaliti (bo'lim + sarlavha) solishtiriladi. */
+(function(){
+  if (typeof render !== "function") return;
+  const C = window.ANIM_CFG || {}, BOX = C.box || "#app", BARS = C.bars || ".hdr, .bpbar", FLAT = C.flat || "";
+  const KEYSEL = C.key || ".hdr h1, .bpbar span, .back, .kuh b, h2";
+  const BACK = '[aria-label="Orqaga"], [aria-label^="Orqaga"], .back, [data-back]';
+  const RM = matchMedia("(prefers-reduced-motion: reduce)");
+  let cue = null, key0 = null, seq = 0;
+  document.addEventListener("click", e => {
+    const t = e.target; if (!t || !t.closest) return;
+    if (t.closest(".sheet, .gsheet, #sheet, .gsp")) return;      // oyna ichidagi tugmalar — ekran almashmaydi
+    cue = { k: t.closest("#nav button, #nav [data-t], #nav [data-tab]") ? "menu" : t.closest(BACK) ? "back" : "go", t: performance.now() };
+  }, true);
+  const box = () => document.querySelector(BOX);
+  const kalit = () => { const b = box(), e = b && b.querySelector(KEYSEL);
+    return (window.S ? S.tab : "") + "|" + (e ? e.textContent.replace(/[\d\s.,:;/%·()+\-−–—›‹▾]+/g, "") : ""); };
+  const bandmi = e => !e.offsetHeight || getComputedStyle(e).animationName !== "none" || getComputedStyle(e).position === "fixed";
+  const qatorlar = b => [...b.children].flatMap(e => FLAT && e.matches(FLAT) ? [...e.children] : [e]);
+  function tozala(b){
+    clearTimeout(b._at); b.classList.remove("mAn", "uIn");
+    b.querySelectorAll(".mi, .ui").forEach(e => e.classList.remove("mi", "ui"));
+  }
+  function menyu(b){   // «prujina»: sarlavhadan tashqari ko'rinib turgan kartalar 55 ms oraliqda
+    tozala(b); let i = 0; const H = innerHeight;
+    qatorlar(b).forEach(e => { if (e.matches(BARS) || bandmi(e) || e.getBoundingClientRect().top > H) return;
+      e.style.setProperty("--mi", Math.min(i++, 10)); e.classList.add("mi"); });
+    void b.offsetWidth; b.classList.add("mAn");
+    b._at = setTimeout(() => tozala(b), 1300);
+  }
+  function kirish(b){  // «pastdan ko'tarilish»: qatorlar 40 ms oraliqda
+    tozala(b); let i = 0; const H = innerHeight;
+    [...b.children].forEach(e => { if (e.matches(BARS) || bandmi(e) || e.getBoundingClientRect().top > H) return;  // sarlavha joyida turadi (tomchi shakli unga qarab chiziladi)
+      e.style.setProperty("--ui", Math.min(i++, 10)); e.classList.add("ui"); });
+    void b.offsetWidth; b.classList.add("uIn");
+    b._at = setTimeout(() => tozala(b), 1000);
+  }
+  const fonRang = () => {   // sahifa foni: body yoki html (Maktab ilovasida body shaffof)
+    for (const e of [document.body, document.documentElement]) { const c = getComputedStyle(e).backgroundColor; if (c && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c)) return c; }
+    return "var(--paper, #fff)";
+  };
+  function chiqish(prev, r){  // orqaga: eski ekran (uzilgan tugunlar) o'z joyida qoplama bo'lib pastga tushadi
+    if (!prev.length || prev.some(e => e.isConnected) || !r || !r.width) return;
+    document.querySelectorAll(".uOut").forEach(x => x.remove());
+    const o = document.createElement("div"); o.className = "uOut " + (C.outCls || ""); o.setAttribute("aria-hidden", "true");
+    Object.assign(o.style, { left: r.left + "px", width: r.width + "px", top: Math.min(r.top, innerHeight) + "px",
+      height: Math.max(innerHeight - r.top, 0) + "px", background: fonRang() });
+    prev.forEach(e => { if (e.nodeType === 1) e.classList.remove("mi", "ui"); o.appendChild(e); });
+    document.body.appendChild(o);
+    setTimeout(() => o.remove(), 400);
+  }
+  const asl = render;
+  render = async function(){
+    const b0 = box(), c = cue && performance.now() - cue.t < 900 ? cue.k : null; cue = null;
+    const prev = b0 ? [...b0.childNodes] : [], r = b0 && b0.getBoundingClientRect(), id = ++seq;
+    const res = await asl.apply(this, arguments);
+    try {
+      if (id === seq) {
+        const b = box(), k = kalit(), boshqa = key0 !== null && k !== key0; key0 = k;
+        if (b && c && !RM.matches) {
+          if (c === "menu") menyu(b);
+          else if (boshqa && c === "back") chiqish(prev, r);
+          else if (boshqa) kirish(b);
+        }
+      }
+    } catch(e){}
+    return res;
+  };
+  setTimeout(() => { try { key0 = kalit(); } catch(e){} }, 0);
+})();
+/* 💧 Tomchi (Ustoz AI boti bilan bir xil, 2026-12-21): surilganda tepadan tushadigan ixcham qator (#minibar) —
+   shisha polosa + markazda tomchi, chetida oq hoshiya. Katta zarg'aldoq qalpoq o'zgarmaydi. Shakl clip-path bilan (tmMini) */
+(function(){
+  if (typeof drawMini !== "function" || !window.ResizeObserver) return;
+  const n = v => Math.round(v * 10) / 10;
+  const ro = new ResizeObserver(() => tmMini());
+  function tmMini(){
+    const mb = document.getElementById("minibar"), d = mb && mb.firstElementChild; if (!d) return;
+    if (!d.querySelector(":scope > .tmfon")) {
+      d.insertAdjacentHTML("afterbegin", `<i class="tmfon" aria-hidden="true"></i><svg class="tmchiz" aria-hidden="true"><path/></svg>`);
+      ro.disconnect(); ro.observe(d); [...d.children].forEach(e => ro.observe(e));
+    }
+    const W = n(d.offsetWidth), H = n(d.offsetHeight); if (!W) return;
+    let L = 1e9, R = -1e9, T = 1e9;
+    [...d.children].forEach(e => { if (e.matches(".tmfon, .tmchiz") || !e.offsetWidth) return;
+      L = Math.min(L, e.offsetLeft); R = Math.max(R, e.offsetLeft + e.offsetWidth); T = Math.min(T, e.offsetTop); });
+    if (L > R) return;
+    const B = n(Math.max(0, T - 6)); L = n(L - 18); R = n(R + 18);     // B — to'liq ekranda Telegram tugmalari ostigacha polosa
+    const k = Math.max(0, Math.min(1, (H - B) / 38)), r1 = n(16 * k), r2 = n(22 * k);
+    const p = `M0,0 H${W} V${B} H${R + r1} Q${R},${B} ${R},${B + r1} V${H - r2} Q${R},${H} ${R - r2},${H} H${L + r2} Q${L},${H} ${L},${H - r2} V${B + r1} Q${L},${B} ${L - r1},${B} H0 Z`;
+    d.querySelector(".tmfon").style.clipPath = `path("${p}")`;
+    const c = d.querySelector(".tmchiz"); c.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    c.querySelector("path").setAttribute("d", `M${L - r1},${B} Q${L},${B} ${L},${B + r1} V${H - r2} Q${L},${H} ${L + r2},${H} H${R - r2} Q${R},${H} ${R},${H - r2} V${B + r1} Q${R},${B} ${R + r1},${B}`);
+  }
+  const asl = drawMini;
+  drawMini = function(){ const r = asl.apply(this, arguments); try { tmMini(); } catch(e){} return r; };
+  addEventListener("resize", () => requestAnimationFrame(tmMini));
+  if (document.getElementById("minibar")) drawMini();
+})();
 </script>
 </body>
 </html>
