@@ -2098,6 +2098,7 @@ async def scheduler_tick(bot: Bot):
                     await send_period_backup(bot, DIRECTOR_IDS, kind_, d1_, d2_)
                 except Exception:
                     logging.exception("%s zaxira yuborilmadi", kind_)
+    ys_tick(bot, now)                     # 🎉 28-dekabr 18:00: ota-onalarga yil sarhisobi (orqa fonda)
     parent_backup_tick(bot, now)          # 💾 ota-onalarga o'z farzandining oylik zaxirasi (oyning oxirgi kuni 21:30, orqa fonda)
     # zaxira: server oy oxirida ishlamay qolgan bo'lsa — keyingi oyning boshida yuboriladi
     py, pm = prev_month(now.year, now.month)
@@ -20911,6 +20912,297 @@ async def cmd_certificates(message: Message, command: CommandObject, bot: Bot):
     if not total:
         await message.answer(f"{MONTHS[ym[1]]} oyida sertifikat shartiga yetgan o‘quvchi yo‘q "
                              f"(natija kamida {CERT_MIN_PCT}% yoki kamida {CERT_MIN_PAGES} bet).")
+
+
+# ---------------------------- 🎉 Yil sarhisobi (ota-onaga rasmli kartalar) ----------------------------
+# 28-dekabr 18:00 da har bir ota-onaga — faqat o'z farzandiniki (kartalar: sarhisob.py). Sekin-asta, orqa fonda; har ota-ona alohida
+# belgilanadi (jobs_done «ys:<bola>»): server qayta yonsa, qolganidan davom etadi. Bosh koordinator oldindan ko'rishi: /sarhisob [ism].
+YS_YEAR = 2026
+YS_HOUR = 18                 # 28-dekabr shu soatdan; ulgurmasa — 29–30-dekabr 9:00 dan
+YS_UNTIL = (21, 30)          # tunda yuborilmaydi (qolgani ertasi kuni)
+YS_HABITS = (("Erta uy", "Erta uyğoniş", "Tong qahramoni"), ("Badantarbiya", "Badantarbiya", "Çaqqon sportçi"), ("Xona", "Xonani tartiblaş", "Saranjom-sarişta"),
+             ("Ota-onadan duo", "Ota-onaga mehr", "Mehribon farzand"), ("Kitob", "Kitob öqiş", "Kitob dösti"), ("Ota-onaga yax", "Ota-onaga yordam", "Oilaning suyançi"),
+             ("Ehson", "Saxovat", "Saxiy qalb"))
+_ys = {"on": False, "next": 0.0}
+
+
+def ys_due(n) -> bool:
+    d = n.date()
+    if d.year != YS_YEAR or d.month != 12 or (n.hour, n.minute) >= YS_UNTIL:
+        return False
+    return n.hour >= YS_HOUR if d.day == 28 else d.day in (29, 30) and n.hour >= 9
+
+
+def _ys_habit(title: str) -> tuple:
+    return next(((a, b) for p, a, b in YS_HABITS if title.startswith(p)), (title.split("(")[0].strip()[:40], "Intiluvçan"))
+
+
+def _ys_day(iso) -> str:
+    return f"{int(iso[8:10])}-{MONTHS[int(iso[5:7])].lower()}"
+
+
+def _ys_calc(kids: dict, reports: list, att: list, late: dict, books: list, oly: list, certs: dict, end) -> dict:
+    """{bola: karta ma'lumoti}. Taqqoslash faqat ijobiy: eng ko'p o'qiganlar qatorida bo'lsa aytiladi, past natija yozilmaydi."""
+    by_r, by_a, by_b, wins = {}, {}, {}, {}
+    for r in reports:
+        by_r.setdefault(r["child_id"], []).append(r)
+    for r in att:
+        by_a.setdefault(r["child_id"], []).append(r)
+    for r in books:
+        by_b.setdefault(r["child_id"], []).append(r["title"])
+    for o in oly:
+        try:
+            ids = [int(x) for x in json.loads(o["child_ids"] or "[]")]
+        except Exception:
+            ids = []
+        for cid in ids:
+            wins.setdefault(cid, []).append(f"{o['title']}" + (f" — {o['result']}" if o["result"] else ""))
+    total = {cid: sum(r["pages"] or 0 for r in by_r.get(cid, [])) for cid in kids}
+    order = sorted((v for v in total.values() if v), reverse=True)
+    first = min([r["day"] for r in reports] + [r["day"] for r in att], default=end.isoformat())
+    start = datetime.strptime(first, "%Y-%m-%d").date()
+    rate, seen = {}, {}                 # maktab bo'yicha har odatning o'rtacha ulushi — unvon bola eng ajralib turgan odatdan tanlanadi
+    for cid, k in kids.items():
+        m = task_mask(gkind(k["group_id"]))
+        for r in by_r.get(cid, []):
+            r["t"] = json.loads(r["tasks"]) if isinstance(r["tasks"], str) else list(r["tasks"] or [])
+            for i in range(min(len(r["t"]), len(TASKS))):
+                if m[i]:
+                    seen[i] = seen.get(i, 0) + 1
+                    rate[i] = rate.get(i, 0) + bool(r["t"][i])
+    out = {}
+    for cid, k in kids.items():
+        rs, at = sorted(by_r.get(cid, []), key=lambda r: r["day"]), by_a.get(cid, [])
+        present = sum(1 for r in at if r["status"] == "present")
+        mask, ratio, hab, done, whole = task_mask(gkind(k["group_id"])), {}, {}, 0, 0
+        for r in rs:
+            t = r["t"]
+            idx = [i for i in range(min(len(t), len(TASKS))) if mask[i]]
+            got = [i for i in idx if t[i]]
+            for i in got:
+                hab[i] = hab.get(i, 0) + 1
+            done += len(got)
+            whole += bool(idx) and len(got) == len(idx)
+            ratio[r["day"]] = len(got) / len(idx) if idx else 0
+        if not done and not present:
+            continue
+        best = run = 0
+        days = []
+        for i in range((end - start).days + 1):
+            d = start + timedelta(days=i)
+            v = ratio.get(d.isoformat())
+            days.append((d.weekday(), v))
+            if v is not None:
+                run += 1
+                best = max(best, run)
+            elif not holiday(d):          # ta'til kunlari ketma-ketlikni uzmaydi
+                run = 0
+        habits = sorted(((_ys_habit(TASKS[i])[0], n, rate[i] / seen[i]) for i, n in hab.items()), key=lambda x: (-x[1], x[2]))      # teng bo'lsa — kamroq bola bajaradigan odat oldinda
+        star = max(hab, key=lambda i: (hab[i] / len(rs) - rate[i] / seen[i], hab[i]), default=None)
+        pages, bk = total[cid], list(dict.fromkeys(by_b.get(cid, [])))
+        top = max(rs, key=lambda r: r["pages"] or 0, default=None)
+        place = 1 + sum(1 for v in order if v > pages)
+        share = next((p for p in (1, 5, 10, 25) if place <= len(order) * p / 100), None) if pages else None
+        absent, n_late = len(at) - present, late.get(cid, 0)
+        w = [f"{when_} — {what}" for when_, what in certs.get(cid, [])] + wins.get(cid, [])
+        if share:
+            w.append(f"Maktabda eng köp öqigan {share}% öquvçi qatorida")
+        if whole >= 5:
+            w.append(f"{whole} kun hamma vazifa töliq bajarildi")
+        if len(bk) >= 2:
+            w.append(f"{len(bk)} ta kitob oxirigaça öqildi")
+        if best >= 10:
+            w.append(f"{best} kun uzluksiz harakat")
+        if share and share <= 10:
+            title, why = "Kitob dösti", f"{pages} bet öqib, maktabning eng faol kitobxonlari qatoridan joy oldi."
+        elif best >= 30:
+            title, why = "Sabotli", f"{best} kun ketma-ket birorta kunni ham ötkazib yubormadi."
+        elif star is not None and hab[star] >= 5:
+            title, why = _ys_habit(TASKS[star])[1], f"«{_ys_habit(TASKS[star])[0]}» odatini {hab[star]} kun bajardi."
+        elif present >= 20 and not absent:
+            title, why = "Intizomli", "Birorta ham dars kunini qoldirmadi."
+        else:
+            title, why = "Izlanuvçan", "Yangi bilim va yaxşi odatlar sari ilk qadamlarini taşladi."
+        out[cid] = {"name": k["name"], "cls": k["group_title"], "period": f"{_ys_day(first)} – {_ys_day(end.isoformat())}",
+                    "done": done, "submitted": len(rs), "full": whole, "streak": best, "days": days,
+                    "pages": pages, "books": bk[::-1], "n_books": len(bk), "read_days": sum(1 for r in rs if r["pages"]),
+                    "best_pages": (top["pages"] or 0) if top else 0, "best_day": _ys_day(top["day"]) if top else "",
+                    "book_top": f"Maktabda eng köp öqigan {share}% öquvçi qatorida" if share else "",
+                    "habits": [x[:2] for x in habits], "present": present,
+                    "att_note": "Birorta ham dars kuni qoldirilmadi!" if present >= 10 and not absent else "Darsga hamişa öz vaqtida keldi!" if present >= 10 and not n_late else "",
+                    "title": title, "title_why": why, "wins": w}
+    return out
+
+
+async def ys_load() -> tuple:
+    """({bola: karta}, {bola: [ota-ona]}) — yil boshidan 27-dekabrgacha (oldindan ko'rilsa — kechagacha)."""
+    end = min(now_local().date() - timedelta(days=1), date(YS_YEAR, 12, 27))
+    a, b = f"{YS_YEAR}-01-01", end.isoformat()
+    kids, par = {}, {}
+    for r in await _children_with_groups("WHERE g.status='approved' AND c.group_id != 0"):
+        kids[r["id"]] = r
+        par.setdefault(r["id"], []).append(r["parent_id"])
+    reports = await db.fetch("SELECT child_id, day, tasks, pages FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL", a, b)
+    att = await db.fetch("SELECT child_id, day, status FROM attendance WHERE day BETWEEN ? AND ?", a, b)
+    late = {r["child_id"]: r["n"] for r in await db.fetch("SELECT child_id, COUNT(*) AS n FROM att_late WHERE day BETWEEN ? AND ? GROUP BY child_id", a, b)}
+    books = await db.fetch("SELECT child_id, title FROM books WHERE finished BETWEEN ? AND ? ORDER BY finished, id", a, b)
+    oly = await db.fetch("SELECT title, result, child_ids FROM olympiads WHERE status='approved' AND day BETWEEN ? AND ? ORDER BY day", a, b)
+    certs: dict = {}
+    for gid in {k["group_id"] for k in kids.values()}:        # noyabr sertifikati faqat 1-o'ringa berilgan; dekabrniki hali chiqmagan
+        for kind, place, kid in await month_winners(gid, YS_YEAR, 11):
+            if place == 1:
+                certs.setdefault(kid["id"], []).append(("Noyabr oyi", "sinf a’loçisi" if kind == "top" else "sinfning eng yaxşi kitobxoni"))
+    return await asyncio.to_thread(_ys_calc, kids, reports, att, late, books, oly, certs, end), par
+
+
+@functools.lru_cache(maxsize=256)
+def _ys_font(kind: str, size: int, weight: int):
+    return _font(kind, size, weight)
+
+
+def _ys_caption(d: dict) -> str:
+    bits = [f"✅ {d['done']} ta vazifa"] if d["done"] else []
+    bits += [f"📖 {d['pages']} bet"] if d["pages"] else []
+    bits += [f"🏫 {d['present']} kun maktabda"] if d["present"] else []
+    return (f"🎉 <b>{esc(d['name'])} — {YS_YEAR}-yil sarhisobi</b>\n{' · '.join(bits)}\n🏅 Yil unvoni: <b>{esc(d['title'])}</b>\n\n"
+            "Hurmatli ota-ona! Farzandingizning şu yilgi mehnatini jamladik. Rasmlarni u bilan birga köring va maqtab qöying.\n\n<i>🧡 Yuksaliş maktabi</i>")
+
+
+async def _ys_send(bot: Bot, uid: int, files: list, cap: str) -> tuple:
+    """(ok | skip | later, file_id lar) — skip: botni bloklagan; later: tarmoq yoki Telegram cheklovi."""
+    from aiogram.types import InputMediaPhoto
+    for n in range(4):
+        try:
+            ms = await bot.send_media_group(uid, [InputMediaPhoto(media=f, caption=cap if i == 0 else None) for i, f in enumerate(files)])
+            return "ok", [m.photo[-1].file_id for m in ms]
+        except TelegramRetryAfter as e:
+            await asyncio.sleep(min(e.retry_after, 120) + 1)
+        except (TelegramForbiddenError, TelegramBadRequest) as e:
+            logging.info("Sarhisob %s ga yetmadi: %s", uid, e)
+            return "skip", None
+        except Exception as e:
+            logging.info("Sarhisob %s: %s", uid, e)
+            await asyncio.sleep(3 * (n + 1))
+    return "later", None
+
+
+async def _ys_files(d: dict) -> list:
+    from aiogram.types import BufferedInputFile
+    import sarhisob
+    await ensure_fonts()
+    return [BufferedInputFile(x, filename=f"sarhisob_{i}.jpg") for i, x in enumerate(await asyncio.to_thread(sarhisob.build, d, _ys_font, _school_logo()), 1)]
+
+
+async def ys_preview(bot: Bot):
+    """Yuborishdan oldin bir marta: bosh koordinator(lar)ga haqiqiy bazadan bitta namuna."""
+    try:
+        cards, par = await ys_load()
+        if not cards:
+            return
+        d = max(cards.values(), key=lambda x: (x["done"], x["pages"]))
+        files, cap = await _ys_files(d), _ys_caption(d)
+        for uid in DIRECTOR_IDS:
+            res, _ids = await _ys_send(bot, uid, files, cap)
+            if res == "ok":
+                await bot.send_message(uid, f"👆 Bu — <b>yil sarhisobi namunasi</b>, faqat sizga keldi.\n\n28-dekabr soat {YS_HOUR}:00 da {len(cards)} öquvçining ota-onasiga öz farzandiniki yuboriladi "
+                                            f"(jami {sum(len(par[c]) for c in cards)} ta xabar).\n\nBoşqa öquvçinikini köriş: <code>/sarhisob ismi</code>")
+    except Exception:
+        logging.exception("Sarhisob namunasi")
+
+
+def ys_tick(bot: Bot, n):
+    if n.year == YS_YEAR and n.month == 12 and 24 <= n.day <= 27 and 9 <= n.hour < 21 and ("ysprev", YS_YEAR) not in _done_mem:
+        _done_mem.add(("ysprev", YS_YEAR))
+
+        async def once():
+            key = f"{YS_YEAR}-12-28"
+            if not await db.jobs_done_set("ysprev", key):
+                await db.mark_job("ysprev", 0, key)
+                await ys_preview(bot)
+        p_ = asyncio.create_task(once())
+        _bg_tasks.add(p_)
+        p_.add_done_callback(_bg_tasks.discard)
+    if not ys_due(n) or _ys["on"] or ("ys", YS_YEAR) in _done_mem or time.monotonic() < _ys["next"]:
+        return
+    _ys["on"] = True
+    t_ = asyncio.create_task(ys_send_all(bot))
+    _bg_tasks.add(t_)
+    t_.add_done_callback(_bg_tasks.discard)
+
+
+async def ys_send_all(bot: Bot):
+    key, left = f"{YS_YEAR}-12-28", 0
+    try:
+        if 0 in await db.jobs_done_set("ysend", key):
+            _done_mem.add(("ys", YS_YEAR))
+            return
+        got = {(int(r["job"][3:]), r["scope"]) for r in await db.fetch("SELECT job, scope FROM jobs_done WHERE day=? AND job LIKE 'ys:%'", key)}
+        cards, par = await ys_load()
+        for cid, d in cards.items():
+            todo = [u for u in par[cid] if (cid, u) not in got]
+            if not todo:
+                continue
+            if not ys_due(now_local()):
+                left += 1
+                continue
+            try:
+                files = await _ys_files(d)
+            except Exception:
+                logging.exception("Sarhisob: %s ni chizib bo'lmadi", cid)
+                left += 1
+                continue
+            for u in todo:
+                res, ids = await _ys_send(bot, u, files, _ys_caption(d))
+                if res == "later":
+                    left += 1
+                else:
+                    await db.mark_job(f"ys:{cid}", u, key)
+                    if res == "ok":
+                        files = ids                # ikkinchi ota-onaga qayta yuklanmaydi
+                        await db.mark_job(f"ysok:{cid}", u, key)
+                await asyncio.sleep(0.5)
+        logging.info("🎉 Yil sarhisobi: %s ta qoldi", left)
+        if not left:
+            await db.mark_job("ysend", 0, key)
+            _done_mem.add(("ys", YS_YEAR))
+            ok = await db.fetchrow("SELECT COUNT(*) AS n, COUNT(DISTINCT job) AS k FROM jobs_done WHERE day=? AND job LIKE 'ysok:%'", key)
+            al = await db.fetchrow("SELECT COUNT(*) AS n FROM jobs_done WHERE day=? AND job LIKE 'ys:%'", key)
+            for uid in DIRECTOR_IDS:
+                try:
+                    await bot.send_message(uid, f"🎉 <b>Yil sarhisobi yuborildi</b>\n👧 Öquvçilar: {ok['k']}\n📬 Ota-onalar: {ok['n']}" +
+                                           (f"\n🚫 Yetmadi (botni töxtatgan): {al['n'] - ok['n']}" if al["n"] > ok["n"] else ""))
+                except Exception as e:
+                    logging.info("Sarhisob yakuni %s ga yetmadi: %s", uid, e)
+    except Exception:
+        left = 1
+        logging.exception("Yil sarhisobi to'xtadi")
+    finally:
+        _ys["next"] = time.monotonic() + 600 if left else 0.0
+        _ys["on"] = False
+
+
+@router.message(Command("sarhisob"), F.chat.type == ChatType.PRIVATE)
+async def cmd_ys(message: Message, command: CommandObject, bot: Bot):
+    """Bosh koordinator: kartalarni oldindan ko'rish (faqat o'ziga). /sarhisob — bitta namuna, /sarhisob Ali — ismi mos o'quvchi (3 tagacha)."""
+    if not is_director(message.from_user.id):
+        await message.answer("Yil sarhisobi 28-dekabr kuni şu yerga özi keladi. 🎉")
+        return
+    cards, par = await ys_load()
+    q = _ys_norm(command.args or "")
+    pick = [d for d in cards.values() if q in _ys_norm(d["name"])][:3] if q else sorted(cards.values(), key=lambda d: -d["pages"])[:1]
+    if not pick:
+        await message.answer("Bunday ismli öquvçi topilmadi." if q else "Hali ma'lumot yöq.")
+        return
+    await message.answer(f"⏳ Tayyorlanmoqda (faqat sizga). 28-dekabr soat {YS_HOUR}:00 da {len(cards)} öquvçining ota-onasiga yuboriladi: jami {sum(len(par[c]) for c in cards)} ta xabar.")
+    for d in pick:
+        res, _ids = await _ys_send(bot, message.from_user.id, await _ys_files(d), _ys_caption(d))
+        if res != "ok":
+            await message.answer("Yuborib bölmadi, birozdan keyin qayta urinib köring.")
+
+
+def _ys_norm(s: str) -> str:
+    s = re.sub(r"[‘’ʻʼ'`]", "", s.lower())
+    return s.replace("ö", "o").replace("ğ", "g").replace("ş", "sh").replace("ç", "ch").strip()
 
 
 # ---------------------------- Mavzular (superguruh "Topics") ----------------------------
