@@ -30,6 +30,9 @@ import os
 import random
 import re
 import secrets
+import shutil
+import sys
+import tempfile
 import time
 import zlib
 from datetime import date, datetime, timedelta, timezone
@@ -2098,7 +2101,7 @@ async def scheduler_tick(bot: Bot):
                     await send_period_backup(bot, DIRECTOR_IDS, kind_, d1_, d2_)
                 except Exception:
                     logging.exception("%s zaxira yuborilmadi", kind_)
-    ys_tick(bot, now)                     # 🎉 28-dekabr 18:00: ota-onalarga yil sarhisobi (orqa fonda)
+    ys_tick(bot, now)                     # 🎉 26-dekabr 18:00: ota-onalarga yil sarhisobi (orqa fonda)
     parent_backup_tick(bot, now)          # 💾 ota-onalarga o'z farzandining oylik zaxirasi (oyning oxirgi kuni 21:30, orqa fonda)
     # zaxira: server oy oxirida ishlamay qolgan bo'lsa — keyingi oyning boshida yuboriladi
     py, pm = prev_month(now.year, now.month)
@@ -20915,10 +20918,11 @@ async def cmd_certificates(message: Message, command: CommandObject, bot: Bot):
 
 
 # ---------------------------- 🎉 Yil sarhisobi (ota-onaga rasmli kartalar) ----------------------------
-# 28-dekabr 18:00 da har bir ota-onaga — faqat o'z farzandiniki (kartalar: sarhisob.py). Sekin-asta, orqa fonda; har ota-ona alohida
+# 26-dekabr (ta'tilning birinchi kuni) 18:00 da har bir ota-onaga — faqat o'z farzandiniki (kartalar: sarhisob.py). Sekin-asta, orqa fonda; har ota-ona alohida
 # belgilanadi (jobs_done «ys:<bola>»): server qayta yonsa, qolganidan davom etadi. Bosh koordinator oldindan ko'rishi: /sarhisob [ism].
 YS_YEAR = 2026
-YS_HOUR = 18                 # 28-dekabr shu soatdan; ulgurmasa — 29–30-dekabr 9:00 dan
+YS_HOUR = 18                 # YS_DAY shu soatdan; ulgurmasa — keyingi 2 kun 9:00 dan
+YS_DAY = 26
 YS_UNTIL = (21, 30)          # tunda yuborilmaydi (qolgani ertasi kuni)
 YS_HABITS = (("Erta uy", "Erta uyğoniş", "Tong qahramoni"), ("Badantarbiya", "Badantarbiya", "Çaqqon sportçi"), ("Xona", "Xonani tartiblaş", "Saranjom-sarişta"),
              ("Ota-onadan duo", "Ota-onaga mehr", "Mehribon farzand"), ("Kitob", "Kitob öqiş", "Kitob dösti"), ("Ota-onaga yax", "Ota-onaga yordam", "Oilaning suyançi"),
@@ -20930,7 +20934,7 @@ def ys_due(n) -> bool:
     d = n.date()
     if d.year != YS_YEAR or d.month != 12 or (n.hour, n.minute) >= YS_UNTIL:
         return False
-    return n.hour >= YS_HOUR if d.day == 28 else d.day in (29, 30) and n.hour >= 9
+    return n.hour >= YS_HOUR if d.day == YS_DAY else YS_DAY < d.day <= YS_DAY + 2 and n.hour >= 9
 
 
 def _ys_habit(title: str) -> tuple:
@@ -21035,8 +21039,8 @@ def _ys_calc(kids: dict, reports: list, att: list, late: dict, books: list, oly:
 
 
 async def ys_load() -> tuple:
-    """({bola: karta}, {bola: [ota-ona]}) — yil boshidan 27-dekabrgacha (oldindan ko'rilsa — kechagacha)."""
-    end = min(now_local().date() - timedelta(days=1), date(YS_YEAR, 12, 27))
+    """({bola: karta}, {bola: [ota-ona]}) — yil boshidan yuborish arafasigacha (oldindan ko'rilsa — kechagacha)."""
+    end = min(now_local().date() - timedelta(days=1), date(YS_YEAR, 12, YS_DAY - 1))
     a, b = f"{YS_YEAR}-01-01", end.isoformat()
     kids, par = {}, {}
     for r in await _children_with_groups("WHERE g.status='approved' AND c.group_id != 0"):
@@ -21109,24 +21113,26 @@ async def ys_preview(bot: Bot):
         for uid in DIRECTOR_IDS:
             res, _ids = await _ys_send(bot, uid, files, cap, cid)
             if res == "ok":
-                await bot.send_message(uid, f"👆 Bu — <b>yil sarhisobi namunasi</b> (musiqali hikoya), faqat sizga keldi.\n\n28-dekabr soat {YS_HOUR}:00 da {len(cards)} öquvçining ota-onasiga öz farzandiniki yuboriladi "
-                                            f"(jami {sum(len(par[c]) for c in cards)} ta xabar).\n\nBoşqa öquvçinikini köriş: <code>/sarhisob ismi</code>")
+                vid = await ysv_send(bot, uid, cid, cards[cid])
+                await bot.send_message(uid, f"👆 Bu — <b>yil sarhisobi namunasi</b> (musiqali hikoya), faqat sizga keldi.\n\n{YS_DAY}-dekabr soat {YS_HOUR}:00 da {len(cards)} öquvçining ota-onasiga öz farzandiniki yuboriladi "
+                                            f"(jami {sum(len(par[c]) for c in cards)} ta xabar).\n\nBoşqa öquvçinikini köriş: <code>/sarhisob ismi</code>" + ("" if vid else "\n\n⚠️ Video serverda yasalmadi (ffmpeg yöq) — örniga rasmlar yuboriladi."))
     except Exception:
         logging.exception("Sarhisob namunasi")
 
 
 def ys_tick(bot: Bot, n):
-    if n.year == YS_YEAR and n.month == 12 and 24 <= n.day <= 27 and 9 <= n.hour < 21 and ("ysprev", YS_YEAR) not in _done_mem:
+    if n.year == YS_YEAR and n.month == 12 and 24 <= n.day < YS_DAY and 9 <= n.hour < 21 and ("ysprev", YS_YEAR) not in _done_mem:
         _done_mem.add(("ysprev", YS_YEAR))
 
         async def once():
-            key = f"{YS_YEAR}-12-28"
-            if not await db.jobs_done_set("ysprev2", key):
-                await db.mark_job("ysprev2", 0, key)
+            key = f"{YS_YEAR}-12-{YS_DAY}"
+            if not await db.jobs_done_set("ysprev3", key):
+                await db.mark_job("ysprev3", 0, key)
                 await ys_preview(bot)
         p_ = asyncio.create_task(once())
         _bg_tasks.add(p_)
         p_.add_done_callback(_bg_tasks.discard)
+    ysv_pre_tick(n)
     if not ys_due(n) or _ys["on"] or ("ys", YS_YEAR) in _done_mem or time.monotonic() < _ys["next"]:
         return
     _ys["on"] = True
@@ -21136,7 +21142,7 @@ def ys_tick(bot: Bot, n):
 
 
 async def ys_send_all(bot: Bot):
-    key, left = f"{YS_YEAR}-12-28", 0
+    key, left = f"{YS_YEAR}-12-{YS_DAY}", 0
     try:
         if 0 in await db.jobs_done_set("ysend", key):
             _done_mem.add(("ys", YS_YEAR))
@@ -21190,7 +21196,7 @@ async def ys_send_all(bot: Bot):
 async def cmd_ys(message: Message, command: CommandObject, bot: Bot):
     """Bosh koordinator: kartalarni oldindan ko'rish (faqat o'ziga). /sarhisob — bitta namuna, /sarhisob Ali — ismi mos o'quvchi (3 tagacha)."""
     if not is_director(message.from_user.id):
-        await message.answer("Yil sarhisobi 28-dekabr kuni şu yerga özi keladi. 🎉")
+        await message.answer(f"Yil sarhisobi {YS_DAY}-dekabr kuni şu yerga özi keladi. 🎉")
         return
     cards, par = await ys_load()
     q = _ys_norm(command.args or "")
@@ -21198,7 +21204,7 @@ async def cmd_ys(message: Message, command: CommandObject, bot: Bot):
     if not pick:
         await message.answer("Bunday ismli öquvçi topilmadi." if q else "Hali ma'lumot yöq.")
         return
-    await message.answer(f"⏳ Tayyorlanmoqda (faqat sizga). 28-dekabr soat {YS_HOUR}:00 da {len(cards)} öquvçining ota-onasiga yuboriladi: jami {sum(len(par[c]) for c in cards)} ta xabar.")
+    await message.answer(f"⏳ Tayyorlanmoqda (faqat sizga). {YS_DAY}-dekabr soat {YS_HOUR}:00 da {len(cards)} öquvçining ota-onasiga yuboriladi: jami {sum(len(par[c]) for c in cards)} ta xabar.")
     for c in pick:
         res, _ids = await _ys_send(bot, message.from_user.id, await _ys_files(cards[c], True), _ys_caption(cards[c]), c)
         if res != "ok":
@@ -21207,7 +21213,6 @@ async def cmd_ys(message: Message, command: CommandObject, bot: Bot):
 
 # ▶️ Hikoya sahifasi (/hikoya?c=<bola>): webapp/hikoya.html + webapp/hikoya/*.mp3 (original kuy). Ma'lumot — faqat shu bolaning ota-onasi va bosh koordinatorga.
 _ysc = {"at": 0.0, "cards": {}, "lock": None}
-_ys_saved: dict = {}         # (odam, bola) -> rasmlar oxirgi so'ralgan vaqt
 YS_AUDIO = ("musiqa.mp3", "yakun.mp3")
 
 
@@ -21236,18 +21241,161 @@ async def api_hikoya(request: web.Request):
     return web.json_response(await _ys_own(request, _int(request.query.get("c"))))
 
 
-async def api_hikoya_save(request: web.Request):
-    """{c} — kartalarni rasm (albom) qilib shu odamning bot chatiga yuboradi."""
-    cid, uid = _int((await request.json()).get("c")), request["user"].id
+# 🎬 Video (sarhisob_video.py): alohida, past ustuvorlikdagi jarayon — bot sekinlashmaydi; bir vaqtda faqat bitta. Yuborish kuni 03:00 dan
+# hammasiniki oldindan tayyorlab qo'yiladi (diskda joy bo'lsa), so'ralgani navbatda oldin turadi. Yasalmasa — o'rniga rasmlar albomi.
+YSV_DIR = Path(tempfile.gettempdir()) / "ys_video"
+YSV_FREE = 4 * 1024 ** 3     # diskda shuncha bo'sh joy qolmasa, oldindan tayyorlanmaydi
+_ysv = {"lock": None, "wait": 0, "pre": False, "pre_day": "", "bad": 0.0}
+_ysv_st: dict = {}           # (odam, bola) -> {"s": work|video|photos|fail, "at"}
+_ysv_fid: dict = {}          # video fayl nomi -> Telegram file_id
+
+
+def _ysv_path(cid: int, d: dict) -> Path:
+    return YSV_DIR / f"{cid}_{hashlib.md5(json.dumps(d, sort_keys=True, default=str).encode()).hexdigest()[:10]}.mp4"
+
+
+async def ysv_make(cid: int, d: dict, urgent: bool = True):
+    """Video fayli (tayyori bo'lsa — o'sha) yoki None."""
+    p = _ysv_path(cid, d)
+    if p.exists():
+        return p
+    if time.monotonic() < _ysv["bad"]:
+        return None
+    if _ysv["lock"] is None:
+        _ysv["lock"] = asyncio.Lock()
+    _ysv["wait"] += urgent
+    proc = None
+    try:
+        async with _ysv["lock"]:
+            if p.exists():
+                return p
+            await ensure_fonts()
+            YSV_DIR.mkdir(parents=True, exist_ok=True)
+            logo, lp = _school_logo(), YSV_DIR / "logo.png"
+            if logo and not lp.exists():
+                logo.save(lp)
+            src = p.with_suffix(".json")
+            src.write_text(json.dumps({"d": d, "fonts": {k: str(v) for k, v in _font_paths.items()}, "logo": str(lp) if logo else "", "audio": str(WEBAPP_DIR / "hikoya")}, default=str), encoding="utf-8")
+            kw = {"creationflags": 0x4000} if os.name == "nt" else {}
+            cmd = [sys.executable, str(Path(__file__).resolve().parent / "sarhisob_video.py"), str(src), str(p)]
+            if os.name != "nt" and shutil.which("nice"):
+                cmd = ["nice", "-n", "15"] + cmd
+            proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE, **kw)
+            _o, err = await asyncio.wait_for(proc.communicate(), 600)
+            src.unlink(missing_ok=True)
+            if proc.returncode or not p.exists():
+                logging.error("Sarhisob videosi yasalmadi (%s): %s", cid, err.decode("utf-8", "replace")[-600:])
+                _ysv["bad"] = time.monotonic() + 60
+                return None
+            return p
+    except Exception:
+        logging.exception("Sarhisob videosi: %s", cid)
+        if proc and proc.returncode is None:
+            proc.kill()
+        return None
+    finally:
+        _ysv["wait"] -= urgent
+
+
+async def ysv_send(bot: Bot, uid: int, cid: int, d: dict) -> bool:
+    """Videoni shu odamning chatiga yuboradi. False — video yasalmadi; yetkazib bo'lmasa — xato ko'tariladi."""
+    from aiogram.types import FSInputFile
+    p = await ysv_make(cid, d)
+    if not p:
+        return False
+    for n in range(3):
+        try:
+            fid = _ysv_fid.get(p.name)
+            th = Path(str(p) + ".jpg")
+            m = await bot.send_video(uid, fid or FSInputFile(p, filename="Yil sarhisobi.mp4"), caption=_ysv_caption(d), width=720, height=1280, supports_streaming=True,
+                                     **({} if fid or not th.exists() else {"thumbnail": FSInputFile(th)}))
+            if m.video:
+                _ysv_fid[p.name] = m.video.file_id
+            return True
+        except TelegramRetryAfter as e:
+            await asyncio.sleep(min(e.retry_after, 60) + 1)
+    raise RuntimeError("Telegram cheklovi")
+
+
+def _ysv_caption(d: dict) -> str:
+    return f"🎉 <b>{esc(d['name'])} — {YS_YEAR}-yil sarhisobi</b>\n🏅 Yil unvoni: <b>{esc(d['title'])}</b>\n\n<i>🧡 Yuksaliş maktabi</i>"
+
+
+async def _ysv_job(bot: Bot, uid: int, cid: int, d: dict):
+    st = _ysv_st[(uid, cid)]
+    try:
+        if await ysv_send(bot, uid, cid, d):
+            st["s"] = "video"
+        else:
+            res, _ids = await _ys_send(bot, uid, await _ys_files(d), _ys_caption(d, False))
+            st["s"] = "photos" if res == "ok" else "fail"
+    except Exception as e:
+        logging.info("Sarhisob videosi %s ga yetmadi: %s", uid, e)
+        st["s"] = "fail"
+    st["at"] = time.monotonic()
+
+
+def ysv_pre_tick(n):
+    """Yuborish kuni 03:00–18:00 va keyin ham: videolar oldindan, bittadan tayyorlanadi."""
+    day = n.date().isoformat()
+    if (n.year, n.month) != (YS_YEAR, 12) or not YS_DAY <= n.day <= YS_DAY + 1 or n.hour < 3 or _ysv["pre"] or _ysv["pre_day"] == day:
+        return
+    _ysv["pre"], _ysv["pre_day"] = True, day
+    t_ = asyncio.create_task(ysv_prerender())
+    _bg_tasks.add(t_)
+    t_.add_done_callback(_bg_tasks.discard)
+
+
+async def ysv_prerender():
+    try:
+        cards, _par = await ys_load()
+        bad = 0
+        for cid, d in cards.items():
+            while _ysv["wait"]:                  # ota-ona kutyapti — avval uniki
+                await asyncio.sleep(2)
+            YSV_DIR.mkdir(parents=True, exist_ok=True)
+            if shutil.disk_usage(YSV_DIR).free < YSV_FREE or bad >= 3:
+                logging.warning("Sarhisob videolari oldindan tayyorlash to'xtadi (joy kam yoki xato)")
+                break
+            bad = 0 if await ysv_make(cid, d, False) else bad + 1
+            await asyncio.sleep(1)
+    except Exception:
+        logging.exception("Sarhisob videolarini tayyorlash")
+    finally:
+        _ysv["pre"] = False
+
+
+async def api_hikoya_video(request: web.Request):
+    """POST {c} — video yasab, shu odamning bot chatiga yuboradi (darrov javob beradi); GET ?c= — holati. {"s": work|video|photos|fail, "n": navbat}."""
+    post = request.method == "POST"
+    cid, uid = _int((await request.json()).get("c") if post else request.query.get("c")), request["user"].id
     d = await _ys_own(request, cid)
-    if time.monotonic() - _ys_saved.get((uid, cid), -999) < 60:
-        raise ApiError("Rasmlar hozirgina yuborildi — bot çatini köring.", 429)
-    _ys_saved[(uid, cid)] = time.monotonic()
-    res, _ids = await _ys_send(request.app["bot"], uid, await _ys_files(d), _ys_caption(d, False))
-    if res != "ok":
-        _ys_saved.pop((uid, cid), None)
-        raise ApiError("Rasmlar yuborilmadi. Botga /start yozib, qayta urinib köring.", 502)
-    return web.json_response({"ok": True})
+    st = _ysv_st.get((uid, cid))
+    if post and (not st or st["s"] == "fail" or st["s"] != "work" and time.monotonic() - st["at"] > 60):
+        st = _ysv_st[(uid, cid)] = {"s": "work", "at": time.monotonic()}
+        t_ = asyncio.create_task(_ysv_job(request.app["bot"], uid, cid, d))
+        _bg_tasks.add(t_)
+        t_.add_done_callback(_bg_tasks.discard)
+        await asyncio.sleep(0)
+    return web.json_response({"s": st["s"] if st else "none", "n": max(0, _ysv["wait"] - 1)})
+
+
+async def api_hikoya_share(request: web.Request):
+    """{c} — Telegram «kimga yuborish» oynasi uchun tayyor xabar (video) id si."""
+    from aiogram.types import InlineQueryResultCachedVideo
+    cid = _int((await request.json()).get("c"))
+    d = await _ys_own(request, cid)
+    fid = _ysv_fid.get(_ysv_path(cid, d).name)
+    if not fid:
+        raise ApiError("Avval videoni çatga yuboring.", 409)
+    try:
+        r = await request.app["bot"].save_prepared_inline_message(
+            user_id=request["user"].id, result=InlineQueryResultCachedVideo(id=f"ys{cid}", video_file_id=fid, title="Yil sarhisobi", caption=_ysv_caption(d), parse_mode="HTML"),
+            allow_user_chats=True, allow_group_chats=True, allow_channel_chats=True)
+    except Exception as e:
+        logging.warning("Sarhisobni ulashish: %s", e)
+        raise ApiError("Ulaşiş oynasi oçilmadi. Video bot çatida — uni istagan odamga uzating.", 502)
+    return web.json_response({"id": r.id})
 
 
 async def page_hikoya(request: web.Request):
@@ -33473,7 +33621,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/hikoya", page_hikoya)
     app.router.add_get("/hikoya/{f}", hikoya_audio)
     app.router.add_get("/api/hikoya", api_hikoya)
-    app.router.add_post("/api/hikoya", api_hikoya_save)
+    app.router.add_get("/api/hikoya/video", api_hikoya_video)
+    app.router.add_post("/api/hikoya/video", api_hikoya_video)
+    app.router.add_post("/api/hikoya/share", api_hikoya_share)
     app.router.add_get("/quti/{token}", page_box)
     app.router.add_get("/quti/{token}/info", box_info)
     app.router.add_post("/quti/{token}/send", box_send)

@@ -127,7 +127,7 @@ function build(d){
     const cols = d.present > 70 ? 13 : d.present > 40 ? 10 : 8, step = Math.min(.09, 3 / d.present);
     S.push(["c5", `<h2>Maktabda</h2>${big(d.present, .1)}${up(.3,"lb",`<span style="color:var(--sand)">kun darsda birga böldik</span>`)}<div class="mid"><div class="sky" style="--n:${cols}">${Array.from({ length: d.present }, (_, i) => `<svg viewBox="0 0 24 24" aria-hidden="true"${i % 7 == 3 ? ' class="x"' : ""} style="--d:${(.9 + i * step).toFixed(2)}s"><path d="m12 1.8 3.1 6.6 7.1.9-5.2 5 1.3 7.2L12 18l-6.300 3.500 1.300-7.200-5.200-5 7.100-.900z"/></svg>`).join("")}</div></div>${d.att_note ? up(3.6,"lb",E(d.att_note)) : ""}`, 7.5]);
   }
-  S.push(["c6", `<h2>Yil unvoni</h2>${up(.2,"nt","2026-yilda sizning farzandingiz —")}<div class="un">${E(d.title)}</div>${up(2.2,"nt",E(d.title_why))}<div class="mid"><ul class="win" style="margin-top:0">${d.wins.slice(0, 4).map((w, i) => `<li class="up" style="--d:${2.6 + i * .3}s">${E(w)}</li>`).join("")}</ul></div>${up(4,"th","Har bir kiçik qadam uçun rahmat. 2027-yilda yangi marralar sari birga boramiz!")}<div class="up" style="--d:4.4s"><button class="b" id="save">📥 Rasmlarni çatga yuboriş</button><button class="b b2" id="again">↻ Qayta köriş</button></div>`, 0]);
+  S.push(["c6", `<h2>Yil unvoni</h2>${up(.2,"nt","2026-yilda sizning farzandingiz —")}<div class="un">${E(d.title)}</div>${up(2.2,"nt",E(d.title_why))}<div class="mid"><ul class="win" style="margin-top:0">${d.wins.slice(0, 4).map((w, i) => `<li class="up" style="--d:${2.6 + i * .3}s">${E(w)}</li>`).join("")}</ul></div>${up(4,"th","Har bir kiçik qadam uçun rahmat. 2027-yilda yangi marralar sari birga boramiz!")}<div class="up" style="--d:4.4s"><button class="b" id="save">🎬 Videoni çatga yuboriş</button><button class="b b2" id="again">↻ Qayta köriş</button></div>`, 0]);
   return S;
 }
 
@@ -189,14 +189,36 @@ function begin(){
   try { tg.isVersionAtLeast("8.0") && /android|ios/.test(tg.platform) && tg.requestFullscreen(); } catch(e){}
   $("#go").hidden = true; $("#bar").hidden = $("#snd").hidden = false; run = true; last = performance.now(); show(0); requestAnimationFrame(tick);
 }
+/* ---- video: server yasaydi, bot chatiga keladi; keyin tugma «Ulaşiş»ga aylanadi ---- */
+let mode = "video";
+const SV = (t, off) => { const b = $("#save"); b.textContent = t; b.disabled = !!off; }, TH = t => { $("#c6 .th").textContent = t; };
+const canShare = () => { try { return !!tg.shareMessage && tg.isVersionAtLeast("8.0"); } catch(e){ return false; } };
+async function video(){
+  SV("Video tayyorlanmoqda…", true);
+  try {
+    let r = await api("api/hikoya/video", { c: CID }), bad = 0;
+    while (r.s === "work") {
+      TH(r.n > 0 ? `Navbatda sizdan oldin ${r.n} ta video bor. Kutmasangiz ham böladi — video bot çatiga özi keladi.` : "Bir daqiqaça vaqt oladi. Kutmasangiz ham böladi — video bot çatiga özi keladi.");
+      await new Promise(f => setTimeout(f, 2500));
+      try { r = await api("api/hikoya/video?c=" + encodeURIComponent(CID)); bad = 0; } catch(e) { if (++bad > 5) throw e; }
+    }
+    if (r.s === "video") { TH("Video bot çatida. Uni yaqinlaringizga ham yuboring!"); if (canShare()) { mode = "share"; SV("↗ Boşqalarga ulaşiş"); } else SV("✓ Video bot çatida", true); }
+    else if (r.s === "photos") { TH("Video çiqmadi, örniga rasmlar bot çatiga yuborildi."); SV("✓ Rasmlar bot çatida", true); }
+    else throw new Error("Yuborib bölmadi. Botga /start yozib, qayta urinib köring.");
+  } catch(e) { TH(e.message); SV("Qayta uriniş"); }
+}
+async function share(){
+  SV("Oçilmoqda…", true);
+  try { const r = await api("api/hikoya/share", { c: CID }); tg.shareMessage(r.id, ok => { if (ok) TH("Yuborildi!"); }); SV("↗ Boşqalarga ulaşiş"); }
+  catch(e) { TH(e.message); mode = "video"; SV("🎬 Videoni çatga yuboriş"); }
+}
 (async () => {
   try {
     const d = await api("api/hikoya?c=" + encodeURIComponent(CID));
     S = build(d); $("#slides").innerHTML = S.map(x => `<section class="s" id="${x[0]}">${x[1]}</section>`).join(""); $("#bar").innerHTML = S.map(() => "<span><i></i></span>").join("");
     $("#gt").textContent = "2026-yil sarhisobi"; $("#gn").textContent = d.name; $("#gx").textContent = "Farzandingiz bilan birga köring. Musiqasi bor.";
     $("#start").hidden = false; $("#start").onclick = begin; $("#again").onclick = () => show(0);
-    $("#save").onclick = async () => { const b = $("#save"); b.disabled = true; b.textContent = "Yuborilmoqda…";
-      try { await api("api/hikoya", { c: CID }); b.textContent = "✓ Rasmlar bot çatida"; } catch(e) { b.disabled = false; b.textContent = "Qayta uriniş"; $("#c6 .th").textContent = e.message; } };
+    $("#save").onclick = () => mode === "share" ? share() : video();
   } catch(e) { $("#gt").textContent = "Oçilmadi"; $("#gx").textContent = e.message; const b = $("#start"); b.hidden = false; b.textContent = "Qayta uriniş"; b.onclick = () => location.reload(); }
 })();
 </script>
