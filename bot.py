@@ -3359,6 +3359,7 @@ async def api_me(request: web.Request):
         "announcements": [dict(a) for a in await unread_announcements(user.id)] + await bc_unread(user.id),
         "parent": {"groups": groups} if (groups or children) else None,
         "children": children,
+        "ys": await ys_greet(user.id, children),
         "requests": await db.fetch("SELECT r.id, r.group_id, COALESCE(c.name, r.child_name) AS child_name, g.title AS group_title "
                                    "FROM link_requests r LEFT JOIN children c ON c.id = r.child_id JOIN groups g ON g.chat_id = r.group_id "
                                    "WHERE r.user_id=? AND r.status='pending' ORDER BY r.id", user.id),
@@ -21133,6 +21134,19 @@ def ys_tick(bot: Bot, n):
         _bg_tasks.add(p_)
         p_.add_done_callback(_bg_tasks.discard)
     ysv_pre_tick(n)
+    if (ys_greet_on(n) or ys_greet_test(n)) and not _ysc["cards"] and not _ysc["warm"]:      # ilova ochilishida kutib olish uchun kartalar oldindan tayyor tursin
+        _ysc["warm"] = True
+
+        async def warm():
+            try:
+                await ys_card(0)
+            except Exception:
+                logging.exception("Sarhisob kartalari")
+            finally:
+                _ysc["warm"] = False
+        w_ = asyncio.create_task(warm())
+        _bg_tasks.add(w_)
+        w_.add_done_callback(_bg_tasks.discard)
     if not ys_due(n) or _ys["on"] or ("ys", YS_YEAR) in _done_mem or time.monotonic() < _ys["next"]:
         return
     _ys["on"] = True
@@ -21212,7 +21226,7 @@ async def cmd_ys(message: Message, command: CommandObject, bot: Bot):
 
 
 # ▶️ Hikoya sahifasi (/hikoya?c=<bola>): webapp/hikoya.html + webapp/hikoya/*.mp3 (original kuy). Ma'lumot — faqat shu bolaning ota-onasi va bosh koordinatorga.
-_ysc = {"at": 0.0, "cards": {}, "lock": None}
+_ysc = {"at": 0.0, "cards": {}, "lock": None, "warm": False}
 YS_AUDIO = ("musiqa.mp3", "yakun.mp3")
 
 
@@ -21235,6 +21249,49 @@ async def _ys_own(request: web.Request, cid: int) -> dict:
     if not d:
         raise ApiError("Bu öquvçi uçun sarhisob topilmadi.", 404)
     return d
+
+
+# 👋 Ilova ochilishida kutib olish: YS_DAY soat YS_HOUR dan YS_GREET_END gacha ko'rilmagan sarhisob ilovadan oldin chiqadi (index.html boot()).
+YS_GREET_END = date(YS_YEAR + 1, 1, 10)
+
+
+def ys_greet_on(n) -> bool:
+    return date(YS_YEAR, 12, YS_DAY) <= n.date() <= YS_GREET_END and (n.date() > date(YS_YEAR, 12, YS_DAY) or n.hour >= YS_HOUR)
+
+
+def ys_greet_test(n) -> bool:
+    """Undan oldingi ikki kun — faqat bosh koordinatorga namuna."""
+    return date(YS_YEAR, 12, YS_DAY - 2) <= n.date() and not ys_greet_on(n) and n.date() <= date(YS_YEAR, 12, YS_DAY)
+
+
+async def ys_greet(uid: int, children: list):
+    """/api/me uchun: {"k": [ko'rilmagan bolalar], "n": namunami}. Faqat xotiradagi kartalardan — ilova ochilishini sekinlashtirmaydi."""
+    n, cards = now_local(), _ysc["cards"]
+    on = ys_greet_on(n)
+    if not cards or not (on or (ys_greet_test(n) and is_director(uid))):
+        return None
+    try:
+        key = f"{YS_YEAR}-12-{YS_DAY}"
+        ids = [c["id"] for c in children if c["id"] in cards] if on else [0]
+        if not ids:
+            return None
+        seen = {int(r["job"][6:]) for r in await db.fetch("SELECT job FROM jobs_done WHERE scope=? AND day=? AND job LIKE 'yskor:%'", uid, key)}
+        ids = [c for c in ids if c not in seen]
+        if ids and not on:
+            ids = [max(cards, key=lambda c: (cards[c]["done"], cards[c]["pages"]))]
+        return {"k": ids, "n": 0 if on else 1} if ids else None
+    except Exception:
+        logging.exception("Sarhisob: kutib olish")
+        return None
+
+
+async def api_hikoya_seen(request: web.Request):
+    """Hikoya boshlandi — ilova ochilganda qayta chiqmaydi (boshqa qurilmada ham). n — bosh koordinatordagi namuna."""
+    body = await request.json()
+    cid = _int(body.get("c"))
+    await _ys_own(request, cid)
+    await db.mark_job(f"yskor:{0 if body.get('n') else cid}", request["user"].id, f"{YS_YEAR}-12-{YS_DAY}")
+    return web.json_response({"ok": True})
 
 
 async def api_hikoya(request: web.Request):
@@ -33624,6 +33681,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/hikoya/video", api_hikoya_video)
     app.router.add_post("/api/hikoya/video", api_hikoya_video)
     app.router.add_post("/api/hikoya/share", api_hikoya_share)
+    app.router.add_post("/api/hikoya/seen", api_hikoya_seen)
     app.router.add_get("/quti/{token}", page_box)
     app.router.add_get("/quti/{token}/info", box_info)
     app.router.add_post("/quti/{token}/send", box_send)

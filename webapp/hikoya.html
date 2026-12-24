@@ -76,14 +76,15 @@ button.b2{background:rgba(255,255,255,.12);color:#fff;margin-top:10px}button:foc
   <canvas id="cv"></canvas>
   <div id="bar" hidden></div>
   <button id="snd" hidden aria-pressed="false" aria-label="Musiqani öçiriş"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="m" d="m17 9.5 5 5m0-5-5 5"/></svg></button>
-  <div id="go"><p class="y" id="gt">Yuklanmoqda…</p><p class="nm" id="gn"></p><p class="nt" id="gx"></p><button class="b" id="start" hidden>▶ Boşlaş</button></div>
+  <div id="go"><p class="y" id="gt">Yuklanmoqda…</p><p class="nm" id="gn"></p><p class="nt" id="gx"></p><button class="b" id="start" hidden>▶ Boşlaş</button><button class="b b2" id="later" hidden>Keyinroq köraman</button></div>
 </div>
 <script>
 "use strict";
 const $ = s => document.querySelector(s), tg = window.Telegram && Telegram.WebApp, ST = $("#st"), root = document.documentElement;
 const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const F = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, " ");
-const CID = new URLSearchParams(location.search).get("c") || "", INIT = tg && tg.initData || "", CALM = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const QS = new URLSearchParams(location.search), APP = QS.get("ilova") === "1", TEST = QS.get("n") === "1", KIDS = (QS.get("k") || "").split(",").filter(x => /^\d+$/.test(x));
+const CID = QS.get("c") || "", INIT = tg && tg.initData || "", CALM = matchMedia("(prefers-reduced-motion:reduce)").matches;
 try { tg.ready(); tg.expand(); tg.setHeaderColor("#1E1E22"); tg.setBackgroundColor("#1E1E22"); tg.disableVerticalSwipes && tg.isVersionAtLeast("7.7") && tg.disableVerticalSwipes(); } catch(e){}
 
 /* o'lcham: hamma narsa ekranning kichik tomoniga moslanadi (u) */
@@ -184,7 +185,12 @@ addEventListener("pointercancel", () => { clearTimeout(hT); dn = 0; pause(false)
 addEventListener("keydown", e => { if (!run) return; if (e.key === "ArrowRight") show(cur + 1); else if (e.key === "ArrowLeft") show(cur - 1); });
 document.addEventListener("visibilitychange", () => pause(document.hidden)); addEventListener("pagehide", () => { M.pause(); Z.pause(); });
 
+/* ilova ochilishida chiqqan bo'lsa: tugagach yoki «Keyinroq» / Orqaga — ilovaga; bir nechta farzand bo'lsa — keyingisiga */
+function toApp(){ M.pause(); Z.pause(); try { tg.BackButton.hide(); } catch(e){} location.replace("app" + location.hash); }
+function nextKid(){ M.pause(); Z.pause(); location.replace(`hikoya?ilova=1&c=${KIDS[0]}${KIDS.length > 1 ? "&k=" + KIDS.slice(1).join(",") : ""}${location.hash}`); }
+if (APP) try { tg.BackButton.onClick(toApp); tg.BackButton.show(); } catch(e){}
 function begin(){
+  api("api/hikoya/seen", { c: CID, n: TEST ? 1 : 0 }).catch(() => {});
   Z.muted = true; const p = Z.play(); p && p.then(() => { if (S[cur] && S[cur][0] !== "c6") Z.pause(); Z.muted = mute; }).catch(() => { Z.muted = mute; });     // iPhone: ikkinchi ovoz ham shu bosishda ochiladi
   try { tg.isVersionAtLeast("8.0") && /android|ios/.test(tg.platform) && tg.requestFullscreen(); } catch(e){}
   $("#go").hidden = true; $("#bar").hidden = $("#snd").hidden = false; run = true; last = performance.now(); show(0); requestAnimationFrame(tick);
@@ -218,8 +224,13 @@ async function share(){
     S = build(d); $("#slides").innerHTML = S.map(x => `<section class="s" id="${x[0]}">${x[1]}</section>`).join(""); $("#bar").innerHTML = S.map(() => "<span><i></i></span>").join("");
     $("#gt").textContent = "2026-yil sarhisobi"; $("#gn").textContent = d.name; $("#gx").textContent = "Farzandingiz bilan birga köring. Musiqasi bor.";
     $("#start").hidden = false; $("#start").onclick = begin; $("#again").onclick = () => show(0);
+    if (APP) {
+      $("#gx").textContent = TEST ? "Namuna, faqat sizga. 26-dekabr soat 18:00 dan ilova ota-onalarni öz farzandining sarhisobi bilan şunday kutib oladi." : "Xuş kelibsiz! Farzandingiz bilan birga köring. Musiqasi bor.";
+      $("#later").hidden = false; $("#later").onclick = toApp;
+      $("#again").textContent = KIDS.length ? "Keyingi farzandim ›" : "Ilovaga kiriş ›"; $("#again").onclick = KIDS.length ? nextKid : toApp;
+    }
     $("#save").onclick = () => mode === "share" ? share() : video();
-  } catch(e) { $("#gt").textContent = "Oçilmadi"; $("#gx").textContent = e.message; const b = $("#start"); b.hidden = false; b.textContent = "Qayta uriniş"; b.onclick = () => location.reload(); }
+  } catch(e) { $("#gt").textContent = "Oçilmadi"; $("#gx").textContent = e.message; const b = $("#start"); b.hidden = false; b.textContent = APP ? "Ilovaga kiriş ›" : "Qayta uriniş"; b.onclick = APP ? toApp : () => location.reload(); }
 })();
 </script>
 </body>

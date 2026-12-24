@@ -12153,11 +12153,21 @@ function hideSplash(){
   const sp = $("#splash"); if (!sp || sp.classList.contains("out")) return;
   setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 400); }, Math.max(0, 700 - (Date.now() - T0)));
 }
+/* 🎉 Yil sarhisobi ilovadan oldin kutib oladi (server: ys_greet). Kuniga ko'pi bilan bir marta; xabardan/havoladan kirilganda chiqmaydi. */
+function ysGreet(){
+  const y = S.me.ys; if (DEMO || NET.off || !y || !y.k || !y.k.length) return false;
+  try { const q = new URLSearchParams(location.search); if (q.get("go") || q.get("tgWebAppStartParam") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)) return false; } catch(e){ return false; }
+  if (LS.get("ym_ys", "") === S.me.today) return false;
+  LS.set("ym_ys", S.me.today); if (LS.get("ym_ys", "") !== S.me.today) return false;      // xotira yopiq bo'lsa — aylanib qolmasin
+  location.replace(`hikoya?ilova=1&c=${y.k[0]}${y.k.length > 1 ? "&k=" + y.k.slice(1).join(",") : ""}${y.n ? "&n=1" : ""}${location.hash}`);
+  return true;
+}
 async function boot(){
   if (DEMO) $("#demo").hidden = false;
   netBar(); setTimeout(flushQ, 1500);
   try { S.me = await api("/api/me"); dhSync(); }
   catch(e){ hideSplash(); if (e.data && e.data.sleep) return; $("#view").innerHTML = `<div class="empty"><b>Ochib bo‘lmadi</b>${esc(e.message)}</div>`; return; }
+  if (ysGreet()) return;
   hideSplash();
   { const sb = document.querySelector(".brand .sub");
     if (sb && (S.me.subtitle || S.me.other_bot || S.me.family_bot)) sb.innerHTML = `${S.me.subtitle ? `<b>${esc(S.me.subtitle)}</b>` : ""}${S.me.other_bot
