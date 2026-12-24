@@ -21060,19 +21060,24 @@ def _ys_font(kind: str, size: int, weight: int):
     return _font(kind, size, weight)
 
 
-def _ys_caption(d: dict) -> str:
+def _ys_caption(d: dict, story: bool = True) -> str:
+    tail = "Pastdagi tugma — musiqali hikoya: u bilan birga köring va maqtab qöying." if story and BASE_URL else "Rasmlarni u bilan birga köring va maqtab qöying."
     bits = [f"✅ {d['done']} ta vazifa"] if d["done"] else []
     bits += [f"📖 {d['pages']} bet"] if d["pages"] else []
     bits += [f"🏫 {d['present']} kun maktabda"] if d["present"] else []
     return (f"🎉 <b>{esc(d['name'])} — {YS_YEAR}-yil sarhisobi</b>\n{' · '.join(bits)}\n🏅 Yil unvoni: <b>{esc(d['title'])}</b>\n\n"
-            "Hurmatli ota-ona! Farzandingizning şu yilgi mehnatini jamladik. Rasmlarni u bilan birga köring va maqtab qöying.\n\n<i>🧡 Yuksaliş maktabi</i>")
+            f"Hurmatli ota-ona! Farzandingizning şu yilgi mehnatini jamladik. {tail}\n\n<i>🧡 Yuksaliş maktabi</i>")
 
 
-async def _ys_send(bot: Bot, uid: int, files: list, cap: str) -> tuple:
-    """(ok | skip | later, file_id lar) — skip: botni bloklagan; later: tarmoq yoki Telegram cheklovi."""
+async def _ys_send(bot: Bot, uid: int, files: list, cap: str, cid: int = 0) -> tuple:
+    """cid — hikoya: muqova rasmi va «▶️ Hikoyani köriş» tugmasi; cid yo'q — hamma karta bitta albomda. Natija: (ok | skip | later, file_id lar) — skip: botni bloklagan; later: tarmoq yoki Telegram cheklovi."""
     from aiogram.types import InputMediaPhoto
     for n in range(4):
         try:
+            if cid and BASE_URL:
+                kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="▶️ Hikoyani köriş", web_app=WebAppInfo(url=f"{BASE_URL}/hikoya?c={cid}"))]])
+                m = await bot.send_photo(uid, files[0], caption=cap, reply_markup=kb)
+                return "ok", [m.photo[-1].file_id]
             ms = await bot.send_media_group(uid, [InputMediaPhoto(media=f, caption=cap if i == 0 else None) for i, f in enumerate(files)])
             return "ok", [m.photo[-1].file_id for m in ms]
         except TelegramRetryAfter as e:
@@ -21086,11 +21091,11 @@ async def _ys_send(bot: Bot, uid: int, files: list, cap: str) -> tuple:
     return "later", None
 
 
-async def _ys_files(d: dict) -> list:
+async def _ys_files(d: dict, cover: bool = False) -> list:
     from aiogram.types import BufferedInputFile
     import sarhisob
     await ensure_fonts()
-    return [BufferedInputFile(x, filename=f"sarhisob_{i}.jpg") for i, x in enumerate(await asyncio.to_thread(sarhisob.build, d, _ys_font, _school_logo()), 1)]
+    return [BufferedInputFile(x, filename=f"sarhisob_{i}.jpg") for i, x in enumerate(await asyncio.to_thread(sarhisob.build, d, _ys_font, _school_logo(), cover and bool(BASE_URL)), 1)]
 
 
 async def ys_preview(bot: Bot):
@@ -21099,12 +21104,12 @@ async def ys_preview(bot: Bot):
         cards, par = await ys_load()
         if not cards:
             return
-        d = max(cards.values(), key=lambda x: (x["done"], x["pages"]))
-        files, cap = await _ys_files(d), _ys_caption(d)
+        cid = max(cards, key=lambda c: (cards[c]["done"], cards[c]["pages"]))
+        files, cap = await _ys_files(cards[cid], True), _ys_caption(cards[cid])
         for uid in DIRECTOR_IDS:
-            res, _ids = await _ys_send(bot, uid, files, cap)
+            res, _ids = await _ys_send(bot, uid, files, cap, cid)
             if res == "ok":
-                await bot.send_message(uid, f"👆 Bu — <b>yil sarhisobi namunasi</b>, faqat sizga keldi.\n\n28-dekabr soat {YS_HOUR}:00 da {len(cards)} öquvçining ota-onasiga öz farzandiniki yuboriladi "
+                await bot.send_message(uid, f"👆 Bu — <b>yil sarhisobi namunasi</b> (musiqali hikoya), faqat sizga keldi.\n\n28-dekabr soat {YS_HOUR}:00 da {len(cards)} öquvçining ota-onasiga öz farzandiniki yuboriladi "
                                             f"(jami {sum(len(par[c]) for c in cards)} ta xabar).\n\nBoşqa öquvçinikini köriş: <code>/sarhisob ismi</code>")
     except Exception:
         logging.exception("Sarhisob namunasi")
@@ -21116,8 +21121,8 @@ def ys_tick(bot: Bot, n):
 
         async def once():
             key = f"{YS_YEAR}-12-28"
-            if not await db.jobs_done_set("ysprev", key):
-                await db.mark_job("ysprev", 0, key)
+            if not await db.jobs_done_set("ysprev2", key):
+                await db.mark_job("ysprev2", 0, key)
                 await ys_preview(bot)
         p_ = asyncio.create_task(once())
         _bg_tasks.add(p_)
@@ -21146,13 +21151,13 @@ async def ys_send_all(bot: Bot):
                 left += 1
                 continue
             try:
-                files = await _ys_files(d)
+                files = await _ys_files(d, True)
             except Exception:
                 logging.exception("Sarhisob: %s ni chizib bo'lmadi", cid)
                 left += 1
                 continue
             for u in todo:
-                res, ids = await _ys_send(bot, u, files, _ys_caption(d))
+                res, ids = await _ys_send(bot, u, files, _ys_caption(d), cid)
                 if res == "later":
                     left += 1
                 else:
@@ -21189,15 +21194,71 @@ async def cmd_ys(message: Message, command: CommandObject, bot: Bot):
         return
     cards, par = await ys_load()
     q = _ys_norm(command.args or "")
-    pick = [d for d in cards.values() if q in _ys_norm(d["name"])][:3] if q else sorted(cards.values(), key=lambda d: -d["pages"])[:1]
+    pick = [c for c, d in cards.items() if q in _ys_norm(d["name"])][:3] if q else sorted(cards, key=lambda c: -cards[c]["pages"])[:1]
     if not pick:
         await message.answer("Bunday ismli öquvçi topilmadi." if q else "Hali ma'lumot yöq.")
         return
     await message.answer(f"⏳ Tayyorlanmoqda (faqat sizga). 28-dekabr soat {YS_HOUR}:00 da {len(cards)} öquvçining ota-onasiga yuboriladi: jami {sum(len(par[c]) for c in cards)} ta xabar.")
-    for d in pick:
-        res, _ids = await _ys_send(bot, message.from_user.id, await _ys_files(d), _ys_caption(d))
+    for c in pick:
+        res, _ids = await _ys_send(bot, message.from_user.id, await _ys_files(cards[c], True), _ys_caption(cards[c]), c)
         if res != "ok":
             await message.answer("Yuborib bölmadi, birozdan keyin qayta urinib köring.")
+
+
+# ▶️ Hikoya sahifasi (/hikoya?c=<bola>): webapp/hikoya.html + webapp/hikoya/*.mp3 (original kuy). Ma'lumot — faqat shu bolaning ota-onasi va bosh koordinatorga.
+_ysc = {"at": 0.0, "cards": {}, "lock": None}
+_ys_saved: dict = {}         # (odam, bola) -> rasmlar oxirgi so'ralgan vaqt
+YS_AUDIO = ("musiqa.mp3", "yakun.mp3")
+
+
+async def ys_card(cid: int):
+    """Kartalar yarim soat xotirada: 18:00 da yuzlab ota-ona birdan ochsa ham baza bir marta o'qiladi."""
+    if _ysc["lock"] is None:
+        _ysc["lock"] = asyncio.Lock()
+    async with _ysc["lock"]:
+        if not _ysc["cards"] or time.monotonic() - _ysc["at"] > 1800:
+            _ysc["cards"], _par = await ys_load()
+            _ysc["at"] = time.monotonic()
+    return _ysc["cards"].get(cid)
+
+
+async def _ys_own(request: web.Request, cid: int) -> dict:
+    uid = request["user"].id
+    if not is_director(uid) and uid not in await db.child_parent_ids(cid):
+        raise ApiError("Bu sarhisob faqat şu öquvçining ota-onasiga oçiladi.", 403)
+    d = await ys_card(cid)
+    if not d:
+        raise ApiError("Bu öquvçi uçun sarhisob topilmadi.", 404)
+    return d
+
+
+async def api_hikoya(request: web.Request):
+    return web.json_response(await _ys_own(request, _int(request.query.get("c"))))
+
+
+async def api_hikoya_save(request: web.Request):
+    """{c} — kartalarni rasm (albom) qilib shu odamning bot chatiga yuboradi."""
+    cid, uid = _int((await request.json()).get("c")), request["user"].id
+    d = await _ys_own(request, cid)
+    if time.monotonic() - _ys_saved.get((uid, cid), -999) < 60:
+        raise ApiError("Rasmlar hozirgina yuborildi — bot çatini köring.", 429)
+    _ys_saved[(uid, cid)] = time.monotonic()
+    res, _ids = await _ys_send(request.app["bot"], uid, await _ys_files(d), _ys_caption(d, False))
+    if res != "ok":
+        _ys_saved.pop((uid, cid), None)
+        raise ApiError("Rasmlar yuborilmadi. Botga /start yozib, qayta urinib köring.", 502)
+    return web.json_response({"ok": True})
+
+
+async def page_hikoya(request: web.Request):
+    return html_response(request, WEBAPP_DIR / "hikoya.html")
+
+
+async def hikoya_audio(request: web.Request):
+    f = request.match_info["f"]
+    if f not in YS_AUDIO:
+        raise web.HTTPNotFound()
+    return web.FileResponse(WEBAPP_DIR / "hikoya" / f, headers={"Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=604800"})
 
 
 def _ys_norm(s: str) -> str:
@@ -33409,6 +33470,10 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/cwork/pub", api_cw_pub)
     app.router.add_get("/api/cwork/ai", api_cw_ai)
     app.router.add_post("/api/cwork/ai", api_cw_ai)
+    app.router.add_get("/hikoya", page_hikoya)
+    app.router.add_get("/hikoya/{f}", hikoya_audio)
+    app.router.add_get("/api/hikoya", api_hikoya)
+    app.router.add_post("/api/hikoya", api_hikoya_save)
     app.router.add_get("/quti/{token}", page_box)
     app.router.add_get("/quti/{token}/info", box_info)
     app.router.add_post("/quti/{token}/send", box_send)

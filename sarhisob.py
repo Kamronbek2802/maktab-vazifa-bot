@@ -218,8 +218,10 @@ def final(d, font, page):
     return c.out()
 
 
-def build(d: dict, font, logo=None) -> list:
+def build(d: dict, font, logo=None, only_cover: bool = False) -> list:
     d = {**d, "name": clean(d["name"]), "cls": clean(d["cls"]), "books": [clean(b) or "Kitob" for b in d["books"]], "wins": [clean(w) for w in d["wins"]]}
+    if only_cover:
+        return [cover(d, font, logo)]
     parts = [f for f, ok in ((tasks, d["done"]), (books, d["pages"]), (habits, d["habits"]), (attend, d["present"])) if ok] + [final]
     n = len(parts) + 1
     return [cover(d, font, logo)] + [f(d, font, f"{i}/{n}") for i, f in enumerate(parts, 2)]
