@@ -299,6 +299,8 @@ def scenes(d, logo):
     y += q.height + 4 * U
     for i, t in enumerate(d["wins"][:4]):
         q = text(t, 4.1 * U, WHITE, 600, max_w=W - 2 * X - 5 * U, lines=2)
+        if y + q.height - 2 * q.pad > 124 * U:          # pastdagi tilakka tegmasin
+            break
         s.add(rrect(2.6 * U, 2.6 * U, 9, O), X, y + 1.3 * U, 2.6 + i * .3, "pop", .4)
         s.add(q, X + 5 * U, y, 2.6 + i * .3)
         y += q.height - 2 * q.pad + 2.6 * U
