@@ -272,16 +272,20 @@ class H:
 
 
 # ---------------------------- Xulosa: raqamlardan yutuq / muammo / tavsiya ----------------------------
+KOORD, BOSH, FAN = "Sinf koordinatorlari", "Boş koordinator", "Fan ustozlari"
+
+
 def xulosa(d: dict) -> tuple:
-    """(yutuqlar, muammolar, tavsiyalar) — faqat ma'lumotdagi raqamlardan; taxmin yozilmaydi."""
-    good, bad, todo = [], [], []
+    """(yutuqlar, [(muammo, qaror taklifi, mas'ul)]) — faqat ma'lumotdagi raqamlardan; taxmin yozilmaydi."""
+    good, bad = [], []
     s, at, rd, prev = d["school"], d["att"]["kpi"], d["read"]["kpi"], d.get("prev") or {}
     tot, pro, pl = s["totals"], s["pro"], prev.get("label")
+    add = lambda *x: bad.append(x)
     if pro.get("delta") and pro["delta"] > 0:
         good.append(f"Kunlik vazifalar natijasi {pro['prev_label']}ka nisbatan {pro['delta']}% ga oşdi (hozir örtaça {tot['avg']}%).")
     elif pro.get("delta") and pro["delta"] < 0:
-        bad.append(f"Kunlik vazifalar natijasi {pro['prev_label']}ka nisbatan {-pro['delta']}% ga pasaydi (hozir örtaça {tot['avg']}%).")
-        todo.append("Natijasi pasaygan öquvçilarning ota-onalari bilan sinf koordinatorlari boğlansin.")
+        add(f"Kunlik vazifalar natijasi {pro['prev_label']}ka nisbatan {-pro['delta']}% ga pasaydi (hozir örtaça {tot['avg']}%).",
+            "Natijasi pasaygan öquvçilarning ota-onalari bilan sinf koordinatorlari boğlansin.", KOORD)
     cls = d["cls"]
     if cls and tot["active"]:
         one = [x["title"] for x in cls if x["rank"] == 1]
@@ -289,54 +293,87 @@ def xulosa(d: dict) -> tuple:
     if at["rate"] is not None:
         if at["rate"] >= 90:
             good.append(f"Maktab böyiça davomat {at['rate']}% ni taşkil etdi.")
-        else:
-            bad.append(f"Maktab böyiça davomat {at['rate']}%, 90% dan past.")
-        low = [c for c in d["att"]["classes"] if c["rate"] is not None and c["rate"] < 90]
-        if low:
-            low.sort(key=lambda c: c["rate"])
-            bad.append(f"Davomati 90% dan past sinflar: {len(low)} ta. Eng past: " + ", ".join(f"{c['title']} ({c['rate']}%)" for c in low[:3]) + ".")
-            todo.append("Davomati past sinflarda sabablar ota-onalar bilan alohida körib çiqilsin.")
+        low = sorted((c for c in d["att"]["classes"] if c["rate"] is not None and c["rate"] < 90), key=lambda c: c["rate"])
+        if low or at["rate"] < 90:
+            add((f"Maktab böyiça davomat {at['rate']}%, 90% dan past. " if at["rate"] < 90 else "")
+                + (f"Davomati 90% dan past sinflar: {len(low)} ta. Eng past: " + ", ".join(f"{c['title']} ({c['rate']}%)" for c in low[:3]) + "." if low else ""),
+                "Davomati past sinflarda sabablar ota-onalar bilan alohida körib çiqilsin.", KOORD)
         if at["unexcused"]:
-            bad.append(f"Sababsiz dars qoldiriş: {nf(at['unexcused'])} ta holat.")
-            todo.append("Sababsiz köp dars qoldirgan öquvçilar ota-onalari bilan suhbat ötkazilsin (röyxat 2-bölimda).")
+            add(f"Sababsiz dars qoldiriş: {nf(at['unexcused'])} ta holat.",
+                "Sababsiz köp dars qoldirgan öquvçilar ota-onalari bilan suhbat ötkazilsin" + ("." if d.get("ped") else " (röyxat 2-bölimda)."), KOORD)
         if at["coverage"] is not None and at["coverage"] < 95:
-            bad.append(f"Davomat kunlarning {at['coverage']}% ida belgilangan, qolgan kunlar kiritilmagan.")
-            todo.append("Davomatni har kuni belgilaş barça sinflarda nazoratga olinsin.")
+            add(f"Davomat kunlarning {at['coverage']}% ida belgilangan, qolgan kunlar kiritilmagan.", "Davomatni har kuni belgilaş barça sinflarda nazoratga olinsin.", BOSH)
     if rd["pages"]:
         up = f", bu {pl}dan {round(100 * (rd['pages'] - prev['pages']) / prev['pages'])}% köp" if prev.get("pages") and rd["pages"] > prev["pages"] else ""
-        good.append(f"Öquvçilar {nf(rd['pages'])} bet kitob öqidi va {nf(rd['finished'])} ta kitobni tugatdi{up}.")
+        good.append(f"Öquvçilar {nf(rd['finished'])} ta kitobni tugatdi va {nf(rd['pages'])} bet kitob öqidi{up}.")
     if rd["readers_pct"] is not None and rd["readers_pct"] < 80:
-        bad.append(f"Kitob öqigan öquvçilar uluşi {rd['readers_pct']}%: {nf(rd['children'] - rd['readers'])} nafar öquvçida çorak davomida öqilgan bet yozilmagan.")
-        todo.append("Kitob öqimayotgan öquvçilar uçun sinf kutubxonasidan kitob tanlab berilsin.")
+        add(f"Kitob öqigan öquvçilar uluşi {rd['readers_pct']}%: {nf(rd['children'] - rd['readers'])} nafar öquvçida çorak davomida öqilgan bet yozilmagan.",
+            "Kitob öqimayotgan öquvçilar uçun sinf kutubxonasidan kitob tanlab berilsin.", KOORD)
     tasks = [t for t in s["tasks"] if t.get("rate") is not None]
     if len(tasks) > 1:
         lo = min(tasks, key=lambda t: t["rate"])
         hi = max(tasks, key=lambda t: t["rate"])
         good.append(f"Eng yaxşi bajarilgan vazifa: «{yangi(hi['title'])}», {hi['rate']}%.")
         if lo["rate"] < 70:
-            bad.append(f"Eng kam bajarilgan vazifa: «{yangi(lo['title'])}», {lo['rate']}%.")
-            todo.append(f"«{yangi(lo['title'])}» vazifasi böyiça ota-onalarga tuşuntiriş berilsin.")
+            add(f"Eng kam bajarilgan vazifa: «{yangi(lo['title'])}», {lo['rate']}%.", f"«{yangi(lo['title'])}» vazifasi böyiça ota-onalarga tuşuntiriş berilsin.", KOORD)
     if pro["low"]:
-        bad.append(f"{pro['low']} nafar öquvçining natijasi 50% dan past.")
+        add(f"{pro['low']} nafar öquvçining kunlik vazifalar natijasi 50% dan past.", "Natijasi 50% dan past öquvçilar bilan alohida işlaş rejasi tuzilsin.", KOORD)
     if d["wins"] or d["olymp"]:
-        good.append(f"Tanlov va olimpiadalar: {len(d['wins'])} ta ğoliblik va {len(d['olymp'])} ta olimpiada qatnaşuvi qayd etildi.")
+        good.append("Tanlov va olimpiadalar: " + " va ".join(x for x in (f"{len(d['wins'])} ta ğoliblik" if d["wins"] else "", f"{len(d['olymp'])} ta olimpiada qatnaşuvi" if d["olymp"] else "") if x) + " qayd etildi.")
     ev = d["events"]
     if ev["done"]:
         good.append(f"{len(ev['done'])} ta tadbir ötkazildi.")
     if ev["late"]:
-        bad.append(f"Muddati ötgan, lekin ötkazildi deb belgilanmagan tadbirlar: {len(ev['late'])} ta.")
-        todo.append("Muddati ötgan tadbirlar ötkazilsin yoki yangi sanaga köçirilsin.")
+        add(f"Muddati ötgan, lekin ötkazildi deb belgilanmagan tadbirlar: {len(ev['late'])} ta.", "Muddati ötgan tadbirlar ötkazilsin yoki yangi sanaga köçirilsin.", BOSH)
     fb = d["fb"]
     if fb["n"] and fb["n"] == fb["ans"]:
         good.append(f"Ota-onalarning barça {fb['n']} ta murojaatiga javob berildi.")
     elif fb["n"]:
-        bad.append(f"Ota-onalarning {fb['n'] - fb['ans']} ta murojaati javobsiz qolgan ({fb['n']} tadan).")
-        todo.append("Javobsiz murojaatlar şu hafta içida yopilsin.")
+        add(f"Ota-onalarning {fb['n'] - fb['ans']} ta murojaati javobsiz qolgan ({fb['n']} tadan).", "Javobsiz murojaatlar bir hafta içida yopilsin.", BOSH)
     un = tot["pupils"] - d["linked"]
     if tot["pupils"] and un * 100 / tot["pupils"] >= 5:
-        bad.append(f"{un} nafar öquvçining ota-onasi botga ulanmagan ({round(un * 100 / tot['pupils'])}%).")
-        todo.append("Ulanmagan ota-onalarga QR kod tarqatilsin.")
-    return good[:8], bad[:8], todo[:8]
+        add(f"{un} nafar öquvçining ota-onasi botga ulanmagan ({round(un * 100 / tot['pupils'])}%).", "Ulanmagan ota-onalarga QR kod tarqatilsin.", KOORD)
+    return good[:8], bad[:9]
+
+
+# Sinf xulosasi: yo'nalish -> (nomi, birligi, tavsiya)
+YON = {"vaz": ("kunlik vazifalar", "%", "Vazifa yubormayotgan oilalar bilan boğlaniş"), "dav": ("davomat", "%", "Dars qoldiriş sabablarini ota-onalar bilan körib çiqiş"),
+       "kit": ("kitobxonlik", " bet", "Sinfda haftalik kitob muhokamasini yölga qöyiş"), "insho": ("inşo", " ball", "Inşo yoziş böyiça qöşimça maşğulot"),
+       "xulq": ("xulq", " ball", "Tarbiyaviy soat va şaxsiy suhbat ötkaziş")}
+
+
+def besh(x) -> bool:
+    """O'rtacha 5 dan oshmasa — 100 ballik joyga 5 ballik baho qo'yilgan."""
+    return x is not None and x <= 5
+
+
+def sinflar(d: dict) -> list:
+    """Har sinf: maktab o'rtachasidan eng yuqori va eng past yo'nalishi, o'zgarishi, tavsiya."""
+    A = {c["title"]: c["rate"] for c in d["att"]["classes"]}
+    K = {c["title"]: c["per_child"] for c in d["read"]["classes"]} if d["read"]["kpi"]["pages"] else {}
+    E = {c["title"]: c for c in d["essays"]["classes"]}
+    R = {x["title"]: x["rank"] for x in d["cls"]}
+    V = {c["title"]: {"vaz": c["avg"] if c["active"] else None, "dav": A.get(c["title"]), "kit": K.get(c["title"]),
+                      "insho": (E.get(c["title"]) or {}).get("insho"), "xulq": (E.get(c["title"]) or {}).get("xulq")} for c in d["school"]["classes"]}
+    for v in V.values():                                      # 100 ballik joyga 5 ballik baho qo'yilgan sinf solishtirilmaydi
+        for k in ("insho", "xulq"):
+            v[k] = None if besh(v[k]) else v[k]
+    avg, sd = {}, {}
+    for k in YON:
+        L = [v[k] for v in V.values() if v[k] is not None]
+        avg[k] = sum(L) / len(L) if len(L) > 2 and sum(L) else None
+        sd[k] = (sum((x - avg[k]) ** 2 for x in L) / len(L)) ** .5 if avg[k] else 0
+    out = []
+    for c in sorted(d["school"]["classes"], key=lambda c: (R.get(c["title"], 999), c["title"])):
+        v = V[c["title"]]
+        f = sorted(((v[k] - avg[k]) / sd[k] if sd[k] and round(v[k]) != round(avg[k]) else 0, k) for k in YON if v[k] is not None and avg[k])   # tarqoqlikka nisbatan
+        say = lambda k: f"{YON[k][0]}: {v[k]:g}{YON[k][1]} (maktabda {avg[k]:.0f}{YON[k][1]})"
+        hi = f[-1][1] if f and f[-1][0] > .2 else None
+        lo = f[0][1] if f and f[0][0] < -.2 else None
+        out.append({"title": c["title"], "rank": R.get(c["title"]), "delta": c["delta"], "good": say(hi) if hi else "ma’lumot yetarli emas" if not f else "maktab örtaçasi atrofida",
+                    "bad": say(lo) if lo else "ma’lumot yetarli emas" if not f else "örtaçadan past yönaliş yöq",
+                    "act": YON[lo][2] if lo else "Ma’lumot kiritişni yölga qöyiş" if not f else "Natijani saqlab qoliş"})
+    return out
 
 
 def _lines(v) -> list:
@@ -349,7 +386,8 @@ def build(d: dict, logo: bytes = None) -> bytes:
     s, tot, pro = d["school"], d["school"]["totals"], d["school"]["pro"]
     A, R, prev, man = d["att"], d["read"], d.get("prev") or {}, d.get("man") or {}
     ak, rk = A["kpi"], R["kpi"]
-    good, bad, todo = xulosa(d)
+    ped, (good, iss) = bool(d.get("ped")), xulosa(d)       # ped — jamoa oldida ko'rsatiladigan nusxa: muammoli o'quvchi va koordinator ismi chiqmaydi
+    bad, todo = [x[0] for x in iss], [x[1] for x in iss]
 
     def cmp(cur, old, unit="%"):
         """O'tgan chorak bilan farq."""
@@ -375,7 +413,7 @@ def build(d: dict, logo: bytes = None) -> bytes:
     _grid(tb, [WIDTH])
     _tbl(tb, pad=(230, 200))
     h.gap(6)
-    h.p("Boş koordinator uçun tayyorlandi" + f"  ·  {d['asof']} holatiga", 10, color=GREY, al="c", after=3)
+    h.p(("Pedagogik kengaş uçun tayyorlandi" if ped else "Boş koordinator uçun tayyorlandi") + f"  ·  {d['asof']} holatiga", 10, color=GREY, al="c", after=3)
     if d.get("since"):
         h.p(f"Eslatma: botda bu çorak böyiça ma’lumot {d['since']}dan boşlangan. Undan oldingi kunlar hisobotga kirmagan.", 9, color=GREY, al="c", italic=True, after=6)
     h.gap(4)
@@ -397,9 +435,10 @@ def build(d: dict, logo: bytes = None) -> bytes:
     if d["cls"]:
         mx = max(x["total"] for x in d["cls"]) or 1
         h.note(f"Sinflar reytingi: kunlik vazifalar, kitobxonlik, davomat, inşo, xulq va boşqa mezonlar yiğindisi. Eng yuqori ball: {d['cls_max']:g}.")
-        h.table(["Örin", "Sinf", "Koordinator", "Ball", ""],
-                [(("b", x["rank"], OR if x["rank"] <= 3 else INK), x["title"], x["coordinator"], ("b", f"{x['total']:g}", INK), ("bar", x["total"] / mx, OR if x["rank"] <= 3 else "F3B273")) for x in d["cls"]],
-                [1.2, 4.6, 5, 1.6, 5], "cllrl")
+        cut = lambda row: [x for i, x in enumerate(row) if i != 2] if ped else list(row)
+        h.table(cut(["Örin", "Sinf", "Koordinator", "Ball", ""]),
+                [cut((("b", x["rank"], OR if x["rank"] <= 3 else INK), x["title"], x["coordinator"], ("b", f"{x['total']:g}", INK), ("bar", x["total"] / mx, OR if x["rank"] <= 3 else "F3B273"))) for x in d["cls"]],
+                cut([1.2, 4.6, 5, 1.6, 5]), "clrl" if ped else "cllrl")
     h.h2("Kunlik vazifalar sinflar kesimida")
     h.table(["Sinf", "Öquvçi", "Örtaça", "", "A’loçi", "50% dan past", "Farq"],
             [(c["title"], c["pupils"], ("b", pc(c["avg"]), INK), ("bar", c["avg"] / 100, tone(c["avg"], 80, 50)), c["excellent"], c["low"],
@@ -421,12 +460,16 @@ def build(d: dict, logo: bytes = None) -> bytes:
         h.table(["Sinf", "Davomat", "", "Sababli", "Sababsiz", "Belgilangan"], [(c["title"], ("b", pc(c["rate"]), INK), ("bar", (c["rate"] or 0) / 100, tone(c["rate"], 90, 80)), c["excused"], c["unexcused"], pc(c["coverage"]))
                                                                                for c in A["classes"]], [4.6, 1.8, 4.6, 1.8, 2, 2.4], "lrlccc")
         top = [x for x in A["top"] if x["unexcused"]][:10]
-        if top:
+        if ped and A["absent"]["any"]:
+            h.p(f"Kamida bir marta sababsiz dars qoldirgan öquvçilar: {A['absent']['any']} nafar, şundan 3 va undan köp marta: {A['absent']['many']} nafar.")
+        elif top:
             h.h2("Sababsiz köp dars qoldirgan öquvçilar")
             h.table(["№", "Öquvçi", "Sinf", "Sababsiz", "Sababli"], [(i, x["name"], x["group"], ("b", x["unexcused"], RED), x["excused"]) for i, x in enumerate(top, 1)], [1, 7, 4.8, 2.2, 2.2], "cllcc")
     else:
         h.p("Bu çorakda davomat belgilanmagan.")
-    if d["moves"]["in"] or d["moves"]["out"]:
+    if ped and (d["moves"]["in"] or d["moves"]["out"]):
+        h.p(f"Çorak davomida {len(d['moves']['in'])} nafar öquvçi keldi, {len(d['moves']['out'])} nafar öquvçi ketdi.")
+    elif d["moves"]["in"] or d["moves"]["out"]:
         h.h2("Kelgan va ketgan öquvçilar")
         h.table(["Holat", "Öquvçi", "Sinf", "Sana", "Izoh"], [(("b", "Keldi" if x["kind"] == "in" else "Ketdi", GREEN if x["kind"] == "in" else RED), x["name"], x["group"], x["day"], x["why"])
                                                               for x in d["moves"]["in"] + d["moves"]["out"]], [1.6, 5.4, 3.6, 2.4, 4.4], "lllll")
@@ -446,7 +489,8 @@ def build(d: dict, logo: bytes = None) -> bytes:
                 [1.2, 7, 4.8, 2, 2.4], "cllcr")
     if s["improved"]:
         h.h2("Eng köp ösgan öquvçilar")
-        h.table(["Öquvçi", "Sinf", "Ösiş", "Hozirgi natija"], [(x["name"], x["cls"], ("b", f"+{x['delta']}%", GREEN), pc(x["pct"])) for x in s["improved"][:5]], [7, 5, 2.4, 3], "llcc")
+        k = 3 if ped else 4                                    # past foiz jamoa oldida ko'rinmasin
+        h.table(["Öquvçi", "Sinf", "Ösiş", "Hozirgi natija"][:k], [(x["name"], x["cls"], ("b", f"+{x['delta']}%", GREEN), pc(x["pct"]))[:k] for x in s["improved"][:5]], [7, 5, 2.4, 3][:k], "llcc"[:k])
 
     # ---- 4. Kitobxonlik ----
     h.h1("Kitobxonlik va inşo")
@@ -466,6 +510,9 @@ def build(d: dict, logo: bytes = None) -> bytes:
         h.h2("Inşo va xulq baholari (örtaça ball)")
         h.table(["Sinf", "Inşo", "", "Xulq", ""], [(x["title"], ("b", x["insho"], INK), ("bar", (x["insho"] or 0) / 100, OR), ("b", x["xulq"], INK), ("bar", (x["xulq"] or 0) / 100, BLUE)) for x in es["classes"]],
                 [4.6, 1.6, 4.8, 1.6, 4.8], "lrlrl")
+        b5 = [x["title"] for x in es["classes"] if besh(x["insho"]) or besh(x["xulq"])]
+        if b5:
+            h.note(f"5 ballik baho qöyilgan sinflar: {', '.join(b5)}. Boşqalarida 100 ballik, şuning uçun ular özaro soliştirilmaydi.")
     if es["best"]:
         h.h2("Eng yaxşi inşo egalari")
         h.table(["Öquvçi", "Sinf", "Inşolar", "Örtaça"], [(x["name"], x["group"], x["n"], ("b", x["avg"], OR)) for x in es["best"]], [7.4, 5.4, 2.2, 2.2], "llcc")
@@ -514,10 +561,10 @@ def build(d: dict, logo: bytes = None) -> bytes:
 
     # ---- 7. Koordinatorlar ----
     if d["coords"]:
-        h.h1("Koordinatorlar işi")
+        h.h1("Eng yaxşi koordinatorlar" if ped else "Koordinatorlar işi")
         h.table(["Örin", "Koordinator", "Sinflari", "Ball", ""], [(("b", x["rank"], OR if x["rank"] <= 3 else INK), x["coordinator"]["name"], ", ".join(c["title"] for c in x["classes"]), ("b", f"{x['score']:g}", INK), ("bar", x["score"] / 100, OR if x["rank"] <= 3 else "F3B273"))
-                                                                    for x in d["coords"]], [1.2, 5, 5.6, 1.6, 4], "cllrl")
-        dis = [x for x in A["discipline"] if x["missed"]]
+                                                                    for x in (d["coords"][:3] if ped else d["coords"])], [1.2, 5, 5.6, 1.6, 4], "cllrl")
+        dis = [] if ped else [x for x in A["discipline"] if x["missed"]]
         if dis:
             h.h2("Davomat belgilanmagan kunlar")
             h.table(["Koordinator", "Belgilanmagan kun", "Belgilangan", "Vaqtida"], [(x["name"], ("b", x["missed"], RED), pc(x["coverage"]), pc(x["ontime"])) for x in sorted(dis, key=lambda x: -x["missed"])[:10]], [7, 3.8, 3.2, 3.2], "lccc")
@@ -531,26 +578,52 @@ def build(d: dict, logo: bytes = None) -> bytes:
     if cw and cw["n"]:
         h.h2("Öquvçilar bilan alohida işlaş")
         h.table(["Körsatkiç", "Natija"], [("Alohida işlangan öquvçilar", f"{cw['kids']} nafar"), ("Işlar soni", f"{cw['n']} ta"), ("Yaxşilaniş kuzatilgan", f"{cw['better']} ta"), ("Yönalişlar", yangi(cw["kinds"])),
-                                             ("E’tibor davom etadigan öquvçilar", ", ".join(cw["watch"]) or "yöq")] + ([("Bolalar aytgan masalalar", yangi(cw["voice"]))] if cw.get("voice") else []), [6.4, 11], "ll")
+                                             ("E’tibor davom etadigan öquvçilar", (f"{len(cw['watch'])} nafar" if ped else ", ".join(cw["watch"])) if cw["watch"] else "yöq")] + ([("Bolalar aytgan masalalar", yangi(cw["voice"]))] if cw.get("voice") and not ped else []), [6.4, 11], "ll")
 
     # ---- 9. Ehson ----
     if d["ehson"]["sum"] or d["ehson"]["out"]:
         h.h1("Xayriya işlari")
         h.cards([(nf(d["ehson"]["sum"]), "Yiğilgan ehson, söm", d["ehson"]["months"]), (nf(sum(x["amount"] for x in d["ehson"]["out"])), "Sarflangan, söm", f"{len(d['ehson']['out'])} ta yordam", INK)], 2)
         if d["ehson"]["out"]:
-            h.table(["Sana", "Yordam turi", "Kişi", "Summa (söm)", "Izoh"], [(x["day"], yangi(x["kind"]), x["people"], nf(x["amount"]) if x["amount"] else "—", x["note"]) for x in d["ehson"]["out"]], [2.6, 4.2, 1.6, 3, 6], "llcrl")
+            k = 4 if ped else 5                                # izohda oila nomi bo'lishi mumkin
+            h.table(["Sana", "Yordam turi", "Kişi", "Summa (söm)", "Izoh"][:k], [(x["day"], yangi(x["kind"]), x["people"], nf(x["amount"]) if x["amount"] else "—", x["note"])[:k] for x in d["ehson"]["out"]], [2.6, 4.2, 1.6, 3, 6][:k], "llcrl"[:k])
 
     # ---- Yakun ----
-    h.h1("Xulosa va reja")
+    h.h1("Har sinf böyiça xulosa")
+    h.note("Kuçli va zaif tomon maktab örtaçasiga nisbatan aniqlangan: kunlik vazifalar, davomat, öquvçi boşiga öqilgan bet, inşo va xulq." + (f" Farq: {pro['prev_label']}ka nisbatan kunlik vazifalar natijasi." if pro.get("delta") is not None else ""))
+    h.table(["Sinf", "Kuçli tomoni", "Zaif tomoni", "Farq", "Tavsiya"], [(("b", x["title"], INK), x["good"], x["bad"], ("b", f"{x['delta']:+d}%", GREEN if x["delta"] > 0 else RED) if x["delta"] else "—", x["act"]) for x in sinflar(d)],
+            [3.5, 4.2, 4.2, 1.3, 4.2], "lllcl", 9)
+    h.h1("Xulosa")
     h.box("Yutuqlar", good + _lines(man.get("achievements")), GREEN, "EEF8F1")
     h.box("Muammolar", bad + _lines(man.get("problems")), RED, "FCF0EE")
     h.box("Tavsiyalar", todo, BLUE, "EEF4FA")
-    h.box("Keyingi çorak rejalari", _lines(man.get("plans")), OR, SOFT)
-    h.gap(10)
-    tb = h.doc.add_table(rows=1, cols=3)
-    _keep(tb.rows[0])
-    for c, x, a in zip(tb.rows[0].cells, ("Boş koordinator", "____________________", d.get("signer") or "____________________"), "lcr"):
-        h.cell(c, x, 11, a == "l", al=a)
+    nx, plans = d.get("next"), _lines(man.get("plans"))
+    if nx or plans:
+        h.h1(f"{nx['n']}-çorak rejasi" if nx else "Keyingi reja")
+        h.box("Asosiy vazifalar", plans, OR, SOFT)
+        if nx and nx["events"]:
+            h.note(f"{nx['range']}. Sanalar ilovadagi tadbirlar rejasidan." + (" * — 288-son buyruqdagi namunaviy rejadan olingan, ilovaga hali kiritilmagan; sana taxminiy." if any(x["ref"] for x in nx["events"]) else ""))
+            h.table(["Sana", "Tadbir", "Kimlar uçun", "Mas’ul"], [(x["day"] + (" *" if x["ref"] else ""), x["title"], x["group"], x["resp"] or "______________") for x in nx["events"]], [2.7, 7.7, 3.4, 3.6], "llll")
+        elif nx:
+            h.p(f"{nx['range']}. Bu çorak uçun ilovaga tadbir kiritilmagan.")
+    h.h1("Qaror loyihasi")
+    h.note("Loyiha hisobotdagi raqamlardan tuzilgan. Muddat va mas’ullar kengaşda tasdiqlanadi.")
+    qr = [(f"{d['n']}-çorak yakunlari", "Hisobot ma’lumot uçun qabul qilinsin.", BOSH)] + iss
+    if nx:
+        qr.append((f"{nx['n']}-çorak rejasi", f"{nx['n']}-çorak tadbirlari rejasi tasdiqlansin.", BOSH))
+    qr.append(("Qaror ijrosi", "Qaror bajarilişi keyingi kengaşda körib çiqilsin.", BOSH))
+    h.table(["№", "Eşitildi", "Qaror", "Mas’ul", "Muddat"], [(i, a, b_, w, "__________") for i, (a, b_, w) in enumerate(qr, 1)], [.9, 5.6, 5.6, 3, 2.3], "cllll")
+    for c in h.doc.tables[-1].rows[-1].cells:                  # imzo yolg'iz sahifada qolmasin
+        c.paragraphs[0].paragraph_format.keep_with_next = True
+    h.doc.paragraphs[-1].paragraph_format.keep_with_next = True
+    h.gap(10).paragraph_format.keep_with_next = True
+    sg = ([("Kengaş raisi", d.get("director")), ("Kengaş kotibi", "")] if ped else []) + [("Boş koordinator", d.get("signer"))]
+    tb = h.doc.add_table(rows=len(sg), cols=3)
+    for row, (who, name) in zip(tb.rows, sg):
+        _keep(row)
+        for c, x, a in zip(row.cells, (who, "____________________", name or "____________________"), "lcr"):
+            h.cell(c, x, 11, a == "l", al=a).paragraph_format.space_before = Pt(8)
+            c.paragraphs[0].paragraph_format.keep_with_next = row is not tb.rows[-1]
     _grid(tb, [WIDTH * .34, WIDTH * .3, WIDTH * .36])
     _tbl(tb)
     h.footer(f"{d['school_name']}  ·  {d['n']}-çorak hisoboti")

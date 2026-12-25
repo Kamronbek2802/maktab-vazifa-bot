@@ -13253,10 +13253,15 @@ async def _qx_data(n: int) -> dict:
     ys = school_year_start(now_local().date()).year
     m = await db.fetchrow("SELECT data FROM quarter_reports WHERE qkey=?", f"{ys}-q{n}")
     man, req = json.loads(m["data"]) if m else {}, await doc_req()
+    un: dict = {}
+    for r in await db.fetch("SELECT child_id, group_id, day FROM attendance WHERE status='unexcused' AND day BETWEEN ? AND ?", f, t):
+        if r["child_id"] in kids and not att_off(r["day"], r["group_id"]):
+            un[r["child_id"]] = un.get(r["child_id"], 0) + 1
+    att["absent"] = {"any": len(un), "many": sum(1 for v in un.values() if v >= 3)}
     first = [r["d"] for r in [await db.fetchrow("SELECT MIN(day) AS d FROM attendance WHERE day BETWEEN ? AND ?", f, t),
                               await db.fetchrow("SELECT MIN(day) AS d FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL", f, t)] if r and r["d"]]
     since = min(first) if first else None
-    return {"n": n, "ys": ys, "school_name": req["maktab"], "signer": man.get("signer") or req["mmibdo"], "range": yangi(f"{_uz_day(a)} – {_uz_day(datetime.strptime(q['end'], '%Y-%m-%d').date() if q['end'] else b)}"),
+    return {"n": n, "ys": ys, "next": await _qx_next(n), "director": req["direktor"], "kid_names": [c["name"] for c in kids.values()], "school_name": req["maktab"], "signer": man.get("signer") or req["mmibdo"], "range": yangi(f"{_uz_day(a)} – {_uz_day(datetime.strptime(q['end'], '%Y-%m-%d').date() if q['end'] else b)}"),
             "asof": yangi(f"{now_local().year}-yil {_uz_day(now_local().date())}"), "since": dd(since) if since and work_days(a, datetime.strptime(since, "%Y-%m-%d").date()) > 3 else None,
             "school": school, "att": att, "read": read, "prev": prev if prev.get("rate") is not None or prev.get("pages") else {}, "cls": cls["items"], "cls_max": cls["max_total"], "coords": coord["items"],
             "weeks": [{"label": f"{dd(max(w, a))} – {dd(min(w + timedelta(days=6), b))}", "rate": round(100 * (x[0] - x[1] - x[2]) / x[0]), "excused": x[1], "unexcused": x[2]} for w, x in sorted(weeks.items()) if x[0]],
@@ -13268,11 +13273,42 @@ async def _qx_data(n: int) -> dict:
             "fb": {"n": len(fb), "ans": sum(1 for r in fb if r["answered_at"]), "kinds": kinds, "hours": avg(hrs)}, "ehson": {"sum": eh, "months": ehm, "out": eo}, "cw": cw, "man": man}
 
 
-async def _qx_make(n: int) -> tuple:
-    """(Word bayti, fayl nomi, qisqa ko'rsatkichlar)"""
+async def _qx_next(n: int):
+    """Keyingi chorak rejasi: ilovadagi tadbirlar + 288-buyruq rejasidan hali kiritilmaganlari (ref). Sanasi noma'lum bo'lsa — None."""
+    from toplam_hujjat import yangi
+    q = quarters()[n] if n < 4 else None
+    if not q or not q["start"] or not q["end"]:
+        return None
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    people = {p_["id"]: p_["name"] for p_ in await coord_people()}
+    ev = [{"day": r["day"], "title": r["title"], "group": groups.get(r["group_id"], "Butun maktab"), "resp": people.get(r["resp_id"], ""), "ref": False}
+          for r in await db.fetch("SELECT title, day, group_id, resp_id FROM school_events WHERE day BETWEEN ? AND ? AND COALESCE(appr, '')='' ORDER BY day, id", q["start"], q["end"])]
+    if school_year_start(now_local().date()).year == PLAN288_YEAR:
+        have = await _plan288_have()
+        ev += [{"day": x["day"], "title": yangi(x["t"]), "group": f"{x['c']}-sinflar", "resp": "", "ref": True} for x in await asyncio.to_thread(_plan288)
+               if q["start"] <= x["day"] <= q["end"] and _plan288_key(x["t"][:120]) not in have and _plan288_key(x["t"]) not in have]
+    ev.sort(key=lambda x: x["day"])
+    for x in ev:
+        x["day"] = yangi(_uz_day(datetime.strptime(x["day"], "%Y-%m-%d").date()))
+    return {"n": n + 1, "range": yangi(q["range"]), "events": ev}
+
+
+def _qx_mask(text, names) -> str:
+    """Jamoa nusxasi: qo'lda yozilgan matnda o'quvchining to'liq ismi uchrasa — «bir öquvçi»."""
+    for nm in names:
+        if len(nm.split()) > 1:
+            text = re.sub(rf"(?<!\w){re.escape(nm)}(?!\w)", "bir öquvçi", text, flags=re.I)
+    return text
+
+
+async def _qx_make(n: int, ped: bool = False) -> tuple:
+    """(Word bayti, fayl nomi, qisqa ko'rsatkichlar); ped — pedagogik kengash uchun ismlarsiz nusxa."""
     import chorak_hisobot
     try:
         d = await _qx_data(n)
+        d["ped"] = ped
+        if ped:
+            d["man"] = {k: _qx_mask(v, d["kid_names"]) if k in ("problems", "plans", "pm_topics", "meet_topics") and isinstance(v, str) else v for k, v in d["man"].items()}
         logo = await asyncio.to_thread(_qx_logo)
         data = await asyncio.to_thread(chorak_hisobot.build, d, logo)
     except ApiError:
@@ -13282,7 +13318,7 @@ async def _qx_make(n: int) -> tuple:
         raise ApiError("Hisobotni tayyorlab bölmadi. Birozdan keyin qayta urinib köring.", 500)
     tot = d["school"]["totals"]
     kpi = [[str(tot["pupils"]), "öquvçi"], [f"{tot['avg']}%", "vazifalar"], [f"{d['att']['kpi']['rate']}%" if d["att"]["kpi"]["rate"] is not None else "—", "davomat"], [chorak_hisobot.nf(d["read"]["kpi"]["pages"]), "öqilgan bet"]]
-    return data, f"{n}-çorak hisoboti {d['ys']}–{d['ys'] + 1}.docx", kpi
+    return data, f"{n}-çorak hisoboti {'(pedkengaş) ' if ped else ''}{d['ys']}–{d['ys'] + 1}.docx", kpi
 
 
 def _qx_logo():
@@ -13295,7 +13331,7 @@ def _qx_logo():
 
 
 async def api_qreport_full(request: web.Request):
-    """POST {n?} — hisobot tuziladi, ilovaga yuklab olish havolasi qaytadi; {tok, send: true} — tayyor fayl bot chatiga."""
+    """POST {n?, ped?} — hisobot tuziladi, ilovaga yuklab olish havolasi qaytadi; {tok, send: true} — tayyor fayl bot chatiga."""
     _require_director(request)
     uid = request["user"].id
     body = await request.json()
@@ -13316,7 +13352,7 @@ async def api_qreport_full(request: web.Request):
         raise ApiError("Çorak 1–4 böladi.")
     quarter_bounds(n)                        # boshlanmagan bo'lsa — xato
     async with _qx_lock:
-        data, name, kpi = await _qx_make(n)
+        data, name, kpi = await _qx_make(n, bool(body.get("ped")))
     for k in [k for k, x in _qx_files.items() if x["uid"] == uid][:-3]:      # har kishida oxirgi 4 ta fayl
         _qx_files.pop(k, None)
     tok = secrets.token_urlsafe(24)

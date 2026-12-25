@@ -5971,22 +5971,24 @@ async function renderQReport(){
 const qxNow = () => S.me.quarter || 1;
 const qxCard = n => { n = n || qxNow(); const q = (S.me.quarters || []).find(x => x.n === n) || {};
   return `<button class="qxc" data-qx="${n}"><i>W</i><span class="t"><b>${n}-çorak hisoboti</b><small>${esc(q.range || "")}${q.range ? " · " : ""}hamma bölimlar, tayyor Word fayl</small></span><span class="go">Oliş</span></button>`; };
-async function qxOpen(n){
+async function qxOpen(n, ped = false){            // ped — pedkengash uchun ismlarsiz nusxa
   n = n || qxNow();
   const QS = (S.me.quarters || []).filter(q => q.state !== "soon"), seq = S.qxSeq = (S.qxSeq || 0) + 1;
   const el = sheetOpen("📊 Çoraklik hisobot", `${QS.length > 1 ? `<div class="seg full" role="group" aria-label="Çorak" style="margin:0 0 12px">${QS.map(q => `<button data-qxn="${q.n}" aria-pressed="${q.n === n}">${q.n}-çorak</button>`).join("")}</div>` : ""}
+    <div class="seg full" role="group" aria-label="Kim uçun" style="margin:0 0 12px">${[[0, "Özim uçun"], [1, "Pedkengaş uçun"]].map(([k, l]) => `<button data-qxp="${k}" aria-pressed="${!!k === ped}">${l}</button>`).join("")}</div>
     <div id="qxB" aria-live="polite"><div class="qxw"><span class="qxsp"></span><b>${n}-çorak hisoboti tayyorlanmoqda…</b><small>Davomat, vazifalar, kitobxonlik, tadbirlar va boşqa bölimlar yiğilyapti</small></div></div>`);
-  el.querySelectorAll("[data-qxn]").forEach(b => b.onclick = () => { if (+b.dataset.qxn !== n) { haptic(); qxOpen(+b.dataset.qxn); } });
+  el.querySelectorAll("[data-qxn]").forEach(b => b.onclick = () => { if (+b.dataset.qxn !== n) { haptic(); qxOpen(+b.dataset.qxn, ped); } });
+  el.querySelectorAll("[data-qxp]").forEach(b => b.onclick = () => { const p = b.dataset.qxp === "1"; if (p !== ped) { haptic(); qxOpen(n, p); } });
   const $q = x => el.querySelector(x), alive = () => S.qxSeq === seq && el.isConnected;      // eski (yopilayotgan) oynadagi #qxB bilan adashmasin
-  let r; try { r = await api("/api/qreport/full", { method:"POST", body:{ n }, timeout:90000 }); }
-  catch(e){ if (!alive()) return; $q("#qxB").innerHTML = `<div class="empty"><b>Hisobot tayyor bölmadi</b>${esc(e.message)}</div><button class="cta" id="qxR">Qayta urinib köriş</button>`; $q("#qxR").onclick = () => qxOpen(n); return; }
+  let r; try { r = await api("/api/qreport/full", { method:"POST", body:{ n, ped }, timeout:90000 }); }
+  catch(e){ if (!alive()) return; $q("#qxB").innerHTML = `<div class="empty"><b>Hisobot tayyor bölmadi</b>${esc(e.message)}</div><button class="cta" id="qxR">Qayta urinib köriş</button>`; $q("#qxR").onclick = () => qxOpen(n, ped); return; }
   if (!alive()) return;
   haptic("medium");
   $q("#qxB").innerHTML = `<div class="qxf"><i>W</i><span class="t"><b>${esc(r.file)}</b><small>Word · ${r.kb} KB · ${esc(r.range)}</small></span></div>
     <div class="qxk">${r.kpi.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>
     <button class="cta" id="qxD">Yuklab oliş</button>
     <button class="btn2" id="qxS" style="margin:4px 0 0">Bot çatiga yuboriş</button>
-    <p class="tnote" style="margin:10px 0 0">Yuklab oliş havolasi 2 soat işlaydi. Majlislar va keyingi çorak rejalarini «Choraklik» bölimida yozsangiz, ular ham hisobotga qöşiladi.</p>`;
+    <p class="tnote" style="margin:10px 0 0">${ped ? "Bu nusxada muammoli öquvçilar faqat son bilan, koordinatorlardan eng yaxşi 3 tasi körsatilgan. " : ""}Yuklab oliş havolasi 2 soat işlaydi. Majlislar va keyingi çorak rejalarini «Choraklik» bölimida yozsangiz, ular ham hisobotga qöşiladi.</p>`;
   $q("#qxD").onclick = () => { haptic(); const url = r.url || location.origin + r.path;
     if (DEMO) { toast("Namuna: Telegram ichida fayl yuklab olinadi"); return; }
     try { if (tg && tg.downloadFile && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0")) { tg.downloadFile({ url, file_name:r.file }, ok => { if (ok) toast("Fayl yuklanmoqda"); }); return; } } catch(e){}
@@ -13145,7 +13147,7 @@ function demoApi(path, opts){
   if (p === "/api/broadcast/perms") { D.bcp = D.bcp || [12]; if ((opts.method || "GET") === "POST") { D.bcp = opts.body.ids; return wait({ ok:true, ids:D.bcp }); }
     return wait({ items:[{ id:11, name:"Tursunov Azizbek", classes:["5-A sinf","3-B sinf"] }, { id:12, name:"Karimova Dilnoza", classes:["7-B sinf"] }, { id:13, name:"Sobirov Anvar", classes:["9-A sinf","9-B sinf"] }].map(x => ({ ...x, on:D.bcp.includes(x.id) })) }); }
   if (p === "/api/qreport/full") { const b = opts.body || {}, Q = demoQuarters(D)[(b.n || 1) - 1];      // namuna: to'liq choraklik hisobot
-    return new Promise(ok => setTimeout(() => ok(b.send ? { ok:true, file:"" } : { ok:true, n:b.n, tok:"x", path:"/hisobot-word/x.docx", url:"", file:`${b.n}-çorak hisoboti 2026–2027.docx`, kb:71, range:Q.range,
+    return new Promise(ok => setTimeout(() => ok(b.send ? { ok:true, file:"" } : { ok:true, n:b.n, tok:"x", path:"/hisobot-word/x.docx", url:"", file:`${b.n}-çorak hisoboti ${b.ped ? "(pedkengaş) " : ""}2026–2027.docx`, kb:71, range:Q.range,
       kpi:[["168", "öquvçi"], ["66%", "vazifalar"], ["93%", "davomat"], ["63 146", "öqilgan bet"]] }), window.__qxSlow || 700)); }
   if (p.startsWith("/api/qreport")) {                                // namuna: choraklik hisobot
     D.qr = D.qr || {}; const b = opts.body || {};
