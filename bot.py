@@ -11899,24 +11899,24 @@ async def mv_state(week: str, gids: list) -> dict:
     return out
 
 
-async def mv_set(gid: int, week: str, done: bool, uid: int, now_s: str) -> str:
-    """Bosh koordinator: sinf shu haftada «belgilagan» (muddatida hisoblanadi) yoki «belgilamagan». Reytingga ta'siri matnini qaytaradi."""
+async def mv_set(gid: int, week: str, state: str, uid: int, now_s: str) -> str:
+    """Bosh koordinator: sinf shu haftada ok — muddatida, late — kechikib, no — belgilamagan. Reytingga ta'siri matnini qaytaradi."""
     due = mv_times(week)[1]
-    if done:
-        at = min(now_s, due)            # muddatdan keyin qo'yilsa ham muddatida belgilangan deb hisoblanadi
+    if state != "no":
+        at = now_s if state == "late" else min(now_s, due)            # muddatdan keyin qo'yilsa ham muddatida belgilangan deb hisoblanadi
         await db.execute("INSERT INTO class_moves(group_id, week, first_at, upd_at, by_id) VALUES(?, ?, ?, ?, ?) "
                          "ON CONFLICT(group_id, week) DO UPDATE SET first_at=excluded.first_at, upd_at=excluded.upd_at, by_id=excluded.by_id",
                          gid, week, at, now_s, uid)
     else:
         await db.execute("DELETE FROM class_moves WHERE group_id=? AND week=?", gid, week)
-    logging.info("Kelgan-ketgan: bosh koordinator %s %s haftada %s sinfini done=%s qildi", uid, week, gid, done)
-    head = "Belgilagan deb qöyildi" if done else "Belgilamagan deb qöyildi"
+    logging.info("Kelgan-ketgan: bosh koordinator %s %s haftada %s sinfini %s qildi", uid, week, gid, state)
+    head = {"ok": "Muddatida deb belgilandi", "late": "Keçikib deb belgilandi", "no": "Belgilamagan deb qöyildi"}[state]
     c = await db.fetchrow("SELECT user_id FROM coordinators WHERE group_id=?", gid)
     if not c or week < max(MV_START, MV_BONUS_START):
         return head + " (reytingga ta’sir qilmaydi)"
     if now_s < due:
         return head + ". Ball muddat (şanba 10:00) ötgaç hisoblanadi"
-    if not done:
+    if state != "ok":
         return head + f": bu hafta uçun −{MV_BONUS} ball"
     live = {g["chat_id"] for g in await db.all_groups()}
     mine = [r["group_id"] for r in await db.fetch("SELECT group_id FROM coordinators WHERE user_id=?", c["user_id"]) if r["group_id"] in live]
@@ -11970,8 +11970,8 @@ def _mv_week(q) -> str:
 
 
 async def api_moves(request: web.Request):
-    """GET ?week=[&all=1] — kelgan/ketgan o'quvchilar; POST {group_id, week, action: add|del|why|confirm|set|okall, kind, name, why, id, done}.
-    set — faqat bosh koordinator: sinfni «belgilagan» / «belgilamagan» qiladi."""
+    """GET ?week=[&all=1] — kelgan/ketgan o'quvchilar; POST {group_id, week, action: add|del|why|confirm|set|setall, kind, name, why, id, state}.
+    set — faqat bosh koordinator: sinf holati: state = ok (muddatida) | late (kechikib) | no (belgilamagan); setall — hammasi bittada (ok | late)."""
     uid = request["user"].id
     own = await _mv_groups(request)
     viewer = is_viewer(uid)
@@ -11982,8 +11982,8 @@ async def api_moves(request: web.Request):
     if request.method == "POST":
         body = await request.json()
         act = body.get("action")
-        gid = _int(body.get("group_id")) if act != "okall" else None
-        if act != "okall" and gid not in own:
+        gid = _int(body.get("group_id")) if act != "setall" else None
+        if act != "setall" and gid not in own:
             raise ApiError("Bu sinf sizga biriktirilmagan.", 403)
         week = _mv_week(body)
         now_s = n.strftime("%Y-%m-%d %H:%M")
@@ -12004,19 +12004,29 @@ async def api_moves(request: web.Request):
                 raise ApiError("Tasdiqlash juma soat 18:00 da ochiladi.")
             await db.execute("INSERT INTO class_moves(group_id, week, first_at, upd_at, by_id) VALUES(?, ?, ?, ?, ?) "
                              "ON CONFLICT(group_id, week) DO UPDATE SET upd_at=excluded.upd_at, by_id=excluded.by_id", gid, week, now_s, now_s, uid)
-        elif act == "okall":            # keçikib belgilaganlarning hammasi bir bosişda muddatida deb tasdiqlanadi (belgilamaganlarga tegilmaydi)
+        elif act == "setall":           # hammasi bittada. ok: keçikkan va belgilamaganlar ham muddatida; late: faqat belgilamaganlar keçikib böladi
             if not is_director(uid):
                 raise ApiError("Buni faqat boş koordinator özgartira oladi.", 403)
-            late = [g for g, x in (await mv_state(week, list(own))).items() if x["late"]]
-            for g in late:
-                await mv_set(g, week, True, uid, now_s)
-            msg = f"{len(late)} ta keçikkan sinf muddatida deb tasdiqlandi" if late else "Keçikkan sinf yöq"
+            state = body.get("state")
+            if state not in ("ok", "late"):
+                raise ApiError("Noma’lum holat.")
+            if now_s <= mv_times(week)[1]:
+                raise ApiError("Hammasini bittada belgilaş muddat (şanba 10:00) ötgaç oçiladi.")
+            todo = [g for g, x in (await mv_state(week, list(own))).items() if not x["done"] or (state == "ok" and x["late"])]
+            for g in todo:
+                await mv_set(g, week, state, uid, now_s)
+            msg = f"{len(todo)} ta sinf «{'muddatida' if state == 'ok' else 'keçikib'}» deb belgilandi" if todo else "Özgartiriladigan sinf yöq"
         elif act == "set":              # bosh koordinator belgini qo'lda tuzatadi — koordinator reytingidagi ±5 ham shunga qarab o'zgaradi
             if not is_director(uid):
                 raise ApiError("Buni faqat boş koordinator özgartira oladi.", 403)
             if now_s < mv_times(week)[0]:
                 raise ApiError("Bu hafta uçun belgilaş hali oçilmagan (juma 18:00).")
-            msg = await mv_set(gid, week, bool(body.get("done")), uid, now_s)
+            state = body.get("state") or ("ok" if body.get("done") else "no")
+            if state not in ("ok", "late", "no"):
+                raise ApiError("Noma’lum holat.")
+            if state == "late" and now_s <= mv_times(week)[1]:
+                raise ApiError("Muddat hali ötmagan — keçikib deb bölmaydi.")
+            msg = await mv_set(gid, week, state, uid, now_s)
         else:
             raise ApiError("Noma’lum amal.")
         q["week"] = week

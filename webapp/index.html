@@ -271,6 +271,7 @@ button.xbox{cursor:pointer}button.xbox:active,.xname:active{background:var(--mis
 .mvst.g{background:var(--leaf-soft);color:var(--leaf)}.mvst.r{background:var(--pom-soft);color:var(--pom)}.mvst.y{background:var(--saffron-soft);color:#9A4D00}
 .mvco{padding:0!important;overflow:hidden}.mvcoh{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .mvcoh>span:first-child{flex:1;min-width:0}.mvcoh b{display:block;overflow-wrap:anywhere}.mvcoh .mvst{flex:none}.mvcoh i{flex:none;font-style:normal;color:var(--ink-3);transition:transform .2s}.mvcoh[aria-expanded="true"] i{transform:rotate(90deg)}
+.mvseg{margin-top:12px}.mvseg.full button{padding:8px 2px;font-size:13.5px}.mvall{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.mvall .btn2{width:100%;margin:0;padding:11px 6px;font-size:14.5px}
 .mvcob{padding:0 14px 12px}.mvg1{border-top:1px solid var(--mist);padding:12px 0}.mvg1:last-child{padding-bottom:0}
 .mvchk{display:flex;gap:8px;align-items:flex-start;margin:8px 0}.mvchk input{margin-top:3px;width:18px;height:18px;flex:none}
 .mvsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.mvsum b{display:block;font-size:22px}.mvsum span{font-size:12.5px;color:var(--ink-3)}
@@ -5865,12 +5866,14 @@ function mvDraw(box, d, all){
   S.mvWeek = d.week;
   if (!d.weeks.length) { box.innerHTML = `<section class="tcard"><b>⏳ Hali boshlanmagan</b><p class="tnote" style="margin:6px 0 0">Birinchi hafta ${esc(mvT(d.first_open).split(",")[0])} dan boshlanadi.</p></section>`; return; }
   const now = !d.is_open ? ["y", `📥 Ro‘yxat yig‘ilmoqda · tasdiqlash ${mvT(d.open_at)} da ochiladi`] : !d.late_now ? ["g", `🟢 Tasdiqlash ochiq · muddat: ${mvT(d.due_at)}`] : ["", `Muddat: ${mvT(d.due_at)}`];
-  const st = x => x.done ? `<span class="mvst ${x.late ? "y" : "g"}">✅ ${x.by_dir ? "boş koordinator tasdiqladi" : `${x.late ? "kechikib" : "tasdiqlandi"} · ${mvT(x.at)}`}</span>`
+  const st = x => x.done ? `<span class="mvst ${x.late ? "y" : "g"}">${x.late ? "⏰" : "✅"} ${x.by_dir ? `${x.late ? "keçikib" : "muddatida"} · boş koordinator` : `${x.late ? "kechikib" : "tasdiqlandi"} · ${mvT(x.at)}`}</span>`
     : d.late_now ? `<span class="mvst r">❌ tasdiqlanmagan</span>` : d.is_open ? `<span class="mvst y">⏳ kutilmoqda</span>` : "";
   const list = (x, k, ed) => x[k].length ? x[k].map(i => `<div class="mvrow"><div style="flex:1;min-width:0"><b>${esc(i.name)}</b> <span class="tnote">${i.auto ? "🤖 ro‘yxatdan" : "✍️ qo‘lda"} · ${esc(fmtD(i.day))}</span>${i.why ? `<div class="tnote">${esc(i.why)}</div>` : ""}</div>
       ${ed ? `<button class="minibtn" data-mvw="${x.id}:${i.id}" aria-label="Izoh">✎</button><button class="minibtn" data-mvd="${x.id}:${i.id}" aria-label="Olib tashlash">✕</button>` : ""}</div>`).join("") : `<p class="tnote" style="margin:4px 0">— yo‘q</p>`;
   const own = x => all && dirMode() && (S.me.coord_groups || []).includes(x.id);       // bosh koordinatorning o'z sinfi
-  const setRow = x => !(all && d.can_set && d.is_open) || (own(x) && !x.done && !d.late_now) ? "" : `<div class="hwrow" style="margin-top:10px">${!x.done || x.late ? `<button class="minibtn" data-mvs="${x.id}:1">✅ ${x.done ? "Muddatida deb hisoblaş" : "Belgilagan deb qöyiş"}</button>` : ""}${x.done ? `<button class="minibtn ghost" data-mvs="${x.id}:0">↩️ Belgilamagan deb qöyiş</button>` : ""}</div>`;
+  const setRow = x => { if (!(all && d.can_set && d.is_open) || (own(x) && !x.done && !d.late_now)) return "";
+    const cur = !x.done ? "no" : x.late ? "late" : "ok";
+    return `<div class="seg full mvseg" role="group" aria-label="Holati">${[["ok", "Muddatida"], ...(d.late_now ? [["late", "Keçikib"]] : []), ["no", "Belgilamagan"]].map(([k, l]) => `<button data-mvs="${x.id}:${k}" aria-pressed="${k === cur}">${l}</button>`).join("")}</div>`; };
   const card = x => { const ed = (!all || own(x)) && x.edit && d.can_edit, empty = !x.in.length && !x.out.length;
     return `<${all ? `div class="mvg1"` : `section class="tcard"`} data-mvg="${x.id}"><div class="toprow" style="gap:8px;flex-wrap:wrap"><b>${esc(x.title)}</b>${st(x)}</div>
       ${all && empty ? `<p class="tnote" style="margin:6px 0 0">${x.done ? "O‘zgarish yo‘q" : "Hali hech kim kelmagan / ketmagan"}</p>` : `<div class="mvh"><span>🆕 Kelgan</span><small class="tnote">${x.in.length} nafar</small></div>${list(x, "in", ed)}
@@ -5899,14 +5902,17 @@ function mvDraw(box, d, all){
       <p class="tnote" style="margin:10px 0 0">Ma’lumot «📝 Haftalik» hisobotning 1-bo‘limiga o‘zi tushadi (yangi qabul qilingan va ketgan o‘quvchilar).</p>
       <button class="btn2" id="mvToWr" style="margin-top:8px">📝 Haftalik hisobotni ochish</button></section>
       ${d.is_open ? `<section class="tcard"><div class="toprow" style="gap:6px;flex-wrap:wrap;justify-content:flex-start"><span class="mvst g">✅ muddatida ${T.done - late.length}</span><span class="mvst y">⏰ keçikib ${late.length}</span><span class="mvst ${d.late_now ? "r" : ""}">${d.late_now ? "❌ belgilamagan" : "⏳ kutilmoqda"} ${miss.length}</span></div>
-        ${d.can_set && late.length ? `<button class="cta" id="mvAll" style="margin-top:12px">✅ Belgilaganlarning hammasini tasdiqlaş</button><p class="tnote" style="margin:6px 0 0">Keçikkan ${late.length} ta sinf ham muddatida deb hisoblanadi. Belgilamaganlarga tegilmaydi.</p>` : ""}</section>` : ""}` : ""}
+        ${d.can_set && d.late_now && (late.length || miss.length) ? `<p class="tnote" style="margin:12px 0 6px"><b>Hammasini bittada belgilaş</b></p>
+          <div class="mvall"><button class="btn2" data-mva="ok">✅ Hammasi muddatida</button>${miss.length ? `<button class="btn2" data-mva="late">⏰ Hammasi keçikib</button>` : ""}</div>
+          ${miss.length ? `<p class="tnote" style="margin:8px 0 0">«Keçikib» faqat belgilamaganlarga qöyiladi, muddatida belgilaganlar özgarmaydi.</p>` : ""}` : ""}</section>` : ""}` : ""}
     ${(all ? people().map(person) : d.groups.map(card)).join("") || `<p class="note">Sinf topilmadi.</p>`}`;
   const post = async body => { try { const r = await api("/api/moves", { method:"POST", body:{ week:d.week, ...body } }); haptic("medium"); mvDraw(box, r, all); return r; } catch(e){ toast(e.message); return false; } };
   box.querySelectorAll("[data-mvo]").forEach(b => b.onclick = () => { const on = b.getAttribute("aria-expanded") !== "true"; haptic(); S.mvOpen = on ? b.dataset.mvo : null;
     box.querySelectorAll("[data-mvo]").forEach(y => { const o = on && y === b; y.setAttribute("aria-expanded", o); y.nextElementSibling.hidden = !o; });
     const t = b.getBoundingClientRect().top; if (on && t < 90) scrollTo(0, scrollY + t - 90); });
-  if ($("#mvAll")) $("#mvAll").onclick = async () => { if (!(await confirmBox(`Belgilaganlarning hammasi tasdiqlansinmi? Keçikkan ${late.length} ta sinf ham muddatida deb hisoblanadi, reyting şunga qarab özgaradi.`))) return;
-    const b = $("#mvAll"); if (b) b.disabled = true; const y = scrollY, r = await post({ action:"okall" }); if (r) { scrollTo(0, y); toast(r.msg || "Saqlandi"); } else if (b) b.disabled = false; };
+  box.querySelectorAll("[data-mva]").forEach(b => b.onclick = async () => { const ok = b.dataset.mva === "ok";
+    if (!(await confirmBox(ok ? `Hammasi muddatida deb belgilansinmi? Keçikkan: ${late.length}, belgilamagan: ${miss.length} ta sinf. Reyting şunga qarab özgaradi.` : `Belgilamagan ${miss.length} ta sinf keçikib belgilagan deb qöyilsinmi?`))) return;
+    b.disabled = true; const y = scrollY, r = await post({ action:"setall", state:b.dataset.mva }); if (r) { scrollTo(0, y); toast(r.msg || "Saqlandi"); } else b.disabled = false; });
   $("#mvW").onchange = () => { S.mvOrd = null; S.mvWeek = $("#mvW").value; haptic(); box.innerHTML = `<p class="note">Yuklanmoqda…</p>`; mvLoad(box, all); };
   if ($("#mvToWr")) $("#mvToWr").onclick = () => { S.wrWeek = d.week; S.wrDraft = null; S.repView = "wrep"; haptic(); renderRep(); window.scrollTo(0, 0); };
   box.querySelectorAll("[data-mvg]").forEach(sec => {
@@ -5918,9 +5924,10 @@ function mvDraw(box, d, all){
     const c = sec.querySelector("[data-mvc]");
     if (c) c.onclick = async () => { c.disabled = true; if (await post({ group_id:gid, action:"confirm" })) toast("Tasdiqlandi — bosh koordinator hisobotiga o‘tdi"); else c.disabled = false; };
   });
-  box.querySelectorAll("[data-mvs]").forEach(b => b.onclick = async () => { const [g, v] = b.dataset.mvs.split(":"), x = d.groups.find(y => y.id === +g), who = x.title + (x.coord ? ` (${x.coord})` : "");
-    if (!(await confirmBox(v === "1" ? `${who}: muddatida belgilagan deb hisoblansinmi? Reytingi ham şunga qarab özgaradi.` : `${who}: belgilamagan deb qöyilsinmi? Reytingi ham şunga qarab özgaradi.`))) return;
-    b.disabled = true; const y = scrollY, r = await post({ group_id:+g, action:"set", done:v === "1" }); if (r) { scrollTo(0, y); toast(r.msg || "Saqlandi"); } else b.disabled = false; });
+  box.querySelectorAll("[data-mvs]").forEach(b => b.onclick = async () => { if (b.getAttribute("aria-pressed") === "true") return;
+    const [g, v] = b.dataset.mvs.split(":"), x = d.groups.find(y => y.id === +g), who = x.title + (x.coord ? ` (${x.coord})` : "");
+    if (!(await confirmBox(`${who}: «${{ ok:"Muddatida", late:"Keçikib", no:"Belgilamagan" }[v]}» deb qöyilsinmi? Reytingi ham şunga qarab özgaradi.`))) return;
+    b.disabled = true; const y = scrollY, r = await post({ group_id:+g, action:"set", state:v }); if (r) { scrollTo(0, y); toast(r.msg || "Saqlandi"); } else b.disabled = false; });
   box.querySelectorAll("[data-mvd]").forEach(b => b.onclick = async () => { const [g, id] = b.dataset.mvd.split(":");
     if (!(await confirmBox("Bu yozuv kelgan-ketgan ro‘yxatidan olib tashlansinmi? (Sinf ro‘yxati o‘zgarmaydi.)"))) return;
     post({ group_id:+g, action:"del", id:+id }); });
@@ -13204,14 +13211,15 @@ function demoApi(path, opts){
     if (b) { if (b.action === "add") D.mv.items.push({ id:++D.mv.n, g:b.group_id, kind:b.kind, name:b.name, why:b.why || "", day:D.today, auto:false });
       if (b.action === "del") D.mv.items = D.mv.items.filter(x => x.id !== b.id);
       if (b.action === "why") D.mv.items.find(x => x.id === b.id).why = b.why;
-      if (b.action === "okall") Object.keys(D.mv.conf).forEach(k => { if (D.mv.conf[k] > stamp(add(mon, -2), "10:00")) { D.mv.conf[k] = stamp(add(mon, -2), "10:00"); D.mv.dir = { ...(D.mv.dir || {}), [k]:true }; } });
-      if (b.action === "set") { D.mv.dir = { ...(D.mv.dir || {}), [b.group_id]:b.done }; if (b.done) D.mv.conf[b.group_id] = stamp(add(mon, -2), "10:00"); else delete D.mv.conf[b.group_id]; }
+      const mark = (g, v) => { D.mv.dir = { ...(D.mv.dir || {}), [g]:v !== "no" }; if (v === "no") delete D.mv.conf[g]; else D.mv.conf[g] = v === "ok" ? stamp(add(mon, -2), "10:00") : `${D.today} 12:00`; };
+      if (b.action === "setall") D.groups.forEach(g => { const c = D.mv.conf[g.id]; if (!c || (b.state === "ok" && c > stamp(add(mon, -2), "10:00"))) mark(g.id, b.state); });
+      if (b.action === "set") mark(b.group_id, b.state);
       if (b.action === "confirm") D.mv.conf[b.group_id] = `${D.today} ${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`; }
     const all = q.get("all") || (b && S.repView === "mv" && S.tab === "rep"), G = all ? D.groups : D.groups.filter(g => g.id === -1);
     const groups = G.map(g => ({ id:g.id, title:g.title, coord:{ [-1]:"Nazarova Dilnoza", [-2]:"Aliyeva Gulnoza", [-3]:"Sobirova Madina" }[g.id] || "", cid:-g.id, edit:!all,
       in:D.mv.items.filter(x => x.g === g.id && x.kind === "in"), out:D.mv.items.filter(x => x.g === g.id && x.kind === "out"), done:!!D.mv.conf[g.id], at:D.mv.conf[g.id] || null, late:(D.mv.conf[g.id] || "") > stamp(add(mon, -2), "10:00"), by_dir:!!(D.mv.dir || {})[g.id] }));
     const fri = add(mon, -3);
-    return wait({ week:cw, weeks:[iso(mon), cw], open_at:stamp(fri, "18:00"), due_at:stamp(add(mon, -2), "10:00"), is_open:true, late_now:!!all, first_open:stamp(fri, "18:00"), can_edit:true, can_set:!!all && !DEMO_VIEWER, msg:b && b.action === "okall" ? "Keçikkanlar muddatida deb tasdiqlandi" : b && b.action === "set" ? (b.done ? "Belgilagan deb qöyildi: bu hafta uçun +5 ball" : "Belgilamagan deb qöyildi: bu hafta uçun −5 ball") : "", groups,
+    return wait({ week:cw, weeks:[iso(mon), cw], open_at:stamp(fri, "18:00"), due_at:stamp(add(mon, -2), "10:00"), is_open:true, late_now:!!all, first_open:stamp(fri, "18:00"), can_edit:true, can_set:!!all && !DEMO_VIEWER, msg:b && /^set/.test(b.action) ? "Belgilandi" : "", groups,
       tot:{ in:groups.reduce((s, x) => s + x.in.length, 0), out:groups.reduce((s, x) => s + x.out.length, 0), done:groups.filter(x => x.done).length, total:groups.length } });
   }
   if (p.startsWith("/api/wreport")) {
