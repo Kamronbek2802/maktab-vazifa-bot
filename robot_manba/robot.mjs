@@ -1,7 +1,10 @@
 // Yuksalish robotlari (foydalanuvchi tanlovi 2026-12-25): maktab — «Do'ppili» (olovrang), oila — «Nihol» (yashil, boshida ikki barg, ko'ksida yurak).
 // webapp/robot/robot3d.js shundan yig'iladi: node robot_manba/yig.mjs. Boshqaruvi webapp/robot/robot.js da. Holatlar: bosh, salom, erka, oyla, gap, uyqu, xursand
-import {WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,SphereGeometry,CylinderGeometry,TorusGeometry,LatheGeometry,SplineCurve,ExtrudeGeometry,Shape,Vector2,MeshStandardMaterial,MeshBasicMaterial,CanvasTexture,RepeatWrapping,SRGBColorSpace,DirectionalLight,HemisphereLight,NeutralToneMapping,MathUtils}from'three';
+import {WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,SphereGeometry,CylinderGeometry,TorusGeometry,LatheGeometry,TubeGeometry,CatmullRomCurve3,Vector3,SplineCurve,ExtrudeGeometry,Shape,Vector2,MeshStandardMaterial,MeshBasicMaterial,CanvasTexture,RepeatWrapping,SRGBColorSpace,DirectionalLight,HemisphereLight,NeutralToneMapping,MathUtils}from'three';
 import{muhit,nafas}from'./muhit.mjs';
+import{kiyintir,hilpira}from'./qish.mjs';
+import{oshxona,ushla}from'./taom.mjs';
+import{stulYarat,yeHol,DAVRA}from'./stul.mjs';
 
 const OQ='#FFFBF5',ZAR='#FB8204',YASH='#0F8B7A',BARG='#3CC78F',QORA='#1B1A22',KUL='#3B3A44';
 const mat=(color,o={})=>new MeshStandardMaterial({color,roughness:.34,metalness:.04,...o});
@@ -74,38 +77,55 @@ const SHAKL={
   qosh(k,shar(.92),oq,[0,0,0],[1.2,.86,.95]);quloq(k,yash,oq);
   const y=ekran(k,'#0E2A27',{rang:'#D9FFF0',nur:'#2FD6A6',yaltir:null,ko:[31,46],oraliq:96,yonoq:'rgba(255,130,160,.8)',ogizY:244});
   const d=guruh(k,0,.76,0);qosh(d,new CylinderGeometry(.045,.07,.3,24),yash,[0,.12,0]);const bg=bargcha(.5);qosh(d,bg,barg,[.0,.24,-.02]);qosh(d,bg,barg,[-.0,.24,.02],[.8,.8,1],[0,Math.PI,0]);
-  return{g,b,k,qL,qR,oL,oR,y,n,hal,barg:d}}};
+  return{g,b,k,qL,qR,oL,oR,y,n,hal,barg:d}},
+ english(t){const kok=mat('#2F7DF6',{roughness:.24}),oq=mat('#FFFFFF',{roughness:.24}),toq=mat('#1D3B8B',{roughness:.3}),qiz=mat('#FF6B4A',{roughness:.35}),g=guruh(t,0,-.62,0);
+  qosh(g,LL(TANA),oq,[0,0,0],[1.12,1,.95]);
+  const nt=tuval(256,256,x=>{x.fillStyle='#1D3B8B';x.font='800 150px "Segoe UI",Roboto,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Aa',128,138)}),n=guruh(g,0,.1,.545);
+  qosh(n,new CylinderGeometry(.235,.235,.05,48),mat('#FFD23F',{roughness:.4}),[0,0,0],[1,1,1],[Math.PI/2,0,0]);qosh(n,new CylinderGeometry(.19,.19,.002,48),[mat('#FFF7D6'),new MeshBasicMaterial({map:nt.t,color:'#fff',transparent:true}),mat('#FFF7D6')],[0,0,.03],[1,1,1],[Math.PI/2,Math.PI/2,0]);
+  const hal=halqa(g,'#4FA0FF',[0,-.82,0]),[qL,qR]=qollar(g,kok,qiz),oL=guruh(g,0,0,0),oR=guruh(g,0,0,0),b=guruh(t,0,.02,0),k=guruh(b,0,.66,0);
+  qosh(k,shar(.92),kok,[0,0,0],[1.2,.86,.95]);
+  // tinglash mashqi uchun quloqlik va mikrofon
+  if(!qishmi)qosh(k,new TorusGeometry(1.02,.075,16,80,Math.PI),toq,[0,-.02,-.02],[1.08,.92,1]);for(const s of[-1,1]){qosh(k,new CylinderGeometry(.29,.31,.17,44),toq,[1.12*s,-.03,0],[1,1,1],[0,0,Math.PI/2]);qosh(k,new CylinderGeometry(.2,.2,.21,40),qiz,[1.14*s,-.03,0],[1,1,1],[0,0,Math.PI/2])}
+  qosh(k,new TubeGeometry(new CatmullRomCurve3([[1.17,-.2,.05],[1.13,-.42,.4],[.86,-.55,.78],[.56,-.56,.98]].map(p=>new Vector3(...p))),40,.032,10),toq);qosh(k,shar(.085),qiz,[.5,-.56,1],[1.35,.95,.95]);
+  const y=ekran(k,'#10204F',{rang:'#fff',nur:'#7CC4FF',yaltir:null,ko:[31,46],oraliq:96,yonoq:'rgba(255,140,120,.85)',ogizY:244});
+  return{g,b,k,qL,qR,oL,oR,y,n,hal}}};
+let qishmi=false;
 function yostiqYarat(sahna,rang){const yostiq=new Group;sahna.add(yostiq);const g=new SphereGeometry(1,48,32),a=g.attributes.position;
  for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),m=Math.max(Math.abs(x),Math.abs(z),.001),l=Math.hypot(x,z)||.001,c=1+(l/m-1)*.62;a.setXYZ(i,x*c*1.02,Math.sign(y)*Math.abs(y)**1.05*.44,z*c*.8)}g.computeVertexNormals();
  qosh(yostiq,g,mat(rang,{roughness:.85}));for(const p of[-1,1])for(const q of[-1,1])qosh(yostiq,shar(.09),mat('#fff'),[p*1.0,-.02,q*.78]);return yostiq}
 
 
 export const DAVR=3.8;
-export async function yarat(canvas,tur='maktab'){
+export async function yarat(canvas,tur='maktab',qish=false){qishmi=qish;
  const r=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});r.toneMapping=NeutralToneMapping;
  const sahna=new Scene,kam=new PerspectiveCamera(24,1,.1,50);kam.position.set(0,1.25,10.9);kam.lookAt(0,.1,0);
  sahna.environment=await muhit(r);sahna.environmentIntensity=.5;
  const ch=new DirectionalLight('#FFF6EA',1.7);ch.position.set(-3,5,6);const orq=new DirectionalLight('#FFC48A',1.5);orq.position.set(4,2,-4);sahna.add(ch,orq,new HemisphereLight('#FFFFFF','#B8957A',.6));
- const tana=new Group;sahna.add(tana);const A=SHAKL[tur](tana),yos=yostiqYarat(sahna,tur=='oila'?'#A9E3CF':'#FFD9A8');yos.position.set(-.72,-1.22,0);yos.rotation.set(.1,0,.03);
+ const tana=new Group;sahna.add(tana);const A=SHAKL[tur](tana),uchlar=qish?kiyintir(A,tur):[],yos=yostiqYarat(sahna,{oila:'#A9E3CF',english:'#BFD9FF'}[tur]||'#FFD9A8');yos.position.set(-.72,-1.22,0);yos.rotation.set(.1,0,.03);
+ const R1={oila:YASH,english:'#2F7DF6'}[tur]||ZAR,stul=stulYarat(sahna,R1,.6),osh=oshxona(tana,R1);stul.position.y=-1.24;stul.visible=false;
  // vx, vy: uchish tezligi (-1..1), robot shu tomonga engashadi va buriladi
- const J={z:0,x:0,y:0,bz:0,by:0,bx:0,ty:0,tx:0,aL:.18,aR:.18,fL:0,fR:0,yo:0,sq:1,kuch:1},H={nom:'bosh',t0:0,qx:0,qy:0,vx:0,vy:0};let t=0,pir=2,pirT=0;
- const maqsad=()=>{const h=H.nom,v=t-H.t0,U=Math.min(1,Math.hypot(H.vx,H.vy)),M={z:-H.vx*.3,x:0,y:Math.sin(t*1.9)*.09,bz:Math.sin(t*.9)*.035,by:H.qx*.45,bx:-H.qy*.25,ty:H.vx*.55,tx:Math.abs(H.vx)*.12-H.vy*.12,aL:.2+Math.sin(t*1.9)*.05+U*.35,aR:.2+Math.sin(t*1.9)*.05+U*.35,fL:U*.7,fR:U*.7,yo:0,sq:1,kuch:1+U*.7};
+ const J={z:0,x:0,y:0,bz:0,by:0,bx:0,ty:0,tx:0,aL:.18,aR:.18,fL:0,fR:0,yo:0,sq:1,kuch:1,st:0,e:0,og:0},H={stul:0,nom:'bosh',t0:0,qx:0,qy:0,vx:0,vy:0};let t=0,pir=2,pirT=0,yeT=0,ye=null,davra=-1,taomNom;
+ const asos=()=>{const h=H.nom,v=t-H.t0,U=Math.min(1,Math.hypot(H.vx,H.vy)),M={z:-H.vx*.3,x:0,y:Math.sin(t*1.9)*.09,bz:Math.sin(t*.9)*.035,by:H.qx*.45,bx:-H.qy*.25,ty:H.vx*.55,tx:Math.abs(H.vx)*.12-H.vy*.12,aL:.2+Math.sin(t*1.9)*.05+U*.35,aR:.2+Math.sin(t*1.9)*.05+U*.35,fL:U*.7,fR:U*.7,yo:0,sq:1,kuch:1+U*.7,st:0,e:0,og:0};
   if(h=='uyqu'){const n=Math.sin(v*2*Math.PI/DAVR-Math.PI/2);return{...M,z:1.36,x:.3,y:-.22,bz:.1,by:.12,bx:.06,ty:0,tx:0,aL:.5,aR:.1,fL:-.9,fR:-1.1,yo:1,sq:1+n*.03,kuch:0}}
   if(h=='erka')return{...M,z:Math.sin(v*5)*.07,bz:H.qx*-.28+Math.sin(v*5)*.07,by:H.qx*.3,bx:.1,y:Math.abs(Math.sin(v*5))*.07,aL:.75+Math.sin(v*10)*.12,aR:.75-Math.sin(v*10)*.12};
   if(h=='xursand')return{...M,z:Math.sin(v*6)*.1,y:Math.abs(Math.sin(v*6))*.28,ty:v<1.1?v/1.1*2*Math.PI:2*Math.PI,aL:2.2+Math.sin(v*12)*.25,aR:2.2-Math.sin(v*12)*.25,kuch:1.6};
   if(h=='salom')return{...M,bz:-.1,aR:1.95+Math.sin(v*9)*.35,fR:-.4,y:.03};
+  if(h=='sovuq'){const n=Math.sin(v*17);return{...M,z:n*.022,bz:n*.03,bx:.12,y:-.03,aL:-.16+Math.sin(v*11)*.09,aR:-.16-Math.sin(v*11)*.09,fL:-.95,fR:-.95}}
   if(h=='oyla')return{...M,bz:.14,by:-.25,bx:-.12,aR:.35,fR:-1.9};
   if(h=='gap')return{...M,aL:.45+Math.sin(v*4)*.2,aR:.5+Math.sin(v*4+2)*.25,fL:-.35,fR:-.35,bz:Math.sin(v*3)*.05};
   return M};
- const qoy=()=>{tana.rotation.set(J.tx,J.ty,J.z);tana.position.set(J.x,J.y,0);A.g.scale.set(2-J.sq,J.sq,2-J.sq);A.b.rotation.set(J.bx,J.by,J.bz);A.qL.rotation.set(J.fL,0,-J.aL);A.qR.rotation.set(J.fR,0,J.aR);
+ // stulda: 1 faqat o'tiradi, 2 taom yeydi
+ const maqsad=()=>{const M=asos(),h=H.nom;if(!H.stul||h=='uyqu'||h=='xursand')return M;Object.assign(M,{st:1,ty:0,tx:0,z:M.z*.4,kuch:0,y:.13+(h=='erka'?M.y:0)});
+  if(ye){M.e=ye.bor;M.og=ye.og;M.bx=ye.og?.13:ye.ogiz?.05+ye.ogiz*.12:0;M.by=ye.og?.05:M.by;if(ye.toq){M.fL=M.fR=-.75;M.aL=M.aR=-.12+Math.sin(t*5)*.08}}return M};
+ const qoy=()=>{tana.rotation.set(J.tx,J.ty,J.z);tana.position.set(J.x,J.y,0);A.g.scale.set(2-J.sq,J.sq,2-J.sq);A.b.rotation.set(J.bx,J.by,J.bz);A.qL.rotation.set(J.fL,0,-J.aL);A.qR.rotation.set(J.fR,0,J.aR);A.qR.position.set(.74,.3,.04);ushla(osh.h,A.qR,J.e,J.og,t);stul.visible=J.st>.02;stul.scale.setScalar(Math.max(.001,J.st));A.hal.visible=J.kuch>.03;
   yos.scale.setScalar(Math.max(.001,J.yo));yos.visible=J.yo>.02;A.n.rotation.z=Math.sin(t*1.3)*.22;A.hal.children.forEach((q,i)=>q.scale.setScalar(Math.max(.001,(1+.12*Math.sin(t*5-i*1.2))*J.kuch)));
-  A.oL.rotation.x=J.fL*.9;A.oR.rotation.x=J.fR*.9;if(A.barg)A.barg.rotation.z=Math.sin(t*2.1)*.07-J.z*.25;};
+  hilpira(uchlar,t,H.vx,H.vy);A.oL.rotation.x=J.fL*.9;A.oR.rotation.x=J.fR*.9;if(A.barg)A.barg.rotation.z=Math.sin(t*2.1)*.07-J.z*.25;};
  await nafas();await r.compileAsync(sahna,kam);await nafas();
- const chiz=()=>{const h=H.nom,v=t-H.t0;qoy();A.y.chiz(h=='xursand'?'erka':h=='uyqu'||h=='erka'||h=='oyla'?h:'bosh',h=='gap'?Math.max(0,.55+.45*Math.sin(v*13)*Math.sin(v*3.7)):0,pirT>0);r.render(sahna,kam)};
+ const chiz=()=>{const h=H.nom,v=t-H.t0;qoy();A.y.chiz(h=='xursand'||ye?.toq?'erka':h=='uyqu'||h=='erka'||h=='oyla'?h:h=='sovuq'?'erka':'bosh',h=='gap'?Math.max(0,.55+.45*Math.sin(v*13)*Math.sin(v*3.7)):ye?ye.ogiz:0,pirT>0);r.render(sahna,kam)};
  return{
   olcham(w,d){r.setPixelRatio(d);r.setSize(w,w,false);chiz()},
   qoy(nom){if(H.nom!=nom){if(H.nom=='xursand')J.ty%=2*Math.PI,J.ty>Math.PI&&(J.ty-=2*Math.PI);H.nom=nom;H.t0=t}},
-  qara(x,y){H.qx=x;H.qy=y},uch(x,y){H.vx=x;H.vy=y},
-  qadam(dt){t+=dt;if((pir-=dt)<0){pirT=.13;pir=2.2+Math.random()*3.4}pirT-=dt;const M=maqsad(),k=H.nom=='uyqu'?3.2:H.nom=='bosh'||H.nom=='gap'||H.nom=='oyla'?6:11;for(const n in M)J[n]=MathUtils.damp(J[n],M[n],k,dt);chiz()},
-  birdan(){Object.assign(J,maqsad());pirT=0;chiz()},
+  qara(x,y){H.qx=x;H.qy=y},uch(x,y){H.vx=x;H.vy=y},stul(n){if(n==2&&H.stul!=2&&!ye){yeT=-.8;davra=-1}H.stul=n},taom(nom){taomNom=nom;davra=-1},
+  qadam(dt){t+=dt;if((pir-=dt)<0){pirT=.13;pir=2.2+Math.random()*3.4}pirT-=dt;if(H.stul==2&&H.nom=='bosh'){yeT+=dt;ye=yeHol(Math.max(0,yeT));const d=Math.floor(Math.max(0,yeT)/DAVRA);if(d!=davra){davra=d;osh.tanla(taomNom)}if(osh.h.ich&&!ye.og)ye.ogiz=0;osh.h.qoy(ye.n)}else ye=null;const M=maqsad(),k=H.nom=='uyqu'?3.2:H.nom=='bosh'||H.nom=='gap'||H.nom=='oyla'?6:11;for(const n in M)J[n]=MathUtils.damp(J[n],M[n],k,dt);chiz()},
+  birdan(){ye=null;Object.assign(J,maqsad());pirT=0;chiz()},
   nafas:()=>H.nom=='uyqu'?((t-H.t0)%DAVR)/DAVR:0}}

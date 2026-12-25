@@ -1,0 +1,37 @@
+// Qishki taom va ichimliklar: robot stulda o'tirib navbat bilan yeydi (foydalanuvchi talabi 2026-12-25). Tishlangan meva usuli Qadriyat robotidan (taom.mjs) olingan.
+// Bir xil nusxasi: maktab-vazifa-bot, English_kurs_bot, referat-bot. Har taom: {g, qoy(n) 0 butun..3 oxirgi bo'lak, tut: kaft balandligi, kot: og'iz oldidagi balandligi, ich: ichimlik, har(t): bug'}
+import{Group,Mesh,SphereGeometry,CylinderGeometry,ConeGeometry,TorusGeometry,CapsuleGeometry,BoxGeometry,LatheGeometry,ExtrudeGeometry,Shape,Vector2,Vector3,Color,Float32BufferAttribute,MeshStandardMaterial,DoubleSide}from'three';
+const mat=(color,o={})=>new MeshStandardMaterial({color,roughness:.5,metalness:0,...o});
+const qosh=(ota,g,m,p=[0,0,0],s=[1,1,1],r=[0,0,0])=>{const q=new Mesh(g,m);q.position.set(...p);q.scale.set(...s);q.rotation.set(...r);ota.add(q);return q};
+const TISH=[[0,.62,.95,.5],[-.5,.42,.9,.5],[.45,.3,1,.55]];
+const meva=(ota,rang,et,shakl)=>{const L=[0,1,2,3].map(n=>{const g=new SphereGeometry(1,56,40),p=g.attributes.position,c=[],v=new Vector3,b=new Vector3,A=new Color(rang),E=new Color(et);
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);let y=0;for(const[X,Y,Z,R]of TISH.slice(0,n)){b.set(X,Y,Z);const d=v.distanceTo(b);if(d<R){v.sub(b).multiplyScalar(R/(d||1)).add(b);y=1}}shakl?.(v);p.setXYZ(i,v.x,v.y,v.z);const q=y?E:A;c.push(q.r,q.g,q.b)}
+  g.setAttribute('color',new Float32BufferAttribute(c,3));g.computeVertexNormals();return qosh(ota,g,mat('#FFFFFF',{vertexColors:true,roughness:.38}))});return n=>L.forEach((q,i)=>q.visible=i==n)};
+const barg=(ota,p,r,rang='#3E9B4F',s=.16)=>qosh(ota,new SphereGeometry(s,14,10),mat(rang),p,[1,.18,.5],r);
+const band=(ota,p,h=.1)=>qosh(ota,new CylinderGeometry(.018,.024,h,8),mat('#6B4A2B'),p,[1,1,1],[0,0,.15]);
+const ich=(ota,k)=>{const q=new Group;ota.add(q);q.scale.setScalar(k);return q};
+const bugla=(g,y)=>{const L=[0,1,2].map(()=>qosh(g,new SphereGeometry(.06,12,10),mat('#FFFFFF',{transparent:true,opacity:.4,depthWrite:false})));return t=>L.forEach((q,i)=>{const u=(t*.45+i/3)%1;q.position.set(Math.sin(u*5+i*2)*.06,y+u*.5,0);q.scale.setScalar(.5+u);q.material.opacity=.5*Math.sin(u*Math.PI)})};
+const YASA={
+ choy(g,rang){const p=[[0,-.17],[.1,-.17],[.1,-.13],[.19,-.06],[.25,.04],[.275,.15],[.255,.15],[.23,.05],[.17,-.04],[0,-.1]].map(a=>new Vector2(...a)),k=mat(rang);qosh(g,new LatheGeometry(p,44),mat('#FFFFFF',{side:DoubleSide,roughness:.2}));qosh(g,new TorusGeometry(.264,.014,8,44),k,[0,.13,0],[1,1,1],[Math.PI/2,0,0]);
+  for(let i=0;i<8;i++){const a=i*.785+.39;qosh(g,new SphereGeometry(.034,10,8),k,[Math.cos(a)*.243,.035,Math.sin(a)*.243],[.6,1.3,.6])}const c=qosh(g,new CylinderGeometry(.24,.24,.01,36),mat('#B4651A',{roughness:.12}));
+  return{qoy(n){const q=[1,.86,.72,.55][n];c.position.y=.13*q-.02;c.scale.set(q,1,q)},tut:-.17,kot:.28,ich:1,har:bugla(g,.18)}},
+ kakao(g,rang){const m=mat(rang,{roughness:.3});qosh(g,new LatheGeometry([[0,-.2],[.19,-.2],[.215,-.17],[.22,.2],[.2,.21],[.19,.18],[.19,-.12],[0,-.12]].map(a=>new Vector2(...a)),44),mat(rang,{roughness:.3,side:DoubleSide}));qosh(g,new TorusGeometry(.1,.032,12,30,Math.PI),m,[.2,0,0],[1,1.15,1],[0,0,-Math.PI/2]);
+  const y=new Shape;y.moveTo(0,-.05);y.bezierCurveTo(-.11,.02,-.06,.1,0,.045);y.bezierCurveTo(.06,.1,.11,.02,0,-.05);qosh(g,new ExtrudeGeometry(y,{depth:.01,bevelEnabled:false}),mat('#FFFFFF'),[0,-.02,.215]);
+  const q=new Group;g.add(q);qosh(q,new CylinderGeometry(.19,.19,.01,36),mat('#6B3A1E',{roughness:.2}));for(const[x,z,r]of[[-.07,.05,.4],[.07,.02,1.1],[0,-.08,.2]])qosh(q,new CylinderGeometry(.05,.05,.06,18),mat('#FFFAF2'),[x,.03,z],[1,1,1],[.2,r,.15]);
+  return{qoy(n){q.position.y=.17-n*.045},tut:-.2,kot:.24,ich:1,har:bugla(g,.26)}},
+ xurmo(g){const n=meva(ich(g,.28),'#F07A1A','#FFB347',v=>{v.y*=.78});for(let i=0;i<4;i++)barg(g,[Math.cos(i*1.571+.8)*.1,.21,Math.sin(i*1.571+.8)*.1],[0,-i*1.571-.8,-.15],'#6F8F3A',.12);band(g,[0,.24,0],.08);return{qoy:n,tut:-.22,kot:.2}},
+ mandarin(g){const n=meva(ich(g,.25),'#FF9A1F','#FFD27A',v=>{const r=Math.hypot(v.x,v.z);v.y=v.y*.8-Math.exp(-r*r*14)*.12*Math.sign(v.y)});const d=mat('#E98312');for(let i=0;i<40;i++){const y=1-(i+.5)/20,a=i*2.4,r=Math.sqrt(Math.max(0,1-y*y));if(Math.sin(a)*r>.2&&y>-.25)continue;qosh(g,new SphereGeometry(.008,5,4),d,[Math.cos(a)*r*.25,y*.2,Math.sin(a)*r*.25])}band(g,[0,.2,0],.08);barg(g,[.14,.23,.02],[.1,0,.3]);barg(g,[-.1,.23,.05],[.1,.5,-.3],'#4FAE5F',.12);return{qoy:n,tut:-.2,kot:.2}},
+ anor(g){const n=meva(ich(g,.28),'#C21F3A','#F8DFC4',v=>{const r=Math.hypot(v.x,v.z);if(v.y>0)v.y+=Math.exp(-r*r*16)*.12}),d=mat('#B00F33',{roughness:.12}),L=TISH.map(([X,Y,Z,R],k)=>{const q=new Group;g.add(q);const o=new Vector3(-X,-Y,-Z).normalize(),u=new Vector3(0,1,0).cross(o).normalize(),w=o.clone().cross(u);for(let i=0;i<14;i++){const a=i*2.4,s=Math.sqrt(i/14)*.75,v=o.clone().addScaledVector(u,Math.cos(a)*s).addScaledVector(w,Math.sin(a)*s).normalize().multiplyScalar(R*.93).add(new Vector3(X,Y,Z));if(v.length()<.97)qosh(q,new SphereGeometry(.036,10,8),d,[v.x*.28,v.y*.28,v.z*.28],[1,1.2,1])}return q});
+  for(let i=0;i<6;i++){const a=i*1.047;qosh(g,new ConeGeometry(.032,.12,8),mat('#A3182F'),[Math.cos(a)*.055,.36,Math.sin(a)*.055],[1,1,.6],[Math.sin(a)*.35,0,-Math.cos(a)*.35])}return{qoy(k){n(k);L.forEach((q,i)=>q.visible=i<k)},tut:-.26,kot:.18}},
+ somsa(g){const Q={depth:.12,bevelEnabled:true,bevelSize:.05,bevelThickness:.06,bevelSegments:5,curveSegments:16},non=mat('#E0A04A',{roughness:.55}),qir=mat('#B96F25',{roughness:.6}),go=mat('#7B3F22',{roughness:.8}),ku=mat('#FFF1CC');
+  const en=y=>.3*(.3-y)/.52,L=[.3,.12,.0,-.1].map((h,k)=>{const q=new Group;g.add(q);const s=new Shape;s.moveTo(-.3,-.22);s.lineTo(.3,-.22);if(!k)s.lineTo(0,.3);else for(let i=0;i<=20;i++){const u=1-i/10;s.lineTo(u*en(h),h-.06*Math.abs(Math.cos(u*Math.PI*1.5)))}s.closePath();qosh(q,new ExtrudeGeometry(s,Q),non,[0,0,-.06]);
+   qosh(q,new CapsuleGeometry(.035,.52,6,12),qir,[0,-.25,.0],[1,1,1.6],[0,0,Math.PI/2]);if(k)for(let i=0;i<7;i++){const u=(i/6-.5)*1.5;qosh(q,new SphereGeometry(.045,10,8),go,[u*en(h),h-.0-.05*Math.abs(Math.cos(u*Math.PI*1.5)),0],[1,.8,1.5])}
+   for(const[x,y]of[[0,.12],[-.08,-.02],[.09,.0],[-.17,-.13],[0,-.12],[.16,-.14]])if(y<h-.08)qosh(q,new SphereGeometry(.017,8,6),ku,[x,y,.125],[.7,1.3,.5],[0,0,x*4]);return q});return{qoy(n){L.forEach((q,i)=>q.visible=i==n)},tut:-.27,kot:.2,har:bugla(g,.32)}}};
+export const TAOMLAR=Object.keys(YASA);
+// oshxona: taom birinchi kerak bo'lganda yasaladi; navbat aralash, ichimlik va yegulik almashib keladi
+export function oshxona(ota,rang){const X={};let hoz=null,navbat=[];const aral=L=>L.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ const ol=nom=>X[nom]||=(()=>{const g=new Group;ota.add(g);g.visible=false;return{nom,g,...YASA[nom](g,rang)}})();
+ return{get h(){return hoz},tanla(nom){if(!nom){if(!navbat.length){const y=aral(['xurmo','mandarin','anor','somsa']),i=aral(['choy','kakao']);navbat=[i[0],y[0],y[1],i[1],y[2],y[3]]}nom=navbat.shift()}if(hoz)hoz.g.visible=false;hoz=ol(nom);hoz.qoy(0);return hoz}}}
+// qo'lda ushlash: e 0..1 taom chiqishi, og 0..1 og'izga ko'tarilishi. Kaft taom tagida turadi
+export function ushla(T,qR,e,og,t){if(!T)return;T.g.visible=e>.02;if(e<=.02)return;T.har?.(t);const p=T.g.position,k=1.15;p.set(.6-.62*og,-.42+(T.kot+.42)*og,.86+.36*og);T.g.rotation.set(T.ich?-.55*og:.12*og,0,0);T.g.scale.setScalar(k*e);
+ qR.rotation.x*=1-e;qR.rotation.z*=1-e;qR.position.lerp({x:p.x-.02,y:p.y+.99+T.tut*k,z:p.z-.12},e)}

@@ -14,7 +14,8 @@ from aiohttp import web
 
 log = logging.getLogger("robot")
 JOY = Path(__file__).parent / "webapp" / "robot"
-FAYL = {"robot.js": "application/javascript", "robot3d.js": "application/javascript", "qor.js": "application/javascript", "maktab.webp": "image/webp", "oila.webp": "image/webp"}
+FAYL = {"robot.js": "application/javascript", "robot3d.js": "application/javascript", "qor.js": "application/javascript", "maktab.webp": "image/webp", "oila.webp": "image/webp",
+        "maktab_qish.webp": "image/webp", "oila_qish.webp": "image/webp"}
 KUNLIK, DAQIQALIK, UMUMIY = 25, 4, 500      # bir kishiga kuniga / daqiqasiga, hammaga kuniga
 
 

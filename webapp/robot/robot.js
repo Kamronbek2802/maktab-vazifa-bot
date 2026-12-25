@@ -4,7 +4,9 @@
    3D shakli: robot3d.js (manbasi robot_manba/robot.mjs), u yuklanguncha va WebGL yo'q bo'lsa .webp turadi. O'chirish: maktab — Profil, oila — Sozlamalar.
    Ilova skriptlaridan KEYIN ulanadi. O'zgartirilsa: node robot_manba/yig.mjs (HTML dagi ?v= yangilanadi). Referat va Qadriyat robotlari ham shu imkoniyatlarga ega. */
 (() => {
-  const V3 = "f5fa7b2c2f", JOY = "robot/", OILA = !!document.getElementById("app");
+  const V3 = "af4e7c9020", JOY = "robot/", OILA = !!document.getElementById("app"), ENG = window.ROBOT_TUR === "english", TUR = ENG ? "english" : OILA ? "oila" : "maktab";   // ENG — English kurs ilovasi (Oila ilovasidan ajralgan, tuzilishi bir xil)
+  const QISH = [11, 0, 1].includes(new Date().getMonth());   // dekabr–fevral: qishki kiyim, stulda issiq choy va qishki mevalar
+  let ROZA = false; try { ROZA = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { month: "numeric" }).format(new Date()).replace(/\D/g, "") === "9"; } catch (e) {}   // bu oyda robot faqat o'tiradi, yemaydi
   if (typeof S === "undefined" || typeof render !== "function") return;
   const OYNA = OILA ? "#sheet, #onb:not([hidden])" : ".gsheet:not(.out), #onb:not([hidden])";
   const html = document.documentElement, tinch = matchMedia("(prefers-reduced-motion: reduce)"), R = Math.random;
@@ -12,7 +14,7 @@
   const bugunmi = () => S.tab || "";
   const st = document.createElement("style");
   st.textContent = `
-  #rb, #rbg, .rbs { --rba: ${OILA ? "var(--me, #0F8B7A)" : "var(--saffron, #FB8204)"}; --rbm: ${OILA ? "var(--me-soft)" : "var(--saffron-soft)"}; --rbf: ${OILA ? "#0F8B7A" : "#B85A00"}; }
+  #rb, #rbg, .rbs { --rba: ${ENG ? "#2F7DF6" : OILA ? "var(--me, #0F8B7A)" : "var(--saffron, #FB8204)"}; --rbm: ${OILA ? "var(--me-soft)" : "var(--saffron-soft)"}; --rbf: ${ENG ? "#1D5FD0" : OILA ? "#0F8B7A" : "#B85A00"}; }
   #rb { position: fixed; left: 0; top: 0; z-index: 16; width: var(--rbs); height: var(--rbs); margin: calc(var(--rbs) / -2) 0 0 calc(var(--rbs) / -2); --rbs: 112px; pointer-events: none; will-change: transform; opacity: 0; transition: opacity .3s; }
   html:is(.tb, .dk, .wd) #rb { --rbs: 148px; }
   #rb.bor { opacity: 1; } #rb.yoq { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
@@ -41,7 +43,7 @@
   @media (prefers-reduced-motion: reduce) { .rbx.k i { animation: none; } }`;
   document.head.append(st);
   const W = document.createElement("div"); W.id = "rb"; W.className = "yoq";
-  W.innerHTML = `<img src="${JOY}${OILA ? "oila" : "maktab"}.webp" alt="" draggable="false"><canvas aria-hidden="true" hidden></canvas><span class="rz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span><button aria-label="Yordamçi robot. Savol beriş uçun bosing"></button>`;
+  W.innerHTML = `<img src="${JOY}${TUR}${QISH ? "_qish" : ""}.webp" alt="" draggable="false"><canvas aria-hidden="true" hidden></canvas><span class="rz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span><button aria-label="Yordamçi robot. Savol beriş uçun bosing"></button>`;
   const G = document.createElement("button"); G.id = "rbg"; G.tabIndex = -1;
   document.body.append(W, G);
   const img = W.querySelector("img"), cv = W.querySelector("canvas"), B = W.querySelector("button");
@@ -60,8 +62,8 @@
   const asosiy = () => kutmoqda ? "oyla" : "bosh";
 
   /* ---------- qayerda turishi: yoq — test, dars va duelda ko'rinmaydi; chat — yordam oynasida; poy — ish sahifasida o'ng chetdan qarab turadi; sayr — uchib yuradi */
-  const SAYR = OILA ? ["today", "books", "goals", "stats", "kurs", "money", "spirit"] : ["today", "stats", "klass", "school", "kitob", "tt", "profil", "tools", "ish", "kids", "mentor", "sgr", "swork"];
-  const band = () => OILA ? !!(S.tab === "kurs" && (S.kMock || S.kDay || S.kView) || S.tab === "books" && (S.bkDuel || S.bkTab === "quiz")) : S.tab === "quiz" || html.classList.contains("hidedit");
+  const SAYR = ENG ? ["kurs", "lugat", "books", "friends"] : OILA ? ["today", "books", "goals", "stats", "kurs", "money", "spirit"] : ["today", "stats", "klass", "school", "kitob", "tt", "profil", "tools", "ish", "kids", "mentor", "sgr", "swork"];
+  const band = () => OILA ? !!(ENG && S.tab === "duel" || S.tab === "lugat" && S.kView === "lgduel" || S.tab === "kurs" && (S.kMock || S.kDay || S.kView) || S.tab === "books" && (S.bkDuel || S.bkTab === "quiz")) : S.tab === "quiz" || html.classList.contains("hidedit");
   const YOZ = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]), textarea, select, [contenteditable=true]";
   const yozyapti = () => { const e = document.activeElement; return e && e.matches && e.matches(YOZ) && !e.closest(".rbs") ? e : null; };
   const joyi = () => document.querySelector(".rbs .rbj");
@@ -90,7 +92,9 @@
     }
     return n;
   }
-  const P = { x: -80, y: 200 }, T = { x: 60, y: 240 }, V = { x: 0, y: 0 }; let olc = 1, olcT = 1, keyin = 0, chet = false, tez = 1;
+  const P = { x: -80, y: 200 }, T = { x: 60, y: 240 }, V = { x: 0, y: 0 }; let olc = 1, olcT = 1, keyin = 0, chet = false, tez = 1, otir = false;
+  // qishda qo'ngan joyida stulda o'tirib yeydi: 2 — yeydi, 1 — faqat o'tiradi, 0 — uchyapti
+  const stulda = () => !QISH || !otir || oldR !== "sayr" || uxlaydi() || Math.hypot(T.x - P.x, T.y - P.y) > 10 || Math.hypot(V.x, V.y) > 14 ? 0 : ROZA ? 1 : 2;
   function joy(eng) {   // böş joylardan tasodifiy birini tanlaydi; hammasi band bölsa, çetdan möralab turadi
     const m = maydon(), s = S_(), L = [];
     B.style.pointerEvents = G.style.pointerEvents = "none";
@@ -100,7 +104,7 @@
     }
     B.style.pointerEvents = G.style.pointerEvents = "";
     L.sort((a, b) => a[0] - b[0]);
-    chet = L[0][0] > 9;
+    chet = L[0][0] > 9; otir = L[0][0] < 8 && R() < .75;   // kichik tugma ustida uzoq o'tirmaydi
     if (chet) { const ong = R() < .7; T.x = ong ? m.on - s * .12 : m.ch + s * .12; T.y = L[0][2]; } else { T.x = L[0][1]; T.y = L[0][2]; }
     tez = 1;
   }
@@ -124,7 +128,7 @@
   function qaror(t) {
     const r = rejim(), n = bugunmi(), yangi = r !== oldR || n !== oldN;
     W.classList.toggle("yoq", r === "yoq"); W.classList.toggle("ust", r === "chat");
-    if (yangi) { if (r === "chat" || r === "yoq") gapYop(); if (r === "chat" && uxlaydi()) { xot("rbUyqu", null); qoy("bosh"); } if (oldR && n !== oldN && r !== "yoq") setTimeout(() => ekranGapi(n), 1200); oldR = r; oldN = n; if (!uxlaydi() && !["salom", "xursand", "erka", "gap"].includes(holat)) qoy(asosiy()); }
+    if (yangi) { if (r === "chat" || r === "yoq") gapYop(); if (r === "chat" && uxlaydi()) { xot("rbUyqu", null); qoy("bosh"); } if (oldR && n !== oldN && r !== "yoq") setTimeout(() => ekranGapi(n), 1200); oldR = r; oldN = n; if (!uxlaydi() && !["salom", "xursand", "erka", "gap", "sovuq"].includes(holat)) qoy(asosiy()); }
     if (G.classList.contains("bor") && document.querySelector(OYNA)) gapYop();
     if (r === "yoq" || ushlab) return;
     olcT = 1;
@@ -133,7 +137,7 @@
     if (yangi || t > keyin) {
       if (G.classList.contains("bor") && !yangi) { keyin = t + 1500; return; }
       r === "poy" ? poyJoy() : joy(yangi);
-      keyin = t + (r === "poy" ? 4000 : 6500 + R() * 6500);
+      keyin = t + (r === "poy" ? 4000 : QISH && otir ? 20000 + R() * 8000 : 6500 + R() * 6500);
     }
   }
   addEventListener("resize", () => { keyin = 0; }); addEventListener("focusin", () => { keyin = 0; }); addEventListener("focusout", () => { keyin = 0; });
@@ -156,13 +160,15 @@
   }
   G.onclick = () => { const a = gAmal; gapYop(); haptic(); a ? a() : och(); };
   // har ekranda bir marta (ilova ochiq turganda), ikki gap orasi kamida 40 soniya
-  const rol = () => OILA ? "oila" : onbRole();
-  const EG = OILA ? { books: "Bugun neça bet öqidingiz?", money: "Xarajatni darrov yozsangiz, esdan çiqmaydi", goals: "Maqsad, sana va retseptlar şu yerda", work: "Muddat qöysangiz, bot eslatib turadi", kurs: "Bugungi dars sizni kutyapti", stats: "Meni öçiriş yoki yoqiş Sozlamalarda" }
+  const rol = () => ENG ? "english" : OILA ? "oila" : onbRole();
+  const EG = ENG ? { kurs: "Bugungi dars sizni kutyapti", lugat: "Söz va grammatika darsliklari şu yerda", books: "Bugun neça bet öqidingiz?", friends: "Döstlaringizni taklif qiling, birga öqiş qiziq" } : OILA ? { books: "Bugun neça bet öqidingiz?", money: "Xarajatni darrov yozsangiz, esdan çiqmaydi", goals: "Maqsad, sana va retseptlar şu yerda", work: "Muddat qöysangiz, bot eslatib turadi", kurs: "Bugungi dars sizni kutyapti", stats: "Meni öçiriş yoki yoqiş Sozlamalarda" }
     : { stats: "Ösiş şu yerda körinadi", kitob: "Tugatilgan kitob uçun test ham bor", att: "Bemalol belgilang, men şu yerdaman", tools: "Hamma foydali vosita şu yerda", rep: "Word va Excel hisobot bot çatiga keladi", profil: "Meni öçiriş yoki yoqiş ham şu yerda", school: "Bölim topolmasangiz, mendan sörang" };
   const aytdi = new Set();
   function ekranGapi(n) { if (!EG[n] || aytdi.has(n) || bugunmi() !== n || Date.now() - gVaqt < 40000 || yozyapti()) return; aytdi.add(n); gap("", EG[n]); }
   const TASODIF = ["Savolingiz bölsa, ustimga bosing", "Meni silab köring", "Bosib tursangiz, uxlayman", "Ilovadan qanday foydalanişni tuşuntirib beraman"];
   let tN = 0;
+  // qishda havoda turganda ahyonda sovqotib, qo'lini ishqalaydi
+  if (QISH) setInterval(() => { if (!document.hidden && !tinch.matches && oldR === "sayr" && holat === "bosh" && !stulda() && !ushlab && R() < .4) qoy("sovuq", 2600); }, 9000);
   setInterval(() => { if (!document.hidden && rejim() === "sayr" && Date.now() - gVaqt > 90000 && tN < 4) gap("", TASODIF[tN++ % TASODIF.length]); }, 5000);
 
   /* ---------- yaxshi ish bajarilsa quvonadi: api() o'raladi (javob o'zgarmaydi) ---------- */
@@ -225,12 +231,12 @@
   }
 
   /* ---------- bo'limga o'tish: ilovaning o'z tugmalari bosiladi, shuning uchun «orqaga» to'g'ri ishlaydi ---------- */
-  const NOM = OILA ? { today: "Bugun", spirit: "Ruhiyat", books: "Kitob", money: "Xarajat", shop: "Xarid röyxati", goals: "Maqsadlar", dates: "Sanalar", contacts: "Kontaktlar", recipes: "Oşxona", work: "Iş", kurs: "Kurs", stats: "Profil", set: "Sozlamalar" }
+  const NOM = ENG ? { kurs: "Kurs", ustoz: "Ustoz", mock: "Mock imtihon", tree: "Maqsad daraxti", lugat: "Darsliklar", duel: "Duel", books: "Kitoblar", friends: "A'zolar", stats: "Profil", set: "Sozlamalar" } : OILA ? { today: "Bugun", spirit: "Ruhiyat", books: "Kitob", money: "Xarajat", shop: "Xarid röyxati", goals: "Maqsadlar", dates: "Sanalar", contacts: "Kontaktlar", recipes: "Oşxona", work: "Iş", kurs: "Kurs", stats: "Profil", set: "Sozlamalar" }
     : { today: "Bugun", stats: "Natija", kitob: "Kitob", tt: "Dars jadvali", school: "Maktab", profil: "Profil", fb: "Taklif va şikoyat", kids: "Farzandlarim", contest: "Musobaqa", klass: "Sinf", att: "Davomat", tools: "Vositalar", ish: "Iş", rep: "Hisobot", pos: "Lavozim", mentor: "Ustoz", swork: "Iş", sotuv: "Tölovlar", satt: "Davomat", sgr: "Baholar", sgrep: "Hisobot",
       par: "Ota-onalar", essay: "Inşo mavzulari", ehson: "Ehson hisobi", dates: "Sanalar", grades: "Haftalik baholar", lvl: "Daraja guruhlari", qmon: "Çoraklik monitoring", cwork: "Alohida işlaş", trip: "Sayohat", hlib: "Umumiy hujjatlar", dine: "Oşxona navbatçiligi", events: "Tadbirlar", clubs: "Töğaraklar", career: "Kasbga yönaltiriş", olymp: "Olimpiadalar", moves: "Kelgan-ketgan", topics: "Mavzular", hub: "Hisobotlar", audit: "Özgarişlar tarixi",
       ctask: "Topşiriqlar", meet: "Majlislar", todo: "Rejalarim", docs: "Hujjatlar", bus: "Avtobus", bcast: "Maktabga e'lon", inbox: "Murojaatlar", set: "Sozlamalar" };
   const menyuda = (k) => OILA ? TABS_ALL().some((t) => t[0] === k) : tabs().some((t) => t[0] === k);
-  const ICH = { shop: "money", goals: "goals", dates: "goals", contacts: "goals", recipes: "goals", set: "stats" };
+  const ICH = ENG ? { ustoz: "kurs", mock: "kurs", tree: "kurs", stats: "kurs", set: "kurs" } : { shop: "money", goals: "goals", dates: "goals", contacts: "goals", recipes: "goals", set: "stats" };
   function bormi(k) {   // shu odamda shu bo'lim bormi
     if (!NOM[k]) return false; if (OILA) return menyuda(ICH[k] || k);
     if (menyuda(k)) return true; const r = rol();
@@ -241,6 +247,7 @@
     if (OILA) {
       if (k === "set") return openSettings();
       if (k === "stats") return goProf();
+      if (ENG) { S.kDay = S.kMock = S.kDuelM = null; S.kView = ["ustoz", "mock", "tree"].includes(k) ? k : null; if (k === "books") S.bkTab = S.bkBook = S.bkDuel = null; }
       if (ICH[k] === "goals") S.goSub = k; if (k === "shop") S.mSub = "shop"; if (k === "money") S.mSub = "exp"; if (k === "kurs") { S.kDay = S.kMock = S.kView = null; }
       S.tab = ICH[k] || k;
     } else if (menyuda(k)) { S.klView = S.schView = null; S.asPage = ""; S.sgLg = null; S.tab = k; }
@@ -258,7 +265,8 @@
     mentor: [["Kitobni qanday tasdiqlayman?", "Ustoz bölimida tugatilgan kitoblar turadi. Öquvçi bilan gaplaşib, ✅ tasdiqlang, 🔁 qayta öqişni sörang yoki ❌ rad eting.", "mentor"], ESK],
     seller: [["Tölovni qanday belgilayman?", "Tölovlar bölimida ✅ töladi, ❌ tölamadi degani. Qisman tölagan bölsa, ismini bosib summani yozing.", "sotuv"], ["Kim darsga kelmaganini köriş", "Davomat bölimida hamma sinflar bir joyda.", "satt"], ESK],
     subj: [["Bahoni qanday qöyaman?", "Baholar bölimida guruhingizni oçing, har öquvçiga uy vazifasi va dars uçun 2 dan 5 gaça baho qöyib, «Saqlaş»ni bosing.", "sgr"], ["Hisobot qayerda?", "Hisobot bölimida hafta, oy, çorak va yil böyiça örtaça baholar va Excel bor.", "sgrep"], ESK],
-    oila: [["Vazifa qanday qöşiladi?", "Bugun bölimida qöşiş tugmasini bosing, vaqt bersangiz bot eslatadi.", "today"], ["Xarajatni qanday yozaman?", "Xarajat bölimida summani kiriting. Köp takrorlanadigan xarajat uçun tez tugma yasasa böladi.", "money"], ["Pastki menyuni özgartirmoqçiman", "Sozlamalarda «Pastki menyuni sozlaş» bor: tartib, nom va belgini özgartirasiz.", "set"], ["Ma'lumotlarimni saqlab olmoqçiman", "Sozlamalarda «Zaxira (Excel)» tugmasini bosing, fayl bot çatiga keladi.", "set"], ESK] };
+    oila: [["Vazifa qanday qöşiladi?", "Bugun bölimida qöşiş tugmasini bosing, vaqt bersangiz bot eslatadi.", "today"], ["Xarajatni qanday yozaman?", "Xarajat bölimida summani kiriting. Köp takrorlanadigan xarajat uçun tez tugma yasasa böladi.", "money"], ["Pastki menyuni özgartirmoqçiman", "Sozlamalarda «Pastki menyuni sozlaş» bor: tartib, nom va belgini özgartirasiz.", "set"], ["Ma'lumotlarimni saqlab olmoqçiman", "Sozlamalarda «Zaxira (Excel)» tugmasini bosing, fayl bot çatiga keladi.", "set"], ESK],
+    english: [["Darsni qanday boşlayman?", "Kurs bölimida bugungi dars turadi: lüğat, grammatika, öqiş, tinglaş, yoziş va gapiriş. Bölaklarni ketma-ket bajarsangiz, natija özi saqlanadi.", "kurs"], ["Tuşunmagan savolimni kimdan söray?", "Kurs bölimidagi Ustozga ingliz tili böyiça savol bering, u tuşuntirib, maşq ham beradi.", "ustoz"], ["Söz yodlaş uçun nima bor?", "Darsliklar bölimida söz va grammatika kitoblari unitlarga bölingan. Öqigan sözlaringiz takrorlaş uçun qaytib turadi.", "lugat"], ["Natijalarimni qayerdan köraman?", "Kurs bölimidagi maqsad daraxtida bosqiçlar, haftalar va bölimlar böyiça natijangiz bor.", "tree"], ["Döst bilan musobaqalaşmoqçiman", "Duel bölimida a'zolardan birini tanlab, unga duel yuboring.", "duel"], ESK] };
   const CH = { L: [], rol: "", koz: 0 };
   function suhbat() {
     const r = rol(); if (CH.rol !== r) { CH.L = []; CH.rol = r; }
@@ -324,7 +332,7 @@
     A3.uch(Math.max(-1, Math.min(1, V.x / 330)), Math.max(-1, Math.min(1, -V.y / 330)));
     if (!ushlab) { const e = oldR === "poy" && yozyapti(), r = e && e.getBoundingClientRect(), m = html.clientWidth;   // poylaganda yozilayotgan joyga qaraydi
       A3.qara(r ? Math.max(-1, Math.min(1, (r.left + r.width / 2 - P.x) / m * 2)) : chet ? (P.x > m / 2 ? -.7 : .7) : Math.sin(t / 2600) * .5, r ? Math.max(-1, Math.min(1, (P.y - r.top - r.height / 2) / 260)) : 0); }
-    A3.qadam(d);
+    A3.stul(stulda()); A3.qadam(d);
     const n = A3.nafas(); if (uxlaydi() && (n < nOld || !nBor)) nafasOl(); nOld = n;
   }
   function olcham() { if (A3) A3.olcham(S_(), Math.min(3, (devicePixelRatio || 1) * (S_() < 130 ? 1.3 : 1))); }
@@ -334,7 +342,7 @@
     if (yuk || !ochiq || navigator.deviceMemory && navigator.deviceMemory <= 1) return; yuk = true;
     const s = document.createElement("script"); s.src = JOY + "robot3d.js?v=" + V3; s.onload = async () => {
       let ket = false; cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); ket = true; A3 = null; cv.hidden = true; img.hidden = false; });
-      try { const a = await ROBOT3D.yarat(cv, OILA ? "oila" : "maktab"); if (ket) return; A3 = a; } catch (e) { return; }
+      try { const a = await ROBOT3D.yarat(cv, TUR, QISH); if (ket) return; A3 = a; } catch (e) { return; }
       A3.qoy(holat); A3.birdan(); cv.hidden = false; img.hidden = true; olcham(); if (holat === "bosh") qoy("salom", 2400);
     }; document.head.append(s);
   }
