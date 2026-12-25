@@ -13158,6 +13158,185 @@ async def api_qreport_export(request: web.Request):
     return web.json_response({"ok": True, "file": fname})
 
 
+# ---------------------------- 📊 To'liq choraklik hisobot — bitta bosishda (chorak_hisobot.py) ----------------------------
+# Bosh koordinator tugmani bosadi: botdagi hamma bo'lim ma'lumoti yig'iladi, Word fayl ilovaga qaytadi (yuklab olish havolasi, 2 soat)
+# yoki bot chatiga yuboriladi. Yuqoridagi qo'lda to'ldiriladigan hisobot saqlangan bo'lsa, undagi matnlar (majlis, reja...) ham qo'shiladi.
+QX_TTL = 2 * 3600
+QX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+_qx_files: dict = {}          # token -> {"uid", "data", "name", "exp"}
+_qx_lock = asyncio.Lock()     # hisob og'ir: bir vaqtda bitta
+
+
+async def _qx_data(n: int) -> dict:
+    from toplam_hujjat import yangi
+    a, b, _label = quarter_bounds(n)
+    f, t = a.isoformat(), b.isoformat()
+    q, key, t2 = quarters()[n - 1], f"q{n}", t + " 23:59"
+    dd = lambda iso: yangi(_uz_day(datetime.strptime(str(iso)[:10], "%Y-%m-%d").date()))
+    groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
+    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups}
+    who = lambda c: groups[kids[c]["group_id"]]
+    avg = lambda L, k=1: round(sum(L) / len(L), k) if L else None
+    school = await school_stats(key, None, set(), set())
+    att, read = await attendance_stats(key), await reading_stats(key)
+    cls = await class_rating(key, rng=(a, b, _label))
+    coord = await coord_rating(key, rng=(a, b, work_days(a, b), _label))
+    school["pro"]["prev_label"] = f"{n - 1}-çorak"
+    prev = {"label": f"{n - 1}-çorak"}
+    if n > 1:
+        pa, pr = (await attendance_stats(f"q{n - 1}"))["kpi"], (await reading_stats(f"q{n - 1}"))["kpi"]
+        prev.update(rate=pa["rate"], pages=pr["pages"], finished=pr["finished"])
+    weeks: dict = {}
+    for x in att["days"]:
+        w = weeks.setdefault(week_start(datetime.strptime(x["day"], "%Y-%m-%d").date()), [0, 0, 0])
+        w[0] += x["marked"]; w[1] += x["excused"]; w[2] += x["unexcused"]
+    # insho va xulq: hafta dushanba kuni bilan yoziladi
+    gr, ins = {}, {}
+    for r in await db.fetch("SELECT child_id, insho, xulq FROM weekly_grades WHERE week BETWEEN ? AND ?", week_start(a).isoformat(), t):
+        if r["child_id"] not in kids:
+            continue
+        g = gr.setdefault(kids[r["child_id"]]["group_id"], {"insho": [], "xulq": []})
+        for k in ("insho", "xulq"):
+            if r[k] is not None:
+                g[k].append(int(r[k]))
+        if r["insho"] is not None:
+            ins.setdefault(r["child_id"], []).append(int(r["insho"]))
+    best = sorted(ins.items(), key=lambda x: (-sum(x[1]) / len(x[1]), -len(x[1]), kids[x[0]]["name"]))[:7]
+    ev = {"done": [], "late": []}
+    today_iso = now_local().date().isoformat()
+    for r in await db.fetch("SELECT title, day, group_id, rating, status FROM school_events WHERE day BETWEEN ? AND ? AND COALESCE(appr, '')='' ORDER BY day, id", f, t):
+        k = "done" if r["status"] == "done" else "late" if r["day"] < today_iso else None
+        if k:
+            ev[k].append({"title": r["title"], "day": dd(r["day"]), "group": groups.get(r["group_id"], ""), "rating": r["rating"]})
+    subj = {}
+    for r in await db.fetch("SELECT child_id, subj, kind, grade FROM subj_grades WHERE day BETWEEN ? AND ?", f, t):
+        if r["child_id"] in kids:
+            x = subj.setdefault(r["subj"], {"hw": [], "les": [], "kids": set()})
+            x["hw" if r["kind"] == "hw" else "les"].append(r["grade"]); x["kids"].add(r["child_id"])
+    qm = (await qm_school_data(n))["classes"]
+    oly = []
+    for r in await db.fetch("SELECT * FROM olympiads WHERE status='approved' AND day BETWEEN ? AND ? ORDER BY day", f, t):
+        try:
+            k = len(json.loads(r["child_ids"] or "[]"))
+        except ValueError:
+            k = 0
+        oly.append({"title": r["title"], "group": groups.get(r["group_id"], ""), "level": yangi(OLY_LEVELS.get(r["level"], r["level"] or "")), "result": yangi(OLY_RESULTS.get(r["result"], r["result"] or "")), "n": k or 1})
+    wins = [{"title": r["title"], "stage": yangi(KPI_STAGE.get(r["stage"], (r["stage"], 0))[0]), "place": f"{r['place']}-örin", "pupils": r["pupils"] or ""}
+            for r in await db.fetch("SELECT * FROM contest_wins WHERE day BETWEEN ? AND ? ORDER BY day", f, t)]
+    contests = []
+    for title, rows, av in await _contest_rows(a, b):
+        g, w = min(rows.items(), key=lambda x: x[1]["place"])
+        if w["pct"] > 0:
+            contests.append({"title": title, "winner": groups.get(g, ""), "pct": w["pct"], "avg": round(av)})
+    fb = [r for r in await db.fetch("SELECT kind, created_at, answered_at FROM feedback WHERE from_role='parent' AND created_at >= ? AND created_at <= ?", f, t2)]
+    hrs, kinds = [], {}
+    for r in fb:
+        kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
+        try:
+            hrs.append(max(0, (datetime.fromisoformat(str(r["answered_at"])[:16]) - datetime.fromisoformat(str(r["created_at"])[:16])).total_seconds() / 3600))
+        except ValueError:                   # javob berilmagan
+            pass
+    mv = {"in": [], "out": []}
+    for r in await db.fetch("SELECT * FROM roster_moves WHERE active=1 AND day BETWEEN ? AND ? ORDER BY day, id", f, t):
+        if r["group_id"] in groups:
+            mv["in" if r["kind"] == "in" else "out"].append({"kind": r["kind"], "name": r["name"], "group": groups[r["group_id"]], "day": dd(r["day"]), "why": r["why"] or ""})
+    linked = {r["child_id"] for r in await db.fetch("SELECT DISTINCT child_id FROM child_parents")}
+    eh = sum(int(r["amount"] or 0) for r in await db.fetch("SELECT group_id, amount FROM ehson_in WHERE month BETWEEN ? AND ?", f[:7], t[:7]) if r["group_id"] in groups)
+    ehm = yangi(MONTHS[a.month].lower() + (f" – {MONTHS[b.month].lower()}" if b.month != a.month else "")) + " oylari"
+    eo = [{"day": dd(o["day"]), "kind": EH_KINDS.get(o["kind"], o["kind"]), "people": o["people"], "amount": int(o["amount"] or 0), "note": o["note"] or ""}
+          for o in await db.fetch("SELECT day, kind, people, amount, note FROM ehson_out WHERE day BETWEEN ? AND ? ORDER BY day", f, t)]
+    try:
+        cw = await cw_brief(f, t)
+    except Exception:
+        logging.exception("Alohida ishlash xulosasi (to'liq choraklik)")
+        cw = None
+    ys = school_year_start(now_local().date()).year
+    m = await db.fetchrow("SELECT data FROM quarter_reports WHERE qkey=?", f"{ys}-q{n}")
+    man, req = json.loads(m["data"]) if m else {}, await doc_req()
+    first = [r["d"] for r in [await db.fetchrow("SELECT MIN(day) AS d FROM attendance WHERE day BETWEEN ? AND ?", f, t),
+                              await db.fetchrow("SELECT MIN(day) AS d FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL", f, t)] if r and r["d"]]
+    since = min(first) if first else None
+    return {"n": n, "ys": ys, "school_name": req["maktab"], "signer": man.get("signer") or req["mmibdo"], "range": yangi(f"{_uz_day(a)} – {_uz_day(datetime.strptime(q['end'], '%Y-%m-%d').date() if q['end'] else b)}"),
+            "asof": yangi(f"{now_local().year}-yil {_uz_day(now_local().date())}"), "since": dd(since) if since and work_days(a, datetime.strptime(since, "%Y-%m-%d").date()) > 3 else None,
+            "school": school, "att": att, "read": read, "prev": prev if prev.get("rate") is not None or prev.get("pages") else {}, "cls": cls["items"], "cls_max": cls["max_total"], "coords": coord["items"],
+            "weeks": [{"label": f"{dd(max(w, a))} – {dd(min(w + timedelta(days=6), b))}", "rate": round(100 * (x[0] - x[1] - x[2]) / x[0]), "excused": x[1], "unexcused": x[2]} for w, x in sorted(weeks.items()) if x[0]],
+            "essays": {"n": sum(len(v) for v in ins.values()), "kids": len(ins), "best": [{"name": kids[c]["name"], "group": who(c), "n": len(v), "avg": avg(v)} for c, v in best],
+                       "classes": [{"title": groups[g], "insho": avg(x["insho"]), "xulq": avg(x["xulq"])} for g, x in sorted(gr.items(), key=lambda kv: title_key(groups[kv[0]])) if x["insho"] or x["xulq"]]},
+            "events": ev, "trips": (await _ev_quarter(a, b))["trips_n"], "meet": (await db.fetchrow("SELECT COUNT(*) AS n FROM meetings WHERE cancelled=0 AND at >= ? AND at <= ?", f, t2))["n"],
+            "clubs": await clubs_stat(f, t), "subj": [{"title": SUBJ.get(k, ("", k))[1], "hw": avg(x["hw"]), "les": avg(x["les"]), "n": len(x["hw"]) + len(x["les"]), "kids": len(x["kids"])} for k, x in subj.items()],
+            "qmon": [x for x in qm if x["filled"]], "olymp": oly, "wins": wins, "contests": contests, "moves": mv, "linked": sum(1 for c in kids if c in linked),
+            "fb": {"n": len(fb), "ans": sum(1 for r in fb if r["answered_at"]), "kinds": kinds, "hours": avg(hrs)}, "ehson": {"sum": eh, "months": ehm, "out": eo}, "cw": cw, "man": man}
+
+
+async def _qx_make(n: int) -> tuple:
+    """(Word bayti, fayl nomi, qisqa ko'rsatkichlar)"""
+    import chorak_hisobot
+    try:
+        d = await _qx_data(n)
+        logo = await asyncio.to_thread(_qx_logo)
+        data = await asyncio.to_thread(chorak_hisobot.build, d, logo)
+    except ApiError:
+        raise
+    except Exception:
+        logging.exception("To'liq choraklik hisobot tuzilmadi")
+        raise ApiError("Hisobotni tayyorlab bölmadi. Birozdan keyin qayta urinib köring.", 500)
+    tot = d["school"]["totals"]
+    kpi = [[str(tot["pupils"]), "öquvçi"], [f"{tot['avg']}%", "vazifalar"], [f"{d['att']['kpi']['rate']}%" if d["att"]["kpi"]["rate"] is not None else "—", "davomat"], [chorak_hisobot.nf(d["read"]["kpi"]["pages"]), "öqilgan bet"]]
+    return data, f"{n}-çorak hisoboti {d['ys']}–{d['ys'] + 1}.docx", kpi
+
+
+def _qx_logo():
+    im = _school_logo()
+    if im is None:
+        return None
+    b = BytesIO()
+    im.save(b, "PNG")
+    return b.getvalue()
+
+
+async def api_qreport_full(request: web.Request):
+    """POST {n?} — hisobot tuziladi, ilovaga yuklab olish havolasi qaytadi; {tok, send: true} — tayyor fayl bot chatiga."""
+    _require_director(request)
+    uid = request["user"].id
+    body = await request.json()
+    for k in [k for k, x in _qx_files.items() if x["exp"] < time.time()]:
+        _qx_files.pop(k, None)
+    if body.get("send"):
+        x = _qx_files.get(str(body.get("tok") or ""))
+        if not x or x["uid"] != uid:
+            raise ApiError("Fayl eskirgan. Hisobotni qayta tayyorlang.", 404)
+        try:
+            await request.app["bot"].send_document(uid, BufferedInputFile(x["data"], filename=x["name"]))
+        except Exception:
+            logging.exception("To'liq choraklik hisobot yuborilmadi")
+            raise ApiError("Faylni yuborib bölmadi. Botga /start yozib, qayta urinib köring.", 502)
+        return web.json_response({"ok": True, "file": x["name"]})
+    n = _int(body.get("n") or quarter_key("q"), "çorak")
+    if not 1 <= n <= 4:
+        raise ApiError("Çorak 1–4 böladi.")
+    quarter_bounds(n)                        # boshlanmagan bo'lsa — xato
+    async with _qx_lock:
+        data, name, kpi = await _qx_make(n)
+    for k in [k for k, x in _qx_files.items() if x["uid"] == uid][:-3]:      # har kishida oxirgi 4 ta fayl
+        _qx_files.pop(k, None)
+    tok = secrets.token_urlsafe(24)
+    _qx_files[tok] = {"uid": uid, "data": data, "name": name, "exp": time.time() + QX_TTL}
+    q = quarters()[n - 1]
+    return web.json_response({"ok": True, "n": n, "tok": tok, "path": f"/hisobot-word/{tok}.docx", "url": f"{BASE_URL}/hisobot-word/{tok}.docx" if BASE_URL else "",
+                              "file": name, "kb": max(1, len(data) // 1024), "kpi": kpi, "range": q["range"]})
+
+
+async def page_qreport_file(request: web.Request):
+    """Tayyor Word fayl (tasodifiy, 2 soatlik havola — Telegram'ning yuklab olish oynasi uchun)."""
+    x = _qx_files.get(request.match_info["tok"])
+    if not x or x["exp"] < time.time():
+        raise web.HTTPNotFound(text="Fayl eskirgan. Ilovada hisobotni qayta tayyorlang.")
+    from urllib.parse import quote
+    return web.Response(body=x["data"], content_type=QX_MIME, headers={
+        "Content-Disposition": f"attachment; filename=\"hisobot.docx\"; filename*=UTF-8''{quote(x['name'])}", "Cache-Control": "private, no-store",
+        "Access-Control-Allow-Origin": "https://web.telegram.org", "X-Robots-Tag": "noindex"})
+
+
 # ---------------------------- 📅 Haftalik kitoblar — oylik ro'yxat ----------------------------
 # Har sinf koordinatori oyda bir marta shu oyda o'qiladigan kitoblarni kiritadi: 4 ta yoki undan kam.
 # Haftalar ketma-ketligi yo'q — «1-hafta aynan shu kitob» degan joy yo'q; kitob 1–4 hafta o'qilishi mumkin (taxminiy, ixtiyoriy).
@@ -33416,6 +33595,8 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/api/qreport", api_qreport_get)
     app.router.add_post("/api/qreport", api_qreport_save)
     app.router.add_post("/api/qreport/export", api_qreport_export)
+    app.router.add_post("/api/qreport/full", api_qreport_full)
+    app.router.add_get("/hisobot-word/{tok}.docx", page_qreport_file)
     app.router.add_get("/api/atthub", api_atthub)
     app.router.add_get("/api/dine", api_dine)
     app.router.add_post("/api/dine", api_dine)
