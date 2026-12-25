@@ -1089,7 +1089,7 @@ html.tmsur #app>.hdr.tomchi h1{font-size:17px;white-space:nowrap;overflow:hidden
 @media (prefers-reduced-motion:reduce){#tmFon,#tmChiz{transition:none}}
 /* 💧 Yangi tomçi (2026-12-25, maktab ilovasi bilan bir uslub, Oilaning öz yaşil rangida): telefonda sarlavha — rangli qalpoq,
    hoşiyasi örtadan osilib tuşadi, içida a'zo va kun/davr. Faqat html.qp (telefon); keng ekran (wd) eski şişa tomçida. Mantiq — qpSync() */
-:root{--qc:#0B6F62}
+:root{--qc:#0B6F62;--qn:var(--paper)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--qc:#0A5B51}}
 :root[data-theme="dark"]{--qc:#0A5B51}
 #qpTop{position:fixed;left:0;right:0;top:0;height:var(--topoff);background:var(--qc);z-index:14;pointer-events:none;display:none}
@@ -1104,15 +1104,15 @@ html.qp #app>.hdr .ico,html.qp #app>.bpbar .ico{background:rgba(255,255,255,.17)
 html.qp #app>.hdr .cpill.hdc{background:rgba(255,255,255,.17);border-color:transparent;color:#fff;opacity:1;padding:7px 10px}html.qp #app>.hdr .cpill.hdc b{color:#fff}
 html.qp #app>.hdr .role{background:#fff;color:#0B6F62}
 html.qp #app>.bpbar span{color:#fff;font-size:15px}
-html.qp #app>.qpd{border-radius:0;padding-top:9px;padding-bottom:30px;margin-bottom:37px}
+html.qp #app>.qpd{border-radius:0;padding-top:9px;padding-bottom:40px;margin-bottom:28px}
 html.qp .qpsrc{display:none!important}
-.tmc{--tq:9px;--qu:23px;display:flex;justify-content:center;pointer-events:none}
-.qpd>.tmc{position:absolute;left:0;right:0;top:calc(100% - var(--qu) - .5px);z-index:4}
-.tmc .tmq{position:relative;min-width:0;max-width:calc(100% - 64px);background:var(--qc);padding:0 6px 6px;border-radius:0 0 21px 21px;pointer-events:auto}
-.tmc .tmq::before,.tmc .tmq::after{content:"";position:absolute;top:var(--qu);width:var(--tq);height:var(--tq)}
-.tmc .tmq::before{right:calc(100% - .5px);background:radial-gradient(circle at 0 100%,transparent calc(var(--tq) - .5px),var(--qc) var(--tq))}
-.tmc .tmq::after{left:calc(100% - .5px);background:radial-gradient(circle at 100% 100%,transparent calc(var(--tq) - .5px),var(--qc) var(--tq))}
-.tmk{display:flex;align-items:center;height:40px;min-width:0;border-radius:16px;background:var(--sheet);color:var(--ink);overflow:hidden}
+.tmc{--tq:14px;display:flex;justify-content:center;pointer-events:none}
+.qpd>.tmc{position:absolute;left:0;right:0;top:calc(100% - 32px);z-index:4}
+.tmc .tmq{position:relative;min-width:0;max-width:calc(100% - 64px);height:32.5px;background:var(--qn);padding:5px 5px 0;border-radius:21px 21px 0 0;pointer-events:auto}
+.tmc .tmq::before,.tmc .tmq::after{content:"";position:absolute;bottom:0;width:var(--tq);height:var(--tq)}
+.tmc .tmq::before{right:calc(100% - .5px);background:radial-gradient(circle at 0 0,transparent calc(var(--tq) - .5px),var(--qn) var(--tq))}
+.tmc .tmq::after{left:calc(100% - .5px);background:radial-gradient(circle at 100% 0,transparent calc(var(--tq) - .5px),var(--qn) var(--tq))}
+.tmk{display:flex;align-items:center;height:40px;min-width:0;border-radius:17px;box-shadow:0 3px 10px rgba(15,30,40,.16),0 0 0 1px var(--line);background:var(--sheet);color:var(--ink);overflow:hidden}
 .tmk>*{position:relative;display:flex;align-items:center;gap:6px;height:100%;min-width:0;padding:0 13px;font-weight:600;font-size:14.5px;line-height:1.2;white-space:nowrap;color:var(--ink)}
 .tmk>*+*::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:1px;background:var(--line)}
 .tmk>.tmd{flex:0 1 auto;max-width:58vw;padding:0}.tmk>.tmd::before,.tmk>.tmd+.tma::before{display:none}
@@ -1122,9 +1122,9 @@ html.qp .qpsrc{display:none!important}
 .tmk>.tmp{flex:none;padding:0 10px 0 6px}.tmk>.tmp i{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:var(--qc);color:#fff;font:600 14px/1 var(--display);font-style:normal}
 html.qp #app>.bpbar .pfb{width:36px;height:36px;font-size:16px}
 .tmk .pdot{margin-left:0}.tmk .pdot:not(.on){display:none}.tmk>button:active{background:var(--me-soft)}.tmk :focus-visible{outline-offset:-3px}
-#qpMini{position:fixed;left:0;right:0;top:0;z-index:15;padding-top:3px;opacity:0;visibility:hidden;pointer-events:none;filter:drop-shadow(0 3px 7px rgba(10,50,45,.22))}
-#qpMini::before{content:"";position:absolute;left:0;right:0;top:0;height:3.5px;background:var(--qc)}
-#qpMini .tmc{--qu:0px}html.fs #qpMini{padding-top:calc(var(--topoff) - 23px)}html.fs #qpMini::before{height:var(--topoff)}html.fs #qpMini .tmc{--qu:23px}   /* töliq ekranda tomçining yarmi Telegram tugmalari qatorida */
+#qpMini{position:fixed;left:0;right:0;top:0;z-index:15;padding:4px 0 13px;opacity:0;visibility:hidden;pointer-events:none;filter:drop-shadow(0 3px 7px rgba(10,50,45,.22))}
+#qpMini::before{content:"";position:absolute;left:0;right:0;top:0;height:36px;background:var(--qc)}
+html.fs #qpMini{padding-top:calc(var(--topoff) - 18px)}html.fs #qpMini::before{height:calc(var(--topoff) + 14px)}   /* töliq ekran: tugma Telegram tugmalaridan pastda */
 
 html.qp.qpc #qpMini{opacity:1;visibility:visible}html:not(.qp) #qpMini{display:none}
 #qpMini.tms .tmc{animation:tmTush .32s cubic-bezier(.2,.9,.25,1)}@keyframes tmTush{from{transform:translateY(-100%)}}
@@ -8384,7 +8384,7 @@ function qpSync(){
 function qpScroll(){
   const mb = $("#qpMini"); if (!mb) return;
   const dr = QP.rest && QP.rest.isConnected ? QP.rest : null, y = window.scrollY || 0;
-  const want = QP.on && !QP.no && !!QP.bar && QP.bar.isConnected && y > 8 && (dr ? dr.getBoundingClientRect().bottom <= mb.offsetHeight : QP.bar.getBoundingClientRect().bottom < mb.offsetHeight - 36);
+  const want = QP.on && !QP.no && !!QP.bar && QP.bar.isConnected && y > 8 && (dr ? dr.getBoundingClientRect().bottom + 13 <= mb.offsetHeight : QP.bar.getBoundingClientRect().bottom < mb.offsetHeight - 36);
   if (want !== QP.c) { QP.c = want; document.documentElement.classList.toggle("qpc", want); mb.classList.toggle("tms", want && !dr); }
 }
 window.addEventListener("scroll", () => { qpScroll(); if (QP.c) qpSoon(); }, { passive:true });
