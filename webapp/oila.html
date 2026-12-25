@@ -1087,6 +1087,44 @@ html.tmsur #app>.hdr.tomchi small{display:none}
 html.tmsur #perPin{top:calc(var(--tmh, 0px) + 6px)}
 html.tmsur #app>.hdr.tomchi h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 @media (prefers-reduced-motion:reduce){#tmFon,#tmChiz{transition:none}}
+/* 💧 Yangi tomçi (2026-12-25, maktab ilovasi bilan bir uslub, Oilaning öz yaşil rangida): telefonda sarlavha — rangli qalpoq,
+   hoşiyasi örtadan osilib tuşadi, içida a'zo va kun/davr. Faqat html.qp (telefon); keng ekran (wd) eski şişa tomçida. Mantiq — qpSync() */
+:root{--qc:#0B6F62}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--qc:#0A5B51}}
+:root[data-theme="dark"]{--qc:#0A5B51}
+#qpTop{position:fixed;left:0;right:0;top:0;height:var(--topoff);background:var(--qc);z-index:14;pointer-events:none;display:none}
+html.qp.qph #qpTop{display:block}
+html.qp.fs body{padding-top:var(--topoff)}
+html.qp #app{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
+.uOut{padding:0 14px}
+html.qp #app>.hdr,html.qp #app>.bpbar{position:relative;margin:0 -14px 12px;padding:12px 16px 14px;min-height:62px;background:var(--qc);color:#fff;border-radius:0 0 24px 24px}
+html.qp #app>.hdr h1{color:#fff;font-size:21px}html.qp #app>.hdr small{color:rgba(255,255,255,.88)}
+html.qp #app>.hdr>div:first-child{min-width:0}
+html.qp #app>.hdr .ico,html.qp #app>.bpbar .ico{background:rgba(255,255,255,.17);border-color:transparent;color:#fff}
+html.qp #app>.hdr .cpill.hdc{background:rgba(255,255,255,.17);border-color:transparent;color:#fff;opacity:1;padding:7px 10px}html.qp #app>.hdr .cpill.hdc b{color:#fff}
+html.qp #app>.hdr .role{background:#fff;color:#0B6F62}
+html.qp #app>.bpbar span{color:#fff;font-size:15px}
+html.qp #app>.qpd{border-radius:0;margin-bottom:62px}
+html.qp .qpsrc{display:none!important}
+.tmc{--tq:18px;display:flex;justify-content:center;pointer-events:none}
+.qpd>.tmc{position:absolute;left:0;right:0;top:calc(100% - .5px);z-index:4}
+.tmc .tmq{position:relative;min-width:0;max-width:calc(100% - 64px);background:var(--qc);padding:0 7px 7px;border-radius:0 0 26px 26px;pointer-events:auto}
+.tmc .tmq::before,.tmc .tmq::after{content:"";position:absolute;top:0;width:var(--tq);height:var(--tq)}
+.tmc .tmq::before{right:calc(100% - .5px);background:radial-gradient(circle at 0 100%,transparent calc(var(--tq) - .5px),var(--qc) var(--tq))}
+.tmc .tmq::after{left:calc(100% - .5px);background:radial-gradient(circle at 100% 100%,transparent calc(var(--tq) - .5px),var(--qc) var(--tq))}
+.tmk{display:flex;align-items:center;height:42px;min-width:0;border-radius:20px;background:var(--sheet);color:var(--ink);overflow:hidden}
+.tmk>*{position:relative;display:flex;align-items:center;gap:6px;height:100%;min-width:0;padding:0 13px;font-weight:600;font-size:14.5px;line-height:1.2;white-space:nowrap;color:var(--ink)}
+.tmk>*+*::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:1px;background:var(--line)}
+.tmk>.tmd{flex:0 1 auto;max-width:58vw;padding:0}.tmk>.tmd::before,.tmk>.tmd+.tma::before{display:none}
+.tmk>.tmg{flex:0 1 auto}.tmk>.tmg:not(:only-child){min-width:72px}.tmk>.tma{flex:none;padding:0 11px}.tmk>.tma[disabled]{opacity:.3}
+.tmk b{font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tmk svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--me-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tmk svg.v{width:14px;height:14px;stroke-width:2.4}
+.tmk .pdot{margin-left:0}.tmk .pdot:not(.on){display:none}.tmk>button:active{background:var(--me-soft)}.tmk :focus-visible{outline-offset:-3px}
+#qpMini{position:fixed;left:0;right:0;top:0;z-index:15;padding-top:calc(var(--topoff) + 6.5px);opacity:0;visibility:hidden;pointer-events:none;filter:drop-shadow(0 3px 7px rgba(10,50,45,.22))}
+#qpMini::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--topoff) + 7px);background:var(--qc)}
+html.qp.qpc #qpMini{opacity:1;visibility:visible}html:not(.qp) #qpMini{display:none}
+#qpMini.tms .tmc{animation:tmTush .32s cubic-bezier(.2,.9,.25,1)}@keyframes tmTush{from{transform:translateY(-100%)}}
+@media (prefers-reduced-motion:reduce){#qpMini.tms .tmc{animation:none}}
 </style>
 </head>
 <body>
@@ -4921,7 +4959,7 @@ const USTOZ_AV = `<img class="uav" src="${USTOZ_IMG}" alt="">`;
 const fmtD = s => { if (!s) return ""; const d = parse(s); return `${d.getDate()}-${MONTHS[d.getMonth()+1]}`; };
 const nf = n => Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ");
 const STATE = { ahead:["ahead","Jadvaldan oldinda"], ontrack:["ontrack","Jadval bo‘yicha"], behind:["behind","Ortda qolyapti"] };
-const personChips = (cur, attr) => S.members.length > 1 ? `<div class="chips">${(isMgr() ? couple() : [S.me.id, S.spouse].filter(Boolean)).map(id => `<button data-${attr}="${id}" aria-pressed="${cur === id}">${esc(label(id))}${id !== S.me.id ? `<i class="pdot${(presOf(id) || {}).on ? " on" : ""}" data-pdot="${id}"></i>` : ""}</button>`).join("")}</div>` : "";
+const personChips = (cur, attr) => S.members.length > 1 ? `<div class="chips pch">${(isMgr() ? couple() : [S.me.id, S.spouse].filter(Boolean)).map(id => `<button data-${attr}="${id}" aria-pressed="${cur === id}">${esc(label(id))}${id !== S.me.id ? `<i class="pdot${(presOf(id) || {}).on ? " on" : ""}" data-pdot="${id}"></i>` : ""}</button>`).join("")}</div>` : "";
 const defPerson = () => couple().includes(S.me.id) ? S.me.id : couple()[0];
 /* o'zgarmas vazifa qatori: belgi, nomi, bajarilgani / me'yor, ziyoda, uzrli */
 let FX_SELF = true;
@@ -8187,6 +8225,7 @@ function wdApply(){
   const big = $("#wdBig"), show = m !== "dk" && pc && wdPref() !== "phone";
   if (show && !big) { const b = document.createElement("button"); b.id = "wdBig"; b.className = "show"; b.innerHTML = WD_FS + "Keng ekranda ochish"; b.onclick = wdFull; $("#app").before(b); }
   else if (!show && big) big.remove();
+  try { qpSync(); } catch(e){}          // birinçi çaqiruvda QP hali yöq
   wdDraw();
 }
 function wdDraw(){ if (WIDE.mode !== "dk") return; clearTimeout(WIDE._t); WIDE._t = setTimeout(wdPaint, 60); }
@@ -8233,9 +8272,85 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
   try { localStorage.setItem("oila_layout", b.dataset.wdp); } catch(x){}
   document.querySelectorAll("[data-wdp]").forEach(x => x.setAttribute("aria-pressed", x === b)); haptic("medium"); wdApply(); });
 wdApply();
+/* 💧 Qalpoq va tomçi (telefon): sahifadagi a'zo tanlagiç (.pch) va kun/davr qatorini (.daynav, .pnav, .xrhn) topib, bitta tomçiga çiqaradi.
+   Asl tugmalar joyida qoladi (.qpsrc bilan yaşirin) — tomçidagi nusxa bosilsa, asli bosiladi. */
+const QP = { rest:null, raf:0, on:false };
+const qpSoon = () => { if (!QP.raf) QP.raf = requestAnimationFrame(() => { QP.raf = 0; qpSync(); }); };
+const QPI = (d, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const QP_V = QPI("M5 9l7 7 7-7", "v"), QP_S = QPI("M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7", "v"), QP_L = QPI("M15 5l-7 7 7 7"), QP_R = QPI("M9 5l7 7-7 7");
+const qpTxt = e => { if (!e) return ""; const c = e.cloneNode(true); c.querySelectorAll("button,small,i,svg").forEach(x => x.remove()); return c.textContent.replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D]/gu, "").replace(/\s+/g, " ").trim(); };
+const qpVis = e => !!(e && e.parentElement && e.parentElement.offsetParent) && (e.classList.contains("qpsrc") || !!e.offsetParent);
+function qpModel(A, bar){
+  const M = { hide:[] }, vt = A.getBoundingClientRect().top;
+  const far = e => { if (e._qpF === undefined) e._qpF = !e.classList.contains("qpsrc") && e.getBoundingClientRect().top - vt > 320; return e._qpF; };
+  const past = e => e.getBoundingClientRect().bottom < 40;
+  const pc = [...A.querySelectorAll(".pch")].find(qpVis);
+  if (pc) { const K = [...pc.querySelectorAll("button")], c = K.find(b => b.getAttribute("aria-pressed") === "true") || K[0], o = K.filter(b => b !== c);
+    const g = { t:qpTxt(c), two:K.length === 2, dot:(o.map(b => b.querySelector(".pdot")).find(Boolean) || c.querySelector(".pdot") || {}).outerHTML || "", to:K.length === 2 ? qpTxt(o[0]) : "",
+      fn:() => { if (K.length === 2) return o[0].click(); haptic();
+        sheet(`<h3>Kimniki?<button data-close aria-label="Yopish">✕</button></h3><div class="list">${K.map((b, i) => `<button class="item" data-qk="${i}" style="width:100%;text-align:left"><div class="body"><div class="t">${b === c ? "✓ " : ""}${esc(qpTxt(b))}</div></div></button>`).join("")}</div>`);
+        document.querySelectorAll("[data-qk]").forEach(x => x.onclick = () => { const b = K[+x.dataset.qk]; closeSheet(); if (b !== c && b.isConnected) b.click(); }); } };
+    if (!far(pc)) { M.g = g; M.hide.push(pc); } else if (past(pc)) M.g2 = g; }
+  const per = e => { const B = [...e.querySelectorAll("button")], b = e.querySelector("b") || e.querySelector("span"), sm = e.querySelector("small");
+    const t = (e.matches(".stnav") && sm ? qpTxt({ cloneNode:() => { const x = document.createElement("i"); x.textContent = sm.textContent; return x; } }) : qpTxt(b)).split(" · ")[0]; return { t, prev:B[0], next:B[B.length - 1] }; };
+  const L = [...A.querySelectorAll(".daynav,.pnav,.xrhn,.stnav")].filter(e => qpVis(e) && !e.closest(".sheet") && e.querySelectorAll("button").length > 1);
+  const page = L.find(e => !e.matches(".stnav") && !e.closest(".xrcal,details") && !e.querySelector("#lPrev") && !far(e));
+  if (page) { M.d = per(page); M.hide.push(page); }
+  else { const e = L.filter(past).pop(); if (e) M.d2 = per(e); }
+  M.bk = [...bar.querySelectorAll(".ico"), ...A.querySelectorAll(":scope > .kback, :scope > .back")].find(e => e.offsetParent && /^\s*[‹✕]/.test(e.textContent));
+  const tab = TABS_().find(t => t[0] === S.tab), mid = bar.matches(".bpbar") && [...bar.querySelectorAll("span")].map(qpTxt).find(Boolean);
+  M.page = mid || (S.tab === "today" && tab ? tab[2] : qpTxt(bar.querySelector("h1"))) || (tab ? tab[2] : "Oila");
+  return M;
+}
+function qpDraw(box, M, mini){
+  const d = M.d || (mini ? M.d2 : null), g = M.g || (mini ? M.g2 : null), A = [];
+  if (mini && M.bk && !d) A.push([`<button class="tma" aria-label="${/✕/.test(M.bk.textContent) ? "Yopish" : "Orqaga"}">${/✕/.test(M.bk.textContent) ? QPI("M6 6l12 12M18 6L6 18") : QP_L}</button>`, () => M.bk.click()]);
+  if (g) A.push([`<button class="tmg"${g.two ? ` aria-label="${esc(g.t)}. ${esc(g.to)}ga almashtirish"` : ` aria-haspopup="dialog"`}><b>${esc(g.t)}</b>${g.two ? QP_S : QP_V}${g.dot}</button>`, g.fn]);
+  if (d) { A.push([`<button class="tma" aria-label="${esc(d.prev.getAttribute("aria-label") || "Oldingi")}"${d.prev.disabled ? " disabled" : ""}>${QP_L}</button>`, () => d.prev.click()]);
+    A.push([`<span class="tmd"><b>${esc(d.t)}</b></span>`]);
+    A.push([`<button class="tma" aria-label="${esc(d.next.getAttribute("aria-label") || "Keyingi")}"${d.next.disabled ? " disabled" : ""}>${QP_R}</button>`, () => d.next.click()]); }
+  if (mini && !g && !d) A.push([`<button class="tmg" aria-label="Tepaga qaytish"><b>${esc(M.page)}</b></button>`, () => window.scrollTo({ top:0, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })]);
+  if (!A.length) return false;
+  const html = `<div class="tmq"><div class="tmk">${A.map(x => x[0]).join("")}</div></div>`;
+  if (box._h !== html) { box._h = html; box.innerHTML = html; }
+  const E = box.querySelectorAll(".tmk > *"); A.forEach(([, fn], i) => { if (fn) E[i].onclick = e => { e.stopPropagation(); fn(); }; });
+  return true;
+}
+function qpSync(){
+  const R = document.documentElement, A = $("#app"), on = !WIDE.mode; if (!A) return;
+  if (on !== QP.on) { QP.on = on; R.classList.toggle("qp", on); if (window.tmSozla) window.tmSozla(); }
+  const bar = on && S.me ? A.querySelector(":scope > .hdr, :scope > .bpbar") : null;
+  let mb = $("#qpMini");
+  if (!mb) { mb = document.createElement("div"); mb.id = "qpMini"; mb.innerHTML = `<div class="tmc"></div>`; const t = document.createElement("div"); t.id = "qpTop"; document.body.append(t, mb); }
+  // sahifaning öz yopişqoq qatori bölsa (dars, mutolaa, kitob paneli) — surilganda tomçi çiqmaydi
+  QP.bar = bar; QP.no = !bar || !!A.querySelector('.mbar, .kuh, .hlbar, .appin, .bkap, [style*="position:sticky"]') || document.body.classList.contains("nb");
+  R.classList.toggle("qph", !!bar && !document.body.classList.contains("nb"));
+  // Telegram sarlavhasi (töliq ekran bölmaganda) — qalpoq rangida
+  if (TGV8 && tg.setHeaderColor) { const c = getComputedStyle(R).getPropertyValue(bar ? "--qc" : "--paper").trim(); if (c && c !== QP.hc) { QP.hc = c; try { tg.setHeaderColor(c); } catch(e){} } }
+  const M = bar ? qpModel(A, bar) : { hide:[] }, keep = new Set(M.hide);
+  A.querySelectorAll(".qpsrc").forEach(e => { if (!keep.has(e)) e.classList.remove("qpsrc"); });
+  keep.forEach(e => { if (!e.classList.contains("qpsrc")) e.classList.add("qpsrc"); });
+  if (!QP.rest) { QP.rest = document.createElement("div"); QP.rest.className = "tmc"; }
+  const has = !!bar && qpDraw(QP.rest, M, false);
+  A.querySelectorAll(".qpd").forEach(e => { if (e !== bar || !has) e.classList.remove("qpd"); });
+  if (has) { bar.classList.add("qpd"); if (QP.rest.parentElement !== bar) bar.appendChild(QP.rest); } else QP.rest.remove();
+  if (bar) qpDraw(mb.firstElementChild, M, true);
+  qpScroll();
+}
+function qpScroll(){
+  const mb = $("#qpMini"); if (!mb) return;
+  const dr = QP.rest && QP.rest.isConnected ? QP.rest : null, y = window.scrollY || 0;
+  const want = QP.on && !QP.no && !!QP.bar && QP.bar.isConnected && y > 8 && (dr ? dr.getBoundingClientRect().bottom <= mb.offsetHeight : QP.bar.getBoundingClientRect().bottom < 14 + mb.offsetHeight - 56);
+  if (want !== QP.c) { QP.c = want; document.documentElement.classList.toggle("qpc", want); mb.classList.toggle("tms", want && !dr); }
+}
+window.addEventListener("scroll", () => { qpScroll(); if (QP.c) qpSoon(); }, { passive:true });
+new MutationObserver(qpSoon).observe($("#app"), { childList:true, subtree:true, attributes:true, attributeFilter:["aria-pressed", "disabled"] });
+new MutationObserver(qpSoon).observe(document.body, { attributes:true, attributeFilter:["class"] });
+qpSync();
 /* 📌 davr / kun tugmasi yopishib turadi: sahifa pastga surilganda tepada nusxasi chiqadi, bosilsa asl tugma bosiladi */
 function pinPer(){
   let f = $("#perPin");
+  if (!WIDE.mode) { if (f) f.hidden = true; return; }          // telefonda davr — tomçi içida (qpSync)
   const src = [...document.querySelectorAll("#app .daynav, #app .pnav, #app .xrhn, #app .stnav")].find(e => e.offsetParent && !e.closest(".sheet"));
   const r = src && src.getBoundingClientRect(), gone = !!src && r.bottom < 6 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tmh")) || 0) && !$("#sheet");   // 💧 tomchi ostiga kirganda
   if (!gone) { if (f) f.hidden = true; return; }
@@ -8356,13 +8471,14 @@ window.ANIM_CFG = { box:"#app", bars:".hdr, .bpbar" };
   const TM = { s:false, b:null, an:[] }, n = v => Math.round(v * 10) / 10;
   const ro = new ResizeObserver(() => tmChiz());
   function topBar(){
+    if (!R.classList.contains("wd")) return null;          // telefonda — yangi tomçi (qpSync)
     let e = app.firstElementChild; while (e && e.matches(".demo")) e = e.nextElementSibling;
     return e && e.matches(".hdr, .bpbar") && !app.querySelector(STICKY) ? e : null;
   }
   function tmSozla(){
     const b = topBar();
     if (b === TM.b) return tmChiz();
-    if (TM.b) TM.b.classList.remove("tomchi");
+    if (TM.b) { TM.b.classList.remove("tomchi"); TM.b.style.minHeight = ""; }
     TM.an.forEach(a => a.cancel()); TM.an = []; ro.disconnect();
     TM.b = b;
     if (!b) { TM.s = false; R.classList.remove("tmsur"); return tmChiz(); }
@@ -8421,7 +8537,7 @@ window.ANIM_CFG = { box:"#app", bars:".hdr, .bpbar" };
   addEventListener("resize", kadr);
   new MutationObserver(() => requestAnimationFrame(tmSozla)).observe(app, { childList:true });
   new MutationObserver(kadr).observe(document.body, { attributes:true, attributeFilter:["class"] });   // body.nb (internet yo'q qatori)
-  tmSozla();
+  tmSozla(); window.tmSozla = tmSozla;
 })();
 </script>
 </body>
