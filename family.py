@@ -8823,6 +8823,16 @@ async def kurs_mini(uid):
 _EN_CACHE: dict = {}
 
 
+@api
+async def f_robot(request, body):
+    """🤖 Robotga savol: ilovadan foydalanish bo'yicha bepul AI javobi (robot_ai.py)."""
+    import robot_ai
+    try:
+        return await robot_ai.javob(request["uid"], body, oila=True)
+    except robot_ai.Xato as e:
+        raise FamError(str(e), e.status)
+
+
 async def page_en(request):
     """🌐 Ilovaning inglizcha rejimi uchun lug'at (o'zbekcha → inglizcha)."""
     p = WEBAPP.parent / "oila_en.json"
@@ -12319,6 +12329,9 @@ def add_routes(app: web.Application, bot):
             asyncio.get_running_loop().create_task(aud_restore(bot))
         except RuntimeError:
             pass
+    import robot_ai
+    robot_ai.ulash(app)
+    app.router.add_post("/fapi/robot", f_robot)
     app.router.add_get("/oila", page)
     app.router.add_get("/oila-sw.js", sw_js)
     app.router.add_get("/oila/tinglash", page_tinglash)

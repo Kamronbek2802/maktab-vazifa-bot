@@ -33631,6 +33631,15 @@ async def page_app(request: web.Request):
     return html_response(request, WEBAPP_DIR / "index.html")
 
 
+async def api_robot(request: web.Request):
+    """🤖 Robotga savol: ilovadan foydalanish bo'yicha bepul AI javobi (robot_ai.py)."""
+    import robot_ai
+    try:
+        return web.json_response(await robot_ai.javob(request["user"].id, await request.json()))
+    except robot_ai.Xato as e:
+        raise ApiError(str(e), e.status)
+
+
 async def page_health(request: web.Request):
     return web.Response(text="ok")
 
@@ -33679,6 +33688,9 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_get("/app", page_app)
     app.router.add_get("/app-sw.js", page_sw)
     app.router.add_get("/health", page_health)
+    import robot_ai
+    robot_ai.ulash(app)
+    app.router.add_post("/api/robot", api_robot)
     app.router.add_get("/api/me", api_me)
     app.router.add_post("/api/dhide", api_dhide_save)
     app.router.add_get("/api/presence", api_presence)
