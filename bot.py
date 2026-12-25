@@ -11970,7 +11970,7 @@ def _mv_week(q) -> str:
 
 
 async def api_moves(request: web.Request):
-    """GET ?week=[&all=1] — kelgan/ketgan o'quvchilar; POST {group_id, week, action: add|del|why|confirm|set, kind, name, why, id, done}.
+    """GET ?week=[&all=1] — kelgan/ketgan o'quvchilar; POST {group_id, week, action: add|del|why|confirm|set|okall, kind, name, why, id, done}.
     set — faqat bosh koordinator: sinfni «belgilagan» / «belgilamagan» qiladi."""
     uid = request["user"].id
     own = await _mv_groups(request)
@@ -11981,11 +11981,11 @@ async def api_moves(request: web.Request):
     q = dict(request.query)
     if request.method == "POST":
         body = await request.json()
-        gid = _int(body.get("group_id"))
-        if gid not in own:
+        act = body.get("action")
+        gid = _int(body.get("group_id")) if act != "okall" else None
+        if act != "okall" and gid not in own:
             raise ApiError("Bu sinf sizga biriktirilmagan.", 403)
         week = _mv_week(body)
-        act = body.get("action")
         now_s = n.strftime("%Y-%m-%d %H:%M")
         if act == "add":
             kind = "in" if body.get("kind") == "in" else "out"
@@ -12004,6 +12004,13 @@ async def api_moves(request: web.Request):
                 raise ApiError("Tasdiqlash juma soat 18:00 da ochiladi.")
             await db.execute("INSERT INTO class_moves(group_id, week, first_at, upd_at, by_id) VALUES(?, ?, ?, ?, ?) "
                              "ON CONFLICT(group_id, week) DO UPDATE SET upd_at=excluded.upd_at, by_id=excluded.by_id", gid, week, now_s, now_s, uid)
+        elif act == "okall":            # keçikib belgilaganlarning hammasi bir bosişda muddatida deb tasdiqlanadi (belgilamaganlarga tegilmaydi)
+            if not is_director(uid):
+                raise ApiError("Buni faqat boş koordinator özgartira oladi.", 403)
+            late = [g for g, x in (await mv_state(week, list(own))).items() if x["late"]]
+            for g in late:
+                await mv_set(g, week, True, uid, now_s)
+            msg = f"{len(late)} ta keçikkan sinf muddatida deb tasdiqlandi" if late else "Keçikkan sinf yöq"
         elif act == "set":              # bosh koordinator belgini qo'lda tuzatadi — koordinator reytingidagi ±5 ham shunga qarab o'zgaradi
             if not is_director(uid):
                 raise ApiError("Buni faqat boş koordinator özgartira oladi.", 403)
@@ -12023,12 +12030,12 @@ async def api_moves(request: web.Request):
     titles = {g["chat_id"]: g["title"] for g in await db.all_groups()} if allv else own
     gids = sorted(titles, key=lambda g: title_key(titles[g]))
     st = await mv_state(week, gids)
-    coords = {r["group_id"]: r["name"] or "" for r in await db.fetch("SELECT group_id, name FROM coordinators")}
+    coords = {r["group_id"]: r for r in await db.fetch("SELECT group_id, user_id, name FROM coordinators")}
     now_s = n.strftime("%Y-%m-%d %H:%M")
     return web.json_response({
         "week": week, "weeks": weeks, "open_at": o, "due_at": due, "is_open": bool(weeks) and now_s >= o, "late_now": now_s > due,
         "first_open": mv_times(MV_START)[0], "can_edit": not viewer, "can_set": is_director(uid), "msg": msg,
-        "groups": [{"id": g, "title": titles[g], "coord": coords.get(g, ""), "edit": g in own, **st[g]} for g in gids],
+        "groups": [{"id": g, "title": titles[g], "coord": (coords[g]["name"] or "") if g in coords else "", "cid": coords[g]["user_id"] if g in coords else 0, "edit": g in own, **st[g]} for g in gids],
         "tot": {"in": sum(len(x["in"]) for x in st.values()), "out": sum(len(x["out"]) for x in st.values()), "done": sum(1 for x in st.values() if x["done"]), "total": len(gids)}})
 
 

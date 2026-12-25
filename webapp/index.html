@@ -269,6 +269,9 @@ button.xbox{cursor:pointer}button.xbox:active,.xname:active{background:var(--mis
 .mvrow{display:flex;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--mist)}.mvrow:first-of-type{border-top:0}
 .mvh{font-size:14px;margin:12px 0 2px;display:flex;justify-content:space-between}.mvst{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--mist);white-space:nowrap}
 .mvst.g{background:var(--leaf-soft);color:var(--leaf)}.mvst.r{background:var(--pom-soft);color:var(--pom)}.mvst.y{background:var(--saffron-soft);color:#9A4D00}
+.mvco{padding:0!important;overflow:hidden}.mvcoh{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.mvcoh>span:first-child{flex:1;min-width:0}.mvcoh b{display:block;overflow-wrap:anywhere}.mvcoh .mvst{flex:none}.mvcoh i{flex:none;font-style:normal;color:var(--ink-3);transition:transform .2s}.mvcoh[aria-expanded="true"] i{transform:rotate(90deg)}
+.mvcob{padding:0 14px 12px}.mvg1{border-top:1px solid var(--mist);padding:12px 0}.mvg1:last-child{padding-bottom:0}
 .mvchk{display:flex;gap:8px;align-items:flex-start;margin:8px 0}.mvchk input{margin-top:3px;width:18px;height:18px;flex:none}
 .mvsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.mvsum b{display:block;font-size:22px}.mvsum span{font-size:12.5px;color:var(--ink-3)}
 /* ⏰ kechikib kelgan */
@@ -5862,14 +5865,14 @@ function mvDraw(box, d, all){
   S.mvWeek = d.week;
   if (!d.weeks.length) { box.innerHTML = `<section class="tcard"><b>⏳ Hali boshlanmagan</b><p class="tnote" style="margin:6px 0 0">Birinchi hafta ${esc(mvT(d.first_open).split(",")[0])} dan boshlanadi.</p></section>`; return; }
   const now = !d.is_open ? ["y", `📥 Ro‘yxat yig‘ilmoqda · tasdiqlash ${mvT(d.open_at)} da ochiladi`] : !d.late_now ? ["g", `🟢 Tasdiqlash ochiq · muddat: ${mvT(d.due_at)}`] : ["", `Muddat: ${mvT(d.due_at)}`];
-  const st = x => x.done ? `<span class="mvst ${x.late ? "y" : "g"}">✅ ${x.by_dir ? "boş koordinator belgiladi" : `${x.late ? "kechikib" : "tasdiqlandi"} · ${mvT(x.at)}`}</span>`
+  const st = x => x.done ? `<span class="mvst ${x.late ? "y" : "g"}">✅ ${x.by_dir ? "boş koordinator tasdiqladi" : `${x.late ? "kechikib" : "tasdiqlandi"} · ${mvT(x.at)}`}</span>`
     : d.late_now ? `<span class="mvst r">❌ tasdiqlanmagan</span>` : d.is_open ? `<span class="mvst y">⏳ kutilmoqda</span>` : "";
   const list = (x, k, ed) => x[k].length ? x[k].map(i => `<div class="mvrow"><div style="flex:1;min-width:0"><b>${esc(i.name)}</b> <span class="tnote">${i.auto ? "🤖 ro‘yxatdan" : "✍️ qo‘lda"} · ${esc(fmtD(i.day))}</span>${i.why ? `<div class="tnote">${esc(i.why)}</div>` : ""}</div>
       ${ed ? `<button class="minibtn" data-mvw="${x.id}:${i.id}" aria-label="Izoh">✎</button><button class="minibtn" data-mvd="${x.id}:${i.id}" aria-label="Olib tashlash">✕</button>` : ""}</div>`).join("") : `<p class="tnote" style="margin:4px 0">— yo‘q</p>`;
   const own = x => all && dirMode() && (S.me.coord_groups || []).includes(x.id);       // bosh koordinatorning o'z sinfi
   const setRow = x => !(all && d.can_set && d.is_open) || (own(x) && !x.done && !d.late_now) ? "" : `<div class="hwrow" style="margin-top:10px">${!x.done || x.late ? `<button class="minibtn" data-mvs="${x.id}:1">✅ ${x.done ? "Muddatida deb hisoblaş" : "Belgilagan deb qöyiş"}</button>` : ""}${x.done ? `<button class="minibtn ghost" data-mvs="${x.id}:0">↩️ Belgilamagan deb qöyiş</button>` : ""}</div>`;
   const card = x => { const ed = (!all || own(x)) && x.edit && d.can_edit, empty = !x.in.length && !x.out.length;
-    return `<section class="tcard" data-mvg="${x.id}"><div class="toprow" style="gap:8px;flex-wrap:wrap"><b>${esc(x.title)}</b>${st(x)}</div>${all && x.coord ? `<div class="tnote">🧑‍🏫 ${esc(x.coord)}</div>` : ""}
+    return `<${all ? `div class="mvg1"` : `section class="tcard"`} data-mvg="${x.id}"><div class="toprow" style="gap:8px;flex-wrap:wrap"><b>${esc(x.title)}</b>${st(x)}</div>
       ${all && empty ? `<p class="tnote" style="margin:6px 0 0">${x.done ? "O‘zgarish yo‘q" : "Hali hech kim kelmagan / ketmagan"}</p>` : `<div class="mvh"><span>🆕 Kelgan</span><small class="tnote">${x.in.length} nafar</small></div>${list(x, "in", ed)}
       <div class="mvh"><span>🚪 Ketgan</span><small class="tnote">${x.out.length} nafar</small></div>${list(x, "out", ed)}`}
       ${ed ? `<details style="margin-top:10px"><summary class="tnote"><b>＋ Ro‘yxatda yo‘q o‘quvchini qo‘lda qo‘shish</b></summary>
@@ -5877,16 +5880,34 @@ function mvDraw(box, d, all){
           <input class="tin mvn" maxlength="60" placeholder="Familiya Ism"><input class="tin mvy" maxlength="150" placeholder="Izoh (ixtiyoriy): qaysi maktabdan / qayerga" style="margin-top:6px">
           <button class="btn2 mva" style="margin-top:8px">Qo‘shish</button></details>
         ${x.done ? `<p class="tnote" style="margin:10px 0 0">✅ Tasdiqlangan. Keyin o‘zgartirsangiz ham bosh koordinator yangi holatni ko‘radi.</p>`
-          : `<button class="cta" data-mvc="${x.id}" style="margin-top:12px" ${d.is_open ? "" : "disabled"}>✅ Tasdiqlayman${empty ? " — o‘zgarish yo‘q" : ""}</button>${d.is_open ? "" : `<p class="tnote" style="margin:6px 0 0;text-align:center">Tugma juma soat 18:00 da ochiladi</p>`}`}` : ""}${setRow(x)}</section>`; };
+          : `<button class="cta" data-mvc="${x.id}" style="margin-top:12px" ${d.is_open ? "" : "disabled"}>✅ Tasdiqlayman${empty ? " — o‘zgarish yo‘q" : ""}</button>${d.is_open ? "" : `<p class="tnote" style="margin:6px 0 0;text-align:center">Tugma juma soat 18:00 da ochiladi</p>`}`}` : ""}${setRow(x)}</${all ? "div" : "section"}>`; };
+  // Boş koordinator: koordinatorlar röyxati — ustiga bosilsa sinflari va kelgan-ketganlari oçiladi. Belgilamaganlar tepada; tartib belgi özgarganda sakramaydi.
+  const late = d.groups.filter(x => x.done && x.late), miss = d.groups.filter(x => !x.done);
+  const people = () => {
+    const M = new Map(); d.groups.forEach(x => { const k = String(x.cid || x.coord || 0); if (!M.has(k)) M.set(k, { k, name:x.coord || "Koordinator biriktirilmagan", g:[] }); M.get(k).g.push(x); });
+    const L = [...M.values()], w = c => c.g.some(x => !x.done) ? 0 : c.g.some(x => x.late) ? 1 : 2;
+    if (!S.mvOrd) S.mvOrd = L.sort((a, b) => w(a) - w(b) || a.name.localeCompare(b.name)).map(c => c.k);
+    const at = c => { const i = S.mvOrd.indexOf(c.k); return i < 0 ? 999 : i; };
+    return L.sort((a, b) => at(a) - at(b)); };
+  const person = c => { const on = S.mvOpen === c.k, n = c.g.length, no = c.g.filter(x => !x.done).length, lt = c.g.filter(x => x.done && x.late).length, i = c.g.reduce((s, x) => s + x.in.length, 0), o = c.g.reduce((s, x) => s + x.out.length, 0);
+    const chip = no ? (d.is_open ? `<span class="mvst ${d.late_now ? "r" : "y"}">${d.late_now ? "❌" : "⏳"} ${n > 1 ? `${n - no}/${n}` : d.late_now ? "belgilamagan" : "kutilmoqda"}</span>` : "") : lt ? `<span class="mvst y">⏰ keçikib</span>` : `<span class="mvst g">✅ muddatida</span>`;
+    return `<section class="tcard mvco"><button class="mvcoh" data-mvo="${esc(c.k)}" aria-expanded="${on}"><span><b>${esc(c.name)}</b><span class="tnote">${esc(c.g.map(x => x.title).join(", "))}${i ? ` · 🆕 ${i}` : ""}${o ? ` · 🚪 ${o}` : ""}</span></span>${chip}<i>›</i></button><div class="mvcob" ${on ? "" : "hidden"}>${c.g.map(card).join("")}</div></section>`; };
   const T = d.tot;
   box.innerHTML = `<section class="tcard"><label class="tnote" style="display:block">Hafta<select class="tin" id="mvW">${d.weeks.map(w => `<option value="${w}" ${w === d.week ? "selected" : ""}>${mvWk(w)}</option>`).join("")}</select></label>
       <p class="tnote" style="margin:8px 0 0"><span class="mvst ${now[0]}">${now[1]}</span></p></section>
     ${all ? `<section class="tcard"><div class="mvsum"><div><b>${T.in}</b><span>🆕 kelgan</span></div><div><b>${T.out}</b><span>🚪 ketgan</span></div><div><b>${T.done}/${T.total}</b><span>✅ tasdiqlagan</span></div></div>
       <p class="tnote" style="margin:10px 0 0">Ma’lumot «📝 Haftalik» hisobotning 1-bo‘limiga o‘zi tushadi (yangi qabul qilingan va ketgan o‘quvchilar).</p>
-      <button class="btn2" id="mvToWr" style="margin-top:8px">📝 Haftalik hisobotni ochish</button></section>` : ""}
-    ${d.groups.map(card).join("") || `<p class="note">Sinf topilmadi.</p>`}`;
+      <button class="btn2" id="mvToWr" style="margin-top:8px">📝 Haftalik hisobotni ochish</button></section>
+      ${d.is_open ? `<section class="tcard"><div class="toprow" style="gap:6px;flex-wrap:wrap;justify-content:flex-start"><span class="mvst g">✅ muddatida ${T.done - late.length}</span><span class="mvst y">⏰ keçikib ${late.length}</span><span class="mvst ${d.late_now ? "r" : ""}">${d.late_now ? "❌ belgilamagan" : "⏳ kutilmoqda"} ${miss.length}</span></div>
+        ${d.can_set && late.length ? `<button class="cta" id="mvAll" style="margin-top:12px">✅ Belgilaganlarning hammasini tasdiqlaş</button><p class="tnote" style="margin:6px 0 0">Keçikkan ${late.length} ta sinf ham muddatida deb hisoblanadi. Belgilamaganlarga tegilmaydi.</p>` : ""}</section>` : ""}` : ""}
+    ${(all ? people().map(person) : d.groups.map(card)).join("") || `<p class="note">Sinf topilmadi.</p>`}`;
   const post = async body => { try { const r = await api("/api/moves", { method:"POST", body:{ week:d.week, ...body } }); haptic("medium"); mvDraw(box, r, all); return r; } catch(e){ toast(e.message); return false; } };
-  $("#mvW").onchange = () => { S.mvWeek = $("#mvW").value; haptic(); box.innerHTML = `<p class="note">Yuklanmoqda…</p>`; mvLoad(box, all); };
+  box.querySelectorAll("[data-mvo]").forEach(b => b.onclick = () => { const on = b.getAttribute("aria-expanded") !== "true"; haptic(); S.mvOpen = on ? b.dataset.mvo : null;
+    box.querySelectorAll("[data-mvo]").forEach(y => { const o = on && y === b; y.setAttribute("aria-expanded", o); y.nextElementSibling.hidden = !o; });
+    const t = b.getBoundingClientRect().top; if (on && t < 90) scrollTo(0, scrollY + t - 90); });
+  if ($("#mvAll")) $("#mvAll").onclick = async () => { if (!(await confirmBox(`Belgilaganlarning hammasi tasdiqlansinmi? Keçikkan ${late.length} ta sinf ham muddatida deb hisoblanadi, reyting şunga qarab özgaradi.`))) return;
+    const b = $("#mvAll"); if (b) b.disabled = true; const y = scrollY, r = await post({ action:"okall" }); if (r) { scrollTo(0, y); toast(r.msg || "Saqlandi"); } else if (b) b.disabled = false; };
+  $("#mvW").onchange = () => { S.mvOrd = null; S.mvWeek = $("#mvW").value; haptic(); box.innerHTML = `<p class="note">Yuklanmoqda…</p>`; mvLoad(box, all); };
   if ($("#mvToWr")) $("#mvToWr").onclick = () => { S.wrWeek = d.week; S.wrDraft = null; S.repView = "wrep"; haptic(); renderRep(); window.scrollTo(0, 0); };
   box.querySelectorAll("[data-mvg]").forEach(sec => {
     const gid = +sec.dataset.mvg; let kind = "in";
@@ -6030,7 +6051,7 @@ async function renderRep(){
   if (S.repView === "fb") return renderFbReport();
   if (S.repView === "wrep") return renderWReport();
   if (S.repView === "qrep") return renderQReport();
-  if (S.repView === "mv") return mvLoad($("#repbody"), true);
+  if (S.repView === "mv") { S.mvOrd = null; return mvLoad($("#repbody"), true); }
   if (dRep) dRepFill();
   const box = $("#repbody");
   /* 📥 Bitta «Yuklab olish» kartasi: fayl turi + davr → bot chatiga */
@@ -13176,20 +13197,21 @@ function demoApi(path, opts){
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
     const cw = iso(add(mon, -7)), stamp = (dd, t) => `${iso(dd)} ${t}`;
     if (!D.mv) { const fri = add(mon, -3), sat = add(mon, -2), dd = n => iso(add(mon, -7 + n));
-      D.mv = { n:100, conf:{ [-2]:stamp(fri, "19:12") }, items:[{ id:1, g:-1, kind:"in", name:"Rahimova Sevinch", why:"", day:dd(1), auto:true }, { id:2, g:-1, kind:"in", name:"Tursunov Ali", why:"34-maktabdan o‘tdi", day:dd(3), auto:true },
+      D.mv = { n:100, conf:{ [-2]:stamp(fri, "19:12"), [-3]:stamp(sat, "14:30") }, items:[{ id:1, g:-1, kind:"in", name:"Rahimova Sevinch", why:"", day:dd(1), auto:true }, { id:2, g:-1, kind:"in", name:"Tursunov Ali", why:"34-maktabdan o‘tdi", day:dd(3), auto:true },
         { id:3, g:-1, kind:"out", name:"Qodirov Bekzod", why:"Oilasi bilan Toshkent viloyatiga ko‘chdi", day:dd(2), auto:true }, { id:4, g:-2, kind:"out", name:"Karimova Laylo", why:"", day:dd(4), auto:false }] };
       void sat; }
     const b = opts && opts.body;
     if (b) { if (b.action === "add") D.mv.items.push({ id:++D.mv.n, g:b.group_id, kind:b.kind, name:b.name, why:b.why || "", day:D.today, auto:false });
       if (b.action === "del") D.mv.items = D.mv.items.filter(x => x.id !== b.id);
       if (b.action === "why") D.mv.items.find(x => x.id === b.id).why = b.why;
+      if (b.action === "okall") Object.keys(D.mv.conf).forEach(k => { if (D.mv.conf[k] > stamp(add(mon, -2), "10:00")) { D.mv.conf[k] = stamp(add(mon, -2), "10:00"); D.mv.dir = { ...(D.mv.dir || {}), [k]:true }; } });
       if (b.action === "set") { D.mv.dir = { ...(D.mv.dir || {}), [b.group_id]:b.done }; if (b.done) D.mv.conf[b.group_id] = stamp(add(mon, -2), "10:00"); else delete D.mv.conf[b.group_id]; }
       if (b.action === "confirm") D.mv.conf[b.group_id] = `${D.today} ${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`; }
     const all = q.get("all") || (b && S.repView === "mv" && S.tab === "rep"), G = all ? D.groups : D.groups.filter(g => g.id === -1);
-    const groups = G.map(g => ({ id:g.id, title:g.title, coord:{ [-1]:"Nazarova Dilnoza", [-2]:"Aliyeva Gulnoza", [-3]:"Sobirova Madina" }[g.id] || "", edit:!all,
-      in:D.mv.items.filter(x => x.g === g.id && x.kind === "in"), out:D.mv.items.filter(x => x.g === g.id && x.kind === "out"), done:!!D.mv.conf[g.id], at:D.mv.conf[g.id] || null, late:false, by_dir:!!(D.mv.dir || {})[g.id] }));
+    const groups = G.map(g => ({ id:g.id, title:g.title, coord:{ [-1]:"Nazarova Dilnoza", [-2]:"Aliyeva Gulnoza", [-3]:"Sobirova Madina" }[g.id] || "", cid:-g.id, edit:!all,
+      in:D.mv.items.filter(x => x.g === g.id && x.kind === "in"), out:D.mv.items.filter(x => x.g === g.id && x.kind === "out"), done:!!D.mv.conf[g.id], at:D.mv.conf[g.id] || null, late:(D.mv.conf[g.id] || "") > stamp(add(mon, -2), "10:00"), by_dir:!!(D.mv.dir || {})[g.id] }));
     const fri = add(mon, -3);
-    return wait({ week:cw, weeks:[iso(mon), cw], open_at:stamp(fri, "18:00"), due_at:stamp(add(mon, -2), "10:00"), is_open:true, late_now:!!all, first_open:stamp(fri, "18:00"), can_edit:true, can_set:!!all && !DEMO_VIEWER, msg:b && b.action === "set" ? (b.done ? "Belgilagan deb qöyildi: bu hafta uçun +5 ball" : "Belgilamagan deb qöyildi: bu hafta uçun −5 ball") : "", groups,
+    return wait({ week:cw, weeks:[iso(mon), cw], open_at:stamp(fri, "18:00"), due_at:stamp(add(mon, -2), "10:00"), is_open:true, late_now:!!all, first_open:stamp(fri, "18:00"), can_edit:true, can_set:!!all && !DEMO_VIEWER, msg:b && b.action === "okall" ? "Keçikkanlar muddatida deb tasdiqlandi" : b && b.action === "set" ? (b.done ? "Belgilagan deb qöyildi: bu hafta uçun +5 ball" : "Belgilamagan deb qöyildi: bu hafta uçun −5 ball") : "", groups,
       tot:{ in:groups.reduce((s, x) => s + x.in.length, 0), out:groups.reduce((s, x) => s + x.out.length, 0), done:groups.filter(x => x.done).length, total:groups.length } });
   }
   if (p.startsWith("/api/wreport")) {
