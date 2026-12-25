@@ -13208,6 +13208,7 @@ async def api_qreport_export(request: web.Request):
 # yoki bot chatiga yuboriladi. Yuqoridagi qo'lda to'ldiriladigan hisobot saqlangan bo'lsa, undagi matnlar (majlis, reja...) ham qo'shiladi.
 QX_TTL = 2 * 3600
 QX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+QX_PPT = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 _qx_files: dict = {}          # token -> {"uid", "data", "name", "exp"}
 _qx_lock = asyncio.Lock()     # hisob og'ir: bir vaqtda bitta
 
@@ -13346,16 +13347,23 @@ def _qx_mask(text, names) -> str:
     return text
 
 
-async def _qx_make(n: int, ped: bool = False) -> tuple:
-    """(Word bayti, fayl nomi, qisqa ko'rsatkichlar); ped — pedagogik kengash uchun ismlarsiz nusxa."""
+async def _qx_make(n: int, ped: bool = False, ppt: bool = False) -> tuple:
+    """(fayl bayti, fayl nomi, qisqa ko'rsatkichlar); ped — pedagogik kengash uchun ismlarsiz nusxa; ppt — PowerPoint taqdimot (doim ismlarsiz)."""
     import chorak_hisobot
+    ped, maker = ped or ppt, chorak_hisobot
+    if ppt:
+        try:
+            import chorak_taqdimot as maker
+        except ImportError:
+            logging.exception("python-pptx o'rnatilmagan")
+            raise ApiError("Serverda PowerPoint vositasi hali örnatilmagan. Hozirça Word nusxani oling.", 503)
     try:
         d = await _qx_data(n)
         d["ped"] = ped
         if ped:
             d["man"] = {k: _qx_mask(v, d["kid_names"]) if k in ("problems", "plans", "pm_topics", "meet_topics") and isinstance(v, str) else v for k, v in d["man"].items()}
         logo = await asyncio.to_thread(_qx_logo)
-        data = await asyncio.to_thread(chorak_hisobot.build, d, logo)
+        data = await asyncio.to_thread(maker.build, d, logo)
     except ApiError:
         raise
     except Exception:
@@ -13363,7 +13371,7 @@ async def _qx_make(n: int, ped: bool = False) -> tuple:
         raise ApiError("Hisobotni tayyorlab bölmadi. Birozdan keyin qayta urinib köring.", 500)
     tot = d["school"]["totals"]
     kpi = [[str(tot["pupils"]), "öquvçi"], [f"{tot['avg']}%", "vazifalar"], [f"{d['att']['kpi']['rate']}%" if d["att"]["kpi"]["rate"] is not None else "—", "davomat"], [chorak_hisobot.nf(d["read"]["kpi"]["pages"]), "öqilgan bet"]]
-    return data, f"{n}-çorak hisoboti {'(pedkengaş) ' if ped else ''}{d['ys']}–{d['ys'] + 1}.docx", kpi
+    return data, f"{n}-çorak {'taqdimoti' if ppt else 'hisoboti'} {'(pedkengaş) ' if ped else ''}{d['ys']}–{d['ys'] + 1}.{'pptx' if ppt else 'docx'}", kpi
 
 
 def _qx_logo():
@@ -13376,7 +13384,7 @@ def _qx_logo():
 
 
 async def api_qreport_full(request: web.Request):
-    """POST {n?, ped?} — hisobot tuziladi, ilovaga yuklab olish havolasi qaytadi; {tok, send: true} — tayyor fayl bot chatiga."""
+    """POST {n?, ped?, ppt?} — hisobot (ppt — PowerPoint taqdimot) tuziladi, ilovaga yuklab olish havolasi qaytadi; {tok, send: true} — tayyor fayl bot chatiga."""
     _require_director(request)
     uid = request["user"].id
     body = await request.json()
@@ -13397,24 +13405,26 @@ async def api_qreport_full(request: web.Request):
         raise ApiError("Çorak 1–4 böladi.")
     quarter_bounds(n)                        # boshlanmagan bo'lsa — xato
     async with _qx_lock:
-        data, name, kpi = await _qx_make(n, bool(body.get("ped")))
+        data, name, kpi = await _qx_make(n, bool(body.get("ped")), bool(body.get("ppt")))
     for k in [k for k, x in _qx_files.items() if x["uid"] == uid][:-3]:      # har kishida oxirgi 4 ta fayl
         _qx_files.pop(k, None)
     tok = secrets.token_urlsafe(24)
     _qx_files[tok] = {"uid": uid, "data": data, "name": name, "exp": time.time() + QX_TTL}
-    q = quarters()[n - 1]
-    return web.json_response({"ok": True, "n": n, "tok": tok, "path": f"/hisobot-word/{tok}.docx", "url": f"{BASE_URL}/hisobot-word/{tok}.docx" if BASE_URL else "",
+    q, path = quarters()[n - 1], f"/hisobot-word/{tok}.{name.rsplit('.', 1)[1]}"
+    return web.json_response({"ok": True, "n": n, "tok": tok, "path": path, "url": BASE_URL + path if BASE_URL else "",
                               "file": name, "kb": max(1, len(data) // 1024), "kpi": kpi, "range": q["range"]})
 
 
 async def page_qreport_file(request: web.Request):
-    """Tayyor Word fayl (tasodifiy, 2 soatlik havola — Telegram'ning yuklab olish oynasi uchun)."""
+    """Tayyor Word yoki PowerPoint fayl (tasodifiy, 2 soatlik havola — Telegram'ning yuklab olish oynasi uchun)."""
     x = _qx_files.get(request.match_info["tok"])
     if not x or x["exp"] < time.time():
-        raise web.HTTPNotFound(text="Fayl eskirgan. Ilovada hisobotni qayta tayyorlang.")
+        from importlib.util import find_spec     # deploy tekshiruvi: serverda python-pptx bormi (tashqaridan ko'rinadigan yagona belgi)
+        raise web.HTTPNotFound(text="Fayl eskirgan. Ilovada hisobotni qayta tayyorlang.", headers={"X-Ppt": "1" if find_spec("pptx") else "0"})
     from urllib.parse import quote
-    return web.Response(body=x["data"], content_type=QX_MIME, headers={
-        "Content-Disposition": f"attachment; filename=\"hisobot.docx\"; filename*=UTF-8''{quote(x['name'])}", "Cache-Control": "private, no-store",
+    ext = x["name"].rsplit(".", 1)[1]
+    return web.Response(body=x["data"], content_type=QX_MIME if ext == "docx" else QX_PPT, headers={
+        "Content-Disposition": f"attachment; filename=\"hisobot.{ext}\"; filename*=UTF-8''{quote(x['name'])}", "Cache-Control": "private, no-store",
         "Access-Control-Allow-Origin": "https://web.telegram.org", "X-Robots-Tag": "noindex"})
 
 
@@ -33678,6 +33688,7 @@ def build_web_app(bot: Bot) -> web.Application:
     app.router.add_post("/api/qreport/export", api_qreport_export)
     app.router.add_post("/api/qreport/full", api_qreport_full)
     app.router.add_get("/hisobot-word/{tok}.docx", page_qreport_file)
+    app.router.add_get("/hisobot-word/{tok}.pptx", page_qreport_file)
     app.router.add_get("/api/atthub", api_atthub)
     app.router.add_get("/api/dine", api_dine)
     app.router.add_post("/api/dine", api_dine)
