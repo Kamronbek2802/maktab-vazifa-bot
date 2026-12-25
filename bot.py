@@ -1527,9 +1527,24 @@ def month_range(year: int, month: int):
     return start, start + timedelta(days=month_days(year, month) - 1)
 
 
+# 🧪 Sinov o'quvchisi («Namuna …»): bosh koordinator botni shu bola bilan sinaydi. Ro'yxat, davomat va vazifalarda odatdagidek,
+# lekin reyting, o'rtacha, sertifikat va hisobot raqamlariga kirmaydi (2026-12-25).
+REAL = "LOWER(name) NOT LIKE 'namuna %'"                                                       # children jadvali uchun shart
+REAL_ID = "child_id NOT IN (SELECT id FROM children WHERE LOWER(name) LIKE 'namuna %')"        # child_id li jadvallar uchun
+
+
+def is_sample(name) -> bool:
+    return str(name or "").lower().startswith("namuna ")
+
+
+async def rank_children(gid: int) -> list:
+    """Sinfning reytingda qatnashadigan o'quvchilari (sinov o'quvchisisiz)."""
+    return [c for c in await db.group_children(gid) if not is_sample(c["name"])]
+
+
 async def class_month(group_id: int, year: int, month: int) -> dict:
     days = month_days(year, month)
-    kids = await db.group_children(group_id)
+    kids = await rank_children(group_id)
     sc = await period_scores(kids, *month_range(year, month)) if days else {}
     if days:
         days = work_days(*month_range(year, month))
@@ -1778,7 +1793,7 @@ def seconds_to_deadline() -> int:
 
 async def daily_summary_text(group_id: int, day: str, final: bool = False):
     """Guruh uchun kunlik natijalar matni. Bolalar bo'lmasa — None."""
-    children = await db.group_children(group_id)
+    children = await rank_children(group_id)
     if not children:
         return None
     done, missing = [], []
@@ -3910,7 +3925,7 @@ async def class_ranking(group_id: int, period: str, ym=None, highlight=None) -> 
     """period: day | week | month | all. Foiz: kunlik — bugungi vazifalar ulushi;
     qolganlari — period_scores (har vazifa ulushi + haftalik insho va xulq)."""
     start, end, days, label = await period_range(period, ym, group_id)
-    kids = await db.group_children(group_id)
+    kids = await rank_children(group_id)
     sc = await period_scores(kids, start, end) if period != "day" else {}
     rows = await db.fetch(
         "SELECT r.child_id, r.tasks, r.pages, r.wake_time, r.day FROM reports r JOIN children c ON c.id = r.child_id "
@@ -3986,7 +4001,7 @@ def _bands(vals):
 async def school_stats(period: str, ym=None, my_groups=(), my_children=(), _full=False) -> dict:
     start, end, days, label = await period_range(period, ym)
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
-    kids = [c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups]
+    kids = [c for c in await db.fetch("SELECT id, name, group_id FROM children WHERE " + REAL) if c["group_id"] in groups]
     rows = await db.fetch(
         "SELECT child_id, tasks, pages, wake_time, day FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
         start.isoformat(), end.isoformat())
@@ -4597,7 +4612,7 @@ async def task_detail(i: int, period: str, ym=None, my_groups=(), my_children=()
         raise ApiError("Vazifa topilmadi.", 404)
     start, end, days, label = await period_range(period, ym)
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
-    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups}
+    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children WHERE " + REAL) if c["group_id"] in groups}
     kids = {k: c for k, c in kids.items() if task_mask(gkind(c["group_id"]))[i]}
 
     async def collect(a, b):
@@ -8264,14 +8279,14 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
     today_d = now.date()
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     coords = {r["group_id"]: r for r in await db.fetch("SELECT * FROM coordinators") if r["group_id"] in groups}
-    kids = [dict(c) for c in await db.fetch("SELECT id, group_id FROM children") if c["group_id"] in groups]
+    kids = [dict(c) for c in await db.fetch("SELECT id, group_id FROM children WHERE " + REAL) if c["group_id"] in groups]
     linked = {r["child_id"] for r in await db.fetch("SELECT DISTINCT child_id FROM child_parents")}
     by_g: dict = {}
     for k in kids:
         by_g.setdefault(k["group_id"], []).append(k["id"])
     first = {r["group_id"]: r["d"] for r in await db.fetch(
         "SELECT c.group_id, MIN(r.day) AS d FROM reports r JOIN children c ON c.id = r.child_id "
-        "WHERE r.submitted_at IS NOT NULL GROUP BY c.group_id")}
+        f"WHERE r.submitted_at IS NOT NULL AND r.{REAL_ID} GROUP BY c.group_id")}
     gstart = {gid: max(start, datetime.strptime(first[gid], "%Y-%m-%d").date()) if first.get(gid) else start for gid in by_g}
     scores = {}
     for st_ in sorted(set(gstart.values())):
@@ -8284,7 +8299,7 @@ async def coord_rating(period: str = "month", rng=None) -> dict:
                             start.isoformat(), end.isoformat()):
         reps[(r["child_id"], r["day"])] = r
     # davomat (bo'lim ishga tushgan kundan)
-    row0 = await db.fetchrow("SELECT MIN(day) AS d FROM attendance")
+    row0 = await db.fetchrow("SELECT MIN(day) AS d FROM attendance WHERE " + REAL_ID)
     att_since = max(start, datetime.strptime(row0["d"], "%Y-%m-%d").date()) if row0 and row0["d"] else None
     att_last = today_d if now.strftime("%H:%M") > RU["att_deadline"] else today_d - timedelta(days=1)
     att_first, att_fx = await _att_first_seen(), await _att_fix_map(start.isoformat(), end.isoformat())
@@ -8720,13 +8735,13 @@ async def attendance_stats(period: str) -> dict:
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     coords = {r["group_id"]: r for r in await db.fetch("SELECT group_id, user_id, name FROM coordinators") if r["group_id"] in groups}
     kids = {}
-    for c in await db.fetch("SELECT id, name, group_id FROM children"):
+    for c in await db.fetch("SELECT id, name, group_id FROM children WHERE " + REAL):
         if c["group_id"] in groups:
             kids[c["id"]] = c
     size: dict = {}
     for c in kids.values():
         size[c["group_id"]] = size.get(c["group_id"], 0) + 1
-    rows = [r for r in await db.fetch("SELECT child_id, day, group_id, status, updated_at FROM attendance WHERE day BETWEEN ? AND ?",
+    rows = [r for r in await db.fetch("SELECT child_id, day, group_id, status, updated_at FROM attendance WHERE day BETWEEN ? AND ? AND " + REAL_ID,
                                       start.isoformat(), end.isoformat()) if r["group_id"] in groups and not att_off(r["day"], r["group_id"])]
     today_iso = now_local().date().isoformat()
     now_hm = now_local().strftime("%H:%M")
@@ -8754,7 +8769,7 @@ async def attendance_stats(period: str) -> dict:
             first_mark[key] = u
     pct = lambda a, b: round(100 * a / b) if b else None
     # davomat bo'limi ishga tushgan kundan oldingi kunlar "belgilanmagan" deb sanalmaydi
-    row = await db.fetchrow("SELECT MIN(day) AS d FROM attendance")
+    row = await db.fetchrow("SELECT MIN(day) AS d FROM attendance WHERE " + REAL_ID)
     since = max(start, datetime.strptime(row["d"], "%Y-%m-%d").date()) if row and row["d"] else None
     classes = []
     due_total = marked_total = ontime_total = 0
@@ -8830,7 +8845,7 @@ async def reading_stats(period: str, _raw: dict = None) -> dict:
     _cr = await db.fetch("SELECT group_id, user_id, name FROM coordinators")
     coords = {r["group_id"]: r["name"] for r in _cr}
     cids = {r["group_id"]: r["user_id"] for r in _cr}          # ism ustiga bosilsa — Telegram lichkasi
-    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups}
+    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children WHERE " + REAL) if c["group_id"] in groups}
     size: dict = {}
     for c in kids.values():
         size[c["group_id"]] = size.get(c["group_id"], 0) + 1
@@ -11463,8 +11478,8 @@ def _wr_clean(d: dict, base: dict) -> dict:
 async def _wr_auto(f: str, t: str) -> dict:
     """Botdagi ma'lumotlardan taklif: o'quvchilar soni, davomat %, ota-onalar murojaatlari."""
     groups = {g["chat_id"] for g in await db.all_groups()}
-    kids = [c for c in await db.fetch("SELECT id, group_id FROM children") if c["group_id"] in groups]
-    rows = [r for r in await db.fetch("SELECT status, group_id, day FROM attendance WHERE day BETWEEN ? AND ?", f, t)
+    kids = [c for c in await db.fetch("SELECT id, group_id FROM children WHERE " + REAL) if c["group_id"] in groups]
+    rows = [r for r in await db.fetch("SELECT status, group_id, day FROM attendance WHERE day BETWEEN ? AND ? AND " + REAL_ID, f, t)
             if r["group_id"] in groups and not att_off(r["day"], r["group_id"])]
     pres = sum(1 for r in rows if r["status"] == "present")
     fb = [r for r in await db.fetch("SELECT from_role, answered_at, created_at FROM feedback WHERE created_at >= ? AND created_at <= ?",
@@ -11483,7 +11498,7 @@ async def _wr_suggest(f: str, t: str) -> dict:
     if td < fd:
         return {"results": [], "problems": []}
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
-    kids = [dict(c) for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups]
+    kids = [dict(c) for c in await db.fetch("SELECT id, name, group_id FROM children WHERE " + REAL) if c["group_id"] in groups]
     res, prob = [], []
     nf = lambda n: f"{n:,}".replace(",", " ")
     # kunlik vazifalar
@@ -11509,7 +11524,7 @@ async def _wr_suggest(f: str, t: str) -> dict:
             prob.append((60 - gavg[-1][0] + 30, f"{gavg[-1][1]}da vazifalar bajarilishi past — {gavg[-1][0]}%.",
                          f"{gavg[-1][1]} koordinatori bilan alohida suhbat; ota-onalar majlisida natijalar muhokamasi."))
     # davomat
-    rows = [r for r in await db.fetch("SELECT child_id, status, group_id, day FROM attendance WHERE day BETWEEN ? AND ?", fd.isoformat(), td.isoformat())
+    rows = [r for r in await db.fetch("SELECT child_id, status, group_id, day FROM attendance WHERE day BETWEEN ? AND ? AND " + REAL_ID, fd.isoformat(), td.isoformat())
             if r["group_id"] in groups and not att_off(r["day"], r["group_id"])]
     if rows:
         pres = sum(1 for r in rows if r["status"] == "present")
@@ -11528,8 +11543,8 @@ async def _wr_suggest(f: str, t: str) -> dict:
             prob.append((len(unex) * 3 + 20, f"Sababsiz dars qoldirish: {len(unex)} holat ({kids_n} nafar o‘quvchi), eng ko‘p — {groups[worst[0]]} ({worst[1]}).",
                          "Sababsiz qoldirgan o‘quvchilar ota-onalari maktabga taklif qilinsin; takrorlansa — tarbiyaviy suhbat."))
     # kitobxonlik
-    pg = await db.fetchrow("SELECT COALESCE(SUM(pages), 0) AS s FROM book_log WHERE day BETWEEN ? AND ?", fd.isoformat(), td.isoformat())
-    fin = await db.fetchrow("SELECT COUNT(*) AS n FROM books b JOIN children c ON c.id = b.child_id WHERE c.group_id != 0 AND b.finished BETWEEN ? AND ?", fd.isoformat(), td.isoformat())
+    pg = await db.fetchrow("SELECT COALESCE(SUM(pages), 0) AS s FROM book_log WHERE day BETWEEN ? AND ? AND " + REAL_ID, fd.isoformat(), td.isoformat())
+    fin = await db.fetchrow("SELECT COUNT(*) AS n FROM books b JOIN children c ON c.id = b.child_id WHERE c.group_id != 0 AND b.finished BETWEEN ? AND ? AND b." + REAL_ID, fd.isoformat(), td.isoformat())
     pages, fin_n = int(pg["s"] or 0), int(fin["n"] or 0)
     if pages:
         res.append((min(95, 55 + pages // 500), f"O‘quvchilar hafta davomida {nf(pages)} bet kitob o‘qidi" + (f", {fin_n} ta kitob tugatildi" if fin_n else "") + "."))
@@ -12981,7 +12996,7 @@ async def _qr_auto(a, b) -> dict:
     b = min(b or now_local().date(), now_local().date())
     f, t = a.isoformat(), b.isoformat()
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
-    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups}
+    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children WHERE " + REAL) if c["group_id"] in groups}
     who = lambda cid: f"{kids[cid]['name']} ({groups[kids[cid]['group_id']]})"
     nf = lambda x: f"{int(x):,}".replace(",", " ")
     fin = [r for r in await db.fetch("SELECT child_id FROM books WHERE finished BETWEEN ? AND ?", f, t) if r["child_id"] in kids]
@@ -13230,7 +13245,7 @@ async def _qx_data(n: int) -> dict:
     q, key, t2 = quarters()[n - 1], f"q{n}", t + " 23:59"
     dd = lambda iso: yangi(_uz_day(datetime.strptime(str(iso)[:10], "%Y-%m-%d").date()))
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
-    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children") if c["group_id"] in groups}
+    kids = {c["id"]: c for c in await db.fetch("SELECT id, name, group_id FROM children WHERE " + REAL) if c["group_id"] in groups}
     who = lambda c: groups[kids[c]["group_id"]]
     avg = lambda L, k=1: round(sum(L) / len(L), k) if L else None
     school = await school_stats(key, None, set(), set())
@@ -14523,7 +14538,7 @@ async def _mentor_panel(uid: int, ym) -> dict:
     stars = {r["group_id"]: r for r in await db.fetch("SELECT * FROM reading_stars WHERE ym=?", key)}
     classes = []
     for g in await _mentor_groups_out(uid):
-        kids = await db.group_children(g["id"])
+        kids = await rank_children(g["id"])
         ids = [k["id"] for k in kids]
         pg, recent, fin, ver, pending = {}, set(), {}, 0, 0
         if ids:
@@ -15759,7 +15774,7 @@ async def api_qmon_get(request: web.Request):
 async def qm_school_data(n: int) -> dict:
     a, b, label = quarter_bounds(n)
     groups = sorted(await db.all_groups(), key=lambda g: title_key(g["title"]))
-    kids = [dict(c) for c in await db.fetch("SELECT id, name, group_id FROM children WHERE group_id != 0")]
+    kids = [dict(c) for c in await db.fetch("SELECT id, name, group_id FROM children WHERE group_id != 0 AND " + REAL)]
     tb = await qm_tarbiya(kids, a, b)
     saved = {r["child_id"]: r for r in await db.fetch("SELECT * FROM qmon WHERE sy=? AND qn=?", _qm_sy(), n)}
     cls = {r["group_id"]: r for r in await db.fetch("SELECT * FROM qmon_cls WHERE sy=?", _qm_sy())}
@@ -16160,7 +16175,7 @@ async def _contest_calc_tasks(c: dict) -> dict:
         mine = [i for i in sel if m[i]]
         if not mine:
             continue
-        for k in await db.group_children(g["chat_id"]):
+        for k in await rank_children(g["chat_id"]):
             poss = wd * len(mine)
             dn = min(done_n.get(k["id"], 0), poss) if poss else 0
             pct = round(100 * dn / poss) if poss else 0
@@ -16191,7 +16206,7 @@ async def _contest_calc(c: dict) -> dict:
         if gkind(g["chat_id"]) == "zero":
             continue
         n = norms.get(g["chat_id"], c["target"])
-        for k in await db.group_children(g["chat_id"]):
+        for k in await rank_children(g["chat_id"]):
             own = pages.get(k["id"], 0)
             eff = own + got.get(k["id"], 0)
             kids[k["id"]] = {"id": k["id"], "name": k["name"], "gid": g["chat_id"], "cls": g["title"], "norm": n, "own": own,
@@ -17308,7 +17323,7 @@ async def class_rating(period: str = "month", rng=None) -> dict:
     now = now_local(); today_d = now.date()
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
     coords = {r["group_id"]: r["name"] for r in await db.fetch("SELECT group_id, name FROM coordinators")}
-    kids = [dict(c) for c in await db.fetch("SELECT id, group_id FROM children") if c["group_id"] in groups]
+    kids = [dict(c) for c in await db.fetch("SELECT id, group_id FROM children WHERE " + REAL) if c["group_id"] in groups]
     by_g: dict = {}
     for k in kids:
         by_g.setdefault(k["group_id"], []).append(k["id"])
@@ -17340,7 +17355,7 @@ async def class_rating(period: str = "month", rng=None) -> dict:
             put(g, key, pts, f"{fmt(v)}{unit} · {p}-o‘rin · maktab o‘rtachasi {fmt(round(avg, 1))}{unit}")
     # 1. kundalik vazifalar (+ o'rin) va 14. o'sish
     first = {r["group_id"]: r["d"] for r in await db.fetch(
-        "SELECT c.group_id, MIN(r.day) AS d FROM reports r JOIN children c ON c.id = r.child_id WHERE r.submitted_at IS NOT NULL GROUP BY c.group_id")}
+        "SELECT c.group_id, MIN(r.day) AS d FROM reports r JOIN children c ON c.id = r.child_id WHERE r.submitted_at IS NOT NULL AND r." + REAL_ID + " GROUP BY c.group_id")}
 
     async def avg_pct(a, b):
         out = {}
@@ -17382,7 +17397,7 @@ async def class_rating(period: str = "month", rng=None) -> dict:
     days = [d for d in ((start + timedelta(days=i)) for i in range((min(end, rep_last) - start).days + 1)) if not holiday(d.isoformat())]
     if days:
         rows = await db.fetch("SELECT c.group_id, SUM(r.pages) AS p FROM reports r JOIN children c ON c.id = r.child_id "
-                              "WHERE r.day BETWEEN ? AND ? AND r.submitted_at IS NOT NULL GROUP BY c.group_id", days[0].isoformat(), days[-1].isoformat())
+                              f"WHERE r.day BETWEEN ? AND ? AND r.submitted_at IS NOT NULL AND r.{REAL_ID} GROUP BY c.group_id", days[0].isoformat(), days[-1].isoformat())
         pg = {r["group_id"]: int(r["p"] or 0) for r in rows}
         rd = {g: pg.get(g, 0) / (len(by_g[g]) * len(days)) for g in G}
         avg = sum(rd.values()) / len(rd)
@@ -17402,7 +17417,7 @@ async def class_rating(period: str = "month", rng=None) -> dict:
         put(g, "c_avg", C["c_avg"] * sum(_avg_share(r["pct"], avg) for _t, r, avg in cs) / len(cs),
             ", ".join(f"«{t_}»: {r['pct']}% (o‘rtacha {round(avg)}%)" for t_, r, avg in cs))
     # 5–6. insho va xulq — sinf o'rtacha bahosi
-    gr = await db.fetch("SELECT g.child_id, g.insho, g.xulq, c.group_id FROM weekly_grades g JOIN children c ON c.id = g.child_id WHERE g.week BETWEEN ? AND ?",
+    gr = await db.fetch("SELECT g.child_id, g.insho, g.xulq, c.group_id FROM weekly_grades g JOIN children c ON c.id = g.child_id WHERE g.week BETWEEN ? AND ? AND g." + REAL_ID,
                         (week_start(start)).isoformat(), end.isoformat())
     for it in ("insho", "xulq"):
         vals: dict = {}
@@ -17428,7 +17443,7 @@ async def class_rating(period: str = "month", rng=None) -> dict:
         if adays:
             put(g, "nolate", C["nolate"] * max(0.0, 1 - lates.get(g, 0) / len(adays)), f"{lates.get(g, 0)} kun kechikkan bor" if lates.get(g) else "kechikish qayd etilmagan")
     att: dict = {}
-    for r in await db.fetch("SELECT group_id, status, day FROM attendance WHERE day BETWEEN ? AND ?", start.isoformat(), end.isoformat()):
+    for r in await db.fetch("SELECT group_id, status, day FROM attendance WHERE day BETWEEN ? AND ? AND " + REAL_ID, start.isoformat(), end.isoformat()):
         if r["group_id"] in res and not att_off(r["day"], r["group_id"]):
             a = att.setdefault(r["group_id"], [0, 0]); a[1] += 1
             if r["status"] == "present":
@@ -18481,7 +18496,7 @@ async def build_excel(group_ids: list, school_title: str) -> bytes:
     m1 = t.replace(day=1)
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups() if g["chat_id"] in group_ids}
     gids = sorted(groups, key=lambda g: groups[g])
-    kids = [c for c in await db.fetch("SELECT id, name, group_id FROM children ORDER BY name") if c["group_id"] in groups]
+    kids = [c for c in await db.fetch("SELECT id, name, group_id FROM children WHERE " + REAL + " ORDER BY name") if c["group_id"] in groups]
     kid_g = {c["id"]: c["group_id"] for c in kids}
     reps = [r for r in await db.fetch("SELECT child_id, day, pages FROM reports WHERE day BETWEEN ? AND ? "
                                       "AND submitted_at IS NOT NULL", sy.isoformat(), t.isoformat())
@@ -18980,6 +18995,10 @@ class HubCtx:
         s.multi = len(gids) > 1
         s.A, s.B = a.isoformat(), b.isoformat()
 
+    def real(s):
+        """Sinov o'quvchisisiz nusxa (natija, kitobxonlik va davomat varaqlari uchun)."""
+        return HubCtx(s.gids, s.groups, [k for k in s.kids if not is_sample(k["name"])], s.a, s.b, s.label, s.period, s.school)
+
     def cls(s, gid):
         return s.groups.get(gid, "")
 
@@ -19003,6 +19022,7 @@ def _cls_row(ctx, row, gid):
 
 
 async def hub_tasks(ctx):
+    ctx = ctx.real()
     sc = await period_scores(ctx.kids, ctx.a, ctx.b)
     reps = [r for r in await db.fetch("SELECT child_id, day, tasks, pages, wake_time FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL",
                                       ctx.A, ctx.B) if r["child_id"] in ctx.kid]
@@ -19061,6 +19081,7 @@ async def hub_tasks(ctx):
 
 
 async def hub_reading(ctx):
+    ctx = ctx.real()
     reps = [r for r in await db.fetch("SELECT child_id, day, pages FROM reports WHERE day BETWEEN ? AND ? AND submitted_at IS NOT NULL AND pages > 0",
                                       ctx.A, ctx.B) if r["child_id"] in ctx.kid]
     pg: dict = {}
@@ -19104,6 +19125,7 @@ async def hub_reading(ctx):
 
 
 async def hub_att(ctx):
+    ctx = ctx.real()
     rows_ = [r for r in await db.fetch("SELECT child_id, day, group_id, status, note FROM attendance WHERE day BETWEEN ? AND ?", ctx.A, ctx.B)
              if r["child_id"] in ctx.kid and not att_off(r["day"], r["group_id"])]
     per: dict = {}
@@ -20625,9 +20647,12 @@ def _short_date(d) -> str:
 
 async def _class_week(gid: int, ws, we) -> dict:
     kids = await db.group_children(gid)
-    sc = await period_scores(kids, ws, we) if kids else {}
-    avg = round(sum(s["pct"] for s in sc.values()) / len(sc)) if sc else 0
-    return {"scores": sc, "avg": avg, "n": len(kids)}
+    real = [c for c in kids if not is_sample(c["name"])]           # sinov o'quvchisi alohida hisoblanadi: o'rin va o'rtachaga ta'sir qilmaydi
+    sc = await period_scores(real, ws, we) if real else {}
+    pcts = [s["pct"] for s in sc.values()]
+    if len(real) < len(kids):
+        sc = {**sc, **await period_scores([c for c in kids if is_sample(c["name"])], ws, we)}
+    return {"scores": sc, "avg": round(sum(pcts) / len(pcts)) if pcts else 0, "n": len(pcts), "pcts": pcts}
 
 
 async def _streak(child_id: int, upto) -> int:
@@ -20657,8 +20682,8 @@ async def weekly_report_text(child: dict, ws, we, cw: dict, pw: dict) -> str:
         diff = s["pct"] - prev
         lines.append(f"{'↗️' if diff > 0 else '↘️' if diff < 0 else '➡️'} O‘tgan haftaga nisbatan: "
                      f"{'+' if diff > 0 else ''}{diff}%")
-    if cw["n"] > 1:
-        place = 1 + sum(1 for v in cw["scores"].values() if v["pct"] > s["pct"])
+    if cw["n"] > 1 and not is_sample(child["name"]):
+        place = 1 + sum(1 for v in cw["pcts"] if v > s["pct"])
         lines.append(f"🏅 Sinfda: {place}-o‘rin ({cw['n']} o‘quvchi)")
     lines += [f"📝 Topshirgan: {s['submitted']}/{days} kun · ✅ To‘liq: {s['full']} kun", ""]
     for i in range(days):
@@ -21116,7 +21141,7 @@ async def school_winners(year: int, month: int) -> list:
     A'lochi: foiz → to'liq kunlar → betlar (maktabda teng foiz ko'p bo'ladi); kitobxon: betlar."""
     kids = []
     for g in await db.all_groups():
-        kids += [{"id": c["id"], "name": c["name"], "group_id": g["chat_id"], "class": g["title"]} for c in await db.group_children(g["chat_id"])]
+        kids += [{"id": c["id"], "name": c["name"], "group_id": g["chat_id"], "class": g["title"]} for c in await rank_children(g["chat_id"])]
     sc = await period_scores(kids, *month_range(year, month)) if kids else {}
     rows = [{**k, **sc[k["id"]]} for k in kids if k["id"] in sc]
     for x in rows:
@@ -21243,7 +21268,7 @@ def _ys_calc(kids: dict, reports: list, att: list, late: dict, books: list, oly:
         for cid in ids:
             wins.setdefault(cid, []).append(f"{o['title']}" + (f" — {o['result']}" if o["result"] else ""))
     total = {cid: sum(r["pages"] or 0 for r in by_r.get(cid, [])) for cid in kids}
-    order = sorted((v for v in total.values() if v), reverse=True)
+    order = sorted((v for cid, v in total.items() if v and not is_sample(kids[cid]["name"])), reverse=True)
     first = min([r["day"] for r in reports] + [r["day"] for r in att], default=end.isoformat())
     start = datetime.strptime(first, "%Y-%m-%d").date()
     rate, seen = {}, {}                 # maktab bo'yicha har odatning o'rtacha ulushi — unvon bola eng ajralib turgan odatdan tanlanadi
@@ -21287,7 +21312,7 @@ def _ys_calc(kids: dict, reports: list, att: list, late: dict, books: list, oly:
         pages, bk = total[cid], list(dict.fromkeys(by_b.get(cid, [])))
         top = max(rs, key=lambda r: r["pages"] or 0, default=None)
         place = 1 + sum(1 for v in order if v > pages)
-        share = next((p for p in (1, 5, 10, 25) if place <= len(order) * p / 100), None) if pages else None
+        share = next((p for p in (1, 5, 10, 25) if place <= len(order) * p / 100), None) if pages and not is_sample(k["name"]) else None
         absent, n_late = len(at) - present, late.get(cid, 0)
         w = [f"{when_} — {what}" for when_, what in certs.get(cid, [])] + wins.get(cid, [])
         if share:
@@ -27089,7 +27114,8 @@ async def api_my_stats(request: web.Request):
                 sub = cnt(await db.fetchrow(f"SELECT COUNT(*) AS n FROM reports WHERE day=? AND submitted_at IS NOT NULL AND child_id IN ({mk})", t.isoformat(), *ids))
             else:
                 sub = 0
-            sc = await period_scores([{"id": i, "group_id": g["id"]} for i in ids], m1, t) if ids else {}
+            real = [{"id": k["id"], "group_id": g["id"]} for k in kids if not is_sample(k["name"])]
+            sc = await period_scores(real, m1, t) if real else {}
             pcts = [v["pct"] for v in sc.values()]
             groups.append({"id": g["id"], "title": g["title"], "kind": gkind(g["id"]), "children": len(ids), "linked": len(linked),
                            "today_sent": sub, "school_day": not att_off(t, g["id"]), "month_pct": round(sum(pcts) / len(pcts)) if pcts else None,
@@ -27164,7 +27190,7 @@ async def api_child_profile(request: web.Request):
     sc_y = (await period_scores(me, sy, t)).get(cid, {})
     pm_end = m1 - timedelta(days=1)
     sc_p = (await period_scores(me, pm_end.replace(day=1), pm_end)).get(cid, {}) if pm_end >= sy else {}
-    mates = [{"id": c["id"], "group_id": gid} for c in await db.group_children(gid)]
+    mates = [{"id": c["id"], "group_id": gid} for c in await rank_children(gid)]
     cls = await period_scores(mates, m1, t)
     order = sorted(cls, key=lambda i: -cls[i]["pct"])
     place = order.index(cid) + 1 if cid in order else None
@@ -27489,13 +27515,13 @@ async def decline_signals(today_d=None) -> list:
     _cr = await db.fetch("SELECT group_id, user_id, name FROM coordinators")
     coords = {r["group_id"]: r["name"] for r in _cr}
     cids = {r["group_id"]: r["user_id"] for r in _cr}          # ism ustiga bosilsa — Telegram lichkasi
-    kids = [dict(c) for c in await db.fetch("SELECT id, group_id FROM children") if c["group_id"] in groups]
+    kids = [dict(c) for c in await db.fetch("SELECT id, group_id FROM children WHERE " + REAL) if c["group_id"] in groups]
     by_g: dict = {}
     for k in kids:
         by_g.setdefault(k["group_id"], []).append(k)
     first = {r["group_id"]: r["d"] for r in await db.fetch(
         "SELECT c.group_id, MIN(r.day) AS d FROM reports r JOIN children c ON c.id = r.child_id "
-        "WHERE r.submitted_at IS NOT NULL GROUP BY c.group_id")}
+        f"WHERE r.submitted_at IS NOT NULL AND r.{REAL_ID} GROUP BY c.group_id")}
     pcts: dict = {}
     for w in weeks:
         if work_days(w, w + timedelta(days=6)) < 3:
@@ -27506,7 +27532,7 @@ async def decline_signals(today_d=None) -> list:
                 continue                          # sinf hali botni ishlatmagan hafta
             pcts.setdefault(gid, {})[w] = round(sum(sc[k["id"]]["pct"] for k in ks) / len(ks))
     att: dict = {}
-    for r in await db.fetch("SELECT group_id, day, status FROM attendance WHERE day BETWEEN ? AND ?",
+    for r in await db.fetch("SELECT group_id, day, status FROM attendance WHERE day BETWEEN ? AND ? AND " + REAL_ID,
                             weeks[1].isoformat(), (weeks[2] + timedelta(days=6)).isoformat()):
         if r["group_id"] not in groups or holiday(r["day"]):
             continue
@@ -33492,7 +33518,7 @@ async def cmd_coordinator(message: Message, bot: Bot):
 async def school_dynamics(weeks: int = 8) -> dict:
     t = now_local().date()
     groups = {g["chat_id"]: g["title"] for g in await db.all_groups()}
-    kids = [k for k in await db.fetch("SELECT id, group_id FROM children") if k["group_id"] in groups]
+    kids = [k for k in await db.fetch("SELECT id, group_id FROM children WHERE " + REAL) if k["group_id"] in groups]
     n = len(kids)
     sy = school_year_start(t)
     cw = week_start(t)
@@ -33516,7 +33542,7 @@ async def school_dynamics(weeks: int = 8) -> dict:
             cur = sc
         elif k == 1:
             prev = sc
-    today_sub = (await db.fetchrow("SELECT COUNT(*) AS n FROM reports WHERE day=? AND submitted_at IS NOT NULL",
+    today_sub = (await db.fetchrow("SELECT COUNT(*) AS n FROM reports WHERE day=? AND submitted_at IS NOT NULL AND " + REAL_ID,
                                    t.isoformat()))["n"]
     classes = []
     for gid, title in groups.items():
