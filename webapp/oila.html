@@ -686,7 +686,7 @@ html:has(.kpage){overflow-anchor:none}.kunm{display:flex;align-items:center;gap:
 .duov{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-3);margin-top:1px}
 .duog{display:flex;gap:8px;align-items:flex-start;background:var(--both-soft);color:var(--both-ink);border-radius:14px;padding:11px 13px;margin-bottom:10px;font-size:13.5px}
 .mbar{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:10px}.mbar div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
-.mbar i{width:100%;background:var(--me-soft);border-radius:8px 8px 3px 3px}.mbar i.cur{background:var(--me)}.mbar span{font-size:11px;color:var(--ink-3)}
+.card>.mbar{position:static;z-index:auto}.mbar i{width:100%;background:var(--me-soft);border-radius:8px 8px 3px 3px}.mbar i.cur{background:var(--me)}.mbar span{font-size:11px;color:var(--ink-3)}
 .avn{display:flex;gap:12px;align-items:center}.avn>span{font-size:34px}.avn b{font-size:14.5px}.avn .bar{margin:6px 0 3px}.avn small{font-size:12px;color:var(--ink-2)}
 .avg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.avt{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:11px 6px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;overflow:hidden}
 .avt span{font-size:30px;filter:grayscale(1);opacity:.45}.avt b{font-size:12.5px;line-height:1.2;color:var(--ink-3)}.avt small{font-size:10.5px;color:var(--ink-3);line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1603,10 +1603,10 @@ function header(title, sub){
       <div class="pfa">${isMgr() ? "" : `<button id="hdCoin" aria-label="Tangalar: ${S.coins ?? 0}">🪙 <b>${S.coins ?? 0}</b> tanga</button>`}<button id="setBtn">⚙️ Sozlamalar</button>${S.me.school_bot ? `<button id="schBot">🏫 Maktab ilovasi</button>` : ""}${dual() ? `<button id="roleSw">👤 Rolni almashtirish</button>` : ""}</div></div>`;
   return `${DEMO ? `<p class="demo">Namuna rejimi — haqiqiy ma’lumotlar Telegram ichida</p>` : ""}
     <div class="hdr">${pf ? `<button class="pfb" id="pfBtn" aria-label="Profil va natijalarim">${pfAva()}</button>` : ""}<div class="hdt"><h1>${title}</h1>${sub || isMgr() ? R : ""}</div>
-      <div style="display:flex;gap:6px;align-items:center">${S.me && !isMgr() ? `<button class="cpill hdc" id="hdCoin" aria-label="Tangalar: ${S.coins ?? 0}">🪙 <b>${S.coins ?? 0}</b></button>` : ""}${S.me && S.me.school_bot ? `<button class="ico" id="schBot" aria-label="Maktab ilovasiga o‘tish" title="Maktab">🏫</button>` : ""}${dual() ? `<button class="ico rolesw" id="roleSw" aria-label="Rolni almashtirish">${isMgr() ? "⭐" : "👤"}</button>` : ""}<button class="ico" id="setBtn" aria-label="Sozlamalar">⚙️</button></div></div>`;
+      <div style="display:flex;gap:6px;align-items:center">${S.me && !isMgr() ? `<button class="cpill hdc" id="hdCoin" aria-label="Tangalar: ${S.coins ?? 0}">🪙 <b>${S.coins ?? 0}</b></button>` : ""}${S.me && S.me.school_bot ? `<button class="ico" id="schBot" aria-label="Maktab ilovasiga o‘tish" title="Maktab">🏫</button>` : ""}${dual() ? `<button class="ico rolesw" id="roleSw" aria-label="Rolni almashtirish">${isMgr() ? "⭐" : "👤"}</button>` : ""}${S.me ? "" : `<button class="ico" id="setBtn" aria-label="Sozlamalar">⚙️</button>`}</div></div>`;
 }
 function bindHeader(){
-  $("#setBtn").onclick = openSettings;
+  const st = $("#setBtn"); if (st) st.onclick = openSettings;          // ⚙️ Profil içida
   const pb = $("#pfBtn"); if (pb) pb.onclick = goProf;
   const pk = $("#pfBack"); if (pk) pk.onclick = () => { S.tab = S.tabP || "today"; haptic(); render(); window.scrollTo(0, 0); };
   const hc = $("#hdCoin"); if (hc) hc.onclick = e => { e.stopPropagation(); haptic(); kCoins().catch(er => toast(er.message)); };
@@ -8367,7 +8367,7 @@ function qpSync(){
   let mb = $("#qpMini");
   if (!mb) { mb = document.createElement("div"); mb.id = "qpMini"; mb.innerHTML = `<div class="tmc"></div>`; const t = document.createElement("div"); t.id = "qpTop"; document.body.append(t, mb); }
   // sahifaning öz yopişqoq qatori bölsa (dars, mutolaa, kitob paneli) — surilganda tomçi çiqmaydi
-  QP.bar = bar; QP.no = !bar || !!A.querySelector('.mbar, .kuh, .hlbar, .appin, .bkap, [style*="position:sticky"]') || document.body.classList.contains("nb");
+  QP.bar = bar; QP.no = !bar || !!A.querySelector('#mBar, .kuh, .hlbar, .appin, .bkap, [style*="position:sticky"]') || document.body.classList.contains("nb");
   R.classList.toggle("qph", !!bar && !document.body.classList.contains("nb"));
   // Telegram sarlavhasi (töliq ekran bölmaganda) — qalpoq rangida
   if (TGV8 && tg.setHeaderColor) { const c = getComputedStyle(R).getPropertyValue(bar ? "--qc" : "--paper").trim(); if (c && c !== QP.hc) { QP.hc = c; try { tg.setHeaderColor(c); } catch(e){} } }
@@ -8507,7 +8507,7 @@ window.ANIM_CFG = { box:"#app", bars:".hdr, .bpbar" };
 (function(){
   const app = document.getElementById("app"); if (!app || !window.ResizeObserver) return;
   const R = document.documentElement, NS = "http://www.w3.org/2000/svg", RM = matchMedia("(prefers-reduced-motion: reduce)");
-  const STICKY = '.mbar, .kuh, .hlbar, .appin, .bkap, [style*="position:sticky"]';
+  const STICKY = '#mBar, .kuh, .hlbar, .appin, .bkap, [style*="position:sticky"]';
   const fon = document.createElement("div"); fon.id = "tmFon"; fon.hidden = true;
   const chiz = document.createElementNS(NS, "svg"); chiz.id = "tmChiz"; chiz.setAttribute("aria-hidden", "true"); chiz.style.display = "none";
   const yol = document.createElementNS(NS, "path"); chiz.appendChild(yol);
