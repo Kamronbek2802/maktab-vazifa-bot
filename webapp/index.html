@@ -937,7 +937,6 @@ button.pfa{border:0;padding:0;cursor:pointer;font:inherit;font-weight:700}
 :root{--sat:0px}
 html.fs{--sat:calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))}
 html.fs .brand{padding-top:calc(12px + var(--sat))}
-html.fs .minibar>div{padding-top:calc(7px + var(--sat))}
 html.fs .toast{top:calc(16px + var(--sat))}
 html.fs .toast:not(.show){transform:translate(-50%,calc(-120px - var(--sat)))}
 html.fs .dock{padding-bottom:max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px))}
@@ -1605,21 +1604,73 @@ html.dk .gfull .gsp,html.dk.fs .gfull .gsp,html.tb .gfull .gsp,html.tb.fs .gfull
 @keyframes uBk{from{transform:translateX(-28%)}}
 @keyframes uDim{from{opacity:.1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.mAn .mi,.uIn>.ui,.uBk{animation:none}.uOut,.uBk::after{display:none}}
-/* 💧 Tomchi: surilganda tepadan tushadigan ixcham qator — shisha polosa + markazda tomchi, chetida oq hoshiya (zarg'aldoq qator o'rniga) */
-.minibar{left:0;right:0;width:auto;transform:translateY(-14px);opacity:0;visibility:hidden;transition:opacity .3s,transform .38s cubic-bezier(.2,.8,.2,1),visibility 0s .38s}
-body.compact .minibar{transform:none;opacity:1;visibility:visible;transition:opacity .3s,transform .38s cubic-bezier(.2,.8,.2,1)}
-.minibar>div{position:relative;justify-content:center;background:none;box-shadow:none;color:var(--ink);border-radius:0;padding:6px 16px 9px;pointer-events:none}
-.minibar>div>:not(.tmfon,.tmchiz){position:relative;z-index:1;pointer-events:auto}
-.minibar .tmfon,.minibar .tmchiz{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none}
-.minibar .tmfon{background:rgba(255,255,255,.58);background:color-mix(in srgb, var(--paper) 58%, transparent);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8)}
-.minibar .tmchiz{overflow:visible}
-.minibar .tmchiz path{fill:none;stroke:rgba(255,255,255,.85);stroke:color-mix(in srgb, var(--sheet) 85%, transparent);stroke-width:1}
-.minibar .logo{filter:none}
-.minibar .mp{margin-left:0}
-.minibar span.mp{color:var(--ink-2)!important}
-.minibar .rolebtn{background:rgba(251,130,4,.14);color:#B35800}
-.minibar .mpk{background:#FB8204;color:#fff}
-@media (prefers-reduced-motion:reduce){.minibar,body.compact .minibar{transition:none}}
+/* 💧 Yangi tomçi (2026-12-25, foydalanuvçi tanlovi «E»): qalpoq zarğaldoq hoşiyasi örtadan osilib tuşadi, içida — sinf/farzand va sana/davr.
+   Faqat telefon körinişida (html.qp); kompyuter (dk) va planşet (tb) eski tartibda. Mantiq — qpSync() */
+.qpT,.qprole{display:none}
+.minibar{left:0;right:0;width:auto;transform:none;opacity:0;visibility:hidden;transition:none;pointer-events:none;padding-top:var(--sat);z-index:40}
+.minibar::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--sat) + 7px);background:#FB8204}
+body.compact .minibar{transform:none;opacity:1;visibility:visible;pointer-events:none}
+html:not(.qp) .minibar{display:none}
+.minibar>.tomchi{gap:0;padding:6.5px 0 0;background:none;box-shadow:none;border-radius:0}
+.minibar{filter:drop-shadow(0 3px 7px rgba(120,60,0,.20))}
+.tomchi{--tq:18px;display:flex;justify-content:center;pointer-events:none}
+.tomchi .tmq{position:relative;min-width:0;max-width:calc(100% - 64px);background:#FB8204;padding:0 7px 7px;border-radius:0 0 26px 26px;pointer-events:auto}
+.tomchi .tmq::before,.tomchi .tmq::after{content:"";position:absolute;top:0;width:var(--tq);height:var(--tq)}
+.tomchi .tmq::before{right:calc(100% - .5px);background:radial-gradient(circle at 0 100%,transparent calc(var(--tq) - .5px),#FB8204 var(--tq))}
+.tomchi .tmq::after{left:calc(100% - .5px);background:radial-gradient(circle at 100% 100%,transparent calc(var(--tq) - .5px),#FB8204 var(--tq))}
+.tmk{display:flex;align-items:center;height:42px;min-width:0;border-radius:20px;background:var(--sheet);color:var(--ink);overflow:hidden}
+.tmk>button,.tmk>label,.tmk>span{position:relative;display:flex;align-items:center;gap:6px;height:100%;min-width:0;padding:0 13px;font-weight:600;font-size:14.5px;line-height:1.2;white-space:nowrap;color:var(--ink);cursor:pointer}
+.tmk>span{cursor:default}
+.tmk>*+*::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:1px;background:var(--mist)}
+.tmk>.tmd{flex:none;max-width:62vw}.tmk>.tmg{flex:0 1 auto}.tmk>.tmg:not(:only-child){min-width:72px}.tmk>.tma{flex:none;padding:0 11px}.tmk>.tmn{padding:0}.tmk>.tmn::before{display:none}
+.tmk>.tma[disabled]{opacity:.3}
+.tmk>.tmn+.tma::before,.tmk>.tma+.tmn::before{display:none}
+.tmk b{font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tmk svg{width:16px;height:16px;flex:none;fill:none;stroke:#E06F00;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tmk svg.v{width:13px;height:13px;stroke-width:2.6}
+.tmk>:active{background:var(--saffron-soft)}.tmk>span:active{background:none}
+.tmk :focus-visible{outline-offset:-3px}
+.tmk input[type=date]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer}
+.tmk input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.minibar.tms .tomchi{animation:tmTush .32s cubic-bezier(.2,.9,.25,1)}@keyframes tmTush{from{transform:translateY(-100%)}}
+@media (prefers-reduced-motion:reduce){.minibar.tms .tomchi{animation:none}}
+/* qalpoq */
+html.qp .brand{flex-wrap:nowrap;margin-bottom:10px;padding:12px 16px 14px;position:relative;border-radius:0 0 24px 24px;min-height:62px}
+html.fs.qp .brand{padding-top:calc(12px + var(--sat))}
+html.qp .brand .wm,html.qp .brand .roles{display:none}
+html.qp .qpT{display:block;flex:1 1 auto;min-width:0;font-family:var(--display);font-weight:600;font-size:19px;line-height:1.2;letter-spacing:-.01em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.qp.qpm .brand .sub{display:none}html.qp .brand .sub{flex:none}
+html.qp.qpm .qprole{display:flex;align-items:center;gap:6px;flex:none;height:36px;padding:0 12px;border-radius:12px;background:#fff;color:#8F4700;font-weight:600;font-size:14px;white-space:nowrap}
+.qprole svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.qprole svg.v{width:13px;height:13px;stroke-width:2.6}
+html.qp .qpd{border-radius:0!important;margin-bottom:59px!important}
+html.qp .qpd>.tomchi{position:absolute;left:0;right:0;top:calc(100% - .5px);z-index:4}
+html.qp.qph .brand{border-radius:0;margin-bottom:0;padding-bottom:8px;min-height:0}
+/* sahifa: tepada takrorlangan narsalar olinadi */
+html.qp #view{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+.uOut{padding:0 16px}
+html.qp .qpsrc{display:none!important}
+html.qp .top{position:static;padding:6px 0 8px;background:none}
+html.qp .top:not(:has(>:not(.qpsrc))){padding:0}
+html.qp .top:has(>.qpx){display:flex;align-items:center;gap:10px}
+html.qp .qpx{font-size:0!important;line-height:0;display:flex;justify-content:flex-end;gap:8px;flex:1;order:2;margin:0 0 8px!important}
+html.qp .top>.qpx{margin:0!important}
+html.qp .qpx>:not(button){display:none}html.qp .qpx>button{line-height:1.3}
+html.qp .attbar{margin:0}
+html.qp #view>.back:first-child{margin-top:0!important}html.qp .top:first-child{padding-top:0}html.qp #view>h2:first-child{margin-top:0!important}
+/* hero — qalpoqning davomi */
+html.qp .dhero.qpj{display:flow-root;margin:0 -16px 14px;padding:0 18px 16px;background:#FB8204;border-radius:0 0 24px 24px}
+html.qp .dhero.qpj .dact{top:-2px}
+html.qp .dhero.qpj .dsub{font-size:14px;opacity:1;font-weight:500;color:#3A1C00}
+html.qp .dhero.qpj .dst{gap:0;margin-top:12px}
+html.qp .dhero.qpj .dst>div{background:none;border-radius:0;padding:0 8px 0 10px;border-left:1px solid rgba(255,255,255,.45)}
+html.qp .dhero.qpj .dst>div:first-child{border-left:0;padding-left:0}
+html.qp .dhero.qpj .dst b{font-size:clamp(14px,4.3vw,17px);white-space:normal;overflow:visible;display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;line-height:1.25}
+html.qp .dhero.qpj .dst .dl{margin-left:0}
+html.qp .dhero.qpj .dst small{font-size:12px;opacity:1;color:#3A1C00;font-weight:500}
+html.qp .dhero.qpj .dst:not(:has(>*)){display:none}
+html.qp .qpj.qpt1>h1{display:none}html.qp .qpj.qpt1:has(>.dact)>.dsub{padding-right:96px;min-height:28px;display:flex;align-items:center}
+html.qp .secbar{top:0!important;padding:0;width:100%}
+html.qp .secbar div{max-width:520px;margin:0 auto;padding-top:calc(var(--qph,0px) + 4px);border-radius:0 0 20px 20px}
 </style>
 </head>
 <body>
@@ -1629,7 +1680,7 @@ body.compact .minibar{transform:none;opacity:1;visibility:visible;transition:opa
 </div>
 <div class="wrap">
   <header class="brand" aria-label="Yuksalish maktabi"><div class="logo" aria-hidden="true"></div>
-    <div class="wm" aria-hidden="true"><b data-nolat>YUKSΛLISH</b><small>MAKTABI</small></div><span class="sub">Kunlik vazifalar</span></header>
+    <div class="wm" aria-hidden="true"><b data-nolat>YUKSΛLISH</b><small>MAKTABI</small></div><b class="qpT" id="qpT"></b><button class="qprole" id="qpRole" aria-haspopup="dialog"></button><span class="sub">Kunlik vazifalar</span></header>
   <div class="demo" id="demo" hidden>Namuna rejimi — haqiqiy ma'lumotlar Telegram ichida ko‘rinadi</div>
   <main id="view"></main>
 </div>
@@ -1995,25 +2046,7 @@ function drawRoles(){
   if (!bar) { bar = document.createElement("div"); bar.id = "roles"; bar.className = "roles"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Rol"); h.appendChild(bar); }
   bar.innerHTML = roles().map(([k, l]) => `<button data-role="${k}" aria-pressed="${S.role === k}">${l}</button>`).join("");
   bar.querySelectorAll("[data-role]").forEach(b => b.onclick = () => { if (b.dataset.role !== S.role) setRole(b.dataset.role); });
-  drawMini();
-}
-/* Ingichka qalpoq: logo, rol tugmasi va (bo'lsa) sinf tanlagich */
-function drawMini(){
-  let mb = $("#minibar");
-  if (!mb) { mb = document.createElement("div"); mb.id = "minibar"; mb.className = "minibar"; document.body.appendChild(mb); }
-  let html = `<div><span class="logo" aria-hidden="true"></span>`;
-  if (multiRole()) {
-    const cur = roles().find(r => r[0] === S.role) || roles()[0];
-    html += `<button class="rolebtn" id="roleBtn" aria-haspopup="dialog" aria-label="Rol: ${esc(cur[1])}. Almashtirish">${ROLE_ICON[cur[0]] || ""} ${esc(shortRole(cur))} <span aria-hidden="true">▾</span></button>`;
-  }
-  const P = S.picker;
-  if (P && P.list.length > 1) {
-    const g = P.list.find(x => x.id === P.curId) || P.list[0];
-    html += `<span class="mp"><button class="mpk" id="miniPk" aria-haspopup="dialog">${esc(g.title)} ▾</button></span>`;
-  } else html += `<span class="mp" style="font-size:12px;color:#FFF1E2">Kunlik vazifalar</span>`;
-  mb.innerHTML = html + `</div>`;
-  const rb = $("#roleBtn"); if (rb) rb.onclick = openRoleSheet;
-  const pk = $("#miniPk"); if (pk) pk.onclick = openSheet;
+  qpSync();
 }
 const ROLE_ICON = { parent:"👪", coord:"📘", dir:"⭐" };
 const shortRole = r => r[0] === "dir" && r[1] === "Bosh koordinator" ? "Bosh" : r[1];
@@ -2022,36 +2055,41 @@ function openRoleSheet(){
   const el = document.createElement("div"); el.className = "gsheet"; el.id = "gsheet";
   el.innerHTML = `<div class="gsbg" data-close></div><div class="gsp" role="dialog" aria-modal="true" aria-label="Rolni tanlash"><div class="gsg"></div>
     <div class="gsh"><b>Kim sifatida ochaylik?</b><button class="gsx" data-close aria-label="Yopish">✕</button></div>
-    <div class="gsl">${roles().map(([k, l]) => `<button class="gsi ${k === S.role ? "on" : ""}" data-rp="${k}"><span class="gsn">${k === S.role ? "✓ " : ""}${ROLE_ICON[k] || ""} ${esc(l)}</span></button>`).join("")}</div></div>`;
+    <div class="gsl">${roles().map(([k, l]) => `<button class="gsi ${k === S.role ? "on" : ""}" data-rp="${k}"><span class="gsn">${k === S.role ? "✓ " : ""}${ROLE_ICON[k] || ""} ${esc(l)}</span></button>`).join("")}${qpOn() && S.me.family_bot ? `<button class="gsi" data-rfam><span class="gsn">🏠 Oila ilovasiga ötiş</span><span aria-hidden="true">›</span></button>` : ""}${qpOn() && S.me.other_bot ? `<button class="gsi" data-roth><span class="gsn">${esc(S.me.other_bot.label)}</span><span aria-hidden="true">›</span></button>` : ""}</div></div>`;
   document.body.appendChild(el);
   el.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheet);
+  el.querySelectorAll("[data-rfam]").forEach(b => b.onclick = () => { closeSheet(); openFamBot(); });
+  el.querySelectorAll("[data-roth]").forEach(b => b.onclick = () => { closeSheet(); openOtherBot(); });
   el.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { closeSheet(); if (b.dataset.rp !== S.role) setRole(b.dataset.rp); });
 }
 /* Surish: qalpoq yig'iladi; Maktab kartochkalari ko'rinmay qolganda tepada belgilar qatori chiqadi */
 let compactOn = false;
 function onScroll(){
-  const brand = document.querySelector(".brand");
-  const bh = brand ? brand.offsetHeight : 90;
-  const y = window.scrollY || 0;
-  const want = y > bh - 20;                       // katta qalpoq deyarli ko'rinmay qolganda
-  if (want !== compactOn) { compactOn = want; document.body.classList.toggle("compact", want); if (want && !$("#minibar")) drawMini(); }
-  const mb = $("#minibar");
-  const h = compactOn && mb ? mb.firstElementChild.offsetHeight : 0;
+  const on = qpOn(), mb = $("#minibar"), y = window.scrollY || 0;
+  const mh = on && mb ? mb.offsetHeight : 0, dr = on && QP.rest && QP.rest.isConnected ? QP.rest : null;
+  const brand = document.querySelector(".brand"), bh = brand ? brand.offsetHeight : 90;
+  // tomçi tepaga yetganda — şu joyning özida qotadi (almaşgani bilinmaydi); tomçi yöq sahifada sarlavhali tomçi tuşadi
+  const want = on ? !!mb && y > 8 && (dr ? dr.getBoundingClientRect().bottom <= mh : y > bh - 10) : y > bh - 20;
+  if (want !== compactOn) { compactOn = want; document.body.classList.toggle("compact", want); if (mb) mb.classList.toggle("tms", want && !dr); }
+  const h = compactOn ? mh : 0;
+  document.documentElement.style.setProperty("--qph", `${h}px`);
   let stick = h;
   const bar = $("#secbar");
   if (bar) {
     const grid = document.querySelector("#secwrap") || document.querySelector(".secgrid");
     bar.style.top = `${h}px`;
+    if (on) bar.style.setProperty("--qph", `${mh}px`);
     const show = compactOn && !!grid && grid.getBoundingClientRect().bottom < h + 4;
     bar.classList.toggle("show", show);
-    if (show) stick = h + bar.offsetHeight;          // davr tugmalari belgilar qatorining ostida yopishadi
+    if (show) stick = on ? bar.offsetHeight : h + bar.offsetHeight;          // davr tugmalari belgilar qatorining ostida yopishadi
   }
   document.documentElement.style.setProperty("--hdrh", `${stick}px`);
 }
-window.addEventListener("scroll", onScroll, { passive:true });
+window.addEventListener("scroll", () => { onScroll(); if (qpOn() && compactOn) qpSoon(); }, { passive:true });
 const PIN_Q = '#view .dperw, #view .dpill, #view .seg[aria-label="Davr"]:not([data-dpc]), #view .month:has(> [data-gw], > [data-m], > [data-km])';
 function pinPer(){
   let f = $("#perPin");
+  if (qpOn()) { if (f) f.hidden = true; return; }              // telefonda davr — tomçi içida (qpSync)
   const src = [...document.querySelectorAll(PIN_Q)].find(e => e.offsetParent && !e.closest(".gsheet"));
   const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdrh")) || 0;
   const r = src && src.getBoundingClientRect(), gone = !!src && r.bottom < top + 6 && !document.querySelector(".gsheet:not(.out)");
@@ -2075,6 +2113,120 @@ function pinPer(){
 }
 window.addEventListener("scroll", () => { if (!pinPer._q) { pinPer._q = 1; requestAnimationFrame(() => { pinPer._q = 0; pinPer(); }); } }, { passive:true });
 new MutationObserver(() => { clearTimeout(pinPer._t); pinPer._t = setTimeout(pinPer, 120); }).observe(document.getElementById("view") || document.body, { childList:true, subtree:true });
+/* 💧 Qalpoq va tomçi (telefon): sahifadagi sinf/farzand tanlagiç, sana va davr tugmalarini topib, bitta tomçiga çiqaradi.
+   Asl tugmalar joyida qoladi (.qpsrc bilan yaşirin) — tomçidagi nusxa bosilsa, asli bosiladi, sahifa mantiği özgarmaydi. */
+const QP = { rest:null, raf:0 };
+const qpOn = () => !(typeof DK !== "undefined" && DK.on);
+const qpSoon = () => { if (!QP.raf) QP.raf = requestAnimationFrame(() => { QP.raf = 0; qpSync(); }); };
+const QPI = (d, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const QP_V = QPI("M5 9l7 7 7-7", "v"), QP_L = QPI("M15 5l-7 7 7 7"), QP_R = QPI("M9 5l7 7-7 7"), QP_C = QPI("M7 5h10a3.500 3.500 0 0 1 3.500 3.500V17A3.500 3.500 0 0 1 17 20.500H7A3.500 3.500 0 0 1 3.500 17V8.500A3.500 3.500 0 0 1 7 5zM3.500 10.500h17M8 3v4M16 3v4"), QP_U = QPI("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c.8-3.600 3.800-5.500 7.500-5.500s6.700 1.900 7.500 5.500");
+const qpTxt = e => { if (!e) return ""; const c = e.cloneNode(true); c.querySelectorAll("button,small,sup,.badge-n,.tnote,svg").forEach(x => x.remove());
+  return c.textContent.replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D▾✕]/gu, "").replace(/\s+/g, " ").trim(); };
+const qpVis = e => !!(e && e.parentElement && e.parentElement.offsetParent) && (e.classList.contains("qpsrc") || !!e.offsetParent);
+const qpDay = iso => { const [y, m, d] = iso.split("-").map(Number); return `${d}-${MONTHS_GEN[m].slice(0, 3)}, ${WD7[(new Date(y, m - 1, d).getDay() + 6) % 7].toLowerCase()}`; };
+function qpPerSheet(L, cur, after){
+  if (!L.length) return;
+  haptic();
+  const el = sheetOpen("📅 Davr", `<div class="dsl">${L.map((b, i) => `<button class="sec" data-qpi="${i}"><div class="t"><b>${esc(qpTxt(b))}</b></div>${b === cur ? `<span style="color:var(--saffron);font-weight:800">✓</span>` : ""}</button>`).join("")}</div>`);
+  el.querySelectorAll("[data-qpi]").forEach(x => x.onclick = () => { const b = L[+x.dataset.qpi]; closeSheet(); if (b && b.isConnected) b.click(); if (after) after(); setTimeout(qpSync, 120); });
+}
+/* Davr manbasi → { t, fn } yoki oy ‹ › { t, prev, next } */
+function qpPer(e){
+  if (e.matches(".month")) { const B = [...e.querySelectorAll(":scope > button")], m = e.querySelector("b"); return { t:qpTxt(m).replace(/^(\d+)-(\S+) – (\d+)-\2$/, "$1–$3-$2"), prev:B[0], next:B[B.length - 1] }; }
+  if (e.matches(".dpill")) return { t:qpTxt(e), fn:() => e.click() };
+  const w = e.matches(".dperw"), rr = w ? null : [e.nextElementSibling, e.parentElement && e.parentElement.id !== "view" ? e.parentElement.nextElementSibling : null].find(x => x && x.classList.contains("rngrow"));
+  const L = w ? [...e.querySelectorAll(".dper button")] : [...e.querySelectorAll("button"), ...(rr ? rr.querySelectorAll("button:not([data-rngx])") : [])];
+  const cur = (rr && rr.querySelector(".rngchip.on:not([data-rngx])")) || L.find(b => b.getAttribute("aria-pressed") === "true");
+  return { t:qpTxt(w ? e.querySelector(".dpq") : cur) || "Davr", fn:() => qpPerSheet(L, cur), rr };
+}
+function qpModel(v){
+  const hide = [], M = {}, P = S.picker, vt = v.getBoundingClientRect().top;
+  // sahifaning pastrogidagi (öz bölimiga tegişli) tugma joyida qoladi — tomçiga faqat surilib ötilganda çiqadi
+  const far = e => { if (e._qpF === undefined) e._qpF = !e.classList.contains("qpsrc") && !e.closest("#dHero") && e.getBoundingClientRect().top - vt > 300; return e._qpF; };
+  const past = e => e.getBoundingClientRect().bottom < 40;
+  const kb = [...v.querySelectorAll(".kids")].find(e => qpVis(e) && !e.closest(".tcard,.gsheet"));
+  if (kb) { const K = [...kb.querySelectorAll(".kid")], c = K.find(x => x.getAttribute("aria-pressed") === "true") || K[0];
+    if (c) { const g = { t:qpTxt(c), fn:() => { haptic(); const el = sheetOpen("Farzandni tanlang", `<div class="dsl">${K.map((b, i) => `<button class="sec" data-qk="${i}"><div class="t"><b>${esc(qpTxt(b))}</b>${b.querySelector("small") ? `<small>${esc(b.querySelector("small").textContent)}</small>` : ""}</div>${b === c ? `<span style="color:var(--saffron);font-weight:800">✓</span>` : ""}</button>`).join("")}</div>`);
+        el.querySelectorAll("[data-qk]").forEach(x => x.onclick = () => { const b = K[+x.dataset.qk]; closeSheet(); if (b !== c && b.isConnected) b.click(); }); } }; if (!far(kb)) { M.g = g; hide.push(kb); } else if (past(kb)) M.g2 = g; } }
+  else if (P && P.list.length) { const g = P.list.find(x => x.id === P.curId) || P.list[0]; M.g = P.list.length > 1 ? { t:g.title, fn:openSheet } : { t:g.title }; }
+  else if (S.tab === "school") M.g = { t:"Butun maktab" };
+  const di = [...v.querySelectorAll("#aday,#xday")].find(e => { const b = e.closest("label.sec") || e; return qpVis(b); });
+  if (di && di.value) { M.d = { t:qpDay(di.value), inp:di }; hide.push(di.closest("label.sec") || di); }
+  const L = [...v.querySelectorAll(PIN_Q.replace(/:not\(\[data-dpc\]\)/, ""))].filter(e => qpVis(e) && !e.closest(".gsheet") && !(e.dataset.dpc && !e.classList.contains("qpsrc")));
+  const page = L.find(e => !e.closest(".tcard,details,.card,.dsl") && !far(e));
+  if (page && !M.d) { M.d = qpPer(page); hide.push(page); if (M.d.rr) hide.push(M.d.rr); }
+  // karta içidagi davr joyida qoladi, faqat surilib ötib ketsa tomçida çiqadi
+  if (!M.d) { const e = L.filter(past).pop(); if (e) M.d2 = qpPer(e); }
+  const bk = [...v.querySelectorAll(".back, .dact button")].find(e => e.offsetParent && /^\s*‹/.test(e.textContent));
+  if (bk) M.bk = bk;
+  // sahifa sarlavhasi: asosiy bölimda qalpoqqa köçadi, içki sahifada joyida qoladi
+  const nb = document.querySelector('#nav [aria-current="page"]'), nav = nb ? (tabs().find(x => x[0] === nb.dataset.tab) || [0, qpTxt(nb)])[1] : "";
+  const hero = v.querySelector(":scope > #dHero"), first = [...v.children].find(e => e.offsetParent || e.classList.contains("qpsrc"));
+  M.hero = hero && (first === hero || v.firstElementChild === hero) ? hero : null;
+  const lead = v.querySelector(":scope > h2:first-child, :scope > .top:first-child > h2, :scope > .top:first-child > .toprow > h2, :scope > .attmode + .top > h2, :scope > .xlrow:first-child > h2");
+  const same = !bk && M.g && v.querySelector(":scope > .top:first-child h2");
+  const main = !bk && (!nb || nb.dataset.tab === S.tab);
+  M.title = nav || "Yuksalish";
+  if (lead && lead.classList.contains("gch")) M.lead = lead;
+  else if (same && qpTxt(same) === M.g.t.trim()) M.lead = same;
+  else if (lead && main && !M.hero) { const t = qpTxt(lead); if (t && t.length < 26) { if (S.tab !== "school") M.title = t; M.lead = lead; } }
+  M.h1off = !!(M.hero && main && !M.hero.classList.contains("dpro"));
+  const h = v.querySelector("h2"); M.page = (!main && ((M.hero && qpTxt(M.hero.querySelector("h1"))) || (h && qpTxt(h)))) || M.title;
+  M.hide = hide; return M;
+}
+function qpDraw(box, M, mini){
+  const d = M.d || (mini ? M.d2 : null), g = M.g || (mini ? M.g2 : null), A = [];
+  if (mini && M.bk && !(d && d.prev)) A.push([`<button class="tma" aria-label="Orqaga">${QP_L}</button>`, () => M.bk.click()]);
+  if (g) A.push(g.fn ? [`<button class="tmg" aria-haspopup="dialog"><b>${esc(g.t)}</b>${QP_V}</button>`, g.fn] : [`<span class="tmg"><b>${esc(g.t)}</b></span>`]);
+  if (d && d.inp) A.push([`<label class="tmd">${QP_C}<b>${esc(d.t)}</b><input type="date" value="${d.inp.value}" min="${d.inp.min}" max="${d.inp.max}" aria-label="Sana"></label>`, null, d.inp]);
+  else if (d && d.prev) { A.push([`<button class="tma" aria-label="${esc(d.prev.getAttribute("aria-label") || "Oldingi")}"${d.prev.disabled ? " disabled" : ""}>${QP_L}</button>`, () => d.prev.click()]);
+    A.push([`<span class="tmd tmn"><b>${esc(d.t)}</b></span>`]);
+    A.push([`<button class="tma" aria-label="${esc(d.next.getAttribute("aria-label") || "Keyingi")}"${d.next.disabled ? " disabled" : ""}>${QP_R}</button>`, () => d.next.click()]); }
+  else if (d) A.push([`<button class="tmd" aria-haspopup="dialog">${QP_C}<b>${esc(d.t)}</b></button>`, d.fn]);
+  if (mini && !g && !d) A.push([`<button class="tmg" aria-label="Tepaga qaytiş"><b>${esc(M.page)}</b></button>`, () => window.scrollTo({ top:0, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })]);
+  if (!A.length) return false;
+  const html = `<div class="tmq"><div class="tmk">${A.map(x => x[0]).join("")}</div></div>`;
+  if (box._h !== html) { box._h = html; box.innerHTML = html; }
+  const E = box.querySelectorAll(".tmk > *");
+  A.forEach(([, fn, inp], i) => {
+    if (fn) E[i].onclick = fn;
+    if (inp) { const q = E[i].querySelector("input"); q.onclick = () => { try { q.showPicker(); } catch(e){} };
+      q.onchange = () => { if (!q.value || q.value === inp.value) return; if ((q.min && q.value < q.min) || (q.max && q.value > q.max)) { q.value = inp.value; return toast("Bu sanani tanlab bölmaydi"); }
+        haptic(); inp.value = q.value; inp.dispatchEvent(new Event("change", { bubbles:true })); }; }
+  });
+  return true;
+}
+function qpSync(){
+  const R = document.documentElement, v = $("#view"), br = document.querySelector(".brand"); if (!v || !br || !S.me) return;
+  const on = qpOn();
+  if (R.classList.contains("qp") !== on) { R.classList.toggle("qp", on); drawBrand(); }
+  if (!on) { if (QP.rest) QP.rest.remove(); document.querySelectorAll(".qpd").forEach(e => e.classList.remove("qpd")); document.querySelectorAll(".qpsrc").forEach(e => e.classList.remove("qpsrc")); document.querySelectorAll(".qpx").forEach(e => e.classList.remove("qpx")); document.querySelectorAll(".qpj").forEach(e => e.classList.remove("qpj", "qpt1")); R.classList.remove("qph", "qpm"); onScroll(); return; }
+  const M = qpModel(v), keep = new Set(M.hide);
+  // sarlavha: içida tugma (Excel) bölsa — faqat matni yaşiriladi
+  const btn = M.lead && M.lead.querySelector("button");
+  if (M.lead && !btn) keep.add(M.lead);
+  v.querySelectorAll(".qpsrc").forEach(e => { if (!keep.has(e)) e.classList.remove("qpsrc"); });
+  keep.forEach(e => { if (!e.classList.contains("qpsrc")) e.classList.add("qpsrc"); });
+  v.querySelectorAll(".qpx").forEach(e => { if (e !== M.lead || !btn) e.classList.remove("qpx"); });
+  if (btn) M.lead.classList.add("qpx");
+  R.classList.toggle("qph", !!M.hero); R.classList.toggle("qpm", multiRole());
+  if (M.hero) { M.hero.classList.add("qpj"); M.hero.classList.toggle("qpt1", M.h1off); }
+  const T = $("#qpT"); if (T && T._t !== M.title) { T._t = M.title; T.textContent = M.title; }
+  const rb = $("#qpRole");
+  if (rb && multiRole()) { const c = roles().find(r => r[0] === S.role) || roles()[0], k = shortRole(c); if (rb._t !== k) { rb._t = k; rb.innerHTML = `${QP_U}<span>${esc(k)}</span>${QP_V}`; rb.setAttribute("aria-label", `Rol: ${c[1]}. Almaştiriş`); rb.onclick = openRoleSheet; } }
+  // tinç holat: qalpoq yoki hero ostida
+  const host = M.hero || br;
+  if (!QP.rest) { QP.rest = document.createElement("div"); QP.rest.className = "tomchi"; }
+  const has = qpDraw(QP.rest, M, false);
+  document.querySelectorAll(".qpd").forEach(e => { if (e !== host || !has) e.classList.remove("qpd"); });
+  if (has) { host.classList.add("qpd"); if (QP.rest.parentElement !== host) host.appendChild(QP.rest); } else QP.rest.remove();
+  // surilgan holat
+  let mb = $("#minibar");
+  if (!mb) { mb = document.createElement("div"); mb.id = "minibar"; mb.className = "minibar"; mb.innerHTML = `<div class="tomchi"></div>`; document.body.appendChild(mb); }
+  qpDraw(mb.firstElementChild, M, true);
+  onScroll();
+}
+new MutationObserver(qpSoon).observe(document.getElementById("view") || document.body, { childList:true, subtree:true, attributes:true, attributeFilter:["aria-pressed"] });
 function tabs(){
   if (multiRole()) return ROLE_TABS[S.role] || ROLE_TABS[roles()[0][0]];
   if (mentorOnly()) return ROLE_TABS.mentor;
@@ -2166,9 +2318,9 @@ function openFamBot(){ haptic(); const u = S.me && S.me.family_bot; if (u) goBot
 function drawBrand(){
   dkDraw();
   const sb = document.querySelector(".brand .sub"); if (!sb) return;
-  setTimeout(drawMini, 0);
+  qpSoon();
   const P = S.picker;
-  if (P && P.list.length > 1) {
+  if (!qpOn() && P && P.list.length > 1) {
     const cur = P.list.find(g => g.id === P.curId) || P.list[0];
     sb.innerHTML = `<button class="swb gpk" id="gpk" aria-haspopup="dialog" aria-label="Sinfni almashtirish: ${esc(cur.title)}"><span class="gpn">${esc(cur.title)}</span><span aria-hidden="true">▾</span></button>`;
     $("#gpk").onclick = openSheet;
@@ -2204,7 +2356,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet()
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-rd]"); if (t && +t.dataset.rd) { haptic(); openReader(+t.dataset.rd); } });
 function groupChips(groups){
   const cur = groups.find(g => g.id === S.groupId) || groups[0];
-  return `<h2 style="margin:0 0 8px">${esc(cur.title)}</h2>`;
+  return `<h2 class="gch" style="margin:0 0 8px">${esc(cur.title)}</h2>`;
 }
 function teacherPicker(rerender){
   fixGroup();
@@ -14001,6 +14153,7 @@ function dkApply(){
   }
   const big = $("#dkBig");                    // kompyuterdagi Telegram'ning kichik oynasi — keng ekranga o'tish tugmasi
   const showBig = mode !== "dk" && !DEMO && !MOBILE && TGV8 && dkPref() !== "phone" && ["tdesktop", "macos", "weba", "webk"].includes(tg.platform);
+  qpSync();
   if (showBig && !big) { const b = document.createElement("button"); b.id = "dkBig"; b.className = "dkbig"; b.innerHTML = `${DK_FS}Keng ekranda ochish`; b.onclick = dkFull; $("#view").before(b); }
   else if (!showBig && big) big.remove();
   dkDraw();
@@ -14638,7 +14791,7 @@ function mdCouncil(d){
 boot();
 </script>
 <script>
-window.ANIM_CFG = { box:"#view", bars:".tomchi", flat:".secgrid", key:".back, h2" };
+window.ANIM_CFG = { box:"#view", bars:".tomchi, .qpj", flat:".secgrid", key:".back, h2" };
 /* ✨ Ekran animatsiyalari — Ustoz AI (referat) boti bilan bir xil (2026-12-21):
    menyu tugmasi — kartalar «prujina» bilan birin-ketin chiqadi; ichki bo'limga kirish — qatorlar pastdan ko'tariladi;
    «‹ Orqaga» — eski ekran o'ngga surilib ketadi, oldingisi chapdan qaytib keladi. Bir ekranning o'zi qayta chizilsa (belgilash, yangilash) — animatsiyasiz.
@@ -14719,35 +14872,6 @@ window.ANIM_CFG = { box:"#view", bars:".tomchi", flat:".secgrid", key:".back, h2
     return res;
   };
   setTimeout(() => { try { key0 = kalit(); } catch(e){} }, 0);
-})();
-/* 💧 Tomchi (Ustoz AI boti bilan bir xil, 2026-12-21): surilganda tepadan tushadigan ixcham qator (#minibar) —
-   shisha polosa + markazda tomchi, chetida oq hoshiya. Katta zarg'aldoq qalpoq o'zgarmaydi. Shakl clip-path bilan (tmMini) */
-(function(){
-  if (typeof drawMini !== "function" || !window.ResizeObserver) return;
-  const n = v => Math.round(v * 10) / 10;
-  const ro = new ResizeObserver(() => tmMini());
-  function tmMini(){
-    const mb = document.getElementById("minibar"), d = mb && mb.firstElementChild; if (!d) return;
-    if (!d.querySelector(":scope > .tmfon")) {
-      d.insertAdjacentHTML("afterbegin", `<i class="tmfon" aria-hidden="true"></i><svg class="tmchiz" aria-hidden="true"><path/></svg>`);
-      ro.disconnect(); ro.observe(d); [...d.children].forEach(e => ro.observe(e));
-    }
-    const W = n(d.offsetWidth), H = n(d.offsetHeight); if (!W) return;
-    let L = 1e9, R = -1e9, T = 1e9;
-    [...d.children].forEach(e => { if (e.matches(".tmfon, .tmchiz") || !e.offsetWidth) return;
-      L = Math.min(L, e.offsetLeft); R = Math.max(R, e.offsetLeft + e.offsetWidth); T = Math.min(T, e.offsetTop); });
-    if (L > R) return;
-    const B = n(Math.max(0, T - 6)); L = n(L - 18); R = n(R + 18);     // B — to'liq ekranda Telegram tugmalari ostigacha polosa
-    const k = Math.max(0, Math.min(1, (H - B) / 38)), r1 = n(16 * k), r2 = n(22 * k);
-    const p = `M0,0 H${W} V${B} H${R + r1} Q${R},${B} ${R},${B + r1} V${H - r2} Q${R},${H} ${R - r2},${H} H${L + r2} Q${L},${H} ${L},${H - r2} V${B + r1} Q${L},${B} ${L - r1},${B} H0 Z`;
-    d.querySelector(".tmfon").style.clipPath = `path("${p}")`;
-    const c = d.querySelector(".tmchiz"); c.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    c.querySelector("path").setAttribute("d", `M${L - r1},${B} Q${L},${B} ${L},${B + r1} V${H - r2} Q${L},${H} ${L + r2},${H} H${R - r2} Q${R},${H} ${R},${H - r2} V${B + r1} Q${R},${B} ${R + r1},${B}`);
-  }
-  const asl = drawMini;
-  drawMini = function(){ const r = asl.apply(this, arguments); try { tmMini(); } catch(e){} return r; };
-  addEventListener("resize", () => requestAnimationFrame(tmMini));
-  if (document.getElementById("minibar")) drawMini();
 })();
 </script>
 </body>
