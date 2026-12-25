@@ -1608,21 +1608,22 @@ html.dk .gfull .gsp,html.dk.fs .gfull .gsp,html.tb .gfull .gsp,html.tb.fs .gfull
 @keyframes uBk{from{transform:translateX(-28%)}}
 @keyframes uDim{from{opacity:.1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.mAn .mi,.uIn>.ui,.uBk{animation:none}.uOut,.uBk::after{display:none}}
-/* 💧 Yangi tomçi (2026-12-25, foydalanuvçi tanlovi «E»): qalpoq zarğaldoq hoşiyasi örtadan osilib tuşadi, içida — sinf/farzand va sana/davr.
+/* 💧 Yangi tomçi (2026-12-25, foydalanuvçi tanlovi «E»): zarğaldoq qalpoq çetida oq tugma — sinf/farzand va sana/davr (ilova Oila va English bilan bir xil).
    Faqat telefon körinişida (html.qp); kompyuter (dk) va planşet (tb) eski tartibda. Mantiq — qpSync() */
 .qpT,.qprole{display:none}
-.minibar{left:0;right:0;width:auto;transform:none;opacity:0;visibility:hidden;transition:none;pointer-events:none;padding-top:var(--sat);z-index:40}
-.minibar::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--sat) + 7px);background:#FB8204}
+.minibar{left:0;right:0;width:auto;transform:none;opacity:0;visibility:hidden;transition:none;pointer-events:none;padding:4px 0 13px;z-index:40}
+.minibar::before{content:"";position:absolute;left:0;right:0;top:0;height:4.5px;background:#FB8204}
+html.fs .minibar{padding-top:calc(var(--sat) - 8px)}html.fs .minibar::before{height:calc(var(--sat) - 7.5px)}   /* töliq ekran: tugma Telegram tugmalaridan pastda */
 body.compact .minibar{transform:none;opacity:1;visibility:visible;pointer-events:none}
 html:not(.qp) .minibar{display:none}
-.minibar>.tomchi{gap:0;padding:6.5px 0 0;background:none;box-shadow:none;border-radius:0}
-.minibar{filter:drop-shadow(0 3px 7px rgba(120,60,0,.20))}
-.tomchi{--tq:18px;display:flex;justify-content:center;pointer-events:none}
-.tomchi .tmq{position:relative;min-width:0;max-width:calc(100% - 64px);background:#FB8204;padding:0 7px 7px;border-radius:0 0 26px 26px;pointer-events:auto}
-.tomchi .tmq::before,.tomchi .tmq::after{content:"";position:absolute;top:0;width:var(--tq);height:var(--tq)}
-.tomchi .tmq::before{right:calc(100% - .5px);background:radial-gradient(circle at 0 100%,transparent calc(var(--tq) - .5px),#FB8204 var(--tq))}
-.tomchi .tmq::after{left:calc(100% - .5px);background:radial-gradient(circle at 100% 100%,transparent calc(var(--tq) - .5px),#FB8204 var(--tq))}
-.tmk{display:flex;align-items:center;height:42px;min-width:0;border-radius:20px;background:var(--sheet);color:var(--ink);overflow:hidden}
+.minibar>.tomchi{gap:0;padding:0;background:none;box-shadow:none;border-radius:0}
+.minibar{filter:drop-shadow(0 1px 2px rgba(120,60,0,.14))}
+/* 🕳 Öyiq — haqiqiy teşik: yaşil/rangli qatlam tugmaning ikki yonida (::before/::after) va burçaklarda çiziladi, ortasi şaffof — surilganda orqadagi ma'lumot körinadi */
+.tomchi{display:flex;justify-content:center;pointer-events:none}
+.tomchi::before,.tomchi::after{content:"";flex:1 1 32px;min-width:0;height:32.5px;background:#FB8204}
+.tomchi::before{margin-right:-.5px;border-radius:0 0 14px 0}.tomchi::after{margin-left:-.5px;border-radius:0 0 0 14px}
+.tomchi .tmq{position:relative;min-width:0;max-width:calc(100% - 64px);height:32.5px;padding:5px 5px 0;pointer-events:auto;background:radial-gradient(circle at 100% 100%,transparent 20.5px,#FB8204 21px) 0 0/21px 21px no-repeat,radial-gradient(circle at 0 100%,transparent 20.5px,#FB8204 21px) 100% 0/21px 21px no-repeat}
+.tmk{display:flex;align-items:center;height:40px;min-width:0;border-radius:17px;box-shadow:0 3px 10px rgba(15,30,40,.18),0 0 0 .5px rgba(15,30,40,.1);background:var(--sheet);color:var(--ink);overflow:hidden}
 .tmk>button,.tmk>label,.tmk>span{position:relative;display:flex;align-items:center;gap:6px;height:100%;min-width:0;padding:0 13px;font-weight:600;font-size:14.5px;line-height:1.2;white-space:nowrap;color:var(--ink);cursor:pointer}
 .tmk>span{cursor:default}
 .tmk>*+*::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:1px;background:var(--mist)}
@@ -1646,8 +1647,8 @@ html.qp .qpT{display:block;flex:1 1 auto;min-width:0;font-family:var(--display);
 html.qp.qpm .brand .sub{display:none}html.qp .brand .sub{flex:none}
 html.qp.qpm .qprole{display:flex;align-items:center;gap:6px;flex:none;height:36px;padding:0 12px;border-radius:12px;background:#fff;color:#8F4700;font-weight:600;font-size:14px;white-space:nowrap}
 .qprole svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.qprole svg.v{width:13px;height:13px;stroke-width:2.6}
-html.qp .qpd{border-radius:0!important;margin-bottom:59px!important}
-html.qp .qpd>.tomchi{position:absolute;left:0;right:0;top:calc(100% - .5px);z-index:4}
+html.qp .qpd{border-radius:0!important;background:linear-gradient(#FB8204,#FB8204) 0 0/100% calc(100% - 31.5px) no-repeat!important;min-height:0!important;padding-bottom:42px!important;margin-bottom:28px!important}
+html.qp .qpd>.tomchi{position:absolute;left:0;right:0;top:calc(100% - 32px);z-index:4}
 html.qp.qph .brand{border-radius:0;margin-bottom:0;padding-bottom:8px;min-height:0}
 /* sahifa: tepada takrorlangan narsalar olinadi */
 html.qp #view{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
@@ -2073,7 +2074,7 @@ function onScroll(){
   const mh = on && mb ? mb.offsetHeight : 0, dr = on && QP.rest && QP.rest.isConnected ? QP.rest : null;
   const brand = document.querySelector(".brand"), bh = brand ? brand.offsetHeight : 90;
   // tomçi tepaga yetganda — şu joyning özida qotadi (almaşgani bilinmaydi); tomçi yöq sahifada sarlavhali tomçi tuşadi
-  const want = on ? !!mb && y > 8 && (dr ? dr.getBoundingClientRect().bottom <= mh : y > bh - 10) : y > bh - 20;
+  const want = on ? !!mb && y > 8 && (dr ? dr.getBoundingClientRect().bottom + 13 <= mh : y > bh - 10) : y > bh - 20;
   if (want !== compactOn) { compactOn = want; document.body.classList.toggle("compact", want); if (mb) mb.classList.toggle("tms", want && !dr); }
   const h = compactOn ? mh : 0;
   document.documentElement.style.setProperty("--qph", `${h}px`);
